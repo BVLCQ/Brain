@@ -46,7 +46,7 @@ The summary is below. Versions and the reasons for each choice are in
 
 | Layer | Choice | Status |
 |---|---|---|
-| Language and framework | Ruby 4.0 (pinned in `mise.toml`) · Rails 8.1 omakase | Rails ruled (A-01); versions technical |
+| Language and framework | the latest stable Ruby and Rails (today Ruby 4.0 and Rails 8.1), pinned to exact versions · omakase | ruled (A-01, A-10) |
 | UI | ERB + Turbo + Stimulus, Propshaft, importmap, **no JS build** | ruled (B-02) |
 | CSS | Tailwind v4 + daisyUI 5, vendored and compiled by `tailwindcss-ruby` | ruled (the owner's request for this package) |
 | Database | SQLite in WAL mode: primary + Solid Queue + Solid Cache + Solid Cable | ruled (C-01) |

@@ -1,6 +1,7 @@
 # Owner decisions
 
-The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. **These rulings win every
+The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. Rulings he added later carry
+the next free ID in their area (A-10). **These rulings win every
 conflict.** If a spec, plan, ADR, mockup or habit disagrees with a ruling, the ruling is right. Fix the other text
 in the same PR.
 
@@ -42,6 +43,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | A-07 | No personal or company information goes into the repository, issues, PRs, fixtures, screenshots or logs. Examples use the bakery demo: "Forno & Farinha" and its cast (`voce`, `marina-demo`, `heitor-demo`, `sonia-demo`, `caio-demo`). |
 | A-08 | The building agent merges its own PRs once CI is green and Bugbot has approved the current head. No human approval is needed at this stage (see M-04). |
 | A-09 | Changing Brain's code is this repository's development process, not an app feature. Users install releases and send ideas through the feedback door (J-06). A developer who also uses Brain runs two instances: the installed app with real data, and a development checkout with demo data. |
+| A-10 | Brain runs the **latest stable** Ruby and Rails, pinned to exact versions, and adopts each new stable release ("We should use the latest stable", 2026-11-30). Previews, betas and release candidates are never used. How and when an upgrade lands: [`stack.md`](../engineering/stack.md), "Version policy". |
 
 ## B. Product shape, install and operations
 

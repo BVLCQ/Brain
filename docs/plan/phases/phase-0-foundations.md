@@ -39,8 +39,12 @@ toolchain and the oracle harness.
   - `tests/test_ci_hardening.py`;
   - `.github/ISSUE_TEMPLATE/*`.
 - **Do:**
-  1. `rails new . --database=sqlite3 --css=tailwind --javascript=importmap --skip-kamal --skip-thruster --skip-docker --skip-action-mailer --skip-action-mailbox --skip-action-text`.
-     Run it on the Ruby pinned in `mise.toml` (4.0.x), keeping the existing `docs/`, `README.md` and `STYLE.md`.
+  1. `rails new . --skip --database=sqlite3 --css=tailwind --javascript=importmap --skip-kamal --skip-thruster --skip-docker --skip-action-mailer --skip-action-mailbox --skip-action-text`.
+     - Use the latest stable Ruby and Rails (A-10). [`stack.md`](../../engineering/stack.md) names them and its
+       "Version policy" says how to confirm that nothing newer is stable.
+     - `--skip` keeps the files already here (`docs/`, `README.md`, `STYLE.md`, `AGENTS.md`, `CLAUDE.md`,
+       `LICENSE`) instead of stopping at an overwrite prompt. Delete the placeholder `.gitignore` before you run
+       it, so that Rails writes its own, then add back `.worktrees/` and `*.local.md`.
   2. Vendor daisyUI 5 (`vendor/daisyui/daisyui.mjs`, `daisyui-theme.mjs`) and record the version in
      [`../../engineering/stack.md`](../../engineering/stack.md).
   3. Add `config/ci.rb` and `bin/ci` with the steps in [`../../engineering/workflow.md`](../../engineering/workflow.md)
@@ -50,27 +54,35 @@ toolchain and the oracle harness.
   4. Write `script/data-gate` and `.github/workflows/data-gate.yml`, ported from Brain 2's gate, exactly as
      [`../../engineering/workflow.md`](../../engineering/workflow.md) §4 specifies:
      - the rules, including opaque attachments and the commit identities;
-     - the private term list: plain and `person:` terms, the canary, the local file, the base64 secret;
+     - the private term list: plain, `person:` and `regex:` lines, the canary, the local file, the base64 secret;
      - it **fails closed**;
      - what each run prints: never a value, and in CI no path for the private list;
      - `pull_request_target`, `main`'s copy, no `if:`, and the commit status `data-gate (status)`.
   5. Write `script/check_agents_docs` (Fizzy's idea). It pins the Ruby version, port 8790, the MCP server names
-     (`brain3`/`brain`) and the daisyUI version, and checks that the `CLAUDE.md` imports resolve. Wrap it in
-     `test/static/docs_pins_test.rb`.
+     (`brain3`/`brain`) and the daisyUI version, checks that `mise.toml` and `.ruby-version` name the same Ruby,
+     and checks that the `CLAUDE.md` imports resolve. Wrap it in `test/static/docs_pins_test.rb`.
   6. Write `script/hooks/{pre-commit,commit-msg,pre-push}`, and have `bin/setup` set `core.hooksPath`.
   7. Add `bin/gitleaks-audit` (from Fizzy), actionlint and zizmor.
   8. Add `.github/ISSUE_TEMPLATE/sugestao.yml` and `bug.yml`, ported from Brain 2 in PT-BR, with bakery examples.
   9. Keep `LICENSE` (MIT, Q-04), added with the plan. The data gate allows the owner's name in `LICENSE`'s copyright
      line and nowhere else.
-  10. **OWNER**, in this order:
-      - **before the skeleton PR:** enable Cursor Bugbot on the repository. Create the private term file, with its
-        canary, and add it base64-encoded as the `BRAIN_PRIVATE_TERMS` secret.
-      - **after the skeleton PR merges:** turn on branch protection on `main`, requiring the commit status
-        `data-gate (status)` and the check `ci`. The status does not exist before `main` carries `data-gate.yml`.
+  10. **Repository settings.** On 2026-11-30 the owner did the first two and approved the third:
+      - Cursor Bugbot is on.
+      - The private term file, with its canary, is on the build machine at `~/.config/brain/private-terms`, and the
+        `BRAIN_PRIVATE_TERMS` secret holds it.
+      - **You** turn on protection, **after the skeleton PR merges**: the status `data-gate (status)` does not exist
+        before `main` carries `data-gate.yml`. Create a ruleset on the default branch, with no bypass, that mirrors
+        Brain 2's:
+        - changes reach `main` only through a pull request, with no approval required and squash merge only;
+        - the commit status `data-gate (status)` and the check `ci` are required;
+        - force pushes and deletion are blocked.
+
+        Read the ruleset back with `gh api` and put it in the phase report.
 - **Tests:**
   - data-gate tests, one per rule, with synthetic terms. A planted term fails with the rule and line locally, and
     with the rule only in CI mode. **The output never contains the term.**
-  - the list's failures: missing, empty, comment-only, a term under four characters.
+  - the list's failures: missing, empty, comment-only, a term under four characters, a `regex:` line that does not
+    compile.
   - CI hardening, ported from Brain 2's `test_ci_hardening.py`:
     - the gate's trigger, with no `if:`;
     - the secret only in the gate step's `env:`, and no `set -x`;
@@ -82,10 +94,11 @@ toolchain and the oracle harness.
   - the gate was proved **before** the merge with a throwaway mirror workflow, because the skeleton PR's own
     `data-gate.yml` cannot run on it. The proof is a synthetic-term run, then the real list on a clean tree, with the
     status read back. The mirror is then deleted;
-  - **after** the merge and the owner's protection: a draft PR that plants only the canary goes from `pending` to
+  - the ruleset is active, and the phase report shows it as read back;
+  - **after** the merge and the protection: a draft PR that plants only the canary goes from `pending` to
     `failure`, and its public log names the rule, with no path and no term. The PR is then closed and its branch
     deleted.
-- **Rulings:** A-07, M-03, M-04, A-08 · **Depends on:** —
+- **Rulings:** A-07, A-10, M-03, M-04, A-08 · **Depends on:** —
 
 ### P0-02 Evidence toolchain
 

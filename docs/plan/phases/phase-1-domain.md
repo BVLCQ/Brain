@@ -10,7 +10,8 @@ Rules for every task:
    `file:line` ([`../../reference/v2/v2-inventory/01-ledger-core.md`](../../reference/v2/v2-inventory/01-ledger-core.md)
    lists most of them). Then write the tests, then the code.
 2. **Port the test cases, not the mechanics.** Each task names the Brain 2 test files whose cases it ports.
-3. **PT-BR messages stay identical**, unless a message mentions a command line (L-07).
+3. **PT-BR messages stay identical**, unless a message mentions a command line (L-07) or trips the data gate. In
+   that case, change as few words as you can.
 4. **The domain suite runs in under a minute** (M-01).
 5. **Every domain method records its event.** The static test `every_domain_method_tracks_test` stays green.
 6. **Tests are the Done when.** If a task lists **Tests** and no **Done when**, it is done when those tests pass

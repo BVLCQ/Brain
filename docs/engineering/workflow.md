@@ -5,7 +5,8 @@ The short version is in [`AGENTS.md`](../../AGENTS.md). This file is the long ve
 ## 1. Pick up a task
 
 1. Take the next open task in the current phase (`docs/plan/phases/phase-N-*.md`). The roadmap
-   ([`docs/plan/roadmap.md`](../plan/roadmap.md)) says which phases may run in parallel.
+   ([`docs/plan/roadmap.md`](../plan/roadmap.md)) says which phases may run in parallel. When you start a phase,
+   apply the version policy in [`stack.md`](stack.md) first (A-10).
 2. Read, in this order:
    - the rulings the task cites (`docs/product/decisions.md`);
    - the spec section;
@@ -75,22 +76,30 @@ contains any of the following:
 These are the real names, companies, domains, products and channels that must never appear. The list is **never
 committed**, because publishing it would publish the very data it protects.
 
-- **Format.** UTF-8 text with one term per line (or comma-separated); a line starting with `#` is a comment.
-  - A plain term matches as a case-insensitive substring of the raw text. `<company>_prod`, `<company>VPN` and
+- **Format.** UTF-8 text with one term per line; a line starting with `#` is a comment.
+  - A plain line matches as a case-insensitive substring of the raw text. `<company>_prod`, `<company>VPN` and
     `<company>-demo` are all findings.
-  - A line `person: <name>` marks a person's name. It matches as a whole word, case-insensitive, after
-    declared-fictional slugs (`<name>-demo`) are removed. A cast slug therefore never collides with a real person
-    who has the same first name.
-  - This is Brain 2's split between its private list and its ledger terms.
-- **One canary term.** The list carries one random string with no meaning. It is the only term a test may plant in a
-  public PR (P0-01).
+  - `person: <name>` matches as a whole word, case-insensitive, after declared-fictional slugs (`<name>-demo`) are
+    removed. A cast slug therefore never collides with a real person who has the same first name.
+  - `regex: <pattern>` is a case-insensitive regular expression on the raw text, for a shape a plain term cannot
+    express, such as an account ID format. It uses only syntax that Ruby and Python read the same way.
+  - `canary: <value>` is one random string with no meaning, matched like a plain line. It is the only term a test
+    may plant in a public PR (P0-01). Read it with `grep '^canary:'`, and never open the rest of the file.
+  - Plain lines and `person:` lines are Brain 2's split between its private list and its ledger terms.
+- **Many names are also ordinary words.** When the gate flags ordinary text, reword that line. Never edit, weaken or
+  bypass the list. A finding inside a vendored third-party file cannot be reworded: leave that file out of the
+  commit and ask the owner in the session, never in an issue, a PR or a file. The local gate shows him the file and
+  line.
 - **Locally**, the gate reads the file at `BRAIN_PRIVATE_TERMS_FILE` (default `~/.config/brain/private-terms`, mode
   0600, outside every repository). Without it, the hooks stop and say how to create it.
 - **In CI**, it reads the repository secret `BRAIN_PRIVATE_TERMS`: the same file, **base64-encoded**, like Brain 2's
   `PUBLIC_DENYLIST_B64`. The gate step decodes it into a 0600 temporary file.
 - **Fail closed.** These are errors, never a pass:
   - a missing, unreadable, empty or comment-only list;
-  - a term shorter than four characters, which would match everything.
+  - a term shorter than four characters, which would match everything;
+  - a `regex:` line that does not compile.
+- **The owner keeps the list.** It is built from his Brain 2 data: people, companies, domains and account IDs. When
+  it changes, the same file is uploaded to the secret again.
 
 ### Where it runs, and what it prints
 
