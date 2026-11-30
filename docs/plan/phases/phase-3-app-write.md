@@ -1,0 +1,31 @@
+# Phase 3 — The app, writing (and the command layer)
+
+**Goal:** the owner runs his whole day in the browser. Every Brain 2 form has a web form, every gate works, every
+change can be undone, and every action is a command in the catalog that the CLI and MCP will use in Phase 4
+([ADR-0002](../../adr/0002-the-json-api-is-the-command-layer.md)).
+
+Inventories:
+
+- forms: [`../../reference/v2/E-forms-map.md`](../../reference/v2/E-forms-map.md);
+- commands: [`../../reference/v2/C-cli-to-v3-map.md`](../../reference/v2/C-cli-to-v3-map.md);
+- flows that existed only in the TUI: [`../../reference/v2/v2-inventory/10-tui-changelog.md`](../../reference/v2/v2-inventory/10-tui-changelog.md).
+
+**Exit:** the owner does a full day on the demo in Brain 3 without Brain 2's panel or TUI. Catalog parity, the
+presence table and the keyboard tests are green.
+
+| ID | Task | Do | Done when | Rulings | Depends |
+|---|---|---|---|---|---|
+| P3-01 | Command catalog and the JSON face | per-action declaration (name, params schema, presence, gate, inverse, summary, example); `GET /commands.json`; the jbuilder envelope; the error mapping (F-06 codes → HTTP); presence and gate checks in a controller concern; `catalog_parity_test` and `undo_declared_test` skeletons | contract snapshot of the catalog; every error code produced by a request test | F-01, F-02, F-06, D-07 | P2-14 |
+| P3-02 | Forms | server-side form definitions from the catalog; natural dates (`hoje · amanhã · sex · +3d · 20/10`) and durations (`90m · 2h · 1h30 · 1d`) parsed on the server with a live preview; edits send only changed fields; `combobox` (people, projects, deliverables, areas) with inline "nova pessoa" | system test per form family (E-forms-map) | E-15, L-06, U11 | P3-01 |
+| P3-03 | Gates in the UI | `confirm`, `exact_payload` (payload, destination, short digest; editing cancels), `structural` (diff + required reason), `reason`, `typed_consent`; approvals recorded `via: ui` | request test per gated command: refused without the gate, accepted with it | D-04, D-06, U14 | P3-02 |
+| P3-04 | Undo | toast with **Desfazer** and ⌘Z; `Event#undo` through the declared inverse; undo entries in the drawer | system test: change → undo → state equal to before, plus both events in history | D-07, E-11 | P3-01 |
+| P3-05 | Live jobs | `Run` model (steps, states, messages, retry, resume); `live_job` controller over Turbo Streams; never modal; the owner can navigate away and come back | system test: a fake three-step job, one failure, retry to ✓ | E-12, U3 | P3-01 |
+| P3-06 | Tarefas writes | new, edit, close (how and outcome), drop, reopen, due and confirm due, park, effort, priority, people, blockers; drag between columns, where a refused move snaps back with the model's reason; mine-for-other refused; L-21 warning | system flows; presence table rows | G-09, G-10, L-21 | P3-03 |
+| P3-07 | Revisão writes | answer (options or free text), reply in the thread, discard; accept and reject proposals (reject needs a reason); batch accept for proposals only, one event each; duplicates merge or keep | system tests per kind; batch test asserts N events | D-08, D-09, G-08 | P3-03 |
+| P3-08 | Planejamento writes | goal and project create, edit, close and remove (structural gate, diff + reason; remove only without history); deliverable add, edit and state; declared progress; plan history | system flow; structural gate × presence | C-09, D-04, K-01 | P3-03 |
+| P3-09 | Records writes | decisions (add, supersede); wins; people (add, edit, alias, merge; merge is an owner act with undo); notes | system tests | K-03 | P3-03 |
+| P3-10 | Portfólio writes | areas; processes (add, update, retire); opportunities (add, update, status with laterals needing a reason, score suggest or confirm, promote through the structural gate); doc link and unlink | refusals mirrored (`em-andamento` only by promotion) | K-02 | P3-03 |
+| P3-11 | Documentos writes | drop zone for files and folders (copy or move the original; duplicate dialog by sha256); quick note (`n`); discard with a reason | system test with a synthetic drop; dedupe | E-16 | P3-03 |
+| P3-12 | Configurações writes | Perfil (apply a proposed change; C-10); Rotina (shifts); Fontes; Repositórios; Portas (switches; destinations later); Aparência; preferences; secrets are write-only fields; settings writes through the API (B-12) | request tests; "secrets never readable back" test | B-12, B-14, C-10, G-03, M-05 | P3-03 |
+| P3-13 | "O que o agente fez sozinho" and the drawer | `/atividade/hoje` (autonomous actions with evidence, provenance and Desfazer); the Início link; the activity drawer's plain-language line for every command family | system test: each command family produces a line | D-03, E-10 | P3-04 |
+| P3-14 | Parity suites and the report | `catalog_parity_test` over every command; the presence table complete; keys equal to controls on every page; `docs/reports/phase-3.md` with try-it recipes for the daily loop | all green; report merged | E-02, F-01, M-02 | P3-01 … P3-13 |

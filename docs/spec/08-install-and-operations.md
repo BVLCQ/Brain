@@ -1,0 +1,173 @@
+# 08 — Install, setup, updates and operations
+
+This file exists to make one sentence false: a second user tried to install Brain 2, could not finish the setup,
+and needed an AI assistant to complete it (L-03).
+
+## 1. Acceptance: user 2 (A-06)
+
+A fresh install on a **second, clean machine** (macOS), done by the owner as a non-developer would do it:
+
+- no Homebrew, no Command Line Tools, no Ruby beyond the system's;
+- no agent helping;
+- the same run on a clean Ubuntu 24.04 and on Windows 11 + WSL2.
+
+| Milestone | Target |
+|---|---|
+| From the install command to the setup wizard's first screen | measured in P0-04; the target is set from that measurement, never guessed |
+| To a working first day: profile, one goal, one note processed, memory in embed mode with the runtime installed | same |
+| Prompts that are not Brain's | only the OS password (container runtime) and the Apple or OrbStack windows, each announced before it appears |
+| Failure | every failure names the step and its message, has a "tentar de novo" that resumes, and needs no log reading (B-06) |
+
+Each run is recorded in `docs/reports/install-<platform>-<date>.md` with timings, a screen recording and the step
+log.
+
+## 2. One command (B-03)
+
+```
+curl -fsSL https://raw.githubusercontent.com/BVLCQ/Brain/main/script/install | sh
+```
+
+The installer is `script/install`. It never asks a question that is Brain's own, never needs `sudo`, and is
+idempotent: running it again checks and repairs.
+
+1. Detect the OS, the architecture and WSL.
+   - Native Windows is refused with the WSL2 guide (B-05).
+   - Under WSL2 it prepares the Windows side as well (§3).
+2. Install **mise** if it is missing (into `~/.local/bin`), then the pinned **Ruby**. mise installs a precompiled
+   Ruby where one exists. P0-04 proves which platforms get a precompiled Ruby and what happens elsewhere.
+3. Install the **release**: the app plus its gems, prebuilt for the platform so that no compiler runs on the user's
+   machine. The packaging (a release tarball with a vendored bundle, or `bundle install` with only
+   precompiled-platform gems) is decided by P0-04 and recorded in an ADR.
+4. Create the data directory, `master.key` and the credentials ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)),
+   then prepare the databases.
+5. Register **one login service**: a launchd agent `app.brain.<instance>` on macOS, or a systemd user unit on
+   Linux and WSL2. It runs Puma with Solid Queue on `127.0.0.1:8790`, or the next free port, which is recorded
+   (B-09, B-10).
+6. Install the **app icon** and the `brain` CLI on PATH (§3).
+7. Wait for `/up`, then open the browser on a one-time session link. That leads to the setup wizard on first run.
+8. Print one line ("Brain instalado. Abra pelo ícone Brain.") and exit 0.
+
+**Every step is logged** (B-06) with start, end, the command, the exit code and the tail of stderr:
+
+- macOS: `~/Library/Logs/Brain/install-<date>.log`;
+- Linux and WSL2: `${XDG_STATE_HOME:-~/.local/state}/brain/`.
+
+On failure the installer prints the step that stopped, its last error line, the log path and the one command to
+retry. The wizard shows the same card, with "copiar diagnóstico". The diagnostic replaces the home path with `~`,
+leaves out the environment and secrets, and includes the version, OS, architecture, each step with its state and
+duration, and the error.
+
+`BRAIN_INSTALL_NO_OPEN=1` finishes without opening a browser, for CI and agent-assisted installs.
+
+## 3. The app icon (B-03)
+
+Brain 2's icon and behaviour are kept:
+
+- **macOS:** `~/Applications/Brain.app`, with Brain 2's icon.
+- **Linux:** a `.desktop` entry.
+- **Windows (WSL2):** a desktop shortcut that runs `brain open` inside the WSL distribution and opens the Windows
+  browser through `wslview` (B-05).
+
+`brain open` is what the icon runs. It does four things, in order:
+
+1. Start the service if it is not running.
+2. **Check for an update in the background** and apply it only when one is needed (§5).
+3. **Focus the Brain that is already open**, reusing the existing browser tab where the platform allows it (Brain 2
+   reused tabs through AppleScript on macOS). Otherwise open a new tab with a one-time session link.
+4. Return immediately. The update never blocks opening.
+
+## 4. The setup wizard (B-13)
+
+The setup wizard is called "Configuração", never onboarding. It is a page per step, and each step that does work is
+a live job (E-12). Skipping a step that carries information creates a visible task (U6). Every step stays reachable
+later from Configurações › Visão geral (U9).
+
+These are Brain 2's steps (`brainlib/setup.py`, `WEB_STEPS`), with the same ids, names and groups, minus "A
+conversa" (B-13):
+
+| Group | Step (Brain 2 id) | The owner | Brain |
+|---|---|---|---|
+| Você | Boas-vindas (`inicio`) | chooses: new Brain · import from Brain 2 ([`09`](09-import-from-v2.md)) · look at the demo | — |
+| Você | Você e sua rotina (`voce`) | name, how to be called, role, e-mail; **work shifts**, several per day if needed (B-14) | creates the owner `Person`; time zone from the machine, always (B-14) |
+| Você | Sobre você (`sobre`) | free text, **or an uploaded file** (an onboarding document, a CV, a role description) | the file becomes an original; the agent proposes the profile; the owner applies it (C-10) |
+| Conexões | Seu agente (`agente`) | picks a detected agent or "outro" | Conectar + "testar agora" ([`07`](07-agents-and-pipeline.md) §6) |
+| Conexões | Conectores e fontes (`conectores`) | picks what the agent may read | `Source` rows; the read tools allowed |
+| Conexões | Memória (`memoria`) | none / embed / full; providers; models per operation | the error-proof runtime contract ([`05`](05-memory.md) §1) |
+| Conexões | Chaves e portas (`chaves`) | provider keys (write-only); connects Google and GitHub; switches doors on | OAuth flows ([ADR-0005](../adr/0005-google-through-user-oauth.md)); `Credential` rows |
+| O cérebro | A máquina (`maquina`) | Auto-sync times; start Brain at login | recurring schedule; login service and container runtime checks |
+| Começando | Goals e projetos (`planejamento`) | types goals, **or drops files** (one-pagers, plans) | files become originals; the agent proposes the tree; the owner approves it (structural gate) |
+| Começando | Pronto (`pronto`) | — | what is on and what is off, and the first three things to do |
+
+Onboarding in the sense of teaching the app is a separate feature and is not in this plan.
+
+## 5. Updates (B-08, B-15)
+
+- The release feed is GitHub Releases of this repository. The check runs daily and on every icon click (purpose
+  `update.check`).
+- An apply runs as a live job: download, verify the checksum, unpack beside the current version, run migrations
+  (after a backup), switch `current`, restart the service, run the health check. **On failure it switches back
+  automatically** and says so.
+- Migrations must be reversible, or paired with the pre-update backup.
+- **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with
+  the full changelog behind a toggle.
+- Auto-sync only checks; applying is the icon's job, or "Atualizar agora" in Configurações › Atualização.
+
+## 6. Health that fixes (B-07)
+
+- Configurações › Saúde shows one row per check:
+  - instance, database integrity, disk;
+  - the Hindsight runtime, server, banks and sync;
+  - the agent registrations and their logins;
+  - sources with failures;
+  - the Google and GitHub connections;
+  - the update and the backup age;
+  - clock and time zone;
+  - the login service.
+- Each row shows a level (ok, aviso or erro), the cause in plain words, when it was last checked, and a **button**
+  ("Reparar", "Agendar", "Abrir Fontes", "Entrar de novo no agente").
+- **"Corrigir tudo o que é seguro"** applies the fixes that carry no risk and shows the result.
+- The same checks are available as JSON: `brain health --json` and `brain_health.checks`. A fix that changes
+  settings shows its effect first.
+- No screen ever shows a terminal command.
+
+## 7. Coexistence with Brain 2 (B-10)
+
+- Until the switch, the new app is labelled **"Brain 3"**, uses port 8790 (Brain 2 uses 8787) and the login
+  service label `app.brain3.<instance>`, and registers its MCP server as `brain3`.
+- Its Hindsight uses its own Compose project, container name and port. It never takes over Brain 2's `hindsight`
+  container.
+- At the switch ([`09`](09-import-from-v2.md) §4) it becomes `brain`, and Brain 2's services are stopped. They are
+  not removed, so the owner can still go back.
+
+## 8. Platforms and CI
+
+| Platform | Status |
+|---|---|
+| macOS 14+ (arm64, x86_64) | supported |
+| Linux glibc (x86_64, arm64), Ubuntu 22.04/24.04 and Debian 12 first | supported |
+| Windows 11 + WSL2 (Ubuntu) | supported through WSL2 (B-05); the Windows browser opens the app |
+| native Windows | not supported; the installer explains WSL2 |
+
+CI (GitHub Actions, details in [`testing.md`](../engineering/testing.md)) runs:
+
+- tests on `ubuntu-24.04` and `macos-latest`;
+- system tests in headless Chrome;
+- the data gate;
+- **clean-install jobs** (B-06): a clean `ubuntu:24.04` container and a macOS runner, each running `script/install`
+  to a healthy `/up` and the wizard's first screen, with the install log uploaded as an artifact;
+- the release workflow, which builds per-platform artifacts.
+
+## 9. Operations
+
+- **Logs:** `<data>/log/` (rotated); Auto-sync run logs are kept per run.
+- **Support bundle:** one button. It zips the logs and the Health results (no data, no secrets) for
+  troubleshooting.
+- **Uninstall** (Configurações › Instância):
+  - removes the service, the icon, the CLI link, the app versions and the agent registrations, asking about each;
+  - keeps the data directory, unless the owner ticks "apagar meus dados" and types the folder name.
+- **A developer who also uses Brain** (A-09) runs two instances:
+  - the installed Brain, for real data, on port 8790;
+  - a development checkout (`bin/dev`, port 3000) with the demo data in the repository's `storage/`.
+
+  A development checkout never points at real data. To test with realistic volume, use the generated scale
+  fixture, never a copy of the owner's data in the repository.

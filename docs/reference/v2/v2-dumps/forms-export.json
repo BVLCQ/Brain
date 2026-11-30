@@ -1,0 +1,3521 @@
+{
+ "goal.new": {
+  "id": "goal.new",
+  "title": "Novo goal {nid}",
+  "cmd": [
+   "plan",
+   "add-goal",
+   "{title}"
+  ],
+  "sub": "Criar goal é mudança estrutural: único gate do sistema. Nasce em PLANNING/goals.md, com linha em PLANNING/log.md e no ledger.",
+  "gate": true,
+  "order": [
+   "why",
+   "reason",
+   "horizon",
+   "quote"
+  ],
+  "where": "both",
+  "tail": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "Marketing com IA onde faz sentido",
+    "req": true
+   },
+   {
+    "id": "horizon",
+    "label": "horizonte",
+    "ph": "hoje · amanhã · sex · +3d · 20/10 · 2026-10-20",
+    "check": "date",
+    "hint": "date",
+    "arg": "--horizon",
+    "xf": "date"
+   },
+   {
+    "id": "why",
+    "label": "por quê",
+    "ph": "o que isto destrava",
+    "arg": "--why"
+   },
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "opcional: por que agora",
+    "arg": "--reason"
+   },
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "digite a resposta literal, ex.: ok",
+    "req": true,
+    "arg": "--approval",
+    "always": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "project.new": {
+  "id": "project.new",
+  "title": "Novo projeto {nid} em {goal}",
+  "cmd": [
+   "plan",
+   "add-project",
+   "{goal}",
+   "{title}"
+  ],
+  "sub": "{goal} · {goal_title}. Criar projeto é mudança estrutural: confirmar aprova a alteração.",
+  "gate": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "Padronização de métricas",
+    "req": true
+   },
+   {
+    "id": "owner",
+    "label": "dono",
+    "ph": "id ou alias da pessoa (opcional)",
+    "suggest": "@people",
+    "arg": "--owner"
+   },
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "opcional: por que agora",
+    "arg": "--reason"
+   },
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "digite a resposta literal, ex.: ok",
+    "req": true,
+    "arg": "--approval",
+    "always": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "deliverable.new": {
+  "id": "deliverable.new",
+  "title": "Novo entregável {nid} em {project}",
+  "cmd": [
+   "plan",
+   "add-deliverable",
+   "{project}",
+   "{title}"
+  ],
+  "sub": "{project} · {project_title}. Entregável não é goal nem projeto: entra no goals.md sem gate (o título não pode ter “·”).",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "Manual de rotinas v1",
+    "req": true,
+    "check": "no_dot"
+   },
+   {
+    "id": "due",
+    "label": "prazo",
+    "ph": "hoje · amanhã · sex · +3d · 20/10 · 2026-10-20",
+    "check": "date",
+    "hint": "date",
+    "arg": "--due",
+    "xf": "date"
+   },
+   {
+    "id": "weight",
+    "label": "peso",
+    "ph": "1 · 2 · 3…",
+    "check": "int:1:",
+    "value": "1",
+    "arg": "--weight",
+    "skip": [
+     "",
+     "1"
+    ]
+   }
+  ],
+  "more": []
+ },
+ "goal.edit": {
+  "id": "goal.edit",
+  "title": "Editar {id}",
+  "cmd": [
+   "plan",
+   "edit",
+   "{id}"
+  ],
+  "sub": "Editar goal é mudança estrutural: confirmar aprova a alteração.",
+  "gate": true,
+  "edit": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "req": true,
+    "init": "title",
+    "arg": "--title"
+   },
+   {
+    "id": "status",
+    "label": "status",
+    "choices": "@node_status",
+    "init": "status",
+    "arg": "--status"
+   },
+   {
+    "id": "horizon",
+    "label": "horizonte",
+    "ph": "vazio remove · hoje · amanhã · sex · +3d · 20/10 · 2026-10-20",
+    "check": "date",
+    "hint": "date",
+    "init": "horizon",
+    "arg": "--horizon",
+    "xf": "date",
+    "clear": [
+     "--horizon",
+     ""
+    ]
+   },
+   {
+    "id": "why",
+    "label": "por quê",
+    "ph": "vazio remove",
+    "init": "why",
+    "arg": "--why",
+    "clear": [
+     "--why",
+     ""
+    ]
+   },
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "opcional: por que mudar",
+    "arg": "--reason"
+   },
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "digite a resposta literal, ex.: ok",
+    "req": true,
+    "arg": "--approval",
+    "always": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "project.edit": {
+  "id": "project.edit",
+  "title": "Editar {id}",
+  "cmd": [
+   "plan",
+   "edit",
+   "{id}"
+  ],
+  "sub": "Editar projeto é mudança estrutural: confirmar aprova a alteração.",
+  "gate": true,
+  "edit": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "req": true,
+    "init": "title",
+    "arg": "--title"
+   },
+   {
+    "id": "status",
+    "label": "status",
+    "choices": "@node_status",
+    "init": "status",
+    "arg": "--status"
+   },
+   {
+    "id": "owner",
+    "label": "dono",
+    "ph": "id ou alias da pessoa · vazio remove",
+    "suggest": "@people",
+    "init": "owner",
+    "arg": "--owner",
+    "clear": [
+     "--owner",
+     ""
+    ]
+   },
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "opcional: por que mudar",
+    "arg": "--reason"
+   },
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "digite a resposta literal, ex.: ok",
+    "req": true,
+    "arg": "--approval",
+    "always": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "deliverable.edit": {
+  "id": "deliverable.edit",
+  "title": "Editar {id}",
+  "cmd": [
+   "plan",
+   "edit",
+   "{id}"
+  ],
+  "sub": "Entregável não é goal nem projeto: a edição entra no goals.md sem gate (o estado — feito, em andamento — segue em espaço/s).",
+  "edit": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "req": true,
+    "check": "no_dot",
+    "init": "title",
+    "arg": "--title"
+   },
+   {
+    "id": "due",
+    "label": "prazo",
+    "ph": "vazio remove · hoje · amanhã · sex · +3d · 20/10 · 2026-10-20",
+    "check": "date",
+    "hint": "date",
+    "init": "due",
+    "arg": "--due",
+    "xf": "date",
+    "clear": [
+     "--due",
+     ""
+    ]
+   },
+   {
+    "id": "weight",
+    "label": "peso",
+    "ph": "1 · 2 · 3…",
+    "check": "int:1:",
+    "init": "weight",
+    "arg": "--weight"
+   }
+  ],
+  "more": []
+ },
+ "deliverable.done": {
+  "id": "deliverable.done",
+  "title": "Marcar {id} como feito",
+  "cmd": [
+   "plan",
+   "deliverable",
+   "{id}",
+   "--status",
+   "feito"
+  ],
+  "sub": "{title}",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "ev",
+    "label": "evidência",
+    "ph": "subiu em produção",
+    "arg": "--evidence"
+   }
+  ],
+  "more": []
+ },
+ "deliverable.state": {
+  "id": "deliverable.state",
+  "title": "Estado de {id}",
+  "cmd": [
+   "plan",
+   "deliverable",
+   "{id}",
+   "--status",
+   "{st}"
+  ],
+  "sub": "{title}",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "st",
+    "label": "estado",
+    "choices": [
+     [
+      "nao-iniciado",
+      "não iniciado"
+     ],
+     [
+      "em-andamento",
+      "em andamento"
+     ],
+     [
+      "feito",
+      "feito"
+     ],
+     [
+      "cancelado",
+      "cancelado"
+     ]
+    ],
+    "init": "status"
+   },
+   {
+    "id": "ev",
+    "label": "evidência",
+    "ph": "opcional",
+    "arg": "--evidence"
+   }
+  ],
+  "more": []
+ },
+ "progress.declare": {
+  "id": "progress.declare",
+  "title": "Declarar progresso de {id}",
+  "cmd": [
+   "progress",
+   "{id}",
+   "{pct}"
+  ],
+  "sub": "Aparece ao lado do calculado; nunca o substitui.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "pct",
+    "label": "percentual",
+    "ph": "0 a 100",
+    "req": true,
+    "check": "int:0:100"
+   },
+   {
+    "id": "note",
+    "label": "nota",
+    "ph": "cardápio andou; reforma não",
+    "arg": "--note"
+   }
+  ],
+  "more": []
+ },
+ "share.export": {
+  "id": "share.export",
+  "title": "Exportar para um colega",
+  "cmd": [
+   "share",
+   "{kind}",
+   "{?target}"
+  ],
+  "sub": "Gera um documento autocontido, sem jargão interno, em vault/reports/share/.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "kind",
+    "label": "tipo",
+    "choices": [
+     [
+      "project",
+      "projeto"
+     ],
+     [
+      "goal",
+      "goal"
+     ],
+     [
+      "status",
+      "status"
+     ],
+     [
+      "period",
+      "período"
+     ]
+    ],
+    "value": "status",
+    "init": "@kind"
+   },
+   {
+    "id": "target",
+    "label": "alvo",
+    "ph": "PROJ-1 · GOAL-1 · 2026-09-01:2026-09-30",
+    "show": {
+     "kind!": [
+      "status"
+     ]
+    },
+    "suggest": "@plan_nodes",
+    "init": "@target"
+   },
+   {
+    "id": "fmt",
+    "label": "formato",
+    "choices": [
+     [
+      "html",
+      "html"
+     ],
+     [
+      "md",
+      "md"
+     ]
+    ],
+    "value": "html",
+    "arg": "--format"
+   }
+  ],
+  "more": []
+ },
+ "action.new": {
+  "id": "action.new",
+  "title": "Nova ação{in_deliv}",
+  "cmd": [
+   "action",
+   "open",
+   "{title}"
+  ],
+  "sub": "Equivalente ao /todo. Sem prazo, o agente oferece uma sugestão (roxa).",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "order": [
+   "list",
+   "owner",
+   "due",
+   "effort",
+   "project",
+   "prio",
+   "deliv",
+   "people",
+   "blocked",
+   "unblocks",
+   "link"
+  ],
+  "where": "both",
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "o que precisa acontecer",
+    "req": true,
+    "hint": "dup_action"
+   },
+   {
+    "id": "due",
+    "label": "prazo",
+    "ph": "hoje · amanhã · sex · +3d · 20/10 · 2026-10-20",
+    "check": "date",
+    "hint": "date",
+    "arg": "--due",
+    "xf": "date"
+   },
+   {
+    "id": "effort",
+    "label": "esforço",
+    "ph": "90m · 2h · 1h30 · 1d",
+    "check": "duration",
+    "arg": "--effort"
+   },
+   {
+    "id": "goal",
+    "label": "goal",
+    "choices": "@goal_filter",
+    "value": "—",
+    "init": ":goal_of"
+   },
+   {
+    "id": "project",
+    "label": "projeto",
+    "choices": "@projects_of_goal",
+    "depends": "goal",
+    "value": "—",
+    "init": "project",
+    "arg": "--project",
+    "skip": [
+     "—",
+     ""
+    ]
+   },
+   {
+    "id": "prio",
+    "label": "prioridade",
+    "choices": [
+     [
+      "normal",
+      "normal"
+     ],
+     [
+      "alta",
+      "alta"
+     ],
+     [
+      "baixa",
+      "baixa"
+     ]
+    ],
+    "value": "normal",
+    "arg": "--priority",
+    "skip": [
+     "normal"
+    ]
+   },
+   {
+    "id": "list",
+    "label": "lista",
+    "choices": [
+     [
+      "mine",
+      "mine — eu devo"
+     ],
+     [
+      "waiting",
+      "waiting — outra pessoa me deve"
+     ],
+     [
+      "watching",
+      "watching — só contexto"
+     ]
+    ],
+    "value": "mine",
+    "init": "@list",
+    "arg": "--list",
+    "skip": [
+     "mine"
+    ]
+   },
+   {
+    "id": "owner",
+    "label": "dono",
+    "ph": "eu (ou id/alias da pessoa)",
+    "suggest": "@people",
+    "value": "eu",
+    "init": "@owner",
+    "fill": [
+     "list",
+     "owner_for_list"
+    ],
+    "arg": "--owner"
+   },
+   {
+    "id": "deliv",
+    "label": "entregável",
+    "ph": "9 (do projeto escolhido) ou PROJ-#.# · opcional",
+    "check": "deliv",
+    "hint": "deliv",
+    "init": "@deliv",
+    "arg": "--deliverable",
+    "xf": "deliv"
+   },
+   {
+    "id": "people",
+    "label": "pessoas",
+    "ph": "marina-demo, heitor-demo (opcional)",
+    "suggest": "@people",
+    "arg": "--people"
+   },
+   {
+    "id": "blocked",
+    "label": "bloqueada por",
+    "ph": "TASK-#### (opcional)",
+    "suggest": "@actions",
+    "arg": "--blocked-by",
+    "xf": "nospace"
+   },
+   {
+    "id": "unblocks",
+    "label": "destrava",
+    "ph": "TASK-#### (opcional)",
+    "suggest": "@actions",
+    "arg": "--unblocks",
+    "xf": "nospace"
+   },
+   {
+    "id": "link",
+    "label": "link",
+    "ph": "URL ou arquivo de origem (opcional)",
+    "arg": "--link"
+   }
+  ],
+  "more": []
+ },
+ "action.edit": {
+  "id": "action.edit",
+  "title": "Editar {id}",
+  "cmd": [
+   "action",
+   "update",
+   "{id}"
+  ],
+  "sub": "{title}",
+  "edit": true,
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "req": true,
+    "init": "title",
+    "arg": "--title"
+   },
+   {
+    "id": "due",
+    "label": "prazo",
+    "ph": "vazio remove o prazo",
+    "check": "date",
+    "hint": "date",
+    "init": "due",
+    "arg": "--due",
+    "xf": "date",
+    "clear": [
+     "--clear-due"
+    ]
+   },
+   {
+    "id": "effort",
+    "label": "esforço",
+    "ph": "90m · 2h · 1h30 · 1d",
+    "check": "duration",
+    "init": "effort_min:dur",
+    "arg": "--effort"
+   },
+   {
+    "id": "prio",
+    "label": "prioridade",
+    "choices": [
+     [
+      "normal",
+      "normal"
+     ],
+     [
+      "alta",
+      "alta"
+     ],
+     [
+      "baixa",
+      "baixa"
+     ]
+    ],
+    "init": "priority:prio",
+    "arg": "--priority"
+   },
+   {
+    "id": "goal",
+    "label": "goal",
+    "choices": "@goal_filter",
+    "value": "—",
+    "init": ":goal_of"
+   },
+   {
+    "id": "project",
+    "label": "projeto",
+    "choices": "@projects_of_goal",
+    "depends": "goal",
+    "value": "—",
+    "init": "project",
+    "arg": "--project",
+    "skip": [
+     "—",
+     ""
+    ]
+   },
+   {
+    "id": "deliv",
+    "label": "entregável",
+    "ph": "só o número, no projeto escolhido (9 → PROJ-1.9), ou PROJ-#.#",
+    "check": "deliv",
+    "hint": "deliv",
+    "init": ":deliv_short",
+    "base": "deliverable",
+    "arg": "--deliverable",
+    "xf": "deliv"
+   },
+   {
+    "id": "blocked",
+    "label": "bloqueada por",
+    "ph": "TASK-#### (a CLI não remove bloqueio)",
+    "suggest": "@actions",
+    "init": "blocked_by_all:csvc",
+    "arg": "--blocked-by",
+    "xf": "nospace"
+   },
+   {
+    "id": "people",
+    "label": "pessoas",
+    "ph": "adiciona: marina-demo, heitor-demo",
+    "suggest": "@people",
+    "arg": "--people",
+    "xf": "new_people",
+    "always": true
+   },
+   {
+    "id": "list",
+    "label": "lista",
+    "choices": [
+     [
+      "mine",
+      "mine — eu devo"
+     ],
+     [
+      "waiting",
+      "waiting — outra pessoa me deve"
+     ],
+     [
+      "watching",
+      "watching — só contexto"
+     ]
+    ],
+    "init": "list",
+    "arg": "--list"
+   },
+   {
+    "id": "owner",
+    "label": "dono",
+    "ph": "reatribui: eu, id ou alias",
+    "suggest": "@people",
+    "init": ":owner_shown",
+    "base": ":owner_base",
+    "fill": [
+     "list",
+     "owner_for_list"
+    ],
+    "arg": "--owner",
+    "xf": "lower_eu"
+   },
+   {
+    "id": "note",
+    "label": "nota",
+    "ph": "vai para o histórico da ação",
+    "arg": "--note",
+    "always": true
+   }
+  ],
+  "more": []
+ },
+ "action.close": {
+  "id": "action.close",
+  "title": "Fechar {id}",
+  "cmd": [
+   "action",
+   "close",
+   "{id}",
+   "--how",
+   "{how}"
+  ],
+  "sub": "{title}",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "how",
+    "label": "como foi",
+    "ph": "enviei o draft, Heitor-demo confirmou",
+    "req": true
+   },
+   {
+    "id": "outcome",
+    "label": "resultado",
+    "ph": "opcional: resultado observável (vira entrega WIN-####)",
+    "arg": "--outcome"
+   }
+  ],
+  "more": []
+ },
+ "action.due": {
+  "id": "action.due",
+  "title": "Prazo de {id}",
+  "cmd": [
+   "action",
+   "update",
+   "{id}"
+  ],
+  "sub": "{due_sub}",
+  "edit": true,
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "due",
+    "label": "prazo",
+    "ph": "hoje · amanhã · sex · +3d · 20/10 · 2026-10-20",
+    "check": "date",
+    "hint": "date",
+    "init": "due",
+    "arg": "--due",
+    "xf": "date",
+    "clear": [
+     "--clear-due"
+    ],
+    "always": true
+   }
+  ],
+  "more": []
+ },
+ "action.drop": {
+  "id": "action.drop",
+  "title": "Descartar {id}",
+  "cmd": [
+   "action",
+   "drop",
+   "{id}",
+   "--reason",
+   "{reason}"
+  ],
+  "sub": "Não foi feita e não será. O histórico fica no ledger.",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "projeto cancelado",
+    "req": true
+   }
+  ],
+  "more": []
+ },
+ "action.merge": {
+  "id": "action.merge",
+  "title": "Mesclar {id}",
+  "cmd": [
+   "action",
+   "merge",
+   "{id}",
+   "--into",
+   "{into}",
+   "--by",
+   "owner"
+  ],
+  "sub": "“{title}” é duplicada: o que ela tem (pessoas, link, prazo, bloqueios) passa para a que fica.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "into",
+    "label": "mesclar em (TASK)",
+    "ph": "TASK-####",
+    "req": true,
+    "check": "merge_into",
+    "suggest": "@actions"
+   },
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "opcional",
+    "arg": "--reason"
+   }
+  ],
+  "more": []
+ },
+ "action.reopen": {
+  "id": "action.reopen",
+  "title": "Reabrir {id}",
+  "cmd": [
+   "action",
+   "reopen",
+   "{id}",
+   "--reason",
+   "{reason}"
+  ],
+  "sub": "{title}",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "faltou a parte do México",
+    "req": true
+   }
+  ],
+  "more": []
+ },
+ "note.add": {
+  "id": "note.add",
+  "title": "Nova nota",
+  "cmd": [
+   "note",
+   "add"
+  ],
+  "sub": "Cai na inbox como arquivo .md (nome: vínculo-data-note). O /dump arquiva no RAW; até lá e depois, a nota aparece no detalhe do vínculo, abaixo do histórico.",
+  "order": [
+   "link",
+   "text"
+  ],
+  "where": "both",
+  "tail": [],
+  "fields": [
+   {
+    "id": "text",
+    "label": "nota",
+    "ph": "escreva à vontade: ideias, contexto, o que ouviu…",
+    "req": true,
+    "multi": true,
+    "init": "@text",
+    "arg": "--text"
+   },
+   {
+    "id": "link",
+    "label": "vínculo",
+    "ph": "TASK-#### · GOAL-# · PROJ-# · PROJ-#.# (opcional)",
+    "check": "note_link",
+    "hint": "note_link",
+    "suggest": "@link_targets",
+    "init": "@link",
+    "arg": "--link",
+    "xf": "note_link"
+   }
+  ],
+  "more": []
+ },
+ "proposal.accept": {
+  "id": "proposal.accept",
+  "title": "Aceitar {id}",
+  "cmd": [
+   "proposal",
+   "accept",
+   "{id}",
+   "--quote",
+   "{quote}"
+  ],
+  "sub": "{summary}",
+  "gate": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "quote",
+    "label": "sua resposta",
+    "ph": "ok, pode fechar",
+    "req": true,
+    "auto": "surface"
+   },
+   {
+    "id": "how",
+    "label": "como foi",
+    "req": true,
+    "show": {
+     "@kind": [
+      "fechar-acao"
+     ]
+    },
+    "init": "@summary"
+   },
+   {
+    "id": "effort",
+    "label": "novo esforço",
+    "ph": "90m · 2h · 1h30",
+    "req": true,
+    "show": {
+     "@kind": [
+      "reestimar"
+     ]
+    },
+    "check": "duration"
+   }
+  ],
+  "more": [
+   [
+    "prop_close",
+    [
+     "action",
+     "close",
+     "{@target}",
+     "--how",
+     "{how}",
+     "--by",
+     "owner"
+    ]
+   ],
+   [
+    "prop_effort",
+    [
+     "action",
+     "update",
+     "{@target}",
+     "--effort",
+     "{effort}",
+     "--by",
+     "owner"
+    ]
+   ],
+   [
+    "prop_merge",
+    [
+     "action",
+     "merge",
+     "{@target}",
+     "--into",
+     "{@into}",
+     "--by",
+     "owner"
+    ]
+   ],
+   [
+    "prop_drop",
+    [
+     "action",
+     "drop",
+     "{@target}",
+     "--reason",
+     "duplicada de {@into}",
+     "--duplicate-of",
+     "{@into}",
+     "--by",
+     "owner"
+    ]
+   ]
+  ]
+ },
+ "proposal.reject": {
+  "id": "proposal.reject",
+  "title": "Rejeitar {id}",
+  "cmd": [
+   "proposal",
+   "reject",
+   "{id}",
+   "--quote",
+   "{quote}"
+  ],
+  "sub": "{summary}",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "quote",
+    "label": "sua resposta",
+    "ph": "não, ainda falta o México",
+    "req": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "ask.answer": {
+  "id": "ask.answer",
+  "title": "Responder {id}",
+  "cmd": [
+   "ask",
+   "answer",
+   "{id}",
+   "{answer}",
+   "--by",
+   "owner"
+  ],
+  "sub": "{text}",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "answer",
+    "label": "resposta",
+    "ph": "texto livre",
+    "req": true,
+    "suggest": "@ask_options"
+   }
+  ],
+  "more": []
+ },
+ "ask.drop": {
+  "id": "ask.drop",
+  "title": "Descartar {id}",
+  "cmd": [
+   "ask",
+   "drop",
+   "{id}",
+   "--reason",
+   "{reason}"
+  ],
+  "sub": "{text}",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "já resolvi / não importa",
+    "req": true
+   }
+  ],
+  "more": []
+ },
+ "outbox.draft": {
+  "id": "outbox.draft",
+  "title": "Rascunhar mensagem",
+  "cmd": [
+   "outbox",
+   "draft",
+   "--to",
+   "{to}",
+   "--text",
+   "{text}"
+  ],
+  "sub": "Nada sai sem a sua aprovação do texto exato (porta 2). O agente envia depois, como você; o texto aprovado fica travado por hash.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "to",
+    "label": "para",
+    "ph": "id da pessoa ou #canal",
+    "req": true,
+    "check": "recipient",
+    "suggest": "@recipients",
+    "init": "@to"
+   },
+   {
+    "id": "text",
+    "label": "texto",
+    "ph": "Oi …",
+    "req": true,
+    "init": "@text"
+   },
+   {
+    "id": "ref",
+    "label": "ref",
+    "ph": "TASK-####",
+    "suggest": "@actions",
+    "init": "@ref",
+    "arg": "--ref"
+   },
+   {
+    "id": "why",
+    "label": "por quê",
+    "init": "@why",
+    "arg": "--why"
+   },
+   {
+    "id": "channel",
+    "label": "canal",
+    "choices": [
+     [
+      "slack",
+      "slack"
+     ],
+     [
+      "email",
+      "email"
+     ]
+    ],
+    "value": "slack",
+    "arg": "--channel",
+    "skip": [
+     "slack"
+    ]
+   }
+  ],
+  "more": []
+ },
+ "outbox.approve": {
+  "id": "outbox.approve",
+  "title": "Aprovar {id} → {to_name}",
+  "cmd": [
+   "outbox",
+   "approve",
+   "{id}",
+   "--quote",
+   "{quote}"
+  ],
+  "sub": "Você aprova este texto exato. Se mudar uma palavra, a aprovação cai.",
+  "gate": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "enviar {n}",
+    "req": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "outbox.cancel": {
+  "id": "outbox.cancel",
+  "title": "Cancelar {id}",
+  "cmd": [
+   "outbox",
+   "cancel",
+   "{id}"
+  ],
+  "sub": "{text}",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "opcional",
+    "arg": "--reason"
+   }
+  ],
+  "more": []
+ },
+ "focus.plan": {
+  "id": "focus.plan",
+  "title": "Planejar foco",
+  "cmd": [
+   "focus",
+   "plan",
+   "--days",
+   "{days}"
+  ],
+  "sub": "Blocos EDF nas suas ações mine com prazo. Nada vai ao calendário ainda.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "days",
+    "label": "horizonte (dias)",
+    "req": true,
+    "check": "int:1:30",
+    "init": "@days"
+   }
+  ],
+  "more": []
+ },
+ "focus.approve": {
+  "id": "focus.approve",
+  "title": "Aprovar plano {id}",
+  "cmd": [
+   "focus",
+   "approve",
+   "{id}",
+   "--quote",
+   "{quote}"
+  ],
+  "sub": "Um ok libera o lote inteiro. Só depois dele o aplicar vira possível.",
+  "gate": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "ok",
+    "req": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "focus.apply": {
+  "id": "focus.apply",
+  "title": "Aplicar {id}",
+  "cmd": [
+   "focus",
+   "apply",
+   "{id}",
+   "--mode",
+   "{mode}"
+  ],
+  "sub": "google cria só eventos marcados brain_focus=1 no calendário primário. ics gera um arquivo e não toca na API.",
+  "gate": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "mode",
+    "label": "modo",
+    "choices": [
+     [
+      "ics",
+      "ics — arquivo local"
+     ],
+     [
+      "google",
+      "google — Calendar"
+     ]
+    ],
+    "init": "@mode"
+   }
+  ],
+  "more": []
+ },
+ "focus.sync": {
+  "id": "focus.sync",
+  "title": "Sincronizar o foco",
+  "cmd": [
+   "focus",
+   "sync"
+  ],
+  "sub": "Blocos futuros de ações já fechadas: no modo google saem do calendário; no ics, o arquivo avisa.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "mode",
+    "label": "o que fazer",
+    "choices": [
+     [
+      "dry",
+      "só mostrar (dry-run)"
+     ],
+     [
+      "apply",
+      "remover agora"
+     ]
+    ],
+    "value": "dry",
+    "flag": {
+     "dry": [
+      "--dry-run"
+     ]
+    }
+   }
+  ],
+  "more": []
+ },
+ "publish.request": {
+  "id": "publish.request",
+  "title": "Pedir publicação",
+  "cmd": [
+   "publish",
+   "request",
+   "{report}",
+   "--to",
+   "{to}"
+  ],
+  "sub": "Uma aprovação por publicação. O conteúdo fica travado por hash.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "report",
+    "label": "report",
+    "ph": "reports/share/… (gere com Exportar)",
+    "req": true,
+    "suggest": "@reports",
+    "init": "@report"
+   },
+   {
+    "id": "to",
+    "label": "destino",
+    "req": true,
+    "choices": "@destinations"
+   }
+  ],
+  "more": []
+ },
+ "publish.approve": {
+  "id": "publish.approve",
+  "title": "Aprovar {id}",
+  "cmd": [
+   "publish",
+   "approve",
+   "{id}",
+   "--quote",
+   "{quote}"
+  ],
+  "sub": "Publicar {report} em {destination}",
+  "gate": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "ok, publica",
+    "req": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "decision.new": {
+  "id": "decision.new",
+  "title": "Registrar decisão",
+  "cmd": [
+   "decision",
+   "add",
+   "{title}"
+  ],
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "order": [
+   "by",
+   "project",
+   "context",
+   "why"
+  ],
+  "where": "both",
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "o que passa a valer",
+    "req": true
+   },
+   {
+    "id": "by",
+    "label": "quem decidiu",
+    "ph": "marina-demo, sonia-demo",
+    "req": true,
+    "suggest": "@people",
+    "arg": "--decided-by",
+    "many": true
+   },
+   {
+    "id": "goal",
+    "label": "goal",
+    "choices": "@goal_filter",
+    "value": "—",
+    "init": ":goal_of"
+   },
+   {
+    "id": "project",
+    "label": "projeto",
+    "choices": "@projects_of_goal",
+    "depends": "goal",
+    "value": "—",
+    "init": "project",
+    "arg": "--project",
+    "skip": [
+     "—",
+     ""
+    ]
+   },
+   {
+    "id": "context",
+    "label": "contexto",
+    "ph": "com base em quê (opcional)",
+    "arg": "--context"
+   },
+   {
+    "id": "why",
+    "label": "porquê",
+    "ph": "opcional",
+    "arg": "--rationale"
+   }
+  ],
+  "more": []
+ },
+ "decision.supersede": {
+  "id": "decision.supersede",
+  "title": "Superar {id}",
+  "cmd": [
+   "decision",
+   "supersede",
+   "{id}",
+   "--reason",
+   "{reason}"
+  ],
+  "sub": "{title} — decisões são imutáveis: a superada fica no histórico.",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "mudou o cenário",
+    "req": true
+   },
+   {
+    "id": "by_decision",
+    "label": "substituída por",
+    "ph": "DEC-#### (opcional: a decisão nova, registre antes com n)",
+    "suggest": "@decisions",
+    "arg": "--by-decision"
+   }
+  ],
+  "more": []
+ },
+ "delivery.new": {
+  "id": "delivery.new",
+  "title": "Registrar entrega",
+  "cmd": [
+   "delivery",
+   "{title}"
+  ],
+  "sub": "Conquista com resultado, sem precisar fechar uma ação.",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "o que saiu",
+    "req": true
+   },
+   {
+    "id": "ref",
+    "label": "ligada a",
+    "ph": "PROJ-2 · TASK-#### · GOAL-1",
+    "suggest": "@plan_nodes",
+    "arg": "--ref"
+   },
+   {
+    "id": "result",
+    "label": "resultado",
+    "arg": "--result"
+   },
+   {
+    "id": "impact",
+    "label": "impacto",
+    "arg": "--impact"
+   },
+   {
+    "id": "evidence",
+    "label": "evidência",
+    "ph": "caminho do artefato/RAW (opcional)",
+    "arg": "--evidence"
+   }
+  ],
+  "more": []
+ },
+ "person.new": {
+  "id": "person.new",
+  "title": "Nova pessoa",
+  "cmd": [
+   "person",
+   "add",
+   "{name}"
+  ],
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "order": [
+   "id",
+   "alias",
+   "role",
+   "rel",
+   "email"
+  ],
+  "where": "both",
+  "fields": [
+   {
+    "id": "name",
+    "label": "nome",
+    "ph": "Nome Sobrenome",
+    "req": true
+   },
+   {
+    "id": "id",
+    "label": "id curto",
+    "ph": "derivado do nome",
+    "arg": "--id"
+   },
+   {
+    "id": "alias",
+    "label": "aliases",
+    "ph": "Lu, Lu M.",
+    "arg": "--alias",
+    "many": true
+   },
+   {
+    "id": "role",
+    "label": "papel",
+    "arg": "--role"
+   },
+   {
+    "id": "rel",
+    "label": "relação",
+    "choices": [
+     [
+      "par",
+      "par"
+     ],
+     [
+      "gestor",
+      "gestor"
+     ],
+     [
+      "stakeholder",
+      "stakeholder"
+     ],
+     [
+      "time",
+      "time"
+     ]
+    ],
+    "value": "par",
+    "arg": "--relation"
+   },
+   {
+    "id": "email",
+    "label": "e-mail",
+    "arg": "--email"
+   }
+  ],
+  "more": []
+ },
+ "person.edit": {
+  "id": "person.edit",
+  "title": "Editar {id}",
+  "cmd": [
+   "person",
+   "update",
+   "{id}"
+  ],
+  "sub": "Para aliases novos use a. A CLI não apaga campos, só os troca.",
+  "edit": true,
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "name",
+    "label": "nome",
+    "req": true,
+    "init": "name",
+    "arg": "--name"
+   },
+   {
+    "id": "role",
+    "label": "papel",
+    "init": "role",
+    "arg": "--role"
+   },
+   {
+    "id": "rel",
+    "label": "relação",
+    "suggest": "@relations",
+    "init": "relation",
+    "arg": "--relation"
+   },
+   {
+    "id": "email",
+    "label": "e-mail",
+    "init": "email",
+    "arg": "--email"
+   }
+  ],
+  "more": []
+ },
+ "person.alias": {
+  "id": "person.alias",
+  "title": "Alias para {id}",
+  "cmd": [
+   "person",
+   "alias",
+   "{id}",
+   "{*al}"
+  ],
+  "sub": "Evita uma segunda ficha para a mesma pessoa.",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "al",
+    "label": "aliases",
+    "ph": "Mari-demo, M.-demo",
+    "req": true
+   }
+  ],
+  "more": []
+ },
+ "person.resolve": {
+  "id": "person.resolve",
+  "title": "Quem é…?",
+  "cmd": [
+   "person",
+   "resolve",
+   "{text}"
+  ],
+  "sub": "Diz a quem o texto se refere, sem gravar nada. Ambíguo vira erro: a pergunta é sua.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "text",
+    "label": "nome ou alias",
+    "ph": "a Marina-demo",
+    "req": true
+   }
+  ],
+  "more": []
+ },
+ "feedback.new": {
+  "id": "feedback.new",
+  "title": "Sugestão ou bug",
+  "cmd": [
+   "feedback",
+   "add",
+   "{title}",
+   "--kind",
+   "{kind}"
+  ],
+  "sub": "porta 7 — vira issue pública no repo do framework; sem dados pessoais (a porta recusa)",
+  "gate": true,
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "kind",
+    "label": "tipo",
+    "choices": [
+     [
+      "sugestao",
+      "💡 sugestão"
+     ],
+     [
+      "bug",
+      "🐞 bug"
+     ]
+    ],
+    "value": "sugestao"
+   },
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "curto e claro",
+    "req": true,
+    "check": "fb_dup"
+   },
+   {
+    "id": "body",
+    "label": "descrição",
+    "ph": "o que, onde, como reproduzir",
+    "multi": true,
+    "arg": "--body"
+   },
+   {
+    "id": "pub",
+    "label": "publicar",
+    "choices": [
+     [
+      "agora",
+      "agora — cria a issue já"
+     ],
+     [
+      "depois",
+      "depois — só registra (--no-push)"
+     ]
+    ],
+    "value": "agora",
+    "flag": {
+     "depois": [
+      "--no-push"
+     ]
+    }
+   },
+   {
+    "id": "force",
+    "label": "criar mesmo assim",
+    "choices": [
+     [
+      "nao",
+      "não"
+     ],
+     [
+      "sim",
+      "sim (--force)"
+     ]
+    ],
+    "show": "fb_dup",
+    "value": "nao",
+    "flag": {
+     "sim": [
+      "--force"
+     ]
+    }
+   },
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "digite a resposta literal, ex.: ok",
+    "req": true,
+    "show": {
+     "pub": [
+      "agora"
+     ]
+    },
+    "arg": "--approval",
+    "always": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "feedback.withdraw": {
+  "id": "feedback.withdraw",
+  "title": "Retirar {id}",
+  "cmd": [
+   "feedback",
+   "withdraw",
+   "{id}"
+  ],
+  "sub": "{title} — rascunho ainda não publicado; fica no ledger como retirado.",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "duplicado, não faz mais sentido…",
+    "req": true,
+    "arg": "--reason"
+   }
+  ],
+  "more": []
+ },
+ "feedback.retract": {
+  "id": "feedback.retract",
+  "title": "Retratar {id}",
+  "cmd": [
+   "feedback",
+   "retract",
+   "{id}"
+  ],
+  "sub": "porta 7 — {title}. Comentário e texto vão para a issue pública no GitHub (sem dados pessoais).",
+  "gate": true,
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "mode",
+    "label": "como retratar",
+    "choices": [
+     [
+      "withdraw",
+      "retirar — fecha a issue como não planejada"
+     ],
+     [
+      "correct",
+      "corrigir — atualiza o texto da issue (gate)"
+     ]
+    ],
+    "value": "withdraw",
+    "flag": {
+     "withdraw": [
+      "--withdraw"
+     ],
+     "correct": [
+      "--correct"
+     ]
+    }
+   },
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "motivo que vai para o comentário público da issue",
+    "req": true,
+    "arg": "--reason"
+   },
+   {
+    "id": "body",
+    "label": "novo corpo",
+    "ph": "descrição corrigida (sem dados pessoais)",
+    "req": true,
+    "multi": true,
+    "show": {
+     "mode": [
+      "correct"
+     ]
+    },
+    "init": "body",
+    "arg": "--body"
+   },
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "digite a resposta literal, ex.: ok",
+    "req": true,
+    "show": {
+     "mode": [
+      "correct"
+     ]
+    },
+    "arg": "--approval",
+    "always": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "process.new": {
+  "id": "process.new",
+  "title": "Novo processo",
+  "cmd": [
+   "process",
+   "add",
+   "{title}",
+   "--by",
+   "owner"
+  ],
+  "sub": "Horas/mês = execuções/mês × duração × nº de executores; quem calcula é o CLI.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "Fechamento mensal",
+    "req": true,
+    "init": "title",
+    "arg": "--title"
+   },
+   {
+    "id": "area",
+    "label": "área",
+    "choices": "@areas",
+    "init": "area",
+    "arg": "--area"
+   },
+   {
+    "id": "owner",
+    "label": "responsável",
+    "ph": "id ou alias da pessoa (1)",
+    "check": "people",
+    "suggest": "@people",
+    "init": "owner",
+    "arg": "--owner"
+   },
+   {
+    "id": "executors",
+    "label": "executores",
+    "ph": "ids ou aliases, vírgula",
+    "check": "people",
+    "suggest": "@people",
+    "init": "executors:csv",
+    "arg": "--executor"
+   },
+   {
+    "id": "recurrence",
+    "label": "recorrência",
+    "choices": "@recurrence",
+    "value": "—",
+    "init": "recurrence",
+    "arg": "--recurrence",
+    "skip": [
+     "—"
+    ]
+   },
+   {
+    "id": "per_month",
+    "label": "execuções/mês",
+    "ph": "só sob-demanda / por-evento",
+    "check": "num",
+    "init": "per_month:num",
+    "arg": "--per-month",
+    "xf": "num"
+   },
+   {
+    "id": "duration",
+    "label": "duração",
+    "ph": "por execução: 45m · 1h30m",
+    "check": "duration_pos",
+    "init": "duration_min:dur",
+    "arg": "--duration"
+   },
+   {
+    "id": "tools",
+    "label": "ferramentas",
+    "ph": "Sheets, Jira",
+    "init": "tools:csv",
+    "arg": "--tools"
+   },
+   {
+    "id": "io",
+    "label": "entradas → saídas",
+    "ph": "planilha de vendas → relatório fechado",
+    "init": "io",
+    "arg": "--io"
+   },
+   {
+    "id": "pain",
+    "label": "dor",
+    "ph": "uma dor a adicionar (opcional)",
+    "arg": "--pain",
+    "always": true
+   },
+   {
+    "id": "maturity",
+    "label": "maturidade",
+    "ph": "1–5",
+    "check": "int:1:5",
+    "init": "maturity",
+    "arg": "--maturity"
+   },
+   {
+    "id": "note",
+    "label": "nota",
+    "ph": "opcional",
+    "arg": "--note",
+    "always": true
+   }
+  ],
+  "more": []
+ },
+ "process.edit": {
+  "id": "process.edit",
+  "title": "Editar {id}",
+  "cmd": [
+   "process",
+   "update",
+   "{id}",
+   "--by",
+   "owner"
+  ],
+  "sub": "Só o que mudou vai para a CLI. Executores e ferramentas substituem a lista; dor e nota são acrescentadas.",
+  "edit": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "Fechamento mensal",
+    "req": true,
+    "init": "title",
+    "arg": "--title"
+   },
+   {
+    "id": "area",
+    "label": "área",
+    "choices": "@areas",
+    "init": "area",
+    "arg": "--area"
+   },
+   {
+    "id": "owner",
+    "label": "responsável",
+    "ph": "id ou alias da pessoa (1)",
+    "check": "people",
+    "suggest": "@people",
+    "init": "owner",
+    "arg": "--owner"
+   },
+   {
+    "id": "executors",
+    "label": "executores",
+    "ph": "ids ou aliases, vírgula",
+    "check": "people",
+    "suggest": "@people",
+    "init": "executors:csv",
+    "arg": "--executor"
+   },
+   {
+    "id": "recurrence",
+    "label": "recorrência",
+    "choices": "@recurrence",
+    "value": "—",
+    "init": "recurrence",
+    "arg": "--recurrence",
+    "skip": [
+     "—"
+    ]
+   },
+   {
+    "id": "per_month",
+    "label": "execuções/mês",
+    "ph": "só sob-demanda / por-evento",
+    "check": "num",
+    "init": "per_month:num",
+    "arg": "--per-month",
+    "xf": "num"
+   },
+   {
+    "id": "duration",
+    "label": "duração",
+    "ph": "por execução: 45m · 1h30m",
+    "check": "duration_pos",
+    "init": "duration_min:dur",
+    "arg": "--duration"
+   },
+   {
+    "id": "tools",
+    "label": "ferramentas",
+    "ph": "Sheets, Jira",
+    "init": "tools:csv",
+    "arg": "--tools"
+   },
+   {
+    "id": "io",
+    "label": "entradas → saídas",
+    "ph": "planilha de vendas → relatório fechado",
+    "init": "io",
+    "arg": "--io"
+   },
+   {
+    "id": "pain",
+    "label": "dor",
+    "ph": "uma dor a adicionar (opcional)",
+    "arg": "--pain",
+    "always": true
+   },
+   {
+    "id": "maturity",
+    "label": "maturidade",
+    "ph": "1–5",
+    "check": "int:1:5",
+    "init": "maturity",
+    "arg": "--maturity"
+   },
+   {
+    "id": "note",
+    "label": "nota",
+    "ph": "opcional",
+    "arg": "--note",
+    "always": true
+   }
+  ],
+  "more": []
+ },
+ "process.retire": {
+  "id": "process.retire",
+  "title": "Aposentar {id}",
+  "cmd": [
+   "process",
+   "retire",
+   "{id}",
+   "--reason",
+   "{reason}"
+  ],
+  "sub": "{title}",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "deixou de existir",
+    "req": true
+   }
+  ],
+  "more": []
+ },
+ "opportunity.new": {
+  "id": "opportunity.new",
+  "title": "Nova oportunidade",
+  "cmd": [
+   "opportunity",
+   "add",
+   "{title}",
+   "--by",
+   "owner"
+  ],
+  "sub": "Nasce em 'ideia'. O detector de duplicatas olha título e problema antes de gravar.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "Automatizar a conciliação",
+    "req": true,
+    "init": "title",
+    "arg": "--title"
+   },
+   {
+    "id": "area",
+    "label": "área",
+    "choices": "@areas",
+    "init": "area",
+    "arg": "--area"
+   },
+   {
+    "id": "process",
+    "label": "processo",
+    "ph": "PROC-#### (opcional)",
+    "check": "proc",
+    "suggest": "@processes",
+    "init": "process",
+    "arg": "--process"
+   },
+   {
+    "id": "kind",
+    "label": "tipo",
+    "choices": "@opp_kinds",
+    "value": "melhoria-de-processo",
+    "init": "kind",
+    "arg": "--kind"
+   },
+   {
+    "id": "problem",
+    "label": "problema",
+    "ph": "o que dói hoje",
+    "init": "problem",
+    "arg": "--problem"
+   },
+   {
+    "id": "suggestion",
+    "label": "sugestão",
+    "ph": "como resolver",
+    "init": "suggestion",
+    "arg": "--suggestion"
+   },
+   {
+    "id": "gain",
+    "label": "ganho esperado",
+    "ph": "texto livre",
+    "init": "gain",
+    "arg": "--gain"
+   },
+   {
+    "id": "hours",
+    "label": "horas/mês poupadas",
+    "ph": "declarado por você (opcional)",
+    "check": "num",
+    "init": "hours_saved:num",
+    "arg": "--hours-saved",
+    "xf": "num"
+   },
+   {
+    "id": "goal",
+    "label": "goal",
+    "ph": "GOAL-# (opcional)",
+    "check": "goal",
+    "suggest": "@goals",
+    "init": "goal",
+    "arg": "--goal"
+   },
+   {
+    "id": "people",
+    "label": "pessoas",
+    "ph": "ids ou aliases, vírgula (opcional)",
+    "check": "people",
+    "suggest": "@people",
+    "arg": "--person",
+    "always": true
+   }
+  ],
+  "more": []
+ },
+ "opportunity.edit": {
+  "id": "opportunity.edit",
+  "title": "Editar {id}",
+  "cmd": [
+   "opportunity",
+   "update",
+   "{id}",
+   "--by",
+   "owner"
+  ],
+  "sub": "Só o que mudou vai para a CLI. Status, ICE e promoção têm teclas próprias (s, i, p).",
+  "edit": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "Automatizar a conciliação",
+    "req": true,
+    "init": "title",
+    "arg": "--title"
+   },
+   {
+    "id": "area",
+    "label": "área",
+    "choices": "@areas",
+    "init": "area",
+    "arg": "--area"
+   },
+   {
+    "id": "process",
+    "label": "processo",
+    "ph": "PROC-#### (opcional)",
+    "check": "proc",
+    "suggest": "@processes",
+    "init": "process",
+    "arg": "--process"
+   },
+   {
+    "id": "kind",
+    "label": "tipo",
+    "choices": "@opp_kinds",
+    "value": "melhoria-de-processo",
+    "init": "kind",
+    "arg": "--kind"
+   },
+   {
+    "id": "problem",
+    "label": "problema",
+    "ph": "o que dói hoje",
+    "init": "problem",
+    "arg": "--problem"
+   },
+   {
+    "id": "suggestion",
+    "label": "sugestão",
+    "ph": "como resolver",
+    "init": "suggestion",
+    "arg": "--suggestion"
+   },
+   {
+    "id": "gain",
+    "label": "ganho esperado",
+    "ph": "texto livre",
+    "init": "gain",
+    "arg": "--gain"
+   },
+   {
+    "id": "hours",
+    "label": "horas/mês poupadas",
+    "ph": "declarado por você (opcional)",
+    "check": "num",
+    "init": "hours_saved:num",
+    "arg": "--hours-saved",
+    "xf": "num"
+   },
+   {
+    "id": "goal",
+    "label": "goal",
+    "ph": "GOAL-# (opcional)",
+    "check": "goal",
+    "suggest": "@goals",
+    "init": "goal",
+    "arg": "--goal"
+   },
+   {
+    "id": "people",
+    "label": "pessoas",
+    "ph": "ids ou aliases, vírgula (opcional)",
+    "check": "people",
+    "suggest": "@people",
+    "arg": "--person",
+    "always": true
+   }
+  ],
+  "more": []
+ },
+ "opportunity.status": {
+  "id": "opportunity.status",
+  "title": "Status de {id}",
+  "cmd": [
+   "opportunity",
+   "status",
+   "{id}",
+   "{status}"
+  ],
+  "sub": "{title} · em-espera e descartada pedem motivo; em-andamento só nasce da promoção (p).",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "status",
+    "label": "estágio",
+    "choices": "@opp_status",
+    "check": "opp_status",
+    "init": "status"
+   },
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "por que fica assim",
+    "req": true,
+    "show": {
+     "status": [
+      "em-espera",
+      "descartada"
+     ]
+    },
+    "arg": "--reason"
+   }
+  ],
+  "more": []
+ },
+ "opportunity.score": {
+  "id": "opportunity.score",
+  "title": "ICE de {id}",
+  "cmd": [
+   "opportunity",
+   "score",
+   "{id}",
+   "--impact",
+   "{impact}",
+   "--confidence",
+   "{confidence}",
+   "--ease",
+   "{ease}"
+  ],
+  "sub": "Score = impacto × confiança × facilidade (1–125). O CLI calcula e mostra o resultado.{ice_reason}",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "help": "ice",
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "impact",
+    "label": "@ice:impact",
+    "req": true,
+    "choices": "@ice:impact",
+    "hint": "ice_impact",
+    "init": "impact"
+   },
+   {
+    "id": "confidence",
+    "label": "@ice:confidence",
+    "req": true,
+    "choices": "@ice:confidence",
+    "hint": "ice:confidence",
+    "init": "confidence"
+   },
+   {
+    "id": "ease",
+    "label": "@ice:ease",
+    "req": true,
+    "choices": "@ice:ease",
+    "hint": "ice:ease",
+    "init": "ease"
+   }
+  ],
+  "more": []
+ },
+ "opportunity.evidence": {
+  "id": "opportunity.evidence",
+  "title": "Evidência de {id}",
+  "cmd": [
+   "opportunity",
+   "evidence",
+   "{id}",
+   "--source",
+   "{source}"
+  ],
+  "sub": "Artefato ou RAW que reforça esta oportunidade.",
+  "tail": [
+   "--by",
+   "owner"
+  ],
+  "where": "both",
+  "order": [],
+  "fields": [
+   {
+    "id": "source",
+    "label": "fonte",
+    "ph": "PROCESSED/2026/10/reuniao.md",
+    "req": true,
+    "suggest": "@artifacts"
+   }
+  ],
+  "more": []
+ },
+ "opportunity.promote": {
+  "id": "opportunity.promote",
+  "title": "Promover {id}",
+  "cmd": [
+   "opportunity",
+   "promote",
+   "{id}",
+   "--level",
+   "{level}"
+  ],
+  "sub": "Criar nó do PLANNING (goal, projeto ou entregável) é mudança estrutural: único gate do sistema. Nasce em PLANNING/goals.md, com linha em PLANNING/log.md e no ledger; a oportunidade vira em-andamento.",
+  "gate": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "level",
+    "label": "nível",
+    "choices": [
+     [
+      "project",
+      "projeto — num goal"
+     ],
+     [
+      "deliverable",
+      "entregável — num projeto"
+     ],
+     [
+      "goal",
+      "goal novo"
+     ]
+    ],
+    "hint": "promote_diff",
+    "value": "project"
+   },
+   {
+    "id": "goal",
+    "label": "goal alvo",
+    "choices": "@goals_active",
+    "show": {
+     "level": [
+      "project"
+     ]
+    },
+    "arg": "--goal"
+   },
+   {
+    "id": "project",
+    "label": "projeto alvo",
+    "choices": "@projects_active",
+    "show": {
+     "level": [
+      "deliverable"
+     ]
+    },
+    "arg": "--project"
+   },
+   {
+    "id": "title",
+    "label": "título do nó",
+    "req": true,
+    "init": "title",
+    "base": "title",
+    "arg": "--title"
+   },
+   {
+    "id": "reason",
+    "label": "motivo",
+    "ph": "opcional",
+    "arg": "--reason"
+   },
+   {
+    "id": "quote",
+    "label": "sua aprovação",
+    "ph": "digite a resposta literal, ex.: ok",
+    "req": true,
+    "arg": "--approval",
+    "always": true,
+    "auto": "surface"
+   }
+  ],
+  "more": []
+ },
+ "area.new": {
+  "id": "area.new",
+  "title": "Nova área",
+  "cmd": [
+   "area",
+   "add",
+   "{slug}",
+   "--by",
+   "owner"
+  ],
+  "sub": "Áreas são do ledger: cadastre quantas quiser.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "slug",
+    "label": "id",
+    "ph": "operacoes",
+    "req": true,
+    "check": "slug"
+   },
+   {
+    "id": "name",
+    "label": "nome",
+    "ph": "Operações",
+    "arg": "--name"
+   },
+   {
+    "id": "alias",
+    "label": "aliases",
+    "ph": "Ops, Operacoes (vírgula)",
+    "arg": "--alias"
+   },
+   {
+    "id": "note",
+    "label": "nota",
+    "arg": "--note"
+   }
+  ],
+  "more": []
+ },
+ "area.edit": {
+  "id": "area.edit",
+  "title": "Editar a área {id}",
+  "cmd": [
+   "area",
+   "update",
+   "{id}",
+   "--by",
+   "owner"
+  ],
+  "sub": "Aliases novos são acrescentados.",
+  "edit": true,
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "name",
+    "label": "nome",
+    "req": true,
+    "init": "name",
+    "arg": "--name"
+   },
+   {
+    "id": "alias",
+    "label": "novo alias",
+    "ph": "vírgula",
+    "arg": "--alias",
+    "always": true
+   },
+   {
+    "id": "note",
+    "label": "nota",
+    "init": "note",
+    "arg": "--note"
+   }
+  ],
+  "more": []
+ },
+ "doc.link": {
+  "id": "doc.link",
+  "title": "Ligar documento a {target}",
+  "cmd": [
+   "doc",
+   "link",
+   "{target}",
+   "--kind",
+   "{kind}",
+   "--ref",
+   "{ref}",
+   "--by",
+   "owner"
+  ],
+  "sub": "Playbook vigiado do Drive: o /update só relê quando o modifiedTime muda.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "target",
+    "label": "ligar a",
+    "req": true,
+    "show": "no_target_ctx",
+    "suggest": "@doc_targets",
+    "init": "@target"
+   },
+   {
+    "id": "kind",
+    "label": "tipo",
+    "choices": "@doc_kinds",
+    "value": "playbook"
+   },
+   {
+    "id": "ref",
+    "label": "ref",
+    "ph": "URL, id do Drive ou caminho do vault",
+    "req": true
+   },
+   {
+    "id": "title",
+    "label": "título",
+    "ph": "opcional",
+    "arg": "--title"
+   },
+   {
+    "id": "watch",
+    "label": "vigiar",
+    "choices": [
+     [
+      "não",
+      "não"
+     ],
+     [
+      "sim",
+      "sim"
+     ]
+    ],
+    "check": "doc_watch",
+    "value": "não",
+    "flag": {
+     "sim": [
+      "--watch"
+     ]
+    }
+   }
+  ],
+  "more": []
+ },
+ "doc.unlink": {
+  "id": "doc.unlink",
+  "title": "Desligar o documento de {target}",
+  "cmd": [
+   "doc",
+   "unlink",
+   "{target}",
+   "--ref",
+   "{ref}",
+   "--by",
+   "owner"
+  ],
+  "sub": "{doc_title} — o documento continua onde está; só a ligação sai.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [],
+  "more": []
+ },
+ "watch.add": {
+  "id": "watch.add",
+  "title": "Adicionar fonte ao watch.toml",
+  "cmd": [
+   "watch",
+   "add",
+   "{key}",
+   "--kind",
+   "{kind}"
+  ],
+  "sub": "Fonte que não está no watch.toml não é puxada pelo /update nem pelo noturno. Os campos mudam com o tipo.",
+  "order": [
+   "key",
+   "kind",
+   "window",
+   "note",
+   "channel",
+   "user",
+   "query",
+   "folder",
+   "doc",
+   "path",
+   "jscope",
+   "cloud",
+   "mode",
+   "exclude",
+   "enabled",
+   "other"
+  ],
+  "where": "both",
+  "tail": [],
+  "fields": [
+   {
+    "id": "key",
+    "label": "key",
+    "ph": "slack-time-dados",
+    "req": true,
+    "check": "watch_key",
+    "init": "key"
+   },
+   {
+    "id": "note",
+    "label": "nota",
+    "ph": "para que serve esta fonte",
+    "init": "note",
+    "arg": "--note"
+   },
+   {
+    "id": "kind",
+    "label": "tipo",
+    "choices": "@source_kinds",
+    "value": "gmail",
+    "init": "kind"
+   },
+   {
+    "id": "channel",
+    "label": "canal",
+    "ph": "#time-dados ou @pessoa",
+    "req": true,
+    "show": {
+     "kind": [
+      "slack"
+     ]
+    },
+    "init": "channel",
+    "set": "channel"
+   },
+   {
+    "id": "user",
+    "label": "só de quem",
+    "ph": "@pessoa (opcional)",
+    "show": {
+     "kind": [
+      "slack"
+     ]
+    },
+    "init": "user",
+    "set": "user"
+   },
+   {
+    "id": "exclude",
+    "label": "ignorar (DMs)",
+    "ph": "U12345, @fulano (opcional)",
+    "show": {
+     "kind": [
+      "slack-dm"
+     ]
+    },
+    "init": "exclude:csv",
+    "set": "exclude"
+   },
+   {
+    "id": "query",
+    "label": "filtro",
+    "ph": "from:alguem label:x (opcional; busca do Gmail)",
+    "show": {
+     "kind": [
+      "gmail"
+     ]
+    },
+    "init": "query",
+    "set": "query"
+   },
+   {
+    "id": "folder",
+    "label": "pasta (URL)",
+    "ph": "https://drive.google.com/drive/folders/…",
+    "req": true,
+    "show": {
+     "kind": [
+      "drive"
+     ]
+    },
+    "check": "drive",
+    "hint": "drive",
+    "init": "folder",
+    "set": "folder"
+   },
+   {
+    "id": "doc",
+    "label": "doc (URL)",
+    "ph": "URL do Doc, Planilha ou Slides",
+    "req": true,
+    "show": {
+     "kind": [
+      "drive-doc"
+     ]
+    },
+    "check": "drive",
+    "hint": "drive",
+    "init": "doc",
+    "set": "doc"
+   },
+   {
+    "id": "jscope",
+    "label": "o quê",
+    "choices": [
+     [
+      "mine",
+      "meus cards (atribuído, reporter ou observador)"
+     ],
+     [
+      "epic",
+      "épico (os filhos dele)"
+     ],
+     [
+      "project",
+      "projeto"
+     ],
+     [
+      "board",
+      "board (o projeto do board)"
+     ],
+     [
+      "filter",
+      "filtro salvo"
+     ],
+     [
+      "jql",
+      "JQL livre"
+     ]
+    ],
+    "show": {
+     "kind": [
+      "jira"
+     ]
+    },
+    "init": "jql:jscope",
+    "base": "jql",
+    "set": "jql",
+    "xf": "jql"
+   },
+   {
+    "id": "jref",
+    "label": "chave / URL",
+    "ph": "OPS-123 · OPS · URL do épico, board ou filtro · JQL",
+    "req": true,
+    "show": {
+     "kind": [
+      "jira"
+     ],
+     "jscope!": [
+      "mine"
+     ]
+    },
+    "check": "jira",
+    "hint": "jira",
+    "init": "jql",
+    "base": "jql"
+   },
+   {
+    "id": "mode",
+    "label": "leitura",
+    "choices": [
+     [
+      "",
+      "só o que mudou (janela)"
+     ],
+     [
+      "state",
+      "estado completo (o que está aberto)"
+     ]
+    ],
+    "show": {
+     "kind": [
+      "jira"
+     ]
+    },
+    "init": "mode",
+    "flag": {
+     "state": [
+      "--set",
+      "mode=state"
+     ]
+    }
+   },
+   {
+    "id": "cloud",
+    "label": "site",
+    "ph": "<site>.atlassian.net (vem da URL, se colar uma)",
+    "show": {
+     "kind": [
+      "jira"
+     ]
+    },
+    "init": "cloud:cloud0",
+    "base": "cloud",
+    "set": "cloud",
+    "xf": "jira_cloud"
+   },
+   {
+    "id": "path",
+    "label": "pasta local",
+    "ph": "~/Github/",
+    "req": true,
+    "show": {
+     "kind": [
+      "github"
+     ]
+    },
+    "init": "path",
+    "set": "path"
+   },
+   {
+    "id": "window",
+    "label": "janela",
+    "ph": "auto · 1d · 7d",
+    "show": {
+     "kind!": [
+      "drive-doc",
+      "github"
+     ],
+     "mode!": [
+      "state"
+     ]
+    },
+    "init": "window",
+    "arg": "--window"
+   },
+   {
+    "id": "other",
+    "label": "outros",
+    "ph": "campo=valor; campo=valor",
+    "check": "pairs",
+    "init": ":source_other",
+    "set": "*"
+   }
+  ],
+  "more": []
+ },
+ "watch.edit": {
+  "id": "watch.edit",
+  "title": "Editar a fonte {key0}",
+  "cmd": [
+   "watch",
+   "edit",
+   "{key0}"
+  ],
+  "sub": "Mudar a key renomeia a fonte; o histórico de pulls fica na key antiga.",
+  "edit": true,
+  "order": [
+   "key",
+   "kind",
+   "window",
+   "note",
+   "channel",
+   "user",
+   "query",
+   "folder",
+   "doc",
+   "path",
+   "jscope",
+   "cloud",
+   "mode",
+   "exclude",
+   "enabled",
+   "other"
+  ],
+  "where": "both",
+  "tail": [],
+  "fields": [
+   {
+    "id": "key",
+    "label": "key",
+    "ph": "slack-time-dados",
+    "req": true,
+    "check": "watch_key",
+    "init": "key",
+    "arg": "--rename"
+   },
+   {
+    "id": "note",
+    "label": "nota",
+    "ph": "para que serve esta fonte",
+    "init": "note",
+    "arg": "--note",
+    "clear": [
+     "--unset",
+     "note"
+    ]
+   },
+   {
+    "id": "kind",
+    "label": "tipo",
+    "choices": "@source_kinds",
+    "value": "gmail",
+    "init": "kind",
+    "arg": "--kind"
+   },
+   {
+    "id": "channel",
+    "label": "canal",
+    "ph": "#time-dados ou @pessoa",
+    "req": true,
+    "show": {
+     "kind": [
+      "slack"
+     ]
+    },
+    "init": "channel",
+    "set": "channel",
+    "clear": [
+     "--unset",
+     "channel"
+    ]
+   },
+   {
+    "id": "user",
+    "label": "só de quem",
+    "ph": "@pessoa (opcional)",
+    "show": {
+     "kind": [
+      "slack"
+     ]
+    },
+    "init": "user",
+    "set": "user",
+    "clear": [
+     "--unset",
+     "user"
+    ]
+   },
+   {
+    "id": "exclude",
+    "label": "ignorar (DMs)",
+    "ph": "U12345, @fulano (opcional)",
+    "show": {
+     "kind": [
+      "slack-dm"
+     ]
+    },
+    "init": "exclude:csv",
+    "set": "exclude",
+    "clear": [
+     "--unset",
+     "exclude"
+    ]
+   },
+   {
+    "id": "query",
+    "label": "filtro",
+    "ph": "from:alguem label:x (opcional; busca do Gmail)",
+    "show": {
+     "kind": [
+      "gmail"
+     ]
+    },
+    "init": "query",
+    "set": "query",
+    "clear": [
+     "--unset",
+     "query"
+    ]
+   },
+   {
+    "id": "folder",
+    "label": "pasta (URL)",
+    "ph": "https://drive.google.com/drive/folders/…",
+    "req": true,
+    "show": {
+     "kind": [
+      "drive"
+     ]
+    },
+    "check": "drive",
+    "hint": "drive",
+    "init": "folder",
+    "set": "folder",
+    "clear": [
+     "--unset",
+     "folder"
+    ]
+   },
+   {
+    "id": "doc",
+    "label": "doc (URL)",
+    "ph": "URL do Doc, Planilha ou Slides",
+    "req": true,
+    "show": {
+     "kind": [
+      "drive-doc"
+     ]
+    },
+    "check": "drive",
+    "hint": "drive",
+    "init": "doc",
+    "set": "doc",
+    "clear": [
+     "--unset",
+     "doc"
+    ]
+   },
+   {
+    "id": "jscope",
+    "label": "o quê",
+    "choices": [
+     [
+      "mine",
+      "meus cards (atribuído, reporter ou observador)"
+     ],
+     [
+      "epic",
+      "épico (os filhos dele)"
+     ],
+     [
+      "project",
+      "projeto"
+     ],
+     [
+      "board",
+      "board (o projeto do board)"
+     ],
+     [
+      "filter",
+      "filtro salvo"
+     ],
+     [
+      "jql",
+      "JQL livre"
+     ]
+    ],
+    "show": {
+     "kind": [
+      "jira"
+     ]
+    },
+    "init": "jql:jscope",
+    "base": "jql",
+    "set": "jql",
+    "xf": "jql",
+    "clear": [
+     "--unset",
+     "jql"
+    ]
+   },
+   {
+    "id": "jref",
+    "label": "chave / URL",
+    "ph": "OPS-123 · OPS · URL do épico, board ou filtro · JQL",
+    "req": true,
+    "show": {
+     "kind": [
+      "jira"
+     ],
+     "jscope!": [
+      "mine"
+     ]
+    },
+    "check": "jira",
+    "hint": "jira",
+    "init": "jql",
+    "base": "jql"
+   },
+   {
+    "id": "mode",
+    "label": "leitura",
+    "choices": [
+     [
+      "",
+      "só o que mudou (janela)"
+     ],
+     [
+      "state",
+      "estado completo (o que está aberto)"
+     ]
+    ],
+    "show": {
+     "kind": [
+      "jira"
+     ]
+    },
+    "init": "mode",
+    "flag": {
+     "state": [
+      "--set",
+      "mode=state"
+     ]
+    },
+    "clear": [
+     "--unset",
+     "mode"
+    ]
+   },
+   {
+    "id": "cloud",
+    "label": "site",
+    "ph": "<site>.atlassian.net (vem da URL, se colar uma)",
+    "show": {
+     "kind": [
+      "jira"
+     ]
+    },
+    "init": "cloud:cloud0",
+    "base": "cloud",
+    "set": "cloud",
+    "xf": "jira_cloud",
+    "clear": [
+     "--unset",
+     "cloud"
+    ]
+   },
+   {
+    "id": "path",
+    "label": "pasta local",
+    "ph": "~/Github/",
+    "req": true,
+    "show": {
+     "kind": [
+      "github"
+     ]
+    },
+    "init": "path",
+    "set": "path",
+    "clear": [
+     "--unset",
+     "path"
+    ]
+   },
+   {
+    "id": "window",
+    "label": "janela",
+    "ph": "auto · 1d · 7d",
+    "show": {
+     "kind!": [
+      "drive-doc",
+      "github"
+     ],
+     "mode!": [
+      "state"
+     ]
+    },
+    "init": "window",
+    "arg": "--window",
+    "clear": [
+     "--unset",
+     "window"
+    ]
+   },
+   {
+    "id": "enabled",
+    "label": "ativa",
+    "choices": [
+     [
+      "true",
+      "sim — puxar normalmente"
+     ],
+     [
+      "false",
+      "não — desligada"
+     ]
+    ],
+    "value": "true",
+    "init": "enabled:bool",
+    "set": "enabled"
+   },
+   {
+    "id": "other",
+    "label": "outros",
+    "ph": "campo=valor; campo=valor",
+    "check": "pairs",
+    "init": ":source_other",
+    "set": "*"
+   }
+  ],
+  "more": []
+ },
+ "watch.remove": {
+  "id": "watch.remove",
+  "title": "Remover a fonte {key}",
+  "cmd": [
+   "watch",
+   "remove",
+   "{key}"
+  ],
+  "sub": "O /update e o noturno deixam de puxá-la, e o registro de pulls sai da lista (inclusive o aviso de erro). Fonte avulsa, que não está no watch.toml, só sai da lista. Snapshots já gravados e o ledger ficam.",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [],
+  "more": []
+ },
+ "open.set": {
+  "id": "open.set",
+  "title": "Como abrir arquivos",
+  "cmd": [
+   "files",
+   "set"
+  ],
+  "sub": "Vale para o painel. O mapa por extensão continua em [open] ou [tui.open].",
+  "where": "both",
+  "tail": [],
+  "order": [],
+  "fields": [
+   {
+    "id": "mode",
+    "label": "modo",
+    "choices": [
+     [
+      "auto",
+      "automático — editor se houver, senão aqui"
+     ],
+     [
+      "ide",
+      "sempre no editor"
+     ],
+     [
+      "brain",
+      "sempre aqui"
+     ]
+    ],
+    "value": "auto",
+    "arg": "--mode"
+   },
+   {
+    "id": "ide",
+    "label": "editor",
+    "ph": "Cursor · VS Code · Zed · vazio mantém",
+    "arg": "--ide",
+    "skip": [
+     ""
+    ]
+   }
+  ],
+  "more": []
+ }
+}

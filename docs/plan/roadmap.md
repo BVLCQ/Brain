@@ -1,0 +1,102 @@
+# Roadmap
+
+There is no calendar estimate (A-03). Progress is measured in tasks: every task below is one pull request and one
+card in the owner's tracker ([`jira-cards.md`](jira-cards.md)), and every PR title starts with its task ID. The plan
+has **110 tasks** in 11 phases.
+
+## Phases
+
+| Phase | Goal | Exit (summary) | Tasks | Depends on |
+|---|---|---|---:|---|
+| [0 Foundations and proofs](phases/phase-0-foundations.md) | guardrails on day one; the risky unknowns measured | `bin/ci` green; gates live; install, memory, agents and Google proven; oracle ready | 8 | — |
+| [1 Domain core](phases/phase-1-domain.md) | every kept rule as models with history; import parity | parity green on the demo + 10 seeds; the owner looked at his own import check | 17 | 0 |
+| [2 App, read-only](phases/phase-2-app-read.md) | every page in the browser, read-only | the route sweep is clean in both themes; render targets set | 14 | 1 |
+| [3 App, writing](phases/phase-3-app-write.md) | the whole day in the browser; the command catalog | catalog parity, presence and keyboard suites green | 14 | 2 |
+| [4 Agents](phases/phase-4-agents.md) | CLI, MCP, pipeline, Auto-sync | a real agent processes the demo inbox; Auto-sync runs restricted and without an agent | 12 | 3 (the read tools: 2) |
+| [5 Memory](phases/phase-5-memory.md) | Hindsight installed, fed and recalled from the app | "memória pronta" with no terminal; eval green | 10 | 1, P3-05 |
+| [6 Doors](phases/phase-6-doors.md) | Foco, exports, backup, one-pagers, feedback | every door works on fakes and in a manual run; the privacy suite is complete | 9 | 3, P4-01, P0-07 |
+| [7 Install and operations](phases/phase-7-install.md) | one-command install, wizard, updates, Health | user 2's acceptance run | 9 | P0-04; P7-04 needs 4 and 5 |
+| [8 Import and switch](phases/phase-8-import-switch.md) | user 1 on Brain 3, with a way back | the owner switched | 5 | 1, 7, P6-05 |
+| [9 Team hub client](phases/phase-9-team-hub.md) | Brain as a client of the team hub | spec/10 §4 acceptance | 6 | **blocked** on the team hub API (Q-05); P9-01 can run after 4 |
+| [10 Close](phases/phase-10-close.md) | hardening, accessibility, guide, scale, retirement | `docs/reports/3.0.md` | 6 | 8 |
+
+## Lanes and the critical path
+
+```mermaid
+flowchart LR
+  P0[0 Foundations] --> P1[1 Domain]
+  P1 --> P2[2 App read]
+  P2 --> P3[3 App write]
+  P3 --> P4[4 Agents]
+  P1 --> P5[5 Memory]
+  P3 --> P6[6 Doors]
+  P0 -- P0-04 --> P7a[7 Release + installer + icon]
+  P4 --> P7b[7 Wizard + updates + Health]
+  P5 --> P7b
+  P7a --> P7b
+  P6 -- P6-05 backup --> P8[8 Import and switch]
+  P7b --> P8
+  P8 --> P10[10 Close]
+  P4 -. API published .-> P9[9 Team hub client]
+```
+
+- **Critical path:** 0 → 1 → 2 → 3 → 4 → 7 (wizard) → 8.
+- **Parallel lanes after Phase 1** (one agent per lane, each in its own worktree):
+  - **UI:** 2 → 3;
+  - **Memory:** 5 (needs `Run` from P3-05 only for its screens);
+  - **Install:** P7-01 … P7-03, right after P0-04.
+
+  After Phase 3:
+
+  - **Agents:** 4;
+  - **Doors:** 6.
+
+- Never two agents on the same task. The roadmap owner (the main builder session) assigns lanes and merges in
+  dependency order.
+
+## The owner's checkpoints
+
+The builder does not wait for the owner between phases (A-08, M-04). It stops only where the owner must act, and
+continues on other lanes meanwhile.
+
+| When | What the owner does | Task |
+|---|---|---|
+| Phase 0 | enables Cursor Bugbot on the repository; adds the `BRAIN_PRIVATE_TERMS` secret; turns on branch protection | P0-01 |
+| Phase 0 | creates the Google OAuth client (Desktop) in the maintainer's Google Cloud project; answers Q-01 | P0-07 |
+| End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-17 |
+| Phase 6 | creates the GitHub OAuth app for the feedback door; answers Q-02 | P6-07 |
+| Phase 7 | installs on the second, clean machine as a newcomer (user 2) | P7-08 |
+| Phase 8 | imports his real instance, uses it, and switches (user 1) | P8-04 |
+| Phase 10 | retires Brain 2 locally; closes Brain 2 issues that Brain 3 resolved | P10-05 |
+| Any time | answers open entries in [`QUESTIONS.md`](QUESTIONS.md); overrules any ADR marked *interpretation* | — |
+
+## Definition of done for Brain 3.0
+
+1. Every row of the Brain 2 maps ([`../reference/v2/`](../reference/v2/README.md): 65 event types, 213 command paths,
+   modules, 65 forms, 134 test files) has a shipped destination or a drop that cites its ruling.
+2. Every invariant has its passing test:
+   - the static suite ([`../engineering/testing.md`](../engineering/testing.md) §5);
+   - the presence table;
+   - catalog parity;
+   - keyboard parity;
+   - the privacy suite per memory mode × door state.
+3. User 2 installs alone on a clean macOS and reaches a working first day within the targets set in P0-04. The
+   clean-install jobs are green on macOS and Ubuntu, and WSL2 is verified by hand.
+4. User 1 runs on Brain 3 after an import check he recognised, and can go back to Brain 2.
+5. No screen, prompt or guide shows a command line (L-07). The CLI's own help and the agent skill are the exceptions.
+6. The domain suite runs in under one minute (M-01). The full suite time is recorded in every phase report.
+7. Nothing in the repository, issues, PRs or evidence contains owner or company data (A-07). The data gate has been
+   green on every merge.
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| The import diverges from Brain 2 in a corner the tests do not cover | parity over generated instances written by Brain 2's own writer; the owner's `import:check` at the end of Phase 1 and again in Phase 8 |
+| A Ruby install still needs a compiler on some machine | P0-04 measures it first; ADR-0007 picks the packaging; the clean-install CI jobs keep it honest |
+| The container runtime cannot install unattended | P0-05 records every prompt; Brain announces each before it appears; failures have a Reparar path; memory `none` keeps the app usable |
+| An agent cannot be restricted for Auto-sync | P0-06 matrix; such an agent is refused for Auto-sync with the reason shown; the no-agent fallback runs every non-LLM step |
+| Google verification for `calendar.events.owned` is slow or refused | P0-07 decides; ICS mode works with no scope at all; Drive keeps `drive.file` (no verification for non-sensitive use) |
+| Prompt injection persuades an agent to relay a fake "ok" | Auto-sync can never approve; relayed approvals record the quote and appear in the drawer and the daily list; everything undoes; relay can be limited per connection (ADR-0003) |
+| The UI rebuild loses small behaviours (keys, chips, empty states) | `04-panel-ui.md` and `10-tui-changelog.md` as checklists; the route sweep; evidence in both themes on every PR |
+| Brain 2 keeps changing | A-04 freezes Brain 2 to fixes; P0-03 pins the oracle commit; any Brain 2 fix after the pin is recorded in `docs/reference/v2/12-v2-defects-and-fixes.md` with its Brain 3 task |

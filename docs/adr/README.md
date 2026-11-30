@@ -1,0 +1,25 @@
+# Architecture decision records
+
+An ADR records one decision: the context it was made in, the decision itself, and its consequences. ADRs are
+append-only. Never edit the decision of an accepted ADR. To change it, write a new ADR that supersedes it, and add
+a `Superseded by` line to the old one.
+
+| Status | Meaning |
+|---|---|
+| **accepted (owner)** | The decision restates an owner ruling ([`docs/product/decisions.md`](../product/decisions.md)). |
+| **accepted (interpretation)** | The agent's reading of rulings that pulled in different directions. It holds until the owner says otherwise. |
+| **proposed** | Waits on a Phase 0 proof or an owner answer. |
+| **superseded** | Replaced; the line names the ADR that replaced it. |
+
+Write a new ADR when a choice is expensive to reverse, or when it is the kind of thing a later contributor would
+reopen without knowing the reason. Name it `NNNN-kebab-title.md`, use the next free number, and keep it under one
+page: Context · Decision · Consequences · Status.
+
+| # | Title | Status |
+|---|---|---|
+| [0001](0001-active-record-is-the-truth.md) | Active Record is the truth; events are the history | accepted (interpretation of A-01, C-01) |
+| [0002](0002-the-json-api-is-the-command-layer.md) | The JSON API is the command layer; the CLI and MCP are its clients | accepted (interpretation of F-01–F-03) |
+| [0003](0003-autonomy-approvals-and-undo.md) | Autonomy, approvals and undo | accepted (interpretation of D-01–D-10, G-08, I-06) |
+| [0004](0004-secrets-with-rails-encryption.md) | Secrets with Rails' own encryption | accepted (interpretation of M-05, B-12) |
+| [0005](0005-google-through-user-oauth.md) | Google through the user's OAuth consent | proposed (owner ruling J-01; mechanics need proof P0-07) |
+| [0006](0006-originals-in-active-storage.md) | Original files in Active Storage | accepted (interpretation of C-02) |

@@ -1,0 +1,150 @@
+# Live browser testing (Playwright)
+
+Offline tests prove that the code does what the tests say. Live evidence proves to a human that the app does what
+the PR says. Every PR that changes what a person sees or does carries before and after screenshots and a video,
+captured **locally** from the bakery demo.
+
+## 1. Toolchain
+
+- Playwright runs in its **own pinned toolchain** under `script/evidence/`. It is never a dependency of the app,
+  of `bin/dev` or of `bin/ci`.
+  - `script/evidence/mise.toml` pins Node for that directory only. The app's `mise.toml` stays Ruby-only.
+  - `script/evidence/package.json` and `package-lock.json` pin `playwright`.
+  - Browsers install into `~/.local/share/brain-evidence/browsers` (`PLAYWRIGHT_BROWSERS_PATH`), outside the
+    repository.
+- Install once per machine: `script/evidence/setup`. It runs `npm ci` and `npx playwright install chromium`.
+- `capture` reads a scenario, drives Chromium and writes the evidence. `upload` attaches files to the PR's draft
+  evidence release.
+
+## 2. Servers
+
+Evidence compares **base** (before the change) with **head** (after), each served from its own worktree:
+
+```bash
+lsof -nP -iTCP:3001 -iTCP:3002 -sTCP:LISTEN     # check first
+git worktree add .worktrees/base origin/main
+(cd .worktrees/base && bin/setup --skip-server && bin/rails demo:reset && bin/rails server -p 3001)
+(cd .worktrees/p2-07-review-queue && bin/rails demo:reset && bin/rails server -p 3002)
+```
+
+- If 3001 or 3002 is taken by something you did not start, **leave it alone** and use free adjacent ports
+  (3101/3102).
+- Never use port 3000 (the main development server), 8790 (the owner's installed Brain) or 8787 (Brain 2).
+- Never serve a second server from the main checkout. Always serve from worktrees, so the pid files and databases
+  stay separate.
+- Stop exactly the servers you started when you are done.
+
+## 3. Signing in
+
+Brain is single-user, and the owner session normally comes from the app icon's one-time code. In development and
+test only, `GET /dev/session` signs in as the demo owner. A static test checks that the route does not exist in
+production. Scenarios start with `{ "goto": "/dev/session" }`.
+
+## 4. Scenarios
+
+A scenario is a JSON file in `test/evidence/` (committed, so evidence is reproducible):
+
+```json
+{
+  "name": "review-queue",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light", "dark"],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/revisao" },
+    { "expect_text": "Revisão" },
+    { "screenshot": "revisao" },
+    { "press": "j" },
+    { "hold": "Shift", "screenshot": "revisao-atalhos" },
+    { "click": "role=button[name='Aceitar']" },
+    { "expect_text": "Proposta aceita" },
+    { "expect_url": "/revisao" },
+    { "screenshot": "revisao-aceita" }
+  ]
+}
+```
+
+```bash
+script/evidence/capture test/evidence/review-queue.json --base http://127.0.0.1:3001 --head http://127.0.0.1:3002
+```
+
+The two built-in viewports are:
+
+| Name | Size |
+|---|---|
+| `desktop` | 1440×900 |
+| `mobile` | 390×844, touch, keys off |
+
+| Step | Does |
+|---|---|
+| `goto` | navigate, and wait for Turbo to settle |
+| `click` | click a Playwright locator (prefer `role=` locators with the visible PT-BR name) |
+| `press` | press a key, for keyboard flows (desktop only; ignored on mobile) |
+| `hold` | hold a key while taking a screenshot (Shift keycaps) |
+| `fill` | type into a field |
+| `expect_text` | assert visible text |
+| `expect_url` | assert the path |
+| `screenshot` | take a full-page screenshot, named after the step |
+| `wait_for` | wait for a selector or a live job's final state |
+
+- Output goes to `tmp/evidence/<name>/` as `{before|after}-{viewport}-{theme}-{shot}.png`, `flow-after-desktop.webm`
+  and `report.json`, with every assertion and its result.
+- A failed assertion exits non-zero. Evidence of a broken flow is not evidence.
+
+## 5. What to capture
+
+| Change | Minimum |
+|---|---|
+| any UI change | before and after, desktop and mobile; light and dark at desktop |
+| a new or changed flow | the flow's video at desktop, plus screenshots of each state: empty, filled, error, done |
+| keyboard behaviour | a `hold: Shift` screenshot, and the same flow driven by keys only |
+| a live job | the job running, failed (with "tentar de novo"), and done |
+| agent-facing changes (API, CLI, MCP) | the activity drawer entry the agent's action produced, plus the real CLI or MCP output in Verification |
+| doors | the gate screen with the exact payload, against the fake servers; never a real Google or GitHub account in evidence |
+
+**Never capture** real accounts, tokens, the Agentes token screen with a real token, or anything outside the demo.
+Evidence lives in a public repository's release, even though only maintainers can open it.
+
+## 6. Upload and the PR body
+
+```bash
+script/evidence/upload 123 tmp/evidence/review-queue/*.png tmp/evidence/review-queue/*.webm
+```
+
+- Port of Brain 2's `scripts/dev/pr_evidence.sh`. GitHub has no API to attach files to a PR, so evidence goes into a
+  **draft release** named `evidence/pr-<n>`. Draft releases don't appear on the releases page or to anyone logged
+  out, and their asset links open only for people with write access.
+- Running it again adds to the same draft, replacing files with the same name.
+- File names may use letters, digits, `.`, `-` and `_`.
+- It prints the Markdown for the PR body. The **UI evidence** section has this shape:
+
+```markdown
+| Tela | Antes | Depois |
+|---|---|---|
+| Revisão · desktop · claro | ![](…/before-desktop-light-revisao.png) | ![](…/after-desktop-light-revisao.png) |
+| Revisão · desktop · escuro | … | … |
+| Revisão · mobile · claro | … | … |
+
+Vídeo: [flow-after-desktop.webm](…)
+```
+
+## 7. Install acceptance (B-06, A-06)
+
+The same runner drives the **setup wizard** after a clean install:
+
+- **In CI**, `install.yml` runs `script/install` in a clean container or runner, waits for `/up`, then runs
+  `test/evidence/install-wizard.json` (the first screen, and each step reachable). It uploads the video and the
+  install log as artifacts.
+- **For a human acceptance run** on a second machine (user 2, A-06), the owner installs exactly as a newcomer would.
+  The video and step timings go into `docs/reports/install-<platform>-<date>.md`, with demo data only.
+
+## 8. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| pages render unstyled | `bin/rails tailwindcss:build` in that worktree |
+| "not found" for demo records | `bin/rails demo:reset` in that worktree |
+| port busy | `lsof -nP -iTCP:<port> -sTCP:LISTEN`; use another port; never kill what you didn't start |
+| a flaky step | wait on state (`wait_for`), never on time |
+| watching the run | `--headed --slow-mo 250` |

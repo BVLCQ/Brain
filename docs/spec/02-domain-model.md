@@ -1,0 +1,244 @@
+# 02 — Domain model
+
+The truth is Active Record over SQLite ([ADR-0001](../adr/0001-active-record-is-the-truth.md)). This file lists the
+models, the rules they enforce, and the history every change leaves behind.
+
+The rules come from Brain 2, which is the oracle:
+
+- validation and fold rules, with `file:line`, are in
+  [`reference/v2/v2-inventory/01-ledger-core.md`](../reference/v2/v2-inventory/01-ledger-core.md);
+- every event type, enum and required field is in
+  [`reference/v2/v2-dumps/events.md`](../reference/v2/v2-dumps/events.md).
+
+**Enum values are data** (B-11). Use Brain 2's values verbatim: statuses such as `aberta`, `fazendo` and
+`em-espera`, and kinds such as `fechar-acao`. Do not translate or rename them.
+
+## 1. Codes (IDs)
+
+| Prefix | Model | Width |
+|---|---|---|
+| `TASK-` | Task | `####` |
+| `DEC-` | Decision | `####` |
+| `WIN-` | Win (delivery) | `####` |
+| `PROP-` | Proposal | `####` |
+| `ASK-` | Question | `####` |
+| `PUB-` | Export / publication | `####` |
+| `FOCUS-` | Focus plan | `####` |
+| `PROC-` | Process | `####` |
+| `OPP-` | Opportunity | `####` |
+| `FB-` | Feedback item | `####` |
+| `SRC-` | Original (new in Brain 3) | `####` |
+| `GOAL-` / `PROJ-` / `PROJ-#.#` | Goal / Project / Deliverable | no padding |
+| slug | Person (`marina-demo`), Area (`operacoes`) | — |
+
+Rules:
+
+- An `IdSequence` row per prefix is bumped inside the creating transaction. A code is never reused, even after a
+  drop, merge or delete. The importer seeds each sequence at Brain 2's maximum plus one (C-04).
+- `MSG-` exists only in imported history. Brain 3 has no messages feature (J-02).
+- Legacy input forms are accepted everywhere a code is: routes, CLI, MCP, search and the jump menu. They are
+  translated on input and never stored: `A-0146` → `TASK-0146`, `D-` → `DEC-`, `E-` → `WIN-`, `R-` → `PROP-`,
+  `M-` → `MSG-`, `S-` → `PUB-`, `F-` → `FOCUS-`, `G1` → `GOAL-1`, `P3` → `PROJ-3`, `P3.2` → `PROJ-3.2`.
+- "eu", in any letter case, resolves to the owner in any person field.
+
+## 2. Provenance and dates (C-05)
+
+Every fact-bearing record carries the following fields:
+
+| Field | Values |
+|---|---|
+| `prov` | `doc` · `observado` · `declarado` · `sem-fonte` · `sistema` |
+| `source` | the original (`SRC-####`) or artifact it came from; `chat` when the owner said it through an agent; `painel` when typed in the UI |
+| `occurred_on` | when it happened in the world |
+| `created_at` | when it was recorded |
+
+Rules:
+
+- An agent fact without a `source` is refused. These are Brain 2's 12 source-required types, mapped to models.
+- An owner declaration is `prov: declarado`.
+- Provenance shows as a chip on every record (`[doc]`, `[observado]`…).
+
+## 3. History: `Event` and `Eventable`
+
+Every domain method records exactly one `Event` in its transaction, through `track_event` (the Fizzy pattern):
+
+```
+events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (polymorphic) · code
+        actor_kind (owner | agent | autosync | system | import) · actor_name (harness slug, run id)
+        presence (owner | agent | unattended | system) · prov · source · quote (owner's words when relayed)
+        occurred_on · particulars (JSON: before/after, reason, evidence_id, approval_id, warnings)
+        undoes_event_id (nullable) · created_at
+```
+
+- **Immutable.** SQLite triggers raise on `UPDATE` and `DELETE` of `events`.
+- **Undo** (E-11, D-07) calls the action's inverse model method. The inverse records its own event with
+  `undoes_event_id`, so "undone" is derived and never stored.
+- Events feed the activity drawer, the timeline, record histories, "O que o agente fez sozinho" (D-03) and the
+  JSONL export in every backup.
+- Imported Brain 2 events become events with action `v2_<type>` (the dot becomes an underscore) and
+  `actor_kind: import`. The full original envelope is kept in `particulars.v2`.
+
+## 4. Models
+
+### People
+
+- `Person` has: slug, name, role, relation, e-mail, `owner` (exactly one), `merged_into`, `last_interaction_on`.
+  Its derived pages show what the owner owes this person, what they owe the owner, and the decisions they made
+  together.
+- `PersonAlias` has the person, the alias and its folded form. Resolution follows Brain 2's resolver. An ambiguous
+  identity raises `ambiguous` with candidates and never guesses. Never create a second record for someone who
+  already has one.
+- Merging people is an owner act, and it is undoable.
+
+### Tasks
+
+- `Task` (`TASK-`) has: title, `list` (`mine` / `waiting` / `watching`), owner (person), status, priority, `due_on`,
+  `due_suggested` + `due_reason` (G-09), `effort_minutes`, `parked` ("Depois"), project, deliverable, link, origin,
+  prov, source.
+- The concerns are `Task::Closeable` (`has_one :closure`, with how and outcome), `Task::Droppable` (reason),
+  `Task::Reopenable` (reason), `Task::Blockable` (`TaskBlock`: blocked_by and unblocks), `Task::Involving`
+  (people), `Task::Notable` (notes) and `Task::Duplicable`.
+- **List rules (G-10).**
+  - `mine` is always the owner; `mine` with another person is refused.
+  - A new task for another person, with no list given, is `waiting`.
+  - `waiting` or `watching` owned by the owner is accepted, with a UI warning (L-21).
+  - `watching` is never chased and never auto-closed.
+- **Duplicates (G-08).** Opening a task compares it with open tasks using Brain 2's similarity scores. A score above
+  the threshold is refused with `duplicate_suspected` and candidates, unless the caller lists the judged candidates.
+  Pairs not yet judged go to the review queue. The agent may merge a pair alone when the decision model agrees,
+  with evidence and undo; otherwise it proposes `unificar-acao`.
+- Closing a task marks the tasks it unblocks, but never closes them.
+- Derived values come from model methods, never from input: effective status, late, blocked, age.
+
+### Records
+
+- `Decision` (`DEC-`) has: title, date, project, context, rationale, deciders (people), `superseded_by`.
+- `Win` (`WIN-`) has: title, date, ref (task, deliverable or project), result, evidence, impact. Rich auto-close
+  (D-02) creates or updates one.
+- `Narrative` holds agent texts: `brief`, `week`, `recap`. Fields are kind, date and body (minimal Markdown,
+  **untrusted**; E-22).
+
+### Originals and artifacts ([ADR-0006](../adr/0006-originals-in-active-storage.md))
+
+- `Original` (`SRC-`) has:
+  - kind (`meetings`, `documents`, `slack`, `notes`, `connectors`, `github`, `images`, `videos`, `artifacts`,
+    `misc`);
+  - `captured_at`, `sha256` and the attached file;
+  - extracted text;
+  - for snapshots, `key`;
+  - status: `inbox`, `processed` or `descartado` (with a reason).
+- An owner note is an original of kind `notes` with its text attached.
+- `Artifact` is the agent's extraction of an original. It has the original, a kind (`reunião`, `documento`,
+  `nota`, `conector`), title, summary (untrusted Markdown), people, projects, deliverable and `occurred_on`. Linking
+  an artifact to a deliverable lists it on that deliverable only (L-05).
+- Memory routing (H-04) comes from the kind:
+  - conversations (`meetings`, `slack`, e-mail snapshots, `notes`) go to the **memory** bank;
+  - reference documents (`documents` marked as a playbook, guide or book, and doc links) go to the **knowledge**
+    bank.
+- **Idempotency.** An original that already has an artifact is skipped by the pipeline.
+
+### Review
+
+- `Proposal` (`PROP-`) has: kind (Brain 2's kinds: `fechar-acao`, `descartar-acao`, `unificar-acao`, `perfil`,
+  `prazo`…), summary, target, into, evidence, status, reason.
+  - A rejected proposal is not proposed again without new evidence.
+  - Batch accept works only for proposals and writes one event per item (D-08).
+- `Question` (`ASK-`) has: text, kind (`identidade`, `classificacao`, `permissao`, `confirmacao`, `outro`),
+  options, context (codes), run, status (`aberta` → `respondida` → `aplicada`, or `descartada`) and answer.
+  - `QuestionMessage` rows form the **dialog thread** (D-09). Each has an author (agent or owner) and a body.
+  - Only the owner answers. Auto-sync can ask but never answer.
+  - Asking again with the same text and context returns the open question.
+- **Review queue** (E-09) is a query over open questions, proposals, focus plans, export requests, feedback drafts
+  and unjudged duplicate pairs, all with one item anatomy.
+
+### Planning (K-01)
+
+- `Goal` (`GOAL-#`) has: title, status, horizon, why, and an export folder (C-09).
+- `Project` (`PROJ-#`) has: goal, title, status and owner.
+- `Deliverable` (`PROJ-#.#`) has: title, due date, weight, state (`pendente`, `feito`, `cancelado`) and done date.
+- **Progress** is the summed weight of done deliverables ÷ the summed weight of non-cancelled ones. A declared
+  percentage (`ProgressDeclaration`) is shown beside it and never replaces it.
+- **Health and lateness** follow Brain 2's rules.
+- **"Fora do plano"** (E-08) is the query for open `mine` tasks with no project.
+- **Structural gate.** Creating, renaming, changing or closing a goal or project is an owner act ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)
+  class 3). It records a `PlanChange` with the diff, the reason and the approval.
+  - Changing a deliverable's factual state, with evidence, is a fact or an autonomous change.
+  - Removing a node that has history is refused. A node without history can be removed, and its code is never
+    reused.
+
+### Portfolio (K-02)
+
+- `Area` has a slug, a name and aliases.
+- `Process` (`PROC-`) has: title, area, owner, executors, executions per month, duration and status. Hours per month
+  are computed.
+- `Opportunity` (`OPP-`) has:
+  - title, area, process;
+  - kind (`melhoria-de-processo`, `novo-processo`, `estruturante`);
+  - status (`ideia → triagem → priorizada → em-andamento → piloto → validando → entregue`, plus `em-espera` and
+    `descartada`, both of which need a reason);
+  - ICE impact, confidence and ease, each 1–5, each with a suggested flag and a reason;
+  - gain in hours (declared by the owner, never estimated);
+  - links to a goal or project.
+
+  The rules:
+  - An agent creates opportunities in `ideia` only.
+  - ICE from the agent is a suggestion (shown in pink) until the owner confirms it.
+  - `em-andamento` is reached only by **promotion**, and promotion is a structural planning change.
+  - The rubric comes from one source (`Opportunity::Rubric`).
+- `DocLink` attaches playbooks and documents. A watched link is re-read when its source changes, and goes to the
+  knowledge bank.
+
+### Doors' records
+
+- `FocusPlan` (`FOCUS-`) and `FocusBlock`.
+- `Export` (`PUB-`): kind, formats, destinations, payload digest, status, links, and the replaced earlier version
+  (kept for undo).
+- `BackupRun`.
+- `FeedbackItem` (`FB-`).
+- `OpportunityFolder` holds the Drive folder and the one-pager.
+
+### Autonomy, identity and settings
+
+- `Evidence` has a kind (`tracker_done`, `pr_merged`, `meeting_happened`, `owner_said`), a ref (an original or
+  snapshot), a quote and details. See [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md).
+- `Approval` has: approvable (polymorphic), presence, via (`ui`, `cli`, `mcp`), quote and payload digest.
+- `AccessToken` has: harness, scopes, digest, last used, revoked. `AutoSyncRun` has: token, schedule, steps with
+  results, and status.
+- `Harness` has: agent kind, MCP registered, CLI installed, hook installed, last seen.
+- `Source` (the Fontes screen) has: kind, key, window, enabled, last pull, consecutive failures, last error.
+- `Repository` (a local git repository) has a path and the last commit seen.
+- `Run` (live job, E-12) has: kind, steps (label, state, message, started and finished times), status, and the
+  resumable action.
+- Settings:
+  - `Profile` is the curated "sobre você" text plus name, role and e-mail;
+  - `Shift` is a weekday, a start and an end, with several per day allowed (B-14);
+  - `MemorySetup` holds the mode, the providers per slot, the models per operation and the consent;
+  - `DoorSetting` holds each door's switch and its destinations;
+  - `Preference` holds the theme, export defaults and similar.
+
+  The time zone is the machine's current one, read on boot and on every request, and never stored as a setting
+  (B-14).
+- `Credential` holds encrypted secrets ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)).
+- `EgressEntry` is the egress register.
+
+## 5. Search
+
+An SQLite FTS5 index covers codes, titles, bodies, extracted text and people. It folds accents and follows Brain
+2's ranking.
+
+Use what Fizzy uses before writing anything custom. Fizzy runs the `rails-active_search` gem (`~> 0.1.0`) with its
+`sqlite` adapter as one FTS5 index:
+
+- the index schema and adapter registration live in `config/search.rb`;
+- models join with `has_search`;
+- every read and write goes through `ActiveSearch.index(:searchable)`, never straight to the search table.
+
+Fizzy's FTS5 table uses `tokenize='porter'`, which stems English. Portuguese needs accent folding
+(`unicode61 remove_diacritics 2`). P1-09 verifies that the adapter accepts the tokenizer setting. If it does not,
+P1-09 records the workaround in an ADR.
+
+## 6. What the model never accepts as input
+
+The model computes these and never takes them as input: progress, health, lateness, effective status, blocked,
+ICE score, hours per month, the focus schedule, codes, sequences, and `created_at` of events. A request that sends
+any of them is a `usage` error (F-06). The tool schemas leave them out.

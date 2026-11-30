@@ -1,0 +1,119 @@
+# Mouse-first, keyboard-complete
+
+The owner's rule:
+
+> "Render should be keyboard shortcut rich, but must be a 'mouse first' app. Shortcuts = power-users. Mouse = new
+> users. It is the same philosophy as DHH's Fizzy, Basecamp, etc. Users should be able to do all the app allows
+> both by clicking through or by keyboard."
+
+Rulings: E-01 to E-06, E-21 and U10. This file is the contract every screen follows.
+
+## 1. The rule: a key presses a visible control (E-02)
+
+Every keyboard action is bound to a **visible, clickable control**, and pressing the key clicks that control. This
+is Fizzy's `hotkey` controller (`app/javascript/controllers/hotkey_controller.js`). Brain uses it with one
+extension. Fizzy ignores keys typed in `input, textarea, lexxy-editor`; Brain also ignores IME composition, `select`
+and `contenteditable`:
+
+```erb
+<%= button_to t(".close"), task_closure_path(@task),
+      class: "btn btn-sm",
+      data: { controller: "hotkey", action: "keydown.d@document->hotkey#click" },
+      aria: { keyshortcuts: "d" } %>
+```
+
+```js
+// app/javascript/controllers/hotkey_controller.js — the Fizzy pattern
+click(event) {
+  if (this.#isClickable && !this.#shouldIgnore(event)) {
+    event.preventDefault()
+    this.element.click()
+  }
+}
+#shouldIgnore(event) {
+  return event.defaultPrevented || event.isComposing ||
+         event.target.closest("input, textarea, select, [contenteditable]")
+}
+get #isClickable() { return getComputedStyle(this.element).pointerEvents !== "none" }
+```
+
+Consequences:
+
+- A shortcut **can never do something the screen cannot**. There are no JS-only actions.
+- **Gates still apply.** A key that triggers a gated action opens the same confirmation the click opens.
+- One helper (`hotkey_button_to`, `hotkey_link_to`) writes both `data-action` and `aria-keyshortcuts`, so the
+  declaration exists once.
+
+## 2. Discoverability (E-03)
+
+- **Holding Shift** shows keycaps (`kbd kbd-sm`) next to every control that has a key. They are absolutely
+  positioned (`b-keycap`), so **the layout never shifts** while Shift is held. Releasing Shift or losing window
+  focus hides them.
+- **`?`** opens the cheat sheet for the current page: the global keys, then this page's keys, grouped. It is built
+  from the DOM (`[aria-keyshortcuts]`), so it can never disagree with the controls.
+- **Tooltips and menus** show the key next to the label (`Concluir  D`).
+- On first use, Início shows one dismissible hint: "Segure Shift para ver os atalhos."
+
+## 3. Keys
+
+### Global
+
+| Key | Action |
+|---|---|
+| ⌘K (Ctrl+K outside macOS) | jump menu: go to a screen, open a record by code or title, run an action (E-04). **Not** J or ⌘J. |
+| `1`–`7` | areas: 1 Início · 2 Tarefas · 3 Revisão · 4 Planejamento · 5 Portfólio · 6 Documentos · 7 Pessoas (E-05) |
+| `?` | cheat sheet |
+| `` ` `` | activity drawer |
+| `n` | the page's "new" (Início: nota rápida; Tarefas: nova tarefa; Decisões: nova decisão…) |
+| `Esc` | close the dialog, menu or drawer; otherwise go back |
+| ⌘Z (Ctrl+Z) | undo the last change shown in a toast, when not typing (E-11) |
+| ⌘↵ (Ctrl+↵) | save or submit the current form |
+| `Tab` / `Shift+Tab` | focus, as the browser defines it. **Never** remapped (E-06) |
+
+### Lists and boards (`navigable_list`, from Fizzy)
+
+| Key | Action |
+|---|---|
+| `j` / `k`, ↓ / ↑ | next and previous item |
+| ← / → | previous and next column (boards) |
+| `↵` | open the item |
+| `Space` | select or unselect (batch accept in Revisão, proposals only; D-08) |
+
+### On the focused item (examples; each page declares its own)
+
+| Key | Tarefas | Revisão | Planejamento |
+|---|---|---|---|
+| `d` | concluir | — | marcar entregável feito |
+| `e` | editar | — | editar (gate when structural) |
+| `m` | para mim (list `mine`) | — | — |
+| `a` | — | aceitar | — |
+| `x` | — | rejeitar | — |
+| `r` | — | responder (question) | — |
+
+Port the rest of Brain 2's per-page keys from:
+
+- the panel's key bar (`brainlib/assets/src/*.js`);
+- the TUI key maps ([`reference/v2/v2-inventory/10-tui-changelog.md`](../reference/v2/v2-inventory/10-tui-changelog.md)).
+
+If a Brain 2 key conflicts with this table, this table wins. A page may not reuse a global key for something else.
+
+## 4. Rules the code enforces
+
+- **Ignore typing.** Keys never fire inside inputs, textareas, selects, contenteditable or IME composition. The
+  exceptions are Esc and ⌘↵, which have meaning in forms.
+- **Order of handling:** jump menu open → open dialog (Esc closes it) → focused field → page keys → global keys.
+- **One owner per key per page.** Two visible controls with the same key on the same page are a test failure.
+- **Mobile is mouse and touch only** (E-21). `navigable_list` and `keycaps` do not load on mobile (Fizzy's
+  `shouldLoad` pattern). Controls stay, keys go.
+
+## 5. Tests (M-02)
+
+1. **Every key has a visible control.** On every page of the demo, at the desktop viewport, every element with
+   `aria-keyshortcuts` is visible, enabled and unique.
+2. **Every action has a key.** Every command control (`data-command`) has a key, or is listed in
+   `test/system/keyboard_allowlist.yml` with a reason. Destructive actions in menus may stay mouse-only only if the
+   menu itself has a key.
+3. **Key equals click.** For a sample per command family, pressing the key produces the same request, event and
+   DOM as clicking.
+4. **Shift reveals and does not shift.** Holding Shift shows keycaps, and element bounding boxes do not move.
+5. **The cheat sheet equals the controls.** `?` lists exactly the page's `aria-keyshortcuts`.

@@ -1,0 +1,129 @@
+# 05 — Memory (Hindsight)
+
+The owner ruled that Hindsight stays: "it is the best memory solution today" (H-01). Brain 3 runs it locally, sets
+it up by itself and repairs it by itself (B-04). It starts on Hindsight 1.3 (H-03) with a memory bank rebuilt from
+the owner's imported data (H-02).
+
+Memory is **derived** data. Brain feeds it one way (Brain → Hindsight), and a rebuild must always be possible. The
+truth stays in the database.
+
+Brain 2 sources to port, as the oracle for behaviour:
+
+- `brainlib/memory.py`, `providers.py`, `models_catalog.py`, `route.py`, `recall_rank.py`, `dossier.py`,
+  `decider.py`, `memory_eval.py`, `services.py`;
+- `services/compose*.yaml`, `services/hooks/recall_context.py`;
+- `guides/memory.md`, `guides/plans/memory-setups.md` (decisions 1–10).
+
+## 1. Runtime: the error-proof contract (B-04)
+
+Every dependency Brain installs follows the same five steps: **detect → install → start → verify → repair**. Each
+step is shown live as a `Run` (E-12), with a plain-language cause and a **Reparar** button. No terminal command
+ever appears.
+
+| Step | What Brain does |
+|---|---|
+| detect | container runtime present and running? An existing Hindsight from Brain 2 on the same port? (coexistence, B-10) |
+| install | OrbStack on macOS, Docker Engine on Linux/WSL2. Announce the OS password prompt or Apple window before it appears. |
+| start | Brain's own Compose project. The image is pinned by digest (1.3.x, verified in P0-05). Bound to loopback. The port is the default, or the next free one when Brain 2's server holds it. |
+| verify | health → bank exists (create if missing) → store a test document → recall it → delete it. Full mode also checks the LLM call. Only then is memory "pronta". |
+| repair | start the runtime; re-pull the image; recreate with the current settings; roll back to the previous image; pick a free port. The same repairs are offered on the Health screen (B-07). |
+
+The **failure causes** each have a plain message and an action:
+
+- port busy;
+- runtime installed but stopped;
+- no disk space for the image;
+- download interrupted;
+- provider key refused;
+- LM Studio missing the embedding model.
+
+## 2. Banks (H-01, H-04)
+
+| Bank | Holds | How |
+|---|---|---|
+| memory (`brain`) | conversations: meeting transcripts and notes, Slack and e-mail snapshots, owner notes, plus short documents for decisions and wins | full mode: fact extraction, observations, consolidation; embed mode: chunks |
+| knowledge (`brain-knowledge`) | reference documents: playbooks, guides, books, manuals, doc links | stored as written, with no fact extraction (Hindsight 1.3 knowledge banks; verify the API in P0-05) |
+
+- The **routing** comes from the original's kind and a "referência" flag ([`02`](02-domain-model.md) §4), and is
+  never decided by the LLM.
+- **Document ids** are Brain 3's own: `SRC-####` for originals and the record code for records. There is no Brain 2
+  compatibility to keep, because the bank is rebuilt (H-02).
+- **Tags** keep Brain 2's vocabulary, so recall filters and mental models work the same: `pessoa:<slug>`,
+  `proj:<PROJ-#>`, `goal:<GOAL-#>`, `tipo:decisao`, `tipo:entrega`, `prov:<p>`, `classe:<c>`.
+- **Sync** (`Memory::Sync`, a job). Brain sends pending documents and deletes removed ones. It tracks asynchronous
+  operations and retries with backoff. It runs debounced after writes and inside Auto-sync. Pending work is decided
+  by a content signature, so an unchanged document is never re-sent.
+- **Rebuild** clears the banks and sends everything again. In full mode the screen shows the estimated cost before
+  the owner confirms, from the provider's measured prices; when there are no prices it says "custo não estimado".
+
+## 3. Setups and providers (H-01, H-06, H-07)
+
+| Setup | Leaves the machine | Notes |
+|---|---|---|
+| none | nothing | /ask uses search, then the document, then the original |
+| embed (default) | nothing with local embeddings (LM Studio on loopback); vault text to the provider with cloud embeddings | no LLM |
+| full | vault text to the LLM provider, with the owner's key; also to the embeddings provider if cloud | monthly cost meter, no cap |
+
+- There is a **provider per slot**: LLM, embeddings, reranker, decider (H-07). Each slot is local or cloud and keeps
+  Brain 2's curated provider list plus a `custom` base URL.
+- There is a **model per operation**: the owner picks the model and the reasoning effort for retain, reflect,
+  consolidation, mental models and the default (H-07). These are the options Brain 2 2.62 already exposed.
+- **Typed consent** (H-06). Turning on a cloud slot shows what leaves and to whom, and the owner types "ok". The
+  consent is stored and listed on Privacidade with the egress register.
+- **Keys** are `Credential` rows ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)). They reach the container
+  only as described there.
+
+## 4. Recall (K-04, I-07)
+
+```
+question ─► Router ─┬─ record leg (database: codes, deadlines, state)             always
+                    ├─ memory leg  (bank "brain")                                 if memory is on
+                    ├─ knowledge leg (bank "brain-knowledge")                     if memory is on
+                    └─ team leg  (team hub API, later — spec/10)                  if connected
+results ─► rank per leg (decay, provenance) ─► concatenate in that order ─► dedupe ─► cap
+```
+
+- One call per bank, merged in the app. Scores from different banks are never compared.
+- Every result carries its label (`[doc]`, `[observado]`, … or `[equipe · <ref>]`) and its source code, so an
+  answer can cite it.
+- **"Não consta"** is a first-class result. A recall with no grounded result says so.
+- The router, the ranking, the abstention threshold and the deadlines port Brain 2's `route.py` and
+  `recall_rank.py` behaviour. Measure the deadlines again in Phase 5 before you depend on them.
+
+## 5. Recall hook for coding agents (H-05)
+
+- **Contract.** The hook script, installed by "Conectar" (F-09), posts the user's prompt to `POST /hooks/recall`
+  with the harness token and prints the response. It is dependency-free: shell plus `curl`, or whatever the agent's
+  hook mechanism needs.
+- **The app** runs the router and recall with Brain 2's limits: at most 5 items, an abstention threshold, and leg
+  deadlines.
+- **When the app is down**, the hook prints nothing and exits quickly. It never blocks the prompt and never errors
+  into it.
+
+## 6. Dossier, reflect, mental models, decider, eval
+
+- **Dossier** ("onde estamos com X"): the record, its linked decisions and wins, and the best excerpts tagged with
+  that entity.
+- **Reflect and mental models** run in full mode only, as in Brain 2.
+- **Decider**, local (MLX or vLLM where supported) or hosted. It is used for duplicate merges (G-08) and for
+  autonomy decisions that need a second opinion. It runs as a visible job with visible errors (L-15).
+- **Eval**: a gold set of questions on the demo data, with deterministic scoring, run in CI against recorded
+  fixtures.
+
+## 7. The Memória screen
+
+- **Modo** shows none, embed or full, each with what it costs and what it sends, and the consent field.
+- **Provedores** lists one row per slot: provider, model per operation, where it runs, key status
+  ("definida"/"ausente"), and "testar".
+- **Bancos** shows, for the memory and knowledge banks: documents, facts, last sync, pending, "sincronizar agora",
+  and "reconstruir" (with confirmation and the cost preview).
+- **Custo do mês** is the cost meter.
+- **Servidor** shows the version, "atualizar" (export the bank first, then roll back on failure) and "reparar".
+
+Every apply on this screen is a live job.
+
+The three loose ends Brain 2 fixed on this screen (L-14) are test cases:
+
+- the key is per provider;
+- the recall ceiling is preserved;
+- the Base URL is preserved.

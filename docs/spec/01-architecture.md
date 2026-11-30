@@ -1,0 +1,201 @@
+# 01 — Architecture
+
+Each choice below is labelled with how it was decided:
+
+- **ruled**: an owner decision, cited by ID from [`decisions.md`](../product/decisions.md);
+- **ADR**: an interpretation, recorded in [`docs/adr/`](../adr/);
+- **technical**: the builder's own choice. Change it when a Phase 0 proof says so, and record why.
+
+## 1. Shape
+
+```
+the owner's machine
+┌────────────────────────────────────────────────────────────────────────────┐
+│  browser ──HTTP (loopback)──┐                                              │
+│  brain CLI ──HTTP + token───┤                                              │
+│  coding agent ──MCP─────────┤                                              │
+│                             ▼                                              │
+│  ┌───────────────────────────────────────────────────────────────┐        │
+│  │ Brain (Rails 8.1) — ONE process: Puma + Solid Queue (plugin)  │        │
+│  │  controllers (HTML + JSON = the command layer)                │        │
+│  │  /mcp (mcp gem) ──internal Rack request──► same controllers   │        │
+│  │  models (Active Record, concerns, POROs) ── Event history     │        │
+│  │  jobs (shallow) · Turbo Streams over Solid Cable              │        │
+│  │  Outbound (the only egress) ── egress log                     │        │
+│  └──────┬───────────────┬───────────────────┬────────────────────┘        │
+│         ▼               ▼                   ▼                              │
+│   SQLite (truth)   Active Storage      Hindsight (container, loopback)     │
+│   + queue/cache/   (originals, disk)   memory bank + knowledge bank        │
+│   cable DBs                                                                │
+└────────────────────────────────────────────────────────────────────────────┘
+         │ only through Outbound, per door, logged
+         ▼
+   Google (Calendar, Drive, Docs) · GitHub issues · LLM/embedding providers (if consented) · team hub (later)
+```
+
+- **One user, one machine, one process** (B-01, B-02, B-09). The app binds `127.0.0.1` on port 8790 (B-10), and one
+  login service keeps it running.
+- **Offline works.** Without the internet, everything except LLM steps, doors, update checks and the team hub keeps
+  working.
+
+## 2. Stack
+
+The summary is below. Versions and the reasons for each choice are in
+[`docs/engineering/stack.md`](../engineering/stack.md).
+
+| Layer | Choice | Status |
+|---|---|---|
+| Language and framework | Ruby 4.0 (pinned in `mise.toml`) · Rails 8.1 omakase | Rails ruled (A-01); versions technical |
+| UI | ERB + Turbo + Stimulus, Propshaft, importmap, **no JS build** | ruled (B-02) |
+| CSS | Tailwind v4 + daisyUI 5, vendored and compiled by `tailwindcss-ruby` | ruled (the owner's request for this package) |
+| Database | SQLite in WAL mode: primary + Solid Queue + Solid Cache + Solid Cable | ruled (C-01) |
+| Jobs | Solid Queue inside Puma (`plugin :solid_queue`), with recurring tasks | ruled (B-09, G-05) |
+| Files | Active Storage, local Disk service | ADR-0006 |
+| JSON | jbuilder | technical |
+| MCP | the `mcp` gem, Streamable HTTP at `/mcp`, stateless | technical (to prove in P0-06) |
+| Memory | Hindsight 1.3 in a container (OrbStack on macOS, Docker Engine on Linux/WSL2) | ruled (H-01, H-03) |
+| Secrets | Active Record encryption, keys in per-instance credentials | ADR-0004 |
+| Tests | Minitest + fixtures; system tests with Selenium and headless Chrome; Playwright for live evidence (dev only) | technical |
+
+## 3. Code layout
+
+```
+app/
+  models/                 the domain: Active Record models, concerns (Task::Closeable, Eventable…), POROs
+  controllers/            thin; every state change is a resource action with HTML + JSON
+  views/                  ERB + Turbo; jbuilder for JSON; views never query
+  javascript/controllers/ Stimulus: hotkey, navigable_list, dialog, jump, keycaps, drag_and_drop, live_job, theme…
+  jobs/                   shallow: perform calls one model method (`_later` / `_now`)
+  mcp/                    the MCP server, tool groups, prompts (skills) — dispatch through the app
+lib/brain/                launcher, platform helpers, CLI client (also packaged as `bin/brain`)
+config/locales/pt-BR.yml  every product string
+config/recurring.yml      the routine
+script/                   install, release, data gate, evidence (dev tooling)
+test/                     models · controllers · integration (API) · cli · mcp · system · import · privacy · static
+docs/                     this documentation
+```
+
+User data never lives inside the app directory. The data directory is:
+
+| Platform | Data directory |
+|---|---|
+| macOS | `~/Library/Application Support/Brain/` |
+| Linux and WSL2 | `${XDG_DATA_HOME:-~/.local/share}/brain/` |
+
+It contains `storage/` (the four SQLite files), `files/` (Active Storage), `backups/`, `exports/` (default export
+folder), `log/`, `master.key` (0600) and `credentials.yml.enc`. Development and test use the repository's own
+`storage/` with demo data.
+
+## 4. The write path
+
+```
+UI form ─────┐
+brain CLI ───┼─► controller action (params, presence, gate) ─► model method ─► one transaction:
+MCP tool ────┤    (MCP enters as an internal request)               rows changed + Event recorded (+ Approval)
+job ─────────┘                                                      ─► after commit: Turbo broadcast, memory sync,
+                                                                       activity line
+```
+
+- **One writer (C-06).** Rows change only inside model methods that also record their `Event`
+  ([ADR-0001](../adr/0001-active-record-is-the-truth.md)). A static test refuses raw writes outside `app/models/`,
+  and SQLite triggers make `events` immutable.
+- **Codes.** `TASK-0146`, `GOAL-1`, `PROJ-3.2` and the rest come from an `IdSequence` per prefix, assigned inside
+  the transaction. They are never reused, and legacy forms are accepted on input (C-04).
+- **Presence travels with the request**, set by authentication and never by input:
+
+  | Entry point | Presence | May |
+  |---|---|---|
+  | owner's browser session | `owner` | everything; confirming a form **is** the approval |
+  | interactive agent or CLI token | `agent` | facts; autonomous changes with evidence; owner acts and doors **only** when relaying the owner with `quote` (D-06) |
+  | Auto-sync run token (minted per run, expires) | `unattended` | facts; autonomous changes with evidence; never owner acts, approvals, sends, publications or calendar writes (D-10) |
+  | recurring job | `system` | mechanical steps only |
+
+## 5. The command layer
+
+The full spec is [`03-api-cli-mcp.md`](03-api-cli-mcp.md), and the reasoning is
+[ADR-0002](../adr/0002-the-json-api-is-the-command-layer.md). In short:
+
+- Every action is a REST resource action that answers HTML and JSON.
+- `GET /commands.json` is the catalog.
+- The `brain` CLI is an HTTP client of that catalog.
+- `/mcp` dispatches tool calls to the same actions through Rack.
+- A parity test fails the build if a face misses a command (F-01, M-02).
+
+## 6. Background work
+
+There is one schedule (`config/recurring.yml`) and no OS units besides the login service (G-05, B-09):
+
+| Job | When | Notes |
+|---|---|---|
+| `AutoSync` | at the times set in Rotina (default: before the first shift), plus "Sincronizar agora" | the unattended routine ([`07`](07-agents-and-pipeline.md) §5) |
+| `Memory::Sync` | debounced after writes; inside Auto-sync | [`05`](05-memory.md) |
+| `Repos::Fetch` | inside Auto-sync and on demand | fetch only (G-04) |
+| `Focus::Sync` | inside Auto-sync | removes blocks of closed tasks (approved batch) |
+| `Backup` | weekly, plus on demand | [`06`](06-doors.md) §6 |
+| `Feedback::Sync` | daily | reads issue states |
+| `Update::Check` | daily and whenever the app icon is clicked | [`08`](08-install-and-operations.md) §5 |
+| `Services::Watch` | every 5 minutes | Hindsight up? Fix what is safe; otherwise a Health warning |
+
+## 7. Everything that leaves the machine
+
+- `Outbound` is the only code allowed to open a non-loopback connection. One static test fails on `Net::HTTP`,
+  `URI.open`, `TCPSocket` or shelling out to `curl` anywhere else. Another runs the suite with WebMock and real
+  connections off.
+- Every call names a purpose from a closed list:
+  - memory: `memory.llm`, `memory.embeddings`, `memory.reranker`, `memory.decider`, `memory.models_catalog`;
+  - Google: `door.google.calendar`, `door.google.drive`, `door.google.docs`;
+  - other doors: `door.github`, `door.team_hub`;
+  - releases: `update.check`, `update.download`;
+  - installs: `install.runtime`.
+- The current settings decide whether a purpose is allowed **before** any byte leaves. Loopback destinations
+  (Hindsight, LM Studio, a local decider) are classified `local`.
+- Every call is logged in the egress register: when, purpose, host, bytes out, payload class. The content is never
+  logged.
+- The **Privacidade** screen shows the policy and the register in plain words.
+- What the owner's coding agent sends to its own provider is outside Brain, and the Privacidade screen says so in
+  one sentence.
+
+## 8. Security (local)
+
+- Bind `127.0.0.1` only. `config.hosts` allows only loopback names, and requests with a foreign `Origin` are
+  refused. This blocks DNS rebinding and cross-site calls.
+- **Owner session.** The launcher (app icon) mints a one-time code into a 0600 file in the data directory, and
+  opens `/session/new?code=…`. The app exchanges the code for a signed, `HttpOnly`, `SameSite=Strict` cookie. A
+  process that cannot read the owner's files cannot become the owner. Development has a dev-only sign-in route.
+- CSRF is on for every form. Every response sends `frame-ancestors 'none'`, and a strict CSP allows no inline
+  script.
+- Agents use bearer **access tokens**. They are minted per connected harness by "Conectar", stored as digests,
+  scoped (`read`, `write`, `relay-approvals`), revocable and listed under Configurações › Agentes. Auto-sync gets a
+  fresh token per run, with presence `unattended`.
+- Agent-written text (briefs, summaries, notes, question threads) is untrusted. It is always escaped and never
+  rendered as HTML. Entity titles and statuses come from the data.
+
+## 9. Configuration
+
+There are no TOML or `.env` files to edit (B-12). Settings are models, edited on Configurações screens and through
+the CLI and MCP (`brain settings …`). The settings are:
+
+- profile;
+- routine shifts;
+- sources;
+- memory setup and providers;
+- door switches and destinations;
+- agents;
+- appearance.
+
+Secrets are `Credential` rows ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)), never readable back.
+
+## 10. What Brain 2 had that Brain 3 removes
+
+| Brain 2 | Brain 3 | Ruling |
+|---|---|---|
+| JSONL ledger as truth, fold, projections | Active Record truth plus an `events` history | C-01, ADR-0001 |
+| vault folders (`RAW/ PROCESSED/ FRESH/ PLANNING/…`) | database plus Active Storage originals; Markdown exports | C-02 |
+| two-way Markdown (harvest of `todo.md`, `goals.md`, record `status:`) | UI and keyboard | C-03 |
+| TUI | web screens and keys | E-07 |
+| single-file panel, "retrato" mode, bridge `serve.py`, command console | the live app, activity drawer | E-10, E-18 |
+| `./brain` CLI as the contract for everything | `brain` CLI as a client of the JSON API (agents and power users) | F-02 |
+| launchd/cron units (nightly, update, watchdog, idle, decider) | recurring jobs in one process | B-09 |
+| `brain.toml`, `watch.toml`, `config/.env` | settings screens, encrypted credentials | B-12 |
+| doors 2 (Slack messages) and 5 (upstream) | removed | J-02, A-09 |
+| team-memory plan (door 8) | the team hub, a separate product; Brain is its client | B-01, I-01 |

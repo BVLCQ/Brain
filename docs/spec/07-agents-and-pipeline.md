@@ -1,0 +1,133 @@
+# 07 — Agents, the pipeline, autonomy and Auto-sync
+
+An agent needs exactly two things from Brain: the `brain` CLI and the MCP server. Both are clients of the same
+command layer ([`03`](03-api-cli-mcp.md)). The agent needs no shell inside Brain's data and no file access to it.
+
+## 1. Division of labour (G-01)
+
+| Step | Who | LLM? |
+|---|---|---|
+| Read external sources (Slack, tracker, Gmail, Calendar, Drive, meeting notes…) within the windows set on Fontes | the agent, with **its own** read connectors (G-03) | no |
+| Snapshot before use (G-02) | the agent calls `brain_inbox.snapshot_save` (stable key, content-hash dedup); failures go to `brain_sources.report` | no |
+| Local git repositories (G-04) | the app: fetch only, plus a snapshot of new commits | no |
+| Inbox: list originals without an artifact; extract text (PDF, media on macOS, G-11) | the app | no |
+| Classify (`reunião` · `documento` · `nota` · `conector`), extract with the template, resolve people | the agent | **yes** |
+| Write facts, artifacts, questions, proposals | the agent, through the API (atomic per original) | — |
+| Duplicates (G-08) | the app scores; the agent judges and merges, using the decision model when available, or proposes | yes |
+| Narratives (brief, week) | the agent writes them (`brain_records.write_brief`) | yes |
+| Memory sync, focus sync, backup, feedback sync, update check | the app's jobs | no |
+
+## 2. The pipeline ("dump")
+
+This is the prompt `dump`, one pass per original in the inbox:
+
+1. `brain_inbox.list` returns the originals without an artifact. Each comes with its kind, capture time, extracted
+   text, or a note to look at images or frames.
+2. Classify the original, then read the extraction template for its kind (`brain://templates/extraction/<kind>`).
+3. Extract, with provenance on every fact.
+   - Resolve every person with `brain_people.resolve`.
+   - An ambiguous identity becomes a question of kind `identidade`, never a guess.
+   - A new person is added with aliases.
+4. Before opening a task, check `brain_tasks.dupes`. The model refuses a near-duplicate unless the candidates were
+   judged.
+5. `brain_inbox.artifact_write`, together with the facts, in one call per original.
+6. The original is marked processed. It cannot be marked processed without an artifact, unless the agent discards
+   it with a reason.
+7. At the end, judge or propose for the duplicate pairs not yet judged.
+8. Report: about five lines per original, ending with `inbox: N restantes`.
+
+The tools enforce these rules, so a prompt cannot skip them:
+
+- an agent fact needs a source;
+- `mine` is only for the owner;
+- another person's new task is `waiting`;
+- an agent opportunity is `ideia`;
+- agent ICE scores and due dates are suggestions with a reason, and a due date needs a base in context;
+- "não consta" is a valid result of every read.
+
+## 3. Autonomy (D-01, D-02, D-03, G-07, G-08)
+
+The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practice:
+
+- **Watchers** (G-07) look for hard signals in snapshots and repositories:
+  - a tracker card in a done status that is linked to a task (by link, key or title match);
+  - a merged PR, or a commit on the default branch, that references a task or deliverable;
+  - a meeting that happened, with a transcript, that matches a task's "meeting" condition;
+  - the owner's own statement, typed in the UI or relayed by an agent with the quote. This is the D-01 note: "if I
+    say it to the agent, the agent sends it to Brain", so a simple chat updates Brain with better context.
+- On a hard signal, the agent **acts alone** when the change is inside Brain and reversible:
+  - **Rich auto-close** (D-02) closes the task with *how* and *outcome*, links the documents, and records or updates
+    a win that explains what moved and why it matters to the organisation's goals.
+  - It marks a deliverable done when its evidence is a merged PR.
+  - It merges duplicates when the decision model agrees (G-08).
+- Every autonomous action carries an `Evidence` row. It appears in **"O que o agente fez sozinho"**, which is
+  `/atividade/hoje` plus a link on Início, with one-click undo (D-03). It also appears in the activity drawer.
+- **Without a hard signal** the agent opens a proposal (`fechar-acao`, `descartar-acao`, `unificar-acao`, …) or a
+  question. A rejected proposal is not proposed again without new evidence.
+- **Still the owner's** (D-04): what leaves the machine, structural planning changes, deletes, and merges other than
+  duplicates. These go through the gate in the UI, or through a relayed approval with the owner's quote.
+
+## 4. Questions with a dialog (D-09)
+
+- The agent asks (`brain_review.ask`) with options and context codes. Asking again with the same text and context
+  returns the open question.
+- Either side can **reply in the thread**. The agent asks for more context; the owner answers back.
+- The owner answers in Revisão. The agent applies the answer and records how (`brain_review.applied`).
+- Step 0 of every `update` and `dump` is applying the questions that have been answered.
+- "Responder e retomar" resumes the agent's session with the answer, where the agent supports resuming.
+- A permission the agent was denied also becomes a question, of kind `permissao`.
+
+## 5. Auto-sync: the unattended routine (D-09, D-10, F-08, G-05, G-06)
+
+- It runs at the times set on Rotina (default: before the first shift of the day; more times are optional) and
+  on "Sincronizar agora". It catches up once when the machine was asleep.
+- **Steps.** Each step is isolated: a failure is recorded and the routine continues. Each is visible as a job with
+  its result:
+
+| # | Step | Notes |
+|---|---|---|
+| 1 | serviços | Hindsight up? Apply safe repairs (B-04); never install anything unattended |
+| 2 | repositórios | fetch the local repositories |
+| 3 | agente | mint a run token (presence `unattended`), start the configured agent restricted to Brain's tools plus the read connectors allowed on Fontes, with no shell and no file edits (F-08); prompt `update` |
+| 4 | foco | sync future focus blocks (approved plan only) |
+| 5 | memória | sync the banks |
+| 6 | exportações | refresh goal exports in local folders (C-09) |
+| 7 | backup | on its weekday |
+| 8 | brief | if there is none today, a quiet one: "Sem novidades desde a última sincronização." |
+| 9 | atualização | check for an update only; applying is the app icon's job (B-03) |
+
+- **Limits** (D-10). The run token cannot write owner events, approvals, publications, sends or calendar entries.
+  It cannot answer questions. A refused step becomes a question for later.
+- **No agent available** (G-06). The routine runs every step that needs no LLM and says "agente indisponível". It
+  never fails silently.
+- **Which agents qualify** (F-08, L-11). Any agent whose unattended mode can be restricted to Brain's MCP server,
+  the `brain` CLI and the allowed read tools. Each is verified in P0-06 and recorded in the agents matrix. An agent
+  that cannot be restricted is refused for Auto-sync, and the reason is shown.
+
+## 6. Connecting agents (F-09)
+
+Configurações › Agentes detects Claude Code, Codex, Cursor and Hermes, and offers "Outro agente" with copyable
+details. Detection highlights; the owner's click connects (U4). "Conectar" runs as one live job:
+
+1. Mint a token for this harness. The default scopes are `read` and `relay`, and `write` is opt-in (F-03).
+2. Register Brain's MCP server in the agent's own configuration. Keep the rest of the file, and use a marked block
+   where the format allows it. The default transport is the agent's best supported one, verified in P0-06: HTTP
+   with a header, or `brain mcp` over stdio. Never write the token into a file the agent syncs to a cloud.
+3. Make the `brain` CLI available to the agent (on PATH, with config) and install the agent skill
+   (`brain skill install`, F-07).
+4. Install the recall hook where the agent has one (H-05).
+5. Run **"testar agora"**: call `brain_overview` through the agent's registration path and show the answer.
+
+"Desconectar" removes the block, the skill and the hook, and revokes the token. Health checks each registration
+daily and reports drift.
+
+## 7. Sources: Fontes (G-03)
+
+- One row per source. Kinds:
+  - `gmail`, `gcal`, `slack`, `jira`, `drive`, `drive-doc`, `github`, `granola`;
+  - `team-hub` (later).
+- Fields: key, window (`<n>[hdw]`; first pull 7 days, at most 14 days, 2 h overlap), enabled, the read tools the
+  agent may use, last pull, consecutive failures and last error.
+- `drive-doc` and `github` sources are read on change, not by window.
+- **Two consecutive failures** or empty pulls raise a Health warning (the escalation rule).
+- Only listed sources are read. A source that is not on Fontes is never pulled, without exception.

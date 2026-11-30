@@ -1,0 +1,5 @@
+# Until P0-01 generates the Rails .gitignore
+.DS_Store
+.worktrees/
+tmp/
+*.local.md

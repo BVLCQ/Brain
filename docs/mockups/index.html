@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brain v3 · mockups</title>
+<link rel="icon" href="assets/brain-mark.svg">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/mock.css">
+<style>
+  .gal{max-width:1260px;margin:0 auto;padding:24px 28px 60px}
+  .gal h1{font-size:26px;margin-bottom:6px}
+  .shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}
+  .shot{display:flex;flex-direction:column;gap:6px}
+  .shot img{width:100%;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+  .shot b{font-size:16px}
+  .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+  .thumbs a{display:flex;flex-direction:column;gap:4px;color:var(--ink);font-weight:600;font-size:12.5px}
+  .thumbs img{width:100%;border:1px solid var(--line);border-radius:8px}
+  @media (max-width:900px){.shots,.thumbs{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="gal">
+  <h1>Brain v3 — quatro direções para o início</h1>
+  <p class="muted">Mockups estáticos sobre os dados fictícios da padaria Forno &amp; Farinha, nos tokens do painel v2 (claro e escuro).
+  As quatro direções mudam só a arquitetura da tela inicial e o lugar da fila de decisões; as outras telas são as mesmas em todas.
+  Abra uma direção e navegue pela barra lateral, pelas faces (‹ ›) ou com <kbd>tab</kbd>.</p>
+
+  <div class="shots">
+    <div class="shot"><b>A · Cockpit <span class="chip ok">recomendada</span></b><span class="small muted">A evolução do painel v2: Seu dia, Precisa de você, agenda, time e goals numa tela.</span><a href="a-cockpit.html#inicio"><img src="shots/A-inicio.png" alt="Direção A"></a></div>
+    <div class="shot"><b>B · Fila</b><span class="small muted">A fila de decisões é o início: cada item com o seu portão por inteiro.</span><a href="b-fila.html#inicio"><img src="shots/B-inicio.png" alt="Direção B"></a></div>
+    <div class="shot"><b>C · Fronteira</b><span class="small muted">Meu cérebro à esquerda, o time à direita, e no meio o que atravessa.</span><a href="c-fronteira.html#inicio"><img src="shots/C-inicio.png" alt="Direção C"></a></div>
+    <div class="shot"><b>D · Mapa</b><span class="small muted">O plano é o início: tudo pendurado no projeto que move.</span><a href="d-mapa.html#inicio"><img src="shots/D-inicio.png" alt="Direção D"></a></div>
+  </div>
+
+  <h2 class="mt" style="margin-top:28px">Telas comuns às quatro direções</h2>
+  <div class="thumbs">
+    <a href="a-cockpit.html#tarefas"><img src="shots/tarefas.png" alt="">Tarefas</a>
+    <a href="a-cockpit.html#planejamento/novo-goal"><img src="shots/planejamento-gate.png" alt="">Planejamento · gate estrutural</a>
+    <a href="a-cockpit.html#memoria"><img src="shots/memoria.png" alt="">Memória · pergunta nos dois bancos</a>
+    <a href="a-cockpit.html#privacidade"><img src="shots/privacidade.png" alt="">Privacidade · o que sai da máquina</a>
+    <a href="a-cockpit.html#harnesses"><img src="shots/harnesses.png" alt="">Harnesses · agentes por MCP</a>
+    <a href="a-cockpit.html#assistente"><img src="shots/assistente.png" alt="">Configuração guiada · trabalho ao vivo</a>
+    <a href="a-cockpit.html?drawer=1&amp;pal=1#inicio"><img src="shots/atividade-paleta.png" alt="">Busca (⌘K) e Atividade</a>
+    <a href="a-cockpit.html?theme=dark#inicio"><img src="shots/A-inicio-dark.png" alt="">Início A · escuro</a>
+  </div>
+</div>
+</body>
+</html>

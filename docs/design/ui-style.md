@@ -1,0 +1,214 @@
+# UI style: Tailwind v4 + daisyUI 5
+
+This is the visual contract of Brain 3. It ports Brain 2's visual language (E-14, U1, U2) onto Tailwind v4 and
+daisyUI 5, so the app looks like Brain while every component comes from daisyUI.
+
+Before building a component, read three things:
+
+- this file;
+- [`keyboard.md`](keyboard.md);
+- the matching pattern in the reference apps ([`sota.md`](../engineering/sota.md)).
+
+## 1. Principles
+
+1. **daisyUI first.** Never hand-roll what daisyUI ships (§4). Custom CSS is allowed only in the `b-*` layer (§6).
+2. **Tokens only.** Raw colour values (hex, rgb, hsl, oklch) live in exactly one file,
+   `app/assets/tailwind/themes.css`, inside the two theme blocks. Everything else uses semantic utilities
+   (`bg-base-200`, `text-primary`, `badge-success`), the custom semantic tokens of §2, or `color-mix()` over them. A
+   static test fails on a colour literal anywhere else.
+3. **A closed type scale.** There are seven sizes and no others (§3). A static test fails on `text-[…]` arbitrary
+   sizes and on any size utility outside the scale.
+4. **Calm.** The page shows one primary action per area and no decorative colour. Uppercase is for section labels
+   only, never for card titles (L-09). The only emoji are the established markers ☀ ⛏ ✓ ⚠.
+5. **Mouse-first, keyboard-complete.** Every interactive element is a real `<a>` or `<button>` that a key can press
+   ([`keyboard.md`](keyboard.md)).
+6. **Same in both themes.** Every screen is checked in light and dark, and contrast meets WCAG 2.2 AA in both
+   (E-19).
+
+## 2. Setup and themes
+
+- Use `tailwindcss-rails` (Tailwind v4 through the `tailwindcss-ruby` standalone binary, with no Node). The entry
+  file is `app/assets/tailwind/application.css`, and `bin/dev` runs the watcher.
+- **daisyUI is vendored.** `vendor/daisyui/daisyui.mjs` and `vendor/daisyui/daisyui-theme.mjs` are pinned to one
+  5.x release. Record the version in `docs/engineering/stack.md`, and upgrade only in a PR that re-runs the
+  screenshot sweep.
+- The entry file has this shape:
+
+```css
+@import "tailwindcss";
+@source not "../../../vendor/daisyui";
+@plugin "../../../vendor/daisyui/daisyui.mjs" { themes: false; }
+@import "./themes.css";      /* the ONLY file with raw colours */
+@import "./tokens.css";      /* @theme: type scale, fonts, semantic aliases — no raw colours */
+@import "./brain.css";       /* @layer components: the b-* layer */
+```
+
+- There are **two themes**: `brain` (light, the default) and `brain-dark`, each declared with
+  `@plugin ".../daisyui-theme.mjs" { name: "…"; … }`.
+- The `theme` controller sets `data-theme` on `<html>`. It follows the OS (`prefersdark`) until the owner chooses
+  light or dark in Configurações › Aparência.
+
+The colour values are Brain 2's tokens verbatim (`brainlib/assets/src/dashboard.css` `:root` and
+`html[data-theme=dark]`). Each maps to a daisyUI theme variable as follows:
+
+| Brain 2 token | Meaning | daisyUI variable | light | dark |
+|---|---|---|---|---|
+| `--bg` | page background | `--color-base-200` | `#f4f5f7` | `#0d0f13` |
+| `--panel` | cards, panels, inputs | `--color-base-100` | `#ffffff` | `#151922` |
+| `--line` | borders | `--color-base-300` | `#e5e8ee` | `#252b38` |
+| `--ink` | text | `--color-base-content` | `#191c22` | `#e7eaef` |
+| `--accent` | primary actions, links, focus | `--color-primary` | `#3b5bdb` | `#748ffc` |
+| `--accent-ink` | text on primary | `--color-primary-content` | `#ffffff` | `#0d0f13` |
+| `--ok` | done, healthy | `--color-success` | `#1e6b31` | `#4dab6f` |
+| `--warn` | at risk, warning | `--color-warning` | `#9a4d00` | `#f5a623` |
+| `--risk` | late, error | `--color-error` | `#b41e28` | `#f27272` |
+| `--info` | info | `--color-info` | `#14599b` | `#5c9df2` |
+| `--chip` | neutral chip | `--color-neutral` (soft) | `#eef0f4` | `#1f2530` |
+
+The `*-content` colours (text on a solid fill) are chosen in P2-01 for AA contrast against each fill.
+
+Brain 2 also has tokens with no daisyUI equivalent. They become **custom semantic tokens**, with the raw values in
+`themes.css` and the utilities registered in `tokens.css` through `@theme inline`:
+
+| Token | Brain 2 | light | dark | Utilities |
+|---|---|---|---|---|
+| `--color-muted` | `--muted` (secondary text) | `#525a67` | `#8f99a8` | `text-muted` |
+| `--color-line-soft` | `--line2` | `#eff1f5` | `#1d232e` | `border-line-soft`, `divide-line-soft` |
+| `--color-sug-date` | `--dsug` (suggested due date, purple, U15) | `#6741d9` | `#b197fc` | `text-sug-date`, `badge` variant |
+| `--color-sug-score` | `--sug` (suggested ICE, pink, U15) | `#c2255c` | `#f06595` | `text-sug-score`, `badge` variant |
+| `--color-chart-a` / `--color-chart-b` | charts | `#40c057` / `#91a7ff` | `#51cf66` / `#8193f8` | charts only |
+| `--color-backdrop` | `--backdrop` (dialog dim, U14) | `rgba(10,12,16,.38)` | `rgba(0,0,0,.55)` | `.modal-backdrop` override only |
+| `--color-chip-strong` | `--chip2` (hovered or selected chip) | `#e3e6ec` | `#2a3140` | `bg-chip-strong` |
+
+Every value above was copied from Brain 2's `dashboard.css` (`:root` and `html[data-theme=dark]`) and checked against
+it. Re-check before changing one: the owner ruled that Brain 2's tokens win (U1).
+
+Soft backgrounds (Brain 2's `--okbg`, `--warnbg`, `--riskbg`, `--infobg`) are **not** separate tokens. Use daisyUI's
+`*-soft` variants (`badge-soft`, `alert-soft`, `btn-soft`), which derive the tint from the colour.
+
+**Shape.** `--radius-box: 0.75rem` (Brain 2's 12px panels), `--radius-field: 0.5rem` (8px buttons and inputs),
+`--radius-selector: 1rem` (chips render as pills through the `rounded-full` badge style), `--border: 1px`,
+`--depth: 0` in dark, a subtle depth in light (Brain 2's shadows), and `--noise: 0`.
+
+## 3. Typography
+
+| Token | Size | Use |
+|---|---|---|
+| `text-2xs` | 10.5px | sidebar section labels, keycaps on dense rows |
+| `text-xs` | 11.5px | chips, metadata, section labels (uppercase, tracking `0.07em`) |
+| `text-sm` | 12.5px | secondary text, tables' small columns |
+| `text-base` | 14px | body (Brain 2's base: `14px/1.5`) |
+| `text-lg` | 16px | section headings (`h2`) |
+| `text-xl` | 20px | page title (`h1`) |
+| `text-2xl` | 26px | headline numbers (KPIs) |
+
+`tokens.css` resets the namespace (`--text-*: initial;`) and declares exactly these seven, with line heights.
+
+Fonts:
+
+- **sans** is the system stack, exactly as Brain 2: `system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu,
+  sans-serif`.
+- **mono**, for codes, keycaps and digests, is `ui-monospace, SFMono-Regular, Menlo, monospace`.
+- There are no web fonts, so the app works offline and loads nothing from a CDN.
+
+Weights: 400 body, 500 nav, 600 card titles and chips, 700 page titles and numbers.
+
+## 4. Components: Brain 2 → daisyUI
+
+| Need | daisyUI | Notes |
+|---|---|---|
+| button | `btn` (`btn-primary` for the one primary action, `btn-ghost`, `btn-soft`, `btn-sm`) | the key, when it has one, shows as a `kbd` on Shift (keyboard.md) |
+| status, provenance and list chips | `badge badge-soft badge-<color>` | provenance chips `[doc]`, `[observado]`… are `badge-ghost` with mono text |
+| code chip (`TASK-0146`) | `b-code` (§6) inside a link | mono; the title shows on hover and in the jump menu |
+| card or panel | `card card-border bg-base-100` (`card-body`, `card-title`) | the card title is sentence case, 14px, weight 600 (L-09) |
+| KPI numbers | `stats` / `stat` (`stat-title`, `stat-value`) | three on Início, the full strip on Tarefas as filters (E-20) |
+| table | `table table-sm` (`table-pin-rows` for long lists) | decisions, processes, aguardando |
+| list rows | `list` / `list-row` | review items, activity entries, search results |
+| tabs | `tabs tabs-border` | the reader (Original · Resumo), Configurações sections |
+| dialog | `<dialog class="modal">` + `modal-box` + `modal-backdrop` | light dim, never blur (U14); never a modal for a running job (E-12) |
+| sidebar, off-canvas | `drawer lg:drawer-open` | `lib/nav.rb` renders it; below 900 px the toggle is a real button |
+| activity drawer | `drawer drawer-end` | overlay, internal scroll |
+| menus and dropdowns | `dropdown` + `menu` | `aria-expanded` kept in sync (L-19) |
+| toast with undo | `toast toast-end` + `alert` | one line plus **Desfazer** (E-11) |
+| banners | `alert alert-soft alert-<color>` | one slot, the highest priority wins |
+| live job steps | `steps steps-vertical` or `list` with `loading`, `✓` / `✗` | in place on the page, never blocking (E-12) |
+| setup wizard progress | `steps` | each step reachable later (U9) |
+| progress ring and bar | `radial-progress` (`--value`), `progress` | goals and projects |
+| keycaps | `kbd kbd-sm` | keyboard.md |
+| forms | `fieldset`, `fieldset-legend`, `label`, `input`, `select`, `textarea`, `checkbox`, `toggle`, `validator` | rendered from the command's params (E-15) |
+| tooltip | `tooltip` (`data-tip`) | shows the key too (E-03) |
+| filter chips | `filter` | Tarefas KPIs, Revisão kinds |
+| empty state | `card` + one sentence + the next action | every list (E-19) |
+| skeleton or loading | `skeleton`, `loading loading-spinner` | |
+| theme switch | `theme-controller` (or the `theme` Stimulus controller) | Aparência |
+| avatar | `avatar` with initials | people (no photos) |
+
+If daisyUI has the component, use it. If it almost has it, use it with utilities. Add a `b-*` component only when
+the evidence rule (AGENTS.md: three real uses) or a genuinely Brain-specific need justifies it.
+
+## 5. Layout and rhythm
+
+- **The shell** is a sidebar (236 px, Brain 2's `--side`), a content column with a maximum readable width per page
+  type (lists and boards may go full width), and the activity drawer as an overlay.
+- **Rhythm** is the 4-px grid. Pages use `px-6 py-5`, cards `p-4`, gaps `gap-2` inline and `gap-4` between cards,
+  and sections are separated by `gap-6`. Change a default only with a reason in the PR.
+- **Page header:** `h1` (`text-xl`), a one-line purpose (`text-muted`), page actions on the right, and the banner
+  slot below.
+- **Boards** (Tarefas, Oportunidades): columns are `b-board` and `b-column`. A column header is a section label (the
+  one place uppercase is allowed); cards inside are daisyUI `card`s with sentence-case titles.
+- **Narrow screens** (E-21): below 900 px the sidebar goes off-canvas, boards scroll horizontally, and keycaps and
+  list navigation are off.
+
+## 6. The `b-*` layer (Brain-specific CSS)
+
+The `b-*` layer lives in `app/assets/tailwind/brain.css`, inside `@layer components`. It is small and every selector
+is used. **A selector no view, helper or Stimulus controller applies is deleted**, and a static test greps each
+`b-*` class against `app/views`, `app/helpers` and `app/javascript`.
+
+The expected members, each built only when it is needed:
+
+- `b-code`: the code chip;
+- `b-prov`: provenance chip tuning;
+- `b-board`, `b-column`: the boards;
+- `b-week`: the focus week grid;
+- `b-reader`: reading width and typography;
+- `b-review-item`: the review anatomy;
+- `b-keycap`: absolute keycap positioning on Shift (keyboard.md).
+
+## 7. Copy
+
+- **PT-BR, in locale files only** (B-11). A raw i18n key on screen is a bug.
+- **Sentence case** everywhere. Uppercase is only for section labels.
+- **Say what it does for the owner, in the owner's direction** (U5). For example "Tarefas que você deve", not
+  "mine".
+- **No command strings** in any view, locale, toast or error (L-07). A static test refuses `brain `, `./`, `--`,
+  `rails `, `docker ` and backticks in locale values.
+- **Codes are chips with titles**: `TASK-0146 · Conferir o forno`. Agent prose that contains codes gets its chips
+  from the data, never from the prose (U13).
+- **Dates and numbers in PT-BR**: `sex 05/12`, `há 3 dias`, `1.234,5`. Times are in the machine's time zone (B-14).
+- **Empty states teach the next step.** For example "Nenhuma decisão registrada. Decisões chegam das reuniões
+  processadas ou de você: Nova decisão (n)."
+
+## 8. Accessibility (E-19)
+
+- WCAG 2.2 AA contrast in both themes. axe-core runs in the system tests, vendored and loaded only in tests.
+- Visible focus: `focus-visible` outlines in `--color-primary`, never removed.
+- Targets are at least 24×24 px.
+- `prefers-reduced-motion` turns off transitions and drag animations.
+- Every page has exactly one `h1` and headings in order. Dialogs trap focus and restore it on close. Live job and
+  toast regions are `aria-live="polite"`.
+- Controls with a key carry `aria-keyshortcuts` ([`keyboard.md`](keyboard.md)).
+
+## 9. Icons
+
+- Use one vendored SVG set with a permissive licence (Heroicons, MIT, or Lucide, ISC; pick one in P2-01 and record
+  it in `stack.md`), in `app/assets/images/icons/`.
+- An `icon("name")` helper inlines and caches them.
+- No icon fonts, no CDN, and no icon without a text label or `aria-label`.
+
+## 10. Mockups
+
+[`docs/mockups/`](../mockups/) holds the navigable mockups made before this style guide. They fix **layout,
+content and flows**: what each page shows, in which order, with which actions. They do not fix CSS. The visual
+layer is this file. Direction A (Cockpit) is the chosen home (E-08). The other directions are kept for reference
+only.

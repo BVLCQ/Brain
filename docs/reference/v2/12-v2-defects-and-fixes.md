@@ -1,0 +1,35 @@
+# 12 — v2 defects and how v3 fixes them
+
+Scope: defects found while reading v2 at `0399292` for this package, plus those the v2 history and the open issue/PR document. Each row says how it is
+known: **read** (code reading, with `file:line`), **measured** (reproduced on the demo or a copy), **reported** (open issue/PR, owner), **reasoning** (inferred,
+to be confirmed). The repository was not modified (the brief forbids it); v2 fixes worth doing during the freeze are marked "hotfix candidate".
+
+| # | Severity | Defect | How known | v3 fix |
+|---|---|---|---|---|
+| 1 | high | **Approvals rest on trust.** `gates.verify_approval` accepts the words `ok`/`aprovo` or the surface strings `tui`/`painel` from any caller; the only refusal is when `BRAIN_AGENT` or `BRAIN_NIGHTLY` is set, and those are set only for headless runs and TUI-launched agents (`runner.py:188,270`, `tui/bridge.py:111`). In the owner's interactive agent session neither is set, so an agent — or text injected into what it reads — can record an approval with `--quote ok` or `--approval painel` | read (`gates.py:11-49`) | approvals only from the owner's browser session, bound to a hash, recorded with the session; no approving MCP tool; optional chat relay is explicit, marked and off by default (Q5) |
+| 2 | high | **Presence is an environment variable.** Night and agent restrictions depend on `BRAIN_NIGHTLY`/`BRAIN_AGENT` surviving in the child process; v2 adds deny rules so the headless agent cannot clear them (`runner.py:31`) | read | presence comes from the token of the call (`spec/01` §4) |
+| 3 | high | **Install needs a developer.** Homebrew, Command Line Tools, git, mise, Python, a container runtime and a coding agent before the first screen; the owner's manager could not finish | reported (owner); read (`install.sh`, `install-bootstrap.md`) | release with prebuilt gems and a provisioned Ruby; wizard does the rest with live jobs (`spec/09`) |
+| 4 | med | **Any additive event type turns v2's health red.** The fold tolerates an unknown type, but `brain validate` exits 4 (`tipo de evento desconhecido`) and `doctor` shows `✗ ledger` | measured (copy of the demo + one `team.enabled` line) | no new type during dual-run; rollback writes a filtered copy (`spec/02` §1.3, `spec/10` §6) |
+| 5 | med | **A deliverable lists every file of its project** (`files_for` resolves through `projects_of`), and each document appears twice (artifact and RAW) | reported (v2 UI notes, real vault at 106 files) | `deliverable` on `artifact.added`; one row per document with Original · Resumo |
+| 6 | med | **Logic duplicated across languages, kept honest by parity tests**: form engine (`forms.py` ↔ `forms.js`), natural dates (`dates.py` ↔ `forms.js`), source recipes (`extra.js` ↔ `onboarding.html`), navigation labels (`TABS_*` ↔ `navEntries` ↔ page titles), bridge allowlist ↔ JS emissions | read; the tests that police each drift exist | one command registry, server-side forms and dates, one recipe table, one nav definition |
+| 7 | med | **Command lines leak into the product**: "CLI" pill, raw console, "Copiar comando", help text naming `FRESH/todo.md` and "ponte CLI" | measured (demo screenshots) | activity drawer in plain language; static check for command strings |
+| 8 | med | **Static "retrato" mode looks live**: opened from `file://`, every gesture copies a command instead of acting; owners read it as broken | reported (v2 UI notes) | no static mode in the app; static exports are dated reports |
+| 9 | med | **Kanban card titles render in uppercase** (the `.col h2, .col h3` rule reaches card titles) | measured (Tarefas screenshot) | sentence case; uppercase only for section labels |
+| 10 | med | **Wiring is dense**: launchd/cron units for nightly, update check, watchdog, idle unload and decider, plus a bridge daemon with a `serve.json` that can go stale after a kill | read (`services/`, `runner.py`, `serve.py`) | one process, one login service, recurring jobs |
+| 11 | med | **Unattended agent only for Claude Code** (`NIGHTLY_SAFE_PRESETS = {"claude"}`); Cursor, Codex, Gemini and Antigravity users get no agent step at night | read (`runner.py:44,260-263`) | any agent that can be restricted to Brain's MCP server and the allowed read tools (P0-7) |
+| 12 | med | **macOS-only capabilities without a Linux answer**: on-device transcription (macOS 26+), PDFKit fallback, AppleScript tab reuse, Spotlight move-search, launchd | read (`video.py`, `pdf.py`, `swift.py`, `serve.py`, `runner.py`) | keep native where available; Linux: systemd unit, bounded walk for move-search, honest "indisponível aqui" for transcription with an optional local model later |
+| 13 | med | **Updates are `git pull --ff-only` on the instance clone** (autostash, ahead/behind detection); the last release fixed false "local improvements" on a lagging clone | read (`upstream.py`), CHANGELOG 2.63.4 | release-based updates with automatic switch-back (`spec/09` §5) |
+| 14 | med | **Memory screen loose ends**: key kept when leaving Local, recall ceiling, Base URL | reported (open issue) | test cases of the Memória port |
+| 15 | med | **Local decider under launchd**: invalid plist and an invisible `launchctl` error | reported (open PR) | decider managed by the app as a live job with visible errors |
+| 16 | med | **Seven owner flows exist only in the TUI** (`where: tui` forms: plan diff, note edit, agent argument, free answer and resume, memory recall, memory mode, provider), so a panel-only user (the manager) cannot do them | read (`forms.py`) | all have web homes (`appendix/E`) |
+| 17 | med | **Every read re-folds the whole ledger** (each CLI call builds state; the bridge renders the view model on every GET); cost grows with the ledger | reasoning (not timed) | projection DB with watermark catch-up; budgets measured on a 20,000-event fixture |
+| 18 | low | `progTxt` is defined and never called | read (`core.js:105-111`) | not ported |
+| 19 | low | filter dropdown leaves `aria-expanded` true after closing by outside click | read (`core.js`, dropdown helper) | ARIA state covered by system tests |
+| 20 | low | unknown top-level ledger keys are dropped silently; unknown `data` keys kept verbatim (by design, undocumented) | measured in memory (`core.py:194-195`) | same behaviour, documented and tested |
+| 21 | low | the list invariant is one-directional: `mine ⇒ owner = me`, but `waiting`/`watching` owned by the owner are accepted | measured in memory (`core.py:146+`) | kept (v2 behaviour), with a warning in the UI when the owner assigns `waiting` to himself |
+
+## Hotfix candidates for v2 during the freeze
+
+#14 and #15 are in flight upstream. #18 and #19 are trivial. #1 cannot be fixed in v2 without changing the chat approval flow the constitution
+describes; the cheapest v2 mitigation is to stop accepting the surface strings `tui`/`painel` from the CLI unless the call comes from the bridge or TUI
+process (an internal token), which closes the self-declared surface path while keeping chat relays as they are.

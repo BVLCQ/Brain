@@ -1,0 +1,234 @@
+# Phase 0 — Foundations and proofs
+
+**Goal:** put the guardrails in place on day one, and remove the risks that would make the build fail late:
+
+- an install a non-developer can finish;
+- memory that installs and repairs itself;
+- agents that can be restricted;
+- Google through the user's own consent;
+- a Brain 2 oracle to compare against.
+
+Nothing here is product code that must survive, except the repository skeleton, CI, the gates, the evidence
+toolchain and the oracle harness.
+
+**Exit criteria.** All of these, with evidence in `docs/reports/phase-0.md`:
+
+1. `bin/ci` is green locally and in GitHub Actions. The data gate refuses a planted term and names only the rule,
+   file and line. Bugbot reviews PRs.
+2. The evidence runner captures and uploads screenshots and a video for a PR.
+3. The Brain 2 oracle dumps canonical JSON for the demo and for generated instances covering all 65 event types.
+4. The install spike has measured numbers per platform, and its packaging ADR is written.
+5. Hindsight 1.3's endpoints are verified at a pinned digest. Whether embed mode can embed inside the container is
+   answered.
+6. At least two agents call a Brain MCP tool. Each agent's unattended restriction is known.
+7. A Google consent completes on loopback, and the verification path is known.
+
+**Task format:** Goal · Port from · Do · Tests · Done when · Rulings · Depends on.
+
+---
+
+### P0-01 Repository, Rails skeleton, CI and the gates
+
+- **Goal:** the repository exists with every guardrail from the first code commit (M-03).
+- **Port from (Brain 2):**
+  - `.github/workflows/ci.yml` and `data-gate.yml`;
+  - `scripts/dev/public_gate.py`;
+  - `brainlib/upstream.py` (scan rules: home paths, secrets, Slack workspaces, instance terms);
+  - `brainlib/publicguard.py`;
+  - `tests/test_ci_hardening.py`;
+  - `.github/ISSUE_TEMPLATE/*`.
+- **Do:**
+  1. `rails new . --database=sqlite3 --css=tailwind --javascript=importmap --skip-kamal --skip-thruster --skip-docker --skip-action-mailer --skip-action-mailbox --skip-action-text`.
+     Run it on the Ruby pinned in `mise.toml` (4.0.x), keeping the existing `docs/`, `README.md` and `STYLE.md`.
+  2. Vendor daisyUI 5 (`vendor/daisyui/daisyui.mjs`, `daisyui-theme.mjs`) and record the version in
+     [`../../engineering/stack.md`](../../engineering/stack.md).
+  3. Add `config/ci.rb` and `bin/ci` with the steps in [`../../engineering/workflow.md`](../../engineering/workflow.md)
+     §5, plus `.github/workflows/ci.yml` (jobs in [`../../engineering/testing.md`](../../engineering/testing.md) §8).
+     Set the minimal `permissions:` and pin every action to a commit SHA.
+  4. Write `script/data-gate`, a Ruby port of Brain 2's scan:
+     - rules for e-mails, personal paths, secrets (through gitleaks), phone, CPF, CNPJ and IP shapes;
+     - the private term list from `BRAIN_PRIVATE_TERMS_FILE` locally, or the `BRAIN_PRIVATE_TERMS` secret in CI;
+     - it **fails closed** when CI has no secret;
+     - it never prints the matched value.
+  5. Write `script/check_agents_docs` (Fizzy's idea). It pins the Ruby version, port 8790, the MCP server names
+     (`brain3`/`brain`) and the daisyUI version, and checks that the `CLAUDE.md` imports resolve.
+  6. Write `script/hooks/{pre-commit,commit-msg,pre-push}`, and have `bin/setup` set `core.hooksPath`.
+  7. Add `bin/gitleaks-audit` (from Fizzy), actionlint and zizmor.
+  8. Add `.github/ISSUE_TEMPLATE/sugestao.yml` and `bug.yml`, ported from Brain 2 in PT-BR, with bakery examples.
+  9. Add `LICENSE` per QUESTIONS Q-04 (default: MIT).
+  10. **OWNER:**
+      - enable Cursor Bugbot on the repository;
+      - add the `BRAIN_PRIVATE_TERMS` secret;
+      - turn on branch protection on `main`, requiring `ci` and `data-gate`.
+- **Tests:**
+  - data-gate tests, one per rule. A planted private term fails with the rule and line, **and the output does not
+    contain the term**.
+  - CI hardening: permissions, pinned SHAs, and the gate running on PRs.
+- **Done when:**
+  - `bin/ci` prints its signoff line locally;
+  - CI is green on the skeleton PR;
+  - a test PR with a planted term fails `data-gate`;
+  - Bugbot posted a review on the skeleton PR (or its out-of-credits notice).
+- **Rulings:** A-07, M-03, M-04, A-08 · **Depends on:** —
+
+### P0-02 Evidence toolchain
+
+- **Goal:** every UI PR from here on can carry evidence ([`../../engineering/live-testing.md`](../../engineering/live-testing.md)).
+- **Port from:** Brain 2 `scripts/dev/pr_evidence.sh` (the draft release `evidence/pr-<n>`).
+- **Do:**
+  - write `script/evidence/{setup,capture,upload}`, `mise.toml` (Node for this directory only), `package.json` and
+    the lockfile, and the scenario format;
+  - write `test/evidence/smoke.json` against `/up`;
+  - git-ignore `.worktrees/` and `tmp/evidence/`.
+- **Tests:** `capture` exits non-zero on a failed assertion, and `upload` refuses a bad file name.
+- **Done when:** this task's own PR carries:
+  - both viewports;
+  - the video;
+  - the Markdown table printed by `upload`.
+- **Rulings:** A-07 · **Depends on:** P0-01
+
+### P0-03 The Brain 2 oracle
+
+- **Goal:** a canonical, deterministic description of what Brain 2 computes from its data, to compare Brain 3's
+  importer and models against (C-07, M-07).
+- **Port from:** Brain 2 `brainlib/state.py`, `planning.py`, `model.py`, `portfolio.py`, `demo.py`, and the `core.py`
+  writer.
+- **Do:**
+  1. Pin Brain 2 at a commit of its public repository and record it in `test/import/oracle/BRAIN2_COMMIT`. At the
+     time of writing that is `c78266e`, version 2.64.1.
+  2. Write `dump_state.py <instance-dir>`, which prints canonical JSON (sorted keys, ISO dates) of:
+     - people with aliases;
+     - tasks, with every derived field (effective status, late, blocked, suggested due);
+     - decisions with their supersede chains, and wins;
+     - proposals, and questions with their states;
+     - the planning tree, with computed progress, declared progress and health;
+     - the portfolio, with hours/month and ICE;
+     - artifacts with their originals;
+     - the count of events by type.
+  3. Write `generate.py --seed N --events M`. It drives **Brain 2's own writer** to produce valid instances covering:
+     - all 65 types;
+     - legacy IDs;
+     - unicode (accents, U+2028 and U+0085 inside strings);
+     - very long titles;
+     - supersedes, merges and reopen cycles;
+     - suggested dues;
+     - lateral opportunity stages.
+  4. Add the `import.yml` CI job, which checks out the pinned commit and runs Python 3.12.
+- **Tests:**
+  - the generator emits every one of the 65 types (it asserts per-type counts);
+  - the same seed gives the same JSON (hash compared).
+- **Done when:** the CI job uploads oracle JSON for the Brain 2 demo and seeds 1–10, and the determinism test is
+  green.
+- **Rulings:** C-07, L-20, M-01, M-07 · **Depends on:** P0-01
+
+### P0-04 Install spike (measured, not assumed)
+
+- **Goal:** know how a non-developer installs a Ruby app with one command and no compiler (B-03, L-03).
+- **Do:**
+  1. **Ruby.** On a clean macOS user account (no Homebrew, no Command Line Tools), run `mise use ruby@4.0.x`.
+     Record whether mise installs a precompiled Ruby or compiles one (and what compiling would need).
+  2. **Gems.** Build a toy release of the skeleton per platform (macOS arm64 and x86_64, Linux x86_64 and arm64), with
+     every native gem prebuilt (puma, sqlite3, bootsnap, msgpack and every gem with a C extension the skeleton has).
+     Test variants (a) and (b) for "no compiler on the user's machine":
+     - (a) a release tarball with a vendored bundle;
+     - (b) `bundle install` restricted to precompiled platform gems.
+  3. **Fallback**, recorded but not preferred: the app as a container image through OrbStack or Docker.
+  4. Run each variant on:
+     - a clean macOS (a VM if one is available, otherwise a new user account);
+     - a clean Ubuntu 24.04 (a container with systemd);
+     - Windows 11 + WSL2, if a machine is available. If not, write down exactly what could not be run.
+  5. Record wall-clock time, every prompt, every failure and the disk used.
+  6. Write `docs/reports/install-spike.md` and **ADR-0007 (packaging)**. Set the acceptance targets of
+     [`../../spec/08-install-and-operations.md`](../../spec/08-install-and-operations.md) §1 from the numbers.
+- **Done when:**
+  - the report has numbers for each variant on each platform, or says why it does not;
+  - ADR-0007 is merged;
+  - the spec/08 targets are filled in.
+- **Rulings:** B-03, B-05, B-06, L-03 · **Depends on:** P0-01
+
+### P0-05 Memory runtime and Hindsight 1.3
+
+- **Goal:** prove that memory can be installed, started, verified and repaired by Brain with no terminal (B-04), and
+  know Hindsight 1.3's real API (H-03).
+- **Port from:** Brain 2 `brainlib/services.py`, `setup.py` (`docker_ensure`, `_run_memoria`, `lmstudio_up`),
+  `memory.py`, `services/compose*.yaml`.
+- **Do:**
+  1. **Container runtime, unattended.**
+     - macOS: install OrbStack from the command line. Record every prompt (password, Apple approvals), how Brain can
+       announce it beforehand, and the time taken.
+     - Linux and WSL2: the same for Docker Engine.
+  2. **Hindsight.** Write a Compose project for Brain 3 (container and project names separate from Brain 2's), with
+     the image pinned by digest. Record the version label.
+  3. **API.** Check health, bank create, retain, recall (one bank per call), document delete, and the **knowledge
+     bank** (stored as written, no extraction). Also check bank export and import.
+  4. **Local embeddings inside the container.** Can embed mode work with no LM Studio? Record the model, image size,
+     speed and memory used. This answers QUESTIONS Q-03.
+  5. Record sanitised HTTP fixtures (VCR) for CI.
+  6. Write `docs/reports/hindsight.md`.
+- **Done when:**
+  - the report lists every verified endpoint, the digest, the local-embeddings answer and the runtime-install prompts;
+  - the fixtures are committed;
+  - [`../../spec/05-memory.md`](../../spec/05-memory.md) is corrected wherever reality differs.
+- **Rulings:** B-04, H-01, H-03, H-04 · **Depends on:** P0-01
+
+### P0-06 MCP, CLI and the agents matrix
+
+- **Goal:**
+  - prove [ADR-0002](../../adr/0002-the-json-api-is-the-command-layer.md): MCP and the CLI dispatch to the same
+    controller action;
+  - know how each agent connects and whether it can run restricted when nobody is present (F-08).
+- **Do:**
+  1. Mount the `mcp` gem at `/mcp`: stateless, Host and Origin checks, bearer token. Add one read tool and one write
+     tool, each dispatching **as an internal Rack request** to a toy controller action that answers HTML and JSON.
+     Measure the dispatch overhead.
+  2. Write a toy `bin/brain` (stdlib only) that calls the same action, and the `brain mcp` stdio bridge.
+  3. For Claude Code, Codex, Cursor and Hermes (plus any other agent installed), record:
+     - registration over HTTP and over stdio;
+     - the interactive call (✓/✗);
+     - **unattended restricted mode**: only Brain's MCP, the `brain` CLI and allowed read connectors, with no shell
+       and no file edits (✓/✗, with the exact flags or config);
+     - a prompt-submit hook for recall (✓/✗);
+     - session resume, for "Responder e retomar" (✓/✗).
+  4. Write `docs/reports/agents-matrix.md`.
+- **Done when:**
+  - at least two agents are ✓ interactive;
+  - every agent's unattended answer is recorded, with its flags;
+  - the dispatch overhead is measured.
+- **Rulings:** F-01, F-02, F-03, F-08, H-05, L-11 · **Depends on:** P0-01
+
+### P0-07 Google through the user's OAuth
+
+- **Goal:** settle the mechanics of [ADR-0005](../../adr/0005-google-through-user-oauth.md) before Phase 6 depends on
+  them (J-01).
+- **Do:**
+  1. Run the desktop-client PKCE flow on a loopback redirect from a throwaway page.
+  2. Record the consent-screen publishing states:
+     - "testing": token lifetime, the test-user limit;
+     - "production": what verification needs for `calendar.events.owned` (homepage, privacy policy, video), and how
+       long it takes.
+  3. Check that the Google Picker works from a localhost origin and grants `drive.file` access to a picked folder.
+  4. Confirm whether the Docs API can create suggestions. If not, try anchored Drive comments on a file Brain created,
+     and check that named ranges `brain:*` work for the Resumo.
+  5. Test revocation and re-consent.
+  6. **OWNER:** create the OAuth client (type: Desktop app) in a Google Cloud project owned by the maintainer, per
+     QUESTIONS Q-01.
+  7. Write `docs/reports/google-oauth.md`, and mark ADR-0005 accepted or supersede it.
+- **Done when:**
+  - the throwaway page completes consent on the owner's account and lists the next three calendar event **titles in
+    the terminal only**, with nothing stored or committed;
+  - the report answers every bullet of ADR-0005's "To prove".
+- **Rulings:** J-01, J-03, J-05 · **Depends on:** P0-01
+
+### P0-08 Phase report
+
+- **Do:** write `docs/reports/phase-0.md`:
+  - the results and numbers;
+  - the ADRs written;
+  - which defaults were used;
+  - new entries in [`../QUESTIONS.md`](../QUESTIONS.md);
+  - the plan changes a proof forced (edit the affected phase files in the same PR).
+
+  Close with a Jira summary the owner can paste.
+- **Done when:** merged (M-04). The PR summary tells the owner what changed and what he must do next (the OWNER
+  items).
+- **Depends on:** P0-01 … P0-07

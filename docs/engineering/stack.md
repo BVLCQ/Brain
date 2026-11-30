@@ -1,0 +1,100 @@
+# Stack
+
+Every choice below has a reason, and most are Rails' own defaults. P0-01 pins the exact versions in `mise.toml`,
+`Gemfile.lock` and `vendor/`. This file records them, and `script/check_agents_docs` checks that what is written here
+matches those files.
+
+## Runtime and framework
+
+| Piece | Choice | Why |
+|---|---|---|
+| Ruby | **4.0.x**, the newest patch at P0-01, pinned in `mise.toml` | the reference apps run it: Fizzy and Once Campfire are on 4.0.10 (checked 2026-11-30); one runtime for every platform through mise |
+| Rails | **8.1.x stable**, omakase | the owner's ruling (A-01). Fizzy tracks edge (8.2.0.alpha); Brain stays on stable, because end users install it |
+| Web server | Puma, with **Solid Queue as a Puma plugin** (`plugin :solid_queue`) | one process (B-09); no separate worker unit |
+| Database | SQLite through `sqlite3` ≥ 2.x, WAL mode; four files: primary, queue, cache, cable | the truth is in the database (C-01); zero services to install |
+| Jobs, cache, pub/sub | Solid Queue, Solid Cache, Solid Cable | Rails 8 defaults; no Redis |
+| Recurring work | `config/recurring.yml` (Solid Queue) | one schedule, no OS units (G-05) |
+| Files | Active Storage, Disk service, under the data directory | [ADR-0006](../adr/0006-originals-in-active-storage.md) |
+| Search | `rails-active_search` with its SQLite adapter (FTS5) | what Fizzy uses; accent folding to verify (spec/02 §5) |
+| JSON | jbuilder | the command layer's envelope ([ADR-0002](../adr/0002-the-json-api-is-the-command-layer.md)) |
+| MCP | the `mcp` gem (the official Ruby SDK), Streamable HTTP, stateless, mounted at `/mcp` | inside the app, same controllers (F-01). The package verification read 1.12.0; P0-06 re-checks the version and the transport |
+| Secrets | Active Record encryption; keys in the instance's credentials | [ADR-0004](../adr/0004-secrets-with-rails-encryption.md) |
+| Proxy | none (Puma straight on loopback) | single user, local. Thruster adds nothing without TLS or remote clients. Revisit only if measurements say so |
+
+## Frontend
+
+| Piece | Choice | Why |
+|---|---|---|
+| HTML | ERB, Turbo Drive, Frames and Streams | Hotwire is the Rails way (B-02) |
+| JS | Stimulus through importmap, **no build, no Node in the app** | B-02; the reference apps do the same |
+| Assets | Propshaft | Rails 8 default |
+| CSS | **Tailwind v4** through `tailwindcss-rails` (the `tailwindcss-ruby` standalone binary) | the owner's request for this plan; no Node |
+| Components | **daisyUI 5**, vendored as `vendor/daisyui/daisyui.mjs` + `daisyui-theme.mjs`, pinned | a component vocabulary without a JS framework ([`ui-style.md`](../design/ui-style.md)) |
+| Icons | one vendored SVG set (Heroicons or Lucide; chosen in P2-01) | offline; no icon font |
+| Fonts | the system stack | offline; Brain 2's choice |
+
+## Memory and containers
+
+| Piece | Choice | Why |
+|---|---|---|
+| Memory engine | Hindsight 1.3.x, image pinned by digest | the owner's ruling (H-01, H-03) |
+| Container runtime | OrbStack on macOS; Docker Engine on Linux and WSL2 | the owner prefers OrbStack; installed by the setup wizard (B-04) |
+| Local embeddings (optional) | LM Studio on loopback | Brain 2's local path |
+
+## Development and test
+
+| Piece | Choice | Why |
+|---|---|---|
+| Unit, integration and system tests | Minitest + fixtures; Capybara + Selenium, headless Chrome | Rails built-ins, the same tools the reference apps use |
+| Network in tests | WebMock (no real connections) + VCR (recorded provider responses) | what Fizzy uses |
+| Accessibility | axe-core, vendored and loaded only in system tests | E-19 |
+| Live evidence | Playwright (Node), in a **separate, pinned toolchain** under `script/evidence/` | dev-only; never a dependency of the app or of `bin/ci` ([`live-testing.md`](live-testing.md)) |
+| Lint and security | `rubocop-rails-omakase`, Brakeman, bundler-audit, `bin/importmap audit`, gitleaks | the reference apps' `config/ci.rb` steps |
+| GitHub Actions lint | actionlint, zizmor | Once Campfire's `config/ci.rb` steps |
+| Local CI | `bin/ci` + `config/ci.rb` (Rails 8.1) | the same steps locally and in GitHub Actions |
+| Runtime manager | mise (`mise.toml`) | one tool for Ruby on every platform; the owner's choice for installs (setup answer, Q1) |
+
+## Versions the reference apps run (for calibration, not for copying)
+
+These were read from Fizzy's `Gemfile.lock` on 2026-11-30:
+
+| Gem | Version |
+|---|---|
+| rails | 8.2.0.alpha (edge) |
+| puma | 8.1.2 |
+| solid_queue | 1.7.2 |
+| solid_cache | 1.0.10 |
+| solid_cable | 4.1.0 |
+| sqlite3 | 2.10.2 |
+| turbo-rails | 2.0.23 |
+| stimulus-rails | 1.3.4 |
+| importmap-rails | 2.2.3 |
+| propshaft | 1.3.2 |
+| jbuilder | 2.15.1 |
+| rails-active_search | 0.1.0 |
+| webmock | 3.26.4 |
+| vcr | 6.4.0 |
+| selenium-webdriver | 4.50.0 |
+| capybara | 3.40.0 |
+| rubocop-rails-omakase | 1.1.0 |
+| brakeman | 8.1.0 |
+| bundler-audit | 0.9.3 |
+
+Fizzy does not use the `mcp` gem; its MCP server is a separate project. None of the three reference apps uses
+Tailwind or daisyUI: they write plain CSS per component. Brain uses Tailwind + daisyUI by the owner's request, and
+keeps the reference apps' discipline with it: tokens, components and nothing unused.
+
+## Pinned at P0-01
+
+These are filled in by P0-01 and kept current by every upgrade PR:
+
+| Pin | Version | Source of truth |
+|---|---|---|
+| Ruby | — | `mise.toml` |
+| Rails | — | `Gemfile.lock` |
+| Tailwind (tailwindcss-ruby) | — | `Gemfile.lock` |
+| daisyUI | — | `vendor/daisyui/` header |
+| mcp gem | — | `Gemfile.lock` |
+| Hindsight image | — | `config/memory/compose.yml` (digest) |
+| Playwright (evidence) | — | `script/evidence/package-lock.json` |
+| Chrome for system tests | — | CI image |
