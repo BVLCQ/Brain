@@ -28,6 +28,9 @@ Pull them before a big piece of work (`git -C ~/Github/oss/fizzy pull`). They mo
    controller, views, Stimulus controller, tests.
 2. Match its shape. If Brain needs something different, say why in the PR.
 3. Cite what shaped the approach in the PR body ("pattern: fizzy `app/javascript/controllers/hotkey_controller.js`").
+4. The three apps run Rails edge (`8.2.0.alpha` in their lock files). Brain runs 8.1 stable
+   ([`stack.md`](stack.md)). Before you port a pattern, check that every Rails API it calls exists in 8.1. If one does
+   not, write the 8.1 equivalent and say so in the PR.
 
 ## Brain feature → where to look
 

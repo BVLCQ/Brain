@@ -61,7 +61,7 @@ continues on other lanes meanwhile.
 
 | When | What the owner does | Task |
 |---|---|---|
-| Phase 0 | enables Cursor Bugbot on the repository; adds the `BRAIN_PRIVATE_TERMS` secret; turns on branch protection | P0-01 |
+| Phase 0 | before the skeleton PR: enables Cursor Bugbot on the repository, and adds the private term list (with its canary) as the `BRAIN_PRIVATE_TERMS` secret. After it merges: turns on branch protection (status `data-gate (status)`, check `ci`) | P0-01 |
 | Phase 0 | connects Google (Calendar and Drive) inside the agent he uses; no Google Cloud (Q-01, ADR-0007) | P0-07 |
 | End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-17 |
 | Phase 6 | registers the GitHub App "Brain": device flow on, Issues read and write, installed only on `BVLCQ/Brain` (Q-02) | P6-07 |

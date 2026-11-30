@@ -116,7 +116,8 @@ the numbers in the job summary, and a regression beyond the margin recorded in t
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci.yml` | every PR and every push to `main` | `checks` (rubocop, brakeman, bundler-audit, importmap audit, gitleaks, actionlint, zizmor, `check_agents_docs`) · `data-gate` (with the private term list from a repository secret; fails closed when the secret is missing) · `test` on `ubuntu-24.04` and `macos-latest`, each in both zones · `system` (ubuntu, headless Chrome, serial, screenshots uploaded on failure) · `seeds` (`db:seed:replant`) |
+| `ci.yml` | every PR and every push to `main` | `checks` (rubocop, brakeman, bundler-audit, importmap audit, gitleaks, actionlint, zizmor, `check_agents_docs`) · `test` on `ubuntu-24.04` and `macos-latest`, each in both zones · `system` (ubuntu, headless Chrome, serial, screenshots uploaded on failure) · `seeds` (`db:seed:replant`) · `ci`, which needs every job above and fails unless all passed: the one check branch protection requires from this workflow |
+| `data-gate.yml` | `pull_request_target` and every push to `main` | `data-gate`: `main`'s copy of the gate scans the PR tip, with the private term list from the `BRAIN_PRIVATE_TERMS` secret; fails closed; posts the commit status `data-gate (status)` ([`workflow.md`](workflow.md) §4) |
 | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**`, plus weekly | `import-parity` (Python 3, Brain 2 at a pinned commit of its public repository) |
 | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**`, plus weekly | `install-ubuntu` (clean `ubuntu:24.04` container), `install-macos` (clean runner): run `script/install` with `BRAIN_INSTALL_NO_OPEN=1` → `/up` healthy → Playwright opens the wizard's first screen → upload the install log and the video |
 | `memory.yml` | weekly | memory integration against the pinned Hindsight image |

@@ -53,23 +53,69 @@ bin/rails test                  # green before you start
 
 ## 4. The owner-data gate (A-07)
 
-The repository is public, and every example uses the fictional bakery. `script/data-gate` is the port of Brain 2's
-`upstream scan`. It refuses a diff that contains any of the following:
+The repository is public, and every example uses the fictional bakery. `script/data-gate` is the Ruby port of Brain
+2's gate (`scripts/dev/public_gate.py` and the scan in `brainlib/upstream.py`). It refuses a range of commits that
+contains any of the following:
 
 - e-mail addresses outside `example.com` / `example.org` / `*.test`;
-- personal paths (`/Users/<name>`, `/home/<name>`);
+- personal paths (`/Users/<name>`, `/home/<name>`), except declared-fictional ones (a user name ending in
+  `-demo`);
 - tokens and keys (handed to gitleaks);
 - phone, CPF, CNPJ and IP shapes;
-- the **private term list**: names, companies, domains and channels that must never appear. It is read from the
-  environment (`BRAIN_PRIVATE_TERMS_FILE` locally, a repository secret in CI) and **never committed**.
-- images or videos outside `docs/mockups/` and `test/fixtures/files/` that were not produced by the evidence runner.
+- a term from the **private term list** (below);
+- **opaque attachments**, found by suffix or by magic bytes, including a blob added and deleted inside the range:
+  archives, PDF and Office documents, SQLite and other databases, data files, e-mail stores, disk images, binaries,
+  dumps and backups, keystores and cipher text. Brain 2's `OPAQUE_SUFFIXES` and `OPAQUE_MAGIC` are the list;
+- images or videos outside `docs/mockups/` and `test/fixtures/files/` that were not produced by the evidence runner;
+- the author and committer of every new commit, checked as Brain 2 checks them. Commits use the GitHub no-reply
+  address.
 
-A refusal names the rule, the file and the line, **never the matched value**.
+### The private term list
 
-| Run | Covers |
-|---|---|
-| `script/data-gate` | the staged or pushed diff |
-| `script/data-gate --all` | the whole tree (CI runs both) |
+These are the real names, companies, domains, products and channels that must never appear. The list is **never
+committed**, because publishing it would publish the very data it protects.
+
+- **Format.** UTF-8 text with one term per line (or comma-separated); a line starting with `#` is a comment.
+  - A plain term matches as a case-insensitive substring of the raw text. `<company>_prod`, `<company>VPN` and
+    `<company>-demo` are all findings.
+  - A line `person: <name>` marks a person's name. It matches as a whole word, case-insensitive, after
+    declared-fictional slugs (`<name>-demo`) are removed. A cast slug therefore never collides with a real person
+    who has the same first name.
+  - This is Brain 2's split between its private list and its ledger terms.
+- **One canary term.** The list carries one random string with no meaning. It is the only term a test may plant in a
+  public PR (P0-01).
+- **Locally**, the gate reads the file at `BRAIN_PRIVATE_TERMS_FILE` (default `~/.config/brain/private-terms`, mode
+  0600, outside every repository). Without it, the hooks stop and say how to create it.
+- **In CI**, it reads the repository secret `BRAIN_PRIVATE_TERMS`: the same file, **base64-encoded**, like Brain 2's
+  `PUBLIC_DENYLIST_B64`. The gate step decodes it into a 0600 temporary file.
+- **Fail closed.** These are errors, never a pass:
+  - a missing, unreadable, empty or comment-only list;
+  - a term shorter than four characters, which would match everything.
+
+### Where it runs, and what it prints
+
+| Run | Covers | Prints |
+|---|---|---|
+| `pre-commit` and `pre-push` hooks; `script/data-gate` | the staged diff; the pushed range | rule, file and line, **never the value** |
+| `script/data-gate --all` | the whole tree | the same |
+| `.github/workflows/data-gate.yml` | the PR tip against `main` | rule names only. For the private list, **one bit**: "a private term appears", with no file, line or count |
+
+The CI log is public, and anyone can open a PR with files they name. If the log printed a path for one candidate
+term and not for another, it would reveal which names are on the list. So CI prints none.
+
+`data-gate.yml` is its own workflow, ported from Brain 2:
+
+- Its triggers are `pull_request_target` and `push` to `main`. It therefore always runs **`main`'s copy** of the
+  workflow and of `script/data-gate`, so a PR cannot edit the gate that judges it.
+- It checks out the PR tip into a detached worktree and scans it. It never runs the PR's code.
+- The job has **no `if:`**, because on `pull_request` a skipped job counts as passing.
+- The secret reaches only the gate step's `env:`. There is no `${{ secrets.* }}` inside `run:`, and no `set -x`.
+- It posts a **commit status** named `data-gate (status)`: `pending` first, then the result. For the gate, branch
+  protection requires that status, never a check run named `data-gate`. A PR's own workflow can create a check run
+  with any name, but a fork's token cannot post a status.
+
+A gate change applies to PRs opened **after** it merges, because `pull_request_target` runs `main`'s copy. A PR that
+changes the gate is therefore proved before the merge with a throwaway mirror workflow (P0-01).
 
 Passing the gate does not replace reading your own diff.
 

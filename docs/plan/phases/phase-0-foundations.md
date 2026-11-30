@@ -13,8 +13,9 @@ toolchain and the oracle harness.
 
 **Exit criteria.** All of these, with evidence in `docs/reports/phase-0.md`:
 
-1. `bin/ci` is green locally and in GitHub Actions. The data gate refuses a planted term and names only the rule,
-   file and line. Bugbot reviews PRs.
+1. `bin/ci` is green locally and in GitHub Actions. The data gate refuses a planted term. Locally it names the rule,
+   file and line; in CI it names the rule only; it never prints the term. `main` requires `data-gate (status)` and
+   `ci`. Bugbot reviews PRs.
 2. The evidence runner captures and uploads screenshots and a video for a PR.
 3. The Brain 2 oracle dumps canonical JSON for the demo and for generated instances covering all 65 event types.
 4. The install spike has measured numbers per platform, and its packaging ADR is written.
@@ -43,33 +44,47 @@ toolchain and the oracle harness.
   2. Vendor daisyUI 5 (`vendor/daisyui/daisyui.mjs`, `daisyui-theme.mjs`) and record the version in
      [`../../engineering/stack.md`](../../engineering/stack.md).
   3. Add `config/ci.rb` and `bin/ci` with the steps in [`../../engineering/workflow.md`](../../engineering/workflow.md)
-     §5, plus `.github/workflows/ci.yml` (jobs in [`../../engineering/testing.md`](../../engineering/testing.md) §8).
+     §5, plus `.github/workflows/ci.yml` (jobs in [`../../engineering/testing.md`](../../engineering/testing.md) §8,
+     ending with the aggregate `ci` job).
      Set the minimal `permissions:` and pin every action to a commit SHA.
-  4. Write `script/data-gate`, a Ruby port of Brain 2's scan:
-     - rules for e-mails, personal paths, secrets (through gitleaks), phone, CPF, CNPJ and IP shapes;
-     - the private term list from `BRAIN_PRIVATE_TERMS_FILE` locally, or the `BRAIN_PRIVATE_TERMS` secret in CI;
-     - it **fails closed** when CI has no secret;
-     - it never prints the matched value.
+  4. Write `script/data-gate` and `.github/workflows/data-gate.yml`, ported from Brain 2's gate, exactly as
+     [`../../engineering/workflow.md`](../../engineering/workflow.md) §4 specifies:
+     - the rules, including opaque attachments and the commit identities;
+     - the private term list: plain and `person:` terms, the canary, the local file, the base64 secret;
+     - it **fails closed**;
+     - what each run prints: never a value, and in CI no path for the private list;
+     - `pull_request_target`, `main`'s copy, no `if:`, and the commit status `data-gate (status)`.
   5. Write `script/check_agents_docs` (Fizzy's idea). It pins the Ruby version, port 8790, the MCP server names
-     (`brain3`/`brain`) and the daisyUI version, and checks that the `CLAUDE.md` imports resolve.
+     (`brain3`/`brain`) and the daisyUI version, and checks that the `CLAUDE.md` imports resolve. Wrap it in
+     `test/static/docs_pins_test.rb`.
   6. Write `script/hooks/{pre-commit,commit-msg,pre-push}`, and have `bin/setup` set `core.hooksPath`.
   7. Add `bin/gitleaks-audit` (from Fizzy), actionlint and zizmor.
   8. Add `.github/ISSUE_TEMPLATE/sugestao.yml` and `bug.yml`, ported from Brain 2 in PT-BR, with bakery examples.
   9. Keep `LICENSE` (MIT, Q-04), added with the plan. The data gate allows the owner's name in `LICENSE`'s copyright
      line and nowhere else.
-  10. **OWNER:**
-      - enable Cursor Bugbot on the repository;
-      - add the `BRAIN_PRIVATE_TERMS` secret;
-      - turn on branch protection on `main`, requiring `ci` and `data-gate`.
+  10. **OWNER**, in this order:
+      - **before the skeleton PR:** enable Cursor Bugbot on the repository. Create the private term file, with its
+        canary, and add it base64-encoded as the `BRAIN_PRIVATE_TERMS` secret.
+      - **after the skeleton PR merges:** turn on branch protection on `main`, requiring the commit status
+        `data-gate (status)` and the check `ci`. The status does not exist before `main` carries `data-gate.yml`.
 - **Tests:**
-  - data-gate tests, one per rule. A planted private term fails with the rule and line, **and the output does not
-    contain the term**.
-  - CI hardening: permissions, pinned SHAs, and the gate running on PRs.
+  - data-gate tests, one per rule, with synthetic terms. A planted term fails with the rule and line locally, and
+    with the rule only in CI mode. **The output never contains the term.**
+  - the list's failures: missing, empty, comment-only, a term under four characters.
+  - CI hardening, ported from Brain 2's `test_ci_hardening.py`:
+    - the gate's trigger, with no `if:`;
+    - the secret only in the gate step's `env:`, and no `set -x`;
+    - minimal `permissions:`, and actions pinned to SHAs.
 - **Done when:**
   - `bin/ci` prints its signoff line locally;
   - CI is green on the skeleton PR;
-  - a test PR with a planted term fails `data-gate`;
-  - Bugbot posted a review on the skeleton PR (or its out-of-credits notice).
+  - Bugbot posted a review on the skeleton PR's head (or its out-of-credits notice);
+  - the gate was proved **before** the merge with a throwaway mirror workflow, because the skeleton PR's own
+    `data-gate.yml` cannot run on it. The proof is a synthetic-term run, then the real list on a clean tree, with the
+    status read back. The mirror is then deleted;
+  - **after** the merge and the owner's protection: a draft PR that plants only the canary goes from `pending` to
+    `failure`, and its public log names the rule, with no path and no term. The PR is then closed and its branch
+    deleted.
 - **Rulings:** A-07, M-03, M-04, A-08 · **Depends on:** —
 
 ### P0-02 Evidence toolchain

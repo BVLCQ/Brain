@@ -13,6 +13,8 @@ Rules for every task:
 3. **PT-BR messages stay identical**, unless a message mentions a command line (L-07).
 4. **The domain suite runs in under a minute** (M-01).
 5. **Every domain method records its event.** The static test `every_domain_method_tracks_test` stays green.
+6. **Tests are the Done when.** If a task lists **Tests** and no **Done when**, it is done when those tests pass
+   in CI. The PR shows that run's real output.
 
 **Dependencies:**
 
