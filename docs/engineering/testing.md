@@ -8,7 +8,8 @@ goes with every PR that changes what a person sees or does.
 
 - **Rails built-ins.** Minitest, fixtures, Capybara with Selenium. No RSpec, FactoryBot or shoulda.
 - **Fixtures are the bakery demo** ("Forno & Farinha"). Prefer an existing fixture, and add one when a scenario
-  repeats. Never real names, companies, e-mails or data (A-07).
+  repeats. Never real names, companies, e-mails or data (A-07). A test ported from a reference app renames its
+  fixture people (`users(:…)`) to the cast.
 - **No network.** WebMock blocks real connections in every test. VCR cassettes record provider responses (Hindsight,
   GitHub, LLM providers), and fake Rack servers stand in for flows (GitHub's device flow, the team hub). Brain never
   calls Google: door tests use a fake agent runner ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)).
