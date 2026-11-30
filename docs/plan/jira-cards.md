@@ -21,9 +21,9 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P0-02 | Ferramenta de evidência ao vivo (Playwright) | o próprio PR traz prints em desktop e celular e o vídeo |
 | P0-03 | Oráculo do Brain 2 para comparar a importação | JSON canônico do demo e de 10 instâncias geradas, determinístico |
 | P0-04 | Prova de instalação sem compilador | relatório com números por plataforma e decisão de empacotamento |
-| P0-05 | Prova da memória: runtime de container e Hindsight 1.3 | endpoints verificados, digest fixado, resposta sobre embeddings locais |
+| P0-05 | Prova da memória: container, Hindsight 1.3 e LM Studio | endpoints verificados, digest fixado, LM Studio instalado sem janela, idioma da busca por palavra definido |
 | P0-06 | Prova de MCP, CLI e matriz de agentes | 2+ agentes chamando o Brain; modo restrito de cada um registrado |
-| P0-07 | Prova do Google via OAuth do usuário | consentimento completo em loopback; caminho de verificação conhecido |
+| P0-07 | Prova do Google pelo conector do agente | ferramentas de cada agente mapeadas; escrita testada com e sem supervisão |
 | P0-08 | Relatório da fase 0 | relatório publicado com números e próximos passos |
 
 ## Fase 1 — Núcleo do domínio
@@ -122,13 +122,13 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 
 | Card | Resumo | Pronto quando |
 |---|---|---|
-| P6-01 | Conexão com o Google | consentimento e revogação funcionando |
-| P6-02 | Foco no Google Agenda (ou ICS) | plano aprovado vira blocos; evento sem marca nunca é tocado |
+| P6-01 | Google pelo agente | ferramentas detectadas; cada porta usa só as ferramentas liberadas |
+| P6-02 | Foco na agenda pelo agente (ou ICS) | plano aprovado vira blocos; evento sem marca nunca é tocado |
 | P6-03 | Exportações em Markdown e HTML interativo | arquivo abre sem internet; substituir e desfazer |
 | P6-04 | Pasta de exportação por goal | goal exportado e atualizado na pasta local |
 | P6-05 | Backup e restauração | restaurar o demo dá o mesmo estado |
 | P6-06 | Pastas e one-pagers de oportunidade | Resumo sincronizado; divergência vira pergunta |
-| P6-07 | Sugestões e bugs como issues no GitHub | guarda pública recusa dado sem ecoar |
+| P6-07 | Sugestões e bugs como issues no GitHub (GitHub App) | login por código; guarda pública recusa dado sem ecoar |
 | P6-08 | Telas Portas e Privacidade | página lista exatamente os destinos permitidos |
 | P6-09 | Relatório da fase 6 | rodada manual com contas reais registrada |
 

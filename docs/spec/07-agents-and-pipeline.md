@@ -88,8 +88,8 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 |---|---|---|
 | 1 | serviços | Hindsight up? Apply safe repairs (B-04); never install anything unattended |
 | 2 | repositórios | fetch the local repositories |
-| 3 | agente | mint a run token (presence `unattended`), start the configured agent restricted to Brain's tools plus the read connectors allowed on Fontes, with no shell and no file edits (F-08); prompt `update` |
-| 4 | foco | sync future focus blocks (approved plan only) |
+| 3 | agente | mint a run token (presence `unattended`), start the configured agent restricted to Brain's tools, the read connectors allowed on Fontes and, when that door is on, the opportunity door's tools (J-05, [ADR-0007](../adr/0007-google-through-the-agents-connector.md)), with no shell and no file edits (F-08); prompt `update` |
+| 4 | foco | list future focus blocks of closed tasks; removing them waits for the owner (D-10) |
 | 5 | memória | sync the banks |
 | 6 | exportações | refresh goal exports in local folders (C-09) |
 | 7 | backup | on its weekday |

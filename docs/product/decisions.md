@@ -25,7 +25,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | Topic | Answer |
 |---|---|
 | Repository | `BVLCQ/Brain`, public, new. Brain 2 stays in its own repository. |
-| Google | Brain writes to Google through the **user's own OAuth consent**, with no API keys and no Google Cloud project per user (J-01, [ADR-0005](../adr/0005-google-through-user-oauth.md)). |
+| Google | Brain **never signs in to Google**. The agent's own Google connector reads and writes Calendar, Drive and Docs, one approved door run at a time. No API keys, no OAuth client, no Google Cloud project (J-01; Q-01 of 2026-11-30; [ADR-0007](../adr/0007-google-through-the-agents-connector.md)). |
 | Builder | Hermes (Claude Opus 5.5, effort high), working at any time of day. It starts from [`docs/MASTER-PROMPT.md`](../MASTER-PROMPT.md). |
 | Language | Code, comments, commits and docs are in English. Product copy is PT-BR and lives only in the locale files. |
 
@@ -181,9 +181,9 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 
 | ID | Decision |
 |---|---|
-| J-01 | **Foco** (Google Calendar) is remade. Brain writes to the owner's Google account through the owner's own OAuth consent, using an OAuth client that the Brain project owns. Users never create a Google Cloud project or a key ([ADR-0005](../adr/0005-google-through-user-oauth.md)). Brain touches only its own events. The plan is weekly and needs approval, and an ICS mode never touches the API. |
+| J-01 | **Foco** (Google Calendar) is remade. The agent writes the blocks with its own calendar connector. Brain never signs in to Google, and users never create a Google Cloud project or a key (updated 2026-11-30, Q-01: "If the agent can do that for us, then use the agent's connector here too!"; [ADR-0007](../adr/0007-google-through-the-agents-connector.md)). Brain touches only its own events. The plan is weekly and needs approval, and an ICS mode needs no connector. |
 | J-02 | *Dropped:* Slack messages (the outbox). The feature was never used. |
-| J-03 | Exports (share and publish) come in Markdown and as rich, interactive HTML. They are saved locally and to a chosen Google Drive folder, a new export replaces the older file, and destinations are remembered. |
+| J-03 | Exports (share and publish) come in Markdown and as rich, interactive HTML. They are saved locally and to a chosen Google Drive folder (written by the agent's connector), a new export replaces the older file, and destinations are remembered. |
 | J-04 | Backup to Drive (Brain's own files only), plus restore. The backup carries the owner's setup preferences, not only files. |
 | J-05 | Opportunity folders and one-pagers (Drive and Docs). Brain owns the Resumo and keeps it in sync. In the rest of the document, the agent only leaves suggestions based on new context, and never edits. |
 | J-06 | Feedback goes out as GitHub issues and never carries company or user data. Examples are always rewritten with the bakery demo. |

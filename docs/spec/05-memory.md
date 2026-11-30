@@ -22,8 +22,8 @@ ever appears.
 
 | Step | What Brain does |
 |---|---|
-| detect | container runtime present and running? An existing Hindsight from Brain 2 on the same port? (coexistence, B-10) |
-| install | OrbStack on macOS, Docker Engine on Linux/WSL2. Announce the OS password prompt or Apple window before it appears. |
+| detect | container runtime present and running? An existing Hindsight from Brain 2 on the same port? (coexistence, B-10) Is LM Studio installed, with its server up and `bge-m3` downloaded? (Q-03) |
+| install | OrbStack on macOS, Docker Engine on Linux/WSL2; LM Studio's headless runtime (`llmster`) and `bge-m3` (`lms get`). Announce the OS password prompt or Apple window before it appears. |
 | start | Brain's own Compose project. The image is pinned by digest (1.3.x, verified in P0-05). Bound to loopback. The port is the default, or the next free one when Brain 2's server holds it. |
 | verify | health → bank exists (create if missing) → store a test document → recall it → delete it. Full mode also checks the LLM call. Only then is memory "pronta". |
 | repair | start the runtime; re-pull the image; recreate with the current settings; roll back to the previous image; pick a free port. The same repairs are offered on the Health screen (B-07). |
@@ -35,7 +35,7 @@ The **failure causes** each have a plain message and an action:
 - no disk space for the image;
 - download interrupted;
 - provider key refused;
-- LM Studio missing the embedding model.
+- LM Studio not installed, its server stopped, or the embedding model missing.
 
 ## 2. Banks (H-01, H-04)
 
@@ -66,6 +66,12 @@ The **failure causes** each have a plain message and an action:
 
 - There is a **provider per slot**: LLM, embeddings, reranker, decider (H-07). Each slot is local or cloud and keeps
   Brain 2's curated provider list plus a `custom` base URL.
+- **Multilingual by default** (Q-03). The vault mixes Portuguese, English and Spanish:
+  - embeddings: `bge-m3`, served by LM Studio on loopback. Hindsight's default model, `bge-small-en-v1.5`, is
+    English-only.
+  - reranker: Hindsight's default, `hs-rerank-1`, already covers pt, es and en.
+  - keyword search: Hindsight's native backend uses an English dictionary by default, so Brain sets
+    `HINDSIGHT_API_TEXT_SEARCH_EXTENSION_NATIVE_LANGUAGE` to the value P0-05 picks.
 - There is a **model per operation**: the owner picks the model and the reasoning effort for retain, reflect,
   consolidation, mental models and the default (H-07). These are the options Brain 2 2.62 already exposed.
 - **Typed consent** (H-06). Turning on a cloud slot shows what leaves and to whom, and the owner types "ok". The

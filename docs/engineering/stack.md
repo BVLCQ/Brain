@@ -39,7 +39,7 @@ matches those files.
 |---|---|---|
 | Memory engine | Hindsight 1.3.x, image pinned by digest | the owner's ruling (H-01, H-03) |
 | Container runtime | OrbStack on macOS; Docker Engine on Linux and WSL2 | the owner prefers OrbStack; installed by the setup wizard (B-04) |
-| Local embeddings (optional) | LM Studio on loopback | Brain 2's local path |
+| Local embeddings | LM Studio's headless runtime (`llmster`) on loopback, serving `bge-m3`; installed and wired by the wizard | the owner's choice (Q-03): multilingual (pt, en, es), while Hindsight's default model is English-only |
 
 ## Development and test
 

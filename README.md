@@ -44,6 +44,11 @@ bin/ci         # the whole gate: style, security, owner-data gate, tests, system
 
 ## Privacy
 
-Everything stays on your machine. What leaves goes through one gateway that logs every request: memory providers
-you consented to, the doors, and update checks. Every example in this repository uses a fictional bakery, never
+Everything stays on your machine. What Brain sends goes through one gateway that logs every request: memory
+providers you consented to, GitHub for feedback, and update checks. Google is reached only by your own agent, with
+its own connector, for the doors you approve. Every example in this repository uses a fictional bakery, never
 real people or companies.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

@@ -21,5 +21,6 @@ page: Context · Decision · Consequences · Status.
 | [0002](0002-the-json-api-is-the-command-layer.md) | The JSON API is the command layer; the CLI and MCP are its clients | accepted (interpretation of F-01–F-03) |
 | [0003](0003-autonomy-approvals-and-undo.md) | Autonomy, approvals and undo | accepted (interpretation of D-01–D-10, G-08, I-06) |
 | [0004](0004-secrets-with-rails-encryption.md) | Secrets with Rails' own encryption | accepted (interpretation of M-05, B-12) |
-| [0005](0005-google-through-user-oauth.md) | Google through the user's OAuth consent | proposed (owner ruling J-01; mechanics need proof P0-07) |
+| [0005](0005-google-through-user-oauth.md) | Google through the user's OAuth consent | superseded by 0007 |
 | [0006](0006-originals-in-active-storage.md) | Original files in Active Storage | accepted (interpretation of C-02) |
+| [0007](0007-google-through-the-agents-connector.md) | Google through the agent's connector | accepted (owner ruling, Q-01) |

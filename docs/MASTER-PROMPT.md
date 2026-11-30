@@ -213,8 +213,8 @@ bearer tokens), and Hindsight is 1.3.0 (one bank per recall; knowledge banks).
 - that Ruby and its gems install with no compiler on a clean macOS and Linux;
 - that the container runtime installs without a terminal;
 - which agents can run restricted when nobody is present;
-- the Hindsight version behind the pinned digest, and whether it embeds locally;
-- Google's verification path for `calendar.events.owned`.
+- the Hindsight version behind the pinned digest, and LM Studio's unattended install;
+- what each agent's Google connector can write (P0-07, [ADR-0007](adr/0007-google-through-the-agents-connector.md)).
 
 ## 7. Definition of done for 3.0
 

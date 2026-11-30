@@ -18,6 +18,7 @@
 >   | the `u` "Atualizar tudo" key bar and the static key bar | keys follow [`../design/keyboard.md`](../design/keyboard.md); Shift shows keycaps and `?` opens the cheat sheet |
 >   | "Configuração guiada" and "Harnesses" | renamed: the setup wizard ("Configuração", B-13) and Configurações › Agentes (F-09) |
 >   | "rotina diária" | renamed to Auto-sync (D-09) |
+>   | Google rows in Privacidade (`googleapis.com`) and any Google sign-in | Q-01: Brain never calls Google; the agent's connector does ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)) |
 >
 > - Shots were regenerated on 2026-11-30 from these files (headless Chrome, 1440 px). Screens of dropped features were
 >   removed.

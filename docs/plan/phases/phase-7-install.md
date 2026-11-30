@@ -13,7 +13,7 @@ The clean-install jobs are green on macOS and Ubuntu.
 
 | ID | Task | Do | Done when | Rulings | Depends |
 |---|---|---|---|---|---|
-| P7-01 | Release build | per-platform artifacts as decided in ADR-0007 (P0-04); checksums; `release.yml`; `script/release` | the release workflow builds every platform; sizes recorded | B-08 | P0-04 |
+| P7-01 | Release build | per-platform artifacts as decided in ADR-0008 (P0-04); checksums; `release.yml`; `script/release` | the release workflow builds every platform; sizes recorded | B-08 | P0-04 |
 | P7-02 | The installer | `script/install`: detect the OS, architecture and WSL; mise and Ruby; the release; the data directory, `master.key` and credentials; `db:prepare`; the login service (launchd or systemd user unit); port 8790 or the next free one (B-10 names); every step logged with stderr tails; idempotent; no `sudo`; `BRAIN_INSTALL_NO_OPEN`; the failure card | Brain 2's install cases; clean-container smoke | B-03, B-05, B-06, B-09, B-10 | P7-01 |
 | P7-03 | App icon and `brain open` | macOS `Brain.app` with Brain 2's icon; Linux `.desktop`; a WSL2 Windows shortcut (`wslview`); `brain open` starts the service, checks for an update in the background, focuses the open Brain (reusing the tab where the platform allows) or opens a one-time session link | Brain 2's launcher and opener cases; a manual run per platform | B-03 | P7-02 |
 | P7-04 | Setup wizard | the 10 steps (Brain 2's `WEB_STEPS` minus "A conversa"), each with live jobs; import and demo paths from Boas-vindas; "Sobre você" and "Goals e projetos" accept files; skipping a step that carries information creates a task; every step reachable later | a system test per step; skip → task test | B-13, U6, U9 | P7-02, P5-01, P4-08 |

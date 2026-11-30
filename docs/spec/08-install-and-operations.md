@@ -93,7 +93,7 @@ conversa" (B-13):
 | Conexões | Seu agente (`agente`) | picks a detected agent or "outro" | Conectar + "testar agora" ([`07`](07-agents-and-pipeline.md) §6) |
 | Conexões | Conectores e fontes (`conectores`) | picks what the agent may read | `Source` rows; the read tools allowed |
 | Conexões | Memória (`memoria`) | none / embed / full; providers; models per operation | the error-proof runtime contract ([`05`](05-memory.md) §1) |
-| Conexões | Chaves e portas (`chaves`) | provider keys (write-only); connects Google and GitHub; switches doors on | OAuth flows ([ADR-0005](../adr/0005-google-through-user-oauth.md)); `Credential` rows |
+| Conexões | Chaves e portas (`chaves`) | provider keys (write-only); connects GitHub (device code); shows whether the agent has a Google connector, and how to add one inside the agent; switches doors on | GitHub's device flow; the agent probe ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)); `Credential` rows |
 | O cérebro | A máquina (`maquina`) | Auto-sync times; start Brain at login | recurring schedule; login service and container runtime checks |
 | Começando | Goals e projetos (`planejamento`) | types goals, **or drops files** (one-pagers, plans) | files become originals; the agent proposes the tree; the owner approves it (structural gate) |
 | Começando | Pronto (`pronto`) | — | what is on and what is off, and the first three things to do |
@@ -119,7 +119,7 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
   - the Hindsight runtime, server, banks and sync;
   - the agent registrations and their logins;
   - sources with failures;
-  - the Google and GitHub connections;
+  - the agent's Google tools (from the last probe) and the GitHub connection;
   - the update and the backup age;
   - clock and time zone;
   - the login service.

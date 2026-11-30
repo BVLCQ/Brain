@@ -34,7 +34,7 @@ Reference material:
 | `docs/spec/01…10` | the functional spec, one file per area |
 | `docs/design/ui-style.md`, `docs/design/keyboard.md` | the visual and interaction contracts |
 | `docs/adr/` | architecture decisions, append-only |
-| `docs/plan/` | roadmap, phases, open questions, suggested Jira cards |
+| `docs/plan/` | roadmap, phases, questions and answers, suggested Jira cards |
 | `docs/engineering/` | stack, reference apps, workflow, testing, live testing |
 | `docs/reference/v2/` | maps of Brain 2: events, commands, forms, modules, tests, defects |
 | `docs/mockups/` | navigable layout mockups (direction A is the chosen one) |
@@ -49,7 +49,8 @@ Reference material:
 - Active Storage (local disk)
 - jbuilder
 - the `mcp` gem (Streamable HTTP at `/mcp`)
-- Hindsight 1.3 in a container (memory)
+- Hindsight 1.3 in a container (memory), with embeddings from LM Studio's headless runtime (`llmster`) serving
+  `bge-m3`
 - Minitest + fixtures, Selenium system tests, Playwright for live evidence (dev only)
 - RuboCop (Omakase), Brakeman, bundler-audit, importmap audit, gitleaks
 - mise for runtimes
@@ -90,6 +91,7 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
   | 3001 / 3002 | evidence servers, base and head ([`docs/engineering/live-testing.md`](docs/engineering/live-testing.md)) | yours |
   | 8790 | the owner's **installed** Brain 3, with real data | never use, stop or kill |
   | 8787 | Brain 2's bridge | never use, stop or kill |
+  | 1234 | the machine's LM Studio server | embeddings for development only; never stop it, and never load or unload its models |
   | Brain 2's or the installed Brain's Hindsight containers | the owner's memory | never use, stop or kill |
 
 - **Never read the owner's data.** The installed app keeps it in its data directory
@@ -97,7 +99,7 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
   checkout never points at either. For realistic volume, use the generated scale fixture.
 - **Memory in development.** Tests never need Hindsight; they use recorded fixtures. For live memory work,
   `bin/memory-dev` starts a Hindsight under its own Compose project (`brain-dev`), bound to loopback on a free port
-  that is neither Brain 2's nor the installed Brain's.
+  that is neither Brain 2's nor the installed Brain's, with embeddings from the machine's LM Studio server.
 
 ## Development workflow
 
@@ -154,7 +156,8 @@ Offline tests and live browser testing are both mandatory, and the PR carries th
   (`PARALLEL_WORKERS=1`, as Fizzy does). The rest of the suite is parallel.
 - Cover the paths: conditions, boundaries (empty, max, invalid, unicode), exceptions, and **every presence**: owner,
   agent, agent relaying the owner, and unattended.
-- No real network: WebMock is always on, and VCR cassettes stand in for providers.
+- No real network: WebMock is always on, and VCR cassettes stand in for providers. Google doors use a fake agent
+  runner, because Brain never calls Google.
 - The static suite (`test/static/`) holds the invariants below as tests: one writer, no command strings in the UI,
   outbound only, no colour literals, the closed type scale, referenced `b-*` selectors, keys equal controls, and catalog
   parity.
@@ -217,7 +220,7 @@ Stable assertion strings: page titles fall back to "Brain", and the nav labels c
   Interpretations become ADRs the owner can overrule.
 - **No owner data in this repository** (A-07). The bakery demo only. `script/data-gate` runs in the pre-push hook and
   in CI, with a private term list that never enters the repository. Passing the scan does not replace reading the
-  diff.
+  diff. The one exception is the copyright line in `LICENSE` (Q-04), which the gate allows there only.
 - **One writer** (C-06, [ADR-0001](docs/adr/0001-active-record-is-the-truth.md)). Rows change only in domain methods
   that record their `Event` in the same transaction. Events are immutable.
 - **The model computes** progress, health, lateness, ICE, hours, codes and the focus schedule. These are never input,
@@ -230,6 +233,9 @@ Stable assertion strings: page titles fall back to "Brain", and the nav labels c
   - every action has an undo, or is marked irreversible with a reason.
 - **Outbound only.** No connection to a non-loopback host outside `Outbound`. A new flow of the owner's data to a
   third party is called out in the PR.
+- **No Google sign-in** ([ADR-0007](docs/adr/0007-google-through-the-agents-connector.md)). Brain holds no Google
+  client, token or key. Every Google read and write goes through the agent's own connector, one approved door run at
+  a time, with only that door's tools allowed.
 - **Agent text is untrusted.** It is escaped and never `html_safe`. Titles and statuses come from the data.
 - **No command strings on screen** (L-07).
 - **Mouse-first, keyboard-complete** (E-01, E-02). Every key presses a visible control, and every control that acts
@@ -257,7 +263,7 @@ cite its repository and file in the PR body.
 ## Project layout
 
 ```
-AGENTS.md · STYLE.md · README.md · CLAUDE.md (imports AGENTS.md)
+AGENTS.md · STYLE.md · README.md · LICENSE · CLAUDE.md (imports AGENTS.md)
 app/models/                  the domain: models, concerns (Task::Closeable, Eventable…), POROs
 app/controllers/             thin; HTML + JSON on every action (the command layer)
 app/views/                   ERB + Turbo; jbuilder for JSON

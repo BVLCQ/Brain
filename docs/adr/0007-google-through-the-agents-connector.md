@@ -1,0 +1,73 @@
+# 0007 — Google through the agent's connector
+
+**Status:** accepted (owner ruling of 2026-11-30, [QUESTIONS](../plan/QUESTIONS.md) Q-01). Supersedes
+[0005](0005-google-through-user-oauth.md).
+
+## Context
+
+Brain writes to Google for focus blocks (Calendar), exports and backups (Drive) and opportunity one-pagers (Docs), and
+it reads calendar busy time. Any app that calls Google's APIs itself must be registered with Google: "Any application
+that uses OAuth 2.0 to access Google APIs must have authorization credentials that identify the application to
+Google's OAuth 2.0 project" ([Google](https://developers.google.com/identity/protocols/oauth2/native-app)).
+
+Brain 2 met that rule in two ways:
+
+- **Its own calls** (focus blocks in `gcal.py`, the Drive backup in `backup.py`) use a client that each user creates in
+  a Google Cloud project of their own. J-01 forbids this: "never ask for GCP setup."
+- **Its reads and its opportunity Docs** go through the agent's Google connector (`[oppdrive].tools`). Whoever built
+  that connector registered it.
+
+ADR-0005 proposed a third way: one client, registered once by the maintainer and shipped with the app. The owner chose
+Brain 2's second way for everything, focus blocks included: "If the agent can do that for us, then use the agent's
+connector here too!"
+
+## Decision
+
+1. **Brain never signs in to Google.** It holds no Google client, token or key, and `Outbound` has no Google purpose.
+2. **Reads** (busy time, Drive, Docs, Gmail) are snapshots the agent takes with its read connectors, the same as every
+   other source ([spec/07](../spec/07-agents-and-pipeline.md) §1).
+3. **Writes are door runs**, in four steps:
+   1. Brain computes and stores the exact payload, and the owner approves it ([spec/06](../spec/06-doors.md) §2).
+   2. Brain starts the agent with that payload and **only that door's tools** allowed.
+   3. The agent reports what it did (IDs, links). Brain stores the report as data, never as markup.
+   4. Where the tools allow, the agent reads the result back, and Brain compares it with the payload.
+4. **The owner keeps the tool list for each door** (calendar, drive, docs), as in Brain 2's `[oppdrive].tools`.
+   `agent allow` never adds a tool that writes outside the machine.
+5. **Capabilities are detected, not assumed.** Conexões › Google shows what the agent's connector can do for each
+   door. A door that lacks the tools it needs stays off, and the screen gives the reason.
+6. **Fallbacks without a connector:**
+   - Foco: the `.ics` download.
+   - Exports: the local folder.
+   - Backups: the weekly copy goes to the local backup folder. When the owner points that folder at a Google Drive for
+     desktop folder, Google uploads each copy and Brain needs no credentials. On demand, the agent can also send a
+     copy if its connector can upload a binary file.
+7. **Unattended runs follow D-10.** Auto-sync never writes the calendar. The opportunity door is the only one that
+   acts unattended, because it is approved once (J-05).
+
+## Consequences
+
+- There is no Google registration, review, token or maintainer dependency. Connecting Google is the owner's step
+  inside his agent, never a Cloud project.
+- Google features depend on the agent and its connector. A connector that cannot write leaves that door off.
+- Each write is an agent run. That is slower, and it needs the agent's restricted mode (P0-06) when nobody is present.
+- If a calendar tool cannot set `extendedProperties.private`, the mark goes in the event description
+  (`brain:FOCUS-####`). The rule "never touch an unmarked event" then reads that mark.
+- The egress register records each door run: the agent, the tools used and the payload digest. The connector's
+  traffic belongs to the agent. With every door closed, Brain still makes zero outside requests.
+
+## To prove in P0-07
+
+For each agent the owner uses, with its Google connector:
+
+- **Calendar:** read busy time; create, change and delete an event; set a private mark.
+- **Drive:**
+  - create a folder;
+  - upload Markdown and HTML at a realistic size, and a binary file (a backup zip);
+  - replace a file and keep its revision.
+- **Docs:**
+  - create a Doc;
+  - write and rewrite named ranges `brain:*`;
+  - leave suggestions (the Docs API supports `writeMode: SUGGEST`, per
+    [Google](https://developers.google.com/workspace/docs/api/how-tos/suggestions));
+  - read the result back.
+- **Unattended:** each of these in the agent's restricted mode, with only that door's tools allowed.

@@ -15,7 +15,7 @@ macOS, Linux and WSL2, with no OS keychain.
 1. At install, each Brain instance generates its own `master.key` (mode 0600) in its data directory, never in the
    app directory. The instance's credentials file holds the Active Record encryption keys.
 2. User secrets are rows of a `Credential` model, with `encrypts :value`. Examples: the LLM provider key, embedding
-   keys, the Google refresh token, the GitHub token, the team hub token.
+   keys, the GitHub token, the team hub token.
 3. A secret is written through its settings screen, the CLI or MCP. It is **never read back** through any face.
    Screens show only "definida" or "ausente" and offer replace or delete. Logs filter it
    (`filter_parameters`), and jobs pass a credential id, never the value.

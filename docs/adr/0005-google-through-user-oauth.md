@@ -1,6 +1,7 @@
 # 0005 — Google through the user's OAuth consent
 
-**Status:** proposed. The owner ruled the direction (J-01 and the setup answers); the mechanics wait on proof P0-07.
+**Status:** superseded by [0007](0007-google-through-the-agents-connector.md) on 2026-11-30. The owner chose the
+agent's Google connector over an OAuth client that Brain owns (QUESTIONS Q-01). Kept for the record.
 
 ## Context
 

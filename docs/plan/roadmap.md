@@ -62,9 +62,9 @@ continues on other lanes meanwhile.
 | When | What the owner does | Task |
 |---|---|---|
 | Phase 0 | enables Cursor Bugbot on the repository; adds the `BRAIN_PRIVATE_TERMS` secret; turns on branch protection | P0-01 |
-| Phase 0 | creates the Google OAuth client (Desktop) in the maintainer's Google Cloud project; answers Q-01 | P0-07 |
+| Phase 0 | connects Google (Calendar and Drive) inside the agent he uses; no Google Cloud (Q-01, ADR-0007) | P0-07 |
 | End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-17 |
-| Phase 6 | creates the GitHub OAuth app for the feedback door; answers Q-02 | P6-07 |
+| Phase 6 | registers the GitHub App "Brain": device flow on, Issues read and write, installed only on `BVLCQ/Brain` (Q-02) | P6-07 |
 | Phase 7 | installs on the second, clean machine as a newcomer (user 2) | P7-08 |
 | Phase 8 | imports his real instance, uses it, and switches (user 1) | P8-04 |
 | Phase 10 | retires Brain 2 locally; closes Brain 2 issues that Brain 3 resolved | P10-05 |
@@ -93,10 +93,11 @@ continues on other lanes meanwhile.
 | Risk | Mitigation |
 |---|---|
 | The import diverges from Brain 2 in a corner the tests do not cover | parity over generated instances written by Brain 2's own writer; the owner's `import:check` at the end of Phase 1 and again in Phase 8 |
-| A Ruby install still needs a compiler on some machine | P0-04 measures it first; ADR-0007 picks the packaging; the clean-install CI jobs keep it honest |
+| A Ruby install still needs a compiler on some machine | P0-04 measures it first; ADR-0008 picks the packaging; the clean-install CI jobs keep it honest |
 | The container runtime cannot install unattended | P0-05 records every prompt; Brain announces each before it appears; failures have a Reparar path; memory `none` keeps the app usable |
 | An agent cannot be restricted for Auto-sync | P0-06 matrix; such an agent is refused for Auto-sync with the reason shown; the no-agent fallback runs every non-LLM step |
-| Google verification for `calendar.events.owned` is slow or refused | P0-07 decides; ICS mode works with no scope at all; Drive keeps `drive.file` (no verification for non-sensitive use) |
+| The agent's Google connector cannot do a write (a private event mark, a binary upload, named ranges) | P0-07 maps every capability; the mark moves to the event description; otherwise ICS, a local or Google Drive for desktop folder, or the door stays off with the reason |
+| LM Studio's headless install fails or opens a window | P0-05 records every prompt; the wizard announces it and offers Reparar; cloud embeddings with the owner's typed consent as the last resort; memory `none` keeps the app usable |
 | Prompt injection persuades an agent to relay a fake "ok" | Auto-sync can never approve; relayed approvals record the quote and appear in the drawer and the daily list; everything undoes; relay can be limited per connection (ADR-0003) |
 | The UI rebuild loses small behaviours (keys, chips, empty states) | `04-panel-ui.md` and `10-tui-changelog.md` as checklists; the route sweep; evidence in both themes on every PR |
 | Brain 2 keeps changing | A-04 freezes Brain 2 to fixes; P0-03 pins the oracle commit; any Brain 2 fix after the pin is recorded in `docs/reference/v2/12-v2-defects-and-fixes.md` with its Brain 3 task |

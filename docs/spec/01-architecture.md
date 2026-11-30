@@ -30,7 +30,8 @@ the owner's machine
 └────────────────────────────────────────────────────────────────────────────┘
          │ only through Outbound, per door, logged
          ▼
-   Google (Calendar, Drive, Docs) · GitHub issues · LLM/embedding providers (if consented) · team hub (later)
+   GitHub issues · LLM/embedding providers (if consented) · team hub (later)
+   (never Google: the agent reaches it with its own connector, one door run at a time; ADR-0007)
 ```
 
 - **One user, one machine, one process** (B-01, B-02, B-09). The app binds `127.0.0.1` on port 8790 (B-10), and one
@@ -143,8 +144,8 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
   connections off.
 - Every call names a purpose from a closed list:
   - memory: `memory.llm`, `memory.embeddings`, `memory.reranker`, `memory.decider`, `memory.models_catalog`;
-  - Google: `door.google.calendar`, `door.google.drive`, `door.google.docs`;
-  - other doors: `door.github`, `door.team_hub`;
+  - doors: `door.github`, `door.team_hub`. There is no Google purpose: Brain never calls Google, and Google door
+    runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
   - releases: `update.check`, `update.download`;
   - installs: `install.runtime`.
 - The current settings decide whether a purpose is allowed **before** any byte leaves. Loopback destinations

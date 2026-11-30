@@ -10,7 +10,8 @@ goes with every PR that changes what a person sees or does.
 - **Fixtures are the bakery demo** ("Forno & Farinha"). Prefer an existing fixture, and add one when a scenario
   repeats. Never real names, companies, e-mails or data (A-07).
 - **No network.** WebMock blocks real connections in every test. VCR cassettes record provider responses (Hindsight,
-  Google, GitHub, LLM providers), and fake Rack servers stand in for flows (OAuth, the team hub).
+  GitHub, LLM providers), and fake Rack servers stand in for flows (GitHub's device flow, the team hub). Brain never
+  calls Google: door tests use a fake agent runner ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)).
 - **Deterministic time.** Use `travel_to`, and never read the clock directly in code: use `Current.time` and
   `Current.today`, which follow the machine's zone (B-14). The suite runs in **two zones**, `UTC` and `Etc/GMT+3`, to
   catch day-boundary bugs.

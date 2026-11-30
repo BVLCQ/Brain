@@ -5,7 +5,7 @@
 - an install a non-developer can finish;
 - memory that installs and repairs itself;
 - agents that can be restricted;
-- Google through the user's own consent;
+- Google through the agent's connector;
 - a Brain 2 oracle to compare against.
 
 Nothing here is product code that must survive, except the repository skeleton, CI, the gates, the evidence
@@ -18,10 +18,10 @@ toolchain and the oracle harness.
 2. The evidence runner captures and uploads screenshots and a video for a PR.
 3. The Brain 2 oracle dumps canonical JSON for the demo and for generated instances covering all 65 event types.
 4. The install spike has measured numbers per platform, and its packaging ADR is written.
-5. Hindsight 1.3's endpoints are verified at a pinned digest. Whether embed mode can embed inside the container is
-   answered.
+5. Hindsight 1.3's endpoints are verified at a pinned digest. LM Studio installs and serves `bge-m3` with no window,
+   and the keyword-search language is chosen.
 6. At least two agents call a Brain MCP tool. Each agent's unattended restriction is known.
-7. A Google consent completes on loopback, and the verification path is known.
+7. Each agent's Google connector is mapped: what it can read and write, interactively and unattended.
 
 **Task format:** Goal · Port from · Do · Tests · Done when · Rulings · Depends on.
 
@@ -55,7 +55,8 @@ toolchain and the oracle harness.
   6. Write `script/hooks/{pre-commit,commit-msg,pre-push}`, and have `bin/setup` set `core.hooksPath`.
   7. Add `bin/gitleaks-audit` (from Fizzy), actionlint and zizmor.
   8. Add `.github/ISSUE_TEMPLATE/sugestao.yml` and `bug.yml`, ported from Brain 2 in PT-BR, with bakery examples.
-  9. Add `LICENSE` per QUESTIONS Q-04 (default: MIT).
+  9. Keep `LICENSE` (MIT, Q-04), added with the plan. The data gate allows the owner's name in `LICENSE`'s copyright
+     line and nowhere else.
   10. **OWNER:**
       - enable Cursor Bugbot on the repository;
       - add the `BRAIN_PRIVATE_TERMS` secret;
@@ -138,11 +139,11 @@ toolchain and the oracle harness.
      - a clean Ubuntu 24.04 (a container with systemd);
      - Windows 11 + WSL2, if a machine is available. If not, write down exactly what could not be run.
   5. Record wall-clock time, every prompt, every failure and the disk used.
-  6. Write `docs/reports/install-spike.md` and **ADR-0007 (packaging)**. Set the acceptance targets of
+  6. Write `docs/reports/install-spike.md` and **ADR-0008 (packaging)**. Set the acceptance targets of
      [`../../spec/08-install-and-operations.md`](../../spec/08-install-and-operations.md) §1 from the numbers.
 - **Done when:**
   - the report has numbers for each variant on each platform, or says why it does not;
-  - ADR-0007 is merged;
+  - ADR-0008 is merged;
   - the spec/08 targets are filled in.
 - **Rulings:** B-03, B-05, B-06, L-03 · **Depends on:** P0-01
 
@@ -161,12 +162,23 @@ toolchain and the oracle harness.
      the image pinned by digest. Record the version label.
   3. **API.** Check health, bank create, retain, recall (one bank per call), document delete, and the **knowledge
      bank** (stored as written, no extraction). Also check bank export and import.
-  4. **Local embeddings inside the container.** Can embed mode work with no LM Studio? Record the model, image size,
-     speed and memory used. This answers QUESTIONS Q-03.
-  5. Record sanitised HTTP fixtures (VCR) for CI.
-  6. Write `docs/reports/hindsight.md`.
+  4. **Local embeddings: LM Studio, unattended** (Q-03).
+     - Install LM Studio's headless runtime, `llmster`: `curl -fsSL https://lmstudio.ai/install.sh | bash` on macOS
+       and Linux, `install.ps1` on Windows.
+     - Download `bge-m3` with `lms get`, and start the loopback server with `lms server start`.
+     - Wire Hindsight to it as Brain 2's `services/compose.yaml` does: provider `openai`, model
+       `text-embedding-bge-m3`.
+     - Record every prompt, the time taken and the model's size. Check the case where the LM Studio app is already
+       installed, and never stop or reconfigure an LM Studio that Brain did not start.
+  5. **Multilingual search.** Hindsight's keyword search uses an English dictionary by default
+     (`HINDSIGHT_API_TEXT_SEARCH_EXTENSION_NATIVE_LANGUAGE`, per its multilingual guide). Compare `portuguese` and
+     `simple` on the demo plus a short English and Spanish sample, and pin the better one. The default reranker
+     (`hs-rerank-1`) already covers pt, es and en.
+  6. Record sanitised HTTP fixtures (VCR) for CI.
+  7. Write `docs/reports/hindsight.md`.
 - **Done when:**
-  - the report lists every verified endpoint, the digest, the local-embeddings answer and the runtime-install prompts;
+  - the report lists every verified endpoint, the digest, the runtime and LM Studio install prompts and timings, and
+    the keyword-search language chosen;
   - the fixtures are committed;
   - [`../../spec/05-memory.md`](../../spec/05-memory.md) is corrected wherever reality differs.
 - **Rulings:** B-04, H-01, H-03, H-04 · **Depends on:** P0-01
@@ -196,28 +208,27 @@ toolchain and the oracle harness.
   - the dispatch overhead is measured.
 - **Rulings:** F-01, F-02, F-03, F-08, H-05, L-11 · **Depends on:** P0-01
 
-### P0-07 Google through the user's OAuth
+### P0-07 Google through the agent's connector
 
-- **Goal:** settle the mechanics of [ADR-0005](../../adr/0005-google-through-user-oauth.md) before Phase 6 depends on
-  them (J-01).
+- **Goal:** know what each agent's Google connector can do before Phase 6 depends on it
+  ([ADR-0007](../../adr/0007-google-through-the-agents-connector.md), Q-01). Brain never signs in to Google.
+- **Port from:** Brain 2's opportunity door: `brainlib/oppdrive.py`, `[oppdrive].tools` in
+  `config/brain.toml.example`, and the step of `commands/update/SKILL.md` that runs it.
 - **Do:**
-  1. Run the desktop-client PKCE flow on a loopback redirect from a throwaway page.
-  2. Record the consent-screen publishing states:
-     - "testing": token lifetime, the test-user limit;
-     - "production": what verification needs for `calendar.events.owned` (homepage, privacy policy, video), and how
-       long it takes.
-  3. Check that the Google Picker works from a localhost origin and grants `drive.file` access to a picked folder.
-  4. Confirm whether the Docs API can create suggestions. If not, try anchored Drive comments on a file Brain created,
-     and check that named ranges `brain:*` work for the Resumo.
-  5. Test revocation and re-consent.
-  6. **OWNER:** create the OAuth client (type: Desktop app) in a Google Cloud project owned by the maintainer, per
-     QUESTIONS Q-01.
-  7. Write `docs/reports/google-oauth.md`, and mark ADR-0005 accepted or supersede it.
+  1. **OWNER:** connect Google (Calendar and Drive) inside the agent or agents he uses, as each agent documents. No
+     Google Cloud.
+  2. For each agent with a Google connector, list the tools (name and inputs). Mark each capability in ADR-0007's
+     "To prove" list ✓ or ✗.
+  3. Run each write once interactively and once in the agent's unattended restricted mode (P0-06), with only that
+     door's tools allowed. Use a throwaway event, folder and Doc, and delete them afterwards.
+  4. For each door, decide the minimum tool set and the fallback where a capability is ✗ (ICS, a local or Google Drive
+     for desktop folder, or the door stays off).
+  5. Write `docs/reports/google-connector.md`.
 - **Done when:**
-  - the throwaway page completes consent on the owner's account and lists the next three calendar event **titles in
-    the terminal only**, with nothing stored or committed;
-  - the report answers every bullet of ADR-0005's "To prove".
-- **Rulings:** J-01, J-03, J-05 · **Depends on:** P0-01
+  - the report has a row for each agent and capability, with the exact tool names;
+  - every bullet of ADR-0007's "To prove" is answered;
+  - nothing from the owner's account is committed: titles and IDs are printed in the terminal only.
+- **Rulings:** J-01, J-03, J-04, J-05 · **Depends on:** P0-06
 
 ### P0-08 Phase report
 
