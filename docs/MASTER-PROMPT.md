@@ -58,7 +58,7 @@ commits, docs and your reports are English. IDs and enum values are data and sta
 | # | File | Why |
 |---|---|---|
 | 1 | [`product/decisions.md`](product/decisions.md) | the owner's rulings. **They win every conflict** |
-| 2 | [`../AGENTS.md`](../AGENTS.md), [`../STYLE.md`](../STYLE.md) | how this repository works and how its code reads (if `AGENTS.md` is missing, see the note under this table) |
+| 2 | [`../AGENTS.md`](../AGENTS.md), [`../STYLE.md`](../STYLE.md) | how this repository works and how its code reads |
 | 3 | [`product/brain.md`](product/brain.md) | what Brain is, and the glossary |
 | 4 | [`adr/`](adr/README.md) | the decisions behind the architecture; six of them are interpretations the owner may overrule |
 | 5 | [`spec/01`](spec/01-architecture.md) → [`spec/10`](spec/10-team-hub-client.md) | the target design, one concern per file |
@@ -68,10 +68,6 @@ commits, docs and your reports are English. IDs and enum values are data and sta
 | 9 | [`plan/QUESTIONS.md`](plan/QUESTIONS.md) | open owner questions, each with the default you follow meanwhile |
 | 10 | [`reference/v2/`](reference/v2/README.md) | lookup maps of Brain 2: every event, command, form, module and test, with its destination |
 | 11 | [`mockups/`](mockups/README.md) | the layout direction (A, Cockpit). Read its status block: some elements must not be built |
-
-If `AGENTS.md` is missing from the repository root, it is waiting for the owner's approval. Hermes protects
-agent-instruction files. Do not write it yourself. Ask the owner, and meanwhile follow
-[`engineering/workflow.md`](engineering/workflow.md) and §3 below.
 
 **Brain 2 is your oracle.** When a spec sentence and Brain 2's behaviour differ, and no ruling says Brain 3 changes
 it, Brain 2 is right and the spec has a bug. Follow Brain 2 and fix the spec in the same PR. Get Brain 2 read-only:
