@@ -107,10 +107,10 @@ These are filled in by P0-01 and kept current by every upgrade PR:
 
 | Pin | Version | Source of truth |
 |---|---|---|
-| Ruby | — | `mise.toml` |
-| Rails | — | `Gemfile.lock` |
-| Tailwind (tailwindcss-ruby) | — | `Gemfile.lock` |
-| daisyUI | — | `vendor/daisyui/` header |
+| Ruby | 4.0.10 | `mise.toml` |
+| Rails | 8.1.4.1 | `Gemfile.lock` |
+| Tailwind (tailwindcss-ruby) | 4.3.4 | `Gemfile.lock` |
+| daisyUI | 5.8.3 | `vendor/daisyui/` header |
 | mcp gem | — | `Gemfile.lock` |
 | Hindsight image | — | `config/memory/compose.yml` (digest) |
 | Playwright (evidence) | — | `script/evidence/package-lock.json` |

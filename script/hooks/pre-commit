@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="$HOME/.local/share/mise/shims:/opt/homebrew/bin:$PATH"
+
+# Fail closed if required binaries are missing or not executable.
+for bin in ruby gitleaks; do
+  if ! command -v "$bin" >/dev/null 2>&1; then
+    echo "pre-commit: required binary '$bin' not found on PATH (failing closed)" >&2
+    exit 127
+  fi
+done
+
+if [ ! -x script/data-gate ]; then
+  echo "pre-commit: script/data-gate is missing or not executable (failing closed)" >&2
+  exit 126
+fi
+
+# 1. Owner-data gate on staged diff
+script/data-gate --staged
+
+# 2. Secrets scan on staged diff
+gitleaks git --staged --redact=50 --no-banner

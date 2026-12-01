@@ -1,0 +1,93 @@
+# Owner-data gate — every change entering main is scanned with Brain's rules
+# and the private term list (BRAIN_PRIVATE_TERMS).
+#
+# Separate workflow file on pull_request_target so GitHub always runs MAIN's copy
+# of this workflow and script/data-gate, never the PR's copy. No `if:` on the job
+# (skipped counts as success on pull_request). Branch protection requires the
+# commit status `data-gate (status)`, never the check run.
+name: Data Gate
+
+on:
+  # Intentional: runs main's workflow and main's script/data-gate on a detached worktree without executing PR code.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  data-gate:
+    name: data-gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      # Pinned by digest (ruby:4.0.10): this job holds the private term list.
+      image: ruby:4.0.10@sha256:810d9fa40a86d5673ca5850f071805b4ca1c2a9838a603cbe07f43bc288c0f53
+    permissions:
+      contents: read
+      statuses: write
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+      TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      GATE_BASE: ${{ github.event.pull_request.head.sha && 'origin/main' || github.event.before }}
+    steps:
+      - name: Post pending status on PR head (before any checkout)
+        if: github.event_name == 'pull_request_target'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsS -m 60 --retry 5 --retry-all-errors --retry-delay 5 -X POST "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/statuses/$TARGET_SHA" \
+            -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" -H "Content-Type: application/json" \
+            -d '{"state":"pending","context":"data-gate (status)","description":"pending: data gate is running"}'
+
+      - name: Checkout main (main scans the PR, never PR code)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git init -q
+          git config http.extraheader "AUTHORIZATION: basic $(printf '%s' "x-access-token:$GITHUB_TOKEN" | base64 -w0)"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch -q --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "$TARGET_SHA"
+          git checkout -q --force origin/main
+          git config --unset http.extraheader
+
+      - name: Run data gate against PR head
+        id: gate
+        env:
+          BRAIN_PRIVATE_TERMS: ${{ secrets.BRAIN_PRIVATE_TERMS }}
+        run: |
+          export HOME="$PWD/.home-data-gate"
+          case "$GATE_BASE" in
+            0000000000000000000000000000000000000000) echo "push without base SHA: cannot scan range"; exit 1 ;;
+          esac
+          umask 077
+          TERMS_FILE="$(mktemp)"
+          trap 'rm -f "$TERMS_FILE"' EXIT
+          printf '%s' "$BRAIN_PRIVATE_TERMS" | base64 -d > "$TERMS_FILE"
+          git worktree add --detach /tmp/entrada "$TARGET_SHA"
+          rc=0
+          ruby script/data-gate --ci --root /tmp/entrada --base "$GATE_BASE" --terms "$TERMS_FILE" || rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+
+      - name: Publish data-gate (status) commit status
+        if: always() && github.event_name == 'pull_request_target'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RC: ${{ steps.gate.outputs.rc }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -f script/data-gate ]; then
+            ruby script/data-gate status --sha "$TARGET_SHA" --rc "$RC" --run "$RUN"
+          else
+            echo "main checkout missing: publishing error status directly"
+            curl -fsS -m 60 --retry 5 --retry-all-errors --retry-delay 5 -X POST "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/statuses/$TARGET_SHA" \
+              -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" -H "Content-Type: application/json" \
+              -d '{"state":"error","context":"data-gate (status)","description":"error: data gate did not finish cleanly — head not attested"}'
+          fi

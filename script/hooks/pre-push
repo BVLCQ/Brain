@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="$HOME/.local/share/mise/shims:/opt/homebrew/bin:$PATH"
+
+remote="${1:-origin}"
+
+# Fail closed if required binaries or scripts are missing or not executable.
+for bin in ruby git; do
+  if ! command -v "$bin" >/dev/null 2>&1; then
+    echo "pre-push: required binary '$bin' not found on PATH (failing closed)" >&2
+    exit 127
+  fi
+done
+
+for tool in script/data-gate bin/rubocop; do
+  if [ ! -x "$tool" ]; then
+    echo "pre-push: $tool is missing or not executable (failing closed)" >&2
+    exit 126
+  fi
+done
+
+# Capture stdin ref updates once so all checks can read them.
+updates="$(cat)"
+if [ -z "$updates" ]; then
+  exit 0
+fi
+
+# 1. Owner-data gate on pushed commit range
+printf '%s\n' "$updates" | script/data-gate --pre-push "$remote"
+
+# 2. Docs-coupling check + RuboCop on changed Ruby files
+zero="0000000000000000000000000000000000000000"
+changed_files=""
+branch_files=""
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  [ -z "${local_sha:-}" ] && continue
+  [ "$local_sha" = "$zero" ] && continue
+  base="$(git merge-base "$local_sha" "${remote}/main" 2>/dev/null || true)"
+  if [ "$remote_sha" = "$zero" ]; then
+    if [ -n "$base" ]; then
+      files="$(git diff --name-only "${base}..${local_sha}")"
+    else
+      files="$(git log --format= --name-only "$local_sha")"
+    fi
+  else
+    files="$(git diff --name-only "${remote_sha}..${local_sha}")"
+  fi
+  if [ -n "$files" ]; then
+    changed_files="${changed_files}${files}"$'\n'
+  fi
+
+  # Check docs coupling across the whole branch vs origin/main (matching CI's PR diff).
+  if [ -n "$base" ] && [ "$base" != "$local_sha" ]; then
+    bfiles="$(git diff --name-only "${base}..${local_sha}")"
+  else
+    bfiles="$files"
+  fi
+  if [ -n "$bfiles" ]; then
+    branch_files="${branch_files}${bfiles}"$'\n'
+  fi
+done <<< "$updates"
+
+unique_files="$(printf '%s' "$changed_files" | sort -u | sed '/^$/d')"
+unique_branch_files="$(printf '%s' "$branch_files" | sort -u | sed '/^$/d')"
+if [ -z "$unique_files" ]; then
+  exit 0
+fi
+
+if printf '%s\n' "$unique_branch_files" | grep -qE '^(app|lib|config|db)/'; then
+  if ! printf '%s\n' "$unique_branch_files" | grep -qE '^docs/'; then
+    echo "pre-push: behaviour files (app/, lib/, config/, db/) changed without a docs/ update." >&2
+    echo "Update the relevant spec section or tick the task checklist in docs/plan/phases/." >&2
+    exit 1
+  fi
+fi
+
+rb_files=()
+while IFS= read -r f; do
+  if [[ "$f" == *.rb ]] && [ -f "$f" ]; then
+    rb_files+=("$f")
+  fi
+done <<< "$unique_files"
+
+if [ "${#rb_files[@]}" -gt 0 ]; then
+  bin/rubocop --force-exclusion "${rb_files[@]}"
+fi

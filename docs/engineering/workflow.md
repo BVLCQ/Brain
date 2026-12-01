@@ -89,8 +89,9 @@ committed**, because publishing it would publish the very data it protects.
     express, such as an account ID format. It uses only syntax that Ruby and Python read the same way.
   - `canary: <value>` is one random string with no meaning, matched like a plain line. It is the only term a test
     may plant in a public PR (P0-01). Read it with `grep '^canary:'`, and never open the rest of the file.
-  - Plain lines and `person:` lines are Brain 2's split between its private list and its ledger terms (including name
-    parts of 3+ chars from multi-word ledger names, excluding stopwords and `demo`).
+  - Plain lines and `person:` lines are Brain 2's split between its private list and its ledger terms. The list
+    builder emits curated name parts of 3+ chars from multi-word ledger names (excluding stopwords and `demo`) as
+    their own `person:` lines, and `script/data-gate` matches each line as written.
 - **Many names are also ordinary words.** When the gate flags ordinary text, reword that line. Never edit, weaken or
   bypass the list. A finding inside a vendored third-party file cannot be reworded: leave that file out of the
   commit and ask the owner in the session, never in an issue, a PR or a file. The local gate shows him the file and
@@ -101,7 +102,7 @@ committed**, because publishing it would publish the very data it protects.
   `PUBLIC_DENYLIST_B64`. The gate step decodes it into a 0600 temporary file.
 - **Fail closed.** These are errors, never a pass:
   - a missing, unreadable, empty or comment-only list;
-  - an unsplit plain/person term shorter than four characters (or a split name part shorter than three);
+  - a plain or `canary:` term shorter than four characters, or a `person:` term shorter than three;
   - a `regex:` line that does not compile.
 - **The owner keeps the list.** It is built from his Brain 2 data: people, companies, domains and account IDs. When
   it changes, the same file is uploaded to the secret again.

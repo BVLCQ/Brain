@@ -1,0 +1,245 @@
+require "test_helper"
+require "open3"
+require "tmpdir"
+require "zlib"
+
+load Rails.root.join("script/data-gate").to_s
+
+class DataGateTest < ActiveSupport::TestCase
+  SYNTHETIC_TERMS = <<~TERMS
+    # Synthetic terms for testing only
+    canary: synthetic-canary-9f3a2c1b
+    QuasarCorp
+    person: Zephira
+    person: Tov
+    regex: ACC-[0-9]{6}
+  TERMS
+
+  def setup
+    @terms = DataGate.parse_terms(SYNTHETIC_TERMS)
+  end
+
+  test "refuses plain term as raw substring including -demo suffix" do
+    assert_includes scan("deploy QuasarCorp_prod"), DataGate::PRIVATE_RULE
+    assert_includes scan("connect QuasarCorpVPN"), DataGate::PRIVATE_RULE
+    assert_includes scan("tenant QuasarCorp-demo"), DataGate::PRIVATE_RULE
+    assert_empty scan("Forno & Farinha padaria")
+  end
+
+  test "refuses person term as whole word and rejects non-cast -demo suffix" do
+    assert_includes scan("reunião com Zephira amanhã"), DataGate::PRIVATE_RULE
+    assert_includes scan("Zephira-demo não esconde nome real"), DataGate::PRIVATE_RULE
+    assert_empty scan("zephiramente não casa palavra inteira")
+  end
+
+  test "exempts only declared fictional cast for person terms" do
+    cast_firsts = %w[marina-demo heitor-demo sonia-demo caio-demo].map { |slug| slug.split("-").first.capitalize }
+    cast_terms = DataGate.parse_terms(cast_firsts.map { |name| "person: #{name}" }.join("\n") + "\n")
+
+    assert_empty DataGate.scan_line("marina-demo e heitor-demo e sonia-demo e caio-demo", cast_terms, home: "")
+    assert_includes DataGate.scan_line("#{cast_firsts.first} sem sufixo", cast_terms, home: ""), DataGate::PRIVATE_RULE
+  end
+
+  test "matches 3+ char curated person name parts" do
+    assert_includes scan("conversa com Tov na terça"), DataGate::PRIVATE_RULE
+    assert_empty scan("tovamento técnico")
+  end
+
+  test "normalizes NFKC, casefold, invisible Cf chars, and Cyrillic confusables" do
+    assert_includes scan("Qua\u200bsarCorp"), DataGate::PRIVATE_RULE
+    assert_includes scan("Zeph\u00adira"), DataGate::PRIVATE_RULE
+    assert_includes scan("\u200eQUASARCORP"), DataGate::PRIVATE_RULE
+    assert_includes scan("\uff31\uff55\uff41\uff53\uff41\uff52Corp"), DataGate::PRIVATE_RULE
+
+    m_terms = DataGate.parse_terms("person: Morvath\n")
+    assert_includes DataGate.scan_line("\u041corvath", m_terms, home: ""), DataGate::PRIVATE_RULE
+  end
+
+  test "matches regex and canary lines" do
+    assert_includes scan("account ACC-123456"), DataGate::PRIVATE_RULE
+    assert_includes scan("synthetic-canary-9f3a2c1b"), DataGate::PRIVATE_RULE
+  end
+
+  test "refuses non-reserved emails and allows reserved domains" do
+    bad_email = [ "pessoa", "empresa.com.br" ].join("@")
+    assert_includes scan("fale com #{bad_email}"), "email address"
+    assert_empty scan("contato@example.com e teste@demo.test e 123+bot@users.noreply.github.com")
+  end
+
+  test "refuses personal home paths and allows placeholders and declared cast" do
+    bad_path = [ "", "Users", "fulano", "projetos" ].join("/")
+    assert_includes scan(bad_path), "machine home path"
+    assert_empty scan("/Users/marina-demo/projetos /Users/you/projetos")
+  end
+
+  test "refuses secrets and non-placeholder Slack workspaces" do
+    slack_tok = [ "xoxb", "12345" + "67890", "abcdef12345" ].join("-")
+    gh_tok = [ "ghp", "12345" + "67890abcdefghij123456" ].join("_")
+    aws_key = "AKIA" + "12345" + "67890ABCDEF"
+    slack_ws = "https://" + "padaria-real" + ".slack.com/archives/C123"
+
+    assert_includes scan(slack_tok), "Slack token"
+    assert_includes scan(gh_tok), "GitHub token"
+    assert_includes scan(aws_key), "AWS key"
+    assert_includes scan(slack_ws), "Slack workspace"
+    assert_empty scan("https://example.slack.com/archives/C123")
+  end
+
+  test "refuses phone, CPF, CNPJ, and non-loopback IP shapes without false positives" do
+    phone_fmt = "(11) " + "98765" + "-" + "4321"
+    phone_compact = "11" + "98765" + "4321"
+    cpf = [ "123", "456", "789" ].join(".") + "-01"
+    cnpj = [ "12", "345", "678" ].join(".") + "/0001-95"
+    ip = [ "192", "168", "10", "25" ].join(".")
+
+    assert_includes scan("telefone #{phone_fmt}"), "phone number"
+    assert_includes scan("celular #{phone_compact}"), "phone number"
+    assert_empty scan("cli.py:1823-1826 e anos 2024-2026")
+
+    assert_includes scan("CPF #{cpf}"), "CPF/CNPJ"
+    assert_includes scan("CNPJ #{cnpj}"), "CPF/CNPJ"
+
+    assert_includes scan("servidor #{ip}"), "IP address"
+    assert_empty scan("http://127.0.0.1:8790 e Rails 8.1.4.1 e v1.2.3.4")
+  end
+
+  test "allows owner name only on LICENSE line 3 copyright notice" do
+    assert_empty DataGate.scan_line("Copyright (c) 2026 Zephira", @terms, home: "", file_path: "LICENSE", line_number: 3)
+    assert_includes DataGate.scan_line("Copyright (c) 2026 Zephira", @terms, home: "", file_path: "LICENSE", line_number: 4), DataGate::PRIVATE_RULE
+    assert_includes DataGate.scan_line("Copyright (c) 2026 Zephira", @terms, home: "", file_path: "README.md", line_number: 3), DataGate::PRIVATE_RULE
+  end
+
+  test "fails closed on invalid private terms lists" do
+    assert_raises(DataGate::GateError) { DataGate.load_terms("/nonexistent/path/private-terms") }
+    assert_raises(DataGate::GateError) { DataGate.parse_terms("") }
+    assert_raises(DataGate::GateError) { DataGate.parse_terms("# only comments\n   \n") }
+    assert_raises(DataGate::GateError) { DataGate.parse_terms("abc\n") }
+    assert_raises(DataGate::GateError) { DataGate.parse_terms("canary: ab\n") }
+    assert_raises(DataGate::GateError) { DataGate.parse_terms("person: Jo\n") }
+    assert_raises(DataGate::GateError) { DataGate.parse_terms("regex: [unclosed\n") }
+  end
+
+  test "prints file and line locally and only rule in CI mode, never printing the term" do
+    with_temp_repo do |repo, terms_file, base_sha|
+      File.write(File.join(repo, "notes.txt"), "linha limpa\nreferência QuasarCorp aqui\n")
+      git(repo, "add", "notes.txt")
+      git(repo, "commit", "-m", "Add note")
+
+      local_out, _, local_status = run_gate("--root", repo, "--base", base_sha, "--terms", terms_file)
+      assert_equal DataGate::FOUND, local_status.exitstatus
+      assert_includes local_out, "notes.txt"
+      assert_includes local_out, ":2"
+      assert_includes local_out, DataGate::PRIVATE_RULE
+      refute_includes local_out, "QuasarCorp"
+
+      ci_out, _, ci_status = run_gate("--ci", "--root", repo, "--base", base_sha, "--terms", terms_file)
+      assert_equal DataGate::FOUND, ci_status.exitstatus
+      assert_includes ci_out, DataGate::PRIVATE_RULE
+      refute_includes ci_out, "notes.txt"
+      refute_includes ci_out, ":2"
+      refute_includes ci_out, "QuasarCorp"
+    end
+  end
+
+  test "detects opaque attachments including deleted blobs, zlib streams, and disallowed images" do
+    with_temp_repo do |repo, terms_file, base_sha|
+      File.binwrite(File.join(repo, "secret.pdf"), "%PDF-1.7\nbody")
+      git(repo, "add", "secret.pdf")
+      git(repo, "commit", "-m", "Add pdf")
+      git(repo, "rm", "secret.pdf")
+      git(repo, "commit", "-m", "Remove pdf")
+
+      out, _, status = run_gate("--root", repo, "--base", base_sha, "--terms", terms_file)
+      assert_equal DataGate::FOUND, status.exitstatus
+      assert_includes out, DataGate::OPAQUE_RULE
+
+      head2 = git(repo, "rev-parse", "HEAD").strip
+      File.binwrite(File.join(repo, "disguised.txt"), Zlib::Deflate.deflate("hidden payload" * 20))
+      git(repo, "add", "disguised.txt")
+      git(repo, "commit", "-m", "Add zlib")
+
+      out2, _, status2 = run_gate("--root", repo, "--base", head2, "--terms", terms_file)
+      assert_equal DataGate::FOUND, status2.exitstatus
+      assert_includes out2, DataGate::OPAQUE_RULE
+
+      head3 = git(repo, "rev-parse", "HEAD").strip
+      File.binwrite(File.join(repo, "stray.png"), "\x89PNG\r\n\x1a\n".b)
+      git(repo, "add", "stray.png")
+      git(repo, "commit", "-m", "Add stray image")
+
+      out3, _, status3 = run_gate("--root", repo, "--base", head3, "--terms", terms_file)
+      assert_equal DataGate::FOUND, status3.exitstatus
+      assert_includes out3, DataGate::MEDIA_RULE
+    end
+  end
+
+  test "scans UTF-16LE binary text and new commit identities" do
+    with_temp_repo do |repo, terms_file, base_sha|
+      utf16 = "\ufeffQuasarCorp note\n".encode(Encoding::UTF_16LE)
+      File.binwrite(File.join(repo, "wide.dat"), utf16)
+      git(repo, "add", "wide.dat")
+      git(repo, "commit", "-m", "Add wide file")
+
+      out, _, status = run_gate("--root", repo, "--base", base_sha, "--terms", terms_file)
+      assert_equal DataGate::FOUND, status.exitstatus
+      assert_includes out, DataGate::PRIVATE_RULE
+      refute_includes out, "QuasarCorp"
+
+      head2 = git(repo, "rev-parse", "HEAD").strip
+      File.write(File.join(repo, "ok.txt"), "clean text\n")
+      git(repo, "add", "ok.txt")
+      env = { "GIT_AUTHOR_NAME" => "Zephira", "GIT_AUTHOR_EMAIL" => "z@example.com" }
+      git(repo, "commit", "-m", "Clean commit", env: env)
+
+      out2, _, status2 = run_gate("--root", repo, "--base", head2, "--terms", terms_file)
+      assert_equal DataGate::FOUND, status2.exitstatus
+      assert_includes out2, "commit identity"
+      refute_includes out2, "Zephira"
+    end
+  end
+
+  test "git hooks fail closed when required binaries are missing" do
+    hook = Rails.root.join("script/hooks/pre-commit").to_s
+    _, err, status = Open3.capture3({ "PATH" => "/nonexistent" }, "/usr/bin/env", "bash", hook)
+    assert_equal 127, status.exitstatus, "Expected exit 127, got #{status.exitstatus}: #{err}"
+  end
+
+  private
+    def scan(line)
+      DataGate.scan_line(line, @terms, home: "")
+    end
+
+    def run_gate(*args)
+      Open3.capture3(Rails.root.join("script/data-gate").to_s, *args)
+    end
+
+    def git(repo, *args, env: {})
+      full_env = {
+        "GIT_AUTHOR_NAME" => "Demo",
+        "GIT_AUTHOR_EMAIL" => "demo@example.com",
+        "GIT_COMMITTER_NAME" => "Demo",
+        "GIT_COMMITTER_EMAIL" => "demo@example.com"
+      }.merge(env)
+      out, err, status = Open3.capture3(full_env, "git", "-C", repo, *args)
+      raise "git #{args.join(' ')} failed: #{err}" unless status.success?
+
+      out
+    end
+
+    def with_temp_repo
+      Dir.mktmpdir do |dir|
+        repo = File.join(dir, "repo")
+        FileUtils.mkdir_p(repo)
+        terms_file = File.join(dir, "private-terms")
+        File.write(terms_file, SYNTHETIC_TERMS)
+
+        git(repo, "init", "-q", "-b", "main")
+        File.write(File.join(repo, "README.md"), "Forno & Farinha\n")
+        git(repo, "add", "README.md")
+        git(repo, "commit", "-m", "Initial commit")
+        base_sha = git(repo, "rev-parse", "HEAD").strip
+
+        yield repo, terms_file, base_sha
+      end
+    end
+end
