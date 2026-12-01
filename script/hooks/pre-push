@@ -32,11 +32,12 @@ printf '%s\n' "$updates" | script/data-gate --pre-push "$remote"
 # 2. Docs-coupling check + RuboCop on changed Ruby files
 zero="0000000000000000000000000000000000000000"
 changed_files=""
+branch_files=""
 while read -r _local_ref local_sha _remote_ref remote_sha; do
   [ -z "${local_sha:-}" ] && continue
   [ "$local_sha" = "$zero" ] && continue
+  base="$(git merge-base "$local_sha" "${remote}/main" 2>/dev/null || true)"
   if [ "$remote_sha" = "$zero" ]; then
-    base="$(git merge-base "$local_sha" "${remote}/main" 2>/dev/null || true)"
     if [ -n "$base" ]; then
       range="${base}..${local_sha}"
     else
@@ -49,15 +50,26 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
   if [ -n "$files" ]; then
     changed_files="${changed_files}${files}"$'\n'
   fi
+
+  # Check docs coupling across the whole branch vs origin/main (matching CI's PR diff).
+  if [ -n "$base" ] && [ "$base" != "$local_sha" ]; then
+    bfiles="$(git diff --name-only "${base}..${local_sha}" 2>/dev/null || true)"
+  else
+    bfiles="$files"
+  fi
+  if [ -n "$bfiles" ]; then
+    branch_files="${branch_files}${bfiles}"$'\n'
+  fi
 done <<< "$updates"
 
 unique_files="$(printf '%s' "$changed_files" | sort -u | sed '/^$/d')"
+unique_branch_files="$(printf '%s' "$branch_files" | sort -u | sed '/^$/d')"
 if [ -z "$unique_files" ]; then
   exit 0
 fi
 
-if printf '%s\n' "$unique_files" | grep -qE '^(app|lib|config|db)/'; then
-  if ! printf '%s\n' "$unique_files" | grep -qE '^docs/'; then
+if printf '%s\n' "$unique_branch_files" | grep -qE '^(app|lib|config|db)/'; then
+  if ! printf '%s\n' "$unique_branch_files" | grep -qE '^docs/'; then
     echo "pre-push: behaviour files (app/, lib/, config/, db/) changed without a docs/ update." >&2
     echo "Update the relevant spec section or tick the task checklist in docs/plan/phases/." >&2
     exit 1
