@@ -115,7 +115,7 @@ toolchain and the oracle harness.
   - the Markdown table printed by `upload`.
 - **Rulings:** A-07 · **Depends on:** P0-01
 
-### P0-03 The Brain 2 oracle *(done)*
+### P0-03 The Brain 2 oracle *(done — PR #7)*
 
 - **Goal:** a canonical, deterministic description of what Brain 2 computes from its data, to compare Brain 3's
   importer and models against (C-07, M-07).
@@ -148,7 +148,7 @@ toolchain and the oracle harness.
   green.
 - **Rulings:** C-07, L-20, M-01, M-07 · **Depends on:** P0-01
 
-### P0-04 Install spike (measured, not assumed)
+### P0-04 Install spike (measured, not assumed) *(done)*
 
 - **Goal:** know how a non-developer installs a Ruby app with one command and no compiler (B-03, L-03).
 - **Do:**
