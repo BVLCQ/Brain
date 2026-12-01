@@ -1,0 +1,12 @@
+{
+  "name": "smoke",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light", "dark"],
+  "video": true,
+  "steps": [
+    { "goto": "/up" },
+    { "expect_url": "/up" },
+    { "wait_for": "body", "state": "attached" },
+    { "screenshot": "up" }
+  ]
+}
