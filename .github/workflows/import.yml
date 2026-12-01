@@ -1,0 +1,65 @@
+name: Import Oracle
+
+on:
+  pull_request:
+    paths:
+      - app/models/import/**
+      - test/import/**
+      - .github/workflows/import.yml
+  push:
+    branches: [main]
+    paths:
+      - app/models/import/**
+      - test/import/**
+      - .github/workflows/import.yml
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: import-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+permissions:
+  contents: read
+
+jobs:
+  import-parity:
+    name: Import oracle parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Brain 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Checkout pinned Brain 2 commit
+        run: |
+          set -euo pipefail
+          commit="$(tr -d '\r\n ' < test/import/oracle/BRAIN2_COMMIT)"
+          git clone --no-checkout --filter=blob:none https://github.com/BVLCQ/second-brain-framework.git /tmp/brain2
+          git -C /tmp/brain2 fetch --depth=1 origin "$commit"
+          git -C /tmp/brain2 checkout --detach "$commit"
+          [ "$(git -C /tmp/brain2 rev-parse HEAD)" = "$commit" ]
+
+      - name: Generate and verify oracle JSON for demo and seeds 1-10
+        run: |
+          set -euo pipefail
+          python3 -I test/import/oracle/verify.py \
+            --brain2 /tmp/brain2 \
+            --out tmp/oracle-output \
+            --seeds 10 \
+            --events 110
+
+      - name: Upload oracle JSON artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: brain2-oracle-json
+          path: tmp/oracle-output
+          retention-days: 14
