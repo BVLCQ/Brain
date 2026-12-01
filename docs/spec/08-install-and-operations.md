@@ -14,7 +14,7 @@ A fresh install on a **second, clean machine** (macOS), done by the owner as a n
 | Milestone | Target |
 |---|---|
 | From the install command to the setup wizard's first screen | **≤ 3 minutes** (P0-04 measured ~68s cold on macOS arm64 and ~10–14s on Ubuntu 24.04 excluding tarball download; [`docs/reports/install-spike.md`](../reports/install-spike.md)) |
-| To a working first day: profile, one goal, one note processed, memory in embed mode with the runtime installed | **≤ 12 minutes** (initial target from P0-04; refined by P0-05 memory runtime measurements) |
+| To a working first day: profile, one goal, one note processed, memory in embed mode with the runtime installed | **≤ 12 minutes** (P0-04 app install + P0-05 memory stack: `llmster` `42 s` / `3.5 GB`, `bge-m3` `635 MB`, `hindsight:1.3.0-slim` `538–558 MB` compressed / `8 s` cold boot; [`docs/reports/hindsight.md`](../reports/hindsight.md)) |
 | Prompts that are not Brain's | only the OS password (container runtime) and the Apple or OrbStack windows, each announced before it appears |
 | Failure | every failure names the step and its message, has a "tentar de novo" that resumes, and needs no log reading (B-06) |
 

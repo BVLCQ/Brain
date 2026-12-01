@@ -1,0 +1,64 @@
+# Brain 3 local memory service (Hindsight 1.3.0-slim + embedded pg0).
+# Project and container names are intentionally separate from Brain 2's
+# (`segundo-cerebro` / `hindsight` on :8888) so both can coexist (B-10).
+#
+# Embed mode (default, no LLM calls):
+#   docker compose -f config/brain/hindsight/compose.yaml up -d
+# Full mode (with owner's LLM provider):
+#   docker compose --env-file <data-dir>/memory.env \
+#     -f config/brain/hindsight/compose.yaml \
+#     -f config/brain/hindsight/compose.full.yaml up -d
+name: brain3-memory
+
+services:
+  hindsight:
+    # Pinned by multi-arch OCI index digest (linux/amd64 + linux/arm64).
+    # Tag: 1.3.0-slim (org.opencontainers.image.revision=937886199e0e3443f41f4d8180a16b12cc95c547).
+    # BRAIN_HINDSIGHT_IMAGE is used only during automated rollback if an upgrade fails health checks.
+    image: ${BRAIN_HINDSIGHT_IMAGE:-ghcr.io/vectorize-io/hindsight@sha256:d311bdee313f4be08d7f33ab7070ace35ebdec27985a6678acfc6ad186515b44}
+    container_name: brain3-hindsight
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:${BRAIN_HINDSIGHT_PORT:-8890}:8888"
+    environment:
+      # Embedded PostgreSQL (pg0) persisted in the named volume below.
+      HINDSIGHT_API_DATABASE_URL: pg0
+      # Disable the bundled control-plane UI so port 9999 never collides with Brain 2.
+      HINDSIGHT_ENABLE_CP: "false"
+      # Stable worker ID so in-flight async operations recover across container recreates.
+      HINDSIGHT_API_WORKER_ID: brain3-hindsight
+      # Embed mode uses chunks + no observations, so the LLM slot below is never called.
+      HINDSIGHT_API_LLM_PROVIDER: lmstudio
+      HINDSIGHT_API_LLM_BASE_URL: http://host.docker.internal:1234/v1
+      HINDSIGHT_API_LLM_MODEL: qwen/qwen3-4b-2507
+      HINDSIGHT_API_LLM_API_KEY: lm-studio
+      HINDSIGHT_API_LLM_OUTPUT_LANGUAGE: Brazilian Portuguese (pt-BR)
+      HINDSIGHT_API_SKIP_LLM_VERIFICATION: "true"
+      HINDSIGHT_API_ENABLE_BANK_LLM_HEALTH: "true"
+      # Default local embeddings via LM Studio (llmster) on host loopback.
+      HINDSIGHT_API_EMBEDDINGS_PROVIDER: ${HINDSIGHT_API_EMBEDDINGS_PROVIDER:-openai}
+      HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL: ${HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL:-http://host.docker.internal:1234/v1}
+      HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL: ${HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL:-text-embedding-bge-m3}
+      HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY: ${HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY:-lm-studio}
+      # Knowledge banks must reuse the text embedder on 1.3.0-slim (default 'local' imports torch).
+      HINDSIGHT_API_KB_EMBEDDINGS_PROVIDER: ${HINDSIGHT_API_KB_EMBEDDINGS_PROVIDER:-text}
+      # 1.3.0-slim omits torch/sentence-transformers; default 'local' crashes startup.
+      HINDSIGHT_API_RERANKER_PROVIDER: ${HINDSIGHT_API_RERANKER_PROVIDER:-rrf}
+      # Chosen in P0-05 (docs/reports/hindsight.md): portuguese beats simple on PT/ES BM25 stemming.
+      HINDSIGHT_API_TEXT_SEARCH_EXTENSION: native
+      HINDSIGHT_API_TEXT_SEARCH_EXTENSION_NATIVE_LANGUAGE: portuguese
+    volumes:
+      - brain3-hindsight-data:/home/hindsight/.pg0
+      - brain3-hindsight-auth:/home/hindsight/.hindsight
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request, sys; sys.exit(0 if b'connected' in urllib.request.urlopen('http://127.0.0.1:8888/health', timeout=5).read() else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+volumes:
+  brain3-hindsight-data:
+  brain3-hindsight-auth:

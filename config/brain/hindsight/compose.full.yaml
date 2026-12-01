@@ -1,0 +1,11 @@
+# Full-mode override for Brain 3 local memory (adds LLM verification and dry-run extract).
+# Slot keys come strictly from the generated runtime env file (mode 0600, never committed).
+services:
+  hindsight:
+    environment:
+      HINDSIGHT_API_LLM_PROVIDER: ${HINDSIGHT_API_LLM_PROVIDER:-lmstudio}
+      HINDSIGHT_API_LLM_BASE_URL: ${HINDSIGHT_API_LLM_BASE_URL:-http://host.docker.internal:1234/v1}
+      HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_API_LLM_MODEL:-qwen/qwen3-4b-2507}
+      HINDSIGHT_API_LLM_API_KEY: ${HINDSIGHT_API_LLM_API_KEY:-lm-studio}
+      HINDSIGHT_API_SKIP_LLM_VERIFICATION: ${HINDSIGHT_API_SKIP_LLM_VERIFICATION:-false}
+      HINDSIGHT_API_ENABLE_DRY_RUN_EXTRACT: "true"

@@ -1,0 +1,94 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks
+    body:
+      encoding: UTF-8
+      string: '{"bank_id":"brain-knowledge"}'
+    headers:
+      Accept:
+      - "*/*"
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"bank_id":"brain-knowledge","created_at":"2026-12-01T23:45:30.295000Z","document_count":0,"passage_count":0,"ready_count":0,"pending_count":0,"failed_count":0,"documents_by_media_type":{},"last_document_at":null}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/ingest
+    body:
+      encoding: UTF-8
+      string: '{"items":[{"document_id":"REF-0001","filename":"playbook-fermentacao.md","text":"#
+        Playbook de fermentação natural\n\nGuia técnico da Forno & Farinha: manter
+        o levain a 26 graus Celsius e hidratar a farinha por 45 minutos (autólise)
+        antes de incorporar o sal marinho.","tags":["tipo:referencia","proj:PROJ-1"]}],"async":false}'
+    headers:
+      Accept:
+      - "*/*"
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"document_ids":["REF-0001"],"operation_ids":[],"unchanged_document_ids":[]}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/search
+    body:
+      encoding: UTF-8
+      string: '{"query":"temperatura do levain e autolise","budget":"mid","enable_reranking":false}'
+    headers:
+      Accept:
+      - "*/*"
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"index":0,"media_type":"text","text":"# Playbook de fermentação
+        natural\n\nGuia técnico da Forno & Farinha: manter o levain a 26 graus Celsius
+        e hidratar a farinha por 45 minutos (autólise) antes de incorporar o sal marinho.","page":null,"start_ms":null,"end_ms":null,"passage_url":null,"document_id":"REF-0001","filename":"playbook-fermentacao.md","tags":["tipo:referencia","proj:PROJ-1"],"document_url":"/v1/default/knowledge-banks/brain-knowledge/documents/REF-0001/file"}],"trace":null}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: delete
+    uri: http://127.0.0.1:8890/v1/default/knowledge-banks/brain-knowledge/documents/REF-0001
+    body:
+      encoding: UTF-8
+      string: ''
+    headers:
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"deleted":true}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+recorded_with: VCR 6.4.0
