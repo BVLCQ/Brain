@@ -99,7 +99,7 @@ toolchain and the oracle harness.
     deleted.
 - **Rulings:** A-07, A-10, M-03, M-04, A-08 · **Depends on:** —
 
-### P0-02 Evidence toolchain *(done)*
+### P0-02 Evidence toolchain *(done — PR #6)*
 
 - **Goal:** every UI PR from here on can carry evidence ([`../../engineering/live-testing.md`](../../engineering/live-testing.md)).
 - **Port from:** Brain 2 `scripts/dev/pr_evidence.sh` (the draft release `evidence/pr-<n>`).
@@ -115,7 +115,7 @@ toolchain and the oracle harness.
   - the Markdown table printed by `upload`.
 - **Rulings:** A-07 · **Depends on:** P0-01
 
-### P0-03 The Brain 2 oracle
+### P0-03 The Brain 2 oracle *(done)*
 
 - **Goal:** a canonical, deterministic description of what Brain 2 computes from its data, to compare Brain 3's
   importer and models against (C-07, M-07).

@@ -44,4 +44,6 @@
 *.local.md
 /tmp/evidence/
 /script/evidence/node_modules/
+__pycache__/
+*.pyc
 
