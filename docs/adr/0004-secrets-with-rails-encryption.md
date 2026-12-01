@@ -19,9 +19,10 @@ macOS, Linux and WSL2, with no OS keychain.
 3. A secret is written through its settings screen, the CLI or MCP. It is **never read back** through any face.
    Screens show only "definida" or "ausente" and offer replace or delete. Logs filter it
    (`filter_parameters`), and jobs pass a credential id, never the value.
-4. The Hindsight container needs some keys as environment variables. Brain writes them to a 0600 env file in the
-   data directory just before it starts or recreates the container, and deletes that file once the container is
-   up. The file never sits in a world-readable place.
+4. The Hindsight container needs some keys as environment variables. Brain writes **only the exact `HINDSIGHT_API_*`
+   slot variables** to a 0600 env file in the data directory just before it starts or recreates the container, and
+   deletes that file once the container is up. Unrelated credentials (GitHub, team hub, etc.) are never mounted or
+   written to container env files, and the file never sits in a world-readable place.
 5. Backups include the encrypted rows, but not `master.key`. A restore on another machine asks for the backup's
    recovery key, which the setup wizard shows once and the owner saves.
 

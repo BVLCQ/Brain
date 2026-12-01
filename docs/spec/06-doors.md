@@ -76,7 +76,7 @@ stays off, and Conexões › Google gives the reason.
 - **Formats.** Every export comes as **Markdown and HTML**. The HTML is **rich and interactive**:
   - one self-contained, offline file;
   - the app's own compiled CSS, in both themes;
-  - small inline JS for filters, tabs and search;
+  - small inline JS for filters, tabs and search, with serialized data HTML/JSON-escaped (never raw-interpolated into `<script>`);
   - no network requests.
 
   It is written for readers without Brain: no jargon, codes shown only in the sources section, nothing from
@@ -107,8 +107,9 @@ stays off, and Conexões › Google gives the reason.
   - A manifest of path, size and sha256.
 - **Secrets.** Encrypted credentials go in, but `master.key` does not
   ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)).
-- **When.** Weekly, and on demand, into the local backup folder. Brain keeps the newest N copies, and it deletes only
-  its own `brain-backup-*` files.
+- **When.** Weekly, and on demand, into the owner-configured local backup folder (`<data>/backups` by default). Brain
+  keeps the newest N copies, deletes only its own `brain-backup-*` files, and refuses agent/unattended attempts to
+  write backup zips to arbitrary filesystem paths.
 - **Drive** ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)). There are two ways to get a backup onto
   Drive:
   - Point the backup folder at a Google Drive for desktop folder. Google then uploads each copy, and Brain needs no

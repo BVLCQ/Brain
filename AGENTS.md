@@ -154,7 +154,7 @@ Offline tests and live browser testing are both mandatory, and the PR carries th
 - Test names start with a verb, never "should": `test "closes the task with evidence"`.
 - System tests assert DOM structure (selectors, visible content), never just a 200. They run serially
   (`PARALLEL_WORKERS=1`, as Fizzy does). The rest of the suite is parallel.
-- Cover the paths: conditions, boundaries (empty, max, invalid, unicode), exceptions, and **every presence**: owner,
+- Cover the paths: conditions, boundaries (empty, max, invalid, unicode including U+2028, U+2029 and U+0085), exceptions, and **every presence**: owner,
   agent, agent relaying the owner, and unattended.
 - No real network: WebMock is always on, and VCR cassettes stand in for providers. Google doors use a fake agent
   runner, because Brain never calls Google.
@@ -192,8 +192,9 @@ Brain is single-user. The demo is the bakery **"Forno & Farinha"**:
 
 `bin/rails demo:reset` builds it idempotently in any worktree that will serve traffic (SQLite is per checkout). Test
 fixtures are the same cast. **Every example, fixture, screenshot, issue and PR uses the demo. Never real people,
-companies or the owner's data** (A-07). Write people as their `-demo` slugs, never as bare first names: the data gate
-treats a bare first name that matches a real contact as personal data.
+companies or the owner's data** (A-07). Write people as their `-demo` slugs, never as bare first names: only the
+declared fictional cast above is exempt from the data gate, so appending `-demo` to any real name or value never
+hides it.
 
 Stable assertion strings: page titles fall back to "Brain", and the nav labels come from `lib/nav.rb` (`Início`,
 `Tarefas`, `Revisão`, `Planejamento`, `Portfólio`, `Documentos`, `Pessoas`).
@@ -231,12 +232,14 @@ Stable assertion strings: page titles fall back to "Brain", and the nav labels c
   - Auto-sync never approves, sends, publishes or writes the calendar;
   - doors are approved item by item, on the exact payload;
   - every action has an undo, or is marked irreversible with a reason.
-- **Outbound only.** No connection to a non-loopback host outside `Outbound`. A new flow of the owner's data to a
-  third party is called out in the PR.
+- **Outbound only.** No connection to a non-loopback host outside `Outbound`. Remote `base_url` settings require
+  `https` (`http` only on loopback or private local networks), and switching memory providers clears the previous
+  vendor's key. A new flow of the owner's data to a third party is called out in the PR.
 - **No Google sign-in** ([ADR-0007](docs/adr/0007-google-through-the-agents-connector.md)). Brain holds no Google
   client, token or key. Every Google read and write goes through the agent's own connector, one approved door run at
-  a time, with only that door's tools allowed.
-- **Agent text is untrusted.** It is escaped and never `html_safe`. Titles and statuses come from the data.
+  a time, with only that door's tools allowed. Restricted agent runs never pass vendor bypass flags.
+- **Agent text is untrusted.** It is escaped and never `html_safe`; malformed code spans fall back to plain text.
+  Titles and statuses come from the data, and CLI/log readers strip ANSI/ESC control sequences.
 - **No command strings on screen** (L-07).
 - **Mouse-first, keyboard-complete** (E-01, E-02). Every key presses a visible control, and every control that acts
   has a key ([`docs/design/keyboard.md`](docs/design/keyboard.md)).
@@ -248,8 +251,8 @@ Stable assertion strings: page titles fall back to "Brain", and the nav labels c
   repetition appears, extract it.
 - **Migrations.** Foreign keys and indexes on every reference, `null: false` where owned, reversible, with
   `db/schema.rb` committed.
-- **Secrets.** `config/master.key`, credentials, `.env` files and any data directory are never read, printed or
-  committed.
+- **Secrets.** `config/master.key`, credentials, `.env` files and any data directory are never read, printed,
+  passed as CLI flags, handed wholesale to containers, or committed.
 - **Pinned literals.** A value restated in the docs (a port, a version, a server name) must match the file that
   defines it. `script/check_agents_docs` checks the pins, as Fizzy's script of the same name does.
 

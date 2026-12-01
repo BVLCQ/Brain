@@ -122,11 +122,11 @@ script/evidence/upload 123 tmp/evidence/review-queue/*.png tmp/evidence/review-q
 ```markdown
 | Tela | Antes | Depois |
 |---|---|---|
-| Revisão · desktop · claro | ![](…/before-desktop-light-revisao.png) | ![](…/after-desktop-light-revisao.png) |
+| Revisão · desktop · claro | ![](https://example.test/evidence/pr-123/before-desktop-light-revisao.png) | ![](https://example.test/evidence/pr-123/after-desktop-light-revisao.png) |
 | Revisão · desktop · escuro | … | … |
 | Revisão · mobile · claro | … | … |
 
-Vídeo: [flow-after-desktop.webm](…)
+Vídeo: [flow-after-desktop.webm](https://example.test/evidence/pr-123/flow-after-desktop.webm)
 ```
 
 ## 7. Install acceptance (B-06, A-06)

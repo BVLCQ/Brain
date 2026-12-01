@@ -11,10 +11,10 @@ instance and is the archive (and the way back) after the switch.
 | Ledger | `vault/PROCESSED/_ledger/events.jsonl` | the models ([`02`](02-domain-model.md)), plus every event imported as history (`v2_<type>`, the original envelope in `particulars.v2`) |
 | Planning | `vault/PLANNING/goals.md`, `log.md` | `Goal` / `Project` / `Deliverable`, `PlanChange` history |
 | Profile | `vault/PROFILE/` | `Profile` (the curated text) |
-| Originals | `vault/RAW/**` (by year, month and type) | `Original` records with files **copied** into Active Storage ([ADR-0006](../adr/0006-originals-in-active-storage.md)); kind from the type folder; capture date from the path |
+| Originals | `vault/RAW/**` (by year, month and type) | `Original` records with files **copied** into Active Storage ([ADR-0006](../adr/0006-originals-in-active-storage.md); symlinks skipped); kind from the type folder; capture date from the path |
 | Artifacts | `vault/PROCESSED/<year>/<month>/*.md` | `Artifact` records linked to their originals (through `artifact.added.raw`) |
 | Notes and narratives | `vault/FRESH/notes/`, inbox notes | `Narrative` and note originals |
-| Config | `config/brain.toml`, `config/watch.toml` | settings models: profile and owner, work hours → **shifts** (B-14), sources → `Source`, memory setup, doors |
+| Config | `config/brain.toml`, `config/watch.toml` | settings models: profile and owner, work hours → **shifts** (B-14), sources → `Source` (`enabled` parses `no`/`off`/`disabled`/`false` as `false`), memory setup, doors |
 | Secrets | `config/.env` | **not read by default**. The import lists the secret *names* it found, and the owner re-enters them, or lets Brain import them encrypted with one explicit click. The values are never shown or logged. |
 
 The following are **not** imported:
@@ -27,7 +27,7 @@ The following are **not** imported:
 The importer **ports Brain 2's fold rules once**. The oracle is Brain 2's `state.py` and `planning.py` at a pinned
 commit; the inventory is [`reference/v2/v2-inventory/01-ledger-core.md`](../reference/v2/v2-inventory/01-ledger-core.md).
 
-- Parse by splitting on `\n` only. Strings may contain U+2028, U+0085 and U+000C.
+- Parse by splitting on `\n` only. Strings may contain U+2028, U+2029, U+0085 and U+000C.
 - Every one of the 65 event types has a mapping, listed in [`reference/v2/A-event-types.md`](../reference/v2/A-event-types.md).
 - **Unknown top-level keys are dropped. Unknown `data` keys are kept** in `particulars.v2`. This Brain 2 behaviour
   is documented and pinned by a test (L-20).
@@ -85,6 +85,8 @@ Tests in `test/import/`:
 - **Comparison.** The Brain 3 importer imports the same ledgers, and the test compares Brain 3's state with the
   oracle's JSON. The allowed differences are listed in `test/import/allowed_differences.yml`, each with its reason,
   for example `MSG` history only.
+- **Isolated Python.** Whenever Brain invokes Python for the Brain 2 oracle or check report, it runs `python3 -I` with
+  an explicit working directory so `cwd` cannot shadow standard-library modules.
 - **Owner run.** The owner runs the same comparison on his own data, locally (`bin/rails import:check <folder>`).
   Its output never enters the repository.
 

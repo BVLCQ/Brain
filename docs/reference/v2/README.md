@@ -8,9 +8,10 @@ test file, each with its Brain 3 destination.
 reading code only. No instance data and no secrets were read. They were copied here on 2026-11-30 and passed the
 owner-data gate.
 
-**Brain 2 has moved since then.** It was at `c78266e` (2.64.1) on 2026-11-30; for example the bridge had 17 `/api/`
-routes, against 16 at `0399292`. Re-measure anything you depend on against the commit pinned in P0-03. When a map and
-the code disagree, the code wins: fix the map in the same PR.
+**Brain 2 has moved since then.** It reached `c78266e` (2.64.1) on 2026-11-30 (e.g. 17 `/api/` bridge routes vs 16
+at `0399292`), and then `90a776a` on 2026-12-01 (PRs `#260`, `#262`, `#263`, plus open PRs `#259`, `#261`, `#264`,
+`#265`, resolving security and UX issues `#213`–`#258`). Re-measure anything you depend on against the commit pinned in
+P0-03. When a map and the code disagree, the code wins: fix the map in the same PR.
 
 **The destinations predate the owner's rulings.** The "v3 destination" columns were written before the rulings in
 [`../../product/decisions.md`](../../product/decisions.md). Read them through those rulings:

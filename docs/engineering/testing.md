@@ -19,8 +19,8 @@ goes with every PR that changes what a person sees or does.
 - **Names start with a verb.** `test "refuses mine for another person"`, not `test "should refuse"`.
 - **Every presence.** A command's tests cover the owner, an agent without `relay`, an agent relaying with a quote,
   and unattended, each with the result its class says ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)).
-- **Paths, not just the happy one.** Conditions, boundaries (empty, max, invalid, unicode including U+2028 and
-  accents), exceptions. A happy-path-only test is a review finding.
+- **Paths, not just the happy one.** Conditions, boundaries (empty, max, invalid, unicode including U+2028, U+2029,
+  U+0085 and accents), exceptions. A happy-path-only test is a review finding.
 
 ## 2. Suites
 

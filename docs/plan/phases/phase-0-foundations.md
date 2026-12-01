@@ -61,7 +61,7 @@ toolchain and the oracle harness.
   5. Write `script/check_agents_docs` (Fizzy's idea). It pins the Ruby version, port 8790, the MCP server names
      (`brain3`/`brain`) and the daisyUI version, checks that `mise.toml` and `.ruby-version` name the same Ruby,
      and checks that the `CLAUDE.md` imports resolve. Wrap it in `test/static/docs_pins_test.rb`.
-  6. Write `script/hooks/{pre-commit,commit-msg,pre-push}`, and have `bin/setup` set `core.hooksPath`.
+  6. Write `script/hooks/{pre-commit,commit-msg,pre-push}` (fail closed on missing binary or exit 126/127), and have `bin/setup` set `core.hooksPath`.
   7. Add `bin/gitleaks-audit` (from Fizzy), actionlint and zizmor.
   8. Add `.github/ISSUE_TEMPLATE/sugestao.yml` and `bug.yml`, ported from Brain 2 in PT-BR, with bakery examples.
   9. Keep `LICENSE` (MIT, Q-04), added with the plan. The data gate allows the owner's name in `LICENSE`'s copyright
@@ -79,8 +79,7 @@ toolchain and the oracle harness.
 
         Read the ruleset back with `gh api` and put it in the phase report.
 - **Tests:**
-  - data-gate tests, one per rule, with synthetic terms. A planted term fails with the rule and line locally, and
-    with the rule only in CI mode. **The output never contains the term.**
+  - data-gate tests, one per rule, with synthetic terms (including NFKC/`Cf` invisible-char normalization, real names suffixed with `-demo` refused while only the declared cast is exempt, and 3+ char ledger name parts). A planted term fails with the rule and line locally, and with the rule only in CI mode. **The output never contains the term.**
   - the list's failures: missing, empty, comment-only, a term under four characters, a `regex:` line that does not
     compile.
   - CI hardening, ported from Brain 2's `test_ci_hardening.py`:
@@ -123,8 +122,7 @@ toolchain and the oracle harness.
 - **Port from:** Brain 2 `brainlib/state.py`, `planning.py`, `model.py`, `portfolio.py`, `demo.py`, and the `core.py`
   writer.
 - **Do:**
-  1. Pin Brain 2 at a commit of its public repository and record it in `test/import/oracle/BRAIN2_COMMIT`. At the
-     time of writing that is `c78266e`, version 2.64.1.
+  1. Pin Brain 2 at a commit of its public repository and record it in `test/import/oracle/BRAIN2_COMMIT` (at least `90a776a`, carrying the 2026-12-01 security fixes).
   2. Write `dump_state.py <instance-dir>`, which prints canonical JSON (sorted keys, ISO dates) of:
      - people with aliases;
      - tasks, with every derived field (effective status, late, blocked, suggested due);
@@ -137,7 +135,7 @@ toolchain and the oracle harness.
   3. Write `generate.py --seed N --events M`. It drives **Brain 2's own writer** to produce valid instances covering:
      - all 65 types;
      - legacy IDs;
-     - unicode (accents, U+2028 and U+0085 inside strings);
+     - unicode (accents, U+2028, U+2029 and U+0085 inside strings); invoke Brain 2's Python with `python3 -I`.
      - very long titles;
      - supersedes, merges and reopen cycles;
      - suggested dues;

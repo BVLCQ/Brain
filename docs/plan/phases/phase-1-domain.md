@@ -272,7 +272,7 @@ Rules for every task:
   - `bin/rails import:check <folder>` writes the check report to the terminal and a local file, never to the
     repository.
   - The parity tests compare Brain 3's state with the oracle's JSON for the demo and seeds 1–10 (P0-03).
-- **Tests:** `test/import/*` (parity, the unknown-keys policy, all-or-nothing, legacy IDs, unicode).
+- **Tests:** `test/import/*` (parity, the unknown-keys policy, all-or-nothing, legacy IDs, unicode U+2028/U+2029/U+0085/U+000C, symlink skipping in `RAW/**`, strict `watch.toml` `enabled` booleans).
 - **Done when:** parity is green on the demo and seeds 1–10, with allowed differences only.
 - **Rulings:** C-04, C-07, C-08, J-02, L-20 · **Depends on:** P0-03, P1-15
 

@@ -10,9 +10,9 @@ undoable doors: focus blocks in your calendar, exports to a folder or Drive, bac
 
 ## Status
 
-**Brain 3 is being built** as a Rails application. The builder starts from
-[`docs/MASTER-PROMPT.md`](docs/MASTER-PROMPT.md) and follows the plan in [`docs/plan/`](docs/plan/README.md). It
-replaces Brain 2, a Python CLI with a terminal UI and an HTML panel.
+**Brain 3 is ready to build** as a Rails application (Phase 0 starts from
+[`docs/MASTER-PROMPT.md`](docs/MASTER-PROMPT.md) and follows [`docs/plan/`](docs/plan/README.md)). It replaces
+Brain 2, a Python CLI with a terminal UI and an HTML panel.
 
 ## Stack
 

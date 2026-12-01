@@ -104,9 +104,9 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 
 - The release feed is GitHub Releases of this repository. The check runs daily and on every icon click (purpose
   `update.check`).
-- An apply runs as a live job: download, verify the checksum, unpack beside the current version, run migrations
-  (after a backup), switch `current`, restart the service, run the health check. **On failure it switches back
-  automatically** and says so.
+- An apply runs as a live job: download, verify the SHA-256 checksum (and release signature when configured), unpack
+  beside the current version, run migrations (after a backup), switch `current`, restart the service, run the health
+  check. **On failure it switches back automatically** and says so.
 - Migrations must be reversible, or paired with the pre-update backup.
 - **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with
   the full changelog behind a toggle.

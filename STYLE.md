@@ -274,8 +274,9 @@ Further rules:
 - **Keys press visible controls.** Use `hotkey_button_to` and `hotkey_link_to`, which write `data-action` and
   `aria-keyshortcuts` together ([`docs/design/keyboard.md`](docs/design/keyboard.md)).
 - **Agent text is untrusted** (U13). Briefs, summaries, notes and question threads go through the `agent_text` helper,
-  which renders minimal Markdown to escaped HTML and builds code chips from the data. `raw` and `html_safe` are
-  forbidden in views except in an allow-list a static test checks.
+  which renders minimal Markdown to escaped HTML, falls back to plain text on malformed code spans, and builds code
+  chips from the data. `raw` and `html_safe` are forbidden in views except in an allow-list a static test checks.
+  CLI and terminal outputs strip ANSI/ESC control sequences from untrusted text.
 - **The section extraction rule.** A page view that grows past about 300 lines, or that mixes four or more
   independently shipping sections, is split into per-section partials owned by its page directory
   (`tasks/_board_column`, `goals/_deliverables`). Do this on the next change that touches the page, never as a
@@ -286,6 +287,7 @@ Further rules:
 
 - **Only `Outbound` opens connections to non-loopback hosts** ([`docs/spec/01-architecture.md`](docs/spec/01-architecture.md)
   §7). Never use `Net::HTTP`, `URI.open`, sockets or a shell `curl` anywhere else. A static test enforces this.
+  Remote provider `base_url`s require `https`, and switching providers clears the previous vendor's credential.
 - **A new flow of the owner's data to a third party** (a new provider, a new kind of data to a provider already in
   use, an existing provider in a new place) adds a new `Outbound` purpose. Say so in the PR, update the Privacidade
   screen's copy, and add a privacy test. Reviewers, human or agent: call this out when you see it.
@@ -300,8 +302,8 @@ The full guide is [`docs/engineering/testing.md`](docs/engineering/testing.md).
   `test "should close"`.
 - Use `_path` helpers instead of `_url` in controller and integration tests, unless the host matters.
 - **System tests assert DOM structure** (targeted selectors, visible content), never just a 200.
-- **Cover multiple paths:** conditions, boundaries (empty, max, invalid, unicode including U+2028), exceptions, and
-  every presence (owner, agent, agent relaying, unattended). A happy-path-only test is a finding.
+- **Cover multiple paths:** conditions, boundaries (empty, max, invalid, unicode including U+2028, U+2029 and U+0085),
+  exceptions, and every presence (owner, agent, agent relaying, unattended). A happy-path-only test is a finding.
 - **No real network.** WebMock is on for every test. Recorded fixtures (VCR) stand in for providers.
 - **Migrations:** foreign keys and indexes on every reference, `null: false` where the column is owned, and
   reversible. Commit `db/schema.rb` with the migration. Guard `add_foreign_key` with `foreign_key_exists?`: re-adding

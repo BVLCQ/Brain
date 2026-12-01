@@ -74,7 +74,9 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 - Either side can **reply in the thread**. The agent asks for more context; the owner answers back.
 - The owner answers in Revisão. The agent applies the answer and records how (`brain_review.applied`).
 - Step 0 of every `update` and `dump` is applying the questions that have been answered.
-- "Responder e retomar" resumes the agent's session with the answer, where the agent supports resuming.
+- "Responder e retomar" resumes the agent's session with the answer, where the agent supports resuming. Allow-rules
+  apply **only** from `Question`s of `kind: permissao` born from a recorded denial (never from arbitrary questions),
+  and rule validation rejects shells, interpreters, `Write`/`Edit`/`WebFetch` and arbitrary network tools.
 - A permission the agent was denied also becomes a question, of kind `permissao`.
 
 ## 5. Auto-sync: the unattended routine (D-09, D-10, F-08, G-05, G-06)
@@ -101,8 +103,10 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 - **No agent available** (G-06). The routine runs every step that needs no LLM and says "agente indisponível". It
   never fails silently.
 - **Which agents qualify** (F-08, L-11). Any agent whose unattended mode can be restricted to Brain's MCP server,
-  the `brain` CLI and the allowed read tools. Each is verified in P0-06 and recorded in the agents matrix. An agent
-  that cannot be restricted is refused for Auto-sync, and the reason is shown.
+  the `brain` CLI and the allowed read tools (never passing vendor bypass flags such as
+  `--dangerously-skip-permissions`, `--yolo`, `--full-auto` or `--force`, and never inheriting unrestricted shell,
+  `WebFetch` or secret-file access). Each is verified in P0-06 and recorded in the agents matrix. An agent that
+  cannot be restricted is refused for Auto-sync, and the reason is shown.
 
 ## 6. Connecting agents (F-09)
 
@@ -131,3 +135,6 @@ daily and reports drift.
 - `drive-doc` and `github` sources are read on change, not by window.
 - **Two consecutive failures** or empty pulls raise a Health warning (the escalation rule).
 - Only listed sources are read. A source that is not on Fontes is never pulled, without exception.
+- Adding, editing or removing `Source` or `Repository` rows requires owner presence (`unattended` is refused). Each
+  `Repository#path` must resolve to an existing git clone or worktree (never `$HOME`, filesystem root, Brain's data
+  directory or sensitive directories) and is never granted as a writable directory to unattended agents.

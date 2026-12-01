@@ -24,7 +24,7 @@ ever appears.
 |---|---|
 | detect | container runtime present and running? An existing Hindsight from Brain 2 on the same port? (coexistence, B-10) Is LM Studio installed, with its server up and `bge-m3` downloaded? (Q-03) |
 | install | OrbStack on macOS, Docker Engine on Linux/WSL2; LM Studio's headless runtime (`llmster`) and `bge-m3` (`lms get`). Announce the OS password prompt or Apple window before it appears. |
-| start | Brain's own Compose project. The image is pinned by digest (1.3.x, verified in P0-05). Bound to loopback. The port is the default, or the next free one when Brain 2's server holds it. |
+| start | Brain's own Compose project. The image is pinned by digest (1.3.x, verified in P0-05). Bound to loopback. Only the exact `HINDSIGHT_API_*` slot variables are passed (never unrelated secrets). Container/volume ops hold an atomic `File#flock` lock. The port is the default, or the next free one when Brain 2's server holds it. |
 | verify | health → bank exists (create if missing) → store a test document → recall it → delete it. Full mode also checks the LLM call. Only then is memory "pronta". |
 | repair | start the runtime; re-pull the image; recreate with the current settings; roll back to the previous image; pick a free port. The same repairs are offered on the Health screen (B-07). |
 
@@ -52,7 +52,8 @@ The **failure causes** each have a plain message and an action:
   `proj:<PROJ-#>`, `goal:<GOAL-#>`, `tipo:decisao`, `tipo:entrega`, `prov:<p>`, `classe:<c>`.
 - **Sync** (`Memory::Sync`, a job). Brain sends pending documents and deletes removed ones. It tracks asynchronous
   operations and retries with backoff. It runs debounced after writes and inside Auto-sync. Pending work is decided
-  by a content signature, so an unchanged document is never re-sent.
+  by a content signature, so an unchanged document is never re-sent. Sync never follows symlinks outside stored
+  originals.
 - **Rebuild** clears the banks and sends everything again. In full mode the screen shows the estimated cost before
   the owner confirms, from the provider's measured prices; when there are no prices it says "custo não estimado".
 
@@ -74,10 +75,16 @@ The **failure causes** each have a plain message and an action:
     `HINDSIGHT_API_TEXT_SEARCH_EXTENSION_NATIVE_LANGUAGE` to the value P0-05 picks.
 - There is a **model per operation**: the owner picks the model and the reasoning effort for retain, reflect,
   consolidation, mental models and the default (H-07). These are the options Brain 2 2.62 already exposed.
-- **Typed consent** (H-06). Turning on a cloud slot shows what leaves and to whom, and the owner types "ok". The
-  consent is stored and listed on Privacidade with the egress register.
+- **Owner presence and `base_url` safety.** Changing memory setup, slot providers or `base_url` requires owner
+  presence (class 3/4; `unattended` and un-relayed `agent` are refused). Remote `base_url` values require `https`
+  (`http` only on loopback or private local networks). Switching a slot's provider or changing its host clears the
+  previous vendor's credential so old keys are never sent to a new endpoint.
+- **Typed consent** (H-06). Turning on a cloud slot shows what leaves and to whom, and requires literal `"ok"`
+  verified **before** persisting any provider or mode change (never any truthy string, and never partial writes on
+  refusal). Full mode also verifies the active LLM slot's own `Credential` (never an embedding/reranker/decider key).
+  The consent is stored and listed on Privacidade with the egress register.
 - **Keys** are `Credential` rows ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)). They reach the container
-  only as described there.
+  only as the exact `HINDSIGHT_API_*` slot variables described there, never via CLI flags.
 
 ## 4. Recall (K-04, I-07)
 
@@ -101,6 +108,9 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 - **Contract.** The hook script, installed by "Conectar" (F-09), posts the user's prompt to `POST /hooks/recall`
   with the harness token and prints the response. It is dependency-free: shell plus `curl`, or whatever the agent's
   hook mechanism needs.
+- **Untrusted-data envelope.** `POST /hooks/recall` sanitizes recalled titles and excerpts (strips fake tags and
+  control characters, truncates length) and wraps them inside an explicit untrusted-data envelope so stored text
+  cannot inject instructions into the agent's prompt.
 - **The app** runs the router and recall with Brain 2's limits: at most 5 items, an abstention threshold, and leg
   deadlines.
 - **When the app is down**, the hook prints nothing and exits quickly. It never blocks the prompt and never errors
@@ -112,7 +122,9 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   that entity.
 - **Reflect and mental models** run in full mode only, as in Brain 2.
 - **Decider**, local (MLX or vLLM where supported) or hosted. It is used for duplicate merges (G-08) and for
-  autonomy decisions that need a second opinion. It runs as a visible job with visible errors (L-15).
+  autonomy decisions that need a second opinion. It runs as a visible job with visible errors (L-15). Local decider
+  models and packages are pinned to a reviewed revision/digest (never floating branches, runtime `pip install` or
+  `trust_remote_code`), and keys never pass via argv.
 - **Eval**: a gold set of questions on the demo data, with deterministic scoring, run in CI against recorded
   fixtures.
 

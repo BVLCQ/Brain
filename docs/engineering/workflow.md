@@ -50,6 +50,7 @@ bin/rails test                  # green before you start
   | `commit-msg` | a `Task:` or `Trivial:` trailer |
   | `pre-push` | owner-data gate on the pushed range; the docs-coupling check; `bin/rubocop` on changed files |
 
+  `pre-commit` and `pre-push` **fail closed**: if `script/data-gate`, `gitleaks`, or Ruby is missing or not executable (exit 126/127), the hook blocks the commit or push rather than warning and passing.
   Never `--no-verify` and never `--force`. A blocked hook is a bug to fix, in the change or in the hook (with a PR).
 
 ## 4. The owner-data gate (A-07)
@@ -79,13 +80,17 @@ committed**, because publishing it would publish the very data it protects.
 - **Format.** UTF-8 text with one term per line; a line starting with `#` is a comment.
   - A plain line matches as a case-insensitive substring of the raw text. `<company>_prod`, `<company>VPN` and
     `<company>-demo` are all findings.
-  - `person: <name>` matches as a whole word, case-insensitive, after declared-fictional slugs (`<name>-demo`) are
-    removed. A cast slug therefore never collides with a real person who has the same first name.
+  - `person: <name>` matches as a whole word, case-insensitive, after **only the declared fictional cast** (`marina-demo`,
+    `heitor-demo`, `sonia-demo`, `caio-demo`, `voce`, `contato@example.com`) is exempted. Appending `-demo` to any real
+    name, e-mail, CPF or IP never hides it from the gate.
+  - Matching normalizes **NFKC + casefold** and strips Unicode format characters (`Cf`: zero-width spaces, soft hyphens,
+    bidi marks) so invisible characters cannot bypass a term.
   - `regex: <pattern>` is a case-insensitive regular expression on the raw text, for a shape a plain term cannot
     express, such as an account ID format. It uses only syntax that Ruby and Python read the same way.
   - `canary: <value>` is one random string with no meaning, matched like a plain line. It is the only term a test
     may plant in a public PR (P0-01). Read it with `grep '^canary:'`, and never open the rest of the file.
-  - Plain lines and `person:` lines are Brain 2's split between its private list and its ledger terms.
+  - Plain lines and `person:` lines are Brain 2's split between its private list and its ledger terms (including name
+    parts of 3+ chars from multi-word ledger names, excluding stopwords and `demo`).
 - **Many names are also ordinary words.** When the gate flags ordinary text, reword that line. Never edit, weaken or
   bypass the list. A finding inside a vendored third-party file cannot be reworded: leave that file out of the
   commit and ask the owner in the session, never in an issue, a PR or a file. The local gate shows him the file and
@@ -96,7 +101,7 @@ committed**, because publishing it would publish the very data it protects.
   `PUBLIC_DENYLIST_B64`. The gate step decodes it into a 0600 temporary file.
 - **Fail closed.** These are errors, never a pass:
   - a missing, unreadable, empty or comment-only list;
-  - a term shorter than four characters, which would match everything;
+  - an unsplit plain/person term shorter than four characters (or a split name part shorter than three);
   - a `regex:` line that does not compile.
 - **The owner keeps the list.** It is built from his Brain 2 data: people, companies, domains and account IDs. When
   it changes, the same file is uploaded to the secret again.

@@ -87,7 +87,8 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
   - `brain skill install [--agent claude|codex|cursor|hermes]` writes the agent skill (F-07);
   - `brain open` is what the app icon runs ([`08`](08-install-and-operations.md) §3);
   - `brain health --json` returns the Health checks (B-07).
-- The CLI never prints a secret. `brain settings credentials set <name>` reads the value from stdin.
+- The CLI never prints a secret and never accepts secrets as CLI flags (`--key`, etc.). `brain settings credentials set <name>` reads the value from stdin or a 0600 file.
+- Before printing untrusted text (briefs, notes, logs, file snippets) in `--md` or terminal views, the CLI strips ANSI/ESC control sequences while keeping tabs, newlines and UTF-8 text.
 
 ## 5. MCP
 
@@ -118,8 +119,9 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
 - **Brain 2's read tools keep their names and output shapes (F-05):** `brain_overview`, `brain_search`,
   `brain_project`, `brain_person`, `brain_decisions`, `brain_actions`, `brain_timeline`, `brain_wins`,
   `portfolio_overview`, `process`, `opportunity`, `opportunities`, `brain_read`, `brain_query`. They are read-only
-  tools over the same query endpoints. `brain_query` stays read-only SQL `SELECT` with a row cap, over views that
-  keep Brain 2's table names where they can.
+  tools over the same query endpoints. `brain_query` runs over a read-only SQLite connection (`readonly: true` / `PRAGMA query_only = ON`) with a row cap,
+  a memory limit and a short statement execution deadline (so a runaway or recursive `SELECT` fails cleanly instead of
+  hanging `/mcp` or the CLI), over views that keep Brain 2's table names where they can.
 - **Read-only by default.** A connection without the `write` scope sees read actions only.
 - **Prompts** are the skills (F-07). Each Brain 2 skill (`dump`, `update`, `brief`, `week`, `ask`, `recap`,
   `person`, `project`, `goal`, `todo`, `done`, `process`, `opportunity`, `map`, `timeline`, `slack`, `gmail`,
