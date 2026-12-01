@@ -13,8 +13,8 @@ A fresh install on a **second, clean machine** (macOS), done by the owner as a n
 
 | Milestone | Target |
 |---|---|
-| From the install command to the setup wizard's first screen | measured in P0-04; the target is set from that measurement, never guessed |
-| To a working first day: profile, one goal, one note processed, memory in embed mode with the runtime installed | same |
+| From the install command to the setup wizard's first screen | **≤ 3 minutes** (P0-04 measured ~68s cold on macOS arm64 and ~10–14s on Ubuntu 24.04 excluding tarball download; [`docs/reports/install-spike.md`](../reports/install-spike.md)) |
+| To a working first day: profile, one goal, one note processed, memory in embed mode with the runtime installed | **≤ 12 minutes** (initial target from P0-04; refined by P0-05 memory runtime measurements) |
 | Prompts that are not Brain's | only the OS password (container runtime) and the Apple or OrbStack windows, each announced before it appears |
 | Failure | every failure names the step and its message, has a "tentar de novo" that resumes, and needs no log reading (B-06) |
 
@@ -35,9 +35,9 @@ idempotent: running it again checks and repairs.
    - Under WSL2 it prepares the Windows side as well (§3).
 2. Install **mise** if it is missing (into `~/.local/bin`), then the pinned **Ruby**. mise installs a precompiled
    Ruby where one exists. P0-04 proves which platforms get a precompiled Ruby and what happens elsewhere.
-3. Install the **release**: the app plus its gems, prebuilt for the platform so that no compiler runs on the user's
-   machine. The packaging (a release tarball with a vendored bundle, or `bundle install` with only
-   precompiled-platform gems) is decided by P0-04 and recorded in an ADR.
+3. Install the **release**: the per-platform release tarball with prebuilt `vendor/bundle` and precompiled assets
+   ([ADR-0008](../adr/0008-packaging-and-distribution.md)), verified by SHA-256, so that no compiler runs on the user's
+   machine.
 4. Create the data directory, `master.key` and the credentials ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)),
    then prepare the databases.
 5. Register **one login service**: a launchd agent `app.brain.<instance>` on macOS, or a systemd user unit on
