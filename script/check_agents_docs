@@ -1,0 +1,244 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# CI check for agent instruction files and pinned documentation literals.
+# Modeled on Fizzy's script/check_agents_docs.
+#
+# Checks:
+#   1. CLAUDE.md's @imports resolve inside the repository within MAX_IMPORT_HOPS
+#      and reach AGENTS.md.
+#   2. mise.toml and .ruby-version declare the exact same Ruby version.
+#   3. Pinned literal values restated in docs (Ruby, Rails, Tailwind, daisyUI,
+#      installed port 8790, MCP server names brain3/brain) match their source of truth.
+
+require "pathname"
+require "set"
+
+ROOT = Pathname.new(File.expand_path("..", __dir__))
+ROOT_REAL = ROOT.realpath
+
+SCAN_ROOTS = [
+  "CLAUDE.md",
+  "AGENTS.md",
+  "STYLE.md",
+  "docs/engineering/stack.md",
+  "docs/product/decisions.md",
+  "docs/spec/01-architecture.md",
+  "docs/spec/08-install-and-operations.md"
+].freeze
+
+IMPORT_PATTERN = /\A@([A-Za-z0-9_.~\/][\w.\/~-]*)[ \t]*\z/
+MAX_IMPORT_HOPS = 4
+
+PINNED_LITERALS = [
+  {
+    describes: "Ruby version",
+    defined_in: "mise.toml",
+    pattern: /^ruby\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"/,
+    claims: [
+      { path: "docs/engineering/stack.md", pattern: /\|\s*Ruby\s*\|\s*([0-9]+\.[0-9]+\.[0-9]+)\s*\|\s*`mise\.toml`\s*\|/ }
+    ]
+  },
+  {
+    describes: "Rails version",
+    defined_in: "Gemfile.lock",
+    pattern: /^    rails \(([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)\)/,
+    claims: [
+      { path: "docs/engineering/stack.md", pattern: /\|\s*Rails\s*\|\s*([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)\s*\|\s*`Gemfile\.lock`\s*\|/ }
+    ]
+  },
+  {
+    describes: "Tailwind (tailwindcss-ruby) version",
+    defined_in: "Gemfile.lock",
+    pattern: /^    tailwindcss-ruby \(([0-9]+\.[0-9]+\.[0-9]+)\)/,
+    claims: [
+      { path: "docs/engineering/stack.md", pattern: /\|\s*Tailwind \(tailwindcss-ruby\)\s*\|\s*([0-9]+\.[0-9]+\.[0-9]+)\s*\|\s*`Gemfile\.lock`\s*\|/ }
+    ]
+  },
+  {
+    describes: "daisyUI version",
+    defined_in: "vendor/daisyui/daisyui.mjs",
+    pattern: /@version\s+([0-9]+\.[0-9]+\.[0-9]+)/,
+    claims: [
+      { path: "docs/engineering/stack.md", pattern: /\|\s*daisyUI\s*\|\s*([0-9]+\.[0-9]+\.[0-9]+)\s*\|\s*`vendor\/daisyui\/` header\s*\|/ }
+    ]
+  },
+  {
+    describes: "installed port",
+    defined_in: "lib/brain/constants.rb",
+    pattern: /INSTALLED_PORT\s*=\s*(\d+)/,
+    claims: [
+      { path: "AGENTS.md", pattern: /\|\s*(\d{4})\s*\|\s*the owner's \*\*installed\*\* Brain 3/ },
+      { path: "docs/spec/01-architecture.md", pattern: /binds `127\.0\.0\.1` on port (\d{4})/ },
+      { path: "docs/spec/08-install-and-operations.md", pattern: /127\.0\.0\.1:(\d{4})/ }
+    ]
+  },
+  {
+    describes: "coexistence MCP server name",
+    defined_in: "lib/brain/constants.rb",
+    pattern: /MCP_SERVER_NAME\s*=\s*"([a-z0-9_-]+)"/,
+    claims: [
+      { path: "docs/product/decisions.md", pattern: /registers its MCP server as `([a-z0-9_-]+)`/ },
+      { path: "docs/spec/08-install-and-operations.md", pattern: /registers its MCP server as `([a-z0-9_-]+)`/ }
+    ]
+  },
+  {
+    describes: "switched MCP server name",
+    defined_in: "lib/brain/constants.rb",
+    pattern: /SWITCHED_MCP_SERVER_NAME\s*=\s*"([a-z0-9_-]+)"/,
+    claims: [
+      { path: "docs/product/decisions.md", pattern: /After the switch it takes the name `([a-z0-9_-]+)`/ },
+      { path: "docs/spec/08-install-and-operations.md", pattern: /it becomes `([a-z0-9_-]+)`, and Brain 2's services/ }
+    ]
+  }
+].freeze
+
+def canonicalize(path)
+  if path.exist?
+    path.realpath
+  elsif path.dirname.exist?
+    path.dirname.realpath / path.basename
+  else
+    path.cleanpath
+  end
+end
+
+def escapes_repository?(path)
+  path.relative_path_from(ROOT_REAL).each_filename.include?("..")
+rescue ArgumentError
+  true
+end
+
+def read_contained(relative_path, describes, errors)
+  file = ROOT.join(relative_path)
+  if !file.exist?
+    errors << "#{relative_path} is missing, so #{describes} cannot be checked"
+    nil
+  elsif escapes_repository?(canonicalize(file))
+    errors << "#{relative_path} resolves outside the repository; refusing to read"
+    nil
+  else
+    file.read
+  end
+end
+
+abort "Usage: script/check_agents_docs" if ARGV.any?
+
+errors = []
+documents = {}
+
+SCAN_ROOTS.each do |rel|
+  content = read_contained(rel, "scan root #{rel}", errors)
+  documents[rel] = content if content
+end
+
+# 1. CLAUDE.md @imports resolve within MAX_IMPORT_HOPS and reach AGENTS.md
+if documents["CLAUDE.md"]
+  visited = Set.new([ canonicalize(ROOT.join("CLAUDE.md")) ])
+  frontier = [ [ "CLAUDE.md", documents["CLAUDE.md"] ] ]
+
+  (1..(MAX_IMPORT_HOPS + 1)).each do |depth|
+    beyond_limit = depth > MAX_IMPORT_HOPS
+    discovered = []
+
+    frontier.each do |relative, content|
+      content.each_line do |line|
+        target = line.chomp[IMPORT_PATTERN, 1]
+        next unless target
+
+        if beyond_limit
+          errors << "#{relative}: import `@#{target}` is hop #{depth}, past #{MAX_IMPORT_HOPS}-hop limit"
+          next
+        end
+
+        if target.start_with?("~")
+          errors << "#{relative}: import `@#{target}` points outside the repository"
+          next
+        end
+
+        resolved = canonicalize(ROOT.join(relative).dirname / Pathname.new(target))
+        if escapes_repository?(resolved)
+          errors << "#{relative}: import `@#{target}` resolves outside the repository"
+        elsif !resolved.exist?
+          errors << "#{relative}: import `@#{target}` does not resolve"
+        elsif !resolved.file?
+          errors << "#{relative}: import `@#{target}` is not a regular file"
+        elsif visited.add?(resolved)
+          rel_target = resolved.relative_path_from(ROOT_REAL).to_s
+          target_text = resolved.read
+          documents[rel_target] ||= target_text
+          discovered << [ rel_target, target_text ]
+        end
+      end
+    end
+
+    break if discovered.empty?
+    frontier = discovered
+  end
+
+  unless visited.include?(canonicalize(ROOT.join("AGENTS.md")))
+    errors << "CLAUDE.md does not import AGENTS.md (directly or transitively)"
+  end
+end
+
+# 2. mise.toml and .ruby-version name the exact same Ruby version
+mise_content = read_contained("mise.toml", "Ruby version in mise.toml", errors)
+ruby_version_content = read_contained(".ruby-version", "Ruby version in .ruby-version", errors)
+if mise_content && ruby_version_content
+  mise_ruby = mise_content[/^ruby\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"/, 1]
+  dot_ruby = ruby_version_content.strip.delete_prefix("ruby-")
+  if mise_ruby.nil?
+    errors << "mise.toml does not pin an exact Ruby version"
+  elsif mise_ruby != dot_ruby
+    errors << "mise.toml pins Ruby #{mise_ruby}, but .ruby-version declares #{dot_ruby}"
+  end
+end
+
+# 2b. vendor/daisyui/daisyui.mjs and daisyui-theme.mjs declare the same version
+daisy_main = read_contained("vendor/daisyui/daisyui.mjs", "daisyUI main version", errors)
+daisy_theme = read_contained("vendor/daisyui/daisyui-theme.mjs", "daisyUI theme version", errors)
+if daisy_main && daisy_theme
+  v_main = daisy_main[/@version\s+([0-9]+\.[0-9]+\.[0-9]+)/, 1]
+  v_theme = daisy_theme[/@version\s+([0-9]+\.[0-9]+\.[0-9]+)/, 1]
+  if v_main.nil? || v_theme.nil?
+    errors << "vendor/daisyui files must declare @version in their header"
+  elsif v_main != v_theme
+    errors << "vendor/daisyui/daisyui.mjs declares #{v_main}, but daisyui-theme.mjs declares #{v_theme}"
+  end
+end
+
+# 3. Documented literals match their authoritative source
+PINNED_LITERALS.each do |literal|
+  describes = literal[:describes]
+  source = read_contained(literal[:defined_in], describes, errors)
+  next unless source
+
+  defined_value = source[literal[:pattern], 1]
+  if defined_value.nil?
+    errors << "#{literal[:defined_in]}: #{describes} assignment matching #{literal[:pattern].inspect} is missing"
+    next
+  end
+
+  literal[:claims].each do |site|
+    doc = documents[site[:path]] || read_contained(site[:path], describes, errors)
+    next unless doc
+
+    values = doc.scan(site[:pattern]).flatten
+    if values.empty?
+      errors << "#{site[:path]}: #{describes} claim matching #{site[:pattern].inspect} is missing"
+    else
+      values.reject { |v| v == defined_value }.each do |wrong|
+        errors << "#{site[:path]} states #{describes} #{wrong}, but #{literal[:defined_in]} defines #{defined_value}"
+      end
+    end
+  end
+end
+
+if errors.any?
+  puts "Agent docs check failed:\n\n"
+  errors.each { |e| puts "  #{e}" }
+  puts
+  exit 1
+else
+  puts "Agent docs check passed (#{documents.size} files, #{PINNED_LITERALS.size} pins)."
+end

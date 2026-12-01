@@ -1,0 +1,185 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Check agent docs and pins
+        run: script/check_agents_docs
+
+      - name: Lint code for consistent style
+        run: bin/rubocop -f github
+
+      - name: Gem security audit
+        run: bin/bundler-audit check --update
+
+      - name: Importmap security audit
+        run: bin/importmap audit
+
+      - name: Brakeman security audit
+        run: bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
+
+      - name: Install pinned gitleaks and actionlint
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ci-tools
+          curl -fsSL -m 120 "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" -o /tmp/ci-tools/gitleaks.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/ci-tools/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/ci-tools/gitleaks.tar.gz -C /tmp/ci-tools gitleaks
+          curl -fsSL -m 120 "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz" -o /tmp/ci-tools/actionlint.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/ci-tools/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/ci-tools/actionlint.tar.gz -C /tmp/ci-tools actionlint
+          echo "/tmp/ci-tools" >> "$GITHUB_PATH"
+
+      - name: Gitleaks secrets audit
+        run: bin/gitleaks-audit
+
+      - name: Lint GitHub Actions workflows
+        run: actionlint
+
+      - name: Audit GitHub Actions workflows
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          advanced-security: false
+
+      - name: Check docs coupling on PR
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          if printf '%s\n' "$changed" | grep -qE '^(app|lib|config|db)/'; then
+            if ! printf '%s\n' "$changed" | grep -qE '^docs/'; then
+              echo "Behaviour files (app/, lib/, config/, db/) changed without a docs/ update."
+              exit 1
+            fi
+          fi
+
+  test:
+    name: Tests (${{ matrix.os }}, ${{ matrix.tz }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+        tz: [UTC, Etc/GMT+3]
+    env:
+      RAILS_ENV: test
+      TZ: ${{ matrix.tz }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Run tests
+        run: bin/rails db:test:prepare test
+
+  system:
+    name: System tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      RAILS_ENV: test
+      PARALLEL_WORKERS: 1
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Build Tailwind CSS
+        run: bin/rails tailwindcss:build
+
+      - name: Run system tests
+        run: bin/rails db:test:prepare test:system
+
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: system-test-screenshots
+          path: tmp/screenshots
+          if-no-files-found: ignore
+
+  seeds:
+    name: Seeds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RAILS_ENV: test
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Replant demo seeds
+        run: bin/rails db:test:prepare db:seed:replant
+
+  ci:
+    name: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [checks, test, system, seeds]
+    if: always()
+    steps:
+      - name: Verify all CI jobs succeeded
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          TESTS: ${{ needs.test.result }}
+          SYSTEM: ${{ needs.system.result }}
+          SEEDS: ${{ needs.seeds.result }}
+        run: |
+          echo "checks=$CHECKS test=$TESTS system=$SYSTEM seeds=$SEEDS"
+          if [ "$CHECKS" != "success" ] || [ "$TESTS" != "success" ] || [ "$SYSTEM" != "success" ] || [ "$SEEDS" != "success" ]; then
+            echo "One or more required CI jobs failed."
+            exit 1
+          fi

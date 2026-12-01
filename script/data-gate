@@ -1,0 +1,1174 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Owner-data gate for the public Brain repository (A-07, M-03).
+# Ported from Brain 2's scripts/dev/public_gate.py, brainlib/upstream.py and brainlib/publicguard.py.
+#
+# Modes:
+#   script/data-gate --base <ref|sha> [--root <dir>] [--terms <file>] [--ci]
+#   script/data-gate --staged [--root <dir>] [--terms <file>]
+#   script/data-gate --all [--root <dir>] [--terms <file>]
+#   script/data-gate --pre-push <remote> [--root <dir>] [--terms <file>]
+#   script/data-gate status --sha <sha> --rc <rc> [--run <url>]
+#
+# Exit codes: 0 clean · 4 finding · 1 error (fails closed).
+
+require "json"
+require "net/http"
+require "open3"
+require "optparse"
+require "pathname"
+require "set"
+require "uri"
+
+module DataGate
+  CLEAN = 0
+  FOUND = 4
+  ERROR = 1
+
+  MIN_TERM = 4
+  NAME_PART_FLOOR = 3
+  MAX_BLOB_BYTES = 50 * (1024**2)
+  WIDE_SAMPLE_BYTES = 1 << 16
+
+  PRIVATE_RULE = "private term list"
+  OPAQUE_RULE = "opaque attachment (scanner cannot inspect contents)"
+  MEDIA_RULE = "image or video outside allowed paths"
+  PRIVATE_PATH_RULE = "private owner file in git history"
+  BIG_BLOB_RULE = "file too large to scan (over #{MAX_BLOB_BYTES / (1024**2)} MB)"
+  UNREADABLE_BLOB_RULE = "file the scanner could not read"
+
+  STATUS_CONTEXT = "data-gate (status)"
+  NO_WHERE = "run script/data-gate locally to see file and line"
+
+  DECLARED_DEMO_IDS = Set.new(%w[
+    marina-demo
+    heitor-demo
+    sonia-demo
+    caio-demo
+    voce
+    contato@example.com
+  ]).freeze
+
+  NAME_STOPWORDS = Set.new(%w[
+    da de do das dos e di du del della
+    van von the and of y la le el demo
+  ]).freeze
+
+  HOME_PLACEHOLDERS = Set.new(%w[
+    you user usuario seu-usuario name nome voce me example
+  ]).freeze
+
+  SLACK_PLACEHOLDERS = Set.new(%w[
+    seu-workspace workspace example acme empresa team
+  ]).freeze
+
+  RESERVED_MAIL_DOMAINS = Set.new(%w[
+    example.com example.org example.net users.noreply.github.com
+  ]).freeze
+
+  RESERVED_MAIL_SUFFIXES = %w[.test .example .invalid .localhost].freeze
+
+  PRIVATE_FILES = Set.new(%w[
+    .env config/.env config/master.key config/brain.toml config/watch.toml
+    config/.state.json config/.memory-state.json
+  ]).freeze
+
+  PRIVATE_PREFIXES = %w[vault/].freeze
+
+  ALLOWED_MEDIA_PREFIXES = %w[docs/mockups/ test/fixtures/files/].freeze
+  ALLOWED_MEDIA_EXACT = Set.new(%w[public/icon.png]).freeze
+  MEDIA_SUFFIXES = %w[
+    .png .jpg .jpeg .gif .webp .heic .bmp .tif .tiff .mp4 .mov .mkv .webm .avi
+  ].freeze
+
+  OPAQUE_SUFFIXES = %w[
+    .zip .gz .tgz .taz .tar .bz2 .tbz2 .xz .txz .zst .tzst .lz4 .lz .lzma
+    .lzo .br .zlib .z .tbz .7z .rar .cab .cpio .wim
+    .pdf .doc .docx .xls .xlsx .xlsm .xlsb .ppt .pptx .odt .ods .odp
+    .odg .rtf .epub .mobi .djvu .chm .one
+    .db .sqlite .sqlite3 .db3 .s3db .mdb .accdb .accde .db-wal .sqlite-wal
+    .db-shm .sqlite-shm .parquet .feather .arrow .avro .orc .h5 .hdf5 .hdf
+    .nc .npz .npy .pkl .pickle .joblib .pt .pth .ckpt .safetensors
+    .eml .emlx .msg .pst .ost
+    .iso .dmg .img .vhd .vhdx .vmdk .vdi .qcow .qcow2
+    .jar .war .ear .whl .egg .apk .ipa .deb .rpm .msi .exe .dll
+    .so .dylib .class .pyc .pyz .node .wasm .a .o .lib .bin
+    .dump .backup .bak
+    .p12 .pfx .kdbx .gpg .age
+  ].freeze
+
+  OPAQUE_MAGIC = [
+    "\x1f\x8b", "\x1f\x9d", "PK\x03\x04", "PK\x05\x06",
+    "7z\xbc\xaf\x27\x1c", "Rar!\x1a\x07",
+    "\xfd7zXZ\x00", "\x28\xb5\x2f\xfd", "\x04\x22\x4d\x18",
+    "BZh", "MSCF", "070701", "!<arch>\n",
+    "%PDF-", "\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", "{\\rtf",
+    "SQLite format 3\x00", "PAR1", "ORC", "Obj\x01", "ARROW1",
+    "\x89HDF\r\n\x1a\n", "\x7fELF", "\x00asm", "\xca\xfe\xba\xbe", "PGDMP"
+  ].map(&:b).freeze
+
+  VALID_DDDS = Set.new(
+    ("1".."9").flat_map { |a| ("1".."9").map { |b| "#{a}#{b}" } }
+  ).freeze
+
+  CONFUSABLES = { "\u041c" => "M", "\u043c" => "m" }.freeze
+
+  HOME_RE = %r{(?<![\w])(/Users|/home)/([A-Za-z0-9._-]+)/}
+  SLACK_WS_RE = %r{\b([a-z0-9-]+)\.slack\.com/(?:archives|team|files|docs)\b}i
+  EMAIL_RE = /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b/
+  PHONE_RE = /(?<![\d:-])(?:\+?55[\s.-]?)?(?:\(\d{2}\)\s?|\b\d{2}\s)9?\d{4}[\s.-]\d{4}(?![\d-])|(?<![\d:-])(?:9\d{4}|[2-5]\d{3})-\d{4}(?![\d-])/
+  YEAR_RANGE_RE = /\A(?:19|20)\d{2}-(?:19|20)\d{2}\z/
+  PHONE_COMPACT_RE = /(?<![\w-])(?:\+?55)?(\d{2})(\d{8,9})(?![\w-])/
+  CPF_RE = /(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/
+  CNPJ_RE = /(?<!\d)\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)/
+  CPF_FLEX_RE = /(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/
+  CNPJ_FLEX_RE = /(?<!\d)\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?!\d)/
+  IP_RE = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/
+  IP_OK = Set.new(%w[127.0.0.1 0.0.0.0]).freeze
+  DEMO_TAIL_RE = /\A-demo(?!\w)/i
+  LICENSE_COPYRIGHT_RE = /\ACopyright \(c\) \d{4} .+\z/
+  ADDR_RE = /[^\s<>|,;"']+@[A-Za-z0-9._-]+/
+  NOREPLY_WORD_RE = /(^|[.\-_+])no[-_.]?reply(?=$|[.\-_+])/i
+  PRINTABLE_RUN_RE = Regexp.new("[\\x20-\\x7e\\t\\x80-\\xff]{#{MIN_TERM},}".b)
+  PLAIN_CHAR_RE = /[\x20-\x7e\t\n\r]/
+
+  SECRET_RULES = [
+    [ "Slack token", /xox[abprs]-[A-Za-z0-9-]{10,}/ ],
+    [ "GitHub token", /(?:ghp_|gho_|ghs_|github_pat_)[A-Za-z0-9_]{20,}/ ],
+    [ "AWS key", /AKIA[0-9A-Z]{16}/ ],
+    [ "Google API key", /AIza[0-9A-Za-z_-]{30,}/ ],
+    [ "API sk- key", /\bsk-[A-Za-z0-9_-]{20,}/ ],
+    [ "private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/ ],
+    [ "Google secret", /GOOGLE_(?:CLIENT_SECRET|REFRESH_TOKEN)\s*=\s*[^\s#]{24,}/ ]
+  ].freeze
+
+  SHA_RE = /\A[0-9a-f]{40}\z/
+  REPO_RE = %r{\A[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\z}
+  ZERO_SHA = "0" * 40
+
+  class GateError < StandardError; end
+
+  TermEntry = Data.define(:kind, :raw, :regex)
+
+  class << self
+    def default_terms_path
+      ENV["BRAIN_PRIVATE_TERMS_FILE"].to_s.empty? ? File.expand_path("~/.config/brain/private-terms") : ENV["BRAIN_PRIVATE_TERMS_FILE"]
+    end
+
+    def parse_terms(text)
+      entries = []
+      seen = Set.new
+
+      text.each_line.with_index(1) do |raw_line, lineno|
+        line = raw_line.strip
+        next if line.empty? || line.start_with?("#")
+
+        if line.start_with?("regex:")
+          pattern = line.delete_prefix("regex:").strip
+          raise GateError, "private terms file line #{lineno}: empty regex" if pattern.empty?
+
+          begin
+            rx = Regexp.new(pattern, Regexp::IGNORECASE)
+          rescue RegexpError
+            raise GateError, "private terms file line #{lineno}: invalid regex"
+          end
+          key = [ :regex, pattern ]
+          entries << TermEntry.new(kind: :regex, raw: pattern, regex: rx) if seen.add?(key)
+        elsif line.start_with?("person:")
+          value = line.delete_prefix("person:").strip
+          if value.length < NAME_PART_FLOOR
+            raise GateError, "private terms file line #{lineno}: person term shorter than #{NAME_PART_FLOOR} characters"
+          end
+          add_term_entry(entries, seen, :person, value)
+        elsif line.start_with?("canary:")
+          value = line.delete_prefix("canary:").strip
+          if value.length < MIN_TERM
+            raise GateError, "private terms file line #{lineno}: canary shorter than #{MIN_TERM} characters"
+          end
+          add_term_entry(entries, seen, :canary, value)
+        else
+          if line.length < MIN_TERM
+            raise GateError, "private terms file line #{lineno}: term shorter than #{MIN_TERM} characters"
+          end
+          add_term_entry(entries, seen, :plain, line)
+        end
+      end
+
+      raise GateError, "private terms file is empty: without terms the gate attests nothing" if entries.empty?
+
+      entries
+    end
+
+    def load_terms(path)
+      raise GateError, "private terms file missing (set BRAIN_PRIVATE_TERMS_FILE or create ~/.config/brain/private-terms)" unless path && File.exist?(path)
+
+      raw = File.binread(path)
+      text = raw.force_encoding(Encoding::UTF_8)
+      raise GateError, "private terms file is not valid UTF-8" unless text.valid_encoding?
+
+      parse_terms(text)
+    rescue Errno::EACCES, Errno::ENOENT, Errno::EISDIR => e
+      raise GateError, "private terms file unreadable (#{e.class.name})"
+    end
+
+    def fold_leak(text, soft_as_space: false)
+      str = safe_utf8(text)
+      normalized = str.unicode_normalize(:nfkc)
+      normalized = normalized.gsub(/[\u041c\u043c]/, CONFUSABLES)
+      if soft_as_space
+        normalized = normalized.gsub("\u00ad", " ")
+      end
+      normalized = normalized.gsub(/\p{Cf}/, "")
+      normalized.downcase(:fold)
+    rescue Encoding::CompatibilityError, ArgumentError
+      str.downcase
+    end
+
+    def leak_views(text)
+      views = []
+      forms_for(text).each do |base|
+        [ base, fold_leak(base), fold_leak(base, soft_as_space: true) ].each do |view|
+          views << view unless views.include?(view)
+        end
+      end
+      views
+    end
+
+    def scan_line(raw_text, terms, home:, file_path: nil, line_number: nil, check_secrets: true)
+      hits = []
+      text = safe_utf8(raw_text)
+      views = leak_views(raw_text)
+      allow_license_owner = license_copyright_line?(file_path, line_number, text)
+
+      unless allow_license_owner
+        terms.each do |entry|
+          if term_matches?(entry, views)
+            hits << PRIVATE_RULE
+            break
+          end
+        end
+      end
+
+      visible_line = fold_visible(text)
+
+      if email_hit?(visible_line)
+        hits << "email address"
+      end
+
+      if home_path_hit?(text, home)
+        hits << "machine home path"
+      end
+
+      if slack_workspace_hit?(visible_line)
+        hits << "Slack workspace"
+      end
+
+      if phone_hit?(visible_line)
+        hits << "phone number"
+      end
+
+      if cpf_or_cnpj_hit?(visible_line)
+        hits << "CPF/CNPJ"
+      end
+
+      if ip_hit?(visible_line, file_path: file_path)
+        hits << "IP address"
+      end
+
+      if check_secrets
+        SECRET_RULES.each do |rule_name, rx|
+          hits << rule_name if rx.match?(text)
+        end
+      end
+
+      hits.uniq
+    end
+
+    def scan_range(root:, base:, terms:, revsets: nil)
+      findings = []
+      seen = Set.new
+      home = ENV["HOME"].to_s
+      revsets ||= [ base ? [ "#{base}..HEAD" ] : [ "HEAD" ] ]
+
+      record = lambda do |file, line, text, only: nil|
+        rules = only ? [ only ] : scan_line(text, terms, home: home, file_path: file, line_number: line)
+        rules.each do |rule|
+          key = [ file, line, rule ]
+          next unless seen.add?(key)
+
+          findings << { file: file, line: line, rule: rule }
+        end
+      end
+
+      revsets.each do |revs|
+        next if revs.empty?
+
+        diff = git_bytes(root, "-c", "core.quotePath=false", "log", "-p", "-U0", "--no-color", "--cc", "--reverse", "--format=%x01%H", *revs)
+        scan_diff(root, diff, record)
+
+        paths_raw = git_bytes(root, "-c", "core.quotePath=false", "log", "--name-only", "-z", "--format=", *revs)
+        paths_raw.split("\0".b).each do |raw_path|
+          next if raw_path.empty?
+
+          path = display_path(raw_path)
+          if private_path?(path)
+            record.call(path, 0, "", only: PRIVATE_PATH_RULE)
+          end
+        end
+
+        scan_commit_messages(root, revs, record)
+        scan_commit_identities(root, revs, record)
+        opaque_and_media_for_revs(root, revs).each do |f|
+          key = [ f[:file], f[:line], f[:rule] ]
+          findings << f if seen.add?(key)
+        end
+      end
+
+      findings
+    end
+
+    def scan_staged(root:, terms:)
+      findings = []
+      seen = Set.new
+      home = ENV["HOME"].to_s
+
+      record = lambda do |file, line, text, only: nil|
+        rules = only ? [ only ] : scan_line(text, terms, home: home, file_path: file, line_number: line)
+        rules.each do |rule|
+          key = [ file, line, rule ]
+          findings << { file: file, line: line, rule: rule } if seen.add?(key)
+        end
+      end
+
+      diff = git_bytes(root, "-c", "core.quotePath=false", "diff", "--cached", "-U0", "--no-color")
+      scan_diff(root, diff, record, staged: true)
+
+      staged_raw = git_bytes(root, "-c", "core.quotePath=false", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z")
+      staged_paths = staged_raw.split("\0".b).reject(&:empty?)
+      staged_paths.each do |raw_path|
+        path = display_path(raw_path)
+        record.call(path, 0, "", only: PRIVATE_PATH_RULE) if private_path?(path)
+      end
+
+      check_staged_blobs(root, staged_paths).each do |f|
+        key = [ f[:file], f[:line], f[:rule] ]
+        findings << f if seen.add?(key)
+      end
+
+      findings
+    end
+
+    def scan_all(root:, terms:)
+      findings = []
+      seen = Set.new
+      home = ENV["HOME"].to_s
+
+      record = lambda do |file, line, text, only: nil|
+        rules = only ? [ only ] : scan_line(text, terms, home: home, file_path: file, line_number: line)
+        rules.each do |rule|
+          key = [ file, line, rule ]
+          findings << { file: file, line: line, rule: rule } if seen.add?(key)
+        end
+      end
+
+      tracked_raw = git_bytes(root, "-c", "core.quotePath=false", "ls-files", "-z")
+      tracked = tracked_raw.split("\0".b).reject(&:empty?)
+
+      tracked.each do |raw_path|
+        path = display_path(raw_path)
+        record.call(path, 0, "", only: PRIVATE_PATH_RULE) if private_path?(path)
+        record.call(path, 0, path)
+
+        full = File.join(root, path)
+        next unless File.file?(full)
+
+        if File.size(full) > MAX_BLOB_BYTES
+          record.call(path, 0, "", only: BIG_BLOB_RULE)
+          next
+        end
+
+        data = File.binread(full)
+        if opaque_file?(path, data)
+          record.call(path, 1, "", only: OPAQUE_RULE)
+        elsif disallowed_media?(path)
+          record.call(path, 1, "", only: MEDIA_RULE)
+        end
+
+        next if allowed_media?(path)
+
+        if data.include?("\0".b)
+          binary_lines(data).each_with_index do |piece, idx|
+            record.call("#{path} [binary]", idx + 1, piece)
+          end
+        else
+          data.split("\n".b).each_with_index do |line, idx|
+            record.call(path, idx + 1, line)
+          end
+        end
+      end
+
+      findings
+    end
+
+    def push_revsets(remote, stdin_text)
+      revsets = []
+      stdin_text.each_line do |line|
+        parts = line.strip.split
+        next if parts.size < 4
+
+        _local_ref, local_sha, _remote_ref, remote_sha = parts
+        next if local_sha == ZERO_SHA
+
+        if remote_sha == ZERO_SHA
+          revsets << [ local_sha, "--not", "--remotes=#{remote}" ]
+        else
+          revsets << [ local_sha, "^#{remote_sha}" ]
+        end
+      end
+      revsets
+    end
+
+    def format_report(findings, scope_label:, ci:, terms:)
+      lines = [ "✗ data gate: findings in #{scope_label}" ]
+      if ci
+        if findings.any? { |f| f[:rule] == PRIVATE_RULE }
+          lines << "  ✗ #{PRIVATE_RULE}: at least one term appears in range — no file or line (CI logs are public; #{NO_WHERE})"
+        end
+        other_rules = findings.map { |f| f[:rule] }.reject { |r| r == PRIVATE_RULE }.uniq.sort
+        other_rules.each do |rule|
+          lines << "  ✗ #{mask_terms(rule, terms)} — #{NO_WHERE}"
+        end
+      else
+        findings.each do |f|
+          where = f[:line].to_i > 0 ? "#{f[:file]}:#{f[:line]}" : f[:file]
+          lines << "  ✗ #{where} [#{f[:rule]}]"
+        end
+      end
+      lines.join("\n")
+    end
+
+    def post_status(sha:, rc:, run_url:, api:, repo:, token:)
+      state, description = case rc
+      when CLEAN
+        [ "success", "clean: nothing in range matched data-gate rules" ]
+      when FOUND
+        [ "failure", "finding: data gate blocked this head (run locally to see file and line)" ]
+      else
+        [ "error", "error: data gate did not finish cleanly — head not attested" ]
+      end
+
+      body = { state: state, context: STATUS_CONTEXT, description: description[0, 255] }
+      body[:target_url] = run_url if run_url && !run_url.empty?
+
+      uri = URI("#{api}/repos/#{repo}/statuses/#{sha}")
+      last_error = nil
+      5.times do |attempt|
+        begin
+          http = Net::HTTP.new(uri.host, uri.port)
+          http.use_ssl = true
+          http.open_timeout = 30
+          http.read_timeout = 30
+          req = Net::HTTP::Post.new(uri.request_uri)
+          req["Authorization"] = "Bearer #{token}"
+          req["Accept"] = "application/vnd.github+json"
+          req["X-GitHub-Api-Version"] = "2022-11-28"
+          req["Content-Type"] = "application/json"
+          req["User-Agent"] = "brain-data-gate"
+          req.body = JSON.generate(body)
+          resp = http.request(req)
+          return [ state, resp.code.to_i ] if resp.code.to_i.between?(200, 299)
+
+          last_error = GateError.new("GitHub API returned HTTP #{resp.code}")
+        rescue StandardError => e
+          last_error = e
+        end
+        sleep(2 * (attempt + 1)) if attempt < 4
+      end
+
+      raise last_error
+    end
+
+    def main(argv)
+      return main_status(argv[1..]) if argv.first == "status"
+
+      options = { root: ".", terms: default_terms_path, ci: false, mode: nil, base: nil, remote: nil }
+      parser = OptionParser.new do |opts|
+        opts.banner = "Usage: script/data-gate [--base REF | --staged | --all | --pre-push REMOTE] [--root DIR] [--terms FILE] [--ci]"
+        opts.on("--base REF", "Scan commits in REF..HEAD") { |v| options[:mode] = :base; options[:base] = v }
+        opts.on("--staged", "Scan staged index changes") { options[:mode] = :staged }
+        opts.on("--all", "Scan all tracked files") { options[:mode] = :all }
+        opts.on("--pre-push REMOTE", "Scan commits being pushed (reads git pre-push stdin)") { |v| options[:mode] = :pre_push; options[:remote] = v }
+        opts.on("--root DIR", "Repository root to scan") { |v| options[:root] = v }
+        opts.on("--terms FILE", "Private terms file") { |v| options[:terms] = v }
+        opts.on("--ci", "CI output mode (no paths, lines, or counts)") { options[:ci] = true }
+      end
+      parser.parse!(argv)
+
+      if options[:mode].nil?
+        options[:mode] = :base
+        options[:base] = "origin/main"
+      end
+
+      terms = load_terms(options[:terms])
+      root = File.expand_path(options[:root])
+
+      findings, scope_label = case options[:mode]
+      when :staged
+        [ scan_staged(root: root, terms: terms), "staged changes" ]
+      when :all
+        [ scan_all(root: root, terms: terms), "tracked tree" ]
+      when :pre_push
+        revsets = push_revsets(options[:remote], $stdin.read)
+        if revsets.empty?
+          puts "✓ data gate clean (no commits to push)"
+          return CLEAN
+        end
+        [ scan_range(root: root, base: nil, terms: terms, revsets: revsets), "push range" ]
+      else
+        [ scan_range(root: root, base: options[:base], terms: terms), "#{options[:base]}..HEAD" ]
+      end
+
+      if findings.any?
+        puts format_report(findings, scope_label: scope_label, ci: options[:ci], terms: terms)
+        FOUND
+      else
+        puts "✓ data gate clean in #{scope_label}"
+        CLEAN
+      end
+    rescue GateError => e
+      puts "✗ data gate: #{e.message}"
+      ERROR
+    rescue StandardError => e
+      if options && options[:ci]
+        puts "✗ data gate: #{e.class.name} — #{NO_WHERE}"
+      else
+        puts "✗ data gate: #{e.class.name}: #{mask_terms(e.message.to_s, terms || [])}"
+      end
+      ERROR
+    end
+
+    def main_status(argv)
+      options = { sha: nil, rc: nil, run: nil }
+      parser = OptionParser.new do |opts|
+        opts.banner = "Usage: script/data-gate status --sha SHA --rc RC [--run URL]"
+        opts.on("--sha SHA") { |v| options[:sha] = v }
+        opts.on("--rc RC") { |v| options[:rc] = v }
+        opts.on("--run URL") { |v| options[:run] = v }
+      end
+      parser.parse!(argv)
+
+      sha = options[:sha].to_s.strip.downcase
+      rc = begin
+        Integer(options[:rc].to_s, 10)
+      rescue ArgumentError
+        -1
+      end
+      token = ENV["GITHUB_TOKEN"].to_s
+      api = ENV["GITHUB_API_URL"].to_s
+      repo = ENV["GITHUB_REPOSITORY"].to_s
+
+      if !SHA_RE.match?(sha) || !REPO_RE.match?(repo) || !api.start_with?("https://") || token.empty?
+        puts "✗ status: missing or malformed sha/repo/api/token — nothing published"
+        return ERROR
+      end
+
+      state, _code = post_status(sha: sha, rc: rc, run_url: options[:run], api: api, repo: repo, token: token)
+      puts "✓ status `#{STATUS_CONTEXT}`: #{state}"
+      CLEAN
+    rescue StandardError => e
+      puts "✗ status: #{e.class.name}"
+      ERROR
+    end
+
+    private
+      def add_term_entry(entries, seen, kind, value)
+        key = [ kind, fold_leak(value) ]
+        return unless seen.add?(key)
+
+        entries << TermEntry.new(kind: kind, raw: value, regex: term_regex(value, kind))
+      end
+
+      def term_body(term)
+        bodies = []
+        [ term.unicode_normalize(:nfc), fold_leak(term) ].each do |src|
+          body = src.split.map { |part| Regexp.escape(part) }.join("\\s+")
+          bodies << body unless body.empty? || bodies.include?(body)
+        end
+        return "(?!)" if bodies.empty?
+
+        bodies.size == 1 ? bodies.first : "(?:#{bodies.join('|')})"
+      end
+
+      def term_regex(term, kind)
+        body = term_body(term)
+        if kind == :person
+          Regexp.new("(?<!\\w)#{body}(?!\\w)", Regexp::IGNORECASE)
+        else
+          Regexp.new(body, Regexp::IGNORECASE)
+        end
+      end
+
+      def safe_utf8(str)
+        return "" if str.nil?
+
+        dup = str.dup
+        if dup.encoding == Encoding::UTF_8 && dup.valid_encoding?
+          dup
+        else
+          dup.force_encoding(Encoding::UTF_8).valid_encoding? ? dup : dup.encode(Encoding::UTF_8, Encoding::ASCII_8BIT, invalid: :replace, undef: :replace, replace: "\uFFFD")
+        end
+      end
+
+      def forms_for(raw)
+        str = raw.to_s
+        if str.ascii_only?
+          return [ str.encode(Encoding::UTF_8) ]
+        end
+
+        out = []
+        utf8 = str.dup.force_encoding(Encoding::UTF_8)
+        if utf8.valid_encoding?
+          out << utf8
+          nfc = utf8.unicode_normalize(:nfc)
+          out << nfc unless nfc == utf8
+        else
+          scrubbed = safe_utf8(str)
+          out << scrubbed
+          cp1252 = str.dup.force_encoding(Encoding::Windows_1252).encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
+          out << cp1252.unicode_normalize(:nfc)
+        end
+        out.uniq
+      end
+
+      def fold_visible(text)
+        text.unicode_normalize(:nfkc).gsub(/\p{Cf}/, "")
+      rescue StandardError
+        text
+      end
+
+      def declared_demo_span?(view, start_idx, end_idx)
+        span = view[start_idx...end_idx].downcase(:fold)
+        return true if DECLARED_DEMO_IDS.include?(span)
+
+        tail = view[end_idx..].to_s
+        DEMO_TAIL_RE.match?(tail) && DECLARED_DEMO_IDS.include?("#{span}-demo")
+      end
+
+      def term_matches?(entry, views)
+        views.each do |view|
+          offset = 0
+          while (m = entry.regex.match(view, offset))
+            if entry.kind == :person && declared_demo_span?(view, m.begin(0), m.end(0))
+              offset = m.end(0)
+              next
+            end
+            return true
+          end
+        end
+        false
+      end
+
+      def license_copyright_line?(file_path, line_number, text)
+        return false unless file_path && line_number == 3
+
+        base = file_path.sub(/ \(commit [0-9a-f]+\)\z/, "")
+        base == "LICENSE" && LICENSE_COPYRIGHT_RE.match?(text.strip)
+      end
+
+      def email_hit?(line)
+        line.scan(EMAIL_RE).any? do |(domain)|
+          d = domain.downcase
+          !RESERVED_MAIL_DOMAINS.include?(d) && RESERVED_MAIL_SUFFIXES.none? { |sfx| d.end_with?(sfx) }
+        end
+      end
+
+      def home_path_hit?(text, home)
+        return true if !home.empty? && home != "/" && text.include?(home)
+
+        text.scan(HOME_RE).any? do |prefix, who|
+          w = who.downcase
+          next false if HOME_PLACEHOLDERS.include?(w) || DECLARED_DEMO_IDS.include?(w)
+
+          prefix == "/Users" || w == current_user
+        end
+      end
+
+      def current_user
+        (ENV["USER"] || ENV["LOGNAME"] || "").downcase
+      end
+
+      def slack_workspace_hit?(line)
+        line.scan(SLACK_WS_RE).any? { |(ws)| !SLACK_PLACEHOLDERS.include?(ws.downcase) }
+      end
+
+      def phone_hit?(line)
+        return true if line.scan(PHONE_RE).any? { |m| !YEAR_RANGE_RE.match?(m) }
+
+        line.scan(PHONE_COMPACT_RE).any? do |ddd, sub|
+          VALID_DDDS.include?(ddd) && ((sub.length == 9 && sub.start_with?("9")) || (sub.length == 8 && "2345".include?(sub[0])))
+        end
+      end
+
+      def valid_cpf?(digits)
+        return false unless digits.length == 11 && digits.match?(/\A\d{11}\z/) && digits.chars.uniq.size > 1
+
+        nums = digits.chars.map(&:to_i)
+        r1 = nums[0, 9].each_with_index.sum { |n, i| n * (10 - i) } % 11
+        d1 = r1 < 2 ? 0 : 11 - r1
+        r2 = nums[0, 10].each_with_index.sum { |n, i| n * (11 - i) } % 11
+        d2 = r2 < 2 ? 0 : 11 - r2
+        nums[9] == d1 && nums[10] == d2
+      end
+
+      def valid_cnpj?(digits)
+        return false unless digits.length == 14 && digits.match?(/\A\d{14}\z/) && digits.chars.uniq.size > 1
+
+        nums = digits.chars.map(&:to_i)
+        w1 = [ 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2 ]
+        w2 = [ 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2 ]
+        r1 = nums[0, 12].zip(w1).sum { |n, w| n * w } % 11
+        d1 = r1 < 2 ? 0 : 11 - r1
+        r2 = nums[0, 13].zip(w2).sum { |n, w| n * w } % 11
+        d2 = r2 < 2 ? 0 : 11 - r2
+        nums[12] == d1 && nums[13] == d2
+      end
+
+      def cpf_or_cnpj_hit?(line)
+        return true if CPF_RE.match?(line) || CNPJ_RE.match?(line)
+        return true if line.scan(CPF_FLEX_RE).any? { |m| valid_cpf?(m.gsub(/\D/, "")) }
+
+        line.scan(CNPJ_FLEX_RE).any? { |m| valid_cnpj?(m.gsub(/\D/, "")) }
+      end
+
+      def version_like_ip?(line, match_begin, file_path: nil)
+        base = file_path.to_s.sub(/ \(commit [0-9a-f]+\)\z/, "")
+        return true if base == "Gemfile.lock"
+
+        prefix = line[0, match_begin]
+        if /(?:(?<![A-Za-z0-9])[vV]|(?<![\w.\/:@-])[A-Za-z][\w+-]*\/|==|>=|<=|~=|~>)\s*\z/.match?(prefix) && !prefix.end_with?("://")
+          return true
+        end
+        return true if /\b(?:vers[aã]o|version|ver\.?|release|build|rails|stable\*\*|stable)\s*(?:[:=|])?\s*v?\z/i.match?(prefix)
+        return true if base.end_with?("verification-report.md") && prefix.include?("Rails ")
+
+        false
+      end
+
+      def ip_hit?(line, file_path: nil)
+        offset = 0
+        while (m = IP_RE.match(line, offset))
+          ip = m[0]
+          offset = m.end(0)
+          next if IP_OK.include?(ip)
+          next unless ip.split(".").all? { |oct| oct.to_i <= 255 }
+          next if version_like_ip?(line, m.begin(0), file_path: file_path)
+
+          return true
+        end
+        false
+      end
+
+      def private_path?(path)
+        PRIVATE_FILES.include?(path) || PRIVATE_PREFIXES.any? { |p| path.start_with?(p) }
+      end
+
+      def allowed_media?(path)
+        low = path.downcase
+        return false unless MEDIA_SUFFIXES.any? { |sfx| low.end_with?(sfx) }
+
+        ALLOWED_MEDIA_EXACT.include?(path) || ALLOWED_MEDIA_PREFIXES.any? { |p| path.start_with?(p) }
+      end
+
+      def disallowed_media?(path)
+        low = path.downcase
+        return false unless MEDIA_SUFFIXES.any? { |sfx| low.end_with?(sfx) }
+        return false if allowed_media?(path)
+
+        true
+      end
+
+      def zlib_header?(head)
+        return false if head.bytesize < 2
+
+        b0 = head.getbyte(0)
+        b1 = head.getbyte(1)
+        (b0 & 0x0F) == 8 && (b0 >> 4) <= 7 && (((b0 << 8) | b1) % 31).zero?
+      end
+
+      def plain_utf8_text?(data)
+        str = data.dup.force_encoding(Encoding::UTF_8)
+        return false unless str.valid_encoding?
+
+        str.each_char.all? { |ch| ch == "\t" || ch == "\n" || ch == "\r" || ch.match?(/[[:print:]]/) }
+      end
+
+      def zlib_stream?(head)
+        zlib_header?(head) && !plain_utf8_text?(head.byteslice(2..) || "".b)
+      end
+
+      def opaque_file?(path, head_bytes, wide_bytes = nil)
+        return true if OPAQUE_SUFFIXES.any? { |sfx| path.downcase.end_with?(sfx) }
+        return true if OPAQUE_MAGIC.any? { |sig| head_bytes.start_with?(sig) }
+        return true if zlib_stream?(wide_bytes || head_bytes.byteslice(0, 4096) || "".b)
+
+        false
+      end
+
+      def wide_text(data)
+        sample = data.byteslice(0, WIDE_SAMPLE_BYTES) || "".b
+        candidates = if sample.start_with?("\xff\xfe\x00\x00".b)
+          [ Encoding::UTF_32LE ]
+        elsif sample.start_with?("\x00\x00\xfe\xff".b)
+          [ Encoding::UTF_32BE ]
+        elsif sample.start_with?("\xff\xfe".b)
+          [ Encoding::UTF_16LE ]
+        elsif sample.start_with?("\xfe\xff".b)
+          [ Encoding::UTF_16BE ]
+        else
+          [ Encoding::UTF_16LE, Encoding::UTF_16BE, Encoding::UTF_32LE, Encoding::UTF_32BE ]
+        end
+
+        best = nil
+        candidates.each do |enc|
+          width = (enc == Encoding::UTF_32LE || enc == Encoding::UTF_32BE) ? 4 : 2
+          chunk = sample.byteslice(0, sample.bytesize - (sample.bytesize % width))
+          next if chunk.nil? || chunk.empty?
+
+          begin
+            decoded = chunk.dup.force_encoding(enc).encode(Encoding::UTF_8).delete_prefix("\ufeff")
+          rescue Encoding::InvalidByteSequenceError, Encoding::UndefinedConversionError
+            next
+          end
+          next if decoded.empty?
+
+          odd = decoded.each_char.count { |ch| !ch.match?(/[[:print:]]/) && ch != "\t" && ch != "\n" && ch != "\r" }
+          next if odd * 20 > decoded.length
+
+          score = decoded.scan(PLAIN_CHAR_RE).size
+          best = [ score, enc ] if best.nil? || score > best[0]
+        end
+        return nil if best.nil?
+
+        enc = best[1]
+        width = (enc == Encoding::UTF_32LE || enc == Encoding::UTF_32BE) ? 4 : 2
+        trimmed = data.byteslice(0, data.bytesize - (data.bytesize % width))
+        trimmed.dup.force_encoding(enc).encode(Encoding::UTF_8, invalid: :replace, undef: :replace).delete_prefix("\ufeff")
+      end
+
+      def binary_lines(data)
+        return data.split("\n".b) unless data.include?("\0".b)
+
+        out = data.scan(PRINTABLE_RUN_RE)
+        wide = wide_text(data)
+        out.concat(wide.split("\n")) if wide
+        out
+      end
+
+      def git_bytes(root, *args, stdin: nil)
+        env = { "GIT_TERMINAL_PROMPT" => "0" }
+        stdout, stderr, status = Open3.capture3(env, "git", "-C", root, *args, stdin_data: stdin, binmode: true)
+        unless status.success?
+          raise GateError, "git #{args.first(2).join(' ')} failed (exit #{status.exitstatus}): #{safe_utf8(stderr).strip[0, 120]}"
+        end
+        stdout
+      end
+
+      def display_path(raw_bytes)
+        safe_utf8(raw_bytes)
+      end
+
+      def unquote_git_path(path)
+        return path unless path.length >= 2 && path.start_with?('"') && path.end_with?('"')
+
+        inner = path[1..-2]
+        out = +"".b
+        i = 0
+        escapes = { "a" => 7, "b" => 8, "t" => 9, "n" => 10, "v" => 11, "f" => 12, "r" => 13, '"' => 34, "\\" => 92 }
+        while i < inner.length
+          ch = inner[i]
+          if ch == "\\" && i + 1 < inner.length
+            oct = inner[i + 1, 3]
+            if oct.match?(/\A[0-7]{3}\z/)
+              out << oct.to_i(8)
+              i += 4
+              next
+            end
+            nxt = inner[i + 1]
+            out << (escapes[nxt] || nxt.ord)
+            i += 2
+          else
+            out << ch.b
+            i += 1
+          end
+        end
+        safe_utf8(out)
+      end
+
+      def strip_side(path, side)
+        p = unquote_git_path(path.strip)
+        return "" if p == "/dev/null"
+
+        p.start_with?("#{side}/") ? p[2..] : p
+      end
+
+      def read_blob(root, sha, path, staged: false)
+        spec = staged ? ":#{path}" : "#{sha}:#{path}"
+        size_out, _err, st = Open3.capture3({ "GIT_TERMINAL_PROMPT" => "0" }, "git", "-C", root, "cat-file", "-s", spec, binmode: true)
+        return [ nil, nil ] unless st.success?
+
+        size = size_out.strip.to_i
+        return [ nil, size ] if size > MAX_BLOB_BYTES
+
+        data, _err, bst = Open3.capture3({ "GIT_TERMINAL_PROMPT" => "0" }, "git", "-C", root, "cat-file", "blob", spec, binmode: true)
+        bst.success? ? [ data, size ] : [ nil, size ]
+      end
+
+      def scan_diff(root, diff_bytes, record, staged: false)
+        cur = ""
+        lineno = 0
+        sha = ""
+        nparents = 1
+        in_hunk = false
+        header_file = ""
+
+        label = ->(path) { (!path.empty? && !sha.empty?) ? "#{path} (commit #{sha[0, 9]})" : path }
+
+        # Split strictly on \n so CR / U+2028 / U+2029 / U+0085 cannot split a diff line
+        diff_bytes.split("\n".b).each do |raw_ln|
+          ln = safe_utf8(raw_ln)
+          if raw_ln.start_with?("\x01".b)
+            sha = ln[1..].strip
+            cur = ""
+            in_hunk = false
+            next
+          end
+
+          if ln.start_with?("diff ")
+            in_hunk = false
+            cur = ""
+            m = ln.match(/\Adiff --git (?:"a\/.*?"|a\/\S*) ("b\/.*"|b\/.*)\z/)
+            header_file = m ? strip_side(m[1], "b") : ""
+            if header_file.empty? && (ln.start_with?("diff --cc ") || ln.start_with?("diff --combined "))
+              header_file = unquote_git_path(ln.split(" ", 3)[2].to_s.strip)
+            end
+            record.call(label.call(header_file), 0, header_file) unless header_file.empty?
+            next
+          end
+
+          unless in_hunk
+            if ln.start_with?("+++ ")
+              cur = strip_side(ln[4..], "b")
+              record.call(label.call(cur), 0, cur) unless cur.empty?
+            elsif ln.start_with?("rename to ") || ln.start_with?("copy to ")
+              moved = unquote_git_path(ln.split(" to ", 2)[1].to_s.strip)
+              record.call(label.call(moved), 0, moved) unless moved.empty?
+            elsif ln.start_with?("Binary files ") && ln.end_with?(" differ")
+              target = header_file
+              bm = ln.match(/\ABinary files .* and (.*) differ\z/)
+              if bm
+                cand = strip_side(bm[1], "b")
+                target = cand unless cand.empty?
+              end
+              next if target.empty?
+
+              data, size = read_blob(root, sha, target, staged: staged)
+              if data.nil? && !size.nil?
+                record.call(label.call(target), 0, "", only: size > MAX_BLOB_BYTES ? BIG_BLOB_RULE : UNREADABLE_BLOB_RULE)
+              elsif data
+                binary_lines(data).each_with_index do |piece, idx|
+                  record.call("#{label.call(target)} [binary]", idx + 1, piece)
+                end
+              end
+            elsif ln.start_with?("@@")
+              at_count = ln.match(/\A@+/)[0].length
+              nparents = [ at_count - 1, 1 ].max
+              hm = ln.match(/\+(\d+)/)
+              lineno = hm ? hm[1].to_i : 0
+              in_hunk = true
+            end
+            next
+          end
+
+          if ln.start_with?("@@")
+            at_count = ln.match(/\A@+/)[0].length
+            nparents = [ at_count - 1, 1 ].max
+            hm = ln.match(/\+(\d+)/)
+            lineno = hm ? hm[1].to_i : 0
+            next
+          end
+
+          next if ln.start_with?("\\")
+
+          marks = raw_ln.byteslice(0, nparents) || "".b
+          body = raw_ln.byteslice(nparents..) || "".b
+          next if marks.include?("-".b)
+
+          record.call(label.call(cur), lineno, body) if marks.include?("+".b) && !cur.empty?
+          lineno += 1
+        end
+      end
+
+      def without_noreply(text)
+        text.gsub(ADDR_RE) do |addr|
+          local, _, domain = addr.rpartition("@")
+          if domain.downcase == "users.noreply.github.com"
+            " @#{domain}"
+          else
+            "#{local.gsub(NOREPLY_WORD_RE, '\1 ')}@#{domain}"
+          end
+        end
+      end
+
+      def scan_commit_messages(root, revs, record)
+        raw = git_bytes(root, "log", "--format=%x01%H%n%B", *revs)
+        sha = ""
+        lineno = 0
+        raw.split("\n".b).each do |raw_ln|
+          ln = safe_utf8(raw_ln)
+          if raw_ln.start_with?("\x01".b)
+            sha = ln[1..].strip
+            lineno = 0
+            next
+          end
+          lineno += 1
+          next if ln.strip.empty?
+
+          record.call("(commit message #{sha[0, 9]})", lineno, without_noreply(ln))
+        end
+      end
+
+      def git_identities(root, *revs)
+        raw = git_bytes(root, "log", "--format=%an%x00%ae%x00%cn%x00%ce", *revs)
+        raw.split("\n".b).filter_map do |row|
+          fields = safe_utf8(row).split("\0")
+          fields if fields.size == 4
+        end
+      end
+
+      def scan_commit_identities(root, revs, record)
+        shown = [ "--remotes" ]
+        invert = false
+        revs.each do |r|
+          if r == "--not"
+            invert = !invert
+          elsif invert != r.start_with?("^")
+            shown << (r.start_with?("^") ? r[1..] : r)
+          elsif r.include?("..")
+            was, _, tip = r.partition("..")
+            shown << (invert ? (tip.empty? ? "HEAD" : tip) : (was.empty? ? "HEAD" : was))
+          end
+        end
+
+        public_ids = begin
+          git_identities(root, *shown)
+        rescue GateError
+          []
+        end
+        known_names = Set.new(public_ids.flat_map { |row| [ row[0], row[2] ] })
+        known_mails = Set.new(public_ids.flat_map { |row| [ row[1], row[3] ] })
+
+        git_identities(root, *revs).each_with_index do |(author, author_mail, committer, committer_mail), idx|
+          [ [ "author", author, author_mail ], [ "committer", committer, committer_mail ] ].each do |role, name, mail|
+            where = "(commit identity #{idx + 1}: #{role})"
+            record.call(where, 0, name) unless known_names.include?(name)
+            unless known_mails.include?(mail)
+              domain = mail.rpartition("@").last
+              record.call(where, 0, domain) unless domain.empty? || RESERVED_MAIL_DOMAINS.include?(domain.downcase)
+            end
+          end
+        end
+      end
+
+      def blob_heads(root, shas, size: 32)
+        return {} if shas.empty?
+
+        heads = {}
+        IO.popen({ "GIT_TERMINAL_PROMPT" => "0" }, [ "git", "-C", root, "cat-file", "--batch" ], "r+b") do |io|
+          shas.each do |sha|
+            io.write("#{sha}\n")
+            io.flush
+            header = io.gets
+            break unless header
+
+            parts = header.split
+            next if parts.size < 3 || parts[1] != "blob"
+
+            length = parts[2].to_i
+            head = io.read([ size, length ].min) || "".b
+            left = length - head.bytesize + 1
+            while left > 0
+              chunk = io.read([ left, 1 << 20 ].min)
+              raise GateError, "git cat-file ended prematurely" unless chunk
+
+              left -= chunk.bytesize
+            end
+            heads[parts[0]] = head
+          end
+        end
+        heads
+      end
+
+      def opaque_and_media_for_revs(root, revs)
+        listing = git_bytes(root, "rev-list", "--objects", *revs, "--")
+        paths = {}
+        listing.split("\n".b).each do |raw_line|
+          sha, sep, path = safe_utf8(raw_line).partition(" ")
+          paths[sha] ||= path unless sep.empty? || path.empty?
+        end
+        return [] if paths.empty?
+
+        stdin = paths.map { |sha, path| "#{sha} #{path}\n" }.join.b
+        checked = git_bytes(root, "cat-file", "--batch-check=%(objectname) %(objecttype) %(rest)", stdin: stdin)
+        blobs = {}
+        checked.split("\n".b).each do |raw_line|
+          fields = safe_utf8(raw_line).split(" ", 3)
+          blobs[fields[0]] = fields[2] if fields.size == 3 && fields[1] == "blob"
+        end
+
+        heads = blob_heads(root, blobs.keys, size: 32)
+        zlib_candidates = blobs.keys.select { |sha| zlib_header?(heads.fetch(sha, "".b)) }
+        wide = blob_heads(root, zlib_candidates, size: 4096)
+
+        findings = []
+        blobs.each do |sha, path|
+          if opaque_file?(path, heads.fetch(sha, "".b), wide[sha])
+            findings << { file: path, line: 1, rule: OPAQUE_RULE }
+          elsif disallowed_media?(path)
+            findings << { file: path, line: 1, rule: MEDIA_RULE }
+          end
+        end
+        findings
+      end
+
+      def check_staged_blobs(root, staged_paths)
+        findings = []
+        staged_paths.each do |raw_path|
+          path = display_path(raw_path)
+          data, size = read_blob(root, "", path, staged: true)
+          if data.nil? && !size.nil?
+            findings << { file: path, line: 0, rule: size > MAX_BLOB_BYTES ? BIG_BLOB_RULE : UNREADABLE_BLOB_RULE }
+          elsif data
+            if opaque_file?(path, data.byteslice(0, 32) || "".b, data.byteslice(0, 4096) || "".b)
+              findings << { file: path, line: 1, rule: OPAQUE_RULE }
+            elsif disallowed_media?(path)
+              findings << { file: path, line: 1, rule: MEDIA_RULE }
+            end
+          end
+        end
+        findings
+      end
+
+      def mask_terms(text, terms)
+        masked = safe_utf8(text)
+        terms.each do |entry|
+          masked = masked.gsub(entry.regex, "•••")
+        end
+        masked
+      rescue StandardError
+        "redacted"
+      end
+  end
+end
+
+exit DataGate.main(ARGV) if $PROGRAM_NAME == __FILE__

@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@source not "../../../vendor/daisyui";
+@plugin "../../../vendor/daisyui/daisyui.mjs" { themes: false; }
+
