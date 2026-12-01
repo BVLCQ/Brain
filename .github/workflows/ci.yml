@@ -84,17 +84,15 @@ jobs:
           fi
 
   test:
-    name: Tests (${{ matrix.os }}, ${{ matrix.tz }})
+    name: Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, macos-latest]
-        tz: [UTC, Etc/GMT+3]
     env:
       RAILS_ENV: test
-      TZ: ${{ matrix.tz }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,7 +105,14 @@ jobs:
           ruby-version: .ruby-version
           bundler-cache: true
 
-      - name: Run tests
+      - name: Run tests (UTC)
+        env:
+          TZ: UTC
+        run: bin/rails db:test:prepare test
+
+      - name: Run tests (Etc/GMT+3)
+        env:
+          TZ: Etc/GMT+3
         run: bin/rails db:test:prepare test
 
   system:
