@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Install the pinned Playwright evidence toolchain (dev only; never an app or CI dependency).
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.local/share/brain-evidence/browsers}"
+mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
+
+cd "$SCRIPT_DIR"
+
+run_cmd() {
+  if command -v mise >/dev/null 2>&1; then
+    mise trust -q "$SCRIPT_DIR/mise.toml" 2>/dev/null || true
+    mise exec -- "$@"
+  else
+    "$@"
+  fi
+}
+
+if command -v mise >/dev/null 2>&1; then
+  mise trust -q "$SCRIPT_DIR/mise.toml" 2>/dev/null || true
+  mise install
+fi
+
+run_cmd npm ci
+run_cmd npx playwright install chromium
+
+echo "Evidence toolchain ready (browsers in $PLAYWRIGHT_BROWSERS_PATH)."

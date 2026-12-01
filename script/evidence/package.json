@@ -1,0 +1,10 @@
+{
+  "name": "brain-evidence",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local Playwright evidence capture toolchain for Brain PRs (dev only).",
+  "dependencies": {
+    "playwright": "1.65.2"
+  }
+}

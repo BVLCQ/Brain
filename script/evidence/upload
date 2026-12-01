@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Upload PR evidence screenshots and video to a draft GitHub release (evidence/pr-<n>).
+#
+#   script/evidence/upload <pr-number> <file>...
+#
+# Draft releases stay invisible to logged-out visitors and do not appear on the public
+# Releases page; asset links open only for repository collaborators with write access.
+# Only demo data (Forno & Farinha) may ever be captured and uploaded.
+set -euo pipefail
+
+REPO="${BRAIN_REPO:-BVLCQ/Brain}"
+
+if [ $# -lt 2 ] || ! [[ "$1" =~ ^[0-9]+$ ]]; then
+  echo "Usage: script/evidence/upload <pr-number> <file>..." >&2
+  exit 2
+fi
+
+PR="$1"
+shift
+TAG="evidence/pr-$PR"
+
+for f in "$@"; do
+  if [ ! -f "$f" ]; then
+    echo "File not found: $f" >&2
+    exit 1
+  fi
+  base="$(basename "$f")"
+  if ! [[ "$base" =~ ^[A-Za-z0-9._-]+$ ]] || [[ "$base" == "." ]] || [[ "$base" == ".." ]]; then
+    echo "Invalid evidence file name (allowed: letters, digits, '.', '-', '_'): $base" >&2
+    exit 1
+  fi
+done
+
+command -v gh >/dev/null 2>&1 || { echo "gh CLI not found" >&2; exit 1; }
+command -v ruby >/dev/null 2>&1 || { echo "ruby not found" >&2; exit 1; }
+
+RID="$(gh api --paginate "repos/$REPO/releases?per_page=100" \
+  --jq "[.[] | select(.draft and .tag_name == \"$TAG\")] | first | .id // empty")"
+
+if [ -z "$RID" ]; then
+  RID="$(gh api -X POST "repos/$REPO/releases" \
+    -f tag_name="$TAG" -f target_commitish=main \
+    -f name="Evidência do PR #$PR" \
+    -f body="Prints e vídeo do PR #$PR (dados de demonstração Forno & Farinha). Rascunho visível apenas para mantenedores." \
+    -F draft=true --jq .id)"
+  echo "Draft release created: $TAG" >&2
+else
+  echo "Draft release reused: $TAG" >&2
+fi
+
+UPLOAD_URL="$(gh api "repos/$REPO/releases/$RID" --jq '.upload_url | sub("\\{.*"; "")')"
+
+for f in "$@"; do
+  name="$(basename "$f")"
+  old="$(gh api "repos/$REPO/releases/$RID/assets" --jq "[.[] | select(.name == \"$name\") | .id] | first // empty")"
+  if [ -n "$old" ]; then
+    gh api -X DELETE "repos/$REPO/releases/assets/$old" >/dev/null
+  fi
+  gh api -X POST "$UPLOAD_URL?name=$name" -H "Content-Type: application/octet-stream" --input "$f" \
+    --jq '"Uploaded: \(.name) (\(.size) B)"' >&2
+done
+
+ASSETS_JSON="$(gh api "repos/$REPO/releases/$RID/assets")"
+
+printf '%s' "$ASSETS_JSON" | ruby -rjson -e '
+  assets = JSON.parse(STDIN.read)
+  theme_pt = { "light" => "claro", "dark" => "escuro" }
+  pairs = {}
+  videos = []
+  other = []
+
+  assets.each do |a|
+    name = a.fetch("name")
+    url = a.fetch("browser_download_url")
+    if name =~ /\A(before|after)-(desktop|mobile)-(light|dark)-(.+)\.png\z/
+      side, vp, theme, shot = Regexp.last_match.captures
+      key = [shot, vp, theme]
+      pairs[key] ||= {}
+      pairs[key][side] = url
+    elsif name =~ /\.(webm|mp4)\z/i
+      videos << [name, url]
+    else
+      other << [name, url]
+    end
+  end
+
+  unless pairs.empty?
+    puts "| Tela | Antes | Depois |"
+    puts "|---|---|---|"
+    pairs.keys.sort.each do |shot, vp, theme|
+      row = pairs[[shot, vp, theme]]
+      label = "#{shot} · #{vp} · #{theme_pt.fetch(theme, theme)}"
+      before_cell = row["before"] ? "![](#{row["before"]})" : "—"
+      after_cell = row["after"] ? "![](#{row["after"]})" : "—"
+      puts "| #{label} | #{before_cell} | #{after_cell} |"
+    end
+  end
+
+  videos.sort.each do |name, url|
+    puts
+    puts "Vídeo: [#{name}](#{url})"
+  end
+
+  unless other.empty?
+    puts
+    other.sort.each do |name, url|
+      puts "- [#{name}](#{url})"
+    end
+  end
+'

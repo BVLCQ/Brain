@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Capture screenshots, video, and assertion report from a JSON scenario.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.local/share/brain-evidence/browsers}"
+
+if command -v mise >/dev/null 2>&1; then
+  mise trust -q "$SCRIPT_DIR/mise.toml" 2>/dev/null || true
+  NODE_BIN="$(cd "$SCRIPT_DIR" && mise which node)"
+  exec "$NODE_BIN" "$SCRIPT_DIR/capture.mjs" "$@"
+else
+  exec node "$SCRIPT_DIR/capture.mjs" "$@"
+fi

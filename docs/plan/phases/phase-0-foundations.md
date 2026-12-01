@@ -28,7 +28,7 @@ toolchain and the oracle harness.
 
 ---
 
-### P0-01 Repository, Rails skeleton, CI and the gates
+### P0-01 Repository, Rails skeleton, CI and the gates *(done — PR #1)*
 
 - **Goal:** the repository exists with every guardrail from the first code commit (M-03).
 - **Port from (Brain 2):**
@@ -99,7 +99,7 @@ toolchain and the oracle harness.
     deleted.
 - **Rulings:** A-07, A-10, M-03, M-04, A-08 · **Depends on:** —
 
-### P0-02 Evidence toolchain
+### P0-02 Evidence toolchain *(done)*
 
 - **Goal:** every UI PR from here on can carry evidence ([`../../engineering/live-testing.md`](../../engineering/live-testing.md)).
 - **Port from:** Brain 2 `scripts/dev/pr_evidence.sh` (the draft release `evidence/pr-<n>`).
