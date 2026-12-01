@@ -24,7 +24,7 @@ ever appears.
 |---|---|
 | detect | container runtime present and running? An existing Hindsight from Brain 2 on the same port? (coexistence, B-10) Is LM Studio installed, with its server up and `bge-m3` downloaded? (Q-03) |
 | install | OrbStack on macOS, Docker Engine on Linux/WSL2; LM Studio's headless runtime (`llmster`) and `bge-m3` (`lms get`). Announce the OS password prompt or Apple window before it appears. |
-| start | Brain's own Compose project. The image is pinned by digest (1.3.x, verified in P0-05). Bound to loopback. Only the exact `HINDSIGHT_API_*` slot variables are passed (never unrelated secrets). Container/volume ops hold an atomic `File#flock` lock. The port is the default, or the next free one when Brain 2's server holds it. |
+| start | Brain's own Compose project (`config/brain/hindsight/compose.yaml`, project `brain3-memory`, container `brain3-hindsight`). The image is pinned by digest (`1.3.0-slim`, verified in P0-05). Bound to loopback (`127.0.0.1:8890` by default, so Brain 2's `:8888` is never disturbed; `HINDSIGHT_ENABLE_CP=false`). Only the exact `HINDSIGHT_API_*` slot variables are passed (never unrelated secrets). Container/volume ops hold an atomic `File#flock` lock. The port is the default, or the next free one when busy. |
 | verify | health → bank exists (create if missing) → store a test document → recall it → delete it. Full mode also checks the LLM call. Only then is memory "pronta". |
 | repair | start the runtime; re-pull the image; recreate with the current settings; roll back to the previous image; pick a free port. The same repairs are offered on the Health screen (B-07). |
 
@@ -42,7 +42,7 @@ The **failure causes** each have a plain message and an action:
 | Bank | Holds | How |
 |---|---|---|
 | memory (`brain`) | conversations: meeting transcripts and notes, Slack and e-mail snapshots, owner notes, plus short documents for decisions and wins | full mode: fact extraction, observations, consolidation; embed mode: chunks |
-| knowledge (`brain-knowledge`) | reference documents: playbooks, guides, books, manuals, doc links | stored as written, with no fact extraction (Hindsight 1.3 knowledge banks; verify the API in P0-05) |
+| knowledge (`brain-knowledge`) | reference documents: playbooks, guides, books, manuals, doc links | stored verbatim with no fact extraction via Hindsight 1.3 `/v1/default/knowledge-banks` (`ingest` uses `filename` + `text`); requires `HINDSIGHT_API_KB_EMBEDDINGS_PROVIDER=text` on `1.3.0-slim` so it reuses the memory bank's LM Studio embedder (verified in P0-05) |
 
 - The **routing** comes from the original's kind and a "referência" flag ([`02`](02-domain-model.md) §4), and is
   never decided by the LLM.
@@ -70,9 +70,9 @@ The **failure causes** each have a plain message and an action:
 - **Multilingual by default** (Q-03). The vault mixes Portuguese, English and Spanish:
   - embeddings: `bge-m3`, served by LM Studio on loopback. Hindsight's default model, `bge-small-en-v1.5`, is
     English-only.
-  - reranker: Hindsight's default, `hs-rerank-1`, already covers pt, es and en.
+  - reranker: `1.3.0-slim` omits `torch`/`sentence-transformers`, so Brain sets `HINDSIGHT_API_RERANKER_PROVIDER=rrf` by default (leaving it unset crashes startup; verified in P0-05). Local `hs-rerank-1` (pt/es/en) is available only with the full `1.3.0` image (~2.0 GB compressed) or a remote reranker slot.
   - keyword search: Hindsight's native backend uses an English dictionary by default, so Brain sets
-    `HINDSIGHT_API_TEXT_SEARCH_EXTENSION_NATIVE_LANGUAGE` to the value P0-05 picks.
+    `HINDSIGHT_API_TEXT_SEARCH_EXTENSION_NATIVE_LANGUAGE=portuguese` (proven in P0-05: 7/13 vs 5/13 BM25 hits over `simple`, with `bge-m3` covering accentless queries for 13/13 hybrid top-1).
 - There is a **model per operation**: the owner picks the model and the reasoning effort for retain, reflect,
   consolidation, mental models and the default (H-07). These are the options Brain 2 2.62 already exposed.
 - **Owner presence and `base_url` safety.** Changing memory setup, slot providers or `base_url` requires owner
@@ -136,7 +136,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 - **Bancos** shows, for the memory and knowledge banks: documents, facts, last sync, pending, "sincronizar agora",
   and "reconstruir" (with confirmation and the cost preview).
 - **Custo do mês** is the cost meter.
-- **Servidor** shows the version, "atualizar" (export the bank first, then roll back on failure) and "reparar".
+- **Servidor** shows the version, "atualizar" (export the bank first via `POST /v1/default/banks/{id}/transfer/export`, then roll back via `transfer/import?mode=restore` on failure; `GET /export` exports only the bank template) and "reparar".
 
 Every apply on this screen is a live job.
 

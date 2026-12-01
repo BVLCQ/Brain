@@ -1,0 +1,265 @@
+---
+http_interactions:
+- request:
+    method: put
+    uri: http://127.0.0.1:8890/v1/default/banks/brain
+    body:
+      encoding: UTF-8
+      string: '{"name":"Forno & Farinha (demo)","retain_extraction_mode":"chunks","enable_observations":false}'
+    headers:
+      Accept:
+      - "*/*"
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"bank_id":"brain","name":"Forno & Farinha (demo)","disposition":{"skepticism":3,"literalism":3,"empathy":3},"mission":"","background":""}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: patch
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/config
+    body:
+      encoding: UTF-8
+      string: '{"updates":{"retain_extraction_mode":"chunks","enable_observations":false}}'
+    headers:
+      Accept:
+      - "*/*"
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"bank_id":"brain","config":{"recall_budget_max":2000,"llm_gemini_safety_settings":null,"recall_budget_fixed_mid":300,"observation_scope_limits":null,"mcp_enabled_tools":null,"recall_budget_function":"fixed","reflect_kb_search_media_types":null,"page_default_trigger":null,"recall_budget_min":20,"recall_decision_model_dedup":false,"disposition_literalism":null,"default_observation_scopes":null,"mcp_server_instructions":null,"consolidation_llm_batch_size":8,"default_timezone":"UTC","mental_model_refresh_use_decision_model":true,"recall_budget_adaptive_mid":0.075,"audit_log_enabled":false,"consolidation_llm_parallelism":4,"retain_strategies":null,"consolidation_strategies":null,"entities_allow_free_form":true,"retain_custom_instructions":null,"knowledge_banks":null,"consolidation_max_memories_per_round":100,"recall_decision_model_prune":false,"retain_max_attachments_per_chunk":8,"recall_chunks_max_tokens":1000,"reflect_kb_search_apply_tags":true,"recall_include_chunks":true,"recall_budget_adaptive_high":0.25,"consolidation_source_facts_max_tokens":4096,"retain_default_strategy":null,"observations_mission":null,"recall_budget_fixed_low":100,"enable_temporal_retrieval":true,"enable_graph_retrieval":true,"enable_reranking":true,"consolidation_source_facts_max_tokens_per_observation":256,"memory_defense":null,"retain_structured_chunk_size":null,"consolidation_use_decision_model":true,"recall_budget_fixed_high":1000,"enable_observations":false,"store_document_text":true,"recall_budget_adaptive_low":0.025,"mental_model_min_refresh_interval_seconds":0,"enable_text_search":true,"reflect_use_decision_model":true,"reflect_default_options":null,"disposition_skepticism":null,"recall_prefer_observations":false,"recall_max_tokens":2048,"retain_chunk_size":3000,"mental_model_delta_use_decision_model":true,"max_observations_per_scope":-1,"reflect_mission":null,"retain_mission":null,"retain_extraction_mode":"chunks","entity_labels":null,"disposition_empathy":null,"reflect_source_facts_max_tokens":-1,"enable_auto_consolidation":true,"retain_chunk_batch_size":100,"knowledge_page_default_trigger":null},"overrides":{"enable_observations":false,"retain_extraction_mode":"chunks"}}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories
+    body:
+      encoding: UTF-8
+      string: '{"items":[{"content":"Reunião semanal da padaria Forno & Farinha: decidimos
+        renegociar o contrato de farinha orgânica com o moinho até sexta-feira. Participantes:
+        voce, marina-demo, heitor-demo.","document_id":"SRC-0001","tags":["pessoa:marina-demo","pessoa:heitor-demo","proj:PROJ-1"]},{"content":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","document_id":"SRC-0002","tags":["tipo:decisao","proj:PROJ-2"]},{"content":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","document_id":"SRC-0003","tags":["pessoa:caio-demo","tipo:entrega","proj:PROJ-2"]},{"content":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","document_id":"SRC-0004","tags":["pessoa:sonia-demo","proj:PROJ-3"]},{"content":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","document_id":"SRC-0005","tags":["pessoa:marina-demo","proj:PROJ-1"]},{"content":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","document_id":"SRC-0006","tags":["lang:en","proj:PROJ-1"]},{"content":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","document_id":"SRC-0007","tags":["lang:en","proj:PROJ-2"]},{"content":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","document_id":"SRC-0008","tags":["lang:es","proj:PROJ-3"]},{"content":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","document_id":"SRC-0009","tags":["lang:es","proj:PROJ-1"]}],"async":false}'
+    headers:
+      Accept:
+      - "*/*"
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"success":true,"bank_id":"brain","items_count":9,"async":false,"operation_id":null,"operation_ids":null,"usage":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"cached_tokens":0,"thoughts_tokens":0}}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: get
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/stats
+    body:
+      encoding: UTF-8
+      string: ''
+    headers:
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"bank_id":"brain","total_nodes":9,"total_links":44,"total_documents":9,"nodes_by_fact_type":{"world":9},"links_by_link_type":{"semantic":9,"temporal":35},"links_by_fact_type":{},"links_breakdown":{},"pending_operations":0,"failed_operations":0,"operations_by_status":{},"last_consolidated_at":null,"last_memory_write_at":"2026-12-01T23:45:29.907451+00:00","pending_consolidation":9,"failed_consolidation":0,"total_observations":0,"paused_mental_models":0}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"coracao manteiga","budget":"mid","max_tokens":2048,"trace":true}'
+    headers:
+      Accept:
+      - "*/*"
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"5277c3c5-7a16-4b9e-98cb-272225c2779c","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687431+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":1.0999999982502726,"reranker":null,"semantic":0.41057602261686543,"keyword":0.10000000149011612},"attachments":null},{"id":"815bcdcb-2cb8-4dfc-88e9-cc1e80de019f","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.689759+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.9019999985773303,"reranker":null,"semantic":0.33099884781238,"keyword":null},"attachments":null},{"id":"59ddb253-be80-4b4f-ba76-7cf469b0aa3d","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687035+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7039999988785672,"reranker":null,"semantic":0.31433590139960654,"keyword":null},"attachments":null},{"id":"ba25832a-1cab-453f-8be0-b3fe9344d4e2","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687508+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.5059999991953501,"reranker":null,"semantic":0.3136276696213387,"keyword":null},"attachments":null},{"id":"0a849d91-52f7-484c-a47e-a27d66f999f4","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.828735+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.30799999976099673,"reranker":null,"semantic":0.31002337664435453,"keyword":null},"attachments":null},{"id":"fcde97eb-1b1e-4488-9b39-6509aee00749","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687251+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.10999999982491308,"reranker":null,"semantic":0.3010097235742131,"keyword":null},"attachments":null}],"trace":{"summary":{"total_nodes_visited":6,"entry_points_found":6,"budget_used":6,"budget_remaining":294,"total_duration_seconds":0.028867476154118776,"results_returned":6,"phase_metrics":[{"phase_name":"backend_acquisition","duration_seconds":0.000001125037670135498,"details":{}},{"phase_name":"generate_query_embedding","duration_seconds":0.018146370071917772,"details":{}},{"phase_name":"store_recall","duration_seconds":0.006342303939163685,"details":{"diagnostic":true,"note":"subset
+        of parallel_retrieval"}},{"phase_name":"parallel_retrieval","duration_seconds":0.006701139034703374,"details":{"semantic_count":6,"bm25_count":1,"graph_count":0,"temporal_count":0}},{"phase_name":"retrieval_temporal_extraction","duration_seconds":0.000000125030055642128,"details":{"diagnostic":true}},{"phase_name":"retrieval_store_recall","duration_seconds":0.006342303939163685,"details":{"diagnostic":true}},{"phase_name":"rrf_merge","duration_seconds":0.0006552929989993572,"details":{"candidates_merged":6}},{"phase_name":"hydrate_results","duration_seconds":0.000005458015948534012,"details":{"candidates":6}},{"phase_name":"reranking","duration_seconds":0.0008658349979668856,"details":{"reranker_type":"cross-encoder","candidates_reranked":6}},{"phase_name":"combined_scoring","duration_seconds":0.00007220893166959286,"details":{"candidates_scored":6}},{"phase_name":"token_filtering","duration_seconds":0.0000274579506367445,"details":{"results_selected":6,"tokens_used":193,"max_tokens":2048,"truncated":false}},{"phase_name":"result_serialization","duration_seconds":0.00004858383908867836,"details":{"results_serialized":6}},{"phase_name":"entity_build","duration_seconds":0.001653504092246294,"details":{"entities_returned":0}},{"phase_name":"semaphore_wait","duration_seconds":0.00000300002284348011,"details":{"diagnostic":true}},{"phase_name":"trace_finalize","duration_seconds":0.0005982918664813042,"details":{"diagnostic":true}}]},"retrieval_results":[{"method_name":"semantic","fact_type":"world","count":6},{"method_name":"bm25","fact_type":"world","count":1},{"method_name":"graph","fact_type":"world","count":0}]},"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"renegociando contratos","budget":"mid","max_tokens":2048,"trace":true}'
+    headers:
+      Accept:
+      - "*/*"
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"59ddb253-be80-4b4f-ba76-7cf469b0aa3d","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687035+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.0999999976871513,"reranker":null,"semantic":0.5780525882793203,"keyword":0.20000000298023224},"attachments":null},{"id":"6ef218d8-9609-4680-bdda-f5942d9511d3","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687580+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.9762499979504142,"reranker":null,"semantic":0.4889494796485647,"keyword":null},"attachments":null},{"id":"815bcdcb-2cb8-4dfc-88e9-cc1e80de019f","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.689759+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.8524999982209306,"reranker":null,"semantic":0.46612471745911965,"keyword":null},"attachments":null},{"id":"fcde97eb-1b1e-4488-9b39-6509aee00749","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687251+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.7287499984686452,"reranker":null,"semantic":0.4652619999334846,"keyword":null},"attachments":null},{"id":"5277c3c5-7a16-4b9e-98cb-272225c2779c","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687431+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.6049999987293145,"reranker":null,"semantic":0.43591872239597995,"keyword":null},"attachments":null},{"id":"0a849d91-52f7-484c-a47e-a27d66f999f4","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.828735+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.4812499993812904,"reranker":null,"semantic":0.4295315230451229,"keyword":null},"attachments":null},{"id":"b8f58483-11fa-4a5b-87e7-5ebbe6797976","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.688908+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.35749999925218456,"reranker":null,"semantic":0.42185680009641946,"keyword":null},"attachments":null},{"id":"8d7d4328-7172-4a76-ac31-04265c86ca16","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687158+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.23374999950868544,"reranker":null,"semantic":0.4116908434537452,"keyword":null},"attachments":null},{"id":"ba25832a-1cab-453f-8be0-b3fe9344d4e2","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687508+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.10999999976901506,"reranker":null,"semantic":0.39588998009086174,"keyword":null},"attachments":null}],"trace":{"summary":{"total_nodes_visited":9,"entry_points_found":9,"budget_used":9,"budget_remaining":291,"total_duration_seconds":0.01832820405252278,"results_returned":9,"phase_metrics":[{"phase_name":"backend_acquisition","duration_seconds":0.0000007499475032091141,"details":{}},{"phase_name":"generate_query_embedding","duration_seconds":0.014027653960511088,"details":{}},{"phase_name":"store_recall","duration_seconds":0.00250358902849257,"details":{"diagnostic":true,"note":"subset
+        of parallel_retrieval"}},{"phase_name":"parallel_retrieval","duration_seconds":0.0028179229702800512,"details":{"semantic_count":9,"bm25_count":1,"graph_count":0,"temporal_count":0}},{"phase_name":"retrieval_temporal_extraction","duration_seconds":0.000000125030055642128,"details":{"diagnostic":true}},{"phase_name":"retrieval_store_recall","duration_seconds":0.00250358902849257,"details":{"diagnostic":true}},{"phase_name":"rrf_merge","duration_seconds":0.000018416903913021088,"details":{"candidates_merged":9}},{"phase_name":"hydrate_results","duration_seconds":0.0000027918722480535507,"details":{"candidates":9}},{"phase_name":"reranking","duration_seconds":0.0000461251474916935,"details":{"reranker_type":"cross-encoder","candidates_reranked":9}},{"phase_name":"combined_scoring","duration_seconds":0.00006654206663370132,"details":{"candidates_scored":9}},{"phase_name":"token_filtering","duration_seconds":0.0000338749960064888,"details":{"results_selected":9,"tokens_used":276,"max_tokens":2048,"truncated":false}},{"phase_name":"result_serialization","duration_seconds":0.00005175010301172733,"details":{"results_serialized":9}},{"phase_name":"entity_build","duration_seconds":0.0006950849201530218,"details":{"entities_returned":0}},{"phase_name":"semaphore_wait","duration_seconds":0.0000023329630494117737,"details":{"diagnostic":true}},{"phase_name":"trace_finalize","duration_seconds":0.0001282920129597187,"details":{"diagnostic":true}}]},"retrieval_results":[{"method_name":"semantic","fact_type":"world","count":9},{"method_name":"bm25","fact_type":"world","count":1},{"method_name":"graph","fact_type":"world","count":0}]},"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: post
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/memories/recall
+    body:
+      encoding: UTF-8
+      string: '{"query":"scheduling deliveries","budget":"mid","max_tokens":2048,"trace":true}'
+    headers:
+      Accept:
+      - "*/*"
+      Content-Type:
+      - application/json
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"results":[{"id":"6ef218d8-9609-4680-bdda-f5942d9511d3","text":"English
+        supplier note: we scheduled a recurring flour delivery every Tuesday morning
+        and reviewed the updated packaging specifications with the mill.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687580+00:00","document_id":"SRC-0006","metadata":{},"chunk_id":"brain_SRC-0006_0","tags":["lang:en","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":1.0999999970916223,"reranker":null,"semantic":0.6484831008047293,"keyword":null},"attachments":null},{"id":"815bcdcb-2cb8-4dfc-88e9-cc1e80de019f","text":"Nota
+        en español: la reunión con los proveedores de mantequilla confirmó la producción
+        semanal para las panaderías artesanales y el ajuste de hornos.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.689759+00:00","document_id":"SRC-0008","metadata":{},"chunk_id":"brain_SRC-0008_0","tags":["lang:es","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.9762499974310793,"reranker":null,"semantic":0.5573780468251689,"keyword":null},"attachments":null},{"id":"fcde97eb-1b1e-4488-9b39-6509aee00749","text":"Entrega
+        da reforma elétrica aprovada por caio-demo após vistoria do quadro trifásico;
+        entregáveis do salão ficam prontos na próxima semana.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687251+00:00","document_id":"SRC-0003","metadata":{},"chunk_id":"brain_SRC-0003_0","tags":["pessoa:caio-demo","proj:PROJ-2","tipo:entrega"],"source_fact_ids":null,"scores":{"final":0.8524999977443902,"reranker":null,"semantic":0.543850476282782,"keyword":null},"attachments":null},{"id":"59ddb253-be80-4b4f-ba76-7cf469b0aa3d","text":"Reunião
+        semanal da padaria Forno & Farinha: decidimos renegociar o contrato de farinha
+        orgânica com o moinho até sexta-feira. Participantes: voce, marina-demo, heitor-demo.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687035+00:00","document_id":"SRC-0001","metadata":{},"chunk_id":"brain_SRC-0001_0","tags":["pessoa:heitor-demo","pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.7287499980709099,"reranker":null,"semantic":0.5128174561723418,"keyword":null},"attachments":null},{"id":"b8f58483-11fa-4a5b-87e7-5ebbe6797976","text":"English
+        operations memo: running the deck ovens at 240C reduced baking defects and
+        improved crust blistering across sourdough loaves.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.688908+00:00","document_id":"SRC-0007","metadata":{},"chunk_id":"brain_SRC-0007_0","tags":["lang:en","proj:PROJ-2"],"source_fact_ids":null,"scores":{"final":0.6049999984050245,"reranker":null,"semantic":0.5119075760951584,"keyword":null},"attachments":null},{"id":"0a849d91-52f7-484c-a47e-a27d66f999f4","text":"Nota
+        en español: revisión del corazón de la receta de masa madre y control de fermentación
+        durante el invierno.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.828735+00:00","document_id":"SRC-0009","metadata":{},"chunk_id":"brain_SRC-0009_0","tags":["lang:es","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.48124999911923433,"reranker":null,"semantic":0.4970148209315788,"keyword":null},"attachments":null},{"id":"8d7d4328-7172-4a76-ac31-04265c86ca16","text":"Decisão
+        registrada: trocar os dois fornos elétricos da cozinha por um forno a lastro
+        com vapor para melhorar a fermentação natural dos pães artesanais.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687158+00:00","document_id":"SRC-0002","metadata":{},"chunk_id":"brain_SRC-0002_0","tags":["proj:PROJ-2","tipo:decisao"],"source_fact_ids":null,"scores":{"final":0.3574999990539074,"reranker":null,"semantic":0.49615754175657445,"keyword":null},"attachments":null},{"id":"ba25832a-1cab-453f-8be0-b3fe9344d4e2","text":"Anotação
+        de confeitaria: marina-demo testou três receitas de brioche com fermentação
+        lenta de 24 horas e aprovou a versão com baunilha.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687508+00:00","document_id":"SRC-0005","metadata":{},"chunk_id":"brain_SRC-0005_0","tags":["pessoa:marina-demo","proj:PROJ-1"],"source_fact_ids":null,"scores":{"final":0.23374999938187271,"reranker":null,"semantic":0.4741237790437042,"keyword":null},"attachments":null},{"id":"5277c3c5-7a16-4b9e-98cb-272225c2779c","text":"Sonia-demo
+        fechou o balancete contábil de novembro e alertou sobre a variação no custo
+        do coração de manteiga francesa para os croissants.","type":"world","entities":null,"context":"","occurred_start":null,"occurred_end":null,"mentioned_at":"2026-12-01T23:45:29.687431+00:00","document_id":"SRC-0004","metadata":{},"chunk_id":"brain_SRC-0004_0","tags":["pessoa:sonia-demo","proj:PROJ-3"],"source_fact_ids":null,"scores":{"final":0.10999999970906771,"reranker":null,"semantic":0.4502891033715617,"keyword":null},"attachments":null}],"trace":{"summary":{"total_nodes_visited":9,"entry_points_found":9,"budget_used":9,"budget_remaining":291,"total_duration_seconds":0.018331995932385325,"results_returned":9,"phase_metrics":[{"phase_name":"backend_acquisition","duration_seconds":0.0000004998873919248581,"details":{}},{"phase_name":"generate_query_embedding","duration_seconds":0.013557486003264785,"details":{}},{"phase_name":"store_recall","duration_seconds":0.002670588903129101,"details":{"diagnostic":true,"note":"subset
+        of parallel_retrieval"}},{"phase_name":"parallel_retrieval","duration_seconds":0.003021672833710909,"details":{"semantic_count":9,"bm25_count":0,"graph_count":0,"temporal_count":0}},{"phase_name":"retrieval_temporal_extraction","duration_seconds":0.000000125030055642128,"details":{"diagnostic":true}},{"phase_name":"retrieval_store_recall","duration_seconds":0.002670588903129101,"details":{"diagnostic":true}},{"phase_name":"rrf_merge","duration_seconds":0.00001787487417459488,"details":{"candidates_merged":9}},{"phase_name":"hydrate_results","duration_seconds":0.000003459164872765541,"details":{"candidates":9}},{"phase_name":"reranking","duration_seconds":0.0000452499371021986,"details":{"reranker_type":"cross-encoder","candidates_reranked":9}},{"phase_name":"combined_scoring","duration_seconds":0.00007345806807279587,"details":{"candidates_scored":9}},{"phase_name":"token_filtering","duration_seconds":0.00003424985334277153,"details":{"results_selected":9,"tokens_used":276,"max_tokens":2048,"truncated":false}},{"phase_name":"result_serialization","duration_seconds":0.00005950010381639004,"details":{"results_serialized":9}},{"phase_name":"entity_build","duration_seconds":0.0007969180587679148,"details":{"entities_returned":0}},{"phase_name":"semaphore_wait","duration_seconds":0.000002749962732195854,"details":{"diagnostic":true}},{"phase_name":"trace_finalize","duration_seconds":0.00012020813301205635,"details":{"diagnostic":true}}]},"retrieval_results":[{"method_name":"semantic","fact_type":"world","count":9},{"method_name":"bm25","fact_type":"world","count":0},{"method_name":"graph","fact_type":"world","count":0}]},"entities":null,"chunks":null,"source_facts":null,"source_facts_truncated":null}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: delete
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/documents/SRC-0009
+    body:
+      encoding: UTF-8
+      string: ''
+    headers:
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"success":true,"message":"Document ''SRC-0009'' and 1 associated memory
+        units deleted successfully","document_id":"SRC-0009","memory_units_deleted":1}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+- request:
+    method: get
+    uri: http://127.0.0.1:8890/v1/default/banks/brain/documents/SRC-0009
+    body:
+      encoding: UTF-8
+      string: ''
+    headers:
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 404
+      message: Not Found
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"detail":"Document not found"}'
+  recorded_at: Tue, 01 Dec 2026 23:45:00 GMT
+recorded_with: VCR 6.4.0

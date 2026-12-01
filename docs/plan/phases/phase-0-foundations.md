@@ -148,7 +148,7 @@ toolchain and the oracle harness.
   green.
 - **Rulings:** C-07, L-20, M-01, M-07 · **Depends on:** P0-01
 
-### P0-04 Install spike (measured, not assumed) *(done)*
+### P0-04 Install spike (measured, not assumed) *(done — PR #8)*
 
 - **Goal:** know how a non-developer installs a Ruby app with one command and no compiler (B-03, L-03).
 - **Do:**
@@ -173,7 +173,7 @@ toolchain and the oracle harness.
   - the spec/08 targets are filled in.
 - **Rulings:** B-03, B-05, B-06, L-03 · **Depends on:** P0-01
 
-### P0-05 Memory runtime and Hindsight 1.3
+### P0-05 Memory runtime and Hindsight 1.3 *(done)*
 
 - **Goal:** prove that memory can be installed, started, verified and repaired by Brain with no terminal (B-04), and
   know Hindsight 1.3's real API (H-03).
