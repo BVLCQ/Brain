@@ -173,7 +173,7 @@ toolchain and the oracle harness.
   - the spec/08 targets are filled in.
 - **Rulings:** B-03, B-05, B-06, L-03 · **Depends on:** P0-01
 
-### P0-05 Memory runtime and Hindsight 1.3 *(done)*
+### P0-05 Memory runtime and Hindsight 1.3 *(done — PR #9)*
 
 - **Goal:** prove that memory can be installed, started, verified and repaired by Brain with no terminal (B-04), and
   know Hindsight 1.3's real API (H-03).
@@ -209,7 +209,7 @@ toolchain and the oracle harness.
   - [`../../spec/05-memory.md`](../../spec/05-memory.md) is corrected wherever reality differs.
 - **Rulings:** B-04, H-01, H-03, H-04 · **Depends on:** P0-01
 
-### P0-06 MCP, CLI and the agents matrix
+### P0-06 MCP, CLI and the agents matrix *(done)*
 
 - **Goal:**
   - prove [ADR-0002](../../adr/0002-the-json-api-is-the-command-layer.md): MCP and the CLI dispatch to the same

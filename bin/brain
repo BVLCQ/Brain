@@ -1,0 +1,233 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Stdlib-only Brain 3 CLI (Phase 0 spike: ADR-0002 + stdio MCP bridge).
+# Must never load Rails or Bundler so startup stays fast and dependency-free.
+
+require "json"
+require "net/http"
+require "optparse"
+require "uri"
+
+module BrainCli
+  VERSION = "0.1.0-p0"
+  DEFAULT_URL = "http://127.0.0.1:8790"
+  CONFIG_PATH = File.expand_path("~/.config/brain/cli.json")
+
+  EXIT_CODES = {
+    "usage" => 1,
+    "ambiguous" => 2,
+    "duplicate_suspected" => 2,
+    "not_found" => 3,
+    "validation" => 4,
+    "forbidden_presence" => 4,
+    "gate_required" => 4,
+    "door_closed" => 4,
+    "unauthorized" => 4
+  }.freeze
+
+  ANSI_ESCAPE = /\e\[[0-?]*[ -\/]*[@-~]|\e\][^\a\e]*(?:\a|\e\\)|[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/
+
+  class Client
+    def initialize(base_url:, token:)
+      @base_url = base_url.to_s.sub(%r{/+$}, "")
+      @token = token.to_s
+    end
+
+    def request(method, path, body: nil)
+      uri = URI.parse("#{@base_url}#{path}")
+      http = Net::HTTP.new(uri.host, uri.port)
+      http.use_ssl = uri.scheme == "https"
+      http.open_timeout = 5
+      http.read_timeout = 30
+
+      req_class = case method.to_s.upcase
+      when "GET" then Net::HTTP::Get
+      when "POST" then Net::HTTP::Post
+      else raise ArgumentError, "Unsupported method: #{method}"
+      end
+
+      req = req_class.new(uri.request_uri)
+      req["Accept"] = "application/json"
+      req["Content-Type"] = "application/json"
+      req["X-Brain-Via"] = "cli"
+      req["Authorization"] = "Bearer #{@token}" unless @token.empty?
+      req.body = JSON.generate(body) if body
+
+      resp = http.request(req)
+      parsed = resp.body.to_s.empty? ? {} : JSON.parse(resp.body)
+      [ resp.code.to_i, parsed ]
+    end
+
+    def mcp_post(json_line, protocol_version: nil)
+      uri = URI.parse("#{@base_url}/mcp")
+      http = Net::HTTP.new(uri.host, uri.port)
+      http.use_ssl = uri.scheme == "https"
+      http.open_timeout = 5
+      http.read_timeout = 60
+
+      req = Net::HTTP::Post.new(uri.request_uri)
+      req["Content-Type"] = "application/json"
+      req["Accept"] = "application/json, text/event-stream"
+      req["Authorization"] = "Bearer #{@token}" unless @token.empty?
+      req["MCP-Protocol-Version"] = protocol_version if protocol_version && !protocol_version.empty?
+      req.body = json_line
+
+      http.request(req)
+    end
+  end
+
+  module_function
+
+  def sanitize_terminal(text)
+    text.to_s.gsub(ANSI_ESCAPE, "")
+  end
+
+  def load_config
+    return {} unless File.file?(CONFIG_PATH)
+
+    JSON.parse(File.read(CONFIG_PATH))
+  rescue JSON::ParserError, Errno::EACCES
+    {}
+  end
+
+  def run(argv)
+    config = load_config
+    options = {
+      url: ENV.fetch("BRAIN_URL", config["url"] || DEFAULT_URL),
+      token: ENV.fetch("BRAIN_TOKEN", config["token"] || ""),
+      format: :json,
+      note: nil
+    }
+
+    global = OptionParser.new do |opts|
+      opts.banner = "Usage: brain [options] <command> [args]"
+      opts.on("--url URL", "Server base URL") { |v| options[:url] = v }
+      opts.on("--md", "Human-readable Markdown output") { options[:format] = :md }
+      opts.on("--quiet", "Print data payload only") { options[:format] = :quiet }
+      opts.on("--note TEXT", "Optional note for probe create") { |v| options[:note] = v }
+      opts.on("--version", "Print version") do
+        puts "brain #{VERSION}"
+        return 0
+      end
+      opts.on("-h", "--help", "Show help") do
+        puts opts
+        return 0
+      end
+    end
+
+    rest = global.permute(argv)
+    cmd = rest.shift
+
+    case cmd
+    when "mcp"
+      run_mcp_bridge(options)
+    when "probe"
+      run_probe(rest, options)
+    else
+      warn "Uso: brain [--url URL] (probe list | probe create <titulo> [--note TEXTO] | mcp)"
+      1
+    end
+  rescue OptionParser::InvalidOption => e
+    warn sanitize_terminal(e.message)
+    1
+  end
+
+  def run_probe(args, options)
+    action = args.shift
+    client = Client.new(base_url: options[:url], token: options[:token])
+
+    status, payload = case action
+    when "list"
+      client.request("GET", "/command_probes.json")
+    when "create"
+      title = args.join(" ").strip
+      client.request("POST", "/command_probes.json", body: {
+        command_probe: { title: title, note: options[:note] }.compact
+      })
+    else
+      warn "Subcomando desconhecido: #{sanitize_terminal(action)}"
+      return 1
+    end
+
+    emit_payload(payload, options[:format])
+    return 0 if status < 400 && payload["ok"]
+
+    EXIT_CODES.fetch(payload.dig("error", "code").to_s, 1)
+  rescue StandardError => e
+    puts JSON.generate({ ok: false, error: { code: "connection", message: sanitize_terminal(e.message) } })
+    1
+  end
+
+  def emit_payload(payload, format)
+    case format
+    when :quiet
+      puts JSON.generate(payload["data"])
+    when :md
+      if payload["ok"]
+        puts sanitize_terminal(payload["summary"].to_s)
+        items = payload.dig("data", "items")
+        if items.is_a?(Array)
+          items.each do |item|
+            line = "- **#{sanitize_terminal(item["code"])}** #{sanitize_terminal(item["title"])}"
+            line += " — #{sanitize_terminal(item["note"])}" if item["note"]
+            puts line
+          end
+        end
+      else
+        puts "Erro (#{sanitize_terminal(payload.dig("error", "code"))}): #{sanitize_terminal(payload.dig("error", "message"))}"
+      end
+    else
+      puts JSON.generate(payload)
+    end
+  end
+
+  def run_mcp_bridge(options)
+    client = Client.new(base_url: options[:url], token: options[:token])
+    protocol_version = nil
+    $stdin.sync = true
+    $stdout.sync = true
+
+    $stdin.each_line do |raw_line|
+      line = raw_line.strip
+      next if line.empty?
+
+      parsed_req = begin
+        JSON.parse(line)
+      rescue JSON::ParserError
+        nil
+      end
+      resp = client.mcp_post(line, protocol_version: protocol_version)
+
+      next if resp.code.to_i == 202 || resp.code.to_i == 204 || resp.body.to_s.strip.empty?
+
+      content_type = resp["content-type"].to_s
+      messages = if content_type.include?("text/event-stream")
+        resp.body.each_line.filter_map do |sse_line|
+          next unless sse_line.start_with?("data:")
+          data = sse_line.delete_prefix("data:").strip
+          data unless data.empty?
+        end
+      else
+        [ resp.body.strip ]
+      end
+
+      messages.each do |msg|
+        if parsed_req && parsed_req["method"] == "initialize"
+          init_resp = begin
+            JSON.parse(msg)
+          rescue JSON::ParserError
+            nil
+          end
+          negotiated = init_resp&.dig("result", "protocolVersion")
+          protocol_version = negotiated if negotiated.is_a?(String) && !negotiated.empty?
+        end
+        $stdout.puts(msg)
+        $stdout.flush
+      end
+    end
+    0
+  end
+end
+
+exit(BrainCli.run(ARGV)) if $PROGRAM_NAME == __FILE__

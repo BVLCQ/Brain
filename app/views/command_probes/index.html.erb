@@ -1,0 +1,38 @@
+<% content_for :title, t("command_probes.title") %>
+<section class="w-full max-w-2xl space-y-6">
+  <header>
+    <h1 class="text-2xl font-semibold"><%= t("command_probes.title") %></h1>
+    <p class="text-sm opacity-75"><%= t("command_probes.subtitle") %></p>
+  </header>
+
+  <% if flash[:notice].present? %>
+    <p role="status" class="alert"><%= flash[:notice] %></p>
+  <% end %>
+
+  <% if defined?(@error) && @error.present? %>
+    <p role="alert" class="alert alert-error"><%= @error %></p>
+  <% end %>
+
+  <%= form_with url: command_probes_path, scope: :command_probe, method: :post, class: "space-y-3" do |f| %>
+    <div>
+      <%= f.label :title, t("command_probes.form.title"), class: "block text-sm font-medium" %>
+      <%= f.text_field :title, required: true, class: "input input-bordered w-full" %>
+    </div>
+    <div>
+      <%= f.label :note, t("command_probes.form.note"), class: "block text-sm font-medium" %>
+      <%= f.text_field :note, class: "input input-bordered w-full" %>
+    </div>
+    <%= f.submit t("command_probes.form.submit"), class: "btn btn-primary" %>
+  <% end %>
+
+  <ul class="space-y-2" data-testid="probe-list">
+    <% @items.each do |item| %>
+      <li class="p-3 border rounded">
+        <strong><%= item[:code] %></strong> — <%= item[:title] %>
+        <% if item[:note].present? %>
+          <p class="text-sm opacity-75"><%= item[:note] %></p>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
