@@ -1,2 +1,19 @@
 pt-BR:
   app_name: "Brain"
+  command_probes:
+    title: "Sonda de comandos"
+    subtitle: "Mesma ação do controlador respondendo HTML, JSON, CLI e MCP."
+    form:
+      title: "Título"
+      note: "Observação"
+      submit: "Registrar item"
+    summaries:
+      listed:
+        zero: "Nenhum item registrado na sonda."
+        one: "1 item registrado na sonda."
+        other: "%{count} itens registrados na sonda."
+      created: "Item %{code} registrado: %{title}."
+    errors:
+      blank_title: "O título é obrigatório."
+      unauthorized: "Autenticação obrigatória."
+      forbidden_write: "Este token não tem permissão de escrita."
