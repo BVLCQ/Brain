@@ -28,7 +28,7 @@ The importer **ports Brain 2's fold rules once**. The oracle is Brain 2's `state
 commit; the inventory is [`reference/v2/v2-inventory/01-ledger-core.md`](../reference/v2/v2-inventory/01-ledger-core.md).
 
 - Parse by splitting on `\n` only. Strings may contain U+2028, U+2029, U+0085 and U+000C.
-- Every one of the 65 event types has a mapping, listed in [`reference/v2/A-event-types.md`](../reference/v2/A-event-types.md).
+- Every one of the 67 event types has a mapping, listed in [`reference/v2/A-event-types.md`](../reference/v2/A-event-types.md).
 - **Unknown top-level keys are dropped. Unknown `data` keys are kept** in `particulars.v2`. This Brain 2 behaviour
   is documented and pinned by a test (L-20).
 - Legacy IDs (`A-0146`, `G1`, `P3`, `P3.2`, …) are translated. Each sequence is seeded at Brain 2's maximum plus
@@ -74,9 +74,10 @@ in Brain 3, and a JSONL export is available.
 Tests in `test/import/`:
 
 - **Oracle.** A pinned Brain 2 checkout (Python) dumps its folded state as canonical JSON (people, tasks, decisions,
-  wins, proposals, questions, the planning tree with progress and health, the portfolio with hours and ICE). The
+  wins, proposals, questions, the planning tree with progress and health, the portfolio with hours and ICE, and the
+  Drive doc links of opportunities and processes with their suggestions, sync and close state). The
   input is the demo ledger and **generated ledgers** written by Brain 2's own writer:
-  - all 65 types;
+  - all 67 types;
   - legacy IDs;
   - unicode, including U+2028 inside strings;
   - supersedes, merges, reopen cycles;

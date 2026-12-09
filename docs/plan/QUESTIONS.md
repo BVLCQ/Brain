@@ -103,3 +103,17 @@ a GitHub mirror, Dokku). Five questions, answered:
 
 The reading of these answers is [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md); the move is task
 P0-09.
+
+### Q-08 What happens to Brain 2's changes after the oracle pin? (2026-12-09)
+
+Brain 2 shipped 2.65.1 to 2.69.2 (PRs `#266`–`#275`, 2026-12-02 to 2026-12-08) after the oracle was pinned at
+`90a776a`. Three of them are features, against A-04. Three answers:
+
+1. **Closing opportunities in Drive** (2.67.0): kept in Brain 3, as a door action approved per opportunity,
+   interactive only (J-08). 2.67.1's rename after a title change comes with it: interactive only, no gate of its
+   own, under the door's standing approval.
+2. **The oracle** moves to `cedf8dd` (2.69.2), so import parity covers the two new event types
+   (`doc.close_approved`, `doc.closed`).
+3. **The freeze** is reconfirmed: Brain 2 takes bug fixes only (A-04).
+
+Every change is mapped in [`12-v2-defects-and-fixes.md`](../reference/v2/12-v2-defects-and-fixes.md).

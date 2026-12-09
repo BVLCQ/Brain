@@ -88,6 +88,11 @@ stays off, and Conexões › Google gives the reason.
   The choice is remembered for each export kind (J-03).
 - **Replace.** A new export of the same kind and subject replaces the older file at each destination. The replaced
   version is kept (locally in `.previous/`, on Drive as a file revision), so Desfazer can restore it.
+  - **On Drive the file is updated in place, never trashed and created again** (J-09): its ID, and so its link, must
+    stay the same. When the agent's connector cannot rewrite a file's content, the export goes through a Google Drive
+    for desktop folder (which updates the same file); for the Markdown export only, a Google Doc rewritten through the
+    Docs tools also works. The interactive HTML export needs one of the first two. P0-07 records which path each
+    connector allows.
 - **Approval.** Writing to the local folder needs none. Writing to Drive passes the door gate (§2).
 
 ## 5. Goal export (C-09)
@@ -120,7 +125,7 @@ stays off, and Conexões › Google gives the reason.
   verifies it, switches to it, and keeps the previous one for rollback. The restore also brings back the setup
   preferences.
 
-## 7. Opportunity folders and one-pagers (J-05)
+## 7. Opportunity folders and one-pagers (J-05, J-08)
 
 The door is switched on once. After that, the agent acts alone, with this door's tools, in the pipeline and in
 Auto-sync, and reports what it did. It works inside one root folder the owner gives:
@@ -132,12 +137,50 @@ Auto-sync, and reports what it did. It works inside one root folder the owner gi
 - **Resumo: owned by Brain.** Two tables derived from the database, written into named ranges `brain:*`. When Brain
   changes, the tables are rewritten. If someone edited a table and it now disagrees with Brain, Brain does not
   overwrite it. Instead it opens a question (`o Brain vale` / `o doc vale`), and the agent applies the answer.
+  - Reading the tables back ignores Markdown separator rows of any alignment (`---`, `:--`, `--:`, `:-:`, with or
+    without spaces). A separator is never a value, so it never opens a question (Brain 2 2.67.1).
+  - **Evolução da solução** (Brain 2 2.69.0) is a Resumo row computed from the opportunity's history: the reworded
+    title, each status change with its reason, the project or deliverable that took it over, and the owner's
+    notes. Opportunities it cites appear as `ID: Título`, linked to their one-pager when they have one. When the
+    opportunity joined a project after the one-pager was written, the row's first line says the Detalhamento
+    describes the earlier idea.
+  - The doc's title is a named range too, and follows the opportunity's title.
+  - **Upgrade.** A one-pager written with an older layout (from Brain 2, or an earlier Brain 3) is upgraded in
+    place: the missing rows and ranges are inserted without touching the Detalhamento, and the links written are
+    recorded, so the next sync finds nothing to do. Until a doc is upgraded, sync writes only the ranges it has,
+    and does not fail.
 - **Detalhamento: owned by the editors.**
   - The agent writes it once, at creation: proposal, procedures, what to do and not do, and a timeline.
   - After that, it **only suggests**, based on new context, and never edits. Suggestions use the Docs API's suggest
     mode (`writeMode: SUGGEST`), as in Brain 2.
-- **What it never does.** It never deletes, renames, moves or shares. It refuses a folder outside the root and a
-  second one-pager. Every ID appears as `ID: Título`, and an opportunity with a one-pager becomes a link.
+- **Its own sources.** The door creates the two sources it needs, the root folder and each registered one-pager
+  (`drive` and `drive-doc` on Fontes), in any presence, because the owner approved the door when he switched it on.
+  It only creates: re-pointing an existing source, or turning a disabled one back on, stays the owner's. Every
+  other `Source` change still needs the owner (§7 of [`07`](07-agents-and-pipeline.md)).
+- **One one-pager.** Before creating a one-pager, the agent looks in the opportunity's folder for a doc with the
+  same name, so a run that failed halfway never leaves a second doc.
+- **"Relacionado"** shows each ID once: `Entregável — PROJ-8.4: Título — em PROJ-8: Projeto`.
+- **Closing** (J-08). Brain lists the opportunities whose Drive items can be closed, and shows the plan for one:
+  - delivered (`entregue`): the prefix `[Done] ` on the folder and the one-pager;
+  - dropped (`descartada`): the whole folder (one-pager and `Fontes`) to the Drive trash, recoverable for 30 days;
+    with no folder, the one-pager alone.
+
+  Undo restores from the trash, or strips the prefix. A reopened opportunity keeps its `closed` mark (the Drive
+  items stay as they are), and an approval given before a status change no longer counts.
+
+  The owner approves each opportunity on its own (`exact_payload`, with the Drive request shown), in an
+  interactive session only. The agent applies it with a tool that only interactive runs get (Brain 2's
+  `close_tools`), and Brain records each item. Recording is refused without the approval, for an action that does
+  not match the status (rename only when delivered, trash only when dropped), for a name without the prefix, and
+  after the opportunity is reopened. Auto-sync only counts what is left to close. A renamed one-pager stays
+  watched; a trashed one leaves Fontes.
+- **Renaming after a title change** (J-08). When the owner changes an opportunity's title, Brain lists the folder
+  and one-pager to rename (keeping a `[Done] ` already applied). The rename has no gate of its own (it keeps what
+  Brain created in line with Brain) and runs interactively, with the closing tool. It is recorded on the existing doc
+  link (`renamed_from`). Unattended runs only list it.
+- **What it never does.** It never deletes for good, moves or shares, and renames only as above. It refuses a folder
+  outside the root and a second one-pager. Every ID appears as `ID: Título`, and an opportunity with a one-pager
+  becomes a link.
 
 ## 8. Feedback as GitHub issues (J-06)
 

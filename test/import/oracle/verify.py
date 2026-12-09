@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the Brain 2 oracle: all 65 event types, determinism, and demo + seeds 1..N dumps.
+"""Verify the Brain 2 oracle: all 67 event types, determinism, and demo + seeds 1..N dumps.
 
 Usage:
     python3 -I test/import/oracle/verify.py [--brain2 PATH] [--out DIR] [--seeds 10] [--events 110]
@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     from brainlib import demo, schema
 
     expected_types = set(schema.TYPES.keys())
-    assert len(expected_types) == 65, f"Expected 65 Brain 2 event types, got {len(expected_types)}"
+    assert len(expected_types) == 67, f"Expected 67 Brain 2 event types, got {len(expected_types)}"
 
     out_dir = args.out.resolve() if args.out else None
     if out_dir:
@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         if out_dir:
             (out_dir / "demo.json").write_text(demo_json_a, encoding="utf-8")
 
-        # 2. Seeds 1..N: all 65 types + edge cases + determinism check
+        # 2. Seeds 1..N: all 67 types + edge cases + determinism check
         for seed in range(1, args.seeds + 1):
             dir_a = tmp_path / f"seed-{seed:02d}-a"
             generate.generate_instance(seed, args.events, dir_a, brain2_dir, now_iso=args.now)
@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
             json_a = dump_state.canonical_json(payload_a)
             hash_a = _sha256(json_a)
 
-            # Coverage assertions: all 65 event types present
+            # Coverage assertions: all 67 event types present
             got_types = set(payload_a["event_counts"].keys())
             missing = sorted(expected_types - got_types)
             assert not missing, f"Seed {seed} missing event types: {missing}"

@@ -10,7 +10,8 @@ owner-data gate.
 
 **Brain 2 has moved since then.** It reached `c78266e` (2.64.1) on 2026-11-30 (e.g. 17 `/api/` bridge routes vs 16
 at `0399292`), and then `90a776a` on 2026-12-01 (PRs `#260`, `#262`, `#263`, plus open PRs `#259`, `#261`, `#264`,
-`#265`, resolving security and UX issues `#213`–`#258`). Re-measure anything you depend on against the commit pinned in
+`#265`, resolving security and UX issues `#213`–`#258`), and `cedf8dd` (2.69.2) on 2026-12-08 (PRs `#266`–`#275`, mapped in
+`12-v2-defects-and-fixes.md`; Q-08). Re-measure anything you depend on against the commit pinned in
 P0-03. When a map and the code disagree, the code wins: fix the map in the same PR.
 
 **The destinations predate the owner's rulings.** The "v3 destination" columns were written before the rulings in
@@ -27,7 +28,7 @@ Paths inside these files (`spec/…`, `appendix/…`, `plan/…`) refer to the o
 
 | File | What it maps |
 |---|---|
-| `A-event-types.md` | the 65 ledger event types → models and history (`v2_<type>` on import) |
+| `A-event-types.md` | the 67 ledger event types → models and history (`v2_<type>` on import) |
 | `B-test-files.md` | the 134 test files (1,767 test methods) → port, rewrite or drop |
 | `C-cli-to-v3-map.md` | the 213 command paths → web screen, JSON command, MCP action, or dropped |
 | `D-module-map.md` | Python modules, panel JS/CSS, services and scripts → destination |

@@ -63,11 +63,13 @@ For each agent the owner uses, with its Google connector:
 - **Drive:**
   - create a folder;
   - upload Markdown and HTML at a realistic size, and a binary file (a backup zip);
-  - replace a file and keep its revision.
+  - replace a file's content and keep its revision, **with the same file ID** (J-09: never trash and create again, the
+    link would change). If the connector cannot, record the fallback: a Google Doc rewritten through
+    the Docs tools, or a Google Drive for desktop folder.
 - **Docs:**
   - create a Doc;
   - write and rewrite named ranges `brain:*`;
-  - leave suggestions (the Docs API supports `writeMode: SUGGEST`, per
+  - leave suggestions, as Brain 2 already does (the Docs API supports `writeMode: SUGGEST`, per
     [Google](https://developers.google.com/workspace/docs/api/how-tos/suggestions));
   - read the result back.
 - **Unattended:** each of these in the agent's restricted mode, with only that door's tools allowed.

@@ -232,6 +232,25 @@ def dump_instance(instance_dir: Path, brain2_dir: Path, now_iso: str = DEFAULT_N
         "counts": pf["counts"],
     }
 
+    doc_links = [
+        {
+            "target": oid,
+            "ref": d.ref,
+            "kind": d.kind,
+            "title": d.title,
+            "date": _iso(d.date),
+            "watch": bool(d.watch),
+            "read": _iso(d.read),
+            "suggestions": [{"date": _iso(s.get("date")), "what": s.get("what")} for s in d.suggestions],
+            "synced": d.synced,
+            "synced_on": _iso(d.synced_on),
+            "close_approved": getattr(d, "close_approved", ""),
+            "closed": getattr(d, "closed", ""),
+        }
+        for oid, o in sorted({**st.opportunities, **st.processes}.items())
+        for d in getattr(o, "docs", [])
+    ]
+
     artifacts = [
         {
             "id": a.id,
@@ -270,6 +289,7 @@ def dump_instance(instance_dir: Path, brain2_dir: Path, now_iso: str = DEFAULT_N
         },
         "portfolio": portfolio_out,
         "artifacts": artifacts,
+        "doc_links": doc_links,
         "event_counts": event_counts,
     }
 

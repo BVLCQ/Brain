@@ -17,7 +17,7 @@ toolchain and the oracle harness.
    file and line; in CI it names the rule only; it never prints the term. `main` requires `data-gate (status)` and
    `ci`. Bugbot reviews PRs.
 2. The evidence runner captures and uploads screenshots and a video for a PR.
-3. The Brain 2 oracle dumps canonical JSON for the demo and for generated instances covering all 65 event types.
+3. The Brain 2 oracle dumps canonical JSON for the demo and for generated instances covering all 67 event types (65 at the first pin).
 4. The install spike has measured numbers per platform, and its packaging ADR is written.
 5. Hindsight 1.3's endpoints are verified at a pinned digest. LM Studio installs and serves `bge-m3` with no window,
    and the keyword-search language is chosen.
@@ -125,7 +125,7 @@ toolchain and the oracle harness.
 - **Port from:** Brain 2 `brainlib/state.py`, `planning.py`, `model.py`, `portfolio.py`, `demo.py`, and the `core.py`
   writer.
 - **Do:**
-  1. Pin Brain 2 at a commit of its public repository and record it in `test/import/oracle/BRAIN2_COMMIT` (at least `90a776a`, carrying the 2026-12-01 security fixes).
+  1. Pin Brain 2 at a commit of its public repository and record it in `test/import/oracle/BRAIN2_COMMIT` (at least `90a776a`, carrying the 2026-12-01 security fixes; moved to `cedf8dd` on 2026-12-09, Q-08).
   2. Write `dump_state.py <instance-dir>`, which prints canonical JSON (sorted keys, ISO dates) of:
      - people with aliases;
      - tasks, with every derived field (effective status, late, blocked, suggested due);
@@ -134,9 +134,10 @@ toolchain and the oracle harness.
      - the planning tree, with computed progress, declared progress and health;
      - the portfolio, with hours/month and ICE;
      - artifacts with their originals;
+     - the Drive doc links of opportunities and processes (suggestions, sync, close state);
      - the count of events by type.
   3. Write `generate.py --seed N --events M`. It drives **Brain 2's own writer** to produce valid instances covering:
-     - all 65 types;
+     - all 67 types;
      - legacy IDs;
      - unicode (accents, U+2028, U+2029 and U+0085 inside strings); invoke Brain 2's Python with `python3 -I`.
      - very long titles;
@@ -145,7 +146,7 @@ toolchain and the oracle harness.
      - lateral opportunity stages.
   4. Add the `import.yml` CI job, which checks out the pinned commit and runs Python 3.12.
 - **Tests:**
-  - the generator emits every one of the 65 types (it asserts per-type counts);
+  - the generator emits every one of the 67 types (it asserts per-type counts);
   - the same seed gives the same JSON (hash compared).
 - **Done when:** the CI job uploads oracle JSON for the Brain 2 demo and seeds 1–10, and the determinism test is
   green.

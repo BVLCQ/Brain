@@ -74,7 +74,7 @@ it, Brain 2 is right and the spec has a bug. Follow Brain 2 and fix the spec in 
 
 ```bash
 git clone https://github.com/BVLCQ/second-brain-framework ~/Github/oss/brain2
-git -C ~/Github/oss/brain2 checkout "$(cat test/import/oracle/BRAIN2_COMMIT 2>/dev/null || echo 90a776a)"
+git -C ~/Github/oss/brain2 checkout "$(cat test/import/oracle/BRAIN2_COMMIT 2>/dev/null || echo cedf8dd)"
 ```
 
 It needs Python 3.11 or later. Never push to it: Brain 2's own work is tracked in its repository (A-04).
@@ -212,8 +212,10 @@ All facts are dated. Re-measure anything older than two weeks before you depend 
 | MCP | 14 read-only tools |
 
 **Brain 2 today:** reached `c78266e` (2.64.1) on 2026-11-29 (17 `/api/` bridge routes) and `90a776a` on 2026-12-01
-(PRs `#260`, `#262`, `#263` plus open PRs `#259`, `#261`, `#264`, `#265` for `#213`–`#258`, all carried into
-[`reference/v2/12-v2-defects-and-fixes.md`](reference/v2/12-v2-defects-and-fixes.md)).
+(PRs `#260`, `#262`, `#263` plus open PRs `#259`, `#261`, `#264`, `#265` for `#213`–`#258`), then `cedf8dd` (2.69.2)
+on 2026-12-08 (PRs `#266`–`#275`, adding event types 66 and 67), all carried into
+[`reference/v2/12-v2-defects-and-fixes.md`](reference/v2/12-v2-defects-and-fixes.md). The freeze is reconfirmed:
+Brain 2 takes bug fixes only (A-04, Q-08).
 
 **The delivery platform**, read on 2026-12-09:
 

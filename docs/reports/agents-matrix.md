@@ -178,3 +178,15 @@ All live probes ran against an ephemeral Rails server on `http://127.0.0.1:3106`
 1. **ADR-0002 is confirmed:** Mounting `mcp` `1.12.0` (`StreamableHTTPTransport`, stateless + JSON responses + DNS rebinding protection + Bearer verifier) in Rails and dispatching internally via `Rails.application.routes.call(env)` adds `< 0.5 ms` in-process and enforces one controller/auth/validation path across HTML, JSON, CLI and MCP.
 2. **Two verified unattended engines:** Both **Claude Code** (`--strict-mcp-config --tools "" --allowedTools ... --permission-mode dontAsk`) and **Hermes Agent** (`-t mcp-<server>` with `tools.include` allowlist) pass the strict F-08 unattended escape test with zero bypass flags. Claude Code also proved scoped `Bash(bin/brain *)` allowlisting.
 3. **Strict separation for Cursor & Codex:** Because Cursor loads global `~/.cursor/mcp.json` even with `CURSOR_CONFIG_DIR` and lacks a built-in tool strip flag, and Codex is not live-verified for no-shell restriction, Brain 3's `AgentAdapter` registry should default `unattended_capable: true` only for Claude Code and Hermes Agent.
+
+## Addendum 2026-12-09: lessons from Brain 2 2.66.1 and 2.69.2 (not yet verified in Brain 3)
+
+- **Project settings leak into headless runs.** Claude Code merges the `.claude/settings.json` of its working
+  directory into a `-p` run, and a deny rule there beats the run's allowances (Brain 2 2.66.1, proven there with a
+  real `claude` probe). Brain 3 starts restricted runs from a directory it controls and records the effective
+  permissions probed in that directory (`spec/07` §5, `P4-11`).
+- **Cursor `--trust` is not a bypass.** Headless Cursor stops at "do you trust this directory?" without `--trust`
+  (or `--force`). `--trust` only accepts the folder Brain chose; `--force` runs every command and stays forbidden
+  (Brain 2 2.69.2). Cursor stays interactive-only here; if Brain ever starts Cursor itself, it passes `--trust` and
+  never `--force` (`P4-08`).
+
