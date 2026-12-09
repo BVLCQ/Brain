@@ -426,7 +426,24 @@ def generate_instance(seed: int, target_events: int, out_dir: Path, brain2_dir: 
         {"type": "doc.unlinked", "id": "OPP-0001", "date": d(-1), **owner,
          "data": {"target": "OPP-0001", "ref": "https://example.com/docs/opp-0001"}},
     ])
-    # 66-67 (Brain 2.67.0): closing a dropped opportunity's Drive folder, approved per item by the owner
+    # 66-67 (Brain 2.67.0): closing in Drive, approved per item by the owner. Dropped: the folder goes to the trash.
+    # Delivered: folder renamed with "[Done] ". A one-pager stays linked with a suggestion, so dumps carry one.
+    b.record([
+        {"type": "doc.linked", "id": "OPP-0002", "date": d(-3), **owner,
+         "data": {"target": "OPP-0002", "kind": "one-pager", "ref": "https://example.com/docs/opp-0002",
+                  "title": "One-pager — OPP-0002: Reservas online do balcão"}},
+        {"type": "doc.suggested", "id": "OPP-0002", "date": d(-2), **agent,
+         "data": {"target": "OPP-0002", "ref": "https://example.com/docs/opp-0002", "what": "incluir horário de pico"}},
+        {"type": "opportunity.status", "id": "OPP-0001", "date": d(-2), **owner, "data": {"status": "entregue"}},
+        {"type": "doc.linked", "id": "OPP-0001", "date": d(-2), **owner,
+         "data": {"target": "OPP-0001", "kind": "pasta", "ref": "https://example.com/drive/opp-0001",
+                  "title": "OPP-0001: Controle de rendimento da fornada"}},
+        {"type": "doc.close_approved", "id": "OPP-0001", "date": d(-1), **owner,
+         "data": {"target": "OPP-0001", "ref": "https://example.com/drive/opp-0001", "action": "rename"}},
+        {"type": "doc.closed", "id": "OPP-0001", "date": d(0), **agent,
+         "data": {"target": "OPP-0001", "ref": "https://example.com/drive/opp-0001", "action": "rename",
+                  "name": "[Done] OPP-0001: Controle de rendimento da fornada"}},
+    ])
     b.record([
         {"type": "doc.linked", "id": "OPP-0003", "date": d(-3), **owner,
          "data": {"target": "OPP-0003", "kind": "pasta", "ref": "https://example.com/drive/opp-0003",

@@ -74,7 +74,7 @@ Unattended column: `refused` = the writer refuses the type for a token with pres
 | 64 | `doc.suggested` | doclink |  | `target`, `ref`, `what` |  |  |  | `oppdrive.suggested` | `State::DocLinks` | X |
 | 65 | `doc.synced` | doclink |  | `target`, `ref`, `fields` |  |  |  | `oppdrive.synced` | `State::DocLinks` | X |
 | 66 | `doc.close_approved` | doclink |  | `target`, `ref`, `action` (`rename` \| `trash`) |  | refused | yes | `oppdrive.close` (approval per opportunity, J-08) | `State::DocLinks` (`close_approved`; cleared when the status changes) | X |
-| 67 | `doc.closed` | doclink |  | `target`, `ref`, `action`; `name` starting `[Done] ` for `rename` |  | refused |  | `oppdrive.closed` (needs the matching approval) | `State::DocLinks` (`closed`) | X |
+| 67 | `doc.closed` | doclink |  | `target`, `ref`, `action`; `name` starting `[Done] ` for `rename` |  | refused |  | `oppdrive.closed` (needs the matching approval) | `State::DocLinks` (`closed`; for `rename`, `name` becomes the link's title) | X |
 
 ## New in v3 (additive)
 

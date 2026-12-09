@@ -90,7 +90,7 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 |---|---|---|
 | 1 | serviços | Hindsight up? Apply safe repairs (B-04); never install anything unattended |
 | 2 | repositórios | fetch the local repositories |
-| 3 | agente | mint a run token (presence `unattended`), start the configured agent restricted to Brain's tools, the read connectors allowed on Fontes and, when that door is on, the opportunity door's tools (J-05, [ADR-0007](../adr/0007-google-through-the-agents-connector.md)), with no shell and no file edits (F-08); prompt `update` |
+| 3 | agente | mint a run token (presence `unattended`), start the configured agent restricted to Brain's tools, the read connectors allowed on Fontes and, when that door is on, the opportunity door's tools except the closing tool (J-05, J-08, [ADR-0007](../adr/0007-google-through-the-agents-connector.md)), with no shell and no file edits (F-08); prompt `update` |
 | 4 | foco | list future focus blocks of closed tasks; removing them waits for the owner (D-10) |
 | 5 | memória | sync the banks |
 | 6 | exportações | refresh goal exports in local folders (C-09) |
@@ -132,6 +132,10 @@ details. Detection highlights; the owner's click connects (U4). "Conectar" runs 
    (`brain skill install`, F-07).
 4. Install the recall hook where the agent has one (H-05).
 5. Run **"testar agora"**: call `brain_overview` through the agent's registration path and show the answer.
+
+A registration may name the agent's own config folder (Claude Code's `CLAUDE_CONFIG_DIR`; Brain 2 2.68.0), so Brain's
+runs use a separate login of that agent, for example the account that holds its Google connector. Empty means the
+agent's default account. Every run and probe Brain starts for that agent uses it.
 
 "Desconectar" removes the block, the skill and the hook, and revokes the token. Health checks each registration
 daily and reports drift.

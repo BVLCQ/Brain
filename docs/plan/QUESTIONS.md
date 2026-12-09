@@ -90,8 +90,9 @@ holds the exact line. It is the one place the owner's name may appear, and the d
 Brain 2 shipped 2.65.1 to 2.69.2 (PRs `#266`–`#275`, 2026-12-02 to 2026-12-08) after the oracle was pinned at
 `90a776a`. Three of them are features, against A-04. Three answers:
 
-1. **Closing opportunities in Drive** (2.67.0, with 2.67.1's rename on a title change): kept in Brain 3, as a door
-   action approved per opportunity, interactive only (J-08).
+1. **Closing opportunities in Drive** (2.67.0): kept in Brain 3, as a door action approved per opportunity,
+   interactive only (J-08). 2.67.1's rename after a title change comes with it: interactive only, no gate of its
+   own, under the door's standing approval.
 2. **The oracle** moves to `cedf8dd` (2.69.2), so import parity covers the two new event types
    (`doc.close_approved`, `doc.closed`).
 3. **The freeze** is reconfirmed: Brain 2 takes bug fixes only (A-04).

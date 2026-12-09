@@ -88,6 +88,10 @@ stays off, and Conexões › Google gives the reason.
   The choice is remembered for each export kind (J-03).
 - **Replace.** A new export of the same kind and subject replaces the older file at each destination. The replaced
   version is kept (locally in `.previous/`, on Drive as a file revision), so Desfazer can restore it.
+  - **On Drive the file is updated in place, never trashed and created again** (owner, 2026-12-09): its ID, and so
+    its link, must stay the same. When the agent's connector cannot rewrite a file's content, the export goes as a
+    Google Doc rewritten through the Docs tools, or through a Google Drive for desktop folder (which updates the same
+    file). P0-07 records which path each connector allows.
 - **Approval.** Writing to the local folder needs none. Writing to Drive passes the door gate (§2).
 
 ## 5. Goal export (C-09)
@@ -157,7 +161,11 @@ Auto-sync, and reports what it did. It works inside one root folder the owner gi
 - **"Relacionado"** shows each ID once: `Entregável — PROJ-8.4: Título — em PROJ-8: Projeto`.
 - **Closing** (J-08). Brain lists the opportunities whose Drive items can be closed, and shows the plan for one:
   - delivered (`entregue`): the prefix `[Done] ` on the folder and the one-pager;
-  - dropped (`descartada`): the whole folder (one-pager and `Fontes`) to the Drive trash, recoverable for 30 days.
+  - dropped (`descartada`): the whole folder (one-pager and `Fontes`) to the Drive trash, recoverable for 30 days;
+    with no folder, the one-pager alone.
+
+  Undo restores from the trash, or strips the prefix. A reopened opportunity keeps its `closed` mark (the Drive
+  items stay as they are), and an approval given before a status change no longer counts.
 
   The owner approves each opportunity on its own (`exact_payload`, with the Drive request shown), in an
   interactive session only. The agent applies it with a tool that only interactive runs get (Brain 2's
@@ -166,8 +174,9 @@ Auto-sync, and reports what it did. It works inside one root folder the owner gi
   after the opportunity is reopened. Auto-sync only counts what is left to close. A renamed one-pager stays
   watched; a trashed one leaves Fontes.
 - **Renaming after a title change** (J-08). When the owner changes an opportunity's title, Brain lists the folder
-  and one-pager to rename (keeping a `[Done] ` already applied). The rename runs interactively, with the closing
-  tool, and is recorded on the existing doc link. Unattended runs only list it.
+  and one-pager to rename (keeping a `[Done] ` already applied). The rename has no gate of its own (it keeps what
+  Brain created in line with Brain) and runs interactively, with the closing tool. It is recorded on the existing doc
+  link (`renamed_from`). Unattended runs only list it.
 - **What it never does.** It never deletes for good, moves or shares, and renames only as above. It refuses a folder
   outside the root and a second one-pager. Every ID appears as `ID: Título`, and an opportunity with a one-pager
   becomes a link.
