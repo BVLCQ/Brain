@@ -5,7 +5,7 @@ The building agent starts at [`../MASTER-PROMPT.md`](../MASTER-PROMPT.md). This 
 | File | What it is |
 |---|---|
 | [`roadmap.md`](roadmap.md) | phases, lanes, the critical path, the owner's checkpoints, the definition of done, risks |
-| [`phases/`](phases/) | one file per phase, task by task. Each task is one branch, one PR and one card |
+| [`phases/`](phases/) | one file per phase, task by task. Each task is one issue and one card; PRs carry one scope of tasks, one commit per task (A-14) |
 | [`QUESTIONS.md`](QUESTIONS.md) | open questions for the owner, each with options, a recommendation and the default the builder follows meanwhile |
 | [`jira-cards.md`](jira-cards.md) | a suggested card per task (PT-BR), grouped in one epic per phase, for the owner's tracker (A-03) |
 

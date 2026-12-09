@@ -25,3 +25,4 @@ page: Context · Decision · Consequences · Status.
 | [0006](0006-originals-in-active-storage.md) | Original files in Active Storage | accepted (interpretation of C-02) |
 | [0007](0007-google-through-the-agents-connector.md) | Google through the agent's connector | accepted (owner ruling, Q-01) |
 | [0008](0008-packaging-and-distribution.md) | Packaging and distribution | accepted (interpretation of B-03, B-05, B-06, L-03) |
+| [0009](0009-delivery-through-the-local-pipeline.md) | Delivery through the local Forgejo pipeline | accepted (owner rulings A-11–A-15, Q-07; points 2, 3, 4, 5 and 10 are interpretations) |

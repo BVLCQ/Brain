@@ -2,20 +2,41 @@
 
 The short version is in [`AGENTS.md`](../../AGENTS.md). This file is the long version, task by task.
 
-## 1. Pick up a task
+**Two modes.** Brain is moving to the owner's local delivery pipeline: Forgejo, Brain's own runner, the Hermes
+reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
+[ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md)).
 
-1. Take the next open task in the current phase (`docs/plan/phases/phase-N-*.md`). The roadmap
-   ([`docs/plan/roadmap.md`](../plan/roadmap.md)) says which phases may run in parallel. When you start a phase,
-   apply the version policy in [`stack.md`](stack.md) first (A-10).
-2. Read, in this order:
+- **This file describes the pipeline mode.**
+- **Until P0-09 merges,** PRs live on GitHub, one task per PR, and §7's transition rule applies.
+
+## 1. Pick up a scope
+
+1. **Take the open task issues of the current phase** (label `phase-N`, opened from
+   `docs/plan/phases/phase-N-*.md`). The roadmap ([`docs/plan/roadmap.md`](../plan/roadmap.md)) says which phases may
+   run in parallel. When you start a phase, apply the version policy in [`stack.md`](stack.md) first (A-10).
+2. **Form the scope** (A-14): tasks that share a feature or a theme, and whose dependencies are merged or inside the
+   scope.
+   - A task with a migration or a data-model change is a scope of its own.
+   - Split a scope that would take hours into two or three sub-scopes.
+   - At most two PRs are in flight: one in review, one being built.
+   - Never build a task that already has an open PR.
+3. **Settle the options.** Every task issue carries a table: `# | Question | Options (A–D) | Recommended | Why`.
+   - A choice a ruling or the spec already makes cites it, as the recommended option.
+   - A choice nothing covers gets four options, a one-line trade-off each, and a recommendation. The lane proceeds on
+     it, and the owner's veto on any row overrides it.
+   - A choice that changes the data model, permissions or routing, with no ruling behind it, is a blocking question:
+     that task waits for his answer. The rest of the scope continues.
+4. **UI tasks get four variations first,** on the issue, before any code, and wait for the owner's letter; pages
+   ported from mockup direction A are already picked (E-08) ([`live-testing.md`](live-testing.md) §9).
+5. Read, in this order:
    - the rulings the task cites (`docs/product/decisions.md`);
    - the spec section;
    - the ADRs it touches;
    - the Brain 2 reference it ports (`docs/reference/v2/`);
    - the comparable code in the reference apps ([`sota.md`](sota.md)).
-3. Write the plan into the PR description draft before coding: the business flow, files to touch, migrations, the
+6. Write the plan into the PR description draft before coding: the business flow, files to touch, migrations, the
    test strategy (which presences, which boundaries), and the evidence you will capture.
-4. If something is ambiguous, check `docs/plan/QUESTIONS.md`. If the question is new, add it there with the options and
+7. If something is ambiguous, check `docs/plan/QUESTIONS.md`. If the question is new, add it there with the options and
    a recommendation, and continue on the recommended default. Never block on a question, and never reopen a ruling.
 
 ## 2. Worktree and branch
@@ -29,13 +50,17 @@ bin/rails tailwindcss:build     # app/assets/builds is per checkout
 bin/rails test                  # green before you start
 ```
 
-- One workstream is one branch and one worktree. Name the branch after the task (`p2-07-review-queue`).
+- One scope is one branch and one worktree. Name the branch after its first task and theme (`p2-07-review-queue`).
+- **You own git.** Children write code, tests and docs in a worktree each and never commit, push, open PRs or run the
+  suites. You stack their work onto the scope's branch, resolve conflicts there, and run every test and capture.
 - `.worktrees/` is git-ignored.
 - Remove the worktree after the merge: `git worktree remove .worktrees/p2-07-review-queue`.
 
 ## 3. Commits
 
 - Small, each green. The subject is imperative and in English: `Add the review queue query`.
+- **One commit per task** in a scope PR, named for the task, with its `Task:` trailer. The rebase merge replays the
+  commits onto `main`, so a fix is its own commit, never folded into a merge commit.
 - The trailers are provenance:
   - `Task: P2-07`, the plan task the commit implements;
   - `Trivial: <reason>`, for anything outside a plan task (a typo, a dependency bump).
@@ -70,7 +95,10 @@ contains any of the following:
   dumps and backups, keystores and cipher text. Brain 2's `OPAQUE_SUFFIXES` and `OPAQUE_MAGIC` are the list;
 - images or videos outside `docs/mockups/` and `test/fixtures/files/` that were not produced by the evidence runner;
 - the author and committer of every new commit, checked as Brain 2 checks them. Commits use the GitHub no-reply
-  address.
+  address. That includes the commits the pipeline writes: rebase merges and the fixer's commits
+  ([ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §2);
+- the build machine's names: the tailnet, private-network IPs and the registry host. Workflows read them from
+  repository variables.
 
 ### The private term list
 
@@ -113,21 +141,27 @@ committed**, because publishing it would publish the very data it protects.
 |---|---|---|
 | `pre-commit` and `pre-push` hooks; `script/data-gate` | the staged diff; the pushed range | rule, file and line, **never the value** |
 | `script/data-gate --all` | the whole tree | the same |
-| `.github/workflows/data-gate.yml` | the PR tip against `main` | rule names only. For the private list, **one bit**: "a private term appears", with no file, line or count |
+| `.forgejo/workflows/data-gate.yml` | the PR tip against `main`; a required status | rule names only. For the private list, **one bit**: "a private term appears", with no file, line or count |
+| `.forgejo/workflows/mirror.yml` | the range it is about to publish to GitHub; on any finding it pushes nothing | the same |
+| `.github/workflows/data-gate.yml` | every push to the public mirror's `main`; a backstop that raises the alarm | the same |
 
-The CI log is public, and anyone can open a PR with files they name. If the log printed a path for one candidate
-term and not for another, it would reveal which names are on the list. So CI prints none.
+Until P0-09 merges, `.github/workflows/data-gate.yml` is the PR gate, on `pull_request_target`.
 
-`data-gate.yml` is its own workflow, ported from Brain 2:
+The GitHub log is public, and on GitHub anyone can open a PR with files they name. If the log printed a path for one
+candidate term and not for another, it would reveal which names are on the list. So CI prints none, on Forgejo too.
+
+`data-gate.yml` is its own workflow, ported from Brain 2. The Forgejo copy keeps the same design; if Forgejo runs the
+PR's copy, the job checks out `main`'s `script/data-gate` before scanning (ADR-0009 §2):
 
 - Its triggers are `pull_request_target` and `push` to `main`. It therefore always runs **`main`'s copy** of the
   workflow and of `script/data-gate`, so a PR cannot edit the gate that judges it.
 - It checks out the PR tip into a detached worktree and scans it. It never runs the PR's code.
 - The job has **no `if:`**, because on `pull_request` a skipped job counts as passing.
 - The secret reaches only the gate step's `env:`. There is no `${{ secrets.* }}` inside `run:`, and no `set -x`.
-- It posts a **commit status** named `data-gate (status)`: `pending` first, then the result. For the gate, branch
-  protection requires that status, never a check run named `data-gate`. A PR's own workflow can create a check run
-  with any name, but a fork's token cannot post a status.
+- It posts a **commit status**: `pending` first, then the result. Branch protection requires that status, never a
+  check run named `data-gate`. On GitHub it is named `data-gate (status)`. On Forgejo, protection names the exact
+  context, copied from a real run. A PR's own workflow can create a check run with any name, but a fork's token
+  cannot post a status.
 
 A gate change applies to PRs opened **after** it merges, because `pull_request_target` runs `main`'s copy. A PR that
 changes the gate is therefore proved before the merge with a throwaway mirror workflow (P0-01).
@@ -164,7 +198,7 @@ Passing the gate does not replace reading your own diff.
 
 ## 6. The pull request
 
-- **Title:** `P2-07 Review queue: one anatomy for questions, proposals and gates`.
+- **Title:** its task IDs, then the scope: `P2-07 P2-08 Review queue and question threads`.
 - **Body**, in this order:
   1. **Summary**: what changes for the owner, in two or three sentences.
   2. **Task and rulings**: `Task: P2-07` · rulings `E-09, D-08` · Jira card key, if the owner created one.
@@ -176,30 +210,57 @@ Passing the gate does not replace reading your own diff.
   7. **Risks and undo**: what could go wrong, and how the owner undoes it.
   8. **Outbound**: say so if the PR adds a flow of the owner's data to a third party (STYLE, "Talking to the outside
      world").
-- Related tasks delivered together ride one PR.
+  9. **Scope table**: each task, its commit, the option built from its table, and its evidence. The task issues close
+     when the PR merges.
+- Create the PR and set its body from a file, never from inline JSON in a shell command.
 
 ## 7. Review and merge (M-04)
 
-The owner's ruling: "If Bugbot approves, then merge. If Bugbot is out of credits, merge on CI. Don't need to wait for
-my approval."
+The owner's ruling, as rewritten on 2026-12-04 (M-04, A-11): the reviewer's status, CI and the data gate green on
+the current head, no unanswered owner comment, no `hold`, `main` green, then the pipeline merges. No owner approval.
 
-1. CI runs on every push: the test matrix, the system tests, the data gate, the clean-install jobs when install files
-   change ([`testing.md`](testing.md) §8).
-2. **Cursor Bugbot** reviews the PR's **current head**.
-   - Wait until that review exists on that head.
-   - A skipped check, a review of an older commit, or a dead watcher is **not** the review.
-3. Weigh each finding:
-   - fix what holds (new commit, new head, new review);
-   - answer what doesn't, in the thread, with the reason.
-4. **Merge** with a squash merge, keeping the trailers in the body, when Bugbot has no open blocking finding on the
-   current head **and** CI is green.
-5. **If Bugbot is out of credits** (its check says so), merge on green CI, and write "Bugbot sem créditos; merge com
-   CI verde (M-04)" in the PR.
-6. The owner's approval is not needed. The owner can still revert any merge.
+1. **CI** runs on Forgejo on every push to the PR: the checks, the tests, the system tests, import parity, the clean
+   Ubuntu install when install files change, and the data gate ([`testing.md`](testing.md) §8).
+2. **The Hermes reviewer** wakes on every new head. A head that already has a verdict is not reviewed again.
+   - It posts one comment, with a verdict per task (`APPROVE | APPROVE WITH NITS | REJECT`) and findings as `file:line`,
+     the scenario that breaks and the fix.
+   - It posts one commit status on the head.
+   - A task that touches presence, approvals, secrets, `Outbound`, the data gate or a migration gets a second
+     reviewer. Both must pass on the same commit.
+3. **The fixer**, a different child, applies the clear, low-risk findings, each with its test, in at most two rounds:
+   new head, new CI, new review. Answer in the thread, with the reason, any finding that does not hold.
+4. **The merge check** merges, as a rebase merge, when every condition of the ruling holds. You never merge by hand.
+5. **Stops.** Each stop adds `needs-owner`, a PR comment with options and a recommendation, and a message on the
+   owner's stop channel.
+   - **Red CI:** one re-run, then one fixer round. Still red: eject that task from the scope, sending it back to its
+     issue with a comment, and ship the rest. A single-task PR gets `needs-owner`.
+   - **A stalled review** (no verdict after 20 minutes): one retry on the same head. A second stall marks the status
+     failed and adds `needs-owner`.
+   - **A red `main`:** nothing merges. Make one fix-forward attempt as a new PR, then report.
+   - **A conflict:** rebase on `main`, re-run the gates, push. The new head gets a fresh review. After any merge,
+     rebase the other open PRs.
+6. **The owner's controls.**
+   - The `hold` label pauses a PR, and only he lifts it.
+   - His comment on a PR wakes the builder, which answers and reworks.
+   - `DEPLOY` is his `go`.
+   - He can still revert any merge.
+
+**Transition: until P0-09 merges.** PRs live on GitHub.
+
+1. Cursor Bugbot reviews the PR's current head. Wait until that review exists on that head: a skipped check, a review
+   of an older commit or a dead watcher is not the review.
+2. Fix what holds and answer the rest.
+3. Squash-merge, keeping the trailers, once Bugbot has no open blocking finding and CI is green.
+4. If Bugbot is out of credits, merge on green CI and write "Bugbot sem créditos; merge com CI verde (M-04)" in the
+   PR.
 
 ## 8. After the merge
 
-- Tick the task in its phase file, if the PR didn't already.
+- On `main`, the tests run again. Then the `mirror` job gates the range and pushes `main` to GitHub, where the
+  post-merge jobs run (testing.md §8). A red GitHub job comes back as a Forgejo issue.
+- With `DEPLOY=true`, the preview deploys. Judge it by the release SHA it prints. A failed deploy leaves the old
+  release serving, and its fix goes through a new PR.
+- Tick each task in its phase file, if the PR didn't already.
 - If the task finishes a phase, write the phase report (`docs/reports/phase-N.md`):
   - what shipped;
   - the measurements taken;
@@ -212,8 +273,10 @@ my approval."
 
 - Versions are `3.MINOR.PATCH`. The changelog (`CHANGELOG.md`) opens every version with **one sentence for
   non-technical readers**, which becomes the Novidades entry (B-15), followed by the technical notes.
-- `script/release <version>` checks that `main` is green, tags the version and lets the release workflow build the
-  per-platform artifacts and publish the GitHub Release the app's update check reads ([`../spec/08-install-and-operations.md`](../spec/08-install-and-operations.md) §5).
+- `script/release <version>` checks that `main` is green, tags the version on Forgejo, and waits for the mirror to
+  push the tag. GitHub's release workflow then builds the per-platform artifacts and publishes the GitHub Release
+  that the app's update check reads ([`../spec/08-install-and-operations.md`](../spec/08-install-and-operations.md)
+  §5). A red release job publishes nothing and comes back as a Forgejo issue.
 
 ## 10. Working with the owner
 

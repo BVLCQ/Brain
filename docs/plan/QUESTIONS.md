@@ -28,6 +28,7 @@ the owner says otherwise.
 | [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) | Four action classes (fact, autonomous change, owner act, door) and a closed list of hard signals | D-01 … D-10, G-08, I-06 |
 | [ADR-0004](../adr/0004-secrets-with-rails-encryption.md) | Secrets are Active Record rows encrypted with the instance's keys, because runtime secrets cannot live in a developer-edited credentials file | M-05, B-12 |
 | [ADR-0006](../adr/0006-originals-in-active-storage.md) | Originals live in Active Storage (opaque file names) rather than a browsable folder tree | C-02 |
+| [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §2, §3, §4, §5, §10 | The mirror job runs the data gate before it publishes; the second reviewer also covers presence, approvals, secrets, `Outbound` and the data gate; system tests run in the Forgejo job container, never in the pre-push hook; pages ported from mockup A count as picked (E-08), others wait for the owner's letter; Brain sits under the platform's `repos:` with batch off until the preview `go`, with its own Ruby job image and its own board check | A-11, A-12, A-14, E-08, M-03, M-04 |
 | [ADR-0007](../adr/0007-google-through-the-agents-connector.md) §6 | The weekly backup reaches Drive through a Google Drive for desktop folder; the agent sends an on-demand copy only when its connector can upload a binary | J-04 |
 | [spec/06](../spec/06-doors.md) §3, [spec/07](../spec/07-agents-and-pipeline.md) §5 | Auto-sync no longer removes focus blocks of closed tasks by itself. It lists them, and the owner confirms, because D-10 forbids unattended calendar writes | D-10, J-01 |
 
@@ -84,6 +85,24 @@ holds the exact line. It is the one place the owner's name may appear, and the d
 
 **Answer:** no. The builder continues across phases without waiting and stops only at the owner's checkpoints
 ([`roadmap.md`](roadmap.md)). The owner can still ask for a pause at any phase report.
+
+### Q-07 How does Brain use the local delivery pipeline? (2026-12-04)
+
+The owner set up a local delivery pipeline (Forgejo, one runner per repository, a Hermes reviewer and merge check,
+a GitHub mirror, Dokku). Five questions, answered:
+
+1. **Where the code lives:** Forgejo primary; GitHub `BVLCQ/Brain` stays public as a one-way mirror of `main` and the
+   tags; the Hermes reviewer replaces Bugbot, and M-04 is rewritten (A-11).
+2. **CI the runner cannot do:** every PR gate runs on Brain's Forgejo runner; GitHub Actions keeps only post-merge jobs
+   on the mirror: the macOS clean install, the release matrix, the weekly jobs (A-12).
+3. **Dokku:** each merge deploys a bakery-demo preview, on the tailnet only; `DEPLOY` stays off until the owner's `go`
+   (A-13).
+4. **Plan tasks and the pipeline's issue rules:** apply the brief in full, batching plan tasks by scope too (A-14).
+5. **Feedback issues:** GitHub Issues stay the public intake; a sweep copies each new one into Forgejo with a link
+   back, and comments on GitHub when its fix reaches the mirror (A-15).
+
+The reading of these answers is [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md); the move is task
+P0-09.
 
 ### Q-08 What happens to Brain 2's changes after the oracle pin? (2026-12-09)
 

@@ -25,6 +25,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P0-06 | Prova de MCP, CLI e matriz de agentes | 2+ agentes chamando o Brain; modo restrito de cada um registrado |
 | P0-07 | Prova do Google pelo conector do agente | ferramentas de cada agente mapeadas; escrita testada com e sem supervisão |
 | P0-08 | Relatório da fase 0 | relatório publicado com números e próximos passos |
+| P0-09 | Mudança para o pipeline local de entrega | PR revisado e mesclado pelo pipeline local; o mesmo commit no espelho do GitHub; portão de dados barrando o espelho; prévia pronta e desligada |
 
 ## Fase 1 — Núcleo do domínio
 
