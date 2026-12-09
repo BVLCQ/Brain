@@ -72,8 +72,12 @@ Brain 2's icon and behaviour are kept:
 
 1. Start the service if it is not running.
 2. **Check for an update in the background** and apply it only when one is needed (§5).
-3. **Focus the Brain that is already open**, reusing the existing browser tab where the platform allows it (Brain 2
-   reused tabs through AppleScript on macOS). Otherwise open a new tab with a one-time session link.
+3. **Focus the Brain that is already open**, reusing the existing browser tab where the platform allows it.
+   Otherwise open a new tab with a one-time session link. On macOS, ask each running browser instance by its process
+   ID (JavaScript for Automation, `SBApplication` by pid) and skip headless instances, which have no window. Asking
+   by application name (`tell application "Google Chrome"`) reaches whichever instance macOS picks, often an
+   agent's automation Chrome, and opens a new tab on every click (Brain 2 2.65.1). Safari and the Chromium family
+   are covered.
 4. Return immediately. The update never blocks opening.
 
 ## 4. The setup wizard (B-13)

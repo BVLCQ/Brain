@@ -100,6 +100,17 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 
 - **Limits** (D-10). The run token cannot write owner events, approvals, publications, sends or calendar entries.
   It cannot answer questions. A refused step becomes a question for later.
+- **The agent step reports what it read** (Brain 2 2.66.2). An agent that exits cleanly has not necessarily read
+  anything (no connector, a failed write). The step fails when the run recorded no pull from any enabled source,
+  and passes while listing the sources it missed when it read only some. Sources that leave no trace when nothing
+  changed are left out of that count: `github` (read by Brain itself), `drive-doc`, `drive` folders and `granola`.
+  A source listed twice counts once. Saúde explains the failure in plain words ("a rotina rodou e não trouxe nada
+  das fontes") and offers "Sincronizar agora", not an agent probe, which passes even without a connector.
+- **Where the agent runs.** Brain starts a restricted agent from a working directory it controls, never from a
+  project of the owner's: an agent merges the settings it finds in its working directory (Claude Code's project
+  `.claude/settings.json`), and a deny rule there beats any allowance (Brain 2 2.66.1). The P0-06 matrix records
+  the permissions actually in effect, probed in that directory. Agents reach Brain through MCP, not through the
+  `brain` CLI inside the agent's sandbox, which can block loopback (unverified in Brain 3).
 - **No agent available** (G-06). The routine runs every step that needs no LLM and says "agente indisponível". It
   never fails silently.
 - **Which agents qualify** (F-08, L-11). Any agent whose unattended mode can be restricted to Brain's MCP server,
@@ -135,6 +146,8 @@ daily and reports drift.
 - `drive-doc` and `github` sources are read on change, not by window.
 - **Two consecutive failures** or empty pulls raise a Health warning (the escalation rule).
 - Only listed sources are read. A source that is not on Fontes is never pulled, without exception.
-- Adding, editing or removing `Source` or `Repository` rows requires owner presence (`unattended` is refused). Each
+- Adding, editing or removing `Source` or `Repository` rows requires owner presence (`unattended` is refused). The
+  one exception is the opportunity door's own two sources, which the door creates and never re-points
+  ([`06`](06-doors.md) §7). Each
   `Repository#path` must resolve to an existing git clone or worktree (never `$HOME`, filesystem root, Brain's data
   directory or sensitive directories) and is never granted as a writable directory to unattended agents.

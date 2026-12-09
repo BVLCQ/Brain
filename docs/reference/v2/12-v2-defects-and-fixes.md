@@ -63,3 +63,21 @@ Brain 2 security and UX issues `#213`–`#258` (merged in PRs `#260`, `#262`, `#
 | #243 | Hindsight container/volume ops hold an atomic `File#flock` lock | [`spec/05`](../../spec/05-memory.md), `P5-01`, `P5-09` |
 | #244 | Skip symlinks in RAW import, folder drop and memory sync | [`spec/05`](../../spec/05-memory.md), [`spec/09`](../../spec/09-import-from-v2.md), `P1-16`, `P3-11`, `P5-03` |
 | #249–#258 | Plain-Portuguese activity drawer, sentence-case cards, Cockpit layout, error-proof Hindsight, WSL2, install log, Health fixes, team-hub separation, M-04 merge | [`decisions.md`](../../product/decisions.md), [`spec/04`](../../spec/04-ui.md), [`spec/05`](../../spec/05-memory.md), [`spec/08`](../../spec/08-install-and-operations.md), [`spec/10`](../../spec/10-team-hub-client.md) |
+
+## Brain 2 2.65.1 – 2.69.2 carried to V3 (PRs `#266`–`#275`, 2026-12-02 to 2026-12-08)
+
+Merged after the oracle pin `90a776a`; the oracle now pins `cedf8dd` (Q-08). 2.67.0, 2.68.0 and 2.69.0 are features,
+merged before the freeze was reconfirmed (A-04). Read from the CHANGELOG and the code at `cedf8dd`.
+
+| Brain 2 | What changed | Brain 3 |
+|---|---|---|
+| 2.65.1 (`#266`) | The app icon finds the open tab by process ID, skipping an agent's headless Chrome | [`spec/08`](../../spec/08-install-and-operations.md) §3, `P7-03` |
+| 2.66.0 (`#267`) | The unattended agent may write anywhere in the vault except the ledger; shell readers for long single-line transcripts | designed out: the agent writes only through MCP (`artifact_write`), with no shell or file edits (F-08). `P4-06` keeps `extract_text` paginated so long one-line originals read in slices |
+| 2.66.1 (`#268`) | A deny rule in the project's `.claude/settings.json` reached headless runs and beat their allowances | [`spec/07`](../../spec/07-agents-and-pipeline.md) §5 (where the agent runs), `P4-11`, agents matrix |
+| 2.66.2 (`#269`) | `./brain` runs outside Claude Code's sandbox; the nightly agent step fails when it read no source | [`spec/07`](../../spec/07-agents-and-pipeline.md) §5 (the step reports what it read), `P4-11`, `P7-06` |
+| 2.67.0 (`#270`) | Closing in Drive: `[Done] ` rename for delivered, trash for dropped, the owner's ok per opportunity, interactive only; event types `doc.close_approved`, `doc.closed` | J-08; [`spec/06`](../../spec/06-doors.md) §7; [`A-event-types.md`](A-event-types.md) rows 66–67; `P1-16`, `P6-06` |
+| 2.67.1 (`#271`) | `:-:` separators read back as data; the door creates its own sources in any presence; one ID in "Relacionado"; rename after a title change; no duplicate one-pager | [`spec/06`](../../spec/06-doors.md) §7, [`spec/07`](../../spec/07-agents-and-pipeline.md) §7, `P6-06` |
+| 2.68.0 (`#272`) | `[runner].claude_config_dir`: a separate Claude login for Brain's runs | not ported: the owner leaves it empty, and an agent's account is the agent's own setting. Revisit if a user needs two agent accounts |
+| 2.69.0 (`#273`) | One-pager "Evolução da solução" from the ledger; the doc title follows Brain; `upgrade` for docs on the older layout | [`spec/06`](../../spec/06-doors.md) §7, `P6-06`, `P8-02` (imported one-pagers are upgraded, not rewritten) |
+| 2.69.1 (`#274`) | `ID: Título` inside Evolução; `upgrade` records the links it wrote | [`spec/06`](../../spec/06-doors.md) §7, `P6-06` |
+| 2.69.2 (`#275`) | Cursor gets `--trust` (accepts the folder; not a bypass); `--force` stays out | agents matrix; `P4-08`. Cursor stays interactive-only in Brain 3 |

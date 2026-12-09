@@ -122,7 +122,7 @@ toolchain and the oracle harness.
 - **Port from:** Brain 2 `brainlib/state.py`, `planning.py`, `model.py`, `portfolio.py`, `demo.py`, and the `core.py`
   writer.
 - **Do:**
-  1. Pin Brain 2 at a commit of its public repository and record it in `test/import/oracle/BRAIN2_COMMIT` (at least `90a776a`, carrying the 2026-12-01 security fixes).
+  1. Pin Brain 2 at a commit of its public repository and record it in `test/import/oracle/BRAIN2_COMMIT` (at least `90a776a`, carrying the 2026-12-01 security fixes; moved to `cedf8dd` on 2026-12-09, Q-08).
   2. Write `dump_state.py <instance-dir>`, which prints canonical JSON (sorted keys, ISO dates) of:
      - people with aliases;
      - tasks, with every derived field (effective status, late, blocked, suggested due);

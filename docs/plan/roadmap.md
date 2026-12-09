@@ -72,7 +72,7 @@ continues on other lanes meanwhile.
 
 ## Definition of done for Brain 3.0
 
-1. Every row of the Brain 2 maps ([`../reference/v2/`](../reference/v2/README.md): 65 event types, 213 command paths,
+1. Every row of the Brain 2 maps ([`../reference/v2/`](../reference/v2/README.md): 67 event types, 213 command paths,
    modules, 65 forms, 134 test files) has a shipped destination or a drop that cites its ruling.
 2. Every invariant has its passing test:
    - the static suite ([`../engineering/testing.md`](../engineering/testing.md) §5);

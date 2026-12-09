@@ -262,7 +262,7 @@ Rules for every task:
   [`../../spec/09-import-from-v2.md`](../../spec/09-import-from-v2.md).
 - **Do:**
   - `Import::V2`, which reads a Brain 2 instance:
-    - the ledger: split on `\n` only; all 65 types mapped; unknown top-level keys dropped; unknown `data` keys kept
+    - the ledger: split on `\n` only; all 67 types mapped (66 and 67 since the `cedf8dd` pin, Q-08); unknown top-level keys dropped; unknown `data` keys kept
       (L-20); legacy IDs; `MSG` as history only;
     - the planning files, the profile and the artifacts;
     - RAW files copied into Active Storage;

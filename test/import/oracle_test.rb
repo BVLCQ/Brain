@@ -14,9 +14,11 @@ class Brain2OracleTest < ActiveSupport::TestCase
     assert ORACLE_DIR.join("verify.py").exist?
   end
 
-  test "emits all 65 Brain 2 event types deterministically when Brain 2 checkout is available" do
+  test "emits all 67 Brain 2 event types deterministically when Brain 2 checkout is available" do
     brain2_dir = ENV["BRAIN2_DIR"] || File.expand_path("~/Github/oss/brain2")
     skip "Brain 2 checkout not present in this environment (verified in import.yml CI)" unless File.file?(File.join(brain2_dir, "brainlib/core.py"))
+    head, = Open3.capture2("git", "-C", brain2_dir, "rev-parse", "HEAD")
+    skip "Brain 2 checkout is not at the pinned commit (import.yml checks out the pin)" unless head.strip == COMMIT_FILE.read.strip
 
     out, err, status = Open3.capture3(
       "python3", "-I", "-B", ORACLE_DIR.join("verify.py").to_s,
@@ -27,10 +29,10 @@ class Brain2OracleTest < ActiveSupport::TestCase
     assert status.success?, "Oracle verification failed: #{err}\n#{out}"
 
     manifest = JSON.parse(out)
-    assert_equal 65, manifest["expected_event_types"]
+    assert_equal 67, manifest["expected_event_types"]
     assert_equal 2, manifest["seeds"].size
     manifest["seeds"].each do |entry|
-      assert_equal 65, entry["distinct_event_types"]
+      assert_equal 67, entry["distinct_event_types"]
       assert_operator entry["total_events"], :>=, 110
     end
   end

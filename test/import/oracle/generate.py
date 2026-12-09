@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic Brain 2 instance generator covering all 65 event types.
+"""Deterministic Brain 2 instance generator covering all 67 event types.
 
 Drives Brain 2's own writer (`Brain.record`) using only the canonical fictional
 bakery cast (Forno & Farinha) plus impersonal synthetic slugs.
@@ -426,6 +426,16 @@ def generate_instance(seed: int, target_events: int, out_dir: Path, brain2_dir: 
         {"type": "doc.unlinked", "id": "OPP-0001", "date": d(-1), **owner,
          "data": {"target": "OPP-0001", "ref": "https://example.com/docs/opp-0001"}},
     ])
+    # 66-67 (Brain 2.67.0): closing a dropped opportunity's Drive folder, approved per item by the owner
+    b.record([
+        {"type": "doc.linked", "id": "OPP-0003", "date": d(-3), **owner,
+         "data": {"target": "OPP-0003", "kind": "pasta", "ref": "https://example.com/drive/opp-0003",
+                  "title": "OPP-0003: Compra de forno industrial secundário"}},
+        {"type": "doc.close_approved", "id": "OPP-0003", "date": d(-1), **owner,
+         "data": {"target": "OPP-0003", "ref": "https://example.com/drive/opp-0003", "action": "trash"}},
+        {"type": "doc.closed", "id": "OPP-0003", "date": d(0), **agent,
+         "data": {"target": "OPP-0003", "ref": "https://example.com/drive/opp-0003", "action": "trash"}},
+    ])
 
     # Seed-driven additional events up to target_events
     people_pool = ["voce", "marina-demo", "heitor-demo", "sonia-demo", "caio-demo"]
@@ -510,7 +520,7 @@ def generate_instance(seed: int, target_events: int, out_dir: Path, brain2_dir: 
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate deterministic Brain 2 instance covering all 65 event types.")
+    parser = argparse.ArgumentParser(description="Generate deterministic Brain 2 instance covering all 67 event types.")
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--events", type=int, default=110)
     parser.add_argument("--out", type=Path, required=True)

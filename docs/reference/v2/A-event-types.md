@@ -1,6 +1,6 @@
-# Appendix A — the 65 v2 event types and their v3 destination
+# Appendix A — the 67 v2 event types and their v3 destination
 
-Generated from `appendix/v2-dumps/events.md` (`brainlib/schema.py` `TYPES`, Brain 2.63.4). Required fields, enums and field lists are in that dump; validation and fold rules with `file:line` are in `v2-inventory/01-ledger-core.md`.
+Generated from `appendix/v2-dumps/events.md` (`brainlib/schema.py` `TYPES`, Brain 2.63.4). Rows 66 and 67 were added by Brain 2.67.0 and read at `cedf8dd`, the oracle pin since 2026-12-09 (Q-08). Required fields, enums and field lists are in that dump; validation and fold rules with `file:line` are in `v2-inventory/01-ledger-core.md`.
 
 Every type is **kept**: same name, same required fields, same validation, same fold. "Team band" is the default class of the event for door 8 (`spec/08-team-instance.md`): **X** never leaves the machine; **A** only its *state projection* may go up, and only when the entity sits in a linked project or area.
 
@@ -73,6 +73,8 @@ Unattended column: `refused` = the writer refuses the type for a token with pres
 | 63 | `doc.unlinked` | doclink |  | `target`, `ref` |  |  |  | `docs.unlink` | `State::DocLinks` | X |
 | 64 | `doc.suggested` | doclink |  | `target`, `ref`, `what` |  |  |  | `oppdrive.suggested` | `State::DocLinks` | X |
 | 65 | `doc.synced` | doclink |  | `target`, `ref`, `fields` |  |  |  | `oppdrive.synced` | `State::DocLinks` | X |
+| 66 | `doc.close_approved` | doclink |  | `target`, `ref`, `action` (`rename` \| `trash`) |  | refused | yes | `oppdrive.close` (approval per opportunity, J-08) | `State::DocLinks` (`close_approved`; cleared when the status changes) | X |
+| 67 | `doc.closed` | doclink |  | `target`, `ref`, `action`; `name` starting `[Done] ` for `rename` |  | refused |  | `oppdrive.closed` (needs the matching approval) | `State::DocLinks` (`closed`) | X |
 
 ## New in v3 (additive)
 
