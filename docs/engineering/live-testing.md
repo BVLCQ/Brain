@@ -28,7 +28,7 @@ git worktree add .worktrees/base origin/main
 ```
 
 - If 3001 or 3002 is taken by something you did not start, **leave it alone** and use free adjacent ports
-  (3101/3102).
+  (3201/3202).
 - Never use port 3000 (the main development server), 8790 (the owner's installed Brain) or 8787 (Brain 2).
 - Never serve a second server from the main checkout. Always serve from worktrees, so the pid files and databases
   stay separate.
@@ -104,7 +104,7 @@ The two built-in viewports are:
 | doors | the gate screen with the exact payload, against the fake servers; never a real Google or GitHub account in evidence |
 
 **Never capture** real accounts, tokens, the Agentes token screen with a real token, or anything outside the demo.
-Evidence lives in a public repository's release, even though only maintainers can open it.
+Evidence is attached to a private Forgejo PR, but treat it as public: a screenshot can travel.
 
 ## 6. Upload and the PR body
 
@@ -112,9 +112,10 @@ Evidence lives in a public repository's release, even though only maintainers ca
 script/evidence/upload 123 tmp/evidence/review-queue/*.png tmp/evidence/review-queue/*.webm
 ```
 
-- Port of Brain 2's `scripts/dev/pr_evidence.sh`. GitHub has no API to attach files to a PR, so evidence goes into a
-  **draft release** named `evidence/pr-<n>`. Draft releases don't appear on the releases page or to anyone logged
-  out, and their asset links open only for people with write access.
+- From P0-09 on, the files are **attachments on the Forgejo PR**, sent through Forgejo's API with the platform's
+  evidence helper. Forgejo is private and sign-in only.
+- Until then: a port of Brain 2's `scripts/dev/pr_evidence.sh`. GitHub has no API to attach files to a PR, so
+  evidence goes into a **draft release** named `evidence/pr-<n>`, which only people with write access can open.
 - Running it again adds to the same draft, replacing files with the same name.
 - File names may use letters, digits, `.`, `-` and `_`.
 - It prints the Markdown for the PR body. The **UI evidence** section has this shape:
@@ -148,3 +149,20 @@ The same runner drives the **setup wizard** after a clean install:
 | port busy | `lsof -nP -iTCP:<port> -sTCP:LISTEN`; use another port; never kill what you didn't start |
 | a flaky step | wait on state (`wait_for`), never on time |
 | watching the run | `--headed --slow-mo 250` |
+
+## 9. Four variations before a UI change (A-14)
+
+Every task that changes a surface a person sees gets four variations on its issue, **before any code**. That is a
+gate. In a scope, produce every task's variations in one pass, before any of them is built. The exception: a page
+ported from mockup direction A already carries the owner's pick (E-08); its issue cites E-08 instead
+([ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §4).
+
+- **What varies is stance, not pixels:** density, emphasis, layout, or the route a variant implies. The copy and the
+  labels are the same in all four. A variant that renames a label is rejected.
+- **The baseline:** for a ported page, direction A of the [mockups](../mockups/README.md) is one of the four.
+- **How:** standalone HTML that links the app's real compiled CSS and uses only classes the app already renders,
+  with demo data. Screenshots at desktop 1440×900 and mobile 390×844, light theme, made by the evidence runner. Look
+  at every image before attaching it; captions come from the pixels, never from the file name.
+- **On the issue:** the four images, a short comparison table and the recommendation.
+- **Then** the task waits for the owner's letter (`awaits-choice`); silence is never a pick. Only the variant he
+  picks is built. Other tasks in the scope go on meanwhile.

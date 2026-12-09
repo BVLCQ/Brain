@@ -113,7 +113,38 @@ Targets come from measurements, never from guesses (P2-14):
 `test/performance/` holds the benchmarks. They are not part of `bin/rails test`. CI runs them on `main` and records
 the numbers in the job summary, and a regression beyond the margin recorded in the phase report fails the job.
 
-## 8. CI (GitHub Actions)
+## 8. CI (Forgejo Actions, plus GitHub Actions on the mirror)
+
+From P0-09 on, CI is split by what Brain's runner can do (A-12,
+[ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §5):
+
+- **Brain's own Forgejo runner** (capacity 1, Linux arm64 job containers) runs every gate a PR must pass, from
+  `.forgejo/workflows/`. Branch protection requires the exact contexts, copied from a real run: CI, the data gate and
+  the Hermes reviewer.
+  - Job images are pulled by their full registry name, from a repository variable, with credentials.
+  - Dependent jobs carry `if: always() && !failure()` plus their event and ref conditions.
+  - Only trusted runs on `main` mount shared caches.
+- **GitHub Actions, on the public mirror,** runs only what a Linux arm64 container cannot do, after the merge and on
+  a schedule. A red run there comes back as a Forgejo issue, and it blocks the next release, not merges.
+
+| Runs on | Workflow | Trigger | Jobs |
+|---|---|---|---|
+| Forgejo | `ci.yml` | every PR and every push to `main` | the `checks`, `test` (the zones), `system` (headless Chromium in the job container, serial) and `seeds` jobs below, and `ci`, which needs them all (named so the platform's merge check reads it: `test` on PRs, `test-main` on `main`; ADR-0009 §10) |
+| Forgejo | `data-gate.yml` | every PR, from `main`'s copy | the gate on the PR tip; a required status |
+| Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
+| Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container |
+| Forgejo | `mirror.yml` | push to `main`, after its tests | the gate on the range, then push `main` and the tags to GitHub with the deploy key; a failed mirror never blocks a deploy |
+| Forgejo | `deploy.yml` | push to `main`, only with `DEPLOY=true` | build the image, push it to the registry, deploy the Dokku preview, check the release SHA |
+| Forgejo | `intake.yml` | every 10 minutes | copy new GitHub issues; comment on GitHub when a fix reaches the mirror; file red GitHub runs as issues (A-15) |
+| Forgejo | `deps.yml` | weekly | `bundler-audit`, `bundle outdated` and the action pins, filed as one dependency issue |
+| GitHub | `ci-macos.yml` | every push to `main` | `bin/rails test` on `macos-latest`, both zones |
+| GitHub | `install.yml` | pushes to `main` that touch install files, weekly, and on dispatch | `install-macos` (clean runner) |
+| GitHub | `data-gate.yml` | every push to `main` | the backstop gate |
+| GitHub | `memory.yml`, `import.yml` | weekly | memory integration against the pinned Hindsight image; import parity |
+| GitHub | `release.yml` | version tags | the per-platform artifacts (macOS arm64, Linux x86_64, Linux arm64), checksums, the GitHub Release |
+
+**Until P0-09 merges,** CI is GitHub Actions only, as P0-01 built it. This table also defines the jobs the Forgejo
+rows reuse:
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
