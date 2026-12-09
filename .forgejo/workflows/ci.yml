@@ -1,0 +1,65 @@
+# CI for the Rails app. Same shape as the Next.js jobs: test on a pull request,
+# test-main on a push to main. Branch protection requires `CI / test (pull_request)`.
+# No Docker socket and no deploy secret. System tests stay on the Mac (one browser);
+# this job runs the unit suite only.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ci
+    container:
+      image: ${{ vars.CI_IMAGE }}
+      credentials:
+        username: ${{ vars.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_TOKEN }}
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges
+    steps:
+      - name: Runner facts
+        run: |
+          ruby --version
+          node --version
+          nproc
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
+      - name: Unit tests
+        run: |
+          bundle install
+          bin/rails db:test:prepare
+          bin/rails test
+
+  test-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ci
+    container:
+      image: ${{ vars.CI_IMAGE }}
+      credentials:
+        username: ${{ vars.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_TOKEN }}
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges
+    steps:
+      - name: Runner facts
+        run: |
+          ruby --version
+          node --version
+          nproc
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
+      - name: Unit tests
+        run: |
+          bundle install
+          bin/rails db:test:prepare
+          bin/rails test
