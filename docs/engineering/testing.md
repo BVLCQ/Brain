@@ -134,7 +134,6 @@ From P0-09 on, CI is split by what Brain's runner can do (A-12,
 | Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
 | Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container |
 | Forgejo | `mirror.yml` | push to `main`, after its tests | the gate on the range, then push `main` and the tags to GitHub with the deploy key; a failed mirror never blocks a deploy |
-| Forgejo | `deploy.yml` | push to `main`, only with `DEPLOY=true` | build the image, push it to the registry, deploy the Dokku preview, check the release SHA |
 | Forgejo | `intake.yml` | every 10 minutes | copy new GitHub issues; comment on GitHub when a fix reaches the mirror; file red GitHub runs as issues (A-15) |
 | Forgejo | `deps.yml` | weekly | `bundler-audit`, `bundle outdated` and the action pins, filed as one dependency issue |
 | GitHub | `ci-macos.yml` | every push to `main` | `bin/rails test` on `macos-latest`, both zones |

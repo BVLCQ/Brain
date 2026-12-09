@@ -28,7 +28,7 @@ the owner says otherwise.
 | [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) | Four action classes (fact, autonomous change, owner act, door) and a closed list of hard signals | D-01 … D-10, G-08, I-06 |
 | [ADR-0004](../adr/0004-secrets-with-rails-encryption.md) | Secrets are Active Record rows encrypted with the instance's keys, because runtime secrets cannot live in a developer-edited credentials file | M-05, B-12 |
 | [ADR-0006](../adr/0006-originals-in-active-storage.md) | Originals live in Active Storage (opaque file names) rather than a browsable folder tree | C-02 |
-| [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §2, §3, §4, §5, §10 | The mirror job runs the data gate before it publishes; the second reviewer also covers presence, approvals, secrets, `Outbound` and the data gate; system tests run in the Forgejo job container, never in the pre-push hook; pages ported from mockup A count as picked (E-08), others wait for the owner's letter; Brain sits under the platform's `repos:` with batch off until the preview `go`, with its own Ruby job image and its own board check | A-11, A-12, A-14, E-08, M-03, M-04 |
+| [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §2, §3, §4, §5, §7, §10 | The mirror job runs the data gate before it publishes; the second reviewer also covers presence, approvals, secrets, `Outbound` and the data gate; system tests run in the Forgejo job container, never in the pre-push hook; pages ported from mockup A count as picked (E-08), others wait for the owner's letter; Brain is a `rails_apps:` entry (a second stack family, with its own Ruby job image, Dockerfile, framework and risk list), with batch and unattended work off; the preview deploys on every merge (A-13), as the platform has no switch for it | A-11, A-12, A-14, E-08, M-03, M-04 |
 | [ADR-0007](../adr/0007-google-through-the-agents-connector.md) §6 | The weekly backup reaches Drive through a Google Drive for desktop folder; the agent sends an on-demand copy only when its connector can upload a binary | J-04 |
 | [spec/06](../spec/06-doors.md) §3, [spec/07](../spec/07-agents-and-pipeline.md) §5 | Auto-sync no longer removes focus blocks of closed tasks by itself. It lists them, and the owner confirms, because D-10 forbids unattended calendar writes | D-10, J-01 |
 
@@ -117,3 +117,21 @@ Brain 2 shipped 2.65.1 to 2.69.2 (PRs `#266`–`#275`, 2026-12-02 to 2026-12-08)
 3. **The freeze** is reconfirmed: Brain 2 takes bug fixes only (A-04).
 
 Every change is mapped in [`12-v2-defects-and-fixes.md`](../reference/v2/12-v2-defects-and-fixes.md).
+
+### Q-09 How does the Dokku preview sign in? (2026-12-09)
+
+A-13 puts a bakery-demo preview on the tailnet after every merge, so the owner can check changes from his phone.
+The platform's local Dokku has no identity layer (an untrusted local process can forge a header), and Brain's session
+needs a user. The preview holds only the bakery demo, so no owner data is at stake. Options:
+
+- **A ← recommended.** The preview starts with `BRAIN_PREVIEW=1`, which signs the demo owner (`voce`) in on arrival. The
+  switch exists only when that variable is set, the image carries no real data, and the preview is reachable only
+  on the tailnet. Nothing else about the session changes, and `/dev/session` stays development-only.
+- **B.** The preview signs in with a one-time link the deployer posts to the owner channel. More work, and the
+  link expires.
+- **C.** The preview shows only `/release` and `/up`; the owner checks the UI locally. The phone check of A-13
+  is lost.
+- **D.** No preview: evidence from the PR only.
+
+The work continues on A until he answers. P2-02 (the owner session) builds the sign-in; P0-09 only needs `/release`.
+
