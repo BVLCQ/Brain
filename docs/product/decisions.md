@@ -1,7 +1,7 @@
 # Owner decisions
 
 The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. Rulings he added later carry
-the next free ID in their area (A-10, J-08). **These rulings win every
+the next free ID in their area (A-10, J-08, J-09). **These rulings win every
 conflict.** If a spec, plan, ADR, mockup or habit disagrees with a ruling, the ruling is right. Fix the other text
 in the same PR.
 
@@ -191,6 +191,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | J-06 | Feedback goes out as GitHub issues and never carries company or user data. Examples are always rewritten with the bakery demo. |
 | J-07 | One outbound gateway: every network write leaves through one module, the doors and the automatic team contribution (I-06) included. With every door closed, Brain makes zero outside requests, and a test checks it. |
 | J-08 | The opportunity door also **closes** (2026-12-09, Q-08; Brain 2 2.67.0): a delivered opportunity's folder and one-pager get the prefix "[Done] ", and a dropped opportunity's folder goes to the Drive trash. Each needs the owner's approval for that opportunity, in an interactive session only; Auto-sync never closes. When an opportunity's title changes, the folder and one-pager are renamed to follow it, interactively, with no gate of its own (it keeps what Brain created). Nothing is ever deleted for good. |
+| J-09 | A Drive file Brain wrote is **updated in place**, never trashed and created again (2026-12-09): its ID, and so its link, stays the same. Replacing an export (J-03) or a backup file (J-04) keeps the file and adds a revision. Docs suggestions use suggest mode, as in Brain 2. |
 
 ## K. Planning, portfolio and narratives
 

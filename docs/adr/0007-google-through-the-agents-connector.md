@@ -63,8 +63,8 @@ For each agent the owner uses, with its Google connector:
 - **Drive:**
   - create a folder;
   - upload Markdown and HTML at a realistic size, and a binary file (a backup zip);
-  - replace a file's content and keep its revision, **with the same file ID** (the owner, 2026-12-09: never trash and
-    create again, the link would change). If the connector cannot, record the fallback: a Google Doc rewritten through
+  - replace a file's content and keep its revision, **with the same file ID** (J-09: never trash and create again, the
+    link would change). If the connector cannot, record the fallback: a Google Doc rewritten through
     the Docs tools, or a Google Drive for desktop folder.
 - **Docs:**
   - create a Doc;

@@ -88,10 +88,11 @@ stays off, and Conexões › Google gives the reason.
   The choice is remembered for each export kind (J-03).
 - **Replace.** A new export of the same kind and subject replaces the older file at each destination. The replaced
   version is kept (locally in `.previous/`, on Drive as a file revision), so Desfazer can restore it.
-  - **On Drive the file is updated in place, never trashed and created again** (owner, 2026-12-09): its ID, and so
-    its link, must stay the same. When the agent's connector cannot rewrite a file's content, the export goes as a
-    Google Doc rewritten through the Docs tools, or through a Google Drive for desktop folder (which updates the same
-    file). P0-07 records which path each connector allows.
+  - **On Drive the file is updated in place, never trashed and created again** (J-09): its ID, and so its link, must
+    stay the same. When the agent's connector cannot rewrite a file's content, the export goes through a Google Drive
+    for desktop folder (which updates the same file); for the Markdown export only, a Google Doc rewritten through the
+    Docs tools also works. The interactive HTML export needs one of the first two. P0-07 records which path each
+    connector allows.
 - **Approval.** Writing to the local folder needs none. Writing to Drive passes the door gate (§2).
 
 ## 5. Goal export (C-09)
