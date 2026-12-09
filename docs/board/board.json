@@ -1,0 +1,3167 @@
+{
+  "$comment": "Brain 3 screens and user paths (planned). Source: docs/spec/04-ui.md and 05-09, design/keyboard.md, mockups direction A. Demo data only (A-07).",
+  "version": 1,
+  "app": "Brain 3",
+  "screens": [
+    {
+      "id": "entrar",
+      "title": "Entrar (link de uso único)",
+      "route": "/sessao/{codigo}",
+      "access": "public",
+      "status": "planned",
+      "purpose": "The launcher (app icon or install) opens the browser on a one-time link; Brain sets the owner's session and goes to Início, or to the setup wizard on first run.",
+      "states": [
+        "link válido → redireciona",
+        "expirado ou já usado"
+      ],
+      "rules": [
+        "Only loopback hosts; foreign Origin refused (L-01, L-02).",
+        "No password: single user, one-time code → HttpOnly SameSite=Strict cookie."
+      ],
+      "layout": [
+        {
+          "kind": "heading",
+          "text": "Brain"
+        },
+        {
+          "kind": "text",
+          "text": "Abrindo o seu Brain…"
+        },
+        {
+          "kind": "empty",
+          "text": "Link expirado ou já usado: abra o Brain pelo ícone de novo."
+        }
+      ]
+    },
+    {
+      "id": "autorizar",
+      "title": "Autorizar agente",
+      "route": "/autorizar",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "When an agent runs the CLI login, the owner sees which agent asks and which scopes, and clicks Autorizar; the token goes back to the agent over a loopback redirect.",
+      "rules": [
+        "Default scopes read + relay; write is opt-in (F-03).",
+        "The token is never shown on screen."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Autorizar agente",
+          "items": []
+        },
+        {
+          "kind": "text",
+          "text": "Claude Code quer acessar o seu Brain"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "ler (padrão)",
+            "repassar suas aprovações (relay)",
+            "escrever (opcional)"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Autorizar",
+          "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Recusar",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "shell",
+      "title": "Moldura (sidebar, banner, gaveta)",
+      "route": "/* (toda página)",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "Every page sits in the same frame: numbered areas on the left, the page title and its actions on top, one banner slot, and the activity drawer on the right.",
+      "states": [
+        "desktop",
+        "< 900 px: gaveta lateral (sem atalhos)",
+        "banner: dados antigos / agente trabalhando / memória offline"
+      ],
+      "rules": [
+        "Nav comes from one source (lib/nav.rb) for sidebar and mobile drawer.",
+        "One banner at a time, highest priority wins.",
+        "Never a command line on screen (L-07)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Título da página",
+          "items": [
+            "Ação",
+            "●"
+          ]
+        },
+        {
+          "kind": "nav",
+          "items": [
+            "1 Início",
+            "2 Tarefas",
+            "3 Revisão •4",
+            "4-7 …"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Banner: Última sincronização há 3 dias — \"não consta\" pode ser falso negativo."
+        },
+        {
+          "kind": "button",
+          "text": "Sincronizar agora",
+          "primary": false
+        },
+        {
+          "kind": "image",
+          "text": "corpo da página"
+        },
+        {
+          "kind": "text",
+          "text": "Rodapé: Você (demo) · ● memória ok · ● agente ok · 3.0 · tema"
+        }
+      ]
+    },
+    {
+      "id": "ir-para",
+      "title": "Ir para… (Cmd+K)",
+      "route": "/* (sobreposição Cmd+K)",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "From anywhere, the owner types to go to a screen, open a record by code or title (legacy codes too), or run an action.",
+      "rules": [
+        "Enter opens, Cmd+Enter runs the highlighted action.",
+        "Ranked like Brain 2's search."
+      ],
+      "layout": [
+        {
+          "kind": "field",
+          "text": "Ir para, abrir ou fazer…"
+        },
+        {
+          "kind": "heading",
+          "text": "Telas"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Tarefas",
+            "Planejamento"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Registros"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "TASK-0011 · Pedir três orçamentos de exaustão",
+            "GOAL-1 · Abrir o segundo ponto"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Ações"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Nova tarefa  n",
+            "Sincronizar agora"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atividade",
+      "title": "Atividade (gaveta)",
+      "route": "/* (sobreposição `)",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees what happened, in plain Portuguese, who did it, and can undo it or open the record.",
+      "rules": [
+        "Last 300 entries, arriving live over Turbo Streams.",
+        "Every entry links to its record."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Atividade",
+          "items": []
+        },
+        {
+          "kind": "list",
+          "items": [
+            "09:12 · agente Claude fechou TASK-0012 · evidência: card movido",
+            "08:00 · Auto-sync: 4 passos ok, 1 pergunta",
+            "ontem · você aceitou PROP-0001"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Desfazer",
+          "primary": false
+        },
+        {
+          "kind": "text",
+          "text": "detalhes: campos do evento"
+        }
+      ]
+    },
+    {
+      "id": "atalhos",
+      "title": "Atalhos (?)",
+      "route": "/* (sobreposição ?)",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "A power user sees every key of the current page, built from the visible controls, so the sheet never lies.",
+      "rules": [
+        "Holding Shift shows keycaps on every control without moving the layout.",
+        "Mobile: no keys, controls stay."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Atalhos desta página",
+          "items": []
+        },
+        {
+          "kind": "heading",
+          "text": "Globais"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Tecla",
+            "Ação"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Nesta página"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Tecla",
+            "Ação"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inicio",
+      "title": "Início (Cockpit)",
+      "route": "/",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner opens Brain and sees his day: the brief, what needs him, the numbers, the week, recent wins and the goals, and acts on the first item without leaving the page.",
+      "states": [
+        "dia normal",
+        "nada precisa de você",
+        "primeiro uso: dica \"Segure Shift para ver os atalhos\"",
+        "brief vazio"
+      ],
+      "rules": [
+        "Top 5 of the review queue; the first item open in full with its gate (E-08).",
+        "Three numbers only here; the full strip lives on Tarefas (E-20).",
+        "Brief is agent text: escaped, only ## sections, lists and ID tags (M-06)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Início",
+          "items": [
+            "Nota rápida  n"
+          ]
+        },
+        {
+          "kind": "nav",
+          "items": [
+            "1 Início",
+            "2 Tarefas",
+            "3 Revisão •4",
+            "4-7 …"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Seu dia"
+        },
+        {
+          "kind": "text",
+          "text": "Brief de hoje: até 3 seções abertas · Mostrar tudo"
+        },
+        {
+          "kind": "heading",
+          "text": "Precisa de você"
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "PROP-0001 · Dar prazo à compra da bancada fria — efeito + Aceitar / Rejeitar (aberto)",
+            "ASK-0001 · Quem é \"o empreiteiro\"? · Responder",
+            "FOCUS-0001 · Plano de foco da semana · Ver"
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Minhas abertas 6",
+            "Atrasadas 1",
+            "Me devem 3"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Hoje e próximos 7 dias"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "qui · TASK-0011 Pedir três orçamentos de exaustão"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Goals"
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "GOAL-1 31% · em risco · próximo: PROJ-1.3",
+            "GOAL-2 40% · em dia"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "O que o agente fez sozinho",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "agente-hoje",
+      "title": "O que o agente fez sozinho",
+      "route": "/atividade/hoje",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner reviews everything the agent did without him today, with the evidence, and undoes any of it in one click.",
+      "rules": [
+        "Autonomous actions only (D-03).",
+        "Each row: evidence, provenance, Desfazer."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "O que o agente fez sozinho",
+          "items": []
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Hora",
+            "Ação",
+            "Evidência",
+            "Fonte",
+            "Desfazer"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Desfazer",
+          "primary": false
+        },
+        {
+          "kind": "empty",
+          "text": "Nada hoje. Quando o agente agir sozinho, aparece aqui com a evidência."
+        }
+      ]
+    },
+    {
+      "id": "tarefas",
+      "title": "Tarefas",
+      "route": "/tarefas",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees his work as a board or a list, filters by the KPI strip, moves cards between columns, and keeps an eye on what others owe him and what he only watches.",
+      "states": [
+        "quadro",
+        "lista",
+        "filtro por KPI",
+        "vazio"
+      ],
+      "rules": [
+        "A refused move snaps back with the model's reason (blocked tasks stay blocked).",
+        "Card titles in sentence case (L-09).",
+        "Suggested dates purple until confirmed; parked shows no urgency.",
+        "Keys: j/k/←/→ walk, Enter opens, d conclui, e edita, m para mim."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Tarefas",
+          "items": [
+            "Nova  n",
+            "Lista"
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Abertas 6",
+            "Atrasadas 1",
+            "Sem prazo 2",
+            "Me devem 3"
+          ]
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Minhas",
+            "Aguardando outros",
+            "Observando"
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Depois: TASK-0012",
+            "A fazer: TASK-0003 · TASK-0004",
+            "Fazendo: TASK-0011",
+            "Bloqueada: TASK-0002 (espera TASK-0007)",
+            "Feita (14 dias): TASK-0001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tarefa",
+      "title": "Tarefa",
+      "route": "/tarefas/{codigo}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner reads one task in full (fields, people, blockers, history, source) and acts on it.",
+      "states": [
+        "aberta",
+        "fazendo",
+        "bloqueada",
+        "aguardando",
+        "feita",
+        "descartada",
+        "estacionada"
+      ],
+      "rules": [
+        "Close asks how and the outcome; drop and reopen need a reason (no prefill).",
+        "Edits send only the fields that changed (U11)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "TASK-0011",
+          "items": [
+            "Concluir  d",
+            "Editar  e"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Pedir três orçamentos de exaustão"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Prazo",
+            "Esforço",
+            "Prioridade",
+            "Pessoas",
+            "Projeto"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Fonte: SRC-0042 reunião dos números [observado] → abre no leitor"
+        },
+        {
+          "kind": "heading",
+          "text": "Histórico"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "criada pelo agente (fonte: reunião)",
+            "prazo sugerido → confirmado por você"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Adiar (park)",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Descartar…",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Reabrir…",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "tarefa-nova",
+      "title": "Nova tarefa / editar",
+      "route": "/tarefas/nova",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner captures a task in seconds, typing dates and durations in natural words with a live preview.",
+      "rules": [
+        "Dates and durations parsed on the server.",
+        "\"mine\" for someone else is refused with the reason."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Nova tarefa",
+          "items": []
+        },
+        {
+          "kind": "field",
+          "text": "Título"
+        },
+        {
+          "kind": "field",
+          "text": "Prazo (hoje · amanhã · sex · +3d · 20/10) → qui, 12/12"
+        },
+        {
+          "kind": "field",
+          "text": "Esforço (90m · 2h · 1h30 · 1d) → 1h30"
+        },
+        {
+          "kind": "select",
+          "text": "Lista: minha / aguardando outro / observando"
+        },
+        {
+          "kind": "select",
+          "text": "Pessoas (combobox + nova pessoa)"
+        },
+        {
+          "kind": "select",
+          "text": "Projeto ou entregável"
+        },
+        {
+          "kind": "button",
+          "text": "Salvar  Cmd+Enter",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "revisao",
+      "title": "Revisão",
+      "route": "/revisao",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "Everything waiting for the owner, in one queue with one anatomy: kind, code, title, why it is here, the effect, and the actions.",
+      "states": [
+        "com itens",
+        "vazia: \"Nada esperando você\""
+      ],
+      "rules": [
+        "Batch accept for proposals only, one event each (D-08); doors never in batch.",
+        "Silence and timeouts never approve."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Revisão",
+          "items": [
+            "Aceitar selecionadas"
+          ]
+        },
+        {
+          "kind": "nav",
+          "items": [
+            "Tudo 4",
+            "Propostas",
+            "Perguntas",
+            "Portas",
+            "Dupl."
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "[proposta] PROP-0001 Dar prazo à compra da bancada fria — efeito: TASK-0003 ganha prazo · Aceitar  a · Rejeitar  x",
+            "[pergunta] ASK-0001 Quem é \"o empreiteiro\"? · Responder  r",
+            "[porta] FOCUS-0001 Plano de foco · Ver payload",
+            "[duplicata] TASK-0004 ≈ TASK-0006 · Juntar / Manter"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pergunta",
+      "title": "Pergunta",
+      "route": "/revisao/{ASK-codigo}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner answers the agent's question by option or free text, and can continue the thread; when the agent supports it, he answers and lets it resume.",
+      "rules": [
+        "Dialog thread (D-09).",
+        "Answering is an owner act: agents may only relay it with his quote."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "ASK-0001 · Quem é \"o empreiteiro\"?",
+          "items": []
+        },
+        {
+          "kind": "text",
+          "text": "Por que: citado em 3 reuniões sem nome"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "agente: É o caio-demo, da reforma?",
+            "você: …"
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "caio-demo",
+            "outra pessoa",
+            "não sei"
+          ]
+        },
+        {
+          "kind": "field",
+          "text": "Resposta livre"
+        },
+        {
+          "kind": "button",
+          "text": "Responder e retomar",
+          "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Responder",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Descartar",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "proposta",
+      "title": "Proposta",
+      "route": "/revisao/{PROP-codigo}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees exactly what an agent proposes and its effect, and accepts or rejects with a reason.",
+      "states": [
+        "confirm",
+        "structural: diff + motivo obrigatório"
+      ],
+      "rules": [
+        "Reject needs a reason with no prefill.",
+        "Structural changes record a PlanChange + Approval."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "PROP-0001 · Dar prazo à compra da bancada fria",
+          "items": []
+        },
+        {
+          "kind": "text",
+          "text": "Efeito: TASK-0003 ganha prazo sugerido: antes de PROJ-1.3"
+        },
+        {
+          "kind": "text",
+          "text": "Evidência: SRC-0042 [observado]"
+        },
+        {
+          "kind": "button",
+          "text": "Aceitar  a",
+          "primary": true
+        },
+        {
+          "kind": "field",
+          "text": "Motivo (para rejeitar)"
+        },
+        {
+          "kind": "button",
+          "text": "Rejeitar  x",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "porta-aprovar",
+      "title": "Aprovar porta (conteúdo exato)",
+      "route": "/revisao/{FOCUS|PUB|FB-codigo}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "Before anything leaves the machine, the owner reads the exact content, the destination and a short digest, and approves that item alone.",
+      "rules": [
+        "Approval bound to the payload digest; editing makes a new draft.",
+        "Doors approved item by item; Auto-sync never approves (D-10)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "FOCUS-0001 · Plano de foco · 3 blocos",
+          "items": []
+        },
+        {
+          "kind": "text",
+          "text": "Destino: Google Agenda, pelo conector do agente"
+        },
+        {
+          "kind": "image",
+          "text": "conteúdo exato, somente leitura"
+        },
+        {
+          "kind": "text",
+          "text": "Resumo: a3f9…c21"
+        },
+        {
+          "kind": "button",
+          "text": "Aprovar este envio",
+          "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Editar (cancela a aprovação)",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "planejamento",
+      "title": "Planejamento",
+      "route": "/planejamento",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees goals → projects → deliverables with computed progress, health and late deliverables, plus open work attached to no project.",
+      "rules": [
+        "Progress computed by the model; a declared value shows beside it, never replaces it.",
+        "Each deliverable lists only its own files, one row per document (L-05)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Planejamento",
+          "items": [
+            "Novo goal"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "GOAL-1 Abrir o segundo ponto · 31% · em risco",
+            "  PROJ-1 Reforma do novo ponto · 25%",
+            "    PROJ-1.3 Reforma da galeria · não iniciado · 45d",
+            "GOAL-2 Primeiro ponto sem sustos · 40%"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Fora do plano"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "TASK-0003 Comprar bancada fria da confeitaria"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "goal",
+      "title": "Goal",
+      "route": "/planejamento/{GOAL-codigo}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner reads one goal (health, risk reason, projects, history) and exports it as a readable file.",
+      "rules": [
+        "Edits go through the structural gate.",
+        "Exportar writes Markdown + HTML to the goal's folder (C-09)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "GOAL-1",
+          "items": [
+            "Editar",
+            "Exportar"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Abrir o segundo ponto da Forno & Farinha"
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "31% calculado",
+            "declarado: 35%",
+            "em risco: PROJ-2.2 atrasado"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "PROJ-1 Reforma do novo ponto · 25%",
+            "PROJ-2 Cardápio do novo ponto · 40%"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Histórico do plano"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "ajuste aprovado em 02/12"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "projeto",
+      "title": "Projeto e entregáveis",
+      "route": "/planejamento/{PROJ-codigo}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner marks deliverables, declares progress and sees each deliverable's own documents and tasks.",
+      "rules": [
+        "Deliverable states: não iniciado · em andamento · feito · cancelado.",
+        "Remove only without history."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "PROJ-1",
+          "items": [
+            "Editar",
+            "Declarar %"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Reforma do novo ponto"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Entregável",
+            "Estado",
+            "Prazo",
+            "Peso",
+            "Arquivos"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Marcar feito  d",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Novo entregável",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "plano-mudar",
+      "title": "Mudar o plano (portão estrutural)",
+      "route": "/planejamento/{codigo}/editar",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "Any change to a goal or project shows the before/after diff and asks the owner for a reason before it is applied.",
+      "rules": [
+        "Create, change, close a goal or project, and promotion all pass here (D-04)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Mudar PROJ-1",
+          "items": []
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Campo",
+            "Antes",
+            "Depois"
+          ]
+        },
+        {
+          "kind": "field",
+          "text": "Motivo (obrigatório)"
+        },
+        {
+          "kind": "button",
+          "text": "Aplicar mudança",
+          "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Cancelar",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "portfolio",
+      "title": "Portfólio · Visão geral",
+      "route": "/portfolio",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees the improvement portfolio at a glance and clicks the funnel to drill into opportunities.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Portfólio",
+          "items": []
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Visão",
+            "Oport.",
+            "Processos",
+            "Matriz",
+            "Mapa",
+            "Áreas"
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Oportunidades 6",
+            "Horas/mês em processos 42",
+            "Em andamento 1"
+          ]
+        },
+        {
+          "kind": "image",
+          "text": "funil clicável: ideia → … → entregue"
+        },
+        {
+          "kind": "heading",
+          "text": "Por área"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Área",
+            "Oport.",
+            "Horas/mês"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Por goal"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Goal",
+            "Oport."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oportunidades",
+      "title": "Portfólio · Oportunidades",
+      "route": "/portfolio/oportunidades",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner manages opportunities on a board by stage and moves them along, with side states for paused or dropped ones.",
+      "rules": [
+        "Lateral stages need a reason.",
+        "em-andamento is reachable only by promotion (structural gate)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Oportunidades",
+          "items": [
+            "Nova  n"
+          ]
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Visão",
+            "Oport.",
+            "Processos",
+            "Matriz",
+            "Mapa",
+            "Áreas"
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "ideia: OPP-0004",
+            "avaliada: OPP-0002",
+            "priorizada: OPP-0001",
+            "em andamento: OPP-0003"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Laterais: em espera · descartada"
+        }
+      ]
+    },
+    {
+      "id": "oportunidade",
+      "title": "Oportunidade",
+      "route": "/portfolio/oportunidades/{OPP-codigo}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner reads and scores an opportunity (impact, confidence, ease), links its documents and promotes it to a project.",
+      "rules": [
+        "Suggested ICE in pink until confirmed (U15).",
+        "ICE computed by the model, never typed as a total."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "OPP-0001",
+          "items": [
+            "Promover"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Registrar o rendimento de cada fornada"
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Impacto 4",
+            "Confiança 3",
+            "Facilidade 5 (sugerido)"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Processo: PROC-0001 Fornada da manhã · Área: produção"
+        },
+        {
+          "kind": "button",
+          "text": "Confirmar pontuação",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Mudar estágio…",
+          "primary": false
+        },
+        {
+          "kind": "text",
+          "text": "One-pager: link do Google Doc (se a porta estiver ligada)"
+        }
+      ]
+    },
+    {
+      "id": "processos",
+      "title": "Portfólio · Processos",
+      "route": "/portfolio/processos",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees each recurring process with its owner, recurrence and hours per month.",
+      "rules": [
+        "Hours per month computed from recurrence × minutes."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Processos",
+          "items": [
+            "Novo"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Processo",
+            "Área",
+            "Dono",
+            "Recorrência",
+            "Horas/mês"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Aposentar…",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "matriz",
+      "title": "Portfólio · Matriz",
+      "route": "/portfolio/matriz",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner places opportunities on impact × ease to pick what to do next, with the rubric beside it.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Matriz",
+          "items": []
+        },
+        {
+          "kind": "image",
+          "text": "impacto × facilidade, pontos = oportunidades"
+        },
+        {
+          "kind": "heading",
+          "text": "Rubrica"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Nota",
+            "Impacto",
+            "Facilidade"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mapa",
+      "title": "Portfólio · Mapa",
+      "route": "/portfolio/mapa",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees how areas, processes, opportunities and goals connect.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Mapa",
+          "items": []
+        },
+        {
+          "kind": "image",
+          "text": "áreas → processos → oportunidades → goals"
+        }
+      ]
+    },
+    {
+      "id": "areas",
+      "title": "Portfólio · Áreas",
+      "route": "/portfolio/areas",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner keeps the list of areas that group processes and opportunities.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Áreas",
+          "items": [
+            "Nova"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Área",
+            "Processos",
+            "Oportunidades",
+            "Apelidos"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "documentos",
+      "title": "Documentos",
+      "route": "/documentos",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner drops files or folders in, sees the inbox waiting for processing, and browses every original by kind and date.",
+      "states": [
+        "inbox vazia",
+        "arrastando",
+        "duplicata encontrada (sha256)",
+        "pasta com links simbólicos (ignorados)"
+      ],
+      "rules": [
+        "Move never deletes a path the owner did not confirm.",
+        "Discard needs a reason."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Documentos",
+          "items": [
+            "Nota  n"
+          ]
+        },
+        {
+          "kind": "image",
+          "text": "Solte arquivos ou pastas aqui · copiar / mover"
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Inbox 3",
+            "Todos"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Original",
+            "Tipo",
+            "Data",
+            "Resumo",
+            "Ligado a"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leitor",
+      "title": "Leitor (Original · Resumo)",
+      "route": "/documentos/{SRC-codigo}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner reads a source two ways, the original and the agent's summary, and sees what came out of it.",
+      "rules": [
+        "Mostrar no Finder only reveals; it never runs a file.",
+        "Summary is agent text: escaped."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "SRC-0042",
+          "items": [
+            "Mostrar no Finder"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Reunião dos números"
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Original",
+            "Resumo"
+          ]
+        },
+        {
+          "kind": "image",
+          "text": "documento"
+        },
+        {
+          "kind": "heading",
+          "text": "Gerou"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "TASK-0011",
+            "DEC-0005",
+            "PROP-0001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pessoas",
+      "title": "Pessoas",
+      "route": "/pessoas",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees everyone he works with, with role, relation and last interaction.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Pessoas",
+          "items": [
+            "Nova  n"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Pessoa",
+            "Papel",
+            "Relação",
+            "Última interação",
+            "Devo / Me devem"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pessoa",
+      "title": "Pessoa",
+      "route": "/pessoas/{slug}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "Before talking to someone, the owner sees what he owes them, what they owe him and the decisions made together.",
+      "rules": [
+        "Merge is an owner act with undo."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "marina-demo",
+          "items": [
+            "Editar",
+            "Apelido"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "sócia, chef de confeitaria"
+        },
+        {
+          "kind": "heading",
+          "text": "Me deve"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "TASK-0007 Aprovar as 8 receitas novas · 2d"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Eu devo"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "—"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Decisões juntos"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "DEC-0005 Trocar a esquina pelo espaço da galeria"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Juntar com…",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "decisoes",
+      "title": "Decisões",
+      "route": "/decisoes",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner looks up what was decided, by whom, when and from which source; superseded decisions stay visible but struck through.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Decisões",
+          "items": [
+            "Nova  n"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Data",
+            "Código",
+            "Decisão",
+            "Quem",
+            "Projeto",
+            "Fonte"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "DEC-0001 ~~riscada~~ → DEC-0005"
+        }
+      ]
+    },
+    {
+      "id": "decisao",
+      "title": "Decisão",
+      "route": "/decisoes/{DEC-codigo}",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner reads one decision with its rationale and source, and supersedes it with a new one when it changes.",
+      "rules": [
+        "Decisions are immutable; changing one means a superseding decision with a reason."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "DEC-0005",
+          "items": [
+            "Substituir"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Trocar a esquina pelo espaço da galeria"
+        },
+        {
+          "kind": "text",
+          "text": "Motivo: break-even no 9º mês e reforma de até 25 mil"
+        },
+        {
+          "kind": "text",
+          "text": "Quem: você, marina-demo · PROJ-1"
+        },
+        {
+          "kind": "text",
+          "text": "Fonte: documento [doc]"
+        }
+      ]
+    },
+    {
+      "id": "conquistas",
+      "title": "Conquistas",
+      "route": "/conquistas",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees his wins by week, for reviews and one-on-ones.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Conquistas",
+          "items": [
+            "Registrar"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Esta semana"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "WIN-0002 Fechamento de setembro conferido"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Semana passada"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "WIN-0001 Manual de rotinas v1 publicado"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linha-do-tempo",
+      "title": "Linha do tempo",
+      "route": "/linha-do-tempo",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner scrolls what happened day by day, filtered by kind, project or person.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Linha do tempo",
+          "items": []
+        },
+        {
+          "kind": "nav",
+          "items": [
+            "Tipo",
+            "Projeto",
+            "Pessoa"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Hoje"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "tarefa fechada · TASK-0012"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Ontem"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "decisão · DEC-0005"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "foco",
+      "title": "Foco",
+      "route": "/foco",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees a week of his shifts with meetings and proposed focus blocks for his tasks, approves the plan, and applies it to the calendar through the agent or as an ICS file.",
+      "states": [
+        "sem plano",
+        "proposto",
+        "aprovado",
+        "aplicado",
+        "falhou (retry)"
+      ],
+      "rules": [
+        "The schedule is computed by the model, earliest deadline first, never by the LLM.",
+        "Removing blocks of closed tasks waits for the owner (D-10)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Foco",
+          "items": [
+            "Planejar semana"
+          ]
+        },
+        {
+          "kind": "image",
+          "text": "semana: turnos, reuniões (ocupado), blocos de foco por tarefa"
+        },
+        {
+          "kind": "text",
+          "text": "Plano FOCUS-0001 · proposto · 3 blocos"
+        },
+        {
+          "kind": "button",
+          "text": "Aprovar plano",
+          "primary": true
+        },
+        {
+          "kind": "select",
+          "text": "Aplicar: pelo agente / arquivo ICS"
+        },
+        {
+          "kind": "button",
+          "text": "Aplicar",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Remover blocos",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "exportar",
+      "title": "Exportar / compartilhar",
+      "route": "/exportar",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner exports a snapshot, the opportunity map, or a goal, project, person, week or recap report as Markdown + offline HTML, locally or to a Drive folder.",
+      "rules": [
+        "Spec gap: spec/04 names no exports page; route is a placeholder.",
+        "Drive writes pass the door gate; local writes need none."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Exportar",
+          "items": []
+        },
+        {
+          "kind": "select",
+          "text": "Tipo"
+        },
+        {
+          "kind": "select",
+          "text": "Assunto"
+        },
+        {
+          "kind": "select",
+          "text": "Destino: pasta local / Google Drive (pelo agente)"
+        },
+        {
+          "kind": "button",
+          "text": "Exportar",
+          "primary": true
+        },
+        {
+          "kind": "text",
+          "text": "A versão anterior fica guardada: Desfazer restaura."
+        }
+      ]
+    },
+    {
+      "id": "cfg",
+      "title": "Configurações · Visão geral",
+      "route": "/configuracoes",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner reaches every setting and every setup step from one page, with what is on and off.",
+      "rules": [
+        "Every setup step stays reachable here (U9).",
+        "One editor per fact."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Configurações",
+          "items": []
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Saúde ● 1 aviso",
+            "Agentes · Claude Code",
+            "Memória · embed",
+            "Portas · 2 de 5 ligadas",
+            "Rotina · 2 turnos",
+            "Backup · há 3 dias"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Refazer a configuração guiada",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "cfg-saude",
+      "title": "Configurações · Saúde",
+      "route": "/configuracoes/saude",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "When something breaks, the owner sees one row per check with the cause in plain words and a button that fixes it.",
+      "rules": [
+        "A fix that changes settings shows its effect first.",
+        "No terminal command on screen."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Saúde",
+          "items": [
+            "Corrigir tudo o que é seguro"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Verificação",
+            "Nível",
+            "Causa",
+            "Quando",
+            "Ação"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Memória · erro · o servidor parou · Reparar",
+            "Backup · aviso · há 9 dias · Fazer agora"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfg-perfil",
+      "title": "Configurações · Perfil",
+      "route": "/configuracoes/perfil",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner keeps who he is and how to call him; changes the agent proposes from documents wait for him to apply.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Perfil",
+          "items": []
+        },
+        {
+          "kind": "form",
+          "text": "Salvar",
+          "items": [
+            "Nome",
+            "Como te chamar",
+            "Papel",
+            "E-mail"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Mudança proposta pelo agente"
+        },
+        {
+          "kind": "button",
+          "text": "Aplicar",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "cfg-rotina",
+      "title": "Configurações · Rotina",
+      "route": "/configuracoes/rotina",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sets his work shifts (several per day) and when Auto-sync runs.",
+      "rules": [
+        "Time zone always from the machine (B-14)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Rotina",
+          "items": []
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Dia",
+            "Turno 1",
+            "Turno 2"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Auto-sync"
+        },
+        {
+          "kind": "field",
+          "text": "Horários"
+        },
+        {
+          "kind": "button",
+          "text": "Sincronizar agora",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "cfg-agentes",
+      "title": "Configurações · Agentes",
+      "route": "/configuracoes/agentes",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner connects his coding agents with one click each, tests them, and controls what each may do.",
+      "rules": [
+        "Detection highlights, never decides (U4).",
+        "An agent that cannot run restricted is refused for Auto-sync, with the reason."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Agentes",
+          "items": []
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Agente",
+            "Detectado",
+            "Estado",
+            "Escopos",
+            "Auto-sync"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Conectar",
+          "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Testar agora",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Desconectar",
+          "primary": false
+        },
+        {
+          "kind": "text",
+          "text": "Outro agente: detalhes para copiar"
+        }
+      ]
+    },
+    {
+      "id": "cfg-memoria",
+      "title": "Configurações · Memória",
+      "route": "/configuracoes/memoria",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner chooses how much memory leaves the machine, sets providers, and keeps the banks healthy.",
+      "rules": [
+        "Cloud providers need typed consent; switching provider clears the old key.",
+        "Every apply is a live job."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Memória",
+          "items": []
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Modo",
+            "Provedores",
+            "Bancos",
+            "Custo",
+            "Servidor"
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "nenhuma",
+            "embed (local)",
+            "completa (nuvem)"
+          ]
+        },
+        {
+          "kind": "field",
+          "text": "Digite \"ok\" para enviar a um provedor na nuvem"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Banco",
+            "Docs",
+            "Fatos",
+            "Última sinc."
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Sincronizar agora",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Reconstruir…",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "cfg-fontes",
+      "title": "Configurações · Fontes",
+      "route": "/configuracoes/fontes",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner picks what the agent may read and over which time window.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Fontes",
+          "items": [
+            "Nova"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Fonte",
+            "Janela",
+            "Última leitura",
+            "Falhas"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfg-repos",
+      "title": "Configurações · Repositórios",
+      "route": "/configuracoes/repositorios",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner lists local repositories Brain follows for work evidence.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Repositórios",
+          "items": [
+            "Adicionar"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Repositório",
+            "Caminho",
+            "Última busca"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfg-conexoes",
+      "title": "Configurações · Conexões",
+      "route": "/configuracoes/conexoes",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees which outside connections exist: Google through the agent, GitHub, and later the team hub.",
+      "rules": [
+        "Brain never signs in to Google (ADR-0007).",
+        "GitHub via the \"Brain\" app device code."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Conexões",
+          "items": []
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Google · pelo conector do agente · ferramentas: agenda ✓ drive ✓",
+            "GitHub · Conectar (código)",
+            "Hub do time · em breve"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfg-portas",
+      "title": "Configurações · Portas",
+      "route": "/configuracoes/portas",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner switches each door on or off, reading in one sentence what it does, and sets destinations.",
+      "rules": [
+        "Every door is off by default.",
+        "A door whose tools the agent lacks stays off with the reason."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Portas",
+          "items": []
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Foco na agenda · desligada",
+            "Exportações para o Drive · ligada",
+            "Backup · ligada",
+            "Pastas de oportunidades · desligada",
+            "Sugestões (GitHub) · desligada"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfg-privacidade",
+      "title": "Configurações · Privacidade",
+      "route": "/configuracoes/privacidade",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees every byte that left the machine: purpose, destination, when and what.",
+      "rules": [
+        "With every door closed and local memory: zero outside requests."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Privacidade",
+          "items": []
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Quando",
+            "Propósito",
+            "Destino",
+            "Tamanho",
+            "Resumo"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfg-backup",
+      "title": "Configurações · Backup",
+      "route": "/configuracoes/backup",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees the backups, makes one now, and restores one into a fresh copy with a way back.",
+      "rules": [
+        "Restore goes into a new data directory, verified, with the previous one kept for rollback."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Backup",
+          "items": [
+            "Fazer agora"
+          ]
+        },
+        {
+          "kind": "field",
+          "text": "Pasta de backup (pode ser do Drive no Mac)"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Backup",
+            "Data",
+            "Tamanho"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Restaurar…",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "cfg-atualizacao",
+      "title": "Configurações · Atualização",
+      "route": "/configuracoes/atualizacao",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees whether a new version exists and applies it as a live job that rolls back on failure.",
+      "rules": [
+        "Auto-sync only checks; it never applies."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Atualização",
+          "items": []
+        },
+        {
+          "kind": "text",
+          "text": "Versão 3.0.2 disponível"
+        },
+        {
+          "kind": "button",
+          "text": "Atualizar agora",
+          "primary": true
+        },
+        {
+          "kind": "image",
+          "text": "tarefa ao vivo: baixar · verificar · backup · migrar · trocar · checar"
+        }
+      ]
+    },
+    {
+      "id": "cfg-novidades",
+      "title": "Configurações · Novidades",
+      "route": "/configuracoes/novidades",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner reads what each version brought, one plain sentence each, with the full changelog behind a toggle.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Novidades",
+          "items": []
+        },
+        {
+          "kind": "list",
+          "items": [
+            "3.0.2 · O Foco agora respeita intervalos entre reuniões.",
+            "3.0.1 · …"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "ver changelog",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "cfg-sugestoes",
+      "title": "Configurações · Sugestões",
+      "route": "/configuracoes/sugestoes",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sends an idea or a bug to Brain's maintainers as a public issue, after a guard strips anything private.",
+      "rules": [
+        "Examples rewritten with the bakery demo before the guard runs (J-06).",
+        "Without GitHub connected: opens GitHub's prefilled form."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Sugestões",
+          "items": [
+            "Nova"
+          ]
+        },
+        {
+          "kind": "select",
+          "text": "Tipo: sugestão / bug"
+        },
+        {
+          "kind": "field",
+          "text": "Texto"
+        },
+        {
+          "kind": "text",
+          "text": "Guarda: recusa nomes, e-mails, códigos internos… (tipo e linha, nunca o valor)"
+        },
+        {
+          "kind": "button",
+          "text": "Revisar envio",
+          "primary": true
+        },
+        {
+          "kind": "table",
+          "items": [
+            "FB",
+            "Estado",
+            "Issue"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfg-aparencia",
+      "title": "Configurações · Aparência",
+      "route": "/configuracoes/aparencia",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner picks light, dark or automatic.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Aparência",
+          "items": []
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Claro",
+            "Escuro",
+            "Automático (segue o sistema)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfg-instancia",
+      "title": "Configurações · Instância",
+      "route": "/configuracoes/instancia",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "After the switch, the owner can go back to Brain 2 in one confirmed job.",
+      "rules": [
+        "Spec gap: spec/09 names this page; spec/04's Configurações list does not."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Instância",
+          "items": []
+        },
+        {
+          "kind": "text",
+          "text": "Brain 3 · dados em …/Brain"
+        },
+        {
+          "kind": "button",
+          "text": "Voltar para o Brain 2…",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "w-inicio",
+      "title": "Configuração 1 · Boas-vindas",
+      "route": "/configuracao/inicio",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "On first run the owner chooses: start a new Brain, import from Brain 2, or look at the demo.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Configuração",
+          "items": []
+        },
+        {
+          "kind": "nav",
+          "items": [
+            "Você",
+            "Conexões",
+            "O cérebro",
+            "Começando"
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Novo Brain",
+            "Importar do Brain 2",
+            "Ver a demo"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w-voce",
+      "title": "Configuração 2 · Você e sua rotina",
+      "route": "/configuracao/voce",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner says who he is and his work shifts.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Você e sua rotina",
+          "items": []
+        },
+        {
+          "kind": "form",
+          "text": "Continuar",
+          "items": [
+            "Nome",
+            "Como te chamar",
+            "Papel",
+            "E-mail"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Dia",
+            "Turno 1",
+            "Turno 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w-sobre",
+      "title": "Configuração 3 · Sobre você",
+      "route": "/configuracao/sobre",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner writes about his work or drops a file (CV, role description); the agent proposes a profile.",
+      "rules": [
+        "Skipping a step that carries information creates a visible task (U6)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Sobre você",
+          "items": []
+        },
+        {
+          "kind": "field",
+          "text": "Texto livre"
+        },
+        {
+          "kind": "image",
+          "text": "ou solte um arquivo"
+        },
+        {
+          "kind": "button",
+          "text": "Continuar",
+          "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Pular (vira tarefa)",
+          "primary": false
+        }
+      ]
+    },
+    {
+      "id": "w-agente",
+      "title": "Configuração 4 · Seu agente",
+      "route": "/configuracao/agente",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner picks a detected agent (or another) and connects it, watching the job.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Seu agente",
+          "items": []
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Claude Code (detectado)",
+            "Codex",
+            "Cursor",
+            "Hermes",
+            "Outro"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Conectar",
+          "primary": true
+        },
+        {
+          "kind": "image",
+          "text": "tarefa ao vivo: token · registro · skill · testar"
+        }
+      ]
+    },
+    {
+      "id": "w-conectores",
+      "title": "Configuração 5 · Conectores e fontes",
+      "route": "/configuracao/conectores",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner picks what the agent may read.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Conectores e fontes",
+          "items": []
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Agenda",
+            "E-mail",
+            "Notas de reunião",
+            "Drive"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Continuar",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "w-memoria",
+      "title": "Configuração 6 · Memória",
+      "route": "/configuracao/memoria",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner picks none, local or cloud memory; Brain installs and checks it as a live job.",
+      "rules": [
+        "The local-tool row appears only when a local engine is chosen (U7)."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Memória",
+          "items": []
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "nenhuma",
+            "embed (local)",
+            "completa"
+          ]
+        },
+        {
+          "kind": "image",
+          "text": "tarefa ao vivo: detectar · instalar · iniciar · verificar · reparar"
+        },
+        {
+          "kind": "button",
+          "text": "Continuar",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "w-chaves",
+      "title": "Configuração 7 · Chaves e portas",
+      "route": "/configuracao/chaves",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner adds provider keys, connects GitHub with a code, sees whether the agent has Google, and switches doors on.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Chaves e portas",
+          "items": []
+        },
+        {
+          "kind": "field",
+          "text": "Chave do provedor (somente escrita)"
+        },
+        {
+          "kind": "button",
+          "text": "Conectar GitHub",
+          "primary": false
+        },
+        {
+          "kind": "text",
+          "text": "Google: o agente tem o conector? sim"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Portas…"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "w-maquina",
+      "title": "Configuração 8 · A máquina",
+      "route": "/configuracao/maquina",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sets Auto-sync times and starting Brain at login.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "A máquina",
+          "items": []
+        },
+        {
+          "kind": "field",
+          "text": "Horários do Auto-sync"
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Abrir o Brain ao entrar: sim"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Continuar",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "w-planejamento",
+      "title": "Configuração 9 · Goals e projetos",
+      "route": "/configuracao/planejamento",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner types goals or drops plan files; the agent proposes the tree and he approves it.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Goals e projetos",
+          "items": []
+        },
+        {
+          "kind": "field",
+          "text": "Goals"
+        },
+        {
+          "kind": "image",
+          "text": "ou solte one-pagers e planos"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Proposta",
+            "Antes",
+            "Depois"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Aprovar árvore",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "w-pronto",
+      "title": "Configuração 10 · Pronto",
+      "route": "/configuracao/pronto",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner sees what is on and off and the first three things to do.",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Pronto",
+          "items": []
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Ligado: agente, memória local",
+            "Desligado: portas"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "1. …",
+            "2. …",
+            "3. …"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Ir para o Início",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "importar",
+      "title": "Importar do Brain 2 (relatório)",
+      "route": "/configuracao/importar",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner imports his Brain 2 folder into a fresh database and checks a report he can recognise before switching.",
+      "rules": [
+        "Report never leaves the machine.",
+        "\"Usar o Brain 3\" appears only when the check matches."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Importar do Brain 2",
+          "items": []
+        },
+        {
+          "kind": "image",
+          "text": "tarefa ao vivo: ler · importar · conferir"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Item",
+            "Brain 2",
+            "Brain 3"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "eventos por tipo",
+            "tarefas por lista",
+            "goals com progresso e saúde",
+            "códigos e arquivos"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Importar de novo",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Usar o Brain 3",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "styleguide",
+      "title": "Guia de estilo (dev)",
+      "route": "/styleguide",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "Builders see every component in both themes before reusing it.",
+      "rules": [
+        "Development only; absent in installs."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Componentes",
+          "items": []
+        },
+        {
+          "kind": "heading",
+          "text": "Tipografia (7 tamanhos)"
+        },
+        {
+          "kind": "heading",
+          "text": "Botões"
+        },
+        {
+          "kind": "button",
+          "text": "Primário",
+          "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Neutro",
+          "primary": false
+        },
+        {
+          "kind": "heading",
+          "text": "Chips e estados"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "primeiro-uso",
+      "title": "Primeiro uso: instalar e configurar",
+      "steps": [
+        {
+          "screen": "entrar",
+          "action": "The installer opens a one-time link"
+        },
+        {
+          "screen": "w-inicio",
+          "action": "Choose \"Novo Brain\""
+        },
+        {
+          "screen": "w-voce",
+          "action": "Name, role and work shifts"
+        },
+        {
+          "screen": "w-agente",
+          "action": "Connect the detected agent (live job)"
+        },
+        {
+          "screen": "w-memoria",
+          "action": "Pick memory; Brain installs it"
+        },
+        {
+          "screen": "w-pronto",
+          "action": "See what is on and off"
+        },
+        {
+          "screen": "inicio",
+          "action": "Land on today"
+        }
+      ]
+    },
+    {
+      "id": "importar-trocar",
+      "title": "Vir do Brain 2 e trocar (com volta)",
+      "steps": [
+        {
+          "screen": "w-inicio",
+          "action": "Choose \"Importar do Brain 2\""
+        },
+        {
+          "screen": "importar",
+          "action": "Import runs into a fresh database"
+        },
+        {
+          "screen": "importar",
+          "action": "Check the report; re-run until it matches"
+        },
+        {
+          "screen": "importar",
+          "action": "Usar o Brain 3: back up, stop Brain 2, re-register agents"
+        },
+        {
+          "screen": "inicio",
+          "action": "Work in Brain 3"
+        },
+        {
+          "screen": "cfg-instancia",
+          "action": "If needed: Voltar para o Brain 2"
+        }
+      ]
+    },
+    {
+      "id": "dia",
+      "title": "O dia: ver, decidir, seguir",
+      "steps": [
+        {
+          "screen": "inicio",
+          "action": "Read Seu dia"
+        },
+        {
+          "screen": "inicio",
+          "action": "Accept the first item in Precisa de você"
+        },
+        {
+          "screen": "revisao",
+          "action": "Clear the rest of the queue"
+        },
+        {
+          "screen": "tarefas",
+          "action": "Pick the next card"
+        },
+        {
+          "screen": "tarefa",
+          "action": "Close it with how and outcome"
+        },
+        {
+          "screen": "atividade",
+          "action": "Toast and drawer offer Desfazer"
+        }
+      ]
+    },
+    {
+      "id": "pergunta",
+      "title": "Responder ao agente",
+      "steps": [
+        {
+          "screen": "revisao",
+          "action": "Filter Perguntas"
+        },
+        {
+          "screen": "pergunta",
+          "action": "Read why it is asked"
+        },
+        {
+          "screen": "pergunta",
+          "action": "Pick an option or type an answer"
+        },
+        {
+          "screen": "pergunta",
+          "action": "Responder e retomar"
+        },
+        {
+          "screen": "atividade",
+          "action": "The agent's follow-up appears live"
+        }
+      ]
+    },
+    {
+      "id": "proposta",
+      "title": "Aceitar ou rejeitar uma proposta",
+      "steps": [
+        {
+          "screen": "revisao",
+          "action": "Open a proposal"
+        },
+        {
+          "screen": "proposta",
+          "action": "Read the effect and the evidence"
+        },
+        {
+          "screen": "proposta",
+          "action": "Accept (a), or type a reason and reject (x)"
+        },
+        {
+          "screen": "tarefa",
+          "action": "The task now has the confirmed date"
+        }
+      ]
+    },
+    {
+      "id": "capturar",
+      "title": "Capturar e mover uma tarefa",
+      "steps": [
+        {
+          "screen": "tarefas",
+          "action": "Press n or click Nova"
+        },
+        {
+          "screen": "tarefa-nova",
+          "action": "Type \"sex\" and \"1h30\"; see the preview"
+        },
+        {
+          "screen": "tarefas",
+          "action": "Drag the card to Fazendo"
+        },
+        {
+          "screen": "tarefas",
+          "action": "A blocked card snaps back with the reason"
+        },
+        {
+          "screen": "tarefa",
+          "action": "Close with d"
+        },
+        {
+          "screen": "atividade",
+          "action": "Cmd+Z undoes the last change"
+        }
+      ]
+    },
+    {
+      "id": "cobrar",
+      "title": "Cobrar quem me deve",
+      "steps": [
+        {
+          "screen": "tarefas",
+          "action": "Open Aguardando outros, sorted by age"
+        },
+        {
+          "screen": "pessoa",
+          "action": "Open caio-demo: what he owes"
+        },
+        {
+          "screen": "tarefa",
+          "action": "Open TASK-0008, late by 1 day"
+        },
+        {
+          "screen": "tarefa",
+          "action": "Note the follow-up or change the date"
+        }
+      ]
+    },
+    {
+      "id": "plano",
+      "title": "Cuidar do plano",
+      "steps": [
+        {
+          "screen": "planejamento",
+          "action": "See goals, health and late deliverables"
+        },
+        {
+          "screen": "goal",
+          "action": "Open GOAL-1 (em risco)"
+        },
+        {
+          "screen": "projeto",
+          "action": "Mark PROJ-1.1 feito, declare %"
+        },
+        {
+          "screen": "plano-mudar",
+          "action": "Change a project: diff + reason"
+        },
+        {
+          "screen": "goal",
+          "action": "Exportar goal (Markdown + HTML)"
+        }
+      ]
+    },
+    {
+      "id": "portfolio",
+      "title": "Do portfólio ao projeto",
+      "steps": [
+        {
+          "screen": "portfolio",
+          "action": "Click a funnel stage"
+        },
+        {
+          "screen": "oportunidades",
+          "action": "Board filtered by stage"
+        },
+        {
+          "screen": "oportunidade",
+          "action": "Confirm the suggested score"
+        },
+        {
+          "screen": "oportunidade",
+          "action": "Promover"
+        },
+        {
+          "screen": "plano-mudar",
+          "action": "Structural gate: diff + reason"
+        },
+        {
+          "screen": "projeto",
+          "action": "The new project in Planejamento"
+        }
+      ]
+    },
+    {
+      "id": "documentos",
+      "title": "De um documento ao trabalho",
+      "steps": [
+        {
+          "screen": "documentos",
+          "action": "Drop files or a folder; copy or move"
+        },
+        {
+          "screen": "documentos",
+          "action": "Duplicates by content: keep or skip"
+        },
+        {
+          "screen": "atividade",
+          "action": "The agent processes the inbox (job)"
+        },
+        {
+          "screen": "leitor",
+          "action": "Read Original · Resumo"
+        },
+        {
+          "screen": "leitor",
+          "action": "Follow what it generated"
+        },
+        {
+          "screen": "revisao",
+          "action": "New proposals and questions wait here"
+        }
+      ]
+    },
+    {
+      "id": "foco",
+      "title": "Reservar foco na agenda",
+      "steps": [
+        {
+          "screen": "foco",
+          "action": "Planejar semana from shifts and meetings"
+        },
+        {
+          "screen": "foco",
+          "action": "Aprovar plano (bound to its digest)"
+        },
+        {
+          "screen": "porta-aprovar",
+          "action": "Approve the exact payload"
+        },
+        {
+          "screen": "foco",
+          "action": "Aplicar via the agent's connector (live job)"
+        },
+        {
+          "screen": "atividade",
+          "action": "Blocks listed with Desfazer"
+        }
+      ]
+    },
+    {
+      "id": "sugestao",
+      "title": "Mandar uma sugestão aos mantenedores",
+      "steps": [
+        {
+          "screen": "cfg-sugestoes",
+          "action": "Write an idea or bug"
+        },
+        {
+          "screen": "cfg-sugestoes",
+          "action": "The guard refuses private data by type and line"
+        },
+        {
+          "screen": "porta-aprovar",
+          "action": "Approve the exact public text"
+        },
+        {
+          "screen": "cfg-sugestoes",
+          "action": "Published; state synced daily"
+        }
+      ]
+    },
+    {
+      "id": "conectar-agente",
+      "title": "Conectar um agente",
+      "steps": [
+        {
+          "screen": "cfg-agentes",
+          "action": "Click Conectar on the detected agent"
+        },
+        {
+          "screen": "cfg-agentes",
+          "action": "Live job: token, registration, skill"
+        },
+        {
+          "screen": "cfg-agentes",
+          "action": "Testar agora"
+        },
+        {
+          "screen": "cfg-saude",
+          "action": "Registration check is green"
+        }
+      ]
+    },
+    {
+      "id": "autorizar-cli",
+      "title": "Agente pede acesso pela linha de comando",
+      "steps": [
+        {
+          "screen": "autorizar",
+          "action": "Agent's login opens this page"
+        },
+        {
+          "screen": "autorizar",
+          "action": "Read the scopes; Autorizar"
+        },
+        {
+          "screen": "atividade",
+          "action": "Entry: agent connected"
+        },
+        {
+          "screen": "cfg-agentes",
+          "action": "Revoke any time: Desconectar"
+        }
+      ]
+    },
+    {
+      "id": "memoria",
+      "title": "Ligar a memória na nuvem",
+      "steps": [
+        {
+          "screen": "cfg-memoria",
+          "action": "Choose completa"
+        },
+        {
+          "screen": "cfg-memoria",
+          "action": "Read what leaves; type \"ok\""
+        },
+        {
+          "screen": "cfg-memoria",
+          "action": "Testar the provider"
+        },
+        {
+          "screen": "cfg-memoria",
+          "action": "Sincronizar the banks (job)"
+        },
+        {
+          "screen": "cfg-privacidade",
+          "action": "Every send is in the register"
+        }
+      ]
+    },
+    {
+      "id": "reparar",
+      "title": "Algo quebrou: reparar sem terminal",
+      "steps": [
+        {
+          "screen": "shell",
+          "action": "Banner: memória offline · Reparar"
+        },
+        {
+          "screen": "cfg-saude",
+          "action": "One row per check, cause in plain words"
+        },
+        {
+          "screen": "cfg-saude",
+          "action": "Corrigir tudo o que é seguro"
+        },
+        {
+          "screen": "cfg-saude",
+          "action": "Rows turn ok; the banner goes"
+        }
+      ]
+    },
+    {
+      "id": "desfazer-agente",
+      "title": "Revisar o que o agente fez sozinho",
+      "steps": [
+        {
+          "screen": "inicio",
+          "action": "Open \"O que o agente fez sozinho\""
+        },
+        {
+          "screen": "agente-hoje",
+          "action": "Read each action with its evidence"
+        },
+        {
+          "screen": "agente-hoje",
+          "action": "Desfazer one"
+        },
+        {
+          "screen": "atividade",
+          "action": "Both events stay in history"
+        }
+      ]
+    },
+    {
+      "id": "teclado",
+      "title": "Usuário avançado: só teclado",
+      "steps": [
+        {
+          "screen": "shell",
+          "action": "Hold Shift: keycaps appear"
+        },
+        {
+          "screen": "ir-para",
+          "action": "Cmd+K, type TASK-0011, Enter"
+        },
+        {
+          "screen": "tarefa",
+          "action": "d closes, e edits"
+        },
+        {
+          "screen": "atalhos",
+          "action": "? lists this page's keys"
+        },
+        {
+          "screen": "tarefas",
+          "action": "2, then j/k and ←/→ across columns"
+        }
+      ]
+    },
+    {
+      "id": "atualizar",
+      "title": "Atualizar o Brain",
+      "steps": [
+        {
+          "screen": "shell",
+          "action": "Click the version in the sidebar foot"
+        },
+        {
+          "screen": "cfg-novidades",
+          "action": "Read what changed"
+        },
+        {
+          "screen": "cfg-atualizacao",
+          "action": "Atualizar agora (live job)"
+        },
+        {
+          "screen": "cfg-atualizacao",
+          "action": "On failure it switches back by itself"
+        }
+      ]
+    },
+    {
+      "id": "backup",
+      "title": "Backup e restauração",
+      "steps": [
+        {
+          "screen": "cfg-backup",
+          "action": "Point the folder at a Drive-synced folder"
+        },
+        {
+          "screen": "cfg-backup",
+          "action": "Fazer agora"
+        },
+        {
+          "screen": "cfg-backup",
+          "action": "Restaurar: pick a backup, confirm"
+        },
+        {
+          "screen": "inicio",
+          "action": "Restored copy running; previous kept"
+        }
+      ]
+    },
+    {
+      "id": "auto-sync",
+      "title": "Auto-sync antes do primeiro turno (sem ninguém)",
+      "steps": [
+        {
+          "screen": "cfg-rotina",
+          "action": "Owner set the time once"
+        },
+        {
+          "screen": "atividade",
+          "action": "Routine steps run; failures recorded, it continues"
+        },
+        {
+          "screen": "revisao",
+          "action": "Anything needing approval becomes a question"
+        },
+        {
+          "screen": "inicio",
+          "action": "Next morning: brief + what changed"
+        }
+      ]
+    }
+  ]
+}

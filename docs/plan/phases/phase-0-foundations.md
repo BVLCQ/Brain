@@ -23,6 +23,9 @@ toolchain and the oracle harness.
    and the keyword-search language is chosen.
 6. At least two agents call a Brain MCP tool. Each agent's unattended restriction is known.
 7. Each agent's Google connector is mapped: what it can read and write, interactively and unattended.
+8. Brain runs on the owner's local delivery pipeline
+   (P0-09, [ADR-0009](../../adr/0009-delivery-through-the-local-pipeline.md)), or the phase report names the
+   platform item that still blocks the move. P0-09 never blocks Phase 1.
 
 **Task format:** Goal · Port from · Do · Tests · Done when · Rulings · Depends on.
 
@@ -268,4 +271,89 @@ toolchain and the oracle harness.
   Close with a Jira summary the owner can paste.
 - **Done when:** merged (M-04). The PR summary tells the owner what changed and what he must do next (the OWNER
   items).
-- **Depends on:** P0-01 … P0-07
+- **Depends on:** P0-01 … P0-07. P0-09 is not a dependency: the report says where the move stands.
+
+### P0-09 Move to the local delivery pipeline
+
+- **Goal:** Brain's issues, PRs, review, merge, mirror and preview run on the owner's local Forgejo pipeline, with
+  GitHub kept as the public mirror and the home of the install URL, the releases and the feedback intake (A-11 … A-15,
+  [ADR-0009](../../adr/0009-delivery-through-the-local-pipeline.md)).
+- **Starts when:** the platform's own acceptance passes on the build machine, and its runbook says how to add an
+  existing repository. Until then the build stays on GitHub under M-04's transition rule. This task blocks no other
+  task. Re-check its state at every phase start.
+- **Port from:**
+  - the platform's kit as adapted on the build machine: the CI workflow shape, the job images, the evidence runner's
+    Forgejo helper and the issue template;
+  - Brain's own `.github/workflows/`.
+- **Do:**
+  1. **Ports.** Confirm that no platform service holds `127.0.0.1:3000`–`3002`, Brain's development and evidence
+     ports. If one does, it is an **OWNER** item: move that service. Never move Brain's ports silently. (Checked
+     2026-12-09: Forgejo is on 3300 and the platform apps use 3101–3104 and 3199, so only Brain's *fallback* ports
+     3101/3102 collide; they move to 3201/3202.)
+  2. **The first PR, on GitHub, still under M-04's transition rule:**
+     - `.forgejo/workflows/`:
+       - `ci.yml`: the `bin/ci` steps as jobs, with the system tests serial in the job container and the job image
+         named in full from a repository variable;
+       - `data-gate.yml`: `main`'s copy; posts its status;
+       - `import.yml`;
+       - `install.yml`: a clean Ubuntu arm64 container;
+       - `mirror.yml`: after `main`'s tests, the data gate on the range, then a push of `main` and the tags with the
+         deploy key;
+       - `deploy.yml`: image → registry → Dokku, gated by `always() && !failure()`, the event and ref, and
+         `vars.DEPLOY == 'true'`;
+       - `intake.yml` (A-15);
+       - `deps.yml`, weekly.
+     - Trim `.github/workflows/` to the post-merge and scheduled jobs (A-12), and remove `.github/dependabot.yml`.
+     - Port `script/evidence/upload` to Forgejo PR attachments.
+     - Add the issue templates (a plan task with its options table; a copied GitHub issue) and a PR template with the
+       sections of [`workflow.md`](../../engineering/workflow.md) §6.
+     - Make `actionlint` and `zizmor` cover both workflow folders.
+     - A static test refuses tailnet names, private-network IPs and the registry host in tracked files.
+     - `docs/board/board.json` (the platform's board contract v1): every page and user path of spec/04, status
+       `planned`, so the platform's board for Brain shows the target before any page exists.
+     - The fallback evidence ports move to 3201/3202 (AGENTS.md, `live-testing.md`).
+  3. **The Forgejo side, done the runbook's way:**
+     - the repository, with `main`'s full history pushed;
+     - Brain's own runner, capacity 1;
+     - the labels: `hold`, `needs-owner`, `from-github` and `phase-N`;
+     - branch protection requiring the exact contexts, copied from a real run: CI, the reviewer and the data gate;
+     - `DEPLOY=false`;
+     - the secrets, set through the API and never on a command line: the private term list (base64), the mirror's
+       deploy key, the GitHub App installation credentials for `intake.yml`, and the registry tokens;
+     - Brain's entry under the platform's `repos:` (kind `rails`, batch off), so the reviewer, merge check and
+       watchdog sweep it while the deployer and the framework port leave it alone
+       ([ADR-0009](../../adr/0009-delivery-through-the-local-pipeline.md) §10);
+     - the Ruby job image, built and pushed the platform's way and named by the repository variable.
+  4. **Remotes.** `origin` is Forgejo and `github` is the mirror. Update [`workflow.md`](../../engineering/workflow.md)
+     §2 if a command changes.
+  5. **Task issues.** A script opens one Forgejo issue per open plan task from the phase files, with the options
+     table of A-14 and the label `phase-N`. Running it again opens nothing twice.
+  6. **GitHub.**
+     - `main` accepts pushes only from the mirror's deploy key, with no force push and no deletion.
+     - Issues stay on. Close the open Dependabot PRs, each with a pointer.
+     - **OWNER:**
+       - turn Bugbot off for the repository;
+       - add the tailnet's name to the private term list, and upload the list again to both secrets;
+       - register the GitHub App "Brain" now rather than in Phase 6 (Q-02), because `intake.yml` needs it;
+       - say `go` when he wants the preview on.
+- **Tests:**
+  - the static test of step 2;
+  - every dependent workflow job carries `always() && !failure()`;
+  - secrets reach a step only through `env:`.
+- **Done when:**
+  - **CI is real.** A Forgejo PR's CI run is proven real: the log's size, a real test summary line, and CPU samples
+    from the job container. A planted failing test turns it red and blocks the merge, and its revert turns it green.
+  - **The gate holds.** A planted canary turns Forgejo's data gate red. The `mirror` job, in a dry run, refuses a range
+    that contains the canary. The canary never reaches GitHub.
+  - **Review and merge work.** The Hermes reviewer posted a verdict and a status on a Brain PR. The merge check merged
+    it as a rebase merge, and the same SHAs show up on GitHub `main`.
+  - **GitHub's jobs ran.** The post-merge jobs ran on the mirrored commit: the macOS clean install, by dispatch if no
+    install file changed.
+  - **Intake works.** A demo-text GitHub issue was copied into Forgejo with its link back, and got the commit comment
+    after its fix merged. This item waits for the GitHub App.
+  - **The preview is ready but off.** `deploy.yml` is written and checked as far as it can be without deploying, and
+    `DEPLOY=false`. After the owner's `go`, a merge deploys the preview and it serves the new release SHA over the
+    tailnet.
+  - **The docs agree.** `bin/ci` and `script/check_agents_docs` are green, and no doc still says PRs or review happen
+    on GitHub.
+- **Rulings:** A-07, A-11 … A-15, B-06, M-03, M-04 · **Depends on:** P0-01, P0-02, and the platform's acceptance

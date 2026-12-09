@@ -148,14 +148,19 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 | Windows 11 + WSL2 (Ubuntu) | supported through WSL2 (B-05); the Windows browser opens the app |
 | native Windows | not supported; the installer explains WSL2 |
 
-CI (GitHub Actions, details in [`testing.md`](../engineering/testing.md)) runs:
+CI ([`testing.md`](../engineering/testing.md) §8; A-12) runs:
 
-- tests on `ubuntu-24.04` and `macos-latest`;
-- system tests in headless Chrome;
-- the data gate;
-- **clean-install jobs** (B-06): a clean `ubuntu:24.04` container and a macOS runner, each running `script/install`
-  to a healthy `/up` and the wizard's first screen, with the install log uploaded as an artifact;
-- the release workflow, which builds per-platform artifacts.
+- on every PR, on Brain's Forgejo runner:
+  - the tests and the system tests in headless Chromium;
+  - the data gate;
+  - the clean Ubuntu arm64 install;
+- after the merge, on the public GitHub mirror:
+  - the tests on `macos-latest`;
+  - the **macOS clean install** (B-06);
+  - the release workflow, which builds the per-platform artifacts.
+
+Each **clean-install job** runs `script/install` to a healthy `/up` and the wizard's first screen, and uploads the
+install log.
 
 ## 9. Operations
 

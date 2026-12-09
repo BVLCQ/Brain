@@ -1,14 +1,14 @@
 # Roadmap
 
-There is no calendar estimate (A-03). Progress is measured in tasks: every task below is one pull request and one
-card in the owner's tracker ([`jira-cards.md`](jira-cards.md)), and every PR title starts with its task ID. The plan
-has **110 tasks** in 11 phases.
+There is no calendar estimate (A-03). Progress is measured in tasks: every task below is one issue and one card in the
+owner's tracker ([`jira-cards.md`](jira-cards.md)). Tasks ship batched by scope, one PR per scope and one commit per
+task (A-14), and every PR title starts with its task IDs. The plan has **111 tasks** in 11 phases.
 
 ## Phases
 
 | Phase | Goal | Exit (summary) | Tasks | Depends on |
 |---|---|---|---:|---|
-| [0 Foundations and proofs](phases/phase-0-foundations.md) | guardrails on day one; the risky unknowns measured | `bin/ci` green; gates live; install, memory, agents and Google proven; oracle ready | 8 | — |
+| [0 Foundations and proofs](phases/phase-0-foundations.md) | guardrails on day one; the risky unknowns measured | `bin/ci` green; gates live; install, memory, agents and Google proven; oracle ready; Brain on the local pipeline (P0-09) | 9 | — |
 | [1 Domain core](phases/phase-1-domain.md) | every kept rule as models with history; import parity | parity green on the demo + 10 seeds; the owner looked at his own import check | 17 | 0 |
 | [2 App, read-only](phases/phase-2-app-read.md) | every page in the browser, read-only | the route sweep is clean in both themes; render targets set | 14 | 1 |
 | [3 App, writing](phases/phase-3-app-write.md) | the whole day in the browser; the command catalog | catalog parity, presence and keyboard suites green | 14 | 2 |
@@ -51,8 +51,12 @@ flowchart LR
   - **Agents:** 4;
   - **Doors:** 6.
 
-- Never two agents on the same task. The roadmap owner (the main builder session) assigns lanes and merges in
-  dependency order.
+- Lanes say what may be built in parallel, not how many PRs are open. On the local pipeline (A-14,
+  [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md)):
+  - at most two PRs are in flight, one in review and one being built;
+  - the main builder session forms the scopes and owns git, and its children never commit, push or open PRs;
+  - the pipeline's merge check merges, in dependency order.
+- Never two agents on the same task.
 
 ## The owner's checkpoints
 
@@ -63,6 +67,7 @@ continues on other lanes meanwhile.
 |---|---|---|
 | Phase 0 | done on 2026-11-30: enabled Cursor Bugbot, added the private term list (with its canary) as the `BRAIN_PRIVATE_TERMS` secret, and approved branch protection, which the builder turns on once the skeleton PR merges | P0-01 |
 | Phase 0 | connects Google (Calendar and Drive) inside the agent he uses; no Google Cloud (Q-01, ADR-0007) | P0-07 |
+| When the platform passes its acceptance | turns Bugbot off; adds the tailnet's name to the private term list and uploads it again; registers the GitHub App "Brain" early (Q-02) for the issue intake; moves any platform service off ports 3000–3002; later says `go` for the Dokku preview (A-13) | P0-09 |
 | End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-17 |
 | Phase 6 | registers the GitHub App "Brain": device flow on, Issues read and write, installed only on `BVLCQ/Brain` (Q-02) | P6-07 |
 | Phase 7 | installs on the second, clean machine as a newcomer (user 2) | P7-08 |
@@ -100,4 +105,6 @@ continues on other lanes meanwhile.
 | LM Studio's headless install fails or opens a window | P0-05 records every prompt; the wizard announces it and offers Reparar; cloud embeddings with the owner's typed consent as the last resort; memory `none` keeps the app usable |
 | Prompt injection persuades an agent to relay a fake "ok" | Auto-sync can never approve; relayed approvals record the quote and appear in the drawer and the daily list; everything undoes; relay can be limited per connection (ADR-0003) |
 | The UI rebuild loses small behaviours (keys, chips, empty states) | `04-panel-ui.md` and `10-tui-changelog.md` as checklists; the route sweep; evidence in both themes on every PR |
+| The mirror publishes something the gate should have stopped | Forgejo's data gate is required before a merge, the `mirror` job gates the range again and fails closed, and GitHub's backstop gate raises the alarm (ADR-0009 §2) |
+| The build machine sleeps, or the platform is down | CI, review and merges queue; every lane lives on its branch and PR, and the next sweep resumes it; nothing works around it |
 | Brain 2 keeps changing | A-04 freezes Brain 2 to fixes; P0-03 pins the oracle commit; any Brain 2 fix after the pin is recorded in `docs/reference/v2/12-v2-defects-and-fixes.md` with its Brain 3 task |

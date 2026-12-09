@@ -112,7 +112,9 @@ It needs Python 3.11 or later. Never push to it: Brain 2's own work is tracked i
 13. **Never touch the owner's running systems:**
     - ports 8790 (the installed Brain 3) and 8787 (Brain 2);
     - Brain 2's or the installed Brain's Hindsight containers;
-    - his login services.
+    - his login services;
+    - the delivery platform's services: Forgejo, the runners, Dokku and the Hermes jobs. P0-09 adds Brain to it the
+      way its runbook says, and nothing else changes it.
 
     Start and stop only the processes you started.
 
@@ -120,8 +122,16 @@ It needs Python 3.11 or later. Never push to it: Brain 2's own work is tracked i
 
 The detail is in [`engineering/workflow.md`](engineering/workflow.md).
 
-- **Unit of work.** One task from the phase file is one worktree, one branch and one PR. The PR title starts with
-  the task ID.
+- **Where the work lives.** Brain is moving to the owner's local delivery pipeline (A-11 … A-15,
+  [ADR-0009](adr/0009-delivery-through-the-local-pipeline.md)). Until P0-09 merges, the work stays on GitHub, one task
+  per PR, under M-04's transition rule (Bugbot). P0-09 starts as soon as the platform passes its own acceptance.
+- **Unit of work** (A-14). Every task is an issue, with its options table. Tasks ship **batched by scope**: one
+  worktree, one branch and one PR per scope, with one commit per task in dependency order. The PR title starts with
+  its task IDs.
+  - A task with a migration or a data-model change is a scope of its own.
+  - A UI task first gets four variations on its issue ([`engineering/live-testing.md`](engineering/live-testing.md)
+    §9).
+  - At most two PRs are in flight. You own git: your children never commit, push, open PRs or run the suites.
 - **Plan first.** For each task, read the ruling, the spec section, the Brain 2 module and its tests, and the
   comparable code in the reference apps ([`engineering/sota.md`](engineering/sota.md)). List the rules with
   `file:line` in the PR description. Then write the tests, then the code.
@@ -134,9 +144,13 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
   - the phase file is ticked;
   - the reference-map rows it implements are marked;
   - the PR body has every section of workflow.md §6.
-- **Merge rule (M-04).** Cursor Bugbot reviews the PR's current head. Fix what holds and answer the rest. Merge when
-  Bugbot is satisfied and CI is green. If Bugbot is out of credits, merge on green CI and say so. **You do not need
-  the owner's approval to merge.** Never force-push, and never skip hooks.
+- **Merge rule (M-04).**
+  - **On the pipeline:** the Hermes reviewer reviews each new head, and its fixer applies clear findings. You answer
+    the rest. The merge check merges once the reviewer, CI and the data gate are green on the head, no owner comment is
+    unanswered, there is no `hold`, and `main` is green. **You never merge by hand.**
+  - **Until P0-09:** Cursor Bugbot reviews the current head, and you merge when it is satisfied and CI is green, or on
+    green CI when it is out of credits, saying so.
+  - **Either way,** the owner's approval is not needed. Never force-push, and never skip hooks.
 - **Mockups.**
   - For a ported page, start from the mockups (direction A).
   - For a new flow with no mockup, build it to ui-style.md and keyboard.md, capture the evidence, and flag it for the
@@ -147,7 +161,8 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
 - **The owner's checkpoints** ([`plan/roadmap.md`](plan/roadmap.md)). When a task needs the owner, finish everything
   you can around it, say exactly what he must do in the PR summary, and continue on another lane.
 - **Parallel lanes.** After Phase 1, the UI, memory and install lanes can run in parallel, and after Phase 3 the
-  agents and doors lanes too. Use separate worktrees, never two agents on one task, and merge in dependency order.
+  agents and doors lanes too. Lanes are where scopes come from. The two-PR in-flight limit still holds, children work
+  in separate worktrees, and merges go in dependency order.
 - **Report at the end of each phase**, in `docs/reports/phase-N.md`:
   - what shipped, with PR links;
   - the acceptance results (commands and outputs);
@@ -200,6 +215,12 @@ All facts are dated. Re-measure anything older than two weeks before you depend 
 (PRs `#260`, `#262`, `#263` plus open PRs `#259`, `#261`, `#264`, `#265` for `#213`–`#258`, all carried into
 [`reference/v2/12-v2-defects-and-fixes.md`](reference/v2/12-v2-defects-and-fixes.md)).
 
+**The delivery platform**, read on 2026-12-04:
+
+- Only its brief and its completion contract existed. Forgejo, the runners and Dokku were not running yet, so P0-09
+  waits for the platform's own acceptance.
+- Its brief pins Forgejo at `127.0.0.1:3000`, Brain's development port. P0-09's first step checks this.
+
 **Reference apps**, read on 2026-11-30:
 
 - Fizzy and Once Campfire run Ruby 4.0.10. Fizzy tracks edge Rails (8.2.0.alpha).
@@ -238,7 +259,9 @@ Hermes docs, "Persistent Goals".
   gate pauses the goal.
 - **Turn budget:** a goal runs 20 continuation turns by default (`goals.max_turns`). When it pauses at the budget,
   `/goal resume` continues.
-- **Parallel lanes:** use Hermes Kanban cards with `--goal`, one card per lane, each in its own worktree.
+- **One builder session.** It forms the scopes and owns git. On the pipeline it never merges, and it answers the
+  owner's PR comments and the reviewer's findings. Don't split lanes into Kanban cards: the parent owns git and two
+  PRs at most are in flight (A-14).
 - **The owner's messages always come first.** If he redirects you, follow him and update the goal.
 
 ## 9. Your first hour

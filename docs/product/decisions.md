@@ -1,7 +1,7 @@
 # Owner decisions
 
 The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. Rulings he added later carry
-the next free ID in their area (A-10). **These rulings win every
+the next free ID in their area (A-10 … A-15). **These rulings win every
 conflict.** If a spec, plan, ADR, mockup or habit disagrees with a ruling, the ruling is right. Fix the other text
 in the same PR.
 
@@ -36,14 +36,19 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 |---|---|
 | A-01 | Start Brain 3 now as a vanilla Rails app. SQLite is the truth, and Active Record does the work ([ADR-0001](../adr/0001-active-record-is-the-truth.md)). Build an app DHH would be proud of and glad to work on. The 37signals open-source apps (Fizzy, Campfire, Writebook) are the reference ([`sota.md`](../engineering/sota.md)). |
 | A-02 | This repository is the revised package. The spec and the plan follow these rulings. |
-| A-03 | There is no calendar estimate. Progress is measured in work items: every plan task is a card in the owner's tracker, and the PR title starts with the task ID. |
+| A-03 | There is no calendar estimate. Progress is measured in work items: every plan task is a card in the owner's tracker, and the PR title starts with the task ID (with A-14: a scope PR's title starts with its task IDs). |
 | A-04 | Brain 2 gets bug fixes only from the first Brain 3 commit on. The exceptions are the rows marked *(also Brain 2)*. |
 | A-05 | Brain 3 is a different app in its own repository. Brain 2 keeps its repository and its update channel. |
 | A-06 | The owner is both acceptance users. **User 1** imports his real data on his main machine. **User 2** is a fresh install on a second, clean machine, which is the installer's acceptance test. |
 | A-07 | No personal or company information goes into the repository, issues, PRs, fixtures, screenshots or logs. Examples use the bakery demo: "Forno & Farinha" and its cast (`voce`, `marina-demo`, `heitor-demo`, `sonia-demo`, `caio-demo`). |
-| A-08 | The building agent merges its own PRs once CI is green and Bugbot has approved the current head. No human approval is needed at this stage (see M-04). |
+| A-08 | PRs merge with no human approval once their checks pass on the current head (M-04). Until P0-09 the building agent merges its own PRs once CI is green and Bugbot has approved the head; after it, the pipeline's merge check merges (A-11). |
 | A-09 | Changing Brain's code is this repository's development process, not an app feature. Users install releases and send ideas through the feedback door (J-06). A developer who also uses Brain runs two instances: the installed app with real data, and a development checkout with demo data. |
 | A-10 | Brain runs the **latest stable** Ruby and Rails, pinned to exact versions, and adopts each new stable release ("We should use the latest stable", 2026-11-30). Previews, betas and release candidates are never used. How and when an upgrade lands: [`stack.md`](../engineering/stack.md), "Version policy". |
+| A-11 | Brain moves to the owner's local delivery pipeline (2026-12-04). Forgejo is the source of truth; `BVLCQ/Brain` on GitHub stays public as a one-way mirror of `main` and the version tags, so the install URL and GitHub Releases keep working. The Hermes reviewer replaces Cursor Bugbot (M-04). [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md); takes effect with P0-09. |
+| A-12 | Brain's Forgejo runner runs every PR gate: checks, tests, system tests, the data gate, import parity and a clean Ubuntu arm64 install. GitHub Actions, on the mirror, keeps only post-merge and scheduled jobs: the macOS clean install, the release matrix and the weekly jobs. |
+| A-13 | Each merge deploys a bakery-demo preview to Dokku, on the tailnet only, so the owner can check changes from his phone. `DEPLOY` stays off until his `go`. The preview is not a server mode (B-01); the owner's real Brain stays the installed app. |
+| A-14 | The pipeline's rules apply in full to the plan: every task is an issue with four options and a recommendation, every UI change gets four variations before code, and tasks are **batched by scope**, one PR per scope and one commit per task. |
+| A-15 | GitHub Issues stay the public intake (the feedback door, user 2). A scheduled sweep copies each new one into a Forgejo issue with a link back, and comments on GitHub when its fix reaches the mirror. |
 
 ## B. Product shape, install and operations
 
@@ -234,7 +239,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | M-01 | Tests port the intent of Brain 2's 1,767 test methods as domain, model, request, CLI, MCP, system, import-parity and privacy tests. The domain suite runs in under a minute. |
 | M-02 | Parity tests cover UI vs MCP vs CLI (F-01) and keyboard vs mouse (E-02). |
 | M-03 | The data gate and the public-text guard run in CI from the first code commit, with the private term list. |
-| M-04 | PR review: when Bugbot approves the head and CI is green, merge. When Bugbot is out of credits, merge on green CI and say so in the PR. No owner approval. *(also Brain 2)* |
+| M-04 | PR review and merge (rewritten 2026-12-04, A-11): the Hermes reviewer's status, CI and the data gate are `success` on the current head, no owner comment is unanswered, the PR has no `hold` label and `main` is green; then the pipeline's merge check merges. No owner approval ([ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §3). *Until P0-09 merges:* when Bugbot approves the head and CI is green, merge; when Bugbot is out of credits, merge on green CI and say so in the PR. *(the Bugbot rule also Brain 2, which keeps it)* |
 | M-05 | Secrets use Rails' own encryption (credentials plus Active Record encryption), the same on every OS ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)). They never appear in chat, logs or views. |
 | M-06 | Agent text is untrusted. It is escaped everywhere, and titles and statuses come from the data, not from the prose. |
 | M-07 | Anything in Brain 2 not named here is ported as it is. The maps are in [`docs/reference/v2/`](../reference/v2/). |

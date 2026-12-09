@@ -54,7 +54,8 @@ Reference material:
 - Minitest + fixtures, Selenium system tests, Playwright for live evidence (dev only)
 - RuboCop (Omakase), Brakeman, bundler-audit, importmap audit, gitleaks
 - mise for runtimes
-- GitHub Actions CI
+- CI: Forgejo Actions on the owner's local delivery pipeline for every PR gate, plus GitHub Actions on the public
+  mirror for the post-merge macOS and release jobs (A-12). GitHub Actions only, until P0-09 merges.
 
 Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering/stack.md).
 
@@ -82,7 +83,10 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
 - **Databases are SQLite, one set per checkout**, in the repository's `storage/`, with the bakery demo. In a fresh
   worktree, run `bin/rails db:prepare` **and** `bin/rails tailwindcss:build` once. `app/assets/builds` is per
   checkout, and without the build, pages render unstyled.
-- **Remote:** `origin` is `github.com/BVLCQ/Brain` (public). PRs and evidence go there.
+- **Remotes.** From P0-09 on, `origin` is Brain's repository on the owner's private Forgejo, where issues, PRs and
+  evidence live. `github.com/BVLCQ/Brain` (public) is the one-way mirror of `main` and the tags, and the public issue
+  intake ([ADR-0009](docs/adr/0009-delivery-through-the-local-pipeline.md)). Until then, `origin` is the GitHub
+  repository, and PRs and evidence go there.
 - **Ports and the owner's services:**
 
   | Port or service | What it is | Rule |
@@ -93,6 +97,7 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
   | 8787 | Brain 2's bridge | never use, stop or kill |
   | 1234 | the machine's LM Studio server | embeddings for development only; never stop it, and never load or unload its models |
   | Brain 2's or the installed Brain's Hindsight containers | the owner's memory | never use, stop or kill |
+  | the delivery platform: Forgejo, the runners, Dokku, the Hermes reviewer, merge and watchdog jobs | the owner's machinery | never stop, restart or reconfigure; P0-09 adds Brain the way its runbook says |
 
 - **Never read the owner's data.** The installed app keeps it in its data directory
   (`~/Library/Application Support/Brain/`, or `~/.local/share/brain/`), and Brain 2 keeps it in its `vault/`. A
@@ -126,16 +131,26 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
   - The enforced coupling is a hook: a change in behaviour (`app/`, `lib/`, `config/`, `db/`) needs a docs change in
     the same PR. That is the spec section it implements, or the task's checklist in its phase file.
   - Blocked by a hook? Fix the root cause. Never `--no-verify`, and never `--force`.
-- **Pull requests and merging (M-04).**
-  1. Every change ships as a GitHub PR with its testing evidence attached.
-  2. Cursor Bugbot reviews the PR's current head. Wait until that review exists: a skipped check or a dead watcher is
-     not the review.
-  3. Weigh each finding. Fix what holds and answer the rest in the thread.
-  4. **Merge once Bugbot is satisfied and CI is green.** If Bugbot is out of credits, merge on green CI and say so in
-     the PR.
-  5. The owner's approval is **not** needed to merge.
-
-  Related tasks delivered together ride one PR.
+- **Issues and scopes (A-14).** Every plan task is an issue with an options table: four options and a
+  recommendation, or the ruling that decides. Tasks ship batched by scope, one PR per scope and one commit per task:
+  - a migration or data-model change ships alone;
+  - a UI task gets four variations on its issue before any code;
+  - at most two PRs are in flight;
+  - you own git, and your children never commit or push.
+- **Pull requests and merging (M-04).** Every change ships as a PR with its testing evidence attached.
+  - **On the pipeline (from P0-09):**
+    1. The Hermes reviewer reviews each new head, and its fixer applies the clear findings. Answer the rest in the
+       thread.
+    2. The merge check merges, by rebase, once the reviewer, CI and the data gate are green on the current head, no
+       owner comment is unanswered, there is no `hold` label, and `main` is green.
+    3. Never merge by hand.
+  - **Until P0-09 (GitHub):**
+    1. Cursor Bugbot reviews the PR's current head. Wait until that review exists: a skipped check or a dead watcher
+       is not the review.
+    2. Fix what holds and answer the rest.
+    3. Merge once Bugbot is satisfied and CI is green. If Bugbot is out of credits, merge on green CI and say so in
+       the PR.
+  - The owner's approval is **not** needed to merge.
 - **Jira (A-03).** Every plan task maps to a suggested card in [`docs/plan/jira-cards.md`](docs/plan/jira-cards.md).
   The owner creates the cards; agents only suggest them. When a card key exists, put it in the PR body.
 - **Questions.** A question for the owner goes in [`docs/plan/QUESTIONS.md`](docs/plan/QUESTIONS.md), with the options
@@ -169,15 +184,16 @@ Real-browser evidence for every change that touches what a person sees or does, 
 - **Servers.** Run `bin/rails server -p 3001` (base, before the change) and `-p 3002` (head, after), each from its own
   worktree under `.worktrees/`.
   - Check the ports first: `lsof -nP -iTCP:3001 -iTCP:3002 -sTCP:LISTEN`. If they are taken, use free adjacent ports
-    (3101/3102).
+    (3201/3202).
   - Never kill a server you did not start. Never use 8790 or 8787.
 - **Signing in.** Use the development-only route (`/dev/session`), which only exists in development and test.
 - **The flow.** Exercise the changed flow with real assertions (page text, URL). Take before and after screenshots at
   **both viewports: desktop 1440×900 and mobile 390×844, every PR**. UI changes also need **both themes**, light and
   dark, at desktop. Add a screen recording of the flow.
-- **Upload.** `script/evidence/upload <pr> <files…>` puts the evidence in a draft release `evidence/pr-<n>`, which
-  only maintainers can open, and prints the Markdown for the PR body. The body has these sections: Summary, Change
-  guide, Verification (with real output), UI evidence table, video.
+- **Upload.** `script/evidence/upload <pr> <files…>` attaches the evidence to the Forgejo PR (until P0-09: a draft
+  release `evidence/pr-<n>` that only maintainers can open), and prints the Markdown for the PR body. The body has
+  these sections: Summary, Change guide, Verification (with real output), UI evidence table, video, and the scope
+  table.
 
 ### Canonical test data (fictional, reused forever)
 
