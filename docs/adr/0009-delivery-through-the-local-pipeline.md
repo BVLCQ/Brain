@@ -79,7 +79,7 @@ Brain differs from the platform's other apps in four ways:
      (serial, headless Chromium inside the job container), the data gate, import parity, and a clean install in an
      Ubuntu arm64 container.
    - **GitHub Actions, after the merge.** On the mirror, GitHub Actions runs only post-merge and scheduled jobs: the
-     macOS clean install (B-06), the release matrix on version tags (macOS arm64, Linux x86_64, Linux arm64, per
+     macOS tests on each push to `main` and the macOS clean install (B-06), the release matrix on version tags (macOS arm64, Linux x86_64, Linux arm64, per
      ADR-0008), and the weekly memory, import and install jobs. A red GitHub job becomes a Forgejo issue (point 6) and
      blocks the next release, not merges.
    - **Browser suites.** The pre-push hook runs no browser suite. Only one browser suite runs on the machine at a
@@ -127,9 +127,12 @@ Brain differs from the platform's other apps in four ways:
       except the company-app kind. The platform treats kind `rails` like the company-app kind there (the owner is told
       instead).
     - **The second reviewer on Brain's invariants.** The platform adds a second reviewer by paths, labels and tokens
-      written for Next.js apps, and none matches Brain's risky code. Brain's risk list, given to the platform per
-      repository: presence, approvals and tokens (`app/models/current.rb`, `app/models/approval*`, `app/models/**/token*`,
-      `app/controllers/concerns/**`), credentials and encryption (`app/models/credential*`, `config/credentials*`),
+      written for Next.js apps, and few match Brain's risky code (`**/*auth*` and `db/**` do). Brain's risk list,
+      given to the platform per repository: presence, approvals and tokens (`app/models/current.rb`,
+      `app/models/approval*`, `app/models/**/token*`, `app/controllers/concerns/**`, any controller that authenticates
+      on its own), the MCP server and its tool allowlists (`app/mcp/**`), the launcher, CLI and bearer auth
+      (`lib/brain/**`), the restricted agent runner and Auto-sync (`app/models/agent_run*`, `app/models/auto_sync*`,
+      `app/jobs/**`), credentials and encryption (`app/models/credential*`, `config/credentials*`),
       `Outbound` (`app/models/outbound*`), the gates and hooks (`script/data-gate`, `script/hooks/**`,
       `.forgejo/workflows/**`), and `db/migrate/**`. The P0-09 issue script also labels such tasks `security` or
       `data`.
