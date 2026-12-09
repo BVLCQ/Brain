@@ -300,8 +300,6 @@ toolchain and the oracle harness.
        - `install.yml`: a clean Ubuntu arm64 container;
        - `mirror.yml`: after `main`'s tests, the data gate on the range, then a push of `main` and the tags with the
          deploy key;
-       - `deploy.yml`: image → registry → Dokku, gated by `always() && !failure()`, the event and ref, and
-         `vars.DEPLOY == 'true'`;
        - `intake.yml` (A-15);
        - `deps.yml`, weekly.
      - Trim `.github/workflows/` to the post-merge and scheduled jobs (A-12), and remove `.github/dependabot.yml`.
@@ -318,13 +316,14 @@ toolchain and the oracle harness.
      - Brain's own runner, capacity 1;
      - the labels: `hold`, `needs-owner`, `from-github` and `phase-N`;
      - branch protection requiring the exact contexts, copied from a real run: CI, the reviewer and the data gate;
-     - `DEPLOY=false`;
      - the secrets, set through the API and never on a command line: the private term list (base64), the mirror's
-       deploy key, the GitHub App installation credentials for `intake.yml`, and the registry tokens;
-     - Brain's entry under the platform's `repos:` (kind `rails`, batch off), so the reviewer, merge check and
-       watchdog sweep it while the deployer and the framework port leave it alone
-       ([ADR-0009](../../adr/0009-delivery-through-the-local-pipeline.md) §10);
-     - the Ruby job image, built and pushed the platform's way and named by the repository variable.
+       deploy key and the GitHub App installation credentials for `intake.yml`;
+     - Brain's entry under the platform's `rails_apps:` (batch off, `unattended: off`, `mirror: null`, database
+       `sqlite`), so the reviewer, merge check, watchdog, deployer and board all sweep it while the Next.js-only
+       loops leave it alone ([ADR-0009](../../adr/0009-delivery-through-the-local-pipeline.md) §10);
+     - the Ruby job image (`ci-ruby`), built and pushed the platform's way and named by the repository variable;
+     - the platform's Rails Dockerfile, the `/release` page and the family's risk list, all shipped by the platform
+       issue before this step (Brain's side is the `/release` route and a repo with no `Dockerfile`).
   4. **Remotes.** `origin` is Forgejo and `github` is the mirror. Update [`workflow.md`](../../engineering/workflow.md)
      §2 if a command changes.
   5. **Task issues.** A script opens one Forgejo issue per open plan task from the phase files, with the options
@@ -336,7 +335,7 @@ toolchain and the oracle harness.
        - turn Bugbot off for the repository;
        - add the tailnet's name to the private term list, and upload the list again to both secrets;
        - register the GitHub App "Brain" now rather than in Phase 6 (Q-02), because `intake.yml` needs it;
-       - say `go` when he wants the preview on.
+       - answer Q-09 (how the preview signs in).
 - **Tests:**
   - the static test of step 2;
   - every dependent workflow job carries `always() && !failure()`;
@@ -354,9 +353,9 @@ toolchain and the oracle harness.
     install file changed.
   - **Intake works.** A demo-text GitHub issue was copied into Forgejo with its link back, and got the commit comment
     after its fix merged. This item waits for the GitHub App.
-  - **The preview is ready but off.** `deploy.yml` is written and checked as far as it can be without deploying, and
-    `DEPLOY=false`. After the owner's `go`, a merge deploys the preview and it serves the new release SHA over the
-    tailnet.
+  - **The preview deploys.** A merge to `main` deploys the preview, and `/release` serves the new SHA over the
+    tailnet, judged by the platform deployer's own live-content check. A planted bad build leaves the old release
+    serving.
   - **The docs agree.** `bin/ci` and `script/check_agents_docs` are green, and no doc still says PRs or review happen
     on GitHub.
 - **Rulings:** A-07, A-11 … A-15, B-06, M-03, M-04 · **Depends on:** P0-01, P0-02, and the platform's acceptance

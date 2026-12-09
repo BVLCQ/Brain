@@ -242,7 +242,7 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
 6. **The owner's controls.**
    - The `hold` label pauses a PR, and only he lifts it.
    - His comment on a PR wakes the builder, which answers and reworks.
-   - `DEPLOY` is his `go`.
+   - The preview deploys on every merge; there is no switch for it (ADR-0009 §7).
    - He can still revert any merge.
 
 **Transition: until P0-09 merges.** PRs live on GitHub.
@@ -258,7 +258,7 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
 
 - On `main`, the tests run again. Then the `mirror` job gates the range and pushes `main` to GitHub, where the
   post-merge jobs run (testing.md §8). A red GitHub job comes back as a Forgejo issue.
-- With `DEPLOY=true`, the preview deploys. Judge it by the release SHA it prints. A failed deploy leaves the old
+- The platform deploys the preview. Judge it by the release SHA `/release` prints. A failed deploy leaves the old
   release serving, and its fix goes through a new PR.
 - Tick each task in its phase file, if the PR didn't already.
 - If the task finishes a phase, write the phase report (`docs/reports/phase-N.md`):
