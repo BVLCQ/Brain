@@ -153,7 +153,9 @@ The same runner drives the **setup wizard** after a clean install:
 ## 9. Four variations before a UI change (A-14)
 
 Every task that changes a surface a person sees gets four variations on its issue, **before any code**. That is a
-gate. In a scope, produce every task's variations in one pass, before any of them is built.
+gate. In a scope, produce every task's variations in one pass, before any of them is built. The exception: a page
+ported from mockup direction A already carries the owner's pick (E-08); its issue cites E-08 instead
+([ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §4).
 
 - **What varies is stance, not pixels:** density, emphasis, layout, or the route a variant implies. The copy and the
   labels are the same in all four. A variant that renames a label is rejected.
@@ -162,5 +164,5 @@ gate. In a scope, produce every task's variations in one pass, before any of the
   with demo data. Screenshots at desktop 1440×900 and mobile 390×844, light theme, made by the evidence runner. Look
   at every image before attaching it; captions come from the pixels, never from the file name.
 - **On the issue:** the four images, a short comparison table and the recommendation.
-- **Then** the recommended variant is built, unless the owner vetoes it. A variant that would change the data model,
-  permissions or routing is a blocking question: that task waits for his letter.
+- **Then** the task waits for the owner's letter (`awaits-choice`); silence is never a pick. Only the variant he
+  picks is built. Other tasks in the scope go on meanwhile.

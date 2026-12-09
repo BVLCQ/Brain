@@ -288,7 +288,7 @@ toolchain and the oracle harness.
 - **Do:**
   1. **Ports.** Confirm that no platform service holds `127.0.0.1:3000`–`3002`, Brain's development and evidence
      ports. If one does, it is an **OWNER** item: move that service. Never move Brain's ports silently. (Checked
-     2026-12-09: Forgejo is on 3300 and the platform apps use 3101–3104 and 3199, so only Brain's *fallback* ports
+     2026-12-09: Forgejo is on 3300 and the platform apps use development ports from 3101 up and 3199, so only Brain's *fallback* ports
      3101/3102 collide; they move to 3201/3202.)
   2. **The first PR, on GitHub, still under M-04's transition rule:**
      - `.forgejo/workflows/`:
@@ -345,6 +345,8 @@ toolchain and the oracle harness.
     from the job container. A planted failing test turns it red and blocks the merge, and its revert turns it green.
   - **The gate holds.** A planted canary turns Forgejo's data gate red. The `mirror` job, in a dry run, refuses a range
     that contains the canary. The canary never reaches GitHub.
+  - **The platform guards hold.** A Brain PR touching `script/data-gate` got the second reviewer; a red `test-main` on
+    `main` blocked the next merge; a stalled Brain lane went to the owner, not back to the queue.
   - **Review and merge work.** The Hermes reviewer posted a verdict and a status on a Brain PR. The merge check merged
     it as a rebase merge, and the same SHAs show up on GitHub `main`.
   - **GitHub's jobs ran.** The post-merge jobs ran on the mirrored commit: the macOS clean install, by dispatch if no

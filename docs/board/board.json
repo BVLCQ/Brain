@@ -1,12 +1,11 @@
 {
-  "$comment": "Brain 3 screens and user paths (planned). Source: docs/spec/04-ui.md and 05-09, design/keyboard.md, mockups direction A. Demo data only (A-07).",
   "version": 1,
   "app": "Brain 3",
   "screens": [
     {
       "id": "entrar",
       "title": "Entrar (link de uso único)",
-      "route": "/sessao/{codigo}",
+      "route": "/sessao/[codigo]",
       "access": "public",
       "status": "planned",
       "purpose": "The launcher (app icon or install) opens the browser on a one-time link; Brain sets the owner's session and goes to Início, or to the setup wizard on first run.",
@@ -77,7 +76,7 @@
     {
       "id": "shell",
       "title": "Moldura (sidebar, banner, gaveta)",
-      "route": "/* (toda página)",
+      "route": "/",
       "access": "signed-in",
       "status": "planned",
       "purpose": "Every page sits in the same frame: numbered areas on the left, the page title and its actions on top, one banner slot, and the activity drawer on the right.",
@@ -131,7 +130,7 @@
     {
       "id": "ir-para",
       "title": "Ir para… (Cmd+K)",
-      "route": "/* (sobreposição Cmd+K)",
+      "route": "/",
       "access": "signed-in",
       "status": "planned",
       "purpose": "From anywhere, the owner types to go to a screen, open a record by code or title (legacy codes too), or run an action.",
@@ -182,7 +181,7 @@
     {
       "id": "atividade",
       "title": "Atividade (gaveta)",
-      "route": "/* (sobreposição `)",
+      "route": "/",
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner sees what happened, in plain Portuguese, who did it, and can undo it or open the record.",
@@ -218,7 +217,7 @@
     {
       "id": "atalhos",
       "title": "Atalhos (?)",
-      "route": "/* (sobreposição ?)",
+      "route": "/",
       "access": "signed-in",
       "status": "planned",
       "purpose": "A power user sees every key of the current page, built from the visible controls, so the sheet never lies.",
@@ -445,10 +444,11 @@
     {
       "id": "tarefa",
       "title": "Tarefa",
-      "route": "/tarefas/{codigo}",
+      "route": "/tarefas/[codigo]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner reads one task in full (fields, people, blockers, history, source) and acts on it.",
+      "visit": "/tarefas/TASK-0011",
       "states": [
         "aberta",
         "fazendo",
@@ -612,10 +612,11 @@
     {
       "id": "pergunta",
       "title": "Pergunta",
-      "route": "/revisao/{ASK-codigo}",
+      "route": "/revisao/[codigo]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner answers the agent's question by option or free text, and can continue the thread; when the agent supports it, he answers and lets it resume.",
+      "visit": "/revisao/ASK-0001",
       "rules": [
         "Dialog thread (D-09).",
         "Answering is an owner act: agents may only relay it with his quote."
@@ -669,10 +670,11 @@
     {
       "id": "proposta",
       "title": "Proposta",
-      "route": "/revisao/{PROP-codigo}",
+      "route": "/revisao/[codigo]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner sees exactly what an agent proposes and its effect, and accepts or rejects with a reason.",
+      "visit": "/revisao/PROP-0001",
       "states": [
         "confirm",
         "structural: diff + motivo obrigatório"
@@ -714,10 +716,11 @@
     {
       "id": "porta-aprovar",
       "title": "Aprovar porta (conteúdo exato)",
-      "route": "/revisao/{FOCUS|PUB|FB-codigo}",
+      "route": "/revisao/[codigo]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "Before anything leaves the machine, the owner reads the exact content, the destination and a short digest, and approves that item alone.",
+      "visit": "/revisao/FOCUS-0001",
       "rules": [
         "Approval bound to the payload digest; editing makes a new draft.",
         "Doors approved item by item; Auto-sync never approves (D-10)."
@@ -795,10 +798,11 @@
     {
       "id": "goal",
       "title": "Goal",
-      "route": "/planejamento/{GOAL-codigo}",
+      "route": "/planejamento/[codigo]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner reads one goal (health, risk reason, projects, history) and exports it as a readable file.",
+      "visit": "/planejamento/GOAL-1",
       "rules": [
         "Edits go through the structural gate.",
         "Exportar writes Markdown + HTML to the goal's folder (C-09)."
@@ -846,10 +850,11 @@
     {
       "id": "projeto",
       "title": "Projeto e entregáveis",
-      "route": "/planejamento/{PROJ-codigo}",
+      "route": "/planejamento/[codigo]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner marks deliverables, declares progress and sees each deliverable's own documents and tasks.",
+      "visit": "/planejamento/PROJ-1",
       "rules": [
         "Deliverable states: não iniciado · em andamento · feito · cancelado.",
         "Remove only without history."
@@ -892,10 +897,11 @@
     {
       "id": "plano-mudar",
       "title": "Mudar o plano (portão estrutural)",
-      "route": "/planejamento/{codigo}/editar",
+      "route": "/planejamento/[codigo]/editar",
       "access": "signed-in",
       "status": "planned",
       "purpose": "Any change to a goal or project shows the before/after diff and asks the owner for a reason before it is applied.",
+      "visit": "/planejamento/PROJ-1/editar",
       "rules": [
         "Create, change, close a goal or project, and promotion all pass here (D-04)."
       ],
@@ -1038,10 +1044,11 @@
     {
       "id": "oportunidade",
       "title": "Oportunidade",
-      "route": "/portfolio/oportunidades/{OPP-codigo}",
+      "route": "/portfolio/oportunidades/[codigo]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner reads and scores an opportunity (impact, confidence, ease), links its documents and promotes it to a project.",
+      "visit": "/portfolio/oportunidades/OPP-0001",
       "rules": [
         "Suggested ICE in pink until confirmed (U15).",
         "ICE computed by the model, never typed as a total."
@@ -1248,10 +1255,11 @@
     {
       "id": "leitor",
       "title": "Leitor (Original · Resumo)",
-      "route": "/documentos/{SRC-codigo}",
+      "route": "/documentos/[codigo]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner reads a source two ways, the original and the agent's summary, and sees what came out of it.",
+      "visit": "/documentos/SRC-0042",
       "rules": [
         "Mostrar no Finder only reveals; it never runs a file.",
         "Summary is agent text: escaped."
@@ -1323,10 +1331,11 @@
     {
       "id": "pessoa",
       "title": "Pessoa",
-      "route": "/pessoas/{slug}",
+      "route": "/pessoas/[slug]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "Before talking to someone, the owner sees what he owes them, what they owe him and the decisions made together.",
+      "visit": "/pessoas/marina-demo",
       "rules": [
         "Merge is an owner act with undo."
       ],
@@ -1415,10 +1424,11 @@
     {
       "id": "decisao",
       "title": "Decisão",
-      "route": "/decisoes/{DEC-codigo}",
+      "route": "/decisoes/[codigo]",
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner reads one decision with its rationale and source, and supersedes it with a new one when it changes.",
+      "visit": "/decisoes/DEC-0005",
       "rules": [
         "Decisions are immutable; changing one means a superseding decision with a reason."
       ],

@@ -44,8 +44,8 @@ Brain differs from the platform's other apps in four ways:
    - Every commit that reaches `main` carries an identity the gate accepts, including commits written by Forgejo's
      rebase merge and by the fixer.
 3. **Review and merge** (M-04 as rewritten):
-   - **Reviewer.** The platform's Hermes reviewer is read-only and runs on Opus 5.5 at max effort, falling back to
-     Sonnet 5.5 and nothing else. It posts one verdict comment and one commit status, with a context in the
+   - **Reviewer.** The platform's Hermes reviewer is read-only and runs on the platform's reviewer route (Opus at max
+     effort by default; the owner's reviewer selector can switch it). It posts one verdict comment and one commit status, with a context in the
      `<Name> / <job> (pull_request)` pattern.
    - **Second reviewer.** A task that touches presence, approvals, secrets, `Outbound`, the data gate or a migration
      gets one, with a fresh context. Both must pass on the same commit.
@@ -71,7 +71,9 @@ Brain differs from the platform's other apps in four ways:
    - **UI picks** (interpretation, 2026-12-09). The pipeline holds every UI issue for the owner's letter
      (`awaits-choice`), and silence is never a pick. A page ported from mockup direction A already carries his
      pick (E-08): its issue cites E-08 in place of four variations and is not held. A page or flow with no mockup
-     gets the four variations and waits for his letter. Most of Phases 2 and 3 port direction A, so few tasks wait.
+     gets the four variations and waits for his letter. The mockups cover only about eight surfaces, so many Phase 2
+     and 3 tasks wait (P2-09 to P2-12 and most Phase 3 flows); the builder batches their variations so he answers
+     several letters at once.
 5. **CI is split by what the runner can do** (A-12):
    - **Forgejo, on every PR.** Brain's runner runs every PR gate: the `bin/ci` steps, including the system tests
      (serial, headless Chromium inside the job container), the data gate, import parity, and a clean install in an
@@ -90,8 +92,11 @@ Brain differs from the platform's other apps in four ways:
    - It reads GitHub with the GitHub App "Brain"'s installation token (Q-02), limited to Issues on `BVLCQ/Brain`,
      never a personal token. Until the app exists, the job stays off.
 7. **The preview** (A-13). The platform's deployer deploys every entry under `apps:` on every merge; `DEPLOY` gates
-   only the company portal. So until the owner's `go`, Brain is registered under `repos:` (point 10), where nothing
-   deploys. With the `go`, it moves to `apps:` and `DEPLOY=true`, each merge builds an image on Brain's
+   only the company portal. So Brain is registered under `repos:` (point 10), where nothing deploys. The `go` needs a
+   platform change of its own first: the deployer builds Next.js apps only (`kit/dokku/Dockerfile`), deploys every
+   green `main` with no switch, and pushes an app's `mirror:` target to GitHub with no data gate. So the `go` brings a
+   Rails deploy path that honours `DEPLOY`, a `framework-port` that skips Brain, and an entry that keeps
+   `mirror: null` (only Brain's gated `mirror.yml` ever publishes). After that change and with `DEPLOY=true`, each merge builds an image on Brain's
    runner, pushes it to Forgejo's registry and deploys a bakery-demo preview to Dokku, served on the tailnet only.
    - **What it is.** The preview is development infrastructure, like the evidence servers, not a server mode (B-01).
    - **What it runs with.** Demo data only, reset on each release, memory `none`, no agent and every `Outbound`
@@ -107,7 +112,7 @@ Brain differs from the platform's other apps in four ways:
    builder.
 
 10. **What the platform must add for a Rails app** (interpretation, 2026-12-09, read from `~/Playground`). The
-    platform is built for Next.js apps (its owner decision D33), and an existing repository keeps its stack. Four
+    platform is built for Next.js apps (its owner decision D33), and an existing repository keeps its stack. These
     platform changes come first, filed as one issue on the platform's own repository and shipped through its own
     review, never edited from this repository:
     - **A Ruby job image.** The platform's only CI image is `ci-node`; the kit's Ruby image was dropped. Brain needs
@@ -116,8 +121,24 @@ Brain differs from the platform's other apps in four ways:
     - **Registered under `repos:`, not `apps:`.** `bin/framework-port` opens a port PR in every `apps:` entry, which
       would push the Next.js framework into Brain, and the deployer deploys every `apps:` entry (point 7). Under
       `repos:`, Brain gets review, merge, the batch rules and webhooks, and nothing else. Its kind is `rails`.
-    - **Batch off.** Brain's tasks start from the owner's command or a builder session ("Human → Hermes → Done"), not
-      from the scheduled batch. The owner turns it on when he wants unattended building.
+    - **Batch off, and no other unattended building.** Brain's tasks start from the owner's command or a builder
+      session ("Human → Hermes → Done"), not from the scheduled batch. Batch off alone does not stop unattended work:
+      the merge check fixes a red `main` forward and the watchdog re-queues a stalled lane for every repository kind
+      except the company-app kind. The platform treats kind `rails` like the company-app kind there (the owner is told
+      instead).
+    - **The second reviewer on Brain's invariants.** The platform adds a second reviewer by paths, labels and tokens
+      written for Next.js apps, and none matches Brain's risky code. Brain's risk list, given to the platform per
+      repository: presence, approvals and tokens (`app/models/current.rb`, `app/models/approval*`, `app/models/**/token*`,
+      `app/controllers/concerns/**`), credentials and encryption (`app/models/credential*`, `config/credentials*`),
+      `Outbound` (`app/models/outbound*`), the gates and hooks (`script/data-gate`, `script/hooks/**`,
+      `.forgejo/workflows/**`), and `db/migrate/**`. The P0-09 issue script also labels such tasks `security` or
+      `data`.
+    - **"`main` is green" enforced.** The merge check reads a job named `test-main` on `main` and the
+      `CI / test (pull_request)` status. Brain's `ci.yml` names its aggregate job and its main-branch run to match.
+    - **The lane's push gate.** `bin/lane` looks up a `playground.pg.<repo>-test-url` Keychain item (Postgres) and stops
+      without it. Brain uses SQLite, so the platform skips that lookup for kind `rails`.
+    - **Brain's board.** `board-sync` runs after a deploy and only for `apps:` entries, so until the preview `go` Brain's
+      board is drawn on demand from `docs/board/board.json`; the platform lets `board-sync` take a `repos:` entry.
     - **The board check.** The framework's `board` rule reads Next.js routes. Brain keeps `docs/board/board.json`
       (contract v1) and checks it with its own static test against the Rails routes (`test/static/board_test.rb`,
       from Phase 2 on, when routes exist).

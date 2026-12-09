@@ -130,7 +130,7 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
   its task IDs.
   - A task with a migration or a data-model change is a scope of its own.
   - A UI task first gets four variations on its issue ([`engineering/live-testing.md`](engineering/live-testing.md)
-    §9).
+    §9) and waits for the owner's letter; a page ported from mockup direction A is already picked (E-08).
   - At most two PRs are in flight. You own git: your children never commit, push, open PRs or run the suites.
 - **Plan first.** For each task, read the ruling, the spec section, the Brain 2 module and its tests, and the
   comparable code in the reference apps ([`engineering/sota.md`](engineering/sota.md)). List the rules with
@@ -215,11 +215,12 @@ All facts are dated. Re-measure anything older than two weeks before you depend 
 (PRs `#260`, `#262`, `#263` plus open PRs `#259`, `#261`, `#264`, `#265` for `#213`–`#258`, all carried into
 [`reference/v2/12-v2-defects-and-fixes.md`](reference/v2/12-v2-defects-and-fixes.md)).
 
-**The delivery platform**, read on 2026-12-04:
+**The delivery platform**, read on 2026-12-09:
 
-- Only its brief and its completion contract existed. Forgejo, the runners and Dokku were not running yet, so P0-09
-  waits for the platform's own acceptance.
-- Its brief pins Forgejo at `127.0.0.1:3000`, Brain's development port. P0-09's first step checks this.
+- It runs: Forgejo on `127.0.0.1:3300`, one runner per repository, Dokku, the Hermes reviewer, merge check and
+  watchdog. It is built for Next.js apps, so Brain needs the platform changes listed in ADR-0009 §10 before P0-09 can
+  finish.
+- Its apps use development ports from 3101 up and 3199, so Brain's fallback evidence ports are 3201/3202.
 
 **Reference apps**, read on 2026-11-30:
 

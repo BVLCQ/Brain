@@ -129,7 +129,7 @@ From P0-09 on, CI is split by what Brain's runner can do (A-12,
 
 | Runs on | Workflow | Trigger | Jobs |
 |---|---|---|---|
-| Forgejo | `ci.yml` | every PR and every push to `main` | the `checks`, `test` (the zones), `system` (headless Chromium in the job container, serial) and `seeds` jobs below, and `ci`, which needs them all |
+| Forgejo | `ci.yml` | every PR and every push to `main` | the `checks`, `test` (the zones), `system` (headless Chromium in the job container, serial) and `seeds` jobs below, and `ci`, which needs them all (named so the platform's merge check reads it: `test` on PRs, `test-main` on `main`; ADR-0009 §10) |
 | Forgejo | `data-gate.yml` | every PR, from `main`'s copy | the gate on the PR tip; a required status |
 | Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
 | Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container |

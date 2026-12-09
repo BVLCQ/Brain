@@ -26,7 +26,8 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
      it, and the owner's veto on any row overrides it.
    - A choice that changes the data model, permissions or routing, with no ruling behind it, is a blocking question:
      that task waits for his answer. The rest of the scope continues.
-4. **UI tasks get four variations first,** on the issue, before any code ([`live-testing.md`](live-testing.md) §9).
+4. **UI tasks get four variations first,** on the issue, before any code, and wait for the owner's letter; pages
+   ported from mockup direction A are already picked (E-08) ([`live-testing.md`](live-testing.md) §9).
 5. Read, in this order:
    - the rulings the task cites (`docs/product/decisions.md`);
    - the spec section;
