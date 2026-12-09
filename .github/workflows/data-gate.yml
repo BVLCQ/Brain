@@ -20,6 +20,7 @@ permissions:
 jobs:
   data-gate:
     name: data-gate
+    if: github.server_url == 'https://github.com'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     container:

@@ -15,6 +15,7 @@ permissions:
 jobs:
   checks:
     name: Checks
+    if: github.server_url == 'https://github.com'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -85,6 +86,7 @@ jobs:
 
   test:
     name: Tests (${{ matrix.os }})
+    if: github.server_url == 'https://github.com'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -117,6 +119,7 @@ jobs:
 
   system:
     name: System tests
+    if: github.server_url == 'https://github.com'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -150,6 +153,7 @@ jobs:
 
   seeds:
     name: Seeds
+    if: github.server_url == 'https://github.com'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -174,7 +178,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     needs: [checks, test, system, seeds]
-    if: always()
+    if: always() && github.server_url == 'https://github.com'
     steps:
       - name: Verify all CI jobs succeeded
         env:
