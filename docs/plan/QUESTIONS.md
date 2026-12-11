@@ -14,17 +14,139 @@ same PR.
 
 ## Open
 
-### Q-11 Windows: WSL2 or native? (2026-12-11)
+Q-13 to Q-22 came out of drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md), guide page
+A05). The wireframe draws each one's default.
 
-The owner ruled that Brain 3 must work fully on macOS, Linux and Windows (N-10). Today Windows runs through WSL2 and
-native Windows is refused with a guide (B-05).
+### Q-13 Where are areas edited when the Portfólio is off? (2026-12-11)
+
+Areas are Core (N-01, [spec/11](../spec/11-extensions.md) §2), but their only screen is the Áreas tab of the Portfólio,
+which the `processes` and `opportunities` extensions bring. With them off, areas have no editor, and "one editor per
+fact" rules out a second one.
 
 | Option | Trade-off |
 |---|---|
-| **A** Keep WSL2 and make it first class: the wizard installs and checks WSL2, the icon and the browser live on the Windows side, and CI runs the suite and the clean install on a Windows runner with WSL2 | one Linux build serves Linux and Windows; the WSL2 install asks for a reboot once ← **recommended** |
-| **B** Native Windows | no WSL2, but a third platform build: Ruby and native gems on Windows, a Windows service instead of launchd/systemd, Docker Desktop for Hindsight, Solid Queue's fork mode unavailable |
-| **C** Both: WSL2 now, native later | B's cost, later |
-| **D** Native only | drops the working WSL2 path |
+| **A** The one editor is Configurações › Perfil › Áreas; the Portfólio tab lists areas with their numbers and links there | always reachable, one editor; one more click from the Portfólio ← **recommended** |
+| **B** The editor stays in the Portfólio tab; with it off, areas are edited only through the CLI and MCP | no new screen; the owner loses areas on screen |
+| **C** Áreas becomes its own page under Mais | one editor, but a page for a short list |
+| **D** Areas move into the extensions | breaks N-01: tasks and people use areas too |
+
+**Default until the owner answers:** A.
+
+### Q-14 Where does the owner ask Brain a question (/ask)? (2026-12-11)
+
+`/ask` is Core ([spec/11](../spec/11-extensions.md) §2), and [spec/05](../spec/05-memory.md) §4 defines its legs, but the
+area table in [spec/04](../spec/04-ui.md) §4 gives it no place.
+
+| Option | Trade-off |
+|---|---|
+| **A** Ir para (Cmd+K) › "Perguntar ao Brain": the answer opens in a panel, each part labelled with its leg and source | reachable from every page with no new nav entry ← **recommended** |
+| **B** A page `/perguntar` under Mais | a history of questions in one place; one more page |
+| **C** A box on Início | visible, but Início is already dense (E-08) |
+| **D** Only through the agent (MCP) | no UI work; the owner without an agent cannot ask |
+
+**Default until the owner answers:** A.
+
+### Q-15 Where does the owner see reports? (2026-12-11)
+
+The `reports` extension makes the week, recap, person and project reports and the dashboard snapshot
+([spec/11](../spec/11-extensions.md) §2), but no route shows them.
+
+| Option | Trade-off |
+|---|---|
+| **A** A page `/relatorios` under Mais, registered by `reports`: the list, open one, export | one obvious home; gone with the extension ← **recommended** |
+| **B** A tab in Planejamento | close to goals, but Planejamento is Core and the tab would come and go |
+| **C** Only as documents in Documentos | no new page; reports mix with originals |
+| **D** Only as exported files | nothing to read inside Brain |
+
+**Default until the owner answers:** A.
+
+### Q-16 How does the owner import from Brain 2 after the wizard? (2026-12-11)
+
+The import starts from the wizard's Boas-vindas ([spec/09](../spec/09-import-from-v2.md)). Nothing says how to run it
+later, for example after starting with the demo.
+
+| Option | Trade-off |
+|---|---|
+| **A** Configurações › Instância › "Importar do Brain 2", registered by `brain2_import` | always reachable while the extension is on ← **recommended** |
+| **B** Only by reopening the wizard at Boas-vindas | no new entry; hard to find |
+| **C** Only through the CLI | against L-03 (installing and moving in need no developer) |
+| **D** Import once only | the demo path then blocks the import |
+
+**Default until the owner answers:** A.
+
+### Q-17 Do a turned-off extension's records show in search? (2026-12-11)
+
+Turning an extension off keeps its data (spec/11, R14), but nothing says whether Ir para and search still find it.
+
+| Option | Trade-off |
+|---|---|
+| **A** They leave search; typing an exact code (`OPP-0003`) opens a page that says the area is off, with "Ligar" | search stays clean, nothing seems lost ← **recommended** |
+| **B** They stay in search, marked "desligada" | findable, but they lead to pages that cannot open |
+| **C** They leave search, and a code gives "não encontrado" | simplest; the owner may think the data is gone |
+| **D** The owner chooses per extension | a setting for a rare case |
+
+**Default until the owner answers:** A.
+
+### Q-18 What happens to an extension's pending Revisão items when it is turned off? (2026-12-11)
+
+| Option | Trade-off |
+|---|---|
+| **A** The turn-off dialog counts them ("3 itens esperam você"); they leave the queue and come back when it is turned on | nothing decided by accident, nothing lost ← **recommended** |
+| **B** Turning off waits until the queue is empty | safe, but the owner cannot turn it off now |
+| **C** They stay in the queue, read-only, marked "extensão desligada" | visible, but not actionable |
+| **D** They are discarded with a reason | loses work the agent did |
+
+**Default until the owner answers:** A.
+
+### Q-19 Does a door come back on when its extension is turned back on? (2026-12-11)
+
+| Option | Trade-off |
+|---|---|
+| **A** No: the door's consent is asked again | consent always matches what the owner sees now (ADR-0003) ← **recommended** |
+| **B** Yes: the earlier consent is restored | one click less; an old consent writes again with no fresh look |
+| **C** Restored, with a toast that says so | B with a notice |
+| **D** Ask once per door whether to remember | a setting for a rare case |
+
+**Default until the owner answers:** A.
+
+### Q-20 What is "Mostrar no Finder" called on Linux and Windows? (2026-12-11)
+
+[spec/04](../spec/04-ui.md) §4 names the macOS app; N-10 asks for the same product on all three systems.
+
+| Option | Trade-off |
+|---|---|
+| **A** "Mostrar na pasta" on every system | one string, true everywhere ← **recommended** |
+| **B** The label follows the system: Finder, Explorador de Arquivos, gerenciador de arquivos | familiar words; three strings and a platform switch in the view |
+| **C** Drop the action | one less thing to support; the owner loses a quick way to the file |
+| **D** Keep "Finder" everywhere | wrong on two systems |
+
+**Default until the owner answers:** A.
+
+### Q-21 Do extension pages get number keys? (2026-12-11)
+
+The number keys are 1 to 7 ([`keyboard.md`](../design/keyboard.md)); 5 is the Portfólio. Foco, Relatórios and
+user-made pages have none.
+
+| Option | Trade-off |
+|---|---|
+| **A** No: extension pages live under Mais and in Ir para, and never take a number | keys stay stable whatever is on ← **recommended** |
+| **B** 8 and 9 go to the first two extension pages, in install order | faster for two pages; keys move when extensions change |
+| **C** The owner assigns 8 and 9 | stable and fast; one more setting |
+| **D** Each extension declares its key | collisions between extensions |
+
+**Default until the owner answers:** A.
+
+### Q-22 How does the phone reach Brain? (2026-12-11)
+
+Brain listens on `127.0.0.1` only (B-01), so a phone has no way in. The mobile layout (390 px) exists, but nothing
+says who uses it.
+
+| Option | Trade-off |
+|---|---|
+| **A** No phone in 3.0: the narrow layout serves small windows; phone access becomes a later extension | nothing new is exposed ← **recommended** |
+| **B** Optional access from the local network, behind a token | the phone works at home; Brain listens beyond loopback, against B-01 |
+| **C** Through the owner's own private network (a tailnet), built in | works anywhere; ties the Core to one vendor |
+| **D** A read-only summary through the team hub, later | no exposure; depends on section I |
 
 **Default until the owner answers:** A.
 
@@ -156,3 +278,25 @@ format for everything distributed, the separate catalog repository with automati
 repository, native local extensions in developer mode that come back on after updates, the dependency model, all of
 it in 3.0, the wizard step "O que você quer usar" and the product name "Extensões". Recorded as section N of the
 decisions, [ADR-0010](../adr/0010-extensions.md) and [spec/11](../spec/11-extensions.md).
+
+### Q-11 Windows: WSL2 or native? (2026-12-11)
+
+**Answer:** A, on 2026-12-11. Windows stays on WSL2, made first class: the wizard installs and checks WSL2, the icon
+and the browser live on the Windows side, and CI runs the suite and the clean install on a Windows runner with WSL2.
+There is no native Windows build. Recorded in B-05 and N-10; [spec/01](../spec/01-architecture.md) and
+[spec/08](../spec/08-install-and-operations.md) §8 follow.
+
+### Q-12 Should Brain be an Electron app? (2026-12-11)
+
+The owner asked whether Brain should open as an Electron app instead of a browser tab.
+
+| Option | Trade-off |
+|---|---|
+| **A** The icon and the browser (B-03), plus an installable web app (PWA) the wizard offers in a step "Instalar como app" | a window of its own at almost no cost, no ruling reopened; varies a little by browser |
+| **B** Tauri, on the system web view | a real native window; a build and signing per platform, an older web view on Linux; reopens B-03 |
+| **C** Electron | the most uniform window; about 150 MB of Chromium per release, signing, a native Windows build, Node in the toolchain; reopens B-03 |
+| **D** The icon and the browser only | no work; keeps the tab-finding problem |
+
+**Answer:** A, on 2026-12-11. The local service stays as it is, because agents, Auto-sync and backups need it with no
+window open. The window is Rails' own PWA, installed by the owner from the browser. Recorded in B-03 and B-13;
+[spec/08](../spec/08-install-and-operations.md) §3, §4 and §5 and P7-03 and P7-04 follow.

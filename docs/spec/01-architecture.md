@@ -40,7 +40,7 @@ the owner's machine
   working.
 - **A Core plus extensions** (N-01, [`11`](11-extensions.md)). Official extensions are Rails engines in the same
   process; declarative extensions are interpreted by the Core. Extensions add no process.
-- **OS-agnostic** (N-10). Everything here works on macOS, Linux and Windows (WSL2 until Q-11 is answered).
+- **OS-agnostic** (N-10). Everything here works on macOS, Linux and Windows (Windows through WSL2, Q-11).
 
 ## 2. Stack
 
