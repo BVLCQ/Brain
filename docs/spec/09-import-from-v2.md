@@ -4,6 +4,11 @@ SQLite is the truth in Brain 3 (C-01), so a Brain 2 instance is **imported once*
 and the two apps never share data (C-07, C-08). The Brain 2 folder is never modified. It remains a valid Brain 2
 instance and is the archive (and the way back) after the switch.
 
+The importer is the official `brain2_import` extension (N-02). Before importing the records of an extension
+(`processes`, `opportunities`, `opportunity_drive`, `focus`, `git_repos` and the source kinds), it turns that extension
+on, then writes through the extension's import entry ([`11`](11-extensions.md) §3) with `actor_kind: import`. The
+switch (§4) is offered only on a 3.0 that ships the whole of N-08.
+
 ## 1. What is read
 
 | Brain 2 part | Path (inside the Brain 2 checkout) | Becomes |

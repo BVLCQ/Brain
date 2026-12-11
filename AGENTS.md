@@ -31,7 +31,7 @@ Reference material:
 | `docs/MASTER-PROMPT.md` | where the building agent starts |
 | `docs/product/decisions.md` | the owner's rulings (law) |
 | `docs/product/brain.md` | what Brain is, and the glossary |
-| `docs/spec/01…10` | the functional spec, one file per area |
+| `docs/spec/01…11` | the functional spec, one file per area (11 is extensions) |
 | `docs/design/ui-style.md`, `docs/design/keyboard.md` | the visual and interaction contracts |
 | `docs/adr/` | architecture decisions, append-only |
 | `docs/plan/` | roadmap, phases, questions and answers, suggested Jira cards |
@@ -262,7 +262,11 @@ Stable assertion strings: page titles fall back to "Brain", and the nav labels c
   has a key ([`docs/design/keyboard.md`](docs/design/keyboard.md)).
 - **daisyUI first, tokens only.** Raw colours live only in `app/assets/tailwind/themes.css`. The type scale is closed,
   at seven sizes.
-- **Single-source nav.** `lib/nav.rb` renders the sidebar and the mobile drawer.
+- **Single-source nav.** `lib/nav.rb` is the one nav registry: the Core's entries plus those extensions register. It
+  renders the sidebar and the mobile drawer.
+- **Extensions use the public API only** (N-02, [spec/11](docs/spec/11-extensions.md)). An official extension never
+  reaches into the Core's internals, a static test enforces it, and every official extension works on macOS, Linux
+  and Windows (N-10).
 - **One editor per fact.** Each fact (profile, shifts, a provider key, a source) has exactly one editing surface.
 - **The evidence rule.** No new abstraction, component or gem without three real uses. The moment a third
   repetition appears, extract it.
@@ -290,6 +294,7 @@ app/views/                   ERB + Turbo; jbuilder for JSON
 app/javascript/controllers/  hotkey · navigable_list · dialog · jump · keycaps · live_job · theme · …
 app/assets/tailwind/         application.css (entry) · themes.css (ONLY raw colours) · tokens.css · brain.css (b-*)
 app/mcp/                     MCP server, tool groups, prompts (skills)
+extensions/                  official extensions (Rails engines), one folder each (spec/11)
 app/jobs/                    shallow jobs (_later / _now)
 lib/nav.rb                   THE nav single source
 lib/brain/                   launcher, platform helpers, CLI client

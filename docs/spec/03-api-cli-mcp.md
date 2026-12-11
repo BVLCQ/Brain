@@ -17,6 +17,7 @@ One command layer with three faces (F-01). The design and its reasons are in
   - the presence classes allowed ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md));
   - the gate kind (`none`, `confirm`, `exact_payload`, `structural`, `reason`, `typed_consent`);
   - the inverse command (for undo), or `irreversible: "<reason>"`;
+  - its owner: `core`, or the extension that registered it ([`11`](11-extensions.md) §3);
   - an example.
 - `GET /commands.json` returns the full catalog: name, method, path, schema, presence, gate, inverse, summary and
   example. It is the single source for the CLI, the MCP `describe` action and the agent skill.
@@ -116,6 +117,9 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
 | `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only) |
 | `brain_health` | `checks`, `fix` (safe fixes) |
 
+- **Extensions add tool groups** (`brain_<extension>`), prompts and resources through their extension points. A group
+  is listed only while its extension is on. `brain_portfolio` is served by the `processes` and `opportunities`
+  extensions, and each door's actions in `brain_doors` come from the extension that owns the door.
 - **Brain 2's read tools keep their names and output shapes (F-05):** `brain_overview`, `brain_search`,
   `brain_project`, `brain_person`, `brain_decisions`, `brain_actions`, `brain_timeline`, `brain_wins`,
   `portfolio_overview`, `process`, `opportunity`, `opportunities`, `brain_read`, `brain_query`. They are read-only
@@ -150,3 +154,5 @@ the owner's open pages through Turbo Streams, and the activity drawer shows "age
 - **Error shapes.** Every error code is produced by at least one request test.
 - **Read tools.** Their outputs on the demo match Brain 2's MCP outputs for the same demo data, except where
   allowed differences are listed with a reason.
+- **Extensions.** These suites run with every official extension on, and with each one off ([`11`](11-extensions.md)
+  §11).

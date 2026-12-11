@@ -184,11 +184,14 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
 | **5 Memory** | Hindsight installed and repaired by the app; two banks; recall; the hook | 1 |
 | **6 Doors** | Foco, exports, goal exports, backup and restore, one-pagers, feedback | 3 |
 | **7 Install and operations** | the one-command installer, app icon, wizard, updates, Health; user 2 | 0 (wizard: 4, 5) |
-| **8 Import and switch** | user 1 imports, checks, switches, and can go back | 1, 7 |
+| **8 Import and switch** | user 1 imports, checks, switches, and can go back | 1, 7; the switch needs 12 |
 | **9 Team hub client** | blocked until the hub publishes its API | 4 + the API |
 | **10 Close** | hardening, accessibility, user guide, scale, Brain 2 retirement | 8 |
+| **11 Extension platform** | the extension points, grown with each subsystem; official extensions on the public API only | P1-04 (a lane) |
+| **12 Declarative extensions, kit, store and catalog** | anyone extends Brain with their agent; the catalog merges with no approval step | 11 |
 
-The critical path is 0 → 1 → 2 → 3 → 4 → 7 → 8. The roadmap has the graph, the owner's checkpoints, the definition of
+Brain 3 is a Core plus extensions ([`spec/11-extensions.md`](spec/11-extensions.md), section N of the decisions). The
+critical path is 0 → 1 → 2 → 3 → 4 → 11 → 12 → 8. The roadmap has the graph, the owner's checkpoints, the definition of
 done and the risks.
 
 ## 6. Facts you can rely on

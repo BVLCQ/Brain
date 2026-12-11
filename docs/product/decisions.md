@@ -1,7 +1,7 @@
 # Owner decisions
 
 The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. Rulings he added later carry
-the next free ID in their area (A-10 … A-15, J-08, J-09). **These rulings win every
+the next free ID in their area (A-10 … A-15, J-08, J-09), and section N (extensions) was added on 2026-12-11. **These rulings win every
 conflict.** If a spec, plan, ADR, mockup or habit disagrees with a ruling, the ruling is right. Fix the other text
 in the same PR.
 
@@ -42,7 +42,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | A-06 | The owner is both acceptance users. **User 1** imports his real data on his main machine. **User 2** is a fresh install on a second, clean machine, which is the installer's acceptance test. |
 | A-07 | No personal or company information goes into the repository, issues, PRs, fixtures, screenshots or logs. Examples use the bakery demo: "Forno & Farinha" and its cast (`voce`, `marina-demo`, `heitor-demo`, `sonia-demo`, `caio-demo`). |
 | A-08 | PRs merge with no human approval once their checks pass on the current head (M-04). Until P0-09 the building agent merges its own PRs once CI is green and Bugbot has approved the head; after it, the pipeline's merge check merges (A-11). |
-| A-09 | Changing Brain's code is this repository's development process, not an app feature. Users install releases and send ideas through the feedback door (J-06). A developer who also uses Brain runs two instances: the installed app with real data, and a development checkout with demo data. |
+| A-09 | *(Amended by N-01, N-06.)* Changing Brain's code is this repository's development process, not an app feature. Users install releases and send ideas through the feedback door (J-06). A developer who also uses Brain runs two instances: the installed app with real data, and a development checkout with demo data. |
 | A-10 | Brain runs the **latest stable** Ruby and Rails, pinned to exact versions, and adopts each new stable release ("We should use the latest stable", 2026-11-30). Previews, betas and release candidates are never used. How and when an upgrade lands: [`stack.md`](../engineering/stack.md), "Version policy". |
 | A-11 | Brain moves to the owner's local delivery pipeline (2026-12-04). Forgejo is the source of truth; `BVLCQ/Brain` on GitHub stays public as a one-way mirror of `main` and the version tags, so the install URL and GitHub Releases keep working. The Hermes reviewer replaces Cursor Bugbot (M-04). [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md); takes effect with P0-09. |
 | A-12 | Brain's Forgejo runner runs every PR gate: checks, tests, system tests, the data gate, import parity and a clean Ubuntu arm64 install. GitHub Actions, on the mirror, keeps only post-merge and scheduled jobs: the macOS tests and clean install, the release matrix and the weekly jobs. |
@@ -57,8 +57,8 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | B-01 | Brain 3 is local-only. It is one private app for one user, on that user's machine, with no team mode and no server mode. Team features live in a separate **team hub**, and Brain is its client (section I). |
 | B-02 | Rails native, with the fewest moving parts: ERB, Turbo, Stimulus, Propshaft and importmap, with POROs where they help. There is no JavaScript build. One process (Puma with Solid Queue) runs under one login service. |
 | B-03 | Install is one command, using mise. There is no drag-to-install image and no Windows installer wizard. Brain keeps Brain 2's **app icon** (macOS Dock, Linux launcher, Windows desktop through WSL2). Clicking the icon focuses the Brain that is already open, if there is one. Every click also checks for an update in the background and applies it when one is needed. |
-| B-04 | Memory works out of the box. When the owner picks local memory, the setup wizard does the whole job, showing each step live: it installs the container runtime if it is missing, starts Hindsight, creates the banks, checks health, and offers **Reparar** on failure. *(also Brain 2)* |
-| B-05 | Windows is supported through WSL2. The wizard explains WSL2 and checks it. *(also Brain 2)* |
+| B-04 | *(Amended by N-02, N-09: Hindsight is the official `hindsight` extension, pre-checked in the wizard.)* Memory works out of the box. When the owner picks local memory, the setup wizard does the whole job, showing each step live: it installs the container runtime if it is missing, starts Hindsight, creates the banks, checks health, and offers **Reparar** on failure. *(also Brain 2)* |
+| B-05 | *(See N-10 and Q-11.)* Windows is supported through WSL2. The wizard explains WSL2 and checks it. *(also Brain 2)* |
 | B-06 | An install never fails anonymously. Every step is logged, and the failing step is shown with its message. CI runs a clean install on macOS and on Ubuntu. *(also Brain 2)* |
 | B-07 | Health checks fix things. Each check shows its level, the cause in plain words and a button that fixes it. The same checks are available as JSON through the CLI and MCP. *(also Brain 2)* |
 | B-08 | Updates come from releases, with automatic switch-back when an update fails. |
@@ -66,7 +66,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | B-10 | While Brain 2 is still installed, the new app is called "Brain 3", listens on port 8790 and registers its MCP server as `brain3`. After the switch it takes the name `brain`. |
 | B-11 | Brain launches in PT-BR, with every string in locale files. IDs and enum values (`aberta`, `fazendo`, `em-espera`) are data and stay as they are in every language. |
 | B-12 | Settings are screens, not config files. Agents can read and change settings through the CLI and MCP. Secrets never show up in views, logs or agent output. |
-| B-13 | The first run is the **setup wizard** ("configuração"). It is not "onboarding": onboarding means teaching the app, which is a separate thing. It keeps Brain 2's steps minus "Conversa". "Sobre você" and the goals step accept files (an onboarding document, one-pagers) for the agent to extract from. Skipping a step that carries information creates a visible task. |
+| B-13 | *(Amended by N-09: a new step, "O que você quer usar".)* The first run is the **setup wizard** ("configuração"). It is not "onboarding": onboarding means teaching the app, which is a separate thing. It keeps Brain 2's steps minus "Conversa". "Sobre você" and the goals step accept files (an onboarding document, one-pagers) for the agent to extract from. Skipping a step that carries information creates a visible task. |
 | B-14 | Routine: the owner sets work shifts, each with a start and an end, and can have several per day (people who also work at night). There are no vacations and no lunch time. The time zone is always the machine's current one. |
 | B-15 | "Novidades" is written for non-technical readers: one sentence per version, with the full changelog behind a toggle. |
 
@@ -80,7 +80,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | C-04 | IDs keep the same prefixes and numbering and are never reused. Brain 2 IDs are imported unchanged, and the old forms (`A-0146`, `G1`, `P3`, `P3.2`) are still accepted as input. Messages (`MSG-`) are dropped as a feature. Later, stakeholders, goals and projects can be imported from, or synced with, the team hub. |
 | C-05 | Every fact carries its provenance (`[doc]`, `[observado]`, `[declarado]`, `[sem-fonte]`). The date it happened is kept apart from the time it was recorded. |
 | C-06 | One writer: every write goes through domain operations. No other code writes those tables, and a test enforces it. |
-| C-07 | Brain 2 data is imported once: ledger, planning, profile, files and config. Before the switch, a check report lists events by type, open items, IDs and files. The Brain 2 folder stays untouched, as an archive. |
+| C-07 | *(Amended by N-02: the importer is the official `brain2_import` extension.)* Brain 2 data is imported once: ledger, planning, profile, files and config. Before the switch, a check report lists events by type, open items, IDs and files. The Brain 2 folder stays untouched, as an archive. |
 | C-08 | Brain 2 and Brain 3 never run on the same data. |
 | C-09 | The planning tree lives in the database, behind the structural gate. Each goal exports to Markdown and HTML into a folder chosen for that goal, replacing the earlier `brain-goal.html` there, so people without Brain can read it. |
 | C-10 | The profile stays curated: the agent proposes a change and the owner applies it. |
@@ -149,21 +149,21 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 |---|---|
 | G-01 | The pipeline ("dump") is ported: scan the inbox, archive, classify, extract, resolve people, write, refresh, report. The app does the mechanical steps and the agent does the judgement. |
 | G-02 | Snapshot before use: anything read from outside is stored before it is used. |
-| G-03 | Connectors (Slack, Jira, Gmail, Drive, Calendar, Granola and others) are read through the agent's own MCP tools. A **Fontes** screen replaces `watch.toml`. |
-| G-04 | Local git repositories are fetched only, never pulled, merged or pushed. Brain keeps a snapshot of the new commits. |
+| G-03 | *(Amended by N-02: Fontes is Core; each source kind is an extension.)* Connectors (Slack, Jira, Gmail, Drive, Calendar, Granola and others) are read through the agent's own MCP tools. A **Fontes** screen replaces `watch.toml`. |
+| G-04 | *(Amended by N-02: the official `git_repos` extension.)* Local git repositories are fetched only, never pulled, merged or pushed. Brain keeps a snapshot of the new commits. |
 | G-05 | The daily routine is a set of recurring jobs (services, refresh, agent, focus, memory, backup, brief, update check), each one visible as a job. |
 | G-06 | With no agent available, the routine runs every step that needs no LLM and says "agente indisponível". |
 | G-07 | Watchers turn hard signals into evidence for D-01: tracker status changes, merged PRs and calendar events that already happened. |
 | G-08 | Duplicates are checked when an action is opened. The agent can review duplicates and merge them by itself, using a decision model when one is available. Merges can be undone. |
 | G-09 | Due dates are suggested only when there is context to base them on. They stay purple until confirmed. |
 | G-10 | Lists (`mine`, `waiting`, `watching`) and blockers (`blocked_by`, `unblocks`) are ported. |
-| G-11 | Media and PDF: on-device transcription on macOS, and an honest "indisponível aqui" elsewhere. |
+| G-11 | *(Amended by N-11: media transcription is a later extension; PDF stays in the Core.)* Media and PDF: on-device transcription on macOS, and an honest "indisponível aqui" elsewhere. |
 
 ## H. Memory
 
 | ID | Decision |
 |---|---|
-| H-01 | Hindsight stays, with a personal memory bank. There are two setups: **embed** (no LLM, nothing leaves the machine) and **full** (the owner's own key, with a monthly cost meter). |
+| H-01 | *(Amended by N-02: as the official `hindsight` extension, behind the Core's memory contract.)* Hindsight stays, with a personal memory bank. There are two setups: **embed** (no LLM, nothing leaves the machine) and **full** (the owner's own key, with a monthly cost meter). |
 | H-02 | The memory bank is **rebuilt** from the imported data. Brain 2's bank is not adopted. |
 | H-03 | Brain 3 starts on Hindsight 1.3, verified in Phase 0. |
 | H-04 | There are two kinds of bank. Transcripts, Slack, e-mails and other conversations always go to **memory**, where facts are extracted. Playbooks, books, guides and other reference documents always go to **knowledge**, where they are stored as written. |
@@ -173,6 +173,8 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | H-08 | *Dropped:* team bank, bands and quarantine. They belong to the team hub. |
 
 ## I. The team hub (Brain as a client)
+
+*(Amended by N-11, 2026-12-11: the team hub client is a later extension, `team_hub`.)*
 
 | ID | Decision |
 |---|---|
@@ -186,12 +188,16 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 
 ## J. Doors (writes to the outside world)
 
+*(Amended by N-02 and N-07, 2026-12-11: the door contract stays in the Core. Foco is the `focus` extension, the Drive
+export destination belongs to `google`, and the opportunity folders and one-pagers (J-05, J-08, J-09) are the
+`opportunity_drive` extension. Backup and feedback stay in the Core.)*
+
 | ID | Decision |
 |---|---|
 | J-01 | **Foco** (Google Calendar) is remade. The agent writes the blocks with its own calendar connector. Brain never signs in to Google, and users never create a Google Cloud project or a key (updated 2026-11-30, Q-01: "If the agent can do that for us, then use the agent's connector here too!"; [ADR-0007](../adr/0007-google-through-the-agents-connector.md)). Brain touches only its own events. The plan is weekly and needs approval, and an ICS mode needs no connector. |
 | J-02 | *Dropped:* Slack messages (the outbox). The feature was never used. |
 | J-03 | Exports (share and publish) come in Markdown and as rich, interactive HTML. They are saved locally and to a chosen Google Drive folder (written by the agent's connector), a new export replaces the older file, and destinations are remembered. |
-| J-04 | Backup to Drive (Brain's own files only), plus restore. The backup carries the owner's setup preferences, not only files. |
+| J-04 | *(Amended by N-12: the on-demand copy through the agent is dropped.)* Backup to Drive (Brain's own files only), plus restore. The backup carries the owner's setup preferences, not only files. |
 | J-05 | Opportunity folders and one-pagers (Drive and Docs). Brain owns the Resumo and keeps it in sync. In the rest of the document, the agent only leaves suggestions based on new context, and never edits. |
 | J-06 | Feedback goes out as GitHub issues and never carries company or user data. Examples are always rewritten with the bakery demo. |
 | J-07 | One outbound gateway: every network write leaves through one module, the doors and the automatic team contribution (I-06) included. With every door closed, Brain makes zero outside requests, and a test checks it. |
@@ -203,10 +209,10 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | ID | Decision |
 |---|---|
 | K-01 | Ported: the planning tree, progress (computed, shown beside the declared value), health, lateness and the structural gate. Later it links to the team hub. |
-| K-02 | Ported: the portfolio. That is processes with hours per month; opportunities with 7 stages plus `em-espera` and `descartada`; ICE suggested then confirmed, with the rubric; promotion behind the gate; areas; and playbook links. Later it links to the team hub. |
-| K-03 | Ported: the narratives. That is the brief, week, recap, map, timeline, decisions, wins, people and record pages. |
+| K-02 | *(Amended by N-02: the official `processes` and `opportunities` extensions.)* Ported: the portfolio. That is processes with hours per month; opportunities with 7 stages plus `em-espera` and `descartada`; ICE suggested then confirmed, with the rubric; promotion behind the gate; areas; and playbook links. Later it links to the team hub. |
+| K-03 | *(Amended by N-02: the brief stays in the Core; week, recap and the reports are the official `reports` extension.)* Ported: the narratives. That is the brief, week, recap, map, timeline, decisions, wins, people and record pages. |
 | K-04 | Ported: /ask. It goes index, then document, then original, and cites source and provenance. "Não consta" is a valid answer. |
-| K-05 | Ported: the opportunity map export, a dated file made to share. |
+| K-05 | *(Amended by N-02: part of the `opportunities` extension.)* Ported: the opportunity map export, a dated file made to share. |
 
 ## L. Brain 2 defects and how Brain 3 answers them
 
@@ -245,3 +251,25 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | M-05 | Secrets use Rails' own encryption (credentials plus Active Record encryption), the same on every OS ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)). They never appear in chat, logs or views. |
 | M-06 | Agent text is untrusted. It is escaped everywhere, and titles and statuses come from the data, not from the prose. |
 | M-07 | Anything in Brain 2 not named here is ported as it is. The maps are in [`docs/reference/v2/`](../reference/v2/). |
+
+## N. Extensions (2026-12-11)
+
+The owner asked for Brain 3 to be modular, like Hermes: a Core plus features that are extensions, with a store, and
+users who extend Brain with their own agents. He confirmed every row of the feature map and the five architecture
+answers on 2026-12-11 (Q-10). The contract is [`spec/11`](../spec/11-extensions.md), and the reasoning is
+[ADR-0010](../adr/0010-extensions.md).
+
+| ID | Decision |
+|---|---|
+| N-01 | **Brain 3 is a Core plus extensions.** "Extensões" in the product, `extension` in code. A feature is Core when it is part of the trust boundary (presence, gates, `Outbound`, secrets, one writer), when two or more extensions depend on it (tasks, people, originals, events, planning, Fontes, Revisão), or when it is the daily loop of every user. Everything else is an extension. The feature map in spec/11 §2 places every feature. |
+| N-02 | **Official extensions** live in this repository under `extensions/<name>/`, ship in every release and use **only the public extension API** (a static test enforces it). The twelve built for 3.0: `processes`, `opportunities`, `opportunity_drive`, `focus`, `google`, `slack`, `jira`, `granola`, `git_repos`, `reports`, `hindsight`, `brain2_import`. |
+| N-03 | **Everything distributed is declarative.** An extension installed from the catalog or from a URL carries a manifest, data schemas, screens assembled from Brain's components, Liquid templates, safe formulas, skills and routines, and **no code that runs inside Brain's process**. Its work in the outside world goes through the owner's agent, or through `Outbound` to `https` hosts it declares. |
+| N-04 | **The catalog is a new public repository, `BVLCQ/brain-extensions`.** One YAML file per extension; the code lives in the author's repository, pinned to an exact commit. A pull request merges **automatically** when validation passes, with no human approval. A `removed.yaml` list is the kill switch, read by every Brain each day. |
+| N-05 | **Hard rules, checked by machines, never relaxed by a setting** (spec/11 §6): no code in the process; exact pins and no self-update; capabilities generated from the manifest and shown before install; no network by default; one writer; scoped reads; presence and gates untouched; secrets only through the Core; restricted agents; untrusted text; undo or a reason; no real data in the package; unique names; data kept on disable; the kill switch; a lint for skills; and every distributed extension works on every supported OS. |
+| N-06 | **Native local extensions in developer mode.** A user may run their own Ruby extension, which never enters the catalog: developer mode is turned on with a typed "ok"; native code loads only from `<data>/extensions-dev/` and is never installed from a URL, a zip or the catalog; Privacidade and Saúde say the guarantees are suspended while one is on; it adds no gems; a boot error starts Brain in safe mode without it. **Updates keep it:** Brain saves its state, pre-checks it against the new version, brings the new version up on the Core alone (so an extension never causes a switch-back), then turns each extension back on from the saved state; one that fails stays off by itself, with the error and a fix button. |
+| N-07 | **Extensions that depend on others** use public contracts only (`exports`): `requires` (hard), `enhances` (optional) and capabilities. Dependencies run one way: the dependent reacts to events, and the extension it depends on never knows it. Each extension owns its data and changes another extension's data only through that extension's commands. Doors belong to the Core: an extension declares its door, and the Core runs it. Turning one on turns on its chain; turning a dependency off turns its dependents off first; removing it is blocked while dependents exist. Routines run in dependency order. |
+| N-08 | **Brain 3.0 ships all of it:** the Core with its extension points, the twelve official extensions, the declarative runtime, the agent kit, the Extensões store and the catalog. The switch from Brain 2 (Phase 8) waits for all of it. The build order inside 3.0: the Core with its extension points, then the official extensions, then the declarative runtime and the kit (once three official extensions use the API), then the store and the catalog. |
+| N-09 | **The setup wizard gains "O que você quer usar"**: the official extensions, one sentence each, with Hindsight and the agent's sources pre-checked; the owner chooses. The Brain 2 importer turns on the extensions that hold imported data. |
+| N-10 | **Brain 3 is OS-agnostic** (2026-12-11): it works fully on macOS, Linux and Windows. Every official extension is tested on all three, and a distributed extension may not be tied to one platform. Native Windows versus WSL2 (B-05) is an open question (Q-11). |
+| N-11 | **Later, not in 3.0**, each as an extension: media transcription (G-11), the local decider (H-07, L-15), other memory providers, and the team hub client (section I). The Core defines the memory-provider contract in 3.0. |
+| N-12 | *Dropped:* the on-demand backup copy to Drive through the agent (J-04). Pointing the backup folder at a Google Drive for desktop folder covers it with no credentials. |

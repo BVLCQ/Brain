@@ -95,8 +95,9 @@ conversa" (B-13):
 | Você | Você e sua rotina (`voce`) | name, how to be called, role, e-mail; **work shifts**, several per day if needed (B-14) | creates the owner `Person`; time zone from the machine, always (B-14) |
 | Você | Sobre você (`sobre`) | free text, **or an uploaded file** (an onboarding document, a CV, a role description) | the file becomes an original; the agent proposes the profile; the owner applies it (C-10) |
 | Conexões | Seu agente (`agente`) | picks a detected agent or "outro" | Conectar + "testar agora" ([`07`](07-agents-and-pipeline.md) §6) |
+| Conexões | O que você quer usar (`extensoes`, new) | picks the official extensions, one sentence each, with Hindsight and the agent's sources checked (N-09) | turns the chosen extensions on with their chains; the steps after it show only what the choice needs (U7) |
 | Conexões | Conectores e fontes (`conectores`) | picks what the agent may read | `Source` rows; the read tools allowed |
-| Conexões | Memória (`memoria`) | none / embed / full; providers; models per operation | the error-proof runtime contract ([`05`](05-memory.md) §1) |
+| Conexões | Memória (`memoria`, shown when `hindsight` is chosen) | none / embed / full; providers; models per operation | the error-proof runtime contract ([`05`](05-memory.md) §1) |
 | Conexões | Chaves e portas (`chaves`) | provider keys (write-only); connects GitHub (device code); shows whether the agent has a Google connector, and how to add one inside the agent; switches doors on | GitHub's device flow; the agent probe ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)); `Credential` rows |
 | O cérebro | A máquina (`maquina`) | Auto-sync times; start Brain at login | recurring schedule; login service and container runtime checks |
 | Começando | Goals e projetos (`planejamento`) | types goals, **or drops files** (one-pagers, plans) | files become originals; the agent proposes the tree; the owner approves it (structural gate) |
@@ -115,6 +116,9 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 - **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with
   the full changelog behind a toggle.
 - Auto-sync only checks; applying is the icon's job, or "Atualizar agora" in Configurações › Atualização.
+- **Extensions.** Official extensions update with the release. Catalog extensions move to a new pin from
+  Configurações › Extensões. Native local extensions keep their state across the update and come back on by
+  themselves; the switch-back judges the Core only ([`11`](11-extensions.md) §8).
 
 ## 6. Health that fixes (B-07)
 
@@ -150,7 +154,7 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 | macOS 14+ (arm64, x86_64) | supported |
 | Linux glibc (x86_64, arm64), Ubuntu 22.04/24.04 and Debian 12 first | supported |
 | Windows 11 + WSL2 (Ubuntu) | supported through WSL2 (B-05); the Windows browser opens the app |
-| native Windows | not supported; the installer explains WSL2 |
+| native Windows | not supported; the installer explains WSL2 (open: Q-11) |
 
 CI ([`testing.md`](../engineering/testing.md) §8; A-12) runs:
 
@@ -160,6 +164,7 @@ CI ([`testing.md`](../engineering/testing.md) §8; A-12) runs:
   - the clean Ubuntu arm64 install;
 - after the merge, on the public GitHub mirror:
   - the tests on `macos-latest`;
+  - the tests and the clean install on Windows with WSL2 (N-10; native Windows is Q-11);
   - the **macOS clean install** (B-06);
   - the release workflow, which builds the per-platform artifacts.
 

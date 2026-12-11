@@ -3,12 +3,15 @@
 A door is a narrow write to a system outside the machine. Each door is approved, logged and undoable. Brain 3 has
 these doors:
 
-- Foco (Google Calendar, through the agent);
-- Exports (local, and Google Drive through the agent);
-- Backup;
-- Opportunity folders (Google Drive and Docs, through the agent);
-- Feedback (GitHub issues);
-- later, the team hub ([`10`](10-team-hub-client.md)).
+- Foco (Google Calendar, through the agent): the `focus` extension;
+- Exports: local in the Core; the Google Drive destination is the `google` extension;
+- Backup: Core;
+- Opportunity folders (Google Drive and Docs, through the agent): the `opportunity_drive` extension;
+- Feedback (GitHub issues): Core;
+- later, the team hub ([`10`](10-team-hub-client.md)), as an extension.
+
+The door contract (§2) and the door runner are Core. An extension declares its door in its manifest, and the Core runs
+it (N-07, [`11`](11-extensions.md) §5).
 
 Two Brain 2 doors are gone: Slack messages (J-02) and framework upstream (A-09).
 
@@ -115,12 +118,9 @@ stays off, and Conexões › Google gives the reason.
 - **When.** Weekly, and on demand, into the owner-configured local backup folder (`<data>/backups` by default). Brain
   keeps the newest N copies, deletes only its own `brain-backup-*` files, and refuses agent/unattended attempts to
   write backup zips to arbitrary filesystem paths.
-- **Drive** ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)). There are two ways to get a backup onto
-  Drive:
-  - Point the backup folder at a Google Drive for desktop folder. Google then uploads each copy, and Brain needs no
-    credentials.
-  - On demand, the agent sends a copy to a Drive folder. This works only if its connector can upload a binary file
-    (P0-07).
+- **Drive** ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)). To get a backup onto Drive, point the
+  backup folder at a Google Drive for desktop folder. Google then uploads each copy, and Brain needs no credentials.
+  The on-demand copy sent by the agent is dropped (N-12).
 - **Restore** (owner, confirm gate). The owner picks a local backup. Brain restores it into a **new** data directory,
   verifies it, switches to it, and keeps the previous one for rollback. The restore also brings back the setup
   preferences.

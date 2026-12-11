@@ -41,12 +41,12 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P1-08 | Revisão: propostas e perguntas com conversa | fila única; pergunta com thread; noturno pergunta mas não responde |
 | P1-09 | Busca com acentos | busca sem acento acha com acento; ranking comparado ao Brain 2 |
 | P1-10 | Planejamento: goals, projetos e entregáveis | progresso, saúde e atraso iguais ao Brain 2; portão estrutural |
-| P1-11 | Portfólio: áreas, processos e oportunidades | horas/mês e ICE calculados; promoção pelo portão |
+| P1-11 | Portfólio como extensões (processos e oportunidades) | horas/mês e ICE calculados; promoção pelo portão; usa só a API de extensões |
 | P1-12 | Autonomia: evidência, aprovações e desfazer | tabela de política testada; toda ação com desfazer declarado |
 | P1-13 | Porta de saída única e registro do que sai | com tudo desligado, zero requisição para fora |
 | P1-14 | Consultas das telas | dados das telas iguais aos do Brain 2 (diferenças justificadas) |
 | P1-15 | Dados de demonstração (padaria) | demo idêntico a cada reset; suíte do domínio em menos de 1 min |
-| P1-16 | Importador do Brain 2 e paridade | paridade verde no demo e em 10 instâncias geradas |
+| P1-16 | Importador do Brain 2 (extensão) e paridade | paridade verde no demo e em 10 instâncias geradas |
 | P1-17 | (DONO) Primeiro olhar nos próprios dados | o dono rodou a checagem e apontou o que estranhou |
 
 ## Fase 2 — App (leitura)
@@ -96,12 +96,13 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P4-03 | Servidor MCP | ferramentas por área; mesmas ações da interface |
 | P4-04 | Ferramentas de leitura do Brain 2 | mesmas saídas do Brain 2 no demo |
 | P4-05 | Prompts e skill do agente | nenhum prompt manda rodar linha de comando |
-| P4-06 | Ferramentas do pipeline e extratores | snapshot, artefato e PDF/mídia testados |
+| P4-06 | Ferramentas do pipeline e extratores | snapshot, artefato e PDF testados (mídia fica para depois) |
 | P4-07 | Fontes e repositórios | janelas e falhas viram aviso de saúde |
 | P4-08 | Conectar agentes | conectar, testar agora e desconectar por agente |
 | P4-09 | Sinais fortes e fechamento rico | fecha com evidência e desfazer; lista diária |
 | P4-10 | Ciclo de perguntas | resposta aplicada no passo 0; retomar quando der |
 | P4-11 | Auto-sync | roda restrito e também sem agente; recusas testadas |
+| P4-13 | Extensões de fontes: Slack, Jira, Granola e Google | cada fonte testada ligada e desligada |
 | P4-12 | Ponta a ponta com um agente real e relatório | caixa de entrada do demo processada via MCP/CLI |
 
 ## Fase 5 — Memória
@@ -115,7 +116,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P5-05 | Busca na memória (recall) | resultados citados; "não consta" quando não há base |
 | P5-06 | Gancho de memória para agentes | silencioso e rápido com o app fora |
 | P5-07 | Dossiê, reflexão e modelos mentais | casos do Brain 2 verdes |
-| P5-08 | Decisor e medidor de custo | erros visíveis; custo do mês por operação |
+| P5-08 | Medidor de custo (o decisor fica para depois) | custo do mês por operação |
 | P5-09 | Tela de Memória e avaliação | casos L-14 e avaliação verdes |
 | P5-10 | Relatório da fase 5 | números de recall e tempos de instalação |
 
@@ -124,11 +125,11 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | Card | Resumo | Pronto quando |
 |---|---|---|
 | P6-01 | Google pelo agente | ferramentas detectadas; cada porta usa só as ferramentas liberadas |
-| P6-02 | Foco na agenda pelo agente (ou ICS) | plano aprovado vira blocos; evento sem marca nunca é tocado |
+| P6-02 | Extensão Foco: agenda pelo agente (ou ICS) | plano aprovado vira blocos; evento sem marca nunca é tocado |
 | P6-03 | Exportações em Markdown e HTML interativo | arquivo abre sem internet; substituir e desfazer |
 | P6-04 | Pasta de exportação por goal | goal exportado e atualizado na pasta local |
 | P6-05 | Backup e restauração | restaurar o demo dá o mesmo estado |
-| P6-06 | Pastas e one-pagers de oportunidade | Resumo sincronizado; divergência vira pergunta |
+| P6-06 | Extensão de pastas e one-pagers de oportunidade | Resumo sincronizado; divergência vira pergunta |
 | P6-07 | Sugestões e bugs como issues no GitHub (GitHub App) | login por código; guarda pública recusa dado sem ecoar |
 | P6-08 | Telas Portas e Privacidade | página lista exatamente os destinos permitidos |
 | P6-09 | Relatório da fase 6 | rodada manual com contas reais registrada |
@@ -140,10 +141,10 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P7-01 | Build de release por plataforma | release gerada para todas as plataformas |
 | P7-02 | Instalador de um comando | instala sem compilador e sem sudo; passos no log |
 | P7-03 | Ícone do app e "abrir" | foca o Brain aberto; checa atualização ao clicar |
-| P7-04 | Assistente de configuração | 10 passos ao vivo; pular vira tarefa |
+| P7-04 | Assistente de configuração | 10 passos e "O que você quer usar" ao vivo; pular vira tarefa |
 | P7-05 | Atualizações e Novidades | atualização ruim volta sozinha |
 | P7-06 | Saúde que conserta, suporte e desinstalar | cada verificação com botão de correção |
-| P7-07 | Instalação limpa no CI | macOS e Ubuntu verdes com vídeo do assistente |
+| P7-07 | Instalação limpa no CI | macOS, Ubuntu e Windows (WSL2) verdes com vídeo do assistente |
 | P7-08 | (DONO) Usuário 2: instalação numa máquina limpa | relatório com tempos e vídeo |
 | P7-09 | Relatório da fase 7 | publicado |
 
@@ -153,7 +154,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 |---|---|---|
 | P8-01 | Importar pelo app com relatório de checagem | importação do demo com relatório na tela |
 | P8-02 | Configurações e segredos na importação | segredos nunca exibidos; mapeamento testado |
-| P8-03 | Virada e volta para o Brain 2 | ensaio de volta no demo |
+| P8-03 | Virada e volta para o Brain 2 (depois da fase 12) | ensaio de volta no demo |
 | P8-04 | (DONO) Usuário 1: importar e virar | dono usando o Brain 3 no dia a dia |
 | P8-05 | Relatório da fase 8 | publicado |
 
@@ -178,3 +179,29 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P10-04 | Desempenho na escala do dono | números contra as metas |
 | P10-05 | (DONO) Aposentar o Brain 2 localmente | nota do dono no relatório |
 | P10-06 | Relatório final do 3.0 | publicado |
+
+## Fase 11 — Plataforma de extensões
+
+| Card | Resumo | Pronto quando |
+|---|---|---|
+| P11-01 | Carregador, manifesto e registro de extensões | extensão de teste registra tipo, comando, item de menu e evento |
+| P11-02 | Dependências e ciclo de vida | ligar em cadeia, desligar dependentes antes, remover bloqueado |
+| P11-03 | Identidade da extensão | extensão nunca aprova nem rebaixa portão |
+| P11-04 | Pontos de extensão na interface | menu, páginas e teclas iguais com extensão ligada e desligada |
+| P11-05 | Pontos de extensão em comandos, agentes e serviços | comandos e rotinas só aparecem com a extensão ligada |
+| P11-06 | Extensões locais nativas (modo desenvolvedor) | atualização mantém e religa; a que falha fica desligada sozinha |
+| P11-07 | Matriz de extensões no CI | verde em macOS, Linux e Windows |
+| P11-08 | Tela Extensões (instaladas) | ligar, desligar e permissões somadas |
+| P11-09 | Relatório da fase 11 | publicado |
+
+## Fase 12 — Extensões declarativas, kit, loja e catálogo
+
+| Card | Resumo | Pronto quando |
+|---|---|---|
+| P12-01 | Runtime declarativo | extensão de teste com registros, quadro, fórmula e exportação |
+| P12-02 | Relatórios como primeira extensão declarativa | semana, recap e relatórios iguais ao Brain 2 |
+| P12-03 | Regras rígidas aplicadas | uma extensão maliciosa recusada por regra |
+| P12-04 | Kit para agentes criarem extensões | agente cria uma extensão só com o kit |
+| P12-05 | (DONO) Repositório do catálogo | entrada válida entra sozinha; removida desliga |
+| P12-06 | Loja de extensões | instala no commit fixado, mostrando o que a extensão faz |
+| P12-07 | Ponta a ponta e relatório | agente cria, publica e instala uma extensão nos três sistemas |

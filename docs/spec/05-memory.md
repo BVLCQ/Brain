@@ -4,6 +4,12 @@ The owner ruled that Hindsight stays: "it is the best memory solution today" (H-
 it up by itself and repairs it by itself (B-04). It starts on Hindsight 1.3 (H-03) with a memory bank rebuilt from
 the owner's imported data (H-02).
 
+**Core and extension** (N-02). The memory contract is Core: the router and its record leg, the labels, "não consta",
+the two bank kinds, the dossier, the recall hook and the `none` mode. Hindsight is the official `hindsight` extension,
+the one memory provider in 3.0. It brings the runtime (§1), the banks and sync (§2), the setups and providers (§3),
+reflect and mental models, the cost meter and the Memória screen. Other providers and the local decider are later
+extensions (N-11).
+
 Memory is **derived** data. Brain feeds it one way (Brain → Hindsight), and a rebuild must always be possible. The
 truth stays in the database.
 
@@ -121,7 +127,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 - **Dossier** ("onde estamos com X"): the record, its linked decisions and wins, and the best excerpts tagged with
   that entity.
 - **Reflect and mental models** run in full mode only, as in Brain 2.
-- **Decider**, local (MLX or vLLM where supported) or hosted. It is used for duplicate merges (G-08) and for
+- *(Later, N-11.)* **Decider**, local (MLX or vLLM where supported) or hosted. It is used for duplicate merges (G-08) and for
   autonomy decisions that need a second opinion. It runs as a visible job with visible errors (L-15). Local decider
   models and packages are pinned to a reviewed revision/digest (never floating branches, runtime `pip install` or
   `trust_remote_code`), and keys never pass via argv.

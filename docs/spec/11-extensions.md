@@ -1,0 +1,223 @@
+# 11 — Extensions
+
+Brain 3 is a Core plus extensions (N-01). "Extensões" is the product's word; code and these docs say *extension*.
+The decision and its trade-offs are in [ADR-0010](../adr/0010-extensions.md). This file is the contract.
+
+## 1. Shape
+
+| Kind | What it is | Who writes it | Where it runs |
+|---|---|---|---|
+| **Official** | a Rails engine in `extensions/<name>/` in this repository, shipped in every release | this project, through the normal pipeline | in the process, calling only the public extension API (N-02) |
+| **Declarative** | a manifest, schemas, screens built from Brain's components, Liquid templates, safe formulas, skills and routines | anyone, including the user's own agent | interpreted by the Core; no code of the extension runs (N-03) |
+| **Native local** | a Rails engine in `<data>/extensions-dev/<name>/` | the user, for themselves | in the process, in developer mode only (N-06, §8) |
+
+The outside work of a declarative extension (reading Slack, writing a Drive doc) is done by the owner's agent with its
+own connectors, as for the rest of Brain ([`07`](07-agents-and-pipeline.md) §1). The agent is already outside Brain's
+trust boundary, and the Privacidade screen says so.
+
+## 2. The feature map
+
+The owner confirmed every row on 2026-12-11. **C** = Core · **E** = official extension in 3.0 · **later** = an
+extension after 3.0 · **dropped**.
+
+| Area | Core | Official extensions (3.0) |
+|---|---|---|
+| Data and trust | one writer and events; codes and legacy IDs; provenance; the command layer with CLI and MCP; presence and tokens; gates, relay and undo; `Outbound` and the egress register; secrets; search and ⌘K; the extension runtime; the Extensões store; the agent kit | — |
+| Interface | shell, nav registry, keyboard, themes, mobile; activity drawer and toasts; live jobs; Início; Revisão; questions; "O que o agente fez sozinho"; Configurações and Saúde; the reader and drop zone; timeline; Novidades | — |
+| Daily work | tasks; duplicates; people; areas (used by `processes` and `opportunities`); decisions; wins and rich auto-close; planning; local exports (Markdown and interactive HTML, goal export included); profile; shifts; the daily brief; /ask | `reports`: week, recap, person and project reports, the dashboard snapshot |
+| Intake | inbox, originals and artifacts; the pipeline; snapshot before use; the Fontes framework; watchers and the autonomy engine; doc links; PDF text | `slack`, `jira` (with the "card in Done" signal), `google` (Gmail, Calendar, Drive and Docs reads through the agent, plus the Drive export destination), `granola`, `git_repos` |
+| Agents | connecting agents; skills; Auto-sync; the recall hook; user routines | — |
+| Memory | the memory contract (routed recall, labels, "não consta", memory and knowledge banks, the `none` mode); the dossier | `hindsight` (runtime, LM Studio and `bge-m3`, banks, sync, rebuild, repair, providers per slot, the cost meter) |
+| Portfolio | — | `processes` (PROC-, hours per month, executors); `opportunities` (OPP-, stages, ICE and rubric, matrix, funnel, the opportunity map, promotion); `opportunity_drive` (folders and one-pagers) |
+| Doors | the door contract; local backup and restore; feedback as GitHub issues with the public-text guard | `focus` (Google Calendar through the agent, and ICS) |
+| Install | installer, icon, login service; the wizard; updates; support bundle and uninstall | `brain2_import` (import, check report, switch and the way back) |
+
+**Later** (N-11): media transcription, the local decider, other memory providers, the team hub client.
+**Dropped** (N-12): the on-demand backup copy to Drive through the agent.
+
+The Brain 2 maps in [`../reference/v2/`](../reference/v2/) name Core homes such as `Portfolio::*`,
+`Doors::Focus::*`, `Doors::Oppdrive::*` and `Import::V2`. Those homes now live inside their extensions.
+
+## 3. Extension points
+
+One public API serves official, declarative and native local extensions. An extension registers into:
+
+| Point | What it adds | Rules it inherits |
+|---|---|---|
+| record type | a model or declarative schema, its code prefix (`OPP-`), state machine, gates and undo | one writer, events, provenance, the code registry (no prefix collisions) |
+| command | an action in the catalog | the three faces, catalog parity, presence classes, gate kinds ([`03`](03-api-cli-mcp.md)) |
+| nav item and page | an entry in the nav registry and its pages | number keys assigned by the registry, keyboard parity, the route sweep |
+| record tab, Início block, ⌘K action | UI slots on existing screens | the same components and tokens |
+| review item kind | an item in Revisão with the common anatomy | E-09; doors are never batch-accepted |
+| skill | an MCP prompt and an installable agent skill | F-07; the skill lint (§6, R16) |
+| routine | a step in Auto-sync, or its own schedule | D-10, F-08; runs in dependency order |
+| source kind | a kind on Fontes, its read tools and the hard signal it feeds | G-03, G-07; the signal list stays closed |
+| door | a declared door that the Core runs | [`06`](06-doors.md) §2 |
+| export kind | a Markdown and HTML export | [`06`](06-doors.md) §4 |
+| memory provider | an implementation of the memory contract | [`05`](05-memory.md); exactly one active |
+| health check, settings panel, wizard step | rows on Saúde, Configurações and the wizard | B-07, B-12, B-13 |
+| import entry | how `brain2_import` writes this extension's Brain 2 records | [`09`](09-import-from-v2.md) |
+
+## 4. The manifest
+
+Every extension has an `extension.yml`. The validator generates the capability summary from it, so a summary cannot
+disagree with what the extension does.
+
+```yaml
+name: opportunity_drive
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Pastas de oportunidade no Drive"   # the PT-BR strings live in the extension's locale file
+requires:
+  opportunities: ">=1.0 <2"
+  google: ">=1.0 <2"
+enhances: {}
+exports: {}                  # nothing other extensions use
+reads: [opportunities.opportunity, planning.read, questions]
+records: [opportunity_folder]
+doors:
+  opportunity_drive:
+    via: agent
+    tools_from: google
+    approval:
+      sync: on_enable
+      close: per_item_exact_payload
+    interactive_only: [close, rename]
+    undo: {close: restore_or_strip_prefix, rename: rename_back}
+routines:
+  - {name: sync_resumo, in: auto_sync}
+egress: []                   # https hosts, only when not through the agent
+```
+
+## 5. Dependencies
+
+1. **Contracts, not internals.** An extension uses another only through that one's `exports`: public fields of its
+   record types, its events, its commands and its UI slots.
+2. **Three kinds.** `requires` (hard: it will not turn on without it); `enhances` (optional: the extra part appears
+   only when the other is on, such as the opportunity's "processo" field when `processes` is on); and
+   `requires_capability` when several extensions can provide something (`memory.recall`). The validator refuses
+   cycles and version ranges that cannot be met.
+3. **One way.** The dependent subscribes to events through the Core, and the extension it depends on never knows it.
+   For example, `opportunity_drive` reacts to `opportunity.renamed` and `opportunity.status_changed`.
+4. **Each owns its data.** References to another extension's records use their codes (`OPP-0012`). Changing another
+   extension's data goes through that extension's exported command, whose gates apply, and the event names the
+   calling extension as the actor.
+5. **Doors belong to the Core.** The extension declares the door. The Core starts the restricted agent with only
+   that door's tools, keeps closing tools out of Auto-sync, writes the egress register, stores the result as data and
+   handles failure ([`06`](06-doors.md) §2).
+6. **Lifecycle.**
+
+   | The owner | What happens |
+   |---|---|
+   | turns on an extension | the screen shows the chain of what it needs, turns it on in order with one click, shows the summed permissions and asks each door's consent |
+   | turns off a dependency | its dependents turn off first, with a warning; all data is kept |
+   | turns a dependency back on | dependents stay off until he turns them on; they then catch up on the events they missed |
+   | removes a dependency | refused while dependents are installed, or "remover os dois" |
+   | updates past a dependent's range | the update waits, and the screen says why (official extensions ship together and never diverge) |
+
+7. **Order.** Routines run in topological order (`google` → `opportunities` → `opportunity_drive`).
+
+## 6. Hard rules
+
+Each rule is checked by a machine: the validator at admission, the loader at every boot, and the runtime on every
+call. None depends on a human review, and no setting relaxes them. Native local extensions are the declared exception
+to R1 and R5 (§8).
+
+| # | Rule | Enforced by |
+|---|---|---|
+| R1 | No executable code of a distributed extension runs in Brain: no Ruby, JavaScript, CSS or binaries. Templates are Liquid with autoescape, and formulas run in an evaluator with no access to objects. | validator, loader |
+| R2 | Exact commit pin plus a content digest; no self-update. An update is a new catalog pull request. | validator, installer |
+| R3 | The capability summary is generated from the manifest and shown before install: what it reads, writes, which hosts it reaches, which routines it runs and when. | validator, the install screen |
+| R4 | No network by default. Egress only to declared `https` hosts, after the owner's typed consent, through `Outbound` with the purpose `extension.<name>`. With every extension off, zero outside requests. | `Outbound`, the privacy suite |
+| R5 | One writer: an extension writes only through its commands, and the Core records the event. No SQL and no table access. | runtime |
+| R6 | Scoped reads. Originals, transcripts and memory are sensitive scopes, shown prominently. Notes, one-to-ones and private items are never in a distributed extension's scope. | the extension's token |
+| R7 | Presence and gates are untouched: an extension never approves, never lowers a Core gate, never declares a door without `exact_payload`, and its unattended routines never perform owner acts (D-10). | the command catalog |
+| R8 | Secrets only through the Core: the extension declares a credential, and the Core stores it and injects it only toward the declared host. Changing the host clears the key. The extension never reads the value. | `Credential`, `Outbound` |
+| R9 | Restricted agents: an extension's routines run with Brain's tools and the declared read tools, never a shell or a vendor bypass flag. | Auto-sync |
+| R10 | Extension text is untrusted and escaped. UI only from Brain's components and tokens; PT-BR strings in the extension's locale; every action gets a key (E-02); no command strings (L-07). | loader, the static suite in the validator |
+| R11 | Every writing command declares its undo, or `irreversible` with a reason. | validator |
+| R12 | No real data in the package: the public-text guard (J-06) runs on the pinned tree, and examples use the bakery demo. | validator |
+| R13 | Unique names and code prefixes; no collision with the Core or another extension; no posing as official. | validator |
+| R14 | Turning an extension off never deletes data. Removing one offers an export first. | runtime |
+| R15 | Kill switch: an extension listed in `removed.yaml` is turned off on every machine at the next daily check, and Saúde says why. | `Update::Check` |
+| R16 | Skill lint: no URLs outside the declared hosts, no shell instructions, no request to ignore the contract. This is partial; R9 is the real limit. | validator |
+| R17 | OS-agnostic (N-10): no OS paths, shells or platform switches in a distributed extension; official extensions pass their suites on macOS, Linux and Windows. | validator, CI matrix |
+
+## 7. The declarative runtime
+
+- **Records** are `ExtensionRecord` rows: a JSON document validated against the extension's schema, with a code from
+  the extension's prefix, links to Core records by code, a state machine and gates. They record events like any
+  model.
+- **Screens** are assembled from Brain's components: list, board, detail, form, matrix and timeline. No custom HTML,
+  JavaScript or CSS.
+- **Formulas** (hours per month, a score) run in an evaluator with no object access, so the model still computes and
+  the LLM still judges.
+- **Templates** for exports are Liquid with autoescape.
+- **Skills and routines** are Markdown prompts and schedules. They reach Brain through the command layer and the
+  outside world through the agent.
+
+The runtime is built only to the level its first real users need (N-08, the evidence rule). The first official
+declarative extension is `reports`.
+
+## 8. Native local extensions (developer mode)
+
+- Configurações › Avançado › Modo desenvolvedor, after a typed "ok". Off by default.
+- They load only from `<data>/extensions-dev/`. They are never installed from a URL, a zip or the store.
+- While one is on, Privacidade and Saúde say "garantias suspensas: a extensão X tem acesso total".
+- No new gems: only the gems in Brain's own bundle, so the install stays compiler-free (ADR-0008).
+- A boot error starts Brain in safe mode without it, with a notice.
+- `brain extensions validate` warns, without blocking, on private API use or monkeypatching.
+- **Updates** (B-08):
+  1. Before the update, Brain saves each native extension's state: whether it is on, its settings and the extension
+     API version it uses. The code and the data are untouched.
+  2. The new version is unpacked beside the current one, and a throwaway process of it loads each native extension,
+     with no database and no network. One that fails is named in the update notice; it does not block the update.
+  3. The new version starts on the Core alone. The health check and the automatic switch-back judge the Core only,
+     so an extension never causes a switch-back or a loop.
+  4. With the Core healthy, the extensions are turned back on one by one from the saved state, each with a load check
+     and the smoke check it declares.
+  5. One that fails stays off by itself, with its state and data kept. Saúde shows the error with "tentar de novo"
+     and "pedir ao agente para corrigir".
+  6. Extension migrations run after the Core's, inside the same pre-update backup. One that fails is rolled back and
+     turns only that extension off.
+
+Official extensions ship in the release and update with it.
+
+## 9. The catalog and the Extensões store
+
+- **Repository:** `BVLCQ/brain-extensions`, public. Entries are `catalog/<name>.yaml` with `repo`, `sha` (40 hex),
+  `subdir`, `version`, `requires_brain` and `tier` (`official` or `community`). The capabilities are generated by the
+  validator, never declared by hand.
+- **Admission, with no approval step:**
+  1. The pull request changes exactly one `catalog/<name>.yaml`.
+  2. A job with no secrets (`pull_request`, never `pull_request_target`) clones the pinned commit and runs
+     `brain extensions validate`.
+  3. When it is green, a second workflow merges, after checking that the job passed on the same head and that the
+     diff is still one file.
+  4. A pin bump is a new pull request through the same check.
+- **Why not this repository:** Brain's pull requests go through the owner's private Forgejo (A-11), which outside
+  contributors cannot reach.
+- **Kill switch:** `removed.yaml`, read by the daily update check through the `Outbound` purpose `extensions.catalog`.
+- **The store** is Configurações › Extensões: the installed list (with each one's state, chain and errors), the
+  catalog with search and categories, install from the catalog at the pinned commit, install of a declarative
+  extension from a local folder or Git URL (marked "local, não listada"), update to a new pin, and remove. Official
+  extensions appear in the store but install from the release.
+
+## 10. The agent kit
+
+- The `brain-extension` skill, shipped as an MCP prompt and an installable skill, explains the format.
+- `brain extensions new <name>` writes the skeleton; `brain extensions validate <path>` runs the catalog's checks
+  locally; `brain extensions preview <path>` loads it into a throwaway instance with the bakery demo.
+- Publishing is optional: the agent opens the pull request on `brain-extensions`, and it merges when validation is
+  green.
+
+## 11. Tests
+
+- **The extension matrix.** Each official extension's suite runs with every official extension on, with each of its
+  hard dependencies off (it stays off and nothing breaks), and with each `enhances` on and off.
+- **Contract snapshots** of every `exports` block. A change shows which extensions depend on it, and CI runs their
+  suites.
+- **The hard rules.** Each rule in §6 has a malicious fixture extension that the validator or the runtime refuses.
+- **The parity suites** (catalog, presence, keyboard) and the **privacy suite** include every official extension,
+  on and off.
+- **Platforms.** The official extensions' suites run on macOS, Linux and Windows (N-10).

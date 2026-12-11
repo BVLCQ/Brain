@@ -67,4 +67,6 @@ reasons for the rebuild were these:
 | Auto-sync | the unattended routine (Brain 2 called it "noturno") |
 | team hub | a separate team system that Brain reads from and contributes to (section I of the decisions) |
 | harness | a coding agent wired to Brain (CLI, MCP, recall hook) |
+| extension ("extensão") | a feature outside the Core: official (in this repository), declarative (from the catalog or the user's agent) or native local (developer mode); see [spec/11](../spec/11-extensions.md) |
+| Core | what every extension depends on: the trust boundary, the shared data and the daily loop (N-01) |
 | demo | the fictional bakery "Forno & Farinha" and its cast, used for every example, test and screenshot |
