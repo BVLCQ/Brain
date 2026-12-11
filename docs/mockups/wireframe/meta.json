@@ -1,0 +1,3196 @@
+{
+ "screens": [
+  {
+   "id": "inicio",
+   "group": "Dia a dia",
+   "t": "Início (Cockpit)",
+   "route": "/",
+   "own": "core",
+   "ext": null,
+   "key": "1",
+   "what": "A home do dono. Responde três perguntas em 10 segundos: o que importa hoje, o que espera uma decisão minha e como estão meus objetivos. Direção A dos mockups (E-08), com o primeiro item de “Precisa de você” aberto (vindo da B).",
+   "who": "Dono, todo dia, várias vezes. Primeira tela depois de abrir pelo ícone.",
+   "rulings": "E-08, E-09, E-20, D-03, U13",
+   "off": "Início é Core e sempre existe. Desligar extensões só remove os blocos e itens delas (Foco da semana, Relatório da semana, itens de Drive e de foco em “Precisa de você”). Teste no simulador ↗.",
+   "points": [
+    "Início block (focus, reports)",
+    "review item kind (focus, opportunity_drive)",
+    "Cmd+K action"
+   ],
+   "keys": [
+    [
+     "n",
+     "nota rápida"
+    ],
+    [
+     "a / x",
+     "aceitar / rejeitar o item aberto"
+    ],
+    [
+     "r",
+     "responder pergunta"
+    ],
+    [
+     "1–7",
+     "áreas"
+    ],
+    [
+     "`",
+     "atividade"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Seu dia é o brief de hoje, escrito pelo agente e renderizado como texto não confiável: só seções ##, listas e códigos viram chips, a partir dos dados (U13). Até 3 seções abertas; o resto fica em “Mostrar tudo”."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Precisa de você mostra o topo da fila única de Revisão (E-09). O primeiro item vem aberto, com o portão inline; os outros vêm numa linha com a ação principal. Extensões entram aqui registrando tipos de item de revisão, com a mesma anatomia."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Objetivos: anel de progresso, saúde e o motivo. Progresso e saúde são calculados pelo modelo, nunca digitados nem gerados pelo LLM."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Três números (E-20): Minhas abertas, Atrasadas, Me devem. A faixa completa de KPIs fica em Tarefas, funcionando como filtro."
+    },
+    {
+     "layer": "x",
+     "ext": "focus",
+     "text": "Bloco de Início registrado pela extensão focus. Com Foco desligado, o bloco some e a coluna se fecha, sem espaço vazio."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Link para O que o agente fez sozinho (D-03): toda ação autônoma do dia, com evidência e Desfazer em um clique."
+    }
+   ]
+  },
+  {
+   "id": "jump",
+   "group": "Dia a dia",
+   "t": "Ir para… (Cmd+K / Ctrl+K)",
+   "route": "diálogo global",
+   "own": "core",
+   "ext": null,
+   "key": "Cmd+K",
+   "what": "Um só diálogo para ir a uma tela, abrir um registro pelo código ou título, ou rodar uma ação (E-04). Fica disponível em qualquer tela. As extensões registram aqui as próprias ações.",
+   "who": "Dono, quem usa teclado; também quem clica em “Ir para…” no menu lateral.",
+   "rulings": "E-04, E-02",
+   "off": "Sem a extensão, as ações dela somem do Cmd+K. Os registros dela ficam guardados (R14); se continuam aparecendo na busca enquanto ela está desligada ainda não está definido (ver Lacunas).",
+   "points": [
+    "Cmd+K action"
+   ],
+   "keys": [
+    [
+     "Cmd+K",
+     "abrir"
+    ],
+    [
+     "Enter",
+     "abrir registro"
+    ],
+    [
+     "Cmd+Enter",
+     "rodar ação"
+    ],
+    [
+     "Esc",
+     "fechar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Busca única, ranqueada como a busca do Brain 2: códigos exatos primeiro, depois títulos e então o texto."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Ações do Core: criar, perguntar, ir para Configurações › seção. Uma ação que muda dado abre o mesmo formulário e portão do clique."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "Extensões registram ações no Cmd+K pelo ponto de extensão. Só aparecem com a extensão ligada."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Atalho: Cmd+K no macOS, Ctrl+K no Windows e Linux (OS-agnostic, N-10). Troque o SO no topo para ver. Nunca J nem Cmd+J."
+    }
+   ]
+  },
+  {
+   "id": "atividade",
+   "group": "Dia a dia",
+   "t": "Gaveta de atividade",
+   "route": "gaveta global (tecla `)",
+   "own": "core",
+   "ext": null,
+   "key": "`",
+   "what": "Conta o que aconteceu em português simples: quem fez (você, agente, Auto-sync, sistema, extensão), o quê e em qual registro, com Desfazer quando a ação permite. Substitui o console de comandos do Brain 2 (E-10, L-07).",
+   "who": "Dono, para confiar no que o agente e as rotinas fizeram.",
+   "rulings": "E-10, E-11, E-13, L-07",
+   "off": "Entradas antigas de uma extensão desligada continuam no histórico (eventos são imutáveis). Desfazer fica indisponível até religá-la.",
+   "points": [
+    "eventos com o ator da extensão"
+   ],
+   "keys": [
+    [
+     "`",
+     "abrir/fechar"
+    ],
+    [
+     "Esc",
+     "fechar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Até 300 entradas, chegando ao vivo por Turbo Streams (sem polling). Cada uma tem quem, o quê, o registro em link, Desfazer quando cabe e “detalhes” com os campos do evento."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunity_drive",
+     "text": "Extensões aparecem como ator nomeado: o evento registra qual extensão agiu (spec/11 §5.4). O dono sempre sabe se foi o Core, uma extensão ou o agente."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Mensagens do sistema (atualização, reparos) também entram aqui, sem nenhum comando de terminal."
+    }
+   ]
+  },
+  {
+   "id": "atalhos",
+   "group": "Dia a dia",
+   "t": "Atalhos: Shift e “?”",
+   "route": "sobreposição global",
+   "own": "core",
+   "ext": null,
+   "key": "?",
+   "what": "O contrato do teclado (E-01 a E-03). Segurar Shift mostra keycaps em todo controle que tem tecla, sem mexer o layout. “?” abre a cola da página, montada a partir do DOM, então nunca diverge dos botões.",
+   "who": "Quem prefere teclado. No celular, teclas não carregam (E-21).",
+   "rulings": "E-01, E-02, E-03, E-05, E-06",
+   "off": "—",
+   "points": [
+    "regra R10 para telas de extensão"
+   ],
+   "keys": [
+    [
+     "Shift",
+     "mostrar"
+    ],
+    [
+     "?",
+     "cola"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Shift revela kbd absolutamente posicionados: o layout nunca se move (teste de bounding box)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A cola é lida do DOM (aria-keyshortcuts): não existe tecla sem botão visível, nem botão sem tecla (lista de exceções com motivo)."
+    },
+    {
+     "layer": "x",
+     "ext": "focus",
+     "text": "Telas de extensões seguem a mesma regra (R10): toda ação ganha tecla, sem reutilizar tecla global."
+    }
+   ]
+  },
+  {
+   "id": "mobile",
+   "group": "Dia a dia",
+   "t": "Celular (390 px)",
+   "route": "/ em tela estreita",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Abaixo de 900 px a barra lateral vira gaveta, quadros rolam na horizontal e teclas não carregam (E-21). É só mouse e toque.",
+   "who": "Dono, olhando rápido pelo celular (como o celular alcança o Brain ainda não está definido; ver Lacunas).",
+   "rulings": "E-21",
+   "off": "Igual ao desktop: itens somem e a navegação se reorganiza.",
+   "points": [
+    "nav item"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A gaveta é renderizada pelo mesmo registro de navegação (lib/nav.rb) da barra lateral: uma fonte só."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Sem teclas: navigable_list e keycaps não carregam no celular. Os controles continuam todos lá."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "Entradas de extensão no menu seguem as mesmas regras e somem quando a extensão está desligada."
+    }
+   ]
+  },
+  {
+   "id": "tarefas",
+   "group": "Tarefas",
+   "t": "Tarefas (quadro)",
+   "route": "/tarefas",
+   "own": "core",
+   "ext": null,
+   "key": "2",
+   "what": "Tudo o que você deve fazer, o que outros te devem e o que você só observa. Quadro por coluna, com arrastar e soltar; a faixa de KPIs funciona como filtro (E-20).",
+   "who": "Dono; o agente cria e fecha tarefas pela API, com evidência.",
+   "rulings": "C-02, D-02, E-20, G-07, G-08, U15",
+   "off": "Tarefas é Core. Sem Jira, Granola ou Repositórios Git, os chips de sinal somem e o fechamento automático por sinal forte daquela fonte para; o resto continua igual.",
+   "points": [
+    "record chip (jira, git_repos, granola)",
+    "hard signal (jira, git_repos, granola)"
+   ],
+   "keys": [
+    [
+     "n",
+     "nova"
+    ],
+    [
+     "j/k",
+     "navegar"
+    ],
+    [
+     "←/→",
+     "coluna"
+    ],
+    [
+     "d",
+     "concluir"
+    ],
+    [
+     "e",
+     "editar"
+    ],
+    [
+     "m",
+     "para mim"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A faixa completa de KPIs vive só aqui, como filtros (E-20). No Início são três."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Colunas: Depois · A fazer · Fazendo · Bloqueada/aguardando · Feita (14 dias). O modelo valida cada movimento (one writer) e o arrasto mostra o motivo quando recusa."
+    },
+    {
+     "layer": "x",
+     "ext": "jira",
+     "text": "Chips de Jira (card ligado) e de reunião (Granola) são slots de extensão no cartão. Somem se a extensão desligar; o vínculo fica guardado."
+    }
+   ]
+  },
+  {
+   "id": "tarefa",
+   "group": "Tarefas",
+   "t": "Tarefa (registro)",
+   "route": "/tarefas/TASK-0002",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "A página de um registro: todos os campos, o histórico vindo dos eventos, a proveniência e a fonte (que abre o original no leitor) e as ações. Mesmo padrão para decisões, conquistas, propostas, perguntas, oportunidades e processos.",
+   "who": "Dono; o agente lê pela API.",
+   "rulings": "C-06, E-11, E-15, U11, U15",
+   "off": "As abas e cartões da extensão somem. Dados como o vínculo com o card ficam guardados e voltam quando ela religar (R14).",
+   "points": [
+    "record tab",
+    "record card"
+   ],
+   "keys": [
+    [
+     "d",
+     "concluir"
+    ],
+    [
+     "e",
+     "editar"
+    ],
+    [
+     "Esc",
+     "voltar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Formulário com paridade total de campos e envio só do que mudou (U11). Datas e durações em linguagem natural com prévia do servidor."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O histórico vem dos eventos (imutáveis). Cada mudança tem Desfazer ou é marcada irreversível com motivo."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Toda tarefa do agente tem fonte e rótulo de proveniência. “Não consta” é resposta válida; inventar memória é o erro imperdoável."
+    },
+    {
+     "layer": "x",
+     "ext": "focus",
+     "text": "Extensões registram abas de registro e cartões laterais. Foco planeja blocos para esta tarefa; Jira mostra o card ligado."
+    }
+   ]
+  },
+  {
+   "id": "nova-tarefa",
+   "group": "Tarefas",
+   "t": "Nova tarefa + duplicada suspeita",
+   "route": "diálogo · n",
+   "own": "core",
+   "ext": null,
+   "key": "n",
+   "what": "Criar uma tarefa por um formulário gerado dos parâmetros do comando (E-15). Se ela parecer com uma tarefa aberta, o modelo recusa até alguém julgar (G-08).",
+   "who": "Dono (n) ou agente (API, que recebe o erro duplicate_suspected).",
+   "rulings": "E-15, G-08, C-02",
+   "off": "—",
+   "points": [
+    "command (formulários de extensão usam o mesmo gerador)"
+   ],
+   "keys": [
+    [
+     "n",
+     "abrir"
+    ],
+    [
+     "Cmd+Enter",
+     "criar"
+    ],
+    [
+     "Esc",
+     "fechar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O modelo compara com as tarefas abertas usando as notas de semelhança do Brain 2. Acima do limite, recusa sem um julgamento."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "“É outra” grava not_duplicate_of; o agente recebe a mesma escolha pela API (erro 409 com candidatos)."
+    }
+   ]
+  },
+  {
+   "id": "revisao",
+   "group": "Revisão",
+   "t": "Revisão (fila única)",
+   "route": "/revisao",
+   "own": "core",
+   "ext": null,
+   "key": "3",
+   "what": "O único lugar de decisões (E-09). Tudo o que espera o dono está aqui: propostas, perguntas, duplicadas, portas e itens que as extensões registram. Mesma anatomia para todos os itens.",
+   "who": "Dono. O agente só propõe e pergunta; nunca aprova.",
+   "rulings": "E-09, D-08, D-10, ADR-0003",
+   "off": "Itens pendentes de uma extensão desligada saem da fila, mas ficam guardados. Ao religar, voltam como estavam. Ponto a decidir: avisar o dono de que havia itens pendentes ao desligar (ver Lacunas).",
+   "points": [
+    "review item kind (focus, opportunity_drive, opportunities)"
+   ],
+   "keys": [
+    [
+     "j/k",
+     "navegar"
+    ],
+    [
+     "a",
+     "aceitar"
+    ],
+    [
+     "x",
+     "rejeitar"
+    ],
+    [
+     "r",
+     "responder"
+    ],
+    [
+     "Space",
+     "selecionar (propostas)"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Chips filtram por tipo. Tipos registrados por extensões ganham chip próprio enquanto a extensão está ligada."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Anatomia única (spec/04 §5): tipo, código, título claro, por que está aqui, evidência com proveniência, efeito se aceitar, ação principal, secundária e abrir."
+    },
+    {
+     "layer": "x",
+     "ext": "focus",
+     "text": "Extensões registram tipos de item de revisão: herdam a anatomia, o portão declarado e a regra de nunca aprovar sozinhas (R7)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Silêncio e tempo esgotado nunca aprovam. Portas são aprovadas item a item, com o payload exato."
+    }
+   ]
+  },
+  {
+   "id": "pergunta",
+   "group": "Revisão",
+   "t": "Pergunta com conversa",
+   "route": "/revisao/ASK-0001",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Uma pergunta do agente com opções e um fio de conversa (D-09): os dois lados podem responder até ficar claro. “Responder e retomar” devolve a resposta à sessão do agente, quando ele suporta.",
+   "who": "Dono e agente.",
+   "rulings": "D-09, G-01",
+   "off": "—",
+   "points": [
+    "extensões podem abrir perguntas pelo comando ask (ex.: opportunity_drive: “o Brain vale / o doc vale”)"
+   ],
+   "keys": [
+    [
+     "1/2",
+     "opção"
+    ],
+    [
+     "r",
+     "responder"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Fio de conversa: o agente pede mais contexto e o dono responde de volta, sem sair da tela."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "“Responder e retomar” aparece só para agentes que retomam sessão (matriz de agentes, P0-06)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Perguntas do tipo permissao nascem de uma negação registrada; regras que liberariam shell, Write/Edit ou rede arbitrária são recusadas."
+    }
+   ]
+  },
+  {
+   "id": "portoes",
+   "group": "Revisão",
+   "t": "Os cinco portões",
+   "route": "padrão de diálogo",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Todo ato que pede o dono passa por um destes portões (spec/04 §5). Extensões declaram qual portão cada comando usa, mas não podem baixar um portão do Core (R7).",
+   "who": "Dono. Um agente pode retransmitir a aprovação com a citação literal do dono (D-06).",
+   "rulings": "ADR-0003, D-04, D-06, H-06, R7",
+   "off": "—",
+   "points": [
+    "command gate kinds (R7: extensão não baixa portão)"
+   ],
+   "keys": [
+    [
+     "a",
+     "aceitar"
+    ],
+    [
+     "e",
+     "editar"
+    ],
+    [
+     "Cmd+Enter",
+     "confirmar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "confirm: título, prévia do efeito, Aceitar. Registra Approval (via: ui)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "exact_payload: para portas. Mostra o payload exato, o destino e um digest curto; a aprovação fica presa ao digest."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "structural: criar, mudar ou fechar goal/projeto e promover. Mostra o diff e pede motivo. Registra PlanChange."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "reason: descartar, reabrir, rejeitar, estágio lateral, substituir. Motivo sem preenchimento."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "typed_consent: provedores na nuvem e egress de extensões (R4). O dono digita “ok” literal; nada é gravado antes."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Um agente que retransmite o dono grava a mesma aprovação com a citação literal (D-06). Auto-sync nunca aprova (D-10)."
+    }
+   ]
+  },
+  {
+   "id": "sozinho",
+   "group": "Revisão",
+   "t": "O que o agente fez sozinho",
+   "route": "/atividade/hoje",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Toda ação autônoma do dia (D-03): o agente agiu sozinho porque havia um sinal forte e a mudança é interna e reversível. Cada linha traz evidência, proveniência e Desfazer em um clique.",
+   "who": "Dono, uma vez por dia, para confiar e corrigir.",
+   "rulings": "D-01, D-02, D-03, G-07, G-08",
+   "off": "Sem a extensão de uma fonte, o sinal dela para de chegar e as tarefas passam a virar propostas (sem sinal forte, o agente não age sozinho).",
+   "points": [
+    "hard signal (jira, git_repos, granola, google)"
+   ],
+   "keys": [
+    [
+     "j/k",
+     "navegar"
+    ],
+    [
+     "Cmd+Z",
+     "desfazer o último"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Sinais fortes vêm de uma lista fechada: card em Concluído (Jira), PR mesclado ou commit (Repositórios Git), reunião que aconteceu (Granola, Google Agenda) e a palavra do próprio dono. Extensões de fonte alimentam a lista, sem ampliá-la."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Fechamento rico (D-02): como, resultado, documentos ligados e a conquista que explica o que moveu e por que importa."
+    }
+   ]
+  },
+  {
+   "id": "perguntar",
+   "group": "Revisão",
+   "t": "Perguntar ao Brain (/ask)",
+   "route": "Cmd+K › Perguntar",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Pergunta livre sobre o seu trabalho. O roteador consulta os registros (sempre) e, se houver provedor de memória, a memória e o conhecimento. Cada resultado traz o rótulo e a fonte. “Não consta” é uma resposta válida.",
+   "who": "Dono pela interface; agentes pelo MCP e pelo hook de recall.",
+   "rulings": "K-04, I-07, H-05",
+   "off": "Sem Hindsight, a memória some da resposta e o rodapé mostra “memória: só busca”. Nada quebra.",
+   "points": [
+    "memory provider (requires_capability memory.recall)"
+   ],
+   "keys": [
+    [
+     "Cmd+K",
+     "abrir e digitar"
+    ],
+    [
+     "Enter",
+     "perguntar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A perna de registros é Core e sempre roda: códigos, prazos e estados vêm do banco."
+    },
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "A perna de memória vem do provedor que fornece a capacidade memory.recall (hoje, só hindsight). Uma busca por banco, sem comparar notas entre bancos."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Sem provedor (modo none), /ask continua funcionando: busca, depois documento, depois original."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "“Não consta” é resultado de primeira classe. Inventar memória é o único erro imperdoável."
+    }
+   ]
+  },
+  {
+   "id": "planejamento",
+   "group": "Planejamento",
+   "t": "Planejamento",
+   "route": "/planejamento",
+   "own": "core",
+   "ext": null,
+   "key": "4",
+   "what": "Objetivos → projetos → entregáveis, com progresso calculado ao lado do declarado, saúde, atrasos e os arquivos de cada entregável. Inclui “Fora do plano” (vindo da direção D). Mudanças estruturais passam pelo portão.",
+   "who": "Dono; o agente propõe mudanças estruturais, nunca aplica.",
+   "rulings": "C-03, C-09, E-08, L-05, D-04",
+   "off": "Planejamento é Core (processos e oportunidades dependem dele). Sem Oportunidades, somem só o selo “veio de OPP” e o cartão de promovidas.",
+   "points": [
+    "record chip (opportunities)",
+    "export kind (goal report, Core)"
+   ],
+   "keys": [
+    [
+     "n",
+     "novo objetivo"
+    ],
+    [
+     "d",
+     "marcar entregável feito"
+    ],
+    [
+     "e",
+     "editar (portão se estrutural)"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O progresso calculado (pesos dos entregáveis) aparece ao lado do valor declarado. A saúde vem do modelo, nunca do LLM."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Cada entregável mostra só os próprios arquivos (L-05), não todos os do projeto."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Fora do plano: trabalho aberto sem projeto. Um clique liga a tarefa a um projeto ou entregável."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Criar, mudar ou fechar goal e projeto passa pelo portão structural (diff + motivo)."
+    }
+   ]
+  },
+  {
+   "id": "goal",
+   "group": "Planejamento",
+   "t": "Objetivo (registro) + exportar goal",
+   "route": "/planejamento/GOAL-1",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "A página de um objetivo: motivo, projetos, entregáveis, decisões e conquistas ligadas, e a pasta de exportação do goal (C-09), que pode ser local ou no Drive.",
+   "who": "Dono.",
+   "rulings": "C-09, J-03, J-09, E-18",
+   "off": "Sem a extensão google, só a pasta local aparece; um destino Drive já salvo fica guardado e volta ao religar.",
+   "points": [
+    "export destination (google)",
+    "record action (reports)"
+   ],
+   "keys": [
+    [
+     "e",
+     "editar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O relatório do goal é Core. Markdown + HTML interativo de arquivo único, sem rede e sem jargão."
+    },
+    {
+     "layer": "x",
+     "ext": "google",
+     "text": "O destino Google Drive vem da extensão google. No Drive o arquivo é atualizado no lugar, mantendo ID e link (J-09)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Auto-sync atualiza só pastas locais. Gravar no Drive precisa do dono."
+    }
+   ]
+  },
+  {
+   "id": "portfolio",
+   "group": "Portfólio",
+   "t": "Portfólio · Visão geral",
+   "route": "/portfolio",
+   "own": "ext",
+   "ext": "opportunities",
+   "key": "5",
+   "what": "O panorama do portfólio de melhorias: funil clicável por estágio, KPIs, distribuição por área e por objetivo. A área Portfólio (tecla 5) é registrada por Oportunidades; Processos acrescenta a aba e as horas.",
+   "who": "Dono, na revisão semanal.",
+   "rulings": "N-02, N-07, K-01..K-03",
+   "off": "Com Oportunidades e Processos desligados, a área Portfólio sai do menu e a tecla 5 fica sem uso; Documentos continua 6 e Pessoas 7 (as teclas não mudam de dono). Os dados ficam guardados (R14). Um link antigo para /portfolio mostra “Esta área vem de uma extensão desligada” com o botão Ligar.",
+   "points": [
+    "nav item and page",
+    "Início block",
+    "export kind",
+    "record type OPP-"
+   ],
+   "keys": [
+    [
+     "5",
+     "abrir"
+    ],
+    [
+     "n",
+     "nova oportunidade"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "Funil clicável: cada estágio abre o quadro filtrado. Estágios e regras de transição são da extensão (state machine declarada)."
+    },
+    {
+     "layer": "x",
+     "ext": "processes",
+     "text": "Com processes ligada, a oportunidade ganha o campo “processo” e o painel mostra horas por processo. É uma relação enhances: Oportunidades funciona sem Processos."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Áreas são Core, porque duas extensões usam (N-01). A aba Áreas aparece aqui quando o Portfólio existe."
+    }
+   ]
+  },
+  {
+   "id": "oportunidades",
+   "group": "Portfólio",
+   "t": "Oportunidades (quadro)",
+   "route": "/portfolio/oportunidades",
+   "own": "ext",
+   "ext": "opportunities",
+   "key": null,
+   "what": "Quadro por estágio, com uma linha lateral para “em espera” e “descartada” (estágios laterais pedem motivo). O ICE sugerido pelo agente aparece em rosa até você confirmar (U15).",
+   "who": "Dono; o agente cria só no estágio “ideia” e só sugere ICE.",
+   "rulings": "K-01, K-02, U15, G-01",
+   "off": "Sem Oportunidades, a aba some.",
+   "points": [
+    "record type",
+    "board screen",
+    "review item kind (ICE sugerido)"
+   ],
+   "keys": [
+    [
+     "j/k",
+     "navegar"
+    ],
+    [
+     "←/→",
+     "coluna"
+    ],
+    [
+     "Enter",
+     "abrir"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "Estados e transições são da extensão. Arrastar é um comando dela, gravado como evento pelo Core (R5, one writer)."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "Estágios laterais (em espera, descartada) usam o portão reason do Core."
+    },
+    {
+     "layer": "x",
+     "ext": "processes",
+     "text": "O chip PROC- só aparece com Processos ligada (enhances)."
+    }
+   ]
+  },
+  {
+   "id": "oportunidade",
+   "group": "Portfólio",
+   "t": "Oportunidade (registro)",
+   "route": "/portfolio/OPP-0001",
+   "own": "ext",
+   "ext": "opportunities",
+   "key": null,
+   "what": "O registro de uma oportunidade: problema, área, processo, ICE com rubrica, objetivo, horas a ganhar, histórico e a promoção a projeto (portão estrutural). Com a extensão de Drive, ganha a aba com a pasta e o one-pager.",
+   "who": "Dono.",
+   "rulings": "K-01..K-05, J-05, J-08",
+   "off": "Sem opportunity_drive, a aba some e o Auto-sync para de manter as pastas; links ficam guardados. Sem google, opportunity_drive desliga junto (requires).",
+   "points": [
+    "record tab (opportunity_drive)",
+    "enhances field (processes)",
+    "formula",
+    "structural gate"
+   ],
+   "keys": [
+    [
+     "e",
+     "editar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "Fórmulas (horas por mês, notas) rodam num avaliador seguro, sem acesso a objetos: o modelo calcula, o LLM não."
+    },
+    {
+     "layer": "x",
+     "ext": "processes",
+     "text": "Campo “processo” por enhances: existe só com Processos ligada. O dado fica guardado se ela desligar."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "ICE sugerido pelo agente fica rosa até confirmar (U15), com motivo."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunity_drive",
+     "text": "Aba Drive registrada por opportunity_drive, que requires opportunities + google. Ela reage aos eventos opportunity.renamed e status_changed; Oportunidades nem sabe que ela existe (dependência de mão única)."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "Promover usa o portão structural do Core e cria o projeto pelo comando exportado do Planejamento."
+    }
+   ]
+  },
+  {
+   "id": "matriz",
+   "group": "Portfólio",
+   "t": "Matriz impacto × facilidade",
+   "route": "/portfolio/matriz",
+   "own": "ext",
+   "ext": "opportunities",
+   "key": null,
+   "what": "As oportunidades pontuadas num plano impacto × facilidade, com quadrantes nomeados (ganho rápido, aposta, preencher, evitar) e a rubrica ao lado.",
+   "who": "Dono, para priorizar.",
+   "rulings": "K-02",
+   "off": "Sem Oportunidades, a aba some.",
+   "points": [
+    "matrix screen component"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "Rosa = ICE sugerido, ainda não confirmado."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "A rubrica vem da extensão e pode ser ajustada nas configurações dela."
+    }
+   ]
+  },
+  {
+   "id": "processos",
+   "group": "Portfólio",
+   "t": "Processos",
+   "route": "/portfolio/processos",
+   "own": "ext",
+   "ext": "processes",
+   "key": null,
+   "what": "Os processos recorrentes da operação: dono, frequência, duração, executores, maturidade e as horas por mês (calculadas). É o mapa de onde o tempo vai.",
+   "who": "Dono, gestor da operação.",
+   "rulings": "K-03, N-02",
+   "off": "Sem Processos, a aba some. Oportunidades continua funcionando, sem o campo processo.",
+   "points": [
+    "record type PROC-",
+    "list screen",
+    "formula"
+   ],
+   "keys": [
+    [
+     "n",
+     "novo processo"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "processes",
+     "text": "Horas por mês são fórmula da extensão no avaliador seguro (duração × frequência × executores)."
+    },
+    {
+     "layer": "x",
+     "ext": "processes",
+     "text": "Um processo pode ter documentos ligados (doc links, Core). A coluna de oportunidades aparece só com Oportunidades ligada."
+    }
+   ]
+  },
+  {
+   "id": "mapa",
+   "group": "Portfólio",
+   "t": "Mapa de oportunidades (exportação)",
+   "route": "/portfolio/mapa",
+   "own": "ext",
+   "ext": "opportunities",
+   "key": null,
+   "what": "O mapa visual do portfólio, também exportável como Markdown e HTML interativo de arquivo único (tipo de exportação registrado pela extensão).",
+   "who": "Dono, para compartilhar com sócios.",
+   "rulings": "J-03, K-05, E-18",
+   "off": "—",
+   "points": [
+    "export kind"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "O tipo de exportação é registrado pela extensão; destino, substituição e Desfazer são do Core."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Regras de exportação do Core: sem rascunhos, nada de “observando”, dados serializados com escape, nenhuma requisição de rede."
+    }
+   ]
+  },
+  {
+   "id": "areas",
+   "group": "Portfólio",
+   "t": "Áreas",
+   "route": "/portfolio/areas",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "As áreas da operação (Produção, Atendimento, Financeiro). São Core porque Processos e Oportunidades dependem delas (N-01).",
+   "who": "Dono.",
+   "rulings": "N-01",
+   "off": "Áreas continuam existindo; só perdem a casa visual se o Portfólio sair (ver lacuna).",
+   "points": [
+    "Core record usado por extensões"
+   ],
+   "keys": [
+    [
+     "n",
+     "nova área"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Área e DocLink são Core; as colunas de contagem vêm das extensões."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Lacuna encontrada: o spec põe Áreas como aba do Portfólio, mas Portfólio é extensão. Precisa de um lar no Core quando o Portfólio está desligado."
+    }
+   ]
+  },
+  {
+   "id": "drive-pastas",
+   "group": "Portfólio",
+   "t": "Pastas no Drive: fechar e renomear",
+   "route": "/portfolio/drive",
+   "own": "ext",
+   "ext": "opportunity_drive",
+   "key": null,
+   "what": "Lista o que a porta de pastas tem a fazer e que exige o dono: fechar pastas de oportunidades entregues ou descartadas e renomear após mudança de título. Cada uma é aprovada sozinha, com o pedido exato ao Drive.",
+   "who": "Dono, numa sessão interativa (a ferramenta de fechar nunca vai para o Auto-sync).",
+   "rulings": "J-05, J-08, J-09, ADR-0007",
+   "off": "Sem a extensão, a lista some; nada é apagado no Drive. A porta fica desligada em Configurações › Portas.",
+   "points": [
+    "door",
+    "review item kind",
+    "routine"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "opportunity_drive",
+     "text": "Fechar: entregue ganha o prefixo [Done]; descartada vai para a lixeira, recuperável por 30 dias. Recusado se o status não bate ou a oportunidade foi reaberta."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunity_drive",
+     "text": "Renomear não tem portão próprio (mantém o Drive em linha com o Brain), mas só roda em sessão interativa."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A porta é do Core: a extensão declara, o Core inicia o agente restrito às ferramentas da porta, grava o egress e guarda o resultado como dado (spec/11 §5.5)."
+    }
+   ]
+  },
+  {
+   "id": "documentos",
+   "group": "Documentos",
+   "t": "Documentos (caixa de entrada)",
+   "route": "/documentos",
+   "own": "core",
+   "ext": null,
+   "key": "6",
+   "what": "Os originais: o que chegou e ainda não virou artefato (caixa de entrada), e todos os originais por tipo e data. A zona de soltar aceita arquivos e pastas (copiar ou mover).",
+   "who": "Dono solta arquivos; o agente processa a caixa de entrada (dump); as fontes chegam como snapshots.",
+   "rulings": "E-16, E-17, G-02, ADR-0006",
+   "off": "Documentos é Core. Desligar uma fonte não apaga os originais que ela trouxe.",
+   "points": [
+    "source kind (chips de origem)"
+   ],
+   "keys": [
+    [
+     "n",
+     "enviar"
+    ],
+    [
+     "j/k",
+     "navegar"
+    ],
+    [
+     "Enter",
+     "abrir no leitor"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Soltar arquivos ou pastas: escolha entre copiar ou mover, diálogo de duplicata, links simbólicos ignorados e nada é apagado sem confirmação."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Originais sem artefato esperam o agente. Snapshots das fontes chegam marcados com a extensão que os trouxe."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "OS-agnostic: o rótulo segue o sistema (Finder, Explorador ou pasta). Só revela arquivos e pastas inertes, nunca executa nada. Troque o SO no topo para ver."
+    },
+    {
+     "layer": "l",
+     "ext": "media",
+     "text": "A transcrição de mídia é uma extensão posterior (N-11)."
+    }
+   ]
+  },
+  {
+   "id": "leitor",
+   "group": "Documentos",
+   "t": "Leitor: Original · Resumo",
+   "route": "/documentos/SRC-0031",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Lê um original com duas abas: o Original (texto ou PDF) e o Resumo (o artefato que o agente escreveu, com os fatos extraídos e as fontes). Ligado a pessoas, projetos e fatos.",
+   "who": "Dono, para conferir de onde veio um fato.",
+   "rulings": "E-17, ADR-0006",
+   "off": "—",
+   "points": [
+    "record card (hindsight)"
+   ],
+   "keys": [
+    [
+     "Esc",
+     "voltar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O Resumo é texto do agente, tratado como não confiável (escapado; códigos viram chips a partir dos dados)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Cada fato aponta para este original. É a proveniência que o resto do app mostra."
+    },
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "O estado da memória do documento vem do provedor de memória."
+    }
+   ]
+  },
+  {
+   "id": "pessoas",
+   "group": "Pessoas",
+   "t": "Pessoas",
+   "route": "/pessoas",
+   "own": "core",
+   "ext": null,
+   "key": "7",
+   "what": "As pessoas com quem você trabalha: papel, relação, aliases e a última interação. A resolução de pessoas pelo agente usa esta lista; uma identidade ambígua vira pergunta, nunca palpite.",
+   "who": "Dono e agente.",
+   "rulings": "C-05, G-01",
+   "off": "—",
+   "points": [],
+   "keys": [
+    [
+     "n",
+     "nova pessoa"
+    ],
+    [
+     "j/k",
+     "navegar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Aliases (“o empreiteiro”) e unir pessoas ficam aqui. Exemplos sempre com o elenco da demo (A-07)."
+    }
+   ]
+  },
+  {
+   "id": "pessoa",
+   "group": "Pessoas",
+   "t": "Pessoa (dossiê)",
+   "route": "/pessoas/marina-demo",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Tudo sobre uma pessoa: o que eu devo a ela, o que ela me deve, decisões juntos, reuniões e o dossiê (“onde estamos com a Marina-demo”).",
+   "who": "Dono, antes de uma conversa.",
+   "rulings": "C-05, H-01",
+   "off": "Sem memória, o dossiê mostra só registros. Sem Relatórios, a ação some.",
+   "points": [
+    "record action (reports)",
+    "memory leg"
+   ],
+   "keys": [
+    [
+     "e",
+     "editar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O dossiê junta o registro, decisões, conquistas e, se houver memória, os melhores trechos com a tag pessoa:marina-demo."
+    },
+    {
+     "layer": "x",
+     "ext": "reports",
+     "text": "Relatório da pessoa vem de reports, a primeira extensão oficial declarativa."
+    }
+   ]
+  },
+  {
+   "id": "decisoes",
+   "group": "Registros",
+   "t": "Decisões",
+   "route": "/decisoes",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Data, código, decisão, quem decidiu, projeto, fonte e proveniência. Decisões substituídas aparecem riscadas, com “→ DEC-…”.",
+   "who": "Dono.",
+   "rulings": "C-02",
+   "off": "—",
+   "points": [],
+   "keys": [
+    [
+     "n",
+     "nova decisão"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Substituir pede motivo (portão reason). O histórico nunca se perde."
+    }
+   ]
+  },
+  {
+   "id": "conquistas",
+   "group": "Registros",
+   "t": "Conquistas",
+   "route": "/conquistas",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Conquistas por semana: resultado e impacto. Muitas nascem do fechamento rico do agente (D-02).",
+   "who": "Dono, para a avaliação e o recap.",
+   "rulings": "D-02",
+   "off": "—",
+   "points": [],
+   "keys": [
+    [
+     "n",
+     "registrar"
+    ]
+   ],
+   "notes": []
+  },
+  {
+   "id": "linha",
+   "group": "Registros",
+   "t": "Linha do tempo",
+   "route": "/linha-do-tempo",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Os eventos por dia, com filtros por tipo, projeto e pessoa. É a visão bruta do livro-razão, em linguagem de gente.",
+   "who": "Dono.",
+   "rulings": "C-06",
+   "off": "Eventos de uma extensão desligada continuam na linha do tempo (imutáveis).",
+   "points": [
+    "event types"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "opportunities",
+     "text": "Tipos de evento de extensões ganham filtro próprio enquanto ela está ligada."
+    }
+   ]
+  },
+  {
+   "id": "foco",
+   "group": "Foco",
+   "t": "Foco (semana)",
+   "route": "/foco",
+   "own": "ext",
+   "ext": "focus",
+   "key": null,
+   "what": "O plano de foco da semana: o modelo encaixa tarefas com prazo e esforço nos seus turnos, em volta das reuniões. Você aprova o plano exato e aplica pelo agente (Google Agenda) ou baixa um arquivo ICS.",
+   "who": "Dono, uma vez por semana.",
+   "rulings": "J-01, B-14, D-10, ADR-0007",
+   "off": "Sem Foco, a página, a tecla, o bloco do Início, a aba na tarefa, a porta e o passo 4 do Auto-sync somem. Blocos já criados na agenda ficam; o Brain não os apaga sozinho.",
+   "points": [
+    "nav item and page",
+    "Início block",
+    "record tab",
+    "door",
+    "routine (Auto-sync passo 4)"
+   ],
+   "keys": [
+    [
+     "a",
+     "aprovar"
+    ],
+    [
+     "r",
+     "recalcular"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "focus",
+     "text": "O plano é calculado pelo modelo (nunca pelo LLM): tarefas “minhas” com prazo e esforço, dentro dos turnos de Rotina, em volta do ocupado."
+    },
+    {
+     "layer": "x",
+     "ext": "focus",
+     "text": "Aprovar prende a aprovação ao digest do plano (exact_payload). Editar cria um novo rascunho."
+    },
+    {
+     "layer": "x",
+     "ext": "google",
+     "text": "Modo Agente existe só com google ligada (enhances): as ferramentas de agenda vêm dela. O modo ICS funciona sem nada."
+    },
+    {
+     "layer": "x",
+     "ext": "focus",
+     "text": "Nada grava a agenda sem o dono (D-10). Desfazer apaga os blocos criados."
+    }
+   ]
+  },
+  {
+   "id": "relatorios",
+   "group": "Relatórios",
+   "t": "Relatórios",
+   "route": "/relatorios",
+   "own": "ext",
+   "ext": "reports",
+   "key": null,
+   "what": "Semana, recap, relatórios de pessoa e de projeto, e o retrato do painel. Cada um em Markdown e HTML interativo, numa pasta local ou no Drive. É a primeira extensão oficial declarativa: modelos Liquid, nenhum código próprio.",
+   "who": "Dono, para revisão semanal e para compartilhar.",
+   "rulings": "N-02, N-03, N-08, J-03",
+   "off": "Sem Relatórios: página, ações em Pessoa e Projeto e a rotina semanal somem. O brief diário continua (é Core).",
+   "points": [
+    "nav item",
+    "export kind",
+    "record action",
+    "routine"
+   ],
+   "keys": [
+    [
+     "n",
+     "gerar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "reports",
+     "text": "Tipos de exportação registrados pela extensão. O goal report é do Core."
+    },
+    {
+     "layer": "x",
+     "ext": "reports",
+     "text": "Declarativa: manifesto, modelos e rotina. Não roda Ruby nem JS da extensão. Foi escolhida como a primeira, para provar o runtime (N-08)."
+    },
+    {
+     "layer": "x",
+     "ext": "reports",
+     "text": "Rotinas de extensão rodam com os mesmos limites do Auto-sync: nunca aprovam nem publicam."
+    }
+   ]
+  },
+  {
+   "id": "encomendas",
+   "group": "Extensão declarativa (exemplo)",
+   "t": "Encomendas (feita pelo seu agente)",
+   "route": "/x/encomendas",
+   "own": "community",
+   "ext": "encomendas",
+   "key": null,
+   "what": "Exemplo de extensão declarativa criada pelo agente do próprio dono, instalada de uma pasta local (“local, não listada”). Toda a tela é montada com componentes do Brain: lista, quadro, detalhe e formulário. Sem HTML, JS ou CSS próprios.",
+   "who": "Dono, que pediu ao agente: “quero controlar as encomendas do balcão no Brain”.",
+   "rulings": "N-03, R1, R5, R10",
+   "off": "Desligar mantém as encomendas guardadas; remover oferece exportar antes (R14).",
+   "points": [
+    "record type (ExtensionRecord)",
+    "nav item",
+    "board/form/detail components"
+   ],
+   "keys": [
+    [
+     "n",
+     "nova encomenda"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "encomendas",
+     "text": "Formulário, quadro e detalhe vêm do schema JSON: o Core renderiza com os mesmos componentes e teclas."
+    },
+    {
+     "layer": "x",
+     "ext": "encomendas",
+     "text": "Resumo de capacidades gerado do manifesto (R3). Mudar o manifesto muda o resumo; não dá para declarar uma coisa e fazer outra."
+    }
+   ]
+  },
+  {
+   "id": "cfg-visao",
+   "group": "Configurações",
+   "t": "Visão geral",
+   "route": "/configuracoes",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Um mapa de tudo o que pode ser configurado, com o estado de cada coisa. Todo passo do wizard fica alcançável daqui (U9).",
+   "who": "Dono.",
+   "rulings": "U9, B-12",
+   "off": "—",
+   "points": [
+    "settings panel (extensions)"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Cada cartão é um atalho para a seção, com o estado atual em uma linha."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "As seções de extensões (Memória, Repositórios) só aparecem com a extensão ligada; Memória mostra o estado do contrato mesmo sem provedor."
+    }
+   ]
+  },
+  {
+   "id": "cfg-saude",
+   "group": "Configurações",
+   "t": "Saúde",
+   "route": "/configuracoes/saude",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Uma linha por checagem, com nível, causa em palavras simples, quando foi checado e um botão que conserta (B-07). “Corrigir tudo o que é seguro” aplica os reparos sem risco. Nenhum comando de terminal.",
+   "who": "Dono; o agente lê pelo brain_health.",
+   "rulings": "B-07, B-04, R15, N-06",
+   "off": "Linhas de uma extensão desligada somem.",
+   "points": [
+    "health check"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Checagens do Core: instância, banco, disco, agentes, Auto-sync, backup, relógio e fuso, serviço de login e atualização. O serviço de login muda por SO (launchd, systemd, WSL2)."
+    },
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "Extensões registram health checks: Hindsight (runtime, bancos, sync), fontes com falha, ferramentas Google do agente."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Linha de extensões: estado de cada uma, morta pelo kill switch (R15) com o motivo, ou que não religou após atualização."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Erro de extensão nunca derruba o Core: ela fica desligada sozinha com “tentar de novo” e “pedir ao agente para corrigir”."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Com uma extensão nativa local ligada, Saúde e Privacidade dizem “garantias suspensas” (N-06). Ligue o modo dev no simulador para ver."
+    }
+   ]
+  },
+  {
+   "id": "cfg-perfil",
+   "group": "Configurações",
+   "t": "Perfil",
+   "route": "/configuracoes/perfil",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Quem é você no trabalho: nome, papel, e-mail e o texto curado do perfil, que orienta o agente. Pode ser proposto pelo agente a partir de um arquivo (CV, descrição de cargo); você aplica.",
+   "who": "Dono.",
+   "rulings": "C-10",
+   "off": "—",
+   "points": [],
+   "keys": [
+    [
+     "Cmd+Enter",
+     "salvar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Um fato, um editor: o perfil só se edita aqui (e no passo “Sobre você” do wizard, que leva a esta mesma forma)."
+    }
+   ]
+  },
+  {
+   "id": "cfg-rotina",
+   "group": "Configurações",
+   "t": "Rotina e Auto-sync",
+   "route": "/configuracoes/rotina",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Seus turnos (vários por dia) e os horários do Auto-sync, a rotina sem supervisão. Mostra a última rodada passo a passo, com o dono de cada passo.",
+   "who": "Dono.",
+   "rulings": "B-14, D-09, D-10, F-08, G-05, G-06",
+   "off": "Passos de extensão desligada aparecem como “pulado”.",
+   "points": [
+    "routine"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Turnos alimentam o Foco e o “Hoje”. O fuso vem sempre da máquina (B-14)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Cada passo é isolado: uma falha é registrada e a rodada continua. Sem agente disponível, roda tudo o que não usa LLM e diz “agente indisponível” (G-06)."
+    },
+    {
+     "layer": "x",
+     "ext": "git_repos",
+     "text": "Passos 2, 4 e 5 pertencem a extensões; desligadas, são puladas com aviso. Rotinas de extensões entram depois do passo 3, em ordem topológica do grafo de dependências."
+    }
+   ]
+  },
+  {
+   "id": "cfg-agentes",
+   "group": "Configurações",
+   "t": "Agentes",
+   "route": "/configuracoes/agentes",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Detecta Claude Code, Codex, Cursor e Hermes (e “Outro agente”). Conectar é um job ao vivo: token, registro do MCP, CLI e skill, hook de recall, e “testar agora”. Detectar destaca; quem escolhe é você (U4).",
+   "who": "Dono.",
+   "rulings": "F-03, F-07, F-08, F-09, U4, H-05",
+   "off": "—",
+   "points": [
+    "skills de extensões entram na skill instalada"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Escopos padrão: leitura e retransmissão; escrita é opt-in (F-03). Nunca grava o token num arquivo que o agente sincroniza na nuvem."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Cada passo aparece ao vivo, sem travar a tela (E-12), com reparo se falhar."
+    },
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "O hook continua existindo sem Hindsight; responde só com registros."
+    }
+   ]
+  },
+  {
+   "id": "cfg-memoria",
+   "group": "Configurações",
+   "t": "Memória",
+   "route": "/configuracoes/memoria",
+   "own": "ext",
+   "ext": "hindsight",
+   "key": null,
+   "what": "A tela do provedor de memória Hindsight: modo (nenhum, embed, completo), provedores por slot, bancos, custo do mês e servidor. O contrato de memória é Core; esta tela inteira vem da extensão hindsight.",
+   "who": "Dono.",
+   "rulings": "H-01..H-07, B-04, N-02, N-11",
+   "off": "Sem a extensão, a seção mostra o estado “nenhum provedor” do contrato do Core, com o botão para ligar. Recall continua pelos registros.",
+   "points": [
+    "settings panel",
+    "memory provider",
+    "wizard step",
+    "health check",
+    "routine"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "Três modos, cada um dizendo o que custa e o que envia. Completo pede “ok” digitado antes de gravar qualquer coisa."
+    },
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "Um provedor por slot (LLM, embeddings, reranker; decisor depois). Trocar o host apaga a chave anterior."
+    },
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "Dois bancos: memória (conversas) e conhecimento (referência, sem extração). Reconstruir mostra o custo estimado antes."
+    },
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "Runtime à prova de erro: detectar → instalar → iniciar → verificar → reparar. Container via OrbStack no macOS e Docker no Linux/WSL2."
+    }
+   ]
+  },
+  {
+   "id": "cfg-fontes",
+   "group": "Configurações",
+   "t": "Fontes",
+   "route": "/configuracoes/fontes",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Uma linha por fonte que o agente pode ler, com janela, ferramentas de leitura permitidas, última leitura e falhas. Só o que está listado aqui é lido, sem exceção. O quadro e as regras são Core; cada tipo de fonte vem de uma extensão.",
+   "who": "Dono (o Auto-sync não pode adicionar nem mudar fontes).",
+   "rulings": "G-03, G-07, R4",
+   "off": "Fontes de uma extensão desligada ficam guardadas e paradas; voltam ao religar.",
+   "points": [
+    "source kind"
+   ],
+   "keys": [
+    [
+     "n",
+     "nova fonte"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Colunas e regras do Core: janela, ferramentas permitidas, duas falhas seguidas viram aviso em Saúde."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Sobreposição de 2 h evita buracos entre leituras."
+    },
+    {
+     "layer": "x",
+     "ext": "google",
+     "text": "Cada extensão de fonte registra um tipo de fonte, as ferramentas de leitura e o sinal forte que alimenta (lista fechada)."
+    }
+   ]
+  },
+  {
+   "id": "cfg-repos",
+   "group": "Configurações",
+   "t": "Repositórios",
+   "route": "/configuracoes/repositorios",
+   "own": "ext",
+   "ext": "git_repos",
+   "key": null,
+   "what": "Repositórios Git locais que o Brain acompanha (só fetch). PR mesclado ou commit que cita uma tarefa ou entregável vira sinal forte.",
+   "who": "Dono.",
+   "rulings": "G-04, G-07",
+   "off": "Sem a extensão, a seção some e o passo 2 do Auto-sync é pulado.",
+   "points": [
+    "settings panel",
+    "source kind",
+    "routine"
+   ],
+   "keys": [
+    [
+     "n",
+     "adicionar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "git_repos",
+     "text": "Caminhos seguem o SO (no Windows via WSL2, a pasta do Linux). Nunca concedidos como pasta gravável a agentes sem supervisão."
+    }
+   ]
+  },
+  {
+   "id": "cfg-conexoes",
+   "group": "Configurações",
+   "t": "Conexões",
+   "route": "/configuracoes/conexoes",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "As conexões com o mundo de fora: o Google pelo conector do seu agente (o Brain nunca entra no Google), o GitHub para sugestões (app “Brain” com código de dispositivo) e, no futuro, o hub do time.",
+   "who": "Dono.",
+   "rulings": "ADR-0007, Q-01, Q-02, J-06",
+   "off": "Sem google, o cartão some e as fontes Google param.",
+   "points": [
+    "settings panel (google)"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "google",
+     "text": "Sem conector Google no agente, as portas que dependem dele ficam desligadas e esta tela diz o motivo."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "GitHub com código de dispositivo: token limitado às issues deste repositório."
+    }
+   ]
+  },
+  {
+   "id": "cfg-portas",
+   "group": "Configurações",
+   "t": "Portas",
+   "route": "/configuracoes/portas",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Cada porta é uma escrita estreita para fora da máquina: aprovada, registrada e com Desfazer. Todas começam desligadas. O contrato e o executor das portas são Core; extensões declaram as delas.",
+   "who": "Dono.",
+   "rulings": "J-01..J-09, ADR-0007, N-07",
+   "off": "Portas de extensão desligada somem da lista. Ao religar, a porta volta ligada ou pede o consentimento de novo? Não está definido (ver Lacunas; proposta: pedir de novo).",
+   "points": [
+    "door"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Porta = switch + conexão + portão + registro + Desfazer + rota (spec/06 §2). Com todas desligadas e memória local, o Brain faz zero requisições para fora."
+    },
+    {
+     "layer": "x",
+     "ext": "opportunity_drive",
+     "text": "Aprovação permanente só onde um ruling nomeia (J-05 para a sincronização das pastas). Extensões da comunidade sempre usam payload exato (R7)."
+    }
+   ]
+  },
+  {
+   "id": "cfg-privacidade",
+   "group": "Configurações",
+   "t": "Privacidade",
+   "route": "/configuracoes/privacidade",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "O registro de tudo o que pode sair desta máquina: destino, o que vai, quantas chamadas e qual porta ou consentimento liberou. Inclui os destinos declarados por extensões e o que o agente lê.",
+   "who": "Dono.",
+   "rulings": "J-07, H-06, R4, N-06",
+   "off": "Destinos de extensão desligada somem da lista ativa; o histórico de chamadas fica.",
+   "points": [
+    "egress declarado pela extensão (purpose extension.)"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Toda chamada para fora passa por um único gateway (Outbound) com propósito, e é registrada. Execuções pelo agente também: agente, ferramentas e digest."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Consentimentos digitados ficam guardados e listados aqui."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Extensão com rede declara os hosts; o resumo de capacidades mostra antes de instalar (R3, R4). Instale “Custo de receitas” na Loja para ver a linha aparecer."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Nativa local ligada = banner de garantias suspensas."
+    }
+   ]
+  },
+  {
+   "id": "cfg-backup",
+   "group": "Configurações",
+   "t": "Backup e restaurar",
+   "route": "/configuracoes/backup",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Backup semanal e sob demanda numa pasta local (banco, arquivos, eventos, preferências e manifesto). Restaurar vai para uma nova pasta de dados, verifica e troca, mantendo a anterior para voltar.",
+   "who": "Dono.",
+   "rulings": "C-11, J-04, N-12",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A cópia sob demanda para o Drive pelo agente foi descartada (N-12): a pasta do Drive para desktop resolve sem credenciais."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Backup inclui ExtensionRecord e o estado salvo das extensões nativas locais."
+    }
+   ]
+  },
+  {
+   "id": "cfg-atualizacao",
+   "group": "Configurações",
+   "t": "Atualização e Novidades",
+   "route": "/configuracoes/atualizacao",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Versão atual, a próxima e um “Atualizar agora” que roda como job ao vivo: baixar, verificar, desempacotar ao lado, migrar com backup, trocar, checar saúde e voltar sozinho se falhar. Novidades explica cada versão em uma frase.",
+   "who": "Dono.",
+   "rulings": "B-08, B-15, N-06",
+   "off": "Extensões oficiais atualizam junto com o Brain.",
+   "points": [
+    "extension migrations depois das do Core"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O Auto-sync só checa; aplicar é pelo ícone ou aqui."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Extensões nativas locais: estado salvo, pré-checagem sem banco e sem rede, Core sobe sozinho, depois religa uma a uma. A que falha fica desligada com o erro e o botão de correção."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Uma frase por versão, para leitor não técnico (U5)."
+    }
+   ]
+  },
+  {
+   "id": "cfg-sugestoes",
+   "group": "Configurações",
+   "t": "Sugestões (feedback)",
+   "route": "/configuracoes/sugestoes",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Mande uma sugestão ou bug para o repositório público do Brain. O agente reescreve exemplos com a padaria demo e o guarda de texto público recusa dado pessoal ou da empresa, dizendo só o tipo e a linha.",
+   "who": "Dono.",
+   "rulings": "J-06, Q-02",
+   "off": "—",
+   "points": [],
+   "keys": [
+    [
+     "n",
+     "nova"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A recusa diz só o tipo e a linha, nunca o valor."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Sem conexão GitHub: “Enviar” abre o formulário do GitHub preenchido com o texto guardado."
+    }
+   ]
+  },
+  {
+   "id": "cfg-aparencia",
+   "group": "Configurações",
+   "t": "Aparência",
+   "route": "/configuracoes/aparencia",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Claro, escuro ou automático (segue o sistema até você escolher).",
+   "who": "Dono.",
+   "rulings": "E-19, U1, Q-12",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Telas de extensões herdam os dois temas automaticamente, porque só usam componentes e tokens do Brain."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Instalar como app (Q-12) mora aqui depois do wizard: um botão que repete o passo 10. O app instalado usa o mesmo tema."
+    }
+   ]
+  },
+  {
+   "id": "cfg-instancia",
+   "group": "Configurações",
+   "t": "Instância",
+   "route": "/configuracoes/instancia",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Onde o Brain mora, pacote de suporte, desinstalar (pergunta item a item e preserva os dados) e, depois da troca, “Voltar para o Brain 2”.",
+   "who": "Dono.",
+   "rulings": "B-09, B-10, C-08",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Caminhos e serviço mudam por SO; o comportamento é igual (N-10)."
+    },
+    {
+     "layer": "x",
+     "ext": "brain2_import",
+     "text": "“Voltar para o Brain 2” é da extensão de importação."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Desinstalar nunca apaga dados por padrão."
+    }
+   ]
+  },
+  {
+   "id": "ext-instaladas",
+   "group": "Extensões",
+   "t": "Extensões · Instaladas",
+   "route": "/configuracoes/extensoes",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "A lista do que está instalado: as 12 oficiais (vêm na versão), as da comunidade e as locais. Cada uma com estado, cadeia de dependências, o que ela acrescenta ao Brain e os erros. Ligar e desligar nunca apaga dados.",
+   "who": "Dono.",
+   "rulings": "N-01, N-02, N-07, R14, R15",
+   "off": "—",
+   "points": [
+    "registro, ciclo de vida"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Oficiais aparecem sempre, ligadas ou não, com uma frase cada e a cadeia de dependências. Ligue/desligue no simulador do topo para ver o efeito em todas as telas."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Comunidade (do catálogo, fixada num commit), locais (de uma pasta ou URL Git, “não listada”) e nativas (só no modo desenvolvedor)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Kill switch (R15): uma extensão listada em removed.yaml é desligada em todas as máquinas na checagem diária, e o motivo aparece aqui e em Saúde. Ligue “kill switch” no simulador."
+    }
+   ]
+  },
+  {
+   "id": "ext-loja",
+   "group": "Extensões",
+   "t": "Extensões · Loja",
+   "route": "/configuracoes/extensoes/loja",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "O catálogo público (BVLCQ/brain-extensions): busca, categorias e cartões. Cada cartão mostra o resumo de capacidades gerado pela validação. Não há fluxo de aprovação humana: as regras duras são checadas por máquina antes de entrar no catálogo.",
+   "who": "Dono.",
+   "rulings": "N-04, N-05, R2, R3, R13",
+   "off": "—",
+   "points": [
+    "catálogo, R2, R3"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O catálogo é um repositório público separado: um YAML por extensão, com o commit exato e o digest. Uma PR entra sozinha quando a validação passa (sem aprovação humana)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Capacidades geradas do manifesto pela validação; o autor não escreve esse texto (R3)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Fora da loja, declarativas instalam de pasta ou Git com as mesmas regras e a mesma validação. Nativas nunca instalam por aqui (N-06)."
+    }
+   ]
+  },
+  {
+   "id": "ext-instalar",
+   "group": "Extensões",
+   "t": "Instalar: resumo de capacidades",
+   "route": "diálogo",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Antes de instalar, o Brain mostra o que a extensão vai ler e escrever, para quais hosts fala, que rotinas roda e quando, quais portas declara. Tudo gerado do manifesto. Rede só com o seu “ok” digitado.",
+   "who": "Dono.",
+   "rulings": "R3, R4, R6, R8, R12",
+   "off": "—",
+   "points": [
+    "R1–R17"
+   ],
+   "keys": [
+    [
+     "Cmd+Enter",
+     "instalar"
+    ],
+    [
+     "Esc",
+     "cancelar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Escopos sensíveis (originais, transcrições, memória) aparecem destacados. Notas, 1:1 e privados nunca entram no escopo de extensão distribuída."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Rede só para hosts https declarados, pelo gateway Outbound, com o propósito extension.custo_receitas, e listada em Privacidade."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "As 17 regras duras são checadas pela validação no catálogo, de novo no carregamento e em cada chamada. Nenhuma configuração as relaxa."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Consentimento digitado, como o da memória na nuvem."
+    }
+   ]
+  },
+  {
+   "id": "ext-cadeia",
+   "group": "Extensões",
+   "t": "Ligar com dependências",
+   "route": "diálogo",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Ligar uma extensão que precisa de outras mostra a cadeia inteira, liga na ordem com um clique, soma as permissões e pede o consentimento de cada porta.",
+   "who": "Dono.",
+   "rulings": "N-07, spec/11 §5",
+   "off": "—",
+   "points": [
+    "requires, enhances, capability"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A ordem vem do grafo (requires). A validação recusa ciclos e faixas de versão impossíveis."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "As permissões são somadas para o dono ver o efeito total, não extensão por extensão."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Cada porta da cadeia pede o próprio consentimento."
+    }
+   ]
+  },
+  {
+   "id": "ext-desligar",
+   "group": "Extensões",
+   "t": "Desligar ou remover uma dependência",
+   "route": "diálogo",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Desligar uma extensão da qual outras dependem desliga as dependentes primeiro, com aviso. Todos os dados ficam. Remover é recusado enquanto houver dependentes, ou oferece “remover os dois” com exportação antes.",
+   "who": "Dono.",
+   "rulings": "N-07, R14",
+   "off": "—",
+   "points": [
+    "lifecycle"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "requires: a dependente desliga primeiro."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "enhances: a outra continua, sem a parte extra."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Ao religar a dependência, as dependentes ficam desligadas até você religá-las; então recuperam os eventos perdidos."
+    }
+   ]
+  },
+  {
+   "id": "ext-criar",
+   "group": "Extensões",
+   "t": "Criar com seu agente",
+   "route": "/configuracoes/extensoes/criar",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "O kit para agentes: o Brain ensina o formato ao seu agente (skill brain-extension), valida a extensão, mostra uma prévia numa instância descartável com a padaria demo e instala como local. Publicar no catálogo é opcional.",
+   "who": "Dono e o agente dele.",
+   "rulings": "N-03, N-08, spec/11 §10, L-07",
+   "off": "—",
+   "points": [
+    "agent kit"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A tela não mostra comandos (L-07): o dono pede em linguagem natural; o agente usa a CLI e o MCP por trás."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A mesma validação do catálogo roda localmente; o resultado aparece passo a passo."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Prévia isolada, sem tocar os dados reais."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Publicar é opcional. Uma extensão só sua nunca precisa ir ao catálogo."
+    }
+   ]
+  },
+  {
+   "id": "ext-dev",
+   "group": "Extensões",
+   "t": "Modo desenvolvedor (nativas locais)",
+   "route": "/configuracoes/extensoes/dev",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Para quem quer escrever Ruby de verdade para uso próprio. Ligado com “ok” digitado; carrega só de uma pasta local; nunca da loja, de URL ou zip. Enquanto uma nativa estiver ligada, o Brain diz claramente que as garantias estão suspensas.",
+   "who": "Dono desenvolvedor.",
+   "rulings": "N-06, ADR-0008",
+   "off": "—",
+   "points": [
+    "native local"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Ligado só com “ok” digitado; desligado por padrão."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A pasta segue o SO; Windows usa a pasta do Linux no WSL2."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A validação avisa, sem bloquear, sobre API privada e monkeypatch."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Atualizar nunca quebra o Brain por causa de uma nativa: a volta automática julga só o Core."
+    }
+   ]
+  },
+  {
+   "id": "ext-off",
+   "group": "Extensões",
+   "t": "Link para uma área desligada",
+   "route": "/foco (com Foco desligada)",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "O que acontece quando alguém abre um link de uma página cuja extensão está desligada (favorito, link num relatório, código no Cmd+K).",
+   "who": "Dono.",
+   "rulings": "spec/04 §4, R14",
+   "off": "—",
+   "points": [
+    "roteamento do registro de extensões"
+   ],
+   "keys": [
+    [
+     "Esc",
+     "voltar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Nunca um 404 seco nem uma página quebrada. Diz de onde vem, que os dados estão guardados e como ligar."
+    }
+   ]
+  },
+  {
+   "id": "wz-inicio",
+   "group": "Configuração (wizard)",
+   "t": "1 · Boas-vindas",
+   "route": "/configuracao/inicio",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "A primeira tela depois da instalação. Três caminhos: começar um Brain novo, importar do Brain 2 ou olhar a demo da padaria antes.",
+   "who": "Novo usuário.",
+   "rulings": "B-13, N-09",
+   "off": "—",
+   "points": [
+    "wizard step"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Nunca “onboarding”: o nome é Configuração."
+    },
+    {
+     "layer": "x",
+     "ext": "brain2_import",
+     "text": "A opção de importar vem da extensão de importação; no wizard ela já vem disponível."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A demo usa só o elenco fictício."
+    }
+   ]
+  },
+  {
+   "id": "wz-voce",
+   "group": "Configuração (wizard)",
+   "t": "2 · Você e sua rotina",
+   "route": "/configuracao/voce",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Nome, como ser chamado, papel, e-mail e os turnos de trabalho (vários por dia). O fuso vem sempre da máquina.",
+   "who": "Novo usuário.",
+   "rulings": "B-14",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Turnos alimentam Foco, Hoje e o horário do Auto-sync."
+    }
+   ]
+  },
+  {
+   "id": "wz-sobre",
+   "group": "Configuração (wizard)",
+   "t": "3 · Sobre você",
+   "route": "/configuracao/sobre",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Texto livre ou um arquivo (documento de onboarding, CV, descrição de cargo). O arquivo vira um original; o agente propõe o perfil e você aplica.",
+   "who": "Novo usuário.",
+   "rulings": "C-10, U6",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O arquivo vira original e passa pelo mesmo pipeline."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Pular nunca é silencioso (U6)."
+    }
+   ]
+  },
+  {
+   "id": "wz-agente",
+   "group": "Configuração (wizard)",
+   "t": "4 · Seu agente",
+   "route": "/configuracao/agente",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Escolhe o agente que vai trabalhar com o Brain. Detectar só destaca; quem escolhe é você. Conectar roda como job ao vivo e termina com “testar agora”.",
+   "who": "Novo usuário.",
+   "rulings": "F-09, U4",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Funciona igual nos três SOs; no Windows, o agente roda dentro do WSL2 (Q-11 em aberto)."
+    }
+   ]
+  },
+  {
+   "id": "wz-extensoes",
+   "group": "Configuração (wizard)",
+   "t": "5 · O que você quer usar (novo)",
+   "route": "/configuracao/extensoes",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Passo novo (N-09): as extensões oficiais, uma frase cada. Hindsight e as fontes que o seu agente consegue ler já vêm marcadas. Os passos seguintes só mostram o que a escolha precisa (U7).",
+   "who": "Novo usuário.",
+   "rulings": "N-09, U7",
+   "off": "—",
+   "points": [
+    "wizard step (cada extensão pode adicionar o seu)"
+   ],
+   "keys": [
+    [
+     "Space",
+     "marcar"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Marcar uma extensão com dependências marca a cadeia junto, com aviso."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Escolher Hindsight faz aparecer o passo Memória; sem ele, o passo some."
+    }
+   ]
+  },
+  {
+   "id": "wz-conectores",
+   "group": "Configuração (wizard)",
+   "t": "6 · Conectores e fontes",
+   "route": "/configuracao/conectores",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "O que o agente pode ler, entre os tipos de fonte das extensões escolhidas. Cada fonte vira uma linha em Fontes.",
+   "who": "Novo usuário.",
+   "rulings": "G-03",
+   "off": "—",
+   "points": [
+    "source kind"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Só o que está listado é lido."
+    }
+   ]
+  },
+  {
+   "id": "wz-memoria",
+   "group": "Configuração (wizard)",
+   "t": "7 · Memória (Hindsight)",
+   "route": "/configuracao/memoria",
+   "own": "ext",
+   "ext": "hindsight",
+   "key": null,
+   "what": "Aparece só se você escolheu Hindsight. Modo (nenhum, embed ou completo), provedores e a instalação do runtime à prova de erro, ao vivo.",
+   "who": "Novo usuário.",
+   "rulings": "B-04, H-06, N-09",
+   "off": "Sem Hindsight escolhido, o passo não aparece.",
+   "points": [
+    "wizard step"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "Cada passo tem causa em palavras simples e “Reparar”. Nenhum comando de terminal."
+    }
+   ]
+  },
+  {
+   "id": "wz-chaves",
+   "group": "Configuração (wizard)",
+   "t": "8 · Chaves e portas",
+   "route": "/configuracao/chaves",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Chaves de provedores (só escrita), GitHub por código de dispositivo, a checagem do conector Google do agente e as portas das extensões escolhidas.",
+   "who": "Novo usuário.",
+   "rulings": "M-05, ADR-0004, ADR-0007",
+   "off": "—",
+   "points": [
+    "door"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Segredos são só escrita: nunca voltam à tela, a logs ou ao chat (M-05)."
+    },
+    {
+     "layer": "x",
+     "ext": "google",
+     "text": "O Brain nunca entra no Google; só confere o conector do agente."
+    }
+   ]
+  },
+  {
+   "id": "wz-maquina",
+   "group": "Configuração (wizard)",
+   "t": "9 · A máquina",
+   "route": "/configuracao/maquina",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Horários do Auto-sync e iniciar o Brain com o sistema. Confere o serviço de login de cada SO.",
+   "who": "Novo usuário.",
+   "rulings": "B-09, D-09, N-10",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Mesmo comportamento nos três SOs; muda só o mecanismo por baixo."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Windows é sempre pelo WSL2 (Q-11): o serviço roda no Linux do WSL2 e o navegador e o ícone ficam do lado Windows."
+    }
+   ]
+  },
+  {
+   "id": "wz-app",
+   "group": "Configuração (wizard)",
+   "t": "10 · Instalar como app (novo)",
+   "route": "/configuracao/app",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Oferece instalar o Brain como app do navegador (PWA): janela própria, sem barra de endereço, com ícone próprio no Dock, no menu Iniciar ou no lançador. O ícone Brain continua existindo e continua sendo quem liga o serviço e aplica atualizações.",
+   "who": "Novo usuário.",
+   "rulings": "B-03, Q-12, N-10",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Sem Electron nem app nativo (Q-12): é o PWA que o Rails 8 já gera, servido pelo mesmo 127.0.0.1."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O passo detecta o navegador e mostra o caminho dele. Navegador que não instala apps (Firefox): diz isso e segue; o ícone Brain basta."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "A janela instalada precisa manter a sessão. O jeito de entrar nela por navegador é provado em P7-03."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Pular não cria tarefa: o passo não carrega informação (U6). Fica em Configurações › Aparência depois."
+    }
+   ]
+  },
+  {
+   "id": "wz-plan",
+   "group": "Configuração (wizard)",
+   "t": "11 · Goals e projetos",
+   "route": "/configuracao/planejamento",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Digite seus objetivos ou solte arquivos (one-pagers, planos). O agente propõe a árvore; você aprova pelo portão estrutural.",
+   "who": "Novo usuário.",
+   "rulings": "C-03, B-13",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Mesmo portão estrutural do Planejamento."
+    }
+   ]
+  },
+  {
+   "id": "wz-pronto",
+   "group": "Configuração (wizard)",
+   "t": "12 · Pronto",
+   "route": "/configuracao/pronto",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "O que está ligado e o que não está, e as três primeiras coisas a fazer.",
+   "who": "Novo usuário.",
+   "rulings": "B-13, U6",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Lista exatamente o que ficou ligado."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Passos pulados viraram tarefas visíveis (U6)."
+    }
+   ]
+  },
+  {
+   "id": "imp-origem",
+   "group": "Importar do Brain 2",
+   "t": "Importar: origem e segredos",
+   "route": "/configuracoes/importar",
+   "own": "ext",
+   "ext": "brain2_import",
+   "key": null,
+   "what": "Aponte a pasta do Brain 2. O Brain lê o livro-razão, o planejamento, o perfil, os originais e a config. Segredos não são lidos por padrão: aparecem só os nomes, e você digita de novo ou importa criptografado com um clique.",
+   "who": "Usuário do Brain 2.",
+   "rulings": "C-07, C-08, N-02, N-09",
+   "off": "Sem a extensão, a importação não aparece.",
+   "points": [
+    "import entry (cada extensão)"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "brain2_import",
+     "text": "Importa uma vez, num banco novo. O Brain 2 nunca é modificado e continua sendo o arquivo e o caminho de volta."
+    },
+    {
+     "layer": "x",
+     "ext": "brain2_import",
+     "text": "Valores de segredos nunca aparecem nem vão para logs."
+    },
+    {
+     "layer": "x",
+     "ext": "brain2_import",
+     "text": "Antes de importar registros de uma extensão, liga essa extensão e escreve pela entrada de importação dela (N-09)."
+    }
+   ]
+  },
+  {
+   "id": "imp-relatorio",
+   "group": "Importar do Brain 2",
+   "t": "Relatório de conferência",
+   "route": "/configuracoes/importar/relatorio",
+   "own": "ext",
+   "ext": "brain2_import",
+   "key": null,
+   "what": "A importação roda num banco novo e mostra um relatório que você reconhece: eventos por tipo, itens abertos, goals com progresso nos dois Brains, códigos e arquivos. Só quando bate, aparece “Usar o Brain 3”.",
+   "who": "Usuário do Brain 2.",
+   "rulings": "C-07, A-06",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "brain2_import",
+     "text": "Pode rodar de novo quantas vezes quiser; cada rodada substitui o banco importado."
+    },
+    {
+     "layer": "x",
+     "ext": "brain2_import",
+     "text": "“Usar o Brain 3” só aparece num 3.0 que entrega todo o N-08."
+    }
+   ]
+  },
+  {
+   "id": "imp-troca",
+   "group": "Importar do Brain 2",
+   "t": "A troca (e a volta)",
+   "route": "job ao vivo",
+   "own": "ext",
+   "ext": "brain2_import",
+   "key": null,
+   "what": "A troca é um job ao vivo confirmado: backup, parar as rotinas do Brain 2, re-registrar os agentes, renomear o app para “Brain”, reconstruir a memória e registrar no histórico. A volta continua disponível.",
+   "who": "Usuário do Brain 2.",
+   "rulings": "B-10, C-08, H-02",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "A reconstrução da memória depende do provedor; sem Hindsight o passo é pulado e dito."
+    }
+   ]
+  },
+  {
+   "id": "inst-falha",
+   "group": "Instalação e estados",
+   "t": "Falha na instalação",
+   "route": "/configuracao (cartão de erro)",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Toda falha nomeia o passo e a mensagem, tem “tentar de novo” que retoma e nunca pede para ler log. “Copiar diagnóstico” gera um texto sem caminhos pessoais e sem segredos.",
+   "who": "Novo usuário.",
+   "rulings": "B-06, N-10",
+   "off": "—",
+   "points": [],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Causas comuns têm mensagem e ação próprias: porta ocupada, runtime parado, sem disco, download interrompido, chave recusada, LM Studio ausente."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "O diagnóstico troca o caminho pessoal por ~ e omite ambiente e segredos."
+    }
+   ]
+  },
+  {
+   "id": "estados",
+   "group": "Instalação e estados",
+   "t": "Banners, jobs e toasts",
+   "route": "padrões globais",
+   "own": "core",
+   "ext": null,
+   "key": null,
+   "what": "Os padrões de estado que todas as telas (inclusive de extensões) usam: um slot de banner (o mais importante vence), jobs ao vivo que nunca travam a tela, toasts com Desfazer e o modo seguro.",
+   "who": "Todos.",
+   "rulings": "E-11, E-12, U3, N-06",
+   "off": "—",
+   "points": [
+    "extensões usam os mesmos componentes"
+   ],
+   "keys": [
+    [
+     "Cmd+Z",
+     "desfazer"
+    ]
+   ],
+   "notes": [
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Um slot de banner por página; o de maior prioridade vence."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Modo seguro: um erro de extensão nativa no boot sobe o Brain sem ela, com aviso."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Nunca um modal para job em execução (E-12)."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "Toda lista tem estado vazio que ensina o próximo passo."
+    }
+   ]
+  },
+  {
+   "id": "time",
+   "group": "Depois do 3.0",
+   "t": "Time (cliente do team hub)",
+   "route": "—",
+   "own": "later",
+   "ext": "team_hub",
+   "key": null,
+   "what": "Extensão futura (N-11): sobe o estado de projetos vinculados para o hub do time e traz o que o time decidiu. Não está no 3.0, mas o Core já prevê a perna de time no recall e a porta do time.",
+   "who": "Dono com time.",
+   "rulings": "N-11, I-01, H-08",
+   "off": "—",
+   "points": [
+    "door, memory leg (futuros)"
+   ],
+   "keys": [],
+   "notes": [
+    {
+     "layer": "l",
+     "ext": "team_hub",
+     "text": "Os mockups antigos de Time ficam como referência. Quando vier, entra como extensão com porta própria e perna de recall."
+    }
+   ]
+  }
+ ],
+ "matrix": {
+  "hindsight": {
+   "own": [
+    "cfg-memoria",
+    "wz-memoria"
+   ],
+   "touch": [
+    "atividade",
+    "perguntar",
+    "leitor",
+    "pessoa",
+    "cfg-visao",
+    "cfg-saude",
+    "cfg-rotina",
+    "cfg-agentes",
+    "cfg-privacidade",
+    "ext-instaladas",
+    "wz-pronto",
+    "imp-troca",
+    "estados"
+   ]
+  },
+  "google": {
+   "own": [],
+   "touch": [
+    "goal",
+    "mapa",
+    "foco",
+    "cfg-visao",
+    "cfg-saude",
+    "cfg-rotina",
+    "cfg-fontes",
+    "cfg-conexoes",
+    "cfg-portas",
+    "cfg-privacidade",
+    "ext-instaladas",
+    "wz-conectores",
+    "wz-chaves",
+    "wz-pronto"
+   ]
+  },
+  "slack": {
+   "own": [],
+   "touch": [
+    "documentos",
+    "cfg-visao",
+    "cfg-saude",
+    "cfg-fontes",
+    "ext-instaladas",
+    "wz-conectores",
+    "wz-pronto"
+   ]
+  },
+  "jira": {
+   "own": [],
+   "touch": [
+    "tarefas",
+    "tarefa",
+    "sozinho",
+    "cfg-visao",
+    "cfg-fontes",
+    "ext-instaladas",
+    "wz-conectores",
+    "wz-pronto"
+   ]
+  },
+  "granola": {
+   "own": [],
+   "touch": [
+    "sozinho",
+    "documentos",
+    "cfg-visao",
+    "cfg-fontes",
+    "ext-instaladas",
+    "wz-conectores",
+    "wz-pronto"
+   ]
+  },
+  "git_repos": {
+   "own": [
+    "cfg-repos"
+   ],
+   "touch": [
+    "sozinho",
+    "cfg-visao",
+    "cfg-rotina",
+    "cfg-fontes",
+    "ext-instaladas",
+    "wz-conectores",
+    "wz-pronto"
+   ]
+  },
+  "processes": {
+   "own": [
+    "processos"
+   ],
+   "touch": [
+    "portfolio",
+    "oportunidades",
+    "oportunidade",
+    "matriz",
+    "mapa",
+    "areas",
+    "cfg-visao",
+    "ext-instaladas",
+    "wz-pronto"
+   ]
+  },
+  "opportunities": {
+   "own": [
+    "portfolio",
+    "oportunidades",
+    "oportunidade",
+    "matriz",
+    "mapa"
+   ],
+   "touch": [
+    "jump",
+    "revisao",
+    "planejamento",
+    "processos",
+    "areas",
+    "linha",
+    "cfg-visao",
+    "cfg-rotina",
+    "ext-instaladas",
+    "wz-pronto"
+   ]
+  },
+  "opportunity_drive": {
+   "own": [
+    "drive-pastas"
+   ],
+   "touch": [
+    "inicio",
+    "atividade",
+    "revisao",
+    "oportunidade",
+    "cfg-visao",
+    "cfg-rotina",
+    "cfg-portas",
+    "ext-instaladas",
+    "wz-chaves",
+    "wz-pronto"
+   ]
+  },
+  "focus": {
+   "own": [
+    "foco"
+   ],
+   "touch": [
+    "inicio",
+    "atalhos",
+    "mobile",
+    "tarefa",
+    "revisao",
+    "linha",
+    "cfg-visao",
+    "cfg-rotina",
+    "cfg-portas",
+    "ext-instaladas",
+    "wz-chaves",
+    "wz-pronto"
+   ]
+  },
+  "reports": {
+   "own": [
+    "relatorios"
+   ],
+   "touch": [
+    "inicio",
+    "jump",
+    "goal",
+    "pessoa",
+    "cfg-visao",
+    "ext-instaladas",
+    "wz-pronto"
+   ]
+  },
+  "brain2_import": {
+   "own": [
+    "imp-origem",
+    "imp-relatorio",
+    "imp-troca"
+   ],
+   "touch": [
+    "cfg-visao",
+    "cfg-instancia",
+    "ext-instaladas",
+    "wz-inicio",
+    "wz-pronto"
+   ]
+  },
+  "encomendas": {
+   "own": [
+    "encomendas"
+   ],
+   "touch": [
+    "cfg-visao",
+    "ext-instaladas"
+   ]
+  }
+ },
+ "ext": {
+  "processes": {
+   "t": "Processos",
+   "cat": "Portfólio",
+   "kind": "oficial",
+   "prefix": "PROC-",
+   "one": "Mapeia os processos recorrentes: dono, frequência, executores e horas por mês (calculadas pelo modelo).",
+   "requires": [],
+   "enhances": [],
+   "slots": [
+    "Portfólio › Processos",
+    "campo “processo” na oportunidade (via enhances)",
+    "importação do Brain 2"
+   ]
+  },
+  "opportunities": {
+   "t": "Oportunidades",
+   "cat": "Portfólio",
+   "kind": "oficial",
+   "prefix": "OPP-",
+   "one": "Funil de oportunidades: estágios, ICE e rubrica, matriz, mapa exportável e promoção a projeto.",
+   "requires": [],
+   "enhances": [
+    "processes"
+   ],
+   "slots": [
+    "área Portfólio (5)",
+    "itens de Revisão (promoção, ICE sugerido)",
+    "exportação “mapa de oportunidades”",
+    "⌘K: Nova oportunidade"
+   ]
+  },
+  "opportunity_drive": {
+   "t": "Pastas de oportunidade no Drive",
+   "cat": "Portfólio",
+   "kind": "oficial",
+   "prefix": "",
+   "one": "Cria e mantém uma pasta e um one-pager no Google Drive para cada oportunidade, pelo seu agente.",
+   "requires": [
+    "opportunities",
+    "google"
+   ],
+   "enhances": [],
+   "door": true,
+   "slots": [
+    "aba Drive na oportunidade",
+    "porta em Configurações › Portas",
+    "rotina no Auto-sync",
+    "itens de Revisão (fechar, renomear, conflito de tabela)"
+   ]
+  },
+  "focus": {
+   "t": "Foco",
+   "cat": "Agenda",
+   "kind": "oficial",
+   "prefix": "FOCUS-",
+   "one": "Planeja blocos de foco nos seus turnos e grava na sua agenda pelo agente, ou num arquivo ICS.",
+   "requires": [],
+   "enhances": [
+    "google"
+   ],
+   "door": true,
+   "slots": [
+    "página Foco",
+    "bloco “Foco da semana” no Início",
+    "aba Foco na tarefa",
+    "porta Foco",
+    "passo 4 do Auto-sync"
+   ]
+  },
+  "google": {
+   "t": "Google (pelo seu agente)",
+   "cat": "Fontes",
+   "kind": "oficial",
+   "prefix": "",
+   "one": "Gmail, Agenda, Drive e Docs lidos pelo conector Google do seu agente; o Drive como destino de exportação.",
+   "requires": [],
+   "enhances": [],
+   "slots": [
+    "tipos de fonte gmail · gcal · drive · drive-doc",
+    "Conexões › Google",
+    "destino Drive nas exportações",
+    "ferramentas de porta para focus e opportunity_drive"
+   ]
+  },
+  "slack": {
+   "t": "Slack",
+   "cat": "Fontes",
+   "kind": "oficial",
+   "prefix": "",
+   "one": "Canais e conversas do Slack lidos pelo seu agente, dentro da janela que você define.",
+   "requires": [],
+   "enhances": [],
+   "slots": [
+    "tipo de fonte slack",
+    "checagem em Saúde"
+   ]
+  },
+  "jira": {
+   "t": "Jira",
+   "cat": "Fontes",
+   "kind": "oficial",
+   "prefix": "",
+   "one": "Cards do Jira lidos pelo seu agente; um card em Concluído fecha a tarefa ligada (sinal forte).",
+   "requires": [],
+   "enhances": [],
+   "slots": [
+    "tipo de fonte jira",
+    "sinal forte “card em Concluído”",
+    "chip do card na tarefa"
+   ]
+  },
+  "granola": {
+   "t": "Granola",
+   "cat": "Fontes",
+   "kind": "oficial",
+   "prefix": "",
+   "one": "Notas e transcrições de reunião do Granola, lidas pelo seu agente.",
+   "requires": [],
+   "enhances": [],
+   "slots": [
+    "tipo de fonte granola",
+    "sinal forte “reunião aconteceu”"
+   ]
+  },
+  "git_repos": {
+   "t": "Repositórios Git",
+   "cat": "Fontes",
+   "kind": "oficial",
+   "prefix": "",
+   "one": "Lê repositórios locais (só fetch): um PR mesclado ou commit que cita uma tarefa vira sinal forte.",
+   "requires": [],
+   "enhances": [],
+   "slots": [
+    "Configurações › Repositórios",
+    "tipo de fonte github",
+    "passo 2 do Auto-sync",
+    "chip do PR na tarefa"
+   ]
+  },
+  "reports": {
+   "t": "Relatórios",
+   "cat": "Relatórios",
+   "kind": "oficial · declarativa",
+   "prefix": "",
+   "one": "Semana, recap, relatórios de pessoa e de projeto, e o retrato do painel, em Markdown e HTML interativo.",
+   "requires": [],
+   "enhances": [
+    "google"
+   ],
+   "slots": [
+    "página Relatórios",
+    "ação “Relatório” em Pessoa e Projeto",
+    "tipos de exportação",
+    "rotina semanal"
+   ]
+  },
+  "hindsight": {
+   "t": "Memória Hindsight",
+   "cat": "Memória",
+   "kind": "oficial",
+   "prefix": "",
+   "one": "O provedor de memória: runtime local, LM Studio com bge-m3, bancos, sincronização, reparo e custo.",
+   "requires": [],
+   "enhances": [],
+   "provides": "memory.recall",
+   "slots": [
+    "Configurações › Memória",
+    "passo Memória do wizard",
+    "passo 5 do Auto-sync",
+    "linhas em Saúde",
+    "ponto “memória” no rodapé"
+   ]
+  },
+  "brain2_import": {
+   "t": "Importar do Brain 2",
+   "cat": "Instalação",
+   "kind": "oficial",
+   "prefix": "",
+   "one": "Importa uma instância do Brain 2, mostra o relatório de conferência e faz a troca, com volta.",
+   "requires": [],
+   "enhances": [],
+   "slots": [
+    "opção no Boas-vindas",
+    "Configurações › Importar",
+    "Instância › Voltar para o Brain 2"
+   ]
+  }
+ },
+ "order": [
+  "hindsight",
+  "google",
+  "slack",
+  "jira",
+  "granola",
+  "git_repos",
+  "processes",
+  "opportunities",
+  "opportunity_drive",
+  "focus",
+  "reports",
+  "brain2_import"
+ ],
+ "later": {
+  "team_hub": {
+   "t": "Time (cliente do team hub)",
+   "one": "Sobe estado de projetos vinculados para o hub do time e traz o que o time decidiu."
+  },
+  "media": {
+   "t": "Transcrição de mídia",
+   "one": "Transcreve áudio e vídeo da caixa de entrada localmente."
+  },
+  "decider": {
+   "t": "Decisor local",
+   "one": "Um modelo local para segunda opinião em fusões de duplicadas e decisões de autonomia."
+  },
+  "memory_others": {
+   "t": "Outros provedores de memória",
+   "one": "Implementações alternativas do contrato de memória (só um ativo por vez)."
+  }
+ },
+ "community": {
+  "encomendas": {
+   "t": "Encomendas",
+   "by": "feita pelo agente de voce",
+   "kind": "declarativa · local, não listada",
+   "prefix": "ENC-",
+   "one": "Controla encomendas antecipadas do balcão: cliente, data de retirada, itens e sinal pago."
+  },
+  "cardapio_custos": {
+   "t": "Custo de receitas",
+   "by": "comunidade · @padaria-aberta-demo",
+   "kind": "declarativa · catálogo",
+   "prefix": "REC-",
+   "one": "Calcula o custo de cada receita a partir dos insumos (fórmulas seguras) e avisa quando a margem cai."
+  },
+  "diario_forno": {
+   "t": "Diário do forno",
+   "by": "comunidade · @forneiro-demo",
+   "kind": "declarativa · catálogo",
+   "prefix": "FOR-",
+   "one": "Registra temperatura e rendimento de cada fornada e mostra a tendência da semana."
+  }
+ }
+}

@@ -1,5 +1,8 @@
 # Mockups — four directions for the v3 home, one shared set of screens
 
+> **The full Brain 3 wireframe is [`wireframe/`](wireframe/README.md).** It is an Excalidraw scene of every screen, with
+> the Core and each extension marked, drawn after the rulings. The HTML pages below are the earlier direction study.
+
 > **Status for Brain 3. Read this before using the mockups.**
 >
 > These mockups were made **before** the owner's rulings ([`../product/decisions.md`](../product/decisions.md)). They
