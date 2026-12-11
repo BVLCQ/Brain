@@ -25,7 +25,7 @@ Rules for every task:
 - P1-12 and P1-13 after P1-04;
 - P1-14 after P1-04 … P1-11;
 - P1-15 after P1-14;
-- P1-16 after P0-03 and P1-15;
+- P1-16 after P0-03, P1-15, P11-01 and P11-10;
 - P1-17 last.
 
 ---
