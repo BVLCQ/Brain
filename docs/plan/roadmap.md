@@ -2,7 +2,7 @@
 
 There is no calendar estimate (A-03). Progress is measured in tasks: every task below is one issue and one card in the
 owner's tracker ([`jira-cards.md`](jira-cards.md)). Tasks ship batched by scope, one PR per scope and one commit per
-task (A-14), and every PR title starts with its task IDs. The plan has **128 tasks** in 13 phases.
+task (A-14), and every PR title starts with its task IDs. The plan has **130 tasks** in 13 phases.
 Phase numbers are identifiers, not an order: Phase 11 is a lane that starts after P1-04, and Phase 12 comes before the
 switch (P8-03). Brain 3 is a Core plus extensions ([`../spec/11-extensions.md`](../spec/11-extensions.md), section N of
 the decisions).
@@ -16,13 +16,13 @@ the decisions).
 | [2 App, read-only](phases/phase-2-app-read.md) | every page in the browser, read-only | the route sweep is clean in both themes; render targets set | 14 | 1 |
 | [3 App, writing](phases/phase-3-app-write.md) | the whole day in the browser; the command catalog | catalog parity, presence and keyboard suites green | 14 | 2 |
 | [4 Agents](phases/phase-4-agents.md) | CLI, MCP, pipeline, Auto-sync | a real agent processes the demo inbox; Auto-sync runs restricted and without an agent | 13 | 3 (the read tools: 2) |
-| [5 Memory](phases/phase-5-memory.md) | Hindsight (the `hindsight` extension) installed, fed and recalled from the app | "memória pronta" with no terminal; eval green | 10 | 1, P3-05 |
+| [5 Memory](phases/phase-5-memory.md) | Hindsight (the `hindsight` extension) installed, fed and recalled from the app | "memória pronta" with no terminal; eval green | 10 | 1, P3-05, P11-10 (recall) |
 | [6 Doors](phases/phase-6-doors.md) | Foco, exports, backup, one-pagers, feedback | every door works on fakes and in a manual run; the privacy suite is complete | 9 | 3, P4-01, P0-07 |
 | [7 Install and operations](phases/phase-7-install.md) | one-command install, wizard, updates, Health | user 2's acceptance run | 9 | P0-04; P7-04 needs 4 and 5 |
 | [8 Import and switch](phases/phase-8-import-switch.md) | user 1 on Brain 3, with a way back | the owner switched | 5 | 1, 7, P6-05; the switch needs 12 |
 | [9 Team hub client](phases/phase-9-team-hub.md) | Brain as a client of the team hub, as a later extension (N-11) | spec/10 §4 acceptance | 6 | **blocked** on the team hub API (Q-05); P9-01 can run after 4 |
 | [10 Close](phases/phase-10-close.md) | hardening, accessibility, guide, scale, retirement | `docs/reports/3.0.md` | 6 | 8 |
-| [11 Extension platform](phases/phase-11-extension-platform.md) | the extension points, grown with each subsystem; the official extensions built on them | official extensions on the public API only; the extension matrix green on macOS, Linux and Windows | 9 | P1-04 (a lane; see the phase file) |
+| [11 Extension platform](phases/phase-11-extension-platform.md) | the extension points, grown with each subsystem; the official extensions built on them | official extensions on the public API only; the extension matrix green on macOS, Linux and Windows | 11 | P1-04 (a lane; see the phase file) |
 | [12 Declarative extensions, kit, store and catalog](phases/phase-12-store-and-catalog.md) | anyone extends Brain with their agent, with no approval step | the P12-07 end to end on the three platforms | 7 | 11; three official extensions merged |
 
 ## Lanes and the critical path
@@ -52,7 +52,8 @@ flowchart LR
   alongside, so the owner can run `import:check` early.
 - **Parallel lanes after Phase 1** (one agent per lane, each in its own worktree):
   - **UI:** 2 → 3;
-  - **Memory:** 5 (needs `Run` from P3-05 only for its screens);
+  - **Memory:** 5 (needs `Run` from P3-05 for its screens, and the memory-provider point P11-10, which needs only
+    P11-02, for recall);
   - **Install:** P7-01 … P7-03, right after P0-04.
 
   - **Extensions:** Phase 11 runs as a lane from P1-04 on; each of its tasks follows the subsystem it extends.
