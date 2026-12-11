@@ -1,5 +1,8 @@
 # Phase 9 — Brain as a client of the team hub
 
+**A later extension** (N-11): the client is built as the `team_hub` extension on the Core's source, door and memory
+contracts, outside 3.0.
+
 **Status: blocked** until the team hub publishes its API or MCP contract (QUESTIONS Q-05). Spec:
 [`../../spec/10-team-hub-client.md`](../../spec/10-team-hub-client.md). Nothing may be built against a guessed API.
 

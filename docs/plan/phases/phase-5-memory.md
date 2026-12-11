@@ -5,6 +5,10 @@ are fed one way from the database, and recall works from the UI, the tools and t
 [`../../spec/05-memory.md`](../../spec/05-memory.md). Brain 2 cases: `test_memory_*.py`, `test_providers*.py`,
 `test_route.py`, `test_recall_temporal.py`, `test_recall_hook_perms.py`, `test_services.py`.
 
+**Core and extension (N-02).** The router with its record leg, the labels, the abstention, the dossier and the hook
+(P5-05 … P5-07, in part) are Core, behind the memory-provider contract (P11-05). Everything Hindsight-specific is built
+inside the official `hindsight` extension. The local decider is a later extension (N-11).
+
 **Exit:** on a clean machine, choosing local memory in the wizard gets to "memória pronta" with no terminal. Recall
 returns labelled, cited results with "não consta" when nothing grounds an answer. The privacy suite passes per memory
 mode.
@@ -18,6 +22,6 @@ mode.
 | P5-05 | Recall | the router (record, memory and knowledge legs; the team leg later), ranking (port of `recall_rank`), labels, abstention, the cap, deadlines (re-measured); `brain_memory.recall` and `dossier`; the `/ask` prompt updated | the cases from `test_route.py` and `test_recall_temporal.py` | I-07, K-04 | P5-03 |
 | P5-06 | Recall hook | `POST /hooks/recall` with the harness token; sanitizes titles/excerpts and wraps them in an untrusted-data envelope; the hook script per agent installed by Conectar (P4-08); silent and fast when the app is down | timing test; untrusted-envelope test; `test_recall_hook_perms.py` cases | H-05 | P5-05, P4-08 |
 | P5-07 | Dossier, reflect, mental models | full mode only, as in Brain 2 | Brain 2's cases | H-01 | P5-05 |
-| P5-08 | Decider and the cost meter | local (MLX or vLLM where supported, pinned to reviewed revision/digest, no runtime `pip install` or `trust_remote_code`, no secrets in argv) or hosted decider, as a live job with visible errors (L-15); used for duplicate merges (G-08); the monthly cost meter by operation | Brain 2's cases; pinned-revision test; the decider runs only on supported hardware, with an honest message elsewhere | G-08, H-01, L-15 | P5-04 |
+| P5-08 | The cost meter | the monthly cost meter by operation, in `hindsight`. The decider is a later extension (N-11); until then duplicate merges without it become proposals (G-08) | Brain 2's cost-meter cases | H-01, H-07, N-11 | P5-04 |
 | P5-09 | The Memória screen and the eval | Modo, Provedores, Bancos, Custo do mês, Servidor (update with export first and rollback); the three L-14 cases as tests; the gold-set eval on the demo, run in CI on recorded responses | system tests in both themes; eval green | L-14 | P5-01 … P5-08 |
 | P5-10 | Report | `docs/reports/phase-5.md`: verified versions, recall numbers on the eval, the runtime install timings | merged | — | P5-09 |

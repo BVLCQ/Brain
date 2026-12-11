@@ -20,7 +20,8 @@ Rules for every task:
 **Dependencies:**
 
 - P1-01 → P1-02 → P1-03 → P1-04;
-- then P1-05 … P1-11 in any order, two or three at a time;
+- then P1-05 … P1-11 in any order, two or three at a time (P1-11 also after P11-01 and P11-02, because it is built as
+  extensions);
 - P1-12 and P1-13 after P1-04;
 - P1-14 after P1-04 … P1-11;
 - P1-15 after P1-14;
@@ -180,7 +181,11 @@ Rules for every task:
   the structural gate × presence.
 - **Rulings:** C-09, D-04, E-08, K-01 · **Depends on:** P1-04
 
-### P1-11 Portfolio
+### P1-11 Portfolio, as the `processes` and `opportunities` extensions
+
+- **Shape (N-02):** two official extensions on the extension API ([`../../spec/11-extensions.md`](../../spec/11-extensions.md)).
+  `Area` and `DocLink` stay in the Core. `opportunities` `enhances` `processes` (the opportunity's process link appears
+  only when `processes` is on) and exports the record, its events, `opportunities.update` and the record-tab slot.
 
 - **Port from:** `portfolio.py`, `cli_portfolio.py` rules, `test_ice_rubric.py`, `test_issue23_people_portfolio.py`.
 - **Do:**
@@ -195,7 +200,7 @@ Rules for every task:
   - `Opportunity::Rubric`, the single source of the rubric.
   - `promote` → `PlanChange` at the chosen level.
   - `DocLink` (watched).
-- **Rulings:** K-02 · **Depends on:** P1-10
+- **Rulings:** K-02, N-02, N-07 · **Depends on:** P1-10, P11-01, P11-02
 
 ### P1-12 Autonomy: evidence, approvals, policy and undo
 
@@ -236,7 +241,7 @@ Rules for every task:
   - the planning tree page, the project page and the goal page;
   - people pages, decisions, wins and the timeline;
   - linked files per deliverable;
-  - the portfolio overview, funnel, matrix and map.
+  - the portfolio overview, funnel, matrix and map, served by the portfolio extensions (P1-11).
 - **Tests:** view-model parity with the oracle on the same keys (asserted in P1-16). Allowed differences go in
   `test/import/allowed_differences.yml`, each with a reason.
 - **Rulings:** E-08, E-20, K-01, K-02, K-03 · **Depends on:** P1-04 … P1-11
@@ -261,7 +266,8 @@ Rules for every task:
 - **Port from:** the folds in `state.py` and `planning.py` (the oracle), `harvest.py` (to know what **not** to import);
   [`../../spec/09-import-from-v2.md`](../../spec/09-import-from-v2.md).
 - **Do:**
-  - `Import::V2`, which reads a Brain 2 instance:
+  - `Import::V2`, inside the official `brain2_import` extension (N-02), which writes each extension's records through
+    its import entry. It reads a Brain 2 instance:
     - the ledger: split on `\n` only; all 67 types mapped (66 and 67 since the `cedf8dd` pin, Q-08); unknown top-level keys dropped; unknown `data` keys kept
       (L-20); legacy IDs; `MSG` as history only;
     - the planning files, the profile and the artifacts;
@@ -274,7 +280,7 @@ Rules for every task:
   - The parity tests compare Brain 3's state with the oracle's JSON for the demo and seeds 1–10 (P0-03).
 - **Tests:** `test/import/*` (parity, the unknown-keys policy, all-or-nothing, legacy IDs, unicode U+2028/U+2029/U+0085/U+000C, symlink skipping in `RAW/**`, strict `watch.toml` `enabled` booleans).
 - **Done when:** parity is green on the demo and seeds 1–10, with allowed differences only.
-- **Rulings:** C-04, C-07, C-08, J-02, L-20 · **Depends on:** P0-03, P1-15
+- **Rulings:** C-04, C-07, C-08, J-02, L-20, N-02 · **Depends on:** P0-03, P1-15, P11-01
 
 ### P1-17 Phase report and the owner's first look (OWNER)
 
