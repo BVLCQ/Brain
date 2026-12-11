@@ -38,6 +38,9 @@ the owner's machine
   login service keeps it running.
 - **Offline works.** Without the internet, everything except LLM steps, doors, update checks and the team hub keeps
   working.
+- **A Core plus extensions** (N-01, [`11`](11-extensions.md)). Official extensions are Rails engines in the same
+  process; declarative extensions are interpreted by the Core. Extensions add no process.
+- **OS-agnostic** (N-10). Everything here works on macOS, Linux and Windows (WSL2 until Q-11 is answered).
 
 ## 2. Stack
 
@@ -68,6 +71,7 @@ app/
   javascript/controllers/ Stimulus: hotkey, navigable_list, dialog, jump, keycaps, drag_and_drop, live_job, theme…
   jobs/                   shallow: perform calls one model method (`_later` / `_now`)
   mcp/                    the MCP server, tool groups, prompts (skills) — dispatch through the app
+extensions/               the official extensions, one Rails engine per folder ([`11`](11-extensions.md))
 lib/brain/                launcher, platform helpers, CLI client (also packaged as `bin/brain`)
 config/locales/pt-BR.yml  every product string
 config/recurring.yml      the routine
@@ -84,7 +88,8 @@ User data never lives inside the app directory. The data directory is:
 | Linux and WSL2 | `${XDG_DATA_HOME:-~/.local/share}/brain/` |
 
 It contains `storage/` (the four SQLite files), `files/` (Active Storage), `backups/`, `exports/` (default export
-folder), `log/`, `master.key` (0600) and `credentials.yml.enc`. Development and test use the repository's own
+folder), `log/`, `master.key` (0600), `credentials.yml.enc` and `extensions-dev/` (native local extensions, developer mode
+only; N-06). Development and test use the repository's own
 `storage/` with demo data.
 
 ## 4. The write path
@@ -129,13 +134,13 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 | Job | When | Notes |
 |---|---|---|
 | `AutoSync` | at the times set in Rotina (default: before the first shift), plus "Sincronizar agora" | the unattended routine ([`07`](07-agents-and-pipeline.md) §5) |
-| `Memory::Sync` | debounced after writes; inside Auto-sync | [`05`](05-memory.md) |
-| `Repos::Fetch` | inside Auto-sync and on demand | fetch only (G-04) |
-| `Focus::Sync` | inside Auto-sync | removes blocks of closed tasks (approved batch) |
+| `Memory::Sync` | debounced after writes; inside Auto-sync | the memory provider extension (`hindsight`); [`05`](05-memory.md) |
+| `Repos::Fetch` | inside Auto-sync and on demand | the `git_repos` extension; fetch only (G-04) |
+| `Focus::Sync` | inside Auto-sync | the `focus` extension; lists blocks of closed tasks for the owner to remove |
 | `Backup` | weekly, plus on demand | [`06`](06-doors.md) §6 |
 | `Feedback::Sync` | daily | reads issue states |
 | `Update::Check` | daily and whenever the app icon is clicked | [`08`](08-install-and-operations.md) §5 |
-| `Services::Watch` | every 5 minutes | Hindsight up? Fix what is safe; otherwise a Health warning |
+| `Services::Watch` | every 5 minutes | each extension's services (Hindsight up?); fix what is safe; otherwise a Health warning |
 
 ## 7. Everything that leaves the machine
 
@@ -147,7 +152,9 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
   - doors: `door.github`, `door.team_hub`. There is no Google purpose: Brain never calls Google, and Google door
     runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
   - releases: `update.check`, `update.download`;
-  - installs: `install.runtime`.
+  - installs: `install.runtime`;
+  - extensions: `extensions.catalog` (the catalog and its removed list) and `extension.<name>` (a declarative
+    extension's declared `https` hosts, after the owner's typed consent; [`11`](11-extensions.md) §6, R4).
 - The current settings decide whether a purpose is allowed **before** any byte leaves. Loopback destinations
   (Hindsight, LM Studio, a local decider) are classified `local`.
 - Every call is logged in the egress register: when, purpose, host, bytes out, payload class. The content is never
@@ -182,6 +189,7 @@ the CLI and MCP (`brain settings …`). The settings are:
 - memory setup and providers;
 - door switches and destinations;
 - agents;
+- extensions (Configurações › Extensões);
 - appearance.
 
 Secrets are `Credential` rows ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)), never readable back.

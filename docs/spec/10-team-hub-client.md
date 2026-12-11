@@ -4,6 +4,9 @@ Team features are not part of Brain (B-01, I-01). They belong to a separate prod
 team system with its own members, goals, projects, processes, stakeholders and team memory. Brain is one of its
 clients.
 
+**Extension (N-11):** the client is a later extension, `team_hub`, built on the Core's source, door and memory
+contracts ([`11`](11-extensions.md)).
+
 **Status: blocked.** The team hub has no published API yet. Nothing in this file may be built against a guessed
 API. Phase 9 starts when the team hub publishes its API or MCP contract. Until then, the only work allowed is a
 contract stub and a fake server in the tests.

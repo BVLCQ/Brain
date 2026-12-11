@@ -10,7 +10,7 @@ command layer ([`03`](03-api-cli-mcp.md)). The agent needs no shell inside Brain
 | Read external sources (Slack, tracker, Gmail, Calendar, Drive, meeting notes…) within the windows set on Fontes | the agent, with **its own** read connectors (G-03) | no |
 | Snapshot before use (G-02) | the agent calls `brain_inbox.snapshot_save` (stable key, content-hash dedup); failures go to `brain_sources.report` | no |
 | Local git repositories (G-04) | the app: fetch only, plus a snapshot of new commits | no |
-| Inbox: list originals without an artifact; extract text (PDF, media on macOS, G-11) | the app | no |
+| Inbox: list originals without an artifact; extract text (PDF; media transcription is a later extension, N-11) | the app | no |
 | Classify (`reunião` · `documento` · `nota` · `conector`), extract with the template, resolve people | the agent | **yes** |
 | Write facts, artifacts, questions, proposals | the agent, through the API (atomic per original) | — |
 | Duplicates (G-08) | the app scores; the agent judges and merges, using the decision model when available, or proposes | yes |
@@ -96,8 +96,11 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 | 6 | exportações | refresh goal exports in local folders (C-09) |
 | 7 | backup | on its weekday |
 | 8 | brief | if there is none today, a quiet one: "Sem novidades desde a última sincronização." |
-| 9 | atualização | check for an update only; applying is the app icon's job (B-03) |
+| 9 | atualização | check for an update only; applying is the app icon's job (B-03); also reads the extension catalog's removed list (N-04) |
 
+- **Steps owned by extensions.** Step 2 belongs to `git_repos`, step 4 to `focus` and step 5 to the memory provider
+  (`hindsight`). A step whose extension is off is skipped and says so. Extensions add their own routines after step 3,
+  in dependency order ([`11`](11-extensions.md) §5), under the same limits.
 - **Limits** (D-10). The run token cannot write owner events, approvals, publications, sends or calendar entries.
   It cannot answer questions. A refused step becomes a question for later.
 - **The agent step reports what it read** (Brain 2 2.66.2). An agent that exits cleanly has not necessarily read
@@ -145,6 +148,9 @@ daily and reports drift.
 - One row per source. Kinds:
   - `gmail`, `gcal`, `slack`, `jira`, `drive`, `drive-doc`, `github`, `granola`;
   - `team-hub` (later).
+- Each kind is registered by an extension: `google` (`gmail`, `gcal`, `drive`, `drive-doc`), `slack`, `jira`,
+  `granola`, `git_repos` (`github`), and later `team_hub`. Fontes, its rules and the failure escalation are Core
+  (N-02).
 - Fields: key, window (`<n>[hdw]`; first pull 7 days, at most 14 days, 2 h overlap), enabled, the read tools the
   agent may use, last pull, consecutive failures and last error.
 - `drive-doc` and `github` sources are read on change, not by window.

@@ -64,7 +64,7 @@ Every domain method records exactly one `Event` in its transaction, through `tra
 
 ```
 events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (polymorphic) · code
-        actor_kind (owner | agent | autosync | system | import) · actor_name (harness slug, run id)
+        actor_kind (owner | agent | autosync | system | import | extension) · actor_name (harness slug, run id)
         presence (owner | agent | unattended | system) · prov · source · quote (owner's words when relayed)
         occurred_on · particulars (JSON: before/after, reason, evidence_id, approval_id, warnings)
         undoes_event_id (nullable) · created_at
@@ -242,3 +242,28 @@ P1-09 records the workaround in an ADR.
 The model computes these and never takes them as input: progress, health, lateness, effective status, blocked,
 ICE score, hours per month, the focus schedule, codes, sequences, and `created_at` of events. A request that sends
 any of them is a `usage` error (F-06). The tool schemas leave them out.
+
+## 7. Models owned by extensions (N-02)
+
+The models above stay as specified. Those in this table live in their extension's engine, and their code prefixes are
+registered by it ([`11`](11-extensions.md) §3). The rest are Core.
+
+| Extension | Models | Codes |
+|---|---|---|
+| `processes` | `Process` | `PROC-` |
+| `opportunities` | `Opportunity`, `Opportunity::Rubric` | `OPP-` |
+| `opportunity_drive` | `OpportunityFolder` | — |
+| `focus` | `FocusPlan`, `FocusBlock` | `FOCUS-` |
+| `git_repos` | `Repository` | — |
+| `hindsight` | `MemorySetup` | — |
+| `reports` | the `week` and `recap` kinds of `Narrative` (the brief stays Core) | — |
+
+`Area` and `DocLink` stay in the Core, because more than one extension uses them (N-01).
+
+The Core adds two models:
+
+- `Extension`: name, kind (`official`, `declarative`, `native_local`), source, version, pinned commit and content
+  digest, enabled, the saved state used across updates, and the last error.
+- `ExtensionRecord`: a declarative extension's record. It has the extension, a code from the extension's prefix, a
+  schema version, a JSON document validated against the schema, and links to other records by code. It records
+  events like any model.
