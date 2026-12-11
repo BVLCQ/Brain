@@ -14,7 +14,19 @@ same PR.
 
 ## Open
 
-Nothing is open. New questions go here.
+### Q-11 Windows: WSL2 or native? (2026-12-11)
+
+The owner ruled that Brain 3 must work fully on macOS, Linux and Windows (N-10). Today Windows runs through WSL2 and
+native Windows is refused with a guide (B-05).
+
+| Option | Trade-off |
+|---|---|
+| **A** Keep WSL2 and make it first class: the wizard installs and checks WSL2, the icon and the browser live on the Windows side, and CI runs the suite and the clean install on a Windows runner with WSL2 | one Linux build serves Linux and Windows; the WSL2 install asks for a reboot once ← **recommended** |
+| **B** Native Windows | no WSL2, but a third platform build: Ruby and native gems on Windows, a Windows service instead of launchd/systemd, Docker Desktop for Hindsight, Solid Queue's fork mode unavailable |
+| **C** Both: WSL2 now, native later | B's cost, later |
+| **D** Native only | drops the working WSL2 path |
+
+**Default until the owner answers:** A.
 
 ## Interpretations waiting for the owner's nod
 
@@ -30,6 +42,7 @@ the owner says otherwise.
 | [ADR-0006](../adr/0006-originals-in-active-storage.md) | Originals live in Active Storage (opaque file names) rather than a browsable folder tree | C-02 |
 | [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §2, §3, §4, §5, §7, §10 | The mirror job runs the data gate before it publishes; the second reviewer also covers presence, approvals, secrets, `Outbound` and the data gate; system tests run in the Forgejo job container, never in the pre-push hook; pages ported from mockup A count as picked (E-08), others wait for the owner's letter; Brain is a `rails_apps:` entry (a second stack family, with its own Ruby job image, Dockerfile, framework and risk list), with batch and unattended work off; the preview deploys on every merge (A-13), as the platform has no switch for it | A-11, A-12, A-14, E-08, M-03, M-04 |
 | [ADR-0007](../adr/0007-google-through-the-agents-connector.md) §6 | The weekly backup reaches Drive through a Google Drive for desktop folder; the agent sends an on-demand copy only when its connector can upload a binary | J-04 |
+| [ADR-0010](../adr/0010-extensions.md) | The list of extension points, the manifest's shape, the slugs (`processes`, `opportunity_drive`…), `extension` as the code name, Liquid for templates and an object-free formula evaluator | N-01 … N-12 |
 | [spec/06](../spec/06-doors.md) §3, [spec/07](../spec/07-agents-and-pipeline.md) §5 | Auto-sync no longer removes focus blocks of closed tasks by itself. It lists them, and the owner confirms, because D-10 forbids unattended calendar writes | D-10, J-01 |
 
 ## Answered
@@ -135,3 +148,11 @@ needs a user. The preview holds only the bakery demo, so no owner data is at sta
 
 The work continues on A until he answers. P2-02 (the owner session) builds the sign-in; P0-09 only needs `/release`.
 
+### Q-10 Brain 3 as a Core plus extensions (2026-12-11)
+
+**Answer:** yes. The owner asked for a Hermes-like model: features as plugins, a store, users extending Brain with their
+own agents, and hard rules instead of an approval flow. He confirmed every row of the feature map, the declarative
+format for everything distributed, the separate catalog repository with automatic merge, official extensions in this
+repository, native local extensions in developer mode that come back on after updates, the dependency model, all of
+it in 3.0, the wizard step "O que você quer usar" and the product name "Extensões". Recorded as section N of the
+decisions, [ADR-0010](../adr/0010-extensions.md) and [spec/11](../spec/11-extensions.md).
