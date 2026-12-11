@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "json"
+
+# docs/board/README.md: a change that adds or changes a page, a flow or a behaviour updates board.json in the same
+# PR. These checks pin the board to spec/08's installable app (§3, Q-12) and setup wizard (§4, B-13).
+class BoardTest < ActiveSupport::TestCase
+  BOARD = Rails.root.join("docs/board/board.json")
+  SPEC = Rails.root.join("docs/spec/08-install-and-operations.md")
+  WIZARD_TITLE = /\AConfiguração (\d+) · /
+
+  def setup
+    @board = JSON.parse(BOARD.read)
+    @screens = @board.fetch("screens").index_by { |screen| screen.fetch("id") }
+  end
+
+  def layout_text(screen)
+    screen.fetch("layout").flat_map { |block| [ block["text"], *block["items"] ] }.compact.join("\n")
+  end
+
+  # Brain 2 step ids from spec/08 §4's table, in the spec's order.
+  def spec_wizard_ids
+    section = SPEC.read[/^## 4\. The setup wizard.*?(?=^## 5\.)/m]
+    section.scan(/^\| [^|]+ \| [^|(]+\(`([a-z]+)`/).flatten
+  end
+
+  test "spec/08's wizard step \"Instalar como app\" has a planned w-app screen" do
+    assert_includes spec_wizard_ids, "app"
+    screen = @screens["w-app"]
+
+    assert screen, "board.json has no w-app screen"
+    assert_equal "/configuracao/app", screen["route"]
+    assert_equal "planned", screen["status"]
+    assert_match(/\AConfiguração \d+ · Instalar como app\z/, screen["title"])
+    text = layout_text(screen)
+    %w[Chrome Safari Edge Firefox Pular].each { |word| assert_includes text, word }
+    assert_includes text, "não instala"
+  end
+
+  test "the board's wizard screens follow spec/08's step order and are numbered without a gap" do
+    wizard = @board.fetch("screens").select { |screen| screen["title"].match?(WIZARD_TITLE) }
+    numbers = wizard.map { |screen| screen["title"][WIZARD_TITLE, 1].to_i }
+    board_ids = wizard.map { |screen| screen["id"].delete_prefix("w-") }
+
+    assert_equal (1..wizard.size).to_a, numbers
+    assert_equal spec_wizard_ids & board_ids, board_ids
+  end
+
+  test "Configurações › Aparência offers installing Brain as an app" do
+    assert_includes layout_text(@screens.fetch("cfg-aparencia")), "Instalar como app"
+  end
+
+  test "the installed app's offline page is on the board" do
+    offline = @board.fetch("screens").find { |screen| layout_text(screen).include?("O Brain está parado") }
+
+    assert offline, "board.json has no screen for the PWA offline page"
+    assert_equal "planned", offline["status"]
+  end
+end

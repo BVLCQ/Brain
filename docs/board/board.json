@@ -2169,7 +2169,7 @@
       "route": "/configuracoes/aparencia",
       "access": "signed-in",
       "status": "planned",
-      "purpose": "The owner picks light, dark or automatic.",
+      "purpose": "The owner picks light, dark or automatic, and can install Brain as an app from here.",
       "layout": [
         {
           "kind": "header",
@@ -2183,6 +2183,15 @@
             "Escuro",
             "Automático (segue o sistema)"
           ]
+        },
+        {
+          "kind": "text",
+          "text": "App: Instalado como app no Chrome · janela própria"
+        },
+        {
+          "kind": "button",
+          "text": "Instalar como app…",
+          "primary": false
         }
       ]
     },
@@ -2477,8 +2486,68 @@
       ]
     },
     {
+      "id": "w-app",
+      "title": "Configuração 9 · Instalar como app",
+      "route": "/configuracao/app",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner installs Brain as an app from the browser, following his browser's path, or skips.",
+      "states": [
+        "Chrome / Edge: Instalar",
+        "Safari: Adicionar ao Dock",
+        "Firefox: não instala, o ícone basta",
+        "instalado: a janela abre já com você dentro"
+      ],
+      "rules": [
+        "Installing is the owner's own click in the browser; Brain detects the browser and shows its path (spec/08 §3, Q-12).",
+        "Skipping creates no task: the step carries no information (spec/08 §4).",
+        "Reachable later from Configurações › Aparência."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Instalar como app",
+          "items": []
+        },
+        {
+          "kind": "text",
+          "text": "Uma janela só do Brain, com ícone próprio. Opcional."
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "No navegador (hoje): abas e barra de endereço",
+            "Como app: janela própria, sem barra de endereço"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Seu navegador: Chrome",
+            "✓ Brain pronto para instalar",
+            "● Clique em Instalar na janela do Chrome",
+            "○ Conferir: a janela abre já com você dentro"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Chrome e Edge: Instalar · Safari: Arquivo › Adicionar ao Dock · Firefox não instala apps: o ícone Brain basta."
+        },
+        {
+          "kind": "button",
+          "text": "Instalar o Brain como app",
+          "primary": true
+        },
+        {
+          "kind": "button",
+          "text": "Pular",
+          "primary": false
+        }
+      ]
+    },
+    {
       "id": "w-planejamento",
-      "title": "Configuração 9 · Goals e projetos",
+      "title": "Configuração 10 · Goals e projetos",
       "route": "/configuracao/planejamento",
       "access": "signed-in",
       "status": "planned",
@@ -2514,7 +2583,7 @@
     },
     {
       "id": "w-pronto",
-      "title": "Configuração 10 · Pronto",
+      "title": "Configuração 11 · Pronto",
       "route": "/configuracao/pronto",
       "access": "signed-in",
       "status": "planned",
@@ -2544,6 +2613,31 @@
           "kind": "button",
           "text": "Ir para o Início",
           "primary": true
+        }
+      ]
+    },
+    {
+      "id": "offline",
+      "title": "App instalado · O Brain está parado",
+      "route": "/",
+      "access": "public",
+      "status": "planned",
+      "purpose": "When the service is down, the installed app's service worker shows this page with the way back through the icon.",
+      "rules": [
+        "The service worker caches nothing of the owner's; it serves only this page (spec/08 §3, Q-12)."
+      ],
+      "layout": [
+        {
+          "kind": "heading",
+          "text": "Brain"
+        },
+        {
+          "kind": "text",
+          "text": "O Brain está parado"
+        },
+        {
+          "kind": "text",
+          "text": "Abra o Brain pelo ícone para ligá-lo de novo."
         }
       ]
     },
@@ -2662,6 +2756,10 @@
         {
           "screen": "w-memoria",
           "action": "Pick memory; Brain installs it"
+        },
+        {
+          "screen": "w-app",
+          "action": "Install Brain as an app from the browser, or skip"
         },
         {
           "screen": "w-pronto",
