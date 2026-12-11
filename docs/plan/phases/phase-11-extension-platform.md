@@ -5,7 +5,8 @@ them (N-01, N-02, N-07). Spec: [`../../spec/11-extensions.md`](../../spec/11-ext
 [ADR-0010](../../adr/0010-extensions.md).
 
 **This phase is a lane, not a block.** Its number is an identifier; its tasks start as early as their dependencies
-allow. P11-01 … P11-03 start right after P1-04, before the first official extension (P1-11). P11-04 follows the shell
+allow. P11-01 and P11-02 start right after P1-04, before the first official extension (P1-11), and P11-03 after
+P1-12. P11-04 follows the shell
 (Phase 2), P11-05 the command layer and Auto-sync (Phases 3 and 4), and P11-06 the updates (P7-05).
 
 **Exit:** the twelve official extensions run on these points only (the static test is green); every official

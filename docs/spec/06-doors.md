@@ -72,10 +72,10 @@ stays off, and Conexões › Google gives the reason.
 
 ## 4. Exports, share and publish (J-03, K-05, E-18)
 
-- **Kinds** (Brain 2's `share` kinds plus):
-  - the dashboard snapshot;
-  - the opportunity map;
-  - goal, project, person, week and recap reports.
+- **Kinds** (Brain 2's `share` kinds plus), each registered by its owner ([`11`](11-extensions.md) §3):
+  - the goal report: Core;
+  - the opportunity map: the `opportunities` extension;
+  - the dashboard snapshot and the project, person, week and recap reports: the `reports` extension.
 - **Formats.** Every export comes as **Markdown and HTML**. The HTML is **rich and interactive**:
   - one self-contained, offline file;
   - the app's own compiled CSS, in both themes;
