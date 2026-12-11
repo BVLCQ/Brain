@@ -12,7 +12,7 @@ the decisions).
 | Phase | Goal | Exit (summary) | Tasks | Depends on |
 |---|---|---|---:|---|
 | [0 Foundations and proofs](phases/phase-0-foundations.md) | guardrails on day one; the risky unknowns measured | `bin/ci` green; gates live; install, memory, agents and Google proven; oracle ready; Brain on the local pipeline (P0-09) | 9 | — |
-| [1 Domain core](phases/phase-1-domain.md) | every kept rule as models with history; import parity | parity green on the demo + 10 seeds; the owner looked at his own import check | 17 | 0; P11-01 and P11-02 for P1-11 |
+| [1 Domain core](phases/phase-1-domain.md) | every kept rule as models with history; import parity | parity green on the demo + 10 seeds; the owner looked at his own import check | 17 | 0; P11-01 and P11-02 for P1-11; P11-10 for P1-16 |
 | [2 App, read-only](phases/phase-2-app-read.md) | every page in the browser, read-only | the route sweep is clean in both themes; render targets set | 14 | 1 |
 | [3 App, writing](phases/phase-3-app-write.md) | the whole day in the browser; the command catalog | catalog parity, presence and keyboard suites green | 14 | 2 |
 | [4 Agents](phases/phase-4-agents.md) | CLI, MCP, pipeline, Auto-sync | a real agent processes the demo inbox; Auto-sync runs restricted and without an agent | 13 | 3 (the read tools: 2) |
