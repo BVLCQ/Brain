@@ -80,6 +80,23 @@ Brain 2's icon and behaviour are kept:
    are covered.
 4. Return immediately. The update never blocks opening.
 
+**The installable app (Q-12).** Brain is also a PWA, so the owner can install it from the browser and get a window of
+its own, with no address bar and its own icon in the Dock, the Start menu or the launcher. It is Rails' own PWA
+support (`rails/pwa#manifest` and `#service_worker`), served by the same `127.0.0.1` service. There is no Electron and
+no native shell, and there is nothing to package per platform.
+
+- The manifest names the app Brain (Brain 3 before the switch, B-10), with Brain 2's icon, `display: standalone` and
+  `start_url: /`.
+- The service worker caches nothing of the owner's. It only serves an offline page, "O Brain está parado", with
+  the way back through the icon, for when the service is down.
+- Installing is the owner's own click in the browser. Brain offers it in the wizard step "Instalar como app" (§4) and
+  in Configurações › Aparência, with each browser's path: Safari "Adicionar ao Dock", Chrome and Edge "Instalar".
+  A browser that cannot install web apps (Firefox) gets that said plainly, and the icon still works.
+- The icon stays. It is still what starts the service and applies updates (§5). When the installed app exists,
+  `brain open` focuses or opens its window instead of a tab, where the platform allows it.
+- The installed window must keep the owner signed in. Some browsers give an installed app its own cookie store
+  (Safari), so P7-03 proves, per browser, how the window gets its session without a password.
+
 ## 4. The setup wizard (B-13)
 
 The setup wizard is called "Configuração", never onboarding. It is a page per step, and each step that does work is
@@ -100,6 +117,7 @@ conversa" (B-13):
 | Conexões | Memória (`memoria`, shown when `hindsight` is chosen) | none / embed / full; providers; models per operation | the error-proof runtime contract ([`05`](05-memory.md) §1) |
 | Conexões | Chaves e portas (`chaves`) | provider keys (write-only); connects GitHub (device code); shows whether the agent has a Google connector, and how to add one inside the agent; switches doors on | GitHub's device flow; the agent probe ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)); `Credential` rows |
 | O cérebro | A máquina (`maquina`) | Auto-sync times; start Brain at login | recurring schedule; login service and container runtime checks |
+| O cérebro | Instalar como app (`app`, new) | installs Brain as an app from the browser, or skips | detects the browser and shows its path; checks that the installed window opens signed in (§3, Q-12). Skipping creates no task: the step carries no information |
 | Começando | Goals e projetos (`planejamento`) | types goals, **or drops files** (one-pagers, plans) | files become originals; the agent proposes the tree; the owner approves it (structural gate) |
 | Começando | Pronto (`pronto`) | — | what is on and what is off, and the first three things to do |
 
@@ -108,7 +126,7 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 ## 5. Updates (B-08, B-15)
 
 - The release feed is GitHub Releases of this repository. The check runs daily and on every icon click (purpose
-  `update.check`).
+  `update.check`). Opening the installed app does not check: a found update shows in Configurações › Atualização.
 - An apply runs as a live job: download, verify the SHA-256 checksum (and release signature when configured), unpack
   beside the current version, run migrations (after a backup), switch `current`, restart the service, run the health
   check. **On failure it switches back automatically** and says so.
@@ -154,7 +172,7 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 | macOS 14+ (arm64, x86_64) | supported |
 | Linux glibc (x86_64, arm64), Ubuntu 22.04/24.04 and Debian 12 first | supported |
 | Windows 11 + WSL2 (Ubuntu) | supported through WSL2 (B-05); the Windows browser opens the app |
-| native Windows | not supported; the installer explains WSL2 (open: Q-11) |
+| native Windows | not supported; the installer explains WSL2 (Q-11: WSL2 is the Windows path) |
 
 CI ([`testing.md`](../engineering/testing.md) §8; A-12) runs:
 
@@ -164,7 +182,7 @@ CI ([`testing.md`](../engineering/testing.md) §8; A-12) runs:
   - the clean Ubuntu arm64 install;
 - after the merge, on the public GitHub mirror:
   - the tests on `macos-latest`;
-  - the tests and the clean install on Windows with WSL2 (N-10; native Windows is Q-11);
+  - the tests and the clean install on Windows with WSL2 (N-10, Q-11);
   - the **macOS clean install** (B-06);
   - the release workflow, which builds the per-platform artifacts.
 
