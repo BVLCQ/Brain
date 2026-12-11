@@ -9,7 +9,7 @@ apply themselves safely, and Health fixes what it finds. Spec:
 **Lane note:** P7-01 … P7-03 can start right after P0-04, in their own lane.
 
 **Exit:** user 2's acceptance run (A-06) meets the targets set in P0-04, or the gaps are listed with fixes planned.
-The clean-install jobs are green on macOS and Ubuntu.
+The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
 
 | ID | Task | Do | Done when | Rulings | Depends |
 |---|---|---|---|---|---|
@@ -19,6 +19,6 @@ The clean-install jobs are green on macOS and Ubuntu.
 | P7-04 | Setup wizard | the 10 steps (Brain 2's `WEB_STEPS` minus "A conversa") plus "O que você quer usar" (N-09: the official extensions, Hindsight and the agent's sources checked; later steps show only what the choice needs), each with live jobs; import and demo paths from Boas-vindas; "Sobre você" and "Goals e projetos" accept files; skipping a step that carries information creates a task; every step reachable later | a system test per step; skip → task test | B-13, N-09, U6, U9 | P7-02, P5-01, P4-08, P11-08 |
 | P7-05 | Updates and Novidades | daily check plus check on icon click; apply as a live job (download, verify SHA-256 checksum and signature when configured, unpack beside the current version, back up, migrate, switch, restart, health; **automatic switch-back on failure**, judged on the Core alone; official extensions update with the release, and native local ones are handled by P11-06); Novidades (one sentence per version, the full changelog behind a toggle); the `CHANGELOG.md` convention | a test with two fake releases (bad checksum/signature refused, broken release switched back) | B-08, B-15 | P7-03 |
 | P7-06 | Health that fixes, support and uninstall | every check with level, cause, last check and a fix button; "Corrigir tudo o que é seguro"; `brain health --json` and `brain_health`; the support bundle (no data, no secrets); uninstall that keeps the data unless the owner types the folder name | a failing-state test per check | B-07 | P7-02 |
-| P7-07 | Clean-install CI | `install.yml`: a clean `ubuntu:24.04` container, a macOS runner and a Windows runner with WSL2 (N-10) → `script/install` → `/up` → Playwright opens the wizard → install log and video as artifacts | both jobs green | B-06 | P7-04 |
+| P7-07 | Clean-install CI | `install.yml`: a clean `ubuntu:24.04` container, a macOS runner and a Windows runner with WSL2 (N-10) → `script/install` → `/up` → Playwright opens the wizard → install log and video as artifacts | the three jobs green | B-06 | P7-04 |
 | P7-08 | **OWNER**: user 2 acceptance | the owner installs on the second, clean machine as a newcomer would: no Homebrew, no agent help; timings, video and the step log in `docs/reports/install-macos-<date>.md` (demo data only) | the report merged; gaps turned into tasks | A-06, L-03 | P7-07 |
 | P7-09 | Report | `docs/reports/phase-7.md` | merged | — | P7-08 |

@@ -41,8 +41,8 @@ backticks get past any static scan, and a third party's Rails engine can read `m
 
 ## Consequences
 
-- The extension points are designed now, in Phase 0, while there is little code. Each phase that builds a
-  subsystem builds its slot (Phase 11).
+- The extension points start early, from P1-04 on (the Phase 11 lane), while there is little code. Each phase that
+  builds a subsystem builds its slot.
 - Catalog parity, the presence table, keyboard parity and the privacy suite cover extensions on and off. CI runs
   each official extension with its dependencies off.
 - The single nav (`lib/nav.rb`) becomes a registry that extensions add entries to.

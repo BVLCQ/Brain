@@ -1,7 +1,8 @@
 # 0007 — Google through the agent's connector
 
 **Status:** accepted (owner ruling of 2026-11-30, [QUESTIONS](../plan/QUESTIONS.md) Q-01). Supersedes
-[0005](0005-google-through-user-oauth.md).
+[0005](0005-google-through-user-oauth.md). **Amended:** §6's on-demand backup copy through the agent is dropped by N-12
+(2026-12-11).
 
 ## Context
 

@@ -59,7 +59,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | B-03 | Install is one command, using mise. There is no drag-to-install image and no Windows installer wizard. Brain keeps Brain 2's **app icon** (macOS Dock, Linux launcher, Windows desktop through WSL2). Clicking the icon focuses the Brain that is already open, if there is one. Every click also checks for an update in the background and applies it when one is needed. |
 | B-04 | *(Amended by N-02, N-09: Hindsight is the official `hindsight` extension, pre-checked in the wizard.)* Memory works out of the box. When the owner picks local memory, the setup wizard does the whole job, showing each step live: it installs the container runtime if it is missing, starts Hindsight, creates the banks, checks health, and offers **Reparar** on failure. *(also Brain 2)* |
 | B-05 | *(See N-10 and Q-11.)* Windows is supported through WSL2. The wizard explains WSL2 and checks it. *(also Brain 2)* |
-| B-06 | An install never fails anonymously. Every step is logged, and the failing step is shown with its message. CI runs a clean install on macOS and on Ubuntu. *(also Brain 2)* |
+| B-06 | *(Amended by N-10: the clean install also runs on Windows with WSL2.)* An install never fails anonymously. Every step is logged, and the failing step is shown with its message. CI runs a clean install on macOS and on Ubuntu. *(also Brain 2)* |
 | B-07 | Health checks fix things. Each check shows its level, the cause in plain words and a button that fixes it. The same checks are available as JSON through the CLI and MCP. *(also Brain 2)* |
 | B-08 | Updates come from releases, with automatic switch-back when an update fails. |
 | B-09 | Brain runs as one process, not several services. |
@@ -169,7 +169,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | H-04 | There are two kinds of bank. Transcripts, Slack, e-mails and other conversations always go to **memory**, where facts are extracted. Playbooks, books, guides and other reference documents always go to **knowledge**, where they are stored as written. |
 | H-05 | The recall hook for coding agents is ported. |
 | H-06 | The egress register and typed consent are ported. Everything that leaves the machine (LLM, embeddings, reranker, decider) is listed, and any cloud use needs consent the owner types. |
-| H-07 | Each slot (LLM, embeddings, reranker, decider) gets its own provider, local or cloud. The owner also picks the model for each kind of processing (retain, reflect, consolidation, mental models…). |
+| H-07 | *(See N-11: the decider slot's local decider is a later extension.)* Each slot (LLM, embeddings, reranker, decider) gets its own provider, local or cloud. The owner also picks the model for each kind of processing (retain, reflect, consolidation, mental models…). |
 | H-08 | *Dropped:* team bank, bands and quarantine. They belong to the team hub. |
 
 ## I. The team hub (Brain as a client)
@@ -232,7 +232,7 @@ export destination belongs to `google`, and the opportunity folders and one-page
 | L-12 | Features that exist only on macOS get an honest answer elsewhere (G-11). |
 | L-13 | Updates are release-based (B-08). |
 | L-14 | The memory screen's loose ends (Brain 2 fixed them) become test cases for the Memória screen. |
-| L-15 | The local decider runs as a visible job, with visible errors (Brain 2 fixed its plist). |
+| L-15 | *(See N-11.)* The local decider runs as a visible job, with visible errors (Brain 2 fixed its plist). |
 | L-16 | Every flow that exists only in the TUI gets a web screen (E-07). |
 | L-17 | No full re-fold on every read (C-01). |
 | L-18 | *Dropped:* Brain 2's dead code is not ported. |

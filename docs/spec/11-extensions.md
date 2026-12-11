@@ -131,7 +131,7 @@ to R1 and R5 (§8).
 | R4 | No network by default. Egress only to declared `https` hosts, after the owner's typed consent, through `Outbound` with the purpose `extension.<name>`. With every extension off, zero outside requests. | `Outbound`, the privacy suite |
 | R5 | One writer: an extension writes only through its commands, and the Core records the event. No SQL and no table access. | runtime |
 | R6 | Scoped reads. Originals, transcripts and memory are sensitive scopes, shown prominently. Notes, one-to-ones and private items are never in a distributed extension's scope. | the extension's token |
-| R7 | Presence and gates are untouched: an extension never approves, never lowers a Core gate, never declares a door without `exact_payload`, and its unattended routines never perform owner acts (D-10). | the command catalog |
+| R7 | Presence and gates are untouched: an extension never approves, never lowers a Core gate, never declares a door without `exact_payload` (an official door may use a standing approval only where a ruling names it, as J-05 does for `opportunity_drive`'s sync), and its unattended routines never perform owner acts (D-10). | the command catalog |
 | R8 | Secrets only through the Core: the extension declares a credential, and the Core stores it and injects it only toward the declared host. Changing the host clears the key. The extension never reads the value. | `Credential`, `Outbound` |
 | R9 | Restricted agents: an extension's routines run with Brain's tools and the declared read tools, never a shell or a vendor bypass flag. | Auto-sync |
 | R10 | Extension text is untrusted and escaped. UI only from Brain's components and tokens; PT-BR strings in the extension's locale; every action gets a key (E-02); no command strings (L-07). | loader, the static suite in the validator |
@@ -161,7 +161,7 @@ declarative extension is `reports`.
 
 ## 8. Native local extensions (developer mode)
 
-- Configurações › Avançado › Modo desenvolvedor, after a typed "ok". Off by default.
+- Configurações › Extensões › Modo desenvolvedor, after a typed "ok". Off by default.
 - They load only from `<data>/extensions-dev/`. They are never installed from a URL, a zip or the store.
 - While one is on, Privacidade and Saúde say "garantias suspensas: a extensão X tem acesso total".
 - No new gems: only the gems in Brain's own bundle, so the install stays compiler-free (ADR-0008).
