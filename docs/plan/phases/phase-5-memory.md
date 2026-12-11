@@ -6,7 +6,7 @@ are fed one way from the database, and recall works from the UI, the tools and t
 `test_route.py`, `test_recall_temporal.py`, `test_recall_hook_perms.py`, `test_services.py`.
 
 **Core and extension (N-02).** The router with its record leg, the labels, the abstention, the dossier and the hook
-(P5-05 … P5-07, in part) are Core, behind the memory-provider contract (P11-05). Everything Hindsight-specific is built
+(P5-05 … P5-07, in part) are Core, behind the memory-provider contract (P11-10). Everything Hindsight-specific is built
 inside the official `hindsight` extension. The local decider is a later extension (N-11).
 
 **Exit:** on a clean machine, choosing local memory in the wizard gets to "memória pronta" with no terminal. Recall
@@ -19,7 +19,7 @@ mode.
 | P5-02 | Client | `Memory::Client` over the verified endpoints, through `Outbound` (local purposes); VCR fixtures; a fake Hindsight Rack app for flows | client tests | J-07 | P1-13 |
 | P5-03 | Banks, routing and sync | `brain` and `brain-knowledge` banks; routing by kind and the reference flag (H-04); document ids = codes; Brain 2's tag vocabulary; signatures; `Memory::Sync` (pending, deletes, async operations, backoff; debounced after writes; skips symlinks); rebuild with a cost preview | sync tests; "unchanged document is never re-sent"; symlink skip test | H-01, H-02, H-04 | P5-02 |
 | P5-04 | Setups, providers and consent | `none` / `embed` / `full`; a provider per slot (Brain 2's curated list + `custom`; remote `base_url` requires `https`; switching clears prior vendor key); owner presence required; literal `"ok"` typed consent verified **before** persisting; full-mode check verifies active LLM slot key only; only `HINDSIGHT_API_*` vars reach container (ADR-0004 §4); no secrets in argv; local-embeddings engine per P0-05 / Q-03 | privacy suite per mode; consent-order, `https`, key-clear, LLM-key-only and presence tests | H-06, H-07, M-05 | P5-03 |
-| P5-05 | Recall | the router (record, memory and knowledge legs; the team leg later), ranking (port of `recall_rank`), labels, abstention, the cap, deadlines (re-measured); `brain_memory.recall` and `dossier`; the `/ask` prompt updated | the cases from `test_route.py` and `test_recall_temporal.py` | I-07, K-04 | P5-03, P11-05 |
+| P5-05 | Recall | the router (record, memory and knowledge legs; the team leg later), ranking (port of `recall_rank`), labels, abstention, the cap, deadlines (re-measured); `brain_memory.recall` and `dossier`; the `/ask` prompt updated | the cases from `test_route.py` and `test_recall_temporal.py` | I-07, K-04 | P5-03, P11-10 |
 | P5-06 | Recall hook | `POST /hooks/recall` with the harness token; sanitizes titles/excerpts and wraps them in an untrusted-data envelope; the hook script per agent installed by Conectar (P4-08); silent and fast when the app is down | timing test; untrusted-envelope test; `test_recall_hook_perms.py` cases | H-05 | P5-05, P4-08 |
 | P5-07 | Dossier, reflect, mental models | full mode only, as in Brain 2 | Brain 2's cases | H-01 | P5-05 |
 | P5-08 | The cost meter | the monthly cost meter by operation, in `hindsight`. The decider is a later extension (N-11); until then duplicate merges without it become proposals (G-08) | Brain 2's cost-meter cases | H-01, H-07, N-11 | P5-04 |

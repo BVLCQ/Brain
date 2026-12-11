@@ -188,7 +188,9 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P11-02 | Dependências e ciclo de vida | ligar em cadeia, desligar dependentes antes, remover bloqueado |
 | P11-03 | Identidade da extensão | extensão nunca aprova nem rebaixa portão |
 | P11-04 | Pontos de extensão na interface | menu, páginas e teclas iguais com extensão ligada e desligada |
-| P11-05 | Pontos de extensão em comandos, agentes e serviços | comandos e rotinas só aparecem com a extensão ligada |
+| P11-05 | Ponto de extensão de comandos | comandos só aparecem com a extensão ligada |
+| P11-10 | Pontos de extensão de memória e importação | provedor falso responde ao roteador; importação chega à extensão |
+| P11-11 | Pontos de extensão de agentes e serviços | rotina, porta e ferramentas só com a extensão ligada |
 | P11-06 | Extensões locais nativas (modo desenvolvedor) | atualização mantém e religa; a que falha fica desligada sozinha |
 | P11-07 | Matriz de extensões no CI | verde em macOS, Linux e Windows |
 | P11-08 | Tela Extensões (instaladas) | ligar, desligar e permissões somadas |

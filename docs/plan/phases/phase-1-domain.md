@@ -280,7 +280,7 @@ Rules for every task:
   - The parity tests compare Brain 3's state with the oracle's JSON for the demo and seeds 1–10 (P0-03).
 - **Tests:** `test/import/*` (parity, the unknown-keys policy, all-or-nothing, legacy IDs, unicode U+2028/U+2029/U+0085/U+000C, symlink skipping in `RAW/**`, strict `watch.toml` `enabled` booleans).
 - **Done when:** parity is green on the demo and seeds 1–10, with allowed differences only.
-- **Rulings:** C-04, C-07, C-08, J-02, L-20, N-02 · **Depends on:** P0-03, P1-15, P11-01
+- **Rulings:** C-04, C-07, C-08, J-02, L-20, N-02 · **Depends on:** P0-03, P1-15, P11-01, P11-10
 
 ### P1-17 Phase report and the owner's first look (OWNER)
 
