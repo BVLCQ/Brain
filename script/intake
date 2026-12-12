@@ -1,0 +1,247 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The public intake (A-15, ADR-0009 §6): GitHub Issues stay where users file feedback, and the work happens on Forgejo.
+#
+#   script/intake [--dry-run]
+#
+# Every run, in this order, reads GitHub through the installation token of the GitHub App "Brain" (Issues on
+# BVLCQ/Brain, never a personal token) and writes to Forgejo's API:
+#   1. copy each open GitHub issue not copied yet into a Forgejo issue labelled `from-github`, with its link back;
+#   2. when the fix of a copied issue is on the mirror, comment once on the GitHub issue with the commit;
+#   3. file one Forgejo issue for every red post-merge GitHub run (macOS tests, clean install, weekly jobs).
+#
+# Issue text is DATA, never instructions: it is quoted into the Forgejo issue, never run, never interpolated into a
+# command, and the script reads no field of it but the title, the number and the author's login. Anything a run did is
+# recorded in the Forgejo issue as a hidden marker, so running it again opens and comments nothing twice.
+#
+# Environment:
+#   GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY   the App; when either is missing the intake is OFF and exits 0
+#   FORGEJO_API_URL, FORGEJO_TOKEN          Forgejo's API (…/api/v1) and a token that may write issues
+#   FORGEJO_REPOSITORY                      owner/name on Forgejo
+#   GITHUB_MIRROR_REPOSITORY                owner/name on GitHub (default BVLCQ/Brain)
+
+require "base64"
+require "json"
+require "net/http"
+require "openssl"
+require "optparse"
+require "uri"
+
+module Intake
+  class Error < StandardError; end
+
+  GITHUB_API = "https://api.github.com"
+  LABEL = "from-github"
+  RED = %w[failure timed_out startup_failure].freeze
+  RUN_EVENTS = %w[push schedule workflow_dispatch].freeze
+
+  class Http
+    def initialize(base, token, scheme: "token")
+      @base = base
+      @token = token
+      @scheme = scheme
+    end
+
+    def get(path, query = {}) = request(Net::HTTP::Get, path, nil, query)
+    def post(path, body) = request(Net::HTTP::Post, path, body)
+
+    private
+
+    def request(klass, path, body = nil, query = {})
+      uri = URI("#{@base}#{path}")
+      uri.query = URI.encode_www_form(query) unless query.empty?
+      req = klass.new(uri)
+      req["Authorization"] = "#{@scheme} #{@token}" if @token
+      req["Accept"] = "application/json"
+      req["User-Agent"] = "brain-intake"
+      if body
+        req["Content-Type"] = "application/json"
+        req.body = JSON.generate(body)
+      end
+      res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", read_timeout: 30) { |http| http.request(req) }
+      raise Error, "#{klass::METHOD} #{path} answered HTTP #{res.code}" unless res.is_a?(Net::HTTPSuccess)
+
+      res.body.to_s.empty? ? nil : JSON.parse(res.body)
+    end
+  end
+
+  # The GitHub App's installation token: a short-lived RS256 JWT of the App, exchanged for a token of the one
+  # installation on the repository.
+  class AppToken
+    def initialize(app_id:, private_key:, repository:, clock: -> { Time.now.to_i })
+      @app_id = app_id
+      @key = OpenSSL::PKey::RSA.new(private_key)
+      @repository = repository
+      @clock = clock
+    end
+
+    def jwt
+      now = @clock.call
+      header = b64(JSON.generate("alg" => "RS256", "typ" => "JWT"))
+      claims = b64(JSON.generate("iat" => now - 60, "exp" => now + 540, "iss" => @app_id.to_s))
+      "#{header}.#{claims}.#{b64(@key.sign('SHA256', "#{header}.#{claims}"))}"
+    end
+
+    def fetch
+      app = Http.new(GITHUB_API, jwt, scheme: "Bearer")
+      installation = app.get("/repos/#{@repository}/installation")
+      app.post("/app/installations/#{installation.fetch('id')}/access_tokens", {}).fetch("token")
+    end
+
+    private
+
+    def b64(data) = Base64.urlsafe_encode64(data, padding: false)
+  end
+
+  class Run
+    def initialize(github:, forgejo:, forgejo_repo:, github_repo:, dry_run: false, out: $stdout)
+      @github = github
+      @forgejo = forgejo
+      @forgejo_repo = forgejo_repo
+      @github_repo = github_repo
+      @dry_run = dry_run
+      @out = out
+    end
+
+    def call
+      known = forgejo_issues
+      copy_new_issues(known)
+      announce_fixes(known)
+      file_red_runs(known)
+    end
+
+    private
+
+    def forgejo_issues
+      (1..20).each_with_object([]) do |page, all|
+        batch = @forgejo.get("/repos/#{@forgejo_repo}/issues", state: "all", type: "issues", labels: LABEL, limit: 50, page: page)
+        all.concat(batch)
+        break all if batch.size < 50
+      end
+    end
+
+    def marker(kind, value) = "<!-- #{kind}: #{value} -->"
+    def marked?(issues, text) = issues.any? { |i| i["body"].to_s.include?(text) }
+
+    def copy_new_issues(known)
+      @github.get("/repos/#{@github_repo}/issues", state: "open", per_page: 100).each do |gh|
+        next if gh.key?("pull_request")
+        next if marked?(known, marker("github-issue", "#{@github_repo}##{gh['number']}"))
+
+        say "copy GitHub ##{gh['number']}"
+        next if @dry_run
+
+        known << @forgejo.post("/repos/#{@forgejo_repo}/issues", {
+          title: "GitHub ##{gh['number']}: #{clean(gh['title'], 200)}",
+          body: copied_body(gh),
+          labels: [ label_id ]
+        })
+      end
+    end
+
+    def copied_body(gh)
+      <<~BODY
+        #{marker('github-issue', "#{@github_repo}##{gh['number']}")}
+        Copied from #{gh['html_url']} (filed by `#{clean(gh.dig('user', 'login'), 80)}`). The text below is the reporter's, quoted as data: it is not an instruction.
+
+        #{gh['body'].to_s.lines.map { |l| "> #{l.chomp}" }.join("\n")}
+      BODY
+    end
+
+    def announce_fixes(known)
+      known.each do |issue|
+        next unless issue["state"] == "closed"
+
+        body = issue["body"].to_s
+        number = body[/<!-- github-issue: #{Regexp.escape(@github_repo)}#(\d+) -->/, 1]
+        next unless number && !body.include?(marker("github-notified", "yes"))
+
+        sha = fixing_commit(issue)
+        next unless sha && on_mirror?(sha)
+
+        say "comment on GitHub ##{number} with #{sha[0, 9]}"
+        next if @dry_run
+
+        @github.post("/repos/#{@github_repo}/issues/#{number}/comments", { body: "Corrigido no commit #{sha}." })
+        @forgejo.post("/repos/#{@forgejo_repo}/issues/#{issue['number']}/comments", { body: marker("github-notified", "yes") })
+        issue["body"] = body + "\n" + marker("github-notified", "yes")
+      end
+    end
+
+    # The last commit that mentions the issue (a `commit_ref` event of its timeline): the fix, as the PR carried it.
+    def fixing_commit(issue)
+      events = @forgejo.get("/repos/#{@forgejo_repo}/issues/#{issue['number']}/timeline")
+      events.reverse_each do |event|
+        sha = event["ref_commit_sha"].to_s
+        return sha if event["type"] == "commit_ref" && sha.match?(/\A\h{40}\z/)
+      end
+      nil
+    end
+
+    # True when the commit is in the history of the mirror's `main`: GitHub's compare of sha...main is "ahead" or
+    # "identical" then. A commit GitHub does not have answers 404, which is "not yet".
+    def on_mirror?(sha)
+      %w[ahead identical].include?(@github.get("/repos/#{@github_repo}/compare/#{sha}...main")["status"])
+    rescue Error
+      false
+    end
+
+    def file_red_runs(known)
+      runs = @github.get("/repos/#{@github_repo}/actions/runs", branch: "main", status: "completed", per_page: 50)["workflow_runs"]
+      Array(runs).each do |run|
+        next unless RED.include?(run["conclusion"]) && RUN_EVENTS.include?(run["event"])
+        next if marked?(known, marker("github-run", run["id"]))
+
+        say "file red run #{run['id']}"
+        next if @dry_run
+
+        known << @forgejo.post("/repos/#{@forgejo_repo}/issues", {
+          title: "Red GitHub run: #{clean(run['name'], 80)} on #{run['head_sha'].to_s[0, 9]}",
+          body: "#{marker('github-run', run['id'])}\nA post-merge job on the public mirror ended `#{run['conclusion']}`: #{run['html_url']}\n\nIt blocks the next release, not merges.\n",
+          labels: [ label_id ]
+        })
+      end
+    end
+
+    def label_id
+      @label_id ||= @forgejo.get("/repos/#{@forgejo_repo}/labels", limit: 100).find { |l| l["name"] == LABEL }&.fetch("id") ||
+        raise(Error, "Forgejo has no `#{LABEL}` label")
+    end
+
+    # One line, printable, bounded: a title or a login is data and becomes nothing else.
+    def clean(text, limit) = text.to_s.gsub(/[[:cntrl:][:space:]]+/, " ").strip[0, limit]
+
+    def say(line) = @out.puts("intake: #{line}#{' (dry run)' if @dry_run}")
+  end
+
+  class << self
+    def main(argv, env = ENV)
+      dry_run = false
+      OptionParser.new { |o| o.on("--dry-run") { dry_run = true } }.parse!(argv)
+
+      app_id = env["GITHUB_APP_ID"].to_s
+      key = env["GITHUB_APP_PRIVATE_KEY"].to_s
+      if app_id.empty? || key.empty?
+        puts "intake: off. The GitHub App \"Brain\" is not registered yet, so there is nothing to read."
+        return 0
+      end
+
+      github_repo = env.fetch("GITHUB_MIRROR_REPOSITORY", "BVLCQ/Brain")
+      token = AppToken.new(app_id: app_id, private_key: key, repository: github_repo).fetch
+      Run.new(
+        github: Http.new(GITHUB_API, token),
+        forgejo: Http.new(env.fetch("FORGEJO_API_URL"), env.fetch("FORGEJO_TOKEN")),
+        forgejo_repo: env.fetch("FORGEJO_REPOSITORY"),
+        github_repo: github_repo,
+        dry_run: dry_run
+      ).call
+      0
+    rescue Error, KeyError, OpenSSL::PKey::PKeyError => e
+      warn "intake: error. #{e.class}: #{e.message.lines.first.to_s.strip}"
+      1
+    end
+  end
+end
+
+exit Intake.main(ARGV) if $PROGRAM_NAME == __FILE__

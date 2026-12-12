@@ -1,0 +1,45 @@
+# The macOS tests on the public mirror (A-12, ADR-0009 §5): the one suite Brain's Linux arm64 runner cannot run.
+# It runs after the merge, on every push to the mirror's `main`, in both time zones. A red run comes back as a Forgejo
+# issue (intake.yml) and blocks the next release, never a merge.
+name: CI macOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-macos:
+    name: Tests (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      RAILS_ENV: test
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Run tests (UTC)
+        env:
+          TZ: UTC
+        run: bin/rails db:test:prepare test
+
+      - name: Run tests (Etc/GMT+3)
+        env:
+          TZ: Etc/GMT+3
+        run: bin/rails test

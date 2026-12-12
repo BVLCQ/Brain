@@ -1,0 +1,48 @@
+# The public intake (A-15, ADR-0009 §6): copies each new GitHub issue into Forgejo, comments on GitHub when a fix
+# reaches the mirror, and files a Forgejo issue for every red post-merge GitHub run. script/intake does the work and
+# its header says how; issue text is quoted as data and never run.
+#
+# It reads GitHub with the installation token of the GitHub App "Brain" (Issues on BVLCQ/Brain), never a personal
+# token, so it stays OFF until the owner registers the App and sets the repository variable INTAKE_ENABLED to `on`
+# (Q-02). Without the variable no run starts.
+name: Intake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: brain-intake
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  intake:
+    if: vars.INTAKE_ENABLED == 'on'
+    runs-on: ci
+    timeout-minutes: 10
+    container:
+      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
+      credentials:
+        username: ${{ vars.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_TOKEN }}
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges
+    steps:
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
+          persist-credentials: false
+
+      - name: Copy issues, announce fixes, file red runs
+        env:
+          GITHUB_APP_ID: ${{ secrets.BRAIN_APP_ID }}
+          GITHUB_APP_PRIVATE_KEY: ${{ secrets.BRAIN_APP_PRIVATE_KEY }}
+          FORGEJO_API_URL: ${{ vars.CONTAINER_FORGEJO_URL }}/api/v1
+          FORGEJO_TOKEN: ${{ github.token }}
+          FORGEJO_REPOSITORY: ${{ github.repository }}
+        run: ruby script/intake

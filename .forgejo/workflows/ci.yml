@@ -1,7 +1,12 @@
-# CI for the Rails app. Same shape as the Next.js jobs: test on a pull request,
-# test-main on a push to main. Branch protection requires `CI / test (pull_request)`.
-# No Docker socket and no deploy secret. System tests stay on the Mac (one browser);
-# this job runs the unit suite only.
+# CI on Brain's own Forgejo runner (A-12, ADR-0009 §5): every gate a PR must pass, in the job container.
+#
+# One job holds the whole gate, so its log, its test summary lines and the container's CPU are the proof that the
+# run is real (bin/ci-proof reads the job named `test`), and one status stands for all of it. It is named for the
+# platform's merge check (ADR-0009 §10): `test` on a PR, `test-main` on main. Branch protection requires
+# `CI / test (pull_request)`, next to the data gate and the reviewer.
+#
+# The steps are the composite action's, equal to config/ci.rb (test/static/ci_parity_test.rb). The owner-data gate
+# is data-gate.yml: it needs the private term list, and this workflow holds no secret but the image pull.
 name: CI
 
 on:
@@ -9,57 +14,78 @@ on:
   push:
     branches: [main]
 
+# Brain's own group, so a run of this workflow never waits behind another workflow's job.
 concurrency:
-  group: ruby-ci-${{ github.ref }}
-  cancel-in-progress: false
+  group: brain-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   test:
     if: github.event_name == 'pull_request'
     runs-on: ci
+    timeout-minutes: 45
     container:
-      image: ${{ vars.CI_IMAGE }}
+      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
       credentials:
         username: ${{ vars.REGISTRY_USER }}
         password: ${{ secrets.REGISTRY_TOKEN }}
-      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --shm-size=1g
     steps:
       - name: Runner facts
         run: |
           ruby --version
-          node --version
+          chromium --version
           nproc
+
       - name: Checkout
         uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
-      - name: Unit tests
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Docs coupling
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          bundle install
-          bin/rails db:test:prepare
-          bin/rails test
+          set -euo pipefail
+          changed="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          if printf '%s\n' "$changed" | grep -qE '^(app|lib|config|db)/'; then
+            if ! printf '%s\n' "$changed" | grep -qE '^docs/'; then
+              echo "Behaviour files (app/, lib/, config/, db/) changed without a docs/ update."
+              exit 1
+            fi
+          fi
+
+      - name: bin/ci
+        uses: ./.forgejo/actions/bin-ci # zizmor: ignore[self-repository] Forgejo has no `$/` form
 
   test-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ci
+    timeout-minutes: 45
     container:
-      image: ${{ vars.CI_IMAGE }}
+      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
       credentials:
         username: ${{ vars.REGISTRY_USER }}
         password: ${{ secrets.REGISTRY_TOKEN }}
-      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --shm-size=1g
     steps:
       - name: Runner facts
         run: |
           ruby --version
-          node --version
+          chromium --version
           nproc
+
       - name: Checkout
         uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
-      - name: Unit tests
-        run: |
-          bundle install
-          bin/rails db:test:prepare
-          bin/rails test
+          persist-credentials: false
+
+      - name: bin/ci
+        uses: ./.forgejo/actions/bin-ci # zizmor: ignore[self-repository] Forgejo has no `$/` form

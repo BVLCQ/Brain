@@ -1,0 +1,44 @@
+# The macOS clean install on the public mirror (B-06, A-12, ADR-0009 §5): `script/install` on a clean runner, as the
+# plain user it gives you. After the merge, when a push to `main` touches what an install is made of, weekly, and on
+# dispatch. A red run comes back as a Forgejo issue and blocks the next release, never a merge.
+#
+# `script/install` arrives with P8-01 and P8-08 grows this job into the full check (the wizard's first screen, the
+# log and the video); until it exists the job says so and passes. The Linux clean install is Forgejo's.
+name: Install
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - script/install
+      - lib/brain/**
+      - config/**
+      - .github/workflows/install.yml
+  schedule:
+    - cron: "30 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-macos:
+    name: install-macos
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install on a clean runner
+        env:
+          BRAIN_INSTALL_NO_OPEN: "1"
+        run: |
+          set -euo pipefail
+          if [ ! -x script/install ]; then
+            echo "script/install does not exist yet (P8-01): nothing to install, so nothing to check."
+            exit 0
+          fi
+          BRAIN_DATA_DIR="$RUNNER_TEMP/brain-data" script/install

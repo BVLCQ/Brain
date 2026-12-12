@@ -115,46 +115,43 @@ the numbers in the job summary, and a regression beyond the margin recorded in t
 
 ## 8. CI (Forgejo Actions, plus GitHub Actions on the mirror)
 
-From P0-09 on, CI is split by what Brain's runner can do (A-12,
-[ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §5):
+CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §5):
 
 - **Brain's own Forgejo runner** (capacity 1, Linux arm64 job containers) runs every gate a PR must pass, from
-  `.forgejo/workflows/`. Branch protection requires the exact contexts, copied from a real run: CI, the data gate and
-  the Hermes reviewer.
-  - Job images are pulled by their full registry name, from a repository variable, with credentials.
-  - Dependent jobs carry `if: always() && !failure()` plus their event and ref conditions.
+  `.forgejo/workflows/`. Branch protection requires the exact contexts, copied from a real run: CI
+  (`CI / test (pull_request)`), the data gate (`Data Gate / data-gate (pull_request_target)`) and the Hermes reviewer
+  (`Hermes / review (pull_request)`).
+  - Job images are pulled by their full registry name, from the repository variable `CI_IMAGE`, with credentials.
+    The image carries Ruby, Debian's headless Chromium and its driver, `gitleaks`, `actionlint` and `zizmor`, so the
+    job runs as uid 1000 with no download.
+  - Dependent jobs carry `if: always() && !failure()` plus their event and ref conditions. Nothing depends on
+    another job today: the runner runs one job at a time, so a job that waits for another would starve it.
   - Only trusted runs on `main` mount shared caches.
 - **GitHub Actions, on the public mirror,** runs only what a Linux arm64 container cannot do, after the merge and on
   a schedule. A red run there comes back as a Forgejo issue, and it blocks the next release, not merges.
 
 | Runs on | Workflow | Trigger | Jobs |
 |---|---|---|---|
-| Forgejo | `ci.yml` | every PR and every push to `main` | the `checks`, `test` (the zones), `system` (headless Chromium in the job container, serial) and `seeds` jobs below, and `ci`, which needs them all (named so the platform's merge check reads it: `test` on PRs, `test-main` on `main`; ADR-0009 §10) |
-| Forgejo | `data-gate.yml` | every PR, from `main`'s copy | the gate on the PR tip; a required status |
+| Forgejo | `ci.yml` | every PR and every push to `main` | one job, `test` on a PR and `test-main` on `main` (the names the platform's merge check reads; ADR-0009 §10), running `.forgejo/actions/bin-ci`: the steps of `config/ci.rb` in order (docs, RuboCop, the audits, `actionlint`, `zizmor`, both zones of the unit suite, the serial system tests in headless Chromium, the seeds). One job, because one status then stands for the whole gate and its log is the proof the run is real. `test/static/ci_parity_test.rb` keeps the action equal to `bin/ci` |
+| Forgejo | `data-gate.yml` | every PR, from `main`'s copy; every push to `main` | the gate on the PR tip; a required status |
 | Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
-| Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container |
-| Forgejo | `mirror.yml` | push to `main`, after its tests | the gate on the range, then push `main` and the tags to GitHub with the deploy key; a failed mirror never blocks a deploy |
-| Forgejo | `intake.yml` | every 10 minutes | copy new GitHub issues; comment on GitHub when a fix reaches the mirror; file red GitHub runs as issues (A-15) |
-| Forgejo | `deps.yml` | weekly | `bundler-audit`, `bundle outdated` and the action pins, filed as one dependency issue |
+| Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container (a no-op until `script/install` exists, P8-01) |
+| Forgejo | `mirror.yml` | push to `main`, a `v*` tag, every 20 minutes, and on dispatch, once `MIRROR_ENABLED` is `on` | `script/mirror`: the tests of `main` must be green, then the gate on the range, then push `main` and the tags to GitHub with the deploy key. It asks for the tests' status once and ends, because the runner holds one job at a time; the schedule retries. A failed mirror never blocks a deploy |
+| Forgejo | `intake.yml` | every 10 minutes, once `INTAKE_ENABLED` is `on` | `script/intake`: copy new GitHub issues; comment on GitHub when a fix reaches the mirror; file red GitHub runs as issues (A-15) |
+| Forgejo | `deps.yml` | weekly | `script/deps-report`: `bundler-audit`, `bundle outdated` and the action pins, filed as one dependency issue |
 | GitHub | `ci-macos.yml` | every push to `main` | `bin/rails test` on `macos-latest`, both zones |
 | GitHub | `install.yml` | pushes to `main` that touch install files, weekly, and on dispatch | `install-macos` (clean runner) |
 | GitHub | `data-gate.yml` | every push to `main` | the backstop gate |
-| GitHub | `memory.yml`, `import.yml` | weekly | memory integration against the pinned Hindsight image; import parity |
-| GitHub | `release.yml` | version tags | the per-platform artifacts (macOS arm64, Linux x86_64, Linux arm64), checksums, the GitHub Release |
+| GitHub | `import.yml` | weekly and on dispatch | import parity on Python 3.12 |
+| GitHub | `memory.yml` | weekly (arrives with P5-01) | memory integration against the pinned Hindsight image |
+| GitHub | `release.yml` | version tags (arrives with P8-01) | the per-platform artifacts (macOS arm64, Linux x86_64, Linux arm64), checksums, the GitHub Release |
 
-**Until P0-09 merges,** CI is GitHub Actions only, as P0-01 built it. This table also defines the jobs the Forgejo
-rows reuse:
+`install.yml` runs `script/install` with `BRAIN_INSTALL_NO_OPEN=1` and expects `/up` healthy; P8-08 grows it to open
+the wizard's first screen with Playwright and upload the install log and the video.
 
-| Workflow | Trigger | Jobs |
-|---|---|---|
-| `ci.yml` | every PR and every push to `main` | `checks` (rubocop, brakeman, bundler-audit, importmap audit, gitleaks, actionlint, zizmor, `check_agents_docs`) · `test` on `ubuntu-24.04` and `macos-latest`, each in both zones · `system` (ubuntu, headless Chrome, serial, screenshots uploaded on failure) · `seeds` (`db:seed:replant`) · `ci`, which needs every job above and fails unless all passed: the one check branch protection requires from this workflow |
-| `data-gate.yml` | `pull_request_target` and every push to `main` | `data-gate`: `main`'s copy of the gate scans the PR tip, with the private term list from the `BRAIN_PRIVATE_TERMS` secret; fails closed; posts the commit status `data-gate (status)` ([`workflow.md`](workflow.md) §4) |
-| `import.yml` | PRs that touch `app/models/import/**` or `test/import/**`, plus weekly | `import-parity` (Python 3, Brain 2 at a pinned commit of its public repository) |
-| `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**`, plus weekly | `install-ubuntu` (clean `ubuntu:24.04` container), `install-macos` (clean runner): run `script/install` with `BRAIN_INSTALL_NO_OPEN=1` → `/up` healthy → Playwright opens the wizard's first screen → upload the install log and the video |
-| `memory.yml` | weekly | memory integration against the pinned Hindsight image |
-| `release.yml` | version tags | build the per-platform artifacts, checksums, the GitHub Release |
-
-`bin/ci` runs the `ci.yml` steps locally in the same order ([`workflow.md`](workflow.md) §5).
+`bin/ci` runs the same steps locally, in the same order ([`workflow.md`](workflow.md) §5), minus the ones the job
+container has no business with: the dev setup, and the owner-data gate, which has its own workflow because it needs
+the private term list.
 
 ## 9. Flaky tests
 

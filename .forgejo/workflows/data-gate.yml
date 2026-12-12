@@ -1,0 +1,79 @@
+# Owner-data gate on Forgejo (A-07, M-03, ADR-0009 §2): every change entering main is scanned with Brain's rules
+# and the private term list (secret BRAIN_PRIVATE_TERMS, the same file as base64).
+#
+# Its own workflow file, on pull_request_target, so the runner always takes MAIN's copy of this workflow and
+# main's script/data-gate, never the PR's: a PR cannot edit the gate that judges it. The PR tip is fetched and
+# scanned, never run. The job has NO `if:`, because a skipped job can read as a pass.
+#
+# The status is the job's own: Forgejo posts `Data Gate / data-gate (pull_request_target)` for this run, and a PR
+# cannot forge it, because its own workflows run on `pull_request` and carry another event in the context. Branch
+# protection requires that exact context, copied from a real run. A step that fails, or a runner that dies, leaves
+# the context red or pending, never green.
+#
+# Prints: the rule names, and for the private list one bit ("a private term appears"), never a path, line or count
+# (script/data-gate --ci). The log is read by anyone who can read the repository, and a path printed for one
+# candidate term and not for another would say which terms are on the list.
+name: Data Gate
+
+on:
+  # Intentional: runs main's workflow and main's script/data-gate on the PR tip without executing PR code.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  data-gate:
+    runs-on: ci
+    timeout-minutes: 15
+    container:
+      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
+      credentials:
+        username: ${{ vars.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_TOKEN }}
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+      TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PULL_REF: ${{ github.event.pull_request.number && format('refs/pull/{0}/head', github.event.pull_request.number) || '' }}
+      GATE_BASE: ${{ github.event.pull_request.head.sha && 'origin/main' || github.event.before }}
+      FORGEJO_URL: ${{ vars.CONTAINER_FORGEJO_URL }}
+    steps:
+      - name: Fetch main, and the tip to scan (main's checkout; the tip's code never runs)
+        env:
+          GIT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w0)"
+          git remote add origin "$FORGEJO_URL/$GITHUB_REPOSITORY.git"
+          git fetch -q --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          if [ -n "$PULL_REF" ]; then
+            git fetch -q --no-tags origin "+$PULL_REF:refs/remotes/origin/pull-head"
+            [ "$(git rev-parse refs/remotes/origin/pull-head)" = "$TARGET_SHA" ] || { echo "the PR moved on: this run no longer attests its head"; exit 1; }
+          else
+            git fetch -q --no-tags origin "$TARGET_SHA"
+          fi
+          git config --unset http.extraheader
+          git checkout -q --force origin/main
+
+      - name: Run the data gate on the tip
+        env:
+          BRAIN_PRIVATE_TERMS: ${{ secrets.BRAIN_PRIVATE_TERMS }}
+        run: |
+          set -euo pipefail
+          export HOME="$PWD/.home-data-gate"
+          case "$GATE_BASE" in
+            0000000000000000000000000000000000000000) echo "push without a base SHA: cannot scan the range"; exit 1 ;;
+          esac
+          umask 077
+          TERMS_FILE="$(mktemp)"
+          trap 'rm -f "$TERMS_FILE"' EXIT
+          printf '%s' "$BRAIN_PRIVATE_TERMS" | base64 -d > "$TERMS_FILE"
+          git worktree add -q --detach /tmp/entrada "$TARGET_SHA"
+          ruby script/data-gate --ci --root /tmp/entrada --base "$GATE_BASE" --terms "$TERMS_FILE"
