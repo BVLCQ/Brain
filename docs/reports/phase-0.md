@@ -7,9 +7,14 @@ this report writes **GH#n** for GitHub and **FJ#n** for Forgejo.
 
 ## 1. Verdict
 
-Phase 0 is done: every proof it asked for is in a report, with numbers, and Phase 1 can start. Brain now builds,
-reviews and merges on the owner's Forgejo pipeline: three PRs (FJ#8, FJ#128, FJ#129) went through the Hermes
-reviewer and the merge check unattended.
+Phase 0 is done, with two named exceptions. Every proof it asked for is in a report, with numbers, and Phase 1 can
+start. Brain now builds, reviews and merges on the owner's Forgejo: three PRs (FJ#8, FJ#128, FJ#129) went through the
+Hermes reviewer and the merge check unattended.
+
+**Exit criterion 2 is only partly met** (§3): the evidence upload was ported to Forgejo and run live with a throwaway
+file, but no PR has carried real screenshots and a video yet. Phase 1 has no UI, so nothing waits on it, and the first
+UI PR (Phase 2) is its real test; it is tracked as F-11. **Exit criterion 8 is partly met by design**, and the phase file
+allows that if the report names what blocks the move (§6).
 
 Not everything in P0-09 is met. **The mirror to GitHub is off, the public intake is off, and the preview does not
 deploy.** Each has a named blocker (§6), and the phase file says P0-09 never blocks Phase 1. Two blockers are
@@ -106,7 +111,7 @@ options table and the `phase-N` label; a second run opened none.
 | Review and merge work | **partly** | The reviewer posts a verdict and a status, and the merge check merged three PRs. But it merges with a **merge commit, not a rebase**, written as `hermes@noreply.<the tailnet host>` (Q-25), so "the same SHAs on GitHub `main`" cannot hold |
 | GitHub's jobs ran | **not met** | Nothing is mirrored. GitHub `main` is 32 commits behind Forgejo |
 | Intake works | **not met** | Waits for the GitHub App (owner item). `intake.yml` is off until `INTAKE_ENABLED` is `on`; its script is tested against fakes, and a review found and closed a marker-injection hole |
-| The preview deploys | **not met** | The platform's `apps.yml` has `deploy: off` for Brain, "until apps/brain adds `/release` and production storage paths". Both are merged (FJ#8). Turning it on is the platform's step |
+| The preview deploys | **not met** | The platform's deployer builds and deploys every green `main` by itself (ADR-0009 §7: no owner `go`, because `DEPLOY` is only the company portal's switch, which Brain has no path to). Its `apps.yml` has `deploy: off` for Brain, "until apps/brain adds `/release` and production storage paths". Both are merged (FJ#8), so what is left is the platform's switch (F-2) |
 | The docs agree | **met** | `bin/ci` and `script/check_agents_docs` are green; AGENTS.md, workflow.md, live-testing.md, stack.md and MASTER-PROMPT.md no longer describe a GitHub transition. What still says "Bugbot" is history: decisions, the roadmap's owner checkpoints and the Jira cards |
 
 Also done in P0-09: Brain's Forgejo repository with the full history; the runner; the labels (`hold`, `needs-owner`,
@@ -163,7 +168,7 @@ test that refuses a tailnet name, a private-network address or the registry host
 | Q-24 who holds the mirror's deploy key | A (a repository secret), with the mirror **off** until Q-24 and Q-25 are answered |
 | Q-25 which identity Forgejo's merge writes | none: the mirror stays off (`MIRROR_ENABLED` unset), nothing is published |
 | Q-02 the GitHub App | the intake is off |
-| Q-09 how the preview signs in | answered 2026-12-09; the preview is not yet deployed |
+| Q-09 how the preview signs in | A (`BRAIN_PREVIEW=1` signs the demo owner in), **not yet answered**; P2-02 builds it. Q-09 was filed under "Answered" by mistake and is back under "Open" |
 
 ## 11. New questions
 
@@ -187,6 +192,7 @@ test that refuses a tailnet name, a private-network address or the registry host
 | F-8 | Re-wrap the "Upload" bullet in AGENTS.md (a protected file; the edit needs the owner's consent) | owner |
 | F-9 | Two stale `dependabot/*` branches remain on GitHub (no PRs) | owner or builder with the mirror |
 | F-10 | `script/data-gate` should fail closed on any author or committer outside an allow-list (the owner's no-reply identity and the one Q-25 settles). It touches the gate, so it takes the second reviewer. Phase 1 can start without it; the mirror cannot be turned on without it | builder, with F-4 |
+| F-11 | Exit criterion 2: capture and upload real screenshots and a video on a PR. It happens with the first UI PR in Phase 2 (P2-01 has the style guide to capture) | builder |
 
 ## 13. The owner's next steps
 
@@ -198,7 +204,9 @@ test that refuses a tailnet name, a private-network address or the registry host
    `BRAIN_PRIVATE_TERMS` and GitHub's). This matters more than the plan said: until it is there, the gate lets the
    merge identity through (§8, item 5).
 6. **Empty Drive's Trash** if retention matters (the Google probes left throwaways there).
-7. **J-09:** tell me if you would rather relax "a Drive file is updated in place" for exports. Without a change, the
+7. **Answer Q-09** (how the preview signs in; the default is A). Nothing needs it before Phase 2, where P2-02 builds
+   the sign-in.
+8. **J-09:** tell me if you would rather relax "a Drive file is updated in place" for exports. Without a change, the
    Markdown export goes to Drive as a Doc and the HTML export stays local (or in a Drive for desktop folder).
 
 ## 14. Next phase: the first three tasks
