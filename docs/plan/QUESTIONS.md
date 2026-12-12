@@ -148,7 +148,7 @@ first push would publish that address, and with it the owner's tailnet name, unl
 | **A** Rewrite those commits once on Forgejo's `main` (author and committer to the GitHub no-reply identity), before the mirror's first push | the same SHAs everywhere afterwards; every SHA cited in the reports and PR bodies changes, open PRs are rebased, and it needs a force-push of a protected branch, which the owner or the platform does, never the builder ← **recommended**, because nothing public depends on those SHAs yet and it never gets cheaper |
 | **B** Publish a clean start: GitHub's `main` gets one commit with the tree at the cutover, and the mirror pushes only what follows | no rewrite on Forgejo; GitHub's history is shorter, and its SHAs differ from Forgejo's before the cutover for good, so "the same SHAs" holds only from there on |
 | **C** Publish them as they are | nothing to do; the tailnet's name becomes public. The term list (an owner item) would make the gate refuse this, so C only works with the name off the list |
-| **D** The mirror rewrites them on the way out (Q-25's C, for this range only) | no change on Forgejo; GitHub and Forgejo disagree on the SHAs of that range, and the rewrite step is code that must never leak |
+| **D** The mirror rewrites the commits' identities on the way out, for this range only (Q-25's option C) | no change on Forgejo; GitHub and Forgejo disagree on the SHAs of that range, and the rewrite step is code that must never leak |
 
 **Default until the owner answers:** the mirror stays off (`MIRROR_ENABLED` unset, `mirror: null` in the platform's
 `apps.yml`). Nothing is published.
@@ -343,6 +343,17 @@ that depends on a later one, and a phase file that defers work.
 
 ### Q-24 Who holds the mirror's deploy key? (2026-12-12)
 
+ADR-0009 §1 has Brain's `mirror.yml` push to GitHub with a write deploy key kept as a Forgejo secret. Forgejo hands
+repository secrets to every run in the repository, including a workflow written on a branch, so a branch that adds a
+step can read the key before any review. The platform's rails plan (Q1) saw the same thing for its own mirror (R22).
+
+| Option | Trade-off |
+|---|---|
+| **A** Keep the design: the key is a repository secret, protected by the review that merges workflow changes | works today; the key is only as safe as that review |
+| **B** The platform's host deployer pushes, after running Brain's `script/data-gate` on the range in a container with no network (the platform plan's Q1 A); the key never enters Forgejo | the key stays on the host; needs the platform's gated mirror, and Brain drops `mirror.yml` ← **recommended, and chosen** |
+| **C** No mirror push: GitHub stays at its last commit | nothing exposed; the install URL, releases and the post-merge macOS jobs go stale |
+| **D** Forgejo's built-in push mirror | nothing gates the range, so ADR-0009 §2 fails |
+
 **Answer: B (the owner, 2026-12-12).** The platform's host deployer pushes the mirror, after running Brain's
 `script/data-gate` on the exact range in a container with no network. The deploy key stays on the host and never enters
 Forgejo, so no workflow run can read it. Brain drops `mirror.yml`, and `script/mirror` stays as the gate the deployer
@@ -351,6 +362,19 @@ gated mirror in the deployer (`mirror_gate`, `mirror_tags`), then the owner's on
 GitHub. Until it ships, and until Q-25's items and Q-26 are done, the mirror stays off.
 
 ### Q-25 Which identity does Forgejo's merge write on `main`? (2026-12-12)
+
+Forgejo's merge commits are written by its `hermes` user, whose address is `hermes@noreply.<the tailnet host>`: a
+domain that names the owner's network. The merge check also merges with a merge commit, where ADR-0009 §3 and the
+phase file name a rebase merge with the same SHAs on GitHub. The data gate did not refuse this: run over a range with
+those merge commits, it answered "clean", because the tailnet's name is not on the private term list and the gate has no
+rule that a commit identity must be on a list.
+
+| Option | Trade-off |
+|---|---|
+| **A** The platform sets that user's name and public address to the GitHub no-reply identity the owner's own commits carry (`NO_REPLY_ADDRESS` in Forgejo's service settings, or the user's profile), and merges by rebase for Brain | the gate passes with no exception; changes the platform's one Forgejo user for every repo ← **recommended, and chosen** |
+| **B** The owner adds the tailnet's name to the private term list, so the gate refuses every such range | one list line; the mirror then never publishes while the identity is the bot's, so it needs A or D as well |
+| **C** The mirror rewrites the commits | breaks "the same SHAs on GitHub main" |
+| **D** Merge by fast-forward only | no merge commit and no new identity; every PR must be rebased first, by the same user, so the committer is the bot again |
 
 **Answer: A (the owner, 2026-12-12).** The platform sets the `hermes` user's name and public address to the GitHub
 no-reply identity the owner's own commits carry, and merges Brain by rebase. This changes the platform's one Forgejo user
