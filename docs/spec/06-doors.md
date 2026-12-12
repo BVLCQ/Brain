@@ -93,8 +93,10 @@ stays off, and Conexões › Google gives the reason.
   - **On Drive the file is updated in place, never trashed and created again** (J-09): its ID, and so its link, must
     stay the same. When the agent's connector cannot rewrite a file's content, the export goes through a Google Drive
     for desktop folder (which updates the same file); for the Markdown export only, a Google Doc rewritten through the
-    Docs tools also works. The interactive HTML export needs one of the first two. P0-07 records which path each
-    connector allows.
+    Docs tools also works. The interactive HTML export needs one of the first two. P0-07 recorded it for Claude Code's
+    connector ([report](../reports/google-connector.md)): `update_file` cannot change a file's content, so the Markdown
+    export on Drive is a Doc rewritten through the Docs tools, and the HTML export goes to the local folder or a Google
+    Drive for desktop folder. Conexões › Google detects this from the tool's inputs, never from the agent's name.
 - **Approval.** Writing to the local folder needs none. Writing to Drive passes the door gate (§2).
 
 ## 5. Goal export (C-09)
