@@ -177,6 +177,23 @@ no-reply identity and the one the platform is set to), so a name nobody listed c
 
 **Default until the owner answers:** the mirror stays off (`MIRROR_ENABLED` unset), and nothing is published.
 
+### Q-09 How does the Dokku preview sign in? (2026-12-09)
+
+A-13 puts a bakery-demo preview on the tailnet after every merge, so the owner can check changes from his phone.
+The platform's local Dokku has no identity layer (an untrusted local process can forge a header), and Brain's session
+needs a user. The preview holds only the bakery demo, so no owner data is at stake. Options:
+
+- **A ← recommended.** The preview starts with `BRAIN_PREVIEW=1`, which signs the demo owner (`voce`) in on arrival. The
+  switch exists only when that variable is set, the image carries no real data, and the preview is reachable only
+  on the tailnet. Nothing else about the session changes, and `/dev/session` stays development-only.
+- **B.** The preview signs in with a one-time link the deployer posts to the owner channel. More work, and the
+  link expires.
+- **C.** The preview shows only `/release` and `/up`; the owner checks the UI locally. The phone check of A-13
+  is lost.
+- **D.** No preview: evidence from the PR only.
+
+The work continues on A until he answers. P2-02 (the owner session) builds the sign-in; P0-09 only needs `/release`.
+
 ## Interpretations waiting for the owner's nod
 
 These ADRs and spec sections record how the builder read rulings that pulled in different directions. They hold until
@@ -280,23 +297,6 @@ Brain 2 shipped 2.65.1 to 2.69.2 (PRs `#266`–`#275`, 2026-12-02 to 2026-12-08)
 3. **The freeze** is reconfirmed: Brain 2 takes bug fixes only (A-04).
 
 Every change is mapped in [`12-v2-defects-and-fixes.md`](../reference/v2/12-v2-defects-and-fixes.md).
-
-### Q-09 How does the Dokku preview sign in? (2026-12-09)
-
-A-13 puts a bakery-demo preview on the tailnet after every merge, so the owner can check changes from his phone.
-The platform's local Dokku has no identity layer (an untrusted local process can forge a header), and Brain's session
-needs a user. The preview holds only the bakery demo, so no owner data is at stake. Options:
-
-- **A ← recommended.** The preview starts with `BRAIN_PREVIEW=1`, which signs the demo owner (`voce`) in on arrival. The
-  switch exists only when that variable is set, the image carries no real data, and the preview is reachable only
-  on the tailnet. Nothing else about the session changes, and `/dev/session` stays development-only.
-- **B.** The preview signs in with a one-time link the deployer posts to the owner channel. More work, and the
-  link expires.
-- **C.** The preview shows only `/release` and `/up`; the owner checks the UI locally. The phone check of A-13
-  is lost.
-- **D.** No preview: evidence from the PR only.
-
-The work continues on A until he answers. P2-02 (the owner session) builds the sign-in; P0-09 only needs `/release`.
 
 ### Q-10 Brain 3 as a Core plus extensions (2026-12-11)
 
