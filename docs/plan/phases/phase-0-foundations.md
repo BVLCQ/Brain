@@ -260,7 +260,7 @@ toolchain and the oracle harness.
   - nothing from the owner's account is committed: titles and IDs are printed in the terminal only.
 - **Rulings:** J-01, J-03, J-04, J-05 · **Depends on:** P0-06
 
-### P0-08 Phase report
+### P0-08 Phase report *(done)*
 
 - **Do:** write `docs/reports/phase-0.md`:
   - the results and numbers;
@@ -274,7 +274,7 @@ toolchain and the oracle harness.
   items).
 - **Depends on:** P0-01 … P0-07. The report also says where the move to the pipeline stands.
 
-### P0-09 Move to the local delivery pipeline
+### P0-09 Move to the local delivery pipeline *(partly done: FJ#8, FJ#128; what is left is in reports/phase-0.md §6 and §12)*
 
 - **Goal:** Brain's issues, PRs, review, merge, mirror and preview run on the owner's local Forgejo pipeline, with
   GitHub kept as the public mirror and the home of the install URL, the releases and the feedback intake (A-11 … A-15,

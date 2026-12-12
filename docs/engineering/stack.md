@@ -91,8 +91,8 @@ never used.
 
 - **When you start a phase**, check ruby-lang.org ("The current stable version is …") and rubygems.org for a newer
   stable Ruby or Rails. If there is one, its upgrade PR comes before the phase's first task.
-- **Patch and security releases** land as soon as they ship. The weekly `deps.yml` job
-  files one dependency issue, which ships as its own scope. A Ruby patch is a bump in `mise.toml` and `.ruby-version`.
+- **Patch and security releases** land as soon as they ship. The weekly `deps.yml` job files one dependency issue,
+  which ships as its own scope. A Ruby patch is a bump in `mise.toml` and `.ruby-version`.
 - **A new Ruby minor** (Ruby ships one every December) lands once every native gem Brain ships has a precompiled
   build for it on each install platform. Until then, installing would need a compiler, which B-03 forbids. On
   2026-11-30, for example, `sqlite3` 2.10.2 has native builds only for Ruby `>= 3.2, < 4.1.dev`, while Ruby

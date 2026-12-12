@@ -131,7 +131,8 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
   which compare an action's pinned SHA with the repository's history and flag known-vulnerable versions, are not run
   by any workflow. This is an accepted exception, because every action Brain uses is pinned by SHA, comes from
   `actions/*` or the Forgejo mirror of it, and the weekly `deps.yml` lists the pins for the owner to read. The online
-  audits come back with a GitHub job when the mirror's own token is set (P0-09 follow-up in the phase report).
+  audits come back with a GitHub job when the mirror's own token is set (tracked in
+  [`reports/phase-0.md`](../reports/phase-0.md), "Open follow-ups", item F-3).
 - **GitHub Actions, on the public mirror,** runs only what a Linux arm64 container cannot do, after the merge and on
   a schedule. A red run there comes back as a Forgejo issue, and it blocks the next release, not merges.
 
