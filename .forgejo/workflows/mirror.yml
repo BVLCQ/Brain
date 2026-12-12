@@ -7,8 +7,11 @@
 # says "waiting" and ends when they are not done, and the schedule retries. A push, a tag, the schedule and a manual
 # dispatch all run the same job; running it twice publishes the same thing once.
 #
+# It stays OFF until the owner sets the repository variable MIRROR_ENABLED to `on`: after the deploy key and the merge
+# identity are settled (Q-24, Q-25). `dispatch` with `dry_run` runs every check but the push, once it is on.
+#
 # The deploy key is a write key for the mirror alone. Anyone who can push a branch to this repository can write a
-# workflow that reads it, so it is only as safe as the review that merges workflow changes (QUESTIONS.md, Q-23).
+# workflow that reads it, so it is only as safe as the review that merges workflow changes (QUESTIONS.md, Q-24).
 # It reaches only this step's env, is written to a 0600 file in the job container, and is never printed.
 name: Mirror
 
@@ -34,6 +37,7 @@ permissions:
 
 jobs:
   mirror:
+    if: vars.MIRROR_ENABLED == 'on'
     runs-on: ci
     timeout-minutes: 20
     container:

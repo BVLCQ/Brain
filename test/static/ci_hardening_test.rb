@@ -182,6 +182,7 @@ class CiHardeningTest < ActiveSupport::TestCase
     doc = YAML.safe_load(text)
 
     assert_equal %w[push schedule workflow_dispatch], triggers(doc).keys
+    assert_equal "vars.MIRROR_ENABLED == 'on'", doc.dig("jobs", "mirror", "if"), "the mirror stays off until the owner turns it on"
     pushes = Rails.root.join("script/mirror").read.lines.select { |l| l.include?('"push"') }
     assert_not_empty pushes
     pushes.each { |line| refute_match(/force|"\+|\s-f\b/, line, "the mirror must never force: #{line.strip}") }
