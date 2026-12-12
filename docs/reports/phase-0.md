@@ -111,7 +111,7 @@ options table and the `phase-N` label; a second run opened none.
 | Review and merge work | **partly** | The reviewer posts a verdict and a status, and the merge check merged three PRs. But it merges with a **merge commit, not a rebase**, written as `hermes@noreply.<the tailnet host>` (Q-25), so "the same SHAs on GitHub `main`" cannot hold |
 | GitHub's jobs ran | **not met** | Nothing is mirrored. GitHub `main` is 32 commits behind Forgejo |
 | Intake works | **not met** | Waits for the GitHub App (owner item). `intake.yml` is off until `INTAKE_ENABLED` is `on`; its script is tested against fakes, and a review found and closed a marker-injection hole |
-| The preview deploys | **not met, off by ruling** | A-13: "`DEPLOY` stays off until his `go`". The platform's `apps.yml` has `deploy: off` for Brain, "until apps/brain adds `/release` and production storage paths". Both are merged (FJ#8), so what is left is the owner's `go` and the platform's switch (F-2) |
+| The preview deploys | **not met** | The platform's deployer builds and deploys every green `main` by itself (ADR-0009 §7: no owner `go`, because `DEPLOY` is only the company portal's switch, which Brain has no path to). Its `apps.yml` has `deploy: off` for Brain, "until apps/brain adds `/release` and production storage paths". Both are merged (FJ#8), so what is left is the platform's switch (F-2) |
 | The docs agree | **met** | `bin/ci` and `script/check_agents_docs` are green; AGENTS.md, workflow.md, live-testing.md, stack.md and MASTER-PROMPT.md no longer describe a GitHub transition. What still says "Bugbot" is history: decisions, the roadmap's owner checkpoints and the Jira cards |
 
 Also done in P0-09: Brain's Forgejo repository with the full history; the runner; the labels (`hold`, `needs-owner`,
@@ -204,8 +204,8 @@ test that refuses a tailnet name, a private-network address or the registry host
    `BRAIN_PRIVATE_TERMS` and GitHub's). This matters more than the plan said: until it is there, the gate lets the
    merge identity through (§8, item 5).
 6. **Empty Drive's Trash** if retention matters (the Google probes left throwaways there).
-7. **Answer Q-09** (how the preview signs in; the default is A) **and give the `go` for the preview** (A-13: `DEPLOY`
-   stays off until then). Nothing needs it before Phase 2.
+7. **Answer Q-09** (how the preview signs in; the default is A). Nothing needs it before Phase 2, where P2-02 builds
+   the sign-in.
 8. **J-09:** tell me if you would rather relax "a Drive file is updated in place" for exports. Without a change, the
    Markdown export goes to Drive as a Doc and the HTML export stays local (or in a Drive for desktop folder).
 
