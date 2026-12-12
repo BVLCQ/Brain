@@ -16,9 +16,10 @@ file, but no PR has carried real screenshots and a video yet. Phase 1 has no UI,
 UI PR (Phase 2) is its real test; it is tracked as F-11. **Exit criterion 8 is partly met by design**, and the phase file
 allows that if the report names what blocks the move (§6).
 
-Not everything in P0-09 is met. **The mirror to GitHub is off, the public intake is off, and the preview does not
-deploy.** Each has a named blocker (§6), and the phase file says P0-09 never blocks Phase 1. Two blockers are
-platform behaviour I found by running it for real, and they are Q-24 and Q-25 for the owner.
+Not everything in P0-09 is met. **The mirror to GitHub is off, the public intake is off, and the preview runs on
+loopback only:** every merge to `main` now deploys it by itself (§6), but it is not on the tailnet. Each has a named
+blocker (§6), and the phase file says P0-09 never blocks Phase 1. Two blockers are platform behaviour I found by
+running it for real, and they are Q-24 and Q-25 for the owner.
 
 ## 2. What shipped
 
@@ -111,7 +112,7 @@ options table and the `phase-N` label; a second run opened none.
 | Review and merge work | **partly** | The reviewer posts a verdict and a status, and the merge check merged three PRs. But it merges with a **merge commit, not a rebase**, written as `hermes@noreply.<the tailnet host>` (Q-25), so "the same SHAs on GitHub `main`" cannot hold |
 | GitHub's jobs ran | **not met** | Nothing is mirrored. GitHub `main` is 32 commits behind Forgejo |
 | Intake works | **not met** | Waits for the GitHub App (owner item). `intake.yml` is off until `INTAKE_ENABLED` is `on`; its script is tested against fakes, and a review found and closed a marker-injection hole |
-| The preview deploys | **partly** | Factory #124 turned `deploy: on` for Brain, with `tailnet: false`. Its first deploy of `bb79cb87` failed (`App brain does not exist`: the platform had no Dokku app for Brain); `bin/bootstrap --only dokku`, the runbook's way, created it, bound to loopback; `bin/deployer deploy brain bb79cb871fea…` then ended `brain bb79cb87: live` in the deployer log, and `curl http://127.0.0.1:8105/release` returns `bb79cb871fea0e19bbd83473e69d4c20df4d65cf`, `/up` 200. **Not met:** "over the tailnet" (the reviewer refused it: Brain's HTML routes have no sign-in until Q-09 and P2-02, and the owner has not said so), a *merge* deploying by itself (the first deploy was forced by hand after the failed one, and a failed SHA is not retried), and a planted bad build leaving the old release serving (not run for Brain) |
+| The preview deploys | **partly** | Factory #124 turned `deploy: on` for Brain, with `tailnet: false`. Its first deploy of `bb79cb87` failed (`App brain does not exist`: the platform had no Dokku app for Brain); `bin/bootstrap --only dokku`, the runbook's way, created it, bound to loopback; `bin/deployer deploy brain bb79cb871fea…` then ended `brain bb79cb87: live` in the deployer log, and `curl http://127.0.0.1:8105/release` returns `bb79cb871fea0e19bbd83473e69d4c20df4d65cf`, `/up` 200. **A merge deploys it by itself:** the next three merges (#135, #136, #137) each ended `live` in the deployer log with no manual step (`383bfc5b`, `3c92f564`, `7247040c`), and `/release` returns `7247040c0dd7144c96df8a3fe2196b5fc7748ff9`, the head of `main` after #137. **Not met:** "over the tailnet" (the reviewer refused it: Brain's HTML routes have no sign-in until Q-09 and P2-02, and the owner has not said so), and a planted bad build leaving the old release serving (the platform's self-tests cover it; not run for Brain). A failed SHA is not retried: the first one needed `bin/deployer deploy brain <sha>` |
 | The docs agree | **met** | `bin/ci` and `script/check_agents_docs` are green; AGENTS.md, workflow.md, live-testing.md, stack.md and MASTER-PROMPT.md no longer describe a GitHub transition. What still says "Bugbot" is history: decisions, the roadmap's owner checkpoints and the Jira cards |
 
 Also done in P0-09: Brain's Forgejo repository with the full history; the runner; the labels (`hold`, `needs-owner`,
@@ -220,7 +221,7 @@ Phase 1 ([`phase-1-domain.md`](../plan/phases/phase-1-domain.md)):
 ## 15. Jira summary (to paste)
 
 **Phase 0 — Foundations and proofs: done, with two exceptions: exit criterion 2 (real screenshots and a video uploaded
-on a PR, F-11) and exit criterion 8 (the GitHub mirror, the public issue intake and the preview deploy).** The
+on a PR, F-11) and exit criterion 8 (the GitHub mirror, the public issue intake and the preview on the tailnet).** The
 repository, `bin/ci` and the owner-data gate exist (green: 125 unit tests, 1,803 assertions, plus a headless-Chromium
 system test). The Brain 2 oracle dumps all 67 event types. The install spike chose a precompiled-Ruby tarball
 (ADR-0008): about 68 s on macOS and 10 to 14 s on Ubuntu to a running app. Hindsight 1.3 and the local `bge-m3`
@@ -228,6 +229,7 @@ embeddings are verified; Portuguese keyword search is chosen. Claude Code and He
 pass the unattended restriction. Claude Code's Google connector can create, change and delete calendar events and read
 busy time, write Docs with suggestions, and upload text to Drive, but cannot set a private event mark, replace a Drive
 file in place, or send a binary. Brain now builds, reviews and merges on the owner's Forgejo: three PRs went through the
-AI reviewer and merge check, and 118 plan issues are open. **Still open:** the mirror, the intake and the preview wait
-on an owner answer (Q-24, Q-25), the GitHub App, or a platform switch; criterion 2 only the first UI PR in Phase 2 can
+AI reviewer and merge check, and 118 plan issues are open. **Still open:** the mirror and the intake wait on
+an owner answer (Q-24, Q-25) or the GitHub App; the preview deploys every merge on loopback and waits on the sign-in
+(Q-09, P2-02) and the owner's word to reach the tailnet; criterion 2 only the first UI PR in Phase 2 can
 prove. **Next:** Phase 1, starting with P1-01 History, presence and errors.
