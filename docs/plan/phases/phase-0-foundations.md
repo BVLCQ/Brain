@@ -274,7 +274,7 @@ toolchain and the oracle harness.
   items).
 - **Depends on:** P0-01 … P0-07. The report also says where the move to the pipeline stands.
 
-### P0-09 Move to the local delivery pipeline *(partly done: FJ#8, FJ#128; what is left is in reports/phase-0.md §6 and §12)*
+### P0-09 Move to the local delivery pipeline *(partly done: FJ#8, FJ#128, Factory#124; what is left is in reports/phase-0.md §6 and §12)*
 
 - **Goal:** Brain's issues, PRs, review, merge, mirror and preview run on the owner's local Forgejo pipeline, with
   GitHub kept as the public mirror and the home of the install URL, the releases and the feedback intake (A-11 … A-15,
