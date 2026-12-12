@@ -219,7 +219,7 @@ Phase 1 ([`phase-1-domain.md`](../plan/phases/phase-1-domain.md)):
 
 ## 15. Jira summary (to paste)
 
-**Phase 0 — Foundations and proofs: done.** The repository, `bin/ci` and the owner-data gate exist (green: 125 unit
+**Phase 0 — Foundations and proofs: done, with two named exceptions (below).** The repository, `bin/ci` and the owner-data gate exist (green: 125 unit
 tests, 1,803 assertions, plus a headless-Chromium system test). The Brain 2 oracle dumps all 67 event types. The install
 spike chose a precompiled-Ruby tarball (ADR-0008): about 68 s on macOS and 10 to 14 s on Ubuntu to a running app. Hindsight
 1.3 and the local `bge-m3` embeddings are verified; Portuguese keyword search is chosen. Claude Code and Hermes both call
@@ -228,4 +228,5 @@ calendar events and read busy time, write Docs with suggestions, and upload text
 mark, replace a Drive file in place, or send a binary. Brain now builds, reviews and merges on the owner's Forgejo: three
 PRs went through the AI reviewer and merge check, and 118 plan issues are open. **Still open:** the GitHub mirror, the
 public issue intake and the preview deploy, each waiting on an owner answer (Q-24, Q-25), the GitHub App, or a platform
-switch. **Next:** Phase 1, starting with P1-01 History, presence and errors.
+switch; and exit criterion 2 (real screenshots and a video uploaded on a PR), which only the first UI PR in Phase 2 can
+prove (F-11). **Next:** Phase 1, starting with P1-01 History, presence and errors.

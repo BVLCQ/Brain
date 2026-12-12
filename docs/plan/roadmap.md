@@ -63,7 +63,7 @@ continues with the tasks that do not wait for him meanwhile.
 |---|---|---|
 | Phase 0 | done on 2026-11-30: enabled Cursor Bugbot, added the private term list (with its canary) as the `BRAIN_PRIVATE_TERMS` secret, and approved branch protection, which the builder turns on once the skeleton PR merges | P0-01 |
 | Phase 0 | connects Google (Calendar and Drive) inside the agent he uses; no Google Cloud (Q-01, ADR-0007) | P0-07 |
-| When the platform passes its acceptance | turns Bugbot off; adds the tailnet's name to the private term list and uploads it again; registers the GitHub App "Brain" early (Q-02) for the issue intake; moves any platform service off ports 3000–3002; later says `go` for the Dokku preview (A-13) | P0-09 |
+| When the platform passes its acceptance | turns Bugbot off; adds the tailnet's name to the private term list and uploads it again; registers the GitHub App "Brain" early (Q-02) for the issue intake; moves any platform service off ports 3000–3002; answers Q-09 (how the preview signs in; the preview itself needs no `go`, ADR-0009 §7) | P0-09 |
 | End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-21 |
 | Phase 6 | registers the GitHub App "Brain": device flow on, Issues read and write, installed only on `BVLCQ/Brain` (Q-02) | P6-07 |
 | Phase 8 | installs on the second, clean machine as a newcomer (user 2) | P8-09 |
