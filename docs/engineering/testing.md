@@ -11,7 +11,7 @@ goes with every PR that changes what a person sees or does.
   repeats. Never real names, companies, e-mails or data (A-07). A test ported from a reference app renames its
   fixture people (`users(:…)`) to the cast.
 - **No network.** WebMock blocks real connections in every test. VCR cassettes record provider responses (Hindsight,
-  GitHub, LLM providers), and fake Rack servers stand in for flows (GitHub's device flow, the team hub). Brain never
+  GitHub, LLM providers), and fake Rack servers stand in for flows (GitHub's device flow). Brain never
   calls Google: door tests use a fake agent runner ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)).
 - **Deterministic time.** Use `travel_to`, and never read the clock directly in code: use `Current.time` and
   `Current.today`, which follow the machine's zone (B-14). The suite runs in **two zones**, `UTC` and `Etc/GMT+3`, to
@@ -32,7 +32,7 @@ goes with every PR that changes what a person sees or does.
 | `test/mcp/` | `/mcp` JSON-RPC: initialize, `tools/list`, `describe`, dispatch to the same actions, read tools equal to Brain 2's outputs on the demo | snapshots in `test/mcp/snapshots/` |
 | `test/system/` | the UI in headless Chrome: flows, keys equal clicks, Shift keycaps without layout shift, live updates, both themes, axe-core | serial (`PARALLEL_WORKERS=1`) |
 | `test/import/` | Brain 2 → Brain 3 parity against the oracle ([`../spec/09-import-from-v2.md`](../spec/09-import-from-v2.md) §5) | needs Python 3 and a pinned Brain 2 checkout; its own CI job |
-| `test/privacy/` | outbound: zero non-loopback requests per door state and memory mode; the egress register; secrets never readable back; the team barrier (Phase 9) | WebMock, plus the `Outbound` purpose policy |
+| `test/privacy/` | outbound: zero non-loopback requests per door state and memory mode; the egress register; secrets never readable back | WebMock, plus the `Outbound` purpose policy |
 | `test/static/` | invariants as code checks (§5) | fast; run first |
 | `test/jobs/` | shallow jobs call one model method; Auto-sync steps isolated; `Current` restored | |
 
@@ -103,7 +103,7 @@ Brain 3 keeps.
 
 ## 7. Performance
 
-Targets come from measurements, never from guesses (P2-14):
+Targets come from measurements, never from guesses (P2-15):
 
 - Início render on the demo, and on the **generated scale fixture** (`bin/rails demo:scale[N]`, generated and never
   committed);

@@ -39,8 +39,8 @@ every day. He is rebuilding it because:
 - The owner uses it in the browser: **mouse-first and keyboard-complete**, like Fizzy and Basecamp.
 - His coding agents (Claude Code, Codex, Cursor, Hermes, …) use the **same actions** through the `brain` CLI and
   MCP.
-- There is no TUI, no team mode and no server mode. Team features belong to a separate **team hub**, of which Brain
-  will later be a client.
+- There is no TUI, no team mode and no server mode. Team features belong to a separate product, outside Brain 3's
+  plan (N-11).
 
 **Your job.** Build Brain 3 phase by phase so that:
 
@@ -61,7 +61,7 @@ commits, docs and your reports are English. IDs and enum values are data and sta
 | 2 | [`../AGENTS.md`](../AGENTS.md), [`../STYLE.md`](../STYLE.md) | how this repository works and how its code reads |
 | 3 | [`product/brain.md`](product/brain.md) | what Brain is, and the glossary |
 | 4 | [`adr/`](adr/README.md) | the decisions behind the architecture; six of them are interpretations the owner may overrule |
-| 5 | [`spec/01`](spec/01-architecture.md) → [`spec/10`](spec/10-team-hub-client.md) | the target design, one concern per file |
+| 5 | [`spec/01`](spec/01-architecture.md) → [`spec/11`](spec/11-extensions.md) | the target design, one concern per file (spec/10 is outside the plan) |
 | 6 | [`design/ui-style.md`](design/ui-style.md), [`design/keyboard.md`](design/keyboard.md) | the visual contract (Tailwind + daisyUI on Brain 2's tokens) and the interaction contract |
 | 7 | [`engineering/`](engineering/) | stack, reference apps (SOTA), workflow, testing, live testing (Playwright) |
 | 8 | [`plan/roadmap.md`](plan/roadmap.md), then your phase file in [`plan/phases/`](plan/phases/) | what to do next, task by task |
@@ -159,10 +159,11 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
   `plan/QUESTIONS.md`. If there is none, choose the most reversible option, add an entry with the options and your
   recommendation, and continue. Technical choices inside the rulings are yours; record the expensive ones as ADRs.
 - **The owner's checkpoints** ([`plan/roadmap.md`](plan/roadmap.md)). When a task needs the owner, finish everything
-  you can around it, say exactly what he must do in the PR summary, and continue on another lane.
-- **Parallel lanes.** After Phase 1, the UI, memory and install lanes can run in parallel, and after Phase 3 the
-  agents and doors lanes too. Lanes are where scopes come from. The two-PR in-flight limit still holds, children work
-  in separate worktrees, and merges go in dependency order.
+  you can around it, say exactly what he must do in the PR summary, and continue with the tasks that do not wait for
+  him.
+- **Phases run in order** (N-13). Inside a phase, independent tasks can be built side by side, as its dependencies
+  allow; that is where scopes come from. The two-PR in-flight limit still holds, children work in separate worktrees,
+  and merges go in dependency order.
 - **Report at the end of each phase**, in `docs/reports/phase-N.md`:
   - what shipped, with PR links;
   - the acceptance results (commands and outputs);
@@ -177,22 +178,21 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
 | Phase | Goal | Depends on |
 |---|---|---|
 | **0 Foundations and proofs** | the gates on day one; install, memory runtime, agents, Google and the Brain 2 oracle proven | — |
-| **1 Domain core** | every kept rule as Active Record models with history; importer with parity against Brain 2 | 0 |
-| **2 App, read-only** | every page, read-only, on the final shell and design system | 1 |
-| **3 App, writing** | the owner's whole day in the browser; the command catalog; gates; undo; live jobs | 2 |
-| **4 Agents** | the CLI, MCP, the pipeline, connecting agents, watchers, Auto-sync | 3 (read tools: 2) |
-| **5 Memory** | Hindsight installed and repaired by the app; two banks; recall; the hook | 1 |
-| **6 Doors** | Foco, exports, goal exports, backup and restore, one-pagers, feedback | 3 |
-| **7 Install and operations** | the one-command installer, app icon, wizard, updates, Health; user 2 | 0 (wizard: 4, 5) |
-| **8 Import and switch** | user 1 imports, checks, switches, and can go back | 1, 7; the switch needs 12 |
-| **9 Team hub client** | blocked until the hub publishes its API | 4 + the API |
-| **10 Close** | hardening, accessibility, user guide, scale, Brain 2 retirement | 8 |
-| **11 Extension platform** | the extension points, grown with each subsystem; official extensions on the public API only | P1-04 (a lane) |
-| **12 Declarative extensions, kit, store and catalog** | anyone extends Brain with their agent; the catalog merges with no approval step | 11 |
+| **1 Domain core** | every kept rule as Active Record models with history, on the extension core; importer with parity against Brain 2 | 0 |
+| **2 App, read-only** | every page, read-only, on the final shell and design system; the UI extension point | 1 |
+| **3 App, writing** | the owner's whole day in the browser; the command catalog and its extension point; gates; undo; live jobs; Extensões | 2 |
+| **4 Agents** | the CLI, MCP, the pipeline, connecting agents, watchers, Auto-sync; agent and service extension points; the extension matrix | 3 |
+| **5 Memory** | Hindsight installed and repaired by the app; two banks; recall; the hook; the decider | 4 |
+| **6 Doors** | Foco, exports, goal exports, backup and restore, one-pagers, feedback | 5 |
+| **7 Declarative extensions, kit, store and catalog** | anyone extends Brain with their agent; the catalog merges with no approval step | 6 |
+| **8 Install and operations** | the one-command installer, app icon, installable app, wizard, updates, developer mode, Health; user 2 | 7 |
+| **9 Import and switch** | user 1 imports, checks, switches, and can go back | 8 |
+| **10 Close** | hardening, accessibility, user guide, scale, Brain 2 retirement | 9 |
 
-Brain 3 is a Core plus extensions ([`spec/11-extensions.md`](spec/11-extensions.md), section N of the decisions). The
-critical path is 0 → 1 → 2 → 3 → 4 → 11 → 12 → 8. The roadmap has the graph, the owner's checkpoints, the definition of
-done and the risks.
+Brain 3 is a Core plus extensions ([`spec/11-extensions.md`](spec/11-extensions.md), section N of the decisions). **The
+phase number is the order of execution, and Brain 3 ships complete** (N-13): no task waits on a later phase, and
+nothing is deferred or temporary. The roadmap has the graph, the owner's checkpoints, the definition of done and the
+risks.
 
 ## 6. Facts you can rely on
 
@@ -253,20 +253,21 @@ on any screen; no owner data anywhere.
 
 ## 8. Running this in Hermes
 
-Use one standing goal per phase, with a completion contract and, once it exists, the `bin/ci` quality gate. See the
-Hermes docs, "Persistent Goals".
+Use one standing goal per phase, in phase order, with a completion contract and, once it exists, the `bin/ci` quality
+gate. See the Hermes docs, "Persistent Goals". The ready-to-paste goal for each phase is in
+[`plan/goals.md`](plan/goals.md).
 
 ```text
-/goal draft Complete Phase N of Brain 3 exactly as docs/plan/phases/phase-N-*.md defines it, working by docs/MASTER-PROMPT.md: every task merged under the M-04 rule, its "Done when" checks shown with real output, and docs/reports/phase-N.md written. Stop and ask when an OWNER task blocks every lane.
+/goal draft Complete Phase N of Brain 3 exactly as docs/plan/phases/phase-N-*.md defines it, working by docs/MASTER-PROMPT.md: every task merged under the M-04 rule, its "Done when" checks shown with real output, and docs/reports/phase-N.md written. Stop and ask when an OWNER task blocks every remaining task.
 /goal gate add bin/ci
 ```
 
 - **Phase 0:** add the `bin/ci` gate only after P0-01 merges. Before then the command does not exist, and a failing
   gate pauses the goal.
-- **Turn budget:** a goal runs 20 continuation turns by default (`goals.max_turns`). When it pauses at the budget,
-  `/goal resume` continues.
+- **Turn budget:** a goal runs 20 continuation turns by default (`goals.max_turns`), too few for a phase: set
+  `hermes config set goals.max_turns 300` once. When it pauses at the budget, `/goal resume` continues.
 - **One builder session.** It forms the scopes and owns git. On the pipeline it never merges, and it answers the
-  owner's PR comments and the reviewer's findings. Don't split lanes into Kanban cards: the parent owns git and two
+  owner's PR comments and the reviewer's findings. Don't split the work into Kanban cards: the parent owns git and two
   PRs at most are in flight (A-14).
 - **The owner's messages always come first.** If he redirects you, follow him and update the goal.
 

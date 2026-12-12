@@ -17,8 +17,8 @@ trust boundary, and the Privacidade screen says so.
 
 ## 2. The feature map
 
-The owner confirmed every row on 2026-12-11. **C** = Core · **E** = official extension in 3.0 · **later** = an
-extension after 3.0 · **dropped**.
+The owner confirmed every row on 2026-12-11. **C** = Core · **E** = official extension in 3.0 · **outside the plan** ·
+**dropped**. Nothing is deferred (N-13).
 
 | Area | Core | Official extensions (3.0) |
 |---|---|---|
@@ -27,12 +27,13 @@ extension after 3.0 · **dropped**.
 | Daily work | tasks; duplicates; people; areas (used by `processes` and `opportunities`); decisions; wins and rich auto-close; planning; local exports (Markdown and interactive HTML, goal export included); profile; shifts; the daily brief; /ask | `reports`: week, recap, person and project reports, the dashboard snapshot |
 | Intake | inbox, originals and artifacts; the pipeline; snapshot before use; the Fontes framework; watchers and the autonomy engine; doc links; PDF text | `slack`, `jira` (with the "card in Done" signal), `google` (Gmail, Calendar, Drive and Docs reads through the agent, plus the Drive export destination), `granola`, `git_repos` |
 | Agents | connecting agents; skills; Auto-sync; the recall hook; user routines | — |
-| Memory | the memory contract (routed recall, labels, "não consta", memory and knowledge banks, the `none` mode); the dossier | `hindsight` (runtime, LM Studio and `bge-m3`, banks, sync, rebuild, repair, providers per slot, the cost meter) |
+| Memory | the memory contract (routed recall, labels, "não consta", memory and knowledge banks, the `none` mode); the dossier | `hindsight` (runtime, LM Studio and `bge-m3`, banks, sync, rebuild, repair, providers per slot, the decider: MLX on Apple Silicon, hosted elsewhere; the cost meter) |
 | Portfolio | — | `processes` (PROC-, hours per month, executors); `opportunities` (OPP-, stages, ICE and rubric, matrix, funnel, the opportunity map, promotion); `opportunity_drive` (folders and one-pagers) |
 | Doors | the door contract; local backup and restore; feedback as GitHub issues with the public-text guard | `focus` (Google Calendar through the agent, and ICS) |
 | Install | installer, icon, login service; the wizard; updates; support bundle and uninstall | `brain2_import` (import, check report, switch and the way back) |
 
-**Later** (N-11): media transcription, the local decider, other memory providers, the team hub client.
+**Outside the plan** (N-11): other memory providers (community extensions), the team hub client, phone access. Each may
+come later as a new extension that only adds. Media transcription is the owner's agent's job, not Brain's (G-11).
 **Dropped** (N-12): the on-demand backup copy to Drive through the agent.
 
 The Brain 2 maps in [`../reference/v2/`](../reference/v2/) name Core homes such as `Portfolio::*`,

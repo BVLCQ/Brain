@@ -10,7 +10,8 @@ command layer ([`03`](03-api-cli-mcp.md)). The agent needs no shell inside Brain
 | Read external sources (Slack, tracker, Gmail, Calendar, Drive, meeting notes…) within the windows set on Fontes | the agent, with **its own** read connectors (G-03) | no |
 | Snapshot before use (G-02) | the agent calls `brain_inbox.snapshot_save` (stable key, content-hash dedup); failures go to `brain_sources.report` | no |
 | Local git repositories (G-04) | the app: fetch only, plus a snapshot of new commits | no |
-| Inbox: list originals without an artifact; extract text (PDF; media transcription is a later extension, N-11) | the app | no |
+| Inbox: list originals without an artifact; extract text from PDFs | the app | no |
+| Transcribe audio and video (G-11, N-11) | the agent, with **its own** tools; it writes the text back through `artifact_write`, and Brain keeps the original and the text | yes |
 | Classify (`reunião` · `documento` · `nota` · `conector`), extract with the template, resolve people | the agent | **yes** |
 | Write facts, artifacts, questions, proposals | the agent, through the API (atomic per original) | — |
 | Duplicates (G-08) | the app scores; the agent judges and merges, using the decision model when available, or proposes | yes |
@@ -146,10 +147,9 @@ daily and reports drift.
 ## 7. Sources: Fontes (G-03)
 
 - One row per source. Kinds:
-  - `gmail`, `gcal`, `slack`, `jira`, `drive`, `drive-doc`, `github`, `granola`;
-  - `team-hub` (later).
+  - `gmail`, `gcal`, `slack`, `jira`, `drive`, `drive-doc`, `github`, `granola`.
 - Each kind is registered by an extension: `google` (`gmail`, `gcal`, `drive`, `drive-doc`), `slack`, `jira`,
-  `granola`, `git_repos` (`github`), and later `team_hub`. Fontes, its rules and the failure escalation are Core
+  `granola` and `git_repos` (`github`). Fontes, its rules and the failure escalation are Core
   (N-02).
 - Fields: key, window (`<n>[hdw]`; first pull 7 days, at most 14 days, 2 h overlap), enabled, the read tools the
   agent may use, last pull, consecutive failures and last error.

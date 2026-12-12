@@ -1,29 +1,38 @@
 require "test_helper"
 
-# The plan's task tables must not hide an ordering cycle: a task's "Done when" may only require what its
-# dependencies (directly or transitively) build.
+# The plan's tasks must not hide an ordering cycle, and the phase number is the order of execution (N-13): a task
+# depends only on tasks of its own phase or of an earlier one, and inside its phase only on lower-numbered tasks. A
+# task's "Done when" may only require what its dependencies (directly or transitively) build.
 class PlanOrderTest < ActiveSupport::TestCase
   PHASES_DIR = Rails.root.join("docs/plan/phases")
   TASK_ID = /P\d+-\d+/
   # The Core door runner is built in P6-01 (docs/spec/06-doors.md; phase-6-doors.md).
   DOOR_RUNNER_TASK = "P6-01"
+  # The agent and service extension points, where an extension's door gets its declared tools.
+  AGENT_POINTS_TASK = "P4-12"
   DOOR_RUN = /\bdoors?\s+runs?\b/i
+  DEFERRED = /\b(later extension|after 3\.0|not in 3\.0|outside 3\.0)\b/i
 
   def setup
     @tasks = {}
     PHASES_DIR.glob("phase-*.md").each do |path|
-      path.read.each_line do |line|
+      text = path.read
+      text.each_line do |line|
         cells = line.split(/(?<!\\)\|/).map(&:strip)
         next unless cells[1]&.match?(/\A#{TASK_ID}\z/o) && cells.size >= 7
 
         @tasks[cells[1]] = { done_when: cells[4], depends: parse_depends(cells[6]) }
       end
+      text.scan(/^### (#{TASK_ID})[^\n]*\n(.*?)(?=^### |\z)/mo).each do |id, body|
+        @tasks[id] = { done_when: body[/\*\*Done when:\*\*([^\n]*)/, 1].to_s, depends: parse_depends(body[/\*\*Depends on:\*\*([^\n]*)/, 1].to_s) }
+      end
     end
   end
 
-  test "parses the plan's task tables" do
+  test "parses the plan's task tables and sections" do
     assert_includes @tasks.keys, DOOR_RUNNER_TASK
-    assert_includes @tasks.keys, "P11-11"
+    assert_includes @tasks.keys, AGENT_POINTS_TASK
+    assert_includes @tasks.keys, "P1-01"
   end
 
   test "the Depends graph has no cycle" do
@@ -40,6 +49,29 @@ class PlanOrderTest < ActiveSupport::TestCase
     assert_equal @tasks.keys.sort, state.keys.select { |id| @tasks.key?(id) }.sort
   end
 
+  test "every dependency is a task of the plan" do
+    @tasks.each do |id, task|
+      task[:depends].each { |dep| assert @tasks.key?(dep), "#{id} depends on #{dep}, which is not a task of the plan" }
+    end
+  end
+
+  test "phase numbers are the order of execution" do
+    @tasks.each do |id, task|
+      phase, number = position(id)
+      task[:depends].each do |dep|
+        dep_phase, dep_number = position(dep)
+        assert dep_phase < phase || (dep_phase == phase && dep_number < number),
+          "#{id} depends on #{dep}, which comes after it in the plan"
+      end
+    end
+  end
+
+  test "the phase files defer nothing" do
+    PHASES_DIR.glob("phase-*.md").each do |path|
+      assert_no_match DEFERRED, path.read, "#{path.basename} defers work; Brain 3 ships complete (N-13)"
+    end
+  end
+
   test "only tasks after the Core door runner require a door run in their Done when" do
     door_runs = @tasks.select { |_, task| task[:done_when].match?(DOOR_RUN) }
     assert_includes door_runs.keys, DOOR_RUNNER_TASK
@@ -52,10 +84,14 @@ class PlanOrderTest < ActiveSupport::TestCase
 
   test "the declared-tools door run is checked where the door runner is built" do
     assert_match(/runs with only its declared tools/, @tasks.fetch(DOOR_RUNNER_TASK)[:done_when])
-    assert_match(/declared tools/, @tasks.fetch("P11-11")[:done_when])
+    assert_match(/declared tools/, @tasks.fetch(AGENT_POINTS_TASK)[:done_when])
   end
 
   private
+
+  def position(id)
+    id.delete_prefix("P").split("-").map(&:to_i)
+  end
 
   def parse_depends(cell)
     ids = cell.scan(TASK_ID)

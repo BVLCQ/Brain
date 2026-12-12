@@ -234,8 +234,8 @@ Use what Fizzy uses before writing anything custom. Fizzy runs the `rails-active
 - every read and write goes through `ActiveSearch.index(:searchable)`, never straight to the search table.
 
 Fizzy's FTS5 table uses `tokenize='porter'`, which stems English. Portuguese needs accent folding
-(`unicode61 remove_diacritics 2`). P1-09 verifies that the adapter accepts the tokenizer setting. If it does not,
-P1-09 records the workaround in an ADR.
+(`unicode61 remove_diacritics 2`). P1-12 verifies that the adapter accepts the tokenizer setting. If it does not,
+P1-12 records the workaround in an ADR.
 
 ## 6. What the model never accepts as input
 

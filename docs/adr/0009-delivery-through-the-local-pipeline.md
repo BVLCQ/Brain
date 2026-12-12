@@ -73,7 +73,7 @@ Brain differs from the platform's other apps in four ways:
      (`awaits-choice`), and silence is never a pick. A page ported from mockup direction A already carries his
      pick (E-08): its issue cites E-08 in place of four variations and is not held. A page or flow with no mockup
      gets the four variations and waits for his letter. The mockups cover only about eight surfaces, so many Phase 2
-     and 3 tasks wait (P2-09 to P2-12 and most Phase 3 flows); the builder batches their variations so he answers
+     and 3 tasks wait (P2-13 to P2-11 and most Phase 3 flows); the builder batches their variations so he answers
      several letters at once.
 5. **CI is split by what the runner can do** (A-12):
    - **Forgejo, on every PR.** Brain's runner runs every PR gate: the `bin/ci` steps, including the system tests

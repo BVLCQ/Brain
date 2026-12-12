@@ -40,28 +40,28 @@ Brain 2 security and UX issues `#213`–`#258` (merged in PRs `#260`, `#262`, `#
 
 | V2 issue(s) | Fix / invariant | Where in Brain 3 |
 |---|---|---|
-| #213, #218, #245 | Only reveal inert files/folders; never execute scripts or arbitrary IDE commands; skip symlinks; never delete unconfirmed paths | [`spec/04`](../../spec/04-ui.md), `P2-10`, `P3-11` |
-| #214, #221, #224, #227, #232 | Presence from auth token (never env vars); `permissao` allow-rules only from recorded denials, rejecting shells/interpreters/`Write`/`Edit`/`WebFetch`; `Source`/`Repository` edits require owner | [`spec/01`](../../spec/01-architecture.md), [`spec/07`](../../spec/07-agents-and-pipeline.md), `P1-12`, `P4-01`, `P4-07`, `P4-10` |
+| #213, #218, #245 | Only reveal inert files/folders; never execute scripts or arbitrary IDE commands; skip symlinks; never delete unconfirmed paths | [`spec/04`](../../spec/04-ui.md), `P2-09`, `P3-12` |
+| #214, #221, #224, #227, #232 | Presence from auth token (never env vars); `permissao` allow-rules only from recorded denials, rejecting shells/interpreters/`Write`/`Edit`/`WebFetch`; `Source`/`Repository` edits require owner | [`spec/01`](../../spec/01-architecture.md), [`spec/07`](../../spec/07-agents-and-pipeline.md), `P1-15`, `P4-01`, `P4-07`, `P4-10` |
 | #215, #216 | Unattended/restricted runs never pass vendor bypass flags (`--dangerously-skip-permissions`, `--yolo`, `--full-auto`, `--force`) or inherit unrestricted shell/`WebFetch` | `AGENTS.md`, [`spec/07`](../../spec/07-agents-and-pipeline.md), `P4-11` |
 | #217, #222, #223, #241, #248 | Memory setup/provider/`base_url` edits require owner presence; `https` on remote `base_url`; provider switch clears prior key; literal `"ok"` consent verified before persisting; full-mode check verifies active LLM slot key only | `AGENTS.md`, `STYLE.md`, [`spec/05`](../../spec/05-memory.md), `P5-04` |
 | #219 | Strict CSP (no inline script) in app; HTML/JSON escaping in offline HTML exports and brief renderer | [`spec/01`](../../spec/01-architecture.md), [`spec/06`](../../spec/06-doors.md), `P2-02`, `P6-03` |
 | #220 | `brain_query` enforces read-only SQLite connection (`PRAGMA query_only = ON`), row cap, memory limit and short statement deadline | [`spec/03`](../../spec/03-api-cli-mcp.md), `P4-04` |
 | #225 | Feedback uses GitHub App device flow scoped to `BVLCQ/Brain` Issues only (no classic `public_repo` token) | [`spec/06`](../../spec/06-doors.md), `P6-07` |
-| #226, #247 | Split/parse `U+2028`, `U+2029`, `U+0085`, `U+000C` safely; parse `watch.toml` `enabled` booleans (`no`/`off`/`disabled`/`false`) strictly | `AGENTS.md`, `STYLE.md`, [`spec/09`](../../spec/09-import-from-v2.md), `P0-03`, `P1-16` |
+| #226, #247 | Split/parse `U+2028`, `U+2029`, `U+0085`, `U+000C` safely; parse `watch.toml` `enabled` booleans (`no`/`off`/`disabled`/`false`) strictly | `AGENTS.md`, `STYLE.md`, [`spec/09`](../../spec/09-import-from-v2.md), `P0-03`, `P1-20` |
 | #228, #246 | Container env receives only exact `HINDSIGHT_API_*` slot vars (never unrelated tokens); secrets never travel in CLI argv flags | `AGENTS.md`, [ADR-0004](../../adr/0004-secrets-with-rails-encryption.md), [`spec/03`](../../spec/03-api-cli-mcp.md), [`spec/05`](../../spec/05-memory.md), `P4-02`, `P5-01`, `P5-04` |
-| #229 | Local decider models/packages pinned by reviewed revision/digest (no floating branch, runtime `pip install` or `trust_remote_code`) | [`spec/05`](../../spec/05-memory.md), `P5-08` |
-| #230 | Door and issue approvals bind to full payload (title, body, destination) and digest | [`spec/04`](../../spec/04-ui.md), [`spec/06`](../../spec/06-doors.md), `P3-03`, `P6-07` |
+| #229 | Local decider models/packages pinned by reviewed revision/digest (no floating branch, runtime `pip install` or `trust_remote_code`) | [`spec/05`](../../spec/05-memory.md), `P5-09` |
+| #230 | Door and issue approvals bind to full payload (title, body, destination) and digest | [`spec/04`](../../spec/04-ui.md), [`spec/06`](../../spec/06-doors.md), `P3-04`, `P6-07` |
 | #231 | `POST /hooks/recall` sanitizes titles/excerpts and wraps them in an untrusted-data envelope | [`spec/05`](../../spec/05-memory.md), `P5-06` |
 | #233, #242 | Hooks fail closed on exit 126/127; data gate exempts only the declared demo cast, normalizes NFKC + strips `Cf`, scans 3+ char ledger name parts | `AGENTS.md`, [`workflow.md`](../../engineering/workflow.md), `P0-01` |
 | #234 | CLI/terminal readers strip ANSI/ESC control sequences from untrusted text; `agent_text` falls back to plain text on malformed code spans | `AGENTS.md`, `STYLE.md`, [`spec/03`](../../spec/03-api-cli-mcp.md), `P2-05`, `P4-02` |
 | #235 | Local backup writes only inside owner-configured backup directory | [`spec/06`](../../spec/06-doors.md), `P6-05` |
-| #236 | Release updates verify SHA-256 checksum (and signature when configured) before switching, with automatic rollback | [`spec/08`](../../spec/08-install-and-operations.md), `P7-05` |
+| #236 | Release updates verify SHA-256 checksum (and signature when configured) before switching, with automatic rollback | [`spec/08`](../../spec/08-install-and-operations.md), `P8-05` |
 | #237 | `Repository#path` validated as an existing git clone/worktree (never `$HOME`, root, data dir) and never writable to unattended agents | [`spec/07`](../../spec/07-agents-and-pipeline.md), `P4-07` |
 | #238 | Secrets never logged (`filter_parameters`, 0600 files/logs, one-time session code exchange) | `AGENTS.md`, [`spec/01`](../../spec/01-architecture.md), `P2-02` |
-| #239 | Python oracle/importer invocations run `python3 -I` with an explicit working directory | [`spec/09`](../../spec/09-import-from-v2.md), `P0-03`, `P8-01` |
+| #239 | Python oracle/importer invocations run `python3 -I` with an explicit working directory | [`spec/09`](../../spec/09-import-from-v2.md), `P0-03`, `P9-01` |
 | #240 | Malformed code spans in `Seu dia` fall back to plain text instead of blanking Home | `AGENTS.md`, `STYLE.md`, `P2-05` |
-| #243 | Hindsight container/volume ops hold an atomic `File#flock` lock | [`spec/05`](../../spec/05-memory.md), `P5-01`, `P5-09` |
-| #244 | Skip symlinks in RAW import, folder drop and memory sync | [`spec/05`](../../spec/05-memory.md), [`spec/09`](../../spec/09-import-from-v2.md), `P1-16`, `P3-11`, `P5-03` |
+| #243 | Hindsight container/volume ops hold an atomic `File#flock` lock | [`spec/05`](../../spec/05-memory.md), `P5-01`, `P5-10` |
+| #244 | Skip symlinks in RAW import, folder drop and memory sync | [`spec/05`](../../spec/05-memory.md), [`spec/09`](../../spec/09-import-from-v2.md), `P1-20`, `P3-12`, `P5-03` |
 | #249–#258 | Plain-Portuguese activity drawer, sentence-case cards, Cockpit layout, error-proof Hindsight, WSL2, install log, Health fixes, team-hub separation, M-04 merge | [`decisions.md`](../../product/decisions.md), [`spec/04`](../../spec/04-ui.md), [`spec/05`](../../spec/05-memory.md), [`spec/08`](../../spec/08-install-and-operations.md), [`spec/10`](../../spec/10-team-hub-client.md) |
 
 ## Brain 2 2.65.1 – 2.69.2 carried to V3 (PRs `#266`–`#275`, 2026-12-02 to 2026-12-08)
@@ -71,13 +71,13 @@ merged before the freeze was reconfirmed (A-04). Read from the CHANGELOG and the
 
 | Brain 2 | What changed | Brain 3 |
 |---|---|---|
-| 2.65.1 (`#266`) | The app icon finds the open tab by process ID, skipping an agent's headless Chrome | [`spec/08`](../../spec/08-install-and-operations.md) §3, `P7-03` |
+| 2.65.1 (`#266`) | The app icon finds the open tab by process ID, skipping an agent's headless Chrome | [`spec/08`](../../spec/08-install-and-operations.md) §3, `P8-03` |
 | 2.66.0 (`#267`) | The unattended agent may write anywhere in the vault except the ledger; shell readers for long single-line transcripts | designed out: the agent writes only through MCP (`artifact_write`), with no shell or file edits (F-08). `P4-06` keeps `extract_text` paginated so long one-line originals read in slices |
 | 2.66.1 (`#268`) | A deny rule in the project's `.claude/settings.json` reached headless runs and beat their allowances | [`spec/07`](../../spec/07-agents-and-pipeline.md) §5 (where the agent runs), `P4-11`, agents matrix |
-| 2.66.2 (`#269`) | `./brain` runs outside Claude Code's sandbox; the nightly agent step fails when it read no source | [`spec/07`](../../spec/07-agents-and-pipeline.md) §5 (the step reports what it read), `P4-11`, `P7-06` |
-| 2.67.0 (`#270`) | Closing in Drive: `[Done] ` rename for delivered, trash for dropped, the owner's ok per opportunity, interactive only; event types `doc.close_approved`, `doc.closed` | J-08; [`spec/06`](../../spec/06-doors.md) §7; [`A-event-types.md`](A-event-types.md) rows 66–67; `P1-16`, `P6-06` |
+| 2.66.2 (`#269`) | `./brain` runs outside Claude Code's sandbox; the nightly agent step fails when it read no source | [`spec/07`](../../spec/07-agents-and-pipeline.md) §5 (the step reports what it read), `P4-11`, `P8-07` |
+| 2.67.0 (`#270`) | Closing in Drive: `[Done] ` rename for delivered, trash for dropped, the owner's ok per opportunity, interactive only; event types `doc.close_approved`, `doc.closed` | J-08; [`spec/06`](../../spec/06-doors.md) §7; [`A-event-types.md`](A-event-types.md) rows 66–67; `P1-20`, `P6-06` |
 | 2.67.1 (`#271`) | `:-:` separators read back as data; the door creates its own sources in any presence; one ID in "Relacionado"; rename after a title change; no duplicate one-pager | [`spec/06`](../../spec/06-doors.md) §7, [`spec/07`](../../spec/07-agents-and-pipeline.md) §7, `P6-06` |
 | 2.68.0 (`#272`) | `[runner].claude_config_dir`: a separate Claude login for Brain's runs (the doctor names the folder in use and the login hint) | ported as an optional field of an agent registration: the agent's own config folder (`CLAUDE_CONFIG_DIR` for Claude Code), used by every run Brain starts for that agent and by its probe; empty means the agent's default account. `P4-08`, `P4-11` |
-| 2.69.0 (`#273`) | One-pager "Evolução da solução" from the ledger; the doc title follows Brain; `upgrade` for docs on the older layout | [`spec/06`](../../spec/06-doors.md) §7, `P6-06`, `P8-02` (imported one-pagers are upgraded, not rewritten) |
+| 2.69.0 (`#273`) | One-pager "Evolução da solução" from the ledger; the doc title follows Brain; `upgrade` for docs on the older layout | [`spec/06`](../../spec/06-doors.md) §7, `P6-06`, `P9-02` (imported one-pagers are upgraded, not rewritten) |
 | 2.69.1 (`#274`) | `ID: Título` inside Evolução; `upgrade` records the links it wrote | [`spec/06`](../../spec/06-doors.md) §7, `P6-06` |
 | 2.69.2 (`#275`) | Cursor gets `--trust` (accepts the folder; not a bypass); `--force` stays out | agents matrix; `P4-08`. Cursor stays interactive-only in Brain 3 |

@@ -1,7 +1,8 @@
 # Phase 1 — Domain core
 
 **Goal:** every Brain 2 rule that Brain 3 keeps, as Active Record models that record their own history, proven
-against the Brain 2 oracle through the importer. When this phase ends, Brain 3 can import any Brain 2 instance and
+against the Brain 2 oracle through the importer, on the extension core every official extension is built on
+(N-01, N-02, N-07). When this phase ends, Brain 3 can import any Brain 2 instance and
 compute everything the screens and tools need. There is no UI yet beyond what tests need.
 
 Rules for every task:
@@ -20,13 +21,14 @@ Rules for every task:
 **Dependencies:**
 
 - P1-01 → P1-02 → P1-03 → P1-04;
-- then P1-05 … P1-11 in any order, two or three at a time (P1-11 also after P11-01 and P11-02, because it is built as
-  extensions);
-- P1-12 and P1-13 after P1-04;
-- P1-14 after P1-04 … P1-11;
-- P1-15 after P1-14;
-- P1-16 after P0-03, P1-15, P11-01 and P11-10;
-- P1-17 last.
+- then the extension core, P1-05 → P1-06 → P1-07, before the first official extension (P1-14);
+- P1-08 … P1-14 in any order, two or three at a time (P1-14 is built as the `processes` and `opportunities`
+  extensions on P1-05 and P1-06);
+- P1-15 and P1-16 after P1-04; P1-17 after P1-05 and P1-15;
+- P1-18 after P1-04 … P1-17;
+- P1-19 after P1-18;
+- P1-20 after P0-03, P1-19, P1-05 and P1-07;
+- P1-21 last.
 
 ---
 
@@ -55,7 +57,7 @@ Rules for every task:
   - `Codes.parse`, which accepts `A-0146 D- E- R- M- S- F- G1 P3 P3.2` and returns the current form.
   - `to_param` by code, and route constraints for codes.
 - **Tests:** every legacy form; codes never reused after drop, merge or delete; widths and padding.
-- **Done when:** the tests are green. (Code-assignment parity against the oracle comes in P1-16.)
+- **Done when:** the tests are green. (Code-assignment parity against the oracle comes in P1-20.)
 - **Rulings:** C-04, C-12 · **Depends on:** P1-01
 
 ### P1-03 People, identity and settings models
@@ -99,7 +101,28 @@ Rules for every task:
   - every method × every presence.
 - **Rulings:** D-07, E-11, G-09, G-10, L-21 · **Depends on:** P1-03
 
-### P1-05 Duplicates
+### P1-05 Loader, manifest and registry
+
+- **Spec:** [`spec/11`](../../spec/11-extensions.md), [ADR-0010](../../adr/0010-extensions.md).
+- **Do:** `extensions/<name>/` as Rails engines; `extension.yml` (name, version, `requires_brain`, `requires`, `enhances`, capabilities, `exports`, records, doors, routines, egress); the `Extension` model; the public API module and its registry of points ([`spec/11`](../../spec/11-extensions.md) §3); code-prefix registration with collision refusal; a static test that official extensions reference only the public API.
+- **Done when:** a test-only extension registers a record type, a command, a nav item and an event subscription; the static test refuses a private reference.
+- **Rulings:** N-01, N-02 · **Depends on:** P1-04
+
+### P1-06 Dependencies and lifecycle
+
+- **Spec:** [`spec/11`](../../spec/11-extensions.md), [ADR-0010](../../adr/0010-extensions.md).
+- **Do:** the resolver (`requires`, `enhances`, `requires_capability`, version ranges; cycles refused); turn on with the chain; turn off dependents first; removal blocked while dependents exist; data kept on disable; catch-up of missed events on re-enable; topological order for routines; contract snapshots of `exports`.
+- **Done when:** table tests over a fake graph, including the `opportunities` → `opportunity_drive` case.
+- **Rulings:** N-07, R14 · **Depends on:** P1-05
+
+### P1-07 The memory-provider and import-entry points
+
+- **Spec:** [`spec/11`](../../spec/11-extensions.md), [ADR-0010](../../adr/0010-extensions.md).
+- **Do:** the memory-provider contract (the provider legs behind the Core's router, exactly one provider active); the import entries `brain2_import` writes through.
+- **Done when:** a fake provider answers the router; a test extension's import entry receives its Brain 2 records.
+- **Rulings:** N-02, N-07 · **Depends on:** P1-06
+
+### P1-08 Duplicates
 
 - **Port from:** `dupes.py`, the `action.merged` and `not_dup` rules.
 - **Do:**
@@ -107,10 +130,10 @@ Rules for every task:
   - opening a task near an open one raises `duplicate_suspected` with the candidates, unless the caller lists the
     candidates it judged;
   - `DuplicatePair` (judged or not); `merge` (target and into, undoable) and `not_duplicate`.
-- **Tests:** Brain 2's dupes cases; scores equal to the oracle's on the generated corpus (asserted in P1-16).
+- **Tests:** Brain 2's dupes cases; scores equal to the oracle's on the generated corpus (asserted in P1-20).
 - **Rulings:** G-08 · **Depends on:** P1-04
 
-### P1-06 Decisions, wins and narratives
+### P1-09 Decisions, wins and narratives
 
 - **Port from:** `state.py` (decisions, deliveries), the narratives in `FRESH/notes`.
 - **Do:**
@@ -122,7 +145,7 @@ Rules for every task:
 - **Tests:** supersede chains, including cycles refused; source-required types.
 - **Rulings:** C-05, D-02, E-22, K-03 · **Depends on:** P1-04
 
-### P1-07 Originals and artifacts
+### P1-10 Originals and artifacts
 
 - **Port from:** `raw archive` / `raw where`, `snapshot`, `seed folder`, `linked.py` (fixed in 2.62.0);
   `test_rawsort_prefix.py`, `test_seed_folder.py`, `test_deliverable_files.py`.
@@ -139,7 +162,7 @@ Rules for every task:
   dedupe ("silêncio").
 - **Rulings:** C-02, E-16, E-17, G-02, H-04, L-05 · **Depends on:** P1-04
 
-### P1-08 Review: proposals and questions
+### P1-11 Review: proposals and questions
 
 - **Port from:** `proposals.py`, `ask.py`, `review.py`; `test_review_core.py`, `test_review_queue.py`,
   `test_issue21_implicit_approval.py`.
@@ -154,7 +177,7 @@ Rules for every task:
   - `ReviewQueue`, a query over every source (E-09).
 - **Rulings:** D-08, D-09, E-09 · **Depends on:** P1-04
 
-### P1-09 Search
+### P1-12 Search
 
 - **Port from:** `search.py` (accent folding, ranking), `index.py`; `test_index.py`, `test_index_fixes.py`.
 - **Do:**
@@ -162,10 +185,10 @@ Rules for every task:
   - **Verify that the FTS5 tokenizer can fold accents** (`unicode61 remove_diacritics 2`). If the adapter cannot,
     write the workaround in an ADR.
   - `has_search` on the searchable models; codes and legacy codes searchable.
-- **Tests:** accent-insensitive queries; codes; ranking on 50 queries against the oracle's search results (in P1-16).
+- **Tests:** accent-insensitive queries; codes; ranking on 50 queries against the oracle's search results (in P1-20).
 - **Rulings:** E-04, K-04 · **Depends on:** P1-04
 
-### P1-10 Planning
+### P1-13 Planning
 
 - **Port from:** `planning.py` (tree, progress, health), the `PLANNING/log.md` semantics, `plan.*` events.
 - **Do:**
@@ -181,7 +204,7 @@ Rules for every task:
   the structural gate × presence.
 - **Rulings:** C-09, D-04, E-08, K-01 · **Depends on:** P1-04
 
-### P1-11 Portfolio, as the `processes` and `opportunities` extensions
+### P1-14 Portfolio, as the `processes` and `opportunities` extensions
 
 - **Shape (N-02):** two official extensions on the extension API ([`../../spec/11-extensions.md`](../../spec/11-extensions.md)).
   `Area` and `DocLink` stay in the Core. `opportunities` `enhances` `processes` (the opportunity's process link appears
@@ -200,9 +223,9 @@ Rules for every task:
   - `Opportunity::Rubric`, the single source of the rubric.
   - `promote` → `PlanChange` at the chosen level.
   - `DocLink` (watched).
-- **Rulings:** K-02, N-02, N-07 · **Depends on:** P1-10, P11-01, P11-02
+- **Rulings:** K-02, N-02, N-07 · **Depends on:** P1-13, P1-05, P1-06
 
-### P1-12 Autonomy: evidence, approvals, policy and undo
+### P1-15 Autonomy: evidence, approvals, policy and undo
 
 - **Port from:** `gates.py`, the approval bindings (`focus.py` plan sha, `share.py` content hash, `feedback.py`).
 - **Do:**
@@ -219,7 +242,7 @@ Rules for every task:
   - `undo_declared_test`.
 - **Rulings:** D-01 … D-10, E-11, L-01, L-02 · **Depends on:** P1-04
 
-### P1-13 Outbound gateway and the egress register
+### P1-16 Outbound gateway and the egress register
 
 - **Do:**
   - `Outbound` with the closed purpose list ([`../../spec/01-architecture.md`](../../spec/01-architecture.md) §7):
@@ -231,7 +254,14 @@ Rules for every task:
     requests.
 - **Rulings:** H-06, J-07 · **Depends on:** P1-03
 
-### P1-14 Queries
+### P1-17 Extension identity
+
+- **Spec:** [`spec/11`](../../spec/11-extensions.md), [ADR-0010](../../adr/0010-extensions.md).
+- **Do:** each extension acts with its own scoped identity (`actor_kind: extension`); writes only through commands; another extension's data only through its exported commands; it cannot lower a Core gate or approve.
+- **Done when:** presence-table rows for the extension actor; a refusal test per rule.
+- **Rulings:** N-05, R5, R7, D-10 · **Depends on:** P1-05, P1-15
+
+### P1-18 Queries
 
 - **Port from:** `model.py`, `render.view_model`, `linked.py`, `review.py`; `test_issue176_todo_kpis.py`,
   `test_tarefas_naming.py`.
@@ -241,12 +271,12 @@ Rules for every task:
   - the planning tree page, the project page and the goal page;
   - people pages, decisions, wins and the timeline;
   - linked files per deliverable;
-  - the portfolio overview, funnel, matrix and map, served by the portfolio extensions (P1-11).
-- **Tests:** view-model parity with the oracle on the same keys (asserted in P1-16). Allowed differences go in
+  - the portfolio overview, funnel, matrix and map, served by the portfolio extensions (P1-14).
+- **Tests:** view-model parity with the oracle on the same keys (asserted in P1-20). Allowed differences go in
   `test/import/allowed_differences.yml`, each with a reason.
-- **Rulings:** E-08, E-20, K-01, K-02, K-03 · **Depends on:** P1-04 … P1-11
+- **Rulings:** E-08, E-20, K-01, K-02, K-03 · **Depends on:** P1-04 … P1-14
 
-### P1-15 The bakery demo
+### P1-19 The bakery demo
 
 - **Port from:** Brain 2 `demo.py`, the mockup data (`docs/mockups/assets/data.js`), Writebook's `DemoContent`.
 - **Do:**
@@ -259,9 +289,9 @@ Rules for every task:
   - `bin/rails demo:reset` (idempotent) and `demo:scale[N]` (generated, never committed).
   - Test fixtures are the same cast.
 - **Done when:** `demo:reset` twice gives the same counts; the test fixtures load; the domain suite takes under 60 s.
-- **Rulings:** A-07, M-01 · **Depends on:** P1-14
+- **Rulings:** A-07, M-01 · **Depends on:** P1-18
 
-### P1-16 Importer and import parity
+### P1-20 Importer and import parity
 
 - **Port from:** the folds in `state.py` and `planning.py` (the oracle), `harvest.py` (to know what **not** to import);
   [`../../spec/09-import-from-v2.md`](../../spec/09-import-from-v2.md).
@@ -280,9 +310,9 @@ Rules for every task:
   - The parity tests compare Brain 3's state with the oracle's JSON for the demo and seeds 1–10 (P0-03).
 - **Tests:** `test/import/*` (parity, the unknown-keys policy, all-or-nothing, legacy IDs, unicode U+2028/U+2029/U+0085/U+000C, symlink skipping in `RAW/**`, strict `watch.toml` `enabled` booleans).
 - **Done when:** parity is green on the demo and seeds 1–10, with allowed differences only.
-- **Rulings:** C-04, C-07, C-08, J-02, L-20, N-02 · **Depends on:** P0-03, P1-15, P11-01, P11-10
+- **Rulings:** C-04, C-07, C-08, J-02, L-20, N-02 · **Depends on:** P0-03, P1-19, P1-05, P1-07
 
-### P1-17 Phase report and the owner's first look (OWNER)
+### P1-21 Phase report and the owner's first look (OWNER)
 
 - **Do:**
   - Write `docs/reports/phase-1.md`: suite times, import time on the scale fixture, deviations, and the ported,
@@ -290,4 +320,4 @@ Rules for every task:
   - **OWNER:** run `bin/rails import:check <a copy of the Brain 2 folder>` on his machine, read the report, and tell
     the agent what looks wrong. Only counts and pass or fail go into the PR.
 - **Done when:** merged; the owner's findings are recorded as tasks or questions.
-- **Rulings:** A-06, A-07 · **Depends on:** P1-16
+- **Rulings:** A-06, A-07 · **Depends on:** P1-20

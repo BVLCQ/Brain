@@ -30,13 +30,13 @@ the owner's machine
 └────────────────────────────────────────────────────────────────────────────┘
          │ only through Outbound, per door, logged
          ▼
-   GitHub issues · LLM/embedding providers (if consented) · team hub (later)
+   GitHub issues · LLM, embedding and decider providers (if consented) · extension hosts (if consented)
    (never Google: the agent reaches it with its own connector, one door run at a time; ADR-0007)
 ```
 
 - **One user, one machine, one process** (B-01, B-02, B-09). The app binds `127.0.0.1` on port 8790 (B-10), and one
   login service keeps it running.
-- **Offline works.** Without the internet, everything except LLM steps, doors, update checks and the team hub keeps
+- **Offline works.** Without the internet, everything except LLM steps, doors, update checks and hosted providers keeps
   working.
 - **A Core plus extensions** (N-01, [`11`](11-extensions.md)). Official extensions are Rails engines in the same
   process; declarative extensions are interpreted by the Core. Extensions add no process.
@@ -149,7 +149,7 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
   connections off.
 - Every call names a purpose from a closed list:
   - memory: `memory.llm`, `memory.embeddings`, `memory.reranker`, `memory.decider`, `memory.models_catalog`;
-  - doors: `door.github`, `door.team_hub`. There is no Google purpose: Brain never calls Google, and Google door
+  - doors: `door.github`. There is no Google purpose: Brain never calls Google, and Google door
     runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
   - releases: `update.check`, `update.download`;
   - installs: `install.runtime`;
@@ -207,4 +207,4 @@ Secrets are `Credential` rows ([ADR-0004](../adr/0004-secrets-with-rails-encrypt
 | launchd/cron units (nightly, update, watchdog, idle, decider) | recurring jobs in one process | B-09 |
 | `brain.toml`, `watch.toml`, `config/.env` | settings screens, encrypted credentials | B-12 |
 | doors 2 (Slack messages) and 5 (upstream) | removed | J-02, A-09 |
-| team-memory plan (door 8) | the team hub, a separate product; Brain is its client | B-01, I-01 |
+| team-memory plan (door 8) | removed; team features belong to a separate product, outside Brain 3's plan | B-01, I-01, N-11 |

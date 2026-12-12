@@ -41,7 +41,8 @@ backticks get past any static scan, and a third party's Rails engine can read `m
 
 ## Consequences
 
-- The extension points start early, from P1-04 on (the Phase 11 lane), while there is little code. Each phase that
+- The extension points start early, from P1-05 on, inside the phases that need them (2026-12-11: the separate
+  Phase 11 lane was folded into Phases 1 to 4 and 8, N-13), while there is little code. Each phase that
   builds a subsystem builds its slot.
 - Catalog parity, the presence table, keyboard parity and the privacy suite cover extensions on and off. CI runs
   each official extension with its dependencies off.

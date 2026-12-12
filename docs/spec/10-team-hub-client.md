@@ -4,12 +4,10 @@ Team features are not part of Brain (B-01, I-01). They belong to a separate prod
 team system with its own members, goals, projects, processes, stakeholders and team memory. Brain is one of its
 clients.
 
-**Extension (N-11):** the client is a later extension, `team_hub`, built on the Core's source, door and memory
-contracts ([`11`](11-extensions.md)).
-
-**Status: blocked.** The team hub has no published API yet. Nothing in this file may be built against a guessed
-API. Phase 9 starts when the team hub publishes its API or MCP contract. Until then, the only work allowed is a
-contract stub and a fake server in the tests.
+**Outside Brain 3's plan (N-11, N-13).** Nothing in this file is built in Brain 3: no stub, no fake server, no door
+and no recall leg. When the team hub publishes its API, the client arrives as a new extension, `team_hub`, that only
+adds, built on the Core's public source, door and memory contracts ([`11`](11-extensions.md)). This file keeps the
+owner's requirements for that extension (section I of the decisions).
 
 ## 1. What Brain does with the team hub
 
@@ -51,7 +49,7 @@ These are written down so they can be checked against the team hub's contract wh
 - writes cover publications and contributions, with idempotency keys and retraction;
 - recall is one call per bank, returning a source reference per result.
 
-## 4. Acceptance (Phase 9)
+## 4. Acceptance (for the future extension)
 
 These are checked against a fake team hub server in the tests, and then against the real one:
 
