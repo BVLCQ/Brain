@@ -19,7 +19,7 @@ allows that if the report names what blocks the move (§6).
 Not everything in P0-09 is met. **The mirror to GitHub is off, the public intake is off, and the preview runs on
 loopback only:** every merge to `main` now deploys it by itself (§6), but it is not on the tailnet. Each has a named
 blocker (§6), and the phase file says P0-09 never blocks Phase 1. Two blockers are platform behaviour I found by
-running it for real, and they are Q-24 and Q-25 for the owner.
+running it for real, and they were Q-24 and Q-25, which the owner has since answered (B and A, §11).
 
 ## 2. What shipped
 
@@ -166,18 +166,21 @@ test that refuses a tailnet name, a private-network address or the registry host
 
 | Question | Default in force |
 |---|---|
-| Q-24 who holds the mirror's deploy key | A (a repository secret), with the mirror **off** until Q-24 and Q-25 are answered |
-| Q-25 which identity Forgejo's merge writes | none: the mirror stays off (`MIRROR_ENABLED` unset), nothing is published |
+| Q-24 who holds the mirror's deploy key | was A with the mirror **off**; answered B on 2026-12-12 (§11). The mirror is still off until the platform ships the gated mirror and Q-26 is answered |
+| Q-25 which identity Forgejo's merge writes | was none, the mirror off; answered A on 2026-12-12 (§11). The mirror is still off until Q-26 is answered |
 | Q-02 the GitHub App | the intake is off |
 | Q-09 how the preview signs in | A (`BRAIN_PREVIEW=1` signs the demo owner in), **not yet answered**; P2-02 builds it. Q-09 was filed under "Answered" by mistake and is back under "Open" |
 
 ## 11. New questions
 
-- **Q-24** Who holds the mirror's deploy key? Recommended: B, the host deployer pushes after the gate, so the key never
-  enters Forgejo.
-- **Q-25** Which identity does Forgejo's merge write on `main`? Recommended: A, the platform sets that user's address to
-  the GitHub no-reply identity the owner's commits carry, and merges Brain by rebase. The gate does not refuse the
-  present identity (§8, item 5).
+- **Q-24** Who holds the mirror's deploy key? **Answered B** (2026-12-12): the host deployer pushes after running the
+  gate in a container with no network, so the key never enters Forgejo.
+- **Q-25** Which identity does Forgejo's merge write on `main`? **Answered A** (2026-12-12): the platform sets that
+  user's address to the GitHub no-reply identity the owner's commits carry, and merges Brain by rebase. The gate does
+  not refuse the present identity (§8, item 5).
+- **Q-26** (new) What happens to the 24 commits already on `main` that carry that identity? Q-25 does not reach them,
+  and the mirror's first push would publish the tailnet's name with them. Recommended: A, rewrite them once, before the
+  first push, done by the owner or the platform (a force-push of a protected branch is not the builder's to do).
 
 ## 12. Open follow-ups
 
@@ -186,18 +189,22 @@ test that refuses a tailnet name, a private-network address or the registry host
 | F-1 | Factory #120 (the Dockerfile behind the `ci-ruby` image) is `stopped` because a Dockerfile is protected. Until it merges, the image in the registry has no source in `main` | owner |
 | F-2 | Put the preview on the tailnet (`tailnet: true` in `apps.yml`) only after Brain has a sign-in (Q-09, P2-02) and the owner says so. Also: `bin/backup` fails as a whole when a sqlite app has no running web container (the reviewer's nit on Factory #124); Brain's container runs now, so watch it | platform, owner |
 | F-3 | zizmor's online audits (impostor commits, known-vulnerable actions): a GitHub job with a token, once the mirror runs | builder, after F-4 |
-| F-4 | Turn the mirror on: answer Q-24 and Q-25, set the deploy key secret, set `MIRROR_ENABLED=on`, protect GitHub `main` so only that key pushes | owner, then builder |
+| F-4 | Turn the mirror on, once F-12, F-13 and Q-26 are done: add the host's deploy key on GitHub, set `mirror` and `mirror_gate` for Brain in the platform's `apps.yml`, protect GitHub `main` so only that key pushes. Then drop Brain's `mirror.yml` and its `MIRROR_*` settings, and fix the "Remotes" bullet of AGENTS.md (F-8) | owner, then platform, then builder |
 | F-5 | Register the GitHub App "Brain", then set `INTAKE_ENABLED=on` | owner |
 | F-6 | Platform guards: make a stalled or stopped lane reach the owner. (The second reviewer the phase file names was retired by the platform, R11/R29: say whether a gate change should wait for the owner instead) | platform, owner |
-| F-7 | The merge check merges with a merge commit; ADR-0009 §3 says rebase | platform |
+| F-7 | The merge check merges with a merge commit; ADR-0009 §3 says rebase. Q-25 A asks for rebase for Brain: `bin/merge-check` (a protected path) and the repository's default merge style | platform, owner's ok |
 | F-8 | Re-wrap the "Upload" bullet in AGENTS.md (a protected file; the edit needs the owner's consent) | owner |
 | F-9 | Two stale `dependabot/*` branches remain on GitHub (no PRs) | owner or builder with the mirror |
 | F-10 | `script/data-gate` should fail closed on any author or committer outside an allow-list (the owner's no-reply identity and the one Q-25 settles). It touches the gate, so it is the kind of change the owner may want to see (F-6). Phase 1 can start without it; the mirror cannot be turned on without it | builder, with F-4 |
+| F-12 | The gated mirror in the platform's deployer (`mirror_gate`, `mirror_tags`; its own plan's item 14): run Brain's `script/data-gate` on the exact range in a container with no network and the term file read-only, and push `main` and the tags only on a clean result. Brain's entry keeps `mirror: null` until F-4 | platform |
+| F-13 | Make the `hermes` user's address public on Forgejo and set it to the GitHub no-reply identity (Q-25 A). Today it is hidden, which is why Forgejo writes `hermes@noreply.<host>` | platform, owner's ok |
 | F-11 | Exit criterion 2: capture and upload real screenshots and a video on a PR. It happens with the first UI PR in Phase 2 (P2-01 has the style guide to capture) | builder |
 
 ## 13. The owner's next steps
 
-1. **Answer Q-24 and Q-25** (QUESTIONS.md). They unlock the mirror, GitHub's post-merge jobs and the install URL.
+1. **Answer Q-26** (QUESTIONS.md): what to do with the 24 commits already on `main` that carry the platform's identity.
+   Q-24 (B) and Q-25 (A) are answered. With Q-26, the platform's F-12 and F-13 and the term list (item 5), they unlock
+   the mirror, GitHub's post-merge jobs and the install URL.
 2. **Decide Factory #120** (F-1): merge it, or tell me to rebuild the image differently.
 3. **Register the GitHub App "Brain"** (Q-02): device flow on, Issues read and write, installed only on `BVLCQ/Brain`.
 4. **Turn Bugbot off** for the repository.
@@ -229,7 +236,8 @@ embeddings are verified; Portuguese keyword search is chosen. Claude Code and He
 pass the unattended restriction. Claude Code's Google connector can create, change and delete calendar events and read
 busy time, write Docs with suggestions, and upload text to Drive, but cannot set a private event mark, replace a Drive
 file in place, or send a binary. Brain now builds, reviews and merges on the owner's Forgejo: three PRs went through the
-AI reviewer and merge check, and 118 plan issues are open. **Still open:** the mirror and the intake wait on
-an owner answer (Q-24, Q-25) or the GitHub App; the preview deploys every merge on loopback and waits on the sign-in
-(Q-09, P2-02) and the owner's word to reach the tailnet; criterion 2 only the first UI PR in Phase 2 can
+AI reviewer and merge check, and 118 plan issues are open. **Still open:** the mirror and the intake wait on an owner
+answer (Q-26), the platform's gated mirror and identity (F-12, F-13) or the GitHub App; the preview deploys every merge
+on loopback and waits on the sign-in (Q-09, P2-02) and the owner's word to reach the tailnet; criterion 2 only the
+first UI PR in Phase 2 can
 prove. **Next:** Phase 1, starting with P1-01 History, presence and errors.

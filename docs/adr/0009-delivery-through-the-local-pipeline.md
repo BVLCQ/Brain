@@ -185,3 +185,17 @@ The platform retired that route afterwards (its rules R11 and R29): a PR on a pr
 Reviewer's approval, with no second reviewer and no owner stop. Brain's PRs #135 and #137 touched `script/data-gate`
 and went that way. The Reviewer's own checklist (it weakens, bypasses or exposes nothing) is what remains of the guard.
 Whether a change to the gate should also wait for the owner is F-6 in [`reports/phase-0.md`](../reports/phase-0.md).
+
+## Addendum (2026-12-12): who pushes the mirror, and the merge identity
+
+The owner answered two questions that §1 and §3 had left to a default (`docs/plan/QUESTIONS.md`, Q-24 and Q-25):
+
+- **The host pushes the mirror, not a workflow (Q-24 B).** §1 has Brain's `mirror.yml` push with a deploy key kept as a
+  Forgejo secret. Forgejo hands repository secrets to every run in the repository, including a branch's edited
+  workflow, so the platform's deployer pushes instead, after running `script/data-gate` on the exact range in a
+  container with no network. The key stays on the host. Brain drops `mirror.yml` when that ships; `script/mirror`
+  stays as the gate the deployer calls.
+- **The merge identity is the owner's GitHub no-reply (Q-25 A).** §3's "the same SHAs on GitHub `main`" needs a rebase
+  merge and an identity the gate accepts. The platform sets the `hermes` user's public address to the GitHub no-reply
+  identity the owner's commits carry, and merges Brain by rebase. The 24 commits already on `main` with the old
+  identity are Q-26.
