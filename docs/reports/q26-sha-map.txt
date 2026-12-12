@@ -1,0 +1,62 @@
+# Q-26 (2026-12-12): commits of Forgejo's main whose SHAs changed when the platform identity was rewritten
+# to the owner's GitHub no-reply address. Trees, messages, dates, names and parents are unchanged.
+# old SHA                                  new SHA                                  subject
+62dde16a98a4cab2ce8ccd1a6ef72457ea710b14 b75ee65b16f9c865a639acf7263beb76db81f2e4 Merge pull request #2 from extensions-rulings
+f41bc51bc486173cb5112d00a26cee9a8f737749 7f8cabf8aa09f5b72597dc0d76246eedd46e881b Close the review nits on the extension rulings
+c384420195690d399c99a21361f30df5462d8e39 66882ad206063de9d8193901061118975b4fa6d1 Merge pull request #3 from extensions-nits
+fab1b07abb052d1354c68cd54bd5ae61f6f23d5d 0e0774ccacf1fb9562948d09d5bb087a657d7777 Split P11-05 so no phase waits on a later one
+1e1c89e163d725d887336490aec9b9df7caea8b6 dd3efbd3824111aa11aab5c389b681dc80dc7ebe Fix review findings on PR #4 (round 1/2, fix)
+74ce177e00007aeb7985e5c48b869111c1808055 decbcc3e2e57c4d75be87cac8c3ef5b22d991cb9 Merge pull request #4 from extensions-deps
+e53a9af9d7db56c6e26e40a035eb60b166562816 2eda741b9a3a2f70b1a04386ba3d68ed63d947db Show P1-16's wait on P11-10 in the summaries
+4260bdfce622fd8a70d875fc0f953daa0c65b8fe 63f414580612166e3025865b3ba76734e2f058a6 Merge pull request #5 from extensions-p116
+de72a0168721d291028a08ea14f36e07c129ce1b 0dff51672e8d99bb994d1a051b455b9300084c9e Record Q-11 and Q-12, and open Q-13 to Q-22
+55baf8a00df9fb7f521bd0a56637446591690efc 4045f78858760cfc86d99dd99c832084f86a044e Add the Brain 3 wireframe of every screen
+207d2c2a9fa9ffb5bfa906cb415075bf00d87247 2d4ffb46a7a83235ce234ba5c35cdd9b55c21f8e Fix review findings on PR #6 (round 1/2, fix)
+fd0e3eb1e6613d5ad90553504feabef6b4981588 09233b07eaa7995bed971de9e600b4c069d9d085 Merge pull request #6 from docs/owner-answers-wireframe
+e7dcabb7e3fc6faeb672174e2d0a3109490c3e5c 0bf5f95f61151e7bc15812035ed7b2a9d9fa0e41 Run the plan in phase order and defer nothing (N-13)
+fa202d0b5b12f919a52a8b4a090589373fa3aa4c 5e93952cfd332562d738d525f66b8e6232fe286a Align the wireframe with N-13
+f1ca7aab5a0a0762e125e46f693e7de5e48e2558 5719c40adb6b41387883f4e32ba20dfcb76c4c1c Merge pull request #7 from docs/plan-in-run-order
+8acc603d4171367e7d76cdff3449b4424ae9995b 79a18d5806dbc3c04066d5d8bc7e5e4680abd3ef Run Brain's CI, data gate, mirror, intake and dependency check on Forg
+c842d3c989898950524b8fed499798b3ac929205 c8082c86b5f86d7f4f0aace172e0bf006ba7a395 Test: plant a CI-only failing test (negative control)
+0400fc4ec915061f88b78d670bffabea8a21a96e 00e17c00fc465f227d919fd8656efb2e5caeed55 Test: remove the planted failing test
+54de98c16bc7b7858c013697c5c56897181166e4 dd68577cf936eee0c5c26a5ac6133fea41d7c64f Keep the mirror off until the owner turns it on, and record Q-24 and Q
+973db7ff978de490979255ff5d5751b44c244701 bad46c9202bbf0c4bb6429b15aeafeb1a80295a2 Merge pull request #8 from p0-09-pipeline
+5c73f01812eff8225ac4a5648127648d27a32faa 69266c0e0548d77e6df45c614116bd15671cb218 Move the evidence upload, the issue and PR templates and the plan's ta
+102e1e973eea67e88265dbd2fe658f1c823ea36c a4d9fedeb00caf714113b47acd024d8d3d14aef9 Close the review findings on the pipeline PR: markers, tags, container
+90d6427dbe3d14440368b7ddad5f7683f0fbe26c 46c5a2b29f7c96a2fe477939b8c36777e041e5db Fix review findings on PR #128 (round 1/2, fix)
+da38d3ee211d2b9458efe419fe21577464fde25a 22e789d2c813a46b9dea02900f335eebbd46894d Merge pull request #128 from p0-09-pipeline
+71baf9977daa6ef3f6119e11578200d3de66c08c eeec3bde124102a75e08271b48877fbc94a96185 Prove what the agent's Google connector can do (P0-07)
+199267023ec2598832cf3d02a5251ace185f1282 c0bdccf1f563f35aba458579e3f2ce6fe5bc122b Merge pull request #129 from p0-07-report
+ad45d88a69af6e94f2b52ec31cc61eb27e1caf75 6a4cd4710f8701da297a717f456adf06b9b77d81 Write the Phase 0 report and close the review nits on the Google and p
+50be7cd1d1f992c11a2ac4e8427e8f8aba44b9ed 11b47c0b349516f7bee9d02def7eec73a1a02a79 Merge pull request #130 from p0-08-report
+4924260c1d5834a006f2ed31b1ec0276b251bb88 fa981d082c071c175632af42fe86441f58c9e8b2 Correct the Phase 0 report: criterion 2 is partly met, and Q-09 is ope
+aeed52b62ff6177c57a1e2bec81ef02a7872baf3 57d26c558c55f5b2e276024108687354b0f1a5b3 Take back the owner's "go" for the preview: ADR-0009 section 7 says it
+717536ccee088f9567c19a0b2f0e1835ad970960 07af08aa16d41b90217d154a605a911b7d7fc213 Merge pull request #132 from p0-08-nits-2
+ef33a87ec5ffedc68884920a962471bd5eefd2be ec630ad4a2e70823b69735ef97557500c269c6c7 Finish the Phase 0 corrections: the Jira summary and the roadmap
+7cf72f334a2e5dfbe59777e357ee323be759b44e a9d9dfe2fe6274af26ade0cdd3a9270c3f75ff81 Merge pull request #133 from p0-08-final
+6ed998965ee844e5aa68ef593b989c06bd8b3903 62805fe9c9b485df3ed99f097627e4c56adcb518 Name the two Phase 0 exceptions in the Jira summary and re-wrap it
+bb79cb871fea0e19bbd83473e69d4c20df4d65cf abc8cfb793ab1f6530b20786738d7e97df1ee402 Merge pull request #134 from p0-08-last
+253476539cca8d8bae7cde604119bfba2a187126 915b10e4efd97826d78009d57d5b25d092d9aace Say in the data gate's header what it does not check yet
+383bfc5bf5da493744c7e7a41e8bb1c82906ab60 1dafbe8737d00a9fc62399058d7c96eea7c12c23 Merge pull request #135 from p0-09-gate-note
+1a61fa72a02e8c3a0c5e3f2575aaf9f0a40a8ebb fe30b6e905ae9d6a546b5d9d46873752ff5d58b2 Record the first preview deploy of Brain in the Phase 0 report
+3c92f564b31f320026b9e09621eac102c932fd30 94c8eda14e61d2a1a4f74192151324e8c4aaecb8 Merge pull request #136 from p0-09-preview-docs
+57f7f5fc6f7cd5ca46a52e4d2d0973bc3d0f3688 9792269b2c2cd7461b3af325dd3c7e8e79fa25de Correct the data gate's header: identities are scanned, not allow-list
+7247040c0dd7144c96df8a3fe2196b5fc7748ff9 548834a5b2419b0e68f4e7cb525e6191cea328c9 Merge pull request #137 from p0-09-gate-header
+51e491f58d9f96bc8c9c5c25bcfe10374e569693 7d91ca1cf70e32c81e48317392206ff86dcf932a Bring the Phase 0 report's verdict and Jira summary in line with the p
+5bf92d85627a89168f7548125e6151da6de0eef0 a9880223cb0bb6ed6bc68c5ddde5f909d6dea9a7 Merge pull request #138 from p0-09-report-sync
+91d6cefa819d6f748edad4f075ec12a4b17d58e1 2ad3559207b628be99efcaaf2a5ffb69c0e805df Say the second reviewer no longer exists, where the plan names it
+5cf00e175d1cd8d8f301d4a7d1faf34873b86669 a20d6cb6c72945cc65dd065ddfc92ad0d8f05bb4 Merge pull request #139 from p0-09-guards-row
+aab90a28dafdab7333e575c4189c98267c67ef20 7c9534e1ae332a0ca46bd577031773e14df7cee9 Add an addendum to ADR-0009: the second reviewer is retired
+5c7a32dfa28b66e20ea16348f1cafc429e1a9755 f4addeee214f94d956c700d6c82b87a11801e4b2 Merge pull request #140 from p0-09-second-reviewer
+485f7daceeb0ca995cea0ed42420903022b43ee0 b286657b949ab57fd5678cb0c3859b702736fe15 Name migrations in the ADR-0009 addendum's list of second-review paths
+c9b7770bac898a675ed2c8cd81e87c0c1c66caca 847571974f6a49813cc766705013d61d9675fc17 Merge pull request #141 from p0-09-addendum-fix
+8f47c4886e1c21a3c6aa76f898aae6ad56576484 e373935812b9a94e185ac096b6719ed8cf25d725 Name migrations in the questions file's second-reviewer note
+42f74403f9991958a3f6f87906f33cd71582b7ae e63c88b3dd7e83edf13c7a50ba59701e6d6fe9f2 Merge pull request #142 from p0-09-qrow-fix
+4fa05fc29cd4f519a1ccc124abd1f74063e81f51 7087e4963f6a49e4b9a248165c08cfadae24ca8e Record the owner's answers to Q-24 (B) and Q-25 (A), and open Q-26
+367dda78c631309febe504516fd882faac2b902b e3beefbcd4bc52164f2fce5d0ff0e33b79173761 Merge pull request #143 from p0-09-q24-q25
+9fcf2a43ccef032580f0044d956c742182e0c4ae 1754a05e96532e6709c81f6cbbcc5cbdabb6aacb Keep the options of Q-24 and Q-25 under Answered, and fix three nits
+bc4bf9faa93cef5a9f0b1822b154a420fe052117 5fe82db3a0c0f86f6dd8aa2426629ff8eb6215af Merge pull request #144 from p0-09-q-tables
+55cb5aba2df54903e46d3e4c574f1b4c16ef753c 801694aef7394145e58b5adce4cadc635301ecbc Record that the platform's gated mirror shipped, and correct what scri
+d11b86985b3bde86bc6b713bf95e3f238ea10853 e32a393903b9931b66fb23a221849f8d2474138e Merge pull request #145 from p0-09-f12-shipped
+5ec9cf596012f3e017106cf6e75589d4acba87a3 64401006381267e5cdf2458c6755f4f37c66d124 Complete F-4's list of what the mirror's switch-on changes, and the Q-
+624b9d46a3af6e129e5f7a0153d0572aaaf3d5f6 90a5e52ef9448133334ec3aca812e2dbce22e5ee Merge pull request #146 from p0-09-f4-list

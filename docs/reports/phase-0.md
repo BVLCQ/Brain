@@ -16,10 +16,11 @@ file, but no PR has carried real screenshots and a video yet. Phase 1 has no UI,
 UI PR (Phase 2) is its real test; it is tracked as F-11. **Exit criterion 8 is partly met by design**, and the phase file
 allows that if the report names what blocks the move (§6).
 
-Not everything in P0-09 is met. **The mirror to GitHub is off, the public intake is off, and the preview runs on
-loopback only:** every merge to `main` now deploys it by itself (§6), but it is not on the tailnet. Each has a named
-blocker (§6), and the phase file says P0-09 never blocks Phase 1. Two blockers are platform behaviour I found by
-running it for real, and they were Q-24 and Q-25, which the owner has since answered (B and A, §11).
+Not everything in P0-09 is met. **The mirror to GitHub is off, and the preview runs on loopback only:** every merge
+to `main` now deploys it by itself (§6), but it is not on the tailnet. Each has a named blocker (§6), and the phase file
+says P0-09 never blocks Phase 1. Two blockers were platform behaviour I found by running it for real, Q-24 and Q-25,
+which the owner answered (B and A, §11). On 2026-12-12 he also answered Q-26 (A), and the rewrite it asked for is done;
+the public intake is on, with the GitHub App registered.
 
 ## 2. What shipped
 
@@ -109,9 +110,9 @@ options table and the `phase-N` label; a second run opened none.
 | CI is real | **met** | §4 |
 | The gate holds | **partly** | The Forgejo gate went red on a canary (§4). The mirror's refusal of a range with a canary is proven by `test/cli/mirror_test.rb` (a planted term pushes nothing), **not** by a Forgejo dry run: the mirror is off (Q-24, Q-25), and a canary on `main` is exactly what must never exist. The canary never reached GitHub: nothing did |
 | The platform guards hold | **not exercised** | **There is no second reviewer to exercise:** the platform retired that route (R11, R29; `bin/merge-check` says "no second reviewer; protected-path PRs merge on green CI and Reviewer approval"). Two Brain PRs that touch `script/data-gate` (#135, #137) each got one Reviewer verdict, with its gate checklist ("no CI step, check, hook … weakened or bypassed"), and merged. The phase file's item names a guard the platform no longer has. A red `test-main` blocking the next merge was not tried (it would need a red `main`). **Observed instead:** a stopped lane (FJ#9, and Factory #120) is **not** sent to the owner. Its comment says "Nothing is queued and the owner is not asked", which is the opposite of the item |
-| Review and merge work | **partly** | The reviewer posts a verdict and a status, and the merge check merged three PRs. But it merges with a **merge commit, not a rebase**, written as `hermes@noreply.<the tailnet host>` (Q-25), so "the same SHAs on GitHub `main`" cannot hold |
+| Review and merge work | **partly** | The reviewer posts a verdict and a status, and the merge check merges. Since 2026-12-12 the `hermes` user writes the owner's GitHub no-reply identity (F-13), the 59 older commits that carried the platform address were rewritten (Q-26), and Brain's default merge style is rebase. **Open:** the merge check still sends a merge commit until Factory #153 (`merge_style: rebase` for Brain) merges, so "the same SHAs on GitHub `main`" holds only after it |
 | GitHub's jobs ran | **not met** | Nothing is mirrored. GitHub `main` is 32 commits behind Forgejo |
-| Intake works | **not met** | Waits for the GitHub App (owner item). `intake.yml` is off until `INTAKE_ENABLED` is `on`; its script is tested against fakes, and a review found and closed a marker-injection hole |
+| Intake works | **partly** | The GitHub App is registered as "Brain (BVLCQ)" ("Brain" is taken) and installed only on `BVLCQ/Brain` (Q-02); its ID and key are Forgejo secrets, `INTAKE_ENABLED` is `on`, and a dispatched run went green on `90a5e52`. **Open:** a demo-text GitHub issue copied into Forgejo, and the comment after its fix reaches the mirror, which needs the mirror on |
 | The preview deploys | **partly** | Factory #124 turned `deploy: on` for Brain, with `tailnet: false`. Its first deploy of `bb79cb87` failed (`App brain does not exist`: the platform had no Dokku app for Brain); `bin/bootstrap --only dokku`, the runbook's way, created it, bound to loopback; `bin/deployer deploy brain bb79cb871fea…` then ended `brain bb79cb87: live` in the deployer log, and `curl http://127.0.0.1:8105/release` returns `bb79cb871fea0e19bbd83473e69d4c20df4d65cf`, `/up` 200. **A merge deploys it by itself:** the next three merges (#135, #136, #137) each ended `live` in the deployer log with no manual step (`383bfc5b`, `3c92f564`, `7247040c`), and `/release` returns `7247040c0dd7144c96df8a3fe2196b5fc7748ff9`, the head of `main` after #137. **Not met:** "over the tailnet" (the reviewer refused it: Brain's HTML routes have no sign-in until Q-09 and P2-02, and the owner has not said so), and a planted bad build leaving the old release serving (the platform's self-tests cover it; not run for Brain). A failed SHA is not retried: the first one needed `bin/deployer deploy brain <sha>` |
 | The docs agree | **met** | `bin/ci` and `script/check_agents_docs` are green; AGENTS.md, workflow.md, live-testing.md, stack.md and MASTER-PROMPT.md no longer describe a GitHub transition. What still says "Bugbot" is history: decisions, the roadmap's owner checkpoints and the Jira cards |
 
@@ -166,8 +167,8 @@ test that refuses a tailnet name, a private-network address or the registry host
 
 | Question | Default in force |
 |---|---|
-| Q-24 who holds the mirror's deploy key | was A with the mirror **off**; answered B on 2026-12-12 (§11). The platform's gated mirror shipped the same day (F-12). The mirror is still off until Q-26 is answered, F-12's tags are decided and the owner's steps of F-4 are done |
-| Q-25 which identity Forgejo's merge writes | was none, the mirror off; answered A on 2026-12-12 (§11). The mirror is still off until Q-26 is answered |
+| Q-24 who holds the mirror's deploy key | was A with the mirror **off**; answered B on 2026-12-12 (§11). The platform's gated mirror shipped the same day (F-12). Q-26 is answered and done; the mirror is still off until F-12's tags are decided and the owner's steps of F-4 are done |
+| Q-25 which identity Forgejo's merge writes | was none, the mirror off; answered A on 2026-12-12 (§11). The identity step is done (F-13); the rebase step waits on Factory #153 (F-7) |
 | Q-02 the GitHub App | the intake is off |
 | Q-09 how the preview signs in | A (`BRAIN_PREVIEW=1` signs the demo owner in), **not yet answered**; P2-02 builds it. Q-09 was filed under "Answered" by mistake and is back under "Open" |
 
@@ -178,44 +179,41 @@ test that refuses a tailnet name, a private-network address or the registry host
 - **Q-25** Which identity does Forgejo's merge write on `main`? **Answered A** (2026-12-12): the platform sets that
   user's address to the GitHub no-reply identity the owner's commits carry, and merges Brain by rebase. The gate does
   not refuse the present identity (§8, item 5).
-- **Q-26** (new) What happens to the 24 commits already on `main` that carry that identity? Q-25 does not reach them,
-  and the mirror's first push would publish the tailnet's name with them. Recommended: A, rewrite them once, before the
-  first push, done by the owner or the platform (a force-push of a protected branch is not the builder's to do).
+- **Q-26** What happens to the commits already on `main` that carry that identity? **Answered A** (2026-12-12) and
+  done the same day, on the owner's instruction: Forgejo's `main` moved from `624b9d4` to `90a5e52` with the same trees,
+  messages and dates; the 59 changed SHAs are in [`q26-sha-map.txt`](q26-sha-map.txt). SHAs this report cites from
+  before that day are the old ones.
 
 ## 12. Open follow-ups
 
 | # | Item | Owner |
 |---|---|---|
-| F-1 | Factory #120 (the Dockerfile behind the `ci-ruby` image) is `stopped` because a Dockerfile is protected. Until it merges, the image in the registry has no source in `main` | owner |
+| F-1 | **Done.** Factory #120 (the Dockerfile behind the `ci-ruby` image) merged on 2026-12-12, and Brain's `CI_IMAGE` names the image it builds | — |
 | F-2 | Put the preview on the tailnet (`tailnet: true` in `apps.yml`) only after Brain has a sign-in (Q-09, P2-02) and the owner says so. Also: `bin/backup` fails as a whole when a sqlite app has no running web container (the reviewer's nit on Factory #124); Brain's container runs now, so watch it | platform, owner |
 | F-3 | zizmor's online audits (impostor commits, known-vulnerable actions): a GitHub job with a token, once the mirror runs | builder, after F-4 |
-| F-4 | Turn the mirror on, once F-13 and Q-26 are done and F-12's tags are decided: add the host's deploy key on GitHub, set `mirror` and `mirror_gate` for Brain in the platform's `apps.yml`, protect GitHub `main` so only that key pushes. Then drop Brain's `mirror.yml`, `script/mirror` with its tests (`test/cli/mirror_test.rb` and the mirror cases of `test/static/ci_hardening_test.rb`) and the `MIRROR_*` settings, fix the "Remotes" bullet of AGENTS.md (F-8), the `mirror.yml` row of `docs/engineering/testing.md` (line 145), the `mirror.yml` row of the data-gate table in `docs/engineering/workflow.md` (line 145, to be replaced by the deployer's gate run), a dated line in ADR-0009's addendum that the deployer is the one publisher (§ "only Brain's gated `mirror.yml` ever publishes" stays as history, ADRs being append-only) and the phase file's step 2 bullet for `mirror.yml`, which still says the workflow pushes with the deploy key | owner, then platform, then builder |
-| F-5 | Register the GitHub App "Brain", then set `INTAKE_ENABLED=on` | owner |
-| F-6 | Platform guards: make a stalled or stopped lane reach the owner. (The second reviewer the phase file names was retired by the platform, R11/R29: say whether a gate change should wait for the owner instead) | platform, owner |
-| F-7 | The merge check merges with a merge commit; ADR-0009 §3 says rebase. Q-25 A asks for rebase for Brain: `bin/merge-check` (a protected path) and the repository's default merge style | platform, owner's ok |
-| F-8 | Re-wrap the "Upload" bullet in AGENTS.md (a protected file; the edit needs the owner's consent) | owner |
-| F-9 | Two stale `dependabot/*` branches remain on GitHub (no PRs) | owner or builder with the mirror |
+| F-4 | Turn the mirror on, once Factory #153 has merged and F-12's tags are decided (F-13 and Q-26 are done): add the host's deploy key on GitHub, set `mirror` and `mirror_gate` for Brain in the platform's `apps.yml`, protect GitHub `main` so only that key pushes. Then drop Brain's `mirror.yml`, `script/mirror` with its tests (`test/cli/mirror_test.rb` and the mirror cases of `test/static/ci_hardening_test.rb`) and the `MIRROR_*` settings, fix the "Remotes" bullet of AGENTS.md (F-8), the `mirror.yml` row of `docs/engineering/testing.md` (line 145), the `mirror.yml` row of the data-gate table in `docs/engineering/workflow.md` (line 145, to be replaced by the deployer's gate run), a dated line in ADR-0009's addendum that the deployer is the one publisher (§ "only Brain's gated `mirror.yml` ever publishes" stays as history, ADRs being append-only) and the phase file's step 2 bullet for `mirror.yml`, which still says the workflow pushes with the deploy key | owner, then platform, then builder |
+| F-5 | **Done** (2026-12-12): the App "Brain (BVLCQ)" is registered and installed on `BVLCQ/Brain` only, and `INTAKE_ENABLED` is `on` (§6) | — |
+| F-6 | Platform guards: make a stalled or stopped lane reach the owner. The owner's answer on the gate (2026-12-12): **a change to `script/data-gate` does not wait for him.** It merges on green CI and the Reviewer's approval, like any other; the mirror runs GitHub `main`'s copy of the gate before the commit's own, so a weakened gate cannot publish by itself | platform |
+| F-7 | Rebase merges for Brain (Q-25 A), with the owner's ok (2026-12-12). Brain's default merge style is `rebase`; `bin/merge-check` sends each app's `merge_style` once Factory #153 merges | platform |
+| F-8 | **Done** in this PR, with the owner's consent (2026-12-12): the "Upload" bullet of AGENTS.md is re-wrapped. The "Remotes" bullet is F-4's | — |
+| F-9 | **Done** (2026-12-12): the two stale `dependabot/*` branches are deleted from GitHub; `main` is its only branch | — |
 | F-10 | `script/data-gate` should fail closed on any author or committer outside an allow-list (the owner's no-reply identity and the one Q-25 settles). It touches the gate, so it is the kind of change the owner may want to see (F-6). Phase 1 can start without it; the mirror cannot be turned on without it | builder, with F-4 |
 | F-12 | The gated mirror in the platform's deployer. **Done for `main` on 2026-12-12** (platform PRs #130 and #148): the deployer runs Brain's `script/data-gate` on the exact range in a container with no network and the term file read-only, GitHub `main`'s copy of the gate first and the commit's own second, and pushes only on a clean result, never forced, for Rails apps only. **Still open: the version tags** (`mirror_tags` is refused until the deployer pushes tags), which the install URL and the releases need. Brain's entry keeps `mirror: null` until F-4 | platform |
-| F-13 | Make the `hermes` user's address public on Forgejo and set it to the GitHub no-reply identity (Q-25 A). Today it is hidden, which is why Forgejo writes `hermes@noreply.<host>` | platform, owner's ok |
+| F-13 | **Done** (2026-12-12, the owner's ok): the `hermes` user's address is the owner's GitHub no-reply identity, and public. It writes every app's merges, not only Brain's | — |
 | F-11 | Exit criterion 2: capture and upload real screenshots and a video on a PR. It happens with the first UI PR in Phase 2 (P2-01 has the style guide to capture) | builder |
 
 ## 13. The owner's next steps
 
-1. **Answer Q-26** (QUESTIONS.md): what to do with the 24 commits already on `main` that carry the platform's identity.
-   Q-24 (B) and Q-25 (A) are answered. With Q-26, the platform's F-12 and F-13 and the term list (item 5), they unlock
-   the mirror, GitHub's post-merge jobs and the install URL.
-2. **Decide Factory #120** (F-1): merge it, or tell me to rebuild the image differently.
-3. **Register the GitHub App "Brain"** (Q-02): device flow on, Issues read and write, installed only on `BVLCQ/Brain`.
-4. **Turn Bugbot off** for the repository.
-5. **Add the tailnet's name to the private term list** and upload it again to both secrets (Forgejo
-   `BRAIN_PRIVATE_TERMS` and GitHub's). This matters more than the plan said: until it is there, the gate lets the
-   merge identity through (§8, item 5).
-6. **Empty Drive's Trash** if retention matters (the Google probes left throwaways there).
-7. **Answer Q-09** (how the preview signs in; the default is A). Nothing needs it before Phase 2, where P2-02 builds
-   the sign-in.
-8. **J-09:** tell me if you would rather relax "a Drive file is updated in place" for exports. Without a change, the
-   Markdown export goes to Drive as a Doc and the HTML export stays local (or in a Drive for desktop folder).
+Done on 2026-12-12: Q-26 (A, and the rewrite), Factory #120, the GitHub App (Q-02), Bugbot off, the tailnet's name in
+the private term list (and both secrets), Q-09 (A), F-6, F-8, F-9 and F-13. Drive's Trash stays as it is (the owner:
+it does not matter). What is left:
+
+1. **J-09:** keep "a Drive file is updated in place" for exports, or relax it. Without a change, the Markdown export
+   goes to Drive as a Doc and the HTML export stays local (or in a Drive for desktop folder).
+2. **The tags (F-12):** whether the platform's deployer should push Brain's `v*` tags. The install URL and the releases
+   need them; until then the mirror carries `main` only.
+3. **Turning the mirror on (F-4):** add the host's deploy key on GitHub, then Brain's `mirror` and `mirror_gate` in the
+   platform's `apps.yml`, once Factory #153 has merged.
 
 ## 14. Next phase: the first three tasks
 
@@ -236,7 +234,7 @@ embeddings are verified; Portuguese keyword search is chosen. Claude Code and He
 pass the unattended restriction. Claude Code's Google connector can create, change and delete calendar events and read
 busy time, write Docs with suggestions, and upload text to Drive, but cannot set a private event mark, replace a Drive
 file in place, or send a binary. Brain now builds, reviews and merges on the owner's Forgejo: three PRs went through the
-AI reviewer and merge check, and 118 plan issues are open. **Still open:** the mirror and the intake wait on an owner
-answer (Q-26), the platform's identity step (F-13), the tags of its gated mirror (F-12) or the GitHub App; the preview deploys every merge
-on loopback and waits on the sign-in (Q-09, P2-02) and the owner's word to reach the tailnet; criterion 2 only the
-first UI PR in Phase 2 can prove. **Next:** Phase 1, starting with P1-01 History, presence and errors.
+AI reviewer and merge check, and 118 plan issues are open. **Still open:** the mirror waits on rebase merges (Factory
+#153), the tags of the gated mirror (F-12) and the host's deploy key on GitHub; the intake is on, and its end-to-end
+proof waits on the mirror; the preview deploys every merge on loopback and waits on the sign-in (P2-02, Q-09 A) and the
+owner's word to reach the tailnet; criterion 2 only the first UI PR in Phase 2 can prove. **Next:** Phase 1, starting with P1-01 History, presence and errors.

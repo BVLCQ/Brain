@@ -207,3 +207,9 @@ The first bullet above says `script/mirror` "stays as the gate the deployer call
 the commit, with GitHub `main`'s copy of the gate first and the commit's own second, and it does the push. Nothing calls
 `script/mirror`, so it goes away with `mirror.yml`, together with its tests. The deployer pushes `main` only: the version
 tags wait for the platform's `mirror_tags` (F-12 in `docs/reports/phase-0.md`).
+
+### Q-26, 2026-12-12
+
+The owner answered Q-26 with A: the commits of Forgejo's `main` that carried the platform address were rewritten once
+to his GitHub no-reply identity, before any mirror push. The same day the `hermes` user took that address (F-13), so
+future merges and server-side rebases write it too. The old SHAs are listed in `docs/reports/q26-sha-map.txt`.

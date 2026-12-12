@@ -136,40 +136,6 @@ user-made pages have none.
 
 **Default until the owner answers:** A.
 
-### Q-26 What happens to the 24 commits already on `main` that carry the platform's identity? (2026-12-12)
-
-Q-25's answer changes who writes **future** merges. It does not touch the commits already on Forgejo's `main`: 24 of
-its 74 carry `hermes@noreply.<the tailnet host>` as author or committer. The mirror pushes `main`'s whole range, so the
-first push would publish that address, and with it the owner's tailnet name, unless something else deals with them.
-(Counted with `git log origin/main --format='%ae %ce'` on 2026-12-12.)
-
-| Option | Trade-off |
-|---|---|
-| **A** Rewrite those commits once on Forgejo's `main` (author and committer to the GitHub no-reply identity), before the mirror's first push | the same SHAs everywhere afterwards; every SHA cited in the reports and PR bodies changes, open PRs are rebased, and it needs a force-push of a protected branch, which the owner or the platform does, never the builder ← **recommended**, because nothing public depends on those SHAs yet and it never gets cheaper |
-| **B** Publish a clean start: GitHub's `main` gets one commit with the tree at the cutover, and the mirror pushes only what follows | no rewrite on Forgejo; GitHub's history is shorter, and its SHAs differ from Forgejo's before the cutover for good, so "the same SHAs" holds only from there on |
-| **C** Publish them as they are | nothing to do; the tailnet's name becomes public. The term list (an owner item) would make the gate refuse this, so C only works with the name off the list |
-| **D** The mirror rewrites the commits' identities on the way out, for this range only (Q-25's option C) | no change on Forgejo; GitHub and Forgejo disagree on the SHAs of that range, and the rewrite step is code that must never leak |
-
-**Default until the owner answers:** the mirror stays off (`MIRROR_ENABLED` unset, `mirror: null` in the platform's
-`apps.yml`). Nothing is published.
-
-### Q-09 How does the Dokku preview sign in? (2026-12-09)
-
-A-13 puts a bakery-demo preview on the tailnet after every merge, so the owner can check changes from his phone.
-The platform's local Dokku has no identity layer (an untrusted local process can forge a header), and Brain's session
-needs a user. The preview holds only the bakery demo, so no owner data is at stake. Options:
-
-- **A ← recommended.** The preview starts with `BRAIN_PREVIEW=1`, which signs the demo owner (`voce`) in on arrival. The
-  switch exists only when that variable is set, the image carries no real data, and the preview is reachable only
-  on the tailnet. Nothing else about the session changes, and `/dev/session` stays development-only.
-- **B.** The preview signs in with a one-time link the deployer posts to the owner channel. More work, and the
-  link expires.
-- **C.** The preview shows only `/release` and `/up`; the owner checks the UI locally. The phone check of A-13
-  is lost.
-- **D.** No preview: evidence from the PR only.
-
-The work continues on A until he answers. P2-02 (the owner session) builds the sign-in; P0-09 only needs `/release`.
-
 ## Interpretations waiting for the owner's nod
 
 These ADRs and spec sections record how the builder read rulings that pulled in different directions. They hold until
@@ -215,6 +181,13 @@ Brain's repo issues."
   to every public repository its owner can write to.
 
 See [`../spec/06-doors.md`](../spec/06-doors.md) §8 and P6-07.
+
+**Registered on 2026-12-12.** GitHub app names are global and "Brain" was taken, so the app is **"Brain (BVLCQ)"**
+(slug `brain-bvlcq`, App ID 6187293, client ID `Iv23linIAsXI6WOyiisD`; both are public identifiers). Device flow is on,
+its permissions are Issues read and write (and the metadata read GitHub adds), it has no webhook and no events, and it
+is installed only on `BVLCQ/Brain`. Its private key went straight into the Forgejo secrets `BRAIN_APP_ID` and
+`BRAIN_APP_PRIVATE_KEY`; its client secret was not kept (device flow does not use one, and GitHub issues a new one on
+request).
 
 ### Q-03 Where do local embeddings run? (2026-11-30)
 
@@ -273,6 +246,26 @@ Brain 2 shipped 2.65.1 to 2.69.2 (PRs `#266`–`#275`, 2026-12-02 to 2026-12-08)
 3. **The freeze** is reconfirmed: Brain 2 takes bug fixes only (A-04).
 
 Every change is mapped in [`12-v2-defects-and-fixes.md`](../reference/v2/12-v2-defects-and-fixes.md).
+
+### Q-09 How does the Dokku preview sign in? (2026-12-09)
+
+A-13 puts a bakery-demo preview on the tailnet after every merge, so the owner can check changes from his phone.
+The platform's local Dokku has no identity layer (an untrusted local process can forge a header), and Brain's session
+needs a user. The preview holds only the bakery demo, so no owner data is at stake. Options:
+
+- **A ← recommended.** The preview starts with `BRAIN_PREVIEW=1`, which signs the demo owner (`voce`) in on arrival. The
+  switch exists only when that variable is set, the image carries no real data, and the preview is reachable only
+  on the tailnet. Nothing else about the session changes, and `/dev/session` stays development-only.
+- **B.** The preview signs in with a one-time link the deployer posts to the owner channel. More work, and the
+  link expires.
+- **C.** The preview shows only `/release` and `/up`; the owner checks the UI locally. The phone check of A-13
+  is lost.
+- **D.** No preview: evidence from the PR only.
+
+The work continues on A until he answers. P2-02 (the owner session) builds the sign-in; P0-09 only needs `/release`.
+
+**Answer: A (the owner, 2026-12-12).** The default stands: the preview starts with `BRAIN_PREVIEW=1`, which signs the
+demo owner in. P2-02 builds it.
 
 ### Q-10 Brain 3 as a Core plus extensions (2026-12-11)
 
@@ -384,3 +377,30 @@ public on Forgejo (it is hidden today, so Forgejo writes `hermes@noreply.<host>`
 the merge check (a protected path), and the repository's default merge style. It does **not** reach the 24 commits
 already on `main`: that is Q-26. Still wanted whatever the answers: the tailnet's name on the term list, and the gate
 failing closed on identities outside an allow-list (F-10).
+
+### Q-26 What happens to the 24 commits already on `main` that carry the platform's identity? (2026-12-12)
+
+Q-25's answer changes who writes **future** merges. It does not touch the commits already on Forgejo's `main`: 24 of
+its 74 carry `hermes@noreply.<the tailnet host>` as author or committer. The mirror pushes `main`'s whole range, so the
+first push would publish that address, and with it the owner's tailnet name, unless something else deals with them.
+(Counted with `git log origin/main --format='%ae %ce'` on 2026-12-12.)
+
+| Option | Trade-off |
+|---|---|
+| **A** Rewrite those commits once on Forgejo's `main` (author and committer to the GitHub no-reply identity), before the mirror's first push | the same SHAs everywhere afterwards; every SHA cited in the reports and PR bodies changes, open PRs are rebased, and it needs a force-push of a protected branch, which the owner or the platform does, never the builder ← **recommended**, because nothing public depends on those SHAs yet and it never gets cheaper |
+| **B** Publish a clean start: GitHub's `main` gets one commit with the tree at the cutover, and the mirror pushes only what follows | no rewrite on Forgejo; GitHub's history is shorter, and its SHAs differ from Forgejo's before the cutover for good, so "the same SHAs" holds only from there on |
+| **C** Publish them as they are | nothing to do; the tailnet's name becomes public. The term list (an owner item) would make the gate refuse this, so C only works with the name off the list |
+| **D** The mirror rewrites the commits' identities on the way out, for this range only (Q-25's option C) | no change on Forgejo; GitHub and Forgejo disagree on the SHAs of that range, and the rewrite step is code that must never leak |
+
+**Default until the owner answers:** the mirror stays off (`MIRROR_ENABLED` unset, `mirror: null` in the platform's
+`apps.yml`). Nothing is published.
+
+**Answer: A (the owner, 2026-12-12), done the same day.** The rewrite ran in a fresh clone over `6f1ed12..main`
+(GitHub's `main`, which carried none of them, is untouched): the platform address became the owner's GitHub no-reply
+identity on author and committer, nothing else. Checked before the push: the same 82 commits, every tree in the same
+order, the same messages, dates, names and parent structure, `6f1ed12` still an ancestor, no tailnet name left in any
+identity, and the data gate, run the way the mirror runs it, clean on the new range with the tailnet name on the term
+list (and exit 4 on the old range). Forgejo's `main` moved from `624b9d4` to `90a5e52` with a lease on the old SHA,
+the branch protection lifted for the push only and restored identical. 59 SHAs changed; the old ones are in
+[`../reports/q26-sha-map.txt`](../reports/q26-sha-map.txt), and a bundle of the old `main` is kept on the host. No PR was
+open.
