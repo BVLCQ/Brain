@@ -13,9 +13,10 @@
 #
 # Exit codes: 0 clean · 4 finding · 1 error (fails closed).
 #
-# What it does NOT check yet: the author and committer identity of the commits in a range. A term is refused wherever it
-# appears in a name, an address or a message, but an identity that is on no term list passes, so a merge commit written
-# by the platform's Forgejo user (an address that names the owner's tailnet) is "clean" until its host is on the list.
+# What it does NOT check yet: that each author and committer identity is on an allow-list. It scans the name and the
+# mail domain of every identity that is new to the public side against the term list, but it never asks whether the
+# identity is one the owner expects, and it skips the local part of an address. So an identity whose host is on no term
+# list passes: a merge commit by the platform's Forgejo user, whose address names the owner's tailnet, was "clean".
 # That is why the mirror stays off (Q-25, F-10 in docs/reports/phase-0.md).
 
 require "json"
