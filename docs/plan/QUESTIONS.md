@@ -356,10 +356,11 @@ step can read the key before any review. The platform's rails plan (Q1) saw the 
 
 **Answer: B (the owner, 2026-12-12).** The platform's host deployer pushes the mirror, after running Brain's
 `script/data-gate` on the exact range in a container with no network. The deploy key stays on the host and never enters
-Forgejo, so no workflow run can read it. Brain drops `mirror.yml`, and `script/mirror` stays as the gate the deployer
-calls. This is the platform's own Q1 A (`docs/plans/rails-apps.md`, in the platform repository). What it needs: the
-gated mirror in the deployer (`mirror_gate`, `mirror_tags`), then the owner's one step of adding the deploy key on
-GitHub. Until it ships, and until Q-25's items and Q-26 are done, the mirror stays off.
+Forgejo, so no workflow run can read it. Brain drops `mirror.yml` and `script/mirror`: the deployer runs Brain's `script/data-gate`
+itself, over GitHub's `main` to the commit, and does the push. This is the platform's own Q1 A (`docs/plans/rails-apps.md`,
+in the platform repository). **Shipped on the platform on 2026-12-12** (its PRs #130 and #148): the gated mirror for
+`main`, Rails apps only. Still to come: the version tags (`mirror_tags` is refused until the deployer pushes tags), then
+the owner's one step of adding the deploy key on GitHub. Until Q-25's items and Q-26 are done, the mirror stays off.
 
 ### Q-25 Which identity does Forgejo's merge write on `main`? (2026-12-12)
 

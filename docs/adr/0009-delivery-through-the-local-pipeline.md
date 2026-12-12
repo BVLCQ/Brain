@@ -199,3 +199,11 @@ The owner answered two questions that §1 and §3 had left to a default (`docs/p
   merge and an identity the gate accepts. The platform sets the `hermes` user's public address to the GitHub no-reply
   identity the owner's commits carry, and merges Brain by rebase. The 24 commits already on `main` with the old
   identity are Q-26.
+
+### Correction, 2026-12-12 (the same day)
+
+The first bullet above says `script/mirror` "stays as the gate the deployer calls". It does not. The platform's deployer
+(its PRs #130 and #148) runs Brain's `script/data-gate` itself, in a container with no network, over GitHub's `main` to
+the commit, with GitHub `main`'s copy of the gate first and the commit's own second, and it does the push. Nothing calls
+`script/mirror`, so it goes away with `mirror.yml`, together with its tests. The deployer pushes `main` only: the version
+tags wait for the platform's `mirror_tags` (F-12 in `docs/reports/phase-0.md`).
