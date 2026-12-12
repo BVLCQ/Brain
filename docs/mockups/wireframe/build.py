@@ -34,7 +34,7 @@ SECTIONS = [
     ("G", "Core · Configurações", "O Core é dono das seções; Memória (hindsight) e Repositórios (git_repos) vêm de extensões.", lib.CORE_C),
     ("H", "Core · Plataforma de extensões", "Instaladas, Loja, instalar, cadeias, desligar, criar com o agente, modo desenvolvedor.", lib.CORE_C),
     ("I", "Core · Configuração (wizard) e importação", "Os 12 passos, com os novos O que você quer usar e Instalar como app, e a importação do Brain 2 (extensão).", lib.CORE_C),
-    ("K", "Core · Estados e depois do 3.0", "Falhas, banners, jobs ao vivo, toasts, modo seguro, e o Time (depois do 3.0).", lib.CORE_C),
+    ("K", "Core · Estados", "Falhas, banners, jobs ao vivo, toasts e modo seguro.", lib.CORE_C),
 ]
 
 
@@ -45,7 +45,7 @@ def build(only=None):
     s = W(measure=lambda line, size, family: len(line) * size * (0.60 if family == 5 else 0.56), seed=7, prefix=lib.P)
     s.t(0, -170, "Brain 3 · wireframe completo · Core + extensões", 44, lib.INK)
     s.t(0, -108, "Todas as telas do 3.0 com a demo Forno & Farinha. Borda azul = Core. Borda e caixas laranja tracejadas = extensão "
-            "(somem quando ela é desligada). Cinza tracejado = depois do 3.0. Notas numeradas à direita de cada tela.", 18, lib.MUTE)
+            "(somem quando ela é desligada). Tudo aqui sai pronto no Brain 3 (N-13). Notas numeradas à direita de cada tela.", 18, lib.MUTE)
     y = 0
     placed = []
     full_w = 2 * COLW + COLGAP

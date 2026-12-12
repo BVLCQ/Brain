@@ -160,7 +160,7 @@ def cfg_memoria(s, fx, fy):
     H = 900
     with screen(s, "cfg-memoria", "G06", fx, fy, H):
         x, y, w = settings(s, "cfg-memoria", fx, fy, H, "Memória", "a tela inteira vem da extensão hindsight")
-        xzone(s, x, y, w, 448, "hindsight", "tela inteira")
+        xzone(s, x, y, w, 486, "hindsight", "tela inteira")
         x += 12
         w -= 24
         y += 14
@@ -178,7 +178,8 @@ def cfg_memoria(s, fx, fy):
         mk(s, x - 26, y + 20, 2)
         y = table(s, x, y + 18, [("Slot", 140), ("Provedor", 150), ("Modelo", 130), ("Onde", 160), ("Chave", w - 700), ("", 120)], [
             ["Embeddings", "LM Studio", "bge-m3", "nesta máquina", "-", ("btn", "testar")],
-            ["LLM", "-", "-", "-", "ausente", ""], ["Reranker", "rrf", "-", "nesta máquina", "-", ""]], rh=34)
+            ["LLM", "-", "-", "-", "ausente", ""], ["Reranker", "rrf", "-", "nesta máquina", "-", ""],
+            ["Decisor", "MLX", "qwen-decide", "nesta máquina (Mac)", "-", ("btn", "testar")]], rh=34)
         y += 18
         hw = (w - GAP) / 2
         yb = box(s, x, y, hw, 150, "Bancos")
@@ -238,9 +239,6 @@ def cfg_conexoes(s, fx, fy):
         dot(s, x + 14, yb + 4, "green")
         s.t(x + 30, yb - 2, "conectado pelo app Brain · só issues deste repositório · para Sugestões", 12, INK)
         mk(s, x - 14, y + 314, 2)
-        lzone(s, x, y + 400, w, 64, "team_hub")
-        s.t(x + 14, y + 414, "Hub do time", 13, INK)
-        s.t(x + 14, y + 438, "extensão futura: conecta a um servidor de time", 11, MUTE)
 
 
 @reg("cfg-portas", "G10", H=880)

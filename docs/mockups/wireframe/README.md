@@ -1,6 +1,6 @@
 # Wireframe: every Brain 3 screen, Core and extensions
 
-`scene.excalidraw` has 80 frames: 75 screens and 5 guide pages. It covers every screen of Brain 3 as the rulings stand on
+`scene.excalidraw` has 79 frames: 74 screens and 5 guide pages. It covers every screen of Brain 3 as the rulings stand on
 2026-12-11, with what belongs to the Core and what an extension adds. It follows mockup direction A (E-08) and the
 rulings, and it fixes structure, content and ownership, not colours. The visual layer is
 [`../../design/ui-style.md`](../../design/ui-style.md).
@@ -11,10 +11,10 @@ in the browser and nothing is uploaded. Start with the guide column (A01 to A05)
 ## How to read it
 
 - **Colour means only who owns a part.** Blue is the Core. Orange dashed is an extension: on a Core screen, an orange
-  dashed box names the extension that adds it, and an extension's own screen has an orange frame. Grey dashed is
-  after 3.0 (N-11).
+  dashed box names the extension that adds it, and an extension's own screen has an orange frame. Everything drawn
+  ships in Brain 3; nothing is deferred (N-13). Guide pages have a dark border.
 - **Notes.** Each pink number on a screen matches a note in the column to its right. The note's circle colour says
-  whether the point is Core, extension or later.
+  whether the point is Core or extension.
 - **Below the notes.** Three blocks: what changes without the extension, which extensions insert something on the
   screen (computed by drawing it with and without each one), and the keys.
 - Keys read Cmd on macOS and Ctrl on Linux and Windows (N-10). No screen shows a command line (L-07). All data is the
@@ -27,9 +27,9 @@ in the browser and nothing is uploaded. Start with the guide column (A01 to A05)
 | E, F | Extensions: Portfólio (`processes`, `opportunities`, `opportunity_drive`), Foco, Relatórios, and Encomendas as a user-made declarative extension |
 | G | Configurações: the Core owns the sections; Memória (`hindsight`) and Repositórios (`git_repos`) come from extensions |
 | H | The extension platform: installed list, store, install, chains, turning off, building with an agent, developer mode |
-| I, K | The 12-step setup wizard, the Brain 2 import (an extension), states and failures, and the team hub (after 3.0) |
+| I, K | The 12-step setup wizard, the Brain 2 import (an extension), states and failures |
 
-The questions the drawing raised are [`QUESTIONS.md`](../../plan/QUESTIONS.md) Q-13 to Q-22. Until the owner answers,
+The questions the drawing raised are [`QUESTIONS.md`](../../plan/QUESTIONS.md) Q-13 to Q-21. Until the owner answers,
 each screen shows the recommended default.
 
 ## Changing it

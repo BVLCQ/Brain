@@ -34,8 +34,8 @@ def a_ler(s, fx, fy):
                 ("CORE", CORE_C, False, "Borda azul na tela e etiqueta azul. Sempre existe: segurança, base compartilhada e o loop diário."),
                 ("EXTENSÃO", EXT_C, True, "Borda laranja na tela, caixas tracejadas laranja dentro das telas do Core. Some quando a extensão é desligada, "
                  "sem deixar buraco; os dados ficam guardados."),
-                ("DEPOIS DO 3.0", LATER_C, True, "Cinza tracejado. Extensões previstas para depois (N-11): Time, transcrição de mídia, decisor "
-                 "local, outros provedores de memória.")]):
+                ("GUIA", DARK, False, "Borda escura. Páginas como esta explicam o board e não são telas do app. Tudo o que está "
+                 "desenhado sai pronto no Brain 3: nada fica para depois (N-13).")]):
             bx = x + i * (bw + GAP)
             s.rect(bx, y, bw, 180, stroke=col, bg=EXT_BG if col == EXT_C else WHITE, dashed=dashed, sw=3)
             tag(s, bx + 14, y - 9, t_, col, anchor="l")
@@ -47,7 +47,7 @@ def a_ler(s, fx, fy):
         s.oval(bx, y, 26, 26, stroke=NOTE, bg=NOTE)
         s.tm(bx + 13, y + 13, "1", 13, WHITE, anchor="c")
         para(s, bx + 40, y + 2, "Marcadores rosa numerados ficam sobre a tela. A nota com o mesmo número fica na coluna à direita da tela; a cor do "
-             "círculo da nota diz se o ponto é Core (azul), extensão (laranja) ou depois (cinza).", 150, 13, TXT2)
+             "círculo da nota diz se o ponto é Core (azul) ou extensão (laranja).", 150, 13, TXT2)
         y += 60
         para(s, x, y, "Acima de cada tela: o código, o nome, o dono, a rota, a tecla e os rulings, e o que a tela faz e quem usa. Abaixo das notas: "
              "o que acontece sem a extensão, quais extensões inserem algo ali (calculado) e os atalhos.", 160, 13, TXT2)
@@ -172,7 +172,7 @@ def a_ext(s, fx, fy):
              "rodam em ordem topológica: google -> opportunities -> opportunity_drive. brain2_import liga, antes de importar, as extensões que "
              "guardam dados importados.", 170, 11, MUTE)
         y += 320
-        s.t(x, y, "Depois do 3.0 e feitas por usuários", 18, INK)
+        s.t(x, y, "Feitas por usuários (exemplos)", 18, INK)
         y += 34
         items = [(v["t"], v["one"], LATER_C) for v in META["later"].values()] + \
                 [(v["t"], v["one"] + " (" + v["kind"] + ")", EXT_C) for v in META["community"].values()]
@@ -226,7 +226,8 @@ def a_lacunas(s, fx, fy):
         x, y, w = fx + 50, fy + 40, FW - 100
         s.t(x, y, "Lacunas encontradas ao desenhar", 26, INK)
         para(s, x, y + 40, "Cada lacuna virou uma pergunta aberta em docs/plan/QUESTIONS.md, com a proposta como padrão até você responder. "
-             "Decididas em 11/12: Q-11 Windows pelo WSL2; Q-12 ícone + navegador + app instalável (PWA), sem Electron.", 150, 13, TXT2)
+             "Decididas em 11/12: Q-11 Windows pelo WSL2; Q-12 ícone + navegador + app instalável (PWA), sem Electron; Q-22 celular "
+             "fora do plano; Q-23 nada fica para depois.", 150, 13, TXT2)
         y += 90
         gaps = [
             ("Q-13 Áreas sem lar no Core", "Área é Core (N-01), mas a tela de Áreas é uma aba do Portfólio, que é extensão.",
@@ -243,8 +244,6 @@ def a_lacunas(s, fx, fy):
             ("Q-19 Porta ao religar", "Volta ligada ou pede o consentimento de novo?", "Pede de novo: consentimento de porta não sobrevive a desligar.", "G10"),
             ("Q-20 Mostrar no Finder", "Texto de macOS no spec 04; N-10 pede OS-agnostic.", "Mostrar na pasta, o mesmo rótulo nos três SOs.", "D03"),
             ("Q-21 Teclas de páginas de extensão", "Só existem 1-7.", "Páginas de extensão nunca tomam número; ficam em Mais e no Ir para.", "F01"),
-            ("Q-22 Celular sem caminho", "O Brain escuta só em 127.0.0.1; não está dito como o celular chega.",
-             "No 3.0, nenhum: o layout estreito serve janelas pequenas; acesso pelo celular vira extensão futura.", "B05"),
         ]
         cols = [(" #", 40), ("Pergunta", 250), ("O que falta", 330), ("Proposta", 380), ("Onde", w - 1000)]
         s.rect(x, y, w, 28, stroke=LINE, bg=BAR, r=False)
