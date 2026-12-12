@@ -1,0 +1,10 @@
+# actionlint covers both workflow folders (config/ci.rb). `ci` is the label of Brain's Forgejo runner.
+self-hosted-runner:
+  labels:
+    - ci
+
+paths:
+  # Forgejo takes a full URL in `uses:` (the checkout action, pinned to a commit); GitHub's syntax has no such form.
+  .forgejo/workflows/**/*.yml:
+    ignore:
+      - 'specifying action ".*" in invalid format because owner and repo and ref should not be empty'

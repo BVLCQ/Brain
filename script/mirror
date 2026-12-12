@@ -1,0 +1,182 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Publishes Forgejo's `main` and the version tags to the public mirror (A-11, ADR-0009 §1, §2).
+#
+#   script/mirror --publish-url URL --terms FILE [--status-url URL] [--dry-run] [--root DIR]
+#
+# Mirroring is publishing, so this runs the owner-data gate on the exact range it is about to push, with the private
+# term list, and pushes NOTHING on any finding (fail closed). It also never force-pushes: a mirror that has moved
+# on its own is an error, not something to overwrite.
+#
+# Order, and what each step does on a bad day:
+#   1. the tests of that commit on `main` must be green (--status-url: Forgejo's combined status for the SHA).
+#      pending or missing -> exit 0, "wait" (the next run retries); failed -> exit 1;
+#   2. the mirror's `main` must be an ancestor of ours (else exit 1);
+#   3. script/data-gate --ci on mirror/main..SHA (finding -> exit 4, nothing pushed);
+#   4. push SHA to refs/heads/main and every v* tag of that history, then read the mirror back (--dry-run stops here).
+#
+# The log is public wherever this runs, so it prints rule names and SHAs, never a path, a line or a term (the gate's
+# own --ci mode), and never the key. The deploy key is the caller's: it arrives through GIT_SSH_COMMAND.
+#
+# Exit codes: 0 published, or nothing to publish, or waiting for the tests · 4 the gate refused · 1 error.
+
+require "json"
+require "net/http"
+require "open3"
+require "optparse"
+require "tmpdir"
+require "uri"
+
+module Mirror
+  class Error < StandardError; end
+  class Refused < StandardError; end
+  class Waiting < StandardError; end
+
+  TESTS_CONTEXT = "CI / test-main (push)"
+  TAG_PATTERN = /\Av\d+\.\d+\.\d+\z/
+
+  class << self
+    def main(argv)
+      options = { root: ".", terms: nil, publish_url: nil, status_url: nil, dry_run: false, branch: "main" }
+      OptionParser.new do |o|
+        o.banner = "Usage: script/mirror --publish-url URL --terms FILE [--status-url URL] [--dry-run] [--root DIR]"
+        o.on("--publish-url URL") { |v| options[:publish_url] = v }
+        o.on("--terms FILE") { |v| options[:terms] = v }
+        o.on("--status-url URL") { |v| options[:status_url] = v }
+        o.on("--root DIR") { |v| options[:root] = v }
+        o.on("--branch NAME") { |v| options[:branch] = v }
+        o.on("--dry-run") { options[:dry_run] = true }
+      end.parse!(argv)
+
+      raise Error, "--publish-url is required" if options[:publish_url].to_s.empty?
+      raise Error, "--terms is required: the gate fails closed without the private term list" if options[:terms].to_s.empty?
+
+      run(options)
+      0
+    rescue Waiting => e
+      puts "mirror: waiting. #{e.message}"
+      0
+    rescue Refused => e
+      warn "mirror: REFUSED. #{e.message}"
+      4
+    rescue Error, OptionParser::ParseError => e
+      warn "mirror: error. #{e.message}"
+      1
+    end
+
+    def run(options)
+      root = File.expand_path(options[:root])
+      branch = options[:branch]
+      sha = git(root, "rev-parse", "--verify", "refs/heads/#{branch}^{commit}").strip
+
+      check_tests(options[:status_url], sha) if options[:status_url]
+
+      # The mirror's own tip, fetched as a remote ref: identities already public there are public by definition.
+      git(root, "fetch", "--no-tags", "--quiet", options[:publish_url], "+refs/heads/#{branch}:refs/remotes/mirror/#{branch}")
+      base = remote_tip(root, branch)
+      raise Error, "the mirror has no #{branch} to publish after: the first push is an owner step" unless base
+
+      unless ancestor?(root, base, sha)
+        raise Error, "the mirror's #{branch} (#{base[0, 9]}) is not an ancestor of #{sha[0, 9]}: it moved on its own, and this job never forces"
+      end
+
+      tags = publishable_tags(root, sha)
+      if base == sha
+        puts "mirror: #{branch} is already at #{sha[0, 9]}."
+      else
+        gate(root, sha, base, options[:terms])
+        puts "mirror: the gate is clean on #{base[0, 9]}..#{sha[0, 9]}."
+      end
+
+      if options[:dry_run]
+        puts "mirror: dry run, nothing pushed. Would push #{branch} -> #{sha[0, 9]} and #{tags.size} tag(s)."
+        return
+      end
+
+      push(root, options[:publish_url], branch, sha, tags)
+      confirm(root, options[:publish_url], branch, sha)
+      puts "mirror: published #{branch} at #{sha[0, 9]} and #{tags.size} tag(s)."
+    end
+
+    private
+
+    def check_tests(url, sha)
+      uri = URI(url)
+      request = Net::HTTP::Get.new(uri)
+      token = ENV["MIRROR_STATUS_TOKEN"].to_s
+      request["Authorization"] = "token #{token}" unless token.empty?
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", read_timeout: 30) { |http| http.request(request) }
+      raise Error, "the status of #{sha[0, 9]} could not be read (HTTP #{response.code})" unless response.is_a?(Net::HTTPSuccess)
+
+      statuses = Array(JSON.parse(response.body)["statuses"])
+      ours = statuses.select { |s| s["context"] == TESTS_CONTEXT }
+      latest = ours.max_by { |s| s["id"].to_i }
+      state = latest && (latest["status"] || latest["state"])
+      case state
+      when "success" then nil
+      when nil, "pending" then raise Waiting, "the tests of #{sha[0, 9]} have not finished"
+      else raise Error, "the tests of #{sha[0, 9]} are #{state}: nothing is published from a red main"
+      end
+    rescue JSON::ParserError
+      raise Error, "the status of #{sha[0, 9]} was not JSON"
+    end
+
+    def remote_tip(root, branch)
+      out, _err, status = Open3.capture3("git", "-C", root, "rev-parse", "--verify", "--quiet", "refs/remotes/mirror/#{branch}^{commit}")
+      status.success? ? out.strip : nil
+    end
+
+    def ancestor?(root, base, sha)
+      _out, _err, status = Open3.capture3("git", "-C", root, "merge-base", "--is-ancestor", base, sha)
+      status.success?
+    end
+
+    # Version tags whose commit is inside the history being published, and only those.
+    def publishable_tags(root, sha)
+      git(root, "tag", "--list", "v*").split("\n").select do |tag|
+        TAG_PATTERN.match?(tag) && ancestor?(root, git(root, "rev-parse", "#{tag}^{commit}").strip, sha)
+      end
+    end
+
+    # The gate that judges the range is the one next to this script (the checkout's own), never the range's.
+    def gate(root, sha, base, terms)
+      Dir.mktmpdir("mirror-gate") do |dir|
+        tree = File.join(dir, "tree")
+        git(root, "worktree", "add", "--quiet", "--detach", tree, sha)
+        begin
+          args = [ "ruby", File.expand_path("data-gate", __dir__), "--ci", "--root", tree, "--terms", terms, "--base", base ]
+          out, err, status = Open3.capture3(*args, chdir: root)
+          print out
+          $stderr.print err
+          case status.exitstatus
+          when 0 then nil
+          when 4 then raise Refused, "the data gate found something in the range; nothing was pushed"
+          else raise Error, "the data gate did not finish cleanly (exit #{status.exitstatus}); nothing was pushed"
+          end
+        ensure
+          Open3.capture3("git", "-C", root, "worktree", "remove", "--force", tree)
+        end
+      end
+    end
+
+    def push(root, url, branch, sha, tags)
+      git(root, "push", "--quiet", url, "#{sha}:refs/heads/#{branch}")
+      tags.each { |tag| git(root, "push", "--quiet", url, "refs/tags/#{tag}:refs/tags/#{tag}") }
+    end
+
+    def confirm(root, url, branch, sha)
+      tip = git(root, "ls-remote", url, "refs/heads/#{branch}").split.first
+      raise Error, "the mirror reads back #{tip.to_s[0, 9]}, not #{sha[0, 9]}" unless tip == sha
+    end
+
+    def git(root, *args)
+      out, err, status = Open3.capture3({ "GIT_TERMINAL_PROMPT" => "0" }, "git", "-C", root, *args)
+      raise Error, "git #{args.first} failed: #{err.lines.first.to_s.strip}" unless status.success?
+
+      out
+    end
+  end
+end
+
+exit Mirror.main(ARGV) if $PROGRAM_NAME == __FILE__

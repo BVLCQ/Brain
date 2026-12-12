@@ -1,24 +1,15 @@
+# Weekly import parity on the public mirror (A-12): the same check as .forgejo/workflows/import.yml, on Python 3.12
+# (P0-03), whether or not a change touched the importer. PRs run Forgejo's copy.
 name: Import Oracle
 
 on:
-  pull_request:
-    paths:
-      - app/models/import/**
-      - test/import/**
-      - .github/workflows/import.yml
-  push:
-    branches: [main]
-    paths:
-      - app/models/import/**
-      - test/import/**
-      - .github/workflows/import.yml
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
 
 concurrency:
-  group: import-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  group: import-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

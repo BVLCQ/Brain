@@ -1,0 +1,147 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The weekly dependency report (A-12, ADR-0009 §9): Dependabot cannot open Forgejo PRs, so this job runs what it ran
+# and files ONE issue for the batch builder, with the options table the pipeline asks of every issue.
+#
+#   script/deps-report [--dry-run] [--root DIR]
+#
+# What it looks at:
+#   - gems with a known advisory (`bundler-audit`), the only finding that is urgent;
+#   - gems with a newer release (`bundle outdated`);
+#   - every `uses:` in both workflow folders that is not pinned to a full commit SHA, and every container image
+#     that is not pinned by digest (the pins the CI hardening test also holds).
+#
+# It files nothing when there is nothing to say. When its issue is still open it rewrites that issue's body in place
+# (a hidden marker finds it), so a week with no merge never piles up a second one.
+#
+# Environment: FORGEJO_API_URL, FORGEJO_TOKEN, FORGEJO_REPOSITORY (owner/name), as script/intake.
+
+require "json"
+require "net/http"
+require "open3"
+require "optparse"
+require "uri"
+require "yaml"
+
+module DepsReport
+  MARKER = "<!-- brain-deps -->"
+  TITLE = "Dependencies: weekly update"
+  SHA_PIN = /@\h{40}\z/
+  DIGEST_PIN = /@sha256:\h{64}\z/
+
+  class << self
+    # Unpinned `uses:` and images of every workflow in the given files. Local actions (`./…`) are the repository's own.
+    def unpinned(files)
+      files.flat_map do |path|
+        doc = YAML.safe_load_file(path, aliases: true) || {}
+        refs = []
+        (doc["jobs"] || {}).each_value do |job|
+          next unless job.is_a?(Hash)
+
+          container = job["container"]
+          image = container.is_a?(Hash) ? container["image"] : container
+          refs << [ :image, image ] if image.is_a?(String) && !image.include?("${{")
+          Array(job["steps"]).each { |step| refs << [ :uses, step["uses"] ] if step.is_a?(Hash) && step["uses"] }
+        end
+        Array(doc.dig("runs", "steps")).each { |step| refs << [ :uses, step["uses"] ] if step.is_a?(Hash) && step["uses"] }
+        refs.filter_map do |kind, ref|
+          next if kind == :uses && ref.start_with?("./")
+          next if kind == :uses && SHA_PIN.match?(ref.sub(/\s+#.*\z/, ""))
+          next if kind == :image && DIGEST_PIN.match?(ref)
+
+          "#{path}: #{kind == :uses ? 'action' : 'image'} #{ref} is not pinned"
+        end
+      end
+    end
+
+    def issue_body(advisories:, outdated:, pins:)
+      <<~BODY
+        #{MARKER}
+        The weekly check found the items below. The batch builder takes this issue like any other.
+
+        | # | Question | Options (A–D) | Recommended | Why |
+        |---|---|---|---|---|
+        | 1 | What does this update change? | **A** bump every outdated gem and action in one PR, tests green · **B** only the advisories · **C** only the pins · **D** none this week | A, or B when A breaks | one scope, one PR, one commit per task (A-14); advisories are never skipped |
+
+        ## Advisories (bundler-audit)
+        #{list(advisories)}
+
+        ## Outdated gems (bundle outdated)
+        #{list(outdated)}
+
+        ## Unpinned actions and images
+        #{list(pins)}
+      BODY
+    end
+
+    def main(argv)
+      options = { root: ".", dry_run: false }
+      OptionParser.new do |o|
+        o.on("--root DIR") { |v| options[:root] = v }
+        o.on("--dry-run") { options[:dry_run] = true }
+      end.parse!(argv)
+      Dir.chdir(options[:root])
+
+      advisories = capture("bin/bundler-audit", "check", "--update", ok: [ 0, 1 ]).lines.map(&:strip).grep(/\A(Name|Advisory|Title|Solution): /)
+      outdated = capture("bundle", "outdated", "--parseable", ok: [ 0, 1 ]).lines.map(&:strip).reject(&:empty?)
+      pins = unpinned(Dir[".forgejo/workflows/*.yml", ".forgejo/actions/*/action.yml", ".github/workflows/*.yml"])
+
+      if advisories.empty? && outdated.empty? && pins.empty?
+        puts "deps: nothing to report."
+        return 0
+      end
+
+      body = issue_body(advisories: advisories, outdated: outdated, pins: pins)
+      if options[:dry_run]
+        puts body
+        return 0
+      end
+      file(body)
+      0
+    rescue KeyError, RuntimeError => e
+      warn "deps: error. #{e.class}: #{e.message.lines.first.to_s.strip}"
+      1
+    end
+
+    private
+
+    def list(items) = items.empty? ? "None." : items.map { |i| "- #{i.gsub(/\s+/, ' ')[0, 300]}" }.join("\n")
+
+    def capture(*cmd, ok:)
+      out, err, status = Open3.capture3(*cmd)
+      raise "#{cmd.first} failed: #{err.lines.first}" unless ok.include?(status.exitstatus)
+
+      out
+    end
+
+    def file(body)
+      base = ENV.fetch("FORGEJO_API_URL")
+      repo = ENV.fetch("FORGEJO_REPOSITORY")
+      open_issues = api(:get, "#{base}/repos/#{repo}/issues?state=open&type=issues&limit=50")
+      existing = open_issues.find { |i| i["body"].to_s.include?(MARKER) }
+      if existing
+        api(:patch, "#{base}/repos/#{repo}/issues/#{existing['number']}", { body: body })
+        puts "deps: updated issue ##{existing['number']}."
+      else
+        created = api(:post, "#{base}/repos/#{repo}/issues", { title: TITLE, body: body })
+        puts "deps: opened issue ##{created['number']}."
+      end
+    end
+
+    def api(verb, url, payload = nil)
+      uri = URI(url)
+      klass = { get: Net::HTTP::Get, post: Net::HTTP::Post, patch: Net::HTTP::Patch }.fetch(verb)
+      req = klass.new(uri)
+      req["Authorization"] = "token #{ENV.fetch('FORGEJO_TOKEN')}"
+      req["Content-Type"] = "application/json"
+      req.body = JSON.generate(payload) if payload
+      res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", read_timeout: 30) { |http| http.request(req) }
+      raise "#{verb.to_s.upcase} #{uri.path} answered HTTP #{res.code}" unless res.is_a?(Net::HTTPSuccess)
+
+      JSON.parse(res.body)
+    end
+  end
+end
+
+exit DepsReport.main(ARGV) if $PROGRAM_NAME == __FILE__

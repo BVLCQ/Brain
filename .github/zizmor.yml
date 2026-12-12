@@ -1,0 +1,6 @@
+# Audit policy for both workflow folders (config/ci.rb runs zizmor over .github/ and .forgejo/).
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "*": hash-pin

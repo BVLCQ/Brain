@@ -1,0 +1,68 @@
+# Clean install on Forgejo (A-12, B-06, ADR-0009 §5): `script/install` in a clean Ubuntu arm64 container as a plain
+# user, which must leave Brain answering `/up`. The macOS clean install is GitHub's (.github/workflows/install.yml), after the merge.
+#
+# Runs when a change touches what an install is made of. `script/install` arrives with P8-01 and P8-08 grows this job
+# into the full check (the wizard's first screen, the log and the video); until it exists the job says so and passes,
+# so an install-affecting PR is never red for a file that is not there yet. The job never needs the owner's data:
+# `BRAIN_DATA_DIR` is a scratch folder and memory is off.
+name: Install
+
+on:
+  pull_request:
+    paths:
+      - script/install
+      - lib/brain/**
+      - config/**
+      - .forgejo/workflows/install.yml
+  push:
+    branches: [main]
+    paths:
+      - script/install
+      - lib/brain/**
+      - config/**
+      - .forgejo/workflows/install.yml
+
+concurrency:
+  group: brain-install-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  install-ubuntu:
+    runs-on: ci
+    timeout-minutes: 30
+    container:
+      # Ubuntu 24.04, linux/arm64, from the public registry, pinned by digest.
+      image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+    steps:
+      - name: Tools the checkout needs (the install itself must not use them)
+        run: |
+          set -euo pipefail
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends ca-certificates curl git nodejs
+          useradd --create-home --shell /bin/bash brain
+
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
+          persist-credentials: false
+
+      - name: Install as a plain user, with no compiler
+        env:
+          BRAIN_INSTALL_NO_OPEN: "1"
+        run: |
+          set -euo pipefail
+          if [ ! -x script/install ]; then
+            echo "script/install does not exist yet (P8-01): nothing to install, so nothing to check."
+            exit 0
+          fi
+          if command -v gcc >/dev/null 2>&1 || command -v make >/dev/null 2>&1; then
+            echo "the clean container has a compiler: it is not clean"
+            exit 1
+          fi
+          chown -R brain:brain "$PWD"
+          # script/install waits for /up itself and exits non-zero when the app is not healthy.
+          su brain -c "cd '$PWD' && BRAIN_INSTALL_NO_OPEN=1 BRAIN_DATA_DIR=\"\$HOME/data\" script/install"

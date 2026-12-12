@@ -1,0 +1,74 @@
+# The steps of config/ci.rb (bin/ci), one for one, for the job container. Both CI jobs (`test` on a PR,
+# `test-main` on main) run exactly this, so a red step is red in the same place everywhere.
+#
+# Left out on purpose:
+#   Setup            git hooks and a dev database are not the job's business; db:test:prepare below does the schema.
+#   Owner-data gate  it needs the private term list, so it is its own workflow (data-gate.yml, main's copy).
+# test/static/ci_parity_test.rb keeps this list equal to config/ci.rb.
+name: bin-ci
+description: The bin/ci steps, in order, on the job container's Ruby.
+
+runs:
+  using: composite
+  steps:
+    - name: Bundle
+      shell: bash
+      run: bundle install --jobs 4
+
+    - name: "Docs: agent instructions"
+      shell: bash
+      run: script/check_agents_docs
+
+    - name: "Style: Ruby"
+      shell: bash
+      run: bin/rubocop
+
+    - name: "Security: Gem audit"
+      shell: bash
+      run: bin/bundler-audit check --update
+
+    - name: "Security: Importmap audit"
+      shell: bash
+      run: bin/importmap audit
+
+    - name: "Security: Brakeman audit"
+      shell: bash
+      run: bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
+
+    - name: "Security: Gitleaks audit"
+      shell: bash
+      run: bin/gitleaks-audit
+
+    - name: "Security: Actions lint"
+      shell: bash
+      run: actionlint .github/workflows/*.yml .forgejo/workflows/*.yml
+
+    - name: "Security: Actions audit"
+      shell: bash
+      run: zizmor --offline .github/workflows/*.yml .forgejo/workflows/*.yml .forgejo/actions/*/action.yml
+
+    - name: "Tests: Rails (UTC)"
+      shell: bash
+      env:
+        TZ: UTC
+      run: bin/rails db:test:prepare test
+
+    - name: "Tests: Rails (Etc/GMT+3)"
+      shell: bash
+      env:
+        TZ: Etc/GMT+3
+      run: bin/rails test
+
+    - name: "Tests: System"
+      shell: bash
+      env:
+        PARALLEL_WORKERS: "1"
+      run: |
+        bin/rails tailwindcss:build
+        bin/rails test:system
+
+    - name: "Tests: Seeds"
+      shell: bash
+      env:
+        RAILS_ENV: test
+      run: bin/rails db:seed:replant

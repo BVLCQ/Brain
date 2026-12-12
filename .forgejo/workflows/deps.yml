@@ -1,0 +1,44 @@
+# The weekly dependency check (A-12, ADR-0009 §9). Dependabot cannot open Forgejo PRs, so this job runs
+# `bundler-audit` and `bundle outdated`, checks the action and image pins, and files ONE issue for the batch builder,
+# or updates the one still open. script/deps-report says what it reports. It files nothing when there is nothing.
+name: Dependencies
+
+on:
+  schedule:
+    - cron: "17 7 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: brain-deps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  deps:
+    runs-on: ci
+    timeout-minutes: 15
+    container:
+      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
+      credentials:
+        username: ${{ vars.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_TOKEN }}
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges
+    steps:
+      - name: Checkout
+        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
+          persist-credentials: false
+
+      - name: Bundle
+        run: bundle install --jobs 4
+
+      - name: Report
+        env:
+          FORGEJO_API_URL: ${{ vars.CONTAINER_FORGEJO_URL }}/api/v1
+          FORGEJO_TOKEN: ${{ github.token }}
+          FORGEJO_REPOSITORY: ${{ github.repository }}
+        run: ruby script/deps-report

@@ -32,6 +32,18 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     opts.add_argument("--disable-backgrounding-occluded-windows")
     opts.add_argument("--deny-permission-prompts")
     opts.add_argument("--enable-automation")
+
+    # The CI job container (A-12) runs as uid 1000 with every capability dropped, a small /dev/shm and Debian's
+    # Chromium instead of Chrome, whose paths the image names. A developer's machine sets none of this.
+    if ENV["CI"]
+      opts.add_argument("--no-sandbox")
+      opts.add_argument("--disable-dev-shm-usage")
+      opts.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"].present?
+    end
+  end
+
+  if ENV["CI"] && ENV["CHROMEDRIVER_PATH"].present?
+    Selenium::WebDriver::Chrome::Service.driver_path = ENV["CHROMEDRIVER_PATH"]
   end
 
   Capybara.register_driver :chrome_headless do |app|

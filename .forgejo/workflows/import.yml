@@ -1,0 +1,57 @@
+# Import parity on Forgejo (P0-03, A-12): the Brain 2 oracle dumps canonical JSON for its demo and for generated
+# instances, and the harness checks its own determinism. Brain 2 is read from its public repository at the commit
+# pinned in test/import/oracle/BRAIN2_COMMIT, with `python3 -I`. Not a required context: it runs only when the
+# change touches the importer or the oracle. The weekly run is GitHub's (.github/workflows/import.yml).
+name: Import
+
+on:
+  pull_request:
+    paths:
+      - app/models/import/**
+      - test/import/**
+      - .forgejo/workflows/import.yml
+  push:
+    branches: [main]
+    paths:
+      - app/models/import/**
+      - test/import/**
+      - .forgejo/workflows/import.yml
+
+concurrency:
+  group: brain-import-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  import-parity:
+    runs-on: ci
+    timeout-minutes: 20
+    container:
+      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
+      credentials:
+        username: ${{ vars.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_TOKEN }}
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges
+    steps:
+      - name: Checkout Brain 3
+        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
+          persist-credentials: false
+
+      - name: Checkout the pinned Brain 2 commit
+        run: |
+          set -euo pipefail
+          commit="$(tr -d '\r\n ' < test/import/oracle/BRAIN2_COMMIT)"
+          git clone --no-checkout --filter=blob:none https://github.com/BVLCQ/second-brain-framework.git /tmp/brain2
+          git -C /tmp/brain2 fetch --depth=1 origin "$commit"
+          git -C /tmp/brain2 checkout --detach "$commit"
+          [ "$(git -C /tmp/brain2 rev-parse HEAD)" = "$commit" ]
+
+      - name: Generate and verify oracle JSON for the demo and seeds 1-10
+        run: |
+          set -euo pipefail
+          python3 --version
+          python3 -I test/import/oracle/verify.py --brain2 /tmp/brain2 --out tmp/oracle-output --seeds 10 --events 110

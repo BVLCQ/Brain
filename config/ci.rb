@@ -11,8 +11,8 @@ CI.run do
   step "Security: Brakeman audit", "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
   step "Security: Gitleaks audit", "bin/gitleaks-audit"
   step "Security: Owner-data gate", "script/data-gate --all"
-  step "Security: GitHub Actions lint", "actionlint"
-  step "Security: GitHub Actions audit", "zizmor ."
+  step "Security: Actions lint", "actionlint .github/workflows/*.yml .forgejo/workflows/*.yml"
+  step "Security: Actions audit", "zizmor --offline .github/workflows/*.yml .forgejo/workflows/*.yml .forgejo/actions/*/action.yml"
 
   step "Tests: Rails", "bin/rails test"
   step "Tests: System", "PARALLEL_WORKERS=1 bin/rails test:system"

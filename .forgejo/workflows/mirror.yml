@@ -1,0 +1,88 @@
+# Publishes `main` and the version tags to the public mirror (A-11, ADR-0009 §1, §2). Mirroring is publishing, so
+# script/mirror runs the owner-data gate on the exact range first, with the private term list, and pushes nothing on
+# any finding. It also pushes nothing from a `main` whose tests are not green, and never forces.
+#
+# "After main's tests": a workflow cannot wait on another one here (Forgejo has no workflow_run, and the runner holds
+# one job at a time, so a poller would starve the tests it waits for). So the job asks for the tests' status once,
+# says "waiting" and ends when they are not done, and the schedule retries. A push, a tag, the schedule and a manual
+# dispatch all run the same job; running it twice publishes the same thing once.
+#
+# The deploy key is a write key for the mirror alone. Anyone who can push a branch to this repository can write a
+# workflow that reads it, so it is only as safe as the review that merges workflow changes (QUESTIONS.md, Q-23).
+# It reaches only this step's env, is written to a 0600 file in the job container, and is never printed.
+name: Mirror
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run the gate and every check, push nothing"
+        type: boolean
+        default: false
+
+concurrency:
+  group: brain-mirror
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ci
+    timeout-minutes: 20
+    container:
+      image: ${{ vars.CI_IMAGE }} # zizmor: ignore[unpinned-images] the variable holds the image's full name, pinned by digest
+      credentials:
+        username: ${{ vars.REGISTRY_USER }}
+        password: ${{ secrets.REGISTRY_TOKEN }}
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+      FORGEJO_URL: ${{ vars.CONTAINER_FORGEJO_URL }}
+      MIRROR_URL: ssh://github.com/BVLCQ/Brain.git
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      # github.com's published SSH host key (https://api.github.com/meta): the job trusts no other.
+      GITHUB_HOST_KEY: github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+    steps:
+      - name: Fetch main and the tags
+        env:
+          GIT_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w0)"
+          git remote add origin "$FORGEJO_URL/$GITHUB_REPOSITORY.git"
+          git fetch -q origin "+refs/heads/main:refs/heads/main" "+refs/tags/*:refs/tags/*"
+          git config --unset http.extraheader
+          git checkout -q --force main
+
+      - name: Gate the range, then publish
+        env:
+          BRAIN_PRIVATE_TERMS: ${{ secrets.BRAIN_PRIVATE_TERMS }}
+          MIRROR_DEPLOY_KEY: ${{ secrets.MIRROR_DEPLOY_KEY }}
+          MIRROR_STATUS_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export HOME="$PWD/.home-mirror"
+          mkdir -p "$HOME"
+          umask 077
+          WORK="$(mktemp -d)"
+          trap 'rm -rf "$WORK"' EXIT
+          printf '%s' "$BRAIN_PRIVATE_TERMS" | base64 -d > "$WORK/terms"
+          printf '%s\n' "$MIRROR_DEPLOY_KEY" > "$WORK/key"
+          printf '%s\n' "$GITHUB_HOST_KEY" > "$WORK/known_hosts"
+          export GIT_SSH_COMMAND="ssh -l git -i $WORK/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$WORK/known_hosts"
+          sha="$(git rev-parse refs/heads/main)"
+          flags=""
+          if [ "$DRY_RUN" = "true" ]; then flags="--dry-run"; fi
+          # shellcheck disable=SC2086
+          ruby script/mirror --publish-url "$MIRROR_URL" --terms "$WORK/terms" \
+            --status-url "$FORGEJO_URL/api/v1/repos/$GITHUB_REPOSITORY/commits/$sha/status" $flags
