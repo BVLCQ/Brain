@@ -154,7 +154,51 @@ class PlanIssuesTest < ActiveSupport::TestCase
     refute_includes out + err, "fj_secret"
   end
 
+  test "an http origin on a port keeps its scheme and port, for the API and for git credential, which never prompts" do
+    with_origin("http://127.0.0.1:3300/apps/brain.git") do |log|
+      api, repo = PlanIssues.target({})
+
+      assert_equal [ "http://127.0.0.1:3300/api/v1", "apps/brain" ], [ api, repo ]
+      assert_equal "fj_from_git", PlanIssues.token({}, api)
+      asked = File.read(log)
+      assert_includes asked, "prompt=0\n"
+      assert_includes asked, "protocol=http\n"
+      assert_includes asked, "host=127.0.0.1:3300\n"
+    end
+  end
+
+  test "reads the API and the repository from origin, https or ssh" do
+    {
+      "https://git.example.test/apps/brain.git" => [ "https://git.example.test", "apps/brain" ],
+      "http://127.0.0.1:3300/apps/brain.git" => [ "http://127.0.0.1:3300", "apps/brain" ],
+      "ssh://git@git.example.test:2222/apps/brain.git" => [ "https://git.example.test", "apps/brain" ],
+      "git@git.example.test:apps/brain.git" => [ "https://git.example.test", "apps/brain" ]
+    }.each { |url, expected| assert_equal expected, PlanIssues.parse_remote(url), url }
+    assert_raises(PlanIssues::Error) { PlanIssues.parse_remote("not a url") }
+  end
+
   private
+    # A scratch repository whose origin is url, read through GIT_DIR, and a git whose only credential helper writes
+    # what it was asked (and GIT_TERMINAL_PROMPT) to the log it yields, then answers with a token.
+    def with_origin(url)
+      Dir.mktmpdir("origin") do |dir|
+        system("git", "init", "-q", dir, exception: true)
+        system("git", "-C", dir, "remote", "add", "origin", url, exception: true)
+        log = File.join(dir, "credential.log")
+        helper = %(!f() { echo "prompt=$GIT_TERMINAL_PROMPT" > "#{log}"; cat >> "#{log}"; printf "username=brain\\npassword=fj_from_git\\n"; }; f)
+        vars = { "GIT_DIR" => File.join(dir, ".git"), "GIT_CONFIG_NOSYSTEM" => "1", "GIT_CONFIG_GLOBAL" => File::NULL,
+                 "GIT_CONFIG_COUNT" => "2", "GIT_CONFIG_KEY_0" => "credential.helper", "GIT_CONFIG_VALUE_0" => "",
+                 "GIT_CONFIG_KEY_1" => "credential.helper", "GIT_CONFIG_VALUE_1" => helper, "GIT_TERMINAL_PROMPT" => nil }
+        before = vars.keys.to_h { |key| [ key, ENV[key] ] }
+        begin
+          ENV.update(vars)
+          yield log
+        ensure
+          ENV.update(before)
+        end
+      end
+    end
+
     def run_plan(*args)
       out, err = StringIO.new, StringIO.new
       status = PlanIssues.main(args, ENV_VARS, out: out, err: err, root: @root)

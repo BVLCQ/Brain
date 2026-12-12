@@ -136,15 +136,18 @@ module EvidenceUpload
     url, status = Open3.capture2("git", "remote", "get-url", "origin")
     raise Error, "No origin remote, and FORGEJO_API_URL and FORGEJO_REPOSITORY are not set" unless status.success?
 
-    host, path = parse_remote(url.strip)
-    [ api.empty? ? "https://#{host}/api/v1" : api, repo.empty? ? path : repo ]
+    root, path = parse_remote(url.strip)
+    [ api.empty? ? "#{root}/api/v1" : api, repo.empty? ? path : repo ]
   end
 
+  # origin's web root and "owner/name". An http(s) origin keeps its scheme and port, which is where Forgejo answers;
+  # an ssh origin's port is ssh's, so its web root is https on the host.
   def parse_remote(url)
-    if (m = url.match(%r{\A(?:https?|ssh)://(?:[^@/]+@)?([^/:]+)(?::\d+)?/(.+?)(?:\.git)?\z}))
-      [ m[1], m[2] ]
-    elsif (m = url.match(/\A[^@]+@([^:]+):(.+?)(?:\.git)?\z/))
-      [ m[1], m[2] ]
+    if (m = url.match(%r{\A(https?)://(?:[^@/]+@)?([^/:]+(?::\d+)?)/(.+?)(?:\.git)?\z}))
+      [ "#{m[1]}://#{m[2]}", m[3] ]
+    elsif (m = url.match(%r{\Assh://(?:[^@/]+@)?([^/:]+)(?::\d+)?/(.+?)(?:\.git)?\z}) ||
+               url.match(/\A[^@]+@([^:]+):(.+?)(?:\.git)?\z/))
+      [ "https://#{m[1]}", m[2] ]
     else
       raise Error, "Cannot read the repository from origin"
     end
@@ -154,11 +157,17 @@ module EvidenceUpload
     return env["FORGEJO_TOKEN"] unless env["FORGEJO_TOKEN"].to_s.empty?
 
     uri = URI(api)
-    answer, status = Open3.capture2("git", "credential", "fill", stdin_data: "protocol=#{uri.scheme}\nhost=#{uri.host}\n\n")
+    answer, status = Open3.capture2({ "GIT_TERMINAL_PROMPT" => "0" }, "git", "credential", "fill", stdin_data: credential_query(uri))
     secret = answer.lines.find { |l| l.start_with?("password=") }&.delete_prefix("password=")&.strip if status.success?
     raise Error, "No token: set FORGEJO_TOKEN, or sign in so `git credential` holds one for #{uri.host}" if secret.to_s.empty?
 
     secret
+  end
+
+  # What `git credential fill` is asked: the API's scheme, and its host with the port when it is not the default.
+  def credential_query(uri)
+    host = uri.port == uri.default_port ? uri.host : "#{uri.host}:#{uri.port}"
+    "protocol=#{uri.scheme}\nhost=#{host}\n\n"
   end
 end
 
