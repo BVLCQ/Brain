@@ -49,6 +49,17 @@ class MirrorTest < ActiveSupport::TestCase
     assert_equal [ "v3.0.0" ], tags
   end
 
+  test "does not publish an annotated tag, whose message the gate does not scan, and says why" do
+    git(@work, "tag", "-a", "v3.1.0", "-m", "release notes")
+    git(@work, "tag", "v3.0.1")
+
+    out, status = mirror
+
+    assert_equal 0, status.exitstatus
+    assert_equal [ "v3.0.1" ], git(@public, "tag", "--list").split
+    assert_match(/tag v3\.1\.0 is annotated/, out)
+  end
+
   test "dry run runs the gate and pushes nothing" do
     before = mirror_tip
     out, status = mirror("--dry-run")

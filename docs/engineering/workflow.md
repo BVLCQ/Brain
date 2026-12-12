@@ -6,8 +6,8 @@ The short version is in [`AGENTS.md`](../../AGENTS.md). This file is the long ve
 reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
 [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md)).
 
-- **This file describes the pipeline mode.**
-- **Until P0-09 merges,** PRs live on GitHub, one task per PR, and §7's transition rule applies.
+- **This file describes the pipeline mode.** Issues, PRs, review and merge live on the owner's Forgejo; GitHub is the
+  public mirror and the feedback intake.
 
 ## 1. Pick up a scope
 
@@ -145,8 +145,6 @@ committed**, because publishing it would publish the very data it protects.
 | `.forgejo/workflows/mirror.yml` | the range it is about to publish to GitHub; on any finding it pushes nothing | the same |
 | `.github/workflows/data-gate.yml` | every push to the public mirror's `main`; a backstop that raises the alarm | the same |
 
-Until P0-09 merges, `.github/workflows/data-gate.yml` is the PR gate, on `pull_request_target`.
-
 The GitHub log is public, and on GitHub anyone can open a PR with files they name. If the log printed a path for one
 candidate term and not for another, it would reveal which names are on the list. So CI prints none, on Forgejo too.
 
@@ -179,7 +177,7 @@ Passing the gate does not replace reading your own diff.
    - `bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error`;
    - `bin/gitleaks-audit`;
    - `script/data-gate --all`;
-   - `actionlint`, `zizmor .`;
+   - `actionlint` and `zizmor --offline` over `.github/workflows` and `.forgejo/workflows`;
    - `bin/rails test`;
    - `PARALLEL_WORKERS=1 bin/rails test:system`;
    - `RAILS_ENV=test bin/rails db:seed:replant` (the demo seeds still load).
@@ -244,15 +242,6 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
    - His comment on a PR wakes the builder, which answers and reworks.
    - The preview deploys on every merge; there is no switch for it (ADR-0009 §7).
    - He can still revert any merge.
-
-**Transition: until P0-09 merges.** PRs live on GitHub.
-
-1. Cursor Bugbot reviews the PR's current head. Wait until that review exists on that head: a skipped check, a review
-   of an older commit or a dead watcher is not the review.
-2. Fix what holds and answer the rest.
-3. Squash-merge, keeping the trailers, once Bugbot has no open blocking finding and CI is green.
-4. If Bugbot is out of credits, merge on green CI and write "Bugbot sem créditos; merge com CI verde (M-04)" in the
-   PR.
 
 ## 8. After the merge
 

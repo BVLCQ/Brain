@@ -72,6 +72,30 @@ class CiHardeningTest < ActiveSupport::TestCase
     end
   end
 
+  test "every job container drops all capabilities and gains no privilege, so a PR's code runs with the least" do
+    offenders = []
+    each_workflow do |name, _text, doc|
+      next unless name.start_with?("forgejo/")
+
+      doc["jobs"].each do |job_name, job|
+        next unless job["container"].is_a?(Hash)
+
+        options = job["container"]["options"].to_s
+        offenders << "#{name} job #{job_name}" unless options.include?("--cap-drop=ALL") && options.include?("--security-opt=no-new-privileges")
+      end
+    end
+
+    assert_empty offenders
+  end
+
+  test "the data gate checks that its image is pinned by digest before it does anything else" do
+    gate = YAML.safe_load_file(Rails.root.join(".forgejo/workflows/data-gate.yml")).dig("jobs", "data-gate")
+    first = gate["steps"].first
+
+    assert_equal "${{ vars.CI_IMAGE }}", first.dig("env", "IMAGE")
+    assert_includes first["run"], "@sha256:"
+  end
+
   test "secrets reach a step only through its env, never the job's env, a run, a with or a condition" do
     each_workflow do |name, _text, doc|
       doc["jobs"].each do |job_name, job|
@@ -127,7 +151,7 @@ class CiHardeningTest < ActiveSupport::TestCase
     assert_includes gate["run"], "script/data-gate --ci"
     assert_includes gate["run"], 'export HOME="$PWD/.home-data-gate"'
 
-    fetch = job["steps"].first
+    fetch = job["steps"].find { |s| s["name"].to_s.start_with?("Fetch main") }
     assert_operator fetch["run"].index("git fetch"), :<, fetch["run"].index("git config --unset http.extraheader"), "the token header must be unset after the fetch"
     assert_includes fetch["run"], "git checkout -q --force origin/main", "the gate runs main's checkout, never the PR's"
   end

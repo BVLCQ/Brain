@@ -1,110 +1,174 @@
-#!/usr/bin/env bash
-# Upload PR evidence screenshots and video to a draft GitHub release (evidence/pr-<n>).
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Attach PR evidence (screenshots, a video) to the Forgejo pull request and print the Markdown for its body.
 #
 #   script/evidence/upload <pr-number> <file>...
 #
-# Draft releases stay invisible to logged-out visitors and do not appear on the public
-# Releases page; asset links open only for repository collaborators with write access.
-# Only demo data (Forno & Farinha) may ever be captured and uploaded.
-set -euo pipefail
+# An attachment of a Forgejo PR opens only for people who can see the PR, which is the owner and his agents: the
+# repository is private there (ADR-0009). Only demo data (Forno & Farinha) may ever be captured and uploaded.
+#
+# Where it writes comes from the checkout, never from this file: the API is `origin`'s host, and the repository its
+# path. Override with FORGEJO_API_URL and FORGEJO_REPOSITORY. The token is FORGEJO_TOKEN, or what `git credential`
+# holds for that host. It is read into memory, sent in a header, and never printed or put on a command line.
+#
+# Uploading a name again replaces the earlier attachment of that name, so a re-run after a fix leaves one file. The
+# Markdown comes from the PR's whole set of attachments: a table of before and after screens (named
+# `before|after-<desktop|mobile>-<light|dark>-<screen>.png`), the videos, and the other files.
 
-REPO="${BRAIN_REPO:-BVLCQ/Brain}"
+require "json"
+require "net/http"
+require "open3"
+require "securerandom"
+require "uri"
 
-if [ $# -lt 2 ] || ! [[ "$1" =~ ^[0-9]+$ ]]; then
-  echo "Usage: script/evidence/upload <pr-number> <file>..." >&2
-  exit 2
-fi
+module EvidenceUpload
+  class Error < StandardError; end
 
-PR="$1"
-shift
-TAG="evidence/pr-$PR"
+  NAME = /\A[A-Za-z0-9._-]+\z/
+  MIME = {
+    ".png" => "image/png", ".jpg" => "image/jpeg", ".jpeg" => "image/jpeg", ".gif" => "image/gif",
+    ".webp" => "image/webp", ".webm" => "video/webm", ".mp4" => "video/mp4", ".zip" => "application/zip",
+    ".json" => "application/json", ".txt" => "text/plain", ".md" => "text/markdown", ".log" => "text/plain"
+  }.freeze
+  THEME_PT = { "light" => "claro", "dark" => "escuro" }.freeze
+  SHOT = /\A(before|after)-(desktop|mobile)-(light|dark)-(.+)\.png\z/
 
-for f in "$@"; do
-  if [ ! -f "$f" ]; then
-    echo "File not found: $f" >&2
-    exit 1
-  fi
-  base="$(basename "$f")"
-  if ! [[ "$base" =~ ^[A-Za-z0-9._-]+$ ]] || [[ "$base" == "." ]] || [[ "$base" == ".." ]]; then
-    echo "Invalid evidence file name (allowed: letters, digits, '.', '-', '_'): $base" >&2
-    exit 1
-  fi
-done
+  class Http
+    def initialize(api, token)
+      @api = api.chomp("/")
+      @token = token
+    end
 
-command -v gh >/dev/null 2>&1 || { echo "gh CLI not found" >&2; exit 1; }
-command -v ruby >/dev/null 2>&1 || { echo "ruby not found" >&2; exit 1; }
+    def json(method, path)
+      res = request(method, path)
+      res.body.to_s.empty? ? nil : JSON.parse(res.body)
+    end
 
-RID="$(gh api --paginate "repos/$REPO/releases?per_page=100" \
-  --jq "[.[] | select(.draft and .tag_name == \"$TAG\")] | first | .id // empty")"
+    def upload(path, file, name)
+      boundary = "----brain#{SecureRandom.hex(12)}"
+      body = +"".b
+      body << "--#{boundary}\r\nContent-Disposition: form-data; name=\"attachment\"; filename=\"#{name}\"\r\n".b
+      body << "Content-Type: #{MIME.fetch(File.extname(name).downcase, 'application/octet-stream')}\r\n\r\n".b
+      body << File.binread(file) << "\r\n--#{boundary}--\r\n".b
+      JSON.parse(request(:post, path, body: body, type: "multipart/form-data; boundary=#{boundary}").body)
+    end
 
-if [ -z "$RID" ]; then
-  RID="$(gh api -X POST "repos/$REPO/releases" \
-    -f tag_name="$TAG" -f target_commitish=main \
-    -f name="Evidência do PR #$PR" \
-    -f body="Prints e vídeo do PR #$PR (dados de demonstração Forno & Farinha). Rascunho visível apenas para mantenedores." \
-    -F draft=true --jq .id)"
-  echo "Draft release created: $TAG" >&2
-else
-  echo "Draft release reused: $TAG" >&2
-fi
+    private
+      def request(method, path, body: nil, type: nil)
+        uri = URI("#{@api}#{path}")
+        req = Net::HTTP.const_get(method.to_s.capitalize).new(uri)
+        req["Authorization"] = "token #{@token}"
+        req["Accept"] = "application/json"
+        req["Content-Type"] = type if type
+        req.body = body if body
+        res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", read_timeout: 120) { |http| http.request(req) }
+        raise Error, "Forgejo answered #{res.code} to #{method.to_s.upcase} #{path.sub(/\?.*/, '')}" unless res.is_a?(Net::HTTPSuccess)
 
-UPLOAD_URL="$(gh api "repos/$REPO/releases/$RID" --jq '.upload_url | sub("\\{.*"; "")')"
+        res
+      end
+  end
 
-for f in "$@"; do
-  name="$(basename "$f")"
-  old="$(gh api "repos/$REPO/releases/$RID/assets" --jq "[.[] | select(.name == \"$name\") | .id] | first // empty")"
-  if [ -n "$old" ]; then
-    gh api -X DELETE "repos/$REPO/releases/assets/$old" >/dev/null
-  fi
-  gh api -X POST "$UPLOAD_URL?name=$name" -H "Content-Type: application/octet-stream" --input "$f" \
-    --jq '"Uploaded: \(.name) (\(.size) B)"' >&2
-done
+  module_function
 
-ASSETS_JSON="$(gh api "repos/$REPO/releases/$RID/assets")"
+  def main(argv, env = ENV, out: $stdout, err: $stderr, http: nil)
+    pr, *files = argv
+    unless pr&.match?(/\A\d+\z/) && files.any?
+      err.puts "Usage: script/evidence/upload <pr-number> <file>..."
+      return 2
+    end
+    files.each do |file|
+      name = File.basename(file)
+      raise Error, "File not found: #{file}" unless File.file?(file)
+      raise Error, "Invalid evidence file name (allowed: letters, digits, '.', '-', '_'): #{name}" unless name.match?(NAME) && !%w[. ..].include?(name)
+    end
 
-printf '%s' "$ASSETS_JSON" | ruby -rjson -e '
-  assets = JSON.parse(STDIN.read)
-  theme_pt = { "light" => "claro", "dark" => "escuro" }
-  pairs = {}
-  videos = []
-  other = []
+    api, repo = target(env)
+    http ||= Http.new(api, token(env, api))
+    base = "/repos/#{repo}/issues/#{pr}/assets"
+    existing = Array(http.json(:get, base))
+    files.each do |file|
+      name = File.basename(file)
+      existing.select { |asset| asset["name"] == name }.each { |asset| http.json(:delete, "#{base}/#{asset['id']}") }
+      asset = http.upload("#{base}?name=#{URI.encode_www_form_component(name)}", file, name)
+      err.puts "Uploaded: #{asset['name']} (#{asset['size']} B)"
+    end
+    out.puts markdown(Array(http.json(:get, base)))
+    0
+  rescue Error, SystemCallError, JSON::ParserError, SocketError => e
+    err.puts "evidence upload: #{e.message.gsub(/[[:cntrl:]]+/, ' ')}"
+    1
+  end
 
-  assets.each do |a|
-    name = a.fetch("name")
-    url = a.fetch("browser_download_url")
-    if name =~ /\A(before|after)-(desktop|mobile)-(light|dark)-(.+)\.png\z/
-      side, vp, theme, shot = Regexp.last_match.captures
-      key = [shot, vp, theme]
-      pairs[key] ||= {}
-      pairs[key][side] = url
-    elsif name =~ /\.(webm|mp4)\z/i
-      videos << [name, url]
+  def markdown(assets)
+    pairs, videos, other = {}, [], []
+    assets.each do |asset|
+      name, url = asset.fetch("name"), asset.fetch("browser_download_url")
+      if (m = name.match(SHOT))
+        side, viewport, theme, shot = m.captures
+        (pairs[[ shot, viewport, theme ]] ||= {})[side] = url
+      elsif name.match?(/\.(webm|mp4)\z/i)
+        videos << [ name, url ]
+      else
+        other << [ name, url ]
+      end
+    end
+
+    lines = []
+    unless pairs.empty?
+      lines += [ "| Tela | Antes | Depois |", "|---|---|---|" ]
+      pairs.keys.sort.each do |shot, viewport, theme|
+        row = pairs[[ shot, viewport, theme ]]
+        cell = ->(side) { row[side] ? "![](#{row[side]})" : "—" }
+        lines << "| #{shot} · #{viewport} · #{THEME_PT.fetch(theme)} | #{cell.("before")} | #{cell.("after")} |"
+      end
+    end
+    videos.sort.each { |name, url| lines += [ "", "Vídeo: [#{name}](#{url})" ] }
+    lines += [ "" ] + other.sort.map { |name, url| "- [#{name}](#{url})" } unless other.empty?
+    lines
+  end
+
+  # API root and "owner/name": the environment first, else origin's URL (https or ssh), so no host is written here.
+  def target(env)
+    api, repo = env["FORGEJO_API_URL"].to_s, env["FORGEJO_REPOSITORY"].to_s
+    return [ api, repo ] unless api.empty? || repo.empty?
+
+    url, status = Open3.capture2("git", "remote", "get-url", "origin")
+    raise Error, "No origin remote, and FORGEJO_API_URL and FORGEJO_REPOSITORY are not set" unless status.success?
+
+    root, path = parse_remote(url.strip)
+    [ api.empty? ? "#{root}/api/v1" : api, repo.empty? ? path : repo ]
+  end
+
+  # origin's web root and "owner/name". An http(s) origin keeps its scheme and port, which is where Forgejo answers;
+  # an ssh origin's port is ssh's, so its web root is https on the host.
+  def parse_remote(url)
+    if (m = url.match(%r{\A(https?)://(?:[^@/]+@)?([^/:]+(?::\d+)?)/(.+?)(?:\.git)?\z}))
+      [ "#{m[1]}://#{m[2]}", m[3] ]
+    elsif (m = url.match(%r{\Assh://(?:[^@/]+@)?([^/:]+)(?::\d+)?/(.+?)(?:\.git)?\z}) ||
+               url.match(/\A[^@]+@([^:]+):(.+?)(?:\.git)?\z/))
+      [ "https://#{m[1]}", m[2] ]
     else
-      other << [name, url]
+      raise Error, "Cannot read the repository from origin"
     end
   end
 
-  unless pairs.empty?
-    puts "| Tela | Antes | Depois |"
-    puts "|---|---|---|"
-    pairs.keys.sort.each do |shot, vp, theme|
-      row = pairs[[shot, vp, theme]]
-      label = "#{shot} · #{vp} · #{theme_pt.fetch(theme, theme)}"
-      before_cell = row["before"] ? "![](#{row["before"]})" : "—"
-      after_cell = row["after"] ? "![](#{row["after"]})" : "—"
-      puts "| #{label} | #{before_cell} | #{after_cell} |"
-    end
+  def token(env, api)
+    return env["FORGEJO_TOKEN"] unless env["FORGEJO_TOKEN"].to_s.empty?
+
+    uri = URI(api)
+    answer, status = Open3.capture2({ "GIT_TERMINAL_PROMPT" => "0" }, "git", "credential", "fill", stdin_data: credential_query(uri))
+    secret = answer.lines.find { |l| l.start_with?("password=") }&.delete_prefix("password=")&.strip if status.success?
+    raise Error, "No token: set FORGEJO_TOKEN, or sign in so `git credential` holds one for #{uri.host}" if secret.to_s.empty?
+
+    secret
   end
 
-  videos.sort.each do |name, url|
-    puts
-    puts "Vídeo: [#{name}](#{url})"
+  # What `git credential fill` is asked: the API's scheme, and its host with the port when it is not the default.
+  def credential_query(uri)
+    host = uri.port == uri.default_port ? uri.host : "#{uri.host}:#{uri.port}"
+    "protocol=#{uri.scheme}\nhost=#{host}\n\n"
   end
+end
 
-  unless other.empty?
-    puts
-    other.sort.each do |name, url|
-      puts "- [#{name}](#{url})"
-    end
-  end
-'
+exit EvidenceUpload.main(ARGV) if $PROGRAM_NAME == __FILE__

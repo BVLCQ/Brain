@@ -61,7 +61,7 @@ jobs:
           GIT_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git init -q
+          git init -q -b mirror-work
           git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w0)"
           git remote add origin "$FORGEJO_URL/$GITHUB_REPOSITORY.git"
           git fetch -q origin "+refs/heads/main:refs/heads/main" "+refs/tags/*:refs/tags/*"
