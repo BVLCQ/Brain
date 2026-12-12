@@ -316,8 +316,9 @@ toolchain and the oracle harness.
      - Brain's own runner, capacity 1;
      - the labels: `hold`, `needs-owner`, `from-github` and `phase-N`;
      - branch protection requiring the exact contexts, copied from a real run: CI, the reviewer and the data gate;
-     - the secrets, set through the API and never on a command line: the private term list (base64), the mirror's
-       deploy key and the GitHub App installation credentials for `intake.yml`;
+     - the secrets, set through the API and never on a command line: the private term list (base64) and the GitHub App
+       installation credentials for `intake.yml`. The mirror's deploy key is **not** one of them: it stays on the host,
+       and the platform's deployer pushes (Q-24 B);
      - Brain's entry under the platform's `rails_apps:` (batch off, `unattended: off`, `mirror: null`, database
        `sqlite`), so the reviewer, merge check, watchdog, deployer and board all sweep it while the Next.js-only
        loops leave it alone ([ADR-0009](../../adr/0009-delivery-through-the-local-pipeline.md) §10);

@@ -189,7 +189,7 @@ test that refuses a tailnet name, a private-network address or the registry host
 | F-1 | Factory #120 (the Dockerfile behind the `ci-ruby` image) is `stopped` because a Dockerfile is protected. Until it merges, the image in the registry has no source in `main` | owner |
 | F-2 | Put the preview on the tailnet (`tailnet: true` in `apps.yml`) only after Brain has a sign-in (Q-09, P2-02) and the owner says so. Also: `bin/backup` fails as a whole when a sqlite app has no running web container (the reviewer's nit on Factory #124); Brain's container runs now, so watch it | platform, owner |
 | F-3 | zizmor's online audits (impostor commits, known-vulnerable actions): a GitHub job with a token, once the mirror runs | builder, after F-4 |
-| F-4 | Turn the mirror on, once F-12, F-13 and Q-26 are done: add the host's deploy key on GitHub, set `mirror` and `mirror_gate` for Brain in the platform's `apps.yml`, protect GitHub `main` so only that key pushes. Then drop Brain's `mirror.yml` and its `MIRROR_*` settings, and fix the "Remotes" bullet of AGENTS.md (F-8) | owner, then platform, then builder |
+| F-4 | Turn the mirror on, once F-12, F-13 and Q-26 are done: add the host's deploy key on GitHub, set `mirror` and `mirror_gate` for Brain in the platform's `apps.yml`, protect GitHub `main` so only that key pushes. Then drop Brain's `mirror.yml` and its `MIRROR_*` settings, fix the "Remotes" bullet of AGENTS.md (F-8), the `mirror.yml` row of `docs/engineering/testing.md` (line 145) and the phase file's step 2 bullet for `mirror.yml`, which still says the workflow pushes with the deploy key | owner, then platform, then builder |
 | F-5 | Register the GitHub App "Brain", then set `INTAKE_ENABLED=on` | owner |
 | F-6 | Platform guards: make a stalled or stopped lane reach the owner. (The second reviewer the phase file names was retired by the platform, R11/R29: say whether a gate change should wait for the owner instead) | platform, owner |
 | F-7 | The merge check merges with a merge commit; ADR-0009 §3 says rebase. Q-25 A asks for rebase for Brain: `bin/merge-check` (a protected path) and the repository's default merge style | platform, owner's ok |
@@ -239,5 +239,4 @@ file in place, or send a binary. Brain now builds, reviews and merges on the own
 AI reviewer and merge check, and 118 plan issues are open. **Still open:** the mirror and the intake wait on an owner
 answer (Q-26), the platform's gated mirror and identity (F-12, F-13) or the GitHub App; the preview deploys every merge
 on loopback and waits on the sign-in (Q-09, P2-02) and the owner's word to reach the tailnet; criterion 2 only the
-first UI PR in Phase 2 can
-prove. **Next:** Phase 1, starting with P1-01 History, presence and errors.
+first UI PR in Phase 2 can prove. **Next:** Phase 1, starting with P1-01 History, presence and errors.
