@@ -12,6 +12,11 @@
 #   script/data-gate status --sha <sha> --rc <rc> [--run <url>]
 #
 # Exit codes: 0 clean · 4 finding · 1 error (fails closed).
+#
+# What it does NOT check yet: the author and committer identity of the commits in a range. A term is refused wherever it
+# appears in a name, an address or a message, but an identity that is on no term list passes, so a merge commit written
+# by the platform's Forgejo user (an address that names the owner's tailnet) is "clean" until its host is on the list.
+# That is why the mirror stays off (Q-25, F-10 in docs/reports/phase-0.md).
 
 require "json"
 require "net/http"
