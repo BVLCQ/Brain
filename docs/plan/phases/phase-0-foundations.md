@@ -272,7 +272,7 @@ toolchain and the oracle harness.
   Close with a Jira summary the owner can paste.
 - **Done when:** merged (M-04). The PR summary tells the owner what changed and what he must do next (the OWNER
   items).
-- **Depends on:** P0-01 … P0-07. P0-09 is not a dependency: the report says where the move stands.
+- **Depends on:** P0-01 … P0-07. The report also says where the move to the pipeline stands.
 
 ### P0-09 Move to the local delivery pipeline
 

@@ -1,4 +1,4 @@
-"""I: the setup wizard (Configuração) and the Brain 2 import. K: states, and the team hub (after 3.0)."""
+"""I: the setup wizard (Configuração) and the Brain 2 import. K: states."""
 from __future__ import annotations
 
 from lib import *  # noqa: F401,F403
@@ -295,7 +295,7 @@ def imp_troca(s, fx, fy):
              "no Brain 3, com exportação JSONL.", 110, 11, TXT2)
 
 
-# --------------------------------------------------------------------------------------------- K: states, later
+# --------------------------------------------------------------------------------------------- K: states
 @reg("inst-falha", "K01", H=H_W)
 def inst_falha(s, fx, fy):
     with screen(s, "inst-falha", "K01", fx, fy, H_W):
@@ -329,16 +329,3 @@ def estados(s, fx, fy):
         para(s, x + hw + GAP + 14, yb, "Nenhuma decisão registrada. Decisões chegam das reuniões processadas ou de você: Nova decisão (n).", 60, 12, TXT2)
         mk(s, x + w + 12, y + 30, 4)
         toast(s, x + w - 360, fy + H - 70, 360, "TASK-0011 concluída")
-
-
-@reg("time", "K03", H=880)
-def time_(s, fx, fy):
-    H = 880
-    with screen(s, "time", "K03", fx, fy, H):
-        x, y, w = app(s, "time", fx, fy, H, "inicio", "Time", "extensão futura")
-        lzone(s, x, y + 10, w, 320, "team_hub")
-        s.tm(x + w / 2, y + 60, "Time · Forno & Farinha Expansão", 16, INK, anchor="c")
-        s.tm(x + w / 2, y + 92, "projetos vinculados · o que subiu · o que o time decidiu · fronteira do que nunca sai", 12, TXT2, anchor="c")
-        s.rect(x + 100, y + 130, w - 200, 150, stroke=EDGE, bg=WHITE, dashed=True)
-        s.tm(x + w / 2, y + 205, "layout dos mockups antigos (direção C) fica como referência", 12, MUTE, anchor="c")
-        mk(s, x - 14, y + 40, 1)

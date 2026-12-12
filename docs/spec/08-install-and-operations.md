@@ -95,7 +95,7 @@ no native shell, and there is nothing to package per platform.
 - The icon stays. It is still what starts the service and applies updates (§5). When the installed app exists,
   `brain open` focuses or opens its window instead of a tab, where the platform allows it.
 - The installed window must keep the owner signed in. Some browsers give an installed app its own cookie store
-  (Safari), so P7-03 proves, per browser, how the window gets its session without a password.
+  (Safari), so P8-03 proves, per browser, how the window gets its session without a password.
 
 ## 4. The setup wizard (B-13)
 

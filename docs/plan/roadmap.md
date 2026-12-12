@@ -2,69 +2,53 @@
 
 There is no calendar estimate (A-03). Progress is measured in tasks: every task below is one issue and one card in the
 owner's tracker ([`jira-cards.md`](jira-cards.md)). Tasks ship batched by scope, one PR per scope and one commit per
-task (A-14), and every PR title starts with its task IDs. The plan has **130 tasks** in 13 phases.
-Phase numbers are identifiers, not an order: Phase 11 is a lane that starts after P1-04, and Phase 12 comes before the
-switch (P8-03). Brain 3 is a Core plus extensions ([`../spec/11-extensions.md`](../spec/11-extensions.md), section N of
-the decisions).
+task (A-14), and every PR title starts with its task IDs. The plan has **124 tasks** in 11 phases.
+
+**The phase number is the order of execution** (N-13). A task depends only on tasks of its own phase or of an earlier
+one, and a static test enforces it. Brain 3 ships complete: nothing is deferred to a later version, and nothing in the
+plan is a placeholder that a later task replaces. Brain 3 is a Core plus extensions
+([`../spec/11-extensions.md`](../spec/11-extensions.md), section N of the decisions). The extension platform is built
+inside the phases that need it: its core in Phase 1, its UI point in Phase 2, its command point and the Extensões
+screen in Phase 3, its agent and service points and the extension matrix in Phase 4, developer mode in Phase 8.
 
 ## Phases
 
 | Phase | Goal | Exit (summary) | Tasks | Depends on |
 |---|---|---|---:|---|
 | [0 Foundations and proofs](phases/phase-0-foundations.md) | guardrails on day one; the risky unknowns measured | `bin/ci` green; gates live; install, memory, agents and Google proven; oracle ready; Brain on the local pipeline (P0-09) | 9 | — |
-| [1 Domain core](phases/phase-1-domain.md) | every kept rule as models with history; import parity | parity green on the demo + 10 seeds; the owner looked at his own import check | 17 | 0; P11-01 and P11-02 for P1-11; P11-10 for P1-16 |
-| [2 App, read-only](phases/phase-2-app-read.md) | every page in the browser, read-only | the route sweep is clean in both themes; render targets set | 14 | 1 |
-| [3 App, writing](phases/phase-3-app-write.md) | the whole day in the browser; the command catalog | catalog parity, presence and keyboard suites green | 14 | 2 |
-| [4 Agents](phases/phase-4-agents.md) | CLI, MCP, pipeline, Auto-sync | a real agent processes the demo inbox; Auto-sync runs restricted and without an agent | 13 | 3 (the read tools: 2) |
-| [5 Memory](phases/phase-5-memory.md) | Hindsight (the `hindsight` extension) installed, fed and recalled from the app | "memória pronta" with no terminal; eval green | 10 | 1, P3-05, P11-10 (recall) |
-| [6 Doors](phases/phase-6-doors.md) | Foco, exports, backup, one-pagers, feedback | every door works on fakes and in a manual run; the privacy suite is complete | 9 | 3, P4-01, P0-07 |
-| [7 Install and operations](phases/phase-7-install.md) | one-command install, wizard, updates, Health | user 2's acceptance run | 9 | P0-04; P7-04 needs 4 and 5 |
-| [8 Import and switch](phases/phase-8-import-switch.md) | user 1 on Brain 3, with a way back | the owner switched | 5 | 1, 7, P6-05; the switch needs 12 |
-| [9 Team hub client](phases/phase-9-team-hub.md) | Brain as a client of the team hub, as a later extension (N-11) | spec/10 §4 acceptance | 6 | **blocked** on the team hub API (Q-05); P9-01 can run after 4 |
-| [10 Close](phases/phase-10-close.md) | hardening, accessibility, guide, scale, retirement | `docs/reports/3.0.md` | 6 | 8 |
-| [11 Extension platform](phases/phase-11-extension-platform.md) | the extension points, grown with each subsystem; the official extensions built on them | official extensions on the public API only; the extension matrix green on macOS, Linux and Windows | 11 | P1-04 (a lane; see the phase file) |
-| [12 Declarative extensions, kit, store and catalog](phases/phase-12-store-and-catalog.md) | anyone extends Brain with their agent, with no approval step | the P12-07 end to end on the three platforms | 7 | 11; three official extensions merged |
+| [1 Domain core](phases/phase-1-domain.md) | every kept rule as models with history, on the extension core; import parity | parity green on the demo + 10 seeds; the owner looked at his own import check | 21 | 0 |
+| [2 App, read-only](phases/phase-2-app-read.md) | every page in the browser, read-only; the UI extension point | the route sweep is clean in both themes, with a test extension on and off; render targets set | 15 | 1 |
+| [3 App, writing](phases/phase-3-app-write.md) | the whole day in the browser; the command catalog and its extension point; Configurações › Extensões | catalog parity, presence and keyboard suites green | 16 | 2 |
+| [4 Agents](phases/phase-4-agents.md) | CLI, MCP, pipeline, Auto-sync; the agent and service extension points; the extension matrix | a real agent processes the demo inbox; Auto-sync runs restricted and without an agent; the matrix is green on macOS, Linux and Windows | 15 | 3 |
+| [5 Memory](phases/phase-5-memory.md) | Hindsight (the `hindsight` extension) installed, fed and recalled from the app; the decider | "memória pronta" with no terminal; eval green | 11 | 4 |
+| [6 Doors](phases/phase-6-doors.md) | Foco, exports, backup, one-pagers, feedback | every door works on fakes and in a manual run; the privacy suite is complete | 9 | 5, P0-07 |
+| [7 Declarative extensions, kit, store and catalog](phases/phase-7-store-and-catalog.md) | anyone extends Brain with their agent, with no approval step | the P7-07 end to end on the three platforms | 7 | 6 |
+| [8 Install and operations](phases/phase-8-install.md) | one-command install, the installable app, wizard, updates, developer mode, Health | user 2's acceptance run | 10 | 7 |
+| [9 Import and switch](phases/phase-9-import-switch.md) | user 1 on Brain 3, with a way back | the owner switched | 5 | 8 |
+| [10 Close](phases/phase-10-close.md) | hardening, accessibility, guide, scale, retirement | `docs/reports/3.0.md` | 6 | 9 |
 
-## Lanes and the critical path
+Outside the plan (N-11): the team hub client, other memory providers and phone access. Each may come later as a new
+extension that only adds.
+
+## Order of work
 
 ```mermaid
 flowchart LR
-  P0[0 Foundations] --> P1[1 Domain]
+  P0[0 Foundations] --> P1[1 Domain + extension core]
   P1 --> P2[2 App read]
   P2 --> P3[3 App write]
   P3 --> P4[4 Agents]
-  P1 --> P5[5 Memory]
-  P3 --> P6[6 Doors]
-  P0 -- P0-04 --> P7a[7 Release + installer + icon]
-  P4 --> P7b[7 Wizard + updates + Health]
-  P5 --> P7b
-  P7a --> P7b
-  P6 -- P6-05 backup --> P8[8 Import and switch]
-  P7b --> P8
-  P8 --> P10[10 Close]
-  P4 -. API published .-> P9[9 Team hub client]
-  P1 -- P1-04 --> P11[11 Extension platform, a lane]
-  P11 --> P12[12 Declarative extensions, kit, store, catalog]
-  P12 --> P8
+  P4 --> P5[5 Memory]
+  P5 --> P6[6 Doors]
+  P6 --> P7[7 Declarative extensions, store, catalog]
+  P7 --> P8[8 Install and operations]
+  P8 --> P9[9 Import and switch]
+  P9 --> P10[10 Close]
 ```
 
-- **Critical path:** 0 → 1 → 2 → 3 → 4 → 11 → 12 → 8 (the switch) → 10. The wizard (7) and the importer run
-  alongside, so the owner can run `import:check` early.
-- **Parallel lanes after Phase 1** (one agent per lane, each in its own worktree):
-  - **UI:** 2 → 3;
-  - **Memory:** 5 (needs `Run` from P3-05 for its screens, and the memory-provider point P11-10, which needs only
-    P11-02, for recall);
-  - **Install:** P7-01 … P7-03, right after P0-04.
-
-  - **Extensions:** Phase 11 runs as a lane from P1-04 on; each of its tasks follows the subsystem it extends.
-
-  After Phase 3:
-
-  - **Agents:** 4;
-  - **Doors:** 6.
-
-- Lanes say what may be built in parallel, not how many PRs are open. On the local pipeline (A-14,
-  [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md)):
+- One goal per phase, in this order ([`../MASTER-PROMPT.md`](../MASTER-PROMPT.md) §8). Inside a phase, the builder may
+  run independent tasks side by side, as the phase file's dependencies allow.
+- On the local pipeline (A-14, [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md)):
   - at most two PRs are in flight, one in review and one being built;
   - the main builder session forms the scopes and owns git, and its children never commit, push or open PRs;
   - the pipeline's merge check merges, in dependency order.
@@ -73,19 +57,19 @@ flowchart LR
 ## The owner's checkpoints
 
 The builder does not wait for the owner between phases (A-08, M-04). It stops only where the owner must act, and
-continues on other lanes meanwhile.
+continues with the tasks that do not wait for him meanwhile.
 
 | When | What the owner does | Task |
 |---|---|---|
 | Phase 0 | done on 2026-11-30: enabled Cursor Bugbot, added the private term list (with its canary) as the `BRAIN_PRIVATE_TERMS` secret, and approved branch protection, which the builder turns on once the skeleton PR merges | P0-01 |
 | Phase 0 | connects Google (Calendar and Drive) inside the agent he uses; no Google Cloud (Q-01, ADR-0007) | P0-07 |
 | When the platform passes its acceptance | turns Bugbot off; adds the tailnet's name to the private term list and uploads it again; registers the GitHub App "Brain" early (Q-02) for the issue intake; moves any platform service off ports 3000–3002; later says `go` for the Dokku preview (A-13) | P0-09 |
-| End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-17 |
+| End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-21 |
 | Phase 6 | registers the GitHub App "Brain": device flow on, Issues read and write, installed only on `BVLCQ/Brain` (Q-02) | P6-07 |
-| Phase 7 | installs on the second, clean machine as a newcomer (user 2) | P7-08 |
-| Phase 8 | imports his real instance, uses it, and switches (user 1) | P8-04 |
-| Phase 11 and 12 | picks the letter for the Extensões screens | P11-08, P12-06 |
-| Phase 12 | creates `BVLCQ/brain-extensions` (public) and allows its merge workflow | P12-05 |
+| Phase 8 | installs on the second, clean machine as a newcomer (user 2) | P8-09 |
+| Phase 9 | imports his real instance, uses it, and switches (user 1) | P9-04 |
+| Phases 3 and 7 | picks the letter for the Extensões screens | P3-14, P7-06 |
+| Phase 7 | creates `BVLCQ/brain-extensions` (public) and allows its merge workflow | P7-05 |
 | Phase 10 | retires Brain 2 locally; closes Brain 2 issues that Brain 3 resolved | P10-05 |
 | Any time | answers open entries in [`QUESTIONS.md`](QUESTIONS.md); overrules any ADR marked *interpretation* | — |
 
@@ -114,7 +98,7 @@ continues on other lanes meanwhile.
 
 | Risk | Mitigation |
 |---|---|
-| The import diverges from Brain 2 in a corner the tests do not cover | parity over generated instances written by Brain 2's own writer; the owner's `import:check` at the end of Phase 1 and again in Phase 8 |
+| The import diverges from Brain 2 in a corner the tests do not cover | parity over generated instances written by Brain 2's own writer; the owner's `import:check` at the end of Phase 1 and again in Phase 9 |
 | A Ruby install still needs a compiler on some machine | P0-04 measures it first; ADR-0008 picks the packaging; the clean-install CI jobs keep it honest |
 | The container runtime cannot install unattended | P0-05 records every prompt; Brain announces each before it appears; failures have a Reparar path; memory `none` keeps the app usable |
 | An agent cannot be restricted for Auto-sync | P0-06 matrix; such an agent is refused for Auto-sync with the reason shown; the no-agent fallback runs every non-LLM step |
@@ -125,6 +109,6 @@ continues on other lanes meanwhile.
 | The mirror publishes something the gate should have stopped | Forgejo's data gate is required before a merge, the `mirror` job gates the range again and fails closed, and GitHub's backstop gate raises the alarm (ADR-0009 §2) |
 | The build machine sleeps, or the platform is down | CI, review and merges queue; every lane lives on its branch and PR, and the next sweep resumes it; nothing works around it |
 | Brain 2 keeps changing | A-04 freezes Brain 2 to fixes; P0-03 pins the oracle commit; any Brain 2 fix after the pin is recorded in `docs/reference/v2/12-v2-defects-and-fixes.md` with its Brain 3 task |
-| The declarative runtime grows into a poor programming language (the inner-platform effect) | built only to what its first users need (`reports`, then the agent-built extension of P12-07); algorithms stay in official native code (ADR-0010) |
-| Shipping the store and the catalog before the switch delays it (N-08) | Phase 11 runs as a lane from P1-04; the importer and `import:check` run early, so only the switch waits |
+| The declarative runtime grows into a poor programming language (the inner-platform effect) | built only to what its first users need (`reports`, then the agent-built extension of P7-07); algorithms stay in official native code (ADR-0010) |
+| Shipping the store and the catalog before the switch delays it (N-08) | the extension core is built in Phase 1 and each point with its subsystem; the importer and `import:check` run in Phase 1, so only the switch waits |
 | The extension API churns while official extensions are built on it | contract snapshots of `exports` and of the API surface; the matrix runs dependents' suites on every change |

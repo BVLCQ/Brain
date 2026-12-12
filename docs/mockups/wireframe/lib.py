@@ -6,7 +6,6 @@ Brain 2's tokens (docs/design/ui-style.md), so this board fixes structure, conte
 Colour carries one meaning only: who owns the part.
   blue  = Core (always present)
   orange, dashed = an extension (gone when it is off)
-  grey, dashed  = after 3.0
 """
 from __future__ import annotations
 

@@ -14,7 +14,7 @@ same PR.
 
 ## Open
 
-Q-13 to Q-22 came out of drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md), guide page
+Q-13 to Q-21 came out of drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md), guide page
 A05). The wireframe draws each one's default.
 
 ### Q-13 Where are areas edited when the Portfólio is off? (2026-12-11)
@@ -136,20 +136,6 @@ user-made pages have none.
 
 **Default until the owner answers:** A.
 
-### Q-22 How does the phone reach Brain? (2026-12-11)
-
-Brain listens on `127.0.0.1` only (B-01), so a phone has no way in. The mobile layout (390 px) exists, but nothing
-says who uses it.
-
-| Option | Trade-off |
-|---|---|
-| **A** No phone in 3.0: the narrow layout serves small windows; phone access becomes a later extension | nothing new is exposed ← **recommended** |
-| **B** Optional access from the local network, behind a token | the phone works at home; Brain listens beyond loopback, against B-01 |
-| **C** Through the owner's own private network (a tailnet), built in | works anywhere; ties the Core to one vendor |
-| **D** A read-only summary through the team hub, later | no exposure; depends on section I |
-
-**Default until the owner answers:** A.
-
 ## Interpretations waiting for the owner's nod
 
 These ADRs and spec sections record how the builder read rulings that pulled in different directions. They hold until
@@ -214,7 +200,8 @@ holds the exact line. It is the one place the owner's name may appear, and the d
 
 ### Q-05 When does the team hub publish its API? (2026-11-30)
 
-**Answer:** build only P9-01 (the contract stub, the fake server and the privacy barrier) and wait.
+**Answer:** build only the team hub phase's first task (the contract stub, the fake server and the privacy barrier) and
+wait. *(Superseded by Q-23 on 2026-12-11: the team hub client is out of Brain 3's plan, and nothing of it is built.)*
 
 ### Q-06 Should the builder pause between phases? (2026-11-30)
 
@@ -299,4 +286,40 @@ The owner asked whether Brain should open as an Electron app instead of a browse
 
 **Answer:** A, on 2026-12-11. The local service stays as it is, because agents, Auto-sync and backups need it with no
 window open. The window is Rails' own PWA, installed by the owner from the browser. Recorded in B-03 and B-13;
-[spec/08](../spec/08-install-and-operations.md) §3, §4 and §5 and P7-03 and P7-04 follow.
+[spec/08](../spec/08-install-and-operations.md) §3, §4 and §5 and P8-03 and P8-04 follow.
+
+### Q-22 How does the phone reach Brain? (2026-12-11)
+
+Brain listens on `127.0.0.1` only (B-01), so a phone has no way in. The mobile layout (390 px) exists, but nothing
+says who uses it.
+
+| Option | Trade-off |
+|---|---|
+| **A** No phone: the narrow layout serves small windows; phone access is outside the plan | nothing new is exposed ← **recommended** |
+| **B** Optional access from the local network, behind a token | the phone works at home; Brain listens beyond loopback, against B-01 |
+| **C** Through the owner's own private network (a tailnet), built in | works anywhere; ties the Core to one vendor |
+| **D** A read-only summary through the team hub | no exposure; depends on section I |
+
+**Answer:** A, on 2026-12-11 (Q-23). The app is for the desktop, and the narrow layout serves small windows. Phone
+access is outside the plan.
+
+### Q-23 Nothing deferred: what happens to the "later" items? (2026-12-11)
+
+The owner ruled that Brain 3 ships complete: a later version only adds, and never changes what shipped. He also asked
+that the phases follow the order of execution. The plan still had items marked "later" (N-11), temporary behaviours and
+a team hub phase with no API to build on.
+
+**Answer**, on 2026-12-11:
+
+| Item | Answer |
+|---|---|
+| Team hub client | out of Brain 3's plan; it arrives later as a new extension that only adds, with no stub and no team leg in 3.0 |
+| Local decider | built now: MLX on a Mac with Apple Silicon, a hosted decider on every other system (P5-08) |
+| Media transcription | the owner's agent transcribes with its own tools; Brain receives the text (G-11) |
+| Other memory providers | the Core ships the contract, `hindsight` and the mode `none`; other providers are community extensions, outside the plan |
+| Phone access | outside the plan (Q-22) |
+
+Recorded as N-11 (rewritten) and N-13. The phases are renumbered in the order of execution: the extension platform
+folds into Phases 1 to 4 and 8, the store and catalog become Phase 7, install Phase 8, import and switch Phase 9, and
+the team hub phase is removed. The plan has 124 tasks in 11 phases, and `test/static/plan_order_test.rb` refuses a task
+that depends on a later one, and a phase file that defers work.

@@ -157,7 +157,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | G-08 | Duplicates are checked when an action is opened. The agent can review duplicates and merge them by itself, using a decision model when one is available. Merges can be undone. |
 | G-09 | Due dates are suggested only when there is context to base them on. They stay purple until confirmed. |
 | G-10 | Lists (`mine`, `waiting`, `watching`) and blockers (`blocked_by`, `unblocks`) are ported. |
-| G-11 | *(Amended by N-11: media transcription is a later extension; PDF stays in the Core.)* Media and PDF: on-device transcription on macOS, and an honest "indisponível aqui" elsewhere. |
+| G-11 | *(Amended by N-11, 2026-12-11: Brain does not transcribe. The owner's agent transcribes audio and video with its own tools and writes the text back; Brain keeps the original and the text. PDF text extraction stays in the Core.)* Media and PDF: on-device transcription on macOS, and an honest "indisponível aqui" elsewhere. |
 
 ## H. Memory
 
@@ -169,12 +169,14 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | H-04 | There are two kinds of bank. Transcripts, Slack, e-mails and other conversations always go to **memory**, where facts are extracted. Playbooks, books, guides and other reference documents always go to **knowledge**, where they are stored as written. |
 | H-05 | The recall hook for coding agents is ported. |
 | H-06 | The egress register and typed consent are ported. Everything that leaves the machine (LLM, embeddings, reranker, decider) is listed, and any cloud use needs consent the owner types. |
-| H-07 | *(See N-11: the decider slot's local decider is a later extension.)* Each slot (LLM, embeddings, reranker, decider) gets its own provider, local or cloud. The owner also picks the model for each kind of processing (retain, reflect, consolidation, mental models…). |
+| H-07 | *(See N-11: the decider is built in 3.0, local on MLX on Macs with Apple Silicon and hosted elsewhere.)* Each slot (LLM, embeddings, reranker, decider) gets its own provider, local or cloud. The owner also picks the model for each kind of processing (retain, reflect, consolidation, mental models…). |
 | H-08 | *Dropped:* team bank, bands and quarantine. They belong to the team hub. |
 
 ## I. The team hub (Brain as a client)
 
-*(Amended by N-11, 2026-12-11: the team hub client is a later extension, `team_hub`.)*
+*(Amended by N-11, 2026-12-11: the team hub client is not in Brain 3's plan. I-01 and I-02 stand. I-03 to I-07 describe
+a future `team_hub` extension that arrives, as a pure addition, once the team hub publishes its API; Brain 3 carries no
+stub, no door and no recall leg for it.)*
 
 | ID | Decision |
 |---|---|
@@ -208,7 +210,7 @@ export destination belongs to `google`, and the opportunity folders and one-page
 
 | ID | Decision |
 |---|---|
-| K-01 | Ported: the planning tree, progress (computed, shown beside the declared value), health, lateness and the structural gate. Later it links to the team hub. |
+| K-01 | *(Amended by N-11: no team hub link in Brain 3.)* Ported: the planning tree, progress (computed, shown beside the declared value), health, lateness and the structural gate. Later it links to the team hub. |
 | K-02 | *(Amended by N-02: the official `processes` and `opportunities` extensions.)* Ported: the portfolio. That is processes with hours per month; opportunities with 7 stages plus `em-espera` and `descartada`; ICE suggested then confirmed, with the rubric; promotion behind the gate; areas; and playbook links. Later it links to the team hub. |
 | K-03 | *(Amended by N-02: the brief stays in the Core; week, recap and the reports are the official `reports` extension.)* Ported: the narratives. That is the brief, week, recap, map, timeline, decisions, wins, people and record pages. |
 | K-04 | Ported: /ask. It goes index, then document, then original, and cites source and provenance. "Não consta" is a valid answer. |
@@ -229,10 +231,10 @@ export destination belongs to `google`, and the opportunity folders and one-page
 | L-09 | Card titles use sentence case, and uppercase is only for section labels. *(also Brain 2)* |
 | L-10 | One process (B-09). |
 | L-11 | Any agent that can be restricted can run Auto-sync (F-08). |
-| L-12 | Features that exist only on macOS get an honest answer elsewhere (G-11). |
+| L-12 | *(Amended by N-10 and N-11: nothing in 3.0 is macOS-only except the local decider, which has a hosted twin elsewhere.)* Features that exist only on macOS get an honest answer elsewhere (G-11). |
 | L-13 | Updates are release-based (B-08). |
 | L-14 | The memory screen's loose ends (Brain 2 fixed them) become test cases for the Memória screen. |
-| L-15 | *(See N-11.)* The local decider runs as a visible job, with visible errors (Brain 2 fixed its plist). |
+| L-15 | *(See N-11: built in 3.0, P5-08.)* The local decider runs as a visible job, with visible errors (Brain 2 fixed its plist). |
 | L-16 | Every flow that exists only in the TUI gets a web screen (E-07). |
 | L-17 | No full re-fold on every read (C-01). |
 | L-18 | *Dropped:* Brain 2's dead code is not ported. |
@@ -268,8 +270,9 @@ answers on 2026-12-11 (Q-10). The contract is [`spec/11`](../spec/11-extensions.
 | N-05 | **Hard rules, checked by machines, never relaxed by a setting** (spec/11 §6): no code in the process; exact pins and no self-update; capabilities generated from the manifest and shown before install; no network by default; one writer; scoped reads; presence and gates untouched; secrets only through the Core; restricted agents; untrusted text; undo or a reason; no real data in the package; unique names; data kept on disable; the kill switch; a lint for skills; and every distributed extension works on every supported OS. |
 | N-06 | **Native local extensions in developer mode.** A user may run their own Ruby extension, which never enters the catalog: developer mode is turned on with a typed "ok"; native code loads only from `<data>/extensions-dev/` and is never installed from a URL, a zip or the catalog; Privacidade and Saúde say the guarantees are suspended while one is on; it adds no gems; a boot error starts Brain in safe mode without it. **Updates keep it:** Brain saves its state, pre-checks it against the new version, brings the new version up on the Core alone (so an extension never causes a switch-back), then turns each extension back on from the saved state; one that fails stays off by itself, with the error and a fix button. |
 | N-07 | **Extensions that depend on others** use public contracts only (`exports`): `requires` (hard), `enhances` (optional) and capabilities. Dependencies run one way: the dependent reacts to events, and the extension it depends on never knows it. Each extension owns its data and changes another extension's data only through that extension's commands. Doors belong to the Core: an extension declares its door, and the Core runs it. Turning one on turns on its chain; turning a dependency off turns its dependents off first; removing it is blocked while dependents exist. Routines run in dependency order. |
-| N-08 | **Brain 3.0 ships all of it:** the Core with its extension points, the twelve official extensions, the declarative runtime, the agent kit, the Extensões store and the catalog. The switch from Brain 2 (Phase 8) waits for all of it. The build order inside 3.0: the Core with its extension points, then the official extensions, then the declarative runtime and the kit (once three official extensions use the API), then the store and the catalog. |
+| N-08 | **Brain 3.0 ships all of it:** the Core with its extension points, the twelve official extensions, the declarative runtime, the agent kit, the Extensões store and the catalog. The switch from Brain 2 (Phase 9) waits for all of it. The build order inside 3.0: the Core with its extension points, then the official extensions, then the declarative runtime and the kit (once three official extensions use the API), then the store and the catalog (Phase 7). |
 | N-09 | **The setup wizard gains "O que você quer usar"**: the official extensions, one sentence each, with Hindsight and the agent's sources pre-checked; the owner chooses. The Brain 2 importer turns on the extensions that hold imported data. |
 | N-10 | **Brain 3 is OS-agnostic** (2026-12-11): it works fully on macOS, Linux and Windows. Every official extension is tested on all three, and a distributed extension may not be tied to one platform. Windows runs through WSL2, made first class, with no native Windows build (B-05, Q-11). |
-| N-11 | **Later, not in 3.0**, each as an extension: media transcription (G-11), the local decider (H-07, L-15), other memory providers, and the team hub client (section I). The Core defines the memory-provider contract in 3.0. |
+| N-11 | *(Rewritten 2026-12-11, Q-23.)* **Nothing in the plan is deferred.** Media transcription: the owner's agent transcribes with its own tools, and Brain receives the text (G-11). The decider: local on MLX on Macs with Apple Silicon, hosted on every other system, in `hindsight` (H-07, L-15). Memory providers: the Core ships the contract, `hindsight` and the mode `none`; any other provider is a community extension, outside the plan. The team hub client and phone access are outside the plan; each may come later as a new extension that only adds. |
 | N-12 | *Dropped:* the on-demand backup copy to Drive through the agent (J-04). Pointing the backup folder at a Google Drive for desktop folder covers it with no credentials. |
+| N-13 | **Brain 3 ships complete** (2026-12-11, Q-23). Everything in the plan is built in this implementation, with no placeholder, no "later" leg and no temporary behaviour that a later version replaces. A later version only adds (a new extension or feature) and never changes what shipped. The plan's phase numbers are its order of execution. |

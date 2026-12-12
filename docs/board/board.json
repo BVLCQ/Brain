@@ -1944,7 +1944,7 @@
       "route": "/configuracoes/conexoes",
       "access": "signed-in",
       "status": "planned",
-      "purpose": "The owner sees which outside connections exist: Google through the agent, GitHub, and later the team hub.",
+      "purpose": "The owner sees which outside connections exist: Google through the agent and GitHub.",
       "rules": [
         "Brain never signs in to Google (ADR-0007).",
         "GitHub via the \"Brain\" app device code."
@@ -1959,8 +1959,7 @@
           "kind": "cards",
           "items": [
             "Google · pelo conector do agente · ferramentas: agenda ✓ drive ✓",
-            "GitHub · Conectar (código)",
-            "Hub do time · em breve"
+            "GitHub · Conectar (código)"
           ]
         }
       ]

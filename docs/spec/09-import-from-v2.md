@@ -100,7 +100,7 @@ Tests in `test/import/`:
 
 The owner's main machine is the first real import:
 
-- it happens after the Phase 8 import tasks are green;
+- it happens after the Phase 9 import tasks are green;
 - the owner reads the check report;
 - he uses Brain 3 daily on the imported copy while Brain 2 keeps running untouched on its own folder;
 - he switches when he is satisfied.

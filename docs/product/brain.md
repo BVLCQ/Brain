@@ -34,8 +34,7 @@ reasons for the rebuild were these:
 ## Principles
 
 1. **Private by construction.** Everything stays on the machine. The only bytes that leave are the memory
-   providers the owner consented to (cloud LLM or embeddings), the doors, and the automatic contribution to the
-   team hub, all through one outbound gateway that logs every byte (J-07).
+   providers the owner consented to (cloud LLM or embeddings), and the doors, all through one outbound gateway that logs every byte (J-07).
 2. **Facts have provenance.** Every fact says where it came from (`doc`, `observado`, `declarado`, `sem-fonte`) and
    when it happened. "Não consta" is a valid answer; inventing memory is the one unforgivable error.
 3. **The model computes; the LLM judges.** IDs, progress, lateness, health, scores and schedules are code. The LLM
@@ -65,7 +64,7 @@ reasons for the rebuild were these:
 | door | a narrow, approved, logged, undoable write to the outside world |
 | presence | who is on the other end of a request: the owner, an agent in an interactive session, or nobody (Auto-sync) |
 | Auto-sync | the unattended routine (Brain 2 called it "noturno") |
-| team hub | a separate team system that Brain reads from and contributes to (section I of the decisions) |
+| team hub | a separate team product; a Brain client for it is outside Brain 3's plan (N-11; section I of the decisions) |
 | harness | a coding agent wired to Brain (CLI, MCP, recall hook) |
 | extension ("extensão") | a feature outside the Core: official (in this repository), declarative (from the catalog or the user's agent) or native local (developer mode); see [spec/11](../spec/11-extensions.md) |
 | Core | what every extension depends on: the trust boundary, the shared data and the daily loop (N-01) |

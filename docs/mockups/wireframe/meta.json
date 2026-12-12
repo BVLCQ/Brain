@@ -245,6 +245,11 @@
      "layer": "x",
      "ext": "opportunities",
      "text": "Entradas de extensão no menu seguem as mesmas regras e somem quando a extensão está desligada."
+    },
+    {
+     "layer": "c",
+     "ext": null,
+     "text": "É o layout estreito para janelas pequenas no desktop. O Brain é um app de desktop; acesso pelo celular está fora do plano (Q-22)."
     }
    ]
   },
@@ -1106,7 +1111,7 @@
     {
      "layer": "l",
      "ext": "media",
-     "text": "A transcrição de mídia é uma extensão posterior (N-11)."
+     "text": "Áudio e vídeo: o agente transcreve com as ferramentas dele e devolve o texto; o Brain guarda o original e o texto (G-11)."
     }
    ]
   },
@@ -1614,7 +1619,7 @@
     {
      "layer": "x",
      "ext": "hindsight",
-     "text": "Um provedor por slot (LLM, embeddings, reranker; decisor depois). Trocar o host apaga a chave anterior."
+     "text": "Um provedor por slot (LLM, embeddings, reranker, decisor). Trocar o host apaga a chave anterior."
     },
     {
      "layer": "x",
@@ -1625,6 +1630,11 @@
      "layer": "x",
      "ext": "hindsight",
      "text": "Runtime à prova de erro: detectar → instalar → iniciar → verificar → reparar. Container via OrbStack no macOS e Docker no Linux/WSL2."
+    },
+    {
+     "layer": "x",
+     "ext": "hindsight",
+     "text": "Decisor (P5-08): local em MLX num Mac com Apple Silicon; hospedado no Linux, no Windows (WSL2) e em Macs Intel, com consentimento digitado. Sem decisor, duplicadas viram proposta para você."
     }
    ]
   },
@@ -2509,7 +2519,7 @@
     {
      "layer": "c",
      "ext": null,
-     "text": "A janela instalada precisa manter a sessão. O jeito de entrar nela por navegador é provado em P7-03."
+     "text": "A janela instalada precisa manter a sessão. O jeito de entrar nela por navegador é provado em P8-03."
     },
     {
      "layer": "c",
@@ -2718,30 +2728,6 @@
      "layer": "c",
      "ext": null,
      "text": "Toda lista tem estado vazio que ensina o próximo passo."
-    }
-   ]
-  },
-  {
-   "id": "time",
-   "group": "Depois do 3.0",
-   "t": "Time (cliente do team hub)",
-   "route": "—",
-   "own": "later",
-   "ext": "team_hub",
-   "key": null,
-   "what": "Extensão futura (N-11): sobe o estado de projetos vinculados para o hub do time e traz o que o time decidiu. Não está no 3.0, mas o Core já prevê a perna de time no recall e a porta do time.",
-   "who": "Dono com time.",
-   "rulings": "N-11, I-01, H-08",
-   "off": "—",
-   "points": [
-    "door, memory leg (futuros)"
-   ],
-   "keys": [],
-   "notes": [
-    {
-     "layer": "l",
-     "ext": "team_hub",
-     "text": "Os mockups antigos de Time ficam como referência. Quando vier, entra como extensão com porta própria e perna de recall."
     }
    ]
   }
@@ -3152,24 +3138,7 @@
   "reports",
   "brain2_import"
  ],
- "later": {
-  "team_hub": {
-   "t": "Time (cliente do team hub)",
-   "one": "Sobe estado de projetos vinculados para o hub do time e traz o que o time decidiu."
-  },
-  "media": {
-   "t": "Transcrição de mídia",
-   "one": "Transcreve áudio e vídeo da caixa de entrada localmente."
-  },
-  "decider": {
-   "t": "Decisor local",
-   "one": "Um modelo local para segunda opinião em fusões de duplicadas e decisões de autonomia."
-  },
-  "memory_others": {
-   "t": "Outros provedores de memória",
-   "one": "Implementações alternativas do contrato de memória (só um ativo por vez)."
-  }
- },
+ "later": {},
  "community": {
   "encomendas": {
    "t": "Encomendas",

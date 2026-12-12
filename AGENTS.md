@@ -12,7 +12,7 @@ Until Phase 0 lands, the repository holds only documentation. Each command below
 needs it, and that task must keep the name:
 
 - most come from P0-01 and P0-02;
-- `demo:reset` comes from P1-15;
+- `demo:reset` comes from P1-19;
 - `/dev/session` comes from P2-02;
 - `bin/memory-dev` comes from P5-01.
 
