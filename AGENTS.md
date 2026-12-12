@@ -184,9 +184,9 @@ Real-browser evidence for every change that touches what a person sees or does, 
 - **The flow.** Exercise the changed flow with real assertions (page text, URL). Take before and after screenshots at
   **both viewports: desktop 1440×900 and mobile 390×844, every PR**. UI changes also need **both themes**, light and
   dark, at desktop. Add a screen recording of the flow.
-- **Upload.** `script/evidence/upload <pr> <files…>` attaches the evidence to the Forgejo PR, and prints the Markdown for the PR body. The body has
-  these sections: Summary, Change guide, Verification (with real output), UI evidence table, video, and the scope
-  table.
+- **Upload.** `script/evidence/upload <pr> <files…>` attaches the evidence to the Forgejo PR, and prints the Markdown
+  for the PR body. The body has these sections: Summary, Change guide, Verification (with real output), UI evidence
+  table, video, and the scope table.
 
 ### Canonical test data (fictional, reused forever)
 
