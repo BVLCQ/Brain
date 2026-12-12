@@ -74,3 +74,28 @@ For each agent the owner uses, with its Google connector:
     [Google](https://developers.google.com/workspace/docs/api/how-tos/suggestions));
   - read the result back.
 - **Unattended:** each of these in the agent's restricted mode, with only that door's tools allowed.
+
+## Proved in P0-07
+
+Full evidence, with the run ledger and which operation ran in which mode: [`google-connector.md`](../reports/google-connector.md).
+On Claude Code's connector (the only agent here with one: Hermes and Cursor have none, Codex is not installed):
+
+- **Calendar:** create, change, delete and read back ✓, interactively and in restricted mode. Busy time ✓ by a rule:
+  `list_events` omits `availability` and `transparency` for a busy event and sets them (`AVAILABILITY_FREE`,
+  `transparent`) for a free one. The private property ✗ (no tool input), so the mark is `brain:FOCUS-####` in the
+  description, and it round-trips.
+- **Drive:** a folder ✓; Markdown (36,691 bytes) and HTML (about 41 KB) ✓ in both modes, but the agent once wrote the
+  HTML at half size and the connector stored it, so every write is compared; a binary ✗ (three attempts, none stored
+  what it was given, because the bytes pass through the model); **replacing a file's content with the same ID ✗**
+  (`update_file` has no content input). The fallbacks are the ones above: a Doc rewritten through the Docs tools (for
+  the Markdown export), or a Google Drive for desktop folder (for the HTML export and backups).
+- **Docs:** create (through one Drive tool), write and rewrite named ranges `brain:*`, suggestions (`SUGGEST`), read
+  back and a refused stale revision ✓, the writes in both modes.
+- **Unattended (restricted mode, only that door's tools):** these ran: the four calendar tools, `list_events`, Drive
+  `create_file` (folder, Markdown, HTML), `get_file_metadata`, `download_file_content`, `list_file_revisions`,
+  `search_files`, `trash_file` (when listed), and the Docs writes above. A tool outside the list was refused. **Not run
+  in restricted mode:** the binary (it fails in both modes) and a change to an unmarked event (the mark check is
+  Brain's).
+
+Detection (§5) therefore reads the tool inputs, not the connector's name: "replace content" needs a content input on
+`update_file`, and "private mark" needs `extendedProperties` on the calendar tools.

@@ -238,7 +238,7 @@ toolchain and the oracle harness.
   - the dispatch overhead is measured.
 - **Rulings:** F-01, F-02, F-03, F-08, H-05, L-11 · **Depends on:** P0-01
 
-### P0-07 Google through the agent's connector
+### P0-07 Google through the agent's connector *(done)*
 
 - **Goal:** know what each agent's Google connector can do before Phase 6 depends on it
   ([ADR-0007](../../adr/0007-google-through-the-agents-connector.md), Q-01). Brain never signs in to Google.
