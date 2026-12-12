@@ -179,7 +179,8 @@ Brain differs from the platform's other apps in four ways:
 
 ## Addendum (2026-12-12): the second reviewer is retired
 
-§3 and §10 name a second reviewer for the paths that guard presence, approvals, secrets, `Outbound` and the data gate.
+§3 and §10 name a second reviewer for the paths that guard presence, approvals, secrets, `Outbound`, the data gate
+and migrations.
 The platform retired that route afterwards (its rules R11 and R29): a PR on a protected path merges on green CI and the
 Reviewer's approval, with no second reviewer and no owner stop. Brain's PRs #135 and #137 touched `script/data-gate`
 and went that way. The Reviewer's own checklist (it weakens, bypasses or exposes nothing) is what remains of the guard.
