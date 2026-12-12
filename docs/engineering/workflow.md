@@ -177,7 +177,7 @@ Passing the gate does not replace reading your own diff.
    - `bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error`;
    - `bin/gitleaks-audit`;
    - `script/data-gate --all`;
-   - `actionlint`, `zizmor .`;
+   - `actionlint` and `zizmor --offline` over `.github/workflows` and `.forgejo/workflows`;
    - `bin/rails test`;
    - `PARALLEL_WORKERS=1 bin/rails test:system`;
    - `RAILS_ENV=test bin/rails db:seed:replant` (the demo seeds still load).

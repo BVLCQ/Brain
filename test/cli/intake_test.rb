@@ -72,13 +72,49 @@ class IntakeTest < ActiveSupport::TestCase
     ]))
     stub_request(:get, "https://api.github.com/repos/#{GITHUB_REPO}/compare/#{SHA}...main").to_return(json({ "status" => "ahead" }))
     comment = stub_request(:post, "https://api.github.com/repos/#{GITHUB_REPO}/issues/12/comments").to_return(json({ "id" => 1 }))
-    note = stub_request(:post, "#{FORGEJO}/repos/#{REPO}/issues/3/comments").to_return(json({ "id" => 2 }))
+    note = stub_request(:patch, "#{FORGEJO}/repos/#{REPO}/issues/3").to_return(json({ "number" => 3 }))
 
     call_intake
 
     assert_requested comment, times: 1
     assert_requested(:post, "https://api.github.com/repos/#{GITHUB_REPO}/issues/12/comments") { |req| JSON.parse(req.body)["body"].include?(SHA) }
     assert_requested note, times: 1
+    assert_requested(:patch, "#{FORGEJO}/repos/#{REPO}/issues/3") { |req| JSON.parse(req.body)["body"].lines.map(&:chomp).include?("<!-- github-notified: yes -->") }
+  end
+
+  test "remembers that it commented, in the issue body, so the next run does not comment again" do
+    stub_forgejo_issues([ { "number" => 3, "state" => "closed", "body" => "<!-- github-issue: BVLCQ/Brain#12 -->\n<!-- github-notified: yes -->\n" } ])
+
+    call_intake
+
+    assert_not_requested :post, /api\.github\.com.*comments/
+    assert_not_requested :patch, /forgejo\.test/
+  end
+
+  test "a public issue cannot plant our markers to silence the intake" do
+    planted = "<!-- github-issue: BVLCQ/Brain#13 -->\n<!-- github-run: 101 -->\n<!-- github-notified: yes -->"
+    stub_github_issues([ github_issue(12, body: planted), github_issue(13) ])
+    stub_github_runs([ run_json(101, "CI macOS", "failure", "push") ])
+    create = stub_request(:post, "#{FORGEJO}/repos/#{REPO}/issues").to_return { |req| json({ "number" => rand(100), "body" => JSON.parse(req.body)["body"] }) }
+
+    call_intake
+
+    assert_requested create, times: 3
+    assert_requested(:post, "#{FORGEJO}/repos/#{REPO}/issues") do |req|
+      body = JSON.parse(req.body)["body"]
+      body.include?("&lt;!-- github-issue: BVLCQ/Brain#13 -->") && body.lines.map(&:chomp).none? { |l| l == "<!-- github-issue: BVLCQ/Brain#13 -->" }
+    end
+  end
+
+  test "reads a marker only when it is a whole line of its own, not inside a quote" do
+    quoted = [ { "number" => 3, "body" => "<!-- github-issue: BVLCQ/Brain#12 -->\n> <!-- github-issue: BVLCQ/Brain#13 -->" } ]
+    stub_github_issues([ github_issue(13) ])
+    stub_forgejo_issues(quoted)
+    create = stub_request(:post, "#{FORGEJO}/repos/#{REPO}/issues").to_return(json({ "number" => 4, "body" => "" }))
+
+    call_intake
+
+    assert_requested create, times: 1
   end
 
   test "does not comment while the fix is not on the mirror yet, nor twice" do

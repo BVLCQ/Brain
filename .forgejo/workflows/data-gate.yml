@@ -44,6 +44,12 @@ jobs:
       GATE_BASE: ${{ github.event.pull_request.head.sha && 'origin/main' || github.event.before }}
       FORGEJO_URL: ${{ vars.CONTAINER_FORGEJO_URL }}
     steps:
+      - name: The job image is pinned by digest
+        env:
+          IMAGE: ${{ vars.CI_IMAGE }}
+        run: |
+          case "$IMAGE" in *@sha256:*) ;; *) echo "CI_IMAGE is not pinned by digest"; exit 1 ;; esac
+
       - name: Fetch main, and the tip to scan (main's checkout; the tip's code never runs)
         env:
           GIT_TOKEN: ${{ github.token }}

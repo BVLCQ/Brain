@@ -36,6 +36,8 @@ jobs:
     container:
       # Ubuntu 24.04, linux/arm64, from the public registry, pinned by digest.
       image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      # The job runs a PR's script/install as root until `su`, so it keeps only what apt, useradd and su need.
+      options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --cap-add=SETUID --cap-add=SETGID --security-opt=no-new-privileges
     steps:
       - name: Tools the checkout needs (the install itself must not use them)
         run: |

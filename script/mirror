@@ -132,14 +132,22 @@ module Mirror
       status.success?
     end
 
-    # Version tags whose commit is inside the history being published, and only those.
+    # Version tags whose commit is inside the history being published, and only those. A tag must be lightweight: an
+    # annotated tag carries a message and a tagger, text the data gate does not scan (it reads commits), so it
+    # is refused with a line saying so, and the release is tagged again without -a.
     def publishable_tags(root, sha)
       git(root, "tag", "--list", "v*").split("\n").select do |tag|
-        TAG_PATTERN.match?(tag) && ancestor?(root, git(root, "rev-parse", "#{tag}^{commit}").strip, sha)
+        next false unless TAG_PATTERN.match?(tag) && ancestor?(root, git(root, "rev-parse", "#{tag}^{commit}").strip, sha)
+        next true if git(root, "cat-file", "-t", "refs/tags/#{tag}").strip == "commit"
+
+        warn "mirror: tag #{tag} is annotated, so it is not published (the gate scans commits, not tag messages); tag it again without -a"
+        false
       end
     end
 
-    # The gate that judges the range is the one next to this script (the checkout's own), never the range's.
+    # The gate that judges the range is the checkout's own, next to this script: at the tip being published, so a
+    # range that edits the gate is judged by its edit. That edit passed the data gate of main's copy on its PR first
+    # (pull_request_target), and the owner reads any change to this file.
     def gate(root, sha, base, terms)
       Dir.mktmpdir("mirror-gate") do |dir|
         tree = File.join(dir, "tree")
