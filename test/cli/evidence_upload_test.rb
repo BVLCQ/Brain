@@ -17,7 +17,6 @@ class EvidenceUploadTest < ActiveSupport::TestCase
   test "uploads each file as a multipart attachment and prints the Markdown of the PR's evidence" do
     shot = file("after-desktop-light-review-queue.png", "png-bytes")
     video = file("review-queue.webm", "webm-bytes")
-    stub_listing([])
     upload = stub_request(:post, /#{Regexp.escape(ASSETS)}\?name=/).to_return { |req| json(asset_for(req)) }
     stub_listing_after(
       asset("before-desktop-light-review-queue.png", 4), asset("after-desktop-light-review-queue.png", 9), asset("review-queue.webm", 10)
@@ -52,7 +51,6 @@ class EvidenceUploadTest < ActiveSupport::TestCase
   end
 
   test "lists a screen with only one side, and a file that is neither image nor video, as such" do
-    stub_listing([ asset("after-mobile-dark-home.png", 5) ])
     stub_listing_after(asset("after-mobile-dark-home.png", 5), asset("notes.log", 3))
     stub_request(:post, /#{Regexp.escape(ASSETS)}\?name=/).to_return { |req| json(asset_for(req)) }
 
