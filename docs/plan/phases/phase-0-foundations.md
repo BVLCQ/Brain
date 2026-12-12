@@ -345,7 +345,7 @@ toolchain and the oracle harness.
     from the job container. A planted failing test turns it red and blocks the merge, and its revert turns it green.
   - **The gate holds.** A planted canary turns Forgejo's data gate red. The `mirror` job, in a dry run, refuses a range
     that contains the canary. The canary never reaches GitHub.
-  - **The platform guards hold.** A Brain PR touching `script/data-gate` got the second reviewer; a red `test-main` on
+  - **The platform guards hold.** A Brain PR touching `script/data-gate` got the second reviewer *(the platform retired that route, R11/R29: it got the Reviewer's gate checklist, see reports/phase-0.md §6)*; a red `test-main` on
     `main` blocked the next merge; a stalled Brain lane went to the owner, not back to the queue.
   - **Review and merge work.** The Hermes reviewer posted a verdict and a status on a Brain PR. The merge check merged
     it as a rebase merge, and the same SHAs show up on GitHub `main`.

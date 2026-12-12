@@ -108,7 +108,7 @@ options table and the `phase-N` label; a second run opened none.
 |---|---|---|
 | CI is real | **met** | §4 |
 | The gate holds | **partly** | The Forgejo gate went red on a canary (§4). The mirror's refusal of a range with a canary is proven by `test/cli/mirror_test.rb` (a planted term pushes nothing), **not** by a Forgejo dry run: the mirror is off (Q-24, Q-25), and a canary on `main` is exactly what must never exist. The canary never reached GitHub: nothing did |
-| The platform guards hold | **not exercised** | A PR touching `script/data-gate` for the second reviewer, and a red `test-main` blocking the next merge, were not tried (the second would need a red `main`). **Observed instead:** a stopped lane (FJ#9, and Factory #120) is **not** sent to the owner. Its comment says "Nothing is queued and the owner is not asked", which is the opposite of the item |
+| The platform guards hold | **not exercised** | **There is no second reviewer to exercise:** the platform retired that route (R11, R29; `bin/merge-check` says "no second reviewer; protected-path PRs merge on green CI and Reviewer approval"). Two Brain PRs that touch `script/data-gate` (#135, #137) each got one Reviewer verdict, with its gate checklist ("no CI step, check, hook … weakened or bypassed"), and merged. The phase file's item names a guard the platform no longer has. A red `test-main` blocking the next merge was not tried (it would need a red `main`). **Observed instead:** a stopped lane (FJ#9, and Factory #120) is **not** sent to the owner. Its comment says "Nothing is queued and the owner is not asked", which is the opposite of the item |
 | Review and merge work | **partly** | The reviewer posts a verdict and a status, and the merge check merged three PRs. But it merges with a **merge commit, not a rebase**, written as `hermes@noreply.<the tailnet host>` (Q-25), so "the same SHAs on GitHub `main`" cannot hold |
 | GitHub's jobs ran | **not met** | Nothing is mirrored. GitHub `main` is 32 commits behind Forgejo |
 | Intake works | **not met** | Waits for the GitHub App (owner item). `intake.yml` is off until `INTAKE_ENABLED` is `on`; its script is tested against fakes, and a review found and closed a marker-injection hole |
@@ -188,11 +188,11 @@ test that refuses a tailnet name, a private-network address or the registry host
 | F-3 | zizmor's online audits (impostor commits, known-vulnerable actions): a GitHub job with a token, once the mirror runs | builder, after F-4 |
 | F-4 | Turn the mirror on: answer Q-24 and Q-25, set the deploy key secret, set `MIRROR_ENABLED=on`, protect GitHub `main` so only that key pushes | owner, then builder |
 | F-5 | Register the GitHub App "Brain", then set `INTAKE_ENABLED=on` | owner |
-| F-6 | Platform guards: exercise the second reviewer on a PR touching `script/data-gate`; make a stalled or stopped lane reach the owner | platform |
+| F-6 | Platform guards: make a stalled or stopped lane reach the owner. (The second reviewer the phase file names was retired by the platform, R11/R29: say whether a gate change should wait for the owner instead) | platform, owner |
 | F-7 | The merge check merges with a merge commit; ADR-0009 §3 says rebase | platform |
 | F-8 | Re-wrap the "Upload" bullet in AGENTS.md (a protected file; the edit needs the owner's consent) | owner |
 | F-9 | Two stale `dependabot/*` branches remain on GitHub (no PRs) | owner or builder with the mirror |
-| F-10 | `script/data-gate` should fail closed on any author or committer outside an allow-list (the owner's no-reply identity and the one Q-25 settles). It touches the gate, so it takes the second reviewer. Phase 1 can start without it; the mirror cannot be turned on without it | builder, with F-4 |
+| F-10 | `script/data-gate` should fail closed on any author or committer outside an allow-list (the owner's no-reply identity and the one Q-25 settles). It touches the gate, so it is the kind of change the owner may want to see (F-6). Phase 1 can start without it; the mirror cannot be turned on without it | builder, with F-4 |
 | F-11 | Exit criterion 2: capture and upload real screenshots and a video on a PR. It happens with the first UI PR in Phase 2 (P2-01 has the style guide to capture) | builder |
 
 ## 13. The owner's next steps

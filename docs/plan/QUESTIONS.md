@@ -173,7 +173,7 @@ why the mirror stays off.
 
 **Whatever the answer,** the gate should fail closed on any author or committer outside a short allow-list (the owner's
 no-reply identity and the one the platform is set to), so a name nobody listed cannot slip through. That touches
-`script/data-gate`, so it goes through the second reviewer (F-10 in [`reports/phase-0.md`](../reports/phase-0.md)).
+`script/data-gate`, so the owner may want to see it first; the platform's second reviewer is retired (F-10 and F-6 in [`reports/phase-0.md`](../reports/phase-0.md)).
 
 **Default until the owner answers:** the mirror stays off (`MIRROR_ENABLED` unset), and nothing is published.
 
