@@ -1,0 +1,221 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Open one Forgejo issue per open plan task (A-14, ADR-0009), straight from the phase files.
+#
+#   script/plan-issues [--dry-run] [--phase N]...
+#
+# A task is a `### P1-01 Title` section (phases 0 and 1) or a row of a phase's task table (phases 2 to 10). It is open
+# unless its heading or title says `(done`. Each issue carries the task's own text, the options table A-14 asks for
+# (the ruling that decides, when the task names one), a link to its phase file, and the label `phase-N`.
+#
+# Running it again opens nothing twice: each issue holds `<!-- plan-task: P1-01 -->`, and a task whose marker is
+# already on some issue, open or closed, is skipped. The marker, not the title, is what counts.
+#
+# Environment (as for script/evidence/upload): FORGEJO_API_URL and FORGEJO_REPOSITORY, else read from `origin`;
+# FORGEJO_TOKEN, else `git credential`. Nothing here names the host.
+
+require "json"
+require "net/http"
+require "open3"
+require "optparse"
+require "pathname"
+require "set"
+require "uri"
+
+module PlanIssues
+  class Error < StandardError; end
+
+  Task = Struct.new(:id, :title, :sections, :phase, :file, keyword_init: true)
+
+  MARKER = /<!-- plan-task: (P\d+-\d+) -->/
+  HEADING = /\A### (P(\d+)-\d+) (.+?)\s*\z/
+  ROW = /\A\|\s*(P(\d+)-\d+)\s*\|/
+  RULING = /\b[A-Z]-\d{2}\b/
+
+  class Http
+    def initialize(api, token)
+      @api = api.chomp("/")
+      @token = token
+    end
+
+    def get(path) = JSON.parse(request(Net::HTTP::Get, path).body)
+
+    def post(path, body) = JSON.parse(request(Net::HTTP::Post, path, body).body)
+
+    private
+      def request(klass, path, body = nil)
+        uri = URI("#{@api}#{path}")
+        req = klass.new(uri)
+        req["Authorization"] = "token #{@token}"
+        req["Accept"] = "application/json"
+        (req["Content-Type"] = "application/json"; req.body = JSON.generate(body)) if body
+        res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", read_timeout: 60) { |http| http.request(req) }
+        raise Error, "Forgejo answered #{res.code} to #{klass.name.split('::').last.upcase} #{path.sub(/\?.*/, '')}" unless res.is_a?(Net::HTTPSuccess)
+
+        res
+      end
+  end
+
+  module_function
+
+  def tasks(files)
+    files.flat_map { |file| parse(File.read(file), file) }
+  end
+
+  def parse(text, file)
+    from_headings(text, file) + from_tables(text, file)
+  end
+
+  def from_headings(text, file)
+    text.split(/^(?=### P\d+-\d+ )/).filter_map do |chunk|
+      m = chunk.lines.first.match(HEADING) or next
+      next if m[3].include?("(done")
+
+      Task.new(id: m[1], title: m[3].sub(/\s*\*\(.*\z/, ""), phase: m[2].to_i, file: file, sections: bullets(chunk.lines.drop(1)))
+    end
+  end
+
+  # "- **Do:** …" and its continuation lines become one section each, in the file's own words.
+  def bullets(lines)
+    sections, current = [], nil
+    lines.each do |line|
+      line = line.chomp
+      if (m = line.match(/\A- \*\*(.+?):\*\*\s*(.*)\z/))
+        current = [ m[1], +m[2] ]
+        sections << current
+      elsif current && (line.start_with?("  ") || line.strip.empty?)
+        current[1] << "\n" << line.rstrip
+      elsif line.start_with?("###", "---")
+        break
+      else
+        current = nil
+      end
+    end
+    sections.flat_map do |name, body|
+      # "- **Rulings:** C-01 · **Depends on:** P0-01" is two facts on one line.
+      main, depends = body.split(" · **Depends on:** ", 2)
+      [ [ name, main.strip ], ([ "Depends on", depends.strip ] if depends) ]
+    end.compact.reject { |_, body| body.empty? }
+  end
+
+  def from_tables(text, file)
+    header = nil
+    text.lines.filter_map do |line|
+      cells = split_row(line)
+      header = cells if cells&.first == "ID"
+      next unless header && (m = line.match(ROW))
+
+      cells = split_row(line)
+      next if cells[1].include?("(done")
+
+      Task.new(id: m[1], title: cells[1].sub(/\s*\*\(.*\z/, ""), phase: m[2].to_i, file: file,
+               sections: header.zip(cells).drop(2).reject { |_, body| body.to_s.strip.empty? || body.strip == "—" })
+    end
+  end
+
+  def split_row(line)
+    return unless line.start_with?("|")
+
+    line.strip.sub(/\A\|/, "").sub(/\|\z/, "").split(/(?<!\\)\|/).map { |c| c.strip.gsub('\|', "|") }
+  end
+
+  def body(task, root)
+    rulings = task.sections.find { |name, _| name.start_with?("Rulings") }&.last.to_s.scan(RULING).uniq
+    options = if rulings.any?
+      "The ruling decides: #{rulings.join(', ')} ([`docs/product/decisions.md`](docs/product/decisions.md)). " \
+        "There is nothing to choose; build it as the phase file says."
+    else
+      "No ruling names this task. Before code, comment here with four options and a recommendation, and build the recommended one (A-14)."
+    end
+    path = Pathname.new(task.file).relative_path_from(Pathname.new(root)).to_s
+    <<~MD
+      <!-- plan-task: #{task.id} -->
+      **#{task.id}**, from [`#{path}`](#{path}). The phase file is the spec; this issue is the card.
+
+      #{task.sections.map { |name, text| "**#{name}**\n\n#{text}" }.join("\n\n")}
+
+      ## Options
+
+      #{options}
+
+      ## Scope
+
+      Ships batched by scope with its neighbours: one PR per scope, one commit per task, the PR title starting with the task IDs. The scope PR's table closes this issue when it merges.
+    MD
+  end
+
+  def main(argv, env = ENV, out: $stdout, err: $stderr, http: nil, root: Dir.pwd)
+    dry, phases = false, []
+    OptionParser.new do |o|
+      o.on("--dry-run") { dry = true }
+      o.on("--phase N", Integer) { |n| phases << n }
+    end.parse!(argv)
+
+    found = tasks(Dir[File.join(root, "docs/plan/phases/phase-*.md")].sort)
+    found = found.select { |t| phases.include?(t.phase) } if phases.any?
+    found = found.sort_by { |t| [ t.phase, t.id[/-(\d+)/, 1].to_i ] }
+    ids = found.map(&:id)
+    raise Error, "The phase files list a task twice: #{ids.tally.select { |_, n| n > 1 }.keys.join(', ')}" if ids.uniq.size != ids.size
+
+    if dry
+      out.puts "plan-issues: #{found.size} open task(s) (dry run, nothing sent)"
+      found.each { |t| out.puts "  #{t.id} #{t.title}" }
+      return 0
+    end
+
+    api, repo = target(env)
+    http ||= Http.new(api, token(env, api))
+    labels = http.get("/repos/#{repo}/labels?limit=100").to_h { |l| [ l["name"], l["id"] ] }
+    have = existing_markers(http, repo)
+    opened = 0
+    found.each do |task|
+      next if have.include?(task.id)
+
+      label = labels["phase-#{task.phase}"] or raise Error, "The label phase-#{task.phase} does not exist yet"
+      http.post("/repos/#{repo}/issues", { title: "#{task.id} #{task.title}", body: body(task, root), labels: [ label ] })
+      opened += 1
+    end
+    out.puts "plan-issues: opened #{opened}, already there #{found.size - opened}"
+    0
+  rescue Error, SystemCallError, JSON::ParserError, SocketError, OptionParser::ParseError => e
+    err.puts "plan-issues: #{e.message.gsub(/[[:cntrl:]]+/, ' ')}"
+    1
+  end
+
+  def existing_markers(http, repo)
+    markers, page = Set.new, 1
+    loop do
+      issues = http.get("/repos/#{repo}/issues?state=all&type=issues&limit=50&page=#{page}")
+      issues.each { |issue| markers.merge(issue["body"].to_s.scan(MARKER).flatten) }
+      break if issues.size < 50
+
+      page += 1
+    end
+    markers
+  end
+
+  def target(env)
+    api, repo = env["FORGEJO_API_URL"].to_s, env["FORGEJO_REPOSITORY"].to_s
+    return [ api, repo ] unless api.empty? || repo.empty?
+
+    url, status = Open3.capture2("git", "remote", "get-url", "origin")
+    raise Error, "No origin remote, and FORGEJO_API_URL and FORGEJO_REPOSITORY are not set" unless status.success?
+
+    m = url.strip.match(%r{\A(?:(?:https?|ssh)://(?:[^@/]+@)?([^/:]+)(?::\d+)?/|[^@]+@([^:]+):)(.+?)(?:\.git)?\z}) or raise Error, "Cannot read the repository from origin"
+    [ api.empty? ? "https://#{m[1] || m[2]}/api/v1" : api, repo.empty? ? m[3] : repo ]
+  end
+
+  def token(env, api)
+    return env["FORGEJO_TOKEN"] unless env["FORGEJO_TOKEN"].to_s.empty?
+
+    uri = URI(api)
+    answer, status = Open3.capture2("git", "credential", "fill", stdin_data: "protocol=#{uri.scheme}\nhost=#{uri.host}\n\n")
+    secret = answer.lines.find { |l| l.start_with?("password=") }&.delete_prefix("password=")&.strip if status.success?
+    raise Error, "No token: set FORGEJO_TOKEN, or sign in so `git credential` holds one for #{uri.host}" if secret.to_s.empty?
+
+    secret
+  end
+end
+
+exit PlanIssues.main(ARGV) if $PROGRAM_NAME == __FILE__

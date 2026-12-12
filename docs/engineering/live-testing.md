@@ -112,11 +112,10 @@ Evidence is attached to a private Forgejo PR, but treat it as public: a screensh
 script/evidence/upload 123 tmp/evidence/review-queue/*.png tmp/evidence/review-queue/*.webm
 ```
 
-- From P0-09 on, the files are **attachments on the Forgejo PR**, sent through Forgejo's API with the platform's
-  evidence helper. Forgejo is private and sign-in only.
-- Until then: a port of Brain 2's `scripts/dev/pr_evidence.sh`. GitHub has no API to attach files to a PR, so
-  evidence goes into a **draft release** named `evidence/pr-<n>`, which only people with write access can open.
-- Running it again adds to the same draft, replacing files with the same name.
+- The files are **attachments on the Forgejo PR**, sent through Forgejo's API. The API and the repository come from
+  `origin`, and the token from `FORGEJO_TOKEN` or `git credential`, so no host is written in the script. Forgejo is
+  private and sign-in only.
+- Running it again adds to the same PR, replacing files with the same name.
 - File names may use letters, digits, `.`, `-` and `_`.
 - It prints the Markdown for the PR body. The **UI evidence** section has this shape:
 

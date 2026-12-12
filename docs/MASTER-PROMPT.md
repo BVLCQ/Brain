@@ -122,9 +122,9 @@ It needs Python 3.11 or later. Never push to it: Brain 2's own work is tracked i
 
 The detail is in [`engineering/workflow.md`](engineering/workflow.md).
 
-- **Where the work lives.** Brain is moving to the owner's local delivery pipeline (A-11 … A-15,
-  [ADR-0009](adr/0009-delivery-through-the-local-pipeline.md)). Until P0-09 merges, the work stays on GitHub, one task
-  per PR, under M-04's transition rule (Bugbot). P0-09 starts as soon as the platform passes its own acceptance.
+- **Where the work lives.** Brain runs on the owner's local delivery pipeline (A-11 … A-15,
+  [ADR-0009](adr/0009-delivery-through-the-local-pipeline.md)): issues, PRs, review and merge on his Forgejo, GitHub as
+  the public mirror and the feedback intake.
 - **Unit of work** (A-14). Every task is an issue, with its options table. Tasks ship **batched by scope**: one
   worktree, one branch and one PR per scope, with one commit per task in dependency order. The PR title starts with
   its task IDs.
@@ -145,12 +145,10 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
   - the reference-map rows it implements are marked;
   - the PR body has every section of workflow.md §6.
 - **Merge rule (M-04).**
-  - **On the pipeline:** the Hermes reviewer reviews each new head, and its fixer applies clear findings. You answer
-    the rest. The merge check merges once the reviewer, CI and the data gate are green on the head, no owner comment is
-    unanswered, there is no `hold`, and `main` is green. **You never merge by hand.**
-  - **Until P0-09:** Cursor Bugbot reviews the current head, and you merge when it is satisfied and CI is green, or on
-    green CI when it is out of credits, saying so.
-  - **Either way,** the owner's approval is not needed. Never force-push, and never skip hooks.
+  - The Hermes reviewer reviews each new head, and its fixer applies clear findings. You answer the rest. The merge
+    check merges once the reviewer, CI and the data gate are green on the head, no owner comment is unanswered, there
+    is no `hold`, and `main` is green. **You never merge by hand.**
+  - The owner's approval is not needed. Never force-push, and never skip hooks.
 - **Mockups.**
   - For a ported page, start from the mockups (direction A).
   - For a new flow with no mockup, build it to ui-style.md and keyboard.md, capture the evidence, and flag it for the

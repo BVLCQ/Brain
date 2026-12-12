@@ -55,7 +55,7 @@ Reference material:
 - RuboCop (Omakase), Brakeman, bundler-audit, importmap audit, gitleaks
 - mise for runtimes
 - CI: Forgejo Actions on the owner's local delivery pipeline for every PR gate, plus GitHub Actions on the public
-  mirror for the post-merge macOS and release jobs (A-12). GitHub Actions only, until P0-09 merges.
+  mirror for the post-merge macOS and release jobs (A-12).
 
 Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering/stack.md).
 
@@ -83,10 +83,10 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
 - **Databases are SQLite, one set per checkout**, in the repository's `storage/`, with the bakery demo. In a fresh
   worktree, run `bin/rails db:prepare` **and** `bin/rails tailwindcss:build` once. `app/assets/builds` is per
   checkout, and without the build, pages render unstyled.
-- **Remotes.** From P0-09 on, `origin` is Brain's repository on the owner's private Forgejo, where issues, PRs and
-  evidence live. `github.com/BVLCQ/Brain` (public) is the one-way mirror of `main` and the tags, and the public issue
-  intake ([ADR-0009](docs/adr/0009-delivery-through-the-local-pipeline.md)). Until then, `origin` is the GitHub
-  repository, and PRs and evidence go there.
+- **Remotes.** `origin` is Brain's repository on the owner's private Forgejo, where issues, PRs and evidence live.
+  `github.com/BVLCQ/Brain` (public) is the one-way mirror of `main` and the tags, and the public issue intake
+  ([ADR-0009](docs/adr/0009-delivery-through-the-local-pipeline.md)). Nothing is pushed to the mirror by hand: its
+  `mirror.yml` job does, behind the data gate, once the owner turns it on (Q-24, Q-25).
 - **Ports and the owner's services:**
 
   | Port or service | What it is | Rule |
@@ -139,18 +139,11 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
   - at most two PRs are in flight;
   - you own git, and your children never commit or push.
 - **Pull requests and merging (M-04).** Every change ships as a PR with its testing evidence attached.
-  - **On the pipeline (from P0-09):**
-    1. The Hermes reviewer reviews each new head, and its fixer applies the clear findings. Answer the rest in the
-       thread.
-    2. The merge check merges, by rebase, once the reviewer, CI and the data gate are green on the current head, no
-       owner comment is unanswered, there is no `hold` label, and `main` is green.
-    3. Never merge by hand.
-  - **Until P0-09 (GitHub):**
-    1. Cursor Bugbot reviews the PR's current head. Wait until that review exists: a skipped check or a dead watcher
-       is not the review.
-    2. Fix what holds and answer the rest.
-    3. Merge once Bugbot is satisfied and CI is green. If Bugbot is out of credits, merge on green CI and say so in
-       the PR.
+  1. The Hermes reviewer reviews each new head, and its fixer applies the clear findings. Answer the rest in the
+     thread.
+  2. The merge check merges once the reviewer, CI and the data gate are green on the current head, no owner comment
+     is unanswered, there is no `hold` label, and `main` is green.
+  3. Never merge by hand.
   - The owner's approval is **not** needed to merge.
 - **Jira (A-03).** Every plan task maps to a suggested card in [`docs/plan/jira-cards.md`](docs/plan/jira-cards.md).
   The owner creates the cards; agents only suggest them. When a card key exists, put it in the PR body.
@@ -191,8 +184,7 @@ Real-browser evidence for every change that touches what a person sees or does, 
 - **The flow.** Exercise the changed flow with real assertions (page text, URL). Take before and after screenshots at
   **both viewports: desktop 1440×900 and mobile 390×844, every PR**. UI changes also need **both themes**, light and
   dark, at desktop. Add a screen recording of the flow.
-- **Upload.** `script/evidence/upload <pr> <files…>` attaches the evidence to the Forgejo PR (until P0-09: a draft
-  release `evidence/pr-<n>` that only maintainers can open), and prints the Markdown for the PR body. The body has
+- **Upload.** `script/evidence/upload <pr> <files…>` attaches the evidence to the Forgejo PR, and prints the Markdown for the PR body. The body has
   these sections: Summary, Change guide, Verification (with real output), UI evidence table, video, and the scope
   table.
 
