@@ -176,3 +176,11 @@ Brain differs from the platform's other apps in four ways:
 - When the build machine sleeps, CI and merges queue. Nothing works around it.
 - Two CI systems to keep. GitHub's holds only what Linux arm64 containers cannot do.
 - Outside contributors cannot open PRs. Their GitHub PRs are closed with a pointer to the issue intake.
+
+## Addendum (2026-12-12): the second reviewer is retired
+
+§3 and §10 name a second reviewer for the paths that guard presence, approvals, secrets, `Outbound` and the data gate.
+The platform retired that route afterwards (its rules R11 and R29): a PR on a protected path merges on green CI and the
+Reviewer's approval, with no second reviewer and no owner stop. Brain's PRs #135 and #137 touched `script/data-gate`
+and went that way. The Reviewer's own checklist (it weakens, bypasses or exposes nothing) is what remains of the guard.
+Whether a change to the gate should also wait for the owner is F-6 in [`reports/phase-0.md`](../reports/phase-0.md).
