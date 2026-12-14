@@ -5,9 +5,9 @@ retired on the owner's machine (it stays installable for going back).
 
 | ID | Task | Do | Done when | Rulings | Depends |
 |---|---|---|---|---|---|
-| P10-01 | Hardening | dependency audit; CSP and Trusted Types review; fuzz the importer, the natural-date parser and the agent-text renderer; rate limits on `/mcp` and `/hooks/recall` | findings fixed or filed | M-06 | Phase 9 |
-| P10-02 | Accessibility pass | full WCAG 2.2 AA review in both themes; the daily loop driven keyboard-only and mouse-only | the review report; fixes merged | E-01, E-19 | Phase 9 |
-| P10-03 | User guide | PT-BR, written around the screens, **no command lines**; first steps, the daily loop, agents, memory, doors, privacy, import, extensions and the store (and how to build one with your agent) | the guide merged; static check for command strings | L-07, U5 | Phase 9 |
-| P10-04 | Performance at scale | re-measure the Phase 2 targets on `demo:scale` sized to the owner's counts (from his P9-04 report: counts only); fix regressions | the numbers recorded against the targets | E-19 | Phase 9 |
+| P10-01 | Hardening | dependency audit; CSP and Trusted Types review; fuzz the importer, the natural-date parser and the agent-text renderer; rate limits on `/mcp` and `/hooks/recall` | findings fixed or filed | M-06 | P9-01 … P9-05 |
+| P10-02 | Accessibility pass | full WCAG 2.2 AA review in both themes; the daily loop driven keyboard-only and mouse-only | the review report; fixes merged | E-01, E-19 | P9-01 … P9-05 |
+| P10-03 | User guide | PT-BR, written around the screens, **no command lines**; first steps, the daily loop, agents, memory, doors, privacy, import, extensions and the store (and how to build one with your agent) | the guide merged; static check for command strings | L-07, U5 | P9-01 … P9-05 |
+| P10-04 | Performance at scale | re-measure the Phase 2 targets on `demo:scale` sized to the owner's counts (from his P9-04 report: counts only); fix regressions | the numbers recorded against the targets | E-19 | P9-01 … P9-05 |
 | P10-05 | **OWNER**: retire Brain 2 locally | Brain 2's units stay stopped; the folder is archived; Brain 2 stays installable for a period the owner sets; the owner closes Brain 2 issues that Brain 3 resolved | the owner's note in the report | A-04, A-05 | P9-04 |
-| P10-06 | Final report | what shipped; what was dropped (with the ruling); measured numbers; open questions; every reference-map row resolved | `docs/reports/3.0.md` merged | M-07 | all |
+| P10-06 | Final report | what shipped; what was dropped (with the ruling); measured numbers; open questions; every reference-map row resolved | `docs/reports/3.0.md` merged | M-07 | P0-08, P0-09, P1-17, P1-21, P3-16, P4-15, P5-11, P6-09, P8-06, P8-07, P8-10, P10-01 … P10-05 |
