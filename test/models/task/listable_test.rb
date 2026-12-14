@@ -6,8 +6,11 @@ class Task::ListableTest < ActiveSupport::TestCase
 
   # test_brain.py::MineIsAlwaysTheBrainOwnerTests::test_mine_fills_the_owner_and_eu_means_the_brain_owner.
   test "puts a task with no owner on mine, owned by the owner" do
-    [ {}, { list: "mine" }, { owner: "eu" }, { owner: "EU" }, { owner: "voce" }, { owner: people(:voce) } ].each do |given|
-      task = acting_as(:owner) { Task.open(title: "Pesar a farinha", **given) }
+    # Six different tasks, or the duplicate check (G-08) would refuse the second.
+    titles = [ "Pesar a farinha", "Peneirar o fubá", "Medir o açúcar", "Separar os ovos", "Derreter a manteiga", "Ralar o queijo" ]
+
+    [ {}, { list: "mine" }, { owner: "eu" }, { owner: "EU" }, { owner: "voce" }, { owner: people(:voce) } ].zip(titles).each do |given, title|
+      task = acting_as(:owner) { Task.open(title:, **given) }
 
       assert_equal [ "mine", people(:voce) ], [ task.list, task.owner ], given.inspect
     end
@@ -48,8 +51,8 @@ class Task::ListableTest < ActiveSupport::TestCase
 
   # L-21 and R01-58: the invariant is one-directional; the owner may wait on or watch his own task, with a warning.
   test "accepts waiting or watching owned by the owner, with a warning" do
-    %w[ waiting watching ].each do |list|
-      task = acting_as(:owner) { Task.open(title: "Esperar o fermento", list:) }
+    { "waiting" => "Esperar o fermento", "watching" => "Acompanhar a entrega do leite" }.each do |list, title|
+      task = acting_as(:owner) { Task.open(title:, list:) }
 
       assert_equal [ list, people(:voce) ], [ task.list, task.owner ]
       assert_equal [ "#{list} com você como dono — confira se não é da lista mine" ], task.list_warnings

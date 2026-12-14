@@ -18,8 +18,8 @@ class Task::DueableTest < ActiveSupport::TestCase
 
   # "Any owner due is firm": the owner's word, typed or relayed, is a declaration.
   test "makes every due the owner gives firm, at opening too" do
-    [ :owner, :relay ].each do |who|
-      task = acting_as(who) { Task.open(title: "Assar o teste", due_on: "amanhã") }
+    { owner: "Assar o pão de queijo", relay: "Assar a broa de milho" }.each do |who, title|
+      task = acting_as(who) { Task.open(title:, due_on: "amanhã") }
 
       assert_equal [ Date.new(2026, 12, 15), false ], [ task.due_on, task.due_suggested ], who
     end

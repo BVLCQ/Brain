@@ -1,0 +1,130 @@
+require "test_helper"
+require "json"
+require "open3"
+
+# Brain 2's dupes.py, scored the same: test/fixtures/files/dupes_oracle.json is Brain 2's own output at the pin
+# (test/import/oracle/dupes_scores.py), on bakery titles.
+class Task::SimilarityTest < ActiveSupport::TestCase
+  ORACLE = Rails.root.join("test/fixtures/files/dupes_oracle.json")
+  ORACLE_SCRIPT = Rails.root.join("test/import/oracle/dupes_scores.py")
+  COMMIT_FILE = Rails.root.join("test/import/oracle/BRAIN2_COMMIT")
+
+  setup { @oracle = JSON.parse(ORACLE.read) }
+
+  test "drops stopwords, generic verbs, single characters and numbers, and keeps five letters" do
+    assert_equal %w[ confe forno lenha ], stems("Conferir o forno a lenha")
+    assert_equal %w[ entre ], stems("Fazer, verificar e alinhar o time de entrega")
+    assert_equal %w[ bolet pagar ], stems("Pagar 2 boletos de 2026 x")
+    assert_empty stems("a o de 1 2 x")
+    assert_empty stems("")
+    assert_empty stems(nil)
+  end
+
+  test "strips task codes before reading the words" do
+    assert_equal %w[ confe forno ], stems("TASK-0901 Conferir o forno (ver TASK-0902)")
+    assert_equal %w[ forno task ], stems("forno TASK-12")
+  end
+
+  test "folds accents, case and every whitespace" do
+    assert_equal %w[ acuca confe vista ], stems("Açúcar de CONFEITEIRO à vista")
+    assert_equal %w[ forno lenha ok pedra ], stems("Forno\u2028a lenha\u0085e pedra\u2029ok")
+  end
+
+  test "maps stems that say the same thing" do
+    assert_equal %w[ encon moinh ], stems("Reunião, call e encontro com o moinho")
+    assert_equal %w[ githu recei repos ], stems("monorepo, repo, repositório, git e github das receitas")
+    assert_equal %w[ custo docum sheet ], stems("docs, documentação, planilha e sheet de custos")
+  end
+
+  test "weighs a rare stem above a common one" do
+    index = Task::Similarity.new([ "Conferir o forno", "Encomendar o forno novo", "Pedir lenha" ])
+
+    assert_in_delta Math.log(4 / 2.5) + 0.1, index.weight("forno"), 1e-12
+    assert_in_delta Math.log(4 / 1.5) + 0.1, index.weight("lenha"), 1e-12
+    assert_in_delta Math.log(4 / 0.5) + 0.1, index.weight("ausen"), 1e-12
+  end
+
+  test "scores the same link as the same task" do
+    a = profile("Pedir lenha", link: "https://forno.example/pedido/7")
+
+    assert_equal [ 1.0, [ "mesmo link (https://forno.example/pedido/7)" ] ], index.score(a, profile("Comprar café", link: a.link))
+    assert_equal 0.0, index.score(profile("Pedir lenha", link: ""), profile("Comprar café", link: "")).first
+  end
+
+  test "adds for people in common and halves for people apart" do
+    a = profile("Marcar reunião com o moinho sobre a farinha", people: [ "marina-demo" ])
+    b = profile("Call com o moinho: preço da farinha")
+
+    alone, = index.score(a, b)
+    together, why = index.score(a, b.with(people: Set["marina-demo", "heitor-demo"]))
+    apart, why_apart = index.score(a, b.with(people: Set["heitor-demo"]))
+
+    assert_equal 0.55, alone
+    assert_equal [ 0.6, "pessoas: marina-demo" ], [ together, why.last ]
+    assert_equal [ 0.28, "pessoas diferentes" ], [ apart, why_apart.last ]
+  end
+
+  test "adds when one title cites the other's code" do
+    score, why = index.score(profile("Conferir o forno (ver TASK-0003)"), profile("Encomendar o forno novo", code: "TASK-0003"))
+
+    assert_equal 0.59, score
+    assert_equal "uma cita a outra no título", why.last
+  end
+
+  # Ruby's Float#round would give 0.13 and 0.29: ties go to even, and 0.285 is just below its tie in binary.
+  test "rounds half to even, as Brain 2's round()" do
+    { 0.125 => 0.12, 0.375 => 0.38, 0.625 => 0.62, 0.285 => 0.28, 0.6 => 0.6, 1.7 => 1.0, 0.0 => 0.0 }.each do |raw, rounded|
+      assert_equal rounded, Task::Similarity.rounded(raw), raw
+    end
+  end
+
+  test "stems as Brain 2 does" do
+    @oracle["stems"].each do |given|
+      assert_equal given["stems"], stems(given["text"]), given["text"]
+    end
+  end
+
+  test "weighs as Brain 2 does" do
+    @oracle["weights"].each do |stem, weight|
+      assert_in_delta weight, index.weight(stem), 1e-12, stem
+    end
+  end
+
+  test "scores every oracle pair as Brain 2 does" do
+    @oracle["pairs"].each do |pair|
+      assert_equal [ pair["score"], pair["why"] ], index.score(oracle_profile(pair["a"]), oracle_profile(pair["b"])),
+        "#{pair["a"]["title"]} × #{pair["b"]["title"]}"
+    end
+  end
+
+  test "matches Brain 2 run live at the pin" do
+    brain2_dir = ENV["BRAIN2_DIR"] || File.expand_path("~/Github/oss/brain2")
+    skip "Brain 2 checkout not present in this environment" unless File.file?(File.join(brain2_dir, "brainlib/dupes.py"))
+    head, = Open3.capture2("git", "-C", brain2_dir, "rev-parse", "HEAD")
+    skip "Brain 2 checkout is not at the pinned commit" unless head.strip == COMMIT_FILE.read.strip
+
+    cases = { corpus: @oracle["corpus"], stems: @oracle["stems"].pluck("text"),
+      pairs: @oracle["pairs"].map { it.slice("a", "b") } }
+    out, err, status = Open3.capture3("python3", "-I", "-B", ORACLE_SCRIPT.to_s, "--brain2", brain2_dir, stdin_data: cases.to_json)
+
+    assert status.success?, err
+    assert_equal @oracle, JSON.parse(out)
+  end
+
+  private
+    def stems(text)
+      Task::Similarity.stems(text).sort
+    end
+
+    def index
+      @index ||= Task::Similarity.new(@oracle["corpus"])
+    end
+
+    def profile(title, **attributes)
+      Task::Similarity::Profile.new(title:, **attributes)
+    end
+
+    def oracle_profile(given)
+      profile(given["title"], code: given["id"], **given.slice("link", "project", "deliverable", "people").symbolize_keys)
+    end
+end

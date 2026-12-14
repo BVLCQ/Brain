@@ -52,6 +52,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_230000) do
     t.index ["door"], name: "index_door_settings_on_door", unique: true
   end
 
+  create_table "duplicate_pairs", force: :cascade do |t|
+    t.integer "task_id", null: false
+    t.integer "other_id", null: false
+    t.text "reason", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["other_id"], name: "index_duplicate_pairs_on_other_id"
+    t.index ["task_id", "other_id"], name: "index_duplicate_pairs_on_task_id_and_other_id", unique: true
+    t.check_constraint "task_id <> other_id", name: "duplicate_pairs_not_self"
+  end
+
   create_table "events", force: :cascade do |t|
     t.string "action", null: false
     t.string "eventable_type"
@@ -241,14 +252,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_230000) do
     t.date "opened_on", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "duplicate_of_id"
     t.index ["code"], name: "index_tasks_on_code", unique: true
     t.index ["due_on"], name: "index_tasks_on_due_on"
+    t.index ["duplicate_of_id"], name: "index_tasks_on_duplicate_of_id"
     t.index ["owner_id"], name: "index_tasks_on_owner_id"
     t.index ["status", "list"], name: "index_tasks_on_status_and_list"
   end
 
   add_foreign_key "access_tokens", "harnesses"
   add_foreign_key "closures", "tasks"
+  add_foreign_key "duplicate_pairs", "tasks"
+  add_foreign_key "duplicate_pairs", "tasks", column: "other_id"
   add_foreign_key "events", "events", column: "undoes_event_id"
   add_foreign_key "involvements", "people"
   add_foreign_key "involvements", "tasks"
@@ -258,6 +273,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_230000) do
   add_foreign_key "task_blocks", "tasks", column: "blocker_id"
   add_foreign_key "task_notes", "tasks"
   add_foreign_key "tasks", "people", column: "owner_id"
+  add_foreign_key "tasks", "tasks", column: "duplicate_of_id"
 
   # Triggers defined in this database (SQLite only).
   execute <<~'SQL' # events_refuse_delete

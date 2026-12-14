@@ -33,6 +33,12 @@ pt-BR:
           attributes:
             list:
               mine_is_the_owner: "A lista mine é sempre do dono do Brain."
+            duplicate_of:
+              itself: "Uma tarefa não é duplicada de si mesma."
+        duplicate_pair:
+          attributes:
+            other:
+              itself: "Uma tarefa não se compara com ela mesma."
         task_block:
           attributes:
             blocker:
@@ -86,6 +92,10 @@ pt-BR:
     notes:
       unblocked: "desbloqueada (%{code} fechada)"
       still_blocked: "%{code} fechada; ainda bloqueada por %{blockers}"
+      merged: "unificada com %{code}: %{title}"
+      not_duplicate: "não é duplicada de %{code}: %{reason}"
+      block_moved: "bloqueio passou de %{from} para %{to} (unificadas)"
+      block_moved_back: "bloqueio voltou de %{from} para %{to} (unificação desfeita)"
     warnings:
       list_owned_by_owner: "%{list} com você como dono — confira se não é da lista mine"
     refusals:
@@ -104,6 +114,26 @@ pt-BR:
       self_block: "%{action}: %{code} não pode bloquear a si mesma"
       not_blocked_by: "%{action}: %{code} não é bloqueada por %{blocker}"
       not_involved: "%{action}: %{person} não está envolvida em %{code}"
+      merge_owner_only: "%{action}: unificar é decisão do dono (ou do agente repassando o \"ok\" dele); o agente propõe a unificação"
+      merge_pair: "%{action}: informe duas tarefas existentes e diferentes"
+      merge_open: "%{action}: %{code} e %{into} precisam estar abertas"
+      not_merged: "%{action}: %{code} não foi unificada em outra tarefa"
+      judge_pair: "%{action}: %{code} não se compara com ela mesma"
+      already_judged: "%{action}: %{code} já foi julgada diferente de %{other}"
+      not_judged: "%{action}: %{code} não foi julgada diferente de %{other}"
+    duplicates:
+      suspected: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, repita informando as candidatas julgadas"
+      judged_on_open: "julgada diferente ao abrir"
+      merged_reason: "unificada em %{code}"
+      unmerged_reason: "unificação com %{code} desfeita"
+      why:
+        same_link: "mesmo link (%{link})"
+        title: "título: %{stems}"
+        same_deliverable: "mesmo entregável %{deliverable}"
+        same_project: "mesmo projeto %{project}"
+        people: "pessoas: %{people}"
+        other_people: "pessoas diferentes"
+        cites: "uma cita a outra no título"
   due_dates:
     unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
   effort:

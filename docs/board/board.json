@@ -221,7 +221,8 @@
       "purpose": "The owner sees what happened, in plain Portuguese, who did it, and can undo it or open the record.",
       "rules": [
         "Last 300 entries, arriving live over Turbo Streams.",
-        "Every entry links to its record."
+        "Every entry links to its record.",
+        "A merge undoes in one step: the duplicate reopens, and the task that stays gets back what the merge wrote, unless it was edited since."
       ],
       "layout": [
         {
@@ -490,7 +491,8 @@
         "aguardando",
         "feita",
         "descartada",
-        "estacionada"
+        "estacionada",
+        "descartada · unificada em TASK-…"
       ],
       "rules": [
         "Close asks how and the outcome; drop and reopen need a reason (no prefill).",
@@ -560,7 +562,8 @@
       "purpose": "The owner captures a task in seconds, typing dates and durations in natural words with a live preview.",
       "rules": [
         "Dates and durations parsed on the server.",
-        "\"mine\" for someone else is refused with the reason."
+        "\"mine\" for someone else is refused with the reason.",
+        "A title too like an open task, or one closed in the last 30 days, is refused with the candidates, their scores and why (duplicate_suspected, G-08); saving again with the candidates judged different records each pair."
       ],
       "layout": [
         {
@@ -612,7 +615,8 @@
       ],
       "rules": [
         "Batch accept for proposals only, one event each (D-08); doors never in batch.",
-        "Silence and timeouts never approve."
+        "Silence and timeouts never approve.",
+        "Dupl. lists the pairs of open tasks scoring 0.3 or more that nobody judged, best first; Juntar merges them (the owner's), Manter records them as different with a reason."
       ],
       "layout": [
         {
@@ -3384,6 +3388,40 @@
         {
           "screen": "inicio",
           "action": "Next morning: brief + what changed"
+        }
+      ]
+    },
+    {
+      "id": "duplicata",
+      "title": "Tarefa duplicada: recusar, julgar, unificar e desfazer",
+      "steps": [
+        {
+          "screen": "tarefa-nova",
+          "action": "Type a title close to an open task; saving is refused with the candidates and why"
+        },
+        {
+          "screen": "tarefa-nova",
+          "action": "If it is another task, save again marking the candidates as different"
+        },
+        {
+          "screen": "revisao",
+          "action": "Open Dupl.: a pair nobody judged, with its score and reasons"
+        },
+        {
+          "screen": "revisao",
+          "action": "Manter: say why they differ; the pair leaves the queue"
+        },
+        {
+          "screen": "revisao",
+          "action": "Juntar: the duplicate merges into the task that stays"
+        },
+        {
+          "screen": "tarefa",
+          "action": "The task that stays has the people, link, due and blockers; the other is descartada · unificada em TASK-…"
+        },
+        {
+          "screen": "atividade",
+          "action": "Desfazer brings the duplicate back in one step"
         }
       ]
     }

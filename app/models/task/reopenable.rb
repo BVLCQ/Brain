@@ -1,5 +1,5 @@
-# Reopening a closed or dropped task (Brain 2's `action reopen`) always says why, and forgets the closure or the drop
-# reason: the history keeps both.
+# Reopening a closed or dropped task (Brain 2's `action reopen`) always says why, and forgets the closure, the drop
+# reason and the task it duplicated: the history keeps them.
 module Task::Reopenable
   extend ActiveSupport::Concern
 
@@ -12,11 +12,11 @@ module Task::Reopenable
     refuse_to(:reopened, :already_open) if open?
 
     transaction do
-      before = status
+      before = { status:, duplicate_of: duplicate_of&.code }.compact
       closure&.destroy!
       association(:closure).reset
-      update!(status: "aberta", drop_reason: nil)
-      track_event :reopened, particulars: { reason:, before: { status: before } }, prov:, source:, occurred_on:
+      update!(status: "aberta", drop_reason: nil, duplicate_of: nil)
+      track_event :reopened, particulars: { reason:, before: }, prov:, source:, occurred_on:
     end
   end
 end

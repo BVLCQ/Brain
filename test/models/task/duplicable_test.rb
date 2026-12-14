@@ -1,0 +1,307 @@
+require "test_helper"
+
+# Duplicates (G-08), ported from Brain 2's DupesTests: opening refuses a near-duplicate unless its candidates were
+# judged, a pair judged different leaves the scan, and a duplicate merges into the task that stays and comes back.
+class Task::DuplicableTest < ActiveSupport::TestCase
+  include TaskTestHelper
+
+  ALL = %i[ owner agent relay unattended system ].freeze
+
+  # test_open_refuses_near_duplicate_until_forced: refused with the candidates, and nothing written.
+  test "refuses to open a task too like an open one, with the candidates" do
+    error = assert_raises(Brain::Error::DuplicateSuspected) do
+      acting_as(:owner) { Task.open(title: "Conferir o forno a lenha de novo", people: [ "heitor-demo" ]) }
+    end
+
+    assert_equal [ 409, 2 ], [ error.status, error.exit_code ]
+    assert_equal [ { code: "TASK-0901", title: "Conferir o forno a lenha", status: "aberta", list: "mine", score: 0.76,
+      why: [ "título: confe, forno, lenha" ] } ], error.details[:candidates]
+    assert_match "possível tarefa duplicada — nada gravado: TASK-0901 (aberta) · Conferir o forno a lenha · 0.76", error.message
+    assert_equal 8, Task.count
+    assert_empty Event.all
+    assert_equal "TASK-0001", acting_as(:owner) { Task.open(title: "Pedir lenha") }.code
+  end
+
+  test "opens a task listed as judged, and records the judgement" do
+    task = acting_as(:owner) { Task.open(title: "Conferir o forno a lenha de novo", not_duplicate_of: [ "A-0901" ]) }
+
+    assert_equal [ tasks(:forno) ], task.duplicate_pairs.map(&:other)
+    assert_equal "julgada diferente ao abrir", task.duplicate_pairs.sole.reason
+    assert_equal [ "TASK-0901" ], task.events.sole.particulars["not_duplicate_of"]
+  end
+
+  test "still refuses a strong candidate left off the list" do
+    acting_as(:owner) { Task.open(title: "Conferir o forno a lenha", not_duplicate_of: [ tasks(:forno) ]) }
+
+    error = assert_raises(Brain::Error::DuplicateSuspected) do
+      acting_as(:owner) { Task.open(title: "Conferir o forno a lenha", not_duplicate_of: [ "TASK-0901" ]) }
+    end
+    assert_equal %w[ TASK-0001 ], error.details[:candidates].pluck(:code)
+
+    task = acting_as(:owner) { Task.open(title: "Conferir o forno a lenha", not_duplicate_of: %w[ TASK-0901 TASK-0001 ]) }
+    assert_equal %w[ TASK-0001 TASK-0901 ], task.duplicate_pairs.map { it.other.code }.sort
+  end
+
+  test "refuses a judged task that does not exist, and writes nothing" do
+    assert_raises(ActiveRecord::RecordNotFound) do
+      acting_as(:owner) { Task.open(title: "Conferir o forno a lenha de novo", not_duplicate_of: [ "TASK-0999" ]) }
+    end
+
+    assert_equal 8, Task.count
+    assert_empty DuplicatePair.where.not(id: duplicate_pairs(:encomenda_not_orcamento))
+  end
+
+  # A task closed in the last 30 days counts ("já foi feito"); one dropped never does.
+  test "compares with tasks closed in the last 30 days, never dropped ones" do
+    assert_raises(Brain::Error::DuplicateSuspected) { acting_as(:owner) { Task.open(title: "Comprar mais farinha de trigo") } }
+    closures(:farinha).update!(closed_on: Date.new(2026, 11, 14))
+    assert_raises(Brain::Error::DuplicateSuspected) { acting_as(:owner) { Task.open(title: "Comprar mais farinha de trigo") } }
+    closures(:farinha).update!(closed_on: Date.new(2026, 11, 13))
+
+    acting_as(:owner) do
+      assert Task.open(title: "Comprar mais farinha de trigo")
+      assert Task.open(title: "Trocar a vitrine")
+    end
+  end
+
+  test "lists similar tasks best first, at most five" do
+    acting_as(:owner) do
+      %w[ hoje amanhã sexta sábado domingo ].each { Task.open(title: "Conferir o forno a lenha #{it}", not_duplicate_of: Task.active.to_a) }
+    end
+
+    similar = Task.similar({ title: "Conferir o forno a lenha" })
+
+    assert_equal 5, similar.size
+    assert_equal similar.sort_by { [ -it[:score], it[:code] ] }, similar
+    assert_equal [ "TASK-0901", 1.0 ], similar.first.values_at(:code, :score)
+    assert_empty Task.similar(Task::Similarity::Profile.new(title: "Comprar café"))
+  end
+
+  test "scores the same link as a duplicate, whatever the title" do
+    tasks(:forno_novo).update!(link: "https://forno.example/pedido/7")
+
+    error = assert_raises(Brain::Error::DuplicateSuspected) do
+      acting_as(:owner) { Task.open(title: "Pagar o sinal", link: "https://forno.example/pedido/7") }
+    end
+    assert_equal [ "mesmo link (https://forno.example/pedido/7)" ], error.details[:candidates].sole[:why]
+  end
+
+  # test_scan_not_dup_and_merge_through_proposal: the one that stays takes people, link, due and blockers.
+  test "merges a duplicate into the task that stays" do
+    dup = open_duplicate
+    keep = tasks(:forno)
+
+    acting_as(:owner) { dup.merge(into: keep) }
+
+    assert_equal [ "descartada", keep, "unificada em TASK-0901" ], [ dup.reload.status, dup.duplicate_of, dup.drop_reason ]
+    assert dup.merged?
+    keep.reload
+    assert_equal %w[ caio-demo heitor-demo ], keep.people.map(&:slug).sort
+    assert_equal [ "https://forno.example/vistoria", Date.new(2026, 12, 16), false ], [ keep.link, keep.due_on, keep.due_suggested ]
+    assert_equal [ tasks(:das) ], keep.blocked_by.to_a
+    assert_equal [ keep, tasks(:orcamento_forno) ], tasks(:forno_novo).blocked_by.order(:code).to_a
+    assert_equal "unificada com TASK-0001: Conferir a chaminé do forno a lenha", keep.notes.order(:id).last.body
+    assert_equal [ "bloqueio passou de TASK-0001 para TASK-0901 (unificadas)", "system" ],
+      tasks(:forno_novo).notes.sole.slice(:body, :author).values
+    assert_equal %w[ task_merged task_dropped ], Event.where.not(eventable: tasks(:forno_novo)).order(:id).last(2).map(&:action)
+    assert_equal({ "from" => "TASK-0001", "people" => %w[ heitor-demo caio-demo ],
+      "links_added" => [ %w[ TASK-0904 TASK-0901 ], %w[ TASK-0901 TASK-0902 ] ], "links_removed" => [ %w[ TASK-0001 TASK-0902 ] ] },
+      keep.events.find_by(action: "task_merged").particulars.slice("from", "people", "links_added", "links_removed"))
+    assert_equal({ "reason" => "unificada em TASK-0901", "duplicate_of" => "TASK-0901", "before" => { "status" => "aberta" } },
+      dup.events.find_by(action: "task_dropped").particulars)
+  end
+
+  test "renames the task that stays when asked, and keeps the drop reason given" do
+    dup = open_duplicate
+    acting_as(:owner) { dup.merge(into: "TASK-0901", title: "Conferir o forno e a chaminé", reason: "mesma vistoria") }
+
+    assert_equal "Conferir o forno e a chaminé", tasks(:forno).reload.title
+    assert_equal "mesma vistoria", dup.reload.drop_reason
+  end
+
+  test "keeps the due of the task that stays unless the duplicate's is firm and earlier, or its own only suggested" do
+    {
+      [ nil, false, "2026-12-20", false ] => Date.new(2026, 12, 20),
+      [ "2026-12-18", false, "2026-12-20", false ] => Date.new(2026, 12, 18),
+      [ "2026-12-18", false, "2026-12-16", false ] => Date.new(2026, 12, 16),
+      [ "2026-12-18", true, "2026-12-20", false ] => Date.new(2026, 12, 20),
+      [ "2026-12-18", false, "2026-12-16", true ] => Date.new(2026, 12, 18),
+      [ nil, false, nil, false ] => nil
+    }.each do |(keep_due, keep_suggested, dup_due, dup_suggested), expected|
+      keep, dup = Task.where(code: %w[ TASK-0901 TASK-0904 ]).order(:code).to_a
+      keep.update!(due_on: keep_due, due_suggested: keep_suggested, due_reason: ("a lenha chega" if keep_suggested))
+      dup.update!(due_on: dup_due, due_suggested: dup_suggested, due_reason: ("o DAS vence" if dup_suggested))
+
+      acting_as(:owner) do
+        dup.merge(into: keep)
+        assert_equal [ expected ], [ keep.reload.due_on ], [ keep_due, keep_suggested, dup_due, dup_suggested ].inspect
+        dup.unmerge
+      end
+    end
+  end
+
+  test "drops the blocks between the pair itself" do
+    acting_as(:owner) { tasks(:forno_novo).merge(into: tasks(:orcamento_forno)) }
+
+    assert_empty tasks(:orcamento_forno).unblocks
+    assert_empty tasks(:forno_novo).blocked_by
+  end
+
+  test "refuses to merge a task into itself, a missing task, or a task not open" do
+    acting_as(:owner) do
+      assert_refused("task_merged: informe duas tarefas existentes e diferentes") { tasks(:forno).merge(into: tasks(:forno)) }
+      assert_raises(ActiveRecord::RecordNotFound) { tasks(:forno).merge(into: "TASK-0999") }
+      assert_refused("task_merged: TASK-0901 e TASK-0906 precisam estar abertas") { tasks(:forno).merge(into: tasks(:farinha)) }
+      assert_refused("task_merged: TASK-0907 e TASK-0901 precisam estar abertas") { tasks(:vitrine).merge(into: tasks(:forno)) }
+    end
+
+    assert_empty Event.all
+  end
+
+  test "undoes a merge, and reopens the duplicate" do
+    dup = open_duplicate
+    keep = tasks(:forno)
+    before = keep.attributes
+
+    acting_as(:owner) do
+      dup.merge(into: keep, title: "Conferir o forno e a chaminé")
+      dup.unmerge
+    end
+
+    assert_equal before.except("updated_at"), keep.reload.attributes.except("updated_at")
+    assert_empty keep.people
+    assert_empty keep.blocked_by
+    assert_equal [ task_notes(:forno_rachadura) ], keep.notes.to_a
+    assert_equal [ "aberta", nil, nil ], [ dup.reload.status, dup.duplicate_of, dup.drop_reason ]
+    assert_equal [ dup, tasks(:orcamento_forno) ], tasks(:forno_novo).blocked_by.order(:code).to_a
+    assert_equal "bloqueio voltou de TASK-0901 para TASK-0001 (unificação desfeita)", tasks(:forno_novo).notes.order(:id).last.body
+    assert_equal({ "from" => "TASK-0001", "restored" => %w[ title link due_on due_suggested due_reason ] },
+      keep.events.find_by(action: "task_unmerged").particulars)
+  end
+
+  # Q3: what was edited after the merge stays as edited.
+  test "keeps what was edited after the merge when undoing it" do
+    dup = open_duplicate
+    keep = tasks(:forno)
+
+    acting_as(:owner) do
+      dup.merge(into: keep)
+      keep.reload.edit(link: "https://forno.example/outra")
+      dup.reload.unmerge
+    end
+
+    assert_equal [ "https://forno.example/outra", Date.new(2026, 12, 18) ], [ keep.reload.link, keep.due_on ]
+    assert_equal %w[ link ], keep.events.find_by(action: "task_unmerged").particulars["kept"]
+  end
+
+  test "refuses to undo a merge that did not happen" do
+    acting_as(:owner) do
+      assert_refused("task_unmerged: TASK-0901 não foi unificada em outra tarefa") { tasks(:forno).unmerge }
+      assert_refused("task_unmerged: TASK-0907 não foi unificada em outra tarefa") { tasks(:vitrine).unmerge }
+    end
+  end
+
+  test "forgets the task it duplicated on reopening" do
+    dup = open_duplicate
+    acting_as(:owner) do
+      dup.merge(into: tasks(:forno))
+      dup.reopen(reason: "era outra vistoria")
+    end
+
+    assert_nil dup.reload.duplicate_of
+    assert_equal({ "status" => "descartada", "duplicate_of" => "TASK-0901" }, dup.events.order(:id).last.particulars["before"])
+  end
+
+  # Brain 2's `action not-dup`: the pair leaves the scan, with the reason in a note.
+  test "judges a pair different, with a reason" do
+    acting_as(:owner) { tasks(:forno).not_duplicate(tasks(:das), reason: "o DAS é da Sônia-demo") }
+
+    assert_equal "o DAS é da Sônia-demo", tasks(:forno).duplicate_pairs.find_by(other: tasks(:das)).reason
+    assert_equal "não é duplicada de TASK-0904: o DAS é da Sônia-demo", tasks(:forno).notes.order(:id).last.body
+    assert_equal({ "other" => "TASK-0904", "reason" => "o DAS é da Sônia-demo" }, tasks(:forno).events.sole.particulars)
+  end
+
+  test "refuses a judgement without a reason, on itself, or twice" do
+    acting_as(:owner) do
+      [ nil, "", " \u2028\u0085\u2029 " ].each do |reason|
+        assert_refused("task_not_duplicate: motivo obrigatório") { tasks(:forno).not_duplicate(tasks(:das), reason:) }
+      end
+      assert_refused("task_not_duplicate: TASK-0901 não se compara com ela mesma") { tasks(:forno).not_duplicate("TASK-0901", reason: "x") }
+      assert_refused("task_not_duplicate: TASK-0902 já foi julgada diferente de TASK-0903") do
+        tasks(:forno_novo).not_duplicate(tasks(:orcamento_forno), reason: "de novo")
+      end
+    end
+
+    assert_empty Event.all
+  end
+
+  test "takes a judgement back, and its note" do
+    acting_as(:owner) do
+      tasks(:forno).not_duplicate(tasks(:das), reason: "o DAS é da Sônia-demo")
+      tasks(:forno).retract_not_duplicate("TASK-0904")
+    end
+
+    assert_empty tasks(:forno).duplicate_pairs.reload
+    assert_equal [ task_notes(:forno_rachadura) ], tasks(:forno).notes.reload.to_a
+    assert_equal %w[ task_not_duplicate task_not_duplicate_retracted ], tasks(:forno).events.order(:id).map(&:action)
+    assert_refused("task_not_duplicate_retracted: TASK-0901 não foi julgada diferente de TASK-0904") do
+      acting_as(:owner) { tasks(:forno).retract_not_duplicate(tasks(:das)) }
+    end
+  end
+
+  # Each method × each presence (AGENTS.md, Testing). Merging is the owner's, in person or relayed, until P1-15 (Q2);
+  # judging a pair different is anyone's (Q4). method => [ the call, who may make it ]
+  METHODS = {
+    open: [ ->(p) { Task.open(title: "Conferir o forno a lenha de novo", not_duplicate_of: [ "TASK-0901" ], **p) }, ALL ],
+    merge: [ ->(p) { tasks(:forno_novo).merge(into: tasks(:forno), **p) }, %i[ owner relay ] ],
+    unmerge: [ ->(p) { tasks(:das).unmerge(**p) }, %i[ owner relay ] ],
+    not_duplicate: [ ->(p) { tasks(:forno).not_duplicate(tasks(:das), reason: "outra coisa", **p) }, ALL ],
+    retract_not_duplicate: [ ->(p) { tasks(:forno_novo).retract_not_duplicate(tasks(:orcamento_forno), **p) }, ALL ]
+  }.freeze
+
+  METHODS.each do |method, (call, allowed)|
+    ALL.each do |who|
+      if allowed.include?(who)
+        test "lets #{who} #{method}" do
+          acting_as(:owner) { tasks(:das).merge(into: tasks(:forno)) } if method == :unmerge
+          baseline = Event.maximum(:id).to_i
+          acting_as(who) { instance_exec(provenance_of(who), &call) }
+          events = Event.where(id: (baseline + 1)..)
+          events = events.where.not(actor_kind: "system") unless who == :system
+
+          assert events.any?
+          events.each do |event|
+            assert_equal [ PRESENCE_CASES[who][:presence], PRESENCE_CASES[who][:quote] ], [ event.presence, event.quote ]
+          end
+        end
+      else
+        test "refuses #{method} from #{who}" do
+          acting_as(:owner) { tasks(:das).merge(into: tasks(:forno)) } if method == :unmerge
+          baseline = Event.maximum(:id).to_i
+          tasks_before = Task.order(:id).map(&:attributes)
+
+          error = assert_raises(Brain::Error::GateRequired) { acting_as(who) { instance_exec(provenance_of(who), &call) } }
+
+          assert_equal [ 403, 4 ], [ error.status, error.exit_code ]
+          assert_equal tasks_before, Task.order(:id).map(&:attributes)
+          assert_empty Event.where(id: (baseline + 1)..)
+        end
+      end
+    end
+  end
+
+  private
+    # A second check of the oven, someone else's, with its own people, link, firm due and blocks.
+    def open_duplicate
+      acting_as(:owner) do
+        Task.open(title: "Conferir a chaminé do forno a lenha", owner: "caio-demo", people: [ "heitor-demo" ],
+          link: "https://forno.example/vistoria", due_on: "2026-12-16", blocked_by: [ tasks(:das) ], unblocks: [ tasks(:forno_novo) ],
+          not_duplicate_of: [ tasks(:forno) ])
+      end
+    end
+
+    def assert_refused(message, &)
+      error = assert_raises(Brain::Error::Validation, &)
+      assert_equal message, error.message
+    end
+end

@@ -1,0 +1,5 @@
+# Judged different (G-08): ordering the new oven is ours; its quote is Caio-demo's.
+encomenda_not_orcamento:
+  task: forno_novo
+  other: orcamento_forno
+  reason: a encomenda é nossa; o orçamento é do Caio-demo

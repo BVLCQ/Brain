@@ -1,0 +1,573 @@
+{
+  "brain2_commit": "cedf8dd1852574a0db52edca13b6f42a7bbd8564",
+  "corpus": [
+    "Conferir o forno a lenha",
+    "Conferir a temperatura do forno a lenha",
+    "Encomendar o forno novo",
+    "Receber o orçamento do forno novo",
+    "Marcar reunião com o moinho sobre a farinha",
+    "Call com o moinho: preço da farinha",
+    "Atualizar os docs de higiene da cozinha",
+    "Revisar a documentação de higiene da cozinha",
+    "Montar a planilha de custos do panetone",
+    "Atualizar o sheet de custos do panetone",
+    "Versionar as receitas no git",
+    "Publicar as receitas no GitHub",
+    "Guardar as receitas no repositório",
+    "Organizar o repo de receitas",
+    "Testar fermentação natural de centeio",
+    "Fechar o cardápio de Natal (ver TASK-0017)",
+    "Fechar o cardápio de Natal",
+    "Pagar 2 boletos de 2026",
+    "Ligar para a Sônia-demo sobre o DAS",
+    "Conferir o DAS de novembro",
+    "Encomendar lenha para o forno",
+    "Provar o panetone de chocolate"
+  ],
+  "stems": [
+    {
+      "text": "Conferir o forno a lenha",
+      "stems": [
+        "confe",
+        "forno",
+        "lenha"
+      ]
+    },
+    {
+      "text": "Forno a lenhae pedra ok",
+      "stems": [
+        "forno",
+        "lenha",
+        "ok",
+        "pedra"
+      ]
+    },
+    {
+      "text": "TASK-0901 Conferir o forno (ver TASK-0902)",
+      "stems": [
+        "confe",
+        "forno"
+      ]
+    },
+    {
+      "text": "Pagar 2 boletos de 2026 x",
+      "stems": [
+        "bolet",
+        "pagar"
+      ]
+    },
+    {
+      "text": "Fazer, verificar e alinhar o time de entrega",
+      "stems": [
+        "entre"
+      ]
+    },
+    {
+      "text": "Reunião, call e encontro com o moinho",
+      "stems": [
+        "encon",
+        "moinh"
+      ]
+    },
+    {
+      "text": "Açúcar de CONFEITEIRO à vista",
+      "stems": [
+        "acuca",
+        "confe",
+        "vista"
+      ]
+    },
+    {
+      "text": "monorepo, repo, repositório, git e github das receitas",
+      "stems": [
+        "githu",
+        "recei",
+        "repos"
+      ]
+    },
+    {
+      "text": "docs, documentação, planilha e sheet de custos",
+      "stems": [
+        "custo",
+        "docum",
+        "sheet"
+      ]
+    },
+    {
+      "text": "",
+      "stems": []
+    },
+    {
+      "text": "a o de 1 2 x",
+      "stems": []
+    }
+  ],
+  "weights": {
+    "atual": 2.3192034840549947,
+    "ausen": 3.928641396489095,
+    "bolet": 2.8300291078209856,
+    "carda": 2.3192034840549947,
+    "cente": 2.8300291078209856,
+    "choco": 2.8300291078209856,
+    "confe": 1.9827312474337817,
+    "cozin": 2.3192034840549947,
+    "custo": 2.3192034840549947,
+    "demo": 2.8300291078209856,
+    "docum": 2.3192034840549947,
+    "encom": 2.3192034840549947,
+    "encon": 2.3192034840549947,
+    "farin": 2.3192034840549947,
+    "fecha": 2.3192034840549947,
+    "ferme": 2.8300291078209856,
+    "forno": 1.5307461236907245,
+    "githu": 2.3192034840549947,
+    "guard": 2.8300291078209856,
+    "higie": 2.3192034840549947,
+    "lenha": 1.9827312474337817,
+    "ligar": 2.8300291078209856,
+    "marca": 2.8300291078209856,
+    "moinh": 2.3192034840549947,
+    "monta": 2.8300291078209856,
+    "natal": 2.3192034840549947,
+    "natur": 2.8300291078209856,
+    "novem": 2.8300291078209856,
+    "novo": 2.3192034840549947,
+    "orcam": 2.8300291078209856,
+    "organ": 2.8300291078209856,
+    "pagar": 2.8300291078209856,
+    "panet": 1.9827312474337817,
+    "preco": 2.8300291078209856,
+    "prova": 2.8300291078209856,
+    "publi": 2.8300291078209856,
+    "receb": 2.8300291078209856,
+    "recei": 1.7314168191528756,
+    "repos": 2.3192034840549947,
+    "sheet": 2.3192034840549947,
+    "sonia": 2.8300291078209856,
+    "tempe": 2.8300291078209856,
+    "testa": 2.8300291078209856,
+    "versi": 2.8300291078209856
+  },
+  "pairs": [
+    {
+      "a": {
+        "id": "TASK-0001",
+        "title": "Conferir o forno a lenha"
+      },
+      "b": {
+        "id": "TASK-0002",
+        "title": "Conferir a temperatura do forno a lenha"
+      },
+      "score": 0.66,
+      "why": [
+        "título: confe, forno, lenha"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0003",
+        "title": "Encomendar o forno novo"
+      },
+      "b": {
+        "id": "TASK-0004",
+        "title": "Receber o orçamento do forno novo"
+      },
+      "score": 0.33,
+      "why": [
+        "título: forno, novo"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0005",
+        "title": "Marcar reunião com o moinho sobre a farinha"
+      },
+      "b": {
+        "id": "TASK-0006",
+        "title": "Call com o moinho: preço da farinha"
+      },
+      "score": 0.55,
+      "why": [
+        "título: encon, farin, moinh"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0007",
+        "title": "Atualizar os docs de higiene da cozinha"
+      },
+      "b": {
+        "id": "TASK-0008",
+        "title": "Revisar a documentação de higiene da cozinha"
+      },
+      "score": 0.75,
+      "why": [
+        "título: cozin, docum, higie"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0009",
+        "title": "Montar a planilha de custos do panetone"
+      },
+      "b": {
+        "id": "TASK-0010",
+        "title": "Atualizar o sheet de custos do panetone"
+      },
+      "score": 0.56,
+      "why": [
+        "título: custo, panet, sheet"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0011",
+        "title": "Versionar as receitas no git"
+      },
+      "b": {
+        "id": "TASK-0012",
+        "title": "Publicar as receitas no GitHub"
+      },
+      "score": 0.42,
+      "why": [
+        "título: githu, recei"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0013",
+        "title": "Guardar as receitas no repositório"
+      },
+      "b": {
+        "id": "TASK-0014",
+        "title": "Organizar o repo de receitas"
+      },
+      "score": 0.42,
+      "why": [
+        "título: recei, repos"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0016",
+        "title": "Fechar o cardápio de Natal (ver TASK-0017)"
+      },
+      "b": {
+        "id": "TASK-0017",
+        "title": "Fechar o cardápio de Natal"
+      },
+      "score": 1.0,
+      "why": [
+        "título: carda, fecha, natal",
+        "uma cita a outra no título"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0017",
+        "title": "Fechar o cardápio de Natal"
+      },
+      "b": {
+        "id": "TASK-0016",
+        "title": "Fechar o cardápio de Natal (ver TASK-0017)"
+      },
+      "score": 1.0,
+      "why": [
+        "título: carda, fecha, natal",
+        "uma cita a outra no título"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0019",
+        "title": "Ligar para a Sônia-demo sobre o DAS"
+      },
+      "b": {
+        "id": "TASK-0020",
+        "title": "Conferir o DAS de novembro"
+      },
+      "score": 0.0,
+      "why": []
+    },
+    {
+      "a": {
+        "id": "TASK-0001",
+        "title": "Conferir o forno a lenha"
+      },
+      "b": {
+        "id": "TASK-0021",
+        "title": "Encomendar lenha para o forno"
+      },
+      "score": 0.45,
+      "why": [
+        "título: forno, lenha"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0009",
+        "title": "Montar a planilha de custos do panetone"
+      },
+      "b": {
+        "id": "TASK-0022",
+        "title": "Provar o panetone de chocolate"
+      },
+      "score": 0.13,
+      "why": [
+        "título: panet"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0015",
+        "title": "Testar fermentação natural de centeio"
+      },
+      "b": {
+        "id": "TASK-0018",
+        "title": "Pagar 2 boletos de 2026"
+      },
+      "score": 0.0,
+      "why": []
+    },
+    {
+      "a": {
+        "title": "Conferir o forno a lenha de novo"
+      },
+      "b": {
+        "id": "TASK-0001",
+        "title": "Conferir o forno a lenha"
+      },
+      "score": 0.7,
+      "why": [
+        "título: confe, forno, lenha"
+      ]
+    },
+    {
+      "a": {
+        "title": "Comprar café"
+      },
+      "b": {
+        "id": "TASK-0001",
+        "title": "Conferir o forno a lenha"
+      },
+      "score": 0.0,
+      "why": []
+    },
+    {
+      "a": {
+        "title": "Pedir lenha",
+        "link": "https://forno.example/pedido/7"
+      },
+      "b": {
+        "id": "TASK-0021",
+        "title": "Encomendar lenha para o forno",
+        "link": "https://forno.example/pedido/7"
+      },
+      "score": 1.0,
+      "why": [
+        "mesmo link (https://forno.example/pedido/7)"
+      ]
+    },
+    {
+      "a": {
+        "title": "Pedir lenha",
+        "link": "https://forno.example/pedido/7"
+      },
+      "b": {
+        "id": "TASK-0021",
+        "title": "Encomendar lenha para o forno",
+        "link": "https://forno.example/pedido/8"
+      },
+      "score": 0.34,
+      "why": [
+        "título: lenha"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0005",
+        "title": "Marcar reunião com o moinho sobre a farinha",
+        "people": [
+          "marina-demo"
+        ]
+      },
+      "b": {
+        "id": "TASK-0006",
+        "title": "Call com o moinho: preço da farinha",
+        "people": [
+          "marina-demo",
+          "heitor-demo"
+        ]
+      },
+      "score": 0.6,
+      "why": [
+        "título: encon, farin, moinh",
+        "pessoas: marina-demo"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0005",
+        "title": "Marcar reunião com o moinho sobre a farinha",
+        "people": [
+          "marina-demo"
+        ]
+      },
+      "b": {
+        "id": "TASK-0006",
+        "title": "Call com o moinho: preço da farinha",
+        "people": [
+          "heitor-demo"
+        ]
+      },
+      "score": 0.28,
+      "why": [
+        "título: encon, farin, moinh",
+        "pessoas diferentes"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0005",
+        "title": "Marcar reunião com o moinho sobre a farinha",
+        "people": [
+          "marina-demo"
+        ]
+      },
+      "b": {
+        "id": "TASK-0006",
+        "title": "Call com o moinho: preço da farinha"
+      },
+      "score": 0.55,
+      "why": [
+        "título: encon, farin, moinh"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0009",
+        "title": "Montar a planilha de custos do panetone",
+        "project": "PROJ-2"
+      },
+      "b": {
+        "id": "TASK-0022",
+        "title": "Provar o panetone de chocolate",
+        "project": "PROJ-2"
+      },
+      "score": 0.23,
+      "why": [
+        "título: panet",
+        "mesmo projeto PROJ-2"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0009",
+        "title": "Montar a planilha de custos do panetone",
+        "project": "PROJ-2",
+        "deliverable": "PROJ-2.1"
+      },
+      "b": {
+        "id": "TASK-0022",
+        "title": "Provar o panetone de chocolate",
+        "project": "PROJ-2",
+        "deliverable": "PROJ-2.1"
+      },
+      "score": 0.28,
+      "why": [
+        "título: panet",
+        "mesmo entregável PROJ-2.1"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0009",
+        "title": "Montar a planilha de custos do panetone",
+        "project": "PROJ-2",
+        "deliverable": "PROJ-2.1"
+      },
+      "b": {
+        "id": "TASK-0022",
+        "title": "Provar o panetone de chocolate",
+        "project": "PROJ-2",
+        "deliverable": "PROJ-2.2"
+      },
+      "score": 0.23,
+      "why": [
+        "título: panet",
+        "mesmo projeto PROJ-2"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0001",
+        "title": "Conferir o forno a lenha",
+        "project": "PROJ-1",
+        "deliverable": "PROJ-1.1",
+        "people": [
+          "heitor-demo"
+        ]
+      },
+      "b": {
+        "id": "TASK-0002",
+        "title": "Conferir a temperatura do forno a lenha",
+        "project": "PROJ-1",
+        "deliverable": "PROJ-1.1",
+        "people": [
+          "heitor-demo"
+        ]
+      },
+      "score": 0.86,
+      "why": [
+        "título: confe, forno, lenha",
+        "mesmo entregável PROJ-1.1",
+        "pessoas: heitor-demo"
+      ]
+    },
+    {
+      "a": {
+        "title": "Conferir o forno (ver TASK-0003)"
+      },
+      "b": {
+        "id": "TASK-0003",
+        "title": "Encomendar o forno novo"
+      },
+      "score": 0.59,
+      "why": [
+        "título: forno",
+        "uma cita a outra no título"
+      ]
+    },
+    {
+      "a": {
+        "id": "TASK-0020",
+        "title": "Conferir o DAS de novembro",
+        "people": [
+          "sonia-demo"
+        ]
+      },
+      "b": {
+        "id": "TASK-0099",
+        "title": "Pagar o DAS de dezembro (ver TASK-0020)",
+        "people": [
+          "caio-demo"
+        ]
+      },
+      "score": 0.4,
+      "why": [
+        "pessoas diferentes",
+        "uma cita a outra no título"
+      ]
+    },
+    {
+      "a": {
+        "title": ""
+      },
+      "b": {
+        "title": "a de o"
+      },
+      "score": 0.0,
+      "why": []
+    }
+  ]
+}

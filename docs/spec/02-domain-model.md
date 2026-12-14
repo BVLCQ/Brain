@@ -127,13 +127,14 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 
 - `Task` (`TASK-`) has: title, `list` (`mine` / `waiting` / `watching`), owner (person), status, priority (`alta`,
   `normal`, `baixa`), `due_on`, `due_suggested` + `due_reason` (G-09), `effort_minutes`, `parked` ("Depois"),
-  `drop_reason`, project, deliverable, link, origin, `opened_on`, prov, source. The project and deliverable
-  references arrive with their models (P1-13); the task keeps the prov and source its opening was recorded with.
+  `drop_reason`, `duplicate_of` (G-08), project, deliverable, link, origin, `opened_on`, prov, source. The project
+  and deliverable references arrive with their models (P1-13); the task keeps the prov and source its opening was
+  recorded with.
   - Statuses are Brain 2's: `aberta`, `fazendo` and `aguardando` are set by `edit`; `fechada` and `descartada` come
     only from `close` and `drop`, and `reopen` goes back to `aberta`.
 - The concerns are `Task::Closeable` (`has_one :closure`: how, defaulting to "concluída", outcome and `closed_on`),
-  `Task::Droppable` (reason), `Task::Reopenable` (reason; forgets the closure or the drop reason, which the history
-  keeps), `Task::Blockable` (`TaskBlock`: blocked_by and unblocks), `Task::Involving` (people, through
+  `Task::Droppable` (reason, and the task it duplicates), `Task::Reopenable` (reason; forgets the closure, the drop
+  reason and `duplicate_of`, which the history keeps), `Task::Blockable` (`TaskBlock`: blocked_by and unblocks), `Task::Involving` (people, through
   `Involvement`), `Task::Notable` (`TaskNote`, signed with the actor kind), `Task::Parkable`, `Task::Dueable`,
   `Task::Listable`, `Task::Estimable` (effort and priority) and, from P1-08, `Task::Duplicable`.
   - One `TaskBlock` row says both sides: the blocked task lists it in `blocked_by`, the blocker in `unblocks`. Unlike
@@ -154,13 +155,18 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `add_blocker` / `remove_blocker` | `task_blocked` / `task_unblocked` | each other |
   | `involve` / `uninvolve` | `task_involved` / `task_uninvolved` | each other |
   | `add_note` / `remove_note` | `task_noted` / `task_note_removed` | each other |
+  | `merge(into:)` / `unmerge` (on the duplicate) | `task_merged` / `task_unmerged` on the task that stays, plus `task_dropped` / `task_reopened` on the duplicate | each other |
+  | `not_duplicate(other, reason:)` / `retract_not_duplicate(other)` | `task_not_duplicate` / `task_not_duplicate_retracted` | each other |
 
   Who may call each one (every method × every presence):
   - the owner, and an agent relaying the owner, may call all of them except `suggest_due`;
   - an agent alone states its provenance, and a source for `open` and `close`; it may not `park`, `unpark` or
     `confirm_due`;
   - an unattended run may not `drop`, `reopen`, `park`, `unpark` or `confirm_due` (`forbidden_presence`, D-10);
-  - the system may not `park`, `unpark`, `suggest_due` or `confirm_due`.
+  - the system may not `park`, `unpark`, `suggest_due` or `confirm_due`;
+  - `merge` and `unmerge` are the owner's, in person or relayed: an agent alone, an unattended run or the system get
+    `gate_required` until P1-15 lets the agent merge on the decision model's word; `not_duplicate` and its inverse are
+    anyone's, an agent's and an unattended run's with their provenance.
 
   Which agent changes also need an approval or a hard-signal `Evidence` is P1-15's policy, on top of this table.
 - **Due dates (G-09).** A due is firm, or a suggestion only the agent makes, which needs its `due_reason`. Any due
@@ -182,6 +188,32 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   the threshold is refused with `duplicate_suspected` and candidates, unless the caller lists the judged candidates.
   Pairs not yet judged go to the review queue. The agent may merge a pair alone when the decision model agrees,
   with evidence and undo; otherwise it proposes `unificar-acao`.
+  - **Scores** (`Task::Similarity`, Brain 2's `dupes.py`, identical to the oracle). Each title becomes stems:
+    `Folding.fold` without `TASK-####` references, words of `[a-z0-9]`, without stopwords, generic verbs (`fazer`,
+    `ver`, `revisar`…), single characters and numbers, cut to five letters, then mapped through the synonyms (`git` →
+    `githu`, `monor`/`repo` → `repos`, `reuni`/`call` → `encon`, `docs` → `docum`, `plani` → `sheet`). A stem weighs
+    `ln((n + 1) / (df + 0.5)) + 0.1` over every task's title. The same non-empty link scores 1.0; otherwise the
+    weighted Jaccard of the stems, +0.15 for the same deliverable or else +0.10 for the same project, +0.05 when both
+    sides have people and share one or ×0.5 when they share none, and +0.4 when one title cites the other's code,
+    capped at 1 and rounded to two places half to even. Each score carries its reasons in PT-BR.
+  - **On open** (`Task.open`): the open tasks and those closed (not dropped) in the last 30 days are compared, and a
+    score of 0.6 or more refuses with `duplicate_suspected` (409, exit 2) and up to five `candidates` (`code`,
+    `title`, `status`, `list`, `score`, `why`, best first), writing nothing. `not_duplicate_of: [codes]` skips those
+    tasks and records each as judged; a strong candidate left off the list still refuses. `Task.similar(probe)`
+    returns the same candidates from 0.3.
+  - **Judged pairs.** A `DuplicatePair` row (`task`, `other`, a required `reason`; unique per direction; never a task
+    with itself) says the two were judged different, either way round. `DuplicatePair.unjudged` scores the pairs of
+    open tasks from 0.3 that no row judges, best first, as unsaved pairs with `score` and `why`: the review queue
+    reads it. `not_duplicate(other, reason:)` records a pair and the note `não é duplicada de TASK-…: <reason>`.
+    (Brain 2 also counts its duplicate proposals as judged; P1-11 adds them.)
+  - **Merge** (`dup.merge(into: keep, title:, reason:)`): both open and different. `keep` takes the new title if
+    given, `dup`'s people and its owner when another, `dup`'s link when it has none, and `dup`'s firm due when it has
+    none, has only a suggested one, or `dup`'s is earlier; `dup`'s blockers block `keep`, the blocks between the pair
+    go, and each open task `dup` blocked is blocked by `keep` instead, with the system's note
+    `bloqueio passou de A para B (unificadas)`. `keep` gets the note `unificada com <dup>: <title>`, and `dup` is
+    dropped with `duplicate_of`, which shows it as `descartada` and "unificada em" `keep`. `task_merged` records what
+    changed. `unmerge` undoes it and reopens `dup`: a field of `keep` comes back only while it still holds what the
+    merge wrote; what was edited since stays, and the event lists it as `kept`. Reopening clears `duplicate_of`.
 - Closing a task marks the tasks it unblocks, but never closes them: each open one gets a note from the system,
   `desbloqueada (TASK-0903 fechada)`, or `TASK-0903 fechada; ainda bloqueada por TASK-0904` when another blocker is
   still open. A dropped blocker stops blocking, without a note (Brain 2 annotates only on close).

@@ -39,11 +39,28 @@ module Task::Blockable
   # The system's note on a task one of whose blockers just closed (Brain 2's `action close` cascade).
   def note_unblocked_by(closed)
     if (still = blocked_by.active.order(:code).pluck(:code)).any?
-      body = I18n.t("tasks.notes.still_blocked", code: closed.code, blockers: still.join(", "))
+      note_from_system I18n.t("tasks.notes.still_blocked", code: closed.code, blockers: still.join(", "))
     else
-      body = I18n.t("tasks.notes.unblocked", code: closed.code)
+      note_from_system I18n.t("tasks.notes.unblocked", code: closed.code)
     end
-
-    Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil) { add_note(body) }
   end
+
+  # A merge re-points this task's blocker from the duplicate to the task that stays (Brain 2's `action merge`), and
+  # the system says so. Returns the new block, or nil when `to` already blocked this task.
+  def move_blocker(from:, to:)
+    blocker_links.find_by!(blocker: from).destroy!
+    created = blocker_links.create!(blocker: to) unless blocker_links.exists?(blocker: to)
+    note_from_system I18n.t("tasks.notes.block_moved", from: from.code, to: to.code)
+    created
+  end
+
+  # Undoing the merge puts the block back on the duplicate.
+  def note_block_moved_back(from:, to:)
+    note_from_system I18n.t("tasks.notes.block_moved_back", from: from.code, to: to.code)
+  end
+
+  private
+    def note_from_system(body)
+      Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil) { add_note(body) }
+    end
 end

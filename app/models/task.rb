@@ -3,7 +3,7 @@
 # it (E-11, D-07). The effective status, blocked, late and age are derived, never input (spec/02 §6).
 class Task < ApplicationRecord
   include Codeable, Eventable
-  include Blockable, Closeable, Droppable, Dueable, Estimable, Involving, Listable, Notable, Parkable, Reopenable
+  include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Notable, Parkable, Reopenable
 
   self.code_prefix = "TASK"
 
@@ -14,6 +14,7 @@ class Task < ApplicationRecord
   facts :opened, :closed
 
   belongs_to :owner, class_name: "Person"
+  belongs_to :duplicate_of, class_name: "Task", optional: true
 
   validates :title, presence: true
   validates :status, inclusion: { in: STATUSES }
@@ -23,22 +24,29 @@ class Task < ApplicationRecord
 
   class << self
     # Brain 2's `action open`. People are given by any name they answer to ("eu" is the owner), blockers by any form
-    # of their code. The task keeps the provenance its opening was recorded with.
+    # of their code. A task too like another is refused with the candidates (G-08), unless the caller judged them
+    # different and lists them in `not_duplicate_of`. The task keeps the provenance its opening was recorded with.
     def open(title:, owner: nil, list: nil, people: [], blocked_by: [], unblocks: [], due_on: nil, due_suggested: false,
-      due_reason: nil, priority: "normal", effort: nil, link: nil, origin: nil, prov: nil, source: nil, occurred_on: nil)
+      due_reason: nil, priority: "normal", effort: nil, link: nil, origin: nil, not_duplicate_of: [], prov: nil, source: nil,
+      occurred_on: nil)
       transaction do
         owner = owner.nil? ? Person.owner : Person.resolve(owner)
         raise refusal(:opened, :suggest_agent_only) if due_suggested && !Current.agent_voice?
 
+        people = Array(people).map { Person.resolve(it) }
+        judged = Array(not_duplicate_of).map { find_task(it) }.uniq
+        refuse_duplicates(Task::Similarity::Profile.new(title:, link:, people: people.map(&:slug)), judged:)
+
         task = create!(title:, owner:, list: list_for(owner, list), due_on: DueDate.parse(due_on), due_suggested:, due_reason:,
           priority:, effort_minutes: Effort.parse(effort), link:, origin:, opened_on: occurred_on || Current.today)
-        Array(people).each { task.involvements.create!(person: Person.resolve(it)) }
+        people.each { task.involvements.create!(person: it) }
         Array(blocked_by).each { task.blocker_links.create!(blocker: find_task(it)) }
         Array(unblocks).each { task.blocked_links.create!(blocked: find_task(it)) }
+        judged.each { task.duplicate_pairs.create!(other: it, reason: I18n.t("tasks.duplicates.judged_on_open")) }
 
         event = task.track_event :opened, prov:, source:, occurred_on:, particulars: {
           after: task.state.merge(task.due_state), people: task.people.map(&:slug), blocked_by: task.blocked_by.map(&:code),
-          unblocks: task.unblocks.map(&:code), warnings: task.list_warnings
+          unblocks: task.unblocks.map(&:code), not_duplicate_of: judged.map(&:code), warnings: task.list_warnings
         }.compact_blank
         task.tap { it.update!(prov: event.prov, source: event.source) }
       end
