@@ -142,7 +142,6 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 | Forgejo | `data-gate.yml` | every PR, from `main`'s copy; every push to `main` | the gate on the PR tip; a required status |
 | Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
 | Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container (a no-op until `script/install` exists, P8-01) |
-| Forgejo | `mirror.yml` | push to `main`, a `v*` tag, every 20 minutes, and on dispatch, once `MIRROR_ENABLED` is `on` | `script/mirror`: the tests of `main` must be green, then the gate on the range, then push `main` and the tags to GitHub with the deploy key. It asks for the tests' status once and ends, because the runner holds one job at a time; the schedule retries. A failed mirror never blocks a deploy |
 | Forgejo | `intake.yml` | every 10 minutes, once `INTAKE_ENABLED` is `on` | `script/intake`: copy new GitHub issues; comment on GitHub when a fix reaches the mirror; file red GitHub runs as issues (A-15) |
 | Forgejo | `deps.yml` | weekly | `script/deps-report`: `bundler-audit`, `bundle outdated` and the action pins, filed as one dependency issue |
 | GitHub | `ci-macos.yml` | every push to `main` | `bin/rails test` on `macos-latest`, both zones |

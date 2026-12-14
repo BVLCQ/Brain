@@ -298,8 +298,8 @@ toolchain and the oracle harness.
        - `data-gate.yml`: `main`'s copy; posts its status;
        - `import.yml`;
        - `install.yml`: a clean Ubuntu arm64 container;
-       - `mirror.yml`: after `main`'s tests, the data gate on the range, then a push of `main` and the tags with the
-         deploy key;
+       - ~~`mirror.yml`~~: replaced by the platform's gated mirror (Q-24 B, 2026-12-12): the host deployer runs the
+         data gate on the range and pushes `main` and the `v*` tags with the deploy key it alone holds;
        - `intake.yml` (A-15);
        - `deps.yml`, weekly.
      - Trim `.github/workflows/` to the post-merge and scheduled jobs (A-12), and remove `.github/dependabot.yml`.

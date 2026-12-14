@@ -9,7 +9,8 @@ class CiHardeningTest < ActiveSupport::TestCase
   GITHUB_DIR = Rails.root.join(".github/workflows")
   ACTIONS_DIR = Rails.root.join(".forgejo/actions")
 
-  FORGEJO_FILES = %w[ci data-gate import install mirror intake deps].freeze
+  # No mirror.yml: the platform's host deployer publishes to GitHub after the data gate (Q-24 B, ADR-0009).
+  FORGEJO_FILES = %w[ci data-gate import install intake deps].freeze
   GITHUB_FILES = %w[ci-macos data-gate import install].freeze
 
   SHA_PIN = /\A(?:https:\/\/data\.forgejo\.org\/)?[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.\/-]+)?@\h{40}\z/
@@ -199,23 +200,6 @@ class CiHardeningTest < ActiveSupport::TestCase
     end
 
     assert_empty offenders, "a dependent job without always() && !failure() runs, or is skipped, when its needs failed"
-  end
-
-  test "the mirror never forces, and the deploy key lives in one step with a pinned host key" do
-    text = FORGEJO_DIR.join("mirror.yml").read
-    doc = YAML.safe_load(text)
-
-    assert_equal %w[push schedule workflow_dispatch], triggers(doc).keys
-    assert_equal "vars.MIRROR_ENABLED == 'on'", doc.dig("jobs", "mirror", "if"), "the mirror stays off until the owner turns it on"
-    pushes = Rails.root.join("script/mirror").read.lines.select { |l| l.include?('"push"') }
-    assert_not_empty pushes
-    pushes.each { |line| refute_match(/force|"\+|\s-f\b/, line, "the mirror must never force: #{line.strip}") }
-    refute_match(/git push/, text.lines.reject { |l| l.strip.start_with?("#") }.join, "the workflow pushes through script/mirror alone")
-    key_steps = doc.dig("jobs", "mirror", "steps").select { |s| s.to_s.include?("secrets.MIRROR_DEPLOY_KEY") }
-    assert_equal 1, key_steps.size
-    assert_equal "${{ secrets.MIRROR_DEPLOY_KEY }}", key_steps.first.dig("env", "MIRROR_DEPLOY_KEY")
-    assert_includes key_steps.first["run"], "script/mirror"
-    assert_includes key_steps.first["run"], "StrictHostKeyChecking=yes"
   end
 
   test "the intake stays off until the owner switches it on, and reads GitHub only through the App" do

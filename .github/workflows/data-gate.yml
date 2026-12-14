@@ -1,9 +1,9 @@
 # Owner-data gate on the public mirror (A-07, A-12, ADR-0009 §2): the backstop that raises the alarm.
 #
 # The gate that decides is Forgejo's: it is a required status before a merge (.forgejo/workflows/data-gate.yml), and
-# the mirror job runs it again on the exact range before it pushes (mirror.yml). This one scans every push to the
-# mirror's `main` with the same rules and the private term list (secret BRAIN_PRIVATE_TERMS, base64), so a leak that
-# somehow got past both is a red run on the public repository's own page.
+# the platform's host deployer runs it again on the exact range before it pushes (ADR-0009, Q-24 B). This one scans
+# every push to the mirror's `main` with the same rules and the private term list (secret BRAIN_PRIVATE_TERMS, base64),
+# so a leak that somehow got past both is a red run on the public repository's own page.
 #
 # Prints the rule names and, for the private list, one bit: never a path, line or count (the log is public).
 name: Data Gate

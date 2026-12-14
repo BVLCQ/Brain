@@ -145,7 +145,7 @@ committed**, because publishing it would publish the very data it protects.
 | `pre-commit` and `pre-push` hooks; `script/data-gate` | the staged diff; the pushed range | rule, file and line, **never the value** |
 | `script/data-gate --all` | the whole tree | the same |
 | `.forgejo/workflows/data-gate.yml` | the PR tip against `main`; a required status | rule names only. For the private list, **one bit**: "a private term appears", with no file, line or count |
-| `.forgejo/workflows/mirror.yml` | the range it is about to publish to GitHub; on any finding it pushes nothing | the same |
+| the platform's host deployer (Q-24 B) | the range it is about to publish to GitHub, with GitHub `main`'s copy of `script/data-gate` and then the commit's, in a container with no network; on any finding it pushes nothing | the same |
 | `.github/workflows/data-gate.yml` | every push to the public mirror's `main`; a backstop that raises the alarm | the same |
 
 The GitHub log is public, and on GitHub anyone can open a PR with files they name. If the log printed a path for one
