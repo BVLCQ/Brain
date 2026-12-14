@@ -96,7 +96,8 @@ contains any of the following:
 - images or videos outside `docs/mockups/` and `test/fixtures/files/` that were not produced by the evidence runner;
 - the author and committer of every commit in the range: each e-mail must be the owner's GitHub no-reply address or
   on a fictional domain (`example.com`, `.invalid`, …), or the range is refused, even when a remote already has that
-  address (F-10); names new to the remotes are checked against the term list, as Brain 2 checks them. That includes the
+  address (F-10); every other address, local part included, and every name new to the remotes are checked against the
+  term list, as Brain 2 checks them. That includes the
   commits the pipeline writes: rebase merges and the fixer's commits
   ([ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §2);
 - the build machine's names: the tailnet, private-network IPs and the registry host. Workflows read them from

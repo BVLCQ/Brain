@@ -247,6 +247,38 @@ class DataGateTest < ActiveSupport::TestCase
     end
   end
 
+  test "refuses a fictional-domain commit e-mail that carries a private term, in its domain or its local part" do
+    with_temp_repo do |repo, terms_file, base_sha|
+      term = File.read(terms_file).lines.map(&:strip).reject { |l| l.empty? || l.start_with?("#") }.first
+      [ [ "merge", "#{term}.invalid" ], [ term, "example.com" ] ].each_with_index do |(local, domain), i|
+        File.write(File.join(repo, "t#{i}.txt"), "clean text\n")
+        git(repo, "add", "t#{i}.txt")
+        git(repo, "commit", "-m", "Clean commit", env: { "GIT_AUTHOR_EMAIL" => [ local, domain ].join("@") })
+        head = git(repo, "rev-parse", "HEAD~1").strip
+
+        out, _, status = run_gate("--root", repo, "--base", head, "--terms", terms_file, "--ci")
+        assert_equal DataGate::FOUND, status.exitstatus, "#{local}@#{domain}"
+        assert_includes out, DataGate::PRIVATE_RULE
+        refute_includes out, term
+      end
+    end
+  end
+
+  test "refuses a commit e-mail without an @ or a local part" do
+    with_temp_repo do |repo, terms_file, base_sha|
+      [ "ci.test", "@example.com", "a@b@example.com" ].each_with_index do |mail, i|
+        File.write(File.join(repo, "m#{i}.txt"), "clean text\n")
+        git(repo, "add", "m#{i}.txt")
+        git(repo, "commit", "-m", "Clean commit", env: { "GIT_AUTHOR_EMAIL" => mail })
+        head = git(repo, "rev-parse", "HEAD~1").strip
+
+        out, _, status = run_gate("--root", repo, "--base", head, "--terms", terms_file)
+        assert_equal DataGate::FOUND, status.exitstatus, mail
+        assert_includes out, DataGate::IDENTITY_RULE
+      end
+    end
+  end
+
   test "git hooks fail closed when required binaries are missing" do
     hook = Rails.root.join("script/hooks/pre-commit").to_s
     _, err, status = Open3.capture3({ "PATH" => "/nonexistent" }, "/usr/bin/env", "bash", hook)

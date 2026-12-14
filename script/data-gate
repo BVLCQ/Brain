@@ -15,8 +15,8 @@
 #
 # Commit identities (F-10 in docs/reports/phase-0.md): every author and committer e-mail in the range must be the
 # owner's GitHub no-reply or sit on a fictional domain (OWNER_COMMIT_MAILS, FICTIONAL_MAIL_DOMAINS), or the range is
-# refused, even when a remote-tracking ref already carries that address. Names that are new to the remotes are scanned
-# against the term list. Before F-10 an address whose host was on no term list passed: a merge commit by the platform's
+# refused, even when a remote-tracking ref already carries that address. Every other address, local part included, and
+# every name that is new to the remotes is also scanned against the term list. Before F-10 an address whose host was on no term list passed: a merge commit by the platform's
 # Forgejo user, whose address named the owner's tailnet, was "clean".
 
 require "json"
@@ -1084,7 +1084,10 @@ module DataGate
           [ [ "author", author, author_mail ], [ "committer", committer, committer_mail ] ].each do |role, name, mail|
             where = "(commit identity #{idx + 1}: #{role})"
             record.call(where, 0, name) unless known_names.include?(name)
+            next if OWNER_COMMIT_MAILS.include?(mail.to_s.strip.downcase)
+
             record.call(where, 0, "", only: IDENTITY_RULE) unless allowed_commit_mail?(mail)
+            record.call(where, 0, mail.to_s) # the whole address, local part included, against the term list
           end
         end
       end
@@ -1093,8 +1096,10 @@ module DataGate
         address = mail.to_s.strip.downcase
         return true if OWNER_COMMIT_MAILS.include?(address)
 
-        domain = address.rpartition("@").last
-        !domain.empty? && (FICTIONAL_MAIL_DOMAINS.include?(domain) || RESERVED_MAIL_SUFFIXES.any? { |sfx| domain.end_with?(sfx) })
+        local, at, domain = address.partition("@")
+        return false if at.empty? || local.empty? || domain.empty? || domain.include?("@")
+
+        FICTIONAL_MAIL_DOMAINS.include?(domain) || RESERVED_MAIL_SUFFIXES.any? { |sfx| domain.end_with?(sfx) }
       end
 
       def blob_heads(root, shas, size: 32)
