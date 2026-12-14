@@ -13,11 +13,11 @@
 #
 # Exit codes: 0 clean · 4 finding · 1 error (fails closed).
 #
-# What it does NOT check yet: that each author and committer identity is on an allow-list. It scans the name and the
-# mail domain of every identity that is new to the public side against the term list, but it never asks whether the
-# identity is one the owner expects, and it skips the local part of an address. So an identity whose host is on no term
-# list passes: a merge commit by the platform's Forgejo user, whose address names the owner's tailnet, was "clean".
-# That is why the mirror stays off (Q-25, F-10 in docs/reports/phase-0.md).
+# Commit identities (F-10 in docs/reports/phase-0.md): every author and committer e-mail in the range must be the
+# owner's GitHub no-reply or sit on a fictional domain (OWNER_COMMIT_MAILS, FICTIONAL_MAIL_DOMAINS), or the range is
+# refused, even when a remote-tracking ref already carries that address. Names that are new to the remotes are scanned
+# against the term list. Before F-10 an address whose host was on no term list passed: a merge commit by the platform's
+# Forgejo user, whose address named the owner's tailnet, was "clean".
 
 require "json"
 require "net/http"
@@ -43,6 +43,7 @@ module DataGate
   PRIVATE_PATH_RULE = "private owner file in git history"
   BIG_BLOB_RULE = "file too large to scan (over #{MAX_BLOB_BYTES / (1024**2)} MB)"
   UNREADABLE_BLOB_RULE = "file the scanner could not read"
+  IDENTITY_RULE = "commit e-mail outside the allow-list"
 
   STATUS_CONTEXT = "data-gate (status)"
   NO_WHERE = "run script/data-gate locally to see file and line"
@@ -74,6 +75,12 @@ module DataGate
   ]).freeze
 
   RESERVED_MAIL_SUFFIXES = %w[.test .example .invalid .localhost].freeze
+
+  # F-10: every author and committer e-mail in a scanned range must be the owner's GitHub no-reply (the identity his
+  # commits and, since Q-25 A, the pipeline's merges carry) or sit on a fictional domain. Nothing else is trusted, not
+  # even an address already on a remote-tracking ref: in CI the remote is the private forge, not the public mirror.
+  OWNER_COMMIT_MAILS = Set.new(%w[73886627+bvlcq@users.noreply.github.com]).freeze
+  FICTIONAL_MAIL_DOMAINS = (RESERVED_MAIL_DOMAINS - %w[users.noreply.github.com]).freeze
 
   PRIVATE_FILES = Set.new(%w[
     .env config/.env config/master.key config/brain.toml config/watch.toml
@@ -1072,18 +1079,22 @@ module DataGate
           []
         end
         known_names = Set.new(public_ids.flat_map { |row| [ row[0], row[2] ] })
-        known_mails = Set.new(public_ids.flat_map { |row| [ row[1], row[3] ] })
 
         git_identities(root, *revs).each_with_index do |(author, author_mail, committer, committer_mail), idx|
           [ [ "author", author, author_mail ], [ "committer", committer, committer_mail ] ].each do |role, name, mail|
             where = "(commit identity #{idx + 1}: #{role})"
             record.call(where, 0, name) unless known_names.include?(name)
-            unless known_mails.include?(mail)
-              domain = mail.rpartition("@").last
-              record.call(where, 0, domain) unless domain.empty? || RESERVED_MAIL_DOMAINS.include?(domain.downcase)
-            end
+            record.call(where, 0, "", only: IDENTITY_RULE) unless allowed_commit_mail?(mail)
           end
         end
+      end
+
+      def allowed_commit_mail?(mail)
+        address = mail.to_s.strip.downcase
+        return true if OWNER_COMMIT_MAILS.include?(address)
+
+        domain = address.rpartition("@").last
+        !domain.empty? && (FICTIONAL_MAIL_DOMAINS.include?(domain) || RESERVED_MAIL_SUFFIXES.any? { |sfx| domain.end_with?(sfx) })
       end
 
       def blob_heads(root, shas, size: 32)

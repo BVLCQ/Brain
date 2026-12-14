@@ -198,6 +198,55 @@ class DataGateTest < ActiveSupport::TestCase
     end
   end
 
+  test "refuses a commit e-mail outside the allow-list without printing it" do
+    with_temp_repo do |repo, terms_file, base_sha|
+      File.write(File.join(repo, "ok.txt"), "clean text\n")
+      git(repo, "add", "ok.txt")
+      git(repo, "commit", "-m", "Clean commit", env: { "GIT_COMMITTER_EMAIL" => [ "build", "corp-internal.net" ].join("@") })
+
+      out, _, status = run_gate("--root", repo, "--base", base_sha, "--terms", terms_file, "--ci")
+      assert_equal DataGate::FOUND, status.exitstatus
+      assert_includes out, DataGate::IDENTITY_RULE
+      refute_includes out, "corp-internal"
+    end
+  end
+
+  test "refuses an outside e-mail even when a remote-tracking ref already has it" do
+    with_temp_repo do |repo, terms_file, base_sha|
+      File.write(File.join(repo, "ok.txt"), "clean text\n")
+      git(repo, "add", "ok.txt")
+      git(repo, "commit", "-m", "Clean commit", env: { "GIT_AUTHOR_EMAIL" => [ "merger", "noreply.corp-internal.net" ].join("@") })
+      git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+      out, _, status = run_gate("--root", repo, "--base", base_sha, "--terms", terms_file)
+      assert_equal DataGate::FOUND, status.exitstatus
+      assert_includes out, DataGate::IDENTITY_RULE
+    end
+  end
+
+  test "allows the owner's GitHub no-reply and fictional domains, not another GitHub user's no-reply" do
+    with_temp_repo do |repo, terms_file, base_sha|
+      owner = DataGate::OWNER_COMMIT_MAILS.first
+      { "a.txt" => owner.upcase, "b.txt" => "demo@example.org", "c.txt" => "bot@ci.invalid" }.each do |file, mail|
+        File.write(File.join(repo, file), "clean text\n")
+        git(repo, "add", file)
+        git(repo, "commit", "-m", "Clean commit", env: { "GIT_AUTHOR_EMAIL" => mail, "GIT_COMMITTER_EMAIL" => mail })
+      end
+
+      _, _, status = run_gate("--root", repo, "--base", base_sha, "--terms", terms_file)
+      assert_equal DataGate::CLEAN, status.exitstatus
+
+      head = git(repo, "rev-parse", "HEAD").strip
+      File.write(File.join(repo, "d.txt"), "clean text\n")
+      git(repo, "add", "d.txt")
+      git(repo, "commit", "-m", "Clean commit", env: { "GIT_AUTHOR_EMAIL" => "1+someone-demo@users.noreply.github.com" })
+
+      out, _, status2 = run_gate("--root", repo, "--base", head, "--terms", terms_file)
+      assert_equal DataGate::FOUND, status2.exitstatus
+      assert_includes out, DataGate::IDENTITY_RULE
+    end
+  end
+
   test "git hooks fail closed when required binaries are missing" do
     hook = Rails.root.join("script/hooks/pre-commit").to_s
     _, err, status = Open3.capture3({ "PATH" => "/nonexistent" }, "/usr/bin/env", "bash", hook)

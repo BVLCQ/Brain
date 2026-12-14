@@ -94,8 +94,10 @@ contains any of the following:
   archives, PDF and Office documents, SQLite and other databases, data files, e-mail stores, disk images, binaries,
   dumps and backups, keystores and cipher text. Brain 2's `OPAQUE_SUFFIXES` and `OPAQUE_MAGIC` are the list;
 - images or videos outside `docs/mockups/` and `test/fixtures/files/` that were not produced by the evidence runner;
-- the author and committer of every new commit, checked as Brain 2 checks them. Commits use the GitHub no-reply
-  address. That includes the commits the pipeline writes: rebase merges and the fixer's commits
+- the author and committer of every commit in the range: each e-mail must be the owner's GitHub no-reply address or
+  on a fictional domain (`example.com`, `.invalid`, …), or the range is refused, even when a remote already has that
+  address (F-10); names new to the remotes are checked against the term list, as Brain 2 checks them. That includes the
+  commits the pipeline writes: rebase merges and the fixer's commits
   ([ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §2);
 - the build machine's names: the tailnet, private-network IPs and the registry host. Workflows read them from
   repository variables.
