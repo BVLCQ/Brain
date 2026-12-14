@@ -1,0 +1,100 @@
+# The bakery's tasks ("Forno & Farinha", AGENTS.md). Fictional, reused forever. Read on Monday 14 December 2026
+# (TaskTestHelper). The codes sit at 0901 and up, above anything a test creates from the TASK sequence, which
+# fixtures do not bump.
+forno:
+  code: TASK-0901
+  title: Conferir o forno a lenha
+  list: mine
+  owner: voce
+  status: aberta
+  priority: alta
+  due_on: 2026-12-18
+  effort_minutes: 90
+  opened_on: 2026-12-01
+  prov: declarado
+  source: painel
+
+forno_novo:
+  code: TASK-0902
+  title: Encomendar o forno novo
+  list: mine
+  owner: voce
+  status: aberta
+  priority: normal
+  opened_on: 2026-12-02
+  prov: declarado
+  source: painel
+
+orcamento_forno:
+  code: TASK-0903
+  title: Receber o orçamento do forno novo
+  list: waiting
+  owner: caio_demo
+  status: aguardando
+  priority: normal
+  due_on: 2026-12-16
+  due_suggested: true
+  due_reason: Caio-demo prometeu o orçamento na reunião de 10/12
+  opened_on: 2026-12-10
+  prov: observado
+  source: SRC-0001
+
+das:
+  code: TASK-0904
+  title: Conferir o DAS de novembro
+  list: watching
+  owner: sonia_demo
+  status: aberta
+  priority: baixa
+  opened_on: 2026-12-05
+  prov: declarado
+  source: painel
+
+centeio:
+  code: TASK-0905
+  title: Testar fermentação natural de centeio
+  list: mine
+  owner: voce
+  status: aberta
+  priority: baixa
+  due_on: 2026-12-01
+  parked: true
+  opened_on: 2026-11-20
+  prov: declarado
+  source: painel
+
+farinha:
+  code: TASK-0906
+  title: Comprar farinha de trigo
+  list: mine
+  owner: voce
+  status: fechada
+  priority: normal
+  opened_on: 2026-12-08
+  prov: declarado
+  source: painel
+
+vitrine:
+  code: TASK-0907
+  title: Trocar a vitrine
+  list: mine
+  owner: voce
+  status: descartada
+  drop_reason: a reforma já troca a vitrine
+  priority: normal
+  opened_on: 2026-11-25
+  prov: declarado
+  source: painel
+
+cardapio:
+  code: TASK-0908
+  title: Fechar o cardápio de Natal
+  list: mine
+  owner: voce
+  status: fazendo
+  priority: alta
+  due_on: 2026-12-12
+  effort_minutes: 120
+  opened_on: 2026-12-03
+  prov: declarado
+  source: painel

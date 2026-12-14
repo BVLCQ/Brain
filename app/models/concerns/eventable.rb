@@ -47,11 +47,7 @@ module Eventable
     end
 
     def provenance_voice
-      if Current.presence == "agent" && Current.quote.present?
-        "relay"
-      else
-        Current.presence
-      end
+      Current.relaying? ? "relay" : Current.presence
     end
 
     def refuse_without_owner(verb, action)

@@ -13,6 +13,21 @@ class Current < ActiveSupport::CurrentAttributes
     super || ACTOR_KIND_OF_PRESENCE[presence]
   end
 
+  # An agent passing on the owner's own words, which it quotes (D-06, D-07).
+  def relaying?
+    presence == "agent" && quote.present?
+  end
+
+  # The owner speaks: in person, or through an agent relaying him.
+  def owner_voice?
+    presence == "owner" || relaying?
+  end
+
+  # An agent, or an unattended run, speaks for itself.
+  def agent_voice?
+    presence.in?(%w[ agent unattended ]) && !relaying?
+  end
+
   def zone
     super || self.zone = machine_zone
   end

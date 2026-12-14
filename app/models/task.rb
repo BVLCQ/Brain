@@ -1,0 +1,124 @@
+# Something to do (`TASK-0146`): the owner's own (`mine`), what someone owes him (`waiting`), or what he keeps an eye
+# on (`watching`), G-10. Every change is a domain method that records its event (ADR-0001) and has its inverse next to
+# it (E-11, D-07). The effective status, blocked, late and age are derived, never input (spec/02 §6).
+class Task < ApplicationRecord
+  include Codeable, Eventable
+  include Blockable, Closeable, Droppable, Dueable, Estimable, Involving, Listable, Notable, Parkable, Reopenable
+
+  self.code_prefix = "TASK"
+
+  OPEN_STATUSES = %w[ aberta fazendo aguardando ].freeze
+  STATUSES = (OPEN_STATUSES + %w[ fechada descartada ]).freeze
+  EDITABLE = %i[ title status priority effort link origin list owner ].freeze
+
+  facts :opened, :closed
+
+  belongs_to :owner, class_name: "Person"
+
+  validates :title, presence: true
+  validates :status, inclusion: { in: STATUSES }
+  validates :opened_on, presence: true
+
+  scope :active, -> { where(status: OPEN_STATUSES) }
+
+  class << self
+    # Brain 2's `action open`. People are given by any name they answer to ("eu" is the owner), blockers by any form
+    # of their code. The task keeps the provenance its opening was recorded with.
+    def open(title:, owner: nil, list: nil, people: [], blocked_by: [], unblocks: [], due_on: nil, due_suggested: false,
+      due_reason: nil, priority: "normal", effort: nil, link: nil, origin: nil, prov: nil, source: nil, occurred_on: nil)
+      transaction do
+        owner = owner.nil? ? Person.owner : Person.resolve(owner)
+        raise refusal(:opened, :suggest_agent_only) if due_suggested && !Current.agent_voice?
+
+        task = create!(title:, owner:, list: list_for(owner, list), due_on: DueDate.parse(due_on), due_suggested:, due_reason:,
+          priority:, effort_minutes: Effort.parse(effort), link:, origin:, opened_on: occurred_on || Current.today)
+        Array(people).each { task.involvements.create!(person: Person.resolve(it)) }
+        Array(blocked_by).each { task.blocker_links.create!(blocker: find_task(it)) }
+        Array(unblocks).each { task.blocked_links.create!(blocked: find_task(it)) }
+
+        event = task.track_event :opened, prov:, source:, occurred_on:, particulars: {
+          after: task.state.merge(task.due_state), people: task.people.map(&:slug), blocked_by: task.blocked_by.map(&:code),
+          unblocks: task.unblocks.map(&:code), warnings: task.list_warnings
+        }.compact_blank
+        task.tap { it.update!(prov: event.prov, source: event.source) }
+      end
+    end
+
+    def find_task(value)
+      value.is_a?(Task) ? value : find_by_code!(value)
+    end
+
+    def refusal(verb, key, field: nil, **interpolations)
+      Brain::Error::Validation.new(I18n.t(key, scope: "tasks.refusals", action: "task_#{verb}", **interpolations),
+        field: field&.to_s)
+    end
+  end
+
+  # Brain 2's `action update`: title, status (only the open ones), priority, effort, link, origin, list and owner. An
+  # edit that changes nothing records nothing. Its inverse is the edit back to the `before` it records.
+  def edit(prov: nil, source: nil, occurred_on: nil, **changes)
+    changes.assert_valid_keys(*EDITABLE)
+
+    transaction do
+      before = state
+      assign_edit(changes)
+
+      if changed?
+        save!
+        after = state
+        changed = before.keys.reject { before[it] == after[it] }
+        track_event :updated, prov:, source:, occurred_on:,
+          particulars: { before: before.slice(*changed), after: after.slice(*changed), warnings: list_warnings }.compact_blank
+      end
+    end
+  end
+
+  def open?
+    status.in?(OPEN_STATUSES)
+  end
+
+  def effective_status
+    blocked? ? "bloqueada" : status
+  end
+
+  # Days since the last thing that happened to an open task (Brain 2's aging_days).
+  def age
+    (Current.today - last_activity_on).to_i if open?
+  end
+
+  def last_activity_on
+    events.maximum(:occurred_on) || opened_on
+  end
+
+  # What the events record as before and after.
+  def state
+    { title:, list:, owner: owner&.slug, status:, priority:, effort: effort_minutes, link:, origin: }
+  end
+
+  private
+    def assign_edit(changes)
+      self.owner, self.list = owner_and_list_after(changes.key?(:owner) ? Person.resolve(changes[:owner]) : nil, changes[:list])
+      self.status = settable_status(changes[:status]) if changes.key?(:status)
+      self.effort_minutes = Effort.parse(changes[:effort]) if changes.key?(:effort)
+      assign_attributes(changes.slice(:title, :priority, :link, :origin))
+    end
+
+    def settable_status(status)
+      refuse_to(:updated, :not_open, status: self.status) unless open?
+      refuse_to(:updated, :status_not_settable, field: :status, value: status) unless status.in?(OPEN_STATUSES)
+      status
+    end
+
+    def refuse_to(verb, key, field: nil, **interpolations)
+      raise self.class.refusal(verb, key, field:, code:, **interpolations)
+    end
+
+    # Refused while nobody is present (D-10), and for anyone but the owner, in person or relayed.
+    def require_owner_voice(verb, key)
+      if Current.presence == "unattended"
+        raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action: "task_#{verb}")
+      elsif !Current.owner_voice?
+        refuse_to(verb, key)
+      end
+    end
+end

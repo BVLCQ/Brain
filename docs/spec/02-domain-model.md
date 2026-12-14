@@ -125,23 +125,74 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 
 ### Tasks
 
-- `Task` (`TASK-`) has: title, `list` (`mine` / `waiting` / `watching`), owner (person), status, priority, `due_on`,
-  `due_suggested` + `due_reason` (G-09), `effort_minutes`, `parked` ("Depois"), project, deliverable, link, origin,
-  prov, source.
-- The concerns are `Task::Closeable` (`has_one :closure`, with how and outcome), `Task::Droppable` (reason),
-  `Task::Reopenable` (reason), `Task::Blockable` (`TaskBlock`: blocked_by and unblocks), `Task::Involving`
-  (people), `Task::Notable` (notes) and `Task::Duplicable`.
+- `Task` (`TASK-`) has: title, `list` (`mine` / `waiting` / `watching`), owner (person), status, priority (`alta`,
+  `normal`, `baixa`), `due_on`, `due_suggested` + `due_reason` (G-09), `effort_minutes`, `parked` ("Depois"),
+  `drop_reason`, project, deliverable, link, origin, `opened_on`, prov, source. The project and deliverable
+  references arrive with their models (P1-13); the task keeps the prov and source its opening was recorded with.
+  - Statuses are Brain 2's: `aberta`, `fazendo` and `aguardando` are set by `edit`; `fechada` and `descartada` come
+    only from `close` and `drop`, and `reopen` goes back to `aberta`.
+- The concerns are `Task::Closeable` (`has_one :closure`: how, defaulting to "concluída", outcome and `closed_on`),
+  `Task::Droppable` (reason), `Task::Reopenable` (reason; forgets the closure or the drop reason, which the history
+  keeps), `Task::Blockable` (`TaskBlock`: blocked_by and unblocks), `Task::Involving` (people, through
+  `Involvement`), `Task::Notable` (`TaskNote`, signed with the actor kind), `Task::Parkable`, `Task::Dueable`,
+  `Task::Listable`, `Task::Estimable` (effort and priority) and, from P1-08, `Task::Duplicable`.
+  - One `TaskBlock` row says both sides: the blocked task lists it in `blocked_by`, the blocker in `unblocks`. Unlike
+    Brain 2, the two lists cannot disagree. A task never blocks itself (a check constraint backs it).
+  - People, owners included, are given by any name the resolver takes ("eu" is the owner); blockers by any form of
+    their code.
+- **Domain methods.** Each records one event (`task_<verb>`) and has its inverse (E-11, D-07):
+
+  | Method | Event | Inverse |
+  |---|---|---|
+  | `Task.open` | `task_opened` (a fact) | `drop` |
+  | `edit` (title, status, priority, effort, link, origin, list, owner) | `task_updated`, with the before and after of what changed; an edit that changes nothing records nothing | `edit` back to the `before` |
+  | `close` | `task_closed` (a fact) | `reopen` |
+  | `drop` | `task_dropped` | `reopen` |
+  | `reopen` | `task_reopened` | `close` or `drop` |
+  | `park` / `unpark` | `task_parked` / `task_unparked` | each other |
+  | `set_due`, `suggest_due`, `confirm_due`, `clear_due` | `task_due_set`, `task_due_suggested`, `task_due_confirmed`, `task_due_cleared`, with the due before and after | `restore_due(event)` (`task_due_restored`) |
+  | `add_blocker` / `remove_blocker` | `task_blocked` / `task_unblocked` | each other |
+  | `involve` / `uninvolve` | `task_involved` / `task_uninvolved` | each other |
+  | `add_note` / `remove_note` | `task_noted` / `task_note_removed` | each other |
+
+  Who may call each one (every method × every presence):
+  - the owner, and an agent relaying the owner, may call all of them except `suggest_due`;
+  - an agent alone states its provenance, and a source for `open` and `close`; it may not `park`, `unpark` or
+    `confirm_due`;
+  - an unattended run may not `drop`, `reopen`, `park`, `unpark` or `confirm_due` (`forbidden_presence`, D-10);
+  - the system may not `park`, `unpark`, `suggest_due` or `confirm_due`.
+
+  Which agent changes also need an approval or a hard-signal `Evidence` is P1-15's policy, on top of this table.
+- **Due dates (G-09).** A due is firm, or a suggestion only the agent makes, which needs its `due_reason`. Any due
+  the owner gives, typed or relayed, is firm. The owner confirms a pending suggestion, which turns firm and keeps its
+  reason; a reason without a suggestion is refused when a task is opened. `clear_due` is the only way to remove a
+  due: an empty one is refused (R01-07). Dates are read on the server by `DueDate.parse` (Brain 2's
+  `dates.parse_due`: an ISO date, `hoje`, `amanhã`, `+3d`, `20/10`, `20/10/2027`, or a weekday, which is its next
+  occurrence, a week ahead when it is today); efforts by `Effort.parse` (`90m`, `2h`, `1h30`, `1d` = 480 minutes,
+  `45`).
 - **List rules (G-10).**
-  - `mine` is always the owner; `mine` with another person is refused.
-  - A new task for another person, with no list given, is `waiting`.
-  - `waiting` or `watching` owned by the owner is accepted, with a UI warning (L-21).
+  - `mine` is always the owner; `mine` with another person is refused, and a validation keeps it so.
+  - A new task with no owner is the owner's; with no list, it is `mine` for the owner and `waiting` for anyone else.
+  - Moving a task to `mine` makes the owner its owner; handing a `mine` task to someone else needs the list to change
+    with it.
+  - `waiting` or `watching` owned by the owner is accepted, with a UI warning (L-21): `list_warnings`, also kept in
+    the event's `warnings`.
   - `watching` is never chased and never auto-closed.
 - **Duplicates (G-08).** Opening a task compares it with open tasks using Brain 2's similarity scores. A score above
   the threshold is refused with `duplicate_suspected` and candidates, unless the caller lists the judged candidates.
   Pairs not yet judged go to the review queue. The agent may merge a pair alone when the decision model agrees,
   with evidence and undo; otherwise it proposes `unificar-acao`.
-- Closing a task marks the tasks it unblocks, but never closes them.
-- Derived values come from model methods, never from input: effective status, late, blocked, age.
+- Closing a task marks the tasks it unblocks, but never closes them: each open one gets a note from the system,
+  `desbloqueada (TASK-0903 fechada)`, or `TASK-0903 fechada; ainda bloqueada por TASK-0904` when another blocker is
+  still open. A dropped blocker stops blocking, without a note (Brain 2 annotates only on close).
+- Derived values come from model methods, never from input:
+  - effective status: `bloqueada` while an open task has an open blocker, else the status;
+  - late (`late?`, `days_late`): open, not parked, and due before today;
+  - blocked (`blocked?`);
+  - age: the days since the task's last event, or since it was opened, while it is open.
+
+  The scopes `active`, `mine`, `late`, `due_within(days)`, `blocked`, `parked` and `closed_since(date)` find the same
+  sets for the board's counts and columns.
 
 ### Records
 

@@ -1,0 +1,7 @@
+cardapio_marina:
+  task: cardapio
+  person: marina_demo
+
+cardapio_heitor:
+  task: cardapio
+  person: heitor_demo

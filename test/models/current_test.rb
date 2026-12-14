@@ -21,6 +21,18 @@ class CurrentTest < ActiveSupport::TestCase
     assert_nil Current.actor_kind
   end
 
+  # The owner speaks for himself, or through an agent relaying his words (D-06, D-07); nobody else does.
+  test "tells whose voice the presence carries" do
+    { owner: [ true, false, false ], relay: [ true, true, false ], agent: [ false, false, true ],
+      unattended: [ false, false, true ], system: [ false, false, false ] }.each do |who, (owner_voice, relaying, agent_voice)|
+      acting_as(who) do
+        assert_equal [ owner_voice, relaying, agent_voice ], [ Current.owner_voice?, Current.relaying?, Current.agent_voice? ], who
+      end
+    end
+
+    Current.set(presence: "unattended", quote: "ok") { assert_not Current.owner_voice? }
+  end
+
   test "reads time and today in the machine's zone" do
     travel_to Time.utc(2026, 12, 15, 1, 30) do
       with_machine_zone("Etc/GMT+3") do

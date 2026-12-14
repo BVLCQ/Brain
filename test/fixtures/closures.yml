@@ -1,0 +1,5 @@
+farinha:
+  task: farinha
+  how: comprada no atacado
+  outcome: 10 sacos de 25 kg no estoque
+  closed_on: 2026-12-09

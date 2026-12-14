@@ -23,5 +23,36 @@ module ActiveSupport
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
+
+    # The presences a domain method is tested under (AGENTS.md, Testing): the owner, an agent, an agent relaying the
+    # owner's words, an unattended Auto-sync run, and the system's own steps.
+    PRESENCE_CASES = {
+      owner: { presence: "owner" },
+      agent: { presence: "agent", actor_name: "claude-code" },
+      relay: { presence: "agent", actor_name: "claude-code", quote: "pode registrar" },
+      unattended: { presence: "unattended", actor_name: "auto-sync" },
+      system: { presence: "system" }
+    }.freeze
+
+    def acting_as(who, &)
+      Current.set(**PRESENCE_CASES.fetch(who), &)
+    end
+
+    # What an agent's or an unattended run's fact must state; the owner and the system have defaults.
+    def provenance_of(who)
+      who.in?(%i[ agent unattended ]) ? { prov: "observado", source: "SRC-0001" } : {}
+    end
+  end
+end
+
+# The task fixtures are read on Monday 14 December 2026, in the zone set below (test/fixtures/tasks.yml).
+module TaskTestHelper
+  extend ActiveSupport::Concern
+
+  included do
+    setup do
+      Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
+      travel_to Time.utc(2026, 12, 14, 15)
+    end
   end
 end

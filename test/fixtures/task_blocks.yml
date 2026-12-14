@@ -1,0 +1,4 @@
+# The new oven is ordered only once Caio-demo's quote arrives.
+forno_novo_waits_for_orcamento:
+  blocker: orcamento_forno
+  blocked: forno_novo

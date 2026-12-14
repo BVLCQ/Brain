@@ -10,7 +10,9 @@ module Person::Resolvable
 
   class_methods do
     def resolve(text)
-      if Folding.fold(text) == OWNER_WORD
+      if text.is_a?(Person)
+        text.survivor
+      elsif Folding.fold(text) == OWNER_WORD
         owner
       elsif (person = find_by(slug: text.to_s))
         person.survivor

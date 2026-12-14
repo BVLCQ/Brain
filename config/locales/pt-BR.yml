@@ -29,12 +29,48 @@ pt-BR:
           attributes:
             window:
               too_long: "A janela vai até 14 dias."
+        task:
+          attributes:
+            list:
+              mine_is_the_owner: "A lista mine é sempre do dono do Brain."
+        task_block:
+          attributes:
+            blocker:
+              itself: "Uma tarefa não bloqueia a si mesma."
   events:
     refusals:
       unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
       prov_required: "%{action}: proveniência obrigatória para fatos do agente (doc|observado|declarado|sem-fonte)"
       prov_invalid: "%{action}: prov inválida ('%{value}') — use ['declarado', 'doc', 'observado', 'sem-fonte', 'sistema']"
       source_required: "%{action}: source obrigatório (artefato/RAW de onde veio)"
+  tasks:
+    closure:
+      default_how: "concluída"
+    notes:
+      unblocked: "desbloqueada (%{code} fechada)"
+      still_blocked: "%{code} fechada; ainda bloqueada por %{blockers}"
+    warnings:
+      list_owned_by_owner: "%{list} com você como dono — confira se não é da lista mine"
+    refusals:
+      mine_is_yours: "%{action}: lista mine é sua (%{me}), mas o dono é %{person} — o que outra pessoa deve a você é lista waiting"
+      hand_off_needs_list: "%{action}: %{code} está na lista mine (sua); para dar a %{person} mude a lista junto, para waiting"
+      reason_required: "%{action}: motivo obrigatório"
+      not_open: "%{action}: %{code} não está aberta (%{status})"
+      already_open: "%{action}: %{code} já está aberta"
+      status_not_settable: "%{action}: status '%{value}' não se define assim — use aberta, fazendo ou aguardando (fechar, descartar e reabrir têm ação própria)"
+      park_owner_only: "%{action}: adiar (\"Depois\") é só do dono — adiar de propósito é decisão dele"
+      already_parked: "%{action}: %{code} já está em \"Depois\""
+      not_parked: "%{action}: %{code} não está em \"Depois\""
+      suggest_agent_only: "%{action}: só o agente sugere prazo; prazo do dono é declaração, firme"
+      confirm_owner_only: "%{action}: confirmar o prazo é só do dono e só vale com prazo sugerido pendente"
+      due_required: "%{action}: informe o prazo; para tirá-lo, limpe o prazo"
+      self_block: "%{action}: %{code} não pode bloquear a si mesma"
+      not_blocked_by: "%{action}: %{code} não é bloqueada por %{blocker}"
+      not_involved: "%{action}: %{person} não está envolvida em %{code}"
+  due_dates:
+    unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
+  effort:
+    unreadable: "duração inválida: '%{value}' (ex.: 90m, 2h, 1h30, 1d)"
   command_probes:
     title: "Sonda de comandos"
     subtitle: "Mesma ação do controlador respondendo HTML, JSON, CLI e MCP."

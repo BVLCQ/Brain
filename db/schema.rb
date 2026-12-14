@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_211100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_220400) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -22,6 +22,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_211100) do
     t.datetime "updated_at", null: false
     t.index ["harness_id"], name: "index_access_tokens_on_harness_id"
     t.index ["token_digest"], name: "index_access_tokens_on_token_digest", unique: true
+  end
+
+  create_table "closures", force: :cascade do |t|
+    t.integer "task_id", null: false
+    t.text "how", null: false
+    t.text "outcome"
+    t.date "closed_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["closed_on"], name: "index_closures_on_closed_on"
+    t.index ["task_id"], name: "index_closures_on_task_id", unique: true
   end
 
   create_table "credentials", force: :cascade do |t|
@@ -82,6 +93,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_211100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["prefix"], name: "index_id_sequences_on_prefix", unique: true
+  end
+
+  create_table "involvements", force: :cascade do |t|
+    t.integer "task_id", null: false
+    t.integer "person_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["person_id"], name: "index_involvements_on_person_id"
+    t.index ["task_id", "person_id"], name: "index_involvements_on_task_id_and_person_id", unique: true
   end
 
   create_table "memory_setups", force: :cascade do |t|
@@ -167,10 +187,62 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_211100) do
     t.index ["kind", "key"], name: "index_sources_on_kind_and_key", unique: true
   end
 
+  create_table "task_blocks", force: :cascade do |t|
+    t.integer "blocker_id", null: false
+    t.integer "blocked_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["blocked_id", "blocker_id"], name: "index_task_blocks_on_blocked_id_and_blocker_id", unique: true
+    t.index ["blocker_id"], name: "index_task_blocks_on_blocker_id"
+    t.check_constraint "blocker_id <> blocked_id", name: "task_blocks_not_self"
+  end
+
+  create_table "task_notes", force: :cascade do |t|
+    t.integer "task_id", null: false
+    t.text "body", null: false
+    t.string "author", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["task_id"], name: "index_task_notes_on_task_id"
+  end
+
+  create_table "tasks", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "title", null: false
+    t.string "list", default: "mine", null: false
+    t.integer "owner_id", null: false
+    t.string "status", default: "aberta", null: false
+    t.string "priority", default: "normal", null: false
+    t.date "due_on"
+    t.boolean "due_suggested", default: false, null: false
+    t.text "due_reason"
+    t.integer "effort_minutes"
+    t.boolean "parked", default: false, null: false
+    t.text "drop_reason"
+    t.string "link"
+    t.string "origin"
+    t.string "prov"
+    t.string "source"
+    t.date "opened_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_tasks_on_code", unique: true
+    t.index ["due_on"], name: "index_tasks_on_due_on"
+    t.index ["owner_id"], name: "index_tasks_on_owner_id"
+    t.index ["status", "list"], name: "index_tasks_on_status_and_list"
+  end
+
   add_foreign_key "access_tokens", "harnesses"
+  add_foreign_key "closures", "tasks"
   add_foreign_key "events", "events", column: "undoes_event_id"
+  add_foreign_key "involvements", "people"
+  add_foreign_key "involvements", "tasks"
   add_foreign_key "people", "people", column: "merged_into_id"
   add_foreign_key "person_aliases", "people"
+  add_foreign_key "task_blocks", "tasks", column: "blocked_id"
+  add_foreign_key "task_blocks", "tasks", column: "blocker_id"
+  add_foreign_key "task_notes", "tasks"
+  add_foreign_key "tasks", "people", column: "owner_id"
 
   # Triggers defined in this database (SQLite only).
   execute <<~'SQL' # events_refuse_delete

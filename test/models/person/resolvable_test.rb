@@ -9,6 +9,13 @@ class Person::ResolvableTest < ActiveSupport::TestCase
     end
   end
 
+  test "passes a person through, as the one a merged person lives in" do
+    merged = Person.create!(slug: "sonia-demo-2", name: "Sônia-demo Duplicada", merged_into: people(:sonia_demo))
+
+    assert_equal people(:marina_demo), Person.resolve(people(:marina_demo))
+    assert_equal people(:sonia_demo), Person.resolve(merged)
+  end
+
   test "resolves an exact name, slug, alias or e-mail" do
     {
       "Marina-demo" => :marina_demo, "marina-demo" => :marina_demo, "Mari-demo" => :marina_demo,
