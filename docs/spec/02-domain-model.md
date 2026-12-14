@@ -38,7 +38,8 @@ Rules:
   - A deliverable's sequence is its project's code: `PROJ-3` numbers `PROJ-3.1`, `PROJ-3.2`….
   - A record created with a code it already has (the importer's Brain 2 codes) claims it: the sequence continues
     after the highest code claimed.
-  - The code is never written again after the create (`attr_readonly`).
+  - The code is never written again after the create (`attr_readonly`): assigning a changed code to a saved record
+    raises `ActiveRecord::ReadonlyAttributeError` (Rails 8.1 defaults), and the stored code stays.
 - `MSG-` exists only in imported history. Brain 3 has no messages feature (J-02).
 - Legacy input forms are accepted everywhere a code is: routes, CLI, MCP, search and the jump menu. They are
   translated on input and never stored: `A-0146` → `TASK-0146`, `D-` → `DEC-`, `E-` → `WIN-`, `R-` → `PROP-`,

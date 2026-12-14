@@ -1,7 +1,9 @@
 require "test_helper"
 
 class CodeableTest < ActiveSupport::TestCase
-  # A throwaway record on a temporary table: the domain models arrive from P1-03 on.
+  # A throwaway record: the domain models arrive from P1-03 on. Its table is a plain one the test transaction rolls
+  # back, not a temporary one: Rails sees no temporary table, generates no attribute methods for it and so skips the
+  # attr_readonly guard a real model has.
   class Chore < ApplicationRecord
     self.table_name = "codeable_test_chores"
 
@@ -11,7 +13,7 @@ class CodeableTest < ActiveSupport::TestCase
   end
 
   setup do
-    ActiveRecord::Base.connection.create_table :codeable_test_chores, temporary: true, force: true do |t|
+    ActiveRecord::Base.connection.create_table :codeable_test_chores, force: true do |t|
       t.string :code, null: false
       t.string :status, null: false, default: "aberta"
       t.string :merged_into
@@ -81,10 +83,10 @@ class CodeableTest < ActiveSupport::TestCase
     assert_empty IdSequence.all
   end
 
-  test "never writes a changed code" do
+  test "raises on a changed code and keeps the stored one" do
     chore = Chore.create!
-    chore.update!(code: "TASK-0099", status: "fazendo")
 
-    assert_equal [ "TASK-0001", "fazendo" ], chore.reload.values_at(:code, :status)
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { chore.update!(code: "TASK-0099") }
+    assert_equal "TASK-0001", chore.reload.code
   end
 end
