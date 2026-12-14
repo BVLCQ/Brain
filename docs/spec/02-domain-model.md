@@ -70,7 +70,19 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
         undoes_event_id (nullable) · created_at
 ```
 
-- **Immutable.** SQLite triggers raise on `UPDATE` and `DELETE` of `events`.
+- **Immutable.** SQLite triggers raise on `UPDATE` and `DELETE` of `events`, and a recorded `Event` is read-only.
+  `db/schema.rb` carries the triggers (a schema-dumper initializer writes them), so every database built from it has
+  them.
+- **Presence comes from `Current`.** `track_event(verb, particulars:, prov:, source:, occurred_on:)` takes presence,
+  actor kind, actor name and quote from `Current`, which authentication sets, and has no argument for them.
+  `occurred_on` defaults to `Current.today`, in the machine's zone (B-14).
+- **Provenance defaults** follow Brain 2's `core.py`: the owner declares in the panel (`declarado`, `painel`); an
+  agent relaying the owner with a quote declares in the chat (`declarado`, `chat`); the system's own steps are
+  `sistema`. An agent or an unattended run must state `prov`.
+- **Brain 2's special types are declared by the model that records them.** `facts :opened, …` marks the verbs whose
+  agent event needs a `source` (`core.FACT_TYPES`, a `validation` error). `owner_acts :accepted, …` marks the verbs
+  refused while nobody is present (`core.NIGHT_FORBIDDEN`, D-10, a `forbidden_presence` error); so is any event
+  whose actor is the owner. The policy for agents without a quote is P1-15's.
 - **Undo** (E-11, D-07) calls the action's inverse model method. The inverse records its own event with
   `undoes_event_id`, so "undone" is derived and never stored.
 - Events feed the activity drawer, the timeline, record histories, "O que o agente fez sozinho" (D-03) and the

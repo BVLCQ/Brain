@@ -1,5 +1,21 @@
 pt-BR:
   app_name: "Brain"
+  brain:
+    errors:
+      usage: "Pedido malformado."
+      ambiguous: "Mais de um registro corresponde; pergunte ao dono."
+      duplicate_suspected: "Já existe uma tarefa aberta parecida."
+      not_found: "não consta"
+      validation: "Recusado pela regra do registro."
+      forbidden_presence: "Esta presença não pode fazer isso."
+      gate_required: "Precisa da aprovação do dono."
+      door_closed: "Esta porta está fechada ou o destino não é permitido."
+  events:
+    refusals:
+      unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
+      prov_required: "%{action}: proveniência obrigatória para fatos do agente (doc|observado|declarado|sem-fonte)"
+      prov_invalid: "%{action}: prov inválida ('%{value}') — use ['declarado', 'doc', 'observado', 'sem-fonte', 'sistema']"
+      source_required: "%{action}: source obrigatório (artefato/RAW de onde veio)"
   command_probes:
     title: "Sonda de comandos"
     subtitle: "Mesma ação do controlador respondendo HTML, JSON, CLI e MCP."

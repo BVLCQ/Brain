@@ -1,0 +1,43 @@
+# Who is acting, and when, for the request or job at hand. Authentication sets the presence (D-10, F-04): it comes
+# from the session or the token, never from input or an environment variable. Rails resets Current between requests
+# and jobs, so the machine's zone is read again for each one (B-14).
+class Current < ActiveSupport::CurrentAttributes
+  PRESENCES = %w[ owner agent unattended system ].freeze
+  ACTOR_KINDS = %w[ owner agent autosync system import extension ].freeze
+
+  ACTOR_KIND_OF_PRESENCE = { "owner" => "owner", "agent" => "agent", "unattended" => "autosync", "system" => "system" }.freeze
+
+  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone
+
+  def actor_kind
+    super || ACTOR_KIND_OF_PRESENCE[presence]
+  end
+
+  def zone
+    super || self.zone = machine_zone
+  end
+
+  def time
+    Time.current.in_time_zone(zone)
+  end
+
+  def today
+    time.to_date
+  end
+
+  private
+    def machine_zone
+      ActiveSupport::TimeZone[zone_name_from_env] || ActiveSupport::TimeZone[zone_name_from_localtime] ||
+        ActiveSupport::TimeZone[Time.now.utc_offset] || ActiveSupport::TimeZone["UTC"]
+    end
+
+    def zone_name_from_env
+      ENV["TZ"].to_s.delete_prefix(":")
+    end
+
+    def zone_name_from_localtime
+      File.readlink("/etc/localtime")[%r{zoneinfo/(.+)\z}, 1].to_s
+    rescue SystemCallError
+      ""
+    end
+end

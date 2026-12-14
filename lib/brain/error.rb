@@ -1,0 +1,57 @@
+module Brain
+  # Every refusal has one shape (F-06): a code, its HTTP status and the CLI's exit code (spec/03 §2), a PT-BR
+  # message, and the code's extra fields (`field`, `candidates`, `review_url`, `review_code`).
+  class Error < StandardError
+    class_attribute :code, :status, :exit_code, instance_writer: false
+
+    attr_reader :details
+
+    def self.for(code)
+      CODES.fetch(code.to_s)
+    end
+
+    def initialize(message = nil, **details)
+      @details = details
+      super(message || (I18n.t(code, scope: "brain.errors") if code))
+    end
+
+    def to_h
+      { code:, message:, **details.compact }
+    end
+
+    class Usage < Error
+      self.code, self.status, self.exit_code = "usage", 400, 1
+    end
+
+    class Ambiguous < Error
+      self.code, self.status, self.exit_code = "ambiguous", 409, 2
+    end
+
+    class DuplicateSuspected < Error
+      self.code, self.status, self.exit_code = "duplicate_suspected", 409, 2
+    end
+
+    class NotFound < Error
+      self.code, self.status, self.exit_code = "not_found", 404, 3
+    end
+
+    class Validation < Error
+      self.code, self.status, self.exit_code = "validation", 422, 4
+    end
+
+    class ForbiddenPresence < Error
+      self.code, self.status, self.exit_code = "forbidden_presence", 403, 4
+    end
+
+    class GateRequired < Error
+      self.code, self.status, self.exit_code = "gate_required", 403, 4
+    end
+
+    class DoorClosed < Error
+      self.code, self.status, self.exit_code = "door_closed", 403, 4
+    end
+
+    CODES = [ Usage, Ambiguous, DuplicateSuspected, NotFound, Validation, ForbiddenPresence, GateRequired, DoorClosed ]
+      .index_by(&:code).freeze
+  end
+end
