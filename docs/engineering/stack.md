@@ -109,9 +109,9 @@ These are filled in by P0-01 and kept current by every upgrade PR:
 |---|---|---|
 | Ruby | 4.0.10 | `mise.toml` |
 | Rails | 8.1.4.1 | `Gemfile.lock` |
-| Tailwind (tailwindcss-ruby) | 4.3.4 | `Gemfile.lock` |
+| Tailwind (tailwindcss-ruby) | 4.3.5 | `Gemfile.lock` |
 | daisyUI | 5.8.3 | `vendor/daisyui/` header |
-| mcp gem | — | `Gemfile.lock` |
+| mcp gem | 1.13.1 | `Gemfile.lock` |
 | Hindsight image | — | `config/memory/compose.yml` (digest) |
 | Playwright (evidence) | — | `script/evidence/package-lock.json` |
 | Chrome for system tests | — | CI image |
