@@ -294,6 +294,37 @@ class PlanIssuesTest < ActiveSupport::TestCase
     assert_requested :patch, "#{API}/repos/apps/brain/issues/11"
   end
 
+  test "--update-markers keeps the issues a person named in an older marker, in the one marker line" do
+    found = PlanIssues.tasks(Dir[File.join(@root, "docs/plan/phases/*.md")].sort).to_h { |t| [ t.id, t ] }
+
+    assert_equal "<!-- plan-task: P2-01 -->\n<!-- plan-depends: P1-01 #12 -->\nold\nOwner: \nbody",
+      PlanIssues.with_marker("<!-- plan-task: P2-01 -->\nold\nOwner: <!-- plan-depends: #12 -->\nbody", found.fetch("P2-01"))
+    assert_equal "<!-- plan-task: P1-03 -->\n<!-- plan-depends: #7 -->\nx",
+      PlanIssues.with_marker("<!-- plan-task: P1-03 -->\n<!-- plan-depends: P1-02 #7 #7 -->\nx", found.fetch("P1-03")),
+      "a task that waits on no task keeps the issue it was given"
+    stub_existing([ { "number" => 20, "state" => "open", "body" => "<!-- plan-task: P2-01 -->\n<!-- plan-depends: P1-01 #12 -->\nbody" } ])
+
+    _, out, = run_plan("--update-markers", "--dry-run")
+
+    assert_includes out, "#20 P2-01: <!-- plan-depends: P1-01 #12 -->"
+    assert_match(/would change 0, already so 1/, out)
+  end
+
+  test "--update-markers keeps a CRLF body's line ending, and sends a body that is already right only once" do
+    stub_existing([
+      { "number" => 20, "state" => "open", "body" => "<!-- plan-task: P2-01 -->\r\n<!-- plan-depends: P1-01 -->\r\nbody" },
+      { "number" => 21, "state" => "open", "body" => "<!-- plan-task: P2-03 -->\n<!-- plan-depends: P2-01 -->\r\nbody" },
+      { "number" => 22, "state" => "open", "body" => "Note\r\n<!-- plan-task: P2-01 -->\r\nbody" }
+    ])
+    patch = stub_request(:patch, %r{#{API}/repos/apps/brain/issues/\d+}).to_return(json({}))
+
+    _, out, = run_plan("--update-markers")
+
+    assert_match(/changed 1, already so 2/, out)
+    assert_requested patch, times: 1
+    assert_requested(:patch, "#{API}/repos/apps/brain/issues/22", body: { body: "Note\r\n<!-- plan-task: P2-01 -->\r\n<!-- plan-depends: P1-01 -->\r\nbody" })
+  end
+
   OPEN_ISSUES = [
     { "number" => 10, "state" => "open", "body" => "Owner's note.\n\n<!-- plan-task: P1-01 -->\n<!-- plan-depends: P0-07 -->\nold" },
     { "number" => 11, "state" => "open", "body" => "<!-- plan-task: P2-01 -->\nbody" },
