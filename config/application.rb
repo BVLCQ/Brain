@@ -18,6 +18,10 @@ require "rails/test_unit/railtie"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+# Official extensions are Rails engines, one per folder of extensions/ (N-02, spec/11 §1). Their engines load before
+# the app boots, as a gem's would; Brain::Extensions.load_official then reads their manifests and points.
+Dir[File.expand_path("../extensions/*/lib/*/engine.rb", __dir__)].sort.each { require it }
+
 module Brain
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.

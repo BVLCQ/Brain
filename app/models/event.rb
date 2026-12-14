@@ -11,6 +11,8 @@ class Event < ApplicationRecord
   validates :actor_kind, inclusion: { in: Current::ACTOR_KINDS }
   validates :prov, inclusion: { in: PROVENANCES }, allow_nil: true
 
+  after_create_commit :deliver_to_extensions
+
   def action
     super&.inquiry
   end
@@ -18,4 +20,10 @@ class Event < ApplicationRecord
   def readonly?
     persisted? || super
   end
+
+  private
+    # Extensions hear the Core's events through the Core, once the change is committed (spec/11 §5.3).
+    def deliver_to_extensions
+      Brain::Extensions.registry.deliver(self)
+    end
 end

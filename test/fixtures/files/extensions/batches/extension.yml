@@ -1,0 +1,18 @@
+# A test-only extension (P1-05). It is never shipped: it proves the loader, the manifest and the registry.
+name: batches
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Fornadas"
+requires: {}
+enhances: {}
+capabilities: [batches.bake]
+exports:
+  records:
+    batch: [code, title]
+  events: [batch_baked]
+reads: [tasks]
+records: [batch]
+doors: {}
+routines:
+  - {name: count_batches, in: auto_sync}
+egress: []

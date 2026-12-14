@@ -1,0 +1,86 @@
+module Brain
+  module Extensions
+    # An extension's extension.yml (spec/11 §4), read strictly: a key it does not know, or a value of the wrong shape,
+    # refuses the extension, so the manifest never says less than the extension does. Version ranges are only checked
+    # for their syntax here; the resolver (P1-06) decides whether they can be met.
+    class Manifest
+      NAME = /\A[a-z][a-z0-9_]{1,39}\z/
+      VERSION = /\A[0-9]+\.[0-9]+\.[0-9]+\z/
+      KEY = /\A[a-z][a-z0-9_]*\z/
+      CAPABILITY = /\A[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+\z/
+      LABEL = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/
+      HOST = /\A(?=.{1,253}\z)#{LABEL.source}(?:\.#{LABEL.source})+\z/
+
+      FIELDS = %w[ name version requires_brain title requires enhances requires_capability capabilities exports reads
+        records doors routines egress ].freeze
+
+      attr_reader(*FIELDS)
+
+      class << self
+        def load(path)
+          parse_yaml(File.read(path))
+        end
+
+        def parse_yaml(text)
+          parse(YAML.safe_load(text, aliases: false))
+        rescue Psych::Exception => error
+          raise Refused.new(:manifest_unreadable, reason: error.class.name.demodulize)
+        end
+
+        def parse(document)
+          new(document)
+        end
+      end
+
+      def initialize(document)
+        raise Refused.new(:manifest_not_mapping) unless document.is_a?(Hash)
+
+        @document = document
+        if (unknown = (document.keys - FIELDS).first)
+          refuse(unknown.to_s)
+        end
+
+        @name = read("name") { it.is_a?(String) && NAME.match?(it) }
+        @version = read("version") { it.is_a?(String) && VERSION.match?(it) }
+        @requires_brain = read("requires_brain") { range?(it) }
+        @title = read("title", nil) { it.nil? || it.is_a?(String) }
+        @requires = read("requires", {}) { dependencies?(it) }
+        @enhances = read("enhances", {}) { dependencies?(it) }
+        @requires_capability = read("requires_capability", []) { list_of?(it, CAPABILITY) }
+        @capabilities = read("capabilities", []) { list_of?(it, CAPABILITY) }
+        @exports = read("exports", {}) { it.is_a?(Hash) }
+        @reads = read("reads", []) { it.is_a?(Array) && it.all?(String) }
+        @records = read("records", []) { list_of?(it, KEY) && it.uniq.size == it.size }
+        @doors = read("doors", {}) { it.is_a?(Hash) && it.keys.all? { KEY.match?(it.to_s) } }
+        @routines = read("routines", []) { it.is_a?(Array) && it.all? { |routine| routine.is_a?(Hash) && KEY.match?(routine["name"].to_s) } }
+        @egress = read("egress", []) { list_of?(it, HOST) }
+
+        freeze
+      end
+
+      private
+        def read(field, default = :required)
+          value = @document.fetch(field) { default == :required ? nil : default }
+          yield(value) ? value.freeze : refuse(field)
+        end
+
+        def refuse(field)
+          raise Refused.new(:manifest_invalid, field:, extension: @document["name"].to_s.presence || "?")
+        end
+
+        def range?(value)
+          value.is_a?(String) && value.present? && Gem::Requirement.new(*value.split)
+        rescue Gem::Requirement::BadRequirementError
+          false
+        end
+
+        def dependencies?(value)
+          value.is_a?(Hash) && value.all? { |name, range| NAME.match?(name.to_s) && range?(range) }
+        end
+
+        def list_of?(value, pattern)
+          value.is_a?(Array) && value.all? { it.is_a?(String) && pattern.match?(it) }
+        end
+    end
+  end
+end

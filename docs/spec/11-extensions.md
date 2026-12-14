@@ -90,6 +90,36 @@ routines:
 egress: []                   # https hosts, only when not through the agent
 ```
 
+The manifest is read strictly: an unknown key, or a value of the wrong shape, refuses the extension. Two more keys
+complete it: `capabilities` (what this extension provides, such as `memory.recall`) and `requires_capability` (§5).
+Version ranges are checked for their syntax at load; the resolver judges whether they can be met (P1-06).
+
+**The loader.** An official extension is one folder of `extensions/`:
+
+| Path | What it holds |
+|---|---|
+| `extension.yml` | the manifest; its `name` is the folder's name |
+| `lib/<name>/engine.rb` | `<Name>::Engine`, a Rails engine; its `register_points(ext)` registers the extension's points |
+| `app/`, `config/locales/` | the engine's models, controllers, views and PT-BR strings |
+
+The engines load before boot, as a gem's would. Then, on boot and on every code reload, the loader reads each manifest
+and calls `register_points` with the registry of points (§3) for that extension. An official extension that breaks a
+rule stops the boot. The public API is `Brain::Extensions`: the points, `Brain::Extensions::Record` (the base of a
+record type, with codes and events), `Brain::Extensions::Event` (the frozen copy of an event a subscriber receives)
+and `Brain::Extensions::Refused`. Each registration keeps the rules of its point:
+
+- a record type is declared in `records`, and its code prefix (2 to 10 capital letters) is refused when the Core or
+  another extension holds it (R13);
+- a command has a `<area>.<verb>` name, a locale key for its summary, a kind (`read`, or one of ADR-0003's classes)
+  and a gate kind; a command that writes declares its `inverse`, or why it is `irreversible` (R11);
+- a nav item has a locale key for its label and a path inside the app;
+- an event subscription names a class of the extension's own, called with the event once its change commits; a
+  failing subscriber is reported and never undoes the Core's write.
+
+A key is taken once per point, by whoever registered it first. `test/static/extensions_public_api_test.rb` refuses any
+reference from an official extension's code (its `test/` aside) to a Core constant, to another extension's
+namespace, or through `constantize`, `const_get`, `send` and the like.
+
 ## 5. Dependencies
 
 1. **Contracts, not internals.** An extension uses another only through that one's `exports`: public fields of its

@@ -80,7 +80,34 @@ class CodesTest < ActiveSupport::TestCase
     assert_no_match pattern("GOAL"), "marina-demo"
   end
 
+  test "takes the prefixes extensions register, only while they are registered" do
+    assert_nil Codes.parse("BATCH-0001")
+
+    with_registered_prefix("BATCH") do
+      assert_equal "BATCH-0001", Codes.parse("batch-1")
+      assert_equal [ "BATCH", 12 ], Codes.split("BATCH-0012")
+      assert_equal "BATCH-0012", Codes.make("BATCH", 12)
+      assert Codes.sequence?("BATCH")
+      assert_equal "TASK-0146", Codes.parse("A-0146")
+      assert_match pattern("BATCH"), "BATCH-0012"
+    end
+
+    assert_nil Codes.parse("BATCH-0001")
+    assert_not Codes.sequence?("BATCH")
+  end
+
   private
+    def with_registered_prefix(prefix)
+      official, Brain::Extensions.registry = Brain::Extensions.registry, Brain::Extensions::Registry.new
+      manifest = Brain::Extensions::Manifest.parse("name" => "batches", "version" => "1.0.0", "requires_brain" => ">=3.0 <4",
+        "records" => [ "batch" ])
+      Brain::Extensions::Points.new(Brain::Extensions.registry, Brain::Extensions.registry.add(manifest))
+        .record_type :batch, model: "Batches::Batch", prefix: prefix
+      yield
+    ensure
+      Brain::Extensions.registry = official
+    end
+
     def pattern(prefix)
       /\A#{Codes.pattern(prefix)}\z/
     end

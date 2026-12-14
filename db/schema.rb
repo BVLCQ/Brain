@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_220400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_230000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -72,6 +72,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_220400) do
     t.index ["created_at"], name: "index_events_on_created_at"
     t.index ["eventable_type", "eventable_id"], name: "index_events_on_eventable"
     t.index ["undoes_event_id"], name: "index_events_on_undoes_event_id"
+  end
+
+  create_table "extensions", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "kind", default: "official", null: false
+    t.string "source"
+    t.string "version", null: false
+    t.string "pinned_commit"
+    t.string "content_digest"
+    t.boolean "enabled", default: false, null: false
+    t.json "saved_state", default: {}, null: false
+    t.text "last_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_extensions_on_name", unique: true
   end
 
   create_table "harnesses", force: :cascade do |t|

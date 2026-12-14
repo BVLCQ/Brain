@@ -1,0 +1,5 @@
+# A planted violation (P1-05): its code reaches past the public extension API, and the static test refuses it.
+name: intruder
+version: "0.1.0"
+requires_brain: ">=3.0 <4"
+records: []

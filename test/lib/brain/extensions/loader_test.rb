@@ -1,0 +1,145 @@
+require "test_helper"
+
+# The namespace of a test-only extension whose subscriber each test sets.
+module Ovens; end
+
+# The loader reads each extension's manifest, finds its Rails engine and lets it register its points (P1-05). The
+# test-only `batches` extension registers a record type, commands, a nav item and an event subscription.
+class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
+  include TaskTestHelper
+
+  ROOT = Rails.root.join("test/fixtures/files/extensions")
+
+  setup do
+    @official = Brain::Extensions.registry
+    @registry = Brain::Extensions.registry = Brain::Extensions::Registry.new
+  end
+
+  teardown do
+    Brain::Extensions.registry = @official
+  end
+
+  test "loads the test-only extension's manifest, engine and points" do
+    Brain::Extensions::Loader.new(@registry).load(ROOT)
+
+    assert_equal %w[ batches intruder ], @registry.manifests.map(&:name)
+    assert_equal "Batches::Engine", @registry.engine("batches").name
+    assert_equal [ [ "batch", "BATCH" ] ], @registry.entries(:record_type).map { [ it.key, it.attributes[:prefix] ] }
+    assert_equal %w[ batches.bake batches.discard ], @registry.entries(:command).map(&:key)
+    assert_equal [ [ "batches", "/fornadas" ] ], @registry.entries(:nav_item).map { [ it.key, it.attributes[:path] ] }
+    assert_equal [ [ "task_closed", "Batches::ClosedTaskWatcher" ] ],
+      @registry.entries(:subscription).map { [ it.attributes[:action], it.attributes[:to] ] }
+    assert @registry.entries(:command).all? { it.extension == "batches" }
+  end
+
+  test "numbers a record of a registered type in its own sequence and records its event" do
+    Brain::Extensions::Loader.new(@registry).load(ROOT)
+    require ROOT.join("batches/app/models/batches/batch.rb")
+
+    with_batches_table do
+      batch = acting_as(:owner) { Batches::Batch.bake(title: "Fornada de pão de queijo") }
+
+      assert_equal "BATCH-0001", batch.code
+      assert_equal "BATCH-0001", Codes.parse("batch-1")
+      assert_equal batch, Batches::Batch.find_by_code!("BATCH-1")
+      assert_equal [ "batch_baked" ], batch.events.map(&:action)
+      assert_equal "BATCH-0001", batch.events.sole.code
+    end
+  end
+
+  test "delivers the Core's events to the subscribed extension once they commit" do
+    Brain::Extensions::Loader.new(@registry).load(ROOT)
+    require ROOT.join("batches/app/models/batches/closed_task_watcher.rb")
+    Batches::ClosedTaskWatcher.heard.clear
+
+    acting_as(:owner) { tasks(:forno).close(how: "forno conferido") }
+    acting_as(:owner) { tasks(:forno).reopen(reason: "o forno esfriou de novo") }
+
+    assert_equal [ "TASK-0901" ], Batches::ClosedTaskWatcher.heard
+  end
+
+  test "hands subscribers a frozen copy of the event, never the record" do
+    seen = []
+    deliver_task_closed_to(->(event) { seen << event })
+
+    event = seen.sole
+    assert_instance_of Brain::Extensions::Event, event
+    assert_equal [ "task_closed", "TASK-0901", "owner", "owner" ], [ event.action, event.code, event.presence, event.actor_kind ]
+    assert event.particulars.frozen?
+    assert_raises(FrozenError) { event.particulars["how"] = "outro" }
+  end
+
+  test "keeps the Core's write when a subscriber fails, and reports the failure" do
+    task = tasks(:forno)
+
+    assert_error_reported(RuntimeError) do
+      deliver_task_closed_to(->(_event) { raise "forno quebrado" })
+    end
+    assert task.reload.closed?
+  end
+
+  test "refuses an extension whose folder and manifest disagree on its name" do
+    root = Pathname(Dir.mktmpdir)
+    FileUtils.cp_r ROOT.join("batches"), root.join("loaves")
+
+    error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Loader.new(@registry).load(root) }
+    assert_equal :folder_mismatch, error.reason
+    assert_empty @registry.manifests
+  ensure
+    FileUtils.rm_rf root
+  end
+
+  test "refuses an extension without its engine" do
+    root = Pathname(Dir.mktmpdir)
+    root.join("rolls").mkpath
+    root.join("rolls/extension.yml").write({ "name" => "rolls", "version" => "1.0.0", "requires_brain" => ">=3.0 <4" }.to_yaml)
+
+    error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Loader.new(@registry).load(root) }
+    assert_equal :engine_missing, error.reason
+  ensure
+    FileUtils.rm_rf root
+  end
+
+  test "refuses a declared record type the extension never registers" do
+    root = Pathname(Dir.mktmpdir)
+    root.join("spies/lib/spies").mkpath
+    root.join("spies/extension.yml").write({ "name" => "spies", "version" => "1.0.0", "requires_brain" => ">=3.0 <4", "records" => [ "spy" ] }.to_yaml)
+    root.join("spies/lib/spies/engine.rb").write("module Spies\n  class Engine < ::Rails::Engine\n  end\nend\n")
+
+    error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Loader.new(@registry).load(root) }
+    assert_equal :record_unregistered, error.reason
+  ensure
+    FileUtils.rm_rf root
+  end
+
+  test "loads nothing when there are no extensions" do
+    Brain::Extensions::Loader.new(@registry).load(Rails.root.join("tmp/no-extensions-here"))
+
+    assert_empty @registry.manifests
+  end
+
+  private
+    def with_batches_table
+      ActiveRecord::Base.connection.create_table(:batches_batches) do |t|
+        t.string :code, null: false
+        t.string :title, null: false
+        t.timestamps
+      end
+      Batches::Batch.reset_column_information
+      yield
+    ensure
+      ActiveRecord::Base.connection.drop_table(:batches_batches, if_exists: true)
+      Batches::Batch.reset_column_information
+    end
+
+    # Subscribes a handler, as the test-only `ovens` extension, to the closing of the task `forno`, and closes it.
+    def deliver_task_closed_to(handler)
+      Ovens.const_set(:Probe, handler)
+      manifest = Brain::Extensions::Manifest.parse("name" => "ovens", "version" => "1.0.0", "requires_brain" => ">=3.0 <4")
+      Brain::Extensions::Points.new(@registry, @registry.add(manifest)).subscribe "task_closed", to: "Ovens::Probe"
+
+      acting_as(:owner) { tasks(:forno).close(how: "forno conferido") }
+    ensure
+      Ovens.send(:remove_const, :Probe) if Ovens.const_defined?(:Probe, false)
+    end
+end

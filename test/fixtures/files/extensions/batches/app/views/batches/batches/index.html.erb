@@ -1,0 +1,4 @@
+<h1><%= t("batches.nav.label") %></h1>
+<% @batches.each do |batch| %>
+  <p><%= batch.code %> · <%= batch.title %></p>
+<% end %>

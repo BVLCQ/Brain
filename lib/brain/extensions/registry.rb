@@ -1,0 +1,81 @@
+module Brain
+  module Extensions
+    # What the loaded extensions registered, by point (spec/11 §3). One process holds one registry; the Core reads it
+    # for code prefixes (Codes), event subscribers (Event) and, as each subsystem lands, its own slot. A key is taken
+    # once per point, whoever took it first: two extensions never share a command, a nav item or a record type.
+    class Registry
+      POINTS = %i[ record_type command nav_item record_tab home_block jump_action review_item_kind skill routine source_kind
+        door export_kind memory_provider health_check settings_panel wizard_step import_entry subscription ].freeze
+
+      # Extension codes are padded like the Core's long ones (`OPP-0012`).
+      CODE_WIDTH = 4
+
+      Entry = Data.define(:point, :extension, :key, :attributes)
+
+      def initialize
+        @manifests = {}
+        @engines = {}
+        @entries = POINTS.index_with { [] }
+      end
+
+      def add(manifest, engine: nil)
+        raise Refused.new(:name_taken, field: "name", extension: manifest.name) if @manifests.key?(manifest.name)
+
+        @engines[manifest.name] = engine if engine
+        @manifests[manifest.name] = manifest
+      end
+
+      def manifests
+        @manifests.values
+      end
+
+      def manifest(name)
+        @manifests[name.to_s]
+      end
+
+      def engine(name)
+        @engines[name.to_s]
+      end
+
+      def entries(point)
+        @entries.fetch(point)
+      end
+
+      def register(point, extension:, key:, **attributes)
+        if (taken = entries(point).find { it.key == key })
+          raise Refused.new(:point_taken, field: point.to_s, extension:, key:, owner: taken.extension,
+            point: I18n.t(point, scope: "extensions.points"))
+        end
+
+        Entry.new(point:, extension:, key:, attributes: attributes.freeze).tap { entries(point) << it }
+      end
+
+      def code_widths
+        entries(:record_type).to_h { [ it.attributes[:prefix], CODE_WIDTH ] }
+      end
+
+      # Who holds a code prefix already: the Core, an extension, or nobody (R13).
+      def prefix_owner(prefix)
+        if Codes::WIDTHS.key?(prefix)
+          I18n.t("extensions.core")
+        else
+          entries(:record_type).find { it.attributes[:prefix] == prefix }&.extension
+        end
+      end
+
+      def record_type_of(model_name)
+        entries(:record_type).find { it.attributes[:model] == model_name.to_s }
+      end
+
+      # Hands a committed event to each extension subscribed to its action (spec/11 §5.3). A failing subscriber is
+      # reported and skipped: an extension never undoes the Core's write.
+      def deliver(event)
+        entries(:subscription).select { it.attributes[:action] == event.action.to_s }.each do |entry|
+          entry.attributes[:to].constantize.call(Event.from(event))
+        rescue StandardError => error
+          Rails.error.report(error, handled: true, context: { extension: entry.extension, action: event.action.to_s })
+        end
+      end
+    end
+  end
+end

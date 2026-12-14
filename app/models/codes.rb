@@ -12,8 +12,6 @@ module Codes
   LEGACY = { "A-" => "TASK", "D-" => "DEC", "E-" => "WIN", "R-" => "PROP", "M-" => "MSG", "S-" => "PUB", "F-" => "FOCUS",
     "G" => "GOAL", "P" => "PROJ" }.freeze
 
-  FORMS = (WIDTHS.keys.map { "#{it}-" } + LEGACY.keys).sort_by { -it.size }
-  CODE = /\A(?<form>#{Regexp.union(FORMS).source})(?<number>[0-9]+)(?:\.(?<deliverable>[0-9]+))?\z/i
   DELIVERABLE_SEQUENCE = /\APROJ-(?:0|[1-9][0-9]*)\z/
 
   extend self
@@ -27,7 +25,7 @@ module Codes
 
   # The sequence a code is numbered in and its number: `TASK-0146` → ["TASK", 146], `P3.2` → ["PROJ-3", 2].
   def split(value)
-    if (match = CODE.match(strip(value)))
+    if (match = code_form.match(strip(value)))
       prefix = prefix_of(match[:form])
       number = match[:number].to_i
 
@@ -40,7 +38,7 @@ module Codes
   end
 
   def make(sequence, number)
-    if (width = WIDTHS[sequence])
+    if (width = widths[sequence])
       "#{sequence}-#{number.to_s.rjust(width, "0")}"
     elsif sequence?(sequence)
       "#{sequence}.#{number}"
@@ -50,7 +48,12 @@ module Codes
   end
 
   def sequence?(sequence)
-    WIDTHS.key?(sequence) || DELIVERABLE_SEQUENCE.match?(sequence.to_s)
+    widths.key?(sequence) || DELIVERABLE_SEQUENCE.match?(sequence.to_s)
+  end
+
+  # The Core's prefixes, and those the loaded extensions registered for their record types (spec/11 §3).
+  def widths
+    WIDTHS.merge(Brain::Extensions.registry.code_widths)
   end
 
   # Every accepted form of a prefix's codes, unanchored, for route constraints.
@@ -62,6 +65,15 @@ module Codes
   end
 
   private
+    # Every accepted form, the longest first so `FOCUS-` wins over `F-`; built once per set of prefixes.
+    def code_form
+      prefixes = widths.keys
+      (@code_forms ||= {})[prefixes] ||= begin
+        forms = (prefixes.map { "#{it}-" } + LEGACY.keys).sort_by { -it.size }
+        /\A(?<form>#{Regexp.union(forms).source})(?<number>[0-9]+)(?:\.(?<deliverable>[0-9]+))?\z/i
+      end
+    end
+
     # Python's str.strip(): unicode whitespace too (U+0085, U+00A0, U+2028, U+2029).
     def strip(value)
       value.to_s.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "")

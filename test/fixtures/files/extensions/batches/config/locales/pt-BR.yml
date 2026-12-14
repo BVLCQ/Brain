@@ -1,0 +1,7 @@
+pt-BR:
+  batches:
+    nav:
+      label: "Fornadas"
+    commands:
+      bake: "Registra uma fornada."
+      discard: "Descarta uma fornada."

@@ -12,7 +12,8 @@ module Eventable
   DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
 
   included do
-    has_many :events, as: :eventable
+    # Spelled from the top: an extension's record type lives in Brain::Extensions, beside the events it hands out.
+    has_many :events, as: :eventable, class_name: "::Event"
 
     class_attribute :fact_verbs, :owner_act_verbs, instance_accessor: false, default: [].freeze
   end
