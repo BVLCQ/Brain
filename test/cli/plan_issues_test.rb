@@ -41,6 +41,37 @@ class PlanIssuesTest < ActiveSupport::TestCase
     | P2-03 | Empty cells | something | — | — | P2-01 |
   MD
 
+  # Written only by the tests that need it, so the counts above stay the base fixture's.
+  PHASE_0 = <<~MD
+    # Phase 0
+
+    ### P0-01 Repository *(done — PR #1)*
+
+    - **Goal:** shipped.
+
+    ### P0-02 Evidence *(done)*
+
+    - **Goal:** shipped.
+
+    ### P0-09 The platform
+
+    - **Rulings:** A-07 · **Depends on:** P0-01, P0-02, and the platform's acceptance
+
+    ### P0-10 Phase report
+
+    - **Goal:** the report.
+    - **Depends on:** P0-01 … P0-09. The report also says where the move stands.
+  MD
+
+  PHASE_3 = <<~MD
+    # Phase 3
+
+    | ID | Task | Do | Done when | Rulings | Depends |
+    |---|---|---|---|---|---|
+    | P3-01 | A range | x | — | — | P2-01 ... P2-03, P3-01, P2-01 |
+    | P3-02 | After a phase | x | — | — | Phase 9 |
+  MD
+
   setup do
     @root = Dir.mktmpdir("plan")
     FileUtils.mkdir_p(File.join(@root, "docs/plan/phases"))
@@ -177,7 +208,108 @@ class PlanIssuesTest < ActiveSupport::TestCase
     assert_raises(PlanIssues::Error) { PlanIssues.parse_remote("not a url") }
   end
 
+  test "writes what a task depends on from both layouts: ranges written out, done tasks, prose and itself left out" do
+    write_more_phases
+    found = PlanIssues.tasks(Dir[File.join(@root, "docs/plan/phases/*.md")].sort).to_h { |t| [ t.id, t.depends ] }
+
+    assert_equal [], found.fetch("P0-09"), "done tasks and prose, from the · split of a heading task"
+    assert_equal [ "P0-09" ], found.fetch("P0-10"), "a range on its own bullet: done members and IDs the plan lacks are out"
+    assert_equal [], found.fetch("P1-01"), "P0-01 is done, so it has no issue to wait on"
+    assert_equal [ "P1-01" ], found.fetch("P2-01"), "the Depends column of a table"
+    assert_equal [ "P2-01", "P2-03" ], found.fetch("P3-01"), "a range with dots, P2-02 done, itself and a repeat out"
+    assert_equal [], found.fetch("P3-02"), "a phase named in words is not an ID"
+  end
+
+  test "keeps a dependency that the phase files do not list, so the Factory waits instead of starting on a typo" do
+    task = PlanIssues.tasks([ File.join(@root, "docs/plan/phases/phase-1-domain.md") ]).find { |t| t.id == "P1-01" }
+
+    assert_equal [ "P0-01" ], task.depends
+  end
+
+  test "puts the plan-depends marker under the plan-task marker, and none when the task waits on nothing" do
+    found = PlanIssues.tasks(Dir[File.join(@root, "docs/plan/phases/*.md")].sort).to_h { |t| [ t.id, t ] }
+
+    assert_match(/\A<!-- plan-task: P2-01 -->\n<!-- plan-depends: P1-01 -->\n\*\*P2-01\*\*/, PlanIssues.body(found.fetch("P2-01"), @root))
+    assert_match(/\A<!-- plan-task: P1-03 -->\n\*\*P1-03\*\*/, PlanIssues.body(found.fetch("P1-03"), @root))
+    assert_includes PlanIssues.body(found.fetch("P2-01"), @root), "**Depends**\n\nP1-01"
+  end
+
+  test "leaves out a task marked done in a phase the run does not open" do
+    write_more_phases
+    stub_existing([])
+    stub_request(:post, "#{API}/repos/apps/brain/issues").to_return(json({ "number" => 1 }))
+
+    status, _, err = run_plan("--phase", "1")
+
+    assert_equal 0, status, err
+    assert_requested(:post, "#{API}/repos/apps/brain/issues") { |req| JSON.parse(req.body)["body"].start_with?("<!-- plan-task: P1-01 -->\n**P1-01**") }
+    assert_not_requested(:post, "#{API}/repos/apps/brain/issues") { |req| JSON.parse(req.body)["body"].include?("plan-depends") }
+  end
+
+  test "a dry run of --update-markers prints each open issue's marker, names a wait that never ends, and changes nothing" do
+    stub_existing(OPEN_ISSUES)
+    patch = stub_request(:patch, %r{#{API}/repos/apps/brain/issues/\d+})
+
+    status, out, err = run_plan("--update-markers", "--dry-run")
+
+    assert_equal 0, status, err
+    assert_not_requested patch
+    assert_equal <<~OUT, out
+      plan-issues: the plan-depends marker of each open plan issue (dry run, nothing sent)
+        #10 P1-01: <!-- plan-depends: P0-01 -->  WAITS FOREVER: no issue carries P0-01
+        #11 P2-01: <!-- plan-depends: P1-01 -->
+        #12 P2-03: <!-- plan-depends: P2-01 -->
+        #13 P1-03: no marker
+        #14 P1-02: marked done in the phase files, left as is
+      plan-issues: would change 3, already so 1
+    OUT
+  end
+
+  test "--update-markers adds, refreshes and removes only the marker line, on the open issues that need it" do
+    stub_existing(OPEN_ISSUES)
+    patch = stub_request(:patch, %r{#{API}/repos/apps/brain/issues/\d+}).to_return(json({}))
+
+    status, out, err = run_plan("--update-markers")
+
+    assert_equal 0, status, err
+    assert_match(/changed 3, already so 1/, out)
+    assert_requested patch, times: 3
+    {
+      10 => "Owner's note.\n\n<!-- plan-task: P1-01 -->\n<!-- plan-depends: P0-01 -->\nold",
+      11 => "<!-- plan-task: P2-01 -->\n<!-- plan-depends: P1-01 -->\nbody",
+      13 => "<!-- plan-task: P1-03 -->\nx"
+    }.each do |number, body|
+      assert_requested(:patch, "#{API}/repos/apps/brain/issues/#{number}", body: { body: body })
+    end
+  end
+
+  test "--update-markers keeps to the phases asked for" do
+    stub_existing(OPEN_ISSUES)
+    patch = stub_request(:patch, %r{#{API}/repos/apps/brain/issues/\d+}).to_return(json({}))
+
+    _, out, = run_plan("--update-markers", "--phase", "2")
+
+    assert_match(/changed 1, already so 1/, out)
+    assert_requested patch, times: 1
+    assert_requested :patch, "#{API}/repos/apps/brain/issues/11"
+  end
+
+  OPEN_ISSUES = [
+    { "number" => 10, "state" => "open", "body" => "Owner's note.\n\n<!-- plan-task: P1-01 -->\n<!-- plan-depends: P0-07 -->\nold" },
+    { "number" => 11, "state" => "open", "body" => "<!-- plan-task: P2-01 -->\nbody" },
+    { "number" => 12, "state" => "open", "body" => "<!-- plan-task: P2-03 -->\n<!-- plan-depends: P2-01 -->\nbody" },
+    { "number" => 13, "state" => "open", "body" => "<!-- plan-task: P1-03 -->\n<!-- plan-depends: P1-02 -->\nx" },
+    { "number" => 14, "state" => "open", "body" => "<!-- plan-task: P1-02 -->" },
+    { "number" => 15, "state" => "closed", "body" => "<!-- plan-task: P2-02 -->" },
+    { "number" => 16, "state" => "open", "body" => "written by hand" }
+  ].freeze
+
   private
+    def write_more_phases
+      File.write(File.join(@root, "docs/plan/phases/phase-0-foundations.md"), PHASE_0)
+      File.write(File.join(@root, "docs/plan/phases/phase-3-app-write.md"), PHASE_3)
+    end
+
     # A scratch repository whose origin is url, read through GIT_DIR, and a git whose only credential helper writes
     # what it was asked (and GIT_TERMINAL_PROMPT) to the log it yields, then answers with a token.
     def with_origin(url)

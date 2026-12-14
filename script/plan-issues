@@ -4,6 +4,7 @@
 # Open one Forgejo issue per open plan task (A-14, ADR-0009), straight from the phase files.
 #
 #   script/plan-issues [--dry-run] [--phase N]...
+#   script/plan-issues --update-markers [--dry-run] [--phase N]...
 #
 # A task is a `### P1-01 Title` section (phases 0 and 1) or a row of a phase's task table (phases 2 to 10). It is open
 # unless its heading or title says `(done`. Each issue carries the task's own text, the options table A-14 asks for
@@ -11,6 +12,15 @@
 #
 # Running it again opens nothing twice: each issue holds `<!-- plan-task: P1-01 -->`, and a task whose marker is
 # already on some issue, open or closed, is skipped. The marker, not the title, is what counts.
+#
+# Next to it goes `<!-- plan-depends: P0-01 P1-02 -->`, what the task waits on, which the Factory's batch reads to
+# build the plan in order (an issue starts once every task it names has a closed issue). It comes from the task's
+# `Depends on` (phases 0 and 1) or `Depends` (the tables): only the task IDs, a range like `P1-04 … P1-14` written out
+# as each task the phase files list, and never a task marked `(done`, which has no issue and would block forever.
+# Prose ("and the platform's acceptance", "Phase 9") is not an ID and is left out. Nothing left, no marker.
+#
+# --update-markers adds or refreshes that marker on the open issues already there (found by their plan-task marker),
+# touching only the marker line; with --dry-run it reads the issues and prints each one's marker, sending nothing.
 #
 # Environment (as for script/evidence/upload): FORGEJO_API_URL and FORGEJO_REPOSITORY, else read from `origin`;
 # FORGEJO_TOKEN, else `git credential`. Nothing here names the host.
@@ -26,9 +36,14 @@ require "uri"
 module PlanIssues
   class Error < StandardError; end
 
-  Task = Struct.new(:id, :title, :sections, :phase, :file, keyword_init: true)
+  Task = Struct.new(:id, :title, :sections, :phase, :file, :done, :depends, keyword_init: true)
 
   MARKER = /<!-- plan-task: (P\d+-\d+) -->/
+  DEPENDS_LINE = /^[ \t]*<!--\s*plan-depends:.*?-->[ \t]*(?:\r?\n|\z)/
+  DEPENDS_INLINE = /<!--\s*plan-depends:.*?-->/
+  # "P1-04" or a range of one phase's tasks, "P1-04 … P1-14" (or "..."): the ID, its phase, its number, the range's end.
+  DEPENDENCY = /\b(P(\d+)-(\d+))(?:\s*(?:…|\.\.\.)\s*P\2-(\d+))?/
+  DEPENDS_SECTIONS = [ "Depends on", "Depends" ].freeze
   HEADING = /\A### (P(\d+)-\d+) (.+?)\s*\z/
   ROW = /\A\|\s*(P(\d+)-\d+)\s*\|/
   RULING = /\b[A-Z]-\d{2}\b/
@@ -42,6 +57,8 @@ module PlanIssues
     def get(path) = JSON.parse(request(Net::HTTP::Get, path).body)
 
     def post(path, body) = JSON.parse(request(Net::HTTP::Post, path, body).body)
+
+    def patch(path, body) = JSON.parse(request(Net::HTTP::Patch, path, body).body)
 
     private
       def request(klass, path, body = nil)
@@ -59,8 +76,42 @@ module PlanIssues
 
   module_function
 
+  # The open tasks of the phase files, each with what it depends on. Read every phase file, even for one phase: a
+  # dependency on a task marked done elsewhere is left out only if that file is read too.
   def tasks(files)
-    files.flat_map { |file| parse(File.read(file), file) }
+    plan(files).reject(&:done)
+  end
+
+  def plan(files)
+    all = files.flat_map { |file| parse(File.read(file, encoding: "UTF-8"), file) }
+    known = all.to_h { |t| [ t.id, t ] }
+    all.each { |t| t.depends = dependencies(t, known) }
+  end
+
+  # The open tasks a task waits on, in the order its Depends names them.
+  def dependencies(task, known)
+    ids = depends_text(task).scan(DEPENDENCY).flat_map do |id, phase, from, to|
+      next [ id ] unless to
+
+      (from.to_i..to.to_i).map { |n| format("P%s-%0*d", phase, from.size, n) }.select { |each| known.key?(each) }
+    end
+    ids.uniq.reject { |id| id == task.id || known[id]&.done }
+  end
+
+  def depends_text(task)
+    task.sections.select { |name, _| DEPENDS_SECTIONS.include?(name) }.map(&:last).join(" ")
+  end
+
+  def depends_marker(task)
+    "<!-- plan-depends: #{task.depends.join(' ')} -->" if task.depends.any?
+  end
+
+  # body with its plan-depends marker set to the task's, or gone when the task waits on nothing. Only that line moves.
+  def with_marker(body, task)
+    bare = body.gsub(DEPENDS_LINE, "").gsub(DEPENDS_INLINE, "")
+    marker = depends_marker(task) or return bare
+
+    bare.sub(MARKER) { |m| "#{m}\n#{marker}" }
   end
 
   def parse(text, file)
@@ -70,9 +121,9 @@ module PlanIssues
   def from_headings(text, file)
     text.split(/^(?=### P\d+-\d+ )/).filter_map do |chunk|
       m = chunk.lines.first.match(HEADING) or next
-      next if m[3].include?("(done")
 
-      Task.new(id: m[1], title: m[3].sub(/\s*\*\(.*\z/, ""), phase: m[2].to_i, file: file, sections: bullets(chunk.lines.drop(1)))
+      Task.new(id: m[1], title: m[3].sub(/\s*\*\(.*\z/, ""), phase: m[2].to_i, file: file, done: m[3].include?("(done"),
+               sections: bullets(chunk.lines.drop(1)))
     end
   end
 
@@ -107,9 +158,7 @@ module PlanIssues
       next unless header && (m = line.match(ROW))
 
       cells = split_row(line)
-      next if cells[1].include?("(done")
-
-      Task.new(id: m[1], title: cells[1].sub(/\s*\*\(.*\z/, ""), phase: m[2].to_i, file: file,
+      Task.new(id: m[1], title: cells[1].sub(/\s*\*\(.*\z/, ""), phase: m[2].to_i, file: file, done: cells[1].include?("(done"),
                sections: header.zip(cells).drop(2).reject { |_, body| body.to_s.strip.empty? || body.strip == "—" })
     end
   end
@@ -129,8 +178,9 @@ module PlanIssues
       "No ruling names this task. Before code, comment here with four options and a recommendation, and build the recommended one (A-14)."
     end
     path = Pathname.new(task.file).relative_path_from(Pathname.new(root)).to_s
+    markers = [ "<!-- plan-task: #{task.id} -->", depends_marker(task) ].compact.join("\n")
     <<~MD
-      <!-- plan-task: #{task.id} -->
+      #{markers}
       **#{task.id}**, from [`#{path}`](#{path}). The phase file is the spec; this issue is the card.
 
       #{task.sections.map { |name, text| "**#{name}**\n\n#{text}" }.join("\n\n")}
@@ -146,17 +196,25 @@ module PlanIssues
   end
 
   def main(argv, env = ENV, out: $stdout, err: $stderr, http: nil, root: Dir.pwd)
-    dry, phases = false, []
+    dry, update, phases = false, false, []
     OptionParser.new do |o|
       o.on("--dry-run") { dry = true }
+      o.on("--update-markers") { update = true }
       o.on("--phase N", Integer) { |n| phases << n }
     end.parse!(argv)
 
-    found = tasks(Dir[File.join(root, "docs/plan/phases/phase-*.md")].sort)
+    known = plan(Dir[File.join(root, "docs/plan/phases/phase-*.md")].sort)
+    found = known.reject(&:done)
     found = found.select { |t| phases.include?(t.phase) } if phases.any?
     found = found.sort_by { |t| [ t.phase, t.id[/-(\d+)/, 1].to_i ] }
     ids = found.map(&:id)
     raise Error, "The phase files list a task twice: #{ids.tally.select { |_, n| n > 1 }.keys.join(', ')}" if ids.uniq.size != ids.size
+
+    if update
+      api, repo = target(env)
+      http ||= Http.new(api, token(env, api))
+      return update_markers(http, repo, known, phases, dry: dry, out: out)
+    end
 
     if dry
       out.puts "plan-issues: #{found.size} open task(s) (dry run, nothing sent)"
@@ -183,16 +241,61 @@ module PlanIssues
     1
   end
 
+  # Sets the plan-depends marker of every open issue that carries an open task's plan-task marker, and prints each
+  # one. A dependency that no issue carries, open or closed, is named: the Factory waits on it forever.
+  def update_markers(http, repo, known, phases, dry:, out:)
+    by_id = known.to_h { |t| [ t.id, t ] }
+    all = issues(http, repo)
+    carried = all.flat_map { |issue| issue["body"].to_s.scan(MARKER).flatten }.to_set
+    changed = same = 0
+    out.puts "plan-issues: the plan-depends marker of each open plan issue#{' (dry run, nothing sent)' if dry}"
+    all.select { |issue| issue["state"] == "open" }.sort_by { |issue| issue["number"].to_i }.each do |issue|
+      body = issue["body"].to_s
+      id = body[MARKER, 1] or next
+      next if phases.any? && !phases.include?(id[/\AP(\d+)/, 1].to_i)
+
+      task = by_id[id]
+      if task.nil? || task.done
+        out.puts "  ##{issue['number']} #{id}: #{task ? 'marked done in' : 'not in'} the phase files, left as is"
+        next
+      end
+
+      out.puts "  ##{issue['number']} #{id}: #{marker_report(task, carried)}"
+      fresh = with_marker(body, task)
+      next same += 1 if fresh == body
+
+      changed += 1
+      http.patch("/repos/#{repo}/issues/#{issue['number']}", { body: fresh }) unless dry
+    end
+    out.puts "plan-issues: #{dry ? 'would change' : 'changed'} #{changed}, already so #{same}"
+    0
+  end
+
+  def marker_report(task, carried)
+    if (marker = depends_marker(task))
+      unknown = task.depends.reject { |id| carried.include?(id) }
+      unknown.any? ? "#{marker}  WAITS FOREVER: no issue carries #{unknown.join(', ')}" : marker
+    else
+      said = depends_text(task).gsub(/[[:cntrl:]\s]+/, " ").strip
+      said.empty? ? "no marker" : "no marker (its Depends says: #{said.size > 90 ? "#{said[0, 89]}…" : said})"
+    end
+  end
+
   def existing_markers(http, repo)
-    markers, page = Set.new, 1
+    issues(http, repo).flat_map { |issue| issue["body"].to_s.scan(MARKER).flatten }.to_set
+  end
+
+  # Every issue of the repository, open and closed, without the pull requests.
+  def issues(http, repo)
+    found, page = [], 1
     loop do
-      issues = http.get("/repos/#{repo}/issues?state=all&type=issues&limit=50&page=#{page}")
-      issues.each { |issue| markers.merge(issue["body"].to_s.scan(MARKER).flatten) }
-      break if issues.size < 50
+      batch = http.get("/repos/#{repo}/issues?state=all&type=issues&limit=50&page=#{page}")
+      found.concat(batch)
+      break if batch.size < 50
 
       page += 1
     end
-    markers
+    found
   end
 
   def target(env)
