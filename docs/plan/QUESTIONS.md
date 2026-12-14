@@ -14,127 +14,8 @@ same PR.
 
 ## Open
 
-Q-13 to Q-21 came out of drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md), guide page
-A05). The wireframe draws each one's default.
-
-### Q-13 Where are areas edited when the Portfólio is off? (2026-12-11)
-
-Areas are Core (N-01, [spec/11](../spec/11-extensions.md) §2), but their only screen is the Áreas tab of the Portfólio,
-which the `processes` and `opportunities` extensions bring. With them off, areas have no editor, and "one editor per
-fact" rules out a second one.
-
-| Option | Trade-off |
-|---|---|
-| **A** The one editor is Configurações › Perfil › Áreas; the Portfólio tab lists areas with their numbers and links there | always reachable, one editor; one more click from the Portfólio ← **recommended** |
-| **B** The editor stays in the Portfólio tab; with it off, areas are edited only through the CLI and MCP | no new screen; the owner loses areas on screen |
-| **C** Áreas becomes its own page under Mais | one editor, but a page for a short list |
-| **D** Areas move into the extensions | breaks N-01: tasks and people use areas too |
-
-**Default until the owner answers:** A.
-
-### Q-14 Where does the owner ask Brain a question (/ask)? (2026-12-11)
-
-`/ask` is Core ([spec/11](../spec/11-extensions.md) §2), and [spec/05](../spec/05-memory.md) §4 defines its legs, but the
-area table in [spec/04](../spec/04-ui.md) §4 gives it no place.
-
-| Option | Trade-off |
-|---|---|
-| **A** Ir para (Cmd+K) › "Perguntar ao Brain": the answer opens in a panel, each part labelled with its leg and source | reachable from every page with no new nav entry ← **recommended** |
-| **B** A page `/perguntar` under Mais | a history of questions in one place; one more page |
-| **C** A box on Início | visible, but Início is already dense (E-08) |
-| **D** Only through the agent (MCP) | no UI work; the owner without an agent cannot ask |
-
-**Default until the owner answers:** A.
-
-### Q-15 Where does the owner see reports? (2026-12-11)
-
-The `reports` extension makes the week, recap, person and project reports and the dashboard snapshot
-([spec/11](../spec/11-extensions.md) §2), but no route shows them.
-
-| Option | Trade-off |
-|---|---|
-| **A** A page `/relatorios` under Mais, registered by `reports`: the list, open one, export | one obvious home; gone with the extension ← **recommended** |
-| **B** A tab in Planejamento | close to goals, but Planejamento is Core and the tab would come and go |
-| **C** Only as documents in Documentos | no new page; reports mix with originals |
-| **D** Only as exported files | nothing to read inside Brain |
-
-**Default until the owner answers:** A.
-
-### Q-16 How does the owner import from Brain 2 after the wizard? (2026-12-11)
-
-The import starts from the wizard's Boas-vindas ([spec/09](../spec/09-import-from-v2.md)). Nothing says how to run it
-later, for example after starting with the demo.
-
-| Option | Trade-off |
-|---|---|
-| **A** Configurações › Instância › "Importar do Brain 2", registered by `brain2_import` | always reachable while the extension is on ← **recommended** |
-| **B** Only by reopening the wizard at Boas-vindas | no new entry; hard to find |
-| **C** Only through the CLI | against L-03 (installing and moving in need no developer) |
-| **D** Import once only | the demo path then blocks the import |
-
-**Default until the owner answers:** A.
-
-### Q-17 Do a turned-off extension's records show in search? (2026-12-11)
-
-Turning an extension off keeps its data (spec/11, R14), but nothing says whether Ir para and search still find it.
-
-| Option | Trade-off |
-|---|---|
-| **A** They leave search; typing an exact code (`OPP-0003`) opens a page that says the area is off, with "Ligar" | search stays clean, nothing seems lost ← **recommended** |
-| **B** They stay in search, marked "desligada" | findable, but they lead to pages that cannot open |
-| **C** They leave search, and a code gives "não encontrado" | simplest; the owner may think the data is gone |
-| **D** The owner chooses per extension | a setting for a rare case |
-
-**Default until the owner answers:** A.
-
-### Q-18 What happens to an extension's pending Revisão items when it is turned off? (2026-12-11)
-
-| Option | Trade-off |
-|---|---|
-| **A** The turn-off dialog counts them ("3 itens esperam você"); they leave the queue and come back when it is turned on | nothing decided by accident, nothing lost ← **recommended** |
-| **B** Turning off waits until the queue is empty | safe, but the owner cannot turn it off now |
-| **C** They stay in the queue, read-only, marked "extensão desligada" | visible, but not actionable |
-| **D** They are discarded with a reason | loses work the agent did |
-
-**Default until the owner answers:** A.
-
-### Q-19 Does a door come back on when its extension is turned back on? (2026-12-11)
-
-| Option | Trade-off |
-|---|---|
-| **A** No: the door's consent is asked again | consent always matches what the owner sees now (ADR-0003) ← **recommended** |
-| **B** Yes: the earlier consent is restored | one click less; an old consent writes again with no fresh look |
-| **C** Restored, with a toast that says so | B with a notice |
-| **D** Ask once per door whether to remember | a setting for a rare case |
-
-**Default until the owner answers:** A.
-
-### Q-20 What is "Mostrar no Finder" called on Linux and Windows? (2026-12-11)
-
-[spec/04](../spec/04-ui.md) §4 names the macOS app; N-10 asks for the same product on all three systems.
-
-| Option | Trade-off |
-|---|---|
-| **A** "Mostrar na pasta" on every system | one string, true everywhere ← **recommended** |
-| **B** The label follows the system: Finder, Explorador de Arquivos, gerenciador de arquivos | familiar words; three strings and a platform switch in the view |
-| **C** Drop the action | one less thing to support; the owner loses a quick way to the file |
-| **D** Keep "Finder" everywhere | wrong on two systems |
-
-**Default until the owner answers:** A.
-
-### Q-21 Do extension pages get number keys? (2026-12-11)
-
-The number keys are 1 to 7 ([`keyboard.md`](../design/keyboard.md)); 5 is the Portfólio. Foco, Relatórios and
-user-made pages have none.
-
-| Option | Trade-off |
-|---|---|
-| **A** No: extension pages live under Mais and in Ir para, and never take a number | keys stay stable whatever is on ← **recommended** |
-| **B** 8 and 9 go to the first two extension pages, in install order | faster for two pages; keys move when extensions change |
-| **C** The owner assigns 8 and 9 | stable and fast; one more setting |
-| **D** Each extension declares its key | collisions between extensions |
-
-**Default until the owner answers:** A.
+None. Q-13 to Q-21, raised by drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md),
+guide page A05), were answered on 2026-12-14 and are under "Answered".
 
 ## Interpretations waiting for the owner's nod
 
@@ -152,6 +33,7 @@ the owner says otherwise.
 | [ADR-0007](../adr/0007-google-through-the-agents-connector.md) §6 | *(Superseded by N-12: the on-demand copy is dropped.)* The weekly backup reaches Drive through a Google Drive for desktop folder | J-04 |
 | [ADR-0010](../adr/0010-extensions.md) | The list of extension points, the manifest's shape, the slugs (`processes`, `opportunity_drive`…), `extension` as the code name, Liquid for templates and an object-free formula evaluator | N-01 … N-12 |
 | [spec/06](../spec/06-doors.md) §3, [spec/07](../spec/07-agents-and-pipeline.md) §5 | Auto-sync no longer removes focus blocks of closed tasks by itself. It lists them, and the owner confirms, because D-10 forbids unattended calendar writes | D-10, J-01 |
+| [`keyboard.md`](../design/keyboard.md) § Number keys | Q-21's "we add a default": the Core pages keep `1`–`7`; an extension page that registers a page gets the next free key of `8`, `9`, `0`, in the order the extensions were turned on, and none when all three are taken. The owner can reassign or clear any key, Core ones included, in one editor (Configurações › Atalhos); a key he set never moves when extensions come and go | O-09 (Q-21), E-05 |
 
 ## Answered
 
@@ -404,3 +286,154 @@ list (and exit 4 on the old range). Forgejo's `main` moved from `624b9d4` to `90
 the branch protection lifted for the push only and restored identical. 59 SHAs changed; the old ones are in
 [`../reports/q26-sha-map.txt`](../reports/q26-sha-map.txt), and a bundle of the old `main` is kept on the host. No PR was
 open.
+
+### Q-13 Where are areas edited when the Portfólio is off? (2026-12-11)
+
+Areas are Core (N-01, [spec/11](../spec/11-extensions.md) §2), but their only screen is the Áreas tab of the Portfólio,
+which the `processes` and `opportunities` extensions bring. With them off, areas have no editor, and "one editor per
+fact" rules out a second one.
+
+| Option | Trade-off |
+|---|---|
+| **A** The one editor is Configurações › Perfil › Áreas; the Portfólio tab lists areas with their numbers and links there | always reachable, one editor; one more click from the Portfólio ← **recommended** |
+| **B** The editor stays in the Portfólio tab; with it off, areas are edited only through the CLI and MCP | no new screen; the owner loses areas on screen |
+| **C** Áreas becomes its own page under Mais | one editor, but a page for a short list |
+| **D** Areas move into the extensions | breaks N-01: tasks and people use areas too |
+
+**Default until the owner answers:** A.
+
+**Answer: A (the owner, 2026-12-14).** Configurações › Perfil › Áreas is the one editor; the Portfólio's Áreas tab lists
+the areas with their numbers and links there. Ruling O-01.
+
+### Q-14 Where does the owner ask Brain a question (/ask)? (2026-12-11)
+
+`/ask` is Core ([spec/11](../spec/11-extensions.md) §2), and [spec/05](../spec/05-memory.md) §4 defines its legs, but the
+area table in [spec/04](../spec/04-ui.md) §4 gives it no place.
+
+| Option | Trade-off |
+|---|---|
+| **A** Ir para (Cmd+K) › "Perguntar ao Brain": the answer opens in a panel, each part labelled with its leg and source | reachable from every page with no new nav entry ← **recommended** |
+| **B** A page `/perguntar` under Mais | a history of questions in one place; one more page |
+| **C** A box on Início | visible, but Início is already dense (E-08) |
+| **D** Only through the agent (MCP) | no UI work; the owner without an agent cannot ask |
+
+**Default until the owner answers:** A.
+
+**Answer: A and D (the owner, 2026-12-14), and a conversation, not one prompt.** His words: "under A, we need to be able
+to chat back to the agent. Not just ONE prompt, but establish a conversation." Ir para (Cmd+K) › "Perguntar ao Brain"
+opens a panel that holds a conversation: each follow-up continues the same thread, and every answer still labels each
+part with its leg and source ("Não consta" stays valid). The same conversation is reachable through the agent (MCP).
+Ruling O-02, amending K-04.
+
+### Q-15 Where does the owner see reports? (2026-12-11)
+
+The `reports` extension makes the week, recap, person and project reports and the dashboard snapshot
+([spec/11](../spec/11-extensions.md) §2), but no route shows them.
+
+| Option | Trade-off |
+|---|---|
+| **A** A page `/relatorios` under Mais, registered by `reports`: the list, open one, export | one obvious home; gone with the extension ← **recommended** |
+| **B** A tab in Planejamento | close to goals, but Planejamento is Core and the tab would come and go |
+| **C** Only as documents in Documentos | no new page; reports mix with originals |
+| **D** Only as exported files | nothing to read inside Brain |
+
+**Default until the owner answers:** A.
+
+**Answer: A (the owner, 2026-12-14).** A page `/relatorios` under Mais, registered by `reports`: the list, open one,
+export. Ruling O-03.
+
+### Q-16 How does the owner import from Brain 2 after the wizard? (2026-12-11)
+
+The import starts from the wizard's Boas-vindas ([spec/09](../spec/09-import-from-v2.md)). Nothing says how to run it
+later, for example after starting with the demo.
+
+| Option | Trade-off |
+|---|---|
+| **A** Configurações › Instância › "Importar do Brain 2", registered by `brain2_import` | always reachable while the extension is on ← **recommended** |
+| **B** Only by reopening the wizard at Boas-vindas | no new entry; hard to find |
+| **C** Only through the CLI | against L-03 (installing and moving in need no developer) |
+| **D** Import once only | the demo path then blocks the import |
+
+**Default until the owner answers:** A.
+
+**Answer: A (the owner, 2026-12-14).** Configurações › Instância › "Importar do Brain 2", registered by `brain2_import`.
+Ruling O-04.
+
+### Q-17 Do a turned-off extension's records show in search? (2026-12-11)
+
+Turning an extension off keeps its data (spec/11, R14), but nothing says whether Ir para and search still find it.
+
+| Option | Trade-off |
+|---|---|
+| **A** They leave search; typing an exact code (`OPP-0003`) opens a page that says the area is off, with "Ligar" | search stays clean, nothing seems lost ← **recommended** |
+| **B** They stay in search, marked "desligada" | findable, but they lead to pages that cannot open |
+| **C** They leave search, and a code gives "não encontrado" | simplest; the owner may think the data is gone |
+| **D** The owner chooses per extension | a setting for a rare case |
+
+**Default until the owner answers:** A.
+
+**Answer: A (the owner, 2026-12-14).** A turned-off extension's records leave search and Ir para; typing an exact code
+(`OPP-0003`) opens a page that says the area is off, with "Ligar". Ruling O-05.
+
+### Q-18 What happens to an extension's pending Revisão items when it is turned off? (2026-12-11)
+
+| Option | Trade-off |
+|---|---|
+| **A** The turn-off dialog counts them ("3 itens esperam você"); they leave the queue and come back when it is turned on | nothing decided by accident, nothing lost ← **recommended** |
+| **B** Turning off waits until the queue is empty | safe, but the owner cannot turn it off now |
+| **C** They stay in the queue, read-only, marked "extensão desligada" | visible, but not actionable |
+| **D** They are discarded with a reason | loses work the agent did |
+
+**Default until the owner answers:** A.
+
+**Answer: A (the owner, 2026-12-14).** The turn-off dialog counts the extension's pending Revisão items ("3 itens
+esperam você"); they leave the queue and come back when it is turned on. Ruling O-06.
+
+### Q-19 Does a door come back on when its extension is turned back on? (2026-12-11)
+
+| Option | Trade-off |
+|---|---|
+| **A** No: the door's consent is asked again | consent always matches what the owner sees now (ADR-0003) ← **recommended** |
+| **B** Yes: the earlier consent is restored | one click less; an old consent writes again with no fresh look |
+| **C** Restored, with a toast that says so | B with a notice |
+| **D** Ask once per door whether to remember | a setting for a rare case |
+
+**Default until the owner answers:** A.
+
+**Answer: B (the owner, 2026-12-14).** When an extension is turned back on, its doors' earlier consent is restored. This
+does not touch ADR-0003's item-by-item approval: each door run is still approved on its exact payload; only the door's
+switched-on state comes back. Ruling O-07, which amends spec/11 §4's "asks each door's consent" for a turn-back-on.
+
+### Q-20 What is "Mostrar no Finder" called on Linux and Windows? (2026-12-11)
+
+[spec/04](../spec/04-ui.md) §4 names the macOS app; N-10 asks for the same product on all three systems.
+
+| Option | Trade-off |
+|---|---|
+| **A** "Mostrar na pasta" on every system | one string, true everywhere ← **recommended** |
+| **B** The label follows the system: Finder, Explorador de Arquivos, gerenciador de arquivos | familiar words; three strings and a platform switch in the view |
+| **C** Drop the action | one less thing to support; the owner loses a quick way to the file |
+| **D** Keep "Finder" everywhere | wrong on two systems |
+
+**Default until the owner answers:** A.
+
+**Answer: A (the owner, 2026-12-14).** "Mostrar na pasta" on every system. Ruling O-08.
+
+### Q-21 Do extension pages get number keys? (2026-12-11)
+
+The number keys are 1 to 7 ([`keyboard.md`](../design/keyboard.md)); 5 is the Portfólio. Foco, Relatórios and
+user-made pages have none.
+
+| Option | Trade-off |
+|---|---|
+| **A** No: extension pages live under Mais and in Ir para, and never take a number | keys stay stable whatever is on ← **recommended** |
+| **B** 8 and 9 go to the first two extension pages, in install order | faster for two pages; keys move when extensions change |
+| **C** The owner assigns 8 and 9 | stable and fast; one more setting |
+| **D** Each extension declares its key | collisions between extensions |
+
+**Default until the owner answers:** A.
+
+**Answer: the owner's own option (2026-12-14).** His words: "Allow users to edit the assigned number to each page. We
+add a default, but the user is free to change at his will." Every page in the nav has a number key; Brain sets the
+defaults and the owner can change any of them. Ruling O-09, amending E-05. The default for an extension page is an
+interpretation (see "Interpretations waiting for the owner's nod").

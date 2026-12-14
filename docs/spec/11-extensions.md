@@ -110,7 +110,7 @@ egress: []                   # https hosts, only when not through the agent
 
    | The owner | What happens |
    |---|---|
-   | turns on an extension | the screen shows the chain of what it needs, turns it on in order with one click, shows the summed permissions and asks each door's consent |
+   | turns on an extension | the screen shows the chain of what it needs, turns it on in order with one click, shows the summed permissions and asks each door's consent the first time; turned back on, a door's earlier consent is restored (O-07) |
    | turns off a dependency | its dependents turn off first, with a warning; all data is kept |
    | turns a dependency back on | dependents stay off until he turns them on; they then catch up on the events they missed |
    | removes a dependency | refused while dependents are installed, or "remover os dois" |

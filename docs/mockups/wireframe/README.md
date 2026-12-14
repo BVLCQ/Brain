@@ -29,8 +29,10 @@ in the browser and nothing is uploaded. Start with the guide column (A01 to A05)
 | H | The extension platform: installed list, store, install, chains, turning off, building with an agent, developer mode |
 | I, K | The 12-step setup wizard, the Brain 2 import (an extension), states and failures |
 
-The questions the drawing raised are [`QUESTIONS.md`](../../plan/QUESTIONS.md) Q-13 to Q-21. Until the owner answers,
-each screen shows the recommended default.
+The questions the drawing raised are [`QUESTIONS.md`](../../plan/QUESTIONS.md) Q-13 to Q-21, answered on 2026-12-14
+(rulings O-01 to O-09). Each screen shows the recommended default; three answers differ from it and the drawing is not
+redrawn yet: /ask is a conversation (O-02), a door's consent is restored when its extension is turned back on (O-07),
+and every page's number key can be changed (O-09).
 
 ## Changing it
 

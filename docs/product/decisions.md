@@ -110,7 +110,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | E-02 | A shortcut presses the visible control (Fizzy's `hotkey` controller). A test fails if an action has no key, or if a key has no visible control. |
 | E-03 | Shortcuts are discoverable. Holding Shift shows keycaps next to controls, `?` opens the cheat sheet, and keys appear in tooltips and menus. |
 | E-04 | The jump menu opens with **⌘K only** (Ctrl+K outside macOS). It goes to any screen, finds any record by ID or title, and runs any action. There is no J and no ⌘J. |
-| E-05 | Navigation keys: number keys for the main areas; j/k or the arrows in lists; Enter opens; Esc closes or goes back; single letters act on the focused item; ⌘↵ saves. |
+| E-05 | *(Amended by O-09, Q-21, 2026-12-14: every page's number key is a default the owner can change.)* Navigation keys: number keys for the main areas; j/k or the arrows in lists; Enter opens; Esc closes or goes back; single letters act on the focused item; ⌘↵ saves. |
 | E-06 | Tab is for focus, which keeps the app accessible. Areas move to the number keys and the sidebar. |
 | E-07 | No TUI. Every flow that exists only in the TUI today gets a web screen and keys. |
 | E-08 | Início uses the **Cockpit** layout (mockup direction A). The first "Precisa de você" item is expanded, and Planejamento gains a "Fora do plano" section. *(also Brain 2)* |
@@ -213,7 +213,7 @@ export destination belongs to `google`, and the opportunity folders and one-page
 | K-01 | *(Amended by N-11: no team hub link in Brain 3.)* Ported: the planning tree, progress (computed, shown beside the declared value), health, lateness and the structural gate. Later it links to the team hub. |
 | K-02 | *(Amended by N-02: the official `processes` and `opportunities` extensions.)* Ported: the portfolio. That is processes with hours per month; opportunities with 7 stages plus `em-espera` and `descartada`; ICE suggested then confirmed, with the rubric; promotion behind the gate; areas; and playbook links. Later it links to the team hub. |
 | K-03 | *(Amended by N-02: the brief stays in the Core; week, recap and the reports are the official `reports` extension.)* Ported: the narratives. That is the brief, week, recap, map, timeline, decisions, wins, people and record pages. |
-| K-04 | Ported: /ask. It goes index, then document, then original, and cites source and provenance. "Não consta" is a valid answer. |
+| K-04 | *(Amended by O-02, Q-14, 2026-12-14: /ask is a conversation, in Ir para and through the agent.)* Ported: /ask. It goes index, then document, then original, and cites source and provenance. "Não consta" is a valid answer. |
 | K-05 | *(Amended by N-02: part of the `opportunities` extension.)* Ported: the opportunity map export, a dated file made to share. |
 
 ## L. Brain 2 defects and how Brain 3 answers them
@@ -276,3 +276,20 @@ answers on 2026-12-11 (Q-10). The contract is [`spec/11`](../spec/11-extensions.
 | N-11 | *(Rewritten 2026-12-11, Q-23.)* **Nothing in the plan is deferred.** Media transcription: the owner's agent transcribes with its own tools, and Brain receives the text (G-11). The decider: local on MLX on Macs with Apple Silicon, hosted on every other system, in `hindsight` (H-07, L-15). Memory providers: the Core ships the contract, `hindsight` and the mode `none`; any other provider is a community extension, outside the plan. The team hub client and phone access are outside the plan; each may come later as a new extension that only adds. |
 | N-12 | *Dropped:* the on-demand backup copy to Drive through the agent (J-04). Pointing the backup folder at a Google Drive for desktop folder covers it with no credentials. |
 | N-13 | **Brain 3 ships complete** (2026-12-11, Q-23). Everything in the plan is built in this implementation, with no placeholder, no "later" leg and no temporary behaviour that a later version replaces. A later version only adds (a new extension or feature) and never changes what shipped. The plan's phase numbers are its order of execution. |
+
+## O. Screens the wireframe raised (2026-12-14)
+
+Drawing every screen raised nine questions (Q-13 to Q-21, [`QUESTIONS.md`](../plan/QUESTIONS.md)). The owner answered
+them on 2026-12-14; six took the recommendation, and Q-14, Q-19 and Q-21 did not.
+
+| ID | Decision |
+|---|---|
+| O-01 | Areas have one editor, Configurações › Perfil › Áreas. The Portfólio's Áreas tab lists them with their numbers and links there (Q-13). |
+| O-02 | **/ask is a conversation.** Ir para (Cmd+K) › "Perguntar ao Brain" opens a panel where the owner keeps asking follow-ups in the same thread, and every answer labels each part with its leg and source ("Não consta" stays valid). The same conversation is reachable through the agent (MCP) (Q-14, A and D). |
+| O-03 | Reports live on a page `/relatorios` under Mais, registered by `reports`: the list, open one, export (Q-15). |
+| O-04 | Importing from Brain 2 after the wizard: Configurações › Instância › "Importar do Brain 2", registered by `brain2_import` (Q-16). |
+| O-05 | A turned-off extension's records leave search and Ir para; an exact code (`OPP-0003`) opens a page that says the area is off, with "Ligar" (Q-17). |
+| O-06 | Turning an extension off counts its pending Revisão items in the dialog ("3 itens esperam você"); they leave the queue and come back when it is turned on (Q-18). |
+| O-07 | **Turning an extension back on restores its doors' earlier consent** (Q-19, B). Each door run is still approved item by item on its exact payload (ADR-0003); only the door's switched-on state comes back. |
+| O-08 | "Mostrar na pasta" is the label on every system (Q-20). |
+| O-09 | **Every page's number key is editable.** Brain sets a default for each page and the owner can change any of them at will (Q-21). The extension-page default is an interpretation in `QUESTIONS.md`. |
