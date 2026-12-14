@@ -35,10 +35,20 @@ Rules:
 
 - An `IdSequence` row per prefix is bumped inside the creating transaction. A code is never reused, even after a
   drop, merge or delete. The importer seeds each sequence at Brain 2's maximum plus one (C-04).
+  - A deliverable's sequence is its project's code: `PROJ-3` numbers `PROJ-3.1`, `PROJ-3.2`….
+  - A record created with a code it already has (the importer's Brain 2 codes) claims it: the sequence continues
+    after the highest code claimed.
+  - The code is never written again after the create (`attr_readonly`).
 - `MSG-` exists only in imported history. Brain 3 has no messages feature (J-02).
 - Legacy input forms are accepted everywhere a code is: routes, CLI, MCP, search and the jump menu. They are
   translated on input and never stored: `A-0146` → `TASK-0146`, `D-` → `DEC-`, `E-` → `WIN-`, `R-` → `PROP-`,
   `M-` → `MSG-`, `S-` → `PUB-`, `F-` → `FOCUS-`, `G1` → `GOAL-1`, `P3` → `PROJ-3`, `P3.2` → `PROJ-3.2`.
+  - `Codes.parse` (Brain 2's `ids.normalize`) takes any letter case, any zero padding and surrounding whitespace
+    (Unicode separators included), and answers the current form, or nothing for a value that is not a code. Unlike
+    Brain 2, `GOAL-1.2` is not a code: only a project has deliverables.
+  - Records use their code as `to_param` and are found with `find_by_code!`, which takes any form. Routes constrain
+    `:id` with `Codes.pattern(prefix)`, which matches the prefix's current and legacy forms and keeps the dot of
+    `PROJ-3.2` in the code.
 - "eu", in any letter case, resolves to the owner in any person field.
 
 ## 2. Provenance and dates (C-05)
