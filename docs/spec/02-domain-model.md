@@ -111,6 +111,16 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 - `PersonAlias` has the person, the alias and its folded form. Resolution follows Brain 2's resolver. An ambiguous
   identity raises `ambiguous` with candidates and never guesses. Never create a second record for someone who
   already has one.
+  - `Person.resolve` (Brain 2's `people.resolve` behind the CLI's `_resolve_people`): "eu" is the owner; an exact
+    slug wins; then an exact folded name, slug, alias or e-mail; then the people one of whose names has, for every
+    word of the query, a word starting with it (a leading `@` and trailing dots dropped). One match resolves, none
+    raises `not_found`, several raise `ambiguous` with the candidates' slugs. `Person.candidates_for` lists them.
+  - Folding is Brain 2's `util.fold` (`Folding.fold`): compatibility decomposition, no accents, lowercase, every run
+    of whitespace (U+0085, U+2028 and U+2029 included) collapsed.
+  - Unlike Brain 2, a query with no words left (`...`) matches nobody, not everybody.
+  - A merged person resolves to the one who absorbed them (`merged_into`, followed to the end).
+  - The owner flag is read-only once created, a unique partial index backs "exactly one", and the owner cannot be
+    deleted. The slug `eu` is the owner's word, so no other person may take it.
 - Merging people is an owner act, and it is undoable.
 
 ### Tasks
@@ -225,7 +235,10 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 - `Evidence` has a kind (`tracker_done`, `pr_merged`, `meeting_happened`, `owner_said`), a ref (an original or
   snapshot), a quote and details. See [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md).
 - `Approval` has: approvable (polymorphic), presence, via (`ui`, `cli`, `mcp`), quote and payload digest.
-- `AccessToken` has: harness, scopes, digest, last used, revoked. `AutoSyncRun` has: token, schedule, steps with
+- `AccessToken` has: harness, scopes (`read`, `write`, `relay`; at least one), digest, last used, expiry, revoked.
+  Only the SHA-256 digest is stored; the token exists once, on the record that issued it. Issuing and revoking
+  record `access_token_issued` and `access_token_revoked` (with the scopes, never the token). Revoking is
+  irreversible: the agent gets a new token. `AutoSyncRun` has: token, schedule, steps with
   results, and status.
 - `Harness` has: agent kind, MCP registered, CLI installed, hook installed, last seen.
 - `Source` (the Fontes screen) has: kind, key, window, enabled, last pull, consecutive failures, last error.
@@ -234,14 +247,18 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   resumable action.
 - Settings:
   - `Profile` is the curated "sobre você" text plus name, role and e-mail;
-  - `Shift` is a weekday, a start and an end, with several per day allowed (B-14);
+  - `Shift` is an ISO weekday (1 = Monday … 7 = Sunday), a start and an end as wall-clock `HH:MM`, with several per
+    day allowed (B-14); a shift that ends before it starts runs past midnight;
   - `MemorySetup` holds the mode, the providers per slot, the models per operation and the consent;
   - `DoorSetting` holds each door's switch and its destinations;
   - `Preference` holds the theme, export defaults and similar.
 
   The time zone is the machine's current one, read on boot and on every request, and never stored as a setting
   (B-14).
-- `Credential` holds encrypted secrets ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)).
+- `Credential` holds encrypted secrets ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)): a unique key
+  (`llm`, `github`…) and `encrypts :value`. The value never leaves through `as_json`, `inspect` or the logs
+  (`filter_attributes`, and `credential.value` in `filter_parameters`). Development and test checkouts use fixed
+  keys that protect nothing real; an installed instance reads its own from its credentials.
 - `EgressEntry` is the egress register.
 
 ## 5. Search

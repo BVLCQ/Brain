@@ -1,0 +1,14 @@
+mari:
+  person: marina_demo
+  name: Mari-demo
+  folded_name: mari-demo
+
+marina_chef:
+  person: marina_demo
+  name: Chef-demo
+  folded_name: chef-demo
+
+heitor_chef:
+  person: heitor_demo
+  name: Chef-demo
+  folded_name: chef-demo

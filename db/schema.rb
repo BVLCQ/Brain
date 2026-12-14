@@ -10,7 +10,37 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_202323) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_211100) do
+  create_table "access_tokens", force: :cascade do |t|
+    t.integer "harness_id"
+    t.string "token_digest", null: false
+    t.json "scopes", default: [], null: false
+    t.datetime "last_used_at"
+    t.datetime "expires_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["harness_id"], name: "index_access_tokens_on_harness_id"
+    t.index ["token_digest"], name: "index_access_tokens_on_token_digest", unique: true
+  end
+
+  create_table "credentials", force: :cascade do |t|
+    t.string "key", null: false
+    t.text "value", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_credentials_on_key", unique: true
+  end
+
+  create_table "door_settings", force: :cascade do |t|
+    t.string "door", null: false
+    t.boolean "enabled", default: false, null: false
+    t.json "destinations", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["door"], name: "index_door_settings_on_door", unique: true
+  end
+
   create_table "events", force: :cascade do |t|
     t.string "action", null: false
     t.string "eventable_type"
@@ -33,6 +63,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_202323) do
     t.index ["undoes_event_id"], name: "index_events_on_undoes_event_id"
   end
 
+  create_table "harnesses", force: :cascade do |t|
+    t.string "slug", null: false
+    t.string "name", null: false
+    t.string "agent_kind", null: false
+    t.boolean "mcp_registered", default: false, null: false
+    t.boolean "cli_installed", default: false, null: false
+    t.boolean "hook_installed", default: false, null: false
+    t.datetime "last_seen_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_harnesses_on_slug", unique: true
+  end
+
   create_table "id_sequences", force: :cascade do |t|
     t.string "prefix", null: false
     t.integer "last_number", default: 0, null: false
@@ -41,7 +84,93 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_202323) do
     t.index ["prefix"], name: "index_id_sequences_on_prefix", unique: true
   end
 
+  create_table "memory_setups", force: :cascade do |t|
+    t.string "mode", default: "embed", null: false
+    t.json "providers", default: {}, null: false
+    t.json "models", default: {}, null: false
+    t.json "consents", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "people", force: :cascade do |t|
+    t.string "slug", null: false
+    t.string "name", null: false
+    t.string "role"
+    t.string "relation"
+    t.string "email"
+    t.boolean "owner", default: false, null: false
+    t.integer "merged_into_id"
+    t.date "last_interaction_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["merged_into_id"], name: "index_people_on_merged_into_id"
+    t.index ["owner"], name: "index_people_on_owner", unique: true, where: "owner"
+    t.index ["slug"], name: "index_people_on_slug", unique: true
+  end
+
+  create_table "person_aliases", force: :cascade do |t|
+    t.integer "person_id", null: false
+    t.string "name", null: false
+    t.string "folded_name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["folded_name"], name: "index_person_aliases_on_folded_name"
+    t.index ["person_id", "folded_name"], name: "index_person_aliases_on_person_id_and_folded_name", unique: true
+    t.index ["person_id"], name: "index_person_aliases_on_person_id"
+  end
+
+  create_table "preferences", force: :cascade do |t|
+    t.string "theme", default: "auto", null: false
+    t.json "export_defaults", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "profiles", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "role"
+    t.string "email"
+    t.text "about"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "repositories", force: :cascade do |t|
+    t.string "path", null: false
+    t.string "last_commit_seen"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["path"], name: "index_repositories_on_path", unique: true
+  end
+
+  create_table "shifts", force: :cascade do |t|
+    t.integer "weekday", null: false
+    t.string "start_time", null: false
+    t.string "end_time", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["weekday", "start_time"], name: "index_shifts_on_weekday_and_start_time"
+  end
+
+  create_table "sources", force: :cascade do |t|
+    t.string "kind", null: false
+    t.string "key", null: false
+    t.string "window"
+    t.boolean "enabled", default: true, null: false
+    t.json "read_tools", default: [], null: false
+    t.datetime "last_pulled_at"
+    t.integer "consecutive_failures", default: 0, null: false
+    t.text "last_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind", "key"], name: "index_sources_on_kind_and_key", unique: true
+  end
+
+  add_foreign_key "access_tokens", "harnesses"
   add_foreign_key "events", "events", column: "undoes_event_id"
+  add_foreign_key "people", "people", column: "merged_into_id"
+  add_foreign_key "person_aliases", "people"
 
   # Triggers defined in this database (SQLite only).
   execute <<~'SQL' # events_refuse_delete

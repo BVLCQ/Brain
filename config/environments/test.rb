@@ -42,4 +42,9 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+  # Active Record encryption (ADR-0004). An installed Brain reads its keys from its own instance credentials; a
+  # test checkout has no master key, so it uses fixed keys that protect nothing real (tests only).
+  config.active_record.encryption.primary_key = "brain-test-only-primary-key"
+  config.active_record.encryption.deterministic_key = "brain-test-only-deterministic-key"
+  config.active_record.encryption.key_derivation_salt = "brain-test-only-key-derivation-salt"
 end

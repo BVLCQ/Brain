@@ -1,0 +1,10 @@
+# The baker works before dawn and again at night (B-14: several shifts a day).
+monday_dawn:
+  weekday: 1
+  start_time: "04:00"
+  end_time: "11:00"
+
+monday_night:
+  weekday: 1
+  start_time: "22:00"
+  end_time: "23:30"

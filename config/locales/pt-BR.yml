@@ -10,6 +10,25 @@ pt-BR:
       forbidden_presence: "Esta presença não pode fazer isso."
       gate_required: "Precisa da aprovação do dono."
       door_closed: "Esta porta está fechada ou o destino não é permitido."
+  people:
+    resolve:
+      not_found: "pessoa '%{value}' não encontrada — registre a pessoa primeiro"
+      ambiguous: "'%{value}' é ambíguo: %{candidates} — pergunte ao dono"
+  activerecord:
+    errors:
+      models:
+        person:
+          attributes:
+            base:
+              owner_kept: "O dono do Brain não pode ser apagado."
+        shift:
+          attributes:
+            end_time:
+              same_as_start: "O turno precisa terminar em outro horário que não o do início."
+        source:
+          attributes:
+            window:
+              too_long: "A janela vai até 14 dias."
   events:
     refusals:
       unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"

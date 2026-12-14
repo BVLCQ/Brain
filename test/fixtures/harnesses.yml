@@ -1,0 +1,6 @@
+claude_code:
+  slug: claude-code
+  name: Claude Code
+  agent_kind: claude-code
+  mcp_registered: true
+  cli_installed: true

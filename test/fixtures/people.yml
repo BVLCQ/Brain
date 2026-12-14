@@ -1,0 +1,33 @@
+# The bakery cast ("Forno & Farinha", AGENTS.md). Fictional, reused forever.
+voce:
+  slug: voce
+  name: Você (demo)
+  role: sócio-padeiro
+  relation: dono
+  owner: true
+
+marina_demo:
+  slug: marina-demo
+  name: Marina-demo
+  role: sócia, chef de confeitaria
+  relation: sócia
+  email: marina-demo@example.com
+
+heitor_demo:
+  slug: heitor-demo
+  name: Heitor-demo
+  role: padeiro-chefe
+  relation: equipe
+
+sonia_demo:
+  slug: sonia-demo
+  name: Sônia-demo Contadora
+  role: contadora externa
+  relation: externa
+  email: sonia-demo@example.com
+
+caio_demo:
+  slug: caio-demo
+  name: Caio-demo
+  role: empreiteiro da reforma
+  relation: externo
