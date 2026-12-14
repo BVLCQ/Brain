@@ -27,7 +27,7 @@ tree as a working model, but it does need originals that are:
    to the original.
 5. Snapshots that agents save (G-02) are originals of kind `connectors`, with a stable `key` and content-hash
    deduplication, as in Brain 2's `snapshot`.
-6. "Mostrar no Finder" and "Baixar" work from the reader. A Markdown export of any view links to its originals by
+6. "Mostrar na pasta" (the label on every system, O-08) and "Baixar" work from the reader. A Markdown export of any view links to its originals by
    code, not by internal path.
 
 ## Consequences

@@ -51,6 +51,33 @@ class BoardTest < ActiveSupport::TestCase
     assert_includes layout_text(@screens.fetch("cfg-aparencia")), "Instalar como app"
   end
 
+  test "the reader's reveal is \"Mostrar na pasta\" on every system (O-08)" do
+    @board.fetch("screens").each do |screen|
+      assert_no_match(/Mostrar no Finder/, [ layout_text(screen), *screen["rules"] ].join("\n"), screen["id"])
+    end
+    assert_includes layout_text(@screens.fetch("leitor")), "Mostrar na pasta"
+  end
+
+  test "areas are edited only in Configurações › Perfil › Áreas (O-01)" do
+    areas = @screens.fetch("areas")
+
+    assert_empty areas.fetch("layout").first.fetch("items"), "the Portfólio's Áreas tab must not create areas"
+    assert_includes layout_text(areas), "Configurações › Perfil › Áreas"
+    %w[Áreas Nova\ área].each { |word| assert_includes layout_text(@screens.fetch("cfg-perfil")), word }
+  end
+
+  test "the pages and actions the wireframe's rulings add are on the board (O-02, O-03, O-04, O-09)" do
+    assert_includes layout_text(@screens.fetch("ir-para")), "Perguntar ao Brain"
+    assert_includes layout_text(@screens.fetch("cfg-instancia")), "Importar do Brain 2"
+    { "perguntar" => "/", "relatorios" => "/relatorios", "cfg-atalhos" => "/configuracoes/atalhos" }.each do |id, route|
+      screen = @screens[id]
+
+      assert screen, "board.json has no #{id} screen"
+      assert_equal route, screen["route"]
+      assert_equal "planned", screen["status"]
+    end
+  end
+
   test "the installed app's offline page is on the board" do
     offline = @board.fetch("screens").find { |screen| layout_text(screen).include?("O Brain está parado") }
 

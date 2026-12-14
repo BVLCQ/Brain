@@ -88,7 +88,8 @@
       "rules": [
         "Nav comes from one source (lib/nav.rb) for sidebar and mobile drawer.",
         "One banner at a time, highest priority wins.",
-        "Never a command line on screen (L-07)."
+        "Never a command line on screen (L-07).",
+        "Every page's number key is a default the owner can change in Configurações › Atalhos (O-09)."
       ],
       "layout": [
         {
@@ -133,10 +134,11 @@
       "route": "/",
       "access": "signed-in",
       "status": "planned",
-      "purpose": "From anywhere, the owner types to go to a screen, open a record by code or title (legacy codes too), or run an action.",
+      "purpose": "From anywhere, the owner types to go to a screen, open a record by code or title (legacy codes too), run an action, or ask Brain a question (O-02).",
       "rules": [
         "Enter opens, Cmd+Enter runs the highlighted action.",
-        "Ranked like Brain 2's search."
+        "Ranked like Brain 2's search.",
+        "A turned-off extension's records leave the results; an exact code opens a page that says the area is off, with \"Ligar\" (O-05)."
       ],
       "layout": [
         {
@@ -173,8 +175,40 @@
           "kind": "list",
           "items": [
             "Nova tarefa  n",
-            "Sincronizar agora"
+            "Sincronizar agora",
+            "Perguntar ao Brain"
           ]
+        }
+      ]
+    },
+    {
+      "id": "perguntar",
+      "title": "Perguntar ao Brain (Cmd+K)",
+      "route": "/",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "From Ir para, the owner asks Brain a question and keeps asking follow-ups in the same conversation; the same conversation is reachable through the agent (O-02).",
+      "rules": [
+        "Each follow-up continues the same thread.",
+        "Every answer labels each part with its leg and source; \"Não consta\" is a valid answer.",
+        "Answers are agent text: escaped."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Perguntar ao Brain",
+          "items": []
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Você: O que ficou decidido sobre o segundo ponto?",
+            "Brain: DEC-0005 · registros · Reunião dos números (SRC-0042)"
+          ]
+        },
+        {
+          "kind": "field",
+          "text": "Continuar a conversa…"
         }
       ]
     },
@@ -1184,23 +1218,27 @@
       "route": "/portfolio/areas",
       "access": "signed-in",
       "status": "planned",
-      "purpose": "The owner keeps the list of areas that group processes and opportunities.",
+      "purpose": "The owner sees the areas that group processes and opportunities, with their numbers; their one editor is Configurações › Perfil › Áreas (O-01).",
       "layout": [
         {
           "kind": "header",
           "text": "Áreas",
-          "items": [
-            "Nova"
-          ]
+          "items": []
         },
         {
           "kind": "table",
           "items": [
+            "Nº",
             "Área",
             "Processos",
             "Oportunidades",
             "Apelidos"
           ]
+        },
+        {
+          "kind": "button",
+          "text": "Editar em Configurações › Perfil › Áreas",
+          "primary": false
         }
       ]
     },
@@ -1261,7 +1299,7 @@
       "purpose": "The owner reads a source two ways, the original and the agent's summary, and sees what came out of it.",
       "visit": "/documentos/SRC-0042",
       "rules": [
-        "Mostrar no Finder only reveals; it never runs a file.",
+        "Mostrar na pasta (the label on every system, O-08) only reveals; it never runs a file.",
         "Summary is agent text: escaped."
       ],
       "layout": [
@@ -1269,7 +1307,7 @@
           "kind": "header",
           "text": "SRC-0042",
           "items": [
-            "Mostrar no Finder"
+            "Mostrar na pasta"
           ]
         },
         {
@@ -1634,6 +1672,31 @@
       ]
     },
     {
+      "id": "relatorios",
+      "title": "Relatórios",
+      "route": "/relatorios",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner lists the reports the reports extension makes, opens one and exports it; the page sits under Mais and is gone while reports is off (O-03).",
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Relatórios",
+          "items": [
+            "Exportar"
+          ]
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Relatório",
+            "Período",
+            "Gerado em"
+          ]
+        }
+      ]
+    },
+    {
       "id": "cfg",
       "title": "Configurações · Visão geral",
       "route": "/configuracoes",
@@ -1712,7 +1775,7 @@
       "route": "/configuracoes/perfil",
       "access": "signed-in",
       "status": "planned",
-      "purpose": "The owner keeps who he is and how to call him; changes the agent proposes from documents wait for him to apply.",
+      "purpose": "The owner keeps who he is and how to call him, and the areas (the one editor, O-01: it works with the portfolio extensions off); changes the agent proposes from documents wait for him to apply.",
       "layout": [
         {
           "kind": "header",
@@ -1728,6 +1791,23 @@
             "Papel",
             "E-mail"
           ]
+        },
+        {
+          "kind": "heading",
+          "text": "Áreas"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Nº",
+            "Área",
+            "Apelidos"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Nova área",
+          "primary": false
         },
         {
           "kind": "heading",
@@ -2195,12 +2275,44 @@
       ]
     },
     {
+      "id": "cfg-atalhos",
+      "title": "Configurações · Atalhos",
+      "route": "/configuracoes/atalhos",
+      "access": "signed-in",
+      "status": "planned",
+      "purpose": "The owner changes or clears the number key of any page, Core pages included; Brain sets the defaults (O-09).",
+      "rules": [
+        "The Core pages default to 1–7; an extension page gets the next free key of 8, 9, 0, in the order the extensions were turned on.",
+        "A key the owner set never moves when extensions come and go."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Atalhos",
+          "items": []
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Página",
+            "Tecla",
+            "Padrão"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Restaurar padrões",
+          "primary": false
+        }
+      ]
+    },
+    {
       "id": "cfg-instancia",
       "title": "Configurações · Instância",
       "route": "/configuracoes/instancia",
       "access": "signed-in",
       "status": "planned",
-      "purpose": "After the switch, the owner can go back to Brain 2 in one confirmed job.",
+      "purpose": "The owner imports from Brain 2 after the wizard (registered by brain2_import, O-04), and after the switch can go back to Brain 2 in one confirmed job.",
       "rules": [
         "Spec gap: spec/09 names this page; spec/04's Configurações list does not."
       ],
@@ -2213,6 +2325,11 @@
         {
           "kind": "text",
           "text": "Brain 3 · dados em …/Brain"
+        },
+        {
+          "kind": "button",
+          "text": "Importar do Brain 2",
+          "primary": false
         },
         {
           "kind": "button",
