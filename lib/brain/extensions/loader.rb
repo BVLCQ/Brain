@@ -25,6 +25,7 @@ module Brain
           @registry.add(manifest, engine:)
           engine.register_points(Points.new(@registry, manifest)) if engine.respond_to?(:register_points)
           check_records(manifest)
+          check_memory_provider(manifest)
         end
 
         # `extensions/<name>/lib/<name>/engine.rb`, defining `<Name>::Engine` rooted in that same folder.
@@ -46,6 +47,14 @@ module Brain
 
           if (missing = (manifest.records - registered).first)
             refuse :record_unregistered, manifest, record: missing
+          end
+        end
+
+        # A memory provider is what the manifest's `memory.recall` capability promises (spec/11 §5.2), so the resolver
+        # and the one-provider-on rule can judge it from the manifest alone.
+        def check_memory_provider(manifest)
+          if @registry.memory_provider_of(manifest.name) && manifest.capabilities.exclude?(MemoryProvider::CAPABILITY)
+            refuse :memory_capability_missing, manifest, capability: MemoryProvider::CAPABILITY
           end
         end
 

@@ -113,6 +113,11 @@ pt-BR:
       capability_choice: "Extensão %{extension}: %{capability} vem de %{providers}. Ligue uma delas antes."
       not_loaded: "Extensão %{extension}: não está carregada nesta versão do Brain."
       removal_blocked: "Extensão %{extension}: não dá para remover enquanto estas extensões dependerem dela: %{dependents}. Remova junto com elas, ou remova-as antes."
+      memory_provider_invalid: "Extensão %{extension}: o provedor de memória '%{key}' é inválido — precisa ser uma classe da própria extensão, e cada extensão tem um só."
+      memory_capability_missing: "Extensão %{extension}: registra um provedor de memória, mas o manifesto não oferece %{capability}."
+      import_entry_invalid: "Extensão %{extension}: a entrada de importação '%{key}' é inválida — precisa ser uma classe da própria extensão, com tipos do Brain 2 sem repetição, e cada extensão tem uma só."
+      import_type_undeclared: "Extensão %{extension}: a entrada de importação não aceita registros do tipo '%{type}'. Nada foi importado."
+      import_entry_missing: "Extensão %{extension}: não está instalada com uma entrada de importação."
   tasks:
     closure:
       default_how: "concluída"

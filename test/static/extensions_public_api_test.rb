@@ -31,8 +31,15 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
     ], offences
   end
 
-  test "accepts the test-only extension, which uses the public API only" do
-    assert_empty offences_under(FIXTURES).grep(/\Abatches\//)
+  test "accepts the test-only extensions, which use the public API only" do
+    assert_empty offences_under(FIXTURES).grep(/\A(?:batches|caderno)\//)
+  end
+
+  test "scans the test-only memory provider and import entry" do
+    scanned = extension_dirs(FIXTURES).flat_map { |dir| files_of(dir).map { it.relative_path_from(FIXTURES).to_s } }
+
+    assert_includes scanned, "caderno/app/models/caderno/provider.rb"
+    assert_includes scanned, "batches/app/models/batches/importer.rb"
   end
 
   test "knows the Core's constants and leaves the framework's alone" do

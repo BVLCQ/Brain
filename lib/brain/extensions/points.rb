@@ -9,6 +9,7 @@ module Brain
       LOCALE_KEY = /\A[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+\z/
       PATH = %r{\A(?:/[a-z0-9_-]+)+\z}
       CONSTANT = /\A[A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*\z/
+      IMPORT_TYPE = /\A[a-z_]+\.[a-z_]+\z/
 
       # ADR-0003's classes, plus reads; and the gate kinds of spec/03 §1.
       KINDS = %w[ read fact autonomous owner_act door ].freeze
@@ -56,20 +57,50 @@ module Brain
       # Hears the Core's events with this action (spec/11 §5.3). The handler is a class of the extension's own, called
       # with an Event once the change commits.
       def subscribe(action, to:)
-        unless Manifest::KEY.match?(action.to_s) && CONSTANT.match?(to.to_s) && to.to_s.start_with?("#{namespace}::")
+        unless Manifest::KEY.match?(action.to_s) && own_class?(to)
           refuse :subscription_invalid, field: "subscription", action: action.to_s, to: to.to_s
         end
 
         register :subscription, "#{action} #{to}", action: action.to_s, to: to.to_s
       end
 
-      (Registry::POINTS - %i[ record_type command nav_item subscription ]).each do |point|
+      # This extension's implementation of the memory contract (MemoryProvider, spec/05 §4): a class of its own that
+      # answers `recall`. One per extension; the loader requires the manifest to provide `memory.recall`.
+      def memory_provider(key, provider:)
+        unless Manifest::KEY.match?(key.to_s) && own_class?(provider) && @registry.memory_provider_of(manifest.name).nil?
+          refuse :memory_provider_invalid, field: "memory_provider", key: key.to_s
+        end
+
+        register :memory_provider, key.to_s, provider: provider.to_s
+      end
+
+      # How `brain2_import` writes this extension's Brain 2 records (spec/09): a class of its own, called with the
+      # ImportRecords of the Brain 2 event types it accepts. One per extension, found by the extension's name; a type may
+      # be accepted by more than one extension's entry.
+      def import_entry(key, to:, types:)
+        unless Manifest::KEY.match?(key.to_s) && own_class?(to) && import_types?(types) && @registry.import_entry_of(manifest.name).nil?
+          refuse :import_entry_invalid, field: "import_entry", key: key.to_s
+        end
+
+        register :import_entry, key.to_s, to: to.to_s, types: types.map { -it }.freeze
+      end
+
+      (Registry::POINTS - %i[ record_type command nav_item subscription memory_provider import_entry ]).each do |point|
         define_method(point) { |key, **attributes| register(point, key.to_s, **attributes) }
       end
 
       private
+        # A class name inside the extension's own namespace, never the Core's or another extension's.
+        def own_class?(name)
+          CONSTANT.match?(name.to_s) && name.to_s.start_with?("#{namespace}::")
+        end
+
         def namespace
           manifest.name.camelize
+        end
+
+        def import_types?(types)
+          types.is_a?(Array) && types.any? && types.all? { it.is_a?(String) && IMPORT_TYPE.match?(it) } && types.uniq.size == types.size
         end
 
         def register(point, key, **attributes)

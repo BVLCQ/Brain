@@ -1,6 +1,7 @@
 # Turning an extension on and off (N-07, R14, spec/11 §5.6). On brings its chain, dependencies first; off takes its
 # dependents first. Nothing is deleted: rows, settings and records stay, and an extension that comes back on catches
 # up on the events it missed. Turning off is open to every presence, so the kill switch can run unattended (R15).
+# Exactly one memory provider is on (spec/11 §3): turning one on turns the active one off in the same transaction.
 module Extension::Switchable
   extend ActiveSupport::Concern
 
@@ -24,7 +25,9 @@ module Extension::Switchable
     raise Brain::Extensions::Refused.new(:not_loaded, field: "name", extension: name) unless manifest
 
     transaction do
-      chain = self.class.resolver.chain(name, on: self.class.on.pluck(:name))
+      on = self.class.on.pluck(:name)
+      chain = self.class.resolver.chain(name, on:)
+      replace_memory_provider(on, chain, prov:, source:)
       installed(chain).each { it.switch_on(required_by: name, prov:, source:) }
       chain
     end
@@ -50,12 +53,30 @@ module Extension::Switchable
       end
     end
 
-    def switch_off(dependency:, prov:, source:)
+    def switch_off(dependency:, prov:, source:, replaced_by: nil)
       update!(enabled: false)
-      track_event :disabled, prov:, source:, particulars: { extension: name, dependency: (dependency unless dependency == name) }.compact
+      track_event :disabled, prov:, source:,
+        particulars: { extension: name, dependency: (dependency unless dependency == name), replaced_by: }.compact
     end
 
   private
+    # When the chain brings a memory provider, the one that is on goes off first, with whatever requires it by name.
+    # What only needs the `memory.recall` capability stays on: the new provider meets it.
+    def replace_memory_provider(on, chain, prov:, source:)
+      if (incoming = memory_providers_among(chain).first)
+        memory_providers_among(on).each do |outgoing|
+          shutdown = self.class.resolver.shutdown(outgoing, on: on | chain) & on
+          installed(shutdown).each do |extension|
+            extension.switch_off(dependency: outgoing, replaced_by: (incoming if extension.name == outgoing), prov:, source:)
+          end
+        end
+      end
+    end
+
+    def memory_providers_among(names)
+      names.select { Brain::Extensions.registry.manifest(it)&.capabilities&.include?(Brain::Extensions::MemoryProvider::CAPABILITY) }
+    end
+
     # The rows for these names, in their order, with this very record among them.
     def installed(names)
       rows = self.class.where(name: names).index_by(&:name).merge(name => self)

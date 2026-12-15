@@ -105,6 +105,11 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 - Every result carries its label (`[doc]`, `[observado]`, … or `[equipe · <ref>]`) and its source code, so an
   answer can cite it.
 - **"Não consta"** is a first-class result. A recall with no grounded result says so.
+- **The provider legs** (P1-07): `Memory::Router` asks the one memory provider that is on
+  ([`11`](11-extensions.md) §3–§4), memory then knowledge, one `recall` per bank. With no provider on, or the mode
+  `none`, it skips them; a leg that raises is reported and skipped, and a result that is not a `Recollection` of that
+  bank is dropped. The router writes nothing. P5-05 adds the record leg, the ranking, the abstention, the cap and the
+  deadlines to this router.
 - The router, the ranking, the abstention threshold and the deadlines port Brain 2's `route.py` and
   `recall_rank.py` behaviour. Measure the deadlines again in Phase 5 before you depend on them.
 

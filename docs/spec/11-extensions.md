@@ -105,8 +105,10 @@ Version ranges are checked for their syntax at load; the resolver judges whether
 The engines load before boot, as a gem's would. Then, on boot and on every code reload, the loader reads each manifest
 and calls `register_points` with the registry of points (§3) for that extension. An official extension that breaks a
 rule stops the boot. The public API is `Brain::Extensions`: the points, `Brain::Extensions::Record` (the base of a
-record type, with codes and events), `Brain::Extensions::Event` (the frozen copy of an event a subscriber receives)
-and `Brain::Extensions::Refused`. Each registration keeps the rules of its point:
+record type, with codes and events), `Brain::Extensions::Event` (the frozen copy of an event a subscriber receives),
+`Brain::Extensions::MemoryProvider` (the memory contract and its `Recollection`), `Brain::Extensions::ImportRecord`
+(the frozen Brain 2 record an import entry receives) and `Brain::Extensions::Refused`. Each registration keeps the
+rules of its point:
 
 - a record type is declared in `records`, and its code prefix (2 to 10 capital letters) is refused when the Core or
   another extension holds it (R13);
@@ -115,6 +117,20 @@ and `Brain::Extensions::Refused`. Each registration keeps the rules of its point
 - a nav item has a locale key for its label and a path inside the app;
 - an event subscription names a class of the extension's own, called with the event once its change commits; a
   failing subscriber is reported and never undoes the Core's write.
+- a memory provider names a class of the extension's own that answers `recall(question, bank:, limit:)` with
+  `Recollection`s (`bank`, `code`, `label`, `excerpt`, `score`) from the bank asked, `memory` or `knowledge`. An
+  extension registers at most one, and its manifest must provide `memory.recall`, or the loader refuses it. Exactly one
+  provider is on: turning a provider on turns the one that is on off in the same transaction, both switches recorded
+  (the old one's `extension_disabled` names its `replaced_by`); what only requires `memory.recall` stays on, and
+  turning the last provider off still turns its dependents off. Clearing the old vendor's key is P5-04's. The Core's
+  `Memory::Router` asks the provider that is on ([`05`](05-memory.md) §4);
+- an import entry names a class of the extension's own, called with the `ImportRecord`s of the Brain 2 event types it
+  declares (`<namespace>.<verb>`, such as `batch.baked`, none repeated). An extension registers at most one, found by
+  the extension's name; the same type may appear in more than one extension's entry (`doc.linked`).
+  `Brain::Extensions.import(name, records, by:)` refuses a record whose type the entry does not declare and an
+  unattended run, writing nothing; otherwise it turns the extension on with its chain (`Extension#turn_on`, as the
+  system's step) and calls the entry in the caller's transaction, with every event naming `actor_kind: import` and
+  `actor_name: by`. A failing entry raises, and the whole import rolls back ([`09`](09-import-from-v2.md)).
 
 A key is taken once per point, by whoever registered it first. `test/static/extensions_public_api_test.rb` refuses any
 reference from an official extension's code (its `test/` aside) to a Core constant, to another extension's
@@ -158,7 +174,8 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
 - **Turning on** (`Extension#turn_on`) turns on, in order, what is still off in the chain: what it requires, and for
   a capability nothing on provides, its one installed provider. With several providers the owner turns one on first.
   What it enhances stays as it is. Each switch records `extension_enabled`, naming the extension that asked for it.
-  Unattended runs cannot turn extensions on.
+  A chain that brings a memory provider first turns off the provider that is on (§4). Unattended runs cannot turn
+  extensions on.
 - **Turning off** (`Extension#turn_off`) first turns off whatever is on and would lose something it requires: a
   requirement, or the last provider of its capability. What only enhanced it stays on. Each switch records
   `extension_disabled`, naming the dependency that caused it. Every presence can turn extensions off, so the kill

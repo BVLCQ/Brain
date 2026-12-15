@@ -4,6 +4,8 @@ module Brain
   # - its engine's `register_points(ext)` receives a Points, through which it registers into the registry;
   # - its record types inherit Record, which brings codes, events and provenance;
   # - its subscribers receive an Event, a frozen copy of what happened;
+  # - its memory provider answers the MemoryProvider contract with Recollections;
+  # - its import entry receives ImportRecords, frozen Brain 2 records;
   # - a broken rule raises Refused.
   module Extensions
     # Official extensions ship in this repository, one Rails engine per folder (spec/11 §1). config/application.rb
@@ -13,6 +15,9 @@ module Brain
     # The Brain release a manifest's `requires_brain` is judged against (spec/11 §4).
     BRAIN_VERSION = "3.0.0"
 
+    # The actor kind of every write an import entry makes (spec/09).
+    IMPORT_ACTOR_KIND = "import"
+
     class << self
       # The points every loaded extension registered. The Core reads it: Codes for prefixes, Event for subscribers.
       attr_accessor :registry
@@ -21,6 +26,45 @@ module Brain
       def load_official
         self.registry = Registry.new.tap { Loader.new(it).load(Rails.root.join(OFFICIAL)) }
       end
+
+      # Writes Brain 2 records through extension `name`'s import entry (spec/09): `by` is the importing extension
+      # (`brain2_import`), and every event written, the switch-on included, names it as an `import` actor. The extension
+      # and its chain are turned on first, as the system's own step. Nothing is written when a record's type is one the
+      # entry does not accept, while nobody is present, or when there is nothing to import; the entry runs in the
+      # caller's transaction, so its failure undoes the whole import. Returns the names turned on, like
+      # Extension#turn_on.
+      def import(name, records, by:)
+        entry = registry.import_entry_of(name)
+        extension = ::Extension.find_by(name: name.to_s) if entry
+        raise Refused.new(:import_entry_missing, field: "name", extension: name.to_s) unless extension
+
+        records = records.map { ImportRecord.from(it) }
+        refuse_undeclared_types(entry, records)
+        refuse_unattended(name)
+
+        if records.any?
+          ::Current.set(actor_kind: IMPORT_ACTOR_KIND, actor_name: by.to_s) do
+            ::Extension.transaction do
+              extension.turn_on(prov: "sistema").tap { entry.attributes[:to].constantize.call(records) }
+            end
+          end
+        else
+          []
+        end
+      end
+
+      private
+        def refuse_undeclared_types(entry, records)
+          if (type = records.map(&:type).find { entry.attributes[:types].exclude?(it) })
+            raise Refused.new(:import_type_undeclared, field: "type", extension: entry.extension, type: type.to_s)
+          end
+        end
+
+        def refuse_unattended(name)
+          if ::Current.presence == "unattended"
+            raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action: "#{name}_import")
+          end
+        end
     end
 
     self.registry = Registry.new

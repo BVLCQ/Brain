@@ -1,6 +1,6 @@
 module Batches
-  # A test-only extension (P1-05): it registers a record type, two commands, a nav item and an event subscription,
-  # through the public extension API only.
+  # A test-only extension (P1-05, P1-07): it registers a record type, two commands, a nav item, an event subscription
+  # and an import entry, through the public extension API only.
   class Engine < ::Rails::Engine
     isolate_namespace Batches
 
@@ -10,6 +10,7 @@ module Batches
       ext.command "batches.discard", summary: "batches.commands.discard", kind: "owner_act", inverse: "batches.bake"
       ext.nav_item :batches, label: "batches.nav.label", path: "/fornadas"
       ext.subscribe "task_closed", to: "Batches::ClosedTaskWatcher"
+      ext.import_entry :batches, to: "Batches::Importer", types: %w[ batch.baked ]
     end
   end
 end

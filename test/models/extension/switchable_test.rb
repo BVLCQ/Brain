@@ -102,6 +102,55 @@ class Extension::SwitchableTest < ActiveSupport::TestCase
     assert_not extensions(:google).reload.enabled
   end
 
+  test "turns the active memory provider off when another turns on, in one transaction, and keeps its dependents on" do
+    acting_as(:owner) { extensions(:hindsight).turn_on }
+    acting_as(:owner) { extensions(:reports).turn_on }
+
+    assert_equal %w[ recall_lite ], acting_as(:owner) { extensions(:recall_lite).turn_on }
+    assert_equal %w[ recall_lite reports ], Extension.on.order(:name).pluck(:name)
+    assert_equal [ [ "extension_disabled", "hindsight", "recall_lite" ], [ "extension_enabled", "recall_lite", nil ] ],
+      switch_events(%w[ extension_disabled extension_enabled ]).last(2).map { [ it.action, it.particulars["extension"], it.particulars["replaced_by"] ] }
+    assert_equal 1, switch_events(%w[ extension_disabled ]).size, "reports stays on: recall_lite meets memory.recall"
+  end
+
+  test "swaps the memory provider from every presence that can turn one on, and from nobody's absence" do
+    %i[ owner agent relay system ].each do |who|
+      extensions(:hindsight).update!(enabled: true)
+      extensions(:recall_lite).update!(enabled: false)
+
+      assert_equal %w[ recall_lite ], acting_as(who) { extensions(:recall_lite).reload.turn_on(**provenance_of(who)) }, who
+      assert_not extensions(:hindsight).reload.enabled, who
+    end
+
+    extensions(:hindsight).update!(enabled: true)
+    extensions(:recall_lite).update!(enabled: false)
+    assert_no_difference -> { Event.count } do
+      assert_raises(Brain::Error::ForbiddenPresence) do
+        acting_as(:unattended) { extensions(:recall_lite).reload.turn_on(**provenance_of(:unattended)) }
+      end
+    end
+    assert extensions(:hindsight).reload.enabled, "the swap rolls back with the refused switch-on"
+    assert_not extensions(:recall_lite).reload.enabled
+  end
+
+  test "turns nothing off when what turns on is not a memory provider" do
+    acting_as(:owner) { extensions(:hindsight).turn_on }
+
+    assert_equal %w[ reports ], acting_as(:owner) { extensions(:reports).turn_on }
+    assert_equal %w[ hindsight reports ], Extension.on.order(:name).pluck(:name)
+    assert_empty switch_events(%w[ extension_disabled ])
+  end
+
+  test "turns the dependents off with the last memory provider" do
+    acting_as(:owner) { extensions(:hindsight).turn_on }
+    acting_as(:owner) { extensions(:reports).turn_on }
+
+    assert_equal %w[ reports hindsight ], acting_as(:owner) { extensions(:hindsight).turn_off }
+    assert_empty Extension.on
+    assert_equal [ [ "reports", "hindsight" ], [ "hindsight", nil ] ],
+      switch_events(%w[ extension_disabled ]).map { [ it.particulars["extension"], it.particulars["dependency"] ] }
+  end
+
   test "lists the routines of what is on, in dependency order" do
     acting_as(:owner) { extensions(:opportunity_drive).turn_on }
 

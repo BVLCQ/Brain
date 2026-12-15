@@ -1,8 +1,9 @@
 module Brain
   module Extensions
     # What the loaded extensions registered, by point (spec/11 §3). One process holds one registry; the Core reads it
-    # for code prefixes (Codes), event subscribers (Event) and, as each subsystem lands, its own slot. A key is taken
-    # once per point, whoever took it first: two extensions never share a command, a nav item or a record type.
+    # for code prefixes (Codes), event subscribers (Event), memory providers (Memory::Router), import entries
+    # (Brain::Extensions.import) and, as each subsystem lands, its own slot. A key is taken once per point, whoever took
+    # it first: two extensions never share a command, a nav item or a record type.
     class Registry
       POINTS = %i[ record_type command nav_item record_tab home_block jump_action review_item_kind skill routine source_kind
         door export_kind memory_provider health_check settings_panel wizard_step import_entry subscription ].freeze
@@ -65,6 +66,21 @@ module Brain
 
       def record_type_of(model_name)
         entries(:record_type).find { it.attributes[:model] == model_name.to_s }
+      end
+
+      # The memory provider an extension registered, if any (spec/05 §4).
+      def memory_provider_of(extension)
+        memory_providers.find { it.extension == extension.to_s }
+      end
+
+      # Every registered memory provider; the router asks the one whose extension is on.
+      def memory_providers
+        entries(:memory_provider)
+      end
+
+      # The entry `brain2_import` writes an extension's Brain 2 records through, if it has one (spec/09).
+      def import_entry_of(extension)
+        entries(:import_entry).find { it.extension == extension.to_s }
       end
 
       def subscribed?(action)

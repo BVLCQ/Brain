@@ -1,0 +1,7 @@
+# A test-only memory provider (P1-07), the bakery's recipe notebook. It is never shipped: it proves the provider legs
+# of the Core's router.
+name: caderno
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Caderno de receitas"
+capabilities: [memory.recall]

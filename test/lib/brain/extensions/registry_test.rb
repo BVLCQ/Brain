@@ -118,6 +118,68 @@ class Brain::Extensions::RegistryTest < ActiveSupport::TestCase
     assert_refused(:subscription_invalid) { points.subscribe "task closed", to: "Batches::Watcher" }
   end
 
+  test "registers a memory provider of the extension's own" do
+    points_for("caderno").memory_provider :caderno, provider: "Caderno::Provider"
+
+    assert_equal [ [ "caderno", "caderno", { provider: "Caderno::Provider" } ] ], listed(:memory_provider)
+    assert_equal "Caderno::Provider", @registry.memory_provider_of("caderno").attributes[:provider]
+    assert_equal %w[ caderno ], @registry.memory_providers.map(&:extension)
+    assert_nil @registry.memory_provider_of("batches")
+  end
+
+  test "refuses a memory provider outside the extension's namespace, or malformed" do
+    points = points_for("caderno")
+
+    [ "Task", "Batches::Provider", "Caderno", "caderno::provider", "Caderno::Provider\u2028", "Caderno::Pro vider", "" ].each do |provider|
+      assert_refused(:memory_provider_invalid) { points.memory_provider :caderno, provider: }
+    end
+    [ "Caderno", "cader no", "caderno\u2029", "" ].each do |key|
+      assert_refused(:memory_provider_invalid) { points.memory_provider key, provider: "Caderno::Provider" }
+    end
+    assert_empty @registry.memory_providers
+  end
+
+  test "refuses a second memory provider from the same extension" do
+    points = points_for("caderno")
+    points.memory_provider :caderno, provider: "Caderno::Provider"
+
+    assert_refused(:memory_provider_invalid) { points.memory_provider :rascunho, provider: "Caderno::Rascunho" }
+    assert_refused(:point_taken) { points_for("receitas").memory_provider :caderno, provider: "Receitas::Provider" }
+    assert_equal %w[ caderno ], @registry.memory_providers.map(&:key)
+  end
+
+  test "registers an import entry with the Brain 2 types it accepts" do
+    points_for("batches").import_entry :batches, to: "Batches::Importer", types: %w[ batch.baked doc.linked ]
+    points_for("loaves").import_entry :loaves, to: "Loaves::Importer", types: %w[ doc.linked ]
+
+    assert_equal [ [ "batches", "batches", { to: "Batches::Importer", types: %w[ batch.baked doc.linked ] } ],
+      [ "loaves", "loaves", { to: "Loaves::Importer", types: %w[ doc.linked ] } ] ], listed(:import_entry)
+    assert_equal "Loaves::Importer", @registry.import_entry_of("loaves").attributes[:to]
+    assert @registry.import_entry_of("batches").attributes[:types].frozen?
+    assert_nil @registry.import_entry_of("caderno")
+  end
+
+  test "refuses an import entry with malformed or repeated types" do
+    points = points_for("batches")
+
+    [ [], "batch.baked", %w[ batch ], %w[ Batch.baked ], %w[ batch.baked.again ], %w[ batch-1.baked ], [ "batch.baked\u2028" ],
+      [ "batch.baked\u0085" ], [ "batch.\u2029baked" ], [ :"batch.baked" ], %w[ batch.baked batch.baked ] ].each do |types|
+      assert_refused(:import_entry_invalid) { points.import_entry :batches, to: "Batches::Importer", types: }
+    end
+    assert_empty @registry.entries(:import_entry)
+  end
+
+  test "refuses an import entry outside the extension's namespace, or a second one" do
+    points = points_for("batches")
+
+    [ "Task", "Loaves::Importer", "Batches", "Batches::Importer\u2028" ].each do |to|
+      assert_refused(:import_entry_invalid) { points.import_entry :batches, to:, types: %w[ batch.baked ] }
+    end
+    points.import_entry :batches, to: "Batches::Importer", types: %w[ batch.baked ]
+    assert_refused(:import_entry_invalid) { points.import_entry :fornadas, to: "Batches::Other", types: %w[ batch.discarded ] }
+    assert_equal %w[ batches ], @registry.entries(:import_entry).map(&:key)
+  end
+
   test "refuses a second extension with the same name" do
     @registry.add(manifest("batches"))
 

@@ -4,7 +4,8 @@ require "test_helper"
 module Ovens; end
 
 # The loader reads each extension's manifest, finds its Rails engine and lets it register its points (P1-05). The
-# test-only `batches` extension registers a record type, commands, a nav item and an event subscription.
+# test-only `batches` extension registers a record type, commands, a nav item, an event subscription and an import
+# entry; the test-only `caderno` registers a memory provider (P1-07).
 class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
   include TaskTestHelper
 
@@ -22,7 +23,7 @@ class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
   test "loads the test-only extension's manifest, engine and points" do
     Brain::Extensions::Loader.new(@registry).load(ROOT)
 
-    assert_equal %w[ batches intruder ], @registry.manifests.map(&:name)
+    assert_equal %w[ batches caderno intruder ], @registry.manifests.map(&:name)
     assert_equal "Batches::Engine", @registry.engine("batches").name
     assert_equal [ [ "batch", "BATCH" ] ], @registry.entries(:record_type).map { [ it.key, it.attributes[:prefix] ] }
     assert_equal %w[ batches.bake batches.discard ], @registry.entries(:command).map(&:key)
@@ -30,6 +31,9 @@ class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
     assert_equal [ [ "task_closed", "Batches::ClosedTaskWatcher" ] ],
       @registry.entries(:subscription).map { [ it.attributes[:action], it.attributes[:to] ] }
     assert @registry.entries(:command).all? { it.extension == "batches" }
+    assert_equal [ [ "batches", "Batches::Importer", %w[ batch.baked ] ] ],
+      @registry.entries(:import_entry).map { [ it.extension, it.attributes[:to], it.attributes[:types] ] }
+    assert_equal [ [ "caderno", "Caderno::Provider" ] ], @registry.memory_providers.map { [ it.extension, it.attributes[:provider] ] }
   end
 
   test "numbers a record of a registered type in its own sequence and records its event" do
@@ -109,6 +113,28 @@ class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
 
     error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Loader.new(@registry).load(root) }
     assert_equal :record_unregistered, error.reason
+  ensure
+    FileUtils.rm_rf root
+  end
+
+  test "refuses a memory provider whose manifest does not provide memory.recall" do
+    root = Pathname(Dir.mktmpdir)
+    root.join("receitas/lib/receitas").mkpath
+    root.join("receitas/extension.yml").write({ "name" => "receitas", "version" => "1.0.0", "requires_brain" => ">=3.0 <4",
+      "capabilities" => [ "recipes.read" ] }.to_yaml)
+    root.join("receitas/lib/receitas/engine.rb").write(<<~RUBY)
+      module Receitas
+        class Engine < ::Rails::Engine
+          def self.register_points(ext)
+            ext.memory_provider :receitas, provider: "Receitas::Provider"
+          end
+        end
+      end
+    RUBY
+
+    error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Loader.new(@registry).load(root) }
+    assert_equal :memory_capability_missing, error.reason
+    assert_match "memory.recall", error.message
   ensure
     FileUtils.rm_rf root
   end
