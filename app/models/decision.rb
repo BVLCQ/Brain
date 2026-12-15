@@ -1,6 +1,6 @@
 # What was decided, by whom (`DEC-0146`), and why: Brain 2's `decision add`. Recording one is a fact, so an agent
-# names its source (C-05). A decision stays in force until another supersedes it (Decision::Supersedable). Its
-# project reference arrives with the Project model (P1-13).
+# names its source (C-05). A decision stays in force until another supersedes it (Decision::Supersedable). It may
+# belong to a project, given by record or by any form of its code.
 class Decision < ApplicationRecord
   include Codeable, Eventable, Refusable
   include Supersedable
@@ -9,6 +9,7 @@ class Decision < ApplicationRecord
 
   facts :made
 
+  belongs_to :project, optional: true
   has_many :deciders, dependent: :destroy
   has_many :decided_by, through: :deciders, source: :person
 
@@ -19,13 +20,14 @@ class Decision < ApplicationRecord
   class << self
     # Deciders are given by any name the resolver takes ("eu" is the owner), the decisions this one supersedes by any
     # form of their code. The decision keeps the provenance its making was recorded with.
-    def make(title:, decided_by:, context: nil, rationale: nil, supersedes: [], prov: nil, source: nil, occurred_on: nil)
+    def make(title:, decided_by:, context: nil, rationale: nil, project: nil, supersedes: [], prov: nil, source: nil, occurred_on: nil)
       transaction do
         people = Array(decided_by).compact_blank.map { Person.resolve(it) }.uniq
         raise refusal(:made, :deciders_required, field: :decided_by) if people.empty?
 
         superseded = Array(supersedes).map { find_decision(it) }
-        decision = create!(title:, context:, rationale:, decided_on: occurred_on || Current.today)
+        project = project.presence && Project.find_node(project)
+        decision = create!(title:, context:, rationale:, project:, decided_on: occurred_on || Current.today)
         people.each { decision.deciders.create!(person: it) }
 
         event = decision.track_event :made, prov:, source:, occurred_on:, particulars: {
@@ -46,7 +48,7 @@ class Decision < ApplicationRecord
 
   # What the events record as the decision's state.
   def state
-    { title:, context:, rationale: }
+    { title:, context:, rationale:, **({ project: project.code } if project) }
   end
 
   # What search finds it by (Brain 2's index.py): who decided it, its context and its rationale.

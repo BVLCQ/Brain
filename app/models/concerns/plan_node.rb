@@ -1,0 +1,173 @@
+# A goal or a project: a node of the planning tree the owner curates (K-01, C-09; Brain 2's planning.py and the
+# `plan` commands). Its structure changes only behind the gate, and each change leaves a PlanChange (D-04). Its
+# progress is computed from its deliverables, with what the owner declared shown beside it, never in its place. It is
+# removed only while nothing refers to it, and its code never comes back (C-04).
+module PlanNode
+  extend ActiveSupport::Concern
+
+  STATUSES = %w[ ativo congelado depois finalizado ].freeze
+  # Brain 2's older names, read on input and never stored (planning.STATUS_ALIAS).
+  STATUS_ALIASES = { "fechado" => "finalizado", "fechada" => "finalizado", "ativa" => "ativo", "congelada" => "congelado" }.freeze
+  # Shaping the tree is not history: as Brain 2's `plan remove` ignores `plan.changed`, these never keep a node.
+  STRUCTURAL_ACTIONS = %w[ goal_added goal_revised goal_removed project_added project_revised project_removed
+    deliverable_added deliverable_revised ].freeze
+  LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
+
+  included do
+    owner_acts :added, :revised, :removed, :progress_declared, :progress_retracted
+
+    has_many :progress_declarations, as: :node, dependent: :destroy
+
+    validates :title, presence: true
+    validates :status, inclusion: { in: STATUSES }
+
+    scope :active, -> { where(status: "ativo") }
+  end
+
+  class_methods do
+    def find_node(value)
+      value.is_a?(self) ? value : find_by_code!(value)
+    end
+
+    def plan_refusal(verb, key, field: nil, **interpolations)
+      Brain::Error::Validation.new(I18n.t(key, scope: "planning.refusals", action: "#{model_name.element}_#{verb}", **interpolations),
+        field: field&.to_s)
+    end
+
+    # A title is one line, not empty (Brain 2's planning._clean).
+    def planned_title(verb, value)
+      title = value.to_s.strip
+      title.present? && !title.match?(LINE_BREAK) ? title : raise(plan_refusal(verb, :title_invalid, field: :title))
+    end
+  end
+
+  # Records a structural change: its PlanChange, and the node's event that names it. Behind the gate, always.
+  def record_structure(verb, diff:, reason:, evidence: nil, particulars: {})
+    PlanChange.gate(plan_action(verb))
+
+    change = PlanChange.record(node: self, kind: verb.to_s, diff:, reason:, evidence:)
+    track_event verb, particulars: { diff:, reason:, evidence: change.evidence, approval: change.approval, plan_change_id: change.id }
+      .merge(particulars).compact
+  end
+
+  # Brain 2's `plan edit` of a goal or a project: what changed goes in the diff, before and after. A revision that
+  # changes nothing records nothing. Its inverse is the revision back to the `before` it records.
+  def revise(reason: nil, evidence: nil, **changes)
+    changes.assert_valid_keys(*self.class::EDITABLE)
+    PlanChange.gate(plan_action(:revised))
+
+    transaction do
+      before = state
+      assign_revision(changes)
+
+      if changed?
+        save!
+        after = state
+        changed = before.keys.reject { before[it] == after[it] }
+        lines = changed.map { I18n.t("planning.diff.change", field: I18n.t(it, scope: "planning.diff.fields"), before: shown(before[it]), after: shown(after[it])) }
+
+        record_structure :revised, diff: I18n.t("planning.diff.revised", code:, changes: lines.join("; ")),
+          reason: reason.presence || I18n.t("planning.reasons.revised", code:), evidence:,
+          particulars: { before: before.slice(*changed), after: after.slice(*changed) }
+      end
+    end
+  end
+
+  # Brain 2's `plan remove`: the node goes with what lives inside it, only while none of it has history. With history,
+  # the way out of sight is a status (finalizado, congelado, depois). The codes stay taken. Its inverse is adding the
+  # node again, under a new code; the event keeps what it was.
+  def remove(reason: nil, evidence: nil)
+    refuse_plan(:removed, :has_history) if history?
+    PlanChange.gate(plan_action(:removed))
+
+    transaction do
+      inside = subtree_codes - [ code ]
+      diff = I18n.t("planning.diff.removed", code:, kind: I18n.t(model_name.element, scope: "planning.kinds"), title:)
+      diff += I18n.t("planning.diff.removed_inside", count: inside.size, codes: inside.join(", ")) if inside.any?
+
+      record_structure :removed, diff:, reason: reason.presence || I18n.t("planning.reasons.removed", code:), evidence:,
+        particulars: { before: state, removed: inside }.compact_blank
+      destroy!
+    end
+  end
+
+  # What happened to the node or to what lives inside it, or cites them: a task, a decision, a win, a document, a
+  # declared progress, or any event (beyond shaping the tree) that names one of their codes.
+  def history?
+    projects, deliverables = subtree
+    codes = [ code, *projects.map(&:code), *deliverables.map(&:code) ].uniq
+
+    Task.where(project: projects).or(Task.where(deliverable: deliverables)).exists? ||
+      Decision.where(project: projects).exists? ||
+      Win.where(ref_type: "Project", ref_id: projects.map(&:id)).or(Win.where(ref_type: "Deliverable", ref_id: deliverables.map(&:id))).exists? ||
+      ProgressDeclaration.where(node: [ self, *projects ].uniq).exists? ||
+      codes.any? { Artifact.of_project(it).or(Artifact.of_deliverable(it)).exists? } ||
+      cited_by_events?(codes)
+  end
+
+  def progress
+    Progress.of(plan_deliverables)
+  end
+
+  # The owner's own reading of the progress (Brain 2's `progress.declared`): the latest, shown beside the computed one.
+  def declared_progress
+    progress_declarations.order(:declared_on, :id).last
+  end
+
+  # Brain 2's `progress <node> <pct>`: the owner's, in person or relayed. Its inverse is retracting it.
+  def declare_progress(pct, note: nil, occurred_on: nil)
+    PlanChange.gate(plan_action(:progress_declared))
+    pct = declared_pct(pct)
+
+    transaction do
+      declaration = progress_declarations.create!(pct:, note: note.to_s.strip.presence, declared_on: occurred_on || Current.today)
+      track_event :progress_declared, occurred_on:, particulars: declaration.state.merge(computed: progress.pct, declaration_id: declaration.id).compact
+      declaration
+    end
+  end
+
+  def retract_progress(declaration = declared_progress, occurred_on: nil)
+    PlanChange.gate(plan_action(:progress_retracted))
+    refuse_plan(:progress_retracted, :nothing_declared) unless declaration && declaration.node == self
+
+    transaction do
+      declaration.destroy!
+      track_event :progress_retracted, occurred_on:, particulars: { before: declaration.state }
+    end
+  end
+
+  private
+    def plan_action(verb)
+      "#{model_name.element}_#{verb}"
+    end
+
+    def refuse_plan(verb, key, **interpolations)
+      raise self.class.plan_refusal(verb, key, code:, **interpolations)
+    end
+
+    def revised_status(value)
+      status = Folding.fold(value)
+      status = STATUS_ALIASES.fetch(status, status)
+      status.in?(STATUSES) ? status : refuse_plan(:revised, :status_invalid, field: :status, value:, statuses: STATUSES.join(", "))
+    end
+
+    def shown(value)
+      value.presence || I18n.t("planning.empty")
+    end
+
+    def subtree_codes
+      projects, deliverables = subtree
+      [ code, *projects.map(&:code), *deliverables.map(&:code) ].uniq
+    end
+
+    def cited_by_events?(codes)
+      cited = Event.where(code: codes)
+      codes.each { cited = cited.or(Event.where("particulars LIKE ?", "%#{it.to_json}%")) }
+      cited.where.not(action: STRUCTURAL_ACTIONS).exists?
+    end
+
+    def declared_pct(value)
+      pct = value.is_a?(Integer) ? value : (Integer(value, 10) if value.is_a?(String) && value.strip.match?(/\A[0-9]+\z/))
+      pct&.between?(0, 100) ? pct : refuse_plan(:progress_declared, :pct_invalid, field: :pct)
+    end
+end

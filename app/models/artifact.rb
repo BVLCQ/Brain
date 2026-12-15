@@ -3,8 +3,7 @@
 # document, read under the Original and Resumo tabs (E-17), and a deliverable lists only the artifacts linked to it,
 # never its project's whole list (L-05; Brain 2's linked.py, fixed in 2.62.0).
 #
-# Plan nodes are held by code until P1-13 brings Project and Deliverable, which turns them into references and checks
-# that they exist.
+# Plan nodes are held by code, and must exist in the plan when the artifact is written (Brain 2's `_plan_node`).
 class Artifact < ApplicationRecord
   include Eventable, Refusable
 
@@ -47,6 +46,7 @@ class Artifact < ApplicationRecord
       deliverable = deliverable.presence && deliverable_code(deliverable)
       projects = Array(projects).map { project_code(it) }
       projects |= [ Codes.split(deliverable).first ] if deliverable
+      refuse_unplanned(projects, deliverable)
       people = Array(people).map { Person.resolve(it) }
 
       transaction do
@@ -65,6 +65,14 @@ class Artifact < ApplicationRecord
           raise refusal(:written, :kind_invalid, field: :kind, value: kind, kinds: KINDS.sort.map { "'#{it}'" }.join(", "))
         elsif exists?(original:)
           raise refusal(:written, :already_written, original: original.code)
+        end
+      end
+
+      def refuse_unplanned(projects, deliverable)
+        if deliverable && !Deliverable.exists?(code: deliverable)
+          raise refusal(:written, :deliverable_unknown, field: :deliverable, value: deliverable)
+        elsif (missing = projects.find { !Project.exists?(code: it) })
+          raise refusal(:written, :project_unknown, field: :projects, value: missing)
         end
       end
 

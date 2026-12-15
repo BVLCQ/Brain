@@ -21,6 +21,15 @@ class DecisionTest < ActiveSupport::TestCase
     assert_equal %w[ marina-demo voce ], event.particulars["decided_by"].sort
   end
 
+  test "makes a decision in a project, given by any form of its code" do
+    decision = acting_as(:owner) { Decision.make(title: "Instalar o forno antes do Natal", decided_by: "eu", project: "P91") }
+
+    assert_equal projects(:reforma), decision.project
+    assert_equal "PROJ-91", decision.events.sole.particulars.dig("after", "project")
+    assert_includes projects(:reforma).decisions, decision
+    assert_raises(ActiveRecord::RecordNotFound) { acting_as(:owner) { Decision.make(title: "Outra", decided_by: "eu", project: "PROJ-9") } }
+  end
+
   test "keeps the provenance of the decision on it" do
     owner_decision = acting_as(:owner) { Decision.make(title: "Abrir aos domingos", decided_by: "eu") }
     agent_decision = acting_as(:agent) { Decision.make(title: "Trocar o moinho", decided_by: "heitor-demo", prov: "doc", source: "SRC-0007") }

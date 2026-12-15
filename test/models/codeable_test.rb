@@ -74,13 +74,14 @@ class CodeableTest < ActiveSupport::TestCase
   end
 
   test "refuses a given code of another prefix or that is not a code" do
-    [ "DEC-0001", "G1", "marina-demo" ].each do |code|
-      chore = Chore.new(code:)
+    assert_no_difference -> { IdSequence.count } do
+      [ "DEC-0001", "G1", "marina-demo" ].each do |code|
+        chore = Chore.new(code:)
 
-      assert_not chore.valid?, code
-      assert chore.errors.of_kind?(:code, :invalid), code
+        assert_not chore.valid?, code
+        assert chore.errors.of_kind?(:code, :invalid), code
+      end
     end
-    assert_empty IdSequence.all
   end
 
   test "raises on a changed code and keeps the stored one" do

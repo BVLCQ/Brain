@@ -21,6 +21,8 @@ forno_novo:
   owner: voce
   status: aberta
   priority: normal
+  project: reforma
+  deliverable: forno_instalado
   opened_on: 2026-12-02
   prov: declarado
   source: painel
@@ -30,6 +32,7 @@ orcamento_forno:
   title: Receber o orçamento do forno novo
   list: waiting
   owner: caio_demo
+  project: reforma
   status: aguardando
   priority: normal
   due_on: 2026-12-16
@@ -91,6 +94,7 @@ cardapio:
   title: Fechar o cardápio de Natal
   list: mine
   owner: voce
+  project: cardapio_natal
   status: fazendo
   priority: alta
   due_on: 2026-12-12

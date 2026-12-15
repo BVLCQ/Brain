@@ -1,0 +1,6 @@
+# What the owner reads of his progress, beside the computed one (K-01).
+sem_sustos_obra:
+  node: sem_sustos (Goal)
+  pct: 35
+  note: a obra adiantou
+  declared_on: 2026-12-13

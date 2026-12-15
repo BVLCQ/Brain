@@ -2,15 +2,14 @@
 # the organisation's needle. Recording one is a fact, so an agent names its source (C-05). Rich auto-close (D-02)
 # records one or revises it.
 #
-# The ref is polymorphic: a task today, and a deliverable or a project once Planning (P1-13) adds them to REF_TYPES.
-# It is given as a record or as any form of its code.
+# The ref is polymorphic: a task, a deliverable or a project, given as a record or as any form of its code.
 class Win < ApplicationRecord
   include Codeable, Eventable, Refusable
 
   self.code_prefix = "WIN"
 
-  # The code sequence a ref is numbered in → its model.
-  REF_TYPES = { "TASK" => "Task" }.freeze
+  # The code sequence a ref is numbered in → its model. A deliverable is numbered in its project's (`PROJ-3`).
+  REF_TYPES = { "TASK" => "Task", "PROJ" => "Project", Codes::DELIVERABLE_SEQUENCE => "Deliverable" }.freeze
   EDITABLE = %i[ title ref result evidence impact ].freeze
 
   facts :recorded
@@ -37,7 +36,10 @@ class Win < ApplicationRecord
       if value.is_a?(ActiveRecord::Base)
         value.class.name.in?(REF_TYPES.values) ? value : raise(refusal(verb, :ref_invalid, field: :ref, value: value.to_param))
       elsif value.present?
-        model = REF_TYPES[Codes.split(value)&.first] || raise(refusal(verb, :ref_invalid, field: :ref, value:))
+        sequence = Codes.split(value)&.first
+        _, model = REF_TYPES.find { |pattern, _| pattern === sequence }
+        raise refusal(verb, :ref_invalid, field: :ref, value:) unless model
+
         model.constantize.find_by_code!(value)
       end
     end

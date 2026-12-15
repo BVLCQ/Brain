@@ -28,6 +28,11 @@ module Codeable
     code_prefix
   end
 
+  # The number in its sequence, the order its siblings are listed in: `PROJ-3.10` comes after `PROJ-3.9`.
+  def code_number
+    Codes.split(code)&.last
+  end
+
   private
     def normalize_code
       self.code = Codes.parse(code) || code

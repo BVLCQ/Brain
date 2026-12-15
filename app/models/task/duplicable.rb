@@ -26,7 +26,7 @@ module Task::Duplicable
       probe = Task::Similarity::Profile.new(**probe) if probe.is_a?(Hash)
       index = Task::Similarity.new(Task.pluck(:title))
 
-      comparable.where.not(id: Array(except).map(&:id)).includes(:people).filter_map { |task|
+      comparable.where.not(id: Array(except).map(&:id)).includes(:people, :project, :deliverable).filter_map { |task|
         score, why = index.score(probe, task.similarity_profile)
         { code: task.code, title: task.title, status: task.status, list: task.list, score:, why: } if score >= threshold
       }.sort_by { [ -it[:score], it[:code] ] }.first(limit)
@@ -48,7 +48,7 @@ module Task::Duplicable
   end
 
   def similarity_profile
-    Task::Similarity::Profile.new(code:, title:, link:, people: people.map(&:slug))
+    Task::Similarity::Profile.new(code:, title:, link:, project: project&.code, deliverable: deliverable&.code, people: people.map(&:slug))
   end
 
   def merged?

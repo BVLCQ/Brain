@@ -12,7 +12,7 @@ class IdSequenceTest < ActiveSupport::TestCase
     3.times { IdSequence.next_code("TASK") }
     IdSequence.next_code("DEC")
 
-    assert_equal({ "DEC" => 1, "TASK" => 3 }, IdSequence.order(:prefix).pluck(:prefix, :last_number).to_h)
+    assert_equal({ "DEC" => 1, "TASK" => 3 }, IdSequence.where(prefix: %w[ DEC TASK ]).order(:prefix).pluck(:prefix, :last_number).to_h)
   end
 
   test "numbers deliverables inside their project" do
@@ -22,10 +22,11 @@ class IdSequenceTest < ActiveSupport::TestCase
   end
 
   test "refuses an unknown sequence and writes nothing" do
-    [ "A", "TASKS", "PROJ-3.2", "" ].each do |sequence|
-      assert_raises(ArgumentError, sequence) { IdSequence.next_code(sequence) }
+    assert_no_difference -> { IdSequence.count } do
+      [ "A", "TASKS", "PROJ-3.2", "" ].each do |sequence|
+        assert_raises(ArgumentError, sequence) { IdSequence.next_code(sequence) }
+      end
     end
-    assert_empty IdSequence.all
   end
 
   test "gives the number back when the creating transaction rolls back" do

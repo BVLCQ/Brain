@@ -3,13 +3,13 @@
 # it (E-11, D-07). The effective status, blocked, late and age are derived, never input (spec/02 §6).
 class Task < ApplicationRecord
   include Codeable, Eventable, Refusable
-  include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Notable, Parkable, Proposable, Reopenable
+  include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Notable, Parkable, Planned, Proposable, Reopenable
 
   self.code_prefix = "TASK"
 
   OPEN_STATUSES = %w[ aberta fazendo aguardando ].freeze
   STATUSES = (OPEN_STATUSES + %w[ fechada descartada ]).freeze
-  EDITABLE = %i[ title status priority effort link origin list owner ].freeze
+  EDITABLE = %i[ title status priority effort link origin list owner project deliverable ].freeze
 
   facts :opened, :closed
 
@@ -30,18 +30,20 @@ class Task < ApplicationRecord
     # of their code. A task too like another is refused with the candidates (G-08), unless the caller judged them
     # different and lists them in `not_duplicate_of`. The task keeps the provenance its opening was recorded with.
     def open(title:, owner: nil, list: nil, people: [], blocked_by: [], unblocks: [], due_on: nil, due_suggested: false,
-      due_reason: nil, priority: "normal", effort: nil, link: nil, origin: nil, not_duplicate_of: [], prov: nil, source: nil,
-      occurred_on: nil)
+      due_reason: nil, priority: "normal", effort: nil, link: nil, origin: nil, project: nil, deliverable: nil, not_duplicate_of: [],
+      prov: nil, source: nil, occurred_on: nil)
       transaction do
         owner = owner.nil? ? Person.owner : Person.resolve(owner)
         raise refusal(:opened, :suggest_agent_only) if due_suggested && !Current.agent_voice?
 
         people = Array(people).map { Person.resolve(it) }
+        project, deliverable = plan_nodes_for(:opened, project, deliverable)
         judged = Array(not_duplicate_of).map { find_task(it) }.uniq
-        refuse_duplicates(Task::Similarity::Profile.new(title:, link:, people: people.map(&:slug)), judged:)
+        refuse_duplicates(Task::Similarity::Profile.new(title:, link:, project: project&.code, deliverable: deliverable&.code,
+          people: people.map(&:slug)), judged:)
 
         task = create!(title:, owner:, list: list_for(owner, list), due_on: DueDate.parse(due_on), due_suggested:, due_reason:,
-          priority:, effort_minutes: Effort.parse(effort), link:, origin:, opened_on: occurred_on || Current.today)
+          priority:, effort_minutes: Effort.parse(effort), link:, origin:, project:, deliverable:, opened_on: occurred_on || Current.today)
         people.each { task.involvements.create!(person: it) }
         Array(blocked_by).each { task.blocker_links.create!(blocker: find_task(it)) }
         Array(unblocks).each { task.blocked_links.create!(blocked: find_task(it)) }
@@ -60,8 +62,8 @@ class Task < ApplicationRecord
     end
   end
 
-  # Brain 2's `action update`: title, status (only the open ones), priority, effort, link, origin, list and owner. An
-  # edit that changes nothing records nothing. Its inverse is the edit back to the `before` it records.
+  # Brain 2's `action update`: title, status (only the open ones), priority, effort, link, origin, list, owner, project
+  # and deliverable. An edit that changes nothing records nothing. Its inverse is the edit back to the `before` it records.
   def edit(prov: nil, source: nil, occurred_on: nil, **changes)
     changes.assert_valid_keys(*EDITABLE)
 
@@ -98,7 +100,8 @@ class Task < ApplicationRecord
 
   # What the events record as before and after.
   def state
-    { title:, list:, owner: owner&.slug, status:, priority:, effort: effort_minutes, link:, origin: }
+    { title:, list:, owner: owner&.slug, status:, priority:, effort: effort_minutes, link:, origin:, project: project&.code,
+      deliverable: deliverable&.code }
   end
 
   # What search finds it by (Brain 2's index.py): the owner's name, how it closed and with what outcome, and its origin.
@@ -111,6 +114,7 @@ class Task < ApplicationRecord
       self.owner, self.list = owner_and_list_after(changes.key?(:owner) ? Person.resolve(changes[:owner]) : nil, changes[:list])
       self.status = settable_status(changes[:status]) if changes.key?(:status)
       self.effort_minutes = Effort.parse(changes[:effort]) if changes.key?(:effort)
+      assign_plan(changes)
       assign_attributes(changes.slice(:title, :priority, :link, :origin))
     end
 

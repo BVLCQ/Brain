@@ -1,0 +1,28 @@
+# The bakery's projects. The codes sit at 91 and up, above anything a test creates from the PROJ sequence.
+reforma:
+  code: PROJ-91
+  goal: sem_sustos
+  title: Reforma da loja
+  status: ativo
+  owner: voce
+
+cardapio_natal:
+  code: PROJ-92
+  goal: sem_sustos
+  title: Cardápio de Natal
+  status: ativo
+  owner: marina_demo
+
+acordos:
+  code: PROJ-93
+  goal: produtores
+  title: Acordos com produtores
+  status: ativo
+  owner: voce
+
+ponto_novo:
+  code: PROJ-94
+  goal: segundo_ponto
+  title: Escolher o segundo ponto
+  status: depois
+  owner: voce

@@ -1,0 +1,78 @@
+# A goal (`GOAL-1`, no padding): what the owner wants, by when (the horizon) and why, with the folder its export goes
+# to (C-09). Its progress counts the deliverables of all its projects, and its health is its worst project's (K-01).
+# Adding, revising, closing (`finalizado`) and removing one are structural: behind the gate (PlanNode).
+class Goal < ApplicationRecord
+  include Codeable, Eventable, Refusable
+  include PlanNode
+
+  self.code_prefix = "GOAL"
+
+  EDITABLE = %i[ title status horizon why export_folder ].freeze
+
+  has_many :projects, dependent: :destroy
+
+  class << self
+    # Brain 2's `plan add-goal`. Without a reason, the why stands for it.
+    def add(title:, horizon: nil, why: nil, export_folder: nil, reason: nil, evidence: nil)
+      PlanChange.gate("goal_added")
+
+      transaction do
+        goal = create!(title: planned_title(:added, title), horizon_on: DueDate.parse(horizon), why: why.to_s.strip.presence,
+          export_folder: export_folder.to_s.strip.presence)
+        goal.record_structure :added, diff: I18n.t("planning.diff.goal_added", code: goal.code, title: goal.title),
+          reason: reason.presence || goal.why || I18n.t("planning.reasons.goal_added"), evidence:, particulars: { after: goal.state.compact }
+        goal
+      end
+    end
+  end
+
+  # Brain 2's `plan add-project`, under this goal.
+  def add_project(title:, owner: nil, reason: nil, evidence: nil)
+    PlanChange.gate("project_added")
+
+    transaction do
+      project = projects.create!(title: Project.planned_title(:added, title), owner: owner.presence && Person.resolve(owner))
+      project.record_structure :added, diff: I18n.t("planning.diff.project_added", code: project.code, goal: code, title: project.title),
+        reason: reason.presence || I18n.t("planning.reasons.project_added", goal: code), evidence:, particulars: { after: project.state.compact }
+      project
+    end
+  end
+
+  def projects_in_order
+    projects.sort_by(&:code_number)
+  end
+
+  def plan_deliverables
+    projects_in_order.flat_map(&:plan_deliverables)
+  end
+
+  # The worst of its projects' health, and which project it came from; a goal with no projects is on track.
+  def health
+    from, worst = projects_in_order.map { [ it.code, it.health ] }.min_by { |_, health| Health::LEVELS.index(health.level) }
+
+    if worst
+      worst.with(from:)
+    else
+      Health.new(level: "em-dia", reason: "")
+    end
+  end
+
+  # What the events record as before and after.
+  def state
+    { title:, status:, horizon: horizon_on&.iso8601, why:, export_folder: }
+  end
+
+  private
+    def subtree
+      projects = self.projects.to_a
+      [ projects, Deliverable.where(project: projects).to_a ]
+    end
+
+    def assign_revision(changes)
+      self.title = self.class.planned_title(:revised, changes[:title]) if changes.key?(:title)
+      self.status = revised_status(changes[:status]) if changes.key?(:status)
+      self.horizon_on = DueDate.parse(changes[:horizon]) if changes.key?(:horizon)
+      self.why = changes[:why].to_s.strip.presence if changes.key?(:why)
+      self.export_folder = changes[:export_folder].to_s.strip.presence if changes.key?(:export_folder)
+    end
+end

@@ -44,6 +44,8 @@ pt-BR:
               mine_is_the_owner: "A lista mine é sempre do dono do Brain."
             duplicate_of:
               itself: "Uma tarefa não é duplicada de si mesma."
+            deliverable:
+              outside_project: "O entregável é do %{project}, que precisa ser o projeto da tarefa."
         duplicate_pair:
           attributes:
             other:
@@ -156,6 +158,7 @@ pt-BR:
       not_involved: "%{action}: %{person} não está envolvida em %{code}"
       merge_owner_only: "%{action}: unificar é decisão do dono (ou do agente repassando o \"ok\" dele); o agente propõe a unificação"
       merge_pair: "%{action}: informe duas tarefas existentes e diferentes"
+      deliverable_outside_project: "%{action}: o entregável %{deliverable} não é do projeto %{project}"
       merge_open: "%{action}: %{code} e %{into} precisam estar abertas"
       not_merged: "%{action}: %{code} não foi unificada em outra tarefa"
       judge_pair: "%{action}: %{code} não se compara com ela mesma"
@@ -204,6 +207,8 @@ pt-BR:
       kind_invalid: "%{action}: kind inválido: '%{value}' — [%{kinds}]"
       deliverable_invalid: "%{action}: deliverable: '%{value}' não é entregável (PROJ-#.#)"
       project_invalid: "%{action}: projects: '%{value}' não é projeto (PROJ-#)"
+      deliverable_unknown: "%{action}: deliverable: '%{value}' não é entregável do plano (PROJ-#.#)"
+      project_unknown: "%{action}: projects: '%{value}' não existe no plano (criar goal/projeto/entregável passa pelo gate)"
       original_processed: "%{action}: %{original} já foi processado — devolva o original à inbox antes"
   proposals:
     effects:
@@ -264,6 +269,71 @@ pt-BR:
   duplicate_pairs:
     review:
       title: "%{task} (%{task_title}) ↔ %{other} (%{other_title}) · %{score}"
+  planning:
+    empty: "—"
+    approved_in_session: "na sessão do dono"
+    log_line: "%{date} · %{diff} · %{reason} · evidência: %{evidence} · aprovado: \"%{approval}\""
+    kinds:
+      goal: "goal"
+      project: "project"
+    progress:
+      none: "—"
+      label: "%{pct}% (%{done}/%{total})"
+      weighted: "%{pct}% (%{done}/%{total}), peso %{weight_done}/%{weight_total}"
+    health:
+      levels:
+        em-risco: "em risco"
+        travado: "travado"
+        atencao: "atenção"
+        em-dia: "em dia"
+        concluido: "concluído"
+        congelado: "congelado"
+        depois: "depois"
+        fechado: "finalizado"
+      reasons:
+        inactive: "projeto %{status}"
+        complete: "todos os entregáveis feitos"
+        deliverable_late: "%{code} venceu há %{days}d (%{title})"
+        task_late: "%{code} atrasada %{days}d"
+        idle: "sem movimento há %{days}d"
+        no_activity: "nenhum movimento registrado"
+        due_soon: "%{code} vence em %{days}d"
+        due_today: "%{code} vence hoje"
+        last_activity: "último movimento %{date}"
+        no_due_soon: "sem prazos próximos"
+    diff:
+      goal_added: "%{code} goal criado: %{title}"
+      project_added: "%{code} projeto criado sob %{goal}: %{title}"
+      revised: "%{code} editado · %{changes}"
+      change: "%{field}: %{before} → %{after}"
+      removed: "%{code} %{kind} removido: %{title}"
+      removed_inside:
+        one: " (com 1 item dentro: %{codes})"
+        other: " (com %{count} itens dentro: %{codes})"
+      fields:
+        title: "título"
+        status: "status"
+        horizon: "horizonte"
+        why: "por quê"
+        export_folder: "pasta da exportação"
+        owner: "dono"
+    reasons:
+      goal_added: "novo goal"
+      project_added: "novo projeto sob %{goal}"
+      revised: "edição de %{code}"
+      removed: "remoção de %{code}"
+    refusals:
+      structural: "%{action}: mudar a estrutura do plano (goal ou projeto) exige a aprovação do dono, na sessão dele ou repassada com a fala dele"
+      title_invalid: "%{action}: título: use uma linha só, não vazia"
+      status_invalid: "%{action}: status: use %{statuses}"
+      has_history: "%{action}: %{code} tem histórico (tarefas, decisões, entregas, documentos ou eventos o citam) — apagar perderia esse histórico. Para tirá-lo de vista, mude o status para finalizado, congelado ou depois"
+      pct_invalid: "%{action}: pct deve ser inteiro 0–100"
+      nothing_declared: "%{action}: %{code} não tem esse progresso declarado"
+  deliverables:
+    refusals:
+      title_invalid: "%{action}: título: use uma linha só, não vazia"
+      weight_invalid: "%{action}: peso: use um inteiro a partir de 1"
+      state_invalid: "%{action}: status de entregável inválido: '%{value}'"
   due_dates:
     unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
   effort:

@@ -17,7 +17,7 @@ class DuplicatePair < ApplicationRecord
     def unjudged(threshold: Task::Similarity::CANDIDATE)
       index = Task::Similarity.new(Task.pluck(:title))
       judged = judged_pairs
-      profiles = Task.active.includes(:people).order(:code).to_h { [ it, it.similarity_profile ] }
+      profiles = Task.active.includes(:people, :project, :deliverable).order(:code).to_h { [ it, it.similarity_profile ] }
 
       profiles.keys.combination(2).filter_map { |task, other|
         unless judged.include?(Set[task.id, other.id])

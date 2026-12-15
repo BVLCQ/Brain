@@ -1,0 +1,126 @@
+# A deliverable (`PROJ-3.2`, numbered in its project's sequence): what a project hands over, by when, and what it weighs
+# in the progress (K-01). Its state is a fact (Brain 2's `deliverable.updated`): not started, in progress, done on a
+# day, or cancelled, which takes it out of the count. Adding and revising one is not structural and needs no approval,
+# but not while nobody is present (Brain 2 refuses `plan add-deliverable` and `plan edit` at night). A deliverable is
+# never removed: cancelling it takes it out of the progress, and its code stays taken.
+class Deliverable < ApplicationRecord
+  include Codeable, Eventable, Refusable
+
+  STATES = %w[ nao-iniciado em-andamento feito cancelado ].freeze
+  PENDING_STATES = %w[ nao-iniciado em-andamento ].freeze
+  EDITABLE = %i[ title due weight ].freeze
+
+  facts :marked
+  owner_acts :added, :revised
+
+  belongs_to :project
+  has_many :tasks, dependent: :restrict_with_exception
+  has_many :wins, as: :ref, dependent: :restrict_with_exception
+
+  validates :title, presence: true
+  validates :state, inclusion: { in: STATES }
+  validates :weight, numericality: { only_integer: true, greater_than_or_equal_to: 1 }
+
+  scope :pending, -> { where(state: PENDING_STATES) }
+  scope :late, -> { pending.where(due_on: ...Current.today) }
+
+  class << self
+    def find_deliverable(value)
+      value.is_a?(Deliverable) ? value : find_by_code!(value)
+    end
+
+    def planned_title(verb, value)
+      title = value.to_s.strip
+      title.present? && !title.match?(PlanNode::LINE_BREAK) ? title : raise(refusal(verb, :title_invalid, field: :title))
+    end
+
+    # A whole number from 1 (Brain 2's `peso: use um inteiro a partir de 1`).
+    def planned_weight(verb, value)
+      weight = value.is_a?(Integer) ? value : (Integer(value, 10) if value.is_a?(String) && value.strip.match?(/\A[0-9]+\z/))
+      weight && weight >= 1 ? weight : raise(refusal(verb, :weight_invalid, field: :weight))
+    end
+  end
+
+  # Numbered in its project's sequence: `PROJ-3` numbers `PROJ-3.1`, `PROJ-3.2`…
+  def code_sequence
+    project.code
+  end
+
+  # Brain 2's `plan deliverable <id> --status`: a fact, so an agent names its source. Done takes the day it was done
+  # (today unless given); any other state clears it. A mark that changes nothing records nothing. Its inverse is the
+  # mark back to the `before` it records.
+  def mark(state, on: nil, evidence: nil, prov: nil, source: nil, occurred_on: nil)
+    state = state.to_s
+    refuse_to(:marked, :state_invalid, field: :state, value: state) unless state.in?(STATES)
+
+    transaction do
+      before = marking
+      assign_attributes(state:, done_on: (DueDate.parse(on.presence || occurred_on || Current.today) if state == "feito"))
+
+      if changed?
+        save!
+        track_event :marked, prov:, source:, occurred_on:, particulars: { before:, after: marking, evidence: evidence.presence }.compact
+      end
+    end
+  end
+
+  # Brain 2's `plan edit` of a deliverable: title, due date and weight, without the gate. A revision that changes
+  # nothing records nothing. Its inverse is the revision back to the `before` it records.
+  def revise(prov: nil, source: nil, occurred_on: nil, **changes)
+    changes.assert_valid_keys(*EDITABLE)
+
+    transaction do
+      before = snapshot
+      self.title = self.class.planned_title(:revised, changes[:title]) if changes.key?(:title)
+      self.due_on = DueDate.parse(changes[:due]) if changes.key?(:due)
+      self.weight = self.class.planned_weight(:revised, changes[:weight]) if changes.key?(:weight)
+
+      if changed?
+        save!
+        after = snapshot
+        changed = before.keys.reject { before[it] == after[it] }
+        track_event :revised, prov:, source:, occurred_on:, particulars: { before: before.slice(*changed), after: after.slice(*changed) }
+      end
+    end
+  end
+
+  def done?
+    state == "feito"
+  end
+
+  def cancelled?
+    state == "cancelado"
+  end
+
+  def pending?
+    state.in?(PENDING_STATES)
+  end
+
+  # Late: still pending, and due before today. Brain 2's `overdue_days`.
+  def late?
+    days_late.positive?
+  end
+
+  def days_late
+    if pending? && due_on && due_on < Current.today
+      (Current.today - due_on).to_i
+    else
+      0
+    end
+  end
+
+  # Days until the due date, negative once it has passed.
+  def due_in
+    (due_on - Current.today).to_i if due_on
+  end
+
+  # What the events record of the deliverable (its `state` column is the mark).
+  def snapshot
+    { project: project.code, title:, due_on: due_on&.iso8601, weight:, state:, done_on: done_on&.iso8601 }
+  end
+
+  private
+    def marking
+      { state:, done_on: done_on&.iso8601 }
+    end
+end

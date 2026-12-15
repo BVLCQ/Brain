@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_100500) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -118,10 +118,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
     t.string "source"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "project_id"
     t.index ["code"], name: "index_decisions_on_code", unique: true
     t.index ["decided_on"], name: "index_decisions_on_decided_on"
+    t.index ["project_id"], name: "index_decisions_on_project_id"
     t.index ["superseded_by_id"], name: "index_decisions_on_superseded_by_id"
     t.check_constraint "superseded_by_id <> id", name: "decisions_not_superseded_by_self"
+  end
+
+  create_table "deliverables", force: :cascade do |t|
+    t.string "code", null: false
+    t.integer "project_id", null: false
+    t.string "title", null: false
+    t.date "due_on"
+    t.integer "weight", default: 1, null: false
+    t.string "state", default: "nao-iniciado", null: false
+    t.date "done_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_deliverables_on_code", unique: true
+    t.index ["due_on"], name: "index_deliverables_on_due_on"
+    t.index ["project_id"], name: "index_deliverables_on_project_id"
+    t.check_constraint "weight >= 1", name: "deliverables_weight_positive"
   end
 
   create_table "door_settings", force: :cascade do |t|
@@ -191,6 +209,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_extensions_on_name", unique: true
+  end
+
+  create_table "goals", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "title", null: false
+    t.string "status", default: "ativo", null: false
+    t.date "horizon_on"
+    t.text "why"
+    t.string "export_folder"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_goals_on_code", unique: true
   end
 
   create_table "harnesses", force: :cascade do |t|
@@ -288,6 +318,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
     t.index ["person_id"], name: "index_person_aliases_on_person_id"
   end
 
+  create_table "plan_changes", force: :cascade do |t|
+    t.string "node_code", null: false
+    t.string "kind", null: false
+    t.text "diff", null: false
+    t.text "reason", null: false
+    t.text "evidence"
+    t.string "approval_presence", null: false
+    t.text "approval_quote"
+    t.string "approval_actor"
+    t.date "changed_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["node_code", "changed_on"], name: "index_plan_changes_on_node_code_and_changed_on"
+  end
+
   create_table "preferences", force: :cascade do |t|
     t.string "theme", default: "auto", null: false
     t.json "export_defaults", default: {}, null: false
@@ -302,6 +347,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
     t.text "about"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "progress_declarations", force: :cascade do |t|
+    t.string "node_type", null: false
+    t.integer "node_id", null: false
+    t.integer "pct", null: false
+    t.text "note"
+    t.date "declared_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["node_type", "node_id"], name: "index_progress_declarations_on_node"
+    t.check_constraint "pct BETWEEN 0 AND 100", name: "progress_declarations_pct_range"
+  end
+
+  create_table "projects", force: :cascade do |t|
+    t.string "code", null: false
+    t.integer "goal_id", null: false
+    t.string "title", null: false
+    t.string "status", default: "ativo", null: false
+    t.integer "owner_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_projects_on_code", unique: true
+    t.index ["goal_id"], name: "index_projects_on_goal_id"
+    t.index ["owner_id"], name: "index_projects_on_owner_id"
   end
 
   create_table "proposals", force: :cascade do |t|
@@ -439,10 +509,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "duplicate_of_id"
+    t.integer "project_id"
+    t.integer "deliverable_id"
     t.index ["code"], name: "index_tasks_on_code", unique: true
+    t.index ["deliverable_id"], name: "index_tasks_on_deliverable_id"
     t.index ["due_on"], name: "index_tasks_on_due_on"
     t.index ["duplicate_of_id"], name: "index_tasks_on_duplicate_of_id"
     t.index ["owner_id"], name: "index_tasks_on_owner_id"
+    t.index ["project_id"], name: "index_tasks_on_project_id"
     t.index ["status", "list"], name: "index_tasks_on_status_and_list"
   end
 
@@ -474,6 +548,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
   add_foreign_key "deciders", "decisions"
   add_foreign_key "deciders", "people"
   add_foreign_key "decisions", "decisions", column: "superseded_by_id"
+  add_foreign_key "decisions", "projects"
+  add_foreign_key "deliverables", "projects"
   add_foreign_key "duplicate_pairs", "tasks"
   add_foreign_key "duplicate_pairs", "tasks", column: "other_id"
   add_foreign_key "events", "events", column: "undoes_event_id"
@@ -481,13 +557,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
   add_foreign_key "involvements", "tasks"
   add_foreign_key "people", "people", column: "merged_into_id"
   add_foreign_key "person_aliases", "people"
+  add_foreign_key "projects", "goals"
+  add_foreign_key "projects", "people", column: "owner_id"
   add_foreign_key "proposals", "tasks", column: "into_id"
   add_foreign_key "proposals", "tasks", column: "target_id"
   add_foreign_key "question_messages", "questions"
   add_foreign_key "task_blocks", "tasks", column: "blocked_id"
   add_foreign_key "task_blocks", "tasks", column: "blocker_id"
   add_foreign_key "task_notes", "tasks"
+  add_foreign_key "tasks", "deliverables"
   add_foreign_key "tasks", "people", column: "owner_id"
+  add_foreign_key "tasks", "projects"
   add_foreign_key "tasks", "tasks", column: "duplicate_of_id"
 
   # Virtual tables defined in this database.

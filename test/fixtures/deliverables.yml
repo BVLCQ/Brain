@@ -1,0 +1,66 @@
+# The bakery's deliverables, read on Monday 14 December 2026: the reform is a quarter done (weight 2 of 8, the
+# cancelled masonry left out) with the oven due in four days; Christmas pricing is a day late; the producers' contracts
+# have not moved.
+planta:
+  code: PROJ-91.1
+  project: reforma
+  title: Planta da reforma aprovada
+  due_on: 2026-12-06
+  weight: 2
+  state: feito
+  done_on: 2026-12-05
+
+alvenaria:
+  code: PROJ-91.2
+  project: reforma
+  title: Alvenaria da fachada
+  weight: 1
+  state: cancelado
+
+forno_instalado:
+  code: PROJ-91.3
+  project: reforma
+  title: Forno misto instalado
+  due_on: 2026-12-18
+  weight: 4
+  state: nao-iniciado
+
+vitrine_nova:
+  code: PROJ-91.4
+  project: reforma
+  title: Vitrine nova montada
+  due_on: 2027-01-15
+  weight: 2
+  state: nao-iniciado
+
+receitas_testadas:
+  code: PROJ-92.1
+  project: cardapio_natal
+  title: Receitas de Natal testadas
+  due_on: 2026-12-09
+  weight: 2
+  state: feito
+  done_on: 2026-12-09
+
+precos:
+  code: PROJ-92.2
+  project: cardapio_natal
+  title: Cardápio e precificação
+  due_on: 2026-12-13
+  weight: 3
+  state: nao-iniciado
+
+contratos:
+  code: PROJ-93.1
+  project: acordos
+  title: Contratos com três produtores
+  due_on: 2027-01-13
+  weight: 3
+  state: nao-iniciado
+
+visitas:
+  code: PROJ-93.2
+  project: acordos
+  title: Visitas aos produtores
+  weight: 1
+  state: em-andamento

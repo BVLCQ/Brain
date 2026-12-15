@@ -1,0 +1,14 @@
+# The deliverable sequences of the bakery's projects (test/fixtures/projects.yml), at their last deliverable, so the
+# next one a test adds takes the code after it. The GOAL, PROJ and TASK sequences start empty: those fixtures sit above
+# anything a test creates.
+reforma:
+  prefix: PROJ-91
+  last_number: 4
+
+cardapio_natal:
+  prefix: PROJ-92
+  last_number: 2
+
+acordos:
+  prefix: PROJ-93
+  last_number: 2

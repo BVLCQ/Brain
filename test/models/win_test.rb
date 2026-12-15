@@ -28,6 +28,18 @@ class WinTest < ActiveSupport::TestCase
     end
   end
 
+  test "records a win on a project or a deliverable, given by any form of its code" do
+    acting_as(:owner) do
+      assert_equal projects(:reforma), Win.record(title: "Reforma entregue", ref: "P91").ref
+      assert_equal deliverables(:planta), Win.record(title: "Planta aprovada", ref: "PROJ-91.1").ref
+      assert_equal deliverables(:receitas_testadas), Win.record(title: "Receitas aprovadas", ref: deliverables(:receitas_testadas)).ref
+    end
+
+    assert_equal "PROJ-91.1", Event.where(action: "win_recorded").order(:id).second.particulars.dig("after", "ref")
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { Win.record(title: "Goal cumprido", ref: goals(:sem_sustos)) } }
+    assert_raises(ActiveRecord::RecordNotFound) { acting_as(:owner) { Win.record(title: "Nada", ref: "PROJ-91.9") } }
+  end
+
   test "keeps the provenance of the win on it, dated when it happened" do
     owner_win = acting_as(:owner) { Win.record(title: "Forno conferido", occurred_on: Date.new(2026, 12, 11)) }
     agent_win = acting_as(:agent) { Win.record(title: "Vitrine montada", prov: "observado", source: "SRC-0003") }

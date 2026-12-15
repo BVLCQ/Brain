@@ -1,0 +1,124 @@
+require "test_helper"
+
+class DeliverableTest < ActiveSupport::TestCase
+  include TaskTestHelper
+
+  # test_brain.py::PlanAddTests: a deliverable is numbered in its project's sequence, after the last one, with no gate.
+  test "adds a deliverable to a project, numbered in the project's sequence" do
+    project = acting_as(:owner) { Goal.add(title: "Outro goal").add_project(title: "Segundo") }
+    first, second = acting_as(:agent) do
+      [ project.add_deliverable(title: "Algo", due: "2026-12-21", weight: 2, prov: "observado"),
+        project.add_deliverable(title: "Terceiro", weight: "1", prov: "observado") ]
+    end
+
+    assert_equal [ "PROJ-1.1", "PROJ-1.2" ], [ first.code, second.code ]
+    assert_equal [ Date.new(2026, 12, 21), 2, "nao-iniciado", nil ], [ first.due_on, first.weight, first.state, first.done_on ]
+    assert_equal [ project.plan_deliverables, project.progress.label ], [ [ first, second ], "0% (0/2), peso 0/3" ]
+    assert_equal %w[ deliverable_added deliverable_added ], Event.where(eventable: [ first, second ]).pluck(:action)
+    assert_equal 1, PlanChange.where(node_code: "PROJ-1").count
+  end
+
+  test "numbers after the deliverables a project already has" do
+    assert_equal "PROJ-91.5", acting_as(:owner) { projects(:reforma).add_deliverable(title: "Calçada nova") }.code
+
+    IdSequence.claim("PROJ-91.7")
+    assert_equal "PROJ-91.8", acting_as(:owner) { projects(:reforma).add_deliverable(title: "Toldo") }.code
+    assert_equal %w[ PROJ-91.1 PROJ-91.2 PROJ-91.3 PROJ-91.4 PROJ-91.5 PROJ-91.8 ], projects(:reforma).plan_deliverables.map(&:code)
+  end
+
+  test "refuses a weight under 1 or not whole, and an empty title" do
+    [ 0, -1, "0", "1.5", 1.5, "peso", nil ].each do |weight|
+      error = assert_raises(Brain::Error::Validation, weight.inspect) { acting_as(:owner) { projects(:reforma).add_deliverable(title: "Algo", weight:) } }
+      assert_equal "deliverable_added: peso: use um inteiro a partir de 1", error.message
+    end
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { projects(:reforma).add_deliverable(title: "a\nb") } }
+    assert_empty Event.all
+  end
+
+  # test_brain.py::PlanningTests::test_parse_and_progress: marking it done moves the progress.
+  test "marks a deliverable done on the day, which moves the progress" do
+    deliverable = deliverables(:forno_instalado)
+    acting_as(:owner) { deliverable.mark("feito", evidence: "forno aceso na vistoria") }
+
+    assert_equal [ "feito", Date.new(2026, 12, 14) ], [ deliverable.state, deliverable.done_on ]
+    assert_equal "75% (2/3), peso 6/8", projects(:reforma).progress.label
+    assert_equal({ "before" => { "state" => "nao-iniciado", "done_on" => nil }, "after" => { "state" => "feito", "done_on" => "2026-12-14" },
+      "evidence" => "forno aceso na vistoria" }, deliverable.events.sole.particulars)
+    assert_empty PlanChange.all
+  end
+
+  test "marks it done on the day given, and clears the day for any other state" do
+    deliverable = deliverables(:forno_instalado)
+    acting_as(:owner) { deliverable.mark("feito", on: "12/12") }
+    assert_equal Date.new(2026, 12, 12), deliverable.done_on
+
+    acting_as(:owner) { deliverable.mark("em-andamento") }
+    assert_equal [ "em-andamento", nil ], [ deliverable.state, deliverable.done_on ]
+
+    acting_as(:owner) { deliverable.mark("cancelado") }
+    assert_equal "50% (1/2), peso 2/4", projects(:reforma).progress.label
+  end
+
+  test "undoes a mark by marking back to the state before" do
+    deliverable = deliverables(:planta)
+    acting_as(:owner) { deliverable.mark("nao-iniciado") }
+    before = deliverable.events.sole.particulars["before"]
+    acting_as(:owner) { deliverable.mark(before["state"], on: before["done_on"]) }
+
+    assert_equal [ "feito", Date.new(2026, 12, 5) ], [ deliverable.state, deliverable.done_on ]
+  end
+
+  test "records nothing when a mark changes nothing, and refuses a state it does not know" do
+    acting_as(:owner) { deliverables(:precos).mark("nao-iniciado") }
+    assert_empty Event.all
+
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { deliverables(:precos).mark("pendente") } }
+    assert_equal "deliverable_marked: status de entregável inválido: 'pendente'", error.message
+  end
+
+  # deliverable.updated is one of Brain 2's fact types: an agent names its source.
+  test "refuses an agent's mark without a source" do
+    assert_raises(Brain::Error::Validation) { acting_as(:agent) { deliverables(:precos).mark("feito", prov: "observado") } }
+    acting_as(:agent) { deliverables(:precos).mark("feito", prov: "observado", source: "SRC-0001") }
+
+    assert_equal [ "observado", "SRC-0001" ], deliverables(:precos).events.sole.slice(:prov, :source).values
+  end
+
+  # test_brain.py::PlanAddTests::test_edit_gate_and_factual: a deliverable's title, due and weight change without the gate.
+  test "revises a deliverable without the gate, before and after" do
+    deliverable = deliverables(:vitrine_nova)
+    acting_as(:agent) { deliverable.revise(title: "Vitrine refrigerada montada", due: "2027-01-20", weight: 3, prov: "observado") }
+
+    assert_equal [ "Vitrine refrigerada montada", Date.new(2027, 1, 20), 3 ], [ deliverable.title, deliverable.due_on, deliverable.weight ]
+    assert_equal({ "title" => "Vitrine nova montada", "due_on" => "2027-01-15", "weight" => 2 }, deliverable.events.sole.particulars["before"])
+    assert_empty PlanChange.all
+
+    acting_as(:owner) { deliverable.revise(due: nil) }
+    assert_nil deliverable.due_on
+  end
+
+  test "refuses a field the deliverable does not have" do
+    assert_raises(ArgumentError) { acting_as(:owner) { deliverables(:vitrine_nova).revise(status: "ativo") } }
+    assert_raises(ArgumentError) { acting_as(:owner) { deliverables(:vitrine_nova).revise(state: "feito") } }
+  end
+
+  # test_plan_remove.py::test_deliverable_and_unknown_node_are_refused: cancelling takes it out of the count instead.
+  test "is never removed" do
+    assert_not_respond_to deliverables(:alvenaria), :remove
+  end
+
+  test "is late while pending and due before today" do
+    assert_equal [ true, 1, -1 ], [ deliverables(:precos).late?, deliverables(:precos).days_late, deliverables(:precos).due_in ]
+    assert_equal [ false, 0, 4 ], [ deliverables(:forno_instalado).late?, deliverables(:forno_instalado).days_late, deliverables(:forno_instalado).due_in ]
+    assert_not deliverables(:planta).late?
+    assert_nil deliverables(:visitas).due_in
+    assert_equal [ deliverables(:precos) ], Deliverable.late.to_a
+    assert_equal [ deliverables(:precos) ], projects(:cardapio_natal).late_deliverables
+    assert_equal deliverables(:forno_instalado), projects(:reforma).next_due
+  end
+
+  test "finds a deliverable by any form of its code" do
+    assert_equal deliverables(:forno_instalado), Deliverable.find_by_code!("P91.3")
+    assert_equal deliverables(:forno_instalado), Deliverable.find_deliverable("proj-91.3")
+  end
+end

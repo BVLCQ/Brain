@@ -127,9 +127,11 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 
 - `Task` (`TASK-`) has: title, `list` (`mine` / `waiting` / `watching`), owner (person), status, priority (`alta`,
   `normal`, `baixa`), `due_on`, `due_suggested` + `due_reason` (G-09), `effort_minutes`, `parked` ("Depois"),
-  `drop_reason`, `duplicate_of` (G-08), project, deliverable, link, origin, `opened_on`, prov, source. The project
-  and deliverable references arrive with their models (P1-13); the task keeps the prov and source its opening was
-  recorded with.
+  `drop_reason`, `duplicate_of` (G-08), project, deliverable, link, origin, `opened_on`, prov, source. The task keeps
+  the prov and source its opening was recorded with.
+  - The project and deliverable (`Task::Planned`) are given by record or by any form of their code, on `open` and on
+    `edit`. A deliverable brings its project; a project given beside it must be the same one (a validation keeps it
+    so). Moving a task to another project, or out of the plan, takes it off a deliverable of another project.
   - Statuses are Brain 2's: `aberta`, `fazendo` and `aguardando` are set by `edit`; `fechada` and `descartada` come
     only from `close` and `drop`, and `reopen` goes back to `aberta`.
 - The concerns are `Task::Closeable` (`has_one :closure`: how, defaulting to "concluída", outcome and `closed_on`),
@@ -230,7 +232,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 ### Records
 
 - `Decision` (`DEC-`) has: title, date (`decided_on`), project, context, rationale, deciders (people, through
-  `Decider`), `superseded_by`, prov, source. The project reference arrives with its model (P1-13), as the task's does.
+  `Decider`), `superseded_by`, prov, source. The project is given by record or by any form of its code.
   - **The supersede chain** (`Decision::Supersedable`). A decision is superseded by another, or retired with a reason
     and no successor; either way it is `substituida` (else `ativa`), with `superseded_on` and the reason. The chain
     runs one way: `successors` lists it in order and `in_force` is where it ends. A decision never supersedes itself
@@ -239,8 +241,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 - `Win` (`WIN-`) has: title, date (`delivered_on`), ref (task, deliverable or project), result, evidence, impact,
   prov, source. Rich auto-close (D-02) creates or updates one.
   - The ref is **polymorphic** (`ref_type`, `ref_id`), given as a record or as any form of its code. `Win::REF_TYPES`
-    maps a code sequence to its model: only `TASK` until Planning (P1-13) adds projects and deliverables, so until
-    then any other code is refused.
+    maps a code sequence to its model: `TASK`, `PROJ`, and a project's code for its deliverables (`PROJ-3` numbers
+    `PROJ-3.2`). Any other code, a goal's included, is refused.
 - `Narrative` holds agent texts: `brief`, `week`, `recap`. Fields are kind, date (`written_on`) and body (minimal
   Markdown, **untrusted**; E-22): stored exactly as written, and escaped where it is shown. An empty body is refused.
   A newer text of a kind replaces the older one where it is read (`Narrative.latest`); both stay.
@@ -298,8 +300,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   original, and an agent states its provenance.
   - A deliverable code is `PROJ-#.#`, and its project joins the artifact's projects. Legacy codes (`P1.1`) are
     accepted.
-  - Until P1-13 brings `Project` and `Deliverable`, plan nodes are held by code (`project_codes`, `deliverable_code`).
-    P1-13 turns them into references and checks that the nodes exist.
+  - Plan nodes are held by code (`project_codes`, `deliverable_code`), and writing an artifact refuses a project or
+    deliverable the plan does not have (Brain 2's `_plan_node`). A removed node never has artifacts: they are history.
   - Linking an artifact to a deliverable lists it on that deliverable only, one row per document: the artifact with
     its original, Original · Resumo (L-05). A project lists every artifact linked to it, its deliverables' included.
   - `remove` is the inverse of writing, refused while its original is processed.
@@ -384,18 +386,66 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 
 ### Planning (K-01)
 
-- `Goal` (`GOAL-#`) has: title, status, horizon, why, and an export folder (C-09).
-- `Project` (`PROJ-#`) has: goal, title, status and owner.
-- `Deliverable` (`PROJ-#.#`) has: title, due date, weight, state (`pendente`, `feito`, `cancelado`) and done date.
-- **Progress** is the summed weight of done deliverables ÷ the summed weight of non-cancelled ones. A declared
-  percentage (`ProgressDeclaration`) is shown beside it and never replaces it.
-- **Health and lateness** follow Brain 2's rules.
-- **"Fora do plano"** (E-08) is the query for open `mine` tasks with no project.
+- `Goal` (`GOAL-#`) has: title, status, horizon (`horizon_on`), why, and an export folder (C-09).
+- `Project` (`PROJ-#`) has: goal, title, status and owner (a person, optional).
+- `Deliverable` (`PROJ-#.#`, numbered in its project's sequence) has: title, due date, weight (a whole number from 1,
+  backed by a check constraint), state and done date. The states are Brain 2's: `nao-iniciado`, `em-andamento`,
+  `feito` and `cancelado` (`pendente` in earlier drafts of this file was the first two together).
+- Codes have no padding (§1). Lists follow the code's number (`code_number`: `PROJ-3.10` after `PROJ-3.9`).
+- A goal's and a project's status is `ativo`, `congelado`, `depois` or `finalizado` (closing is `finalizado`). Brain
+  2's older names (`fechado`, `fechada`, `ativa`, `congelada`) are read on input and never stored.
+- **Progress** (`Progress`) is the summed weight of done deliverables ÷ the summed weight of non-cancelled ones, rounded
+  half to even as Python's `round()`; the fraction beside it is by count. With nothing left to count there is no
+  percentage. Its label is Brain 2's `format_progress`: `67% (1/2), peso 2/3`, the weight shown only when it differs
+  from the count. A goal counts the deliverables of all its projects.
+  - A declared percentage (`ProgressDeclaration`: goal or project, `pct` 0–100, note, `declared_on`) is shown beside it
+    and never replaces it. The latest one stands (`declared_progress`).
+- **Health** (`Health`: level, reason, from) follows Brain 2's `model.project_health`, first rule that holds:
+  1. the project is not `ativo`: `congelado`, `depois` or `fechado` (label "finalizado"), "projeto <status>";
+  2. every deliverable counted is done: `concluido`, "todos os entregáveis feitos";
+  3. a pending deliverable is late: `em-risco`, "PROJ-3.2 venceu há 1d (title)", the one due earliest;
+  4. a task of the owner's (whatever its list), in the project, is late: `em-risco`, "TASK-0908 atrasada 2d", the latest;
+  5. nothing moved for over 14 days (or ever) while a deliverable is pending or a task is open: `travado`, "sem
+     movimento há 15d" or "nenhum movimento registrado";
+  6. a pending deliverable is due within 7 days: `atencao`, "PROJ-3.2 vence em 4d" or "vence hoje";
+  7. else `em-dia`, "último movimento 10/12" or "sem prazos próximos".
+
+  Movement (`last_activity_on`) is the latest of: the project's tasks (opened, and every event), its decisions, the
+  documents that cite it, its wins (on it, its deliverables or its tasks) and its deliverables marked. A goal's health
+  is its worst project's, in the order `em-risco`, `travado`, `atencao`, `em-dia`, `concluido`, `congelado`, `depois`,
+  `fechado`, with `from` naming that project; with no projects it is `em-dia`.
+- **Lateness.** A deliverable is late while pending and due before today (`late?`, `days_late`, `due_in`; the scope
+  `Deliverable.late`). A project lists its `late_deliverables` and its `next_due`.
+- **"Fora do plano"** (E-08) is `Task.outside_plan`: open `mine` tasks with no project.
 - **Structural gate.** Creating, renaming, changing or closing a goal or project is an owner act ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)
   class 3). It records a `PlanChange` with the diff, the reason and the approval.
+  - The gate (`PlanChange.gate`) lets through the owner's voice only: his session (`presence: owner`), or an agent
+    relaying him with his words as the quote. An agent alone and the system get `gate_required`; nobody present gets
+    `forbidden_presence` (D-10). Until P1-15 brings `Approval`, the `PlanChange` keeps the approval itself: the
+    presence, the quote and the actor.
+  - `PlanChange` has: the node's code (the node may be gone), kind (`added`, `revised`, `removed`), diff (Brain 2's
+    text: `PROJ-2 projeto criado sob GOAL-1: …`, `GOAL-1 editado · título: A → B; status: ativo → congelado`), reason
+    (Brain 2's default when none is given), evidence, the approval and `changed_on`. `log_line` is Brain 2's
+    `PLANNING/log.md` line.
   - Changing a deliverable's factual state, with evidence, is a fact or an autonomous change.
   - Removing a node that has history is refused. A node without history can be removed, and its code is never
-    reused.
+    reused. History is a task, decision, win, document or declared progress on the node or inside it, or any event
+    that names one of their codes, except the events that shaped the tree (as Brain 2's `plan remove` ignores
+    `plan.changed`). A goal goes with its projects and deliverables. A deliverable is never removed: cancelling it
+    takes it out of the count.
+- **Domain methods.** Each records one event, and its inverse is next to it (E-11, D-07):
+
+  | Method | Event | Who | Inverse |
+  |---|---|---|---|
+  | `Goal.add` (title, horizon, why, export folder, reason, evidence) | `goal_added` + `PlanChange` | the gate | `remove` |
+  | `goal.add_project` (title, owner, reason, evidence) | `project_added` + `PlanChange` | the gate | `remove` |
+  | `revise` (goal: title, status, horizon, why, export folder; project: title, status, owner) | `goal_revised` / `project_revised`, the before and after of what changed, + `PlanChange`; nothing changed records nothing | the gate | `revise` back to the `before` |
+  | `remove` (reason, evidence) | `goal_removed` / `project_removed`, with what it was and the codes removed inside, + `PlanChange` | the gate | adding it again, under a new code |
+  | `declare_progress(pct, note:)` | `goal_progress_declared` / `project_progress_declared`, with the computed value beside it | the gate | `retract_progress` |
+  | `retract_progress` | `…_progress_retracted`, with what was declared | the gate | `declare_progress` |
+  | `project.add_deliverable` (title, due, weight) | `deliverable_added` | anyone present; an agent states its provenance | `mark("cancelado")` |
+  | `deliverable.revise` (title, due, weight) | `deliverable_revised`, before and after | anyone present | `revise` back |
+  | `deliverable.mark(state, on:, evidence:)` | `deliverable_marked` (a fact), state and done date before and after | anyone, unattended included; an agent names its source | `mark` back to the `before` |
 
 ### Portfolio (K-02)
 

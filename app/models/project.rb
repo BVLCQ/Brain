@@ -1,0 +1,48 @@
+# A project (`PROJ-3`, no padding) under a goal, with an owner and the deliverables it hands over, numbered in its own
+# sequence (`PROJ-3.1`). Adding, revising, closing (`finalizado`) and removing one are structural: behind the gate
+# (PlanNode). Its deliverables are not: adding or revising them needs no approval (Brain 2's `plan add-deliverable`).
+class Project < ApplicationRecord
+  include Codeable, Eventable, Refusable
+  include PlanNode, Trackable
+
+  self.code_prefix = "PROJ"
+
+  EDITABLE = %i[ title status owner ].freeze
+
+  belongs_to :goal
+  belongs_to :owner, class_name: "Person", optional: true
+  has_many :deliverables, dependent: :destroy
+  has_many :tasks, dependent: :restrict_with_exception
+  has_many :decisions, dependent: :restrict_with_exception
+  has_many :wins, as: :ref, dependent: :restrict_with_exception
+
+  # Brain 2's `plan add-deliverable`: a weight from 1, and a due date as people type it.
+  def add_deliverable(title:, due: nil, weight: 1, prov: nil, source: nil, occurred_on: nil)
+    transaction do
+      deliverable = deliverables.create!(title: Deliverable.planned_title(:added, title), due_on: DueDate.parse(due),
+        weight: Deliverable.planned_weight(:added, weight))
+      deliverable.track_event :added, prov:, source:, occurred_on:, particulars: { after: deliverable.snapshot.compact }
+      deliverable
+    end
+  end
+
+  def plan_deliverables
+    deliverables.sort_by(&:code_number)
+  end
+
+  # What the events record as before and after.
+  def state
+    { goal: goal.code, title:, status:, owner: owner&.slug }
+  end
+
+  private
+    def subtree
+      [ [ self ], deliverables.to_a ]
+    end
+
+    def assign_revision(changes)
+      self.title = self.class.planned_title(:revised, changes[:title]) if changes.key?(:title)
+      self.status = revised_status(changes[:status]) if changes.key?(:status)
+      self.owner = changes[:owner].presence && Person.resolve(changes[:owner]) if changes.key?(:owner)
+    end
+end

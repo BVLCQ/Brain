@@ -1,0 +1,20 @@
+# The bakery's plan ("Forno & Farinha", AGENTS.md). Fictional, reused forever. Read on Monday 14 December 2026
+# (TaskTestHelper). The codes sit at 91 and up, above anything a test creates from the GOAL sequence, which fixtures
+# do not bump.
+sem_sustos:
+  code: GOAL-91
+  title: Primeiro ponto sem sustos
+  status: ativo
+  horizon_on: 2027-03-31
+  why: a loja que paga as contas não pode parar durante a reforma
+
+produtores:
+  code: GOAL-92
+  title: Parceria com produtores locais
+  status: ativo
+  horizon_on: 2027-02-28
+
+segundo_ponto:
+  code: GOAL-93
+  title: Abrir o segundo ponto da Forno & Farinha
+  status: congelado
