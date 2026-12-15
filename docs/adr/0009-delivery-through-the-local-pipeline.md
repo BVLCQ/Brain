@@ -75,6 +75,11 @@ Brain differs from the platform's other apps in four ways:
      gets the four variations and waits for his letter. The mockups cover only about eight surfaces, so many Phase 2
      and 3 tasks wait (P2-13 to P2-11 and most Phase 3 flows); the builder batches their variations so he answers
      several letters at once.
+   - **UI picks since P-01** (owner, 2026-12-15). Every screen is chosen in the clickable prototype
+     ([`docs/prototipo/`](../prototipo/README.md)), 4–5 versions per screen, before its task is built. The pick is
+     recorded in the prototype's pick log and on the screen's issue; the task builds the picked version, so the
+     screenshot variations above are no longer how a screen is chosen. A UI issue whose screen has no pick yet stays
+     held.
 5. **CI is split by what the runner can do** (A-12):
    - **Forgejo, on every PR.** Brain's runner runs every PR gate: the `bin/ci` steps, including the system tests
      (serial, headless Chromium inside the job container), the data gate, import parity, and a clean install in an
@@ -138,6 +143,8 @@ Brain differs from the platform's other apps in four ways:
       `mise.toml`, `tailwindcss:build` and `assets:precompile`, no Node. The release check reads `/release`. The
       preview's environment (demo data, memory `none`, every `Outbound` purpose off, a generated secret key) is set
       through Dokku config, never from this repository.
+    - *(Amended by the owner on 2026-12-14: Brain builds unattended, `batch: on` with `order: deps` in the Factory's
+      `apps.yml`; the paragraph below is the original reading, kept for history.)*
     - **No unattended building for Brain.** Its tasks start from the owner's command or a builder session
       ("Human → Hermes → Done"), not from the scheduled batch. Batch off alone does not stop unattended work (the merge
       check fixes a red `main` forward and the watchdog re-queues a stalled lane), so the entry's `unattended: off`

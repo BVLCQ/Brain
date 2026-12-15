@@ -1,0 +1,95 @@
+/*
+  Tokens do protótipo clicável (docs/prototipo/) — a ÚNICA fonte de cor dos protótipos.
+  São os tokens do Brain 2 (U1, E-14), mapeados como em docs/design/ui-style.md §2. No app, os mesmos valores vão
+  para app/assets/tailwind/themes.css (P2-01); quando um mudar, muda aqui e lá.
+  Tema claro: [data-theme="brain"]. Tema escuro: [data-theme="brain-escuro"] (o motor do protótipo põe "-escuro").
+  Os *-content (texto sobre cor cheia) foram escolhidos para contraste AA (E-19).
+*/
+[data-theme="brain"] {
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f4f5f7;
+  --color-base-300: #e5e8ee;
+  --color-base-content: #191c22;
+  --color-primary: #3b5bdb;
+  --color-primary-content: #ffffff;
+  --color-secondary: #3b5bdb;
+  --color-secondary-content: #ffffff;
+  --color-accent: #3b5bdb;
+  --color-accent-content: #ffffff;
+  --color-neutral: #eef0f4;
+  --color-neutral-content: #191c22;
+  --color-info: #14599b;
+  --color-info-content: #ffffff;
+  --color-success: #1e6b31;
+  --color-success-content: #ffffff;
+  --color-warning: #9a4d00;
+  --color-warning-content: #ffffff;
+  --color-error: #b41e28;
+  --color-error-content: #ffffff;
+  --b-muted: #525a67;
+  --b-line-soft: #eff1f5;
+  --b-sug-date: #6741d9;
+  --b-sug-score: #c2255c;
+  --b-chart-a: #40c057;
+  --b-chart-b: #91a7ff;
+  --b-chip-strong: #e3e6ec;
+  --b-backdrop: rgba(10, 12, 16, .38);
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+[data-theme="brain-escuro"] {
+  color-scheme: dark;
+  --color-base-100: #151922;
+  --color-base-200: #0d0f13;
+  --color-base-300: #252b38;
+  --color-base-content: #e7eaef;
+  --color-primary: #748ffc;
+  --color-primary-content: #0d0f13;
+  --color-secondary: #748ffc;
+  --color-secondary-content: #0d0f13;
+  --color-accent: #748ffc;
+  --color-accent-content: #0d0f13;
+  --color-neutral: #1f2530;
+  --color-neutral-content: #e7eaef;
+  --color-info: #5c9df2;
+  --color-info-content: #0d0f13;
+  --color-success: #4dab6f;
+  --color-success-content: #0d0f13;
+  --color-warning: #f5a623;
+  --color-warning-content: #0d0f13;
+  --color-error: #f27272;
+  --color-error-content: #0d0f13;
+  --b-muted: #8f99a8;
+  --b-line-soft: #1d232e;
+  --b-sug-date: #b197fc;
+  --b-sug-score: #f06595;
+  --b-chart-a: #51cf66;
+  --b-chart-b: #8193f8;
+  --b-chip-strong: #2a3140;
+  --b-backdrop: rgba(0, 0, 0, .55);
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.75rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+:root {
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-base: 0ms; }
+}

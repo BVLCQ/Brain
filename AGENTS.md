@@ -134,8 +134,9 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
 - **Issues and scopes (A-14).** Every plan task is an issue with an options table: four options and a
   recommendation, or the ruling that decides. Tasks ship batched by scope, one PR per scope and one commit per task:
   - a migration or data-model change ships alone;
-  - a UI task gets four variations on its issue before any code and waits for the owner's letter, unless it ports a
-    page of mockup direction A, which E-08 already picked;
+  - a UI task builds the version the owner picked for its screen in the clickable prototype
+    ([`docs/prototipo/`](docs/prototipo/README.md), P-01); until that screen has a pick, the task waits and you work on
+    tasks that do not;
   - at most two PRs are in flight;
   - you own git, and your children never commit or push.
 - **Pull requests and merging (M-04).** Every change ships as a PR with its testing evidence attached.

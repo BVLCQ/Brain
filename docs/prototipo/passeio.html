@@ -1,0 +1,135 @@
+<!doctype html>
+<!--
+  O passeio: os momentos de uso, passo a passo, para o dono percorrer o protótipo inteiro antes de aprová-lo.
+  À esquerda, os momentos e os passos (cada passo abre a tela certa, já "vendo como" a pessoa certa); à direita, o protótipo
+  num celular (390 px) ou num computador. Os passos marcados ficam guardados neste navegador.
+  Cada momento que o dono não consegue completar, ou que parece errado, vira um pedido de mudança (nova rodada).
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protótipo — o passeio</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f5; color: #18181b; }
+    .layout { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; height: 100vh; }
+    aside { overflow-y: auto; padding: 20px 20px 60px; border-right: 1px solid #e4e4e7; background: #fafafa; }
+    h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 22px 0 6px; }
+    p { margin: 0 0 8px; color: #52525b; font-size: 14px; line-height: 1.45; }
+    .progresso { font-size: 13px; color: #52525b; margin: 8px 0 0; }
+    .barra { height: 6px; background: #e4e4e7; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .barra span { display: block; height: 100%; background: #18181b; width: 0; transition: width .3s; }
+    ol { list-style: none; padding: 0; margin: 0; }
+    li.passo { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 10px; cursor: pointer; }
+    li.passo:hover { background: #f0f0f1; } li.passo.atual { background: #e4e4e7; }
+    li.passo input { margin-top: 3px; width: 18px; height: 18px; flex: none; cursor: pointer; }
+    li.passo .txt { font-size: 14px; line-height: 1.4; }
+    li.passo .txt small { display: block; color: #71717a; margin-top: 2px; }
+    li.passo.feito .txt { color: #71717a; text-decoration: line-through; }
+    .como { font-size: 12px; color: #71717a; margin: -2px 0 6px; }
+    main { display: flex; flex-direction: column; align-items: center; padding: 16px; overflow: auto; }
+    .controles { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid #d4d4d8; background: #fff; cursor: pointer; }
+    button.on { background: #18181b; color: #fff; border-color: #18181b; }
+    .celular { width: 390px; height: 844px; border: 10px solid #18181b; border-radius: 36px; overflow: hidden; background: #fff; flex: none; }
+    .celular iframe { width: 370px; height: 824px; border: 0; }
+    .desktop { width: 100%; max-width: 1440px; aspect-ratio: 16 / 10; border: 6px solid #18181b; border-radius: 10px; overflow: hidden; background: #fff; }
+    .desktop iframe { width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }   /* um computador de 1440 px, reduzido para caber */
+    .rodape { font-size: 13px; color: #52525b; margin-top: 24px; padding-top: 12px; border-top: 1px solid #e4e4e7; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; height: auto; } aside { border-right: 0; } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <h1>O passeio</h1>
+      <p>Percorra cada momento como se o app já existisse. Clique num passo: a tela abre ao lado, já do ponto de vista da pessoa certa. Marque o passo quando conseguir fazer.</p>
+      <p>Se algo não der para fazer ou parecer errado, me diga no chat qual passo e o que estranhou.</p>
+      <div class="progresso"><span id="contagem"></span><div class="barra"><span id="barra"></span></div></div>
+      <div id="lista"></div>
+      <div class="rodape">Dica: o botão <strong>Protótipo</strong>, no canto de baixo da tela, mostra tudo vazio, simula ficar sem internet e volta os dados de exemplo. <button id="zerar" type="button">Desmarcar todos os passos</button></div>
+    </aside>
+    <main>
+      <div class="controles">
+        <button id="b-celular" class="on" type="button">Celular</button>
+        <button id="b-desktop" type="button">Computador</button>
+        <button id="b-modo" type="button">Escuro</button>
+        <button id="b-dados" type="button" title="Volta todas as sugestões, votos e apps de exemplo">Recomeçar os dados</button>
+      </div>
+      <div id="moldura" class="celular"><iframe id="proto" title="Protótipo"></iframe></div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      // Cada passo: [o que fazer, detalhe, rota, quem (id da pessoa em dados.js)]
+      // Um momento por "Momento de uso" do CONCEITO.md (§1), com os passos na ordem em que a pessoa faz.
+      // Cada passo: [o que fazer, detalhe (opcional), rota do protótipo, id da pessoa em dados.js → pessoas].
+      // Cubra também os "e se…" que têm tela (vazio, sem permissão, erro). Troque o exemplo abaixo pelos momentos do app.
+      var MOMENTOS = [
+        { titulo: "1. Ana cuida dos itens", como: "Você é a Ana", passos: [
+          ["Abra a lista de itens", "", "itens", "p1"],
+          ["Abra um item", "", "item/i1", "p1"]
+        ] },
+        { titulo: "2. Quando ainda não há nada", como: "Você é a Ana", passos: [
+          ["Abra o botão Protótipo e toque em \"Ver tudo vazio\"", "Depois, \"Recomeçar os dados\"", "itens", "p1"]
+        ] }
+      ];
+      var CHAVE = "passeio:" + (document.documentElement.dataset.app || "prototipo") + ":" + location.pathname;
+      var feitos = {}; try { feitos = JSON.parse(localStorage.getItem(CHAVE) || "{}"); } catch (e) { feitos = {}; }
+      var modo = "claro", vista = "celular", atual = null;
+      var total = MOMENTOS.reduce(function (n, m) { return n + m.passos.length; }, 0);
+      function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+      function url(rota, quem) { return "index.html?modo=" + modo + "#/" + rota + (rota.indexOf("?") >= 0 ? "&" : "?") + "como=" + encodeURIComponent(quem); }
+      function desenhar() {
+        var html = "";
+        MOMENTOS.forEach(function (m, i) {
+          html += "<h2>" + esc(m.titulo) + '</h2><p class="como">' + esc(m.como) + "</p><ol>";
+          m.passos.forEach(function (p, j) {
+            var id = i + "." + j, f = !!feitos[id];
+            html += '<li class="passo' + (f ? " feito" : "") + (atual === id ? " atual" : "") + '" data-id="' + id + '"><input type="checkbox" aria-label="Feito"' + (f ? " checked" : "") + '><span class="txt">' + esc(p[0]) + (p[1] ? "<small>" + esc(p[1]) + "</small>" : "") + "</span></li>";
+          });
+          html += "</ol>";
+        });
+        document.getElementById("lista").innerHTML = html;
+        var n = Object.keys(feitos).filter(function (k) { return feitos[k]; }).length;
+        document.getElementById("contagem").textContent = n + " de " + total + " passos feitos";
+        document.getElementById("barra").style.width = Math.round(100 * n / total) + "%";
+      }
+      function abrir(id) {
+        var ij = id.split("."), p = MOMENTOS[+ij[0]].passos[+ij[1]];
+        atual = id; document.getElementById("proto").src = url(p[2], p[3]); desenhar();
+      }
+      document.getElementById("lista").addEventListener("click", function (ev) {
+        var li = ev.target.closest("li.passo"); if (!li) return;
+        if (ev.target.tagName === "INPUT") { feitos[li.dataset.id] = ev.target.checked; localStorage.setItem(CHAVE, JSON.stringify(feitos)); desenhar(); return; }
+        abrir(li.dataset.id);
+      });
+      function ajustar() {
+        var mol = document.getElementById("moldura"), f = document.getElementById("proto");
+        f.style.transform = vista === "desktop" ? "scale(" + (mol.clientWidth / 1440) + ")" : "";
+      }
+      window.addEventListener("resize", ajustar);
+      function setVista(v) {
+        vista = v; document.getElementById("moldura").className = v; ajustar();
+        document.getElementById("b-celular").classList.toggle("on", v === "celular");
+        document.getElementById("b-desktop").classList.toggle("on", v === "desktop");
+      }
+      document.getElementById("b-celular").onclick = function () { setVista("celular"); };
+      document.getElementById("b-desktop").onclick = function () { setVista("desktop"); };
+      document.getElementById("b-modo").onclick = function () {
+        modo = modo === "claro" ? "escuro" : "claro"; this.textContent = modo === "claro" ? "Escuro" : "Claro"; this.classList.toggle("on", modo === "escuro");
+        if (atual) abrir(atual); else document.getElementById("proto").src = url("inicio", "dono");
+      };
+      document.getElementById("b-dados").onclick = function () {
+        var w = document.getElementById("proto").contentWindow;
+        try { w.localStorage.clear(); } catch (e) { /* outro navegador: ignora */ }
+        localStorage.setItem(CHAVE, JSON.stringify(feitos));   // o mesmo navegador guarda os dois: devolve os passos marcados
+        if (atual) abrir(atual); else w.location.reload();
+      };
+      document.getElementById("zerar").onclick = function () { feitos = {}; localStorage.removeItem(CHAVE); desenhar(); };
+      desenhar(); abrir("0.0");
+    })();
+  </script>
+</body>
+</html>

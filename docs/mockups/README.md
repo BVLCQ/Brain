@@ -1,5 +1,8 @@
 # Mockups — four directions for the v3 home, one shared set of screens
 
+> **Screens are chosen in the clickable prototype, [`../prototipo/`](../prototipo/README.md)** (P-01, 2026-12-15): every
+> screen, 4–5 versions each, on fake data. `_tokens.css` here holds its colours.
+>
 > **The full Brain 3 wireframe is [`wireframe/`](wireframe/README.md).** It is an Excalidraw scene of every screen, with
 > the Core and each extension marked, drawn after the rulings. The HTML pages below are the earlier direction study.
 

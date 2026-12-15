@@ -1,0 +1,74 @@
+<!doctype html>
+<!--
+  A vitrine das alternativas. Sem parâmetro: a lista de telas, cada uma com a alternativa escolhida.
+  Com ?tela=<nome>: as alternativas da rodada atual dessa tela, lado a lado, no celular (390×844) e no computador (1440×900, reduzido).
+  ?rodada=todas mostra também as alternativas de rodadas anteriores. ?modo=escuro mostra no escuro.
+  O dono clica dentro de cada moldura (tudo funciona) e responde no chat: "a C", ou "a B com o cabeçalho da D".
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Protótipo — alternativas</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f5; color: #18181b; }
+    header { padding: 16px 24px; position: sticky; top: 0; background: #f4f4f5ee; backdrop-filter: blur(6px); z-index: 2; border-bottom: 1px solid #e4e4e7; }
+    h1 { margin: 0 0 4px; font-size: 20px; } h2 { font-size: 18px; margin: 20px 0 4px; }
+    p { margin: 0; color: #52525b; } a { color: inherit; }
+    .alt { padding: 8px 24px 32px; border-bottom: 1px solid #e4e4e7; }
+    .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #18181b; color: #fff; margin-left: 8px; vertical-align: middle; }
+    .molduras { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
+    .celular { width: 390px; height: 844px; border: 10px solid #18181b; border-radius: 36px; overflow: hidden; background: #fff; }
+    .celular iframe { width: 390px; height: 844px; border: 0; }
+    .desktop { width: 720px; height: 450px; border: 6px solid #18181b; border-radius: 10px; overflow: hidden; background: #fff; }
+    .desktop iframe { width: 1440px; height: 900px; border: 0; transform: scale(0.5); transform-origin: 0 0; }
+    ul.telas { list-style: none; padding: 0 24px; } ul.telas li { padding: 10px 0; border-bottom: 1px solid #e4e4e7; }
+  </style>
+  <script src="_proto.js"></script>
+  <script src="dados.js"></script>
+  <script src="acoes.js"></script>
+  <script src="escolhas.js"></script>
+  <script src="telas/_lista.js"></script>
+</head>
+<body>
+  <header><h1 id="titulo">Protótipo</h1><p id="sub"></p></header>
+  <main id="corpo"></main>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search), nome = q.get("tela");
+      var m = /^(claro|escuro)$/.test(q.get("modo") || "") ? q.get("modo") : "";   // só esses dois valores entram em URLs
+      var modo = m ? "?modo=" + m : "", modoE = m ? "&modo=" + m : "";
+      var corpo = document.getElementById("corpo"), esc = Proto.esc, escolhas = window.ESCOLHAS || {};
+      if (!nome) {
+        document.getElementById("titulo").textContent = "As telas do protótipo";
+        document.getElementById("sub").textContent = "Clique numa tela para ver as alternativas lado a lado. Ou abra o protótipo inteiro e use o app como se fosse de verdade.";
+        corpo.innerHTML = '<ul class="telas"><li><a href="passeio.html"><strong>Fazer o passeio</strong></a> — os momentos de uso, passo a passo, para aprovar o protótipo inteiro</li><li><a href="index.html' + modo + '"><strong>Abrir o protótipo inteiro</strong></a></li>' +
+          Object.keys(Proto.telas).map(function (k) {
+            var d = Proto.telas[k], esc_ = escolhas[k];
+            var n = (d.rodada_atual || Object.keys(d.alternativas)).length;
+            return '<li><a href="vitrine.html?tela=' + encodeURIComponent(k) + modoE + '"><strong>' + esc(d.titulo || k) + "</strong></a> — " +
+              (n > 1 ? n + " alternativas nesta rodada · " : esc_ ? "" : "uma versão provisória (a rodada dela vem depois) · ") +
+              (esc_ ? "escolhida: " + esc(String(esc_).toUpperCase()) + " (" + esc(d.alternativas[esc_] ? d.alternativas[esc_].nome : "?") + ")" : "ainda sem escolha") + "</li>";
+          }).join("") + "</ul>";
+        return;
+      }
+      var d = Proto.telas[nome];
+      if (!d) { corpo.innerHTML = "<p style='padding:24px'>Tela não encontrada.</p>"; return; }
+      var chaves = q.get("rodada") === "todas" ? Object.keys(d.alternativas) : (d.rodada_atual || Object.keys(d.alternativas));
+      document.getElementById("titulo").textContent = (d.titulo || nome) + " — " + chaves.length + " alternativas";
+      document.getElementById("sub").innerHTML = "Os mesmos dados e textos em todas; muda só o jeito da tela. Clique à vontade dentro das molduras. " +
+        '<a href="vitrine.html' + modo + '">Todas as telas</a>' +
+        (q.get("rodada") === "todas" ? "" : ' · <a href="?tela=' + encodeURIComponent(nome) + '&rodada=todas' + modoE + '">Ver rodadas anteriores</a>');
+      var rota = (d.rota_exemplo || nome).replace(/^#?\/?/, "").split("/").map(encodeURIComponent).join("/");
+      corpo.innerHTML = chaves.map(function (k) {
+        var a = d.alternativas[k], src = "index.html" + modo + "#/" + rota + "?alt=" + encodeURIComponent(k) + "&solo=1";
+        var marcas = (d.recomendada === k ? '<span class="tag">Recomendada</span>' : "") + (escolhas[nome] === k ? '<span class="tag">Escolhida</span>' : "");
+        return '<section class="alt"><h2>' + esc(k.toUpperCase()) + " — " + esc(a.nome) + marcas + "</h2>" +
+          (a.porque ? "<p>" + esc(a.porque) + "</p>" : "") +
+          '<div class="molduras"><div class="celular"><iframe src="' + esc(src) + '" title="' + esc(k) + ' no celular"></iframe></div>' +
+          '<div class="desktop"><iframe src="' + esc(src) + '" title="' + esc(k) + ' no computador"></iframe></div></div></section>';
+      }).join("");
+    })();
+  </script>
+</body>
+</html>

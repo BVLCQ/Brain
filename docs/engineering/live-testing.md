@@ -151,6 +151,11 @@ The same runner drives the **setup wizard** after a clean install:
 
 ## 9. Four variations before a UI change (A-14)
 
+> **Since P-01 (owner, 2026-12-15), screens are chosen in the clickable prototype,
+> [`../prototipo/`](../prototipo/README.md)**, 4–5 versions per screen, on fake data. A UI task builds the version
+> picked there. The four-variation round below applies only to a surface the prototype does not have yet: add it to
+> the prototype as a new screen (or a new round of an existing one) instead of posting screenshots.
+
 Every task that changes a surface a person sees gets four variations on its issue, **before any code**. That is a
 gate. In a scope, produce every task's variations in one pass, before any of them is built. The exception: a page
 ported from mockup direction A already carries the owner's pick (E-08); its issue cites E-08 instead

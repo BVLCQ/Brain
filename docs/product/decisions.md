@@ -1,7 +1,7 @@
 # Owner decisions
 
 The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. Rulings he added later carry
-the next free ID in their area (A-10 … A-15, J-08, J-09), and section N (extensions) was added on 2026-12-11. **These rulings win every
+the next free ID in their area (A-10 … A-15, J-08, J-09), section N (extensions) was added on 2026-12-11, and section P (the clickable prototype) on 2026-12-15. **These rulings win every
 conflict.** If a spec, plan, ADR, mockup or habit disagrees with a ruling, the ruling is right. Fix the other text
 in the same PR.
 
@@ -293,3 +293,13 @@ them on 2026-12-14; six took the recommendation, and Q-14, Q-19 and Q-21 did not
 | O-07 | **Turning an extension back on restores its doors' earlier consent** (Q-19, B). Each door run is still approved item by item on its exact payload (ADR-0003); only the door's switched-on state comes back. |
 | O-08 | "Mostrar na pasta" is the label on every system (Q-20). |
 | O-09 | **Every page's number key is editable.** Brain sets a default for each page and the owner can change any of them at will (Q-21). The extension-page default is an interpretation in `QUESTIONS.md`. |
+
+## P. The clickable prototype (2026-12-15)
+
+The owner, on 2026-12-15, on the screenshots of P2-01's four variations: "O protótipo precisa ser navegável e
+clicável, não apenas screenshots." Asked how far to go, the owner chose every screen (Q-33).
+
+| ID | Decision |
+|---|---|
+| P-01 | **Every screen is designed in a clickable prototype before it is built.** [`docs/prototipo/`](../prototipo/README.md) holds every screen of the wireframe (74) plus `/styleguide`, navigable on fake bakery data (A-07), with 4 or 5 structurally different versions per screen. The owner picks one version per screen there; the pick is the UI decision for that screen's tasks, recorded in `docs/prototipo/escolhas.js`, in the prototype's pick log and on the screen's issue. A UI task is built only after its screen's pick, and it builds the picked version; screenshots of variations are no longer how a screen is chosen (amends A-14 and ADR-0009 §7's "others wait for the owner's letter"). Work with no screen (models, memory, agents, CLI, MCP, pipeline) goes on meanwhile. Rulings still win: a version never reopens a ruling, it only shapes how the ruled content reads. |
+
