@@ -1,0 +1,30 @@
+# Removing an extension (N-07, spec/11 §5.6): refused while installed extensions depend on it, unless the owner removes
+# them with it ("remover os dois"), dependents first. Only the installed row goes: the extension's records stay (R14),
+# and offering their export before removal is the Extensões screen's.
+module Extension::Removable
+  extend ActiveSupport::Concern
+
+  included do
+    owner_acts :removed
+  end
+
+  # Returns the names removed, dependents first.
+  def remove(with_dependents: false, prov: nil, source: nil)
+    transaction do
+      removal = self.class.resolver.shutdown(name, on: self.class.pluck(:name))
+
+      if (dependents = removal - [ name ]).any? && !with_dependents
+        raise Brain::Extensions::Refused.new(:removal_blocked, field: "name", extension: name, dependents: dependents.to_sentence)
+      end
+
+      installed(removal).each { it.uninstall(dependency: name, prov:, source:) }
+      removal
+    end
+  end
+
+  protected
+    def uninstall(dependency:, prov:, source:)
+      track_event :removed, prov:, source:, particulars: { extension: name, dependency: (dependency unless dependency == name) }.compact
+      destroy!
+    end
+end

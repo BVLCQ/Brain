@@ -10,6 +10,9 @@ module Brain
     # requires their engines before boot, so Rails sets them up like any engine.
     OFFICIAL = "extensions"
 
+    # The Brain release a manifest's `requires_brain` is judged against (spec/11 §4).
+    BRAIN_VERSION = "3.0.0"
+
     class << self
       # The points every loaded extension registered. The Core reads it: Codes for prefixes, Event for subscribers.
       attr_accessor :registry

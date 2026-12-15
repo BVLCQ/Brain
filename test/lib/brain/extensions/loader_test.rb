@@ -112,6 +112,20 @@ class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
     FileUtils.rm_rf root
   end
 
+  test "refuses extensions whose dependencies cannot be met" do
+    root = Pathname(Dir.mktmpdir)
+    root.join("rolls/lib/rolls").mkpath
+    root.join("rolls/extension.yml").write({ "name" => "rolls", "version" => "1.0.0", "requires_brain" => ">=3.0 <4",
+      "requires" => { "loaves" => ">=1.0" } }.to_yaml)
+    root.join("rolls/lib/rolls/engine.rb").write("module Rolls\n  class Engine < ::Rails::Engine\n  end\nend\n")
+
+    error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Loader.new(@registry).load(root) }
+    assert_equal :dependency_missing, error.reason
+    assert_match "loaves", error.message
+  ensure
+    FileUtils.rm_rf root
+  end
+
   test "loads nothing when there are no extensions" do
     Brain::Extensions::Loader.new(@registry).load(Rails.root.join("tmp/no-extensions-here"))
 

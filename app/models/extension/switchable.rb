@@ -1,0 +1,72 @@
+# Turning an extension on and off (N-07, R14, spec/11 §5.6). On brings its chain, dependencies first; off takes its
+# dependents first. Nothing is deleted: rows, settings and records stay, and an extension that comes back on catches
+# up on the events it missed. Turning off is open to every presence, so the kill switch can run unattended (R15).
+module Extension::Switchable
+  extend ActiveSupport::Concern
+
+  included do
+    owner_acts :enabled
+
+    scope :on, -> { where(enabled: true) }
+    scope :off, -> { where(enabled: false) }
+  end
+
+  class_methods do
+    # The routines of the extensions that are on, in dependency order (spec/11 §5.7): pairs of the extension's name and
+    # its routine.
+    def routines
+      resolver.routines(on: on.pluck(:name))
+    end
+  end
+
+  # Returns the names turned on, in order, so the screen can show the chain.
+  def turn_on(prov: nil, source: nil)
+    raise Brain::Extensions::Refused.new(:not_loaded, field: "name", extension: name) unless manifest
+
+    transaction do
+      chain = self.class.resolver.chain(name, on: self.class.on.pluck(:name))
+      installed(chain).each { it.switch_on(required_by: name, prov:, source:) }
+      chain
+    end
+  end
+
+  # Returns the names turned off, dependents first, so the screen can warn about them.
+  def turn_off(prov: nil, source: nil)
+    transaction do
+      shutdown = self.class.resolver.shutdown(name, on: self.class.on.pluck(:name))
+      installed(shutdown).each { it.switch_off(dependency: name, prov:, source:) }
+      shutdown
+    end
+  end
+
+  protected
+    def switch_on(required_by:, prov:, source:)
+      missed_after = events.where(action: "extension_disabled").maximum(:id)
+      update!(enabled: true)
+      event = track_event :enabled, prov:, source:, particulars: { extension: name, required_by: (required_by unless required_by == name) }.compact
+
+      if missed_after
+        ActiveRecord.after_all_transactions_commit { catch_up((missed_after + 1)...event.id) }
+      end
+    end
+
+    def switch_off(dependency:, prov:, source:)
+      update!(enabled: false)
+      track_event :disabled, prov:, source:, particulars: { extension: name, dependency: (dependency unless dependency == name) }.compact
+    end
+
+  private
+    # The rows for these names, in their order, with this very record among them.
+    def installed(names)
+      rows = self.class.where(name: names).index_by(&:name).merge(name => self)
+      rows.values_at(*names)
+    end
+
+    # Hands the extension, in order, the events it hears that were recorded between its last turning off and now.
+    def catch_up(missed)
+      registry = Brain::Extensions.registry
+      Event.where(id: missed, action: registry.actions_heard_by(name)).order(:id).each do |event|
+        registry.catch_up(name, event)
+      end
+    end
+end

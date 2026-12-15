@@ -22,8 +22,10 @@ class Event < ApplicationRecord
   end
 
   private
-    # Extensions hear the Core's events through the Core, once the change is committed (spec/11 §5.3).
+    # Extensions hear the Core's events through the Core, once the change is committed (spec/11 §5.3). One that is
+    # turned off hears nothing, and catches up when it is turned back on (spec/11 §5.6).
     def deliver_to_extensions
-      Brain::Extensions.registry.deliver(self)
+      registry = Brain::Extensions.registry
+      registry.deliver(self, skipping: Extension.off.pluck(:name)) if registry.subscribed?(action)
     end
 end

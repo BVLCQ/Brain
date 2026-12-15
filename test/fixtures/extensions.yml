@@ -1,0 +1,24 @@
+# The fake graph of test/fixtures/files/extension_graph.yml, installed and off (P1-06).
+google:
+  name: google
+  version: "1.2.0"
+opportunities:
+  name: opportunities
+  version: "1.4.0"
+  saved_state: {"settings": {"stage_labels": ["ideia", "piloto"]}}
+opportunity_drive:
+  name: opportunity_drive
+  version: "1.0.0"
+processes:
+  name: processes
+  version: "1.1.0"
+hindsight:
+  name: hindsight
+  version: "1.0.0"
+recall_lite:
+  name: recall_lite
+  kind: declarative
+  version: "0.3.0"
+reports:
+  name: reports
+  version: "1.0.0"

@@ -1,0 +1,40 @@
+# A fake graph of extensions (P1-06), read by the resolver and lifecycle tests. Each entry is a manifest without its
+# name and requires_brain, which the tests fill in. The names are the official extensions of spec/11 §2, but these
+# manifests are invented: they only shape the graph.
+#
+#   google ◀── opportunity_drive ──▶ opportunities ┄┄▶ processes     (── requires, ┄┄ enhances)
+#   hindsight, recall_lite ◀┄┄ memory.recall ┄┄ reports              (requires_capability)
+google:
+  version: "1.2.0"
+  routines:
+    - {name: read_calendar, in: auto_sync}
+opportunities:
+  version: "1.4.0"
+  enhances:
+    processes: ">=1.0 <2"
+  exports:
+    records:
+      opportunity: [code, title, stage]
+    events: [opportunity_renamed, opportunity_status_changed]
+  routines:
+    - {name: score, in: auto_sync}
+opportunity_drive:
+  version: "1.0.0"
+  requires:
+    opportunities: ">=1.0 <2"
+    google: ">=1.0 <2"
+  routines:
+    - {name: sync_resumo, in: auto_sync}
+processes:
+  version: "1.1.0"
+  routines:
+    - {name: hours, in: auto_sync}
+hindsight:
+  version: "1.0.0"
+  capabilities: [memory.recall]
+recall_lite:
+  version: "0.3.0"
+  capabilities: [memory.recall]
+reports:
+  version: "1.0.0"
+  requires_capability: [memory.recall]

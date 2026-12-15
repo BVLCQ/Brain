@@ -67,15 +67,38 @@ module Brain
         entries(:record_type).find { it.attributes[:model] == model_name.to_s }
       end
 
-      # Hands a committed event to each extension subscribed to its action (spec/11 §5.3). A failing subscriber is
-      # reported and skipped: an extension never undoes the Core's write.
-      def deliver(event)
-        entries(:subscription).select { it.attributes[:action] == event.action.to_s }.each do |entry|
-          entry.attributes[:to].constantize.call(Event.from(event))
-        rescue StandardError => error
-          Rails.error.report(error, handled: true, context: { extension: entry.extension, action: event.action.to_s })
-        end
+      def subscribed?(action)
+        subscriptions_to(action).any?
       end
+
+      # The actions an extension hears, so it can catch up on those it missed while off (spec/11 §5.6).
+      def actions_heard_by(extension)
+        entries(:subscription).select { it.extension == extension.to_s }.map { it.attributes[:action] }.uniq
+      end
+
+      # Hands a committed event to each extension subscribed to its action, except those turned off (spec/11 §5.3,
+      # §5.6). A failing subscriber is reported and skipped: an extension never undoes the Core's write.
+      def deliver(event, skipping: [])
+        hand event, subscriptions_to(event.action).reject { skipping.include?(it.extension) }
+      end
+
+      # Hands one extension an event it missed while it was off (spec/11 §5.6), and no one else.
+      def catch_up(extension, event)
+        hand event, subscriptions_to(event.action).select { it.extension == extension.to_s }
+      end
+
+      private
+        def subscriptions_to(action)
+          entries(:subscription).select { it.attributes[:action] == action.to_s }
+        end
+
+        def hand(event, subscriptions)
+          subscriptions.each do |entry|
+            entry.attributes[:to].constantize.call(Event.from(event))
+          rescue StandardError => error
+            Rails.error.report(error, handled: true, context: { extension: entry.extension, action: event.action.to_s })
+          end
+        end
     end
   end
 end

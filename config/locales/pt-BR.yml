@@ -1,5 +1,10 @@
 pt-BR:
   app_name: "Brain"
+  support:
+    array:
+      words_connector: ", "
+      two_words_connector: " e "
+      last_word_connector: " e "
   brain:
     errors:
       usage: "Pedido malformado."
@@ -86,6 +91,14 @@ pt-BR:
       command_undo: "Extensão %{extension}: o comando '%{command}' precisa declarar como se desfaz, ou por que não se desfaz."
       nav_item_invalid: "Extensão %{extension}: o item do menu '%{key}' é inválido."
       subscription_invalid: "Extensão %{extension}: a inscrição em '%{action}' precisa de uma classe da própria extensão."
+      brain_version: "Extensão %{extension}: pede o Brain %{range}, e este é o %{version}."
+      dependency_missing: "Extensão %{extension}: precisa de %{dependency}, que não está instalada."
+      dependency_version: "Extensão %{extension}: precisa de %{dependency} %{range}, e a instalada é a %{version}."
+      dependency_cycle: "As extensões dependem umas das outras em círculo (%{cycle}). A dependência só pode ir num sentido."
+      capability_missing: "Extensão %{extension}: nenhuma extensão instalada oferece %{capability}."
+      capability_choice: "Extensão %{extension}: %{capability} vem de %{providers}. Ligue uma delas antes."
+      not_loaded: "Extensão %{extension}: não está carregada nesta versão do Brain."
+      removal_blocked: "Extensão %{extension}: não dá para remover enquanto estas extensões dependerem dela: %{dependents}. Remova junto com elas, ou remova-as antes."
   tasks:
     closure:
       default_how: "concluída"

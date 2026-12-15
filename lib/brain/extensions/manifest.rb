@@ -2,7 +2,7 @@ module Brain
   module Extensions
     # An extension's extension.yml (spec/11 §4), read strictly: a key it does not know, or a value of the wrong shape,
     # refuses the extension, so the manifest never says less than the extension does. Version ranges are only checked
-    # for their syntax here; the resolver (P1-06) decides whether they can be met.
+    # for their syntax here; the Resolver decides whether they can be met.
     class Manifest
       NAME = /\A[a-z][a-z0-9_]{1,39}\z/
       VERSION = /\A[0-9]+\.[0-9]+\.[0-9]+\z/

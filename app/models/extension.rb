@@ -2,6 +2,9 @@
 # or a local folder, and native local ones run in developer mode only (spec/11 §1). The row keeps what the owner set
 # and what survives an update; what the extension is and registers comes from its manifest, read at every boot.
 class Extension < ApplicationRecord
+  include Eventable
+  include Switchable, Removable
+
   KINDS = %w[ official declarative native_local ].freeze
 
   validates :name, format: { with: Brain::Extensions::Manifest::NAME }, uniqueness: true
@@ -10,6 +13,11 @@ class Extension < ApplicationRecord
   validates :pinned_commit, format: { with: /\A\h{40}\z/ }, allow_nil: true
   validates :content_digest, format: { with: /\Asha256:\h{64}\z/ }, allow_nil: true
   validate :saved_state_is_a_hash
+
+  # How the installed extensions depend on each other (spec/11 §5): those whose manifest is loaded in this process.
+  def self.resolver
+    Brain::Extensions::Resolver.new(all.filter_map(&:manifest))
+  end
 
   # The manifest the loader read for this extension, or nil when it is not loaded in this process.
   def manifest

@@ -9,8 +9,11 @@ module Brain
         @registry = registry
       end
 
+      # Once every extension is in, their dependencies must resolve (spec/11 §5.2): a cycle, a missing requirement or a
+      # range that cannot be met stops the boot too.
       def load(root)
         Pathname(root).glob("*/#{MANIFEST}").sort.each { load_extension(it.dirname) }
+        Resolver.new(@registry.manifests).check
       end
 
       private

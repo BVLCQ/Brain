@@ -148,6 +148,28 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
 
 7. **Order.** Routines run in topological order (`google` → `opportunities` → `opportunity_drive`).
 
+**The resolver** (`Brain::Extensions::Resolver`) judges the graph from the manifests alone:
+
+- Each kind of dependency runs one way, so a cycle through `requires`, `enhances` or a required capability's providers
+  is refused. Order puts each extension after everything it depends on, ties by name.
+- `requires` must be installed and in range. `enhances` names an optional extension, but one that is installed must be
+  in range. A `requires_capability` needs an installed provider. `requires_brain` is judged against the running
+  Brain. The loader checks the whole graph after loading, so a broken official graph stops the boot.
+- **Turning on** (`Extension#turn_on`) turns on, in order, what is still off in the chain: what it requires, and for
+  a capability nothing on provides, its one installed provider. With several providers the owner turns one on first.
+  What it enhances stays as it is. Each switch records `extension_enabled`, naming the extension that asked for it.
+  Unattended runs cannot turn extensions on.
+- **Turning off** (`Extension#turn_off`) first turns off whatever is on and would lose something it requires: a
+  requirement, or the last provider of its capability. What only enhanced it stays on. Each switch records
+  `extension_disabled`, naming the dependency that caused it. Every presence can turn extensions off, so the kill
+  switch can run unattended (R15). Nothing is deleted (R14).
+- **Catch-up.** An extension that is off hears no events. Turned back on, it receives the events it subscribes to
+  that were recorded between its last `extension_disabled` and the new `extension_enabled`, in order, once the switch
+  commits. A first switch-on catches up on nothing.
+- **Removal** (`Extension#remove`) is refused while installed extensions depend on it. `with_dependents: true` (the
+  "remover os dois" of the screen) removes them first. Each removal records `extension_removed` and deletes only the
+  installed row. Records stay, and offering their export (R14) is the Extensões screen's job.
+
 ## 6. Hard rules
 
 Each rule is checked by a machine: the validator at admission, the loader at every boot, and the runtime on every
@@ -247,7 +269,9 @@ Official extensions ship in the release and update with it.
 - **The extension matrix.** Each official extension's suite runs with every official extension on, with each of its
   hard dependencies off (it stays off and nothing breaks), and with each `enhances` on and off.
 - **Contract snapshots** of every `exports` block. A change shows which extensions depend on it, and CI runs their
-  suites.
+  suites. Each official extension's snapshot is `test/snapshots/extension_contracts/<name>.yml`, its exports with the
+  keys sorted. `test/static/extension_contracts_test.rb` fails on a change and names whoever requires, enhances or
+  needs a capability of the changed extension. `bin/rails extensions:contracts` writes the snapshots again.
 - **The hard rules.** Each rule in §6 has a malicious fixture extension that the validator or the runtime refuses.
 - **The parity suites** (catalog, presence, keyboard) and the **privacy suite** include every official extension,
   on and off.
