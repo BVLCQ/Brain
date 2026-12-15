@@ -1,0 +1,125 @@
+require "test_helper"
+
+# The outbound gateway (P1-16, J-07, spec/01 §7): every call names a purpose from the closed list, the policy decides
+# before any byte leaves, and every call, allowed or refused, writes its EgressEntry, never its content.
+class OutboundTest < ActiveSupport::TestCase
+  CONSENT = "2026-12-14T10:00:00-03:00"
+  EMBEDDINGS = "https://api.forno-demo.com/v1/vetores?modelo=bge-m3"
+
+  test "refuses a remote purpose the settings keep off, before any byte leaves, and lists the refusal" do
+    stub_request(:any, /.*/)
+
+    error = assert_raises(Outbound::Refused) do
+      Outbound.request("memory.embeddings", EMBEDDINGS, method: :post, body: "fermento natural", payload_class: "owner_text")
+    end
+
+    assert_not_requested :any, /.*/
+    assert_equal :purpose_off, error.reason
+    assert_equal "door_closed", error.code
+    assert_equal 403, error.status
+    assert_equal({ code: "door_closed", message: error.message, purpose: "memory.embeddings", host: "api.forno-demo.com" }, error.to_h)
+    assert_match "api.forno-demo.com", error.message
+    assert_equal [ [ "memory.embeddings", "api.forno-demo.com", "remote", false, 0, "owner_text" ] ], register
+  end
+
+  test "refuses plain http to a remote host even when its purpose is on" do
+    open_memory
+    stub_request(:any, /.*/)
+
+    error = assert_raises(Outbound::Refused) do
+      Outbound.request("memory.llm", "http://api.forno-demo.com/v1/chat", method: :post, body: "x", payload_class: "owner_text")
+    end
+
+    assert_equal :https_required, error.reason
+    assert_not_requested :any, /.*/
+    assert_equal [ false ], EgressEntry.pluck(:allowed)
+  end
+
+  test "sends an allowed call and lists its host, bytes out and payload class, never its content" do
+    open_memory
+    body = "pão de fermento\u2028natural\u0085"
+    sent = stub_request(:post, EMBEDDINGS).with(body:, headers: { "Authorization" => "Bearer chave-demo" }).to_return(body: "{}")
+
+    response = Outbound.request("memory.embeddings", EMBEDDINGS, method: :post, body:, payload_class: "owner_text",
+      headers: { "Authorization" => "Bearer chave-demo" })
+
+    assert_requested sent
+    assert_equal "{}", response.body
+    assert_equal [ [ "memory.embeddings", "api.forno-demo.com", "remote", true, body.bytesize, "owner_text" ] ], register
+
+    stored = EgressEntry.sole.attributes.values.map(&:to_s).join(" ")
+    [ "fermento", "vetores", "modelo", "bge-m3", "chave-demo", "Bearer" ].each { assert_no_match it, stored }
+  end
+
+  test "lets a loopback call through as local with memory none and every door off, and lists it" do
+    MemorySetup.create!(mode: "none")
+    sent = stub_request(:get, "http://127.0.0.1:8890/health").to_return(status: 200)
+
+    Outbound.request("memory.embeddings", "http://127.0.0.1:8890/health", payload_class: "none")
+
+    assert_requested sent
+    assert_equal [ [ "memory.embeddings", "127.0.0.1", "local", true, 0, "none" ] ], register
+  end
+
+  test "lists a call that fails on the way out" do
+    open_memory
+    stub_request(:get, "https://api.forno-demo.com/v1/models").to_timeout
+
+    assert_raises(Net::OpenTimeout) { Outbound.request("memory.models_catalog", "https://api.forno-demo.com/v1/models", payload_class: "metadata") }
+
+    assert_equal [ [ "memory.models_catalog", "api.forno-demo.com", "remote", true, 0, "metadata" ] ], register
+  end
+
+  test "sends each verb it knows" do
+    open_memory
+
+    Outbound::METHODS.each_key do |method|
+      sent = stub_request(method, "https://api.forno-demo.com/v1/x")
+      Outbound.request("memory.llm", "https://api.forno-demo.com/v1/x", method:, payload_class: "none")
+      assert_requested sent
+    end
+    assert_equal Outbound::METHODS.size, EgressEntry.allowed.count
+  end
+
+  test "refuses an unknown purpose, verb or URL, and a payload class off the list, writing and sending nothing" do
+    open_memory
+    stub_request(:any, /.*/)
+
+    [
+      [ "door.google", "https://www.googleapis.com/calendar", {} ], [ "memória", "https://api.forno-demo.com", {} ],
+      [ "memory.llm", "https://api.forno-demo.com", { method: :trace } ], [ "memory.llm", "ftp://api.forno-demo.com", {} ],
+      [ "memory.llm", "file:///etc/hosts", {} ], [ "memory.llm", "/v1/chat", {} ], [ "memory.llm", "https:///v1", {} ]
+    ].each do |purpose, url, options|
+      assert_raises(ArgumentError, url) { Outbound.request(purpose, url, payload_class: "none", **options) }
+    end
+    assert_raises(ActiveRecord::RecordInvalid) { Outbound.request("memory.llm", "https://api.forno-demo.com", payload_class: "vault") }
+
+    assert_not_requested :any, /.*/
+    assert_equal 0, EgressEntry.count
+  end
+
+  test "decides and lists the same for every presence, recording no event" do
+    sent = stub_request(:get, "http://localhost:1234/v1/models")
+
+    PRESENCE_CASES.each_key do |who|
+      assert_no_difference -> { Event.count } do
+        acting_as(who) do
+          assert_raises(Outbound::Refused, who.to_s) { Outbound.request("door.github", "https://api.github.com/repos", payload_class: "none") }
+          Outbound.request("memory.models_catalog", "http://localhost:1234/v1/models", payload_class: "none")
+        end
+      end
+    end
+
+    assert_requested sent, times: PRESENCE_CASES.size
+    assert_equal [ [ false, "remote" ], [ true, "local" ] ] * PRESENCE_CASES.size, EgressEntry.order(:id).pluck(:allowed, :classification)
+  end
+
+  private
+    def open_memory
+      MemorySetup.create!(mode: "full", consents: MemorySetup::SLOTS.index_with { CONSENT })
+    end
+
+    def register
+      EgressEntry.order(:id).pluck(:purpose, :host, :classification, :allowed, :bytes_out, :payload_class)
+    end
+end

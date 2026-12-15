@@ -157,8 +157,29 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     extension's declared `https` hosts, after the owner's typed consent; [`11`](11-extensions.md) §6, R4).
 - The current settings decide whether a purpose is allowed **before** any byte leaves. Loopback destinations
   (Hindsight, LM Studio, a local decider) are classified `local`.
+  - `Outbound.request(purpose, url, payload_class:, method:, body:, headers:)` is the one entry point (P1-16). An
+    unknown purpose, verb or a URL that is not `http(s)` with a host is a programming error (`ArgumentError`), and
+    nothing is written or sent.
+  - `Outbound::Destination` judges the URL alone, never a DNS answer: `localhost` and loopback addresses (`127/8`,
+    `::1`, and IPv4 written as IPv6) are `local`; every other host is `remote`, a private local network included.
+    Plain `http` is allowed only to loopback and private local networks (`10/8`, `172.16/12`, `192.168/16`,
+    link-local, `fc00::/7`, `*.local`); anything else needs `https`.
+  - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes. A `remote` one
+    goes only when its setting is on: a memory slot needs memory on and the owner's typed consent for that slot
+    ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` needs one slot open;
+    `door.github` needs the feedback door on. Every other purpose stays closed until the task that builds its flow
+    adds its rule.
+  - A refusal raises `Outbound::Refused` (`door_closed`, F-06) with the reason (`purpose_off`, `https_required`).
 - Every call is logged in the egress register: when, purpose, host, bytes out, payload class. The content is never
   logged.
+  - `EgressEntry` keeps exactly that, plus whether the host was `local` or `remote` and whether the policy allowed
+    the call: no path, query, header or body. A refused call is listed with zero bytes. The row is written before the
+    request goes, so a call that times out is listed too, and it never changes once written.
+  - The payload class is what the body carries, declared by the caller: `none`, `metadata` (versions, counts, model
+    names) or `owner_text` (the owner's own text).
+- The privacy suite (`test/privacy/`) and the test helper's guard run the whole suite with real connections off: a
+  request answers from a WebMock stub or a VCR cassette, or goes for real only to loopback outside a cassette, and
+  every test starts from that rule again. With every door off and memory `none`, no purpose reaches a remote host.
 - The **Privacidade** screen shows the policy and the register in plain words.
 - What the owner's coding agent sends to its own provider is outside Brain, and the Privacidade screen says so in
   one sentence.

@@ -4,17 +4,37 @@ require "rails/test_help"
 require "webmock/minitest"
 require "vcr"
 
-WebMock.disable_net_connect!(allow_localhost: true)
+# The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
+# host outside the machine, so the whole suite does too. A request answers from a WebMock stub or a VCR cassette, or
+# goes for real only to loopback outside a cassette (Capybara's server, the browser driver, an app booted on a port);
+# anything else raises. Once VCR hooks into WebMock it decides every request, so the rule lives in both. Each test
+# starts from the rule again, so a test that loosens it cannot carry the looser rule into the next. Sockets opened by
+# hand are outside WebMock's reach; test/static/outbound_only_test.rb keeps them out of the app.
+module ZeroEgress
+  extend ActiveSupport::Concern
+
+  included do
+    setup :refuse_outside_connections
+  end
+
+  def refuse_outside_connections
+    WebMock.disable_net_connect!(allow_localhost: true)
+    VCR.configuration.allow_http_connections_when_no_cassette = false
+  end
+end
 
 VCR.configure do |config|
   config.cassette_library_dir = Rails.root.join("test/vcr_cassettes")
   config.hook_into :webmock
-  config.allow_http_connections_when_no_cassette = true
+  config.allow_http_connections_when_no_cassette = false
+  config.ignore_request { |request| VCR.current_cassette.nil? && Outbound::Destination.new(URI(request.uri)).local? }
   config.default_cassette_options = {
     record: :none,
     match_requests_on: %i[method uri body]
   }
 end
+
+WebMock.disable_net_connect!(allow_localhost: true)
 
 module ActiveSupport
   class TestCase
@@ -23,6 +43,8 @@ module ActiveSupport
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
+
+    include ZeroEgress
 
     # The presences a domain method is tested under (AGENTS.md, Testing): the owner, an agent, an agent relaying the
     # owner's words, an unattended Auto-sync run, and the system's own steps.

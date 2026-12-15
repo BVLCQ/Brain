@@ -399,7 +399,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   (`llm`, `github`…) and `encrypts :value`. The value never leaves through `as_json`, `inspect` or the logs
   (`filter_attributes`, and `credential.value` in `filter_parameters`). Development and test checkouts use fixed
   keys that protect nothing real; an installed instance reads its own from its credentials.
-- `EgressEntry` is the egress register.
+- `EgressEntry` is the egress register ([`01`](01-architecture.md) §7): purpose, host, classification (`local`,
+  `remote`), allowed, bytes out, payload class (`none`, `metadata`, `owner_text`) and when. It never holds the
+  content, and a row never changes once written.
 
 ## 5. Search
 

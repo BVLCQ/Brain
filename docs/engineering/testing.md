@@ -11,7 +11,9 @@ goes with every PR that changes what a person sees or does.
   repeats. Never real names, companies, e-mails or data (A-07). A test ported from a reference app renames its
   fixture people (`users(:…)`) to the cast.
 - **No network.** WebMock blocks real connections in every test. VCR cassettes record provider responses (Hindsight,
-  GitHub, LLM providers), and fake Rack servers stand in for flows (GitHub's device flow). Brain never
+  GitHub, LLM providers), and fake Rack servers stand in for flows (GitHub's device flow). Once VCR hooks into
+  WebMock it decides every request, so the guard in `test/test_helper.rb` (`ZeroEgress`) sets both: outside a
+  cassette, only loopback goes for real, and every test starts from that rule again. Brain never
   calls Google: door tests use a fake agent runner ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)).
 - **Deterministic time.** Use `travel_to`, and never read the clock directly in code: use `Current.time` and
   `Current.today`, which follow the machine's zone (B-14). The suite runs in **two zones**, `UTC` and `Etc/GMT+3`, to
@@ -83,7 +85,7 @@ Brain 3 keeps.
 | `undo_declared_test` | a class 2, 3 or 4 command has no inverse and is not marked `irreversible` with a reason |
 | `catalog_parity_test` | a command lacks a route, an HTML control (or `ui: false` with a reason), a JSON success, a CLI resolution or an MCP schema |
 | `no_command_strings_test` | a view, locale value, flash or error message contains a command line, a path or a flag (L-07) |
-| `outbound_only_test` | `Net::HTTP`, `URI.open`, `TCPSocket`, `Socket.tcp` or a shell `curl`/`wget` appears outside `app/models/outbound*` |
+| `outbound_only_test` | `Net::HTTP`, `URI.open`, `TCPSocket`, `Socket.tcp`, an HTTP client gem or a shell `curl`/`wget` appears in `app/`, `lib/`, `config/`, `extensions/` or `db/` outside `app/models/outbound*` |
 | `colour_literals_test` | a hex, rgb, hsl or oklch literal appears outside `app/assets/tailwind/themes.css` |
 | `type_scale_test` | a `text-[…]` arbitrary size, or a size utility outside the seven, appears in views, helpers or JS |
 | `b_selectors_referenced_test` | a `b-*` selector in `brain.css` is applied by no view, helper or controller |

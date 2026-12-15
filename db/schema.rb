@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_000952) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_010000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -142,6 +142,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_000952) do
     t.index ["other_id"], name: "index_duplicate_pairs_on_other_id"
     t.index ["task_id", "other_id"], name: "index_duplicate_pairs_on_task_id_and_other_id", unique: true
     t.check_constraint "task_id <> other_id", name: "duplicate_pairs_not_self"
+  end
+
+  create_table "egress_entries", force: :cascade do |t|
+    t.string "purpose", null: false
+    t.string "host", null: false
+    t.string "classification", null: false
+    t.boolean "allowed", null: false
+    t.integer "bytes_out", default: 0, null: false
+    t.string "payload_class", null: false
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_egress_entries_on_created_at"
+    t.index ["purpose"], name: "index_egress_entries_on_purpose"
   end
 
   create_table "events", force: :cascade do |t|

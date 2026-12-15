@@ -72,6 +72,10 @@ pt-BR:
       prov_required: "%{action}: proveniência obrigatória para fatos do agente (doc|observado|declarado|sem-fonte)"
       prov_invalid: "%{action}: prov inválida ('%{value}') — use ['declarado', 'doc', 'observado', 'sem-fonte', 'sistema']"
       source_required: "%{action}: source obrigatório (artefato/RAW de onde veio)"
+  outbound:
+    refusals:
+      purpose_off: "Nada saiu: as configurações não permitem enviar para %{host} (%{purpose})."
+      https_required: "Nada saiu: %{host} fica fora desta máquina e da rede local, então precisa de https."
   extensions:
     core: "o Core"
     points:

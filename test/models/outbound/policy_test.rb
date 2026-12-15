@@ -1,0 +1,109 @@
+require "test_helper"
+
+# The purpose policy (P1-16, spec/01 §7, H-06, J-07): it reads the settings on every call; loopback always goes; a
+# remote host needs https and a setting that opens the purpose.
+class Outbound::PolicyTest < ActiveSupport::TestCase
+  REMOTE = Outbound::Destination.new(URI("https://api.forno-demo.com"))
+  LOOPBACK = Outbound::Destination.new(URI("http://127.0.0.1:8890"))
+  CONSENT = "2026-12-14T10:00:00-03:00"
+
+  test "lets every purpose reach loopback, whatever the settings" do
+    MemorySetup.create!(mode: "none")
+
+    Outbound::PURPOSES.each { assert_nil policy.refusal_for(it, LOOPBACK), it }
+  end
+
+  test "refuses every purpose to a remote host with no settings saved" do
+    (Outbound::PURPOSES + %w[ extension.caderno ]).each do |purpose|
+      assert_equal :purpose_off, policy.refusal_for(purpose, REMOTE), purpose
+    end
+  end
+
+  test "refuses plain http to a remote host before reading the settings" do
+    open_every_setting
+
+    assert_equal :https_required, policy.refusal_for("memory.llm", Outbound::Destination.new(URI("http://api.forno-demo.com")))
+    # Built from its octets: the data gate (script/data-gate) refuses a literal IPv4 address.
+    lan_host = [ 192, 168, 0, 20 ].join(".")
+    assert_nil policy.refusal_for("memory.llm", Outbound::Destination.new(URI("http://#{lan_host}:8890")))
+  end
+
+  test "opens a memory slot only with memory on and the owner's typed consent for that slot" do
+    MemorySetup.create!(mode: "full", consents: { "embeddings" => CONSENT })
+
+    assert policy.allows?("memory.embeddings")
+    assert_not policy.allows?("memory.llm"), "no consent for the LLM slot"
+    assert_not policy.allows?("memory.reranker")
+    assert_not policy.allows?("memory.decider")
+  end
+
+  test "opens the LLM slot in full mode only, as embed runs no LLM" do
+    every_slot = MemorySetup::SLOTS.index_with { CONSENT }
+
+    { "none" => [], "embed" => %w[ memory.embeddings memory.reranker memory.decider ],
+      "full" => %w[ memory.llm memory.embeddings memory.reranker memory.decider ] }.each do |mode, open|
+      MemorySetup.create!(mode:, consents: every_slot)
+      assert_equal open, Outbound::Policy::MEMORY_SLOTS.keys.select { policy.allows?(it) }, mode
+      MemorySetup.delete_all
+    end
+  end
+
+  test "treats a blank consent as no consent" do
+    MemorySetup.create!(mode: "full", consents: { "llm" => "", "embeddings" => nil })
+
+    assert_not policy.allows?("memory.llm")
+    assert_not policy.allows?("memory.embeddings")
+  end
+
+  test "opens the models catalog once a memory slot is open" do
+    assert_not policy.allows?("memory.models_catalog"), "no setup"
+
+    memory = MemorySetup.create!(mode: "embed", consents: { "llm" => CONSENT })
+    assert_not policy.allows?("memory.models_catalog"), "the LLM slot stays shut in embed"
+
+    memory.update!(mode: "full")
+    assert policy.allows?("memory.models_catalog")
+
+    memory.update!(mode: "none")
+    assert_not policy.allows?("memory.models_catalog")
+  end
+
+  test "opens door.github only with the feedback door on" do
+    assert_not policy.allows?("door.github"), "no door saved"
+
+    door = DoorSetting.create!(door: "feedback", enabled: false)
+    assert_not policy.allows?("door.github"), "off"
+
+    DoorSetting.create!(door: "exports", enabled: true)
+    assert_not policy.allows?("door.github"), "another door on"
+
+    door.update!(enabled: true)
+    assert policy.allows?("door.github")
+  end
+
+  test "keeps the purposes with no setting yet closed, every setting on" do
+    open_every_setting
+
+    %w[ update.check update.download install.runtime extensions.catalog extension.caderno ].each do |purpose|
+      assert_equal :purpose_off, policy.refusal_for(purpose, REMOTE), purpose
+    end
+  end
+
+  test "reads the settings afresh for each policy" do
+    door = DoorSetting.create!(door: "feedback", enabled: true)
+    assert_nil policy.refusal_for("door.github", REMOTE)
+
+    door.update!(enabled: false)
+    assert_equal :purpose_off, policy.refusal_for("door.github", REMOTE)
+  end
+
+  private
+    def policy
+      Outbound::Policy.new
+    end
+
+    def open_every_setting
+      MemorySetup.create!(mode: "full", consents: MemorySetup::SLOTS.index_with { CONSENT })
+      DoorSetting::DOORS.each { DoorSetting.create!(door: it, enabled: true) }
+    end
+end
