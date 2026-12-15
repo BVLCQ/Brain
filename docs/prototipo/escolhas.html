@@ -115,7 +115,7 @@
       var c = E.contar(), r = E.ler().decisoes || {}, dfeitas = E.DECISOES.filter(function (q) { return r[q.id]; }).length;
       var pct = Math.round(100 * (c.feitas + dfeitas) / (c.total + E.DECISOES.length));
       var html = '<header class="flex flex-col gap-2"><a class="link text-sm" href="vitrine.html">← todas as telas</a><h1 class="text-xl font-bold">Minhas escolhas</h1>' +
-        '<p class="text-sm text-muted">Escolha uma versão por tela (aqui ou no botão "Escolher esta versão" dentro do protótipo) e responda as decisões. Tudo fica salvo neste navegador. Quando quiser, toque em "Copiar respostas" e cole na conversa.</p></header>' +
+        '<p class="text-sm text-muted">Escolha uma versão por tela (aqui ou no botão "Escolher esta versão" dentro do protótipo) e responda as decisões. Tudo fica salvo neste navegador. Quando quiser, toque em "Copiar respostas" e cole na conversa. Tab volta para a tela onde você estava.</p></header>' +
         '<section class="card bg-base-100 border border-base-300 lg:sticky lg:top-2 z-10"><div class="card-body gap-2">' +
         '<div class="flex flex-wrap items-center gap-3"><span class="font-semibold">' + c.feitas + " de " + c.total + " telas · " + dfeitas + " de " + E.DECISOES.length + " decisões</span>" +
         '<progress class="progress progress-primary flex-1 min-w-40" value="' + pct + '" max="100"></progress>' +
@@ -153,6 +153,15 @@
       var id = dq.dataset.decisao, marcada = dq.querySelector("input[type=radio]:checked"), nota = dq.querySelector("[data-nota-decisao]").value.trim();
       if (!marcada && !nota) return;
       E.responder(id, marcada ? marcada.value : "outra resposta", nota); desenhar();
+    });
+    // Tab volta para a tela de onde o dono veio (guardada pelo Tab no protótipo); sem ela, o Início. Shift+Tab fica livre.
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Tab" || ev.shiftKey || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      var tag = ev.target && ev.target.tagName;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag || "") || (ev.target && ev.target.isContentEditable)) return;
+      ev.preventDefault();
+      var volta = null; try { volta = localStorage.getItem("prototipo:brain:voltar"); } catch (e) {}
+      location.href = volta || "index.html";
     });
     desenhar();
   })();

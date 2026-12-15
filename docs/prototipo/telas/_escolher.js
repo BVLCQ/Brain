@@ -58,7 +58,7 @@
         ? '<div class="flex items-center gap-2"><span class="badge badge-success badge-soft">✓ Você escolheu a ' + esc(alt.toUpperCase()) + '</span><button type="button" class="btn btn-ghost btn-xs" id="escolher-desfazer">Desfazer</button></div>'
         : '<button type="button" class="btn btn-primary btn-sm w-full" id="escolher-esta">' + (atual ? "Trocar minha escolha para a " : "Escolher a versão ") + esc(alt.toUpperCase()) + "</button>" +
           (atual ? '<span class="text-xs text-muted">Sua escolha nesta tela: ' + esc(atual.alt.toUpperCase()) + "</span>" : "")) +
-      '<span class="text-xs text-muted">Espaço escolhe a versão aberta.</span>' +
+      '<span class="text-xs text-muted">Espaço escolhe a versão aberta · Tab vai para minhas escolhas (Tab de novo volta).</span>' +
       '<a class="btn btn-ghost btn-xs w-full" href="escolhas.html">Ir para minhas escolhas · ' + c.feitas + " de " + c.total + "</a>";
     var letras = painel.querySelector(".join");
     var depois = letras && letras.nextElementSibling && /—/.test(letras.nextElementSibling.textContent) ? letras.nextElementSibling : letras;
@@ -74,10 +74,18 @@
   // sem ⌘/Ctrl/Alt, e nunca nas molduras ?solo=1. Vem antes dos atalhos das telas (fase de captura): no protótipo o
   // Espaço é sempre "escolher"; no app ele volta a ser o atalho da tela (ex.: marcar em lote na Revisão).
   document.addEventListener("keydown", function (ev) {
-    if (ev.key !== " " || ev.metaKey || ev.ctrlKey || ev.altKey || ev.isComposing) return;
+    if (!document.getElementById("tela")) return;   // só no protótipo (index.html), não em escolhas.html nem na vitrine
+    if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.isComposing) return;
     var alvo = ev.target, tag = alvo && alvo.tagName;
-    if (/^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(tag || "") || (alvo && alvo.isContentEditable)) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag || "") || (alvo && alvo.isContentEditable)) return;
     if (document.querySelector("dialog[open]")) return;
+    // Tab vai para "Minhas escolhas", lembrando a tela; lá, Tab de novo volta (pedido do dono). Shift+Tab fica livre.
+    if (ev.key === "Tab" && !ev.shiftKey && !Proto.rota().query.solo) {
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      try { localStorage.setItem("prototipo:brain:voltar", location.href); } catch (x) {}
+      location.href = "escolhas.html"; return;
+    }
+    if (ev.key !== " " || /^(BUTTON|A|SUMMARY)$/.test(tag || "")) return;
     var r = Proto.rota(), def = Proto.telas[r.tela];
     if (!def || r.query.solo || Proto.chavesDaRodada(def).length < 2) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
