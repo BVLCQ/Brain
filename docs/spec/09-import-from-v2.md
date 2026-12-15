@@ -7,8 +7,11 @@ instance and is the archive (and the way back) after the switch.
 The importer is the official `brain2_import` extension (N-02). Before importing the records of an extension
 (`processes`, `opportunities`, `opportunity_drive`, `focus`, `git_repos` and the source kinds), it turns that extension
 on, then writes through the extension's import entry ([`11`](11-extensions.md) §3) with `actor_kind: import`. The
-dispatcher is `Brain::Extensions.import(name, records, by: "brain2_import")` ([`11`](11-extensions.md) §4). The
-switch (§4) is offered only on a 3.0 that ships the whole of N-08.
+dispatcher is `Brain::Extensions.import(name, records, by: "brain2_import")` ([`11`](11-extensions.md) §4). The Core's
+own records go through `Brain::Extensions::CoreImport`, the Core's import entry, which writes only into a fresh
+database (C-08). The whole instance is read before anything is written, and everything is written in one
+transaction: the Core's records, then each extension's (`processes`, then `opportunities`), then the doc links that
+name them, then every Brain 2 event as history. The switch (§4) is offered only on a 3.0 that ships the whole of N-08.
 
 ## 1. What is read
 
@@ -20,7 +23,7 @@ switch (§4) is offered only on a 3.0 that ships the whole of N-08.
 | Originals | `vault/RAW/**` (by year, month and type) | `Original` records with files **copied** into Active Storage ([ADR-0006](../adr/0006-originals-in-active-storage.md); symlinks skipped); kind from the type folder; capture date from the path |
 | Artifacts | `vault/PROCESSED/<year>/<month>/*.md` | `Artifact` records linked to their originals (through `artifact.added.raw`) |
 | Notes and narratives | `vault/FRESH/notes/`, inbox notes | `Narrative` and note originals |
-| Config | `config/brain.toml`, `config/watch.toml` | settings models: profile and owner, work hours → **shifts** (B-14), sources → `Source` (`enabled` parses `no`/`off`/`disabled`/`false` as `false`), memory setup, doors |
+| Config | `config/brain.toml`, `config/watch.toml` | settings models: profile and owner, work hours → **shifts** (B-14; a lunch break splits the day in two), sources → `Source` (`enabled` is read as Brain 2's `watch.is_enabled`: a TOML boolean as it is; a string is on only when it says so, so `no`/`off`/`disabled`/`false` and anything unknown are `false`; no `enabled` is on; a window Brain cannot read becomes `1d`, and the report says so), memory setup, doors |
 | Secrets | `config/.env` | **not read by default**. The import lists the secret *names* it found, and the owner re-enters them, or lets Brain import them encrypted with one explicit click. The values are never shown or logged. |
 
 The following are **not** imported:
@@ -55,7 +58,10 @@ can recognise:
 - codes: highest per prefix, legacy forms found, conflicts (none expected);
 - files: originals copied, skipped (too large, with the limit shown) and missing.
 
-The report never leaves the machine and never goes into the repository. The owner can re-run the import, which
+The report never leaves the machine and never goes into the repository. `bin/rails import:check <folder>` imports
+into a fresh SQLite database with its own file store, in a folder of its own under `BRAIN_IMPORT_CHECK_DIR` (or the
+system's temporary folder), prints the report and writes it there as `relatorio.md`; a folder inside the repository is
+refused. The owner can re-run the import, which
 replaces the imported database, until it matches. Only then is "Usar o Brain 3" offered.
 
 ## 4. The switch

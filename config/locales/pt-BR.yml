@@ -144,6 +144,12 @@ pt-BR:
       import_entry_invalid: "Extensão %{extension}: a entrada de importação '%{key}' é inválida — precisa ser uma classe da própria extensão, com tipos do Brain 2 sem repetição, e cada extensão tem uma só."
       import_type_undeclared: "Extensão %{extension}: a entrada de importação não aceita registros do tipo '%{type}'. Nada foi importado."
       import_entry_missing: "Extensão %{extension}: não está instalada com uma entrada de importação."
+      import_line_unreadable: "Brain 2: a linha %{line} do livro-razão não pôde ser lida (%{reason}). Nada foi importado."
+      import_event_broken: "Brain 2: o evento %{seq} (%{type} %{id}) cita um registro que o livro-razão nunca criou. Nada foi importado."
+      import_config_unreadable: "Brain 2: config/%{file} não pôde ser lido (%{reason}). Nada foi importado."
+      import_folder_missing: "Brain 2: a pasta %{folder} não tem um vault/ — não parece uma instância do Brain 2."
+      import_not_fresh: "Brain 2: a importação só entra num banco novo, e este já tem dados. O Brain 2 e o Brain 3 nunca dividem dados."
+      import_check_inside_repository: "Brain 2: a conferência não grava dentro do repositório. Aponte %{variable} para uma pasta fora dele."
       outbound_undeclared: "Extensão %{extension}: o propósito '%{purpose}' não está declarado no manifesto. Nada saiu."
       extension_off: "Extensão %{extension}: está desligada. Nada saiu."
   tasks:

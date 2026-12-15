@@ -18,6 +18,9 @@ module Opportunities
       ext.command "opportunities.promote", summary: "opportunities.commands.promote", kind: "owner_act", gate: "structural",
         irreversible: "opportunities.irreversible.promote"
       ext.command "opportunities.rubric", summary: "opportunities.commands.rubric", kind: "read"
+
+      ext.import_entry :opportunities, to: "Opportunities::Importer",
+        types: %w[ opportunity.added opportunity.updated opportunity.status opportunity.scored opportunity.evidence opportunity.promoted ]
     end
   end
 end

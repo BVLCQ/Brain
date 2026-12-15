@@ -7,7 +7,8 @@ class OneWriterTest < ActiveSupport::TestCase
   EXTENSIONS = %w[ .rb .rake .erb .jbuilder ]
   MODELS = "app/models/"
 
-  # The only exception is the one-time Brain 2 importer (ADR-0001 §6), listed by path once it exists (P1-20).
+  # The only exception is the one-time Brain 2 importer (ADR-0001 §6). Its Core half lives in app/models/brain2/ and its
+  # extension half writes through import entries, so neither needs a bulk writer; a file that does is listed here.
   ALLOWED = []
 
   WRITERS = /\.(?:update_columns?|update_all|insert_all!?|upsert_all|upsert|delete_all|delete_by|destroy_all|update_counters|

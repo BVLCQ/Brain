@@ -11,6 +11,8 @@ module Processes
       ext.command "processes.update", summary: "processes.commands.update", kind: "fact", inverse: "processes.update"
       ext.command "processes.retire", summary: "processes.commands.retire", kind: "owner_act", gate: "reason", inverse: "processes.reinstate"
       ext.command "processes.reinstate", summary: "processes.commands.reinstate", kind: "owner_act", inverse: "processes.retire"
+
+      ext.import_entry :processes, to: "Processes::Importer", types: %w[ process.added process.updated process.retired ]
     end
   end
 end

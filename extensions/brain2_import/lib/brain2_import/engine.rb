@@ -1,0 +1,9 @@
+module Brain2Import
+  # The official `brain2_import` extension (C-07, N-02, spec/09): Import::V2 reads a Brain 2 instance and writes it
+  # through the public extension API only — Brain::Extensions::CoreImport for the Core's records, and
+  # Brain::Extensions.import for each extension's. `bin/rails import:check <folder>` (lib/tasks) runs it into a fresh
+  # database outside the repository and writes the check report.
+  class Engine < ::Rails::Engine
+    isolate_namespace Brain2Import
+  end
+end

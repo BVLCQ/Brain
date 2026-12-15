@@ -1,0 +1,16 @@
+# The Brain 2 importer (C-07, N-02, spec/09): reads a Brain 2 instance once — the ledger, the planning files, the
+# profile, the artifacts, the RAW files and the config — and writes the Core's records through the Core's import, and
+# each extension's records through that extension's import entry, every Brain 2 event kept as `v2_<type>` history. The
+# Brain 2 folder is only read. The check report, the switch and the way back come with Phase 9.
+name: brain2_import
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Importar do Brain 2"
+requires: {}
+enhances: {}
+exports: {}
+reads: [areas, people, planning.read]
+records: []
+doors: {}
+routines: []
+egress: []

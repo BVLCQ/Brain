@@ -1,0 +1,35 @@
+pt-BR:
+  brain2_import:
+    check:
+      usage: "Diga a pasta do Brain 2: bin/rails import:check <pasta>"
+      written: "Relatório gravado em %{path} (fora do repositório)."
+    report:
+      title: "Conferência da importação do Brain 2"
+      folder: "Pasta lida: %{folder}. Importada num banco novo, só para esta conferência; o Brain 2 não foi alterado."
+      failed: "Nada foi importado: %{error}"
+      brain2_numbers: "Os números do próprio Brain 2 entram aqui quando o Python dele estiver disponível."
+      tasks: "Tarefas (%{list})"
+      late_tasks: "Tarefas atrasadas"
+      open_proposals: "Propostas abertas"
+      open_questions: "Perguntas abertas"
+      legacy_codes: "Registros com código no formato antigo"
+      conflicts: "Códigos repetidos"
+      originals: "Originais copiados"
+      skipped: "Arquivos não copiados (limite de %{limit} MB; links simbólicos nunca)"
+      missing: "Artefatos sem o arquivo do RAW"
+      adjusted: "Registros ajustados às regras do Brain 3"
+      sections:
+        events: "Eventos por tipo"
+        open_items: "Itens abertos"
+        goals: "Objetivos"
+        codes: "Códigos (o maior de cada sequência)"
+        files: "Arquivos"
+      columns:
+        type: "Tipo"
+        goal: "Objetivo"
+        progress: "Progresso"
+        health: "Saúde"
+        from: "Por causa de"
+      skip_reasons:
+        symlink: "link simbólico"
+        too_large: "grande demais"

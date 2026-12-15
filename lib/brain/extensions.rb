@@ -66,6 +66,12 @@ module Brain
         ::Effort.parse(value)
       end
 
+      # A code in its current form, from any form Brain accepts, legacy ones included (`A-0146`, `G1`, `P3.2`, C-04); nil
+      # when the value is no code. The Core's reading (Codes.parse), so no extension reads codes another way.
+      def code(value)
+        ::Codes.parse(value)
+      end
+
       # Writes Brain 2 records through extension `name`'s import entry (spec/09): `by` is the importing extension
       # (`brain2_import`), and every event written, the switch-on included, names it as an `import` actor. The extension
       # and its chain are turned on first, as the system's own step. Nothing is written when a record's type is one the

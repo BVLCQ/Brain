@@ -1,7 +1,9 @@
-# Where Brain 3's queries (P1-18) differ from Brain 2's view model on purpose, each with its reason. A quirk of Brain 2
-# is ported as it is, or listed here; it is never fixed silently. `keys` names a key difference the live-oracle test
-# (test/import/view_model_oracle_test.rb) allows in one section of the view model: `missing` are Brain 2's keys Brain 3
-# does not answer with, `extra` are Brain 3's own. The values are compared in P1-20.
+# Where Brain 3 differs from Brain 2 on purpose, each with its reason. A quirk of Brain 2 is ported as it is, or listed
+# here; it is never fixed silently. `keys` names a key difference allowed in one section: `missing` are Brain 2's keys
+# Brain 3 does not answer with, `extra` are Brain 3's own. A view-model section (counts, agenda, people…) is the
+# live-oracle test's (test/import/view_model_oracle_test.rb, P1-18); a `state.` section is the import parity test's
+# (test/import/parity_test.rb, P1-20), which compares every other key and value of the oracle's dump with what the
+# importer wrote.
 
 - id: board-waiting-order
   query: Task::Board#waiting
@@ -98,3 +100,101 @@
   brain2: A plan change is plan-<seq>, its line in PLANNING/log.md.
   brain3: plan-<id> of its PlanChange.
   reason: PlanChange rows replace the log file (D-04).
+
+- id: import-person-added
+  query: Person (Brain3State#people)
+  brain2: Each person carries added, the date of its person.added event, and demo, the flag that tells its public guard the name is fictional.
+  brain3: Neither field; the v2_person_added event keeps both, in its envelope.
+  reason: When a person was first written down is that person's history, not a field (ADR-0001 §7); Brain's data gate reads its own list of the fictional cast, not a flag in the data (A-07).
+  keys: { section: state.people, missing: [ added, demo ] }
+
+- id: import-source-paths
+  query: Task, Decision, Question, Win, Processes::Process, Opportunities::Opportunity (source)
+  brain2: A source is a vault path, PROCESSED/… or RAW/….
+  brain3: The code of the original the importer copied that file into (SRC-…); a source that is no file (chat, a URL) is kept as it came.
+  reason: Originals live in Active Storage (ADR-0006) and are named by their code (E-17); Brain has no vault. The path stays in each v2_ event's envelope.
+  keys: { section: state.tasks, missing: [ source ] }
+
+- id: import-decision-source-paths
+  query: Decision (source)
+  brain2: A decision's source is a vault path.
+  brain3: The original's code, as for tasks (import-source-paths).
+  reason: The same rule as import-source-paths, for decisions.
+  keys: { section: state.decisions, missing: [ source ] }
+
+- id: import-question-source-paths
+  query: Question (source)
+  brain2: A question's source is a vault path.
+  brain3: The original's code, as for tasks (import-source-paths).
+  reason: The same rule as import-source-paths, for questions.
+  keys: { section: state.questions, missing: [ source ] }
+
+- id: import-win-source-paths
+  query: Win (source)
+  brain2: A win's source is a vault path.
+  brain3: The original's code, as for tasks (import-source-paths).
+  reason: The same rule as import-source-paths, for wins.
+  keys: { section: state.wins, missing: [ source ] }
+
+- id: import-proposal-seq-feedback
+  query: Proposal (Brain3State#proposals)
+  brain2: A proposal carries seq, the ledger line of its proposal.opened, and feedback, the FB- issue a framework proposal turned into.
+  brain3: Neither field.
+  reason: The ledger has no line numbers in Brain (the v2_proposal_opened event keeps seq in its envelope); feedback to the framework is the feedback door's, which keeps no state yet, so its FB- events are history only.
+  keys: { section: state.proposals, missing: [ seq, feedback ] }
+
+- id: import-artifact-ids
+  query: Artifact (Brain3State#artifacts)
+  brain2: An artifact is named by its PROCESSED/ path, and link names the process or opportunity a playbook read belongs to.
+  brain3: An artifact is its original's (artifact-ids); the parity test matches the two by the RAW file both name. No link field.
+  reason: Originals live in Active Storage (ADR-0006, E-17). A playbook read is a doc link's (spec/02), and the artifact.added event keeps link in its envelope.
+  keys: { section: state.artifacts, missing: [ id, link ] }
+
+- id: import-doc-link-drive-state
+  query: DocLink (Brain3State#doc_links)
+  brain2: A doc link carries read, the agent's suggestions, the synced summary and its date, and the close approved and done in Drive.
+  brain3: Kind, ref, title, watch and the day it was linked; a link closed with a rename keeps its new title.
+  reason: Those fields are the Drive folder's state, which the opportunity_drive extension keeps (N-02); until it lands, the doc.suggested, doc.synced, doc.close_approved and doc.closed events are history only.
+  keys: { section: state.doc_links, missing: [ read, suggestions, synced, synced_on, close_approved, closed ] }
+
+- id: import-plan-retired
+  query: IdSequence (Brain3State#planning)
+  brain2: The plan lists retired, the codes goals.md's tombstone says were removed.
+  brain3: No list; each retired code moves its sequence past it, so it is never handed out again.
+  reason: C-04 asks that a code is never reused, which the sequence keeps; goals.md is not a source after the import (D-04).
+  keys: { section: state.planning, missing: [ retired ] }
+
+- id: import-deliverable-files
+  query: PlanningTree::DeliverableNode
+  brain2: Each deliverable carries files, the vault paths linked to it.
+  brain3: The documents linked to it are its artifacts (deliverable-file-count).
+  reason: Brain has no vault (ADR-0006); the artifacts are compared in state.artifacts.
+  keys: { section: state.planning.projects.deliverables, missing: [ files ] }
+
+- id: import-portfolio-counts
+  query: Opportunities::Portfolio#overview
+  brain2: The portfolio counts gaps beside opportunities, prioritized and active processes.
+  brain3: Its own counts (portfolio-counts).
+  reason: The same difference as portfolio-counts, in the dump's portfolio.
+  keys: { section: state.portfolio, missing: [ counts ] }
+
+- id: import-process-history-fields
+  query: Processes::Process (Brain3State#processes)
+  brain2: A process carries added and last_activity (from its events), docs and playbook (its doc links with their last read), files, and gaps.
+  brain3: None of them on the record.
+  reason: The dates are the v2_process_ events' (ADR-0001 §7); a doc link's last read is opportunity_drive's (import-doc-link-drive-state); files are artifacts (artifact-ids); gaps come with the Portfólio screen's task (portfolio-counts).
+  keys: { section: state.portfolio.processes, missing: [ added, last_activity, docs, playbook, files, gaps, source ] }
+
+- id: import-opportunity-history-fields
+  query: Opportunities::Opportunity (Brain3State#opportunities)
+  brain2: An opportunity carries added, by, last_activity, notes and status_history (from its events), docs, files, kind_label and quadrant.
+  brain3: None of them on the record.
+  reason: Who added it, when, its notes and every stage it went through are its v2_opportunity_ events (ADR-0001 §7); docs are opportunity_drive's (import-doc-link-drive-state); files are artifacts (artifact-ids); the kind's label is the locale's and the quadrant Opportunities::Matrix's, compared in state.portfolio.matrix.
+  keys: { section: state.portfolio.opportunities, missing: [ added, by, last_activity, notes, status_history, docs, files, kind_label, quadrant, source ] }
+
+- id: import-view-model-values
+  query: Cockpit, Timeline, Win::Weeks, Decision::Log, People, Goal::Page, Project::Page, Opportunities::Portfolio
+  brain2: The dump carries the view model the screens read.
+  brain3: The parity test compares the counts; the other sections' keys are compared by view_model_oracle_test.rb, and their values follow from the state compared record by record above.
+  reason: The view model is computed from the state (P1-18's queries); comparing each query's values row by row, with their own ordering and window differences listed above, is left to the phase report (P1-21).
+  keys: { section: state.view_model, missing: [ agenda, wins, timeline, decisions, deliverables_done, people, goals, projects, portfolio ] }
