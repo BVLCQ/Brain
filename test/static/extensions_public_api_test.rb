@@ -42,6 +42,16 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
     assert_not_includes core_constants, "ActiveRecord"
     assert_not_includes core_constants, "SolidQueue"
     assert_not_includes core_constants, "Object"
+    assert_includes core_constants, "Brain"
+    assert_includes core_constants, "Eventable"
+  end
+
+  test "leaves out the gems bundled inside the application" do
+    bundled = "#{Rails.root}/vendor/bundle/ruby/3.4.0/gems/solid_queue-1.0.0/app/models/solid_queue/job.rb"
+    cpaths = Rails.autoloaders.main.all_expected_cpaths.merge(bundled => "SolidQueue::Job")
+
+    assert_includes core_constants_in(cpaths, application_roots), "Task"
+    assert_not_includes core_constants_in(cpaths, application_roots), "SolidQueue"
   end
 
   test "flags every private reference and every escape" do
@@ -101,8 +111,19 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
 
     # Every top-level constant the Core's autoloaded code defines, outside the extensions and the tests.
     def core_constants
-      @core_constants ||= Rails.autoloaders.main.all_expected_cpaths
-        .select { |path, _| path.start_with?("#{Rails.root}/") && !path.start_with?("#{OFFICIAL}/", "#{Rails.root.join("test")}/") }
+      @core_constants ||= core_constants_in(Rails.autoloaders.main.all_expected_cpaths, application_roots)
+    end
+
+    # The application's own autoload and eager-load roots: app/*, its concerns and lib (autoload_lib), never a gem's.
+    def application_roots
+      config = Rails.application.config
+      (config.all_autoload_paths + config.all_eager_load_paths + config.all_autoload_once_paths).uniq
+    end
+
+    # A path counts only under one of the roots, so gems bundled inside Rails.root (vendor/bundle on CI) stay out.
+    def core_constants_in(cpaths, roots)
+      cpaths
+        .select { |path, _| path.start_with?(*roots.map { "#{it}/" }) && !path.start_with?("#{OFFICIAL}/", "#{Rails.root.join("test")}/") }
         .map { |_, cpath| cpath.split("::").first }.uniq - %w[ Object ]
     end
 
