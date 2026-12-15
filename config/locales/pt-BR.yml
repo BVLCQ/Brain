@@ -147,6 +147,26 @@ pt-BR:
       outbound_undeclared: "Extensão %{extension}: o propósito '%{purpose}' não está declarado no manifesto. Nada saiu."
       extension_off: "Extensão %{extension}: está desligada. Nada saiu."
   tasks:
+    board:
+      title: "Tarefas"
+      back: "← Tarefas"
+      columns:
+        depois: "Depois"
+        aberta: "A fazer"
+        fazendo: "Fazendo"
+        aguardando: "Bloqueada / aguardando"
+        fechada: "Feita (14 dias)"
+      kpis:
+        abertas: "Abertas"
+        atrasadas: "Atrasadas"
+        vencem: "Vencem em 7 dias"
+        fazendo: "Fazendo"
+        bloqueadas: "Bloqueadas / aguardando"
+        depois: "Depois"
+        outros: "Aguardando outros"
+        feitas: "Feitas 14d"
+      waiting: "Aguardando de outros"
+      watching: "Observando — contexto, não cobra"
     closure:
       default_how: "concluída"
     notes:
@@ -206,6 +226,9 @@ pt-BR:
       cycle: "%{action}: %{by} já leva a %{code} na cadeia de substituições — seria um ciclo"
       not_superseded: "%{action}: %{code} não foi substituída"
   wins:
+    no_result: "resultado não declarado"
+    weeks:
+      label: "semana %{week} · %{from}–%{to}"
     refusals:
       ref_invalid: "%{action}: ref '%{value}' não é tarefa, entregável nem projeto"
   originals:
@@ -282,6 +305,22 @@ pt-BR:
       open_twin: "%{action}: pergunta igual já aberta: %{other}"
       body_required: "%{action}: mensagem vazia"
       thread_closed: "%{action}: %{code} já está '%{status}' — a conversa terminou"
+  cockpit:
+    numbers:
+      mine_open: "Minhas abertas"
+      mine_overdue: "Atrasadas"
+      waiting_open: "Me devem"
+  timeline:
+    kinds:
+      task: "ação"
+      task_opened: "ação aberta"
+      task_closed: "ação fechada"
+      task_dropped: "ação descartada"
+      deliverable: "entregável"
+      win: "entrega"
+      decision: "decisão"
+      plan: "plano"
+      meeting: "reunião"
   review_queue:
     kind_invalid: "tipo de revisão inválido: '%{value}' (use %{kinds})"
   duplicate_pairs:
@@ -294,6 +333,12 @@ pt-BR:
     kinds:
       goal: "goal"
       project: "project"
+    roles:
+      task_owner: "dono de ação"
+      involved: "envolvido"
+      decided: "decidiu"
+      cited: "citado"
+      project_owner: "dono do projeto"
     progress:
       none: "—"
       label: "%{pct}% (%{done}/%{total})"

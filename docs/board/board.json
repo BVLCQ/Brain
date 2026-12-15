@@ -304,7 +304,11 @@
       "rules": [
         "Top 5 of the review queue; the first item open in full with its gate (E-08).",
         "Three numbers only here; the full strip lives on Tarefas (E-20).",
-        "Brief is agent text: escaped, only ## sections, lists and ID tags (M-06)."
+        "Brief is agent text: escaped, only ## sections, lists and ID tags (M-06).",
+        "Minhas abertas counts the owner's open tasks, parked ones included; Atrasadas leaves the parked out; Me devem counts the open tasks on the waiting list, whoever owns them (Brain 2's counts).",
+        "Hoje e próximos 7 dias: the owner's open tasks and the pending deliverables due by the seventh day, the late included, by date then code (Brain 2's agenda).",
+        "Conquistas recentes: the 7 newest wins and deliverables done in the last 30 days; a deliverable a win names shows once, as the win.",
+        "Each goal tile: computed progress, health with its reason, and the deliverable late the longest, or else the next one due."
       ],
       "layout": [
         {
@@ -434,7 +438,11 @@
         "A refused move snaps back with the model's reason (blocked tasks stay blocked).",
         "Card titles in sentence case (L-09).",
         "Suggested dates purple until confirmed; parked shows no urgency.",
-        "Keys: j/k/←/→ walk, Enter opens, d conclui, e edita, m para mim."
+        "Keys: j/k/←/→ walk, Enter opens, d conclui, e edita, m para mim.",
+        "The KPI strip is Brain 2's eight cards; each counts with the same predicate its filter shows cards by (todoKpiHit), so a number never disagrees with the cards under it.",
+        "Columns Depois · A fazer · Fazendo · Bloqueada / aguardando · Feita (14 dias); a card is held while one of its blockers is open or while it waits on someone.",
+        "Cards sort by due date, the high priority first on the same day, the undated last.",
+        "Aguardando outros lists the open waiting list with each task's age in days, oldest first; the owner's own waiting task shows there too (L-21)."
       ],
       "layout": [
         {
@@ -450,8 +458,12 @@
           "items": [
             "Abertas 6",
             "Atrasadas 1",
-            "Sem prazo 2",
-            "Me devem 3"
+            "Vencem em 7 dias 2",
+            "Fazendo 1",
+            "Bloqueadas / aguardando 1",
+            "Depois 1",
+            "Aguardando outros 3",
+            "Feitas 14d 1"
           ]
         },
         {
@@ -804,7 +816,9 @@
       "purpose": "The owner sees goals → projects → deliverables with computed progress, health and late deliverables, plus open work attached to no project.",
       "rules": [
         "Progress computed by the model; a declared value shows beside it, never replaces it.",
-        "Each deliverable lists only its own files, one row per document (L-05)."
+        "Each deliverable lists only its own files, one row per document (L-05).",
+        "Goals, projects and deliverables in code order; a goal's health is its worst project's, and names that project.",
+        "Fora do plano lists the owner's open tasks in no project (E-08)."
       ],
       "layout": [
         {
@@ -845,7 +859,8 @@
       "visit": "/planejamento/GOAL-1",
       "rules": [
         "Edits go through the structural gate.",
-        "Exportar writes Markdown + HTML to the goal's folder (C-09)."
+        "Exportar writes Markdown + HTML to the goal's folder (C-09).",
+        "Shows the project its health comes from, and the plan history of the goal and its projects, oldest first."
       ],
       "layout": [
         {
@@ -898,7 +913,9 @@
       "rules": [
         "Deliverable states: não iniciado · em andamento · feito · cancelado.",
         "Remove only without history.",
-        "A deliverable lists only the documents linked to it, one row per document (Original · Resumo); the project lists them all (L-05)."
+        "A deliverable lists only the documents linked to it, one row per document (Original · Resumo); the project lists them all (L-05).",
+        "Open tasks by list in code order, then the last 15 closed or dropped, the latest first.",
+        "People with their roles (dono de ação, envolvido, decidiu, citado, dono do projeto), the most involved first; up to 20 documents, the newest first; the timeline newest first."
       ],
       "layout": [
         {
@@ -983,6 +1000,10 @@
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner sees the improvement portfolio at a glance and clicks the funnel to drill into opportunities.",
+      "rules": [
+        "Counts, the funnel in stage order, opportunities by area and by goal, and the ranking by ICE without the closed or unscored ones.",
+        "The processes and their hours a month show only while Processos is on."
+      ],
       "layout": [
         {
           "kind": "header",
@@ -1176,6 +1197,9 @@
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner places opportunities on impact × ease to pick what to do next, with the rubric beside it.",
+      "rules": [
+        "Impact × ease, a score of 3 or more counting as high; closed and unscored opportunities stay out; the highest ICE first in each quadrant."
+      ],
       "layout": [
         {
           "kind": "header",
@@ -1207,6 +1231,9 @@
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner sees how areas, processes, opportunities and goals connect.",
+      "rules": [
+        "Areas → opportunities → goals; the processes layer shows only while Processos is on."
+      ],
       "layout": [
         {
           "kind": "header",
@@ -1357,6 +1384,9 @@
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner sees everyone he works with, with role, relation and last interaction.",
+      "rules": [
+        "Sorted by the last interaction (the latest meeting, or else the latest document), then by how many documents cite the person."
+      ],
       "layout": [
         {
           "kind": "header",
@@ -1386,7 +1416,8 @@
       "purpose": "Before talking to someone, the owner sees what he owes them, what they owe him and the decisions made together.",
       "visit": "/pessoas/marina-demo",
       "rules": [
-        "Merge is an owner act with undo."
+        "Merge is an owner act with undo.",
+        "Me deve lists every open task the person owns, the watched ones included, with its age (Brain 2); Eu devo lists the owner's open tasks that involve them."
       ],
       "layout": [
         {
@@ -1514,6 +1545,9 @@
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner sees his wins by week, for reviews and one-on-ones.",
+      "rules": [
+        "Eight ISO weeks, newest first, labelled \"semana 48 · 23/11–29/11\"; each lists the wins, the deliverables done, the owner's closed tasks and the decisions."
+      ],
       "layout": [
         {
           "kind": "header",
@@ -1551,6 +1585,9 @@
       "access": "signed-in",
       "status": "planned",
       "purpose": "The owner scrolls what happened day by day, filtered by kind, project or person.",
+      "rules": [
+        "The last 90 days, newest first, and what is due in the next 45, the late included, oldest first."
+      ],
       "layout": [
         {
           "kind": "header",

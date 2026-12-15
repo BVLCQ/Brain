@@ -1,0 +1,97 @@
+# Início, the Cockpit (E-08, E-20, K-03; Brain 2's model counts and _agenda, and the panel's V.home and homeGoals): the
+# three headline numbers, what needs the owner, today and the next seven days, recent wins, the goals strip and
+# today's brief. Every part is computed here and materialised, so the page renders without a query of its own.
+class Cockpit
+  # Only three numbers here; the full strip lives on Tarefas (E-20).
+  NUMBERS = %i[ mine_open mine_overdue waiting_open ].freeze
+  NEEDS = 5
+  AGENDA_DAYS = 7
+  WINS = 7
+  WINS_DAYS = 30
+
+  Need = Data.define(:item, :expanded)
+  # Brain 2's agenda item. Focus blocks (`foco`) join with the focus extension.
+  AgendaItem = Data.define(:date, :kind, :id, :title, :project, :overdue_days, :status)
+  RecentWin = Data.define(:date, :kind, :id, :title, :result, :project)
+  GoalTile = Data.define(:id, :title, :horizon, :pct, :health, :health_label, :health_reason, :next)
+  # The deliverable a goal tile points to: the one late the longest, or else the next one due.
+  NextDeliverable = Data.define(:id, :title, :due, :overdue_days)
+
+  # Minhas abertas (the owner's open tasks, parked ones included, as Brain 2 counts them), Atrasadas, and Me devem: the
+  # open tasks on the waiting list, whoever owns them.
+  def numbers
+    { mine_open: Task.active.mine.count, mine_overdue: Task.active.mine.late.count, waiting_open: Task.active.where(list: "waiting").count }
+  end
+
+  def number_label(key)
+    I18n.t(key, scope: "cockpit.numbers")
+  end
+
+  # The review queue's top five; the first one opens in full, with its gate (E-08).
+  def needs_you
+    ReviewQueue.new.top(NEEDS).each_with_index.map { |item, index| Need.new(item:, expanded: index.zero?) }
+  end
+
+  # The owner's open tasks and the pending deliverables due by the seventh day, the late ones included, by date.
+  def agenda
+    horizon = Current.today + AGENDA_DAYS
+    tasks = Task.active.mine.where(due_on: ..horizon).includes(:project).to_a
+    blocked = Task.blocked.where(id: tasks.map(&:id)).pluck(:id).to_set
+
+    items = tasks.map do |task|
+      AgendaItem.new(date: task.due_on, kind: kind(:task), id: task.code, title: task.title, project: task.project&.code,
+        overdue_days: task.days_late, status: blocked.include?(task.id) ? "bloqueada" : task.status)
+    end
+    items += Deliverable.pending.where(due_on: ..horizon).includes(:project).map do |deliverable|
+      AgendaItem.new(date: deliverable.due_on, kind: kind(:deliverable), id: deliverable.code, title: deliverable.title,
+        project: deliverable.project.code, overdue_days: deliverable.days_late, status: deliverable.state)
+    end
+    items.sort_by { [ it.date, it.id ] }
+  end
+
+  # The wins and the deliverables done in the last 30 days, the newest first; a deliverable a win names shows once, as
+  # the win (Brain 2's Conquistas recentes).
+  def recent_wins
+    since = Current.today - WINS_DAYS
+    wins = Win.where(delivered_on: since..).includes(:ref).order(delivered_on: :desc, code: :desc).map do |win|
+      RecentWin.new(date: win.delivered_on, kind: kind(:win), id: win.code, title: win.title,
+        result: win.result.presence || I18n.t("wins.no_result"), project: win.project&.code)
+    end
+    done = Deliverable.where(state: "feito", done_on: since..).where.not(id: Win.where(ref_type: "Deliverable").select(:ref_id))
+      .includes(:project).order(done_on: :desc, code: :desc).map do |deliverable|
+        RecentWin.new(date: deliverable.done_on, kind: kind(:deliverable), id: deliverable.code, title: deliverable.title, result: nil,
+          project: deliverable.project.code)
+      end
+
+    (wins + done).each_with_index.sort_by { |win, index| [ -win.date.jd, index ] }.map(&:first).first(WINS)
+  end
+
+  # Each goal with its progress, its health and the deliverable to look at (Brain 2's homeGoals).
+  def goals
+    Goal.includes(projects: :deliverables).sort_by(&:code_number).map do |goal|
+      health = goal.health
+      GoalTile.new(id: goal.code, title: goal.title, horizon: goal.horizon_on, pct: goal.progress.pct, health: health.level,
+        health_label: health.label, health_reason: health.reason, next: next_deliverable(goal))
+    end
+  end
+
+  # Today's brief (K-03); none when the agent wrote none today.
+  def brief
+    Narrative.where(kind: "brief", written_on: Current.today).order(:id).last
+  end
+
+  def to_h
+    { numbers:, needs_you:, agenda:, recent_wins:, goals:, brief: }
+  end
+
+  private
+    def kind(key)
+      I18n.t(key, scope: "timeline.kinds")
+    end
+
+    def next_deliverable(goal)
+      if (deliverable = goal.plan_deliverables.select(&:pending?).min_by { [ -it.days_late, it.due_on&.iso8601 || "9" ] })
+        NextDeliverable.new(id: deliverable.code, title: deliverable.title, due: deliverable.due_on, overdue_days: deliverable.days_late)
+      end
+    end
+end

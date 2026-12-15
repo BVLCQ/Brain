@@ -1,0 +1,100 @@
+# Where Brain 3's queries (P1-18) differ from Brain 2's view model on purpose, each with its reason. A quirk of Brain 2
+# is ported as it is, or listed here; it is never fixed silently. `keys` names a key difference the live-oracle test
+# (test/import/view_model_oracle_test.rb) allows in one section of the view model: `missing` are Brain 2's keys Brain 3
+# does not answer with, `extra` are Brain 3's own. The values are compared in P1-20.
+
+- id: board-waiting-order
+  query: Task::Board#waiting
+  brain2: core.js V.todo sorts Aguardando de outros like the board (sortA), by due date, then alta.
+  brain3: Oldest first, by the age in days, then by code.
+  reason: The lane plan for P1-18 lists what others owe with its age, oldest first, the order the owner chases them in.
+
+- id: board-sort-ties
+  query: Task::Board#columns
+  brain2: sortA's comparator returns -1 when the first card is alta and 0 otherwise, so it is not antisymmetric and the order of two cards due the same day depends on the browser's sort.
+  brain3: By due date (the undated last), alta first on the same day, then by code.
+  reason: The same cards always come out in the same order; ties Brain 2 left to the engine are settled by code.
+
+- id: cockpit-needs-order
+  query: Cockpit#needs_you
+  brain2: core.js homeNeeds lists open questions, proposals, a proposed focus plan, message drafts, then nudges for tasks with no due date or estimate.
+  brain3: The review queue's top five (E-09), in its order (proposals, questions, duplicate pairs).
+  reason: One queue with one item anatomy (E-09); focus plans, drafts and the nudges join as their models and extensions land.
+
+- id: cockpit-recent-wins-window
+  query: Cockpit#recent_wins
+  brain2: Conquistas recentes shows the 7 newest wins and deliverables done, however old.
+  brain3: The 7 newest of the last 30 days.
+  reason: The lane plan for P1-18 bounds recent wins to the last 30 days, the window Brain 2's own wins_30d count uses.
+
+- id: agenda-focus
+  query: Cockpit#agenda
+  brain2: _agenda adds the blocks of the live focus plan (kind foco, with a start) and sorts them first on their day.
+  brain3: Tasks and deliverables only.
+  reason: The focus plan is the focus extension's (N-02); its blocks join the agenda when it lands.
+  keys: { section: agenda, missing: [ start ] }
+
+- id: deliverables-done-history
+  query: Win::Weeks, Timeline, Project::Page#timeline, Cockpit#recent_wins
+  brain2: deliverable_done_events lists a deliverable once per feito event, on that event's date, even after it was unmarked, and once more from goals.md when no event says so.
+  brain3: The deliverable's current state and done_on, so once, and only while it is done.
+  reason: Active Record is the truth (ADR-0001); the history of marks stays in the deliverable's events.
+
+- id: project-meta
+  query: Project::Page
+  brain2: Each project carries meta, free text from PLANNING/goals.md.
+  brain3: No such field.
+  reason: Brain 3's projects have no free-text meta (spec/02 §4, Planning); goals.md is not a source.
+  keys: { section: projects, missing: [ meta ] }
+
+- id: decision-source-label
+  query: Decision::Log
+  brain2: Each decision carries source_label, built from the artifact's title or the file's name.
+  brain3: The source and the provenance only.
+  reason: A display label; the view names the original from its own record, with no second copy of the title.
+  keys: { section: decisions, missing: [ source_label ] }
+
+- id: goal-plan-history
+  query: Goal::Page
+  brain2: The goal's dict has no plan history; the panel filters the whole model's plan_changes.
+  brain3: The page carries plan_history, the changes to the goal and its projects, oldest first.
+  reason: The view never queries, so the page brings what it shows.
+  keys: { section: goals, extra: [ plan_history ] }
+
+- id: deliverable-file-count
+  query: PlanningTree, Project::Page#deliverables
+  brain2: Each deliverable carries files, the list of vault paths linked to it, which the oracle dump leaves out as instance paths.
+  brain3: file_count, the number of documents linked to it; LinkedFiles lists them.
+  reason: The tree shows a count; the documents themselves are one row per document (L-05), read by LinkedFiles.
+  keys: { section: projects.deliverables, extra: [ file_count ] }
+
+- id: portfolio-matrix
+  query: Opportunities::Portfolio, Opportunities::Matrix
+  brain2: portfolio.build puts the matrix beside the counts, funnel, groups and ranking.
+  brain3: The matrix is its own query, with the rubric beside it.
+  reason: Matriz is its own screen; the overview does not compute it.
+  keys: { section: portfolio, missing: [ matrix ] }
+
+- id: portfolio-counts
+  query: Opportunities::Portfolio#overview
+  brain2: counts has opportunities, prioritized, active processes and the total of gaps (areas with no process, process gaps, ideas with no ICE or a suggested one, stale ideas).
+  brain3: opportunities, prioritized and the declared gain in hours; the active processes and their hours a month only while processes is on; no gaps yet.
+  reason: The gaps need playbook links and each record's last activity, which the Portfólio screen's task brings; the processes' numbers are that extension's, shown only while it is on (spec/11 §5.2).
+
+- id: artifact-ids
+  query: People, Project::Page, Timeline, LinkedFiles
+  brain2: An artifact is named by its vault path (PROCESSED/…).
+  brain3: By its original's code (SRC-…), one document with its artifact (E-17).
+  reason: Originals live in Active Storage (ADR-0006), not in a vault.
+
+- id: linked-files-notes
+  query: LinkedFiles
+  brain2: linked.collect also lists the agent's notes linked to the node and any vault file a source names by path.
+  brain3: Originals, with their artifacts, only.
+  reason: Brain 3 has no vault; a note is a Narrative or a task note, and a source is an original's code.
+
+- id: timeline-plan-id
+  query: Timeline#past
+  brain2: A plan change is plan-<seq>, its line in PLANNING/log.md.
+  brain3: plan-<id> of its PlanChange.
+  reason: PlanChange rows replace the log file (D-04).

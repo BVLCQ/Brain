@@ -64,6 +64,11 @@ class Win < ApplicationRecord
     end
   end
 
+  # The project its ref sits in (Brain 2's model.ref_project): the project itself, or a task's or a deliverable's.
+  def project
+    ref.is_a?(Project) ? ref : ref&.project
+  end
+
   # What the events record as before and after.
   def state
     { title:, ref: ref&.code, result:, evidence:, impact: }

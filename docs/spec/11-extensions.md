@@ -114,8 +114,10 @@ record type, with codes and events), `Brain::Extensions::Event` (the frozen copy
 host) and `Brain::Extensions::Refused`. An extension reads the Core
 through it too: `Brain::Extensions.on?` (whether an extension is on), `Brain::Extensions.find_record` (another
 extension's record by its code, as the frozen fields its manifest exports, or nothing while that extension is off),
-`Brain::Extensions.minutes` (a duration as people type it), `Brain::Extensions::Areas` and `Brain::Extensions::People`
-(slugs from any name the Core resolves) and `Brain::Extensions::Planning` (a node by its code, and adding one behind
+`Brain::Extensions.records` (every record of another extension's type, `processes.process`, the same way, or none
+while it is off), `Brain::Extensions.minutes` (a duration as people type it), `Brain::Extensions::Areas` (slugs from
+any name the Core resolves, and `all`, each area's slug and name) and `Brain::Extensions::People` (slugs from any name
+the Core resolves) and `Brain::Extensions::Planning` (a node by its code, and adding one behind
 the structural gate, each level with its `PlanChange`). A record type's refusals and owner gates are worded from its
 extension's own locale scope (`opportunities.refusals`). Each registration keeps the
 rules of its point:

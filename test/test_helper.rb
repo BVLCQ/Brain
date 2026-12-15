@@ -75,6 +75,17 @@ class ActionDispatch::IntegrationTest
   end
 end
 
+# How many queries a block asks of the database, the schema's and the transactions' own left out: the bound a query
+# object (Cockpit, Task::Board, PlanningTree) keeps however many rows there are.
+module QueryCounting
+  def queries_in(&block)
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:cached] || payload[:name].in?(%w[ SCHEMA TRANSACTION ]) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+    count
+  end
+end
+
 # The task fixtures are read on Monday 14 December 2026, in the zone set below (test/fixtures/tasks.yml).
 module TaskTestHelper
   extend ActiveSupport::Concern

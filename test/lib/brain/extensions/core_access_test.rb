@@ -27,6 +27,24 @@ class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
 
   test "finds nothing of an extension that is off" do
     assert_nil Brain::Extensions.find_record("PROC-0091")
+    assert_empty Brain::Extensions.records("processes.process")
+  end
+
+  test "lists another extension's records of a type, in code order, showing only the fields its manifest exports" do
+    acting_as(:owner) { extensions(:processes).turn_on }
+    records = Brain::Extensions.records("processes.process")
+
+    assert_equal [ [ "PROC-0091", 21.0 ], [ "PROC-0092", 6.0 ] ], records.map { it.values_at("code", "hours_per_month") }
+    assert_equal %w[ code title area_slug status hours_per_month ], records.first.keys
+    assert records.all?(&:frozen?)
+    assert_empty Brain::Extensions.records("processes.unknown")
+    assert_empty Brain::Extensions.records("loaves.loaf")
+  end
+
+  test "lists the owner's areas by slug and name" do
+    assert_equal [ [ "atendimento", "Atendimento" ], [ "financeiro", "Financeiro" ], [ "producao", "Produção" ] ],
+      Brain::Extensions::Areas.all.map { [ it.slug, it.name ] }.sort
+    assert Brain::Extensions::Areas.all.all?(&:frozen?)
   end
 
   test "resolves areas and people to the slugs an extension keeps" do

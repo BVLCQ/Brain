@@ -10,9 +10,10 @@ module Project::Trackable
   INACTIVE_LEVELS = { "congelado" => "congelado", "depois" => "depois", "finalizado" => "fechado" }.freeze
 
   # The first rule that holds, in Brain 2's order: not active; every deliverable done; a deliverable late; a task of
-  # the owner's late; nothing moved for too long; a deliverable due soon; on track.
-  def health
-    today, last = Current.today, last_activity_on
+  # the owner's late; nothing moved for too long; a deliverable due soon; on track. A reader that already knows the last
+  # activity passes it.
+  def health(last = last_activity_on)
+    today = Current.today
 
     if status != "ativo"
       health_of INACTIVE_LEVELS.fetch(status), :inactive, status:
@@ -52,6 +53,12 @@ module Project::Trackable
     ].compact.max
   end
 
+  # The wins in the project: on it, on one of its deliverables, or on one of its tasks.
+  def wins_in_project
+    Win.where(ref: self).or(Win.where(ref_type: "Deliverable", ref_id: deliverables.select(:id)))
+      .or(Win.where(ref_type: "Task", ref_id: tasks.select(:id)))
+  end
+
   private
     def health_of(level, reason, **interpolations)
       Health.new(level:, reason: I18n.t(reason, scope: "planning.health.reasons", **interpolations))
@@ -68,10 +75,5 @@ module Project::Trackable
 
     def stuck?(idle)
       (idle.nil? || idle > STALE_DAYS) && (pending_deliverables.any? || tasks.active.exists?)
-    end
-
-    def wins_in_project
-      Win.where(ref: self).or(Win.where(ref_type: "Deliverable", ref_id: deliverables.select(:id)))
-        .or(Win.where(ref_type: "Task", ref_id: tasks.select(:id)))
     end
 end

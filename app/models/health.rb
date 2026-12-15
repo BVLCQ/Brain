@@ -4,6 +4,12 @@ class Health < Data.define(:level, :reason, :from)
   # Worst first: the order a goal picks its projects' worst level by.
   LEVELS = %w[ em-risco travado atencao em-dia concluido congelado depois fechado ].freeze
 
+  # The worst of several nodes' health, naming the node it came from (`[[code, health], …]`); nil for none.
+  def self.worst(by_code)
+    from, worst = by_code.min_by { |_, health| LEVELS.index(health.level) }
+    worst&.with(from:)
+  end
+
   def initialize(level:, reason:, from: nil)
     super
   end

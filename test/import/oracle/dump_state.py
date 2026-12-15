@@ -269,7 +269,28 @@ def dump_instance(instance_dir: Path, brain2_dir: Path, now_iso: str = DEFAULT_N
         for a in sorted(st.artifacts.values(), key=lambda x: x.id)
     ]
 
+    # The view model the screens read (P1-18's queries; model.ModelBuilder.build), without the vault's file lists,
+    # which name paths of the instance. Brain 3 answers with the same keys; P1-20 compares the values.
+    def no_files(row: dict) -> dict:
+        return {k: v for k, v in row.items() if k != "files"}
+
+    view_model = {
+        "counts": {k: built["counts"][k] for k in ("mine_open", "mine_overdue", "waiting_open")},
+        "agenda": built["agenda"],
+        "wins": built["wins"],
+        "timeline": built["timeline"],
+        "decisions": [no_files(d) for d in built["decisions"]],
+        "deliverables_done": built["deliverables_done"],
+        "people": [no_files(p) for p in built["people"]],
+        "goals": [no_files(g) for g in built["goals"]],
+        "projects": [
+            {**no_files(p), "deliverables": [no_files(d) for d in p["deliverables"]]} for p in built["projects"]
+        ],
+        "portfolio": {k: pf[k] for k in ("funnel", "matrix", "by_area", "by_goal", "ranking", "counts")},
+    }
+
     return {
+        "view_model": view_model,
         "meta": {
             "today": mb.today.isoformat(),
             "owner": b.owner,

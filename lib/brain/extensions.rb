@@ -41,9 +41,22 @@ module Brain
       def find_record(code)
         if (code = ::Codes.parse(code)) && (entry = registry.record_type_with_prefix(::Codes.split(code).first)) && on?(entry.extension)
           if (record = entry.attributes[:model].constantize.find_by(code:))
-            fields = registry.manifest(entry.extension).exports.dig("records", entry.key).to_a
-            JSON.parse(fields.index_with { record.public_send(it) }.to_json, freeze: true)
+            exported(entry, record)
           end
+        end
+      end
+
+      # Every record of another extension's type, named as a manifest reads it (`processes.process`), in code order and
+      # as that extension's contract shows them. Empty while the extension that owns the type is off (O-05), or when no
+      # extension registers it.
+      def records(name)
+        extension, key = name.to_s.split(".", 2)
+        entry = registry.entries(:record_type).find { it.extension == extension && it.key == key }
+
+        if entry && on?(extension)
+          entry.attributes[:model].constantize.order(:code).map { exported(entry, it) }
+        else
+          []
         end
       end
 
@@ -94,6 +107,12 @@ module Brain
       end
 
       private
+        # A frozen hash of the fields the record type's manifest exports.
+        def exported(entry, record)
+          fields = registry.manifest(entry.extension).exports.dig("records", entry.key).to_a
+          JSON.parse(fields.index_with { record.public_send(it) }.to_json, freeze: true)
+        end
+
         def refuse_undeclared_purpose(manifest, purpose)
           if manifest.outbound.exclude?(purpose.to_s)
             raise Refused.new(:outbound_undeclared, field: "outbound", extension: manifest.name, purpose: purpose.to_s)

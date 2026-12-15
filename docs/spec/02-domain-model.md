@@ -631,3 +631,37 @@ The Core adds two models:
 - `ExtensionRecord`: a declarative extension's record. It has the extension, a code from the extension's prefix, a
   schema version, a JSON document validated against the schema, and links to other records by code. It records
   events like any model.
+
+## 8. Queries (P1-18)
+
+What each screen counts and lists is a plain Ruby object in `app/models` (E-08, E-20, K-01, K-02, K-03), shaped like
+`ReviewQueue`. Each takes the day from `Current.today`, reads the same for every presence, and materialises its
+result, so the view never queries. Rows are `Data` objects keyed by Brain 2's names (`model.ModelBuilder.build`,
+`render.view_model`, `linked.collect`, the panel's `core.js`); `to_h` gives the keys the live-oracle test
+(`test/import/view_model_oracle_test.rb`) compares with Brain 2's view model. Where Brain 3 differs on purpose, the
+difference is listed, with its reason, in `test/import/allowed_differences.yml`; P1-20 compares the values.
+
+| Query | Screen | What it answers, and its keys |
+|---|---|---|
+| `Cockpit` | Início | `numbers` (`mine_open`, the owner's open tasks with the parked ones; `mine_overdue`; `waiting_open`, the open waiting list, whoever owns it) · `needs_you`, the review queue's top 5, the first `expanded` · `agenda` from the late through today + 7 (`date kind id title project overdue_days status`; kinds `ação`, `entregável`) · `recent_wins`, the 7 newest wins and deliverables done in the last 30 days · `goals` (`id title horizon pct health health_label health_reason next`) · `brief`, today's brief |
+| `Task::Board` | Tarefas | `columns` `depois aberta fazendo aguardando fechada` (done: 14 days), sorted by due date, `alta` first on the same day · `kpis`, Brain 2's eight (`abertas atrasadas vencem fazendo bloqueadas depois outros feitas`), each counted by `hit?`, the predicate its filter uses · `waiting` with `aging_days`, oldest first · `watching`. A card: `id title owner list status open parked blocked due due_in overdue_days aging_days priority project closed` |
+| `PlanningTree` | Planejamento | `goals` → `projects` → `deliverables` in code order, with `progress`, `declared`, `health`, `late`, `next_due`, `last_activity` and each deliverable's `file_count` · `outside_plan`, the owner's open tasks in no project (E-08) |
+| `Goal::Page` | Goal | Brain 2's goal keys (`health health_label health_from health_reason last_activity`…), its `projects`, and `plan_history`, oldest first |
+| `Project::Page` | Projeto | `deliverables` (`overdue_days due_in`), `decisions`, `actions` (`mine waiting watching`, then the last 15 `closed`), `people` with their `roles` and `count`, the first 20 `artifacts`, `timeline`, `last_activity`, `health`, `next_due` |
+| `People`, `Person::Page` | Pessoas, Pessoa | per person `owes_me` (every open task they own, the watched ones included), `i_owe`, `decisions`, up to 25 `artifacts`, `projects`, `last_interaction` (the latest meeting, or else document), `mentions`; sorted by (last interaction, mentions), newest first. The page adds the lines with their age |
+| `Decision::Log` | Decisões | by (date, code), newest first; a superseded row carries `superseded_by`, its successor `supersedes` |
+| `Win::Weeks` | Conquistas | 8 ISO `weeks`, newest first, labelled `semana 48 · 23/11–29/11`, each with `deliveries deliverables closed decisions` · `last_30d` · `closed_30d` |
+| `Timeline` | Linha do tempo | `past`, the last 90 days, newest first (`date kind id title project who`) · `future`, due within 45 days, the late included (`… overdue`) · `back` · `ahead` |
+| `LinkedFiles` | a node's files | one row per document (`id name kind date filename ext deliverable projects tabs`, Resumo · Original); a deliverable sees only its own, a project all of its own, a goal its projects' (L-05) |
+
+The portfolio's queries live in its extensions and use the public API only ([`11`](11-extensions.md) §5):
+
+| Query | Screen | What it answers |
+|---|---|---|
+| `Opportunities::Portfolio` | Portfólio › Visão geral | `overview` (`opportunities prioritized gain_hours`, plus `processes hours_per_month` while `processes` is on) · `funnel` in Brain 2's stage order · `by_area` · `by_goal` (`""` for none yet) · `ranking` by ICE, the closed and unscored left out |
+| `Opportunities::Matrix` | Portfólio › Matriz | `quadrants` (`ganho rápido`, `aposta`, `preencher depois`, `evitar`; 3 or more is high), the highest ICE first · `rubric` |
+| `Opportunities::Map` | Portfólio › Mapa | `areas` → `opportunities` → their goal; the `processes` layer only while that extension is on |
+| `Processes::Overview` | Processos, Áreas | `by_area` (`area processes hours_per_month`) and the total, active processes only |
+
+The extensions read another extension's records through `Brain::Extensions.records("processes.process")` (its exported
+fields, empty while it is off) and the areas through `Brain::Extensions::Areas.all`.

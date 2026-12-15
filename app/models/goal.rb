@@ -48,13 +48,7 @@ class Goal < ApplicationRecord
 
   # The worst of its projects' health, and which project it came from; a goal with no projects is on track.
   def health
-    from, worst = projects_in_order.map { [ it.code, it.health ] }.min_by { |_, health| Health::LEVELS.index(health.level) }
-
-    if worst
-      worst.with(from:)
-    else
-      Health.new(level: "em-dia", reason: "")
-    end
+    Health.worst(projects_in_order.map { [ it.code, it.health ] }) || Health.new(level: "em-dia", reason: "")
   end
 
   # What the events record as before and after.
