@@ -14,8 +14,81 @@ same PR.
 
 ## Open
 
-None. Q-13 to Q-21, raised by drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md),
-guide page A05), were answered on 2026-12-14 and are under "Answered".
+Q-13 to Q-21, raised by drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md), guide page
+A05), were answered on 2026-12-14 and are under "Answered". Q-27 to Q-32 came up building the memory client (P5-02,
+[`phases/phase-5-memory.md`](phases/phase-5-memory.md)); work continues on each one's default.
+
+### Q-27 Where does the Hindsight client live? (2026-12-15)
+
+The P5-02 card names a Core `Memory::Client`, but Hindsight is the official `hindsight` extension (N-02, N-13), and an
+extension's code may not name `Outbound` ([spec/11](../spec/11-extensions.md) §4).
+
+| Option | Trade-off |
+|---|---|
+| **A** In the `hindsight` extension (`extensions/hindsight/`), reaching `Outbound` through a new `Brain::Extensions.request` bridge scoped by the manifest | vendor code stays out of the Core, as N-02 asks; one small bridge in the public API ← **recommended** |
+| **B** A Core `Memory::Client`, moved into the extension later | matches the card's words; vendor code in the Core, and moving it later changes what shipped |
+| **C** A Core client the extension uses through an export | the Core keeps Hindsight's API; the extension becomes a shell |
+| **D** The extension calls `Outbound` directly, with an exception in the public-API test | no bridge; the first hole in N-02's static guard |
+
+**Default until the owner answers:** A. Work continues on the default.
+
+### Q-28 Which `Outbound` purpose do calls to the memory server use? (2026-12-15)
+
+Every call names a purpose from the closed list ([spec/01](../spec/01-architecture.md) §7), and none names the
+Hindsight server itself: the `memory.*` purposes are the slots behind it.
+
+| Option | Trade-off |
+|---|---|
+| **A** One new purpose, `memory.server`, local only: refused to any remote host in every memory mode | the register says exactly what the call is; a remote memory server can never be configured by accident ← **recommended** |
+| **B** Reuse a slot's purpose (`memory.embeddings`) | no new purpose; the register mislabels the call, and the slot's consent would open a remote server |
+| **C** `extension.hindsight` | fits the extension pattern; that purpose means a declarative extension's `https` hosts (R4) |
+| **D** No purpose: loopback calls skip `Outbound` | simplest; the register stops listing every call |
+
+**Default until the owner answers:** A. Work continues on the default.
+
+### Q-29 How does the client find the server? (2026-12-15)
+
+| Option | Trade-off |
+|---|---|
+| **A** A `base_url:` on the client, defaulting to the Compose default `http://127.0.0.1:8890`; P5-01 passes the port it picks | one source of truth for the port (the runtime), nothing stored yet ← **recommended** |
+| **B** A setting row the client reads | survives restarts; a second place the port lives before P5-01 owns it |
+| **C** An environment variable | familiar to developers; invisible to the owner |
+| **D** Probe loopback ports for a Hindsight | no configuration; could find Brain 2's or the installed Brain's server |
+
+**Default until the owner answers:** A. Work continues on the default.
+
+### Q-30 How strictly do the recorded fixtures match? (2026-12-15)
+
+| Option | Trade-off |
+|---|---|
+| **A** Keep VCR's strict matcher (method, URI, body); the client builds payloads in the P0-05 cassettes' key order | the cassettes prove the exact bytes the client sends ← **recommended** |
+| **B** Match on method and URI only | robust to key order; a wrong body passes |
+| **C** A JSON matcher that ignores key order | robust and checks content; custom code in the test helper |
+| **D** Record new cassettes from the client | exact by construction; needs a live server and loses the P0-05 record |
+
+**Default until the owner answers:** A. Work continues on the default.
+
+### Q-31 Which endpoints does the client cover? (2026-12-15)
+
+| Option | Trade-off |
+|---|---|
+| **A** Only the endpoints with a P0-05 cassette | everything proven by a recording; no way back from a failed server update |
+| **B** Those, plus `transfer/import?mode=restore` (verified live in P0-05, covered by the fake app) | the update's rollback (spec/05 §7) has its call; one endpoint without a cassette ← **recommended** |
+| **C** The whole Hindsight API | nothing to add later; much of it unused and unverified |
+| **D** Only what P5-03 needs now (banks, retain, recall, delete) | smallest; P5-10 adds the rest without fixtures in hand |
+
+**Default until the owner answers:** B. Work continues on the default.
+
+### Q-32 How is an extension's access to `Outbound` scoped? (2026-12-15)
+
+| Option | Trade-off |
+|---|---|
+| **A** The manifest gets an `outbound:` list checked against `Outbound.purpose?`; the bridge allows only a declared purpose, and only while the extension is on | the manifest says what the extension can reach, as R3 asks; a switched-off extension sends nothing ← **recommended** |
+| **B** Any purpose; `Outbound`'s policy decides | no manifest change; any extension could use any purpose |
+| **C** Each extension gets only `extension.<name>` | one rule for all; cannot express a local memory server |
+| **D** An allow-list in Core code | no manifest change; the Core must know every extension |
+
+**Default until the owner answers:** A. Work continues on the default.
 
 ## Interpretations waiting for the owner's nod
 

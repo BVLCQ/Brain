@@ -6,6 +6,7 @@ module Brain
   # - its subscribers receive an Event, a frozen copy of what happened;
   # - its memory provider answers the MemoryProvider contract with Recollections;
   # - its import entry receives ImportRecords, frozen Brain 2 records;
+  # - its calls to a host go through `request`, for the Outbound purposes its manifest declares;
   # - a broken rule raises Refused.
   module Extensions
     # Official extensions ship in this repository, one Rails engine per folder (spec/11 §1). config/application.rb
@@ -53,7 +54,33 @@ module Brain
         end
       end
 
+      # The one way an extension reaches a host (spec/11 §4, J-07): Outbound.request, for a purpose the extension's
+      # manifest declares in `outbound`, and only while the extension is on. A purpose it did not declare, an extension
+      # that is not loaded, off or not installed is refused here, before Outbound is asked: nothing is sent or listed.
+      # What goes through, Outbound judges and lists in the egress register like any call of the Core's, and its
+      # refusal (Outbound::Refused) and network errors reach the caller unchanged. Returns Outbound's response.
+      def request(extension, purpose, url, payload_class:, method: :get, body: nil, headers: {})
+        manifest = registry.manifest(extension)
+        raise Refused.new(:not_loaded, field: "name", extension: extension.to_s) unless manifest
+        refuse_undeclared_purpose(manifest, purpose)
+        refuse_off(manifest)
+
+        ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:)
+      end
+
       private
+        def refuse_undeclared_purpose(manifest, purpose)
+          if manifest.outbound.exclude?(purpose.to_s)
+            raise Refused.new(:outbound_undeclared, field: "outbound", extension: manifest.name, purpose: purpose.to_s)
+          end
+        end
+
+        def refuse_off(manifest)
+          unless ::Extension.on.exists?(name: manifest.name)
+            raise Refused.new(:extension_off, field: "name", extension: manifest.name)
+          end
+        end
+
         def refuse_undeclared_types(entry, records)
           if (type = records.map(&:type).find { entry.attributes[:types].exclude?(it) })
             raise Refused.new(:import_type_undeclared, field: "type", extension: entry.extension, type: type.to_s)

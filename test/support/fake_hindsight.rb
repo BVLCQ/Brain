@@ -1,0 +1,219 @@
+# A stateful, in-memory Hindsight 1.3 for the flows the recorded cassettes cannot hold (docs/engineering/testing.md
+# §6): retain, then recall, then forget; asynchronous retains; a bank exported and restored under a new id. It answers
+# the endpoints P0-05 verified (docs/reports/hindsight.md §3), in their shapes, and keeps everything in memory. Mount
+# it with WebMock, so the client's calls still go through Outbound and its egress register:
+#
+#   stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new)
+#
+# The transfer archive is JSON standing in for Hindsight's ZIP: the client never opens it, it only carries it back.
+class FakeHindsight
+  ROOT = %r{\Ahttp://127\.0\.0\.1:\d+/}
+  API = %w[ v1 default ].freeze
+
+  attr_reader :banks, :knowledge_banks, :archives
+
+  def initialize
+    @banks = {}
+    @knowledge_banks = {}
+    @archives = {}
+  end
+
+  def call(env)
+    request = Rack::Request.new(env)
+    segments = request.path_info.split("/").reject(&:empty?).map { Rack::Utils.unescape_path(it).force_encoding(Encoding::UTF_8) }
+
+    route(request.request_method, segments, request)
+  rescue JSON::ParserError
+    answer 422, detail: "invalid JSON"
+  end
+
+  private
+    def route(verb, segments, request)
+      if segments.first(API.size) == API
+        route_api(verb, segments.drop(API.size), request)
+      else
+        case [ verb, *segments ]
+        in [ "GET", "health" ] then answer 200, status: "healthy", database: "connected"
+        in [ "GET", "version" ] then answer 200, api_version: "1.3.0", features: { knowledge_banks: true }
+        else not_found
+        end
+      end
+    end
+
+    def route_api(verb, segments, request)
+      case [ verb, *segments ]
+      in [ "PUT", "banks", bank ] then upsert_bank(bank, body_of(request))
+      in [ "PATCH", "banks", bank, "config" ] then configure_bank(bank, body_of(request))
+      in [ "POST", "banks", bank, "memories" ] then retain(bank, body_of(request))
+      in [ "POST", "banks", bank, "memories", "recall" ] then recall(bank, body_of(request))
+      in [ "GET", "banks", bank, "stats" ] then stats(bank)
+      in [ "GET", "banks", bank, "documents", document ] then document(bank, document)
+      in [ "DELETE", "banks", bank, "documents", document ] then forget(bank, document)
+      in [ "GET", "banks", bank, "export" ] then export_template(bank)
+      in [ "POST", "banks", bank, "transfer", "export" ] then transfer_export(bank)
+      in [ "POST", "banks", bank, "transfer", "import" ] then transfer_import(bank, request)
+      in [ "POST", "knowledge-banks" ] then create_knowledge_bank(body_of(request))
+      in [ "POST", "knowledge-banks", bank, "ingest" ] then ingest(bank, body_of(request))
+      in [ "POST", "knowledge-banks", bank, "search" ] then search(bank, body_of(request))
+      in [ "DELETE", "knowledge-banks", bank, "documents", document ] then forget_knowledge(bank, document)
+      else not_found
+      end
+    end
+
+    def upsert_bank(id, body)
+      bank = bank(id)
+      bank[:name] = body["name"]
+      bank[:config].merge!(body.except("name"))
+      answer 200, bank_id: id, name: bank[:name], mission: "", background: ""
+    end
+
+    def configure_bank(id, body)
+      bank(id)[:config].merge!(body.fetch("updates"))
+      answer 200, bank_id: id, config: bank(id)[:config]
+    end
+
+    # A bank is created on first use, as Hindsight does. An asynchronous retain is done at once and still answers with
+    # its operation id.
+    def retain(id, body)
+      body.fetch("items").each do |item|
+        bank(id)[:documents][item.fetch("document_id")] = { text: item.fetch("content"), tags: item.fetch("tags", []) }
+      end
+
+      operation_id = SecureRandom.uuid if body["async"]
+      answer 200, success: true, bank_id: id, items_count: body["items"].size, async: body["async"] == true, operation_id:
+    end
+
+    def recall(id, body)
+      if (bank = @banks[id])
+        answer 200, results: ranked(bank[:documents], body.fetch("query")).map { |document_id, document|
+          { id: SecureRandom.uuid, text: document[:text], type: "world", document_id:, tags: document[:tags], metadata: {},
+            chunk_id: "#{id}_#{document_id}_0" }
+        }
+      else
+        missing "Bank"
+      end
+    end
+
+    def stats(id)
+      if (bank = @banks[id])
+        answer 200, bank_id: id, total_documents: bank[:documents].size, pending_operations: 0, failed_operations: 0
+      else
+        missing "Bank"
+      end
+    end
+
+    def document(id, document_id)
+      if (document = @banks.dig(id, :documents, document_id))
+        answer 200, id: document_id, bank_id: id, original_text: document[:text], tags: document[:tags]
+      else
+        missing "Document"
+      end
+    end
+
+    def forget(id, document_id)
+      if @banks.dig(id, :documents)&.delete(document_id)
+        answer 200, success: true, document_id:, memory_units_deleted: 1
+      else
+        missing "Document"
+      end
+    end
+
+    def export_template(id)
+      if (bank = @banks[id])
+        answer 200, version: "1", bank: bank[:config], mental_models: nil, directives: nil
+      else
+        missing "Bank"
+      end
+    end
+
+    def transfer_export(id)
+      if (bank = @banks[id])
+        operation_id = SecureRandom.uuid
+        @archives[operation_id] = JSON.generate(bank_id: id, name: bank[:name], config: bank[:config], documents: bank[:documents])
+        answer 202, operation_id:, status: "pending"
+      else
+        missing "Bank"
+      end
+    end
+
+    # Restore writes a whole bank under target_bank_id, which must not exist yet; the operation is recorded against the
+    # bank in the URL (Hindsight's API reference, "Import a bank").
+    def transfer_import(_id, request)
+      archive = JSON.parse(request.POST.dig("file", :tempfile).read)
+      target = request.GET["target_bank_id"].presence || archive.fetch("bank_id")
+
+      if request.GET.fetch("mode", "restore") != "restore"
+        answer 400, detail: "only restore is faked"
+      elsif @banks.key?(target)
+        answer 409, detail: "Bank '#{target}' already exists"
+      else
+        documents = archive.fetch("documents").transform_values { { text: it.fetch("text"), tags: it.fetch("tags") } }
+        @banks[target] = { name: archive["name"], config: archive.fetch("config"), documents: }
+        answer 202, operation_id: SecureRandom.uuid, status: "pending"
+      end
+    end
+
+    def create_knowledge_bank(body)
+      @knowledge_banks[body.fetch("bank_id")] ||= {}
+      answer 200, bank_id: body["bank_id"], document_count: @knowledge_banks[body["bank_id"]].size
+    end
+
+    def ingest(id, body)
+      if (bank = @knowledge_banks[id])
+        body.fetch("items").each { bank[it.fetch("document_id")] = { text: it.fetch("text"), filename: it["filename"], tags: it.fetch("tags", []) } }
+        answer 200, document_ids: body["items"].map { it["document_id"] }, operation_ids: [], unchanged_document_ids: []
+      else
+        missing "Knowledge bank"
+      end
+    end
+
+    def search(id, body)
+      if (bank = @knowledge_banks[id])
+        answer 200, results: ranked(bank, body.fetch("query")).map { |document_id, document|
+          { media_type: "text", text: document[:text], document_id:, filename: document[:filename], tags: document[:tags] }
+        }, trace: nil
+      else
+        missing "Knowledge bank"
+      end
+    end
+
+    def forget_knowledge(id, document_id)
+      if @knowledge_banks[id]&.delete(document_id)
+        answer 200, deleted: true
+      else
+        missing "Document"
+      end
+    end
+
+    def bank(id)
+      @banks[id] ||= { name: id, config: {}, documents: {} }
+    end
+
+    # Documents sharing a word with the query, the most shared first; accents and case are ignored.
+    def ranked(documents, query)
+      words = words_of(query)
+
+      documents.map { |id, document| [ id, document, (words_of(document[:text]) & words).size ] }
+        .select { it.last.positive? }.sort_by { -it.last }.map { it.first(2) }
+    end
+
+    def words_of(text)
+      ActiveSupport::Inflector.transliterate(text.to_s).downcase.scan(/[a-z0-9]+/).uniq
+    end
+
+    def body_of(request)
+      JSON.parse(request.body.read.force_encoding(Encoding::UTF_8))
+    end
+
+    def missing(what)
+      answer 404, detail: "#{what} not found"
+    end
+
+    def not_found
+      answer 404, detail: "Not Found"
+    end
+
+    def answer(status, **body)
+      [ status, { "content-type" => "application/json" }, [ JSON.generate(body) ] ]
+    end
+end

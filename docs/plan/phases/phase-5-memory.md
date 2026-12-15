@@ -17,7 +17,7 @@ mode.
 | ID | Task | Do | Done when | Rulings | Depends |
 |---|---|---|---|---|---|
 | P5-01 | The runtime contract | detect, install, start, verify and repair, as live jobs: OrbStack on macOS, Docker Engine on Linux and WSL2 (prompts announced beforehand, per P0-05); Brain's own Compose project with an atomic `File#flock` container/volume lock and only `HINDSIGHT_API_*` env vars; the pinned Hindsight digest; LM Studio's headless runtime (`llmster`) with `bge-m3`, installed, downloaded and started as live jobs (Q-03); the verify sequence; repairs (start the runtime, re-pull, recreate, roll back the image, free port, start LM Studio's server, download the model again); `Services::Watch` every 5 minutes; `bin/memory-dev` for development: a Hindsight under its own Compose project (`brain-dev`) on a free loopback port that is neither Brain 2's nor the installed Brain's, printing the port; embeddings from the machine's LM Studio server, which it never stops | tests with a fake runtime (including lock contention and env isolation); a manual run on a clean VM recorded | B-04, B-10, H-03 | P3-06, P0-05, P1-05 |
-| P5-02 | Client | `Memory::Client` over the verified endpoints, through `Outbound` (local purposes); VCR fixtures; a fake Hindsight Rack app for flows | client tests | J-07 | P1-16 |
+| P5-02 | Client | `Hindsight::Client` in the `hindsight` extension (Q-27) over the verified endpoints plus the transfer restore (Q-31), through `Brain::Extensions.request` and `Outbound` with the local-only purpose `memory.server` (Q-28, Q-32); VCR fixtures; a fake Hindsight Rack app for flows | client tests | J-07 | P1-16 |
 | P5-03 | Banks, routing and sync | `brain` and `brain-knowledge` banks; routing by kind and the reference flag (H-04); document ids = codes; Brain 2's tag vocabulary; signatures; `Memory::Sync` (pending, deletes, async operations, backoff; debounced after writes; skips symlinks); rebuild with a cost preview | sync tests; "unchanged document is never re-sent"; symlink skip test | H-01, H-02, H-04 | P5-02 |
 | P5-04 | Setups, providers and consent | `none` / `embed` / `full`; a provider per slot (Brain 2's curated list + `custom`; remote `base_url` requires `https`; switching clears prior vendor key); owner presence required; literal `"ok"` typed consent verified **before** persisting; full-mode check verifies active LLM slot key only; only `HINDSIGHT_API_*` vars reach container (ADR-0004 §4); no secrets in argv; local-embeddings engine per P0-05 / Q-03 | privacy suite per mode; consent-order, `https`, key-clear, LLM-key-only and presence tests | H-06, H-07, M-05 | P5-03 |
 | P5-05 | Recall | the router (record, memory and knowledge legs), ranking (port of `recall_rank`), labels, abstention, the cap, deadlines (re-measured); `brain_memory.recall` and `dossier`; the `/ask` prompt updated; **/ask as a conversation** (O-02): Ir para (⌘K) › "Perguntar ao Brain" opens a panel that holds a thread, each follow-up continues it, and every answer labels each part with its leg and source ("Não consta" stays valid); the same conversation through the agent (an MCP tool that continues a thread by its id) | the cases from `test_route.py` and `test_recall_temporal.py`; a system test: a question and a follow-up in one thread, each answer labelled by leg and source; an MCP test that continues the same thread | I-07, K-04, O-02 | P5-03, P1-07, P2-04, P4-03 |
@@ -27,3 +27,16 @@ mode.
 | P5-09 | The cost meter | the monthly cost meter by operation, the decider included, in `hindsight` | Brain 2's cost-meter cases | H-01, H-07 | P5-04, P5-08 |
 | P5-10 | The Memória screen and the eval | Modo, Provedores, Bancos, Custo do mês, Servidor (update with export first and rollback); the three L-14 cases as tests; the gold-set eval on the demo, run in CI on recorded responses | system tests in both themes; eval green | L-14 | P5-01 … P5-09 |
 | P5-11 | Report | `docs/reports/phase-5.md`: verified versions, recall numbers on the eval, the runtime install timings | merged | — | P5-10 |
+
+**P5-02 checklist** (the decisions are Q-27 … Q-32, on their recommended defaults):
+
+- [x] `memory.server` on `Outbound`'s closed list, local only: refused to any remote host in every memory mode.
+- [x] `Brain::Extensions.request`, the extension's bridge to `Outbound`, and the manifest's `outbound:` list.
+- [x] The official `extensions/hindsight/` (manifest, engine, PT-BR locale, contract snapshot) with
+  `Hindsight::Client`: health, version, bank upsert and config, retain (sync and async), stats, recall, document read
+  and delete, knowledge banks (create, ingest, search, delete), template export, transfer export and restore;
+  `Unavailable`, `Failed`, `nil` for a missing document, ids checked and escaped; `base_url:` defaulting to
+  `http://127.0.0.1:8890`.
+- [x] Client tests on P0-05's cassettes and on the fake Hindsight; the bridge, manifest, `Outbound` and privacy tests.
+- [ ] Left to later tasks: the bank archive's download after a transfer export (P5-10, verified live first); recall
+  deadlines under `Outbound`'s 30-second read timeout (P5-05); the server's own cloud LLM calls in `full` mode (P5-04).

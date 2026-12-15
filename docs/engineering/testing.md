@@ -98,6 +98,15 @@ Brain 3 keeps.
 
 - Unit tests use VCR cassettes of Hindsight's API. Flows (sync, rebuild, repair) run against a fake Hindsight Rack
   app.
+  - The cassettes are P0-05's (`test/vcr_cassettes/hindsight/`), replayed with VCR's strict matcher (method, URI and
+    body), so the client builds each JSON body in the recorded key order; a drifted key order shows up as "unhandled
+    request". `test/integration/hindsight_contract_test.rb` keeps replaying them by hand, unchanged.
+  - The fake is `FakeHindsight` (`test/support/fake_hindsight.rb`): stateful and in memory, mounted with
+    `stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new)`, so calls still go through `Outbound` and the
+    egress register. It answers the verified endpoints plus the transfer restore; its archive is JSON standing in for
+    Hindsight's ZIP.
+  - Client tests (`test/extensions/hindsight/client_test.rb`) assert one `EgressEntry` per call: `memory.server`,
+    `127.0.0.1`, `local`, allowed, the body's bytes and its payload class.
 - The **recall eval** (a gold set on the demo, deterministic scoring) runs on recorded responses in CI. The owner can
   run it live (`bin/rails memory:eval`).
 - A scheduled CI job (weekly) runs the memory integration tests against a real Hindsight container at the pinned

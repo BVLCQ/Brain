@@ -34,6 +34,20 @@ ever appears.
 | verify | health → bank exists (create if missing) → store a test document → recall it → delete it. Full mode also checks the LLM call. Only then is memory "pronta". |
 | repair | start the runtime; re-pull the image; recreate with the current settings; roll back to the previous image; pick a free port. The same repairs are offered on the Health screen (B-07). |
 
+**The client** (P5-02). `Hindsight::Client`, in the `hindsight` extension, speaks the endpoints P0-05 verified
+(health, version, bank upsert and config, retain, stats, recall, document read and delete, the knowledge banks'
+create, ingest, search and delete, the template export and the transfer export) plus the transfer restore
+(`POST …/transfer/import?mode=restore&target_bank_id=…`, a multipart upload of the exported archive). Every call goes
+through `Brain::Extensions.request` to `Outbound` with the purpose `memory.server`, so each one is listed in the
+egress register as `local`, with its payload class (`owner_text` for retain, recall, ingest, search and restore;
+`metadata` for bank settings; `none` otherwise), and a server on any other host is refused. It takes a `base_url:`
+(the Compose default `http://127.0.0.1:8890`; P5-01 passes the port it picks). A refused connection or a timeout
+raises `Hindsight::Client::Unavailable`, after the egress row is written; a non-2xx answer or one that is not JSON
+raises `Failed` with the status and Hindsight's `detail`; reading a document the bank does not hold answers `nil`.
+Bank and document ids are escaped path segments, and one with `/`, `..` or a control character (U+2028, U+2029 and
+U+0085 among them) raises `ArgumentError` before anything is sent. `Outbound`'s 30-second read timeout is not yet a
+recall deadline (P5-05), and what the server itself sends to a cloud LLM in `full` mode is P5-04's consent.
+
 The **failure causes** each have a plain message and an action:
 
 - port busy;
@@ -108,8 +122,9 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 - **The provider legs** (P1-07): `Memory::Router` asks the one memory provider that is on
   ([`11`](11-extensions.md) §3–§4), memory then knowledge, one `recall` per bank. With no provider on, or the mode
   `none`, it skips them; a leg that raises is reported and skipped, and a result that is not a `Recollection` of that
-  bank is dropped. The router writes nothing. P5-05 adds the record leg, the ranking, the abstention, the cap and the
-  deadlines to this router.
+  bank is dropped. The router writes no domain record (no row, no event); the provider's calls to its server are
+  listed in the egress register, as every call is. P5-05 adds the record leg, the ranking, the abstention, the cap
+  and the deadlines to this router.
 - The router, the ranking, the abstention threshold and the deadlines port Brain 2's `route.py` and
   `recall_rank.py` behaviour. Measure the deadlines again in Phase 5 before you depend on them.
 

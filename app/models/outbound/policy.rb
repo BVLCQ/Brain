@@ -5,7 +5,9 @@
 # - a memory slot: memory on (`embed` or `full`) and the owner's typed consent for that slot (H-06). The LLM slot
 #   needs `full` mode, as `embed` runs no LLM (spec/05 §3); memory `none` sends nothing out;
 # - the models catalog: memory on, with at least one slot open;
-# - `door.github`: the feedback door switched on (J-06).
+# - `door.github`: the feedback door switched on (J-06);
+# - `memory.server`: never. It is the Hindsight container Brain runs on loopback, so a remote memory server is refused
+#   in every mode, whatever the consents; only the slots behind it (LLM, embeddings…) may leave, each by its own rule.
 #
 # Every other purpose (`update.*`, `install.runtime`, `extensions.catalog`, `extension.<name>`) has no setting yet,
 # so it stays closed until the task that builds its flow adds its rule here.
@@ -19,6 +21,9 @@ class Outbound::Policy
   SLOT_MODES = Hash.new(%w[ embed full ]).merge("llm" => %w[ full ]).freeze
 
   DOORS = { "door.github" => "feedback" }.freeze
+
+  # Purposes that only ever reach this machine.
+  LOCAL_ONLY = %w[ memory.server ].freeze
 
   # Nil when the call may go; otherwise the reason it may not (a key of outbound.refusals).
   def refusal_for(purpose, destination)
@@ -35,6 +40,7 @@ class Outbound::Policy
 
   def allows?(purpose)
     case purpose
+    when *LOCAL_ONLY then false
     when *MEMORY_SLOTS.keys then slot_open?(MEMORY_SLOTS.fetch(purpose))
     when "memory.models_catalog" then MEMORY_SLOTS.values.any? { slot_open?(it) }
     when *DOORS.keys then DoorSetting.exists?(door: DOORS.fetch(purpose), enabled: true)

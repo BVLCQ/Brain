@@ -21,6 +21,7 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     assert_equal({}, manifest.doors)
     assert_equal [ { "name" => "count_batches", "in" => "auto_sync" } ], manifest.routines
     assert_equal [], manifest.egress
+    assert_equal [], manifest.outbound
   end
 
   test "defaults every optional field to empty" do
@@ -32,6 +33,7 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     assert_equal [], manifest.records
     assert_equal [], manifest.routines
     assert_equal [], manifest.egress
+    assert_equal [], manifest.outbound
   end
 
   test "keeps dependencies and their version ranges" do
@@ -68,10 +70,15 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
       "records" => [ "batch", [ "Batch" ], %w[ batch batch ] ],
       "doors" => [ [ "batch_drive" ] ],
       "routines" => [ [ "count_batches" ], [ { "in" => "auto_sync" } ] ],
-      "egress" => [ "api.example.com", [ "http://api.example.com" ], [ "https://api.example.com" ], [ "api.example.com/v1" ] ]
+      "egress" => [ "api.example.com", [ "http://api.example.com" ], [ "https://api.example.com" ], [ "api.example.com/v1" ] ],
+      "outbound" => [ "memory.server", [ "memory.vault" ], [ "door.google" ], [ "extension.Caderno" ], %w[ memory.server memory.server ], [ 3 ], [ nil ] ]
     }.each do |field, values|
       values.each { |value| assert_refused(field) { parse(MINIMAL.merge(field => value)) } }
     end
+  end
+
+  test "keeps the Outbound purposes the extension declares" do
+    assert_equal %w[ memory.server extension.batches ], parse(MINIMAL.merge("outbound" => %w[ memory.server extension.batches ])).outbound
   end
 
   test "accepts https hosts as bare names" do

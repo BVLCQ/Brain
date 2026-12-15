@@ -61,6 +61,28 @@ class OutboundTest < ActiveSupport::TestCase
     assert_equal [ [ "memory.embeddings", "127.0.0.1", "local", true, 0, "none" ] ], register
   end
 
+  test "keeps the memory server on this machine in every memory mode, with every consent" do
+    setup = MemorySetup.create!(mode: "none", consents: MemorySetup::SLOTS.index_with { CONSENT })
+    local = stub_request(:get, "http://127.0.0.1:8890/health")
+    stub_request(:any, /forno-demo/)
+
+    MemorySetup::MODES.each do |mode|
+      setup.update!(mode:)
+
+      Outbound.request("memory.server", "http://127.0.0.1:8890/health", payload_class: "none")
+      error = assert_raises(Outbound::Refused, mode) do
+        Outbound.request("memory.server", "https://memoria.forno-demo.com/v1/default/banks/brain/memories/recall", method: :post,
+          body: "fermento", payload_class: "owner_text")
+      end
+      assert_equal :purpose_off, error.reason, mode
+    end
+
+    assert_requested local, times: MemorySetup::MODES.size
+    assert_not_requested :any, /forno-demo/
+    assert_equal [ [ "memory.server", "127.0.0.1", "local", true, 0, "none" ],
+      [ "memory.server", "memoria.forno-demo.com", "remote", false, 0, "owner_text" ] ] * MemorySetup::MODES.size, register
+  end
+
   test "lists a call that fails on the way out" do
     open_memory
     stub_request(:get, "https://api.forno-demo.com/v1/models").to_timeout

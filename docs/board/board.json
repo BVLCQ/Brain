@@ -2092,7 +2092,8 @@
       "status": "planned",
       "purpose": "The owner sees every byte that left the machine: purpose, destination, when and what.",
       "rules": [
-        "With every door closed and local memory: zero outside requests."
+        "With every door closed and local memory: zero outside requests.",
+        "Calls to the memory server on this machine are listed as local; nothing leaves it."
       ],
       "layout": [
         {

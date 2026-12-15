@@ -88,10 +88,13 @@ doors:
 routines:
   - {name: sync_resumo, in: auto_sync}
 egress: []                   # https hosts, only when not through the agent
+outbound: []                 # Outbound purposes the extension may call (hindsight: [memory.server])
 ```
 
 The manifest is read strictly: an unknown key, or a value of the wrong shape, refuses the extension. Two more keys
 complete it: `capabilities` (what this extension provides, such as `memory.recall`) and `requires_capability` (§5).
+`outbound` lists the `Outbound` purposes the extension calls ([`01`](01-architecture.md) §7); each must be on
+`Outbound`'s closed list, with no repeats, or the manifest is refused.
 Version ranges are checked for their syntax at load; the resolver judges whether they can be met (P1-06).
 
 **The loader.** An official extension is one folder of `extensions/`:
@@ -107,7 +110,8 @@ and calls `register_points` with the registry of points (§3) for that extension
 rule stops the boot. The public API is `Brain::Extensions`: the points, `Brain::Extensions::Record` (the base of a
 record type, with codes and events), `Brain::Extensions::Event` (the frozen copy of an event a subscriber receives),
 `Brain::Extensions::MemoryProvider` (the memory contract and its `Recollection`), `Brain::Extensions::ImportRecord`
-(the frozen Brain 2 record an import entry receives) and `Brain::Extensions::Refused`. Each registration keeps the
+(the frozen Brain 2 record an import entry receives), `Brain::Extensions.request` (the extension's one way to a
+host) and `Brain::Extensions::Refused`. Each registration keeps the
 rules of its point:
 
 - a record type is declared in `records`, and its code prefix (2 to 10 capital letters) is refused when the Core or
@@ -131,6 +135,15 @@ rules of its point:
   unattended run, writing nothing; otherwise it turns the extension on with its chain (`Extension#turn_on`, as the
   system's step) and calls the entry in the caller's transaction, with every event naming `actor_kind: import` and
   `actor_name: by`. A failing entry raises, and the whole import rolls back ([`09`](09-import-from-v2.md)).
+
+**Reaching a host.** An official extension never names `Outbound`, and `test/static/outbound_only_test.rb` keeps
+`Net::HTTP` and its kind out of `extensions/`. It calls `Brain::Extensions.request(extension, purpose, url,
+payload_class:, method:, body:, headers:)`, which refuses (`Refused`, nothing sent or listed) a purpose the manifest's
+`outbound` does not declare (`outbound_undeclared`), an extension that is not loaded (`not_loaded`), and one that is
+off or not installed (`extension_off`). Otherwise it hands the call to `Outbound.request`, whose policy, egress row,
+refusal (`Outbound::Refused`) and network errors reach the caller unchanged; the extension reads the answer's `code`
+and `body`. The first user is the `hindsight` extension's client, with `outbound: [memory.server]`
+([`05`](05-memory.md) §1).
 
 A key is taken once per point, by whoever registered it first. `test/static/extensions_public_api_test.rb` refuses any
 reference from an official extension's code (its `test/` aside) to a Core constant, to another extension's

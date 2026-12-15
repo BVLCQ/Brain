@@ -12,7 +12,7 @@ module Brain
       HOST = /\A(?=.{1,253}\z)#{LABEL.source}(?:\.#{LABEL.source})+\z/
 
       FIELDS = %w[ name version requires_brain title requires enhances requires_capability capabilities exports reads
-        records doors routines egress ].freeze
+        records doors routines egress outbound ].freeze
 
       attr_reader(*FIELDS)
 
@@ -54,6 +54,7 @@ module Brain
         @doors = read("doors", {}) { it.is_a?(Hash) && it.keys.all? { KEY.match?(it.to_s) } }
         @routines = read("routines", []) { it.is_a?(Array) && it.all? { |routine| routine.is_a?(Hash) && KEY.match?(routine["name"].to_s) } }
         @egress = read("egress", []) { list_of?(it, HOST) }
+        @outbound = read("outbound", []) { outbound_purposes?(it) }
 
         freeze
       end
@@ -80,6 +81,11 @@ module Brain
 
         def list_of?(value, pattern)
           value.is_a?(Array) && value.all? { it.is_a?(String) && pattern.match?(it) }
+        end
+
+        # The Outbound purposes the extension may call through Brain::Extensions.request, each on Outbound's closed list.
+        def outbound_purposes?(value)
+          value.is_a?(Array) && value.all? { it.is_a?(String) && ::Outbound.purpose?(it) } && value.uniq.size == value.size
         end
     end
   end

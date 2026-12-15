@@ -128,6 +128,8 @@ pt-BR:
       import_entry_invalid: "Extensão %{extension}: a entrada de importação '%{key}' é inválida — precisa ser uma classe da própria extensão, com tipos do Brain 2 sem repetição, e cada extensão tem uma só."
       import_type_undeclared: "Extensão %{extension}: a entrada de importação não aceita registros do tipo '%{type}'. Nada foi importado."
       import_entry_missing: "Extensão %{extension}: não está instalada com uma entrada de importação."
+      outbound_undeclared: "Extensão %{extension}: o propósito '%{purpose}' não está declarado no manifesto. Nada saiu."
+      extension_off: "Extensão %{extension}: está desligada. Nada saiu."
   tasks:
     closure:
       default_how: "concluída"

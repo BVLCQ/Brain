@@ -4,10 +4,11 @@ require "net/http"
 # outside world"). Every call names a purpose from the closed list; the policy reads the settings and allows or
 # refuses it before any byte leaves; and every call, allowed or refused, writes its `EgressEntry`, never its content.
 # A loopback destination (Hindsight, LM Studio, a local decider) is classified `local`: nothing leaves the machine,
-# so the policy lets it through, and the register still lists it.
+# so the policy lets it through, and the register still lists it. `memory.server` is Brain's own memory server, the
+# Hindsight container on loopback, so it is local only: the policy never lets it reach another host.
 module Outbound
   PURPOSES = %w[
-    memory.llm memory.embeddings memory.reranker memory.decider memory.models_catalog
+    memory.server memory.llm memory.embeddings memory.reranker memory.decider memory.models_catalog
     door.github
     update.check update.download
     install.runtime

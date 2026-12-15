@@ -41,6 +41,28 @@ class ZeroEgressTest < ActiveSupport::TestCase
     assert_equal [ "local" ], EgressEntry.allowed.distinct.pluck(:classification)
   end
 
+  test "keeps the memory server on this machine in none, embed and full, a private network included" do
+    setup = MemorySetup.sole
+    setup.update!(consents: MemorySetup::SLOTS.index_with { "2026-12-14T10:00:00-03:00" })
+    stub_request(:any, /.*/)
+    local = stub_request(:get, "http://127.0.0.1:8890/health")
+    urls = REMOTE_URLS + [ "http://#{LAN_HOST}:8890/health" ]
+
+    MemorySetup::MODES.each do |mode|
+      setup.update!(mode:)
+      Outbound.request("memory.server", "http://127.0.0.1:8890/health", payload_class: "none")
+
+      urls.each do |url|
+        error = assert_raises(Outbound::Refused, "#{mode} #{url}") { Outbound.request("memory.server", url, payload_class: "none") }
+        assert_equal :purpose_off, error.reason, "#{mode} #{url}"
+      end
+    end
+
+    assert_requested local, times: MemorySetup::MODES.size
+    assert_equal MemorySetup::MODES.size * urls.size, EgressEntry.refused.remote.where(purpose: "memory.server").count
+    assert_equal [ "local" ], EgressEntry.allowed.distinct.pluck(:classification)
+  end
+
   test "refuses any real request to a host outside the machine, anywhere in the suite" do
     [ "https://api.github.com/zen", "http://#{LAN_HOST}:8890/health", "http://[::ffff:#{[ 8, 8, 8, 8 ].join(".")}]/" ].each do |url|
       assert_raises(VCR::Errors::UnhandledHTTPRequestError, url) { Net::HTTP.get_response(URI(url)) }

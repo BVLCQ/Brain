@@ -1,0 +1,6 @@
+pt-BR:
+  hindsight:
+    client:
+      unavailable: "O servidor de memória não respondeu (%{reason})."
+      failed: "O servidor de memória recusou o pedido (HTTP %{status}): %{detail}"
+      malformed: "O servidor de memória respondeu algo que não é JSON (HTTP %{status})."

@@ -148,7 +148,8 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
   `URI.open`, `TCPSocket` or shelling out to `curl` anywhere else. Another runs the suite with WebMock and real
   connections off.
 - Every call names a purpose from a closed list:
-  - memory: `memory.llm`, `memory.embeddings`, `memory.reranker`, `memory.decider`, `memory.models_catalog`;
+  - memory: `memory.server` (Brain's own Hindsight on loopback, local only), `memory.llm`, `memory.embeddings`,
+    `memory.reranker`, `memory.decider`, `memory.models_catalog`;
   - doors: `door.github`. There is no Google purpose: Brain never calls Google, and Google door
     runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
   - releases: `update.check`, `update.download`;
@@ -167,8 +168,12 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
   - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes. A `remote` one
     goes only when its setting is on: a memory slot needs memory on and the owner's typed consent for that slot
     ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` needs one slot open;
-    `door.github` needs the feedback door on. Every other purpose stays closed until the task that builds its flow
-    adds its rule.
+    `door.github` needs the feedback door on. `memory.server` never goes to a remote host, in any mode and whatever
+    the consents: it is the Hindsight container on this machine, and only the slots behind it may leave, each by its
+    own rule. Every other purpose stays closed until the task that builds its flow adds its rule.
+  - An extension reaches a host only through `Brain::Extensions.request`, for a purpose its manifest declares in
+    `outbound` and only while it is on ([`11`](11-extensions.md) §4); the bridge hands the call to `Outbound.request`,
+    which judges and lists it like any other.
   - A refusal raises `Outbound::Refused` (`door_closed`, F-06) with the reason (`purpose_off`, `https_required`).
 - Every call is logged in the egress register: when, purpose, host, bytes out, payload class. The content is never
   logged.
