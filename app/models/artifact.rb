@@ -18,6 +18,8 @@ class Artifact < ApplicationRecord
   has_many :artifact_people, dependent: :destroy
   has_many :people, through: :artifact_people
 
+  has_search index: :searchable, async: false, serializer: :search_document
+
   validates :kind, inclusion: { in: KINDS }
   validates :title, presence: true
   validates :original_id, uniqueness: true
@@ -103,6 +105,12 @@ class Artifact < ApplicationRecord
   def state
     { original: original.code, kind:, title:, summary:, people: people.map(&:slug), projects: project_codes,
       deliverable: deliverable_code, occurred_on: occurred_on&.iso8601 }.compact_blank
+  end
+
+  # What search finds it by (Brain 2's index.py): its original's code, which it is one document with (E-17), its title
+  # and its summary.
+  def search_document
+    { code: original.code, title:, content: summary }
   end
 
   private

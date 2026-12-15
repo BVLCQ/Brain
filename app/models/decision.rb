@@ -12,6 +12,8 @@ class Decision < ApplicationRecord
   has_many :deciders, dependent: :destroy
   has_many :decided_by, through: :deciders, source: :person
 
+  has_search index: :searchable, async: false, serializer: :search_document
+
   validates :title, :decided_on, presence: true
 
   class << self
@@ -45,5 +47,10 @@ class Decision < ApplicationRecord
   # What the events record as the decision's state.
   def state
     { title:, context:, rationale: }
+  end
+
+  # What search finds it by (Brain 2's index.py): who decided it, its context and its rationale.
+  def search_document
+    { code:, title:, content: [ *decided_by.map(&:name), context, rationale ].compact_blank.join("\n") }
   end
 end

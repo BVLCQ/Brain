@@ -14,6 +14,8 @@ class Original < ApplicationRecord
   has_one_attached :file, dependent: false
   has_one :artifact, dependent: :restrict_with_exception
 
+  has_search index: :searchable, async: false, serializer: :search_document
+
   attr_readonly :sha256, :key, :content_hash
 
   validates :status, inclusion: { in: STATUSES }
@@ -59,6 +61,11 @@ class Original < ApplicationRecord
   # What the events record of the original.
   def state
     { kind:, captured_at: captured_at&.iso8601, sha256:, filename: file.filename&.to_s, key:, reference:, memory_bank: }.compact
+  end
+
+  # What search finds it by: its file's name and the text extracted from it (spec/02 §5).
+  def search_document
+    { code:, title: file.filename&.to_s, content: extracted_text }
   end
 
   private

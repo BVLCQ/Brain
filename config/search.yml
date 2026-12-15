@@ -1,0 +1,13 @@
+# The store each search index lives in (rails-active_search). The sqlite adapter searches the application's own
+# database, so it takes nothing beyond its name (spec/02 §5).
+default: &default
+  adapter: sqlite
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  <<: *default

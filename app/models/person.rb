@@ -8,6 +8,8 @@ class Person < ApplicationRecord
   belongs_to :merged_into, class_name: "Person", optional: true
   has_many :aliases, class_name: "PersonAlias", dependent: :destroy
 
+  has_search index: :searchable, async: false, serializer: :search_document
+
   attr_readonly :owner
 
   normalizes :email, with: -> { it.strip }
@@ -31,6 +33,12 @@ class Person < ApplicationRecord
   # Every name the person answers to (state.Person.names): the name, the slug, the aliases and the e-mail.
   def names
     [ name, slug, *aliases.map(&:name), email ].compact_blank
+  end
+
+  # What search finds them by (Brain 2's index.py): the slug as their code, the name, and the aliases, role, relation
+  # and e-mail.
+  def search_document
+    { code: slug, title: name, content: [ *aliases.map(&:name), role, relation, email ].compact_blank.join("\n") }
   end
 
   # The person a merged one now lives in.

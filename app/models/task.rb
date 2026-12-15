@@ -17,6 +17,8 @@ class Task < ApplicationRecord
   belongs_to :duplicate_of, class_name: "Task", optional: true
   has_many :wins, as: :ref, dependent: :restrict_with_exception
 
+  has_search index: :searchable, async: false, serializer: :search_document
+
   validates :title, presence: true
   validates :status, inclusion: { in: STATUSES }
   validates :opened_on, presence: true
@@ -97,6 +99,11 @@ class Task < ApplicationRecord
   # What the events record as before and after.
   def state
     { title:, list:, owner: owner&.slug, status:, priority:, effort: effort_minutes, link:, origin: }
+  end
+
+  # What search finds it by (Brain 2's index.py): the owner's name, how it closed and with what outcome, and its origin.
+  def search_document
+    { code:, title:, content: [ owner&.name, closure&.how, closure&.outcome, origin ].compact_blank.join("\n") }
   end
 
   private

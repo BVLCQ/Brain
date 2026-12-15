@@ -30,6 +30,9 @@ gem "solid_cache"
 gem "solid_queue"
 gem "solid_cable"
 
+# Full-text search through has_search, on SQLite FTS5 (spec/02 §5), as Fizzy runs it [https://rubygems.org/gems/rails-active_search]
+gem "rails-active_search", "0.1.0"
+
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
 

@@ -15,7 +15,7 @@ matches those files.
 | Jobs, cache, pub/sub | Solid Queue, Solid Cache, Solid Cable | Rails 8 defaults; no Redis |
 | Recurring work | `config/recurring.yml` (Solid Queue) | one schedule, no OS units (G-05) |
 | Files | Active Storage, Disk service, under the data directory | [ADR-0006](../adr/0006-originals-in-active-storage.md) |
-| Search | `rails-active_search` with its SQLite adapter (FTS5) | what Fizzy uses; accent folding to verify (spec/02 §5) |
+| Search | `rails-active_search` with its SQLite adapter (FTS5) | what Fizzy uses. 0.1.0, pinned in the `Gemfile`; the FTS5 tokenizer folds accents (`unicode61 remove_diacritics 2`, verified by P1-12, spec/02 §5) |
 | JSON | jbuilder | the command layer's envelope ([ADR-0002](../adr/0002-the-json-api-is-the-command-layer.md)) |
 | MCP | the `mcp` gem (the official Ruby SDK), Streamable HTTP, stateless, mounted at `/mcp` | inside the app, same controllers (F-01). The package verification read 1.12.0; P0-06 re-checks the version and the transport |
 | Secrets | Active Record encryption; keys in the instance's credentials | [ADR-0004](../adr/0004-secrets-with-rails-encryption.md) |

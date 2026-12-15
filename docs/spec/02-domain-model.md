@@ -474,8 +474,40 @@ Use what Fizzy uses before writing anything custom. Fizzy runs the `rails-active
 - every read and write goes through `ActiveSearch.index(:searchable)`, never straight to the search table.
 
 Fizzy's FTS5 table uses `tokenize='porter'`, which stems English. Portuguese needs accent folding
-(`unicode61 remove_diacritics 2`). P1-12 verifies that the adapter accepts the tokenizer setting. If it does not,
-P1-12 records the workaround in an ADR.
+(`unicode61 remove_diacritics 2`). P1-12 verified that the adapter accepts the tokenizer setting: the migration
+passes it as the FTS5 table's last argument, as the gem's README does for `porter`, and `db/schema.rb` keeps it in
+its `create_virtual_table` line. No workaround was needed, so there is no ADR. Level 2, not 1, folds letters with
+two diacritics too (`ộ` → `o`).
+
+What P1-12 built (Brain 2's `search.py` and `index.py`):
+
+- **The index.** `search_records` holds each document's key (`searchable_type`, `searchable_id`), and
+  `search_records_fts` holds its text in three fields: `code`, `title` and `content`.
+- **The searchable models.** Each one declares `has_search index: :searchable, async: false` and builds its document
+  in `search_document`. The index is written inline, after the commit of the domain method that saved the record.
+
+  | Model | code | title | content |
+  |---|---|---|---|
+  | `Task` | its code | title | the owner's name, the closure's how and outcome, origin |
+  | `Decision` | its code | title | the deciders' names, context, rationale |
+  | `Win` | its code | title | result, evidence, impact |
+  | `Person` | the slug | name | aliases, role, relation, e-mail (an alias added or removed reindexes the person) |
+  | `Original` | its code | the file name | the extracted text |
+  | `Artifact` | its original's code (one document, E-17) | title | summary |
+
+  The plan nodes and the portfolio join the index when P1-13 and P1-14 bring them.
+- **The query** (`Search::Query`):
+  - The text is folded like a name (`Folding`), one term per word, and one-letter words are dropped.
+  - A word that is any accepted form of a code (`A-0146`, `task-146`) is searched as the current code, the form
+    the index holds. Legacy codes are never stored (C-04).
+  - The adapter quotes anything that is not a plain word, so FTS5 syntax is read as text.
+  - Every term must match. When that finds nothing and there are several terms, each term is searched alone (three
+    times the limit each) and the results are merged, best first, and marked partial (Brain 2's `match: "parcial"`).
+  - The ranking is Brain 2's: bm25 with the title weighed three times the code and the content
+    (`Search::RANKING`, passed to FTS5 per query as `rank MATCH`). The limit is 20 by default.
+- **Not built yet.** Brain 2 also matched the last term as a prefix (`forn` → `forno`). The adapter quotes `*` as
+  text, so a prefix is not matched. The 50-query comparison with Brain 2's results (P1-20) decides whether it is
+  needed. `Search::Query` is the hook that comparison calls.
 
 ## 6. What the model never accepts as input
 

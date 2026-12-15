@@ -370,6 +370,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
     t.index ["path"], name: "index_repositories_on_path", unique: true
   end
 
+  create_table "search_records", force: :cascade do |t|
+    t.string "searchable_type", null: false
+    t.string "searchable_id", null: false
+    t.index ["searchable_type", "searchable_id"], name: "index_search_records_on_searchable_type_and_searchable_id", unique: true
+  end
+
   create_table "shifts", force: :cascade do |t|
     t.integer "weekday", null: false
     t.string "start_time", null: false
@@ -483,6 +489,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
   add_foreign_key "task_notes", "tasks"
   add_foreign_key "tasks", "people", column: "owner_id"
   add_foreign_key "tasks", "tasks", column: "duplicate_of_id"
+
+  # Virtual tables defined in this database.
+  # Note that virtual tables may not work with other database engines. Be careful if changing database.
+  create_virtual_table "search_records_fts", "fts5", ["code", "title", "content", "tokenize='unicode61 remove_diacritics 2'"]
 
   # Triggers defined in this database (SQLite only).
   execute <<~'SQL' # events_refuse_delete

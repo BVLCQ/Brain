@@ -17,6 +17,8 @@ class Win < ApplicationRecord
 
   belongs_to :ref, polymorphic: true, optional: true
 
+  has_search index: :searchable, async: false, serializer: :search_document
+
   validates :title, :delivered_on, presence: true
   validates :ref_type, inclusion: { in: REF_TYPES.values }, allow_nil: true
 
@@ -63,5 +65,10 @@ class Win < ApplicationRecord
   # What the events record as before and after.
   def state
     { title:, ref: ref&.code, result:, evidence:, impact: }
+  end
+
+  # What search finds it by (Brain 2's index.py): its result, evidence and impact.
+  def search_document
+    { code:, title:, content: [ result, evidence, impact ].compact_blank.join("\n") }
   end
 end
