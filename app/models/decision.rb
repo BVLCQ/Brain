@@ -2,7 +2,7 @@
 # names its source (C-05). A decision stays in force until another supersedes it (Decision::Supersedable). It may
 # belong to a project, given by record or by any form of its code.
 class Decision < ApplicationRecord
-  include Codeable, Eventable, Refusable
+  include Codeable, Eventable, Memorable, Refusable
   include Supersedable
 
   self.code_prefix = "DEC"

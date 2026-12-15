@@ -5,7 +5,7 @@
 #
 # Plan nodes are held by code, and must exist in the plan when the artifact is written (Brain 2's `_plan_node`).
 class Artifact < ApplicationRecord
-  include Eventable, Refusable
+  include Eventable, Memorable, Refusable
 
   KINDS = %w[ reuniao documento nota conector ].freeze
   # Brain 2's `--kind` took the accented spelling too (rawsort.KIND_FOLDER).

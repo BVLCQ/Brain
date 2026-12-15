@@ -12,7 +12,7 @@ class Memory::Router
 
   # The Recollections of each leg in order, each carrying its label and the code it cites.
   def recall(question, limit: LIMIT)
-    if (provider = active_provider)
+    if (provider = Memory.provider(registry: @registry))
       Brain::Extensions::MemoryProvider::BANKS.flat_map { |bank| leg(provider, question, bank:, limit:) }
     else
       []
@@ -20,18 +20,6 @@ class Memory::Router
   end
 
   private
-    def active_provider
-      unless memory_off?
-        on = Extension.on.where(name: @registry.memory_providers.map(&:extension)).order(:name).pick(:name)
-        @registry.memory_provider_of(on) if on
-      end
-    end
-
-    # With no setup saved, memory runs in its default mode (embed).
-    def memory_off?
-      MemorySetup.order(:id).pick(:mode) == "none"
-    end
-
     def leg(provider, question, bank:, limit:)
       Array(provider.attributes[:provider].constantize.recall(question, bank:, limit:))
         .select { it.is_a?(Brain::Extensions::MemoryProvider::Recollection) && it.bank == bank }

@@ -16,7 +16,8 @@ same PR.
 
 Q-13 to Q-21, raised by drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md), guide page
 A05), were answered on 2026-12-14 and are under "Answered". Q-27 to Q-32 came up building the memory client (P5-02,
-[`phases/phase-5-memory.md`](phases/phase-5-memory.md)); work continues on each one's default.
+[`phases/phase-5-memory.md`](phases/phase-5-memory.md)), and Q-33 building its banks and sync (P5-03); work continues on
+each one's default.
 
 ### Q-27 Where does the Hindsight client live? (2026-12-15)
 
@@ -87,6 +88,20 @@ Hindsight server itself: the `memory.*` purposes are the slots behind it.
 | **B** Any purpose; `Outbound`'s policy decides | no manifest change; any extension could use any purpose |
 | **C** Each extension gets only `extension.<name>` | one rule for all; cannot express a local memory server |
 | **D** An allow-list in Core code | no manifest change; the Core must know every extension |
+
+**Default until the owner answers:** A. Work continues on the default.
+
+### Q-33 Where does memory sync live? (2026-12-15)
+
+The P5-03 card names `Memory::Sync`, and spec/01 §6 lists it under the `hindsight` extension; but an extension's code
+may not name a Core model ([spec/11](../spec/11-extensions.md) §4), and sync must read originals, decisions and wins.
+
+| Option | Trade-off |
+|---|---|
+| **A** The Core's `Memory::Sync` builds the documents (routing, codes as ids, tags, signatures) and keeps the bookkeeping (pending, deletes, queued operations, backoff, debounce, rebuild); it hands them to the provider that is on, whose contract grows `store`, `status` and `forget`; `Hindsight::Provider` maps the two banks to `brain` and `brain-knowledge` | routing stays the Core's and never the vendor's (H-04); any provider gets sync for free; the memory contract grows by three verbs ← **recommended** |
+| **B** All of sync in the extension, reading records through a new public read API | the vendor owns all of memory, as the feature map says; a read API for every record type the corpus needs |
+| **C** All of sync in the extension, rebuilding the documents from the events it hears | no new read API; the extension keeps a second copy of the domain |
+| **D** The Core calls `Hindsight::Client` directly | the smallest change; the Core names a vendor, against N-02 |
 
 **Default until the owner answers:** A. Work continues on the default.
 

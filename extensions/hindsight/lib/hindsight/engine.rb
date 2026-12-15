@@ -3,5 +3,9 @@ module Hindsight
   # Core only through the public extension API, Brain::Extensions.
   class Engine < ::Rails::Engine
     isolate_namespace Hindsight
+
+    def self.register_points(ext)
+      ext.memory_provider :hindsight, provider: "Hindsight::Provider"
+    end
   end
 end

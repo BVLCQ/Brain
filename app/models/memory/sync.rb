@@ -1,0 +1,220 @@
+# Feeds the memory banks from the database, one way (spec/05 §2): Brain sends what is pending and has the provider
+# forget what was removed. Pending work is decided by each document's signature, so an unchanged document is never sent
+# again. A store the provider queued is tracked until it is done; a failed store or forget waits longer after each try
+# (Memory::Document::BACKOFF). A server that does not answer ends the run, and the job tries again later.
+#
+# It runs debounced after writes (Memorable) and inside Auto-sync, and writes no domain record: its rows are
+# bookkeeping. Rebuild clears the banks and sends everything again, once the owner has seen what it sends.
+class Memory::Sync
+  # Documents per store.
+  BATCH_SIZE = 25
+
+  # Writes within this window share one run.
+  DEBOUNCE = 30.seconds
+  DEBOUNCE_KEY = "memory/sync/request"
+
+  Unavailable = Brain::Extensions::MemoryProvider::Unavailable
+
+  # What one run did: the documents sent, confirmed and forgotten; what is still pending (never sent, changed, queued,
+  # or waiting for a retry); and the originals whose stored file was skipped.
+  Report = Data.define(:sent, :confirmed, :forgotten, :pending, :skipped)
+
+  # What a rebuild sends, shown before the owner confirms it: documents and characters per bank, the tokens the memory
+  # bank's extraction reads, and their cost in full mode at the given price (per million tokens). With no price, the
+  # cost is not estimated; outside full mode there is no LLM to pay.
+  Preview = Data.define(:mode, :documents, :characters, :tokens, :price, :digest) do
+    def cost
+      if mode == "full" && price
+        (BigDecimal(tokens) * BigDecimal(price.to_s) / 1_000_000).round(2)
+      end
+    end
+
+    def cost_label
+      if mode != "full"
+        I18n.t("memory.rebuild.no_cost")
+      elsif cost
+        I18n.t("memory.rebuild.cost", cost: ActiveSupport::NumberHelper.number_to_rounded(cost, precision: 2, separator: ","))
+      else
+        I18n.t("memory.rebuild.cost_unknown")
+      end
+    end
+  end
+
+  class << self
+    # Debounced: every write asks again, and only the last request in the window runs. Nothing is asked while memory is
+    # off.
+    def request_later(wait: DEBOUNCE)
+      if Memory.provider
+        token = SecureRandom.uuid
+        store.write(DEBOUNCE_KEY, token, expires_in: wait + 1.hour)
+        Memory::SyncJob.set(wait:).perform_later(token)
+      end
+    end
+
+    # The job's way in: a request that a later one replaced does nothing. What is left pending asks again, when the
+    # first wait ends.
+    def run_requested(token)
+      if [ nil, token ].include?(store.read(DEBOUNCE_KEY))
+        new.run.tap { |report| request_later(wait: next_wait) if report.pending.positive? }
+      end
+    end
+
+    attr_writer :store
+
+    # Where the debounce keeps the last request.
+    def store
+      @store || Rails.cache
+    end
+
+    private
+      def next_wait
+        retry_at = Memory::Document.where(retry_at: Time.current..).minimum(:retry_at)
+        retry_at ? [ retry_at - Time.current, DEBOUNCE ].max : Memory::Document::BACKOFF.first
+      end
+  end
+
+  def initialize(corpus: Memory::Corpus.new, provider: Memory.provider)
+    @corpus = corpus
+    @provider = provider&.attributes&.fetch(:provider)&.constantize
+    @sent = @confirmed = @forgotten = 0
+  end
+
+  def run
+    if @provider
+      @rows = Memory::Document.keyed
+      settle_queued
+      forget_removed
+      send_pending
+    end
+
+    report
+  rescue Unavailable => error
+    Rails.error.report(error, handled: true, context: { memory_sync: true })
+    report
+  end
+
+  # What a rebuild would send now.
+  def preview(price: nil)
+    documents = corpus.documents.group_by(&:bank)
+
+    Preview.new(mode: Memory.mode, documents: documents.transform_values(&:size),
+      characters: documents.transform_values { |bank| bank.sum { it.content.size } },
+      tokens: documents.fetch("memory", []).sum { tokens_of(it.content) }, price:, digest: corpus.digest)
+  end
+
+  # Clears the banks and sends everything again (H-02). Only the owner rebuilds, and only what his preview showed: a
+  # corpus that changed since then is refused, so the cost he confirmed is the cost he pays.
+  def rebuild(digest:)
+    refuse_rebuild
+
+    if digest == corpus.digest
+      Memory::Document.find_each { forget(it) }
+      run
+    else
+      raise Brain::Error::Validation.new(I18n.t("memory.rebuild.stale"), field: "digest")
+    end
+  end
+
+  private
+    attr_reader :corpus
+
+    def refuse_rebuild
+      if Current.presence == "unattended"
+        raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action: "memory_rebuilt")
+      elsif !Current.owner_voice?
+        raise Brain::Error::GateRequired, I18n.t("memory.rebuild.owner_required")
+      elsif @provider.nil?
+        raise Brain::Error::Validation.new(I18n.t("memory.rebuild.memory_off"), field: "mode")
+      end
+    end
+
+    # Each queued store the provider has finished is confirmed; a failed one is sent again after its wait.
+    def settle_queued
+      @rows.values.select { it.state == "queued" }.group_by(&:bank).each do |bank, rows|
+        states = @provider.status(rows.map(&:document_id), bank:)
+
+        rows.each do |row|
+          case states[row.document_id]
+          when "done" then row.confirm.then { @confirmed += 1 }
+          when "failed" then row.retry_later(I18n.t("memory.sync.operation_failed", operation: row.operation_id))
+          end
+        end
+      end
+    end
+
+    # A removed document is forgotten once its queued store, if any, has settled, and not before a failed forget's wait.
+    def forget_removed
+      wanted = corpus.documents.to_set { [ it.bank, it.id ] }
+
+      @rows.values.each do |row|
+        unless wanted.include?([ row.bank, row.document_id ]) || row.state == "queued" || (row.state == "stored" && row.waiting?)
+          forget(row)
+        end
+      end
+    end
+
+    def forget(row)
+      @provider.forget(row.document_id, bank: row.bank)
+      row.destroy!
+      @rows&.delete([ row.bank, row.document_id ])
+      @forgotten += 1
+    rescue Unavailable
+      raise
+    rescue StandardError => error
+      row.retry_forget_later(error.message)
+    end
+
+    # The memory bank first, then the knowledge bank, as the router reads them.
+    def send_pending
+      documents = pending.group_by(&:bank)
+
+      Brain::Extensions::MemoryProvider::BANKS.each do |bank|
+        documents.fetch(bank, []).each_slice(BATCH_SIZE) { send_batch(bank, it) }
+      end
+    end
+
+    def pending
+      corpus.documents.select { |document| (row = @rows[[ document.bank, document.id ]]).nil? || row.sendable?(document.signature) }
+    end
+
+    def send_batch(bank, documents)
+      operations = @provider.store(documents, bank:)
+
+      documents.each do |document|
+        if (operation_id = operations[document.id])
+          row_for(bank, document).queue(document.signature, operation_id)
+        else
+          row_for(bank, document).confirm(document.signature)
+        end
+      end
+
+      @sent += documents.size
+    rescue Unavailable => error
+      documents.each { row_for(bank, it).retry_later(error.message, signature: it.signature) }
+      raise
+    rescue StandardError => error
+      documents.each { row_for(bank, it).retry_later(error.message, signature: it.signature) }
+    end
+
+    def row_for(bank, document)
+      @rows[[ bank, document.id ]] ||= Memory::Document.new(bank:, document_id: document.id)
+    end
+
+    def report
+      Report.new(sent: @sent, confirmed: @confirmed, forgotten: @forgotten, pending: pending_count, skipped: corpus.skipped)
+    end
+
+    def pending_count
+      if @provider
+        rows = Memory::Document.keyed
+        corpus.documents.count { |document| rows[[ document.bank, document.id ]]&.then { it.state == "stored" && it.signature == document.signature } != true }
+      else
+        0
+      end
+    end
+
+    # Roughly four characters a token, as providers count Portuguese and English prose.
+    def tokens_of(text)
+      (text.size / 4.0).ceil
+    end
+end

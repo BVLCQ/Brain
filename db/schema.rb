@@ -300,6 +300,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120100) do
     t.index ["task_id", "person_id"], name: "index_involvements_on_task_id_and_person_id", unique: true
   end
 
+  create_table "memory_documents", force: :cascade do |t|
+    t.string "bank", null: false
+    t.string "document_id", null: false
+    t.string "signature", null: false
+    t.string "state", default: "queued", null: false
+    t.string "operation_id"
+    t.integer "attempts", default: 0, null: false
+    t.datetime "retry_at"
+    t.text "last_error"
+    t.datetime "stored_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bank", "document_id"], name: "index_memory_documents_on_bank_and_document_id", unique: true
+    t.index ["state", "retry_at"], name: "index_memory_documents_on_state_and_retry_at"
+  end
+
   create_table "memory_setups", force: :cascade do |t|
     t.string "mode", default: "embed", null: false
     t.json "providers", default: {}, null: false

@@ -3,7 +3,7 @@
 # the same bytes are one original (E-16). It waits in the inbox until the agent writes its artifact and marks it
 # processed, or until someone discards it with a reason (spec/07 §2).
 class Original < ApplicationRecord
-  include Codeable, Eventable, Refusable
+  include Codeable, Eventable, Memorable, Refusable
   include Classifiable, Discardable, Processable, Snapshottable
 
   self.code_prefix = "SRC"

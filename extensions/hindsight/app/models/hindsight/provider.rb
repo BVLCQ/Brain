@@ -1,0 +1,133 @@
+module Hindsight
+  # Hindsight as Brain's memory provider (spec/05 §2, spec/11 §3): the Core's two banks are Hindsight's `brain`, where
+  # facts are drawn from what is retained, and `brain-knowledge`, a knowledge bank that keeps reference documents as
+  # written (H-04). Memory::Sync hands it documents; it reaches the server only through Hindsight::Client.
+  #
+  # The memory bank is created on first use with the settings P0-05 verified for embed mode (chunks, no observations);
+  # P5-04 sets them for full mode. Retains to it are asynchronous: a store answers with its operation, and a document
+  # the bank holds is done, while one it lacks is pending as long as the bank has operations pending, and failed after.
+  # Knowledge is ingested at once.
+  class Provider
+    BANKS = { "memory" => "brain", "knowledge" => "brain-knowledge" }.freeze
+    BANK_NAME = "Brain"
+
+    Recollection = Brain::Extensions::MemoryProvider::Recollection
+    Unavailable = Brain::Extensions::MemoryProvider::Unavailable
+
+    # The label each bank's results carry (spec/05 §4); P5-05 refines them per result.
+    LABELS = { "memory" => "[observado]", "knowledge" => "[doc]" }.freeze
+
+    class << self
+      def recall(question, bank:, limit:)
+        new.recall(question, bank:, limit:)
+      end
+
+      def store(documents, bank:)
+        new.store(documents, bank:)
+      end
+
+      def status(ids, bank:)
+        new.status(ids, bank:)
+      end
+
+      def forget(id, bank:)
+        new.forget(id, bank:)
+      end
+    end
+
+    # P5-01 passes the port its runtime picked; until then, the Compose default.
+    def initialize(client: Client.new)
+      @client = client
+    end
+
+    def recall(question, bank:, limit:)
+      results_of(question, bank).first(limit).each_with_index.map do |result, index|
+        Recollection.new(bank:, code: result["document_id"], label: LABELS.fetch(bank), excerpt: result["text"], score: 1.0 / (index + 1))
+      end
+    end
+
+    def store(documents, bank:)
+      if bank == "knowledge"
+        ingest(documents)
+      else
+        retain(documents)
+      end
+    end
+
+    def status(ids, bank:)
+      if bank == "knowledge"
+        ids.index_with { "done" }
+      else
+        pending = reachable { @client.stats(BANKS.fetch(bank)) }["pending_operations"].to_i.positive?
+        ids.index_with { |id| held?(id) ? "done" : (pending ? "pending" : "failed") }
+      end
+    end
+
+    # A document the bank no longer holds is already forgotten.
+    def forget(id, bank:)
+      reachable { bank == "knowledge" ? @client.forget_knowledge(BANKS.fetch(bank), id) : @client.forget(BANKS.fetch(bank), id) }
+      true
+    rescue Client::Failed => error
+      missing?(error) ? true : raise
+    end
+
+    private
+      # A bank that does not exist yet holds nothing to recall.
+      def results_of(question, bank)
+        answer = reachable do
+          bank == "knowledge" ? @client.search_knowledge(BANKS.fetch(bank), question) : @client.recall(BANKS.fetch(bank), question)
+        end
+
+        answer.fetch("results", [])
+      rescue Client::Failed => error
+        missing?(error) ? [] : raise
+      end
+
+      def retain(documents)
+        bank = BANKS.fetch("memory")
+        prepare_memory_bank(bank)
+        answer = reachable { @client.retain(bank, documents.map { { content: it.content, document_id: it.id, tags: it.tags } }, async: true) }
+
+        documents.to_h { [ it.id, answer["operation_id"] ] }
+      end
+
+      def prepare_memory_bank(bank)
+        reachable { @client.stats(bank) }
+      rescue Client::Failed => error
+        raise unless missing?(error)
+
+        reachable { @client.upsert_bank(bank, name: BANK_NAME, retain_extraction_mode: "chunks", enable_observations: false) }
+      end
+
+      def ingest(documents)
+        bank = BANKS.fetch("knowledge")
+        items = documents.map { { document_id: it.id, filename: "#{it.id}.md", text: it.content, tags: it.tags } }
+
+        ingest_into(bank, items)
+        documents.to_h { [ it.id, nil ] }
+      end
+
+      def ingest_into(bank, items)
+        reachable { @client.ingest_knowledge(bank, items) }
+      rescue Client::Failed => error
+        raise unless missing?(error)
+
+        reachable { @client.create_knowledge_bank(bank) }
+        reachable { @client.ingest_knowledge(bank, items) }
+      end
+
+      def held?(id)
+        reachable { @client.document(BANKS.fetch("memory"), id) }.present?
+      end
+
+      def reachable
+        yield
+      rescue Client::Unavailable => error
+        raise Unavailable, error.message
+      end
+
+      def missing?(error)
+        error.status == 404
+      end
+  end
+end

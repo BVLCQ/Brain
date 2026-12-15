@@ -70,12 +70,31 @@ The **failure causes** each have a plain message and an action:
   compatibility to keep, because the bank is rebuilt (H-02).
 - **Tags** keep Brain 2's vocabulary, so recall filters and mental models work the same: `pessoa:<slug>`,
   `proj:<PROJ-#>`, `goal:<GOAL-#>`, `tipo:decisao`, `tipo:entrega`, `prov:<p>`, `classe:<c>`.
-- **Sync** (`Memory::Sync`, a job). Brain sends pending documents and deletes removed ones. It tracks asynchronous
-  operations and retries with backoff. It runs debounced after writes and inside Auto-sync. Pending work is decided
-  by a content signature, so an unchanged document is never re-sent. Sync never follows symlinks outside stored
-  originals.
+- **The corpus** (`Memory::Corpus`, P5-03): one document per original that is not discarded and has text (its
+  artifact's title and summary, then its extracted text or, for a text file, the stored file), per decision (title,
+  context, rationale, who decided, what superseded it) and per win (title, result, evidence, impact). Originals carry
+  `classe:<kind>`, `prov:<p>` and their artifact's people and projects; decisions `tipo:decisao`; wins `tipo:entrega`;
+  every project tag brings its goal's.
+- **Sync** (`Memory::Sync`, a job; Q-33). It lives in the Core and feeds the provider that is on through the memory
+  contract ([`11`](11-extensions.md) §4: `store`, `status`, `forget`); `hindsight` maps the memory bank to `brain`
+  (created on first use with embed mode's `chunks` and no observations) and the knowledge bank to `brain-knowledge`.
+  - Brain sends pending documents and has the provider forget removed ones, the memory bank first. A document whose
+    bank changed (the reference flag) is forgotten from one and sent to the other.
+  - Pending work is decided by a content signature (SHA-256 of the id, bank, title, content and sorted tags), kept per
+    document in `memory_documents`, so an unchanged document is never re-sent.
+  - It tracks asynchronous operations: a retain to `brain` is queued, and a later run confirms it once the bank holds
+    the document, keeps it while the bank has operations pending, and fails it after.
+  - It retries with backoff: a failed store or forget waits 1 minute, then 5, 30, 2 hours and 12 hours. A server that
+    does not answer ends the run, and the job asks again when the first wait ends.
+  - It runs debounced after writes (each commit of an original, artifact, decision or win asks again; only the last
+    request in 30 seconds runs) and inside Auto-sync. It runs as the system, and its rows are bookkeeping: no event.
+  - Sync never follows symlinks outside stored originals: a stored file is opened with `O_NOFOLLOW`, only inside the
+    storage root, and one that is a symlink is skipped (the report lists it) and never read.
 - **Rebuild** clears the banks and sends everything again. In full mode the screen shows the estimated cost before
   the owner confirms, from the provider's measured prices; when there are no prices it says "custo não estimado".
+  The preview counts documents and characters per bank and the memory bank's tokens (about four characters each); it
+  carries a digest of every signature, and the rebuild is refused when the corpus changed since, so the cost confirmed
+  is the cost paid. Only the owner rebuilds, in person or relayed; an unattended run is refused.
 
 ## 3. Setups and providers (H-01, H-06, H-07)
 

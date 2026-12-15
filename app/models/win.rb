@@ -4,7 +4,7 @@
 #
 # The ref is polymorphic: a task, a deliverable or a project, given as a record or as any form of its code.
 class Win < ApplicationRecord
-  include Codeable, Eventable, Refusable
+  include Codeable, Eventable, Memorable, Refusable
 
   self.code_prefix = "WIN"
 

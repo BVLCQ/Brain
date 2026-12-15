@@ -109,7 +109,7 @@ The engines load before boot, as a gem's would. Then, on boot and on every code 
 and calls `register_points` with the registry of points (§3) for that extension. An official extension that breaks a
 rule stops the boot. The public API is `Brain::Extensions`: the points, `Brain::Extensions::Record` (the base of a
 record type, with codes and events), `Brain::Extensions::Event` (the frozen copy of an event a subscriber receives),
-`Brain::Extensions::MemoryProvider` (the memory contract and its `Recollection`), `Brain::Extensions::ImportRecord`
+`Brain::Extensions::MemoryProvider` (the memory contract, its `Recollection`, `Document` and `Unavailable`), `Brain::Extensions::ImportRecord`
 (the frozen Brain 2 record an import entry receives), `Brain::Extensions.request` (the extension's one way to a
 host) and `Brain::Extensions::Refused`. An extension reads the Core
 through it too: `Brain::Extensions.on?` (whether an extension is on), `Brain::Extensions.find_record` (another
@@ -132,8 +132,12 @@ rules of its point:
 - an event subscription names a class of the extension's own, called with the event once its change commits; a
   failing subscriber is reported and never undoes the Core's write.
 - a memory provider names a class of the extension's own that answers `recall(question, bank:, limit:)` with
-  `Recollection`s (`bank`, `code`, `label`, `excerpt`, `score`) from the bank asked, `memory` or `knowledge`. An
-  extension registers at most one, and its manifest must provide `memory.recall`, or the loader refuses it. Exactly one
+  `Recollection`s (`bank`, `code`, `label`, `excerpt`, `score`) from the bank asked, `memory` or `knowledge`. The
+  Core's `Memory::Sync` feeds it through three more verbs ([`05`](05-memory.md) §2, Q-33): `store(documents, bank:)`
+  keeps each `Document` (`id`, `bank`, `title`, `content`, `tags`, and its `signature`) and answers each id's queued
+  operation, or nil once stored; `status(ids, bank:)` answers `done`, `pending` or `failed` for queued ones;
+  `forget(id, bank:)` counts a document the bank lacks as forgotten. A provider whose server does not answer raises
+  `MemoryProvider::Unavailable`. An extension registers at most one, and its manifest must provide `memory.recall`, or the loader refuses it. Exactly one
   provider is on: turning a provider on turns the one that is on off in the same transaction, both switches recorded
   (the old one's `extension_disabled` names its `replaced_by`); what only requires `memory.recall` stays on, and
   turning the last provider off still turns its dependents off. Clearing the old vendor's key is P5-04's. The Core's

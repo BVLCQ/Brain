@@ -107,9 +107,13 @@ Brain 3 keeps.
   - The fake is `FakeHindsight` (`test/support/fake_hindsight.rb`): stateful and in memory, mounted with
     `stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new)`, so calls still go through `Outbound` and the
     egress register. It answers the verified endpoints plus the transfer restore; its archive is JSON standing in for
-    Hindsight's ZIP.
+    Hindsight's ZIP. Set `holding` and an asynchronous retain waits, counted in the bank's `pending_operations`, until
+    `settle` applies it or `drop` loses it, as a failed operation does.
   - Client tests (`test/extensions/hindsight/client_test.rb`) assert one `EgressEntry` per call: `memory.server`,
     `127.0.0.1`, `local`, allowed, the body's bytes and its payload class.
+  - Sync tests (`test/models/memory/sync_test.rb`, `corpus_test.rb`, `test/extensions/hindsight/provider_test.rb`) run
+    `Memory::Sync` through the hindsight provider against the fake. A stored file planted as a symlink is made in the
+    test's own original (never a fixture's blob, which parallel workers share) and removed in `ensure`.
 - The **recall eval** (a gold set on the demo, deterministic scoring) runs on recorded responses in CI. The owner can
   run it live (`bin/rails memory:eval`).
 - A scheduled CI job (weekly) runs the memory integration tests against a real Hindsight container at the pinned

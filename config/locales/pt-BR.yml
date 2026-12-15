@@ -96,6 +96,18 @@ pt-BR:
         not_undoable: "%{action}: não há como desfazer isto"
         irreversible: "%{action}: não se desfaz — %{why}"
         already_undone: "%{action}: já foi desfeito"
+  memory:
+    documents:
+      decided_by: "Decidido por: %{names}"
+    sync:
+      operation_failed: "O servidor de memória não concluiu o envio (operação %{operation}); nova tentativa em breve."
+    rebuild:
+      no_cost: "sem custo de LLM neste modo"
+      cost: "custo estimado: US$ %{cost}"
+      cost_unknown: "custo não estimado"
+      stale: "Os documentos mudaram desde a prévia: veja a prévia de novo antes de reconstruir."
+      owner_required: "Reconstruir a memória exige você presente: confirme pela tela Memória."
+      memory_off: "A memória está desligada: não há bancos para reconstruir."
   outbound:
     refusals:
       purpose_off: "Nada saiu: as configurações não permitem enviar para %{host} (%{purpose})."

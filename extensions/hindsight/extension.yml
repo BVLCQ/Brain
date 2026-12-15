@@ -1,11 +1,12 @@
-# The official memory provider (N-02, spec/05, spec/11 §2). P5-02 brings its client; the runtime, the banks and sync,
-# the setups, recall and the Memória screen come with the rest of Phase 5, and `memory.recall` with the provider that
-# answers it (P5-05).
+# The official memory provider (N-02, spec/05, spec/11 §2). P5-02 brings its client; P5-03 its two banks, fed by the
+# Core's Memory::Sync through Hindsight::Provider. The runtime, the setups, the full recall and the Memória screen come
+# with the rest of Phase 5.
 name: hindsight
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Hindsight"
 requires: {}
 enhances: {}
+capabilities: [memory.recall]
 exports: {}
 outbound: [memory.server]   # the Hindsight container on loopback; spec/01 §7

@@ -134,7 +134,7 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 | Job | When | Notes |
 |---|---|---|
 | `AutoSync` | at the times set in Rotina (default: before the first shift), plus "Sincronizar agora" | the unattended routine ([`07`](07-agents-and-pipeline.md) §5) |
-| `Memory::Sync` | debounced after writes; inside Auto-sync | the memory provider extension (`hindsight`); [`05`](05-memory.md) |
+| `Memory::Sync` | debounced after writes; inside Auto-sync | the Core, feeding the memory provider that is on (`hindsight`; Q-33); [`05`](05-memory.md) §2 |
 | `Repos::Fetch` | inside Auto-sync and on demand | the `git_repos` extension; fetch only (G-04) |
 | `Focus::Sync` | inside Auto-sync | the `focus` extension; lists blocks of closed tasks for the owner to remove |
 | `Backup` | weekly, plus on demand | [`06`](06-doors.md) §6 |

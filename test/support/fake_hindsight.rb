@@ -6,16 +6,30 @@
 #   stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new)
 #
 # The transfer archive is JSON standing in for Hindsight's ZIP: the client never opens it, it only carries it back.
+#
+# An asynchronous retain is done at once, unless the fake is `holding`: then it waits, counted in the bank's
+# `pending_operations`, until `settle` applies it or `drop` loses it, as a failed operation does.
 class FakeHindsight
   ROOT = %r{\Ahttp://127\.0\.0\.1:\d+/}
   API = %w[ v1 default ].freeze
 
   attr_reader :banks, :knowledge_banks, :archives
+  attr_accessor :holding
 
   def initialize
     @banks = {}
     @knowledge_banks = {}
     @archives = {}
+    @held = []
+    @holding = false
+  end
+
+  def settle
+    @held.each { |id, items| keep(id, items) }.clear
+  end
+
+  def drop
+    @held.clear
   end
 
   def call(env)
@@ -72,11 +86,14 @@ class FakeHindsight
       answer 200, bank_id: id, config: bank(id)[:config]
     end
 
-    # A bank is created on first use, as Hindsight does. An asynchronous retain is done at once and still answers with
-    # its operation id.
+    # A bank is created on first use, as Hindsight does. An asynchronous retain answers with its operation id, done at
+    # once unless the fake is holding.
     def retain(id, body)
-      body.fetch("items").each do |item|
-        bank(id)[:documents][item.fetch("document_id")] = { text: item.fetch("content"), tags: item.fetch("tags", []) }
+      if body["async"] && holding
+        bank(id)
+        @held << [ id, body.fetch("items") ]
+      else
+        keep(id, body.fetch("items"))
       end
 
       operation_id = SecureRandom.uuid if body["async"]
@@ -96,7 +113,7 @@ class FakeHindsight
 
     def stats(id)
       if (bank = @banks[id])
-        answer 200, bank_id: id, total_documents: bank[:documents].size, pending_operations: 0, failed_operations: 0
+        answer 200, bank_id: id, total_documents: bank[:documents].size, pending_operations: @held.count { it.first == id }, failed_operations: 0
       else
         missing "Bank"
       end
@@ -187,6 +204,12 @@ class FakeHindsight
 
     def bank(id)
       @banks[id] ||= { name: id, config: {}, documents: {} }
+    end
+
+    def keep(id, items)
+      items.each do |item|
+        bank(id)[:documents][item.fetch("document_id")] = { text: item.fetch("content"), tags: item.fetch("tags", []) }
+      end
     end
 
     # Documents sharing a word with the query, the most shared first; accents and case are ignored.

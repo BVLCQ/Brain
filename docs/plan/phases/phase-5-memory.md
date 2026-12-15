@@ -40,3 +40,27 @@ mode.
 - [x] Client tests on P0-05's cassettes and on the fake Hindsight; the bridge, manifest, `Outbound` and privacy tests.
 - [ ] Left to later tasks: the bank archive's download after a transfer export (P5-10, verified live first); recall
   deadlines under `Outbound`'s 30-second read timeout (P5-05); the server's own cloud LLM calls in `full` mode (P5-04).
+
+**P5-03 checklist** (the decision is Q-33, on its recommended default):
+
+- [x] The two banks: the Core's `memory` and `knowledge` are `hindsight`'s `brain` (created on first use with embed
+  mode's `chunks`, no observations) and `brain-knowledge` (created on first ingest), through `Hindsight::Provider`,
+  now the extension's registered memory provider (`capabilities: [memory.recall]`).
+- [x] Routing by the original's kind and reference flag (H-04), never by the LLM; a flag that changes moves the document
+  between banks.
+- [x] Document ids are codes (`SRC-`, `DEC-`, `WIN-`); tags keep Brain 2's vocabulary (`pessoa:`, `proj:`, `goal:`,
+  `tipo:decisao`, `tipo:entrega`, `prov:`, `classe:`).
+- [x] Signatures (SHA-256 of what is sent), kept per document in the new `memory_documents` table: an unchanged
+  document is never re-sent.
+- [x] `Memory::Sync`: pending and deletes, queued retains tracked to done or failed, backoff (1 min → 12 h), a server
+  that does not answer ends the run; debounced after writes (`Memorable`, 30 s) through `Memory::SyncJob`, which runs
+  as the system; stored files opened with `O_NOFOLLOW` inside the storage root, symlinks skipped.
+- [x] Rebuild with a cost preview: documents, characters and tokens per bank, the cost in full mode at a given price
+  or "custo não estimado"; refused when the corpus changed since the preview, and without the owner.
+- [x] The memory contract grows `store`, `status`, `forget`, `Document` and `Unavailable` (spec/11 §4); the router
+  and sync share `Memory.provider`.
+- [x] Tests: corpus (routing, ids, tags, signatures, unicode, symlink skips), sync on the fake Hindsight (including
+  "an unchanged document is never re-sent"), the provider, the fake's `holding` mode for queued operations.
+- [ ] Left to later tasks: the step inside Auto-sync (P4, once `AutoSync` exists); the price per token for the preview
+  (P5-09's measured prices); the bank settings for full mode (P5-04); the base URL from the runtime's port (P5-01);
+  ranked, labelled recall (P5-05); the Bancos panel and the rebuild as a live job (P5-10).
