@@ -1,0 +1,75 @@
+# The supersede chain (Brain 2's `decision supersede`): a decision is replaced by another, or retired with a reason
+# and no successor. Either way it stops being in force (`substituida`). The chain runs one way and never loops back:
+# a decision cannot supersede itself or one that already leads to it.
+module Decision::Supersedable
+  extend ActiveSupport::Concern
+
+  STATUSES = %w[ ativa substituida ].freeze
+
+  included do
+    belongs_to :superseded_by, class_name: "Decision", optional: true
+    has_many :supersedes, class_name: "Decision", foreign_key: :superseded_by_id, inverse_of: :superseded_by,
+      dependent: :restrict_with_exception
+
+    scope :active, -> { where(superseded_on: nil) }
+    scope :superseded, -> { where.not(superseded_on: nil) }
+
+    validate :chain_without_cycle, if: :superseded_by_id_changed?
+  end
+
+  def status
+    superseded? ? "substituida" : "ativa"
+  end
+
+  def superseded?
+    superseded_on.present?
+  end
+
+  # The decisions that replaced this one, in order: for DEC-0901 → DEC-0902 → DEC-0903, [DEC-0902, DEC-0903].
+  def successors
+    chain = []
+    successor = superseded_by
+    while successor && chain.exclude?(successor) && successor != self
+      chain << successor
+      successor = successor.superseded_by
+    end
+    chain
+  end
+
+  # The decision in force where this one's chain ends.
+  def in_force
+    successors.last || self
+  end
+
+  def supersede(reason:, by: nil, prov: nil, source: nil, occurred_on: nil)
+    successor = by && self.class.find_decision(by)
+    refuse_to(:superseded, :reason_required, field: :reason) if reason.blank?
+    refuse_to(:superseded, superseded_by ? :already_superseded_by : :already_superseded, by: superseded_by&.code) if superseded?
+    refuse_to(:superseded, :self_supersede) if successor == self
+    refuse_to(:superseded, :cycle, by: successor.code) if successor&.successors&.include?(self)
+
+    transaction do
+      update!(superseded_by: successor, superseded_on: occurred_on || Current.today, supersede_reason: reason)
+      track_event :superseded, particulars: { by: successor&.code, reason: }.compact, prov:, source:, occurred_on:
+    end
+  end
+
+  # The inverse of supersede: the decision is in force again. The event keeps what superseded it.
+  def reinstate(reason:, prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:reinstated, :reason_required, field: :reason) if reason.blank?
+    refuse_to(:reinstated, :not_superseded) unless superseded?
+
+    transaction do
+      before = { by: superseded_by&.code, on: superseded_on.iso8601, reason: supersede_reason }
+      update!(superseded_by: nil, superseded_on: nil, supersede_reason: nil)
+      track_event :reinstated, particulars: { reason:, before: }, prov:, source:, occurred_on:
+    end
+  end
+
+  private
+    def chain_without_cycle
+      if superseded_by && (superseded_by == self || superseded_by.successors.include?(self))
+        errors.add(:superseded_by, :cycle)
+      end
+    end
+end

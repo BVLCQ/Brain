@@ -228,11 +228,34 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 
 ### Records
 
-- `Decision` (`DEC-`) has: title, date, project, context, rationale, deciders (people), `superseded_by`.
-- `Win` (`WIN-`) has: title, date, ref (task, deliverable or project), result, evidence, impact. Rich auto-close
-  (D-02) creates or updates one.
-- `Narrative` holds agent texts: `brief`, `week`, `recap`. Fields are kind, date and body (minimal Markdown,
-  **untrusted**; E-22).
+- `Decision` (`DEC-`) has: title, date (`decided_on`), project, context, rationale, deciders (people, through
+  `Decider`), `superseded_by`, prov, source. The project reference arrives with its model (P1-13), as the task's does.
+  - **The supersede chain** (`Decision::Supersedable`). A decision is superseded by another, or retired with a reason
+    and no successor; either way it is `substituida` (else `ativa`), with `superseded_on` and the reason. The chain
+    runs one way: `successors` lists it in order and `in_force` is where it ends. A decision never supersedes itself
+    (a check constraint backs it) nor one whose chain already leads to it (a cycle, refused by the method and by a
+    validation). A superseded decision is not superseded again: it is reinstated first.
+- `Win` (`WIN-`) has: title, date (`delivered_on`), ref (task, deliverable or project), result, evidence, impact,
+  prov, source. Rich auto-close (D-02) creates or updates one.
+  - The ref is **polymorphic** (`ref_type`, `ref_id`), given as a record or as any form of its code. `Win::REF_TYPES`
+    maps a code sequence to its model: only `TASK` until Planning (P1-13) adds projects and deliverables, so until
+    then any other code is refused.
+- `Narrative` holds agent texts: `brief`, `week`, `recap`. Fields are kind, date (`written_on`) and body (minimal
+  Markdown, **untrusted**; E-22): stored exactly as written, and escaped where it is shown. An empty body is refused.
+  A newer text of a kind replaces the older one where it is read (`Narrative.latest`); both stay.
+- **Domain methods.** Each records one event, and its inverse is next to it (E-11, D-07):
+
+  | Method | Event | Inverse |
+  |---|---|---|
+  | `Decision.make` (deciders required; `supersedes:` other decisions) | `decision_made` (a fact), plus `decision_superseded` on each decision it supersedes | `supersede` |
+  | `supersede` (reason required; `by:` optional) | `decision_superseded`, with `by` and the reason | `reinstate` |
+  | `reinstate` (reason required) | `decision_reinstated`, with what superseded it before | `supersede` |
+  | `Win.record` | `win_recorded` (a fact) | — (a fact; `revise` corrects it) |
+  | `revise` (title, ref, result, evidence, impact) | `win_revised`, with the before and after of what changed; a revision that changes nothing records nothing | `revise` back to the `before` |
+  | `Narrative.write` | `narrative_written` (not a fact: no source needed) | — (a newer text replaces it) |
+
+  Every presence may call each one (Brain 2 lets the night record decisions, deliveries and notes); an agent alone
+  states its provenance, and a source for `make` and `record`, Brain 2's `decision.made` and `delivery.recorded`.
 
 ### Originals and artifacts ([ADR-0006](../adr/0006-originals-in-active-storage.md))
 

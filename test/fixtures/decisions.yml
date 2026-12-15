@@ -1,0 +1,30 @@
+# The bakery's decisions ("Forno & Farinha", AGENTS.md). Fictional, reused forever. Read on Monday 14 December 2026
+# (TaskTestHelper). The codes sit at 0901 and up, above anything a test creates from the DEC sequence, which fixtures
+# do not bump. The wood oven was kept, then replaced by a mixed one: DEC-0901 → DEC-0902.
+forno_lenha:
+  code: DEC-0901
+  title: Manter o forno a lenha na reforma
+  decided_on: 2026-11-30
+  context: A reforma da loja troca a cozinha inteira.
+  rationale: O pão de fermentação natural depende do forno a lenha.
+  superseded_by: forno_misto
+  superseded_on: 2026-12-10
+  supersede_reason: o forno misto mantém a lenha e corta o gasto com gás
+  prov: declarado
+  source: painel
+
+forno_misto:
+  code: DEC-0902
+  title: Usar um forno misto, a lenha e a gás
+  decided_on: 2026-12-10
+  context: Orçamento do Caio-demo para a reforma.
+  rationale: Assa o pão de fermentação natural e dá conta dos doces de Natal.
+  prov: observado
+  source: SRC-0001
+
+vespera_natal:
+  code: DEC-0903
+  title: Fechar às 14h na véspera de Natal
+  decided_on: 2026-12-08
+  prov: declarado
+  source: painel

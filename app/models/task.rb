@@ -2,7 +2,7 @@
 # on (`watching`), G-10. Every change is a domain method that records its event (ADR-0001) and has its inverse next to
 # it (E-11, D-07). The effective status, blocked, late and age are derived, never input (spec/02 §6).
 class Task < ApplicationRecord
-  include Codeable, Eventable
+  include Codeable, Eventable, Refusable
   include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Notable, Parkable, Reopenable
 
   self.code_prefix = "TASK"
@@ -15,6 +15,7 @@ class Task < ApplicationRecord
 
   belongs_to :owner, class_name: "Person"
   belongs_to :duplicate_of, class_name: "Task", optional: true
+  has_many :wins, as: :ref, dependent: :restrict_with_exception
 
   validates :title, presence: true
   validates :status, inclusion: { in: STATUSES }
@@ -54,11 +55,6 @@ class Task < ApplicationRecord
 
     def find_task(value)
       value.is_a?(Task) ? value : find_by_code!(value)
-    end
-
-    def refusal(verb, key, field: nil, **interpolations)
-      Brain::Error::Validation.new(I18n.t(key, scope: "tasks.refusals", action: "task_#{verb}", **interpolations),
-        field: field&.to_s)
     end
   end
 
@@ -115,10 +111,6 @@ class Task < ApplicationRecord
       refuse_to(:updated, :not_open, status: self.status) unless open?
       refuse_to(:updated, :status_not_settable, field: :status, value: status) unless status.in?(OPEN_STATUSES)
       status
-    end
-
-    def refuse_to(verb, key, field: nil, **interpolations)
-      raise self.class.refusal(verb, key, field:, code:, **interpolations)
     end
 
     # Refused while nobody is present (D-10), and for anyone but the owner, in person or relayed.

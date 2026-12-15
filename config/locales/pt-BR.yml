@@ -48,6 +48,10 @@ pt-BR:
           attributes:
             blocker:
               itself: "Uma tarefa não bloqueia a si mesma."
+        decision:
+          attributes:
+            superseded_by:
+              cycle: "A cadeia de substituições não pode voltar a esta decisão."
   events:
     refusals:
       unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
@@ -147,6 +151,19 @@ pt-BR:
         people: "pessoas: %{people}"
         other_people: "pessoas diferentes"
         cites: "uma cita a outra no título"
+  decisions:
+    superseded_by: "substituída por %{code}"
+    refusals:
+      deciders_required: "%{action}: informe quem decidiu"
+      reason_required: "%{action}: motivo obrigatório"
+      self_supersede: "%{action}: %{code} não pode substituir a si mesma"
+      already_superseded: "%{action}: %{code} já foi substituída"
+      already_superseded_by: "%{action}: %{code} já foi substituída (por %{by})"
+      cycle: "%{action}: %{by} já leva a %{code} na cadeia de substituições — seria um ciclo"
+      not_superseded: "%{action}: %{code} não foi substituída"
+  wins:
+    refusals:
+      ref_invalid: "%{action}: ref '%{value}' não é tarefa, entregável nem projeto"
   due_dates:
     unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
   effort:

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_000952) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -41,6 +41,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_230000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_credentials_on_key", unique: true
+  end
+
+  create_table "deciders", force: :cascade do |t|
+    t.integer "decision_id", null: false
+    t.integer "person_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decision_id", "person_id"], name: "index_deciders_on_decision_id_and_person_id", unique: true
+    t.index ["person_id"], name: "index_deciders_on_person_id"
+  end
+
+  create_table "decisions", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "title", null: false
+    t.date "decided_on", null: false
+    t.text "context"
+    t.text "rationale"
+    t.integer "superseded_by_id"
+    t.date "superseded_on"
+    t.text "supersede_reason"
+    t.string "prov"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_decisions_on_code", unique: true
+    t.index ["decided_on"], name: "index_decisions_on_decided_on"
+    t.index ["superseded_by_id"], name: "index_decisions_on_superseded_by_id"
+    t.check_constraint "superseded_by_id <> id", name: "decisions_not_superseded_by_self"
   end
 
   create_table "door_settings", force: :cascade do |t|
@@ -137,6 +165,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_230000) do
     t.json "consents", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "narratives", force: :cascade do |t|
+    t.string "kind", null: false
+    t.date "written_on", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind", "written_on"], name: "index_narratives_on_kind_and_written_on"
   end
 
   create_table "people", force: :cascade do |t|
@@ -260,8 +297,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_230000) do
     t.index ["status", "list"], name: "index_tasks_on_status_and_list"
   end
 
+  create_table "wins", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "title", null: false
+    t.date "delivered_on", null: false
+    t.string "ref_type"
+    t.integer "ref_id"
+    t.text "result"
+    t.text "evidence"
+    t.text "impact"
+    t.string "prov"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_wins_on_code", unique: true
+    t.index ["delivered_on"], name: "index_wins_on_delivered_on"
+    t.index ["ref_type", "ref_id"], name: "index_wins_on_ref"
+  end
+
   add_foreign_key "access_tokens", "harnesses"
   add_foreign_key "closures", "tasks"
+  add_foreign_key "deciders", "decisions"
+  add_foreign_key "deciders", "people"
+  add_foreign_key "decisions", "decisions", column: "superseded_by_id"
   add_foreign_key "duplicate_pairs", "tasks"
   add_foreign_key "duplicate_pairs", "tasks", column: "other_id"
   add_foreign_key "events", "events", column: "undoes_event_id"

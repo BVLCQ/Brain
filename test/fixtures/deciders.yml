@@ -1,0 +1,23 @@
+forno_lenha_voce:
+  decision: forno_lenha
+  person: voce
+
+forno_lenha_marina:
+  decision: forno_lenha
+  person: marina_demo
+
+forno_misto_voce:
+  decision: forno_misto
+  person: voce
+
+forno_misto_caio:
+  decision: forno_misto
+  person: caio_demo
+
+vespera_natal_voce:
+  decision: vespera_natal
+  person: voce
+
+vespera_natal_heitor:
+  decision: vespera_natal
+  person: heitor_demo

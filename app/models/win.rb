@@ -1,0 +1,67 @@
+# What got delivered (`WIN-0146`, Brain 2's `delivery`): its result, the evidence, and the impact, the way it moves
+# the organisation's needle. Recording one is a fact, so an agent names its source (C-05). Rich auto-close (D-02)
+# records one or revises it.
+#
+# The ref is polymorphic: a task today, and a deliverable or a project once Planning (P1-13) adds them to REF_TYPES.
+# It is given as a record or as any form of its code.
+class Win < ApplicationRecord
+  include Codeable, Eventable, Refusable
+
+  self.code_prefix = "WIN"
+
+  # The code sequence a ref is numbered in → its model.
+  REF_TYPES = { "TASK" => "Task" }.freeze
+  EDITABLE = %i[ title ref result evidence impact ].freeze
+
+  facts :recorded
+
+  belongs_to :ref, polymorphic: true, optional: true
+
+  validates :title, :delivered_on, presence: true
+  validates :ref_type, inclusion: { in: REF_TYPES.values }, allow_nil: true
+
+  class << self
+    # Brain 2's `delivery <title> --ref --result --evidence --impact`.
+    def record(title:, ref: nil, result: nil, evidence: nil, impact: nil, prov: nil, source: nil, occurred_on: nil)
+      transaction do
+        win = create!(title:, ref: ref_for(:recorded, ref), result:, evidence:, impact:, delivered_on: occurred_on || Current.today)
+        event = win.track_event :recorded, prov:, source:, occurred_on:, particulars: { after: win.state.compact }
+        win.tap { it.update!(prov: event.prov, source: event.source) }
+      end
+    end
+
+    # A ref given as a record, or as any form of its code; a blank one is no ref.
+    def ref_for(verb, value)
+      if value.is_a?(ActiveRecord::Base)
+        value.class.name.in?(REF_TYPES.values) ? value : raise(refusal(verb, :ref_invalid, field: :ref, value: value.to_param))
+      elsif value.present?
+        model = REF_TYPES[Codes.split(value)&.first] || raise(refusal(verb, :ref_invalid, field: :ref, value:))
+        model.constantize.find_by_code!(value)
+      end
+    end
+  end
+
+  # Revises what the win says (title, ref, result, evidence, impact). A revision that changes nothing records
+  # nothing. Its inverse is the revision back to the `before` it records.
+  def revise(prov: nil, source: nil, occurred_on: nil, **changes)
+    changes.assert_valid_keys(*EDITABLE)
+
+    transaction do
+      before = state
+      self.ref = self.class.ref_for(:revised, changes[:ref]) if changes.key?(:ref)
+      assign_attributes(changes.except(:ref))
+
+      if changed?
+        save!
+        after = state
+        changed = before.keys.reject { before[it] == after[it] }
+        track_event :revised, prov:, source:, occurred_on:, particulars: { before: before.slice(*changed), after: after.slice(*changed) }
+      end
+    end
+  end
+
+  # What the events record as before and after.
+  def state
+    { title:, ref: ref&.code, result:, evidence:, impact: }
+  end
+end

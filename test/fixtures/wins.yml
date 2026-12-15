@@ -1,0 +1,18 @@
+# The bakery's wins. Codes at 0901 and up, as in tasks.yml.
+farinha:
+  code: WIN-0901
+  title: Farinha de trigo garantida para dezembro
+  delivered_on: 2026-12-09
+  ref: farinha (Task)
+  result: Estoque do moinho para o mês inteiro
+  evidence: nota fiscal do moinho
+  impact: Nenhum dia sem pão na semana do Natal
+  prov: declarado
+  source: painel
+
+vitrine_natal:
+  code: WIN-0902
+  title: Vitrine de Natal montada
+  delivered_on: 2026-12-12
+  prov: observado
+  source: SRC-0001

@@ -1,0 +1,19 @@
+# The agent's texts for the bakery (E-22): untrusted Markdown, read on Monday 14 December 2026.
+brief_hoje:
+  kind: brief
+  written_on: 2026-12-14
+  body: |
+    ## Hoje
+    - TASK-0908 está atrasada: o cardápio de Natal.
+
+brief_ontem:
+  kind: brief
+  written_on: 2026-12-13
+  body: Sem novidades desde a última atualização.
+
+semana:
+  kind: week
+  written_on: 2026-12-14
+  body: |
+    ## Semana 51
+    - WIN-0901: farinha garantida para dezembro.
