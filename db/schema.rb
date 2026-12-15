@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_110300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120100) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -50,6 +50,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_110300) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "approvals", force: :cascade do |t|
+    t.string "approvable_type", null: false
+    t.integer "approvable_id", null: false
+    t.string "presence", null: false
+    t.string "via", null: false
+    t.text "quote"
+    t.string "payload_digest"
+    t.datetime "withdrawn_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approvable_type", "approvable_id"], name: "index_approvals_on_approvable"
   end
 
   create_table "areas", force: :cascade do |t|
@@ -218,6 +231,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_110300) do
     t.index ["created_at"], name: "index_events_on_created_at"
     t.index ["eventable_type", "eventable_id"], name: "index_events_on_eventable"
     t.index ["undoes_event_id"], name: "index_events_on_undoes_event_id"
+  end
+
+  create_table "evidences", force: :cascade do |t|
+    t.string "kind", null: false
+    t.integer "original_id"
+    t.text "quote"
+    t.json "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.index ["kind"], name: "index_evidences_on_kind"
+    t.index ["original_id"], name: "index_evidences_on_original_id"
   end
 
   create_table "extensions", force: :cascade do |t|
@@ -637,6 +660,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_110300) do
   add_foreign_key "duplicate_pairs", "tasks"
   add_foreign_key "duplicate_pairs", "tasks", column: "other_id"
   add_foreign_key "events", "events", column: "undoes_event_id"
+  add_foreign_key "evidences", "originals"
   add_foreign_key "involvements", "people"
   add_foreign_key "involvements", "tasks"
   add_foreign_key "opportunities_opportunities", "areas", column: "area_slug", primary_key: "slug"

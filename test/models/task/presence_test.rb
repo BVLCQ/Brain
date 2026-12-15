@@ -2,8 +2,8 @@ require "test_helper"
 
 # Every domain method of a task × every presence (AGENTS.md, Testing). The owner acts as himself; an agent relaying
 # his words speaks for him; an agent alone states its provenance, and a source for a fact; an unattended run never
-# does what needs the owner (D-10); the system's own steps declare `sistema`. Which agent acts need an approval or a
-# hard signal is P1-15's policy, on top of this table.
+# does what needs the owner (D-10); the system's own steps declare `sistema`. On top of it, the autonomy policy
+# (ADR-0003): an agent alone or an unattended run closes only on a hard signal, and drops or reopens never.
 class Task::PresenceTest < ActiveSupport::TestCase
   include TaskTestHelper
 
@@ -13,9 +13,10 @@ class Task::PresenceTest < ActiveSupport::TestCase
   METHODS = {
     open: [ nil, ->(_, p) { Task.open(title: "Assar o pão de teste", **p) }, ALL ],
     edit: [ :forno, ->(task, p) { task.edit(title: "Conferir o forno", **p) }, ALL ],
-    close: [ :forno, ->(task, p) { task.close(how: "feito", **p) }, ALL ],
-    drop: [ :forno, ->(task, p) { task.drop(reason: "não precisa", **p) }, %i[ owner agent relay system ] ],
-    reopen: [ :farinha, ->(task, p) { task.reopen(reason: "faltou", **p) }, %i[ owner agent relay system ] ],
+    close: [ :forno, ->(task, p) { task.close(how: "feito", evidence: evidences(:forno_conferido), **p) }, ALL ],
+    close_without_evidence: [ :forno, ->(task, p) { task.close(how: "feito", **p) }, %i[ owner relay system ] ],
+    drop: [ :forno, ->(task, p) { task.drop(reason: "não precisa", **p) }, %i[ owner relay system ] ],
+    reopen: [ :farinha, ->(task, p) { task.reopen(reason: "faltou", **p) }, %i[ owner relay system ] ],
     park: [ :forno, ->(task, p) { task.park(**p) }, %i[ owner relay ] ],
     unpark: [ :centeio, ->(task, p) { task.unpark(**p) }, %i[ owner relay ] ],
     set_due: [ :forno, ->(task, p) { task.set_due("2026-12-21", **p) }, ALL ],
@@ -29,6 +30,10 @@ class Task::PresenceTest < ActiveSupport::TestCase
     add_note: [ :forno, ->(task, p) { task.add_note("Pedir lenha.", **p) }, ALL ],
     remove_note: [ :forno, ->(task, p) { task.remove_note(task_notes(:forno_rachadura), **p) }, ALL ]
   }.freeze
+
+  # What an agent alone is refused with where it needs the owner or a hard signal (ADR-0003); everywhere else, an
+  # unattended run gets `forbidden_presence` and an agent a `validation`.
+  GATED = %i[ close_without_evidence drop reopen ].product([ :agent ]) + [ [ :close_without_evidence, :unattended ] ]
 
   METHODS.each do |method, (fixture, call, allowed)|
     ALL.each do |who|
@@ -46,7 +51,7 @@ class Task::PresenceTest < ActiveSupport::TestCase
 
           error = assert_raises(Brain::Error) { acting_as(who) { instance_exec(fixture && tasks(fixture), provenance_of(who), &call) } }
 
-          assert_kind_of (who == :unattended ? Brain::Error::ForbiddenPresence : Brain::Error::Validation), error
+          assert_kind_of refusal_for(method, who), error
           assert_equal before, tasks(fixture).reload.attributes if fixture
           assert_empty Event.all
         end
@@ -63,4 +68,15 @@ class Task::PresenceTest < ActiveSupport::TestCase
 
     assert_equal %w[ task_updated ], Event.pluck(:action)
   end
+
+  private
+    def refusal_for(method, who)
+      if GATED.include?([ method, who ])
+        Brain::Error::GateRequired
+      elsif who == :unattended
+        Brain::Error::ForbiddenPresence
+      else
+        Brain::Error::Validation
+      end
+    end
 end

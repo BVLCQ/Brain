@@ -4,7 +4,8 @@ module Task::Parkable
   extend ActiveSupport::Concern
 
   included do
-    owner_acts :parked, :unparked
+    acts :parked, as: :owner_act, undo: ->(_event, **provenance) { unpark(**provenance) }
+    acts :unparked, as: :owner_act, undo: ->(_event, **provenance) { park(**provenance) }
 
     scope :parked, -> { active.where(parked: true) }
   end

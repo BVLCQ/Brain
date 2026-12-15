@@ -75,7 +75,7 @@ class Task::CloseableTest < ActiveSupport::TestCase
   end
 
   test "annotates as the system while an unattended run closes" do
-    acting_as(:unattended) { tasks(:orcamento_forno).close(prov: "doc", source: "SRC-0002") }
+    acting_as(:unattended) { tasks(:orcamento_forno).close(evidence: evidences(:dono_disse), prov: "doc", source: "SRC-0002") }
 
     assert_equal [ "autosync", "system" ], [ tasks(:orcamento_forno).events.sole.actor_kind, tasks(:forno_novo).events.sole.actor_kind ]
   end

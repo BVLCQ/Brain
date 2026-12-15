@@ -1,0 +1,46 @@
+# Who may do what (ADR-0003; Brain 2's gates.py, with presence read from the token, D-10 and L-02): the class of the
+# command × who speaks × the evidence gives allowed, or the refusal code. It is the one place the rule lives; the
+# model enforces it on every event of a declared verb (Eventable#track_event) and on every approval (Approval.grant).
+#
+# The classes are ADR-0003's: a fact (1), an autonomous change (2), an owner act (3) and a door (4). The voices are
+# the owner in person, an agent relaying the owner's words (`relay`), an agent alone, an unattended Auto-sync run and
+# the system's own steps. The last row says who may approve.
+class Autonomy::Policy
+  KINDS = %w[ fact autonomous owner_act door ].freeze
+  VOICES = %w[ owner relay agent unattended system ].freeze
+
+  # A cell is :allowed, :hard_signal (allowed only on an Evidence of a hard-signal kind, D-01), or the refusal code.
+  TABLE = {
+    "fact" => { "owner" => :allowed, "relay" => :allowed, "agent" => :allowed, "unattended" => :allowed, "system" => :allowed },
+    "autonomous" => { "owner" => :allowed, "relay" => :allowed, "agent" => :hard_signal, "unattended" => :hard_signal, "system" => :allowed },
+    "owner_act" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence", "system" => :allowed },
+    "door" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence", "system" => "forbidden_presence" },
+    "approval" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence", "system" => "forbidden_presence" }
+  }.freeze
+
+  class << self
+    # nil when allowed, else the F-06 code of the refusal. `evidence` is an Evidence kind, or nil for none.
+    def refusal(kind, voice:, evidence: nil)
+      case cell = TABLE.fetch(kind.to_s).fetch(voice.to_s, "forbidden_presence")
+      when :allowed then nil
+      when :hard_signal then "gate_required" unless Evidence::KINDS.include?(evidence.to_s)
+      else cell
+      end
+    end
+
+    # Raises the refusal for whoever speaks now (Current), worded for the action it would have recorded.
+    def authorize(kind, action:, evidence: nil)
+      voice = Current.voice
+
+      if (code = refusal(kind, voice:, evidence:))
+        raise Brain::Error.for(code), refusal_message(kind, voice, action)
+      end
+    end
+
+    private
+      def refusal_message(kind, voice, action)
+        key = "autonomy.refusals.#{kind}.#{voice}"
+        voice.present? && I18n.exists?(key) ? I18n.t(key, action:) : I18n.t("autonomy.refusals.nobody", action:)
+      end
+  end
+end

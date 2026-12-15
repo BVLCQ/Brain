@@ -8,6 +8,8 @@ class Narrative < ApplicationRecord
 
   KINDS = %w[ brief week recap ].freeze
 
+  acts :written, as: :fact
+
   validates :kind, inclusion: { in: KINDS }
   validates :body, :written_on, presence: true
 

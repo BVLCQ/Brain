@@ -4,6 +4,9 @@ module Task::Blockable
   extend ActiveSupport::Concern
 
   included do
+    acts :blocked, as: :fact, undo: ->(event, **provenance) { remove_blocker(event.particulars["blocked_by"], **provenance) }
+    acts :unblocked, as: :fact, undo: ->(event, **provenance) { add_blocker(event.particulars["blocked_by"], **provenance) }
+
     has_many :blocker_links, class_name: "TaskBlock", foreign_key: :blocked_id, inverse_of: :blocked, dependent: :destroy
     has_many :blocked_links, class_name: "TaskBlock", foreign_key: :blocker_id, inverse_of: :blocker, dependent: :destroy
     has_many :blocked_by, through: :blocker_links, source: :blocker

@@ -1,0 +1,115 @@
+# The owner's yes (D-06, L-01; ADR-0003): to a proposal, a plan change or a door's exact payload. It comes from the
+# owner's browser session (`via: ui`, where confirming the form is the approval), or from the CLI or an agent over MCP
+# relaying what the owner said, with his words as the quote (`via: cli | mcp`). An agent alone, an unattended
+# Auto-sync run and the system's own steps never approve (D-10).
+#
+# A door's approval is bound to the digest of the exact payload the owner saw (Brain 2's focus plan sha, share content
+# hash and feedback text sha): a payload that changed afterwards needs a new approval. Approvals go one item at a
+# time; there is no batch for doors (D-08).
+class Approval < ApplicationRecord
+  include Eventable, Refusable
+
+  VIAS = %w[ ui cli mcp ].freeze
+  # Where each voice comes in: the owner through his session, an agent relaying him through the CLI or MCP.
+  VIAS_OF_VOICE = { "owner" => %w[ ui ], "relay" => %w[ cli mcp ] }.freeze
+  # The owner's literal answer an agent relays (gates.ACCEPTED_WORDS). The surfaces' words (`tui`, `painel`) are not
+  # among them: the UI's attestation is the owner's own session, so a relayed `painel` is a forgery.
+  WORDS = %w[ ok aprovo ].freeze
+  # A refused answer is echoed only up to this length, so a pasted secret never lands in a message.
+  ECHO_LIMIT = 40
+
+  acts :granted, as: :owner_act, undo: ->(_event, **provenance) { withdraw(**provenance) }
+  acts :withdrawn, as: :owner_act, irreversible: "a withdrawn approval stays withdrawn: the owner approves again"
+
+  belongs_to :approvable, polymorphic: true
+
+  attr_readonly :approvable_type, :approvable_id, :presence, :via, :quote, :payload_digest
+
+  validates :presence, inclusion: { in: Current::PRESENCES }
+  validates :via, inclusion: { in: VIAS }
+
+  scope :active, -> { where(withdrawn_at: nil) }
+
+  class << self
+    # `payload` is what the owner saw, for a door: its exact content (a String, digested as it is) or its structure
+    # (digested as canonical JSON). A gate with nothing to bind gives none.
+    def grant(approvable, via:, payload: nil, prov: nil, source: nil)
+      Autonomy::Policy.authorize("approval", action: "approval_granted")
+      refuse_via(via.to_s)
+      refuse_unless_literal if Current.relaying?
+
+      transaction do
+        approval = create!(approvable:, presence: Current.presence, via:, quote: Current.quote, payload_digest: digest(payload))
+        approval.track_event :granted, prov:, source:, particulars: approval.state
+        approval
+      end
+    end
+
+    # The approval in force for this exact payload, or `gate_required`: an approval of another payload does not count.
+    def verify(approvable, payload: nil)
+      approvals = active.where(approvable:).order(:id)
+
+      approvals.where(payload_digest: digest(payload)).last || raise(Brain::Error::GateRequired,
+        I18n.t(approvals.exists? ? :payload_changed : :required, scope: "approvals.refusals", approvable: label_of(approvable)))
+    end
+
+    def digest(payload)
+      case payload
+      when nil then nil
+      when String then Digest::SHA256.hexdigest(payload)
+      else Digest::SHA256.hexdigest(JSON.generate(canonical(payload.as_json)))
+      end
+    end
+
+    def label_of(approvable)
+      approvable.try(:code) || "#{approvable.class.name}##{approvable.id}"
+    end
+
+    private
+      def refuse_via(via)
+        unless VIAS_OF_VOICE.fetch(Current.voice).include?(via)
+          raise refusal(:granted, :via_invalid, field: :via, value: via, vias: VIAS_OF_VOICE.fetch(Current.voice).join(", "))
+        end
+      end
+
+      def refuse_unless_literal
+        answer = Current.quote.to_s.squish.downcase
+
+        if WORDS.exclude?(answer)
+          received = answer.length <= ECHO_LIMIT ? I18n.t("approvals.refusals.received", value: answer) : I18n.t("approvals.refusals.received_other")
+          raise Brain::Error::GateRequired, I18n.t("approvals.refusals.literal", action: "approval_granted", received:)
+        end
+      end
+
+      # Keys sorted at every depth (Brain 2's json.dumps(sort_keys=True)), so the same structure has one digest.
+      def canonical(value)
+        case value
+        when Hash then value.to_h { |key, item| [ key.to_s, canonical(item) ] }.sort.to_h
+        when Array then value.map { canonical(it) }
+        else value
+        end
+      end
+  end
+
+  def withdraw(prov: nil, source: nil)
+    refuse_to(:withdrawn, :already_withdrawn) if withdrawn?
+
+    transaction do
+      update!(withdrawn_at: Current.time)
+      track_event :withdrawn, prov:, source:, particulars: state
+    end
+  end
+
+  def withdrawn?
+    withdrawn_at.present?
+  end
+
+  def binds?(payload)
+    payload_digest == self.class.digest(payload)
+  end
+
+  # What the events record of the approval.
+  def state
+    { approvable: self.class.label_of(approvable), via:, payload_digest: }.compact
+  end
+end

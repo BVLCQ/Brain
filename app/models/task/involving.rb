@@ -3,6 +3,9 @@ module Task::Involving
   extend ActiveSupport::Concern
 
   included do
+    acts :involved, as: :fact, undo: ->(event, **provenance) { uninvolve(event.particulars["person"], **provenance) }
+    acts :uninvolved, as: :fact, undo: ->(event, **provenance) { involve(event.particulars["person"], **provenance) }
+
     has_many :involvements, dependent: :destroy
     has_many :people, through: :involvements
   end

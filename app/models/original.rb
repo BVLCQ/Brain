@@ -10,6 +10,8 @@ class Original < ApplicationRecord
 
   STATUSES = %w[ inbox processed descartado ].freeze
 
+  acts :captured, as: :fact, undo: ->(event, **provenance) { discard(reason: event.undo_reason, **provenance) }
+
   # An original is never destroyed by the domain, so nothing purges its file with it.
   has_one_attached :file, dependent: false
   has_one :artifact, dependent: :restrict_with_exception

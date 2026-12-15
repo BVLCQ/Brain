@@ -7,7 +7,8 @@ class Current < ActiveSupport::CurrentAttributes
 
   ACTOR_KIND_OF_PRESENCE = { "owner" => "owner", "agent" => "agent", "unattended" => "autosync", "system" => "system" }.freeze
 
-  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone
+  # `undoing` is the event Event#undo is undoing: each event its inverse records points back at it (ADR-0001 §5).
+  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing
 
   def actor_kind
     super || ACTOR_KIND_OF_PRESENCE[presence]
@@ -16,6 +17,11 @@ class Current < ActiveSupport::CurrentAttributes
   # An agent passing on the owner's own words, which it quotes (D-06, D-07).
   def relaying?
     presence == "agent" && quote.present?
+  end
+
+  # Who speaks, as the autonomy policy reads it (ADR-0003): the presence, with an agent relaying the owner apart.
+  def voice
+    relaying? ? "relay" : presence
   end
 
   # The owner speaks: in person, or through an agent relaying him.

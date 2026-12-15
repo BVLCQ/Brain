@@ -2,7 +2,7 @@
 # refused with the candidates; a pair judged different gets a DuplicatePair and leaves the scan; a duplicate merges into
 # the task that stays, which takes what only the duplicate had, and the merge undoes.
 #
-# Merging is the owner's (in person or relayed) until P1-15 lets an agent merge on the decision model's word; judging a
+# Merging is the owner's (in person or relayed) until the decision model lets an agent merge on its word (G-08); judging a
 # pair different is anyone's, an agent's with its provenance.
 module Task::Duplicable
   extend ActiveSupport::Concern
@@ -11,7 +11,11 @@ module Task::Duplicable
   DUE_FIELDS = %w[ due_on due_suggested due_reason ].freeze
 
   included do
-    owner_acts :merged, :unmerged
+    acts :merged, as: :owner_act, undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).unmerge(reason: event.undo_reason, **provenance) }
+    acts :unmerged, as: :owner_act, undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).merge(into: self, **provenance) }
+    acts :not_duplicate, as: :fact, undo: ->(event, **provenance) { retract_not_duplicate(event.particulars["other"], **provenance) }
+    acts :not_duplicate_retracted, as: :fact,
+      undo: ->(event, **provenance) { not_duplicate(event.particulars["other"], reason: event.particulars["reason"], **provenance) }
 
     has_many :duplicate_pairs, dependent: :destroy
     has_many :duplicate_pairs_as_other, class_name: "DuplicatePair", foreign_key: :other_id, inverse_of: :other, dependent: :destroy
@@ -132,7 +136,7 @@ module Task::Duplicable
   end
 
   private
-    # Until P1-15, merging needs the owner's voice; an agent alone, or nobody, is sent to the gate.
+    # Until the decision model (G-08), merging needs the owner's voice; an agent alone, or nobody, is sent to the gate.
     def require_merge_voice(verb)
       unless Current.owner_voice?
         raise Brain::Error::GateRequired, I18n.t("tasks.refusals.merge_owner_only", action: "task_#{verb}")

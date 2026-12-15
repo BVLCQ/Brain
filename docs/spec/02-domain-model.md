@@ -96,6 +96,19 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   whose actor is the owner. The policy for agents without a quote is P1-15's.
 - **Undo** (E-11, D-07) calls the action's inverse model method. The inverse records its own event with
   `undoes_event_id`, so "undone" is derived and never stored.
+  - **The undo registry.** Each model declares every verb it records, next to the method, with its class
+    ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)) and its inverse:
+    `acts :closed, as: :autonomous, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }`.
+    An autonomous change, an owner act or a door declares its inverse or `irreversible:` with a reason (the
+    declaration refuses otherwise); a fact may declare its inverse. `test/static/undo_declared_test.rb` reads every
+    `track_event` verb of `app/models` and fails on one without its declaration.
+  - `Event#undo(reason:, **provenance)` runs the inverse on the record as it stands (on its class when the record is
+    gone, as for a removed artifact), with `Current.undoing` set, so every event the inverse records points back at
+    the undone one. An undone event, an irreversible one (`não se desfaz — <reason>`) and a fact with no inverse are
+    refused (`validation`). The inverse answers to the policy for whoever undoes: the owner undoes an agent's close in
+    one click; an agent alone cannot reopen it.
+  - `particulars.evidence_id` names the hard signal of an autonomous change (`track_event … evidence:`), and
+    `Event#evidence` reads it.
 - Events feed the activity drawer, the timeline, record histories, "O que o agente fez sozinho" (D-03) and the
   JSONL export in every backup.
 - Imported Brain 2 events become events with action `v2_<type>` (the dot becomes an underscore) and
@@ -149,9 +162,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   |---|---|---|
   | `Task.open` | `task_opened` (a fact) | `drop` |
   | `edit` (title, status, priority, effort, link, origin, list, owner) | `task_updated`, with the before and after of what changed; an edit that changes nothing records nothing | `edit` back to the `before` |
-  | `close` | `task_closed` (a fact) | `reopen` |
-  | `drop` | `task_dropped` | `reopen` |
-  | `reopen` | `task_reopened` | `close` or `drop` |
+  | `close` (with an optional `evidence:`) | `task_closed` (a fact; an autonomous change, ADR-0003 class 2) | `reopen` |
+  | `drop` | `task_dropped` (an owner act) | `reopen` |
+  | `reopen` | `task_reopened` (an owner act), with the status, closure (how, outcome, `closed_on`), drop reason and duplicate before it | `close` or `drop` back to that before (`restore_before_reopen`) |
   | `park` / `unpark` | `task_parked` / `task_unparked` | each other |
   | `set_due`, `suggest_due`, `confirm_due`, `clear_due` | `task_due_set`, `task_due_suggested`, `task_due_confirmed`, `task_due_cleared`, with the due before and after | `restore_due(event)` (`task_due_restored`) |
   | `add_blocker` / `remove_blocker` | `task_blocked` / `task_unblocked` | each other |
@@ -167,10 +180,12 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - an unattended run may not `drop`, `reopen`, `park`, `unpark` or `confirm_due` (`forbidden_presence`, D-10);
   - the system may not `park`, `unpark`, `suggest_due` or `confirm_due`;
   - `merge` and `unmerge` are the owner's, in person or relayed: an agent alone, an unattended run or the system get
-    `gate_required` until P1-15 lets the agent merge on the decision model's word; `not_duplicate` and its inverse are
+    `gate_required` until the agent may merge on the decision model's word (G-08); `not_duplicate` and its inverse are
     anyone's, an agent's and an unattended run's with their provenance.
 
-  Which agent changes also need an approval or a hard-signal `Evidence` is P1-15's policy, on top of this table.
+  On top of this table, the autonomy policy (§4, Autonomy): `close` is an autonomous change, so an agent alone or an
+  unattended run closes only with an `Evidence` of a hard-signal kind (`gate_required` otherwise: it proposes);
+  `drop` and `reopen` are owner acts, so an agent alone gets `gate_required`.
 - **Due dates (G-09).** A due is firm, or a suggestion only the agent makes, which needs its `due_reason`. Any due
   the owner gives, typed or relayed, is firm. The owner confirms a pending suggestion, which turns firm and keeps its
   reason; a reason without a suggestion is refused when a task is opened. `clear_due` is the only way to remove a
@@ -524,7 +539,43 @@ by their codes (spec/11 §5.4).
 
 - `Evidence` has a kind (`tracker_done`, `pr_merged`, `meeting_happened`, `owner_said`), a ref (an original or
   snapshot), a quote and details. See [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md).
+  - `Evidence.record(kind:, original:, quote:, details:)` records `evidence_recorded` (a fact; its source defaults to
+    the original's code). A kind outside the list is a guess and is refused. `tracker_done` and `meeting_happened`
+    need their original (the snapshot, the transcript or notes); `pr_merged` an original, or `pr` or `commit` in the
+    details (local git); `owner_said` the owner's voice (an agent alone gets `gate_required`, an unattended run
+    `forbidden_presence`) and his words, defaulting to the relayed quote. A recorded signal never changes.
 - `Approval` has: approvable (polymorphic), presence, via (`ui`, `cli`, `mcp`), quote and payload digest.
+  - `Approval.grant(approvable, via:, payload:)` records `approval_granted`. The owner approves through his session
+    (`via: ui`, no words needed); an agent relaying him through the CLI or MCP (`via: cli | mcp`) carries his literal
+    answer, `ok` or `aprovo` in any case and spacing (Brain 2's `gates.ACCEPTED_WORDS`). Any other relayed answer is
+    `gate_required`, echoed only up to 40 characters; the surfaces' words (`tui`, `painel`) are no longer an
+    approval, since the UI's attestation is the owner's own session (Brain 2's defect #1). An agent alone gets
+    `gate_required`; an unattended run and the system `forbidden_presence` (D-10).
+  - The payload digest is SHA-256 of the exact content (a String) or of its canonical JSON (keys sorted at every
+    depth), as Brain 2 bound the focus plan, the shared report and the feedback text. `Approval.verify(approvable,
+    payload:)` returns the approval in force for that exact payload, or `gate_required` ("precisa da aprovação do
+    dono", or "vale para outro conteúdo" when the payload changed). One approval per item (D-08).
+  - `withdraw` (the inverse of granting; an owner act) records `approval_withdrawn`, and a withdrawn approval no longer
+    counts. A withdrawal is final: the owner approves again.
+- `Autonomy::Policy` is the one table of [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md): the class × who speaks
+  × the evidence gives allowed or the refusal code. Who speaks is `Current.voice`: `owner`, `relay` (an agent with
+  the owner's quote), `agent`, `unattended` or `system`.
+
+  | Class | owner | relay | agent | unattended | system |
+  |---|---|---|---|---|---|
+  | `fact` (1) | yes | yes | yes | yes | yes |
+  | `autonomous` (2) | yes | yes | on a hard signal, else `gate_required` | on a hard signal, else `gate_required` | yes |
+  | `owner_act` (3) | yes | yes | `gate_required` | `forbidden_presence` | yes |
+  | `door` (4) | yes | yes | `gate_required` | `forbidden_presence` | `forbidden_presence` |
+  | approving | yes | yes | `gate_required` | `forbidden_presence` | `forbidden_presence` |
+
+  `track_event` asks it for every declared verb, after the presence and provenance checks, so a refusal records
+  nothing. The system keeps the steps P1-04 gave it (a cascade's drop or reopen). Turning an extension on stays open
+  to every present voice (spec/11 §5.6), and removing one is an owner act (D-04). The relayed-approvals allow-list
+  of Configurações › Agentes and the `relay` token scope are checked where the token is read (the command layer).
+- **"O que o agente fez sozinho"** (D-03) is `Event.done_alone(on: Current.today)`: the events of an agent alone or an
+  unattended run that carry an `evidence_id`, recorded that day in the machine's zone, in order, undone or not
+  (`Event#undone?`).
 - `AccessToken` has: harness, scopes (`read`, `write`, `relay`; at least one), digest, last used, expiry, revoked.
   Only the SHA-256 digest is stored; the token exists once, on the record that issued it. Issuing and revoking
   record `access_token_issued` and `access_token_revoked` (with the scopes, never the token). Revoking is

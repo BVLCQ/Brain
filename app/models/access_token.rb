@@ -6,7 +6,8 @@ class AccessToken < ApplicationRecord
   # `read` is the default, `write` is opt-in per connection (F-03), `relay` may relay the owner's acts (D-06).
   SCOPES = %w[ read write relay ].freeze
 
-  owner_acts :issued, :revoked
+  acts :issued, as: :owner_act, undo: ->(_event, **_provenance) { revoke }
+  acts :revoked, as: :owner_act, irreversible: "a revoked token stays revoked: the agent is given a new one"
 
   belongs_to :harness, optional: true
 

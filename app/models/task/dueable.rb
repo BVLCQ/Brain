@@ -7,7 +7,8 @@ module Task::Dueable
   DUE_ACTIONS = %w[ task_due_set task_due_suggested task_due_confirmed task_due_cleared task_due_restored ].freeze
 
   included do
-    owner_acts :due_confirmed
+    acts :due_set, :due_suggested, :due_cleared, :due_restored, as: :fact, undo: ->(event, **provenance) { restore_due(event, **provenance) }
+    acts :due_confirmed, as: :owner_act, undo: ->(event, **provenance) { restore_due(event, **provenance) }
 
     validates :due_on, :due_reason, presence: true, if: :due_suggested?
     validates :due_reason, absence: true, unless: :due_suggested?, on: :create

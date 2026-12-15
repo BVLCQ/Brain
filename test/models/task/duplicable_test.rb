@@ -209,7 +209,8 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     end
 
     assert_nil dup.reload.duplicate_of
-    assert_equal({ "status" => "descartada", "duplicate_of" => "TASK-0901" }, dup.events.order(:id).last.particulars["before"])
+    assert_equal({ "status" => "descartada", "duplicate_of" => "TASK-0901", "reason" => "unificada em TASK-0901" },
+      dup.events.order(:id).last.particulars["before"])
   end
 
   # Brain 2's `action not-dup`: the pair leaves the scan, with the reason in a note.
@@ -249,7 +250,7 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     end
   end
 
-  # Each method × each presence (AGENTS.md, Testing). Merging is the owner's, in person or relayed, until P1-15 (Q2);
+  # Each method × each presence (AGENTS.md, Testing). Merging is the owner's, in person or relayed, until the decision model (Q2, G-08);
   # judging a pair different is anyone's (Q4). method => [ the call, who may make it ]
   METHODS = {
     open: [ ->(p) { Task.open(title: "Conferir o forno a lenha de novo", not_duplicate_of: [ "TASK-0901" ], **p) }, ALL ],

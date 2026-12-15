@@ -206,7 +206,8 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
 - **Catch-up.** An extension that is off hears no events. Turned back on, it receives the events it subscribes to
   that were recorded between its last `extension_disabled` and the new `extension_enabled`, in order, once the switch
   commits. A first switch-on catches up on nothing.
-- **Removal** (`Extension#remove`) is refused while installed extensions depend on it. `with_dependents: true` (the
+- **Removal** (`Extension#remove`) is an owner act (D-04; the owner in person or relayed) and is irreversible: the
+  extension is installed again from the catalog, and its records stayed. It is refused while installed extensions depend on it. `with_dependents: true` (the
   "remover os dois" of the screen) removes them first. Each removal records `extension_removed` and deletes only the
   installed row. Records stay, and offering their export (R14) is the Extensões screen's job.
 

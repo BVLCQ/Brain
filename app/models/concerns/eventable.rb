@@ -4,6 +4,15 @@
 # A model declares the verbs Brain 2 treated specially:
 # - `facts`: an agent must name the source (core.FACT_TYPES);
 # - `owner_acts`: refused while nobody is present (core.NIGHT_FORBIDDEN, D-10).
+#
+# And, with `acts`, each verb's class and undo (ADR-0003, the undo registry):
+#
+#   acts :closed, as: :autonomous, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
+#   acts :revoked, as: :owner_act, irreversible: "a revoked token stays revoked"
+#
+# The class is one of Autonomy::Policy::KINDS, and the policy reads it on every event of the verb. An autonomous
+# change, an owner act or a door names its inverse, or why it has none; a fact may name its inverse. Event#undo runs
+# the inverse on the record (on its class, when the record is gone) with the event and the undoer's provenance.
 module Eventable
   extend ActiveSupport::Concern
 
@@ -11,11 +20,15 @@ module Eventable
   # the chat an agent relays; the system's own steps are `sistema`. An agent always states its provenance.
   DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
 
+  # A verb's class, and its undo: the inverse, or why there is none.
+  Act = Data.define(:kind, :undo, :irreversible)
+
   included do
     # Spelled from the top: an extension's record type lives in Brain::Extensions, beside the events it hands out.
     has_many :events, as: :eventable, class_name: "::Event"
 
     class_attribute :fact_verbs, :owner_act_verbs, instance_accessor: false, default: [].freeze
+    class_attribute :declared_acts, instance_accessor: false, default: {}.freeze
   end
 
   class_methods do
@@ -26,31 +39,46 @@ module Eventable
     def owner_acts(*verbs)
       self.owner_act_verbs = (owner_act_verbs + verbs.map(&:to_s)).freeze
     end
+
+    def acts(*verbs, as:, undo: nil, irreversible: nil)
+      kind = as.to_s
+      unless Autonomy::Policy::KINDS.include?(kind) && (undo.nil? || undo.lambda?) && (undo.nil? || irreversible.blank?) &&
+          (kind == "fact" || undo || irreversible.present?)
+        raise ArgumentError, "#{name}: #{verbs.join(", ")} (#{kind}) declares its inverse or why it is irreversible (ADR-0003)"
+      end
+
+      owner_acts(*verbs) if kind == "owner_act"
+      self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, Act.new(kind:, undo:, irreversible: irreversible.presence) ] }).freeze
+    end
+
+    # The declaration of an event's action (`task_closed`), or nil when the verb was not declared.
+    def act_of(action)
+      declared_acts[action.to_s.delete_prefix("#{event_prefix}_")]
+    end
+
+    def event_prefix
+      name.demodulize.underscore
+    end
   end
 
-  def track_event(verb, particulars: {}, prov: nil, source: nil, occurred_on: nil)
-    action = "#{eventable_prefix}_#{verb}"
-    default_prov, default_source = DEFAULT_PROVENANCE[provenance_voice]
+  # `evidence` is the hard signal an autonomous change rests on (an Evidence, D-01); the event keeps its id.
+  def track_event(verb, particulars: {}, prov: nil, source: nil, occurred_on: nil, evidence: nil)
+    action = "#{self.class.event_prefix}_#{verb}"
+    default_prov, default_source = DEFAULT_PROVENANCE[Current.voice]
     prov ||= default_prov
     source ||= default_source
 
     refuse_without_owner(verb, action)
     refuse_unsourced(verb, action, prov, source)
+    authorize(verb, action, evidence)
 
+    particulars = particulars.merge(evidence_id: evidence.id) if evidence
     events.create! action:, code: (code if respond_to?(:code)), particulars:, prov:, source:,
-      occurred_on: occurred_on || Current.today,
+      occurred_on: occurred_on || Current.today, undoes_event: Current.undoing,
       presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, quote: Current.quote
   end
 
   private
-    def eventable_prefix
-      self.class.name.demodulize.underscore
-    end
-
-    def provenance_voice
-      Current.relaying? ? "relay" : Current.presence
-    end
-
     def refuse_without_owner(verb, action)
       if Current.presence == "unattended" && (Current.actor_kind == "owner" || self.class.owner_act_verbs.include?(verb.to_s))
         raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action:)
@@ -64,6 +92,15 @@ module Eventable
         refuse :prov, I18n.t("events.refusals.prov_required", action:)
       elsif agent_speaking? && source.blank? && self.class.fact_verbs.include?(verb.to_s)
         refuse :source, I18n.t("events.refusals.source_required", action:)
+      end
+    end
+
+    # ADR-0003: the verb's class × who speaks × the evidence. A verb no model declared answers to the checks above only.
+    def authorize(verb, action, evidence)
+      raise ArgumentError, "#{action}: the evidence is an Evidence, not a #{evidence.class}" unless evidence.nil? || evidence.is_a?(Evidence)
+
+      if (act = self.class.declared_acts[verb.to_s])
+        Autonomy::Policy.authorize(act.kind, action:, evidence: evidence&.kind)
       end
     end
 

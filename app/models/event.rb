@@ -1,6 +1,8 @@
 # The history of every domain change (ADR-0001). An event is written once, in the transaction of the change it
 # records, and never changed: the model refuses, and SQLite triggers refuse whatever gets past it.
 class Event < ApplicationRecord
+  include Undoable
+
   PROVENANCES = %w[ doc observado declarado sem-fonte sistema ].freeze
 
   belongs_to :eventable, polymorphic: true, optional: true
@@ -11,6 +13,14 @@ class Event < ApplicationRecord
   validates :actor_kind, inclusion: { in: Current::ACTOR_KINDS }
   validates :prov, inclusion: { in: PROVENANCES }, allow_nil: true
 
+  # "O que o agente fez sozinho" (D-03): the autonomous changes an agent or an Auto-sync run made alone on a day (in
+  # the machine's zone), each resting on its evidence (ADR-0003, class 2), undone since or not.
+  scope :done_alone, ->(on: Current.today) {
+    where(presence: %w[ agent unattended ], quote: [ nil, "" ], created_at: on.in_time_zone(Current.zone).all_day)
+      .where("json_extract(particulars, '$.evidence_id') IS NOT NULL")
+      .order(:id)
+  }
+
   after_create_commit :deliver_to_extensions
 
   def action
@@ -19,6 +29,11 @@ class Event < ApplicationRecord
 
   def readonly?
     persisted? || super
+  end
+
+  # The hard signal an autonomous change rested on.
+  def evidence
+    Evidence.find_by(id: particulars["evidence_id"]) if particulars["evidence_id"]
   end
 
   private

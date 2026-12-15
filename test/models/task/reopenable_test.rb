@@ -10,7 +10,8 @@ class Task::ReopenableTest < ActiveSupport::TestCase
     assert task.open?
     assert_equal "aberta", task.status
     assert_nil task.reload.closure
-    assert_equal({ "reason" => "veio farinha errada", "before" => { "status" => "fechada" } }, task.events.sole.particulars)
+    assert_equal({ "reason" => "veio farinha errada", "before" => { "status" => "fechada", "how" => "comprada no atacado",
+      "outcome" => "10 sacos de 25 kg no estoque", "closed_on" => "2026-12-09" } }, task.events.sole.particulars)
   end
 
   test "reopens a dropped task and forgets the drop reason" do

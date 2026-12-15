@@ -5,7 +5,7 @@ module Extension::Removable
   extend ActiveSupport::Concern
 
   included do
-    owner_acts :removed
+    acts :removed, as: :owner_act, irreversible: "the installed row goes; the extension is installed again from the catalog, and its records stayed"
   end
 
   # Returns the names removed, dependents first.

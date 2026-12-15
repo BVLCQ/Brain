@@ -12,6 +12,8 @@ class Task < ApplicationRecord
   EDITABLE = %i[ title status priority effort link origin list owner project deliverable ].freeze
 
   facts :opened, :closed
+  acts :opened, as: :fact, undo: ->(event, **provenance) { drop(reason: event.undo_reason, **provenance) }
+  acts :updated, as: :fact, undo: ->(event, **provenance) { edit(**event.particulars["before"].symbolize_keys, **provenance) }
 
   belongs_to :owner, class_name: "Person"
   belongs_to :duplicate_of, class_name: "Task", optional: true

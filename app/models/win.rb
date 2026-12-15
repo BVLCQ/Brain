@@ -13,6 +13,8 @@ class Win < ApplicationRecord
   EDITABLE = %i[ title ref result evidence impact ].freeze
 
   facts :recorded
+  acts :recorded, as: :fact
+  acts :revised, as: :fact, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
 
   belongs_to :ref, polymorphic: true, optional: true
 

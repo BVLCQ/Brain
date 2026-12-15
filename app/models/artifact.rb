@@ -12,6 +12,10 @@ class Artifact < ApplicationRecord
   KIND_SPELLINGS = { "reunião" => "reuniao" }.freeze
 
   facts :written
+  acts :written, as: :fact, undo: ->(_event, **provenance) { remove(**provenance) }
+  acts :removed, as: :fact, undo: ->(event, **provenance) {
+    Artifact.write(**event.particulars.symbolize_keys.slice(:original, :kind, :title, :summary, :people, :projects, :deliverable, :occurred_on), **provenance)
+  }
 
   belongs_to :original
   has_many :artifact_people, dependent: :destroy

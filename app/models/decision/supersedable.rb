@@ -7,6 +7,12 @@ module Decision::Supersedable
   STATUSES = %w[ ativa substituida ].freeze
 
   included do
+    acts :superseded, as: :fact, undo: ->(event, **provenance) { reinstate(reason: event.undo_reason, **provenance) }
+    acts :reinstated, as: :fact, undo: ->(event, **provenance) {
+      before = event.particulars["before"]
+      supersede(by: before["by"], reason: before["reason"], **{ occurred_on: before["on"].to_date }.merge(provenance))
+    }
+
     belongs_to :superseded_by, class_name: "Decision", optional: true
     has_many :supersedes, class_name: "Decision", foreign_key: :superseded_by_id, inverse_of: :superseded_by,
       dependent: :restrict_with_exception

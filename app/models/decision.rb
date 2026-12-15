@@ -8,6 +8,7 @@ class Decision < ApplicationRecord
   self.code_prefix = "DEC"
 
   facts :made
+  acts :made, as: :fact
 
   belongs_to :project, optional: true
   has_many :deciders, dependent: :destroy

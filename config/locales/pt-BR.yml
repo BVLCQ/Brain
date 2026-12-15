@@ -90,10 +90,49 @@ pt-BR:
       prov_required: "%{action}: proveniência obrigatória para fatos do agente (doc|observado|declarado|sem-fonte)"
       prov_invalid: "%{action}: prov inválida ('%{value}') — use ['declarado', 'doc', 'observado', 'sem-fonte', 'sistema']"
       source_required: "%{action}: source obrigatório (artefato/RAW de onde veio)"
+    undo:
+      reason: "desfeito (%{action})"
+      refusals:
+        not_undoable: "%{action}: não há como desfazer isto"
+        irreversible: "%{action}: não se desfaz — %{why}"
+        already_undone: "%{action}: já foi desfeito"
   outbound:
     refusals:
       purpose_off: "Nada saiu: as configurações não permitem enviar para %{host} (%{purpose})."
       https_required: "Nada saiu: %{host} fica fora desta máquina e da rede local, então precisa de https."
+  autonomy:
+    refusals:
+      nobody: "%{action}: sem presença conhecida, nada é feito"
+      autonomous:
+        agent: "%{action}: sem sinal forte (card concluído, PR integrado, reunião que aconteceu ou o dono dizendo), o agente propõe em vez de fazer sozinho"
+        unattended: "%{action}: sem sinal forte (card concluído, PR integrado, reunião que aconteceu ou o dono dizendo), o noturno pergunta em vez de fazer sozinho"
+      owner_act:
+        agent: "%{action}: é ato do dono — o agente só faz repassando as palavras do dono"
+        unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
+      door:
+        agent: "%{action}: o que sai da máquina precisa da aprovação do dono"
+        unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
+        system: "%{action}: o sistema não abre uma porta sozinho — precisa da aprovação do dono"
+      approval:
+        agent: "%{action}: o agente não pode aprovar no lugar do dono"
+        unattended: "%{action}: o agente no noturno não pode aprovar no lugar do dono"
+        system: "%{action}: o sistema não pode aprovar no lugar do dono"
+  evidences:
+    refusals:
+      kind_invalid: "%{action}: sinal inválido ('%{value}') — use %{kinds}"
+      details_invalid: "%{action}: os detalhes do sinal precisam ser um mapa de campos"
+      quote_required: "%{action}: o que o dono disse vem com as palavras dele"
+      original_required: "%{action}: o sinal precisa do original de onde foi lido (snapshot, transcrição ou notas)"
+      git_ref_required: "%{action}: um PR integrado precisa do original, ou do PR ou commit nos detalhes"
+  approvals:
+    refusals:
+      via_invalid: "%{action}: esta aprovação não vem por '%{value}' — use %{vias}"
+      literal: "%{action}: exige a resposta literal do dono ('ok' ou 'aprovo') — %{received}"
+      received: "recebido '%{value}'"
+      received_other: "recebido outra coisa"
+      required: "%{approvable}: precisa da aprovação do dono"
+      payload_changed: "%{approvable}: a aprovação vale para outro conteúdo — mostre o novo ao dono e aprove de novo"
+      already_withdrawn: "%{action}: esta aprovação já foi retirada"
   extensions:
     core: "o Core"
     points:

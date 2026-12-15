@@ -4,6 +4,12 @@ module Original::Processable
   extend ActiveSupport::Concern
 
   included do
+    acts :processed, as: :fact, undo: ->(_event, **provenance) { return_to_inbox(**provenance) }
+    acts :returned, as: :fact, undo: ->(event, **provenance) {
+      before = event.particulars["before"]
+      before["status"] == "processed" ? process(**provenance) : discard(reason: before["reason"], **provenance)
+    }
+
     scope :inbox, -> { where(status: "inbox") }
     # What the pipeline reads next (`brain_inbox.list`).
     scope :awaiting_artifact, -> { inbox.where.missing(:artifact) }

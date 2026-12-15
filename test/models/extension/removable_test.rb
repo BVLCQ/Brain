@@ -68,11 +68,13 @@ class Extension::RemovableTest < ActiveSupport::TestCase
     end
   end
 
-  test "removes only with someone present" do
+  # A delete is the owner's (D-04, ADR-0003 class 3): in person or relayed, never an agent alone or nobody.
+  test "removes only with the owner's voice" do
     assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { extensions(:processes).remove(**provenance_of(:unattended)) } }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { extensions(:processes).remove(**provenance_of(:agent)) } }
     assert Extension.exists?(name: "processes")
 
-    assert_equal %w[ processes ], acting_as(:agent) { extensions(:processes).remove(**provenance_of(:agent)) }
+    assert_equal %w[ processes ], acting_as(:relay) { extensions(:processes).remove }
   end
 
   private

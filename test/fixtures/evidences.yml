@@ -1,0 +1,17 @@
+# The bakery's hard signals (ADR-0003). Fictional, reused forever.
+# The renovation meeting happened, with its transcript (SRC-0901).
+reuniao_obra:
+  kind: meeting_happened
+  original: reuniao_obra
+  details: { "meeting": "Reunião da obra", "on": "2026-12-10" }
+
+# Heitor-demo's Slack snapshot (SRC-0904) shows the oven's card moved to Done.
+forno_conferido:
+  kind: tracker_done
+  original: slack_forno
+  details: { "card": "OBRA-12", "status": "Done" }
+
+# The owner said so, in the agent's chat, and the agent relayed his words.
+dono_disse:
+  kind: owner_said
+  quote: "o orçamento do forno novo chegou ontem"
