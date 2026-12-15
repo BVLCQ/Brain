@@ -23,7 +23,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 
 ## How a pick lands
 
-1. The owner picks in the prototype itself: the "Protótipo" panel of every screen has "Escolher a versão X" and
+1. The owner picks in the prototype itself: the "Protótipo" panel of every screen has "Escolher a versão X" (or the space bar) and
    "Ir para minhas escolhas". `escolhas.html` (Minhas escolhas) lists every screen and the non-visual decisions, says
    what is missing, links to each page, and copies the answers as text for the chat (`telas/_escolher.js`; stored in
    the browser only). The owner can also pick in chat or on the issue, or ask for a change (a change opens a new

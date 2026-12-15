@@ -200,7 +200,7 @@
       (g.length === 1 ? ": volta como estava quando você religar." : ": voltam como estavam quando você religar.") + "</span><a class=\"btn btn-ghost btn-xs\" data-ir=\"#/ext-instaladas\">Extensões</a></div>";
   }
   function teclas() {
-    return '<p class="hidden lg:flex flex-wrap gap-3 text-xs text-muted mt-4">' + [["j / k", "navegar"], ["a", "aceitar"], ["x", "rejeitar"], ["r", "responder"], ["Space", "selecionar (propostas)"]].map(function (k) {
+    return '<p class="hidden lg:flex flex-wrap gap-3 text-xs text-muted mt-4">' + [["j / k", "navegar"], ["a", "aceitar"], ["x", "rejeitar"], ["r", "responder"], ["Space", "selecionar propostas (no app; no protótipo, Espaço escolhe a versão)"]].map(function (k) {
       return "<span><kbd class=\"kbd kbd-xs\">" + e(k[0]) + "</kbd> " + e(k[1]) + "</span>";
     }).join("") + "<span>Silêncio e tempo esgotado nunca aprovam.</span></p>";
   }
