@@ -67,12 +67,54 @@
       // Cada passo: [o que fazer, detalhe (opcional), rota do protótipo, id da pessoa em dados.js → pessoas].
       // Cubra também os "e se…" que têm tela (vazio, sem permissão, erro). Troque o exemplo abaixo pelos momentos do app.
       var MOMENTOS = [
-        { titulo: "1. Ana cuida dos itens", como: "Você é a Ana", passos: [
-          ["Abra a lista de itens", "", "itens", "p1"],
-          ["Abra um item", "", "item/i1", "p1"]
+        { titulo: "1. Começar o dia", como: "Você é o dono (demo)", passos: [
+          ["Abra o Início e leia Seu dia", "O resumo do agente, o que vence e quem te deve", "inicio", "voce"],
+          ["Aceite o primeiro item de Precisa de você", "Ele vem aberto, com o que muda se aceitar", "inicio", "voce"],
+          ["Abra o objetivo em risco", "Abrir o segundo ponto: por que está em risco", "goal/GOAL-1", "voce"],
+          ["Veja o que o agente fez sozinho hoje e desfaça um", "", "sozinho", "voce"]
         ] },
-        { titulo: "2. Quando ainda não há nada", como: "Você é a Ana", passos: [
-          ["Abra o botão Protótipo e toque em \"Ver tudo vazio\"", "Depois, \"Recomeçar os dados\"", "itens", "p1"]
+        { titulo: "2. Decidir na Revisão", como: "Você é o dono (demo)", passos: [
+          ["Abra a Revisão e ande pela fila", "", "revisao", "voce"],
+          ["Responda quem é \"o empreiteiro\"", "Olhe o trecho da transcrição antes", "pergunta/ASK-0001", "voce"],
+          ["Aprove o plano de foco da semana", "Uma porta: você aprova exatamente o que vai para a agenda", "foco", "voce"],
+          ["Veja os portões que pedem você", "", "portoes", "voce"]
+        ] },
+        { titulo: "3. Cuidar das tarefas", como: "Você é o dono (demo)", passos: [
+          ["Abra Tarefas e filtre as atrasadas", "", "tarefas", "voce"],
+          ["Abra a tarefa bloqueada e tente concluí-la", "O Brain recusa e diz o que a bloqueia", "tarefa/TASK-0002", "voce"],
+          ["Crie uma tarefa parecida com outra", "Veja o aviso de possível duplicada", "nova-tarefa", "voce"],
+          ["Abra Ir para… (⌘K) e ache o Caio-demo", "", "jump", "voce"]
+        ] },
+        { titulo: "4. Planejar e olhar o portfólio", como: "Você é o dono (demo)", passos: [
+          ["Abra o Planejamento", "Objetivos, projetos, entregáveis e o que está fora do plano", "planejamento", "voce"],
+          ["Abra o Portfólio e o quadro de oportunidades", "", "oportunidades", "voce"],
+          ["Ajuste a nota de uma oportunidade na matriz", "", "matriz", "voce"],
+          ["Feche uma pasta no Drive pelo seu agente", "", "drive-pastas", "voce"]
+        ] },
+        { titulo: "5. Ler e perguntar", como: "Você é o dono (demo)", passos: [
+          ["Abra Documentos e o leitor de uma reunião", "Original e Resumo", "leitor/SRC-0031", "voce"],
+          ["Abra a ficha da Marina-demo", "", "pessoa/marina-demo", "voce"],
+          ["Pergunte ao Brain por que trocamos a esquina pela galeria", "Cada parte da resposta diz de onde veio", "perguntar", "voce"],
+          ["Leia as decisões e a linha do tempo", "", "decisoes", "voce"]
+        ] },
+        { titulo: "6. Ajustar o Brain", como: "Você é o dono (demo)", passos: [
+          ["Abra Saúde e conserte o aviso do Slack", "", "cfg-saude", "voce"],
+          ["Veja as portas e o que sai do computador", "", "cfg-privacidade", "voce"],
+          ["Desligue a extensão Foco", "O item do menu some; os itens dela saem da Revisão", "ext-instaladas", "voce"],
+          ["Abra o link de uma área desligada", "", "ext-off", "voce"],
+          ["Troque claro e escuro e uma tecla de número", "", "cfg-aparencia", "voce"]
+        ] },
+        { titulo: "7. A primeira vez", como: "Você acabou de instalar", passos: [
+          ["Comece a configuração", "", "wz-inicio", "primeira-vez"],
+          ["Conecte o seu agente (a primeira tentativa falha)", "", "wz-agente", "primeira-vez"],
+          ["Escolha o que você quer usar", "", "wz-extensoes", "primeira-vez"],
+          ["Termine e veja o resumo", "", "wz-pronto", "primeira-vez"],
+          ["Veja como o Brain conta uma falha na instalação", "", "inst-falha", "primeira-vez"],
+          ["Importe o que você tem no Brain 2", "", "imp-origem", "primeira-vez"]
+        ] },
+        { titulo: "8. E se… estiver vazio", como: "Você acabou de instalar", passos: [
+          ["Abra o Início sem nenhum dado", "", "inicio", "primeira-vez"],
+          ["Abra o botão Protótipo e toque em \"Ver tudo vazio\" em Tarefas", "Depois, \"Recomeçar os dados\"", "tarefas", "voce"]
         ] }
       ];
       var CHAVE = "passeio:" + (document.documentElement.dataset.app || "prototipo") + ":" + location.pathname;
