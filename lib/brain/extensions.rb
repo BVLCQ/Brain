@@ -7,6 +7,8 @@ module Brain
   # - its memory provider answers the MemoryProvider contract with Recollections;
   # - its import entry receives ImportRecords, frozen Brain 2 records;
   # - its calls to a host go through `request`, for the Outbound purposes its manifest declares;
+  # - it reads areas, people and the plan through Areas, People and Planning, and grows the plan only behind the Core's
+  #   gate;
   # - a broken rule raises Refused.
   module Extensions
     # Official extensions ship in this repository, one Rails engine per folder (spec/11 §1). config/application.rb
@@ -26,6 +28,29 @@ module Brain
       # Read again on every boot and code reload, so the registry always matches the manifests on disk.
       def load_official
         self.registry = Registry.new.tap { Loader.new(it).load(Rails.root.join(OFFICIAL)) }
+      end
+
+      # Whether an extension is on (spec/11 §5.2): what only enhances it shows its extra part then, and only then.
+      def on?(name)
+        ::Extension.on.exists?(name: name.to_s)
+      end
+
+      # Another extension's record by any form of its code, as that extension's contract shows it (spec/11 §5.1, §5.4): a
+      # frozen hash of the fields its manifest exports for the record type. Nil when no record has the code, when the code
+      # is the Core's, or while the extension that owns it is off (O-05).
+      def find_record(code)
+        if (code = ::Codes.parse(code)) && (entry = registry.record_type_with_prefix(::Codes.split(code).first)) && on?(entry.extension)
+          if (record = entry.attributes[:model].constantize.find_by(code:))
+            fields = registry.manifest(entry.extension).exports.dig("records", entry.key).to_a
+            JSON.parse(fields.index_with { record.public_send(it) }.to_json, freeze: true)
+          end
+        end
+      end
+
+      # A duration as people type it ("90m", "1h30", "2h"), in minutes: the Core's reading (Effort), so no extension
+      # reads it another way (L-06).
+      def minutes(value)
+        ::Effort.parse(value)
       end
 
       # Writes Brain 2 records through extension `name`'s import entry (spec/09): `by` is the importing extension

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_110300) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -50,6 +50,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100500) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "areas", force: :cascade do |t|
+    t.string "slug", null: false
+    t.string "name", null: false
+    t.json "aliases", default: [], null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_areas_on_slug", unique: true
   end
 
   create_table "artifact_people", force: :cascade do |t|
@@ -140,6 +150,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100500) do
     t.index ["due_on"], name: "index_deliverables_on_due_on"
     t.index ["project_id"], name: "index_deliverables_on_project_id"
     t.check_constraint "weight >= 1", name: "deliverables_weight_positive"
+  end
+
+  create_table "doc_links", force: :cascade do |t|
+    t.string "target_code", null: false
+    t.string "kind", null: false
+    t.string "ref", null: false
+    t.string "title"
+    t.boolean "watch", default: false, null: false
+    t.integer "watched_source_id"
+    t.date "linked_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["target_code", "ref"], name: "index_doc_links_on_target_code_and_ref", unique: true
+    t.index ["watched_source_id"], name: "index_doc_links_on_watched_source_id"
   end
 
   create_table "door_settings", force: :cascade do |t|
@@ -271,6 +295,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100500) do
     t.index ["kind", "written_on"], name: "index_narratives_on_kind_and_written_on"
   end
 
+  create_table "opportunities_opportunities", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "title", null: false
+    t.string "area_slug", null: false
+    t.string "process_code"
+    t.string "kind", default: "melhoria-de-processo", null: false
+    t.text "problem"
+    t.text "suggestion"
+    t.text "gain"
+    t.float "hours_saved"
+    t.string "status", default: "ideia", null: false
+    t.integer "impact"
+    t.integer "confidence"
+    t.integer "ease"
+    t.boolean "ice_suggested", default: false, null: false
+    t.text "ice_reason"
+    t.string "goal_code"
+    t.string "project_code"
+    t.string "deliverable_code"
+    t.string "promoted_level"
+    t.json "people", default: [], null: false
+    t.json "evidence", default: [], null: false
+    t.integer "evidence_count", default: 0, null: false
+    t.string "prov"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["area_slug"], name: "index_opportunities_opportunities_on_area_slug"
+    t.index ["code"], name: "index_opportunities_opportunities_on_code", unique: true
+    t.index ["goal_code"], name: "index_opportunities_opportunities_on_goal_code"
+    t.index ["process_code"], name: "index_opportunities_opportunities_on_process_code"
+    t.index ["status"], name: "index_opportunities_opportunities_on_status"
+  end
+
   create_table "originals", force: :cascade do |t|
     t.string "code", null: false
     t.string "kind", null: false
@@ -338,6 +396,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100500) do
     t.json "export_defaults", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "processes_processes", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "title", null: false
+    t.string "area_slug", null: false
+    t.string "owner_slug"
+    t.json "executor_slugs", default: [], null: false
+    t.string "recurrence"
+    t.float "per_month"
+    t.integer "duration_minutes"
+    t.json "tools", default: [], null: false
+    t.text "io"
+    t.json "pains", default: [], null: false
+    t.integer "maturity"
+    t.json "notes", default: [], null: false
+    t.string "status", default: "ativo", null: false
+    t.text "retired_reason"
+    t.string "prov"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["area_slug"], name: "index_processes_processes_on_area_slug"
+    t.index ["code"], name: "index_processes_processes_on_code", unique: true
+    t.index ["owner_slug"], name: "index_processes_processes_on_owner_slug"
   end
 
   create_table "profiles", force: :cascade do |t|
@@ -550,13 +633,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100500) do
   add_foreign_key "decisions", "decisions", column: "superseded_by_id"
   add_foreign_key "decisions", "projects"
   add_foreign_key "deliverables", "projects"
+  add_foreign_key "doc_links", "sources", column: "watched_source_id"
   add_foreign_key "duplicate_pairs", "tasks"
   add_foreign_key "duplicate_pairs", "tasks", column: "other_id"
   add_foreign_key "events", "events", column: "undoes_event_id"
   add_foreign_key "involvements", "people"
   add_foreign_key "involvements", "tasks"
+  add_foreign_key "opportunities_opportunities", "areas", column: "area_slug", primary_key: "slug"
   add_foreign_key "people", "people", column: "merged_into_id"
   add_foreign_key "person_aliases", "people"
+  add_foreign_key "processes_processes", "areas", column: "area_slug", primary_key: "slug"
+  add_foreign_key "processes_processes", "people", column: "owner_slug", primary_key: "slug"
   add_foreign_key "projects", "goals"
   add_foreign_key "projects", "people", column: "owner_id"
   add_foreign_key "proposals", "tasks", column: "into_id"

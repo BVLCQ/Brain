@@ -449,25 +449,67 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 
 ### Portfolio (K-02)
 
-- `Area` has a slug, a name and aliases.
-- `Process` (`PROC-`) has: title, area, owner, executors, executions per month, duration and status. Hours per month
-  are computed.
+`Area` and `DocLink` are Core; `Process` and `Opportunity` live in the official `processes` and `opportunities`
+extensions (§7), in tables prefixed with the extension's name (`processes_processes`, `opportunities_opportunities`).
+They keep Core records by their codes: an area and people by their slugs, plan nodes and another extension's records
+by their codes (spec/11 §5.4).
+
+- `Area` has a slug (lowercase with hyphens, never changed), a name (the slug unless given), aliases and a note.
+  `Area.resolve` takes the slug as it is, or the one area whose slug, name or alias folds to the same text (Brain 2's
+  `_area`): several are `ambiguous`, none is `not_found`. `Area.add` records `area_added`; `revise` (name, the whole
+  alias list, note) records `area_revised` with before and after, and nothing when nothing changed. An area is never
+  removed.
+- `Process` (`PROC-`) has: title, area, owner and executors (people), recurrence (`diaria`, `semanal`, `quinzenal`,
+  `mensal`, `trimestral`, `sob-demanda`, `por-evento`), executions per month (for the last two, which require it),
+  duration in minutes (typed as people type it, `1h30`), tools, inputs and outputs, pains, maturity (1–5), notes,
+  status (`ativo`, `aposentado` with a reason), prov and source.
+  - **Hours per month** (`hours_per_month`) are Brain 2's `hours_month`: executions per month × the duration in hours
+    × the number of executors, at least one, rounded to two places; none while the recurrence or the duration is
+    missing. A recurrence's executions are Brain 2's (`diaria` 21, `semanal` 4.33, `quinzenal` 2.17, `mensal` 1,
+    `trimestral` ⅓).
+  - `Process.add` (a fact: an agent names its source) records `process_added`; `revise` records `process_revised`, and
+    is refused on a retired process; `retire(reason:)` and its inverse `reinstate` are the owner's acts (ADR-0003
+    class 3: dropping with a reason), recorded as `process_retired` and `process_reinstated`.
 - `Opportunity` (`OPP-`) has:
-  - title, area, process;
-  - kind (`melhoria-de-processo`, `novo-processo`, `estruturante`);
+  - title, area, process (by its code), kind (`melhoria-de-processo`, the default, `novo-processo`, `estruturante`),
+    problem, suggestion, gain (text), people, evidence (its sources, each once, and how many times one was seen), prov
+    and source;
   - status (`ideia → triagem → priorizada → em-andamento → piloto → validando → entregue`, plus `em-espera` and
     `descartada`, both of which need a reason);
-  - ICE impact, confidence and ease, each 1–5, each with a suggested flag and a reason;
-  - gain in hours (declared by the owner, never estimated);
-  - links to a goal or project.
+  - ICE impact, confidence and ease, each 1–5, one suggested flag and one reason for the three (Brain 2's
+    `ice_suggested` and `ice_reason`), and the score, their product (1–125), computed;
+  - gain in hours (`hours_saved`, declared, a number from zero, never estimated);
+  - the goal it aims at, and the goal, project and deliverable it was promoted into, with the level.
 
-  The rules:
-  - An agent creates opportunities in `ideia` only.
-  - ICE from the agent is a suggestion (shown in pink) until the owner confirms it.
-  - `em-andamento` is reached only by **promotion**, and promotion is a structural planning change.
-  - The rubric comes from one source (`Opportunity::Rubric`).
-- `DocLink` attaches playbooks and documents. A watched link is re-read when its source changes, and goes to the
-  knowledge bank.
+  The rules (Brain 2's `_validate_portfolio`):
+  - Anyone present creates an opportunity in `ideia`; any other stage is the owner's voice (the owner, or an agent
+    relaying him): an agent alone gets `gate_required`, nobody present `forbidden_presence`. Moving it
+    (`change_status`, `opportunity_status_changed`) follows the same rule, so an agent only moves one back to `ideia`.
+    A move to where it already is records nothing.
+  - `em-andamento` is reached only by **promotion**, and afterwards again only once it was promoted.
+  - `rate` (`opportunity_scored`): an agent's or an unattended run's ICE is a suggestion, shown in pink with its
+    reason, until the owner confirms it (`confirm_ice`, or his own `rate`); the owner's is confirmed and keeps no
+    reason. Each axis is a whole number in `Opportunity::Rubric::RANGE`, and the refusal points to the rubric.
+  - **Promotion** (`promote`, `opportunity_promoted`, Brain 2's `opportunity promote`) creates the node at the level
+    the owner chooses: a new goal (its why is the problem), a project under a goal (owned by the owner), or a
+    deliverable under a project. The level may be read from the target (a goal means a project, a project a
+    deliverable), and nothing else goes alongside. It passes the structural gate, every level writes its `PlanChange`
+    (a deliverable's too, as Brain 2 wrote its PLANNING/log.md line), and the opportunity moves to `em-andamento`.
+    An opportunity is promoted once; the node then stays in the plan.
+  - `revise` (area, process, kind, problem, suggestion, gain, hours saved, goal, people) records
+    `opportunity_revised`; the title changes only through `rename`, which records `opportunity_renamed` for whatever
+    follows it (spec/11 §5.3); `add_evidence` records `opportunity_evidenced`.
+  - The process link appears only while `processes` is on (`enhances`): `linked_process` is the process's exported
+    fields, or nothing while it is off; a link is set only while it is on, and is kept while it is off.
+  - The rubric comes from one source (`Opportunity::Rubric`, Brain 2's `ice_rubric.py`): its PT-BR text is in the
+    extension's locale file, and the module gives the levels, the dropdown options, `describe`, the impact hint from
+    declared hours, a plain structure and the Markdown tables.
+- `DocLink` attaches playbooks and documents (kinds `playbook`, `one-pager`, `planilha`, `artefato`, `apresentacao`,
+  `pasta`, `fontes`, `fonte`, `outro`) to a process or an opportunity, held by its code and found through the public
+  extension API, so its extension must be on. The same ref on a target is linked once, the newer link taking its
+  place. Linking and unlinking record `doc_linked` and `doc_unlinked`. A watched link, a `playbook` or `one-pager` in
+  Drive, is a `drive-doc` source on Fontes keyed by the document's id, so the watchers re-read it when it changes and
+  send it to the knowledge bank (spec/07); the source goes when no link watches it.
 
 ### Doors' records
 

@@ -1,0 +1,162 @@
+pt-BR:
+  opportunities:
+    commands:
+      add: "Registra uma oportunidade de melhoria."
+      update: "Muda uma oportunidade: área, processo, tipo, problema, sugestão, ganho, goal, pessoas."
+      rename: "Muda o título de uma oportunidade."
+      status: "Move uma oportunidade de estágio; em espera e descartada pedem o motivo."
+      score: "Dá o ICE de uma oportunidade: impacto, confiança e facilidade, de 1 a 5."
+      evidence: "Registra mais uma fonte que reforça uma oportunidade."
+      promote: "Promove uma oportunidade ao plano: goal novo, projeto num goal ou entregável num projeto."
+      rubric: "Mostra o que cada nota do ICE significa em cada eixo."
+    irreversible:
+      evidence: "a evidência só se acumula: cada fonte vista fica registrada"
+      promote: "o nó criado fica no plano; tirá-lo é remover o nó no Planejamento, enquanto ele não tiver histórico"
+    promotion:
+      reason: "promoção de %{code}: %{title}"
+    refusals:
+      title_invalid: "%{action}: título: use uma linha só, não vazia"
+      kind_invalid: "%{action}: tipo '%{value}' não existe — use %{kinds}"
+      status_invalid: "%{action}: estágio '%{value}' não existe — use %{statuses}"
+      promotion_required: "%{action}: %{code} só fica em andamento pela promoção ao plano, que é decisão do dono"
+      reason_required: "%{action}: o estágio '%{status}' pede o motivo"
+      status_gate: "%{action}: o agente só registra a ideia; mover %{code} de estágio é decisão do dono, na sessão dele ou repassada com a fala dele"
+      processes_off: "%{action}: o processo só aparece com a extensão Processos ligada"
+      process_missing: "%{action}: o processo %{value} não existe"
+      hours_invalid: "%{action}: horas por mês poupadas: use um número a partir de zero, declarado (o Brain não estima)"
+      goal_missing: "%{action}: o goal %{value} não existe no plano"
+      source_required: "%{action}: a evidência precisa da fonte"
+      ice_invalid: "%{action}: %{axis} deve ser inteiro de 1 a 5 (recebido %{value}) — o que cada nota significa está na rubrica do ICE"
+      ice_gate: "%{action}: confirmar o ICE sugerido de %{code} é do dono, na sessão dele ou repassada com a fala dele"
+      nothing_suggested: "%{action}: %{code} não tem ICE sugerido para confirmar"
+      promotion_gate: "%{action}: promover %{code} muda a estrutura do plano e exige a aprovação do dono, na sessão dele ou repassada com a fala dele"
+      level_invalid: "%{action}: diga o nível da promoção — %{levels}"
+      goal_takes_no_target: "%{action}: a promoção a goal cria um goal novo: não leve goal nem projeto"
+      project_takes_goal: "%{action}: a promoção a projeto pede só o goal de destino"
+      deliverable_takes_project: "%{action}: a promoção a entregável pede só o projeto de destino"
+      target_missing: "%{action}: %{value} não existe no plano (%{level})"
+      already_promoted: "%{action}: %{code} já foi promovida (%{where})"
+    rubric:
+      formula: "ICE = impacto × confiança × facilidade · 1–5 por eixo · score 1–125 (o Brain calcula)."
+      success_measures_label: "Medidas de sucesso que o ICE reflete"
+      principles_label: "Princípios"
+      rules_label: "Regras"
+      score_column: "Nota"
+      criterion_column: "Critério"
+      choose: "— escolha —"
+      success_measures:
+        a: "horas economizadas e processos redesenhados"
+        b: "MVPs validados e levados à produção via engenharia"
+        c: "taxa de acerto e efeito em custo, receita ou eficiência"
+        d: "adoção por outras pessoas, sem depender do dono"
+      principles:
+        - "impacto antes de ferramenta"
+        - "humano no loop"
+        - "documentar para escalar"
+        - "segurança e dados"
+      axes:
+        impact:
+          name: "Impacto"
+          question: "Quanto isso move o ponteiro se der certo?"
+          extra_column: "Redução de horas/mês"
+          links_column: "Vínculo com o seu sucesso"
+          levels:
+            "5":
+              label: "5 · Muda resultado de goal ou várias áreas (>40h/mês)"
+              criterion: "Muda um resultado de goal ativo, ou afeta várias áreas ou muita gente"
+              anchor: "mais de 40h"
+              link: "Redesenha processo em mais de uma área ou move custo, receita ou eficiência de forma mensurável (a, c). Outras pessoas usam sem depender do dono (d)."
+            "4":
+              label: "4 · Ganho claro em processo crítico ou área (20–40h)"
+              criterion: "Ganho claro em um processo crítico, ou em uma área inteira"
+              anchor: "20–40h"
+              link: "Horas economizadas e processo redesenhado em uma área, com ganho em tempo ou erro manual (a)."
+            "3":
+              label: "3 · Melhora relevante, localizada (10–20h)"
+              criterion: "Melhora relevante, mas localizada (um time, um fluxo)"
+              anchor: "10–20h"
+              link: "Ganho real em um fluxo, que beneficia só um time (a)."
+            "2":
+              label: "2 · Ganho pequeno, para poucos (5–10h)"
+              criterion: "Conforto ou ganho pequeno, perceptível só para poucos"
+              anchor: "5–10h"
+              link: "Alivia uma dor individual. Não redesenha processo."
+            "1":
+              label: "1 · Cosmético ou sem efeito mensurável (<5h)"
+              criterion: "Cosmético, ou sem efeito mensurável"
+              anchor: "menos de 5h"
+              link: "Sem ganho em horas, custo ou receita."
+          rules:
+            - "sem ganho esperado em horas, custo ou receita o impacto fica no máximo em 2"
+            - "as horas são declaradas pelo dono (o Brain não estima)"
+            - "se escopo e horas divergem, vale a menor nota"
+            - "se só o dono consegue operar a solução, desconte 1 (d)"
+        confidence:
+          name: "Confiança"
+          question: "Quão sustentado está o impacto e a viabilidade?"
+          extra_column: "Proveniência"
+          links_column: "Vínculo com o sucesso (eixo dados)"
+          levels:
+            "5":
+              label: "5 · Evidência em documento/dado, ou piloto validado"
+              criterion: "Evidência em documento ou dado, ou já validado em piloto"
+              anchor: "[doc]"
+              link: "O dado existe, é confiável e tem dono. Há taxa de acerto medida em piloto (c)."
+            "4":
+              label: "4 · Várias fontes observadas, sem contradição"
+              criterion: "Várias fontes observadas, sem contradição"
+              anchor: "[observado] em 2 ou mais fontes"
+              link: "O dado existe e é acessível, com dono definido. A dor apareceu em mais de uma conversa."
+            "3":
+              label: "3 · Uma fonte boa, ou raciocínio sólido sem dado"
+              criterion: "Uma fonte boa, ou raciocínio sólido sem dado"
+              anchor: "[observado] em 1 fonte"
+              link: "O dado existe, mas ainda não foi validado."
+            "2":
+              label: "2 · Só relato ou intuição"
+              criterion: "Só relato ou intuição"
+              anchor: "[declarado] sem dado"
+              link: "O dado é frágil ou não tem dono."
+            "1":
+              label: "1 · Palpite, sem base"
+              criterion: "Palpite. Não há base nenhuma"
+              anchor: "[sem-fonte]"
+              link: "O dado não existe, ou ninguém sabe onde está."
+          rules:
+            - "confiança mede evidência, não entusiasmo"
+            - "sem fonte citável, no máximo 2"
+            - "dado inexistente ou sem dono limita a nota a 2"
+            - "piloto que falhou baixa a confiança (parar uma iniciativa é resultado legítimo)"
+        ease:
+          name: "Facilidade"
+          question: "Quão barato e rápido é fazer?"
+          extra_column: "Prazo"
+          links_column: "Vínculo com o sucesso (do MVP à produção)"
+          levels:
+            "5":
+              label: "5 · Dias, sem dependência de ninguém"
+              criterion: "Dias, sem dependência de ninguém"
+              anchor: "dias"
+              link: "O dono faz sozinho, em ferramenta já aprovada, com humano no loop."
+            "4":
+              label: "4 · 1–2 semanas, dependência pequena"
+              criterion: "1–2 semanas, dependência pequena"
+              anchor: "1–2 semanas"
+              link: "MVP do dono, com apoio de uma pessoa (dado ou acesso)."
+            "3":
+              label: "3 · ~1 mês, ou precisa de 1–2 times"
+              criterion: "Um mês, ou precisa de 1–2 times"
+              anchor: "cerca de 1 mês"
+              link: "Acordo com 1–2 times. Para produção, exige PRD simples."
+            "2":
+              label: "2 · ~1 trimestre, engenharia ou aprovação externa"
+              criterion: "Um trimestre, ou depende de engenharia ou aprovação externa"
+              anchor: "cerca de 1 trimestre"
+              link: "Precisa de engenharia (PRD que atenda o DOR) ou de aprovação de segurança."
+            "1":
+              label: "1 · Projeto grande, muitas dependências, risco alto"
+              criterion: "Projeto grande, com muitas dependências e risco alto"
+              anchor: "mais de 1 trimestre"
+              link: "Muitas dependências, dado sensível, ou decisão crítica que não pode ter humano no loop."
+          rules:
+            - "facilidade 5 é bom (fácil). Não confunda com esforço."

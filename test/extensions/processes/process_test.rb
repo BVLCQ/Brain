@@ -1,0 +1,125 @@
+require "test_helper"
+
+# The `processes` extension (K-02, N-02; Brain 2's `process` commands, portfolio.py and state.Process): a process's
+# hours per month are computed from how often it runs, how long one run takes and how many people run it, never taken
+# as input.
+class Processes::ProcessTest < ActiveSupport::TestCase
+  include TaskTestHelper
+
+  test "computes the hours per month as executions per month × duration × executors" do
+    assert_equal 21.0, processes_processes(:levain).hours_per_month, "daily (21 runs) × 30 min × 2 executors"
+    assert_equal 6.0, processes_processes(:caixa).hours_per_month, "8 runs on demand × 45 min × at least 1 executor"
+  end
+
+  test "reads each recurrence as Brain 2's runs per month" do
+    process = processes_processes(:levain)
+
+    runs = %w[ diaria semanal quinzenal mensal trimestral ].map { |recurrence| process.tap { it.recurrence = recurrence }.runs_per_month }
+    assert_equal [ 21, 4.33, 2.17, 1, 1.0 / 3 ], runs
+    process.recurrence = "semanal"
+    process.executor_slugs = %w[ heitor-demo marina-demo voce ]
+    process.duration_minutes = 60
+    assert_equal 12.99, process.hours_per_month
+  end
+
+  test "has no hours per month while the recurrence or the duration is missing" do
+    process = processes_processes(:levain)
+
+    assert_nil process.tap { it.duration_minutes = nil }.hours_per_month
+    assert_nil processes_processes(:caixa).tap { it.per_month = nil }.hours_per_month
+    assert_nil processes_processes(:caixa).tap { it.recurrence = nil }.hours_per_month
+  end
+
+  test "adds a process with its area and people from any name, and records it" do
+    process = acting_as(:owner) do
+      Processes::Process.add(title: "Conferir o forno", area: "Cozinha", owner: "eu", executors: [ "Mari-demo", "heitor-demo" ],
+        recurrence: "semanal", duration: "1h30", tools: [ "planilha" ], pains: [ "esquece de anotar" ], maturity: 2)
+    end
+
+    assert_equal "PROC-0001", process.code
+    assert_equal [ "producao", "voce", %w[ marina-demo heitor-demo ], 90 ],
+      [ process.area_slug, process.owner_slug, process.executor_slugs, process.duration_minutes ]
+    assert_equal 12.99, process.hours_per_month
+    assert_equal [ "declarado", "painel" ], [ process.prov, process.source ]
+
+    event = process.events.sole
+    assert_equal [ "process_added", "PROC-0001" ], [ event.action, event.code ]
+    assert_equal({ "title" => "Conferir o forno", "area" => "producao", "owner" => "voce", "executors" => %w[ marina-demo heitor-demo ],
+      "recurrence" => "semanal", "duration_minutes" => 90, "tools" => [ "planilha" ], "pains" => [ "esquece de anotar" ], "maturity" => 2 },
+      event.particulars["after"])
+  end
+
+  test "makes an agent or an unattended run name the source of a process it records" do
+    %i[ agent unattended ].each do |who|
+      assert_raises(Brain::Error::Validation, who.to_s) do
+        acting_as(who) { Processes::Process.add(title: "Repor farinha", area: "producao", prov: "observado") }
+      end
+    end
+
+    process = acting_as(:agent) { Processes::Process.add(title: "Repor farinha", area: "producao", **provenance_of(:agent)) }
+    assert_equal [ "observado", "SRC-0001" ], [ process.prov, process.source ]
+  end
+
+  test "refuses what Brain 2's validation refuses, and records nothing" do
+    [
+      [ Brain::Error::NotFound, { area: "confeitaria" } ],
+      [ Brain::Error::Validation, { recurrence: "anual" } ],
+      [ Brain::Error::Validation, { recurrence: "sob-demanda" } ],
+      [ Brain::Error::Validation, { recurrence: "por-evento", per_month: 0 } ],
+      [ Brain::Error::Validation, { per_month: -2 } ],
+      [ Brain::Error::Validation, { duration: "uma hora" } ],
+      [ Brain::Error::Validation, { duration: "0m" } ],
+      [ Brain::Error::Validation, { maturity: 6 } ],
+      [ Brain::Error::Validation, { maturity: 0 } ],
+      [ Brain::Error::Validation, { title: " " } ],
+      [ Brain::Error::Validation, { title: "Primeira\u2028segunda" } ]
+    ].each do |error, changes|
+      assert_raises(error, changes.inspect) do
+        acting_as(:owner) { Processes::Process.add(**{ title: "Repor farinha", area: "producao" }.merge(changes)) }
+      end
+    end
+
+    assert_empty Processes::Process.where.not(id: [ processes_processes(:levain).id, processes_processes(:caixa).id ])
+    assert_empty Event.all
+  end
+
+  test "revises a process with what changed, before and after, and records nothing when nothing changed" do
+    process = processes_processes(:caixa)
+
+    acting_as(:owner) { process.revise(recurrence: "mensal", executors: [ "sonia-demo" ], note: "a contadora fecha no dia 5") }
+    assert_equal [ "mensal", [ "sonia-demo" ], [ "a contadora fecha no dia 5" ] ], [ process.recurrence, process.executor_slugs, process.notes ]
+    assert_equal 0.75, process.hours_per_month
+
+    event = process.events.sole
+    assert_equal "process_revised", event.action
+    assert_equal({ "recurrence" => "sob-demanda", "executors" => [] }, event.particulars["before"].except("notes"))
+    assert_equal({ "recurrence" => "mensal", "executors" => [ "sonia-demo" ] }, event.particulars["after"].except("notes"))
+
+    assert_no_difference -> { Event.count } do
+      acting_as(:owner) { process.revise(recurrence: "mensal") }
+    end
+  end
+
+  test "retires a process with a reason, as the owner's act, and reinstates it" do
+    process = processes_processes(:levain)
+
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { process.retire(reason: " ") } }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { process.retire(reason: "virou máquina") } }
+    assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { process.retire(reason: "virou máquina") } }
+    assert_equal "ativo", process.reload.status
+
+    acting_as(:relay) { process.retire(reason: "virou máquina") }
+    assert_equal [ "aposentado", "virou máquina" ], [ process.status, process.retired_reason ]
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { process.revise(title: "Outro") } }
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { process.retire(reason: "de novo") } }
+
+    acting_as(:owner) { process.reinstate }
+    assert_equal [ "ativo", nil ], [ process.status, process.retired_reason ]
+    assert_equal %w[ process_retired process_reinstated ], process.events.order(:id).pluck(:action)
+    assert_equal({ "status" => "aposentado", "retired_reason" => "virou máquina" }, process.events.last.particulars["before"])
+  end
+
+  test "finds a process by any form of its code" do
+    assert_equal processes_processes(:levain), Processes::Process.find_by_code!("proc-91")
+  end
+end

@@ -23,6 +23,22 @@ pt-BR:
     resolve:
       not_found: "pessoa '%{value}' não encontrada — registre a pessoa primeiro"
       ambiguous: "'%{value}' é ambíguo: %{candidates} — pergunte ao dono"
+  areas:
+    resolve:
+      not_found: "área '%{value}' não cadastrada — cadastre a área primeiro (cadastradas: %{known})"
+      none: "nenhuma"
+      ambiguous: "a área '%{value}' é ambígua: %{candidates}"
+    refusals:
+      slug_invalid: "%{action}: '%{value}' não serve de identificador — use letras minúsculas sem acento, números e hífens (ex.: producao)"
+      slug_taken: "%{action}: a área '%{slug}' já existe — mude a que existe"
+      name_blank: "%{action}: o nome da área não pode ficar vazio"
+  doc_links:
+    refusals:
+      kind_invalid: "%{action}: tipo de documento '%{value}' não existe — use %{kinds}"
+      ref_blank: "%{action}: diga onde está o documento (link, id do Drive ou código do original)"
+      target_missing: "%{action}: '%{value}' não é um processo nem uma oportunidade que existe"
+      watch_kind: "%{action}: só %{kinds} são acompanhados"
+      watch_drive: "%{action}: acompanhar pede um documento do Drive (link ou id); recebi '%{value}'"
   activerecord:
     errors:
       models:
@@ -306,6 +322,7 @@ pt-BR:
     diff:
       goal_added: "%{code} goal criado: %{title}"
       project_added: "%{code} projeto criado sob %{goal}: %{title}"
+      deliverable_added: "%{code} entregável criado sob %{project}: %{title}"
       revised: "%{code} editado · %{changes}"
       change: "%{field}: %{before} → %{after}"
       removed: "%{code} %{kind} removido: %{title}"
@@ -322,6 +339,7 @@ pt-BR:
     reasons:
       goal_added: "novo goal"
       project_added: "novo projeto sob %{goal}"
+      deliverable_added: "novo entregável sob %{project}"
       revised: "edição de %{code}"
       removed: "remoção de %{code}"
     refusals:

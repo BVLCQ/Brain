@@ -26,6 +26,20 @@ class Project < ApplicationRecord
     end
   end
 
+  # A deliverable added behind the structural gate (an opportunity's promotion, Brain 2's `opportunity promote --level
+  # deliverable`): the same deliverable, with the PlanChange that records the owner's approval, as Brain 2 wrote its
+  # PLANNING/log.md line.
+  def plan_deliverable(title:, reason: nil, evidence: nil)
+    PlanChange.gate("deliverable_added")
+
+    transaction do
+      deliverable = add_deliverable(title:)
+      PlanChange.record(node: deliverable, kind: "added", diff: I18n.t("planning.diff.deliverable_added", code: deliverable.code, project: code, title: deliverable.title),
+        reason: reason.presence || I18n.t("planning.reasons.deliverable_added", project: code), evidence:)
+      deliverable
+    end
+  end
+
   def plan_deliverables
     deliverables.sort_by(&:code_number)
   end

@@ -75,7 +75,8 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
     [
       "class Batch < Brain::Extensions::Record; end", "Brain::Extensions.registry", "Batches::Batch.first", "Batch.first",
       "Rails.logger.info(\"ok\")", "I18n.t(\"batches.nav.label\")", "extend ActiveSupport::Concern", "Time.current",
-      "belongs_to :batch, class_name: \"Batches::Batch\"", "puts \"Task\"", "# Task.find(1)", "task.public_send(:code)"
+      "belongs_to :batch, class_name: \"Batches::Batch\"", "puts \"Task\"", "# Task.find(1)", "task.public_send(:code)",
+      "Batch.bake(title:, **fields)"
     ].each { |code| assert_empty offences_in(code, own: "Batches", others: %w[ Other ]), code }
   end
 
@@ -196,7 +197,7 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
         end
 
         def class_name_argument(node)
-          node.arguments&.arguments&.grep(Prism::KeywordHashNode)&.flat_map(&:elements)
+          node.arguments&.arguments&.grep(Prism::KeywordHashNode)&.flat_map(&:elements)&.grep(Prism::AssocNode)
             &.find { it.key.is_a?(Prism::SymbolNode) && it.key.unescaped == "class_name" && it.value.is_a?(Prism::StringNode) }
             &.value&.unescaped
         end

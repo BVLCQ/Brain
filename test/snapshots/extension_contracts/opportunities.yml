@@ -1,0 +1,25 @@
+---
+commands:
+- opportunities.update
+events:
+- opportunity_added
+- opportunity_revised
+- opportunity_renamed
+- opportunity_status_changed
+- opportunity_scored
+- opportunity_evidenced
+- opportunity_promoted
+records:
+  opportunity:
+  - code
+  - title
+  - status
+  - kind
+  - area_slug
+  - goal_code
+  - project_code
+  - deliverable_code
+  - score
+slots:
+  record_tab:
+  - opportunity

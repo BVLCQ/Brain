@@ -1,0 +1,59 @@
+require "test_helper"
+
+# What an official extension reaches of the Core through the public API (N-02, spec/11 §5.1): whether an extension is
+# on, another extension's record as its exports show it, areas and people by any name, and the planning tree, which it
+# grows only behind the Core's structural gate (P1-14).
+class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
+  include TaskTestHelper
+
+  test "says whether an extension is on" do
+    assert_not Brain::Extensions.on?("processes")
+    acting_as(:owner) { extensions(:processes).turn_on }
+    assert Brain::Extensions.on?(:processes)
+    assert_not Brain::Extensions.on?("loaves")
+  end
+
+  test "finds another extension's record by any form of its code, showing only the fields its manifest exports" do
+    acting_as(:owner) { extensions(:processes).turn_on }
+
+    record = Brain::Extensions.find_record("proc-91")
+    assert_equal({ "code" => "PROC-0091", "title" => "Alimentar o levain", "area_slug" => "producao", "status" => "ativo", "hours_per_month" => 21.0 },
+      record)
+    assert record.frozen?
+    assert_nil Brain::Extensions.find_record("PROC-0404")
+    assert_nil Brain::Extensions.find_record("TASK-0901"), "a Core record is not an extension's"
+    assert_nil Brain::Extensions.find_record("não é código")
+  end
+
+  test "finds nothing of an extension that is off" do
+    assert_nil Brain::Extensions.find_record("PROC-0091")
+  end
+
+  test "resolves areas and people to the slugs an extension keeps" do
+    assert_equal "atendimento", Brain::Extensions::Areas.resolve("Balcao")
+    assert_equal "voce", Brain::Extensions::People.resolve("EU")
+    assert_equal "marina-demo", Brain::Extensions::People.resolve("Mari-demo")
+    assert_raises(Brain::Error::NotFound) { Brain::Extensions::Areas.resolve("confeitaria") }
+  end
+
+  test "reads a node of the plan by any form of its code" do
+    node = Brain::Extensions::Planning.node("P91.3")
+
+    assert_equal [ "PROJ-91.3", "deliverable", "Forno misto instalado", "GOAL-91", "PROJ-91" ], node.to_h.values_at(:code, :level, :title, :goal, :project)
+    assert_equal [ "goal", "GOAL-91", nil ], Brain::Extensions::Planning.node("G91").to_h.values_at(:level, :goal, :project)
+    assert_equal "project", Brain::Extensions::Planning.node("PROJ-92").level
+    assert_nil Brain::Extensions::Planning.node("GOAL-404")
+    assert_nil Brain::Extensions::Planning.node("TASK-0901")
+  end
+
+  test "adds a deliverable behind the gate, with its plan change" do
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Brain::Extensions::Planning.add("deliverable", under: "PROJ-92", title: "Panetone") } }
+    assert_empty PlanChange.all
+
+    node = acting_as(:owner) { Brain::Extensions::Planning.add("deliverable", under: "PROJ-92", title: "Panetone", reason: "pedido da Marina-demo") }
+
+    assert_equal [ "PROJ-92.3", "deliverable", "GOAL-91", "PROJ-92" ], node.to_h.values_at(:code, :level, :goal, :project)
+    assert_equal "2026-12-14 · PROJ-92.3 entregável criado sob PROJ-92: Panetone · pedido da Marina-demo · evidência: — · aprovado: \"na sessão do dono\"",
+      PlanChange.sole.log_line
+  end
+end

@@ -60,8 +60,13 @@ module Brain
         if Codes::WIDTHS.key?(prefix)
           I18n.t("extensions.core")
         else
-          entries(:record_type).find { it.attributes[:prefix] == prefix }&.extension
+          record_type_with_prefix(prefix)&.extension
         end
+      end
+
+      # The record type numbered under a code prefix, if an extension registered one.
+      def record_type_with_prefix(prefix)
+        entries(:record_type).find { it.attributes[:prefix] == prefix }
       end
 
       def record_type_of(model_name)

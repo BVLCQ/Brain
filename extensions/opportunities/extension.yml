@@ -1,0 +1,23 @@
+# The owner's improvement opportunities (K-02, N-02): stages from ideia to entregue, ICE suggested then confirmed with
+# the rubric, the declared gain, and promotion into the plan behind the owner's gate. With `processes` on, an
+# opportunity also names the process it would improve.
+name: opportunities
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Oportunidades"
+requires: {}
+enhances:
+  processes: ">=1.0 <2"
+exports:
+  records:
+    opportunity: [code, title, status, kind, area_slug, goal_code, project_code, deliverable_code, score]
+  events: [opportunity_added, opportunity_revised, opportunity_renamed, opportunity_status_changed, opportunity_scored,
+    opportunity_evidenced, opportunity_promoted]
+  commands: [opportunities.update]
+  slots:
+    record_tab: [opportunity]
+reads: [areas, people, planning.read, processes.process]
+records: [opportunity]
+doors: {}
+routines: []
+egress: []

@@ -111,7 +111,13 @@ rule stops the boot. The public API is `Brain::Extensions`: the points, `Brain::
 record type, with codes and events), `Brain::Extensions::Event` (the frozen copy of an event a subscriber receives),
 `Brain::Extensions::MemoryProvider` (the memory contract and its `Recollection`), `Brain::Extensions::ImportRecord`
 (the frozen Brain 2 record an import entry receives), `Brain::Extensions.request` (the extension's one way to a
-host) and `Brain::Extensions::Refused`. Each registration keeps the
+host) and `Brain::Extensions::Refused`. An extension reads the Core
+through it too: `Brain::Extensions.on?` (whether an extension is on), `Brain::Extensions.find_record` (another
+extension's record by its code, as the frozen fields its manifest exports, or nothing while that extension is off),
+`Brain::Extensions.minutes` (a duration as people type it), `Brain::Extensions::Areas` and `Brain::Extensions::People`
+(slugs from any name the Core resolves) and `Brain::Extensions::Planning` (a node by its code, and adding one behind
+the structural gate, each level with its `PlanChange`). A record type's refusals and owner gates are worded from its
+extension's own locale scope (`opportunities.refusals`). Each registration keeps the
 rules of its point:
 
 - a record type is declared in `records`, and its code prefix (2 to 10 capital letters) is refused when the Core or
@@ -296,6 +302,8 @@ Official extensions ship in the release and update with it.
 
 ## 11. Tests
 
+- **Where the suites live.** Each official extension's suite is in `test/extensions/<name>/`, so `bin/rails test` runs
+  it with the Core's (P1-14). The matrix below runs those folders.
 - **The extension matrix.** Each official extension's suite runs with every official extension on, with each of its
   hard dependencies off (it stays off and nothing breaks), and with each `enhances` on and off.
 - **Contract snapshots** of every `exports` block. A change shows which extensions depend on it, and CI runs their

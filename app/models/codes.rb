@@ -2,10 +2,11 @@
 # (`TASK-0146`, `GOAL-1`, `PROJ-3.2`); the legacy ones (`A-0146`, `G1`, `P3.2`…) are accepted on input forever and
 # translated, never stored.
 module Codes
-  # Prefix → digits of zero padding (0 = none: plan nodes). The number grows past the width (`TASK-10000`).
+  # Prefix → digits of zero padding (0 = none: plan nodes). The number grows past the width (`TASK-10000`). An
+  # extension's record types bring their own prefixes (`PROC`, `OPP`), registered at boot (spec/11 §3).
   WIDTHS = {
-    "TASK" => 4, "DEC" => 4, "WIN" => 4, "PROP" => 4, "MSG" => 4, "PUB" => 4, "FOCUS" => 4, "PROC" => 4, "OPP" => 4,
-    "ASK" => 4, "FB" => 4, "SRC" => 4, "GOAL" => 0, "PROJ" => 0
+    "TASK" => 4, "DEC" => 4, "WIN" => 4, "PROP" => 4, "MSG" => 4, "PUB" => 4, "FOCUS" => 4, "ASK" => 4, "FB" => 4,
+    "SRC" => 4, "GOAL" => 0, "PROJ" => 0
   }.freeze
 
   # Brain 2's old forms (ids.LEGACY_LONG, plus the plan nodes' letters).

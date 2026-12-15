@@ -1,0 +1,26 @@
+# The bakery's processes (the `processes` extension). The codes sit at 91 and up, above anything a test creates from the
+# PROC sequence, which fixtures do not bump.
+levain:
+  code: PROC-0091
+  title: Alimentar o levain
+  area_slug: producao
+  owner_slug: heitor-demo
+  executor_slugs: ["heitor-demo", "marina-demo"]
+  recurrence: diaria
+  duration_minutes: 30
+  status: ativo
+  prov: declarado
+  source: painel
+
+caixa:
+  code: PROC-0092
+  title: Fechar o caixa
+  area_slug: financeiro
+  owner_slug: voce
+  executor_slugs: []
+  recurrence: sob-demanda
+  per_month: 8
+  duration_minutes: 45
+  status: ativo
+  prov: declarado
+  source: painel

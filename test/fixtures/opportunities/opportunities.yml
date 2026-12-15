@@ -1,0 +1,33 @@
+# The bakery's opportunities (the `opportunities` extension). The codes sit at 91 and up, above anything a test creates
+# from the OPP sequence, which fixtures do not bump.
+encomendas:
+  code: OPP-0091
+  title: Encomendas de Natal por mensagem
+  area_slug: atendimento
+  kind: novo-processo
+  problem: as encomendas de Natal chegam por telefone e se perdem no caderno do balcão
+  status: triagem
+  people: ["marina-demo"]
+  evidence: []
+  evidence_count: 0
+  prov: declarado
+  source: painel
+
+levain_automatico:
+  code: OPP-0092
+  title: Lembrete automático do levain
+  area_slug: producao
+  process_code: PROC-0091
+  kind: melhoria-de-processo
+  problem: o levain passa do ponto quando ninguém lembra de alimentar
+  status: priorizada
+  impact: 3
+  confidence: 4
+  ease: 5
+  ice_suggested: true
+  ice_reason: o caderno do forno mostra três perdas no mês
+  people: []
+  evidence: ["SRC-0001"]
+  evidence_count: 1
+  prov: observado
+  source: SRC-0001

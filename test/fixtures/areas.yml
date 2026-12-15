@@ -1,0 +1,15 @@
+# The bakery's areas ("Forno & Farinha", AGENTS.md). Fictional, reused forever.
+producao:
+  slug: producao
+  name: Produção
+  aliases: ["cozinha", "forno"]
+
+atendimento:
+  slug: atendimento
+  name: Atendimento
+  aliases: ["balcão"]
+
+financeiro:
+  slug: financeiro
+  name: Financeiro
+  aliases: ["contas"]

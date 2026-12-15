@@ -2,16 +2,37 @@ module Brain
   module Extensions
     # The base of an extension's record type (spec/11 §3). It inherits the Core's rules: a code from the prefix its
     # extension registered, never reused (C-04); every change recorded as an event, with presence and provenance from
-    # Current (ADR-0001).
+    # Current (ADR-0001); refusals worded from the extension's own locale scope (`opportunities.refusals`), and the
+    # owner's gate for its owner acts (ADR-0003 class 3).
     class Record < ApplicationRecord
       self.abstract_class = true
 
-      include Codeable, Eventable
+      include Codeable, Eventable, Refusable
 
-      # The registry is the one place a record type's prefix is declared (R13).
-      def self.code_prefix
-        Brain::Extensions.registry.record_type_of(name)&.attributes&.fetch(:prefix)
+      class << self
+        # The registry is the one place a record type's prefix is declared (R13).
+        def code_prefix
+          Brain::Extensions.registry.record_type_of(name)&.attributes&.fetch(:prefix)
+        end
+
+        # The extension's own locale scope: `opportunities.refusals` for Opportunities::Opportunity (R10).
+        def refusal_scope
+          "#{module_parent_name.underscore}.refusals"
+        end
+
+        # Who speaks comes from Current, which authentication sets, never from an argument (D-10, F-04): an agent or an
+        # unattended run speaking for itself.
+        def agent_voice?
+          ::Current.agent_voice?
+        end
+
+        # The owner in person, or an agent relaying him with his words (D-06).
+        def owner_voice?
+          ::Current.owner_voice?
+        end
       end
+
+      delegate :agent_voice?, :owner_voice?, to: :class
     end
   end
 end

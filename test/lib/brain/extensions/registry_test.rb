@@ -34,7 +34,7 @@ class Brain::Extensions::RegistryTest < ActiveSupport::TestCase
   test "refuses a code prefix the Core already uses" do
     points = points_for("batches", records: %w[ batch ])
 
-    %w[ TASK GOAL PROJ OPP FOCUS ].each do |prefix|
+    %w[ TASK GOAL PROJ ASK FOCUS ].each do |prefix|
       assert_refused(:prefix_taken) { points.record_type :batch, model: "Batches::Batch", prefix: }
     end
     assert_empty @registry.code_widths

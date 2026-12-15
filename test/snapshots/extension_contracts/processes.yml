@@ -1,0 +1,13 @@
+---
+events:
+- process_added
+- process_revised
+- process_retired
+- process_reinstated
+records:
+  process:
+  - code
+  - title
+  - area_slug
+  - status
+  - hours_per_month

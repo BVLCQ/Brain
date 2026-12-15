@@ -1,0 +1,17 @@
+# The processes of the owner's areas (K-02, N-02): who runs each one, how often and for how long, and so how many hours
+# a month it takes. Opportunities enhance it with the process an idea would improve.
+name: processes
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Processos"
+requires: {}
+enhances: {}
+exports:
+  records:
+    process: [code, title, area_slug, status, hours_per_month]
+  events: [process_added, process_revised, process_retired, process_reinstated]
+reads: [areas, people]
+records: [process]
+doors: {}
+routines: []
+egress: []

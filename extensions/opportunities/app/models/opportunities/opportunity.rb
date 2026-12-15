@@ -1,0 +1,170 @@
+module Opportunities
+  # An improvement opportunity (`OPP-0012`; Brain 2's `opportunity` commands, schema._validate_portfolio and
+  # state.Opportunity). It runs through the stages, ideia → triagem → priorizada → em-andamento → piloto → validando →
+  # entregue, with the laterals em-espera and descartada, which need a reason. Anyone present records an idea, and an
+  # agent records nothing else: every other stage is the owner's to choose, and em-andamento comes only with promotion
+  # into the plan (Promotable). ICE is suggested by an agent and confirmed by the owner (Rateable). The gain in hours is
+  # what was declared, and nothing estimates it. The process it would improve shows only while `processes` is on.
+  class Opportunity < Brain::Extensions::Record
+    include Promotable, Rateable
+
+    STATUSES = %w[ ideia triagem priorizada em-andamento piloto validando entregue em-espera descartada ].freeze
+    FIRST = "ideia"
+    LATERALS = %w[ em-espera descartada ].freeze
+    PROMOTED = "em-andamento"
+    CLOSED = %w[ entregue descartada ].freeze
+    KINDS = %w[ melhoria-de-processo novo-processo estruturante ].freeze
+
+    PROCESSES = "processes"
+    LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
+    EDITABLE = %i[ area process kind problem suggestion gain hours_saved goal people ].freeze
+
+    facts :added, :evidenced
+
+    validates :title, :area_slug, presence: true
+    validates :status, inclusion: { in: STATUSES }
+    validates :kind, inclusion: { in: KINDS }
+
+    class << self
+      # Brain 2's `opportunity add`: in ideia unless the owner's voice chooses another stage.
+      def add(title:, area:, status: FIRST, reason: nil, prov: nil, source: nil, occurred_on: nil, **fields)
+        fields.assert_valid_keys(*EDITABLE)
+
+        transaction do
+          opportunity = new(title: clean_title(:added, title), evidence: [], people: [])
+          opportunity.assign_fields(:added, area:, **fields)
+          opportunity.status = opportunity.next_status(:added, status, reason)
+          opportunity.save!
+
+          event = opportunity.track_event :added, prov:, source:, occurred_on:,
+            particulars: { after: opportunity.state.merge(status: opportunity.status).compact_blank, reason: reason.to_s.squish.presence }.compact
+          opportunity.update!(prov: event.prov, source: event.source)
+          opportunity
+        end
+      end
+
+      def clean_title(verb, value)
+        title = value.to_s.strip
+        title.present? && !title.match?(LINE_BREAK) ? title : raise(refusal(verb, :title_invalid, field: :title))
+      end
+    end
+
+    # Brain 2's `opportunity update`: what changed goes in the event, before and after. The plan nodes come only from
+    # the promotion, and the title from rename. A revision that changes nothing records nothing. Its inverse is the
+    # revision back to the `before` it records.
+    def revise(prov: nil, source: nil, occurred_on: nil, **fields)
+      fields.assert_valid_keys(*EDITABLE)
+
+      transaction do
+        before = state
+        assign_fields(:revised, **fields)
+
+        if changed?
+          save!
+          after = state
+          changed = before.keys.reject { before[it] == after[it] }
+          track_event :revised, prov:, source:, occurred_on:, particulars: { before: before.slice(*changed), after: after.slice(*changed) }
+        end
+      end
+    end
+
+    # A new title, with its own event, so what follows the title (the opportunity's Drive folder, spec/11 §5.3) hears
+    # it. Its inverse is renaming it back.
+    def rename(title, prov: nil, source: nil, occurred_on: nil)
+      title = self.class.clean_title(:renamed, title)
+
+      if title != self.title
+        transaction do
+          before = self.title
+          update!(title:)
+          track_event :renamed, prov:, source:, occurred_on:, particulars: { before:, after: title }
+        end
+      end
+    end
+
+    # Brain 2's `opportunity status`. A move to where it already is records nothing. Its inverse is the move back.
+    def change_status(status, reason: nil, prov: nil, source: nil, occurred_on: nil)
+      status = next_status(:status_changed, status, reason)
+
+      if status != self.status
+        transaction do
+          before = self.status
+          update!(status:)
+          track_event :status_changed, prov:, source:, occurred_on:, particulars: { before:, after: status, reason: reason.to_s.squish.presence }.compact
+        end
+      end
+    end
+
+    # Brain 2's `opportunity evidence`: one more source that backs the opportunity. Each source is kept once, and every
+    # sighting counts. Evidence only accumulates, so it has no inverse.
+    def add_evidence(source:, prov: nil, occurred_on: nil)
+      source = source.to_s.strip.presence || refuse_to(:evidenced, :source_required, field: :source)
+
+      transaction do
+        update!(evidence: (evidence + [ source ]).uniq, evidence_count: evidence_count + 1)
+        track_event :evidenced, prov:, source:, occurred_on:, particulars: { evidence: source, count: evidence_count }
+      end
+    end
+
+    # The process it would improve, as `processes` exports it, while that extension is on (spec/11 §5.2): the link is
+    # kept while it is off, and shows again when it comes back.
+    def linked_process
+      Brain::Extensions.find_record(process_code) if process_code
+    end
+
+    # The stage a move lands on, or the refusal (schema._validate_portfolio): a stage that exists, em-andamento only
+    # once promoted, a reason for the laterals, and any stage but ideia in the owner's voice only.
+    def next_status(verb, status, reason)
+      status = status.to_s
+      refuse_to(verb, :status_invalid, field: :status, value: status, statuses: STATUSES.join(", ")) unless status.in?(STATUSES)
+      refuse_to(verb, :promotion_required, field: :status) if status == PROMOTED && !promoted?
+      refuse_to(verb, :reason_required, field: :reason, status:) if status.in?(LATERALS) && reason.blank?
+      require_owner_gate(verb, :status_gate) unless status == FIRST
+      status
+    end
+
+    # What the events record as its state.
+    def state
+      { title:, area: area_slug, process: process_code, kind:, problem:, suggestion:, gain:, hours_saved:, goal: goal_code, people: }
+    end
+
+    def assign_fields(verb, **fields)
+      self.area_slug = Brain::Extensions::Areas.resolve(fields[:area]) if fields.key?(:area)
+      self.process_code = linkable_process(verb, fields[:process]) if fields.key?(:process)
+      self.kind = clean_kind(verb, fields[:kind]) if fields.key?(:kind)
+      self.problem = fields[:problem].to_s.strip.presence if fields.key?(:problem)
+      self.suggestion = fields[:suggestion].to_s.strip.presence if fields.key?(:suggestion)
+      self.gain = fields[:gain].to_s.strip.presence if fields.key?(:gain)
+      self.hours_saved = declared_hours(verb, fields[:hours_saved]) if fields.key?(:hours_saved)
+      self.goal_code = intended_goal(verb, fields[:goal]) if fields.key?(:goal)
+      self.people = Array(fields[:people]).compact_blank.map { Brain::Extensions::People.resolve(it) }.uniq if fields.key?(:people)
+    end
+
+    private
+      # Another extension's record, by its code, only while that extension is on (spec/11 §5.4).
+      def linkable_process(verb, value)
+        if value.present?
+          refuse_to(verb, :processes_off, field: :process) unless Brain::Extensions.on?(PROCESSES)
+          Brain::Extensions.find_record(value)&.fetch("code") || refuse_to(verb, :process_missing, field: :process, value:)
+        end
+      end
+
+      def clean_kind(verb, value)
+        value.to_s.in?(KINDS) ? value.to_s : refuse_to(verb, :kind_invalid, field: :kind, value:, kinds: KINDS.join(", "))
+      end
+
+      # The gain in hours a month is declared, never estimated (portfolio.gain_hours): a number from zero, or nothing.
+      def declared_hours(verb, value)
+        hours = Float(value, exception: false) unless value.nil? || value == true || value == false
+        value.nil? || (hours && hours >= 0) ? hours : refuse_to(verb, :hours_invalid, field: :hours_saved)
+      end
+
+      # The goal an idea aims at, before any promotion: it must exist.
+      def intended_goal(verb, value)
+        if value.present?
+          node = Brain::Extensions::Planning.node(value)
+          node&.level == "goal" ? node.code : refuse_to(verb, :goal_missing, field: :goal, value:)
+        end
+      end
+  end
+end
