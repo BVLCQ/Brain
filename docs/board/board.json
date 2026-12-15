@@ -5,30 +5,28 @@
     {
       "id": "entrar",
       "title": "Entrar (link de uso único)",
-      "route": "/sessao/[codigo]",
+      "route": "/session/new",
       "access": "public",
-      "status": "planned",
+      "status": "live",
       "purpose": "The launcher (app icon or install) opens the browser on a one-time link; Brain sets the owner's session and goes to Início, or to the setup wizard on first run.",
       "states": [
-        "link válido → redireciona",
-        "expirado ou já usado"
+        "código válido → redireciona para /",
+        "sem código, já usado ou errado → 401 \"Entre pelo ícone do Brain\""
       ],
       "rules": [
         "Only loopback hosts; foreign Origin refused (L-01, L-02).",
-        "No password: single user, one-time code → HttpOnly SameSite=Strict cookie."
+        "No password: single user, one-time code → HttpOnly SameSite=Strict cookie.",
+        "The launcher opens GET /session/new?code=…; a valid code redirects to /, any other answers 401.",
+        "Development and test only: /dev/session signs the demo owner in; production has no such route."
       ],
       "layout": [
         {
           "kind": "heading",
-          "text": "Brain"
+          "text": "Entre pelo ícone do Brain"
         },
         {
           "kind": "text",
-          "text": "Abrindo o seu Brain…"
-        },
-        {
-          "kind": "empty",
-          "text": "Link expirado ou já usado: abra o Brain pelo ícone de novo."
+          "text": "Para usar o Brain, abra-o pelo ícone do app. Cada entrada vale uma vez; se esta já foi usada, abra o Brain de novo."
         }
       ]
     },

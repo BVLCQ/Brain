@@ -78,6 +78,18 @@ class BoardTest < ActiveSupport::TestCase
     end
   end
 
+  test "the sign-in page is live on the board with its real route and pt-BR copy" do
+    screen = @screens.fetch("entrar")
+    text = layout_text(screen)
+
+    assert_equal "/session/new", screen["route"]
+    assert_equal "live", screen["status"]
+    assert_equal({ controller: "sessions", action: "create" },
+      Rails.application.routes.recognize_path(screen["route"], method: :get))
+    %w[title body].each { |key| assert_includes text, I18n.t("sessions.required.#{key}", locale: :"pt-BR") }
+    assert_no_match(/expirado/, [ text, *screen["states"] ].join("\n"))
+  end
+
   test "the installed app's offline page is on the board" do
     offline = @board.fetch("screens").find { |screen| layout_text(screen).include?("O Brain está parado") }
 
