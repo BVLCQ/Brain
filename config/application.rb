@@ -41,5 +41,9 @@ module Brain
     # config.eager_load_paths << Rails.root.join("extras")
     config.i18n.default_locale = :"pt-BR"
     config.i18n.available_locales = [ :"pt-BR", :en ]
+
+    # The bakery-demo preview signs its demo owner in on arrival (Q-09 A). Only the preview's environment sets
+    # BRAIN_PREVIEW=1; without it, a run of any environment has no such switch.
+    config.x.preview = ENV["BRAIN_PREVIEW"] == "1"
   end
 end

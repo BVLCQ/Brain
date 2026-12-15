@@ -45,6 +45,13 @@ module ActiveSupport
   end
 end
 
+# Brain answers loopback names only (spec/01 §8), so every integration session talks to 127.0.0.1.
+class ActionDispatch::IntegrationTest
+  def create_session(app)
+    super.tap { it.host! "127.0.0.1" }
+  end
+end
+
 # The task fixtures are read on Monday 14 December 2026, in the zone set below (test/fixtures/tasks.yml).
 module TaskTestHelper
   extend ActiveSupport::Concern

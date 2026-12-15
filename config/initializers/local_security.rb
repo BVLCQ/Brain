@@ -1,0 +1,47 @@
+# Local security (spec/01 §8). Brain binds 127.0.0.1 (config/puma.rb); here only loopback names reach it, and only its
+# own pages may call it, which refuses DNS rebinding and cross-site calls.
+
+# Refuses a request whose Origin is not the app's own. A request without an Origin (an agent, the CLI, a same-origin
+# GET) passes: the browser attaches one to every cross-site call it makes on a page's behalf. The scheme is not
+# compared, because a TLS-terminating proxy (the preview's) makes the app's own scheme unreliable.
+class ForeignOriginGuard
+  def initialize(app)
+    @app = app
+  end
+
+  def call(env)
+    request = ActionDispatch::Request.new(env)
+
+    if request.origin.nil? || same_origin?(request.origin, request.raw_host_with_port)
+      @app.call(env)
+    else
+      [ 403, { "content-type" => "text/plain" }, [] ]
+    end
+  end
+
+  private
+    def same_origin?(origin, host)
+      origin = URI.parse(origin)
+      own = URI.parse("#{origin.scheme}://#{host}")
+
+      origin.host.present? && origin.host.casecmp?(own.host) && origin.port == own.port
+    rescue URI::Error
+      false
+    end
+end
+
+Rails.application.configure do
+  # The whole loopback block (/8), written from its first address so no other address is spelled out in the code.
+  config.hosts = [ "localhost", IPAddr.new("127.0.0.1").mask(8), IPAddr.new("::1") ]
+
+  # The preview's own names live only in its environment (ADR-0009 §7), behind the preview switch, never in an install.
+  config.hosts += ENV.fetch("BRAIN_PREVIEW_HOSTS", "").split(",").map(&:strip).compact_blank if config.x.preview
+
+  # The deploy check reaches /up and /release by the container's address; neither page shows anything of the owner.
+  config.host_authorization = { exclude: ->(request) { request.path.in?(%w[ /up /release ]) } }
+
+  config.middleware.insert_after ActionDispatch::HostAuthorization, ForeignOriginGuard
+
+  # The owner's session: signed and encrypted, out of reach of scripts, and never sent on a cross-site request.
+  config.session_store :cookie_store, key: "_brain_session", httponly: true, same_site: :strict
+end

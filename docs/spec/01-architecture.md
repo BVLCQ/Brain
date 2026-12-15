@@ -167,11 +167,25 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 
 - Bind `127.0.0.1` only. `config.hosts` allows only loopback names, and requests with a foreign `Origin` are
   refused. This blocks DNS rebinding and cross-site calls.
+  - A request with no `Origin` (an agent, the CLI) passes. An `Origin` passes only when its host and port are the
+    request's own `Host`; the scheme is not compared, because a TLS-terminating proxy hides it.
+  - `/up` and `/release` answer any `Host`, because the deploy check reaches them by the container's address.
+    Neither shows anything of the owner.
 - **Owner session.** The launcher (app icon) mints a one-time code into a 0600 file in the data directory, and
   opens `/session/new?code=…`. The app exchanges the code for a signed, `HttpOnly`, `SameSite=Strict` cookie. A
   process that cannot read the owner's files cannot become the owner. Development has a dev-only sign-in route.
+  - The code lives in `<data dir>/launch-code` (`LaunchCode`). Any code offered, right or wrong, consumes the file,
+    so a guess gets no second try. A file that others can read is refused.
+  - The session is Rails's encrypted cookie session, and it gives the request the presence `owner` (L-02). JSON
+    actions also accept an agent's bearer token. A page without either answers 401 with a pointer to the app icon.
+  - `GET /dev/session` signs in as the demo owner in development and test only. `dev_routes_test` proves the
+    production route set has no `/dev` route.
+  - **The preview** (Q-09 A). `BRAIN_PREVIEW=1` signs the demo owner in on arrival, and `BRAIN_PREVIEW_HOSTS`
+    (comma-separated) adds the preview's own host names. Both are read only when that variable is set. Only the
+    preview's environment sets it, never an install, and a run without it has no such switch.
 - CSRF is on for every form. Every response sends `frame-ancestors 'none'`, and a strict CSP allows no inline
-  script.
+  script. The importmap's inline tags carry the request's nonce. The policy is written outermost, so public files,
+  error pages and refusals carry it too.
 - Agents use bearer **access tokens**. They are minted per connected harness by "Conectar", stored as digests,
   scoped (`read`, `write`, `relay-approvals`), revocable and listed under Configurações › Agentes. Auto-sync gets a
   fresh token per run, with presence `unattended`.

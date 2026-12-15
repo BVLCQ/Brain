@@ -6,5 +6,7 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   # A Credential's value is write-only (ADR-0004). Listed here, it is filtered before the model is ever loaded.
-  "credential.value"
+  "credential.value",
+  # The launcher's one-time sign-in code (spec/01 §8), matched whole so other codes (TASK-0146) stay in the log.
+  /\Acode\z/
 ]

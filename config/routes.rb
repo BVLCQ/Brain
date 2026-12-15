@@ -8,6 +8,15 @@ Rails.application.routes.draw do
   # The release this build was made from, for the preview's deploy check (ADR-0009 §7).
   get "release" => "releases#show"
 
+  # The launcher's one-time code opens the owner's session (spec/01 §8); the app icon opens it, so it answers a GET.
+  get "session/new" => "sessions#create", as: :new_session
+
+  # Development and test only: signs the demo owner in for live evidence. Production has no such route
+  # (test/static/dev_routes_test.rb).
+  if Rails.env.local?
+    get "dev/session" => "dev/sessions#create", as: :dev_session
+  end
+
   resources :command_probes, only: %i[ index create ]
   match "/mcp", to: BrainMcp::Endpoint, via: :all
 

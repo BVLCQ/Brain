@@ -1,0 +1,152 @@
+require "test_helper"
+
+# The owner's session (spec/01 §8, L-02): the launcher's one-time code, the development sign-in and the preview switch.
+class OwnerSessionTest < ActionDispatch::IntegrationTest
+  class PresencesController < ApplicationController
+    def show
+      render plain: Current.presence.to_s
+    end
+  end
+
+  setup do
+    @data_dir = Dir.mktmpdir
+    @previous_data_dir = ENV["BRAIN_DATA_DIR"]
+    ENV["BRAIN_DATA_DIR"] = @data_dir
+  end
+
+  teardown do
+    @previous_data_dir ? ENV["BRAIN_DATA_DIR"] = @previous_data_dir : ENV.delete("BRAIN_DATA_DIR")
+    FileUtils.remove_entry(@data_dir)
+  end
+
+  test "exchanges the launcher's code for the owner's session" do
+    get new_session_path(code: LaunchCode.mint)
+
+    assert_redirected_to "/"
+    get command_probes_path
+    assert_response :success
+  end
+
+  test "sets the session cookie HttpOnly and SameSite=Strict" do
+    get new_session_path(code: LaunchCode.mint)
+
+    cookie = session_cookie
+    assert cookie, "no session cookie was set"
+    assert_match(/;\s*httponly/i, cookie)
+    assert_match(/;\s*samesite=strict/i, cookie)
+  end
+
+  test "refuses a code already used" do
+    code = LaunchCode.mint
+    get new_session_path(code:)
+    reset!
+
+    get new_session_path(code:)
+
+    assert_response :unauthorized
+    get command_probes_path
+    assert_response :unauthorized
+  end
+
+  test "refuses a wrong code and burns the real one" do
+    code = LaunchCode.mint
+
+    get new_session_path(code: "#{code}x")
+    assert_response :unauthorized
+    get command_probes_path
+    assert_response :unauthorized
+
+    get new_session_path(code:)
+    assert_response :unauthorized
+  end
+
+  test "refuses a missing code" do
+    LaunchCode.mint
+
+    get new_session_path
+
+    assert_response :unauthorized
+    assert_select "h1", I18n.t("sessions.required.title")
+    assert LaunchCode.path.exist?
+  end
+
+  test "signs the demo owner in at /dev/session in development and test" do
+    get dev_session_path
+
+    assert_redirected_to "/"
+    assert_match(/;\s*samesite=strict/i, session_cookie)
+    get command_probes_path
+    assert_response :success
+  end
+
+  test "keeps the owner's pages behind the session" do
+    get command_probes_path
+
+    assert_response :unauthorized
+    assert_select "h1", I18n.t("sessions.required.title")
+    assert_select "p", I18n.t("sessions.required.body")
+  end
+
+  test "lets no forged bearer header past the owner's pages" do
+    get command_probes_path, headers: { "Authorization" => "Bearer forjado" }
+
+    assert_response :unauthorized
+  end
+
+  test "answers JSON with neither a session nor a valid token as unauthorized" do
+    get command_probes_path(format: :json), headers: { "Authorization" => "Bearer forjado" }
+
+    assert_response :unauthorized
+    body = JSON.parse(response.body)
+    refute body["ok"]
+    assert_equal "unauthorized", body.dig("error", "code")
+    assert_equal I18n.t("sessions.required.body"), body.dig("error", "message")
+  end
+
+  test "gives the owner's presence to a request on the owner's session" do
+    with_presence_routes do
+      get "/presence"
+      assert_response :unauthorized
+
+      get "/session/new", params: { code: LaunchCode.mint }
+      get "/presence"
+      assert_equal "owner", response.body
+    end
+  end
+
+  test "signs the demo owner in on arrival when the preview switch is on" do
+    with_preview do
+      get command_probes_path
+      assert_response :success
+      assert_match(/;\s*samesite=strict/i, session_cookie)
+    end
+  end
+
+  test "keeps the preview switch off unless BRAIN_PREVIEW is set" do
+    refute Rails.configuration.x.preview
+  end
+
+  private
+    def session_cookie
+      Array(response.headers["set-cookie"]).flat_map { it.split("\n") }.find { it.start_with?("_brain_session=") }
+    end
+
+    def with_preview
+      before = Rails.configuration.x.preview
+      Rails.configuration.x.preview = true
+      yield
+    ensure
+      Rails.configuration.x.preview = before
+    end
+
+    def with_presence_routes(&)
+      with_routing do |routes|
+        routes.draw do
+          get "session/new" => "sessions#create"
+          get "presence" => "owner_session_test/presences#show"
+        end
+
+        yield
+      end
+    end
+end

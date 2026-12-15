@@ -35,6 +35,7 @@ class McpAndCommandLayerTest < ActionDispatch::IntegrationTest
 
   test "serves HTML and JSON from the same controller action" do
     with_probe_tokens do
+      get "/dev/session"
       get "/command_probes"
       assert_response :success
       assert_equal "CommandProbesController#index", response.headers["X-Brain-Controller"]
@@ -137,6 +138,7 @@ class McpAndCommandLayerTest < ActionDispatch::IntegrationTest
       assert_equal "forbidden_presence", denied.dig("error", "code")
 
       # HTML reflects the MCP write immediately
+      get "/dev/session"
       get "/command_probes"
       assert_response :success
       assert_includes response.body, "Separar fermento natural"
