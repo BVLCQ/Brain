@@ -1,0 +1,39 @@
+# The inbox (Brain 2's `raw archive`, spec/07 §2): an original waits there until the agent writes its artifact, and is
+# then marked processed. Returning it to the inbox undoes processing and discarding alike.
+module Original::Processable
+  extend ActiveSupport::Concern
+
+  included do
+    scope :inbox, -> { where(status: "inbox") }
+    # What the pipeline reads next (`brain_inbox.list`).
+    scope :awaiting_artifact, -> { inbox.where.missing(:artifact) }
+  end
+
+  def process(prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:processed, :not_in_inbox, status:) unless inbox?
+    refuse_to(:processed, :artifact_required) unless artifact
+
+    transaction do
+      update!(status: "processed")
+      track_event :processed, prov:, source:, occurred_on:
+    end
+  end
+
+  def return_to_inbox(prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:returned, :already_in_inbox) if inbox?
+
+    transaction do
+      before = { status:, reason: discard_reason }.compact
+      update!(status: "inbox", discard_reason: nil)
+      track_event :returned, particulars: { before: }, prov:, source:, occurred_on:
+    end
+  end
+
+  def inbox?
+    status == "inbox"
+  end
+
+  def processed?
+    status == "processed"
+  end
+end

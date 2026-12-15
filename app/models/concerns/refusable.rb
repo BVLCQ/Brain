@@ -12,6 +12,6 @@ module Refusable
 
   private
     def refuse_to(verb, key, field: nil, **interpolations)
-      raise self.class.refusal(verb, key, field:, code:, **interpolations)
+      raise self.class.refusal(verb, key, field:, code: try(:code), **interpolations)
     end
 end

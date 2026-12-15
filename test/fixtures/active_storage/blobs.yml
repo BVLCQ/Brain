@@ -1,0 +1,5 @@
+# The files of the bakery's originals (test/fixtures/originals.yml), uploaded to the test Disk service.
+<% %w[ reuniao_obra:reuniao-da-obra planta_reforma:planta-da-reforma receitas_natal:receitas-de-natal slack_forno:slack-forno-e-farinha manual_forno:manual-do-forno ].each do |pair| %>
+<% original, name = pair.split(":") %>
+<%= original %>_file: <%= ActiveStorage::FixtureSet.blob filename: "#{name}.md", content_type: "text/markdown" %>
+<% end %>

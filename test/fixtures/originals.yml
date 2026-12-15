@@ -1,0 +1,41 @@
+# The bakery's originals ("Forno & Farinha", AGENTS.md). Fictional, reused forever. Each file is a fixture in
+# test/fixtures/files, attached through test/fixtures/active_storage. The codes sit at 0901 and up, above anything a test
+# creates from the SRC sequence, which fixtures do not bump.
+<% sha = ->(name) { Digest::SHA256.file(Rails.root.join("test/fixtures/files", name)).hexdigest } %>
+reuniao_obra:
+  code: SRC-0901
+  kind: meetings
+  status: processed
+  captured_at: 2026-12-10 10:00:00 -03:00
+  sha256: <%= sha.("reuniao-da-obra.md") %>
+
+planta_reforma:
+  code: SRC-0902
+  kind: documents
+  status: processed
+  captured_at: 2026-12-08 09:00:00 -03:00
+  sha256: <%= sha.("planta-da-reforma.md") %>
+
+receitas_natal:
+  code: SRC-0903
+  kind: documents
+  status: processed
+  captured_at: 2026-12-09 16:30:00 -03:00
+  sha256: <%= sha.("receitas-de-natal.md") %>
+
+slack_forno:
+  code: SRC-0904
+  kind: slack
+  status: inbox
+  captured_at: 2026-12-14 08:00:00 -03:00
+  sha256: <%= sha.("slack-forno-e-farinha.md") %>
+  key: slack-forno-e-farinha
+  content_hash: <%= Digest::SHA256.hexdigest("heitor-demo: a massa madre está pronta para amanhã") %>
+
+manual_forno:
+  code: SRC-0905
+  kind: documents
+  status: inbox
+  reference: true
+  captured_at: 2026-12-11 14:00:00 -03:00
+  sha256: <%= sha.("manual-do-forno.md") %>

@@ -1,0 +1,114 @@
+# The agent's extraction of an original (spec/02 §4; Brain 2's `artifact`): its kind, title and summary (untrusted
+# Markdown, E-22), the people and plan nodes it concerns, and the deliverable it supports. With its original it is one
+# document, read under the Original and Resumo tabs (E-17), and a deliverable lists only the artifacts linked to it,
+# never its project's whole list (L-05; Brain 2's linked.py, fixed in 2.62.0).
+#
+# Plan nodes are held by code until P1-13 brings Project and Deliverable, which turns them into references and checks
+# that they exist.
+class Artifact < ApplicationRecord
+  include Eventable, Refusable
+
+  KINDS = %w[ reuniao documento nota conector ].freeze
+  # Brain 2's `--kind` took the accented spelling too (rawsort.KIND_FOLDER).
+  KIND_SPELLINGS = { "reunião" => "reuniao" }.freeze
+
+  facts :written
+
+  belongs_to :original
+  has_many :artifact_people, dependent: :destroy
+  has_many :people, through: :artifact_people
+
+  validates :kind, inclusion: { in: KINDS }
+  validates :title, presence: true
+  validates :original_id, uniqueness: true
+  validate :deliverable_within_projects
+
+  # A plan node by any form of its code; a value that is no code lists nothing.
+  scope :of_deliverable, ->(code) { (code = Codes.parse(code)) ? where(deliverable_code: code) : none }
+  scope :of_project, ->(code) {
+    if (code = Codes.parse(code))
+      where("EXISTS (SELECT 1 FROM json_each(artifacts.project_codes) WHERE json_each.value = ?)", code)
+    else
+      none
+    end
+  }
+
+  class << self
+    # Brain 2's `artifact`: one per original (an original that has one is skipped), sourced to its original. The
+    # deliverable's project comes along with it. An agent states its provenance, as for every fact.
+    def write(original:, kind:, title:, summary: nil, people: [], projects: [], deliverable: nil, occurred_on: nil, prov: nil,
+      source: nil)
+      original = original.is_a?(Original) ? original : Original.find_by_code!(original)
+      kind = KIND_SPELLINGS.fetch(kind.to_s, kind.to_s)
+      refuse_unwritable(original, kind)
+
+      deliverable = deliverable.presence && deliverable_code(deliverable)
+      projects = Array(projects).map { project_code(it) }
+      projects |= [ Codes.split(deliverable).first ] if deliverable
+      people = Array(people).map { Person.resolve(it) }
+
+      transaction do
+        artifact = create!(original:, kind:, title:, summary:, project_codes: projects, deliverable_code: deliverable,
+          occurred_on: occurred_on || original.captured_at.in_time_zone(Current.zone).to_date)
+        people.each { artifact.artifact_people.create!(person: it) }
+
+        event = artifact.track_event :written, prov:, source: source || original.code, occurred_on:, particulars: artifact.state
+        artifact.tap { it.update!(prov: event.prov, source: event.source) }
+      end
+    end
+
+    private
+      def refuse_unwritable(original, kind)
+        if KINDS.exclude?(kind)
+          raise refusal(:written, :kind_invalid, field: :kind, value: kind, kinds: KINDS.sort.map { "'#{it}'" }.join(", "))
+        elsif exists?(original:)
+          raise refusal(:written, :already_written, original: original.code)
+        end
+      end
+
+      def deliverable_code(value)
+        code = Codes.parse(value)
+        sequence, = Codes.split(code)
+
+        if code && Codes::DELIVERABLE_SEQUENCE.match?(sequence)
+          code
+        else
+          raise refusal(:written, :deliverable_invalid, field: :deliverable, value:)
+        end
+      end
+
+      def project_code(value)
+        code = Codes.parse(value)
+
+        if code && Codes.split(code).first == "PROJ"
+          code
+        else
+          raise refusal(:written, :project_invalid, field: :projects, value:)
+        end
+      end
+  end
+
+  # Its inverse is writing it again, from what the event records; a processed original keeps its artifact until it
+  # returns to the inbox.
+  def remove(prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:removed, :original_processed, original: original.code) if original.processed?
+
+    transaction do
+      track_event(:removed, particulars: state, prov:, source:, occurred_on:)
+      destroy!
+    end
+  end
+
+  # What the events record of the artifact.
+  def state
+    { original: original.code, kind:, title:, summary:, people: people.map(&:slug), projects: project_codes,
+      deliverable: deliverable_code, occurred_on: occurred_on&.iso8601 }.compact_blank
+  end
+
+  private
+    def deliverable_within_projects
+      if deliverable_code && (project = Codes.split(deliverable_code)&.first) && Array(project_codes).exclude?(project)
+        errors.add(:deliverable_code, :outside_projects, project:)
+      end
+    end
+end

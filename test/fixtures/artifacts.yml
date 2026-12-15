@@ -1,0 +1,34 @@
+# The agent's extractions of the bakery's processed originals. Plan nodes by code until P1-13: PROJ-1 is the
+# kitchen's renovation (PROJ-1.1 the approved plan, PROJ-1.2 the works), PROJ-2 the Christmas menu (PROJ-2.1 the
+# tested recipes), as in Brain 2's test_deliverable_files.py.
+obra:
+  original: reuniao_obra
+  kind: reuniao
+  title: Reunião da obra
+  summary: "Caio-demo mostrou o **cronograma**; Marina-demo pediu a bancada de mármore."
+  occurred_on: 2026-12-10
+  project_codes: [ "PROJ-1" ]
+  prov: doc
+  source: SRC-0901
+
+planta:
+  original: planta_reforma
+  kind: documento
+  title: Planta da reforma
+  summary: Forno a lenha no fundo, vitrine na frente.
+  occurred_on: 2026-12-08
+  project_codes: [ "PROJ-1" ]
+  deliverable_code: PROJ-1.1
+  prov: doc
+  source: SRC-0902
+
+receitas:
+  original: receitas_natal
+  kind: documento
+  title: Receitas de Natal
+  summary: Panetone, rabanada e pão de mel.
+  occurred_on: 2026-12-09
+  project_codes: [ "PROJ-2" ]
+  deliverable_code: PROJ-2.1
+  prov: doc
+  source: SRC-0903

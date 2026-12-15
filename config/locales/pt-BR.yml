@@ -52,6 +52,16 @@ pt-BR:
           attributes:
             superseded_by:
               cycle: "A cadeia de substituições não pode voltar a esta decisão."
+        original:
+          attributes:
+            file:
+              immutable: "O arquivo de um original nunca é trocado."
+            reference:
+              documents_only: "Só um documento vai para o banco de conhecimento; conversas vão sempre para a memória."
+        artifact:
+          attributes:
+            deliverable_code:
+              outside_projects: "O entregável é do %{project}, que precisa estar nos projetos do artefato."
   events:
     refusals:
       unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
@@ -164,6 +174,24 @@ pt-BR:
   wins:
     refusals:
       ref_invalid: "%{action}: ref '%{value}' não é tarefa, entregável nem projeto"
+  originals:
+    refusals:
+      kind_invalid: "%{action}: tipo inválido: %{value} (use %{kinds})"
+      reason_required: "%{action}: motivo obrigatório"
+      not_in_inbox: "%{action}: %{code} não está na inbox (%{status})"
+      already_in_inbox: "%{action}: %{code} já está na inbox"
+      artifact_required: "%{action}: %{code} não tem artefato — escreva o artefato ou descarte o original com um motivo"
+      file_kept: "O arquivo de %{code} nunca é trocado: o original é guardado como chegou."
+      key_required: "%{action}: chave obrigatória"
+      extension_invalid: "%{action}: extensão inválida: '%{value}' (só letras e números, ex.: md, json, txt)"
+      content_empty: "%{action}: conteúdo vazio (o MCP não devolveu nada)"
+  artifacts:
+    refusals:
+      already_written: "%{action}: fonte já processada: %{original} (idempotência — pulado)"
+      kind_invalid: "%{action}: kind inválido: '%{value}' — [%{kinds}]"
+      deliverable_invalid: "%{action}: deliverable: '%{value}' não é entregável (PROJ-#.#)"
+      project_invalid: "%{action}: projects: '%{value}' não é projeto (PROJ-#)"
+      original_processed: "%{action}: %{original} já foi processado — devolva o original à inbox antes"
   due_dates:
     unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
   effort:

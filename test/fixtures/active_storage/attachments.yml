@@ -1,0 +1,6 @@
+<% %w[ reuniao_obra planta_reforma receitas_natal slack_forno manual_forno ].each do |original| %>
+<%= original %>_file:
+  name: file
+  record: <%= original %> (Original)
+  blob: <%= original %>_file
+<% end %>

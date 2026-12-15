@@ -1,0 +1,11 @@
+obra_caio:
+  artifact: obra
+  person: caio_demo
+
+obra_marina:
+  artifact: obra
+  person: marina_demo
+
+receitas_marina:
+  artifact: receitas
+  person: marina_demo

@@ -1,0 +1,73 @@
+# A source as it came in (`SRC-0042`; C-02, ADR-0006): a meeting transcript, a document, a snapshot an agent saved, an
+# owner's note. Its file lives in Active Storage, on the Disk service under the data directory, and is never replaced:
+# the same bytes are one original (E-16). It waits in the inbox until the agent writes its artifact and marks it
+# processed, or until someone discards it with a reason (spec/07 §2).
+class Original < ApplicationRecord
+  include Codeable, Eventable, Refusable
+  include Classifiable, Discardable, Processable, Snapshottable
+
+  self.code_prefix = "SRC"
+
+  STATUSES = %w[ inbox processed descartado ].freeze
+
+  # An original is never destroyed by the domain, so nothing purges its file with it.
+  has_one_attached :file, dependent: false
+  has_one :artifact, dependent: :restrict_with_exception
+
+  attr_readonly :sha256, :key, :content_hash
+
+  validates :status, inclusion: { in: STATUSES }
+  validates :captured_at, :sha256, presence: true
+  validate :file_attached
+  validate :file_kept, on: :update
+
+  class << self
+    # Brain 2's inbox drop and `seed folder` (E-16): the file is stored as it is, and bytes Brain already has find the
+    # original that has them, which comes back unchanged and records nothing. The kind comes from the name unless the
+    # caller read the content and knows better.
+    def capture(io:, filename:, kind: nil, captured_at: nil, reference: false, extracted_text: nil, key: nil, content_hash: nil,
+      prov: "doc", source: nil)
+      kind = kind.nil? ? classify(filename) : known_kind(:captured, kind)
+      sha256 = sha256_of(io)
+
+      find_by(sha256:) || transaction do
+        create!(kind:, captured_at: captured_at || Current.time, sha256:, reference:, extracted_text:, key:, content_hash:,
+          file: { io:, filename: }).tap do |original|
+          original.track_event :captured, prov:, source:, particulars: original.state
+        end
+      end
+    rescue ActiveRecord::RecordNotUnique
+      find_by!(sha256:)
+    end
+
+    private
+      def sha256_of(io)
+        digest = Digest::SHA256.new
+        while (chunk = io.read(1.megabyte))
+          digest << chunk
+        end
+        io.rewind
+        digest.hexdigest
+      end
+  end
+
+  # ADR-0006 §3: the file an original was captured with is the one it keeps.
+  def file
+    super.extend(KeptFile)
+  end
+
+  # What the events record of the original.
+  def state
+    { kind:, captured_at: captured_at&.iso8601, sha256:, filename: file.filename&.to_s, key:, reference:, memory_bank: }.compact
+  end
+
+  private
+    def file_attached
+      errors.add(:file, :blank) unless attachment_changes["file"] || file.attached?
+    end
+
+    # Replacing the file goes through a save; detaching and purging go through Original::KeptFile.
+    def file_kept
+      errors.add(:file, :immutable) if attachment_changes.key?("file")
+    end
+end

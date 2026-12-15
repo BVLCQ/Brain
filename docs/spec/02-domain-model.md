@@ -264,17 +264,51 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     `misc`);
   - `captured_at`, `sha256` and the attached file;
   - extracted text;
-  - for snapshots, `key`;
+  - for snapshots, `key` and `content_hash`;
+  - the `reference` flag (H-04, below);
   - status: `inbox`, `processed` or `descartado` (with a reason).
+- **Capture** (`Original.capture`, the inbox drop and `seed folder`):
+  - The file goes to Active Storage on the Disk service, at `<data dir>/files` (`BRAIN_DATA_DIR`; `storage/files`
+    in a checkout).
+  - The kind comes from the file name, as Brain 2's `rawsort.classify` did: the dated note pattern
+    (`…-YYYY-MM-DD-note.md`), then the snapshot prefix (`slack`, `jira`, `gmail`, `gcal`, `drive`, `databricks`,
+    `github`, `granola`, or a kind's own name; a `drive-…-meet-…` transcript is `meetings`), then the extension. The
+    caller may name the kind instead, and `reclassify` corrects it later (its own inverse).
+  - **Dedupe (E-16).** Bytes Brain already has find the original that has them. It comes back unchanged, and
+    nothing is recorded; the database refuses a second row with the same `sha256`.
+  - **Immutability.** The file is never replaced, detached or purged, and `sha256`, `key` and `content_hash` are
+    never rewritten.
+- **Snapshots** (`Original.snapshot`, G-02; Brain 2's `snapshot`):
+  - The content is hashed without its `_pull:` lines and the blank space around it.
+  - A pull whose hash is the key's last pull is silence: nothing is written or recorded.
+  - Other content is captured, with the same dedupe, so content seen before under any key finds its original.
+  - The kind comes from the prefix (the key's first word by default), and is `connectors` when the prefix names no
+    kind (ADR-0006 §5).
+  - Empty content and an extension that is not letters and digits are refused. Recording the source's failure
+    belongs to Fontes (`brain_sources.report`).
+- **Status.**
+  - `process` needs the original's artifact.
+  - `discard` needs a reason and leaves only the inbox.
+  - `return_to_inbox` undoes either.
 - An owner note is an original of kind `notes` with its text attached.
-- `Artifact` is the agent's extraction of an original. It has the original, a kind (`reunião`, `documento`,
-  `nota`, `conector`), title, summary (untrusted Markdown), people, projects, deliverable and `occurred_on`. Linking
-  an artifact to a deliverable lists it on that deliverable only (L-05).
-- Memory routing (H-04) comes from the kind:
-  - conversations (`meetings`, `slack`, e-mail snapshots, `notes`) go to the **memory** bank;
+- `Artifact` is the agent's extraction of an original. It has the original, a kind (`reuniao`, `documento`,
+  `nota`, `conector`; `reunião` is accepted and stored as Brain 2 stored it), title, summary (untrusted Markdown),
+  people, projects, deliverable and `occurred_on` (the original's capture date by default). Its source is its
+  original, and an agent states its provenance.
+  - A deliverable code is `PROJ-#.#`, and its project joins the artifact's projects. Legacy codes (`P1.1`) are
+    accepted.
+  - Until P1-13 brings `Project` and `Deliverable`, plan nodes are held by code (`project_codes`, `deliverable_code`).
+    P1-13 turns them into references and checks that the nodes exist.
+  - Linking an artifact to a deliverable lists it on that deliverable only, one row per document: the artifact with
+    its original, Original · Resumo (L-05). A project lists every artifact linked to it, its deliverables' included.
+  - `remove` is the inverse of writing, refused while its original is processed.
+- Memory routing (H-04) comes from the kind and the `reference` flag, never from the LLM:
+  - conversations (`meetings`, `slack`, e-mail snapshots, `notes`) go to the **memory** bank, and so does every
+    original not marked as reference;
   - reference documents (`documents` marked as a playbook, guide or book, and doc links) go to the **knowledge**
-    bank.
-- **Idempotency.** An original that already has an artifact is skipped by the pipeline.
+    bank. Only a `documents` original can carry the flag.
+- **Idempotency.** An original that already has an artifact is skipped by the pipeline, and a second artifact for it
+  is refused (`fonte já processada`).
 
 ### Review
 

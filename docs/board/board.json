@@ -895,7 +895,8 @@
       "visit": "/planejamento/PROJ-1",
       "rules": [
         "Deliverable states: não iniciado · em andamento · feito · cancelado.",
-        "Remove only without history."
+        "Remove only without history.",
+        "A deliverable lists only the documents linked to it, one row per document (Original · Resumo); the project lists them all (L-05)."
       ],
       "layout": [
         {
@@ -1261,7 +1262,10 @@
       ],
       "rules": [
         "Move never deletes a path the owner did not confirm.",
-        "Discard needs a reason."
+        "Discard needs a reason.",
+        "Bytes Brain already has open the original that has them (sha256, E-16); no second copy is stored.",
+        "A snapshot whose content is its key's last pull adds nothing to the inbox (silêncio, G-02).",
+        "Processado needs the artifact; a processado or descartado original goes back to the inbox in one step."
       ],
       "layout": [
         {
@@ -1304,7 +1308,8 @@
       "visit": "/documentos/SRC-0042",
       "rules": [
         "Mostrar na pasta (the label on every system, O-08) only reveals; it never runs a file.",
-        "Summary is agent text: escaped."
+        "Summary is agent text: escaped.",
+        "The original's file is never replaced; only its kind and the reference flag (memória or conhecimento, H-04) change."
       ],
       "layout": [
         {

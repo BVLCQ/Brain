@@ -1,0 +1,23 @@
+# An original leaves the inbox without an artifact only discarded, and always says why (spec/07 §2). Its inverse is
+# returning it to the inbox.
+module Original::Discardable
+  extend ActiveSupport::Concern
+
+  included do
+    validates :discard_reason, presence: true, if: :discarded?
+  end
+
+  def discard(reason:, prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:discarded, :reason_required, field: :reason) if reason.blank?
+    refuse_to(:discarded, :not_in_inbox, status:) unless inbox?
+
+    transaction do
+      update!(status: "descartado", discard_reason: reason)
+      track_event :discarded, particulars: { reason: }, prov:, source:, occurred_on:
+    end
+  end
+
+  def discarded?
+    status == "descartado"
+  end
+end

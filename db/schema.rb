@@ -24,6 +24,59 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_000952) do
     t.index ["token_digest"], name: "index_access_tokens_on_token_digest", unique: true
   end
 
+  create_table "active_storage_attachments", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "record_type", null: false
+    t.bigint "record_id", null: false
+    t.bigint "blob_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
+    t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
+  end
+
+  create_table "active_storage_blobs", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "filename", null: false
+    t.string "content_type"
+    t.text "metadata"
+    t.string "service_name", null: false
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.datetime "created_at", null: false
+    t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
+  end
+
+  create_table "active_storage_variant_records", force: :cascade do |t|
+    t.bigint "blob_id", null: false
+    t.string "variation_digest", null: false
+    t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "artifact_people", force: :cascade do |t|
+    t.integer "artifact_id", null: false
+    t.integer "person_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["artifact_id", "person_id"], name: "index_artifact_people_on_artifact_id_and_person_id", unique: true
+    t.index ["person_id"], name: "index_artifact_people_on_person_id"
+  end
+
+  create_table "artifacts", force: :cascade do |t|
+    t.integer "original_id", null: false
+    t.string "kind", null: false
+    t.string "title", null: false
+    t.text "summary"
+    t.date "occurred_on"
+    t.json "project_codes", default: [], null: false
+    t.string "deliverable_code"
+    t.string "prov"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["deliverable_code"], name: "index_artifacts_on_deliverable_code"
+    t.index ["original_id"], name: "index_artifacts_on_original_id", unique: true
+  end
+
   create_table "closures", force: :cascade do |t|
     t.integer "task_id", null: false
     t.text "how", null: false
@@ -176,6 +229,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_000952) do
     t.index ["kind", "written_on"], name: "index_narratives_on_kind_and_written_on"
   end
 
+  create_table "originals", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "kind", null: false
+    t.string "status", default: "inbox", null: false
+    t.text "discard_reason"
+    t.datetime "captured_at", null: false
+    t.string "sha256", null: false
+    t.string "key"
+    t.string "content_hash"
+    t.boolean "reference", default: false, null: false
+    t.text "extracted_text"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_originals_on_code", unique: true
+    t.index ["key", "id"], name: "index_originals_on_key_and_id"
+    t.index ["sha256"], name: "index_originals_on_sha256", unique: true
+    t.index ["status", "captured_at"], name: "index_originals_on_status_and_captured_at"
+    t.check_constraint "status <> 'descartado' OR discard_reason IS NOT NULL", name: "originals_discard_reason"
+  end
+
   create_table "people", force: :cascade do |t|
     t.string "slug", null: false
     t.string "name", null: false
@@ -316,6 +389,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_000952) do
   end
 
   add_foreign_key "access_tokens", "harnesses"
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "artifact_people", "artifacts"
+  add_foreign_key "artifact_people", "people"
+  add_foreign_key "artifacts", "originals"
   add_foreign_key "closures", "tasks"
   add_foreign_key "deciders", "decisions"
   add_foreign_key "deciders", "people"
