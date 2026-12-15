@@ -1,7 +1,7 @@
 # What someone typed, as Brain 2's search read it (search.py, index.py): folded like a name (no accents, lowercase),
-# one term per word, words of one letter dropped, and any accepted form of a code (`A-0146`, `task-146`) read as its
-# current one, the form the index holds. Every term must match; when that finds nothing, any one term does, and the
-# results are marked partial.
+# one term per word, words of one letter or with no letter or digit (`--`, `**`) dropped, and any accepted form of a
+# code (`A-0146`, `task-146`) read as its current one, the form the index holds. Every term must match; when that finds
+# nothing, any one term does, and the results are marked partial.
 #
 #   query = Search::Query.new("forno lenha")
 #   query.records   # => [ #<Task code: "TASK-0901">, … ], best first; each answers hit.score
@@ -28,7 +28,7 @@ class Search::Query
 
   private
     def term_for(word)
-      Codes.parse(word) || (word if word.length > 1)
+      Codes.parse(word) || (word if word.length > 1 && word.match?(/[[:alnum:]]/))
     end
 
     def load_records

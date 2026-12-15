@@ -89,8 +89,13 @@ class SearchTest < ActiveSupport::TestCase
   end
 
   test "reads search syntax as plain words" do
-    [ %("forno), "forno AND", "NOT forno", "forno*", "(forno", "forno OR lenha", "forno^", "{code}: forno" ].each do |text|
+    [ %("forno), "forno AND", "NOT forno", "forno*", "(forno", "forno OR lenha", "forno^", "{code}: forno",
+      "forno --", "** forno", "forno ++ lenha", "^^ forno", "forno ||", "inexistentezz -- forno" ].each do |text|
       assert_includes Search::Query.new(text).records, tasks(:forno), text
+    end
+
+    [ "--", "**", "++", "^^", "||", "xyzzy --" ].each do |text|
+      assert_empty Search::Query.new(text).records, text
     end
   end
 
