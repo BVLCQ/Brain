@@ -277,6 +277,9 @@ Every goal carries the same standing rules, so each block reads on its own:
 
 ### Phase 0: Foundations (what remains of P0-09)
 
+**Done on 2026-12-14** (#172; [`reports/phase-0.md`](reports/phase-0.md) §16). Do not run this goal again. What it
+handed on: the preview on the tailnet is P2-02's, and J-09 is still the owner's to answer. Kept below as it was run.
+
 ```text
 /goal Finish Phase 0 of Brain 3: what remains of P0-09, exactly as docs/plan/phases/phase-0-foundations.md and the P0-09 table of docs/reports/phase-0.md (§6) define it, working by docs/MASTER-PROMPT.md.
 verify: every P0-09 "Done when" item in reports/phase-0.md §6 is met with real output from the merged head, or names the owner, platform or later-phase item that blocks it (the platform guards row stays "not exercised" while the platform has no second reviewer; the preview on the tailnet waits on P2-02 and F-2); script/data-gate fails closed on any commit identity outside an allow-list (F-10), with a test, including identities already on a remote-tracking ref; the first gated push reaches GitHub main with the same SHAs as Forgejo main and no tailnet name in any identity; GitHub's post-merge jobs ran on the mirrored commit; a demo-text GitHub issue was copied into Forgejo with its link back and got the comment after its fix reached the mirror; P0-09 is ticked in the phase file and the report is updated; bin/ci is green on main.
