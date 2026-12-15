@@ -199,14 +199,18 @@ class Memory::SyncTest < ActiveSupport::TestCase
   end
 
   test "waits the debounce window before running" do
-    assert_enqueued_with(job: Memory::SyncJob, at: Memory::Sync::DEBOUNCE.from_now) { Memory::Sync.request_later }
+    freeze_time do
+      assert_enqueued_with(job: Memory::SyncJob, at: Memory::Sync::DEBOUNCE.from_now) { Memory::Sync.request_later }
+    end
   end
 
   test "asks again for what is left pending" do
     @fake.holding = true
 
-    assert_enqueued_with(job: Memory::SyncJob, at: Memory::Document::BACKOFF.first.from_now) do
-      Current.set(presence: "system") { Memory::Sync.run_requested("só") }
+    freeze_time do
+      assert_enqueued_with(job: Memory::SyncJob, at: Memory::Document::BACKOFF.first.from_now) do
+        Current.set(presence: "system") { Memory::Sync.run_requested("só") }
+      end
     end
   end
 
