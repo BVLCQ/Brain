@@ -17,7 +17,8 @@ same PR.
 Q-13 to Q-21, raised by drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md), guide page
 A05), were answered on 2026-12-14 and are under "Answered". Q-27 to Q-32 came up building the memory client (P5-02,
 [`phases/phase-5-memory.md`](phases/phase-5-memory.md)). On 2026-12-15 the owner asked for every open item to be
-closed under the app-builder rules: the owner decides what and why, the builder decides how. Q-27, Q-29, Q-30 and
+resolved with the app-builder skill's guidance; the builder applied its roles rule: the owner decides what and why,
+the builder decides how. Q-27, Q-29, Q-30 and
 Q-31 are technical, so the builder closed them on the default that P5-02 already built (under "Answered"). Q-28 and
 Q-32 decide what can leave the machine, so they stay here and were put to the owner in plain words that day. Q-33 came
 up building its banks and sync (P5-03) and is technical; work continues on its default. Q-34 (the clickable prototype)
@@ -74,7 +75,7 @@ may not name a Core model ([spec/11](../spec/11-extensions.md) §4), and sync mu
 
 These ADRs and spec sections record how the builder read rulings that pulled in different directions. They hold until
 the owner says otherwise. On 2026-12-15 the four rows that decide what the owner sees or what Brain does alone
-(ADR-0003, ADR-0006, spec/06 §3, `keyboard.md`) were put to the owner in plain words; the readings that are only
+(ADR-0003, ADR-0006, spec/06 §3, `keyboard.md`) go to the owner in plain words; the readings that are only
 about how Brain is built moved to "Readings the builder confirmed" below.
 
 | Where | Reading | Ruling(s) |
@@ -86,8 +87,9 @@ about how Brain is built moved to "Readings the builder confirmed" below.
 
 ## Readings the builder confirmed
 
-These were in the table above. Each one decides only how Brain is built, so under the roles the owner set on
-2026-12-15 (app-builder: the owner decides what and why, the builder decides how) the builder confirmed them that day.
+These were in the table above. Each one decides only how Brain is built, so, applying the roles rule of the app-builder
+skill the owner asked for on 2026-12-15 (the owner decides what and why, the builder decides how), the builder
+confirmed them that day.
 They stand as accepted ADRs; a ruling still wins over any of them.
 
 | Where | Reading | Ruling(s) |
@@ -132,8 +134,7 @@ extension's code may not name `Outbound` ([spec/11](../spec/11-extensions.md) §
 
 **Answer: the builder's decision, technical (2026-12-15): A: the client is in the `hindsight` extension
 (`extensions/hindsight/app/models/hindsight/client.rb`) and reaches `Outbound` through `Brain::Extensions.request`,
-scoped by the manifest.** This is a choice of how, so under the roles the owner set for this repository on 2026-12-15
-(app-builder: no technical question goes to the owner) the builder closed it on the recommendation, which P5-02
+scoped by the manifest.** This is a choice of how, so applying the app-builder skill the owner asked for on 2026-12-15 (no technical question goes to the owner) the builder closed it on the recommendation, which P5-02
 (b1de90e) already built. Nothing changes in the code.
 
 ### Q-29 How does the client find the server? (2026-12-15)
@@ -148,8 +149,7 @@ scoped by the manifest.** This is a choice of how, so under the roles the owner 
 **Default was:** A.
 
 **Answer: the builder's decision, technical (2026-12-15): A: a `base_url:` on the client, defaulting to
-`http://127.0.0.1:8890`; P5-01 passes the port it picks.** This is a choice of how, so under the roles the owner set
-for this repository on 2026-12-15 (app-builder: no technical question goes to the owner) the builder closed it on the
+`http://127.0.0.1:8890`; P5-01 passes the port it picks.** This is a choice of how, so applying the app-builder skill the owner asked for on 2026-12-15 (no technical question goes to the owner) the builder closed it on the
 recommendation, which P5-02 (b1de90e) already built. Nothing changes in the code.
 
 ### Q-30 How strictly do the recorded fixtures match? (2026-12-15)
@@ -164,8 +164,7 @@ recommendation, which P5-02 (b1de90e) already built. Nothing changes in the code
 **Default was:** A.
 
 **Answer: the builder's decision, technical (2026-12-15): A: VCR's strict matcher on method, URI and body; the client
-builds payloads in the P0-05 cassettes' key order.** This is a choice of how, so under the roles the owner set for
-this repository on 2026-12-15 (app-builder: no technical question goes to the owner) the builder closed it on the
+builds payloads in the P0-05 cassettes' key order.** This is a choice of how, so applying the app-builder skill the owner asked for on 2026-12-15 (no technical question goes to the owner) the builder closed it on the
 recommendation, which P5-02 (b1de90e) already built. Nothing changes in the code.
 
 ### Q-31 Which endpoints does the client cover? (2026-12-15)
@@ -180,8 +179,7 @@ recommendation, which P5-02 (b1de90e) already built. Nothing changes in the code
 **Default was:** B.
 
 **Answer: the builder's decision, technical (2026-12-15): B: the endpoints with a P0-05 cassette plus
-`transfer/import?mode=restore`, so an update has its rollback call.** This is a choice of how, so under the roles the
-owner set for this repository on 2026-12-15 (app-builder: no technical question goes to the owner) the builder closed
+`transfer/import?mode=restore`, so an update has its rollback call.** This is a choice of how, so applying the app-builder skill the owner asked for on 2026-12-15 (no technical question goes to the owner) the builder closed
 it on the recommendation, which P5-02 (b1de90e) already built. Nothing changes in the code.
 
 ### Q-01 How does Brain reach Google? (2026-11-30)
