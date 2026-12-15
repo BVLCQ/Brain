@@ -172,4 +172,68 @@ class GoalTest < ActiveSupport::TestCase
       assert project.history?, kind
     end
   end
+
+  # ADR-0003 class 3: creating, changing or closing a goal or a project names its inverse, which goes through the gate.
+  test "undoes adding a goal or a project by removing it" do
+    goal, project = acting_as(:owner) { Goal.add(title: "Criado por engano").then { [ it, it.add_project(title: "Também") ] } }
+
+    added = project.events.sole
+    undone = acting_as(:owner) { added.undo }
+    assert_equal [ [ "project_removed", added.id ] ], undone.map { [ it.action, it.undoes_event_id ] }
+    assert_not Project.exists?(project.id)
+
+    acting_as(:owner) { goal.events.sole.undo }
+    assert_not Goal.exists?(goal.id)
+    assert_equal %w[ removed removed ], PlanChange.chronologically.last(2).map(&:kind)
+  end
+
+  test "undoes a revision of a goal or a project by revising back to the state before" do
+    goal, project = goals(:sem_sustos), projects(:reforma)
+    acting_as(:owner) do
+      goal.revise(title: "Goal renomeado", horizon: "2027-03-01", status: "congelado")
+      project.revise(title: "Reforma renomeada", owner: "marina-demo", status: "depois")
+    end
+
+    acting_as(:relay) { [ goal, project ].each { it.events.where(action: "#{it.model_name.element}_revised").sole.undo } }
+
+    assert_equal [ "Primeiro ponto sem sustos", Date.new(2027, 3, 31), "ativo" ], goal.reload.slice(:title, :horizon_on, :status).values
+    assert_equal [ "Reforma da loja", people(:voce), "ativo" ], [ project.reload.title, project.owner, project.status ]
+    assert_equal %w[ revised revised revised revised ], PlanChange.chronologically.map(&:kind)
+  end
+
+  test "undoes removing a goal or a project by adding it again, under a new code" do
+    goal = acting_as(:owner) do
+      Goal.add(title: "Criado por engano", horizon: "2027-05-01", why: "teste").tap { it.revise(status: "depois") }.tap(&:remove)
+    end
+    project = acting_as(:owner) { goals(:produtores).add_project(title: "Errado", owner: "marina-demo").tap { it.revise(status: "congelado") }.tap(&:remove) }
+
+    acting_as(:owner) { Event.where(action: %w[ goal_removed project_removed ]).order(:id).each(&:undo) }
+
+    again = Goal.find_by!(title: "Criado por engano")
+    assert_not_equal goal.code, again.code
+    assert_equal [ Date.new(2027, 5, 1), "teste", "depois" ], again.slice(:horizon_on, :why, :status).values
+    restored = Project.find_by!(title: "Errado")
+    assert_not_equal project.code, restored.code
+    assert_equal [ goals(:produtores), people(:marina_demo), "congelado" ], [ restored.goal, restored.owner, restored.status ]
+    assert Event.where(action: %w[ goal_removed project_removed ]).all?(&:undone?)
+  end
+
+  test "undoes a declared progress by retracting it, and a retraction by declaring it again" do
+    project = projects(:reforma)
+    acting_as(:owner) { project.declare_progress(40, note: "falta o forno") }
+    acting_as(:owner) { project.events.where(action: "project_progress_declared").sole.undo }
+    assert_nil project.declared_progress
+
+    goal = goals(:sem_sustos)
+    acting_as(:owner) { goal.retract_progress }
+    acting_as(:owner) { goal.events.where(action: "goal_progress_retracted").sole.undo }
+    assert_equal [ 35, "a obra adiantou", Date.new(2026, 12, 13) ], goal.declared_progress.slice(:pct, :note, :declared_on).values
+  end
+
+  test "refuses an agent alone undoing a change to the plan" do
+    goal = acting_as(:owner) { Goal.add(title: "Criado por engano") }
+
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { goal.events.sole.undo } }
+    assert Goal.exists?(goal.id)
+  end
 end

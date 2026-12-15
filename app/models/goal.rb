@@ -24,6 +24,14 @@ class Goal < ApplicationRecord
         goal
       end
     end
+
+    # The inverse of a removal (PlanNode#remove): the goal as the event kept it, under a new code, with its status.
+    def add_again(before, reason:)
+      transaction do
+        add(title: before.fetch("title"), horizon: before["horizon"], why: before["why"], export_folder: before["export_folder"], reason:)
+          .tap { it.revise(status: before.fetch("status"), reason:) }
+      end
+    end
   end
 
   # Brain 2's `plan add-project`, under this goal.

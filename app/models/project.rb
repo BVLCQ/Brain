@@ -16,6 +16,15 @@ class Project < ApplicationRecord
   has_many :decisions, dependent: :restrict_with_exception
   has_many :wins, as: :ref, dependent: :restrict_with_exception
 
+  # The inverse of a removal (PlanNode#remove): the project as the event kept it, under its goal and a new code, with
+  # its status.
+  def self.add_again(before, reason:)
+    transaction do
+      Goal.find_node(before.fetch("goal")).add_project(title: before.fetch("title"), owner: before["owner"], reason:)
+        .tap { it.revise(status: before.fetch("status"), reason:) }
+    end
+  end
+
   # Brain 2's `plan add-deliverable`: a weight from 1, and a due date as people type it.
   def add_deliverable(title:, due: nil, weight: 1, prov: nil, source: nil, occurred_on: nil)
     transaction do

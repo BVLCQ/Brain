@@ -14,7 +14,18 @@ module PlanNode
   LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
 
   included do
-    owner_acts :added, :revised, :removed, :progress_declared, :progress_retracted
+    # Class 3 (ADR-0003): creating, changing or closing a goal or a project, and declaring its progress, are the
+    # owner's. Each inverse goes back through the gate, so it is the owner's too.
+    acts :added, as: :owner_act, undo: ->(event, **) { remove(reason: event.undo_reason) }
+    acts :revised, as: :owner_act, undo: ->(event, **) { revise(reason: event.undo_reason, **event.particulars.fetch("before").symbolize_keys) }
+    acts :removed, as: :owner_act, undo: ->(event, **) { add_again(event.particulars.fetch("before"), reason: event.undo_reason) }
+    acts :progress_declared, as: :owner_act, undo: ->(event, **) {
+      retract_progress(progress_declarations.find_by(id: event.particulars["declaration_id"]))
+    }
+    acts :progress_retracted, as: :owner_act, undo: ->(event, **) {
+      before = event.particulars.fetch("before")
+      declare_progress(before.fetch("pct"), note: before["note"], occurred_on: Date.iso8601(before.fetch("declared_on")))
+    }
 
     has_many :progress_declarations, as: :node, dependent: :destroy
 
@@ -75,7 +86,7 @@ module PlanNode
 
   # Brain 2's `plan remove`: the node goes with what lives inside it, only while none of it has history. With history,
   # the way out of sight is a status (finalizado, congelado, depois). The codes stay taken. Its inverse is adding the
-  # node again, under a new code; the event keeps what it was.
+  # node again, under a new code, from what the event kept (`add_again`); what was inside, which had no history, is not.
   def remove(reason: nil, evidence: nil)
     refuse_plan(:removed, :has_history) if history?
     PlanChange.gate(plan_action(:removed))

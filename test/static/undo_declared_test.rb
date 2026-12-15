@@ -36,6 +36,12 @@ class UndoDeclaredTest < ActiveSupport::TestCase
     assert_includes recorded, [ Original, "captured" ]
     assert_includes recorded, [ Approval, "granted" ]
     assert_includes recorded, [ Extension, "removed" ]
+    assert_includes recorded, [ Goal, "added" ]
+    assert_includes recorded, [ Project, "added" ]
+    %w[ revised removed progress_declared progress_retracted ].each do |verb|
+      assert_includes recorded, [ Goal, verb ]
+      assert_includes recorded, [ Project, verb ]
+    end
     assert_operator recorded.size, :>, 40
   end
 
@@ -56,17 +62,42 @@ class UndoDeclaredTest < ActiveSupport::TestCase
 
   private
     # [model, verb] for each `track_event :verb`, and for each `helper :verb` where `def helper(verb, …)` passes its
-    # verb on to track_event (Task::Dueable#change_due). The model is the file's, unless the call names a record of
-    # another (`deliverable.track_event` in Project, `original.track_event` in the Brain 2 writer).
+    # verb on to track_event (Task::Dueable#change_due, PlanNode#record_structure), wherever the helper is defined.
+    # The model is the file's, every model that includes it for a concern (PlanNode: Goal and Project), unless the
+    # call names a record of another (`deliverable.track_event` in Project, `project.record_structure` in Goal).
     def recorded
-      @recorded ||= MODELS.glob("**/*.rb").reject { it.to_s.start_with?(CONCERNS.to_s) }.flat_map do |path|
-        source = path.read
-        model = path.relative_path_from(MODELS).to_s.split("/").first.delete_suffix(".rb").camelize.constantize
-        helpers = source.scan(/def (\w+)\(verb\b/).flatten
+      @recorded ||= sources.flat_map do |path, source|
+        models = models_of(path)
+        calls = source.scan(/(?:\b(\w+)\.)?(?:#{[ "track_event", *helpers ].join("|")})[ (]:(\w+)/)
 
-        source.scan(/(?:\b(\w+)\.)?track_event[ (]:(\w+)/).map { |receiver, verb| [ eventable(receiver) || model, verb ] } +
-          helpers.flat_map { source.scan(/\b#{it} :(\w+)/) }.flatten.map { [ model, it ] }
+        calls.flat_map { |receiver, verb| (eventable(receiver)&.then { [ it ] } || models).map { [ it, verb ] } }
       end.uniq
+    end
+
+    def sources
+      @sources ||= MODELS.glob("**/*.rb").to_h { [ it, it.read ] }
+    end
+
+    # The methods that take a verb and pass it on to track_event.
+    def helpers
+      @helpers ||= sources.values.flat_map do |source|
+        source.scan(/def (\w+)\(verb\b(.*?)(?=^\s*def |\z)/m).filter_map { |name, body| name if body.match?(/\btrack_event[ (]verb\b/) }
+      end.uniq
+    end
+
+    def models_of(path)
+      if path.to_s.start_with?(CONCERNS.to_s)
+        concern = path.relative_path_from(CONCERNS).to_s.delete_suffix(".rb").camelize.constantize
+        core_models.select { it.include?(concern) }
+      else
+        [ path.relative_path_from(MODELS).to_s.split("/").first.delete_suffix(".rb").camelize.constantize ]
+      end
+    end
+
+    def core_models
+      @core_models ||= sources.keys.reject { it.to_s.start_with?(CONCERNS.to_s) }
+        .map { it.relative_path_from(MODELS).to_s.split("/").first.delete_suffix(".rb").camelize.constantize }
+        .uniq.select { it.is_a?(Class) && it.include?(Eventable) }
     end
 
     def eventable(receiver)
