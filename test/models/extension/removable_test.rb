@@ -3,7 +3,10 @@ require "test_helper"
 # Removing an extension (P1-06, N-07, spec/11 §5.6): refused while installed extensions depend on it, unless they go
 # too ("remover os dois"), dependents first.
 class Extension::RemovableTest < ActiveSupport::TestCase
+  include TaskTestHelper
+
   GRAPH = YAML.load_file(Rails.root.join("test/fixtures/files/extension_graph.yml")).freeze
+  BATCHES = Rails.root.join("test/fixtures/files/extensions")
 
   setup do
     @official = Brain::Extensions.registry
@@ -47,6 +50,22 @@ class Extension::RemovableTest < ActiveSupport::TestCase
     assert_equal %w[ hindsight ], acting_as(:owner) { extensions(:hindsight).remove }
 
     assert_refused(:removal_blocked) { acting_as(:owner) { extensions(:recall_lite).remove } }
+  end
+
+  test "a removed extension hears nothing, whether it was on or off" do
+    Brain::Extensions::Loader.new(@registry).load(BATCHES)
+    require BATCHES.join("batches/app/models/batches/closed_task_watcher.rb")
+
+    [ true, false ].each do |enabled|
+      batches = Extension.create!(name: "batches", version: "1.0.0", enabled:)
+      Batches::ClosedTaskWatcher.heard.clear
+
+      assert_equal %w[ batches ], acting_as(:owner) { batches.remove }
+      acting_as(:owner) { tasks(:forno).close(how: "forno conferido") }
+      acting_as(:owner) { tasks(:forno).reopen(reason: "o forno esfriou") }
+
+      assert_empty Batches::ClosedTaskWatcher.heard, "removed while #{enabled ? "on" : "off"}"
+    end
   end
 
   test "removes only with someone present" do

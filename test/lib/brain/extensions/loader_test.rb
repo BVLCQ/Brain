@@ -50,6 +50,7 @@ class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
   test "delivers the Core's events to the subscribed extension once they commit" do
     Brain::Extensions::Loader.new(@registry).load(ROOT)
     require ROOT.join("batches/app/models/batches/closed_task_watcher.rb")
+    Extension.create!(name: "batches", version: "1.0.0", enabled: true)
     Batches::ClosedTaskWatcher.heard.clear
 
     acting_as(:owner) { tasks(:forno).close(how: "forno conferido") }
@@ -151,6 +152,7 @@ class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
       Ovens.const_set(:Probe, handler)
       manifest = Brain::Extensions::Manifest.parse("name" => "ovens", "version" => "1.0.0", "requires_brain" => ">=3.0 <4")
       Brain::Extensions::Points.new(@registry, @registry.add(manifest)).subscribe "task_closed", to: "Ovens::Probe"
+      Extension.create!(name: "ovens", version: "1.0.0", enabled: true)
 
       acting_as(:owner) { tasks(:forno).close(how: "forno conferido") }
     ensure
