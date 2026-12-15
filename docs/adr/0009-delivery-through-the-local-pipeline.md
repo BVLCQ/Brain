@@ -213,3 +213,12 @@ tags wait for the platform's `mirror_tags` (F-12 in `docs/reports/phase-0.md`).
 The owner answered Q-26 with A: the commits of Forgejo's `main` that carried the platform address were rewritten once
 to his GitHub no-reply identity, before any mirror push. The same day the `hermes` user took that address (F-13), so
 future merges and server-side rebases write it too. The old SHAs are listed in `docs/reports/q26-sha-map.txt`.
+
+### The mirror is on, 2026-12-14
+
+The platform's host deployer is the only publisher to GitHub. It pushes `main` after Brain's `script/data-gate` passes
+over the range (GitHub `main`'s copy, then the commit's), and Brain's lightweight `v*` tags already on GitHub's `main`,
+never moving one (platform #186). It was switched on with the owner's go (platform #192). GitHub's rulesets let only
+deploy keys update `main` or create `v*` tags, and nobody force-pushes or deletes either. `mirror.yml` and
+`script/mirror` are gone (Brain #154). Phase 0's report, §16, holds the proofs.
+

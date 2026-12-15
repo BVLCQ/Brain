@@ -85,8 +85,8 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
   checkout, and without the build, pages render unstyled.
 - **Remotes.** `origin` is Brain's repository on the owner's private Forgejo, where issues, PRs and evidence live.
   `github.com/BVLCQ/Brain` (public) is the one-way mirror of `main` and the tags, and the public issue intake
-  ([ADR-0009](docs/adr/0009-delivery-through-the-local-pipeline.md)). Nothing is pushed to the mirror by hand: its
-  `mirror.yml` job does, behind the data gate, once the owner turns it on (Q-24, Q-25).
+  ([ADR-0009](docs/adr/0009-delivery-through-the-local-pipeline.md)). Nothing is pushed to the mirror by hand: the
+  platform's host deployer does, behind the data gate (Q-24 B).
 - **Ports and the owner's services:**
 
   | Port or service | What it is | Rule |

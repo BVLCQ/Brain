@@ -248,8 +248,9 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
 
 ## 8. After the merge
 
-- On `main`, the tests run again. Then the `mirror` job gates the range and pushes `main` to GitHub, where the
-  post-merge jobs run (testing.md §8). A red GitHub job comes back as a Forgejo issue.
+- On `main`, the tests run again. Then the platform's host deployer gates the range with Brain's `script/data-gate`
+  and pushes `main` (and any new `v*` tag) to GitHub (Q-24 B), where the post-merge jobs run (testing.md §8). A red
+  GitHub job comes back as a Forgejo issue.
 - The platform deploys the preview. Judge it by the release SHA `/release` prints. A failed deploy leaves the old
   release serving, and its fix goes through a new PR.
 - Tick each task in its phase file, if the PR didn't already.
