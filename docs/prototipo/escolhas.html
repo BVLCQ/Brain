@@ -47,7 +47,11 @@
       ["Extensões e importação do Brain 2", /^(ext|imp)-/],
       ["A primeira configuração", /^(wz-|inst-falha)/]
     ];
-    var soFalta = false;
+    // O jeito da página (o filtro "Só o que falta" e a rolagem) volta como o dono deixou, ao sair e voltar.
+    var CH = "prototipo:" + (document.documentElement.dataset.app || "app") + ":escolhas-pagina";
+    function estadoPagina() { try { return JSON.parse(localStorage.getItem(CH) || "{}") || {}; } catch (e) { return {}; } }
+    function guardarPagina(extra) { try { localStorage.setItem(CH, JSON.stringify(Object.assign(estadoPagina(), extra))); } catch (e) {} }
+    var soFalta = !!estadoPagina().soFalta;
 
     function grupos() {
       var telas = E.telas(), usadas = {}, out = [];
@@ -82,9 +86,11 @@
 
     function blocoDecisoes() {
       var r = E.ler().decisoes || {};
+      var abertas = E.DECISOES.filter(function (q) { return !soFalta || !r[q.id]; });
+      if (!abertas.length) return "";
       return '<section class="card bg-base-100 border border-base-300"><div class="card-body gap-3"><h2 class="text-lg font-semibold">Decisões que não são telas</h2>' +
         '<p class="text-sm text-muted">Até você responder, vale a primeira opção (a recomendada).</p>' +
-        E.DECISOES.map(function (q) {
+        abertas.map(function (q) {
           var atual = r[q.id];
           return '<div class="border-t border-line-soft pt-3 flex flex-col gap-2" data-decisao="' + esc(q.id) + '"><div class="flex flex-wrap items-center gap-2"><span class="font-semibold flex-1">' + esc(q.titulo) + '</span>' +
             (atual ? '<span class="badge badge-success badge-soft">✓ respondida</span>' : '<span class="badge badge-warning badge-soft">Falta responder</span>') + "</div>" +
@@ -130,7 +136,9 @@
           var feitas = g[1].filter(function (d) { return E.daTela(d.nome); }).length;
           return '<section id="g-' + esc(g[0].replace(/[^A-Za-z]/g, "")) + '" class="card bg-base-100 border border-base-300 scroll-mt-32"><div class="card-body gap-0"><h2 class="text-lg font-semibold pb-2">' + esc(g[0]) + ' <span class="text-sm text-muted font-normal">' + feitas + " de " + g[1].length + "</span></h2><ul>" + lista.map(linhaTela).join("") + "</ul></div></section>";
         }).join("");
+      var y = window.scrollY;
       document.getElementById("pagina").innerHTML = html;
+      window.scrollTo(0, y);
     }
 
     document.addEventListener("click", function (ev) {
@@ -147,7 +155,7 @@
       }
     });
     document.addEventListener("change", function (ev) {
-      if (ev.target.id === "so-falta") { soFalta = ev.target.checked; desenhar(); return; }
+      if (ev.target.id === "so-falta") { soFalta = ev.target.checked; guardarPagina({ soFalta: soFalta }); desenhar(); return; }
       if (ev.target.matches("[data-nota]")) { E.notaTela(ev.target.closest("[data-tela]").dataset.tela, ev.target.value.trim()); return; }
       var dq = ev.target.closest("[data-decisao]"); if (!dq) return;
       var id = dq.dataset.decisao, marcada = dq.querySelector("input[type=radio]:checked"), nota = dq.querySelector("[data-nota-decisao]").value.trim();
@@ -163,7 +171,13 @@
       var volta = null; try { volta = localStorage.getItem("prototipo:brain:voltar"); } catch (e) {}
       location.href = volta || "index.html";
     });
+    window.addEventListener("pagehide", function () { guardarPagina({ rolagem: window.scrollY }); });
     desenhar();
+    // A rolagem volta depois que os estilos carregam (o Tailwind do navegador gera o CSS um instante depois).
+    var y0 = estadoPagina().rolagem || 0;
+    var mexeu = false;
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (ev) { window.addEventListener(ev, function () { mexeu = true; }, { once: true, passive: true }); });
+    if (y0) [0, 150, 400, 900].forEach(function (ms) { setTimeout(function () { if (!mexeu) window.scrollTo(0, y0); }, ms); });
   })();
   </script>
 </body>
