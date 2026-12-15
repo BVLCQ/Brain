@@ -14,6 +14,15 @@ class DocLink < ApplicationRecord
   DRIVE_ID = /\A[A-Za-z0-9_-]{10,}\z/
   DRIVE_URL = %r{/(?:d|folders)/([A-Za-z0-9_-]{10,})|[?&]id=([A-Za-z0-9_-]{10,})}
 
+  # Linking again over a link puts the one it replaced back; unlinking is undone by linking it again.
+  acts :linked, as: :fact, undo: ->(event, **provenance) {
+    before = event.particulars["before"]
+    before ? DocLink.link(**before.symbolize_keys.slice(:target, :kind, :ref, :title, :watch), **provenance) : unlink(**provenance)
+  }
+  acts :unlinked, as: :fact, undo: ->(event, **provenance) {
+    DocLink.link(**event.particulars["before"].symbolize_keys.slice(:target, :kind, :ref, :title, :watch), **provenance)
+  }
+
   belongs_to :watched_source, class_name: "Source", optional: true
 
   validates :target_code, :ref, :linked_on, presence: true
@@ -23,6 +32,11 @@ class DocLink < ApplicationRecord
   scope :watched, -> { where(watch: true) }
 
   class << self
+    # Brain 2's `doc.linked` and `doc.unlinked`.
+    def event_prefix
+      "doc"
+    end
+
     # Brain 2's `doc link`: the same ref on the same target is linked once, the newer link taking its place.
     def link(target:, kind:, ref:, title: nil, watch: false, prov: nil, source: nil, occurred_on: nil)
       target = linkable(target)
@@ -86,10 +100,4 @@ class DocLink < ApplicationRecord
       source.destroy!
     end
   end
-
-  private
-    # Brain 2's `doc.linked` and `doc.unlinked`.
-    def eventable_prefix
-      "doc"
-    end
 end

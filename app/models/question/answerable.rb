@@ -6,7 +6,11 @@ module Question::Answerable
   extend ActiveSupport::Concern
 
   included do
-    owner_acts :answered, :answer_retracted
+    acts :answered, as: :owner_act, undo: ->(event, **provenance) { retract_answer(reason: event.undo_reason, **provenance) }
+    acts :answer_retracted, as: :owner_act, undo: ->(event, **provenance) {
+      before = event.particulars["before"]
+      respond(answer: before["answer"], **{ occurred_on: before["answered_on"].to_date }.merge(provenance))
+    }
   end
 
   def respond(answer:, prov: nil, source: nil, occurred_on: nil)

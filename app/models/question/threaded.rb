@@ -6,6 +6,8 @@ module Question::Threaded
   extend ActiveSupport::Concern
 
   included do
+    acts :replied, as: :fact, irreversible: "the thread is the conversation as it happened"
+
     has_many :messages, -> { order(:id) }, class_name: "QuestionMessage", dependent: :destroy, inverse_of: :question
   end
 

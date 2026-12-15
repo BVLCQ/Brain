@@ -21,6 +21,7 @@ class Proposal < ApplicationRecord
   STATUSES = %w[ aberta aceita rejeitada obsoleta ].freeze
 
   facts :opened
+  acts :opened, as: :fact, undo: ->(event, **provenance) { expire(reason: event.undo_reason, **provenance) }
 
   belongs_to :target, class_name: "Task", optional: true
   belongs_to :into, class_name: "Task", optional: true

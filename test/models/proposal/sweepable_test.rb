@@ -81,7 +81,7 @@ class Proposal::SweepableTest < ActiveSupport::TestCase
 
   # test_nightly_may_supersede
   test "Auto-sync closing a task still supersedes its proposal, as the system" do
-    acting_as(:unattended) { tasks(:cardapio).close(how: "concluída pelo cartão", **AGENT) }
+    acting_as(:unattended) { tasks(:cardapio).close(how: "concluída pelo cartão", evidence: evidences(:forno_conferido), **AGENT) }
 
     assert_equal [ "aceita", "system" ], [ @close_cardapio.reload.status, @close_cardapio.events.order(:id).last.presence ]
   end

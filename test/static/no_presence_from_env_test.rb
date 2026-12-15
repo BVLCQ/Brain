@@ -6,7 +6,8 @@ require "test_helper"
 class NoPresenceFromEnvTest < ActiveSupport::TestCase
   ROOTS = %w[ app lib config bin extensions ].freeze
   EXTENSIONS = %w[ .rb .rake .erb ].freeze
-  FLAG = /(?:NIGHTLY|BRAIN_AGENT|PRESENCE|UNATTENDED|AUTO_?SYNC)/i
+  # Reading `.presence` is Rails' blank-to-nil (`ENV["X"].presence || default`), not a presence; setting it is.
+  FLAG = /(?:NIGHTLY|BRAIN_AGENT|(?<!\.)PRESENCE|\.presence\s*=(?![=~>])|UNATTENDED|AUTO_?SYNC)/i
   READ = /\b(?:ENV|getenv)\b/
 
   test "finds no presence read from the environment" do
@@ -18,12 +19,13 @@ class NoPresenceFromEnvTest < ActiveSupport::TestCase
   test "flags every way of reading a flag, and nothing else" do
     [
       "ENV[\"BRAIN_NIGHTLY\"]", "ENV.fetch(\"BRAIN_AGENT\", nil)", "ENV[\"BRAIN_PRESENCE\"].presence", "ENV.key?(\"BRAIN_NIGHTLY\")",
-      "Current.presence = ENV[\"AUTOSYNC\"] ? \"unattended\" : \"owner\"", "nightly = ENV.to_h[\"brain_nightly\"]"
+      "Current.presence = ENV[\"AUTOSYNC\"] ? \"unattended\" : \"owner\"", "nightly = ENV.to_h[\"brain_nightly\"]",
+      "Current.presence = ENV[\"MODE\"]"
     ].each { |code| assert_equal 1, offences_in(code).size, code }
 
     [
       "# BRAIN_NIGHTLY is gone: presence comes from the token", "ENV[\"TZ\"]", "Current.presence = \"unattended\"",
-      "ENV.fetch(\"PORT\", 3000)"
+      "ENV.fetch(\"PORT\", 3000)", "dir = ENV[\"BRAIN_IMPORT_CHECK_DIR\"].presence || Dir.tmpdir"
     ].each { |code| assert_empty offences_in(code), code }
   end
 

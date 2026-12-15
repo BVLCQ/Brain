@@ -56,14 +56,20 @@ class UndoDeclaredTest < ActiveSupport::TestCase
 
   private
     # [model, verb] for each `track_event :verb`, and for each `helper :verb` where `def helper(verb, …)` passes its
-    # verb on to track_event (Task::Dueable#change_due).
+    # verb on to track_event (Task::Dueable#change_due). The model is the file's, unless the call names a record of
+    # another (`deliverable.track_event` in Project, `original.track_event` in the Brain 2 writer).
     def recorded
       @recorded ||= MODELS.glob("**/*.rb").reject { it.to_s.start_with?(CONCERNS.to_s) }.flat_map do |path|
         source = path.read
         model = path.relative_path_from(MODELS).to_s.split("/").first.delete_suffix(".rb").camelize.constantize
         helpers = source.scan(/def (\w+)\(verb\b/).flatten
 
-        (source.scan(/track_event[ (]:(\w+)/) + helpers.flat_map { source.scan(/\b#{it} :(\w+)/) }).flatten.map { [ model, it ] }
+        source.scan(/(?:\b(\w+)\.)?track_event[ (]:(\w+)/).map { |receiver, verb| [ eventable(receiver) || model, verb ] } +
+          helpers.flat_map { source.scan(/\b#{it} :(\w+)/) }.flatten.map { [ model, it ] }
       end.uniq
+    end
+
+    def eventable(receiver)
+      receiver&.camelize&.safe_constantize.then { it if it.is_a?(Class) && it.include?(Eventable) }
     end
 end

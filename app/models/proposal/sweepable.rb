@@ -13,6 +13,10 @@ module Proposal::Sweepable
 
   SWEPT_KINDS = %w[ fechar-acao atualizar-acao descartar-acao unificar-acao ].freeze
 
+  included do
+    acts :superseded, as: :fact, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
+  end
+
   class_methods do
     # Supersedes what is obsolete among the open proposals in scope, and returns them.
     def sweep(scope = all)

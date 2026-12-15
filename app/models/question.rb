@@ -23,6 +23,13 @@ class Question < ApplicationRecord
 
   facts :asked
   owner_acts :dropped, :reopened
+  # Facts to the autonomy policy: an agent alone drops and reopens, and only an unattended run may not (owner_acts).
+  acts :asked, as: :fact, undo: ->(event, **provenance) { drop(reason: event.undo_reason, **provenance) }
+  acts :applied, as: :fact, irreversible: "it records what was done with the answer: each change it made has its own inverse"
+  acts :dropped, as: :fact, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
+  acts :reopened, as: :fact, undo: ->(event, **provenance) {
+    drop(reason: event.particulars.dig("before", "drop_reason").presence || event.undo_reason, **provenance)
+  }
 
   validates :text, :asked_on, :dedupe_key, presence: true
   validates :kind, inclusion: { in: KINDS }

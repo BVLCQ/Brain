@@ -6,7 +6,9 @@ module Proposal::Rejectable
   extend ActiveSupport::Concern
 
   included do
-    owner_acts :rejected, :reopened
+    acts :rejected, as: :owner_act, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
+    acts :expired, as: :fact, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
+    acts :reopened, as: :owner_act, undo: ->(event, **provenance) { restore_before_reopen(event, **provenance) }
   end
 
   def reject(reason:, prov: nil, source: nil, occurred_on: nil)
@@ -14,14 +16,14 @@ module Proposal::Rejectable
     refuse_to(:rejected, :reason_required, field: :reason) if reason.blank?
     refuse_to(:rejected, :not_open, status:) unless pending?
 
-    close_as("rejeitada", :rejected, reason:, prov:, source:, occurred_on:)
+    close_as :rejected, "rejeitada", reason:, prov:, source:, occurred_on:
   end
 
   def expire(reason:, prov: nil, source: nil, occurred_on: nil)
     refuse_to(:expired, :reason_required, field: :reason) if reason.blank?
     refuse_to(:expired, :not_open, status:) unless pending?
 
-    close_as("obsoleta", :expired, reason:, prov:, source:, occurred_on:)
+    close_as :expired, "obsoleta", reason:, prov:, source:, occurred_on:
   end
 
   def reopen(reason:, prov: nil, source: nil, occurred_on: nil)
@@ -38,12 +40,20 @@ module Proposal::Rejectable
     end
   end
 
+  # The inverse of a reopening: expired again when it had expired, else rejected again, with the reason it had.
+  def restore_before_reopen(event, **provenance)
+    before = event.particulars.fetch("before")
+    reason = before["reason"].presence || event.undo_reason
+
+    before["status"] == "obsoleta" ? expire(reason:, **provenance) : reject(reason:, **provenance)
+  end
+
   def rejected?
     status == "rejeitada"
   end
 
   private
-    def close_as(status, verb, reason:, prov:, source:, occurred_on:)
+    def close_as(verb, status, reason:, prov:, source:, occurred_on:)
       transaction do
         update!(status:, reason:, closed_on: occurred_on || Current.today)
         track_event verb, particulars: { reason: }, prov:, source:, occurred_on:

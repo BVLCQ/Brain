@@ -7,6 +7,9 @@ class Area < ApplicationRecord
   SLUG = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
   EDITABLE = %i[ name aliases note ].freeze
 
+  acts :added, as: :fact, irreversible: "an area is never removed: its slug is the code others keep"
+  acts :revised, as: :fact, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
+
   attr_readonly :slug
 
   validates :slug, presence: true, uniqueness: true, format: { with: SLUG, allow_blank: true }

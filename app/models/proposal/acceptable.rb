@@ -16,7 +16,7 @@ module Proposal::Acceptable
   BatchResult = Data.define(:accepted, :failed)
 
   included do
-    owner_acts :accepted
+    acts :accepted, as: :owner_act, irreversible: "an accepted proposal stays accepted: its effect is undone on its task"
   end
 
   class_methods do
