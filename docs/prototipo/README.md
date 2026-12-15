@@ -23,7 +23,10 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 
 ## How a pick lands
 
-1. The owner opens a screen's versions, picks one in chat or on the issue, or asks for a change (a change opens a new
+1. The owner picks in the prototype itself: the "Protótipo" panel of every screen has "Escolher a versão X" and
+   "Ir para minhas escolhas". `escolhas.html` (Minhas escolhas) lists every screen and the non-visual decisions, says
+   what is missing, links to each page, and copies the answers as text for the chat (`telas/_escolher.js`; stored in
+   the browser only). The owner can also pick in chat or on the issue, or ask for a change (a change opens a new
    round of 4–5 versions of what it touches; a change stated exactly is applied as said).
 2. The builder records the pick the same day: `escolhas.js`, the log below, and a comment on every issue the screen
    feeds (table below). For a screen whose issue waits with `awaits-choice`, the pick is relayed to the pipeline.

@@ -30,10 +30,10 @@ vm.runInContext('window.ARQUIVOS_TELAS = []; window.document.write = function(){
 carregar("telas/_lista.js");
 const todas = ctx.ARQUIVOS_TELAS.slice();
 const pedidas = process.argv.slice(2).map((a) => a.replace(/^.*?telas\//, "telas/"));
-const arquivos = pedidas.length ? pedidas : todas.filter((f) => f !== "telas/_shell.js");
-carregar("telas/_shell.js");
+const arquivos = pedidas.length ? pedidas : todas.filter((f) => !/telas\/_(shell|escolher)\.js/.test(f));
+carregar("telas/_shell.js"); carregar("telas/_escolher.js");
 const problemas = [];
-for (const f of todas.filter((f) => f !== "telas/_shell.js")) {
+for (const f of todas.filter((f) => !/telas\/_(shell|escolher)\.js/.test(f))) {
   if (!existsSync(join(raiz, f))) { if (arquivos.includes(f)) problemas.push(`${f}: o arquivo não existe`); continue; }
   try { carregar(f); } catch (e) { problemas.push(`${f}: não carrega: ${e.message}`); }
 }

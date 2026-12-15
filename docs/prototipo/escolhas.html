@@ -1,0 +1,161 @@
+<!doctype html>
+<!--
+  Minhas escolhas: a página de validação do dono. Lista todas as telas do protótipo e as decisões que não são telas,
+  diz o que falta e copia as respostas em texto para colar na conversa. As escolhas ficam só neste navegador
+  (telas/_escolher.js); o builder registra cada uma em escolhas.js, no README e nas issues.
+-->
+<html lang="pt-BR" data-app="brain" data-tema="brain" data-tem-escuro="sim">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Brain — minhas escolhas</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme inline {
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      --text-*: initial;
+      --text-2xs: 10.5px; --text-xs: 11.5px; --text-sm: 12.5px; --text-base: 14px; --text-lg: 16px; --text-xl: 20px; --text-2xl: 26px;
+      --color-muted: var(--b-muted);
+      --color-line-soft: var(--b-line-soft);
+    }
+    body { font-size: 14px; }
+  </style>
+  <link href="../mockups/_tokens.css" rel="stylesheet" type="text/css">
+  <script src="_proto.js"></script>
+  <script src="dados.js"></script>
+  <script src="acoes.js"></script>
+  <script src="escolhas.js"></script>
+  <script src="telas/_lista.js"></script>
+</head>
+<body class="min-h-dvh bg-base-200 text-base-content font-sans">
+  <main class="mx-auto max-w-5xl p-4 lg:p-6 flex flex-col gap-4" id="pagina"></main>
+  <script>
+  (function () {
+    "use strict";
+    var E = window.Escolhas, esc = Proto.esc;
+    Proto.carregar();
+    var GRUPOS = [
+      ["A base", ["estilos", "mobile", "jump", "atalhos", "atividade", "estados"]],
+      ["O dia a dia", ["inicio", "revisao", "pergunta", "portoes", "sozinho", "perguntar"]],
+      ["Tarefas e planejamento", ["tarefas", "tarefa", "nova-tarefa", "planejamento", "goal"]],
+      ["Documentos, pessoas e registros", ["documentos", "leitor", "pessoas", "pessoa", "decisoes", "conquistas", "linha"]],
+      ["Foco, relatórios e encomendas", ["foco", "relatorios", "encomendas"]],
+      ["Portfólio", ["portfolio", "oportunidades", "oportunidade", "matriz", "processos", "mapa", "areas", "drive-pastas"]],
+      ["Configurações", /^cfg-/],
+      ["Extensões e importação do Brain 2", /^(ext|imp)-/],
+      ["A primeira configuração", /^(wz-|inst-falha)/]
+    ];
+    var soFalta = false;
+
+    function grupos() {
+      var telas = E.telas(), usadas = {}, out = [];
+      GRUPOS.forEach(function (g) {
+        var lista = telas.filter(function (d) { return Array.isArray(g[1]) ? g[1].indexOf(d.nome) >= 0 : g[1].test(d.nome); });
+        if (Array.isArray(g[1])) lista.sort(function (a, b) { return g[1].indexOf(a.nome) - g[1].indexOf(b.nome); });
+        lista.forEach(function (d) { usadas[d.nome] = 1; });
+        if (lista.length) out.push([g[0], lista]);
+      });
+      var resto = telas.filter(function (d) { return !usadas[d.nome]; });
+      if (resto.length) out.push(["Outras", resto]);
+      return out;
+    }
+
+    function linhaTela(d) {
+      var chaves = Proto.chavesDaRodada(d), atual = E.daTela(d.nome), rota = d.rota_exemplo || d.nome;
+      var estado = atual
+        ? '<span class="badge badge-success badge-soft">✓ ' + esc(atual.alt.toUpperCase()) + " — " + esc((d.alternativas[atual.alt] || {}).nome || "") + "</span>" + (atual.fonte === "registrada" ? ' <span class="text-xs text-muted">já registrada</span>' : "")
+        : '<span class="badge badge-warning badge-soft">Falta escolher</span>';
+      return '<li class="py-3 border-t border-line-soft flex flex-col gap-2" data-tela="' + esc(d.nome) + '">' +
+        '<div class="flex flex-wrap items-center gap-2"><a class="font-semibold flex-1 min-w-48 link link-hover" href="index.html#/' + esc(rota) + '" title="Ir até a página">' + esc(d.titulo || d.nome) + ' <span class="font-mono text-xs text-muted">' + esc(d.nome) + "</span></a>" + estado + "</div>" +
+        '<div class="flex flex-wrap items-center gap-2"><div class="join">' + chaves.map(function (k) {
+          var a = d.alternativas[k] || {}, on = atual && atual.alt === k, rec = d.recomendada === k;
+          return '<button class="join-item btn btn-sm' + (on ? " btn-primary" : "") + '" data-escolher="' + esc(k) + '" title="' + esc((a.nome || "") + (a.porque ? " — " + a.porque : "")) + '">' + esc(k.toUpperCase()) + (rec ? " ★" : "") + "</button>";
+        }).join("") + "</div>" +
+        '<a class="btn btn-ghost btn-sm" href="vitrine.html?tela=' + encodeURIComponent(d.nome) + '" target="_blank">Ver lado a lado</a>' +
+        '<a class="btn btn-sm" href="index.html#/' + esc(rota) + (atual ? "?alt=" + encodeURIComponent(atual.alt) : "") + '">Ir até a página →</a>' +
+        (atual && atual.fonte === "voce" ? '<button class="btn btn-ghost btn-sm" data-limpar="1">Desfazer</button>' : "") + "</div>" +
+        '<input class="input input-sm w-full" data-nota="1" placeholder="Algo a mudar nesta tela? (opcional)" value="' + esc(atual && atual.nota || "") + '">' +
+        '<p class="text-xs text-muted">★ recomendada: ' + esc(d.recomendada.toUpperCase()) + " — " + esc((d.alternativas[d.recomendada] || {}).porque || "") + "</p></li>";
+    }
+
+    function blocoDecisoes() {
+      var r = E.ler().decisoes || {};
+      return '<section class="card bg-base-100 border border-base-300"><div class="card-body gap-3"><h2 class="text-lg font-semibold">Decisões que não são telas</h2>' +
+        '<p class="text-sm text-muted">Até você responder, vale a primeira opção (a recomendada).</p>' +
+        E.DECISOES.map(function (q) {
+          var atual = r[q.id];
+          return '<div class="border-t border-line-soft pt-3 flex flex-col gap-2" data-decisao="' + esc(q.id) + '"><div class="flex flex-wrap items-center gap-2"><span class="font-semibold flex-1">' + esc(q.titulo) + '</span>' +
+            (atual ? '<span class="badge badge-success badge-soft">✓ respondida</span>' : '<span class="badge badge-warning badge-soft">Falta responder</span>') + "</div>" +
+            "<p>" + esc(q.pergunta) + "</p>" + q.opcoes.map(function (o, i) {
+              return '<label class="label whitespace-normal items-start"><input type="radio" class="radio radio-sm" name="d-' + esc(q.id) + '" value="' + esc(o) + '"' + (atual && atual.resposta === o ? " checked" : "") + "> " + esc(o) + (i === 0 ? ' <span class="text-xs text-muted">(recomendada)</span>' : "") + "</label>";
+            }).join("") + '<input class="input input-sm w-full" data-nota-decisao="1" placeholder="Outra resposta ou comentário (opcional)" value="' + esc(atual && atual.nota || "") + '"></div>';
+        }).join("") + "</div></section>";
+    }
+
+    function texto() {
+      var linhas = ["Escolhas no protótipo do Brain — " + E.hoje(), ""], c = E.contar(), faltam = [];
+      linhas.push("Telas escolhidas (" + c.feitas + " de " + c.total + "):");
+      grupos().forEach(function (g) {
+        g[1].forEach(function (d) {
+          var a = E.daTela(d.nome);
+          if (!a) { faltam.push(d.nome); return; }
+          if (a.fonte !== "voce") return;
+          linhas.push("- " + d.nome + " (" + (d.titulo || d.nome) + "): " + a.alt.toUpperCase() + " — " + ((d.alternativas[a.alt] || {}).nome || "") + (a.nota ? " · mudar: " + a.nota : ""));
+        });
+      });
+      linhas.push("", "Telas que faltam (" + faltam.length + "): " + (faltam.join(", ") || "nenhuma"), "", "Decisões:");
+      var r = E.ler().decisoes || {};
+      E.DECISOES.forEach(function (q) { var a = r[q.id]; linhas.push("- " + q.titulo + " (" + q.ref + "): " + (a ? a.resposta + (a.nota ? " · " + a.nota : "") : "falta responder")); });
+      return linhas.join("\n");
+    }
+
+    function desenhar() {
+      var c = E.contar(), r = E.ler().decisoes || {}, dfeitas = E.DECISOES.filter(function (q) { return r[q.id]; }).length;
+      var pct = Math.round(100 * (c.feitas + dfeitas) / (c.total + E.DECISOES.length));
+      var html = '<header class="flex flex-col gap-2"><a class="link text-sm" href="vitrine.html">← todas as telas</a><h1 class="text-xl font-bold">Minhas escolhas</h1>' +
+        '<p class="text-sm text-muted">Escolha uma versão por tela (aqui ou no botão "Escolher esta versão" dentro do protótipo) e responda as decisões. Tudo fica salvo neste navegador. Quando quiser, toque em "Copiar respostas" e cole na conversa.</p></header>' +
+        '<section class="card bg-base-100 border border-base-300 lg:sticky lg:top-2 z-10"><div class="card-body gap-2">' +
+        '<div class="flex flex-wrap items-center gap-3"><span class="font-semibold">' + c.feitas + " de " + c.total + " telas · " + dfeitas + " de " + E.DECISOES.length + " decisões</span>" +
+        '<progress class="progress progress-primary flex-1 min-w-40" value="' + pct + '" max="100"></progress>' +
+        '<label class="label text-sm"><input type="checkbox" class="toggle toggle-sm" id="so-falta"' + (soFalta ? " checked" : "") + "> Só o que falta</label>" +
+        '<button class="btn btn-primary btn-sm" id="copiar">Copiar respostas</button></div>' +
+        '<div class="flex flex-wrap gap-1">' + grupos().map(function (g) { var f = g[1].filter(function (d) { return E.daTela(d.nome); }).length; return '<a class="btn btn-ghost btn-xs" href="#g-' + esc(g[0].replace(/[^A-Za-z]/g, "")) + '">' + esc(g[0]) + " · " + f + "/" + g[1].length + "</a>"; }).join("") + "</div>" +
+        '<textarea id="texto" class="textarea w-full font-mono text-xs hidden" rows="8" readonly></textarea></div></section>' +
+        blocoDecisoes() +
+        grupos().map(function (g) {
+          var lista = g[1].filter(function (d) { return !soFalta || !E.daTela(d.nome); });
+          if (!lista.length) return "";
+          var feitas = g[1].filter(function (d) { return E.daTela(d.nome); }).length;
+          return '<section id="g-' + esc(g[0].replace(/[^A-Za-z]/g, "")) + '" class="card bg-base-100 border border-base-300 scroll-mt-32"><div class="card-body gap-0"><h2 class="text-lg font-semibold pb-2">' + esc(g[0]) + ' <span class="text-sm text-muted font-normal">' + feitas + " de " + g[1].length + "</span></h2><ul>" + lista.map(linhaTela).join("") + "</ul></div></section>";
+        }).join("");
+      document.getElementById("pagina").innerHTML = html;
+    }
+
+    document.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-escolher]");
+      if (b) { E.escolherTela(b.closest("[data-tela]").dataset.tela, b.dataset.escolher); desenhar(); return; }
+      var l = ev.target.closest("[data-limpar]");
+      if (l) { E.limparTela(l.closest("[data-tela]").dataset.tela); desenhar(); return; }
+      if (ev.target.id === "copiar") {
+        var t = texto(), area = document.getElementById("texto");
+        area.value = t; area.classList.remove("hidden");
+        var ok = function () { ev.target.textContent = "Copiado ✓"; setTimeout(function () { ev.target.textContent = "Copiar respostas"; }, 1800); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { area.select(); document.execCommand("copy"); ok(); });
+        else { area.select(); document.execCommand("copy"); ok(); }
+      }
+    });
+    document.addEventListener("change", function (ev) {
+      if (ev.target.id === "so-falta") { soFalta = ev.target.checked; desenhar(); return; }
+      if (ev.target.matches("[data-nota]")) { E.notaTela(ev.target.closest("[data-tela]").dataset.tela, ev.target.value.trim()); return; }
+      var dq = ev.target.closest("[data-decisao]"); if (!dq) return;
+      var id = dq.dataset.decisao, marcada = dq.querySelector("input[type=radio]:checked"), nota = dq.querySelector("[data-nota-decisao]").value.trim();
+      if (!marcada && !nota) return;
+      E.responder(id, marcada ? marcada.value : "outra resposta", nota); desenhar();
+    });
+    desenhar();
+  })();
+  </script>
+</body>
+</html>

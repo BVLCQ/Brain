@@ -1,6 +1,7 @@
 // Os arquivos de tela, na ordem dos momentos de uso. _shell.js (a moldura comum) vem primeiro.
 window.ARQUIVOS_TELAS = [
   "telas/_shell.js",
+  "telas/_escolher.js",
   "telas/estilos.js",
   "telas/inicio.js",
   "telas/diaadia.js",
