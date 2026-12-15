@@ -559,15 +559,17 @@ by their codes (spec/11 §5.4).
     counts. A withdrawal is final: the owner approves again.
 - `Autonomy::Policy` is the one table of [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md): the class × who speaks
   × the evidence gives allowed or the refusal code. Who speaks is `Current.voice`: `owner`, `relay` (an agent with
-  the owner's quote), `agent`, `unattended` or `system`.
+  the owner's quote), `agent`, `unattended`, `system` or `extension`. An extension acting for itself
+  (`Current.acting_extension`, P1-17) speaks as `extension` under the owner's, an agent's or the system's presence, and
+  as `unattended` in an Auto-sync run (D-10): it never borrows the owner's, a relay's or the system's voice (R7).
 
-  | Class | owner | relay | agent | unattended | system |
-  |---|---|---|---|---|---|
-  | `fact` (1) | yes | yes | yes | yes | yes |
-  | `autonomous` (2) | yes | yes | on a hard signal, else `gate_required` | on a hard signal, else `gate_required` | yes |
-  | `owner_act` (3) | yes | yes | `gate_required` | `forbidden_presence` | yes |
-  | `door` (4) | yes | yes | `gate_required` | `forbidden_presence` | `forbidden_presence` |
-  | approving | yes | yes | `gate_required` | `forbidden_presence` | `forbidden_presence` |
+  | Class | owner | relay | agent | unattended | system | extension |
+  |---|---|---|---|---|---|---|
+  | `fact` (1) | yes | yes | yes | yes | yes | yes |
+  | `autonomous` (2) | yes | yes | on a hard signal, else `gate_required` | on a hard signal, else `gate_required` | yes | on a hard signal, else `gate_required` |
+  | `owner_act` (3) | yes | yes | `gate_required` | `forbidden_presence` | yes | `gate_required` |
+  | `door` (4) | yes | yes | `gate_required` | `forbidden_presence` | `forbidden_presence` | `gate_required` |
+  | approving | yes | yes | `gate_required` | `forbidden_presence` | `forbidden_presence` | `gate_required` |
 
   `track_event` asks it for every declared verb, after the presence and provenance checks, so a refusal records
   nothing. The system keeps the steps P1-04 gave it (a cascade's drop or reopen). Turning an extension on stays open

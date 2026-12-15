@@ -150,7 +150,9 @@ the owner's open pages through Turbo Streams, and the activity drawer shows "age
   demo fixtures, a CLI resolution (`--dry-run`) and an MCP `describe` entry with the same schema.
 - **Contract snapshots.** The JSON Schemas of the catalog are snapshotted, so a change shows up in the diff.
 - **Presence table.** Every command × presence (`owner`, `agent` without `relay`, `agent` with `relay` and `quote`,
-  `unattended`) gives the allowed or refused result its class says.
+  `unattended`) gives the allowed or refused result its class says. Its rows for the extension actor (an extension
+  acting for itself under each presence, [`11`](11-extensions.md) §5.4) are in
+  `test/lib/brain/extensions/identity_test.rb`.
 - **Error shapes.** Every error code is produced by at least one request test.
 - **Read tools.** Their outputs on the demo match Brain 2's MCP outputs for the same demo data, except where
   allowed differences are listed with a reason.

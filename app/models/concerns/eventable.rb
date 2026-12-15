@@ -68,6 +68,7 @@ module Eventable
     prov ||= default_prov
     source ||= default_source
 
+    Brain::Extensions.authorize_write(self.class)
     refuse_without_owner(verb, action)
     refuse_unsourced(verb, action, prov, source)
     authorize(verb, action, evidence)
@@ -108,7 +109,8 @@ module Eventable
       raise Brain::Error::Validation.new(message, field: field.to_s)
     end
 
+    # An agent, an unattended run or an extension: each states its provenance (an extension has no default, P1-17).
     def agent_speaking?
-      Current.presence.in?(%w[ agent unattended ])
+      Current.presence.in?(%w[ agent unattended ]) || Current.acting_extension.present?
     end
 end

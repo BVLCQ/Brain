@@ -118,17 +118,21 @@ pt-BR:
       autonomous:
         agent: "%{action}: sem sinal forte (card concluído, PR integrado, reunião que aconteceu ou o dono dizendo), o agente propõe em vez de fazer sozinho"
         unattended: "%{action}: sem sinal forte (card concluído, PR integrado, reunião que aconteceu ou o dono dizendo), o noturno pergunta em vez de fazer sozinho"
+        extension: "%{action}: sem sinal forte (card concluído, PR integrado, reunião que aconteceu ou o dono dizendo), a extensão propõe em vez de fazer sozinha"
       owner_act:
         agent: "%{action}: é ato do dono — o agente só faz repassando as palavras do dono"
         unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
+        extension: "%{action}: é ato do dono — uma extensão não faz no lugar dele"
       door:
         agent: "%{action}: o que sai da máquina precisa da aprovação do dono"
         unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
         system: "%{action}: o sistema não abre uma porta sozinho — precisa da aprovação do dono"
+        extension: "%{action}: o que sai da máquina precisa da aprovação do dono — uma extensão não abre a porta sozinha"
       approval:
         agent: "%{action}: o agente não pode aprovar no lugar do dono"
         unattended: "%{action}: o agente no noturno não pode aprovar no lugar do dono"
         system: "%{action}: o sistema não pode aprovar no lugar do dono"
+        extension: "%{action}: uma extensão não pode aprovar no lugar do dono"
   evidences:
     refusals:
       kind_invalid: "%{action}: sinal inválido ('%{value}') — use %{kinds}"
@@ -203,6 +207,12 @@ pt-BR:
       import_check_inside_repository: "Brain 2: a conferência não grava dentro do repositório. Aponte %{variable} para uma pasta fora dele."
       outbound_undeclared: "Extensão %{extension}: o propósito '%{purpose}' não está declarado no manifesto. Nada saiu."
       extension_off: "Extensão %{extension}: está desligada. Nada saiu."
+      command_unknown: "O comando '%{command}' não está no catálogo."
+      command_foreign: "Extensão %{extension}: o comando '%{command}' precisa ter o nome da própria extensão — ela não registra comandos do Core nem de outra extensão."
+      door_gate: "Extensão %{extension}: a porta '%{command}' precisa mostrar ao dono o conteúdo exato que sai."
+      command_not_exported: "Extensão %{extension}: o comando '%{command}' é de %{owner}, que não o exporta. Nada foi feito."
+      write_outside_command: "Extensão %{extension}: só grava por um comando do catálogo. Nada foi gravado."
+      record_not_owned: "Extensão %{extension}: os registros de %{owner} só mudam por um comando que %{owner} exporta, não por '%{command}'. Nada foi gravado."
   tasks:
     board:
       title: "Tarefas"

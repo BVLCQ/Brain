@@ -72,7 +72,7 @@ class Brain::Extensions::RegistryTest < ActiveSupport::TestCase
     points.subscribe "task_closed", to: "Batches::ClosedTaskWatcher"
 
     assert_refused(:point_taken) { points.record_type :batch, model: "Batches::Other", prefix: "OTHER" }
-    assert_refused(:point_taken) { points_for("loaves").command "batches.bake", summary: "loaves.commands.bake", kind: "read" }
+    assert_refused(:point_taken) { points.command "batches.bake", summary: "batches.commands.bake", kind: "read" }
     assert_refused(:point_taken) { points_for("rolls").nav_item :batches, label: "rolls.nav.label", path: "/paes" }
     assert_refused(:point_taken) { points.subscribe "task_closed", to: "Batches::ClosedTaskWatcher" }
   end

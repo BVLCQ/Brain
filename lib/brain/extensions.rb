@@ -21,6 +21,9 @@ module Brain
     # The actor kind of every write an import entry makes (spec/09).
     IMPORT_ACTOR_KIND = "import"
 
+    # The actor kind of every write an extension makes for itself (P1-17, spec/11 §5.4), named with its own name.
+    EXTENSION_ACTOR_KIND = "extension"
+
     class << self
       # The points every loaded extension registered. The Core reads it: Codes for prefixes, Event for subscribers.
       attr_accessor :registry
@@ -57,6 +60,45 @@ module Brain
           entry.attributes[:model].constantize.order(:code).map { exported(entry, it) }
         else
           []
+        end
+      end
+
+      # Runs the block as extension `name`, with its own scoped identity (P1-17, spec/11 §5.4): every event it records
+      # names `actor_kind: extension` and the extension, under the presence that drove it, which it never takes over.
+      # It carries none of the owner's words (no relay, R7), and it writes only inside a command (`run`, R5). The Core
+      # calls it when it hands control to an extension: an event to its subscriber, and, as they land, its routines.
+      def acting_as(name, &)
+        raise ArgumentError, "an extension acts under its own name, not #{name.inspect}" unless Manifest::NAME.match?(name.to_s)
+
+        ::Current.set(actor_kind: EXTENSION_ACTOR_KIND, actor_name: name.to_s, quote: nil, command: nil, &)
+      end
+
+      # Runs the block as command `name` (R5, spec/11 §5.4): the one way an extension writes. The command must be in
+      # the catalog, and its extension on; an extension acting runs its own commands, and another's only when that one
+      # exports it, whose gates then apply. Nothing runs when it is refused.
+      def run(name, &)
+        command = registry.command(name) || raise(Refused.new(:command_unknown, field: "command", command: name.to_s))
+
+        if (actor = ::Current.acting_extension)
+          refuse_unless_on(actor)
+          refuse_unexported(command, actor)
+        end
+        refuse_unless_on(command.extension)
+
+        ::Current.set(command: command.key, &)
+      end
+
+      # Refuses a write of `model`'s rows or events by the extension acting now (R5, spec/11 §5.4): outside a command,
+      # or of another extension's record type inside a command that is not that extension's. The Core's records go
+      # through the Core's own methods, whose gates apply. Nothing is checked when no extension acts.
+      def authorize_write(model)
+        if (extension = ::Current.acting_extension)
+          command = registry.command(::Current.command) if ::Current.command
+          raise Refused.new(:write_outside_command, field: "command", extension:) unless command
+
+          if (owner = registry.record_type_of(model.name)&.extension) && owner != command.extension
+            raise Refused.new(:record_not_owned, field: "command", extension:, owner:, command: command.key)
+          end
         end
       end
 
@@ -128,6 +170,17 @@ module Brain
         def refuse_off(manifest)
           unless ::Extension.on.exists?(name: manifest.name)
             raise Refused.new(:extension_off, field: "name", extension: manifest.name)
+          end
+        end
+
+        def refuse_unless_on(name)
+          refuse_off(registry.manifest(name) || raise(Refused.new(:not_loaded, field: "name", extension: name.to_s)))
+        end
+
+        # Another extension's command runs only when that one's manifest exports it (spec/11 §5.1).
+        def refuse_unexported(command, actor)
+          if command.extension != actor && registry.manifest(command.extension).exports["commands"].to_a.exclude?(command.key)
+            raise Refused.new(:command_not_exported, field: "command", extension: actor, owner: command.extension, command: command.key)
           end
         end
 

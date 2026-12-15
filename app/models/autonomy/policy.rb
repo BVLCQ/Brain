@@ -3,19 +3,25 @@
 # model enforces it on every event of a declared verb (Eventable#track_event) and on every approval (Approval.grant).
 #
 # The classes are ADR-0003's: a fact (1), an autonomous change (2), an owner act (3) and a door (4). The voices are
-# the owner in person, an agent relaying the owner's words (`relay`), an agent alone, an unattended Auto-sync run and
-# the system's own steps. The last row says who may approve.
+# the owner in person, an agent relaying the owner's words (`relay`), an agent alone, an unattended Auto-sync run, the
+# system's own steps and an extension acting for itself (P1-17), which gets no more than an agent alone: it never
+# approves and never lowers a gate (R7). The last row says who may approve.
 class Autonomy::Policy
   KINDS = %w[ fact autonomous owner_act door ].freeze
-  VOICES = %w[ owner relay agent unattended system ].freeze
+  VOICES = %w[ owner relay agent unattended system extension ].freeze
 
   # A cell is :allowed, :hard_signal (allowed only on an Evidence of a hard-signal kind, D-01), or the refusal code.
   TABLE = {
-    "fact" => { "owner" => :allowed, "relay" => :allowed, "agent" => :allowed, "unattended" => :allowed, "system" => :allowed },
-    "autonomous" => { "owner" => :allowed, "relay" => :allowed, "agent" => :hard_signal, "unattended" => :hard_signal, "system" => :allowed },
-    "owner_act" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence", "system" => :allowed },
-    "door" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence", "system" => "forbidden_presence" },
-    "approval" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence", "system" => "forbidden_presence" }
+    "fact" => { "owner" => :allowed, "relay" => :allowed, "agent" => :allowed, "unattended" => :allowed, "system" => :allowed,
+      "extension" => :allowed },
+    "autonomous" => { "owner" => :allowed, "relay" => :allowed, "agent" => :hard_signal, "unattended" => :hard_signal, "system" => :allowed,
+      "extension" => :hard_signal },
+    "owner_act" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence", "system" => :allowed,
+      "extension" => "gate_required" },
+    "door" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence",
+      "system" => "forbidden_presence", "extension" => "gate_required" },
+    "approval" => { "owner" => :allowed, "relay" => :allowed, "agent" => "gate_required", "unattended" => "forbidden_presence",
+      "system" => "forbidden_presence", "extension" => "gate_required" }
   }.freeze
 
   class << self

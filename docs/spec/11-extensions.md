@@ -176,6 +176,21 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
 4. **Each owns its data.** References to another extension's records use their codes (`OPP-0012`). Changing another
    extension's data goes through that extension's exported command, whose gates apply, and the event names the
    calling extension as the actor.
+
+   **Identity (P1-17).** An extension acts with its own scoped identity. The Core hands it control through
+   `Brain::Extensions.acting_as(name)`: a subscriber always runs that way, and its routines will. Every event it
+   records names `actor_kind: extension` and `actor_name: <name>`, under the presence that drove it, and carries no
+   quote. The runtime holds it to four rules, each refused with nothing written:
+
+   | Rule | Where it is refused |
+   |---|---|
+   | it writes only inside a command: `Brain::Extensions.run("<area>.<verb>") { … }`, a command of the catalog whose extension is on (R5) | `Brain::Extensions.authorize_write`, from `track_event` and from every save or destroy of a `Record` (`write_outside_command`) |
+   | another extension's command runs only when that one exports it, and another extension's records change only inside that one's command (§5.1) | `run` (`command_not_exported`, `extension_off`, `command_unknown`); `authorize_write` (`record_not_owned`) |
+   | it never lowers a Core gate: it speaks as `extension`, never with the owner's, a relay's or the system's voice, so every owner act and the structural gate send it to `gate_required`, and an Auto-sync run to `forbidden_presence` (R7, D-10); the catalog refuses a command named outside the extension (`command_foreign`) and a door without `exact_payload` (`door_gate`) | `Current.voice`, `Autonomy::Policy`, `Points#command` |
+   | it never approves (R7) | `Autonomy::Policy`'s approving row, from `Approval.grant` and `withdraw` |
+
+   It reads another extension's records only as `find_record` and `records` show them: the fields that extension
+   exports, and nothing while it is off.
 5. **Doors belong to the Core.** The extension declares the door. The Core starts the restricted agent with only
    that door's tools, keeps closing tools out of Auto-sync, writes the egress register, stores the result as data and
    handles failure ([`06`](06-doors.md) §2).

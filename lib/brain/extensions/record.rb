@@ -9,6 +9,11 @@ module Brain
 
       include Codeable, Eventable, Refusable
 
+      # An extension acting for itself writes these rows only inside a command of the record type's own extension (R5),
+      # events or not.
+      before_save { Brain::Extensions.authorize_write(self.class) }
+      before_destroy { Brain::Extensions.authorize_write(self.class) }
+
       class << self
         # The registry is the one place a record type's prefix is declared (R13).
         def code_prefix

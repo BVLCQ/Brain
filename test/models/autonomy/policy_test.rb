@@ -3,16 +3,17 @@ require "test_helper"
 # ADR-0003's policy as a table: the command's class × who speaks × the evidence gives allowed, or the refusal code.
 # Written out here, cell by cell, so a change to Autonomy::Policy::TABLE shows up as a diff against the ruling.
 class Autonomy::PolicyTest < ActiveSupport::TestCase
-  VOICES = %w[ owner relay agent unattended system ].freeze
+  VOICES = %w[ owner relay agent unattended system extension ].freeze
 
-  # nil is allowed; :hard_signal is allowed on a hard signal and `gate_required` on anything else (D-01).
+  # nil is allowed; :hard_signal is allowed on a hard signal and `gate_required` on anything else (D-01). An extension
+  # acting for itself (P1-17, R7) never gets more than an agent alone: it never approves and never lowers a gate.
   EXPECTED = {
-    #                 owner relay agent                  unattended             system
-    "fact" => [ nil, nil, nil, nil, nil ],
-    "autonomous" => [ nil, nil, :hard_signal, :hard_signal, nil ],
-    "owner_act" => [ nil, nil, "gate_required", "forbidden_presence", nil ],
-    "door" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence" ],
-    "approval" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence" ]
+    #                 owner relay agent                  unattended             system                 extension
+    "fact" => [ nil, nil, nil, nil, nil, nil ],
+    "autonomous" => [ nil, nil, :hard_signal, :hard_signal, nil, :hard_signal ],
+    "owner_act" => [ nil, nil, "gate_required", "forbidden_presence", nil, "gate_required" ],
+    "door" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence", "gate_required" ],
+    "approval" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence", "gate_required" ]
   }.freeze
 
   HARD_SIGNALS = %w[ tracker_done pr_merged meeting_happened owner_said ].freeze

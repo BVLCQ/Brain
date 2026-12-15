@@ -8,30 +8,44 @@ class Current < ActiveSupport::CurrentAttributes
   ACTOR_KIND_OF_PRESENCE = { "owner" => "owner", "agent" => "agent", "unattended" => "autosync", "system" => "system" }.freeze
 
   # `undoing` is the event Event#undo is undoing: each event its inverse records points back at it (ADR-0001 §5).
-  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing
+  # `command` is the extension command running now (Brain::Extensions.run): an extension writes only inside one (R5).
+  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command
 
   def actor_kind
     super || ACTOR_KIND_OF_PRESENCE[presence]
   end
 
-  # An agent passing on the owner's own words, which it quotes (D-06, D-07).
-  def relaying?
-    presence == "agent" && quote.present?
+  # The extension acting now, with its own scoped identity (P1-17, spec/11 §5.4), or nil when none is.
+  def acting_extension
+    actor_name if actor_kind == "extension"
   end
 
-  # Who speaks, as the autonomy policy reads it (ADR-0003): the presence, with an agent relaying the owner apart.
+  # An agent passing on the owner's own words, which it quotes (D-06, D-07). An extension never relays the owner.
+  def relaying?
+    presence == "agent" && quote.present? && acting_extension.nil?
+  end
+
+  # Who speaks, as the autonomy policy reads it (ADR-0003): the presence, with an agent relaying the owner apart. An
+  # extension speaks for itself under whatever presence drove it, never with the owner's or the system's voice (R7);
+  # while nobody is present it is the unattended run it belongs to (D-10).
   def voice
-    relaying? ? "relay" : presence
+    if acting_extension && presence.in?(%w[ owner agent system ])
+      "extension"
+    elsif relaying?
+      "relay"
+    else
+      presence
+    end
   end
 
   # The owner speaks: in person, or through an agent relaying him.
   def owner_voice?
-    presence == "owner" || relaying?
+    voice.in?(%w[ owner relay ])
   end
 
-  # An agent, or an unattended run, speaks for itself.
+  # An agent, an unattended run or an extension speaks for itself.
   def agent_voice?
-    presence.in?(%w[ agent unattended ]) && !relaying?
+    voice.in?(%w[ agent unattended extension ])
   end
 
   def zone

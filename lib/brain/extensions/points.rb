@@ -34,12 +34,16 @@ module Brain
         register :record_type, name, model: model.to_s, prefix:
       end
 
-      # An action in the catalog (spec/03 §1). A command that writes declares its undo, or why it has none (R11).
+      # An action in the catalog (spec/03 §1). A command that writes declares its undo, or why it has none (R11). It is
+      # named under the extension, so it never stands in for a Core command or another extension's; and a door shows
+      # the owner its exact payload (R7): the catalog lets no extension lower a Core gate.
       def command(name, summary:, kind:, gate: "none", inverse: nil, irreversible: nil)
         unless COMMAND.match?(name.to_s) && LOCALE_KEY.match?(summary.to_s) && KINDS.include?(kind) && GATES.include?(gate) &&
             (inverse.nil? || COMMAND.match?(inverse.to_s))
           refuse :command_invalid, field: "command", command: name.to_s
         end
+        refuse :command_foreign, field: "command", command: name.to_s unless name.to_s.start_with?("#{manifest.name}.")
+        refuse :door_gate, field: "gate", command: name.to_s if kind == "door" && gate != "exact_payload"
         refuse :command_undo, field: "inverse", command: name if kind != "read" && inverse.present? == irreversible.present?
 
         register :command, name, summary:, kind:, gate:, inverse:, irreversible:

@@ -51,6 +51,11 @@ module Brain
         Entry.new(point:, extension:, key:, attributes: attributes.freeze).tap { entries(point) << it }
       end
 
+      # A command of the catalog by its name, whoever registered it.
+      def command(name)
+        entries(:command).find { it.key == name.to_s }
+      end
+
       def code_widths
         entries(:record_type).to_h { [ it.attributes[:prefix], CODE_WIDTH ] }
       end
@@ -98,7 +103,8 @@ module Brain
       end
 
       # Hands a committed event to each extension subscribed to its action, except those turned off (spec/11 §5.3,
-      # §5.6). A failing subscriber is reported and skipped: an extension never undoes the Core's write.
+      # §5.6). Each subscriber runs as its own extension (P1-17). A failing subscriber is reported and skipped: an
+      # extension never undoes the Core's write.
       def deliver(event, skipping: [])
         hand event, subscriptions_to(event.action).reject { skipping.include?(it.extension) }
       end
@@ -115,7 +121,7 @@ module Brain
 
         def hand(event, subscriptions)
           subscriptions.each do |entry|
-            entry.attributes[:to].constantize.call(Event.from(event))
+            Brain::Extensions.acting_as(entry.extension) { entry.attributes[:to].constantize.call(Event.from(event)) }
           rescue StandardError => error
             Rails.error.report(error, handled: true, context: { extension: entry.extension, action: event.action.to_s })
           end
