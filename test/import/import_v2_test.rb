@@ -226,6 +226,31 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
     assert_equal "Você (demo)", Profile.sole.name
   end
 
+  test "reads a window longer than Brain reaches as a day, and the report says so" do
+    watch = <<~TOML
+      [[source]]
+      key = "gmail-mes"
+      kind = "gmail"
+      window = "30d"
+
+      [[source]]
+      key = "slack-semanas"
+      kind = "slack"
+      window = "3w"
+
+      [[source]]
+      key = "gcal-quinzena"
+      kind = "gcal"
+      window = "2w"
+    TOML
+
+    result = import(instance([ owner_added ], watch_toml: watch)).result
+
+    assert_equal({ "gmail-mes" => "1d", "slack-semanas" => "1d", "gcal-quinzena" => "2w" }, Source.order(:id).to_h { [ it.key, it.window ] })
+    assert_equal [ [ "gmail-mes", "30d" ], [ "slack-semanas", "3w" ] ],
+      result.dig(:core, "adjusted").select { it["rule"] == "source_window" }.map { [ it["record"], it["window"] ] }
+  end
+
   test "reads enabled as Brain 2 does, whatever was typed" do
     { nil => true, true => true, false => false, "true" => true, "SIM" => true, " yes " => true, "no" => false, "off" => false,
       "disabled" => false, "false" => false, "talvez" => false, "" => false, 1 => true, 0 => false, 2 => false, 1.0 => false }.each do |value, on|

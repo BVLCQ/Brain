@@ -345,11 +345,16 @@ class Brain2::Writer
       return adjust(source["key"], "source_kind_unknown", kind: source["kind"]) unless Source::KINDS.include?(source["kind"])
 
       record = Source.new(source.slice("kind", "key", "window", "enabled"))
-      unless record.read_on_change? || record.window.to_s.match?(Source::WINDOW)
+      unless record.read_on_change? || readable_window?(record.window)
         adjust(source["key"], "source_window", window: source["window"])
         record.window = "1d"
       end
       record.window = nil if record.read_on_change?
       record.save!
+    end
+
+    # Brain 2 takes any positive window; Brain reads one it understands, up to Source::LONGEST_WINDOW.
+    def readable_window?(window)
+      (match = Source::WINDOW.match(window.to_s)) && match[:count].to_i * Source::WINDOW_UNITS[match[:unit]] <= Source::LONGEST_WINDOW
     end
 end
