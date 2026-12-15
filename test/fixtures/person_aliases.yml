@@ -12,3 +12,8 @@ heitor_chef:
   person: heitor_demo
   name: Chef-demo
   folded_name: chef-demo
+
+sonia_contadora:
+  person: sonia_demo
+  name: Sônia-demo Contadora
+  folded_name: sonia-demo contadora

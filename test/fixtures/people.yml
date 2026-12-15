@@ -1,4 +1,5 @@
-# The bakery cast ("Forno & Farinha", AGENTS.md). Fictional, reused forever.
+# The bakery cast ("Forno & Farinha", AGENTS.md). Fictional, reused forever. The same cast as the demo
+# (DemoContent::CAST), which test/models/demo_content_test.rb holds them to.
 voce:
   slug: voce
   name: Você (demo)
@@ -21,7 +22,7 @@ heitor_demo:
 
 sonia_demo:
   slug: sonia-demo
-  name: Sônia-demo Contadora
+  name: Sônia-demo
   role: contadora externa
   relation: externa
   email: sonia-demo@example.com

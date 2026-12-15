@@ -9,7 +9,10 @@ goes with every PR that changes what a person sees or does.
 - **Rails built-ins.** Minitest, fixtures, Capybara with Selenium. No RSpec, FactoryBot or shoulda.
 - **Fixtures are the bakery demo** ("Forno & Farinha"). Prefer an existing fixture, and add one when a scenario
   repeats. Never real names, companies, e-mails or data (A-07). A test ported from a reference app renames its
-  fixture people (`users(:…)`) to the cast.
+  fixture people (`users(:…)`) to the cast. `DemoContent` builds the same bakery for a running checkout
+  (`bin/rails demo:reset`), through the domain methods and in the voice that may make each change, and its cast
+  (`DemoContent::CAST`) is the fixture people's: `test/models/demo_content_test.rb` holds the two together, and
+  checks that a reset run twice leaves the same counts.
 - **No network.** WebMock blocks real connections in every test. VCR cassettes record provider responses (Hindsight,
   GitHub, LLM providers), and fake Rack servers stand in for flows (GitHub's device flow). Once VCR hooks into
   WebMock it decides every request, so the guard in `test/test_helper.rb` (`ZeroEgress`) sets both: outside a
@@ -117,7 +120,9 @@ Brain 3 keeps.
 Targets come from measurements, never from guesses (P2-15):
 
 - Início render on the demo, and on the **generated scale fixture** (`bin/rails demo:scale[N]`, generated and never
-  committed);
+  committed: the demo plus N tasks over its projects, lists and statuses, a decision for every four, and a win and a
+  processed document for every ten; opening each task checks it against every other for duplicates, so the time
+  grows with N², about 15 s for 500);
 - the jump menu's search latency;
 - an import of the scale ledger.
 
