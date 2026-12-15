@@ -16,22 +16,12 @@ same PR.
 
 Q-13 to Q-21, raised by drawing every screen ([`../mockups/wireframe/`](../mockups/wireframe/README.md), guide page
 A05), were answered on 2026-12-14 and are under "Answered". Q-27 to Q-32 came up building the memory client (P5-02,
-[`phases/phase-5-memory.md`](phases/phase-5-memory.md)), and Q-33 building its banks and sync (P5-03); work continues on
-each one's default.
-
-### Q-27 Where does the Hindsight client live? (2026-12-15)
-
-The P5-02 card names a Core `Memory::Client`, but Hindsight is the official `hindsight` extension (N-02, N-13), and an
-extension's code may not name `Outbound` ([spec/11](../spec/11-extensions.md) §4).
-
-| Option | Trade-off |
-|---|---|
-| **A** In the `hindsight` extension (`extensions/hindsight/`), reaching `Outbound` through a new `Brain::Extensions.request` bridge scoped by the manifest | vendor code stays out of the Core, as N-02 asks; one small bridge in the public API ← **recommended** |
-| **B** A Core `Memory::Client`, moved into the extension later | matches the card's words; vendor code in the Core, and moving it later changes what shipped |
-| **C** A Core client the extension uses through an export | the Core keeps Hindsight's API; the extension becomes a shell |
-| **D** The extension calls `Outbound` directly, with an exception in the public-API test | no bridge; the first hole in N-02's static guard |
-
-**Default until the owner answers:** A. Work continues on the default.
+[`phases/phase-5-memory.md`](phases/phase-5-memory.md)). On 2026-12-15 the owner asked for every open item to be
+closed under the app-builder rules: the owner decides what and why, the builder decides how. Q-27, Q-29, Q-30 and
+Q-31 are technical, so the builder closed them on the default that P5-02 already built (under "Answered"). Q-28 and
+Q-32 decide what can leave the machine, so they stay here and were put to the owner in plain words that day. Q-33 came
+up building its banks and sync (P5-03) and is technical; work continues on its default. Q-34 (the clickable prototype)
+was answered the same day.
 
 ### Q-28 Which `Outbound` purpose do calls to the memory server use? (2026-12-15)
 
@@ -47,38 +37,9 @@ Hindsight server itself: the `memory.*` purposes are the slots behind it.
 
 **Default until the owner answers:** A. Work continues on the default.
 
-### Q-29 How does the client find the server? (2026-12-15)
-
-| Option | Trade-off |
-|---|---|
-| **A** A `base_url:` on the client, defaulting to the Compose default `http://127.0.0.1:8890`; P5-01 passes the port it picks | one source of truth for the port (the runtime), nothing stored yet ← **recommended** |
-| **B** A setting row the client reads | survives restarts; a second place the port lives before P5-01 owns it |
-| **C** An environment variable | familiar to developers; invisible to the owner |
-| **D** Probe loopback ports for a Hindsight | no configuration; could find Brain 2's or the installed Brain's server |
-
-**Default until the owner answers:** A. Work continues on the default.
-
-### Q-30 How strictly do the recorded fixtures match? (2026-12-15)
-
-| Option | Trade-off |
-|---|---|
-| **A** Keep VCR's strict matcher (method, URI, body); the client builds payloads in the P0-05 cassettes' key order | the cassettes prove the exact bytes the client sends ← **recommended** |
-| **B** Match on method and URI only | robust to key order; a wrong body passes |
-| **C** A JSON matcher that ignores key order | robust and checks content; custom code in the test helper |
-| **D** Record new cassettes from the client | exact by construction; needs a live server and loses the P0-05 record |
-
-**Default until the owner answers:** A. Work continues on the default.
-
-### Q-31 Which endpoints does the client cover? (2026-12-15)
-
-| Option | Trade-off |
-|---|---|
-| **A** Only the endpoints with a P0-05 cassette | everything proven by a recording; no way back from a failed server update |
-| **B** Those, plus `transfer/import?mode=restore` (verified live in P0-05, covered by the fake app) | the update's rollback (spec/05 §7) has its call; one endpoint without a cassette ← **recommended** |
-| **C** The whole Hindsight API | nothing to add later; much of it unused and unverified |
-| **D** Only what P5-03 needs now (banks, retain, recall, delete) | smallest; P5-10 adds the rest without fixtures in hand |
-
-**Default until the owner answers:** B. Work continues on the default.
+**Asked to the owner on 2026-12-15**, in plain words: "o Brain só conversa com o servidor de memória que roda no seu
+computador, nunca com um de fora; cada extensão só alcança os endereços que declara, e nenhum quando está desligada"
+(Confirmo / Permitir servidor de fora). No answer yet; the default holds.
 
 ### Q-32 How is an extension's access to `Outbound` scoped? (2026-12-15)
 
@@ -90,6 +51,10 @@ Hindsight server itself: the `memory.*` purposes are the slots behind it.
 | **D** An allow-list in Core code | no manifest change; the Core must know every extension |
 
 **Default until the owner answers:** A. Work continues on the default.
+
+**Asked to the owner on 2026-12-15**, in plain words: "o Brain só conversa com o servidor de memória que roda no seu
+computador, nunca com um de fora; cada extensão só alcança os endereços que declara, e nenhum quando está desligada"
+(Confirmo / Permitir servidor de fora). No answer yet; the default holds.
 
 ### Q-33 Where does memory sync live? (2026-12-15)
 
@@ -108,22 +73,116 @@ may not name a Core model ([spec/11](../spec/11-extensions.md) §4), and sync mu
 ## Interpretations waiting for the owner's nod
 
 These ADRs and spec sections record how the builder read rulings that pulled in different directions. They hold until
-the owner says otherwise.
+the owner says otherwise. On 2026-12-15 the four rows that decide what the owner sees or what Brain does alone
+(ADR-0003, ADR-0006, spec/06 §3, `keyboard.md`) were put to the owner in plain words; the readings that are only
+about how Brain is built moved to "Readings the builder confirmed" below.
+
+| Where | Reading | Ruling(s) |
+|---|---|---|
+| [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) | Four action classes (fact, autonomous change, owner act, door) and a closed list of hard signals | D-01 … D-10, G-08, I-06 |
+| [ADR-0006](../adr/0006-originals-in-active-storage.md) | Originals live in Active Storage (opaque file names) rather than a browsable folder tree | C-02 |
+| [spec/06](../spec/06-doors.md) §3, [spec/07](../spec/07-agents-and-pipeline.md) §5 | Auto-sync no longer removes focus blocks of closed tasks by itself. It lists them, and the owner confirms, because D-10 forbids unattended calendar writes | D-10, J-01 |
+| [`keyboard.md`](../design/keyboard.md) § Number keys | Q-21's "we add a default": the Core pages keep `1`–`7`; an extension page that registers a page gets the next free key of `8`, `9`, `0`, in the order the extensions were turned on, and none when all three are taken. The owner can reassign or clear any key, Core ones included, in one editor (Configurações › Atalhos); a key he set never moves when extensions come and go | O-09 (Q-21), E-05 |
+
+## Readings the builder confirmed
+
+These were in the table above. Each one decides only how Brain is built, so under the roles the owner set on
+2026-12-15 (app-builder: the owner decides what and why, the builder decides how) the builder confirmed them that day.
+They stand as accepted ADRs; a ruling still wins over any of them.
 
 | Where | Reading | Ruling(s) |
 |---|---|---|
 | [ADR-0001](../adr/0001-active-record-is-the-truth.md) | Active Record rows are the truth, and the events table is history and provenance, not event sourcing. "Rebuild every table from events" is not a feature. | A-01, C-01 |
 | [ADR-0002](../adr/0002-the-json-api-is-the-command-layer.md) | The "command layer" is the REST JSON API with a generated catalog. The CLI and MCP are its clients. There is no custom command framework. | F-01 … F-03 |
-| [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) | Four action classes (fact, autonomous change, owner act, door) and a closed list of hard signals | D-01 … D-10, G-08, I-06 |
 | [ADR-0004](../adr/0004-secrets-with-rails-encryption.md) | Secrets are Active Record rows encrypted with the instance's keys, because runtime secrets cannot live in a developer-edited credentials file | M-05, B-12 |
-| [ADR-0006](../adr/0006-originals-in-active-storage.md) | Originals live in Active Storage (opaque file names) rather than a browsable folder tree | C-02 |
-| [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §2, §3, §4, §5, §7, §10 | The mirror job runs the data gate before it publishes; the second reviewer also covers presence, approvals, secrets, `Outbound`, the data gate and migrations *(the platform retired that route, R11/R29: the Reviewer's checklist covers them, and protected paths merge on green CI and its approval)*; system tests run in the Forgejo job container, never in the pre-push hook; pages ported from mockup A count as picked (E-08), others wait for the owner's letter; Brain is a `rails_apps:` entry (a second stack family, with its own Ruby job image, Dockerfile, framework and risk list), with batch and unattended work off; the preview deploys on every merge (A-13), as the platform has no switch for it | A-11, A-12, A-14, E-08, M-03, M-04 |
-| [ADR-0007](../adr/0007-google-through-the-agents-connector.md) §6 | *(Superseded by N-12: the on-demand copy is dropped.)* The weekly backup reaches Drive through a Google Drive for desktop folder | J-04 |
+| [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md) §2, §3, §4, §5, §7, §10 | The mirror job runs the data gate before it publishes; the second reviewer also covers presence, approvals, secrets, `Outbound`, the data gate and migrations *(the platform retired that route, R11/R29: the Reviewer's checklist covers them, and protected paths merge on green CI and its approval)*; system tests run in the Forgejo job container, never in the pre-push hook; pages ported from mockup A count as picked (E-08), others wait for the owner's letter *(since P-01, 2026-12-15: the owner's pick in the clickable prototype)*; Brain is a `rails_apps:` entry (a second stack family, with its own Ruby job image, Dockerfile, framework and risk list), with batch and unattended work on since the owner's ruling of 2026-12-14 (the Factory's `apps.yml`: `batch: on`, `order: deps`); the preview deploys on every merge (A-13), as the platform has no switch for it | A-11, A-12, A-14, E-08, M-03, M-04 |
 | [ADR-0010](../adr/0010-extensions.md) | The list of extension points, the manifest's shape, the slugs (`processes`, `opportunity_drive`…), `extension` as the code name, Liquid for templates and an object-free formula evaluator | N-01 … N-12 |
-| [spec/06](../spec/06-doors.md) §3, [spec/07](../spec/07-agents-and-pipeline.md) §5 | Auto-sync no longer removes focus blocks of closed tasks by itself. It lists them, and the owner confirms, because D-10 forbids unattended calendar writes | D-10, J-01 |
-| [`keyboard.md`](../design/keyboard.md) § Number keys | Q-21's "we add a default": the Core pages keep `1`–`7`; an extension page that registers a page gets the next free key of `8`, `9`, `0`, in the order the extensions were turned on, and none when all three are taken. The owner can reassign or clear any key, Core ones included, in one editor (Configurações › Atalhos); a key he set never moves when extensions come and go | O-09 (Q-21), E-05 |
+
+[ADR-0007](../adr/0007-google-through-the-agents-connector.md) §6 left the table: N-12 had already superseded it (the
+on-demand copy is dropped), so there was nothing left to nod to.
 
 ## Answered
+
+### Q-34 Does every screen get a clickable prototype before it is built? (2026-12-15)
+
+P2-01 (#34) waited for the owner's letter on four screenshots of `/styleguide`. The owner's words, on seeing them:
+"O protótipo precisa ser navegável e clicável, não apenas screenshots."
+
+| Option | Trade-off |
+|---|---|
+| **A** Every screen (the 74 of the wireframe), 4–5 versions each, Phase 2's first; a screen is built only after its pick | the owner designs every screen by using it before any code; the UI tasks wait for their pick ← **recommended** |
+| **B** Only Phase 2's screens now, each later phase when it comes | less up front; later screens may change the first ones |
+| **C** Only #34 now, and clickable variations instead of screenshots from here on | smallest; no view of the whole app |
+
+**Answer: A (2026-12-15).** Ruling P-01. The prototype is [`../prototipo/`](../prototipo/README.md).
+
+### Q-27 Where does the Hindsight client live? (2026-12-15)
+
+The P5-02 card names a Core `Memory::Client`, but Hindsight is the official `hindsight` extension (N-02, N-13), and an
+extension's code may not name `Outbound` ([spec/11](../spec/11-extensions.md) §4).
+
+| Option | Trade-off |
+|---|---|
+| **A** In the `hindsight` extension (`extensions/hindsight/`), reaching `Outbound` through a new `Brain::Extensions.request` bridge scoped by the manifest | vendor code stays out of the Core, as N-02 asks; one small bridge in the public API ← **recommended** |
+| **B** A Core `Memory::Client`, moved into the extension later | matches the card's words; vendor code in the Core, and moving it later changes what shipped |
+| **C** A Core client the extension uses through an export | the Core keeps Hindsight's API; the extension becomes a shell |
+| **D** The extension calls `Outbound` directly, with an exception in the public-API test | no bridge; the first hole in N-02's static guard |
+
+**Default was:** A.
+
+**Answer: the builder's decision, technical (2026-12-15): A: the client is in the `hindsight` extension
+(`extensions/hindsight/app/models/hindsight/client.rb`) and reaches `Outbound` through `Brain::Extensions.request`,
+scoped by the manifest.** This is a choice of how, so under the roles the owner set for this repository on 2026-12-15
+(app-builder: no technical question goes to the owner) the builder closed it on the recommendation, which P5-02
+(b1de90e) already built. Nothing changes in the code.
+
+### Q-29 How does the client find the server? (2026-12-15)
+
+| Option | Trade-off |
+|---|---|
+| **A** A `base_url:` on the client, defaulting to the Compose default `http://127.0.0.1:8890`; P5-01 passes the port it picks | one source of truth for the port (the runtime), nothing stored yet ← **recommended** |
+| **B** A setting row the client reads | survives restarts; a second place the port lives before P5-01 owns it |
+| **C** An environment variable | familiar to developers; invisible to the owner |
+| **D** Probe loopback ports for a Hindsight | no configuration; could find Brain 2's or the installed Brain's server |
+
+**Default was:** A.
+
+**Answer: the builder's decision, technical (2026-12-15): A: a `base_url:` on the client, defaulting to
+`http://127.0.0.1:8890`; P5-01 passes the port it picks.** This is a choice of how, so under the roles the owner set
+for this repository on 2026-12-15 (app-builder: no technical question goes to the owner) the builder closed it on the
+recommendation, which P5-02 (b1de90e) already built. Nothing changes in the code.
+
+### Q-30 How strictly do the recorded fixtures match? (2026-12-15)
+
+| Option | Trade-off |
+|---|---|
+| **A** Keep VCR's strict matcher (method, URI, body); the client builds payloads in the P0-05 cassettes' key order | the cassettes prove the exact bytes the client sends ← **recommended** |
+| **B** Match on method and URI only | robust to key order; a wrong body passes |
+| **C** A JSON matcher that ignores key order | robust and checks content; custom code in the test helper |
+| **D** Record new cassettes from the client | exact by construction; needs a live server and loses the P0-05 record |
+
+**Default was:** A.
+
+**Answer: the builder's decision, technical (2026-12-15): A: VCR's strict matcher on method, URI and body; the client
+builds payloads in the P0-05 cassettes' key order.** This is a choice of how, so under the roles the owner set for
+this repository on 2026-12-15 (app-builder: no technical question goes to the owner) the builder closed it on the
+recommendation, which P5-02 (b1de90e) already built. Nothing changes in the code.
+
+### Q-31 Which endpoints does the client cover? (2026-12-15)
+
+| Option | Trade-off |
+|---|---|
+| **A** Only the endpoints with a P0-05 cassette | everything proven by a recording; no way back from a failed server update |
+| **B** Those, plus `transfer/import?mode=restore` (verified live in P0-05, covered by the fake app) | the update's rollback (spec/05 §7) has its call; one endpoint without a cassette ← **recommended** |
+| **C** The whole Hindsight API | nothing to add later; much of it unused and unverified |
+| **D** Only what P5-03 needs now (banks, retain, recall, delete) | smallest; P5-10 adds the rest without fixtures in hand |
+
+**Default was:** B.
+
+**Answer: the builder's decision, technical (2026-12-15): B: the endpoints with a P0-05 cassette plus
+`transfer/import?mode=restore`, so an update has its rollback call.** This is a choice of how, so under the roles the
+owner set for this repository on 2026-12-15 (app-builder: no technical question goes to the owner) the builder closed
+it on the recommendation, which P5-02 (b1de90e) already built. Nothing changes in the code.
 
 ### Q-01 How does Brain reach Google? (2026-11-30)
 
