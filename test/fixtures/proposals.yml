@@ -1,0 +1,48 @@
+# The bakery's proposals ("Forno & Farinha", AGENTS.md). Fictional, reused forever. The codes sit at 0901 and up, above
+# anything a test creates from the PROP sequence, which fixtures do not bump. None of the open ones is a kind the sweep
+# settles, so changing a fixture task never closes one of them behind a test's back.
+reestimar_forno_novo:
+  code: PROP-0901
+  kind: reestimar
+  summary: Encomendar o forno novo leva 2h com a visita do fornecedor
+  target: forno_novo
+  evidence: Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido
+  status: aberta
+  proposed_on: 2026-12-11
+  prov: observado
+  source: SRC-0001
+
+vitrine_no_plano:
+  code: PROP-0902
+  kind: mudar-plano
+  summary: Incluir a vitrine nova no projeto da reforma
+  target_code: PROJ-1
+  evidence: Caio-demo orçou a vitrine junto com a reforma
+  status: aberta
+  proposed_on: 2026-12-12
+  prov: observado
+  source: SRC-0002
+
+fechar_forno_rejeitada:
+  code: PROP-0903
+  kind: fechar-acao
+  summary: O forno a lenha já foi conferido
+  target: forno
+  evidence: Heitor-demo disse que acendeu o forno no sábado
+  status: rejeitada
+  reason: ainda falta conferir a chaminé
+  proposed_on: 2026-12-10
+  closed_on: 2026-12-11
+  prov: observado
+  source: SRC-0001
+
+atalho_publico:
+  code: PROP-0904
+  kind: framework
+  summary: Sugerir um atalho para duplicar tarefas
+  issue_title: Atalho para duplicar uma tarefa
+  issue_body: Seria útil duplicar uma tarefa com um atalho, mantendo as pessoas e o prazo.
+  status: aberta
+  proposed_on: 2026-12-13
+  prov: observado
+  source: chat

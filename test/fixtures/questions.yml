@@ -1,0 +1,42 @@
+# The bakery's questions ("Forno & Farinha", AGENTS.md). Fictional, reused forever. Codes at 0901 and up, above
+# anything a test creates from the ASK sequence.
+empreiteiro:
+  code: ASK-0901
+  text: Quem é "o empreiteiro"?
+  kind: identidade
+  options: [ "caio-demo", "outra pessoa", "não sei" ]
+  context: [ "SRC-0001" ]
+  run: run-0901
+  status: aberta
+  dedupe_key: <%= Question.dedupe_key_for('Quem é "o empreiteiro"?', [ "SRC-0001" ]) %>
+  asked_on: 2026-12-11
+  prov: observado
+  source: SRC-0001
+
+farinha_centeio:
+  code: ASK-0902
+  text: Qual farinha usar no teste de centeio?
+  kind: classificacao
+  options: [ "integral", "branca" ]
+  context: [ "TASK-0905" ]
+  status: respondida
+  answer: integral
+  free: false
+  dedupe_key: <%= Question.dedupe_key_for("Qual farinha usar no teste de centeio?", [ "TASK-0905" ]) %>
+  asked_on: 2026-12-08
+  answered_on: 2026-12-09
+  prov: observado
+  source: chat
+
+domingo_natal:
+  code: ASK-0903
+  text: Abrimos no domingo de Natal?
+  kind: confirmacao
+  options: []
+  context: []
+  status: descartada
+  drop_reason: já decidimos abrir só até o meio-dia
+  dedupe_key: <%= Question.dedupe_key_for("Abrimos no domingo de Natal?", []) %>
+  asked_on: 2026-12-05
+  prov: observado
+  source: chat

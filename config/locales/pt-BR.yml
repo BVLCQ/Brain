@@ -205,6 +205,65 @@ pt-BR:
       deliverable_invalid: "%{action}: deliverable: '%{value}' não é entregável (PROJ-#.#)"
       project_invalid: "%{action}: projects: '%{value}' não é projeto (PROJ-#)"
       original_processed: "%{action}: %{original} já foi processado — devolva o original à inbox antes"
+  proposals:
+    effects:
+      task: "%{code} (%{title})"
+      close: "Fechar %{target}"
+      drop: "Descartar %{target}"
+      drop_duplicate: "Descartar %{target} como duplicada de %{into}"
+      merge: "Unificar %{target} em %{into}"
+      update: "Atualizar %{target}: %{summary}"
+      plan: "Mudar plano: %{summary}"
+      issue: "Abrir issue pública: %{title}\n%{body}"
+    sweep:
+      closed: "%{code} já está %{status}%{on}"
+      closed_on: " em %{date}"
+      kept_closed: "%{code} (a que ficaria) já está %{status}"
+      owner_touched: "o dono já mexeu em %{code} depois da proposta (seq %{seq})"
+    batch:
+      rejected_door: "portas externas não entram em aceite em lote — aprove individualmente"
+      rejected_kind: "este item exige decisão individual, não aceite em lote"
+      not_found: "proposta '%{value}' não existe"
+    refusals:
+      kind_invalid: "%{action}: kind de proposta inválido: '%{value}'"
+      issue_required: "%{action}: framework: %{value} obrigatório — o texto público (sem dado do dono) que vira a issue se o dono aceitar"
+      issue_framework_only: "%{action}: título e texto da issue só valem em framework"
+      target_not_task: "%{action}: %{kind}: o alvo '%{value}' não é uma tarefa (TASK-…)"
+      into_duplicates_only: "%{action}: a tarefa que fica só vale em descartar-acao e unificar-acao"
+      duplicate_pair: "%{action}: %{kind}: a duplicada (alvo) e a que fica precisam ser duas tarefas existentes e diferentes"
+      duplicate_open: "%{action}: %{kind}: %{target} e %{into} precisam estar abertas"
+      duplicate_proposed: "%{action}: %{kind}: já há proposta aberta sobre %{target}/%{into} (%{other})"
+      rejected_before: "%{action}: %{other} já foi rejeitada (%{reason}) — só proponha de novo com evidência nova"
+      owner_only: "%{action}: aprovação/gate é do dono, com a fala literal dele"
+      not_open: "%{action}: proposta %{code} não está aberta (%{status})"
+      already_open: "%{action}: proposta %{code} já está aberta"
+      accepted_by_owner: "%{action}: proposta %{code} foi aceita pelo dono — desfaça o efeito na própria tarefa"
+      reason_required: "%{action}: %{code}: motivo vazio — informe o motivo"
+      target_closed: "%{action}: %{target} já está %{status}"
+  questions:
+    review:
+      why: "contexto: %{context}"
+    refusals:
+      agent_asks: "%{action}: só o agente pergunta; quem responde é o dono"
+      kind_invalid: "%{action}: kind de pergunta inválido: '%{value}' — %{kinds}"
+      options_invalid: "%{action}: options deve ser lista de textos"
+      answer_owner_only: "%{action}: quem responde é o dono (o agente só repassa a fala literal dele)"
+      answer_required: "%{action}: resposta vazia"
+      not_open: "%{action}: %{code} está '%{status}' — só pergunta aberta recebe resposta"
+      not_answered: "%{action}: %{code} está '%{status}' — só pergunta respondida pode ser aplicada"
+      apply_agent_only: "%{action}: quem registra o efeito é o agente"
+      how_required: "%{action}: diga como a resposta foi aplicada"
+      reason_required: "%{action}: motivo obrigatório"
+      already_closed: "%{action}: %{code} já está '%{status}'"
+      not_dropped: "%{action}: %{code} não foi descartada"
+      open_twin: "%{action}: pergunta igual já aberta: %{other}"
+      body_required: "%{action}: mensagem vazia"
+      thread_closed: "%{action}: %{code} já está '%{status}' — a conversa terminou"
+  review_queue:
+    kind_invalid: "tipo de revisão inválido: '%{value}' (use %{kinds})"
+  duplicate_pairs:
+    review:
+      title: "%{task} (%{task_title}) ↔ %{other} (%{other_title}) · %{score}"
   due_dates:
     unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
   effort:

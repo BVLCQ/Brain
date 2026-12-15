@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_030200) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -304,6 +304,64 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_010000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "proposals", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "kind", null: false
+    t.text "summary", null: false
+    t.integer "target_id"
+    t.integer "into_id"
+    t.string "target_code"
+    t.text "evidence"
+    t.string "status", default: "aberta", null: false
+    t.text "reason"
+    t.string "issue_title"
+    t.text "issue_body"
+    t.date "proposed_on", null: false
+    t.date "closed_on"
+    t.string "prov"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_proposals_on_code", unique: true
+    t.index ["into_id"], name: "index_proposals_on_into_id"
+    t.index ["status"], name: "index_proposals_on_status"
+    t.index ["target_id"], name: "index_proposals_on_target_id"
+    t.check_constraint "target_id <> into_id", name: "proposals_target_not_into"
+  end
+
+  create_table "question_messages", force: :cascade do |t|
+    t.integer "question_id", null: false
+    t.string "author", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["question_id"], name: "index_question_messages_on_question_id"
+  end
+
+  create_table "questions", force: :cascade do |t|
+    t.string "code", null: false
+    t.text "text", null: false
+    t.string "kind", default: "outro", null: false
+    t.json "options", default: [], null: false
+    t.json "context", default: [], null: false
+    t.string "run"
+    t.string "status", default: "aberta", null: false
+    t.text "answer"
+    t.boolean "free", default: false, null: false
+    t.text "how"
+    t.text "drop_reason"
+    t.string "dedupe_key", null: false
+    t.date "asked_on", null: false
+    t.date "answered_on"
+    t.string "prov"
+    t.string "source"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_questions_on_code", unique: true
+    t.index ["dedupe_key"], name: "index_questions_open_on_dedupe_key", unique: true, where: "status = 'aberta'"
+    t.index ["status"], name: "index_questions_on_status"
+  end
+
   create_table "repositories", force: :cascade do |t|
     t.string "path", null: false
     t.string "last_commit_seen"
@@ -417,6 +475,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_010000) do
   add_foreign_key "involvements", "tasks"
   add_foreign_key "people", "people", column: "merged_into_id"
   add_foreign_key "person_aliases", "people"
+  add_foreign_key "proposals", "tasks", column: "into_id"
+  add_foreign_key "proposals", "tasks", column: "target_id"
+  add_foreign_key "question_messages", "questions"
   add_foreign_key "task_blocks", "tasks", column: "blocked_id"
   add_foreign_key "task_blocks", "tasks", column: "blocker_id"
   add_foreign_key "task_notes", "tasks"

@@ -205,7 +205,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     with itself) says the two were judged different, either way round. `DuplicatePair.unjudged` scores the pairs of
     open tasks from 0.3 that no row judges, best first, as unsaved pairs with `score` and `why`: the review queue
     reads it. `not_duplicate(other, reason:)` records a pair and the note `não é duplicada de TASK-…: <reason>`.
-    (Brain 2 also counts its duplicate proposals as judged; P1-11 adds them.)
+    As in Brain 2, a pair a duplicate proposal (`descartar-acao`, `unificar-acao`) of any status names counts as
+    judged too.
   - **Merge** (`dup.merge(into: keep, title:, reason:)`): both open and different. `keep` takes the new title if
     given, `dup`'s people and its owner when another, `dup`'s link when it has none, and `dup`'s firm due when it has
     none, has only a suggested one, or `dup`'s is earlier; `dup`'s blockers block `keep`, the blocks between the pair
@@ -312,17 +313,74 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 
 ### Review
 
-- `Proposal` (`PROP-`) has: kind (Brain 2's kinds: `fechar-acao`, `descartar-acao`, `unificar-acao`, `perfil`,
-  `prazo`…), summary, target, into, evidence, status, reason.
-  - A rejected proposal is not proposed again without new evidence.
-  - Batch accept works only for proposals and writes one event per item (D-08).
+- `Proposal` (`PROP-`) has: kind (Brain 2's `schema.PROPOSAL_KINDS`: `fechar-acao`, `atualizar-acao`,
+  `descartar-acao`, `unificar-acao`, `mudar-plano`, `reestimar`, `framework`, `outro`), summary, target, into,
+  evidence, status (`aberta`, `aceita`, `rejeitada`, `obsoleta`), reason, and for `framework` the public issue title
+  and body. Opening one is a fact: an agent names its source.
+  - **Target.** The task kinds (`fechar-acao`, `atualizar-acao`, `descartar-acao`, `unificar-acao`, `reestimar`) aim
+    at a task, and a task code given to any kind finds its task. Any other target (a plan node until P1-13) is kept as
+    its code (`target_code`). `into`, the task that stays, belongs to the duplicate kinds only: they name two
+    different open tasks (a check constraint keeps them apart), and a pair has one open duplicate proposal at a time.
+  - A rejected proposal is not proposed again without new evidence: the same kind, target and `into` (or, with no
+    target, the same folded summary) is refused while a rejected one had the same folded evidence from the same
+    source.
+  - **Accept** is the owner's (class 3): his session is his approval, as Brain 2's implicit approval (#21), or an
+    agent relays his words. It applies the effect on the task in the same transaction: `fechar-acao` closes it (`how`
+    defaults to the summary), `descartar-acao` drops it as a duplicate of `into`, `unificar-acao` merges it into
+    `into`, `reestimar` sets the effort given. The other kinds record the acceptance only (a plan change still goes
+    through the structural gate; a `framework` issue through its door). A proposal whose task is closed is refused.
+  - **Reject** is the owner's too, and needs a reason. **Expire** is anyone's, with a reason, and leaves it
+    `obsoleta`. **Reopen**, the owner's, is the inverse of both and of the sweep, never of his own acceptance: an
+    accepted proposal's effect is undone by its task's own inverse.
+  - **Sweep** (Brain 2's proposals.py). Every task event sweeps, in its transaction, the open proposals about that
+    task that the owner settled by acting himself, and `Proposal.sweep` catches up on any left behind. The system
+    records `proposal_superseded` with the reason and the outcome: `fechar-acao` is `aceita` when the task closed,
+    else `rejeitada` (dropped, or changed by the owner and left open); `atualizar-acao` is `aceita` when the owner
+    changed it, `rejeitada` when it closed first; a duplicate kind is `aceita` when the duplicate was dropped (merged
+    included), `rejeitada` when it closed or the task that stays closed first. An agent's own change settles nothing.
+  - Batch accept works only for proposals and writes one event per item (D-08). A door (a `framework` proposal, or
+    a `MSG-`, `PUB-`, `FOCUS-` or `FB-` code) is refused as `rejected_door`; a question, a duplicate pair or any other
+    code as `rejected_kind`; each other item is accepted alone, so one refusal does not stop the rest. Auto-sync and
+    an agent without the owner's words are refused the whole batch.
 - `Question` (`ASK-`) has: text, kind (`identidade`, `classificacao`, `permissao`, `confirmacao`, `outro`),
   options, context (codes), run, status (`aberta` → `respondida` → `aplicada`, or `descartada`) and answer.
-  - `QuestionMessage` rows form the **dialog thread** (D-09). Each has an author (agent or owner) and a body.
-  - Only the owner answers. Auto-sync can ask but never answer.
-  - Asking again with the same text and context returns the open question.
+  - `QuestionMessage` rows form the **dialog thread** (D-09). Each has an author (agent or owner) and a body. Either
+    side replies while the question is open or answered; the owner's voice signs as the owner, anyone else as the
+    agent. A reply is not an answer, so Auto-sync may reply.
+  - Only an agent asks (the agent, Auto-sync or the system), and asking is a fact. An agent's `allow:` context and
+    its "liberar sempre" option are dropped (Brain 2 #221).
+  - Only the owner answers, in person or relayed (an agent alone gets `gate_required`). Auto-sync can ask but never
+    answer. An answer outside the options, or to a question without options, is `free`. Retracting the answer, the
+    owner's, is its inverse while it is not applied.
+  - Only an agent applies an answered question, saying how. Anyone present drops an open or answered one with a
+    reason (never Auto-sync), and reopens it as it was.
+  - Asking again with the same text and context returns the open question: the text folded (no accents, any case and
+    spacing), the context sorted and its codes in their current form. A unique partial index backs it.
 - **Review queue** (E-09) is a query over open questions, proposals, focus plans, export requests, feedback drafts
   and unjudged duplicate pairs, all with one item anatomy.
+  - `ReviewQueue` reads the open proposals, the open questions and the unjudged pairs, in that order (Brain 2's
+    `review.queue`). Export requests, feedback drafts and focus plans join as their models land.
+  - Each item has: kind (`proposal`, `ask`, `dupe`), code (`DUPE:TASK-…:TASK-…` for a pair), title, why, effect,
+    provenance and source, date, and whether it is batch-acceptable or a door. A kind filter keeps the whole queue's
+    counts; an unknown kind is a `validation` error.
+- **Domain methods.** Each records one event (E-11, D-07):
+
+  | Method | Event | Inverse | Who |
+  |---|---|---|---|
+  | `Proposal.propose` | `proposal_opened` (a fact) | `expire` | anyone |
+  | `accept` (`how:`, `effort:`) | `proposal_accepted`, then the task's own events | the task's inverse | owner, relay |
+  | `Proposal.accept_batch` | one `proposal_accepted` per item | as `accept` | owner, relay |
+  | `reject` (reason required) | `proposal_rejected` | `reopen` | owner, relay |
+  | `expire` (reason required) | `proposal_expired` | `reopen` | anyone |
+  | `Proposal.sweep` | `proposal_superseded` (the system), with the reason and the outcome | `reopen` | the system |
+  | `reopen` (reason required) | `proposal_reopened`, with what it was | `reject` or `expire` | owner, relay |
+  | `Question.ask` | `question_asked` (a fact), or nothing when the same question is open | `drop` | agent, Auto-sync, system |
+  | `reply` | `question_replied`, with the author and the body | — (the thread is kept as it happened) | anyone |
+  | `respond` (`answer:`) | `question_answered`, with `free` | `retract_answer` | owner, relay |
+  | `retract_answer` (reason required) | `question_answer_retracted`, with the answer before | `respond` | owner, relay |
+  | `apply` (`how:` required) | `question_applied` | — (each change it made has its own inverse) | agent, Auto-sync, system |
+  | `drop` (reason required) | `question_dropped` | `reopen` | everyone but Auto-sync |
+  | `reopen` (reason required) | `question_reopened` | `drop` | everyone but Auto-sync |
 
 ### Planning (K-01)
 

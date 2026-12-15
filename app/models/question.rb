@@ -1,0 +1,130 @@
+# A question an agent puts to the owner (`ASK-0012`; Brain 2's `brain ask`, D-09): an ambiguous identity, a person
+# with no record, a doubtful classification, a denied permission. The agent asks instead of leaving the doubt in a log;
+# the owner answers in Revisão; the agent applies the answer and says how. Asking is a fact, so an agent names its
+# source (C-05). Auto-sync may ask, and never answers.
+#
+#   aberta → respondida → aplicada, or descartada (from aberta or respondida)
+#
+# Each question carries its dialog thread (QuestionMessage): the agent asks for more context, the owner answers back.
+class Question < ApplicationRecord
+  include Codeable, Eventable, Refusable
+  include Answerable, Threaded
+
+  self.code_prefix = "ASK"
+
+  # Brain 2's schema.QUESTION_KINDS.
+  KINDS = %w[ identidade classificacao permissao confirmacao outro ].freeze
+  STATUSES = %w[ aberta respondida aplicada descartada ].freeze
+
+  # What an agent may not plant in a question (Brain 2 #221): a permission question is born from a recorded denial,
+  # never from the agent's own options.
+  ALLOW_CONTEXT = "allow:"
+  ALLOW_ALWAYS = "liberar sempre"
+
+  facts :asked
+  owner_acts :dropped, :reopened
+
+  validates :text, :asked_on, :dedupe_key, presence: true
+  validates :kind, inclusion: { in: KINDS }
+  validates :status, inclusion: { in: STATUSES }
+
+  scope :pending, -> { where(status: "aberta") }
+  scope :answered, -> { where(status: "respondida") }
+
+  # Set on the question `ask` just recorded; not on the open one it found.
+  attr_writer :newly_asked
+
+  class << self
+    # Brain 2's `ask add`. Asking again with the same text (folded: no accents, any case and spacing) and the same
+    # context (in any order, codes in any form) returns the open question, and records nothing: `newly_asked?` tells
+    # which (Brain 2's `created`). Only an agent asks: the agent, Auto-sync or the system.
+    def ask(text:, options: [], context: [], kind: "outro", run: Current.run, prov: nil, source: nil, occurred_on: nil)
+      raise refusal(:asked, :agent_asks) if Current.owner_voice?
+      raise refusal(:asked, :kind_invalid, field: :kind, value: kind, kinds: KINDS.join(", ")) unless kind.in?(KINDS)
+      options, context = Array(options), Array(context).map { Codes.parse(it) || it.to_s.strip }.compact_blank
+      raise refusal(:asked, :options_invalid, field: :options) unless options.all? { it.is_a?(String) && it.present? }
+      options, context = options - [ ALLOW_ALWAYS ], context.reject { it.start_with?(ALLOW_CONTEXT) } if Current.agent_voice?
+      dedupe_key = dedupe_key_for(text, context)
+
+      transaction do
+        pending.find_by(dedupe_key:) || begin
+          question = create!(text:, options:, context:, kind:, run:, dedupe_key:, asked_on: occurred_on || Current.today)
+          event = question.track_event :asked, prov:, source:, occurred_on:, particulars: { after: question.state }
+          question.tap { it.update!(prov: event.prov, source: event.source) }.tap { it.newly_asked = true }
+        end
+      end
+    end
+
+    # Brain 2's schema.question_key: the folded text and the sorted context.
+    def dedupe_key_for(text, context)
+      Digest::SHA256.hexdigest([ Folding.fold(text), context.map(&:to_s).sort ].to_json)
+    end
+  end
+
+  def pending?
+    status == "aberta"
+  end
+
+  def newly_asked?
+    @newly_asked == true
+  end
+
+  # The agent records what it did with the answer (Brain 2's `ask applied`): only an agent, Auto-sync included, and
+  # only once the owner answered. It is the record of what was done; each change it made has its own inverse.
+  def apply(how:, prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:applied, :apply_agent_only) if Current.owner_voice?
+    refuse_to(:applied, :how_required, field: :how) if how.blank?
+    refuse_to(:applied, :not_answered, status:) unless status == "respondida"
+
+    transaction do
+      update!(status: "aplicada", how:)
+      track_event :applied, particulars: { how: }, prov:, source:, occurred_on:
+    end
+  end
+
+  # Brain 2's `ask drop`: anyone present, with a reason; never Auto-sync (it needs the owner present).
+  def drop(reason:, prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:dropped, :reason_required, field: :reason) if reason.blank?
+    refuse_to(:dropped, :already_closed, status:) unless status.in?(%w[ aberta respondida ])
+
+    transaction do
+      before = status
+      update!(status: "descartada", drop_reason: reason)
+      track_event :dropped, particulars: { reason:, before: { status: before } }, prov:, source:, occurred_on:
+    end
+  end
+
+  # The inverse of drop: the question comes back as it was, answered or open.
+  def reopen(reason:, prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:reopened, :reason_required, field: :reason) if reason.blank?
+    refuse_to(:reopened, :not_dropped) unless status == "descartada"
+    after = answer.nil? ? "aberta" : "respondida"
+    refuse_open_twin(:reopened) if after == "aberta"
+
+    transaction do
+      before = { status:, drop_reason: }
+      update!(status: after, drop_reason: nil)
+      track_event :reopened, particulars: { reason:, before: }, prov:, source:, occurred_on:
+    end
+  end
+
+  # The question as a Revisão item (E-09, spec/04 §5): answered one by one, never in a batch.
+  def review_item
+    why = I18n.t("questions.review.why", context: context.join(", ")) if context.any?
+    ReviewQueue::Item.new(kind: "ask", code:, title: text, why:, effect: nil, prov:, source:, occurred_on: asked_on,
+      batch_acceptable: false, door: false, record: self)
+  end
+
+  # What the events record as the question's state.
+  def state
+    { text:, kind:, options:, context:, run: }.compact_blank
+  end
+
+  private
+    # One open question per text and context: one coming back to aberta must not meet its twin there.
+    def refuse_open_twin(verb)
+      if (twin = self.class.pending.where.not(id:).find_by(dedupe_key:))
+        refuse_to(verb, :open_twin, other: twin.code)
+      end
+    end
+end

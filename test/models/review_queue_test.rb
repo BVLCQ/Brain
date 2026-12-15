@@ -1,0 +1,75 @@
+require "test_helper"
+
+# One review queue over every source, with one item anatomy (E-09; test_review_queue.py::ReviewQueueTests).
+class ReviewQueueTest < ActiveSupport::TestCase
+  include TaskTestHelper
+
+  # test_queue_aggregates_all_six_sources_and_filters, for the sources Brain 3 has so far.
+  test "gathers the open proposals, the open questions and the unjudged pairs, in that order" do
+    acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
+    queue = ReviewQueue.new
+
+    assert_equal %w[ PROP-0901 PROP-0902 PROP-0904 ASK-0901 DUPE:TASK-0001:TASK-0901 ], queue.items.map(&:code)
+    assert_equal({ "proposal" => 3, "ask" => 1, "dupe" => 1 }, queue.counts)
+    assert_equal [ 5, 2, 1 ], [ queue.total, queue.batch_acceptable, queue.doors ]
+  end
+
+  test "leaves out what is settled: rejected or accepted proposals, answered or dropped questions, judged pairs" do
+    acting_as(:owner) do
+      Task.open(title: "Limpar o forno a lenha").not_duplicate("TASK-0901", reason: "limpar não é conferir")
+      proposals(:vitrine_no_plano).reject(reason: "outra obra")
+      questions(:empreiteiro).respond(answer: "caio-demo")
+    end
+
+    assert_equal %w[ PROP-0901 PROP-0904 ], ReviewQueue.new.items.map(&:code)
+  end
+
+  test "gives every item one anatomy" do
+    acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
+    proposal, door, question, pair = ReviewQueue.new.items.values_at(0, 2, 3, 4)
+
+    assert_equal [ "proposal", "Encomendar o forno novo leva 2h com a visita do fornecedor",
+      "Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido",
+      "Atualizar TASK-0902 (Encomendar o forno novo): Encomendar o forno novo leva 2h com a visita do fornecedor",
+      "observado", "SRC-0001", Date.new(2026, 12, 11), true, false, proposals(:reestimar_forno_novo) ],
+      proposal.to_h.values_at(:kind, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
+    assert_equal [ false, true ], [ door.batch_acceptable, door.door ]
+
+    assert_equal [ "ask", "Quem é \"o empreiteiro\"?", "contexto: SRC-0001", nil, false, false ],
+      question.to_h.values_at(:kind, :title, :why, :effect, :batch_acceptable, :door)
+
+    assert_equal "dupe", pair.kind
+    assert_equal "TASK-0001 (Limpar o forno a lenha) ↔ TASK-0901 (Conferir o forno a lenha) · #{format("%.2f", pair.record.score)}", pair.title
+    assert_equal "título: forno, lenha", pair.why
+    assert_equal [ false, false ], [ pair.batch_acceptable, pair.door ]
+  end
+
+  test "filters by kind and keeps the whole queue's counts for the badges" do
+    acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
+    all = ReviewQueue.new
+    asks = ReviewQueue.new(kind: "ask")
+
+    assert_equal %w[ ASK-0901 ], asks.items.map(&:code)
+    assert_equal [ all.counts, all.total ], [ asks.counts, asks.total ]
+    assert_equal %w[ PROP-0901 PROP-0902 ], ReviewQueue.new(kind: "proposal").top(2).map(&:code)
+  end
+
+  test "refuses a kind it does not have" do
+    error = assert_raises(Brain::Error::Validation) { ReviewQueue.new(kind: "desconhecido") }
+
+    assert_equal "tipo de revisão inválido: 'desconhecido' (use proposal, ask, dupe)", error.message
+    assert_equal 4, error.exit_code
+  end
+
+  test "is empty when nothing waits for the owner" do
+    acting_as(:owner) do
+      proposals(:reestimar_forno_novo).reject(reason: "não")
+      proposals(:vitrine_no_plano).reject(reason: "não")
+      proposals(:atalho_publico).reject(reason: "não")
+      questions(:empreiteiro).drop(reason: "resolvido")
+    end
+
+    assert ReviewQueue.new.empty?
+    assert_equal({ "proposal" => 0, "ask" => 0, "dupe" => 0 }, ReviewQueue.new.counts)
+  end
+end

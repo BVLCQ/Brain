@@ -1,6 +1,6 @@
 # A pair of tasks judged different (G-08): `task` is not a duplicate of `other`, for the reason given, and the pair
-# leaves the scan. A pair without a row is not judged yet: `unjudged` scores those among the open tasks on demand,
-# for the review queue.
+# leaves the scan. A pair without a row, and without a duplicate proposal, is not judged yet: `unjudged` scores those
+# among the open tasks on demand, for the review queue.
 class DuplicatePair < ApplicationRecord
   belongs_to :task
   belongs_to :other, class_name: "Task"
@@ -27,11 +27,20 @@ class DuplicatePair < ApplicationRecord
       }.sort_by { [ -it.score, it.task.code, it.other.code ] }
     end
 
-    # The pairs judged different, either way round. Brain 2 also counts its duplicate proposals of any status as
-    # judged: P1-11 adds them here.
+    # The pairs judged, either way round: those judged different, and, as Brain 2's dupes.judged counts them, those a
+    # duplicate proposal of any status already put to the owner.
     def judged_pairs
-      pluck(:task_id, :other_id).to_set { Set[*it] }
+      pluck(:task_id, :other_id).to_set { Set[*it] } | Proposal.duplicate_pairs
     end
+  end
+
+  # The unjudged pair as a Revisão item (E-09): merged or kept apart one by one, never in a batch.
+  def review_item
+    ReviewQueue::Item.new(kind: "dupe", code: "DUPE:#{task.code}:#{other.code}",
+      title: I18n.t("duplicate_pairs.review.title", task: task.code, task_title: task.title, other: other.code,
+        other_title: other.title, score: format("%.2f", score.to_f)),
+      why: Array(why).join("; ").presence, effect: nil, prov: nil, source: nil, occurred_on: nil, batch_acceptable: false,
+      door: false, record: self)
   end
 
   private

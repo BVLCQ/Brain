@@ -1,0 +1,96 @@
+# Accepting a proposal is the owner's act (ADR-0003 class 3): in his session, which is his approval (Brain 2's
+# implicit approval, #21), or through an agent relaying his words. It applies the proposal's effect on its task in the
+# same transaction: `fechar-acao` closes it, `descartar-acao` drops it as a duplicate, `unificar-acao` merges it, and
+# `reestimar` sets the new effort. The other kinds record the acceptance only: a plan change still goes through the
+# structural gate (P1-13), and a `framework` issue through its door. The effect is undone by its task's own inverse
+# (reopen, unmerge, edit back).
+#
+# Batch accept (D-08) takes proposals only, never a door or an item that needs its own decision, and accepts each one
+# alone: one event per item, and a refused item does not stop the others.
+module Proposal::Acceptable
+  extend ActiveSupport::Concern
+
+  # The doors' codes (spec/02 §1): exports, focus plans and feedback issues, and Brain 2's messages.
+  DOOR_PREFIXES = %w[ MSG PUB FOCUS FB ].freeze
+
+  BatchResult = Data.define(:accepted, :failed)
+
+  included do
+    owner_acts :accepted
+  end
+
+  class_methods do
+    # Brain 2's `review accept <codes…>`. Codes come in any form; the queue's duplicate pairs as `DUPE:TASK-…:TASK-…`.
+    # Returns the accepted proposals, and each refused code with its status (`rejected_door`, `rejected_kind`, `error`)
+    # and why.
+    def accept_batch(codes, prov: nil, source: nil, occurred_on: nil)
+      require_owner_gate(:accepted, :owner_only)
+
+      Array(codes).filter_map { review_code(it) }.uniq.each_with_object(BatchResult.new(accepted: [], failed: [])) do |code, result|
+        proposal = find_by(code:) if Codes.split(code)&.first == "PROP"
+
+        if (status = batch_refusal(code, proposal))
+          result.failed << { code:, status:, error: I18n.t(status, scope: "proposals.batch") }
+        elsif proposal.nil?
+          result.failed << { code:, status: "error", error: I18n.t("proposals.batch.not_found", value: code) }
+        else
+          begin
+            transaction(requires_new: true) { proposal.accept(prov:, source:, occurred_on:) }
+            result.accepted << proposal
+          rescue Brain::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => error
+            result.failed << { code:, status: "error", error: error.message }
+          end
+        end
+      end
+    end
+
+    private
+      def review_code(value)
+        value = value.to_s.strip
+
+        if value.upcase.start_with?("DUPE:")
+          "DUPE:" + value.split(":", 3).drop(1).map { Codes.parse(it) || it }.join(":")
+        elsif value.present?
+          Codes.parse(value) || value
+        end
+      end
+
+      def batch_refusal(code, proposal)
+        prefix = Codes.split(code)&.first
+
+        if prefix.in?(DOOR_PREFIXES) || proposal&.door?
+          "rejected_door"
+        elsif prefix != "PROP"
+          "rejected_kind"
+        end
+      end
+  end
+
+  def accept(how: nil, effort: nil, prov: nil, source: nil, occurred_on: nil)
+    require_owner_gate(:accepted, :owner_only)
+    refuse_to(:accepted, :not_open, status:) unless pending?
+    if kind.in?(Proposal::TASK_KINDS) && target && !target.open?
+      refuse_to(:accepted, :target_closed, target: target.code, status: target.status)
+    end
+
+    transaction do
+      update!(status: "aceita", closed_on: occurred_on || Current.today)
+      track_event :accepted, prov:, source:, occurred_on:, particulars: { effect:, how:, effort: }.compact_blank
+      apply_effect(how:, effort:, prov:, source:, occurred_on:)
+    end
+  end
+
+  def accepted?
+    status == "aceita"
+  end
+
+  private
+    def apply_effect(how:, effort:, **provenance)
+      case kind
+      when "fechar-acao" then target&.close(how: how.presence || summary, **provenance)
+      when "descartar-acao" then target&.drop(reason: summary, duplicate_of: into, **provenance)
+      when "unificar-acao" then target&.merge(into:, reason: summary, **provenance)
+      when "reestimar" then target&.edit(effort:, **provenance) if effort.present?
+      end
+    end
+end

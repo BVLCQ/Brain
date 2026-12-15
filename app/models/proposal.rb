@@ -1,0 +1,154 @@
+# A guess an agent puts to the owner (`PROP-0031`; Brain 2's `proposal`): without a hard signal, the agent does not
+# act, it proposes (spec/07 §3). Opening one is a fact, so an agent names its source (C-05). The owner accepts it,
+# which applies its effect on the task, or rejects it with a reason; anyone may let it expire; and the proposals the
+# owner settled by acting himself are swept (Proposal::Sweepable). A rejected proposal is not proposed again without
+# new evidence.
+#
+# The target is a task for the task kinds (and a task code given to any kind finds its task); for the others, a code
+# Brain does not hold as a task yet (a plan node until P1-13) stays as `target_code`. `into` is the task that stays,
+# for the duplicate kinds only.
+class Proposal < ApplicationRecord
+  include Codeable, Eventable, Refusable
+  include Acceptable, Rejectable, Sweepable
+
+  self.code_prefix = "PROP"
+
+  # Brain 2's schema.PROPOSAL_KINDS.
+  KINDS = %w[ fechar-acao atualizar-acao descartar-acao unificar-acao mudar-plano reestimar framework outro ].freeze
+  TASK_KINDS = %w[ fechar-acao atualizar-acao descartar-acao unificar-acao reestimar ].freeze
+  DUPLICATE_KINDS = %w[ descartar-acao unificar-acao ].freeze
+  # `obsoleta` is a proposal that expired, or that Brain 2 superseded with no outcome.
+  STATUSES = %w[ aberta aceita rejeitada obsoleta ].freeze
+
+  facts :opened
+
+  belongs_to :target, class_name: "Task", optional: true
+  belongs_to :into, class_name: "Task", optional: true
+
+  validates :kind, inclusion: { in: KINDS }
+  validates :status, inclusion: { in: STATUSES }
+  validates :summary, :proposed_on, presence: true
+
+  scope :pending, -> { where(status: "aberta") }
+  scope :about, ->(task) { where(target: task).or(where(into: task)) }
+
+  class << self
+    # Brain 2's `proposal add`. The target and `into` are given as tasks or as any form of their codes.
+    def propose(kind:, summary:, target: nil, into: nil, evidence: nil, issue_title: nil, issue_body: nil, prov: nil, source: nil,
+      occurred_on: nil)
+      raise refusal(:opened, :kind_invalid, field: :kind, value: kind) unless kind.in?(KINDS)
+      refuse_issue_texts(kind, issue_title, issue_body)
+      target, target_code = target_for(kind, target)
+      into = into_for(kind, target, into)
+      refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:, source:)
+
+      transaction do
+        proposal = create!(kind:, summary:, target:, target_code:, into:, evidence:, issue_title:, issue_body:,
+          proposed_on: occurred_on || Current.today)
+        event = proposal.track_event :opened, prov:, source:, occurred_on:, particulars: { after: proposal.state }
+        proposal.tap { it.update!(prov: event.prov, source: event.source) }
+      end
+    end
+
+    # The pairs of tasks a duplicate proposal of any status already put to the owner: Brain 2 counts them as judged.
+    def duplicate_pairs
+      where(kind: DUPLICATE_KINDS).where.not(target_id: nil).where.not(into_id: nil).pluck(:target_id, :into_id).to_set { Set[*it] }
+    end
+
+    private
+      # The `framework` kind carries the public text that becomes an issue if the owner accepts it, and only it does.
+      def refuse_issue_texts(kind, issue_title, issue_body)
+        if kind == "framework"
+          { issue_title:, issue_body: }.each do |field, text|
+            raise refusal(:opened, :issue_required, field:, value: field) if text.blank?
+          end
+        elsif issue_title.present? || issue_body.present?
+          raise refusal(:opened, :issue_framework_only, field: :issue_title)
+        end
+      end
+
+      def target_for(kind, value)
+        value = value.code if value.is_a?(ActiveRecord::Base) && !value.is_a?(Task)
+
+        if value.is_a?(Task) || Codes.split(value)&.first == "TASK"
+          [ Task.find_task(value), nil ]
+        elsif value.blank?
+          [ nil, nil ]
+        elsif kind.in?(TASK_KINDS)
+          raise refusal(:opened, :target_not_task, field: :target, kind:, value:)
+        else
+          [ nil, Codes.parse(value) || value.to_s.strip ]
+        end
+      end
+
+      # The duplicate kinds name two open tasks, the duplicate (target) and the one that stays, and one open proposal
+      # per pair.
+      def into_for(kind, target, value)
+        if kind.in?(DUPLICATE_KINDS)
+          into = value.is_a?(Task) ? value : Task.find_by(code: Codes.parse(value))
+          raise refusal(:opened, :duplicate_pair, field: :into, kind:) unless target && into && target != into
+          raise refusal(:opened, :duplicate_open, kind:, target: target.code, into: into.code) unless target.open? && into.open?
+
+          if (other = pending.where(kind: DUPLICATE_KINDS).find_by(target: [ target, into ], into: [ target, into ]))
+            raise refusal(:opened, :duplicate_proposed, kind:, target: target.code, into: into.code, other: other.code)
+          end
+          into
+        elsif value.present?
+          raise refusal(:opened, :into_duplicates_only, field: :into)
+        end
+      end
+
+      # The same proposal, rejected before, comes back only with evidence it did not have: another text, or the same
+      # text from another source. A proposal with no target is the same when its summary is.
+      def refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:, source:)
+        rejected = where(status: "rejeitada", kind:, target:, into:, target_code:).order(:code).to_a
+        rejected.select! { Folding.fold(it.summary) == Folding.fold(summary) } if target.nil? && target_code.nil?
+
+        if (same = rejected.find { it.same_evidence?(evidence, source) })
+          raise refusal(:opened, :rejected_before, field: :evidence, other: same.code, reason: same.reason)
+        end
+      end
+  end
+
+  def pending?
+    status == "aberta"
+  end
+
+  # A proposal that opens an issue in public leaves the machine: it is a door, approved alone (D-08).
+  def door?
+    kind == "framework"
+  end
+
+  def same_evidence?(evidence, source)
+    Folding.fold(self.evidence) == Folding.fold(evidence) && (source.blank? || self.source == source)
+  end
+
+  # What accepting it does, in plain words (Brain 2's review._proposal_diff).
+  def effect
+    case kind
+    when "fechar-acao" then target && effect_text(:close)
+    when "descartar-acao" then target && effect_text(into ? :drop_duplicate : :drop)
+    when "unificar-acao" then target && into && effect_text(:merge)
+    when "atualizar-acao", "reestimar" then target && effect_text(:update)
+    when "mudar-plano" then effect_text(:plan)
+    when "framework" then effect_text(:issue)
+    end || summary
+  end
+
+  # The proposal as a Revisão item (E-09, spec/04 §5). Doors are never accepted in a batch (D-08).
+  def review_item
+    ReviewQueue::Item.new(kind: "proposal", code:, title: summary, why: evidence, effect:, prov:, source:,
+      occurred_on: proposed_on, batch_acceptable: !door?, door: door?, record: self)
+  end
+
+  # What the events record as the proposal's state.
+  def state
+    { kind:, summary:, target: target&.code || target_code, into: into&.code, evidence:, issue_title:, issue_body: }.compact
+  end
+
+  private
+    def effect_text(key)
+      I18n.t(key, scope: "proposals.effects", target: target && I18n.t("proposals.effects.task", code: target.code, title: target.title),
+        into: into&.code, summary:, title: issue_title, body: issue_body)
+    end
+end

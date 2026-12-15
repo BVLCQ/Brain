@@ -614,7 +614,8 @@
       "rules": [
         "Batch accept for proposals only, one event each (D-08); doors never in batch.",
         "Silence and timeouts never approve.",
-        "Dupl. lists the pairs of open tasks scoring 0.3 or more that nobody judged, best first; Juntar merges them (the owner's), Manter records them as different with a reason."
+        "Dupl. lists the pairs of open tasks scoring 0.3 or more that nobody judged, best first; Juntar merges them (the owner's), Manter records them as different with a reason.",
+        "A proposal the owner already settled by acting on its task leaves the queue on its own, recorded by the system as aceita or rejeitada."
       ],
       "layout": [
         {
@@ -655,7 +656,8 @@
       "visit": "/revisao/ASK-0001",
       "rules": [
         "Dialog thread (D-09).",
-        "Answering is an owner act: agents may only relay it with his quote."
+        "Answering is an owner act: agents may only relay it with his quote.",
+        "An agent asking again with the same text and context lands on this open question; Auto-sync asks and replies, never answers."
       ],
       "layout": [
         {
@@ -717,7 +719,9 @@
       ],
       "rules": [
         "Reject needs a reason with no prefill.",
-        "Structural changes record a PlanChange + Approval."
+        "Structural changes record a PlanChange + Approval.",
+        "Aceitar applies the effect on the task in the same step (close, drop as duplicate, merge, new effort).",
+        "A rejected proposal comes back only with new evidence."
       ],
       "layout": [
         {
