@@ -42,6 +42,11 @@ module Brain
     config.i18n.default_locale = :"pt-BR"
     config.i18n.available_locales = [ :"pt-BR", :en ]
 
+    # Active Storage keeps the originals, but its routes are not drawn (#231, spec/01 §8): they take uploads and serve
+    # files outside ApplicationController, so with neither session nor token. Baixar streams through
+    # Documents::DownloadsController, and nothing builds a blob URL.
+    config.active_storage.draw_routes = false
+
     # The bakery-demo preview signs its demo owner in on arrival (Q-09 A). Only the preview's environment sets
     # BRAIN_PREVIEW=1; without it, a run of any environment has no such switch.
     config.x.preview = ENV["BRAIN_PREVIEW"] == "1"

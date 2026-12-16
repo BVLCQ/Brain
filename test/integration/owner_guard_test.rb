@@ -36,9 +36,10 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,
   # the deploy's release page (ActionController::API), /mcp (a Rack app that checks its own tokens), Action Cable's
-  # mount for Turbo Streams, Active Storage's files, and turbo-rails's native navigation. A controller on Base or API, a
-  # mounted engine or a Rack app added later is a name not listed here, and fails the sweep until someone decides.
-  OUTSIDE = %w[ /cable /mcp rails/active_storage/* rails/health#show releases#show turbo/* ].freeze
+  # mount for Turbo Streams, and turbo-rails's native navigation. A controller on Base or API, a mounted engine or a
+  # Rack app added later is a name not listed here, and fails the sweep until someone decides. Active Storage draws no
+  # routes (#231), so one of its routes drawn again fails here by its controller#action.
+  OUTSIDE = %w[ /cable /mcp rails/health#show releases#show turbo/* ].freeze
 
   # Every token an agent may hold (spec/01 §8): read, write, relaying approvals, and an Auto-sync run's. A token carries
   # scopes only, so the HTTP layer gives none of them a presence; each is refused the same way.
@@ -170,7 +171,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
       get dev_session_path
     end
 
-    # The routes Brain's own controllers answer; Rails's (Active Storage, Turbo, /up), /release and /mcp sit outside
+    # The routes Brain's own controllers answer; Rails's (Turbo, /up), /release and /mcp sit outside
     # ApplicationController.
     def app_routes
       Rails.application.routes.routes.select do |route|
@@ -178,13 +179,12 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
       end
     end
 
-    # A route outside the sweep by what answers it: a path for a mount, a namespace for Active Storage's and Turbo's
-    # controllers, and controller#action for any other controller.
+    # A route outside the sweep by what answers it: a path for a mount, a namespace for Turbo's controllers, and
+    # controller#action for any other controller.
     def outside_name(route)
       controller, path = route.defaults[:controller], route.path.spec.to_s.delete_suffix("(.:format)")
 
       if controller.nil? then path
-      elsif controller.start_with?("active_storage/") && path.start_with?("/rails/active_storage/") then "rails/active_storage/*"
       elsif controller.start_with?("turbo/") then "turbo/*"
       else endpoint(route)
       end

@@ -214,8 +214,14 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     the CLI and `/mcp` call, and which takes a verified token in place of the authenticity token; P3-01 opens each
     command as it declares its presences.
     `test/integration/owner_guard_test.rb` sweeps the route table with every kind of token, with the CSRF check off
-    and on, and names each route that sits outside `ApplicationController` (`/up`, `/release`, `/mcp`, `/cable`,
-    Active Storage's and turbo-rails's), so a new one fails the sweep until it is named.
+    and on, and names each route that sits outside `ApplicationController` (`/up`, `/release`, `/mcp`, `/cable` and
+    turbo-rails's), so a new one fails the sweep until it is named.
+  - **No Active Storage routes** (#231). Active Storage keeps the originals, but `config.active_storage.draw_routes`
+    is off: its controllers sit outside `ApplicationController`, so with its routes drawn a process with neither
+    session nor token took the CSRF token from the 401 page, created a blob (`/rails/active_storage/direct_uploads`)
+    and wrote its bytes (`/rails/active_storage/disk/:token`). A file reaches the owner only through Baixar
+    (`Documents::DownloadsController`), and nothing builds a blob URL. `local_security_test` holds both requests at
+    404, and the sweep above fails if any Active Storage route is drawn again.
   - `GET /dev/session` signs in as the demo owner in development and test only. `dev_routes_test` proves the
     production route set has no `/dev` route.
   - **The preview** (Q-09 A). `BRAIN_PREVIEW=1` signs the demo owner in on arrival, and `BRAIN_PREVIEW_HOSTS`

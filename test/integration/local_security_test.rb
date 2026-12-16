@@ -5,6 +5,9 @@ require "open3"
 class LocalSecurityTest < ActionDispatch::IntegrationTest
   WRITE_TOKEN = "local-security-write-token"
 
+  # A file a process with neither session nor token tries to store through Active Storage's routes (#231).
+  UPLOAD = "Broa de milho: fubá, ovos e erva-doce.\n"
+
   # Addresses are built from integers so the data gate sees no dotted address but loopback's own.
   LOOPBACK_BLOCK = IPAddr.new("127.0.0.1").mask(8)
   OTHER_LOOPBACK = (LOOPBACK_BLOCK | 0x010203).to_s           # another address in loopback's /8
@@ -135,7 +138,44 @@ class LocalSecurityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Active Storage draws no routes (#231): Baixar streams the file through Documents::DownloadsController, and nothing
+  # builds a blob URL. With its routes drawn, a process with neither session nor token took the CSRF token from the 401
+  # page, created a blob through direct uploads, and wrote the blob's bytes through the disk service.
+  test "creates no blob through Active Storage's direct uploads, even with the 401 page's CSRF token" do
+    with_forgery_protection do
+      get root_path
+      assert_response :unauthorized
+      token = css_select("meta[name=csrf-token]").first&.[]("content")
+      assert token.present?
+
+      assert_no_difference -> { ActiveStorage::Blob.count } do
+        post "/rails/active_storage/direct_uploads", as: :json, headers: { "X-CSRF-Token" => token },
+          params: { blob: { filename: "receita.txt", byte_size: UPLOAD.bytesize, checksum: checksum_of(UPLOAD), content_type: "text/plain" } }
+      end
+      assert_response :not_found
+    end
+  end
+
+  # The disk route takes no authenticity token, only the signed one a direct upload hands out, minted here as
+  # DiskService#url_for_direct_upload mints it.
+  test "writes no bytes through Active Storage's disk service" do
+    key = "receita-#{SecureRandom.hex(8)}"
+    token = ActiveStorage.verifier.generate({ key:, content_type: "text/plain", content_length: UPLOAD.bytesize,
+      checksum: checksum_of(UPLOAD), service_name: ActiveStorage::Blob.service.name }, expires_in: 5.minutes, purpose: :blob_token)
+
+    with_forgery_protection do
+      put "/rails/active_storage/disk/#{token}", params: UPLOAD, headers: { "Content-Type" => "text/plain" }
+    end
+
+    assert_response :not_found
+    assert_not ActiveStorage::Blob.service.exist?(key)
+  end
+
   private
+    def checksum_of(bytes)
+      OpenSSL::Digest::MD5.base64digest(bytes)
+    end
+
     def csp_directives
       response.headers["content-security-policy"].split(";").to_h do |directive|
         name, *sources = directive.split
