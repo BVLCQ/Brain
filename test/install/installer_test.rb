@@ -13,7 +13,7 @@ class InstallerTest < ActiveSupport::TestCase
   VERSION = Brain::Constants::VERSION
   RUBY_PIN = Rails.root.join("mise.toml").read[/^ruby\s*=\s*"([^"]+)"/, 1]
   LABEL = "app.brain3.default"
-  REAL_TOOLS = %w[sh cat mkdir rm mv cp ln chmod touch tar gzip sed grep tr date head tail cut sleep mktemp dirname nohup env sha256sum shasum].freeze
+  REAL_TOOLS = %w[sh cat mkdir rm mv cp ln chmod touch tar gzip sed grep tr date head tail cut sleep mktemp dirname nohup env sha256sum shasum ps].freeze
   MACHINES = {
     linux: { "FAKE_UNAME_S" => "Linux", "FAKE_UNAME_M" => "x86_64", "FAKE_UNAME_R" => "6.8.0-49-generic" },
     linux_arm: { "FAKE_UNAME_S" => "Linux", "FAKE_UNAME_M" => "aarch64", "FAKE_UNAME_R" => "6.8.0-49-generic" },
@@ -85,7 +85,7 @@ class InstallerTest < ActiveSupport::TestCase
     assert_equal 0o700, data.stat.mode & 0o777
     assert_equal 0o600, data.join("master.key").stat.mode & 0o777
     rails = calls("rails")
-    assert_equal [ "brain:install:credentials", "db:prepare" ], rails.map { it.split("|").first }
+    assert_equal [ "brain:install:credentials", "brain:install:storage", "db:prepare" ], rails.map { it.split("|").first }
     rails.each { assert_equal [ "production", data.to_s, data.join("tmp/cache").to_s ], it.split("|").drop(1).first(3) }
 
     assert_equal "8790", data.join("port").read.strip
@@ -103,6 +103,69 @@ class InstallerTest < ActiveSupport::TestCase
     assert_empty calls("opened"), "BRAIN_INSTALL_NO_OPEN=1 opened the browser"
   end
 
+  # Issue #218: a database found both at the data folder's root and in storage/ stays in both, and the install goes on.
+  test "warns, and still finishes, when the move task finds a database in both places" do
+    result = install(:linux, "FAKE_DB_BOTH" => "1")
+
+    assert result.ok?, result.output
+    assert_includes result.stdout, "⚠ há um banco de dados antigo na pasta de dados além do que está em storage"
+    assert_equal 0o700, @home.join(".local/share/brain/storage").stat.mode & 0o777
+    assert_equal %w[ brain:install:storage db:prepare ], calls("rails").drop(1).map { it.split("|").first }
+  end
+
+  # The review of #248: «Preparar o banco de dados» failing after the move left `current` on the old build, which reads
+  # the root: empty files. The failure gives the moved sets back first.
+  test "gives the moved databases back to the data folder's root when a step after the move fails, before the failure card" do
+    data = @home.join(".local/share/brain")
+    data.mkpath
+    data.join("production.sqlite3").write("rows")
+    data.join("production.sqlite3-wal").write("committed rows")
+
+    result = install(:linux, "FAKE_DB_MOVE" => "production", "FAKE_DB_FAIL" => "1")
+
+    refute result.ok?
+    assert_equal "rows", data.join("production.sqlite3").read
+    assert_equal "committed rows", data.join("production.sqlite3-wal").read
+    assert_empty data.join("storage").children, "a file stayed in storage/"
+    assert_equal %w[ brain:install:credentials brain:install:storage db:prepare brain:install:storage_back ], calls("rails").map { it.split("|").first }
+    assert_operator result.stdout.index("O banco de dados voltou para a pasta de dados"), :<, result.stdout.index("✗ A instalação parou no passo «Preparar o banco de dados»")
+    assert_not @home.join(".local/share/brain-app/current").exist?, "current moved on a failed install"
+  end
+
+  test "chooses the port before the move and gives nothing back when no step failed" do
+    data = @home.join(".local/share/brain")
+    data.mkpath
+    data.join("production.sqlite3").write("rows")
+
+    result = install(:linux, "FAKE_DB_MOVE" => "production")
+
+    assert result.ok?, result.output
+    assert_equal "rows", data.join("storage/production.sqlite3").read
+    assert_equal %w[ brain:install:credentials brain:install:storage db:prepare ], calls("rails").map { it.split("|").first }
+    log = only_log(@home.join(".local/state/brain"))
+    assert_operator log.index("INÍCIO passo=Escolher a porta"), :<, log.index("INÍCIO passo=Mover o banco de dados para storage")
+  end
+
+  test "stops before the move when a Brain is still running after the wait" do
+    data = @home.join(".local/share/brain")
+    data.join("tmp").mkpath
+    data.join("production.sqlite3").write("rows")
+    # A process that ignores TERM, named puma on its command line.
+    pid = Process.spawn("sh", "-c", 'trap "" TERM; while :; do sleep 1; done', "puma", out: File::NULL, err: File::NULL)
+    data.join("tmp/server.pid").write(pid.to_s)
+
+    result = install(:linux, "BRAIN_INSTALL_STOP_WAIT" => "1")
+
+    refute result.ok?
+    assert_includes result.stdout, "✗ A instalação parou no passo «Parar o Brain em execução»."
+    assert_includes result.stdout, "continua rodando"
+    assert_equal "rows", data.join("production.sqlite3").read
+    assert_equal %w[ brain:install:credentials ], calls("rails").map { it.split("|").first }
+  ensure
+    Process.kill("KILL", pid) if pid
+    Process.wait(pid) if pid
+  end
+
   # Brain 2: the INÍCIO/FIM markers and last-install.txt of test_install_log.py.
   test "logs every step with its start, end, command and exit code, and records the run's status" do
     result = install(:linux)
@@ -110,7 +173,7 @@ class InstallerTest < ActiveSupport::TestCase
 
     log = only_log(@home.join(".local/state/brain"))
     steps = [ "Conferir o sistema", "Instalar o mise", "Baixar o Brain", "Instalar o Ruby", "Preparar a pasta de dados", "Criar as chaves",
-              "Parar o Brain em execução", "Preparar o banco de dados", "Escolher a porta", "Ativar a versão", "Registrar o serviço de login", "Instalar o ícone e o comando", "Esperar o Brain responder" ]
+              "Parar o Brain em execução", "Escolher a porta", "Mover o banco de dados para storage", "Preparar o banco de dados", "Ativar a versão", "Registrar o serviço de login", "Instalar o ícone e o comando", "Esperar o Brain responder" ]
     steps.each do |step|
       assert_match(/INÍCIO passo=#{step} comando=\S+/, log)
       assert_match(/FIM passo=#{step} código=0 duração=\d+s/, log)
@@ -678,12 +741,24 @@ class InstallerTest < ActiveSupport::TestCase
               if [ -f "$BRAIN_DATA_DIR/master.key" ]; then echo kept; exit 0; fi
               (umask 077; printf 'key-%s' "$$" >"$BRAIN_DATA_DIR/master.key"; printf 'enc' >"$BRAIN_DATA_DIR/credentials.yml.enc")
               echo created ;;
+            brain:install:storage)
+              if [ -n "$FAKE_DB_MOVE" ]; then
+                mkdir -p "$BRAIN_DATA_DIR/storage"
+                for f in "$BRAIN_DATA_DIR/$FAKE_DB_MOVE".sqlite3*; do mv "$f" "$BRAIN_DATA_DIR/storage/"; done
+                echo "moved: $FAKE_DB_MOVE"
+              else
+                [ -n "$FAKE_DB_BOTH" ] && echo "in place" && echo "both: production" || echo "in place"
+              fi ;;
+            brain:install:storage_back)
+              for name in $BRAIN_STORAGE_SETS; do
+                for f in "$BRAIN_DATA_DIR/storage/$name".sqlite3*; do mv "$f" "$BRAIN_DATA_DIR/"; done
+              done ;;
             db:prepare)
               if [ -n "$FAKE_DB_FAIL" ]; then
                 echo "ActiveRecord::StatementInvalid: SQLite3::CantOpenException: unable to open database file at $HOME/$(id -un)-files" >&2
                 exit 1
               fi
-              : >"$BRAIN_DATA_DIR/production.sqlite3" ;;
+              [ -e "$BRAIN_DATA_DIR/storage/production.sqlite3" ] || : >"$BRAIN_DATA_DIR/storage/production.sqlite3" ;;
             server) [ -f "$FAKE_STATE/never-up" ] || printf '%s' "$PORT" >"$FAKE_STATE/up" ;;
           esac
         SH

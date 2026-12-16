@@ -74,6 +74,15 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
   Forgejo job removes the compilers before the plain user installs, and installs twice.
 - [x] Brain 2's install cases rewritten in `test/install/installer_test.rb` against a fake machine (temporary home, stub
   service managers, no network); the clean-container smoke in the PR.
+- [x] The SQLite files in `<data>/storage/`, as spec/01 §3 says (issue #218, settled before P8-12): `config/database.yml`
+  points there, and `Brain::StorageLocation` moves a set left at the data folder's root, from the installer's step
+  «Mover o banco de dados para storage» and from Puma's start, by a rename, never deleting or writing over; a set in
+  both places stays in both, with the installer's warning and a Saúde check (P8-07).
+  Review of #248: the port is chosen before the move; a step that fails after it (`db:prepare`, «Ativar a versão») or
+  an interrupted install gives the moved sets back to the root by a rename, before the failure card, so the version
+  that ran does not open empty files; `stop_brain` fails when Brain is still alive after 20 s; a side file in `storage/`
+  with no main file refuses the move and Puma's start; `-journal` moves with its set; a test boots production and
+  asserts no database is opened before Puma's move.
 - [x] Second review (#223): an old `~/.local/bin/mise` is version-checked too; the wait for the recorded port is 10 s
   again; «Ativar a versão» runs just before the service; a `LEAK_PROBE` proves `env -i`; the service's environment sets
   `BRAIN_PREVIEW` and `BRAIN_PREVIEW_HOSTS` empty; credentials that do not parse stop with a pt-BR line naming

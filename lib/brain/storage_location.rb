@@ -1,0 +1,107 @@
+# frozen_string_literal: true
+
+require "fileutils"
+require "pathname"
+
+module Brain
+  # Where an installed Brain keeps its SQLite files: `<data>/storage/` (spec/01 §3). A Brain installed before issue #218
+  # kept them at the data folder's root, so the installer, before it prepares the databases, and Puma, before the app
+  # opens one, move each set there (spec/08 §2 step 4):
+  #
+  # - at the root and not in storage/: moved, with its -wal and -shm, by a rename on the same disk;
+  # - in both places, the main file in each: both left as they are; Brain uses storage/'s, and Saúde reports the other
+  #   (Health::Checks);
+  # - only a -wal, -shm or -journal in storage/, with no main file there and nothing at the root to finish a move with
+  #   (or the same side file in both places): no one can say which belongs to which, so it raises Stray and moves
+  #   nothing, and Brain does not start until the owner looks;
+  # - in neither: nothing.
+  #
+  # A failed install gives a moved set back (move_back!), by the same rename. Nothing is ever deleted or written over. Plain Ruby, no Rails: Puma's config and the install task load it before the
+  # app boots.
+  class StorageLocation
+    DIRECTORY = "storage"
+
+    # config/database.yml's production databases, by file name (test/static/app_config_test.rb holds them equal).
+    DATABASES = %w[ production production_cache production_queue production_cable ].freeze
+
+    # The main file last: a move cut short leaves it at the root, so the next run finishes the set, and a -wal, which
+    # holds committed rows, never ends up apart from its database.
+    SUFFIXES = [ "-journal", "-wal", "-shm", "" ].freeze
+
+    # Side files in storage/ that no main file there or at the root explains: Brain would open an empty database beside them.
+    class Stray < StandardError; end
+
+    Report = Data.define(:moved, :conflicts)
+
+    attr_reader :data_dir
+
+    def initialize(data_dir)
+      @data_dir = Pathname(data_dir)
+    end
+
+    def storage_dir = data_dir.join(DIRECTORY)
+
+    def relocate!
+      refuse_strays!
+      moved = DATABASES.select { movable?(it) }
+      if moved.any?
+        storage_dir.mkpath
+        storage_dir.chmod(0o700)
+        moved.each { move(it) }
+      end
+      Report.new(moved:, conflicts:)
+    end
+
+    # The databases found in both places, which only the owner sorts out.
+    def conflicts
+      DATABASES.select { conflict?(it) }
+    end
+
+    # The installer's undo when a step after the move fails and the version that ran stays current: each named set goes
+    # back to the root by a rename, its side files first and the main file last, only where the root's place is free.
+    # Answers the names whose files are all back.
+    def move_back!(names)
+      names = DATABASES & Array(names).map(&:to_s)
+      names.each { move(it, from: :storage) }
+      names.reject { |name| SUFFIXES.any? { new_path(name, it).exist? } }
+    end
+
+    def old_path(name, suffix = "") = data_dir.join("#{name}.sqlite3#{suffix}")
+    def new_path(name, suffix = "") = storage_dir.join("#{name}.sqlite3#{suffix}")
+
+    private
+      def movable?(name)
+        old_path(name).file? && !conflict?(name)
+      end
+
+      # A main file at the root and one in storage/: Brain uses storage/'s. A side file alone in storage/ is not a "both":
+      # it is the half of a move cut short, which the next run ends, or a stray (refuse_strays!).
+      def conflict?(name)
+        old_path(name).file? && new_path(name).file?
+      end
+
+      def stray?(name)
+        return false if new_path(name).file?
+
+        in_storage = SUFFIXES.select { new_path(name, it).exist? }
+        in_storage.any? && (!old_path(name).file? || in_storage.any? { old_path(name, it).exist? })
+      end
+
+      def refuse_strays!
+        strays = DATABASES.select { stray?(it) }
+        return if strays.empty?
+
+        files = strays.flat_map { |name| SUFFIXES.filter_map { new_path(name, it).basename.to_s if new_path(name, it).exist? } }
+        raise Stray, "A pasta #{storage_dir} tem arquivos de banco de dados sem o arquivo principal (#{files.join(", ")}) " \
+          "e não sei a qual banco eles pertencem. Nada foi movido nem apagado: olhe a pasta, tire os arquivos que sobraram " \
+          "dela e tente de novo."
+      end
+
+      def move(name, from: :root)
+        SUFFIXES.each do |suffix|
+          source, target = from == :root ? [ old_path(name, suffix), new_path(name, suffix) ] : [ new_path(name, suffix), old_path(name, suffix) ]
+          File.rename(source, target) if source.exist? && !target.exist?
+        end
+      end
+  end
+end

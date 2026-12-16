@@ -55,7 +55,22 @@ idempotent: running it again checks and repairs.
    ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)), then prepare the databases. `bin/rails
    brain:install:credentials` writes the `secret_key_base` and the Active Record encryption keys; it keeps a key and
    credentials that work, adds a secret a newer Brain expects, and only when the credentials cannot be read sets them
-   aside, with a timestamp, and makes new ones. A running Brain is stopped before `db:prepare`.
+   aside, with a timestamp, and makes new ones. A running Brain is stopped before anything of the data moves; one still
+   alive after `BRAIN_INSTALL_STOP_WAIT` (20 s) stops the install there, with nothing changed.
+   The databases live in `<data>/storage/` (spec/01 §3). The order of the steps is: stop Brain, «Escolher a porta»,
+   «Mover o banco de dados para storage», «Preparar o banco de dados», «Ativar a versão». A Brain installed before issue
+   #218 kept them at the data folder's root, so the move (`bin/rails brain:install:storage`, `Brain::StorageLocation`)
+   runs between the port and `db:prepare`, and Puma runs the same move when it starts, before the app opens a
+   database. Each of the four sets moves by a rename on the same disk, its `-journal`, `-wal` and `-shm` first and the
+   main file last, so a move cut short finishes on the next run. A set whose main file is in both places is left in
+   both: Brain uses `storage/`'s, the installer warns, and Saúde reports the other (§6). A side file in `storage/` with
+   no main file to explain it makes the move, and so Puma, refuse to start with a message, and moves nothing. Nothing
+   is ever deleted or written over.
+   **Failure rollback.** `current` still names the version that ran until «Ativar a versão», and that version reads
+   the root. So when «Preparar o banco de dados» or «Ativar a versão» fails after a move, or the install is
+   interrupted, the installer renames each moved set back to the root (`bin/rails brain:install:storage_back`, also
+   rename-only, side files first, never over a file there) before it prints the failure card, and says so. Once
+   `current` moved, nothing goes back.
 5. Register **one login service**: a launchd agent `app.brain.<instance>` on macOS, or a systemd user unit on
    Linux and WSL2. It runs Puma with Solid Queue on `127.0.0.1:8790`, or the next free port, which is recorded
    (B-09, B-10). Until the switch the label is `app.brain3.default` (§7), and the port is recorded in `<data>/port`

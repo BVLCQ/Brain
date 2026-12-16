@@ -25,6 +25,13 @@
 # Any libraries that use a connection pool or another resource pool should
 # be configured to provide at least as many connections as the number of
 # threads. This includes Active Record's `pool` parameter in `database.yml`.
+# An installed Brain keeps its SQLite files in <data>/storage/ (spec/01 §3); one from before issue #218 kept them at the
+# data folder's root. Puma moves them before the app opens a database, while it is the one process that holds them.
+if ENV["RAILS_ENV"] == "production" && !ENV["BRAIN_DATA_DIR"].to_s.empty?
+  require_relative "../lib/brain/storage_location"
+  Brain::StorageLocation.new(ENV["BRAIN_DATA_DIR"]).relocate!
+end
+
 threads_count = ENV.fetch("RAILS_MAX_THREADS", 3)
 threads threads_count, threads_count
 

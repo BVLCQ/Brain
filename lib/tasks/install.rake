@@ -16,5 +16,38 @@ namespace :brain do
           "está corrompido. Nada foi apagado; ele continua em #{data_dir}."
       end
     end
+
+    # Runs with the Brain stopped and before db:prepare, with no environment, so no database is open while it moves.
+    desc "Move the SQLite files a Brain kept at BRAIN_DATA_DIR's root into its storage/ folder (spec/01 §3; script/install)"
+    task :storage do
+      require_relative "../brain/storage_location"
+
+      data_dir = ENV["BRAIN_DATA_DIR"].to_s
+      abort "BRAIN_DATA_DIR is not set: the databases belong in the data directory." if data_dir.empty?
+
+      begin
+        report = Brain::StorageLocation.new(data_dir).relocate!
+      rescue Brain::StorageLocation::Stray => error
+        abort error.message
+      end
+      puts report.moved.any? ? "moved: #{report.moved.join(" ")}" : "in place"
+      puts "both: #{report.conflicts.join(" ")}" if report.conflicts.any?
+    end
+
+    # The installer's undo of the move above, when a later step fails and the version that ran stays current: the
+    # sets named in BRAIN_STORAGE_SETS go back to the data folder's root, by a rename.
+    desc "Give the SQLite sets named in BRAIN_STORAGE_SETS back to BRAIN_DATA_DIR's root (script/install, after a failed step)"
+    task :storage_back do
+      require_relative "../brain/storage_location"
+
+      data_dir = ENV["BRAIN_DATA_DIR"].to_s
+      abort "BRAIN_DATA_DIR is not set: the databases belong in the data directory." if data_dir.empty?
+
+      names = ENV["BRAIN_STORAGE_SETS"].to_s.split
+      back = Brain::StorageLocation.new(data_dir).move_back!(names)
+      puts "back: #{back.join(" ")}" if back.any?
+      left = names - back
+      abort "Não consegui devolver à pasta de dados: #{left.join(", ")}. Os arquivos continuam em #{File.join(data_dir, Brain::StorageLocation::DIRECTORY)}." if left.any?
+    end
   end
 end

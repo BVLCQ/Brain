@@ -12,8 +12,11 @@
 #      other versions under the app folder; `current` points at it just before step 8, once 4-7 are done;
 #   4. the Ruby the release's mise.toml pins, precompiled only (MISE_RUBY_COMPILE=false);
 #   5. the data directory, its master.key and credentials (ADR-0004), kept when they work;
-#   6. the databases (db:prepare), with the running Brain stopped first;
-#   7. port 8790 or the next free one, recorded in <data>/port (B-10);
+#   6. port 8790 or the next free one, recorded in <data>/port (B-10), chosen with the running Brain stopped, before
+#      anything of the data moves;
+#   7. the databases (db:prepare) in <data>/storage/, and first the files of a Brain that kept them at the data folder's
+#      root moved there, never written over (issue #218); a step that fails after the move gives them back to the root,
+#      so the version that ran comes up with its own rows;
 #   8. one login service, `app.brain3.default` (B-09, B-10): a launchd agent on macOS, a systemd user unit on Linux
 #      and WSL2; with no service manager to talk to (a container, WSL2 without systemd) Brain starts now, detached,
 #      and the installer says so;
@@ -34,6 +37,7 @@
 #   BRAIN_INSTALL_NO_OPEN     1 finishes without opening the browser (CI, agent-assisted installs)
 #   BRAIN_INSTALL_UP_TIMEOUT  seconds to wait for /up (180)
 #   BRAIN_INSTALL_PORT_WAIT   seconds to wait for the recorded port to come free after stopping Brain (10)
+#   BRAIN_INSTALL_STOP_WAIT   seconds to wait for a running Brain to stop before the install gives up (20)
 #
 # Everything sits in functions and the last line calls main, so a download cut short runs nothing.
 
@@ -191,11 +195,14 @@ run_step() {
   _rs_message=$(grep -v '^aviso: ' "$TMP_WORK/stderr" 2>/dev/null | sed '/^[[:space:]]*$/d' | tail -n 1)
   [ -n "$_rs_message" ] || _rs_message="o passo terminou com o código $_rs_code"
   write_status failed "$STEP_NAME" "$_rs_message"
+  rollback_databases
   failure_card "$STEP_NAME" "$(home_as_tilde "$_rs_message")"
   exit 1
 }
 
 cleanup() {
+  # An interrupted install (Ctrl-C, a closed terminal) gives the moved databases back too.
+  rollback_databases
   [ -n "${TMP_WORK:-}" ] && rm -rf "$TMP_WORK"
   TMP_WORK=
 }
@@ -424,6 +431,7 @@ fetch_release() {
 # port are ready, so a failure before it leaves the old version and the service that names its Ruby together.
 switch_current() {
   ln -sfn "versions/$RELEASE_NAME" "$APP_DIR/current" || { err "não consegui apontar $APP_DIR/current para a versão nova"; return 1; }
+  CURRENT_SWITCHED=1
   printf 'current: versions/%s\n' "$RELEASE_NAME"
 }
 
@@ -442,8 +450,8 @@ install_ruby() {
 # --- 5. the data directory and its keys ----------------------------------------------------------------------------
 
 prepare_data_dir() {
-  mkdir -p "$DATA_DIR" "$DATA_DIR/log" "$DATA_DIR/tmp/cache" || { err "não consegui criar a pasta de dados $DATA_DIR"; return 1; }
-  chmod 700 "$DATA_DIR" || return 1
+  mkdir -p "$DATA_DIR" "$DATA_DIR/log" "$DATA_DIR/tmp/cache" "$DATA_DIR/storage" || { err "não consegui criar a pasta de dados $DATA_DIR"; return 1; }
+  chmod 700 "$DATA_DIR" "$DATA_DIR/storage" || return 1
   printf 'pasta de dados: %s\n' "$DATA_DIR"
 }
 
@@ -501,18 +509,56 @@ stop_brain() {
   esac
   if _sb_pid=$(pidfile_brain); then
     kill "$_sb_pid" 2>/dev/null
+    _sb_limit=${BRAIN_INSTALL_STOP_WAIT:-20}
+    case "$_sb_limit" in '' | *[!0-9]*) _sb_limit=20 ;; esac
     _sb_wait=0
-    while kill -0 "$_sb_pid" 2>/dev/null && [ "$_sb_wait" -lt 20 ]; do
+    while kill -0 "$_sb_pid" 2>/dev/null && [ "$_sb_wait" -lt "$_sb_limit" ]; do
       sleep 1
       _sb_wait=$((_sb_wait + 1))
     done
+    # A Brain still holding its databases would be under the move and db:prepare: stop here, before anything moves.
+    if kill -0 "$_sb_pid" 2>/dev/null; then
+      err "o Brain (pid $_sb_pid) continua rodando depois de ${_sb_limit}s; feche o Brain 3 e tente de novo. Nada foi mudado nos seus dados."
+      return 1
+    fi
     printf 'parei o Brain que rodava sem serviço (pid %s)\n' "$_sb_pid"
   fi
   return 0
 }
 
+# The SQLite files live in <data>/storage/ (spec/01 §3). A Brain installed before issue #218 kept them at the data
+# folder's root: each set moves, with the Brain stopped; one found in both places stays in both, for Saúde to report.
+move_databases() {
+  _md_result=$(rails brain:install:storage) || return 1
+  printf 'banco de dados: %s\n' "$_md_result"
+  # What moved is remembered: a later step that fails gives it back (rollback_databases).
+  MOVED_DATABASES=$(printf '%s\n' "$_md_result" | sed -n 's/^moved: //p')
+  case "$_md_result" in
+    *both:*) warn "há um banco de dados antigo na pasta de dados além do que está em storage; deixei os dois, o Brain usa o de storage, e a tela Saúde mostra o caso." ;;
+  esac
+}
+
 prepare_databases() {
   rails db:prepare
+}
+
+# A step after the move failed and `current` still names the version that ran, which reads the databases at the data
+# folder's root: each moved set goes back there by a rename, before the failure card says anything, so that version
+# comes up with its own rows and not with empty files. Once `current` moved (CURRENT_SWITCHED) the new version reads
+# storage/, and nothing goes back. Never deletes or writes over; idempotent, it also runs from the exit trap.
+rollback_databases() {
+  [ -n "${MOVED_DATABASES:-}" ] || return 0
+  [ -z "${CURRENT_SWITCHED:-}" ] || return 0
+  _rd_sets=$MOVED_DATABASES
+  MOVED_DATABASES=
+  if _rd_result=$( BRAIN_STORAGE_SETS=$_rd_sets; export BRAIN_STORAGE_SETS; rails brain:install:storage_back 2>&1 ); then
+    log "banco de dados: devolvi à pasta de dados: $_rd_sets"
+    say "  O banco de dados voltou para a pasta de dados, como estava antes da instalação."
+  else
+    log "banco de dados: não consegui devolver: $_rd_result"
+    say "  ⚠ Não consegui devolver o banco de dados à pasta de dados; os arquivos estão em $(tilde "$DATA_DIR/storage"), inteiros."
+  fi
+  return 0
 }
 
 # --- 7. the port ---------------------------------------------------------------------------------------------------
@@ -798,8 +844,10 @@ main() {
   run_step "Preparar a pasta de dados" prepare_data_dir
   run_step "Criar as chaves" make_credentials
   run_step "Parar o Brain em execução" stop_brain
-  run_step "Preparar o banco de dados" prepare_databases
+  # The port first: a failure to find one must not come after the move, which only a later failure gives back.
   run_step "Escolher a porta" choose_port
+  run_step "Mover o banco de dados para storage" move_databases
+  run_step "Preparar o banco de dados" prepare_databases
   # `current` moves last, just before the service that runs it: a failure above leaves it on the version that ran.
   run_step "Ativar a versão" switch_current
   run_step "Registrar o serviço de login" register_service
