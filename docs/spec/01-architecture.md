@@ -206,10 +206,16 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     actions also accept an agent's bearer token. A page without either answers 401 with a pointer to the app icon.
   - **Every action is the owner's unless it opens itself to agents** (#213). A bearer token authenticates any JSON
     request, by `.json` or by `Accept`, whatever its scopes, but an action that has not declared an agent face
-    (`allow_agent_access`) answers it 403 `forbidden_presence` before it reads anything. So a page with no JSON face,
-    or one added later, never runs its queries for an agent. Today the one declared face is the command layer's
-    probe (`/command_probes`), which the CLI and `/mcp` call; P3-01 opens each command as it declares its presences.
-    `test/integration/owner_guard_test.rb` sweeps the route table with every kind of token.
+    (`allow_agent_access`) refuses it before it reads anything. A read answers 403 `forbidden_presence`. A write
+    (any verb but `GET` and `HEAD`) meets the CSRF check first, because a token brings no form's authenticity token,
+    and that check answers 422 (Rails's `InvalidAuthenticityToken`); where the check is off, as in the test
+    environment, the write answers 403 `forbidden_presence` too. So a page with no JSON face, or one added later, never
+    runs its queries for an agent. Today the one declared face is the command layer's probe (`/command_probes`), which
+    the CLI and `/mcp` call, and which takes a verified token in place of the authenticity token; P3-01 opens each
+    command as it declares its presences.
+    `test/integration/owner_guard_test.rb` sweeps the route table with every kind of token, with the CSRF check off
+    and on, and names each route that sits outside `ApplicationController` (`/up`, `/release`, `/mcp`, `/cable`,
+    Active Storage's and turbo-rails's), so a new one fails the sweep until it is named.
   - `GET /dev/session` signs in as the demo owner in development and test only. `dev_routes_test` proves the
     production route set has no `/dev` route.
   - **The preview** (Q-09 A). `BRAIN_PREVIEW=1` signs the demo owner in on arrival, and `BRAIN_PREVIEW_HOSTS`

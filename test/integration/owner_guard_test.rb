@@ -34,6 +34,12 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "settings_panel" => { panel: "fornadas" }
   }.freeze
 
+  # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,
+  # the deploy's release page (ActionController::API), /mcp (a Rack app that checks its own tokens), Action Cable's
+  # mount for Turbo Streams, Active Storage's files, and turbo-rails's native navigation. A controller on Base or API, a
+  # mounted engine or a Rack app added later is a name not listed here, and fails the sweep until someone decides.
+  OUTSIDE = %w[ /cable /mcp rails/active_storage/* rails/health#show releases#show turbo/* ].freeze
+
   # Every token an agent may hold (spec/01 §8): read, write, relaying approvals, and an Auto-sync run's. A token carries
   # scopes only, so the HTTP layer gives none of them a presence; each is refused the same way.
   TOKENS = {
@@ -60,6 +66,45 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
         end
       end
     end
+  end
+
+  # Production checks a form's authenticity token before anything else (spec/01 §8), and the test environment turns
+  # that check off. With it on, as in production, a token's write is refused by that check with 422, and its read by
+  # the presence check with 403: either way before any query.
+  test "refuses every agent token on every owner action before any query with forgery protection on, as in production" do
+    with_forgery_protection do
+      Brain::BearerAuth.with_tokens(TOKENS) do
+        TOKENS.each_key do |token|
+          owner_routes.each do |route|
+            path = path_for(route, format: :json)
+            queries = queries_in { process route.verb.downcase.to_sym, path, headers: { "Authorization" => "Bearer #{token}" } }
+
+            if route.verb == "GET"
+              assert_response :forbidden, "#{route.verb} #{path} with #{token}"
+              assert_equal "forbidden_presence", response.parsed_body.dig("error", "code"), path
+            else
+              assert_response :unprocessable_content, "#{route.verb} #{path} with #{token}"
+            end
+            assert_equal 0, queries, "#{route.verb} #{path} with #{token} queried before refusing"
+          end
+        end
+      end
+    end
+  end
+
+  # The sweep covers what inherits from ApplicationController, so everything else must be a route named in OUTSIDE.
+  test "sweeps every route but the ones it names outside ApplicationController" do
+    outside = Rails.application.routes.routes.to_a - app_routes
+
+    assert_equal OUTSIDE, outside.map { outside_name(it) }.uniq.sort
+  end
+
+  # The sweep's zero is a count that can be more than zero: the same counter, on a page the owner reads.
+  test "counts the queries of a page the owner reads, so the sweep's zero is a real one" do
+    sign_in_as_owner
+
+    assert_operator queries_in { get people_path }, :>, 0
+    assert_response :success
   end
 
   # With the sweep above, the routes open to a token are exactly the two lists: no more, and none listed by mistake.
@@ -131,6 +176,25 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
       Rails.application.routes.routes.select do |route|
         route.defaults[:controller] && "#{route.defaults[:controller].camelize}Controller".safe_constantize.then { it && it < ApplicationController }
       end
+    end
+
+    # A route outside the sweep by what answers it: a path for a mount, a namespace for Active Storage's and Turbo's
+    # controllers, and controller#action for any other controller.
+    def outside_name(route)
+      controller, path = route.defaults[:controller], route.path.spec.to_s.delete_suffix("(.:format)")
+
+      if controller.nil? then path
+      elsif controller.start_with?("active_storage/") && path.start_with?("/rails/active_storage/") then "rails/active_storage/*"
+      elsif controller.start_with?("turbo/") then "turbo/*"
+      else endpoint(route)
+      end
+    end
+
+    def with_forgery_protection
+      allowed, ActionController::Base.allow_forgery_protection = ActionController::Base.allow_forgery_protection, true
+      yield
+    ensure
+      ActionController::Base.allow_forgery_protection = allowed
     end
 
     def owner_routes
