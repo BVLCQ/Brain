@@ -1,0 +1,106 @@
+# Every page the owner can open, read from the routes rather than kept by hand (#216): each GET route Brain's own
+# controllers answer with no parameter, a held record of the fixtures for each route that names one, the variants that
+# render other markup (a list view, a tab), the pages, records, tabs and settings panels of the extensions that are on,
+# and the page that says an off extension's area is off. A route that is not a page is excluded with its reason, and a route added later with neither a sample nor an
+# exclusion fails RoutePagesTest until someone decides which it is. The keyboard sweep, the live updates sweep and the
+# route sweep read the same list, so a new page task edits none of them.
+module RoutePages
+  # A held record for each route that names one: the address the sweeps open.
+  SAMPLES = {
+    "goals#show" => %w[ /planejamento/GOAL-91 ],
+    "planning#show" => %w[ /planejamento/PROJ-91.1 ],
+    "proposals#show" => %w[ /revisao/PROP-0901 ],
+    "questions#show" => %w[ /revisao/ASK-0901 ],
+    "tasks#show" => %w[ /tarefas/TASK-0902 ],
+    "people#show" => %w[ /pessoas/marina-demo ],
+    "decisions#show" => %w[ /decisoes/DEC-0901 ],
+    "wins#show" => %w[ /conquistas/WIN-0901 ],
+    "documents#show" => %w[ /documentos/SRC-0901 ]
+  }.freeze
+
+  # The same route rendering other markup, opened too.
+  VARIANTS = {
+    "tasks#index" => %w[ /tarefas?vista=lista ]
+  }.freeze
+
+  # The GET routes that are not a page of the shell, each with its reason.
+  EXCLUDED = {
+    "sessions#create" => "opens the owner's session from the launcher's one-time code, then redirects; no page",
+    "dev/sessions#create" => "signs the demo owner in (development and test only), then redirects; no page",
+    "styleguides#show" => "the development-only styleguide, outside the owner's pages; styleguide_test checks it in both themes",
+    "command_probes#index" => "the command layer's JSON face for agents (ADR-0002), not a page",
+    "documents/downloads#show" => "sends an original's file as an attachment, not a page",
+    "offline#show" => "the service worker's page while the service is down: no session, no shell, no keys; installable_app_test covers it",
+    "configurations/extensions/activations#new" => "the dialog that turns an extension on, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
+    "configurations/extensions/deactivations#new" => "the dialog that turns an extension off, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
+    "extension_pages#show" => "the extensions' pages, read from the registry (below): an extension's while it is on, and the page that says its area is off while it is not",
+    "configurations/panels#show" => "the extensions' settings panels, read from the registry of the extensions that are on (below)"
+  }.freeze
+
+  # An extension's page with records: the record each sweep opens, by the page's root.
+  EXTENSION_RECORDS = {
+    "/fornadas" => %w[ BATCH-0001 ],
+    "/portfolio" => %w[ OPP-0092 ],
+    "/portfolio/processos" => %w[ PROC-0091 ]
+  }.freeze
+
+  # An extension's page whose tabs render other markup.
+  EXTENSION_VARIANTS = {
+    "/portfolio" => %w[ ?aba=oportunidades ?aba=matriz ?aba=mapa ?aba=areas ]
+  }.freeze
+
+  # A record tab opens on this record of its kind.
+  TAB_RECORDS = { "GOAL" => "/planejamento/GOAL-91" }.freeze
+
+  extend self
+
+  # Every page, the extensions' that are on included: ask it after the test turned them on.
+  def all
+    core + extensions
+  end
+
+  def core
+    routes.flat_map do |route|
+      endpoint = endpoint(route)
+
+      if EXCLUDED.key?(endpoint)
+        []
+      elsif route.required_parts.any?
+        SAMPLES.fetch(endpoint) { raise KeyError, "#{endpoint} names a record: add a sample to RoutePages::SAMPLES, or exclude it with its reason" }
+      else
+        [ route.format({}), *VARIANTS[endpoint] ]
+      end
+    end.uniq
+  end
+
+  # The pages, records, tabs and settings panels of the extensions that are on; of those that are off, the page and the
+  # record's exact code, which say the area is off, with Ligar (O-05).
+  def extensions
+    on = Brain::Extensions.slots(:page)
+    pages = on.flat_map do |entry|
+      root = entry.attributes[:path]
+      [ root, *EXTENSION_VARIANTS[root]&.map { "#{root}#{it}" }, *EXTENSION_RECORDS[root]&.map { "#{root}/#{it}" } ]
+    end
+    off = (Brain::Extensions.registry.entries(:page) - on).flat_map do |entry|
+      root = entry.attributes[:path]
+      [ root, *EXTENSION_RECORDS[root]&.map { "#{root}/#{it}" } ]
+    end
+    panels = Brain::Extensions.slots(:settings_panel).map { it.attributes[:path] }
+    tabs = Brain::Extensions.slots(:record_tab).map { "#{TAB_RECORDS.fetch(it.attributes[:on])}?aba=#{it.key}" }
+
+    pages + off + panels + tabs
+  end
+
+  # The GET routes Brain's own controllers answer; Rails's (Turbo, /up, the PWA files), /release and /mcp sit outside
+  # ApplicationController (owner_guard_test names them).
+  def routes
+    Rails.application.routes.routes.select do |route|
+      route.verb == "GET" && route.defaults[:controller] &&
+        "#{route.defaults[:controller].camelize}Controller".safe_constantize.then { it && it < ApplicationController }
+    end
+  end
+
+  def endpoint(route)
+    route.defaults.values_at(:controller, :action).join("#")
+  end
+end

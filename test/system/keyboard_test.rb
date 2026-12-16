@@ -4,12 +4,6 @@ require "application_system_test_case"
 # the shell serves, at the desktop viewport. A key presses a visible control (hotkey), Shift shows the keys without
 # moving anything (keycaps), and `?` lists exactly the page's keys (cheatsheet).
 class KeyboardTest < ApplicationSystemTestCase
-  # Every page of the demo the app serves so far; each page task adds its own. The portfolio extensions are off in the
-  # fixtures, so Portfólio and an opportunity's code are the page that says the area is off (O-05).
-  PAGES = %w[ / /atividade /ir-para /tarefas /tarefas?vista=lista /tarefas/TASK-0902 /revisao /revisao/PROP-0901
-    /revisao/ASK-0901 /planejamento /planejamento/GOAL-91 /pessoas /pessoas/marina-demo /decisoes /conquistas
-    /linha-do-tempo /documentos /documentos/SRC-0901 /configuracoes/extensoes /configuracoes/saude
-    /configuracoes/instancia /configuracoes/instancia/desinstalar /portfolio /portfolio/OPP-0091 ].freeze
   ALLOWLIST = Rails.root.join("test/system/keyboard_allowlist.yml")
 
   setup do
@@ -21,7 +15,7 @@ class KeyboardTest < ApplicationSystemTestCase
 
   # 1. Every key has a visible control.
   test "gives every key a visible, enabled control of its own on every page" do
-    self.class::PAGES.each do |path|
+    pages.each do |path|
       visit path
       focus_page
       controls = keyed_controls
@@ -43,7 +37,7 @@ class KeyboardTest < ApplicationSystemTestCase
     assert_kind_of Hash, allowlist
     allowlist.each { |command, reason| assert reason.to_s.strip.present?, "#{command} is allowlisted with no reason" }
 
-    self.class::PAGES.each do |path|
+    pages.each do |path|
       visit path
       focus_page
       assert_empty unkeyed_commands(allowlist), "#{path}: command controls with no key and no allowlist entry"
@@ -122,7 +116,7 @@ class KeyboardTest < ApplicationSystemTestCase
 
   # 5. The cheat sheet equals the controls.
   test "lists in the cheat sheet exactly the keys of the page's controls" do
-    self.class::PAGES.each do |path|
+    pages.each do |path|
       visit path
       focus_page
       shortcuts = keyed_controls.map { it["keys"] }.sort
@@ -262,6 +256,12 @@ class KeyboardTest < ApplicationSystemTestCase
   end
 
   private
+    # Every page the app serves, read from the routes (RoutePages, #216), with the pages of the extensions the setup
+    # turned on.
+    def pages
+      RoutePages.all
+    end
+
     def keyboard
       page.driver.browser.action
     end
@@ -397,12 +397,10 @@ class KeyboardMobileTest < MobileSystemTestCase
   end
 end
 
-# The five tests again with the test-only extension on (P2-12): its page and one of its records join the sweep, its
-# number key 8 is one more control, and its ⌘K action closes the jump menu's list.
+# The five tests again with the test-only extension on (P2-12): its page, one of its records, its goal tab and its
+# settings panel join the sweep, its number key 8 is one more control, and its ⌘K action closes the jump menu's list.
 class KeyboardWithExtensionTest < KeyboardTest
   include TestExtension
-
-  PAGES = [ *KeyboardTest::PAGES, "/fornadas", "/fornadas/BATCH-0001", "/configuracoes/fornadas" ].freeze
 
   setup do
     turn_on_test_extension
@@ -419,13 +417,10 @@ class KeyboardWithExtensionTest < KeyboardTest
   end
 end
 
-# The five tests again with Portfólio's extensions on (P2-13): its tabs and both record pages join the sweep, and its
-# number key 5 opens it.
+# The five tests again with Portfólio's extensions on (P2-13): its tabs, both record pages and a goal's Do Portfólio tab
+# join the sweep, and its number key 5 opens it.
 class KeyboardWithPortfolioTest < KeyboardTest
   include TaskTestHelper
-
-  PAGES = [ *KeyboardTest::PAGES, "/portfolio", "/portfolio?aba=oportunidades", "/portfolio?aba=matriz", "/portfolio?aba=mapa",
-    "/portfolio?aba=areas", "/portfolio/OPP-0092", "/portfolio/processos", "/portfolio/processos/PROC-0091", "/planejamento/GOAL-91?aba=portfolio" ].freeze
 
   setup do
     acting_as(:owner) do

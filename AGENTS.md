@@ -129,7 +129,8 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
   - Commit trailers are provenance: `Task: P2-07` when the commit implements a plan task, `Trivial: <reason>`
     otherwise.
   - The enforced coupling is a hook: a change in behaviour (`app/`, `lib/`, `config/`, `db/`) needs a docs change in
-    the same PR. That is the spec section it implements, or the task's checklist in its phase file.
+    the same PR. That is the spec section it implements, or the task's checklist, a file of its own in
+    `docs/plan/checklists/` (`P2-15.md`), linked from the task's row.
   - Blocked by a hook? Fix the root cause. Never `--no-verify`, and never `--force`.
 - **Issues and scopes (A-14).** Every plan task is an issue with an options table: four options and a
   recommendation, or the ruling that decides. Tasks ship batched by scope, one PR per scope and one commit per task:

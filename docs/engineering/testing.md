@@ -92,6 +92,12 @@ Brain 3 keeps.
     `axe.min.js` bundled in the `axe-core-api` gem through the driver and runs the WCAG 2.0–2.2 A and AA rules);
   - no console errors.
 - **Keyboard:** the five tests in [`../design/keyboard.md`](../design/keyboard.md) §5.
+- **The page list comes from the routes** (`test/support/route_pages.rb`, #216). The keyboard sweep, the live updates
+  sweep and the route sweep open `RoutePages.all`: every GET route of the app with no parameter, a held fixture record
+  for each route that names one (`SAMPLES`), the variants that render other markup (`VARIANTS`), and the pages,
+  records, record tabs and settings panels of the extensions that are on. A route that is not a page is in `EXCLUDED`
+  with its reason. A new page needs no edit to any sweep; a new route that names a record fails `RoutePagesTest` until
+  it has a sample or an exclusion.
 - **Live updates:** an API write from a second session appears on the open page without a reload (E-13). Until
   P3 adds the writes' HTTP faces, the second session is the agent's model write those faces will call, from the test
   thread (`test/system/live_updates_test.rb`); a marker set on the page before the write proves there was no reload.

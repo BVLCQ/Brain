@@ -65,8 +65,13 @@ bin/rails test                  # green before you start
   - `Task: P2-07`, the plan task the commit implements;
   - `Trivial: <reason>`, for anything outside a plan task (a typo, a dependency bump).
 - **Docs ride with behaviour.** A PR that changes behaviour (`app/`, `lib/`, `config/`, `db/`) updates the spec section
-  it implements or ticks the task's acceptance checklist in its phase file. The `pre-push` hook checks this for the
-  pushed range, and CI checks it for the PR.
+  it implements or ticks the task's acceptance checklist. The `pre-push` hook checks this for the pushed range, and CI
+  checks it for the PR.
+- **One checklist file per task** (#216). A task's acceptance checklist lives in `docs/plan/checklists/<ID>.md`
+  (`P2-15.md`), linked from the end of the "Done when" cell of its row in the phase file, never appended to the phase
+  file itself: parallel lanes then each edit their own row and their own file. The first task that writes a checklist
+  creates its file and the link. Phase 2's checklists moved there; Phases 3 and 8 move theirs when their open lanes
+  land, and the closed phases keep theirs where they are.
 - **Hooks** live in `script/hooks/`. `bin/setup` installs them through `git config core.hooksPath script/hooks`.
 
   | Hook | Checks |
@@ -253,7 +258,7 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
   GitHub job comes back as a Forgejo issue.
 - The platform deploys the preview. Judge it by the release SHA `/release` prints. A failed deploy leaves the old
   release serving, and its fix goes through a new PR.
-- Tick each task in its phase file, if the PR didn't already.
+- Tick each task's checklist (`docs/plan/checklists/<ID>.md`), if the PR didn't already.
 - If the task finishes a phase, write the phase report (`docs/reports/phase-N.md`):
   - what shipped;
   - the measurements taken;

@@ -31,7 +31,7 @@ class LiveUpdatesTest < ActionDispatch::IntegrationTest
     get dev_session_path
     rows = 0
 
-    (owner_pages + [ tasks_path(vista: "lista") ]).each do |path|
+    owner_pages.each do |path|
       get path
 
       ids = css_select("[data-navigable-list-target=item]").reject { it.ancestors("[data-live-keep]").any? }.map { it["id"] }
@@ -142,12 +142,8 @@ class LiveUpdatesTest < ActionDispatch::IntegrationTest
       end
     end
 
+    # Every page the app serves, read from the routes (RoutePages, #216), Portfólio's with its extensions on.
     def owner_pages
-      records = [ tasks(:forno), Proposal.first, Question.first, Goal.first, Original.first, Decision.first, Win.first ]
-      portfolio = %w[ /portfolio?aba=oportunidades /portfolio?aba=matriz /portfolio?aba=mapa /portfolio?aba=areas
-        /portfolio/processos /portfolio/OPP-0092 /portfolio/processos/PROC-0091 /planejamento/GOAL-91?aba=portfolio ]
-
-      Nav.entries.map(&:path) + Nav::SETTINGS.map(&:path) + records.map { Nav.record_path(it.code) } + portfolio +
-        [ person_path(Person.where.not(id: Person.owner).first.slug), activity_path, timeline_path ]
+      RoutePages.all
     end
 end

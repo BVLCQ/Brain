@@ -6,6 +6,7 @@ require "vcr"
 require_relative "support/fake_hindsight"
 require_relative "support/test_extension"
 require_relative "support/fake_health_machine"
+require_relative "support/route_pages"
 
 # The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
 # host outside the machine, so the whole suite does too. A request answers from a WebMock stub or a VCR cassette, or

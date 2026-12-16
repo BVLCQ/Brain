@@ -70,7 +70,7 @@ fi
 if printf '%s\n' "$unique_branch_files" | grep -qE '^(app|lib|config|db)/'; then
   if ! printf '%s\n' "$unique_branch_files" | grep -qE '^docs/'; then
     echo "pre-push: behaviour files (app/, lib/, config/, db/) changed without a docs/ update." >&2
-    echo "Update the relevant spec section or tick the task checklist in docs/plan/phases/." >&2
+    echo "Update the relevant spec section or tick the task checklist in docs/plan/checklists/." >&2
     exit 1
   fi
 fi
