@@ -1,0 +1,121 @@
+require "test_helper"
+require "yaml"
+
+# The release workflow (P8-01, ADR-0008) is the repository's first job that may write: it publishes the tarballs the
+# installer and the update check download. GitHub jobs never run on a PR here (A-12), so its shape is held statically.
+class ReleaseWorkflowTest < ActiveSupport::TestCase
+  PATH = Rails.root.join(".github/workflows/release.yml")
+  RUNNERS = {
+    "macos-arm64" => "macos-15",
+    "linux-x86_64" => "ubuntu-22.04",
+    "linux-arm64" => "ubuntu-22.04-arm"
+  }.freeze
+
+  setup do
+    @text = PATH.read
+    @doc = YAML.safe_load(@text)
+    @build = @doc.dig("jobs", "build")
+    @publish = @doc.dig("jobs", "publish")
+  end
+
+  test "runs on a version tag and by hand, never on a branch or a PR" do
+    on = @doc[true] || @doc["on"]
+
+    assert_equal %w[push workflow_dispatch], on.keys
+    assert_equal({ "tags" => [ "v*" ] }, on["push"])
+    assert_equal %w[build publish], @doc["jobs"].keys
+  end
+
+  test "builds each platform on its own decided runner, the Mac for macOS 14 and the Linux ones on glibc 2.35" do
+    entries = @build.dig("strategy", "matrix", "include")
+
+    assert_equal RUNNERS, entries.to_h { [ it["platform"], it["runner"] ] }
+    assert_equal "${{ matrix.runner }}", @build["runs-on"]
+    assert_equal false, @build.dig("strategy", "fail-fast")
+    mac = entries.find { it["platform"] == "macos-arm64" }
+    assert_equal "14.0", mac["macosx-deployment-target"]
+    assert_equal "${{ matrix.macosx-deployment-target }}", step(@build, "Build the release tarball").dig("env", "MACOSX_DEPLOYMENT_TARGET")
+  end
+
+  test "takes Ruby from mise with a precompiled build forced, never from setup-ruby (the ABI rule)" do
+    refute_includes @text, "ruby/setup-ruby"
+
+    [ @build, @publish ].each do |job|
+      mise = job["steps"].find { it["uses"].to_s.start_with?("jdx/mise-action@") }
+      assert mise, "a job sets up no mise"
+      assert_equal "false", mise.dig("env", "MISE_RUBY_COMPILE")
+      assert_equal false, mise.dig("with", "cache")
+    end
+  end
+
+  test "caches nothing: a tag workflow must not restore what another run wrote" do
+    refute_includes @text, "actions/cache"
+    enabled = @text.scan(/^\s*(cache[\w-]*):\s*(.+)$/).reject { |_key, value| value.strip == "false" }
+
+    assert_empty enabled, "cache keys enabled: #{enabled.inspect}"
+  end
+
+  test "builds with script/release and uploads the tarball through a pinned action" do
+    assert_includes step(@build, "Build the release tarball")["run"], "script/release build --platform \"$PLATFORM\" --out dist"
+    upload = @build["steps"].find { it["uses"].to_s.start_with?("actions/upload-artifact@") }
+
+    assert_match(/@\h{40}\z/, upload["uses"].split.first)
+    assert_equal "error", upload.dig("with", "if-no-files-found")
+  end
+
+  test "smokes the unpacked tarball with no compiler: db:prepare, Puma, /up 200" do
+    smoke = step(@build, "Smoke the tarball with no compiler")
+
+    assert_equal "/nonexistent", smoke.dig("env", "CC")
+    assert_equal "/nonexistent", smoke.dig("env", "CXX")
+    assert_includes smoke["run"], 'BRAIN_DATA_DIR="$RUNNER_TEMP/'
+    assert_includes smoke["run"], "bin/rails db:prepare"
+    assert_includes smoke["run"], "bin/rails server"
+    assert_includes smoke["run"], "/up"
+    assert_includes smoke["run"], "= \"200\""
+    refute_includes smoke["run"], "vendor/bundle/bin", "the bundle's binstubs hold the builder's paths"
+  end
+
+  test "only publish may write, and it publishes only for a v tag once every build passed" do
+    assert_equal({ "contents" => "read" }, @doc["permissions"])
+    assert_nil @build["permissions"]
+    assert_equal({ "contents" => "write" }, @publish["permissions"])
+    assert_equal "build", @publish["needs"]
+    assert_includes @publish["if"], "always() && !failure()"
+    assert_includes @publish["if"], "startsWith(github.ref, 'refs/tags/v')"
+    assert_equal 1, @text.scan("contents: write").size
+  end
+
+  test "the token reaches only the release steps' env" do
+    token_steps = @publish["steps"].select { it.dig("env", "GH_TOKEN") }
+
+    assert_equal [ "Create the draft release", "Upload the assets", "Publish the release" ], token_steps.map { it["name"] }
+    token_steps.each { assert_equal "${{ github.token }}", it.dig("env", "GH_TOKEN") }
+    assert_nil @publish["env"]
+    assert_equal 3, @text.scan("GH_TOKEN:").size
+  end
+
+  test "makes the draft public only after SHA256SUMS and SIZES.json are uploaded" do
+    steps = @publish["steps"]
+    create = steps.index { it["run"].to_s.include?("gh release create") }
+    upload = steps.index { it["run"].to_s.include?("gh release upload") }
+    publish = steps.index { it["run"].to_s.include?("gh release edit") }
+
+    assert_includes steps[create]["run"], "--draft"
+    assert_includes steps[create]["run"], "--generate-notes"
+    assert_includes steps[upload]["run"], "dist/SHA256SUMS"
+    assert_includes steps[upload]["run"], "dist/SIZES.json"
+    assert_includes steps[publish]["run"], "--draft=false"
+    assert_operator create, :<, upload
+    assert_operator upload, :<, publish
+    sums = steps.index { it["run"].to_s.include?("script/release checksums dist") }
+    sizes = steps.index { it["run"].to_s.include?("script/release sizes dist") }
+    assert_operator sizes, :<, sums
+    assert_operator sums, :<, create
+  end
+
+  private
+    def step(job, name)
+      job["steps"].find { it["name"] == name } || flunk("no step named #{name}")
+    end
+end

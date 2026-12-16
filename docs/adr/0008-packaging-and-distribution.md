@@ -28,3 +28,21 @@ Brain must install with one command on a non-developer's machine without Homebre
 ## Status
 
 Accepted (interpretation of B-03, B-05, B-06, L-03; backed by P0-04 spike in `docs/reports/install-spike.md`).
+
+## Amendment (P8-01): the first release ships three platforms; Intel macOS follows
+
+P8-01 builds the release (`script/release`, `.github/workflows/release.yml`) for the three platforms that have a
+precompiled mise Ruby, the ones [ADR-0009](0009-delivery-through-the-local-pipeline.md) and `testing.md` §8 list:
+`macos-arm64`, `linux-x86_64` and `linux-arm64`. Decision 5 is not built yet:
+
+1. **Intel macOS (`x86_64-darwin`) is a follow-up task**, not part of P8-01. Neither option of decision 5 exists
+   today: Brain has no `x86_64-darwin` Ruby archive of its own, and the container fallback has no installer path.
+   Until the follow-up lands, `script/install` (P8-02) tells an Intel Mac that it is not supported yet, rather than
+   compiling Ruby.
+2. **Runners.** Decision 2 named `macos-latest`, `ubuntu-24.04` and `ubuntu-24.04-arm`. The release pins
+   `macos-15` with `MACOSX_DEPLOYMENT_TARGET=14.0`, so the compiled gems load on macOS 14 (spec/08 §8) and the
+   build does not move when `macos-latest` does, and `ubuntu-22.04` and `ubuntu-22.04-arm`, so glibc 2.35 is the
+   baseline and Ubuntu 22.04 and Debian 12 run the tarball as well as 24.04.
+3. **`tzinfo-data`** (decision 4) is an unconditional gem, so every tarball carries the zone data.
+
+Everything else in the decision holds.

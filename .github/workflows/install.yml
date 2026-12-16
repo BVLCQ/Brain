@@ -2,7 +2,7 @@
 # plain user it gives you. After the merge, when a push to `main` touches what an install is made of, weekly, and on
 # dispatch. A red run comes back as a Forgejo issue and blocks the next release, never a merge.
 #
-# `script/install` arrives with P8-01 and P8-08 grows this job into the full check (the wizard's first screen, the
+# `script/install` arrives with P8-02 and P8-08 grows this job into the full check (the wizard's first screen, the
 # log and the video); until it exists the job says so and passes. The Linux clean install is Forgejo's.
 name: Install
 

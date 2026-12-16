@@ -175,7 +175,7 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 | Forgejo | `ci.yml` | every PR and every push to `main` | one job, `test` on a PR and `test-main` on `main` (the names the platform's merge check reads; ADR-0009 §10), running `.forgejo/actions/bin-ci`: the steps of `config/ci.rb` in order (docs, RuboCop, the audits, `actionlint`, `zizmor`, both zones of the unit suite, the serial system tests in headless Chromium, the seeds). One job, because one status then stands for the whole gate and its log is the proof the run is real. `test/static/ci_parity_test.rb` keeps the action equal to `bin/ci` |
 | Forgejo | `data-gate.yml` | every PR, from `main`'s copy; every push to `main` | the gate on the PR tip; a required status |
 | Forgejo | `import.yml` | PRs that touch `app/models/import/**` or `test/import/**` | `import-parity` |
-| Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container (a no-op until `script/install` exists, P8-01) |
+| Forgejo | `install.yml` | PRs that touch `script/install`, `lib/brain/**`, `config/**` | `install-ubuntu` in a clean Ubuntu arm64 container (a no-op until `script/install` exists, P8-02) |
 | Forgejo | `intake.yml` | every 10 minutes, once `INTAKE_ENABLED` is `on` | `script/intake`: copy new GitHub issues; comment on GitHub when a fix reaches the mirror; file red GitHub runs as issues (A-15) |
 | Forgejo | `deps.yml` | weekly | `script/deps-report`: `bundler-audit`, `bundle outdated` and the action pins, filed as one dependency issue |
 | GitHub | `ci-macos.yml` | every push to `main` | `bin/rails test` on `macos-latest`, both zones |
@@ -183,7 +183,7 @@ CI is split by what Brain's runner can do (A-12, [ADR-0009](../adr/0009-delivery
 | GitHub | `data-gate.yml` | every push to `main` | the backstop gate |
 | GitHub | `import.yml` | weekly and on dispatch | import parity on Python 3.12 |
 | GitHub | `memory.yml` | weekly (arrives with P5-01) | memory integration against the pinned Hindsight image |
-| GitHub | `release.yml` | version tags (arrives with P8-01) | the per-platform artifacts (macOS arm64, Linux x86_64, Linux arm64), checksums, the GitHub Release |
+| GitHub | `release.yml` | `v*` tags, and on dispatch | `build` per platform (macOS arm64 on `macos-15`, Linux x86_64 on `ubuntu-22.04`, Linux arm64 on `ubuntu-22.04-arm`): `script/release build` with mise's precompiled Ruby, then a smoke of the unpacked tarball with `CC=/nonexistent` to `/up` 200. `publish`, on a tag only and the one job that may write: `SIZES.json`, `SHA256SUMS` and the GitHub Release, a draft until every asset is up. A dispatch builds and smokes, and publishes nothing. `test/static/release_workflow_test.rb` holds its shape |
 
 `install.yml` runs `script/install` with `BRAIN_INSTALL_NO_OPEN=1` and expects `/up` healthy; P8-08 grows it to open
 the wizard's first screen with Playwright and upload the install log and the video.

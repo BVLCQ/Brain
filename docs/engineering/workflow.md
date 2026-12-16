@@ -266,10 +266,26 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
 
 - Versions are `3.MINOR.PATCH`. The changelog (`CHANGELOG.md`) opens every version with **one sentence for
   non-technical readers**, which becomes the Novidades entry (B-15), followed by the technical notes.
-- `script/release <version>` checks that `main` is green, tags the version on Forgejo, and waits for the mirror to
-  push the tag. GitHub's release workflow then builds the per-platform artifacts and publishes the GitHub Release
-  that the app's update check reads ([`../spec/08-install-and-operations.md`](../spec/08-install-and-operations.md)
-  §5). A red release job publishes nothing and comes back as a Forgejo issue.
+- `script/release <version>` cuts a release from the owner's checkout, with `FORGEJO_API_URL`, `FORGEJO_TOKEN` and
+  `FORGEJO_REPOSITORY` set (the token is read, never printed). It refuses, in one line and before it pushes anything:
+  - a version that is not `3.MINOR.PATCH` in ASCII digits, or that differs from `Brain::Constants::VERSION`;
+  - a tag `v<version>` that already exists on Forgejo or on GitHub;
+  - a `main` that is not green: Forgejo's combined status for main's SHA must be `success`, GitHub's CI macOS run for
+    that SHA must have finished green, and Install must be green on that SHA, or on main's last completed run when
+    no push to that SHA touched an install file.
+
+  Then it tags main's SHA (an annotated `v<version>`) with the owner's git, pushes the tag to Forgejo, and waits, up
+  to 15 minutes, until the mirror shows the tag on GitHub. After a timeout the tag stays on Forgejo, and
+  `script/release wait <version>` resumes the wait.
+- The tag on GitHub runs `release.yml` (testing.md §8). Each platform's job runs
+  `script/release build --platform <platform> --out dist --tag v<version>`, on a machine of that platform with the
+  Ruby `mise.toml` pins, and smokes the tarball with no compiler. `publish` writes `SIZES.json`
+  (`script/release sizes`) and `SHA256SUMS` (`script/release checksums`), creates a draft GitHub Release with the
+  sizes and GitHub's generated notes (until P8-05 brings the `CHANGELOG.md` convention), uploads every asset, and only
+  then makes it public. That is the release the app's update check reads
+  ([`../spec/08-install-and-operations.md`](../spec/08-install-and-operations.md) §5). A red release job publishes
+  nothing and comes back as a Forgejo issue. Running the workflow by hand builds and smokes without publishing.
+- `script/release build` runs locally the same way, and writes nothing in the checkout: it stages a copy outside it.
 
 ## 10. Working with the owner
 

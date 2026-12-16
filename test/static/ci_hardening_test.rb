@@ -11,7 +11,7 @@ class CiHardeningTest < ActiveSupport::TestCase
 
   # No mirror.yml: the platform's host deployer publishes to GitHub after the data gate (Q-24 B, ADR-0009).
   FORGEJO_FILES = %w[ci data-gate import install intake deps].freeze
-  GITHUB_FILES = %w[ci-macos data-gate import install].freeze
+  GITHUB_FILES = %w[ci-macos data-gate import install release].freeze
 
   SHA_PIN = /\A(?:https:\/\/data\.forgejo\.org\/)?[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.\/-]+)?@\h{40}\z/
   DIGEST_PIN = /@sha256:\h{64}\z/

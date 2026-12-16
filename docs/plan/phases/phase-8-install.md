@@ -21,3 +21,20 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
 | P8-08 | Clean-install CI | `install.yml`: a clean `ubuntu:24.04` container, a macOS runner and a Windows runner with WSL2 (N-10) → `script/install` → `/up` → Playwright opens the wizard → install log and video as artifacts | the three jobs green | B-06 | P8-04 |
 | P8-09 | **OWNER**: user 2 acceptance | the owner installs on the second, clean machine as a newcomer would: no Homebrew, no agent help; timings, video and the step log in `docs/reports/install-macos-<date>.md` (demo data only) | the report merged; gaps turned into tasks | A-06, L-03 | P8-08 |
 | P8-10 | Report | `docs/reports/phase-8.md` | merged | — | P8-09 |
+
+**P8-01 checklist** (ruling B-08; [ADR-0008](../../adr/0008-packaging-and-distribution.md) and its P8-01 Amendment):
+
+- [x] `script/release` (stdlib Ruby, `module Release`): `<version>` refuses a shape other than `3.MINOR.PATCH`, a
+  version other than `Brain::Constants::VERSION`, a tag already on Forgejo or GitHub, and a `main` that is not green
+  (Forgejo's combined status, GitHub's CI macOS and Install), then tags main on Forgejo and waits for the mirror;
+  `wait` resumes after a timeout; `build`, `checksums` and `sizes` make the assets.
+- [x] Three tarballs, `brain-<version>-macos-arm64`, `-linux-x86_64` and `-linux-arm64`, one top-level directory each,
+  with the contents spec/08 §2 step 3 lists and nothing of the repository's own; `SHA256SUMS`; `SIZES.json`.
+- [x] `.github/workflows/release.yml`: `v*` tags and dispatch; a build per platform on its pinned runner with mise's
+  precompiled Ruby and no cache; a smoke of each tarball with `CC=/nonexistent` to `/up` 200; `publish`, on a tag
+  only, the one job with `contents: write`, public only after every asset is up.
+- [x] `tzinfo-data` on every platform.
+- [x] Sizes recorded: the local macOS arm64 build in the PR; every release in its notes and `SIZES.json`.
+- [ ] Left to later tasks: the `workflow_dispatch` run that proves all three platforms build, after the merge (linked
+  on #107); Intel macOS (a follow-up, ADR-0008 Amendment); signatures and the `CHANGELOG.md` notes (P8-05);
+  `BOOTSNAP_CACHE_DIR` in the data directory and `assume_ssl`/`force_ssl` on loopback (P8-02).

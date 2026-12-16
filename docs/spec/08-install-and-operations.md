@@ -37,7 +37,17 @@ idempotent: running it again checks and repairs.
    Ruby where one exists. P0-04 proves which platforms get a precompiled Ruby and what happens elsewhere.
 3. Install the **release**: the per-platform release tarball with prebuilt `vendor/bundle` and precompiled assets
    ([ADR-0008](../adr/0008-packaging-and-distribution.md)), verified by SHA-256, so that no compiler runs on the user's
-   machine.
+   machine. Each GitHub Release carries (P8-01, `script/release`, `.github/workflows/release.yml`):
+   - `brain-<version>-<platform>.tar.gz` for `macos-arm64`, `linux-x86_64` and `linux-arm64`, each holding one
+     top-level directory, `brain-<version>-<platform>/`. Inside: `app/`, `bin/`, `config/`, `db/`, `extensions/`,
+     `lib/`, `public/` with the precompiled `public/assets/`, `vendor/bundle/` (production gems only, `.gem` caches
+     and compiler logs stripped), `.bundle/config` (`BUNDLE_DEPLOYMENT`, `BUNDLE_PATH: vendor/bundle`,
+     `BUNDLE_WITHOUT: development:test`), `Gemfile`, `Gemfile.lock`, `Rakefile`, `config.ru`, `mise.toml`,
+     `.ruby-version` and `LICENSE`. Never the tests, the docs, `script/`, the workflows, `storage/`, `tmp/`, `log/`,
+     a key, `config/credentials.yml.enc` or an `.env` file: the installer makes the instance's own credentials (step
+     4). Start it through `bin/rails`, never `vendor/bundle/bin/*`, whose binstubs hold the builder's paths.
+   - `SHA256SUMS`, in the format `shasum -a 256 -c` reads, for every other asset;
+   - `SIZES.json`, each tarball's compressed and unpacked size, also shown as a table in the release notes.
 4. Create the data directory, `master.key` and the credentials ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)),
    then prepare the databases.
 5. Register **one login service**: a launchd agent `app.brain.<instance>` on macOS, or a systemd user unit on
@@ -171,8 +181,9 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 
 | Platform | Status |
 |---|---|
-| macOS 14+ (arm64, x86_64) | supported |
-| Linux glibc (x86_64, arm64), Ubuntu 22.04/24.04 and Debian 12 first | supported |
+| macOS 14+ arm64 (Apple silicon) | supported; the tarball is built on `macos-15` with `MACOSX_DEPLOYMENT_TARGET=14.0` |
+| macOS 14+ x86_64 (Intel) | a follow-up: mise has no precompiled Intel macOS Ruby ([ADR-0008](../adr/0008-packaging-and-distribution.md), Amendment) |
+| Linux glibc 2.35+ (x86_64, arm64), Ubuntu 22.04/24.04 and Debian 12 first | supported; the tarballs are built on `ubuntu-22.04` and `ubuntu-22.04-arm`, so glibc 2.35 is the baseline |
 | Windows 11 + WSL2 (Ubuntu) | supported through WSL2 (B-05); the Windows browser opens the app |
 | native Windows | not supported; the installer explains WSL2 (Q-11: WSL2 is the Windows path) |
 
@@ -186,7 +197,8 @@ CI ([`testing.md`](../engineering/testing.md) §8; A-12) runs:
   - the tests on `macos-latest`;
   - the tests and the clean install on Windows with WSL2 (N-10, Q-11);
   - the **macOS clean install** (B-06);
-  - the release workflow, which builds the per-platform artifacts.
+  - the release workflow, which builds the per-platform artifacts on a version tag, smokes each one with no
+    compiler, and publishes them; a dispatch builds and smokes without publishing.
 
 Each **clean-install job** runs `script/install` to a healthy `/up` and the wizard's first screen, and uploads the
 install log.

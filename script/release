@@ -1,0 +1,425 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Brain's releases (B-08, ADR-0008, workflow.md §9): per-platform tarballs on GitHub Releases, built from gated `main`.
+#
+#   script/release <version>                            check, tag main on Forgejo, wait for the mirror to show the tag
+#   script/release wait <version>                       only wait for the mirror (the retry after a timeout)
+#   script/release build --platform P --out DIR [--tag vX.Y.Z]
+#   script/release checksums DIR                        SHA256SUMS of every file in DIR, for `shasum -a 256 -c`
+#   script/release sizes DIR                            SIZES.json, and the same as a Markdown table on stdout
+#
+# Tagging refuses, in one line and before anything is pushed, a version that is not 3.MINOR.PATCH (ASCII digits), one
+# that differs from Brain::Constants::VERSION, a tag that already exists on Forgejo or GitHub, and a `main` that is not
+# green: Forgejo's combined status for main's SHA, and GitHub's public CI macOS and Install runs. The tag goes to
+# Forgejo with the owner's own git; the platform's host deployer mirrors it to GitHub, whose release.yml builds it.
+#
+# Building runs on a machine of the platform it builds, with the Ruby mise.toml pins (the ABI rule, install-spike
+# gotcha 1). It stages the repository's files outside the checkout, installs the production bundle into vendor/bundle,
+# precompiles the assets, and packs one top-level directory. Nothing the repository keeps for itself, no secret and no
+# data ships.
+#
+# Environment for tagging: FORGEJO_API_URL (…/api/v1), FORGEJO_TOKEN (read-only is enough; never printed),
+# FORGEJO_REPOSITORY (owner/name). Building, checksums and sizes need none.
+
+require "digest"
+require "fileutils"
+require "json"
+require "net/http"
+require "open3"
+require "optparse"
+require "rbconfig"
+require "rubygems/package"
+require "tmpdir"
+require "uri"
+require "zlib"
+
+module Release
+  class Error < StandardError; end
+
+  ROOT = File.expand_path("..", __dir__)
+  PLATFORMS = %w[macos-arm64 linux-x86_64 linux-arm64].freeze
+  VERSION_SHAPE = /\A3\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\z/
+  MIRROR = "BVLCQ/Brain"
+  MIRROR_GIT = "https://github.com/#{MIRROR}.git".freeze
+  GITHUB_API = "https://api.github.com"
+  GITHUB_GATES = { "ci-macos.yml" => "CI macOS", "install.yml" => "Install" }.freeze
+  WAIT_TIMEOUT = 15 * 60
+  WAIT_INTERVAL = 15
+
+  # What the tarball carries: the app, its official extensions, the production bundle, the precompiled assets, and
+  # what boots them. Everything else in the repository stays out.
+  INCLUDED_DIRS = %w[app/ bin/ config/ db/ extensions/ lib/ public/ vendor/bundle/ vendor/javascript/].freeze
+  INCLUDED_FILES = %w[.bundle/config Gemfile Gemfile.lock Rakefile config.ru mise.toml .ruby-version LICENSE].freeze
+  EXCLUDED = [
+    %r{(\A|/)(test|docs)/},                     # tests and docs, the app's and each extension's
+    %r{(\A|/)\.git},                            # .git, .github, .gitignore, .gitkeep
+    %r{(\A|/)\.forgejo/},
+    %r{(\A|/)\.env},                            # .env, .env.local, …
+    %r{\A(storage|tmp|log)/},                   # the checkout's data, caches and logs
+    %r{\Aconfig/[^/]*\.key\z},                  # master.key and per-environment keys (ADR-0004)
+    %r{\Aconfig/credentials(/|\.yml\.enc\z)},   # every install makes its own credentials
+    %r{\Ascript/}
+  ].freeze
+  # Inputs the asset build reads that the running app does not: copied into the stage, removed before packing.
+  # Tailwind's source scan honours .gitignore even with no .git, so the staged copy also ignores vendor/bundle.
+  BUILD_ONLY = %w[vendor/daisyui/ .gitignore].freeze
+  BUNDLE_EXCLUDED = [
+    %r{\Avendor/bundle/ruby/[^/]+/cache/},      # the downloaded .gem files
+    %r{/(gem_make\.out|mkmf\.log)\z}            # compiler logs, with the builder's paths
+  ].freeze
+
+  class << self
+    def version_error(version, constant:)
+      if !VERSION_SHAPE.match?(version.to_s)
+        "#{version.to_s.dump} is not a version: it must be 3.MINOR.PATCH, in ASCII digits."
+      elsif version != constant
+        "#{version} differs from Brain::Constants::VERSION (#{constant}): bump lib/brain/constants.rb first."
+      end
+    end
+
+    def constant_version(root = ROOT)
+      File.read(File.join(root, "lib/brain/constants.rb"))[/VERSION = "([^"]+)"/, 1] or raise Error, "lib/brain/constants.rb names no VERSION."
+    end
+
+    def artifact_name(version, platform)
+      check_platform(platform)
+      "brain-#{version}-#{platform}.tar.gz"
+    end
+
+    def check_platform(platform)
+      raise Error, "unknown platform #{platform}: one of #{PLATFORMS.join(', ')}." unless PLATFORMS.include?(platform)
+    end
+
+    def host_platform(os = RbConfig::CONFIG["host_os"], cpu = RbConfig::CONFIG["host_cpu"])
+      name = case os
+      when /darwin/ then "macos"
+      when /linux/ then "linux"
+      end
+      arch = case cpu
+      when /\A(arm64|aarch64)\z/ then "arm64"
+      when /\A(x86_64|amd64)\z/ then "x86_64"
+      end
+      platform = "#{name}-#{arch}"
+      platform if PLATFORMS.include?(platform)
+    end
+
+    # A path relative to the release's top-level directory: does it ship?
+    def packaged?(path)
+      if path.start_with?("vendor/bundle/")
+        BUNDLE_EXCLUDED.none? { it.match?(path) }
+      else
+        (INCLUDED_FILES.include?(path) || INCLUDED_DIRS.any? { path.start_with?(it) }) && EXCLUDED.none? { it.match?(path) }
+      end
+    end
+
+    # The last check before packing: every file in the staged tree must be one that ships.
+    def audit(stage)
+      strays = Dir.glob("**/*", File::FNM_DOTMATCH, base: stage).reject do |path|
+        File.directory?(File.join(stage, path)) || packaged?(path)
+      end
+      raise Error, "the staged release holds files that must not ship: #{strays.first(5).join(', ')}" if strays.any?
+    end
+
+    def build(platform:, out:, root: ROOT, tag: nil, host: host_platform)
+      check_platform(platform)
+      raise Error, "this machine is #{host || 'unsupported'}: build #{platform} on a #{platform} machine (the Ruby ABI rule)." unless host == platform
+
+      version = constant_version(root)
+      raise Error, "tag #{tag} does not match Brain::Constants::VERSION (#{version})." if tag && tag != "v#{version}"
+
+      pinned = File.read(File.join(root, "mise.toml"))[/^ruby\s*=\s*"([^"]+)"/, 1]
+      raise Error, "Ruby #{RUBY_VERSION} builds, but mise.toml pins #{pinned}: build with the pinned Ruby." unless pinned == RUBY_VERSION
+
+      name = "brain-#{version}-#{platform}"
+      FileUtils.mkdir_p(out)
+      Dir.mktmpdir("brain-release-") do |tmp|
+        stage = File.join(tmp, name)
+        copy_tree(root, stage)
+        ignore_bundle(stage)
+        bundle(stage)
+        precompile(stage)
+        prune(stage)
+        audit(stage)
+        tarball = File.join(File.expand_path(out), artifact_name(version, platform))
+        sh({ "COPYFILE_DISABLE" => "1" }, "tar", "-czf", tarball, "-C", tmp, name)
+        tarball
+      end
+    end
+
+    def write_checksums(dir)
+      lines = Dir.children(dir).sort.filter_map do |name|
+        path = File.join(dir, name)
+        "#{Digest::SHA256.file(path).hexdigest}  #{name}\n" if File.file?(path) && name != "SHA256SUMS"
+      end
+      File.write(File.join(dir, "SHA256SUMS"), lines.join)
+    end
+
+    def write_sizes(dir)
+      pattern = /\Abrain-(?<version>3\.[0-9]+\.[0-9]+)-(?<platform>#{PLATFORMS.join('|')})\.tar\.gz\z/
+      found = Dir.children(dir).filter_map { pattern.match(it) }.sort_by { PLATFORMS.index(it[:platform]) }
+      raise Error, "#{dir} holds no release tarball." if found.empty?
+
+      artifacts = found.map do |match|
+        path = File.join(dir, match[0])
+        { "name" => match[0], "platform" => match[:platform], "compressed_bytes" => File.size(path), "unpacked_bytes" => unpacked_bytes(path) }
+      end
+      File.write(File.join(dir, "SIZES.json"), JSON.pretty_generate({ "version" => found.first[:version], "artifacts" => artifacts }) + "\n")
+
+      rows = artifacts.map { "| #{it['platform']} | `#{it['name']}` | #{megabytes(it['compressed_bytes'])} | #{megabytes(it['unpacked_bytes'])} |" }
+      [ "| Platform | Artifact | Compressed | Unpacked |", "|---|---|---:|---:|", *rows ].join("\n") + "\n"
+    end
+
+    def main(argv, env = ENV, out: $stdout, err: $stderr, git: Git.new, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }, sleeper: ->(seconds) { sleep seconds })
+      argv = argv.dup
+      case argv.first
+      when "build"
+        options = parse_build(argv.drop(1))
+        out.puts "release: built #{build(**options)}"
+        0
+      when "checksums"
+        write_checksums(directory(argv[1]))
+        out.puts "release: wrote #{File.join(argv[1], 'SHA256SUMS')}"
+        0
+      when "sizes"
+        out.print write_sizes(directory(argv[1]))
+        0
+      when "wait"
+        tagger(argv[1], env, out:, git:, clock:, sleeper:).wait
+      when nil, "-h", "--help"
+        out.puts File.read(__FILE__).lines.grep(/^#   script\/release/).map { it.delete_prefix("#   ") }.join
+        argv.first ? 0 : 1
+      else
+        tagger(argv.first, env, out:, git:, clock:, sleeper:).release
+      end
+    rescue Error, OptionParser::ParseError => e
+      err.puts "release: #{redact(e.message, env)}"
+      1
+    end
+
+    private
+      def tagger(version, env, **options)
+        Tagger.new(version: version.to_s, constant: constant_version, env:, **options)
+      end
+
+      def parse_build(argv)
+        options = {}
+        OptionParser.new do |o|
+          o.on("--platform P") { options[:platform] = it }
+          o.on("--out DIR") { options[:out] = it }
+          o.on("--tag TAG") { options[:tag] = it }
+        end.parse!(argv)
+        raise Error, "build needs --platform and --out." unless options[:platform] && options[:out]
+
+        options
+      end
+
+      def directory(dir)
+        raise Error, "#{dir.inspect} is not a directory." unless dir && File.directory?(dir)
+
+        dir
+      end
+
+      def redact(message, env)
+        token = env["FORGEJO_TOKEN"].to_s
+        token.empty? ? message : message.gsub(token, "[token]")
+      end
+
+      # The repository's files git knows (tracked, or new and not ignored), so nothing .gitignore keeps out (keys,
+      # databases, logs, builds) can be staged, then filtered by what ships.
+      def copy_tree(root, stage)
+        files, status = Open3.capture2("git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+        raise Error, "git ls-files failed in #{root}." unless status.success?
+
+        files.split("\0").uniq.select { (packaged?(it) || build_only?(it)) && File.exist?(File.join(root, it)) }.each do |path|
+          FileUtils.mkdir_p(File.dirname(File.join(stage, path)))
+          FileUtils.copy_entry(File.join(root, path), File.join(stage, path), true)
+        end
+      end
+
+      # Without this, Tailwind reads every gem's source for class names, and the stylesheet grows by half.
+      def ignore_bundle(stage)
+        File.open(File.join(stage, ".gitignore"), "a") { it.puts "", "/vendor/bundle" }
+      end
+
+      def build_only?(path) = BUILD_ONLY.any? { path == it || (it.end_with?("/") && path.start_with?(it)) }
+
+      def bundle(stage)
+        env = build_env(stage)
+        sh(env, "bundle", "config", "set", "--local", "deployment", "true", chdir: stage)
+        sh(env, "bundle", "config", "set", "--local", "path", "vendor/bundle", chdir: stage)
+        sh(env, "bundle", "config", "set", "--local", "without", "development:test", chdir: stage)
+        sh(env, "bundle", "install", "--jobs", "4", chdir: stage)
+      end
+
+      def precompile(stage)
+        sh(build_env(stage).merge("RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1"), RbConfig.ruby, "bin/rails", "assets:precompile", chdir: stage)
+      end
+
+      def prune(stage)
+        Dir.glob("vendor/bundle/ruby/*/cache", base: stage).each { FileUtils.rm_rf(File.join(stage, it)) }
+        Dir.glob("vendor/bundle/**/{gem_make.out,mkmf.log}", base: stage).each { FileUtils.rm_f(File.join(stage, it)) }
+        [ *BUILD_ONLY, "tmp", "log", "storage" ].each { FileUtils.rm_rf(File.join(stage, it)) }
+      end
+
+      # The staged app's own bundle, never the caller's: a release built from inside `bundle exec` would otherwise
+      # resolve against the checkout's Gemfile and paths.
+      def build_env(stage)
+        %w[BUNDLE_GEMFILE BUNDLE_PATH BUNDLE_WITHOUT BUNDLE_WITH BUNDLE_DEPLOYMENT BUNDLE_FROZEN BUNDLE_APP_CONFIG BUNDLE_BIN_PATH RUBYOPT RUBYLIB]
+          .to_h { [ it, nil ] }
+          .merge("BUNDLE_GEMFILE" => File.join(stage, "Gemfile"), "BOOTSNAP_CACHE_DIR" => File.join(stage, "tmp/cache"))
+      end
+
+      def sh(env, *cmd, chdir: Dir.pwd)
+        system(env, *cmd, chdir:) or raise Error, "#{cmd.first(3).join(' ')} failed."
+      end
+
+      def unpacked_bytes(path)
+        File.open(path, "rb") do |file|
+          Zlib::GzipReader.wrap(file) do |gz|
+            total = 0
+            Gem::Package::TarReader.new(gz) { |tar| tar.each { total += it.header.size if it.file? } }
+            total
+          end
+        end
+      end
+
+      def megabytes(bytes) = format("%.1f MB", bytes / 1_000_000.0)
+  end
+
+  # The owner's git, against Forgejo (`origin`) and the public mirror. Reads remotes, and pushes only the tag.
+  class Git
+    def call(*args)
+      out, status = Open3.capture2({ "GIT_TERMINAL_PROMPT" => "0" }, "git", *args, chdir: ROOT)
+      raise Error, "git #{args.first} failed." unless status.success?
+
+      out
+    end
+  end
+
+  # Tags a green `main` on Forgejo and waits until the mirror shows the tag on GitHub.
+  class Tagger
+    def initialize(version:, constant:, env:, out:, git:, clock:, sleeper:)
+      @version = version
+      @constant = constant
+      @env = env
+      @out = out
+      @git = git
+      @clock = clock
+      @sleeper = sleeper
+    end
+
+    def release
+      check_version
+      sha = main_sha
+      check_tag_absent
+      check_green(sha)
+      @git.call("tag", "--annotate", "--message", "Brain #{@version}", tag, sha)
+      @git.call("push", "origin", "refs/tags/#{tag}")
+      @out.puts "release: tagged #{tag} at #{sha[0, 7]} on Forgejo; waiting for the mirror."
+      wait_for(sha)
+    end
+
+    def wait
+      check_version
+      sha = Release.remote_tag_sha(@git.call("ls-remote", "--tags", "origin", "refs/tags/#{tag}")) or raise Error, "#{tag} is not on Forgejo: run script/release #{@version}."
+      wait_for(sha)
+    end
+
+    private
+      def tag = "v#{@version}"
+
+      def check_version
+        if (error = Release.version_error(@version, constant: @constant))
+          raise Error, error
+        end
+      end
+
+      def main_sha
+        @git.call("fetch", "--quiet", "origin", "main")
+        @git.call("rev-parse", "FETCH_HEAD^{commit}").strip
+      end
+
+      def check_tag_absent
+        { "Forgejo" => "origin", "GitHub" => MIRROR_GIT }.each do |name, remote|
+          raise Error, "#{tag} already exists on #{name}." unless @git.call("ls-remote", "--tags", remote, "refs/tags/#{tag}").strip.empty?
+        end
+      end
+
+      def check_green(sha)
+        short = sha[0, 7]
+        state = forgejo.get("/repos/#{fetch_env('FORGEJO_REPOSITORY')}/commits/#{sha}/status")["state"]
+        raise Error, "main (#{short}) is not green on Forgejo: its combined status is #{state}." unless state == "success"
+
+        GITHUB_GATES.each do |file, name|
+          runs = github.get("/repos/#{MIRROR}/actions/workflows/#{file}/runs", "head_sha" => sha, "per_page" => "1")["workflow_runs"]
+          if runs.empty? && file == "install.yml"
+            # Install runs only when a push touches what an install is made of: judge main's last completed run.
+            last = github.get("/repos/#{MIRROR}/actions/workflows/#{file}/runs", "branch" => "main", "status" => "completed", "per_page" => "1")["workflow_runs"].first
+            raise Error, "#{name} on GitHub is #{last['conclusion']} for main's last run." if last && last["conclusion"] != "success"
+          elsif runs.empty?
+            raise Error, "#{name} on GitHub has not run for #{short}: wait for the mirror."
+          elsif runs.first["status"] != "completed"
+            raise Error, "#{name} on GitHub has not finished for #{short}."
+          elsif runs.first["conclusion"] != "success"
+            raise Error, "#{name} on GitHub is #{runs.first['conclusion']} for #{short}."
+          end
+        end
+      end
+
+      def wait_for(sha)
+        started = @clock.call
+        loop do
+          if Release.remote_tag_sha(@git.call("ls-remote", "--tags", MIRROR_GIT, "refs/tags/#{tag}")) == sha
+            @out.puts "release: #{tag} is on GitHub; its release workflow builds and publishes it now."
+            return 0
+          end
+          if @clock.call - started >= WAIT_TIMEOUT
+            raise Error, "the mirror has not shown #{tag} after #{WAIT_TIMEOUT / 60} min. The tag is on Forgejo; check the host deployer, then retry the wait: script/release wait #{@version}"
+          end
+
+          @sleeper.call(WAIT_INTERVAL)
+        end
+      end
+
+      def forgejo = Http.new(fetch_env("FORGEJO_API_URL"), fetch_env("FORGEJO_TOKEN"))
+      def github = Http.new(GITHUB_API, nil)
+
+      def fetch_env(name)
+        value = @env[name].to_s
+        raise Error, "#{name} is not set." if value.empty?
+
+        value
+      end
+  end
+
+  # The commit a tag points at, from `git ls-remote` output: the peeled line of an annotated tag, else the tag's own.
+  def self.remote_tag_sha(output)
+    lines = output.lines.map(&:split).select { it.size == 2 }
+    (lines.find { it.last.end_with?("^{}") } || lines.first)&.first
+  end
+
+  class Http
+    def initialize(base, token)
+      @base = base
+      @token = token
+    end
+
+    def get(path, query = {})
+      uri = URI("#{@base}#{path}")
+      uri.query = URI.encode_www_form(query) unless query.empty?
+      req = Net::HTTP::Get.new(uri)
+      req["Authorization"] = "token #{@token}" if @token
+      req["Accept"] = "application/json"
+      req["User-Agent"] = "brain-release"
+      res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 30) { |http| http.request(req) }
+      raise Error, "GET #{uri.path} answered HTTP #{res.code}." unless res.is_a?(Net::HTTPSuccess)
+
+      JSON.parse(res.body)
+    rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, JSON::ParserError => e
+      raise Error, "GET #{URI(@base).host}#{path} failed: #{e.class}."
+    end
+  end
+end
+
+exit Release.main(ARGV) if $PROGRAM_NAME == __FILE__

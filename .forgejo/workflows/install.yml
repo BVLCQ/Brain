@@ -1,7 +1,7 @@
 # Clean install on Forgejo (A-12, B-06, ADR-0009 §5): `script/install` in a clean Ubuntu arm64 container as a plain
 # user, which must leave Brain answering `/up`. The macOS clean install is GitHub's (.github/workflows/install.yml), after the merge.
 #
-# Runs when a change touches what an install is made of. `script/install` arrives with P8-01 and P8-08 grows this job
+# Runs when a change touches what an install is made of. `script/install` arrives with P8-02 and P8-08 grows this job
 # into the full check (the wizard's first screen, the log and the video); until it exists the job says so and passes,
 # so an install-affecting PR is never red for a file that is not there yet. The job never needs the owner's data:
 # `BRAIN_DATA_DIR` is a scratch folder and memory is off.
