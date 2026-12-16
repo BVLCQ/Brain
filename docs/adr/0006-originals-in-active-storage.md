@@ -63,3 +63,40 @@ e mês, como no Brain 2". So:
 
 The consequence "the files folder is not meant to be browsed by hand" no longer applies.
 
+### As built in P1-22 (#190)
+
+P1-22 built the folder with a few differences from the text above, and left some of it for later tasks. Where the two
+disagree, this list and the code are right.
+
+- **The service.** The `local` and `test` services in `config/storage.yml` are `BrowsableDisk`
+  (`lib/active_storage/service/browsable_disk_service.rb`), not a separate `originals` service. It overrides the
+  private `DiskService#folder_for` only for a key that holds a `/`, so files stored under Active Storage's random keys
+  stay where they are until they move. `path_for`'s path-traversal checks are unchanged.
+- **The key.** `Original.capture` passes the key to the attachment, so it is the blob's own `key`. There is no
+  `storage_key` column. The key is worked out only after the sha256 lookup finds nothing, so dedupe and immutability
+  are unchanged (`Original::Browsable`).
+- **The name.** What Windows, macOS or Linux refuses in a name (and controls, line separators and bidi marks) becomes
+  `-`, spaces collapse, dots and spaces at either end go, a Windows device name (`con`, `nul`, `com1`…) gets a `_`,
+  and the name is cut to 200 bytes. An empty name becomes `original`. The year and month are the capture time's in
+  the machine's zone.
+- **A clash** is a name taken in the folder in any case (macOS and Windows tell no difference), by an original or by a
+  file Brain does not know. A file already there with the same bytes is the copy of a move that stopped halfway, and
+  is taken over.
+- **The one-time move.** `Original.move_to_folders`, run by `bin/rails originals:move_to_folders`, moves every
+  original still under a random key: copy, check the copy's sha256, re-point the blob, then delete the old file. A
+  copy that does not match is deleted and the original stays where it was. A second run moves nothing. It prints how
+  many moved, how many were already in place, and the codes whose file is missing or whose copy did not match.
+- **Missing files.** `Original.with_missing_file` lists the originals whose file is not where Brain stored it, and
+  `Health::Checks#originals` turns them into a Saúde finding (`erro`, with the codes and file names, in pt-BR). There
+  is no `Original.missing_files` and no `bin/rails originals:check`.
+
+Not done yet:
+
+- **The Brain 2 importer** (`app/models/brain2/writer.rb`) still stores RAW files under Active Storage's random keys
+  (§4 and the last sentence of §5). Running `originals:move_to_folders` after an import puts them in their folders,
+  by the original's kind and capture time.
+- **Reclassifying does not move the file yet** (§6). The file stays in the folder of the kind it was captured with.
+- **The move runs only from the rake task.** The installer and the update (Phase 8) are to call it, so an owner never
+  needs a terminal.
+- **No screen shows the Saúde finding yet.** Configurações › Saúde lists the checks in P2-11, and P8-07 adds the fix.
+  "Mostrar na pasta" saying the file is missing comes with the reader (P2-09).

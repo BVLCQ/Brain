@@ -141,8 +141,9 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 
 - Configurações › Saúde shows one row per check:
   - instance, database integrity, disk;
-  - missing originals: a file renamed or moved by hand in the originals folder (`Original.missing_files`,
-    [ADR-0006](../adr/0006-originals-in-active-storage.md) Amendment);
+  - missing originals: a file renamed or moved by hand in the originals folder (`Original.with_missing_file`,
+    `Health::Checks#originals`, [ADR-0006](../adr/0006-originals-in-active-storage.md) Amendment). The check exists
+    since P1-22; this page shows it from P2-11;
   - the Hindsight runtime, server, banks and sync;
   - the agent registrations and their logins;
   - sources with failures;

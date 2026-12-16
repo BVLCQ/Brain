@@ -87,7 +87,8 @@ User data never lives inside the app directory. The data directory is:
 | macOS | `~/Library/Application Support/Brain/` |
 | Linux and WSL2 | `${XDG_DATA_HOME:-~/.local/share}/brain/` |
 
-It contains `storage/` (the four SQLite files), `files/` (Active Storage), `backups/`, `exports/` (default export
+It contains `storage/` (the four SQLite files), `files/` (Active Storage: the originals, in `<AAAA>/<MM>/<kind>/`
+folders, [ADR-0006](../adr/0006-originals-in-active-storage.md) Amendment), `backups/`, `exports/` (default export
 folder), `log/`, `master.key` (0600), `credentials.yml.enc` and `extensions-dev/` (native local extensions, developer mode
 only; N-06). Development and test use the repository's own
 `storage/` with demo data.

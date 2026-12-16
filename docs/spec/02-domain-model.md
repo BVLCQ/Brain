@@ -289,6 +289,16 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - The file goes to Active Storage on the Disk service, at `<data dir>/files` (`BRAIN_DATA_DIR`; `storage/files`
     in a checkout), under the key `<AAAA>/<MM>/<kind>/<file name>`, so the folder reads by year and month as in
     Brain 2 (P-05, [ADR-0006](../adr/0006-originals-in-active-storage.md) § Amendment).
+    - The year and month are the capture time's, in the machine's zone. The name is the file's own, made safe for
+      every system; a name already taken in the folder, in any case and by any file, gets ` (2)`, ` (3)`… before its
+      extension (`Original::Browsable`; the rules are in ADR-0006, "As built in P1-22").
+    - The `BrowsableDisk` service stores such a key at that exact path, with no two-character folders
+      (`files/2026/12/meetings/ata.md`). Files stored before P1-22 keep Active Storage's random keys until
+      `bin/rails originals:move_to_folders` moves them (copy, check the sha256, re-point the blob, delete the old
+      file; a second run moves nothing). Brain 2's importer still writes random keys.
+    - The folder is for looking, not for editing. A file renamed or moved there by hand is a missing file:
+      `Original.with_missing_file` lists it, and Saúde reports it (`Health::Checks#originals`,
+      [`08`](08-install-and-operations.md) §6).
   - The kind comes from the file name, as Brain 2's `rawsort.classify` did: the dated note pattern
     (`…-YYYY-MM-DD-note.md`), then the snapshot prefix (`slack`, `jira`, `gmail`, `gcal`, `drive`, `databricks`,
     `github`, `granola`, or a kind's own name; a `drive-…-meet-…` transcript is `meetings`), then the extension. The

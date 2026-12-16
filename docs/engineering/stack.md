@@ -98,9 +98,10 @@ never used.
   2026-11-30, for example, `sqlite3` 2.10.2 has native builds only for Ruby `>= 3.2, < 4.1.dev`, while Ruby
   4.1.0-preview1 is already out.
 - **A new Rails minor** lands when it is released as stable.
-- **Each Rails upgrade re-checks the `originals` storage service**, which overrides Active Storage's private
-  `DiskService#folder_for` to store originals by year and month (P1-22, ADR-0006 Amendment §5). Its path test must stay
-  green.
+- **Each Rails upgrade re-checks the `BrowsableDisk` storage service**
+  (`lib/active_storage/service/browsable_disk_service.rb`), which overrides Active Storage's private
+  `DiskService#folder_for` to store originals by year and month (P1-22, ADR-0006 Amendment §5). Its path test in
+  `test/models/original/browsable_test.rb` must stay green.
 - **Each upgrade is one PR**, with `bin/ci` green. A Ruby upgrade also needs the install jobs green on every platform
   ([`testing.md`](testing.md) §8). The PR updates the tables in this file.
 
