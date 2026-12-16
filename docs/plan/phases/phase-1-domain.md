@@ -28,7 +28,7 @@ Rules for every task:
 - P1-18 after P1-04 … P1-17;
 - P1-19 after P1-18;
 - P1-20 after P0-03, P1-19, P1-05 and P1-07;
-- P1-21 last.
+- P1-21 last; P1-22 (added 2026-12-15, P-05) after P1-10.
 
 ---
 
@@ -321,3 +321,18 @@ Rules for every task:
     the agent what looks wrong. Only counts and pass or fail go into the PR.
 - **Done when:** merged; the owner's findings are recorded as tasks or questions.
 - **Rulings:** A-06, A-07 · **Depends on:** P1-20
+
+### P1-22 Originals in a folder by year and month (P-05)
+
+Added on 2026-12-15, after P1-10 was built with Active Storage's opaque keys, when the owner asked for "uma pasta
+navegável por ano e mês, como no Brain 2" ([ADR-0006](../../adr/0006-originals-in-active-storage.md) § Amendment).
+
+- **Do:**
+  - `Original.capture` attaches the file with the key `<AAAA>/<MM>/<kind>/<file name>`: year and month of the
+    capture time, the file name made safe for every OS, ` (2)`, ` (3)`… before the extension on a clash.
+  - A one-time move of the originals already stored to the new keys, idempotent, with the sha256 checked after each
+    move; nothing is deleted before its copy is verified.
+  - `doctor` reports an original whose file is missing (renamed or moved by hand).
+- **Tests:** the key for each kind and a name clash; dedupe and immutability unchanged; the move on a fixture
+  directory, run twice; a missing file reported.
+- **Rulings:** P-05, C-02, E-16 · **Depends on:** P1-10

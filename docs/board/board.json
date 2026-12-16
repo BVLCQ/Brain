@@ -2587,42 +2587,8 @@
       ]
     },
     {
-      "id": "w-chaves",
-      "title": "Configuração 7 · Chaves e portas",
-      "route": "/configuracao/chaves",
-      "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner adds provider keys, connects GitHub with a code, sees whether the agent has Google, and switches doors on.",
-      "layout": [
-        {
-          "kind": "header",
-          "text": "Chaves e portas",
-          "items": []
-        },
-        {
-          "kind": "field",
-          "text": "Chave do provedor (somente escrita)"
-        },
-        {
-          "kind": "button",
-          "text": "Conectar GitHub",
-          "primary": false
-        },
-        {
-          "kind": "text",
-          "text": "Google: o agente tem o conector? sim"
-        },
-        {
-          "kind": "list",
-          "items": [
-            "Portas…"
-          ]
-        }
-      ]
-    },
-    {
       "id": "w-maquina",
-      "title": "Configuração 8 · A máquina",
+      "title": "Configuração 7 · A máquina",
       "route": "/configuracao/maquina",
       "access": "signed-in",
       "status": "planned",
@@ -2652,7 +2618,7 @@
     },
     {
       "id": "w-app",
-      "title": "Configuração 9 · Instalar como app",
+      "title": "Configuração 8 · Instalar como app",
       "route": "/configuracao/app",
       "access": "signed-in",
       "status": "planned",
@@ -2712,7 +2678,7 @@
     },
     {
       "id": "w-planejamento",
-      "title": "Configuração 10 · Goals e projetos",
+      "title": "Configuração 9 · Goals e projetos",
       "route": "/configuracao/planejamento",
       "access": "signed-in",
       "status": "planned",
@@ -2748,7 +2714,7 @@
     },
     {
       "id": "w-pronto",
-      "title": "Configuração 11 · Pronto",
+      "title": "Configuração 10 · Pronto",
       "route": "/configuracao/pronto",
       "access": "signed-in",
       "status": "planned",
