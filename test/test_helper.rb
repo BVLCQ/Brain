@@ -37,15 +37,52 @@ end
 
 WebMock.disable_net_connect!(allow_localhost: true)
 
+# Stored files live on disk, outside the transaction each test rolls back. Originals are filed by name under year and
+# month folders (P-05), so two workers capturing the same name would write over each other's file, and a test would
+# find the files the last one left. Each process gets its own root, and each test starts from the fixtures' files only:
+# the year folders are emptied, and a fixture's file a test moved or deleted is put back.
+module StoredFiles
+  extend ActiveSupport::Concern
+
+  ROOT = Rails.root.join("tmp/storage")
+
+  included do
+    setup :restore_stored_files
+  end
+
+  def self.isolate
+    ActiveStorage::Blob.service.root = ROOT.join(Process.pid.to_s).to_s.tap { FileUtils.rm_rf(it) }
+  end
+
+  def self.remove
+    FileUtils.rm_rf(ActiveStorage::Blob.service.root)
+  end
+
+  def restore_stored_files
+    service = ActiveStorage::Blob.service
+    FileUtils.rm_rf(Dir.glob(File.join(service.root, "[0-9][0-9][0-9][0-9]")))
+
+    ActiveStorage::Blob.pluck(:key, :filename).each do |key, filename|
+      fixture = Pathname(file_fixture_path).join(filename)
+      fixture.open { service.upload(key, it) } if fixture.file? && !key.include?("/") && !service.exist?(key)
+    end
+  end
+end
+
+StoredFiles.isolate
+Minitest.after_run { StoredFiles.remove }
+
 module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers
     parallelize(workers: :number_of_processors)
+    parallelize_setup { StoredFiles.isolate }
+    parallelize_teardown { StoredFiles.remove }
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    include ZeroEgress
+    include ZeroEgress, StoredFiles
 
     # The presences a domain method is tested under (AGENTS.md, Testing): the owner, an agent, an agent relaying the
     # owner's words, an unattended Auto-sync run, and the system's own steps.

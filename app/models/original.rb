@@ -1,10 +1,10 @@
 # A source as it came in (`SRC-0042`; C-02, ADR-0006): a meeting transcript, a document, a snapshot an agent saved, an
-# owner's note. Its file lives in Active Storage, on the Disk service under the data directory, and is never replaced:
-# the same bytes are one original (E-16). It waits in the inbox until the agent writes its artifact and marks it
-# processed, or until someone discards it with a reason (spec/07 §2).
+# owner's note. Its file lives in Active Storage, on the Disk service under the data directory, in a folder by year and
+# month (P-05, Original::Browsable), and is never replaced: the same bytes are one original (E-16). It waits in the inbox
+# until the agent writes its artifact and marks it processed, or until someone discards it with a reason (spec/07 §2).
 class Original < ApplicationRecord
   include Codeable, Eventable, Memorable, Refusable
-  include Classifiable, Discardable, Processable, Snapshottable
+  include Browsable, Classifiable, Discardable, Processable, Snapshottable
 
   self.code_prefix = "SRC"
 
@@ -26,17 +26,19 @@ class Original < ApplicationRecord
   validate :file_kept, on: :update
 
   class << self
-    # Brain 2's inbox drop and `seed folder` (E-16): the file is stored as it is, and bytes Brain already has find the
-    # original that has them, which comes back unchanged and records nothing. The kind comes from the name unless the
-    # caller read the content and knows better.
+    # Brain 2's inbox drop and `seed folder` (E-16): the file is stored as it is, in its year and month's folder, and
+    # bytes Brain already has find the original that has them, which comes back unchanged and records nothing. The kind
+    # comes from the name unless the caller read the content and knows better.
     def capture(io:, filename:, kind: nil, captured_at: nil, reference: false, extracted_text: nil, key: nil, content_hash: nil,
       prov: "doc", source: nil)
       kind = kind.nil? ? classify(filename) : known_kind(:captured, kind)
+      captured_at ||= Current.time
       sha256 = sha256_of(io)
 
       find_by(sha256:) || transaction do
-        create!(kind:, captured_at: captured_at || Current.time, sha256:, reference:, extracted_text:, key:, content_hash:,
-          file: { io:, filename: }).tap do |original|
+        file = { io:, filename:, key: browsable_key(filename:, kind:, captured_at:, sha256:) }
+
+        create!(kind:, captured_at:, sha256:, reference:, extracted_text:, key:, content_hash:, file:).tap do |original|
           original.track_event :captured, prov:, source:, particulars: original.state
         end
       end

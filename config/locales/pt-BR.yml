@@ -310,6 +310,13 @@ pt-BR:
       key_required: "%{action}: chave obrigatória"
       extension_invalid: "%{action}: extensão inválida: '%{value}' (só letras e números, ex.: md, json, txt)"
       content_empty: "%{action}: conteúdo vazio (o MCP não devolveu nada)"
+  health:
+    checks:
+      originals:
+        ok: "Todos os originais estão na pasta."
+        missing:
+          one: "O arquivo de 1 original sumiu da pasta (renomeado ou movido à mão): %{originals}. Devolva-o ao lugar, com o mesmo nome."
+          other: "Os arquivos de %{count} originais sumiram da pasta (renomeados ou movidos à mão): %{originals}. Devolva-os ao lugar, com os mesmos nomes."
   artifacts:
     refusals:
       already_written: "%{action}: fonte já processada: %{original} (idempotência — pulado)"
