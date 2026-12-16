@@ -74,6 +74,22 @@ class WinsPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-wins-empty]", text: /Nenhuma conquista ainda/
   end
 
+  # A fresh install opens Conquistas before the owner's record exists (spec/08 §4): no closed task is his yet.
+  test "renders a week before the owner's record exists" do
+    Person.where(owner: true).update_all(owner: false)
+    sign_in_as_owner
+
+    [ wins_path, win_path("WIN-0901") ].each do |path|
+      get path
+
+      assert_response :success
+      assert_equal %w[ WIN-0902 WIN-0901 ], css_select("article[data-win]").map { it["data-win"] }
+      assert_select "[data-week-also] li[data-code=TASK-0906]", count: 0
+      assert_select "[data-week-also] li[data-code=DEC-0902]"
+      assert_select "[data-recent]", text: "Últimos 30 dias: 4 entregas e entregáveis feitos · 0 tarefas fechadas"
+    end
+  end
+
   test "renders a week in the same number of queries however many wins it has" do
     sign_in_as_owner
     record = -> { acting_as(:owner) { [ "TASK-0902", "PROJ-92.1", "PROJ-91" ].each { Win.record(title: "Feito: #{it}", ref: it, result: "pronto") } } }

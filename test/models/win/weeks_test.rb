@@ -31,6 +31,15 @@ class Win::WeeksTest < ActiveSupport::TestCase
     assert_equal [ 5, 1 ], [ weeks.last_30d, weeks.closed_30d ]
   end
 
+  # A fresh install opens Conquistas before the owner's record exists (spec/08 §4): no closed task is his yet.
+  test "counts no closed task of the owner's before the owner's record exists" do
+    Person.where(owner: true).update_all(owner: false)
+    weeks = Win::Weeks.new
+
+    assert_equal [ [], 0 ], [ weeks.weeks.second.closed, weeks.closed_30d ]
+    assert_empty weeks.records(weeks.weeks.second).closed
+  end
+
   test "ends at the week asked for, with the records of each week" do
     weeks = Win::Weeks.new(through: Date.new(2026, 12, 9), count: 2)
     last_week = weeks.weeks.first

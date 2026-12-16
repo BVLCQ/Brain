@@ -27,6 +27,19 @@ class DecisionsPageTest < ActionDispatch::IntegrationTest
     assert_no_match(/translation missing|undefined|NaN/i, response.body)
   end
 
+  # A fresh install opens Decisões before the owner's record exists (spec/08 §4).
+  test "renders the decisions before the owner's record exists" do
+    Person.where(owner: true).update_all(owner: false)
+    sign_in_as_owner
+
+    [ decisions_path, decision_path("DEC-0901") ].each do |path|
+      get path
+
+      assert_response :success
+      assert_equal %w[ DEC-0902 DEC-0903 DEC-0901 ], css_select("[data-decision]").map { it["data-decision"] }
+    end
+  end
+
   test "opens the newest decision in force beside the list" do
     sign_in_as_owner
     get decisions_path

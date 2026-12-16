@@ -30,6 +30,15 @@ class TimelineTest < ActiveSupport::TestCase
       Timeline.new.future.map { [ it.date.iso8601, it.id, it.overdue ] }
   end
 
+  # A fresh install opens Linha do tempo before the owner's record exists (spec/08 §4): no task is his yet.
+  test "lists no task of the owner's before the owner's record exists" do
+    Person.where(owner: true).update_all(owner: false)
+    timeline = Timeline.new
+
+    assert_not_includes timeline.past.map(&:id), "TASK-0906"
+    assert_equal %w[ PROJ-92.2 PROJ-91.3 PROJ-93.1 PROJ-91.4 ], timeline.future.map(&:id)
+  end
+
   test "keeps 90 days back and 45 ahead, both ends included" do
     acting_as(:owner) do
       Win.record(title: "Forno antigo vendido", occurred_on: Date.new(2026, 9, 15))

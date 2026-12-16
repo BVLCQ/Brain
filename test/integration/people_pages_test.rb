@@ -34,6 +34,20 @@ class PeoplePagesTest < ActionDispatch::IntegrationTest
     assert_no_match(/translation missing|undefined|NaN/i, response.body)
   end
 
+  # A fresh install opens Pessoas before the owner's record exists (spec/08 §4).
+  test "renders everyone and a person's page before the owner's record exists" do
+    Person.where(owner: true).update_all(owner: false)
+    sign_in_as_owner
+
+    get people_path
+    assert_response :success
+    assert_select "[data-person=marina-demo]"
+
+    get person_path("marina-demo")
+    assert_response :success
+    assert_select "h1", text: "Marina-demo"
+  end
+
   test "says only the owner is there when nobody else is" do
     Person.where(owner: false).find_each { it.update!(merged_into: people(:voce)) }
     sign_in_as_owner

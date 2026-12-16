@@ -79,9 +79,14 @@ class Win::Weeks
       @deliverables_done ||= Deliverable.where(state: "feito", done_on: [ oldest, since ].min..).order(:done_on, :code).to_a
     end
 
-    # The owner's tasks he closed (Brain 2's `mine` and `fechada`).
+    # The owner's tasks he closed (Brain 2's `mine` and `fechada`); before the owner's record exists (a fresh install)
+    # there are none.
     def closed_tasks
-      @closed_tasks ||= Task.where(status: "fechada", owner: Person.owner).closed_since([ oldest, since ].min).includes(:closure).order(:code).to_a
+      @closed_tasks ||= if (owner = Person.find_by(owner: true))
+        Task.where(status: "fechada", owner:).closed_since([ oldest, since ].min).includes(:closure).order(:code).to_a
+      else
+        []
+      end
     end
 
     def decisions

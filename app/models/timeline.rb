@@ -2,7 +2,7 @@
 # deliverables done, decisions, plan changes, meetings and the owner's closed tasks), and what is due in the next 45,
 # the late included, the oldest first (pending deliverables and the owner's open tasks). Keys are Brain 2's, and the
 # people each past item names, by slug, for the page's person filter: who made a decision, who a meeting cites, and the
-# owner with whoever a closed task involves.
+# owner with whoever a closed task involves. Before the owner's record exists (a fresh install) no task is his.
 class Timeline
   BACK_DAYS = 90
   AHEAD_DAYS = 45
@@ -30,11 +30,13 @@ class Timeline
     items += Artifact.where(kind: "reuniao", occurred_on: window).includes(:original, :people).map do |meeting|
       past_item(meeting.occurred_on, :meeting, meeting.original.code, meeting.title, meeting.project_codes.first, people: meeting.people.map(&:slug))
     end
-    items += Task.where(status: "fechada", owner: Person.owner).joins(:closure).where(closures: { closed_on: window })
-      .includes(:closure, :project, :owner, involvements: :person).map do |task|
-        past_item(task.closure.closed_on, :task_closed, task.code, task.title, task.project&.code,
-          people: [ task.owner, *task.involvements.map(&:person) ].map(&:slug))
-      end
+    if (owner = Person.find_by(owner: true))
+      items += Task.where(status: "fechada", owner:).joins(:closure).where(closures: { closed_on: window })
+        .includes(:closure, :project, :owner, involvements: :person).map do |task|
+          past_item(task.closure.closed_on, :task_closed, task.code, task.title, task.project&.code,
+            people: [ task.owner, *task.involvements.map(&:person) ].map(&:slug))
+        end
+    end
 
     items.sort_by { [ it.date, it.id ] }.reverse
   end
@@ -44,8 +46,10 @@ class Timeline
       Future.new(date: deliverable.due_on, kind: kind(:deliverable), id: deliverable.code, title: deliverable.title, project: deliverable.project.code,
         overdue: deliverable.late?)
     end
-    items += Task.active.where(owner: Person.owner, due_on: ..ahead).includes(:project).map do |task|
-      Future.new(date: task.due_on, kind: kind(:task), id: task.code, title: task.title, project: task.project&.code, overdue: task.late?)
+    if (owner = Person.find_by(owner: true))
+      items += Task.active.where(owner:, due_on: ..ahead).includes(:project).map do |task|
+        Future.new(date: task.due_on, kind: kind(:task), id: task.code, title: task.title, project: task.project&.code, overdue: task.late?)
+      end
     end
 
     items.sort_by { [ it.date, it.id ] }

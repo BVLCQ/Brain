@@ -82,6 +82,18 @@ class TimelinePageTest < ActionDispatch::IntegrationTest
     assert_select "[data-facet]", count: 0
   end
 
+  # A fresh install opens Linha do tempo before the owner's record exists (spec/08 §4): no closed task is his yet.
+  test "renders the timeline before the owner's record exists" do
+    Person.where(owner: true).update_all(owner: false)
+    sign_in_as_owner
+    get timeline_path
+
+    assert_response :success
+    assert_select "[data-count]", text: "8 eventos"
+    assert_select "li[data-item=TASK-0906]", count: 0
+    assert_select "li[data-item=DEC-0902]"
+  end
+
   test "renders the timeline in the same number of queries however many items there are" do
     sign_in_as_owner
     record = ->(titles) do
