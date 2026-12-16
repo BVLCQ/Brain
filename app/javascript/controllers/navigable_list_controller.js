@@ -37,8 +37,10 @@ export default class extends Controller {
 
   // Actions
 
+  // A list starts on its first item, or on the one its page marks as the start: a filtered board's first column with
+  // cards (the board controller's start target), which the board has already scrolled to.
   reset() {
-    this.selectFirst()
+    this.#setCurrentFrom(this.#startItem ?? this.#visibleItems[0])
   }
 
   navigate(event) {
@@ -143,6 +145,10 @@ export default class extends Controller {
         toggle.dispatchEvent(new Event("change", { bubbles: true }))
       }
     }
+  }
+
+  get #startItem() {
+    return this.#visibleItems.find((item) => item.matches("[data-board-target~=start]"))
   }
 
   get #visibleItems() {

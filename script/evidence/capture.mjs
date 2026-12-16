@@ -6,6 +6,8 @@ import { chromium } from "playwright";
 const VIEWPORTS = {
   desktop: { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
   mobile: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  // An iPad in landscape: its Safari sends a Macintosh user agent, so the keys are on (keyboard.md §4).
+  tablet: { viewport: { width: 1024, height: 768 }, isMobile: false, hasTouch: false },
 };
 
 const VALID_THEMES = new Set(["light", "dark"]);
@@ -92,6 +94,12 @@ function loadScenario(scenarioPath) {
     throw new Error(`Invalid themes: ${JSON.stringify(themes)}`);
   }
 
+  // `video: true` records the first viewport's flow; a list of viewports records each of them.
+  const video = scenario.video === true ? [viewports[0]] : (scenario.video || []);
+  if (!Array.isArray(video) || !video.every((v) => viewports.includes(v))) {
+    throw new Error(`Invalid video viewports: ${JSON.stringify(scenario.video)}`);
+  }
+
   if (!Array.isArray(scenario.steps) || scenario.steps.length === 0) {
     throw new Error("Scenario must define a non-empty steps array.");
   }
@@ -115,7 +123,7 @@ function loadScenario(scenarioPath) {
     viewports,
     themes,
     allThemesOnMobile: Boolean(scenario.all_themes_on_mobile),
-    video: Boolean(scenario.video),
+    video,
     steps: scenario.steps,
   };
 }
@@ -254,7 +262,7 @@ async function runPass({ browser, side, url, viewportName, theme, recordVideo, o
     if (video) {
       const rawVideoPath = await video.path().catch(() => null);
       if (rawVideoPath && fs.existsSync(rawVideoPath)) {
-        const destName = "flow-after-desktop.webm";
+        const destName = `flow-after-${viewportName}.webm`;
         const destPath = path.join(outDir, destName);
         fs.renameSync(rawVideoPath, destPath);
         runRecord.files.push(destName);
@@ -298,9 +306,8 @@ async function main() {
           : scenario.themes;
 
         for (const theme of themesForViewport) {
-          const recordVideo = scenario.video
+          const recordVideo = scenario.video.includes(viewportName)
             && target.side === "after"
-            && viewportName === "desktop"
             && theme === themesForViewport[0];
 
           const runRecord = await runPass({

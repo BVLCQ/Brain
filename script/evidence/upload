@@ -14,7 +14,7 @@
 #
 # Uploading a name again replaces the earlier attachment of that name, so a re-run after a fix leaves one file. The
 # Markdown comes from the PR's whole set of attachments: a table of before and after screens (named
-# `before|after-<desktop|mobile>-<light|dark>-<screen>.png`), the videos, and the other files.
+# `before|after-<desktop|mobile|tablet>-<light|dark>-<screen>.png`), the videos, and the other files.
 
 require "json"
 require "net/http"
@@ -32,7 +32,7 @@ module EvidenceUpload
     ".json" => "application/json", ".txt" => "text/plain", ".md" => "text/markdown", ".log" => "text/plain"
   }.freeze
   THEME_PT = { "light" => "claro", "dark" => "escuro" }.freeze
-  SHOT = /\A(before|after)-(desktop|mobile)-(light|dark)-(.+)\.png\z/
+  SHOT = /\A(before|after)-(desktop|mobile|tablet)-(light|dark)-(.+)\.png\z/
 
   class Http
     def initialize(api, token)

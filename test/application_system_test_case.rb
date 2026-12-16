@@ -28,6 +28,8 @@ Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigi
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   DESKTOP = [ 1440, 900 ].freeze
   MOBILE = [ 390, 844 ].freeze
+  # An iPad in landscape: keys on, since its Safari sends a Macintosh user agent, and a board that still scrolls sideways.
+  TABLET = [ 1024, 768 ].freeze
 
   # Icon buttons are named by aria-label (ui-style.md §9), so tests find them by the name a screen reader reads.
   Capybara.enable_aria_label = true
@@ -57,7 +59,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     Selenium::WebDriver::Chrome::Service.driver_path = ENV["CHROMEDRIVER_PATH"]
   end
 
-  { chrome: DESKTOP, chrome_mobile: MOBILE }.each do |name, size|
+  { chrome: DESKTOP, chrome_mobile: MOBILE, chrome_tablet: TABLET }.each do |name, size|
     Capybara.register_driver :"#{name}_headless" do |app|
       Capybara::Selenium::Driver.new(app, browser: :chrome, options: browser_options(*size).tap { it.add_argument("--headless=new") })
     end

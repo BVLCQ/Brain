@@ -79,6 +79,10 @@ Consequences:
 | `↵` | open the item |
 | `Space` | select or unselect (batch accept in Revisão, proposals only; D-08) |
 
+A list starts on its first item. A filtered board starts on its first column with cards, the one it opens scrolled to,
+so between 900 and 1279 px, where the keys are on and the board still scrolls sideways, the selection never scrolls it
+back to the first column.
+
 ### On the focused item (examples; each page declares its own)
 
 | Key | Tarefas | Revisão | Planejamento |

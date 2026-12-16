@@ -1,5 +1,23 @@
 require "application_system_test_case"
 
+# Whether a column sits inside the board's visible part. The scroll runs when the board connects, so the check retries
+# until it lands.
+module BoardViewAssertions
+  private
+    def assert_in_board_view(selector)
+      page.document.synchronize do
+        inside = page.evaluate_script(<<~JS)
+          (() => {
+            const board = document.querySelector("[data-board]").getBoundingClientRect()
+            const column = document.querySelector(#{selector.to_json}).getBoundingClientRect()
+            return column.left >= board.left - 1 && column.right <= board.right + 1
+          })()
+        JS
+        raise Capybara::ExpectationNotMet, "#{selector} is off the board's visible part" unless inside
+      end
+    end
+end
+
 # Tarefas and a task's page in a real browser on the bakery (spec/04 §4, E-20, G-10; the owner's picks A of `tarefas`
 # and A of `tarefa`, with the timeline of D): the KPI strip as filters, the five columns side by side, the list view,
 # the keys that walk the board, a task's fields beside its provenance, sentence-case card titles (L-09) and axe in both
@@ -136,6 +154,8 @@ end
 # Tarefas at a phone's width (E-21): the board scrolls sideways inside itself, nothing runs off the page, no keys; a
 # task's page in one column.
 class TasksMobileTest < MobileSystemTestCase
+  include BoardViewAssertions
+
   setup do
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
@@ -191,21 +211,42 @@ class TasksMobileTest < MobileSystemTestCase
     alert = find("[data-filtered]").rect
     assert_operator alert.y, :>=, 0, "the filter's note stays on screen"
     assert_operator alert.y + alert.height, :<=, 844
+    assert_equal 0, page.evaluate_script("window.scrollY"), "the page itself did not move"
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, "nothing runs off the side"
   end
+end
 
-  private
-    # The scroll runs when the board connects, so the check retries until it lands.
-    def assert_in_board_view(selector)
-      page.document.synchronize do
-        inside = page.evaluate_script(<<~JS)
-          (() => {
-            const board = document.querySelector("[data-board]").getBoundingClientRect()
-            const column = document.querySelector(#{selector.to_json}).getBoundingClientRect()
-            return column.left >= board.left - 1 && column.right <= board.right + 1
-          })()
-        JS
-        raise Capybara::ExpectationNotMet, "#{selector} is off the board's visible part" unless inside
-      end
-    end
+# Between 900 and 1279 px (an iPad in landscape, whose Safari sends a Macintosh user agent) the board still scrolls
+# sideways and the keys are on, so navigable_list loads and selects a column when the board connects (issue #228).
+class TasksTabletTest < ApplicationSystemTestCase
+  include BoardViewAssertions
+
+  drive_at TABLET, :chrome_tablet
+
+  setup do
+    travel_to Time.utc(2026, 12, 14, 15)
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "opens a filtered board on the first column with matches, with the keys on" do
+    assert_operator page.evaluate_script("window.innerWidth"), :>=, 900, "the keys are on"
+    assert_operator page.evaluate_script("window.innerWidth"), :<, 1280, "the board scrolls sideways"
+
+    visit tasks_path
+    assert_selector "[data-column=depois][data-current-column]"
+    assert_equal 0, find("[data-board]").evaluate_script("this.scrollLeft"), "unfiltered, the board starts at its first column"
+
+    find("[data-kpi=bloqueadas]").click
+    assert_selector "[data-filtered=bloqueadas]"
+    assert_selector "[data-column=aguardando][data-current-column] [data-card=TASK-0902][data-selected]"
+    assert_no_selector "[data-column=depois][data-current-column]"
+
+    assert_in_board_view "[data-column=aguardando]"
+    assert_equal 0, page.evaluate_script("window.scrollY"), "the page itself did not move"
+
+    send_keys :arrow_left
+    assert_selector "[data-column=fazendo][data-current-column]"
+    assert_in_board_view "[data-column=fazendo]"
+  end
 end

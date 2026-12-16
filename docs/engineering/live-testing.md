@@ -69,12 +69,16 @@ A scenario is a JSON file in `test/evidence/` (committed, so evidence is reprodu
 script/evidence/capture test/evidence/review-queue.json --base http://127.0.0.1:3001 --head http://127.0.0.1:3002
 ```
 
-The two built-in viewports are:
+The built-in viewports are:
 
 | Name | Size |
 |---|---|
 | `desktop` | 1440×900 |
 | `mobile` | 390×844, touch, keys off |
+| `tablet` | 1024×768, keys on (an iPad in landscape, whose Safari sends a Macintosh user agent); for flows that change between 900 and 1279 px |
+
+`"video": true` records the flow at the scenario's first viewport; a list (`"video": ["mobile", "desktop"]`) records it
+at each of those viewports, in the first theme.
 
 | Step | Does |
 |---|---|
@@ -88,7 +92,7 @@ The two built-in viewports are:
 | `screenshot` | take a full-page screenshot, named after the step |
 | `wait_for` | wait for a selector or a live job's final state |
 
-- Output goes to `tmp/evidence/<name>/` as `{before|after}-{viewport}-{theme}-{shot}.png`, `flow-after-desktop.webm`
+- Output goes to `tmp/evidence/<name>/` as `{before|after}-{viewport}-{theme}-{shot}.png`, `flow-after-{viewport}.webm`
   and `report.json`, with every assertion and its result.
 - A failed assertion exits non-zero. Evidence of a broken flow is not evidence.
 

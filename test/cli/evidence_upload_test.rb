@@ -51,7 +51,7 @@ class EvidenceUploadTest < ActiveSupport::TestCase
   end
 
   test "lists a screen with only one side, and a file that is neither image nor video, as such" do
-    stub_listing_after(asset("after-mobile-dark-home.png", 5), asset("notes.log", 3))
+    stub_listing_after(asset("after-mobile-dark-home.png", 5), asset("after-tablet-light-board.png", 4), asset("notes.log", 3))
     stub_request(:post, /#{Regexp.escape(ASSETS)}\?name=/).to_return { |req| json(asset_for(req)) }
 
     status, out, err = run_upload("12", file("notes.log", "x"))
@@ -59,6 +59,7 @@ class EvidenceUploadTest < ActiveSupport::TestCase
     assert_equal 0, status, err
 
     assert_includes out, "| home · mobile · escuro | — | ![](http://forgejo.test/attachments/after-mobile-dark-home.png) |"
+    assert_includes out, "| board · tablet · claro | — | ![](http://forgejo.test/attachments/after-tablet-light-board.png) |"
     assert_includes out, "- [notes.log](http://forgejo.test/attachments/notes.log)"
   end
 
