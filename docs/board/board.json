@@ -2074,10 +2074,9 @@
       "route": "/configuracoes/conexoes",
       "access": "signed-in",
       "status": "planned",
-      "purpose": "The owner sees which outside connections exist: Google through the agent and GitHub.",
+      "purpose": "The owner sees which outside connections exist: Google through the agent.",
       "rules": [
-        "Brain never signs in to Google (ADR-0007).",
-        "GitHub via the \"Brain\" app device code."
+        "Brain never signs in to Google (ADR-0007)."
       ],
       "layout": [
         {
@@ -2088,8 +2087,7 @@
         {
           "kind": "cards",
           "items": [
-            "Google · pelo conector do agente · ferramentas: agenda ✓ drive ✓",
-            "GitHub · Conectar (código)"
+            "Google · pelo conector do agente · ferramentas: agenda ✓ drive ✓"
           ]
         }
       ]
@@ -2117,8 +2115,7 @@
             "Foco na agenda · desligada",
             "Exportações para o Drive · ligada",
             "Backup · ligada",
-            "Pastas de oportunidades · desligada",
-            "Sugestões (GitHub) · desligada"
+            "Pastas de oportunidades · desligada"
           ]
         }
       ]
@@ -2244,52 +2241,6 @@
           "kind": "button",
           "text": "ver changelog",
           "primary": false
-        }
-      ]
-    },
-    {
-      "id": "cfg-sugestoes",
-      "title": "Configurações · Sugestões",
-      "route": "/configuracoes/sugestoes",
-      "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner sends an idea or a bug to Brain's maintainers as a public issue, after a guard strips anything private.",
-      "rules": [
-        "Examples rewritten with the bakery demo before the guard runs (J-06).",
-        "Without GitHub connected: opens GitHub's prefilled form."
-      ],
-      "layout": [
-        {
-          "kind": "header",
-          "text": "Sugestões",
-          "items": [
-            "Nova"
-          ]
-        },
-        {
-          "kind": "select",
-          "text": "Tipo: sugestão / bug"
-        },
-        {
-          "kind": "field",
-          "text": "Texto"
-        },
-        {
-          "kind": "text",
-          "text": "Guarda: recusa nomes, e-mails, códigos internos… (tipo e linha, nunca o valor)"
-        },
-        {
-          "kind": "button",
-          "text": "Revisar envio",
-          "primary": true
-        },
-        {
-          "kind": "table",
-          "items": [
-            "FB",
-            "Estado",
-            "Issue"
-          ]
         }
       ]
     },

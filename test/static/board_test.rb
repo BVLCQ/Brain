@@ -78,6 +78,17 @@ class BoardTest < ActiveSupport::TestCase
     end
   end
 
+  test "the board has no feedback screen, Sugestões door or GitHub connection (P-07)" do
+    assert_nil @screens["cfg-sugestoes"], "P-07 removed Configurações › Sugestões"
+    @board.fetch("screens").each do |screen|
+      assert_no_match(%r{/configuracoes/sugestoes}, screen["route"].to_s, screen["id"])
+    end
+    assert_no_match(/Sugestões/, layout_text(@screens.fetch("cfg-portas")))
+    conexoes = @screens.fetch("cfg-conexoes")
+    assert_no_match(/GitHub/, [ conexoes["purpose"], *conexoes["rules"], layout_text(conexoes) ].join("\n"))
+    assert_includes layout_text(conexoes), "Google"
+  end
+
   test "the sign-in page is live on the board with its real route and pt-BR copy" do
     screen = @screens.fetch("entrar")
     text = layout_text(screen)
