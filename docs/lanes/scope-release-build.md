@@ -48,7 +48,7 @@ by a thin `release.yml`. Testable offline with Minitest like `script/deps-report
    every asset plus `SHA256SUMS` and `SIZES.json`, then `gh release edit --draft=false`. No cache of any kind
    (zizmor cache-poisoning in tag workflows).
 3. Tests (each fails before, passes after):
-   - `test/cli/release_test.rb`: version shape; version equals the constant; existing tag refused (fake git
+   - `test/cli/release_script_test.rb`: version shape; version equals the constant; existing tag refused (fake git
      runner); main not green refused (WebMock pending/failure/success); GitHub CI macOS or Install red refused;
      mirror wait and timeout line (injected clock); token never echoed; packaged paths include/exclude lists;
      three artifact names and unknown platform refused; `SHA256SUMS` verifies and a tampered file fails; sizes

@@ -10,7 +10,7 @@ load Rails.root.join("script/release").to_s
 # script/release tags a version on Forgejo once `main` is green, and builds, checksums and measures the per-platform
 # release tarballs (P8-01, ADR-0008). No real network: WebMock stands in for Forgejo's and GitHub's APIs, a fake git
 # runner for the remotes, and an injected clock for the wait on the mirror.
-class ReleaseTest < ActiveSupport::TestCase
+class ReleaseScriptTest < ActiveSupport::TestCase
   FORGEJO = "http://forgejo.test/api/v1"
   REPO = "apps/brain"
   TOKEN = "fj_secret_token_value"
