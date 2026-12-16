@@ -65,6 +65,21 @@ class DemoContentTest < ActiveSupport::TestCase
     assert_equal Task.count, Event.where(action: "task_opened").count
   end
 
+  # Issue #232: an original is captured at 10:00 of its day in the machine's zone, which at UTC+14 is the day before in
+  # UTC, so its processed event is dated in that zone too.
+  test "dates each processed original on its capture day in the machine's zone" do
+    zone = ActiveSupport::TimeZone["Pacific/Kiritimati"]
+    Current.set(zone:) { DemoContent.reset }
+
+    processed = Original.where(status: "processed").includes(:events)
+    assert_equal 4, processed.size
+    processed.each do |original|
+      captured_on = original.captured_at.in_time_zone(zone).to_date
+      assert_not_equal original.captured_at.utc.to_date, captured_on, "#{original.code} is captured on another day in UTC"
+      assert_equal captured_on, original.events.find_by!(action: "original_processed").occurred_on, original.code
+    end
+  end
+
   test "scales with generated tasks around the demo" do
     DemoContent.scale(20)
 

@@ -20,11 +20,13 @@ goes with every PR that changes what a person sees or does.
   calls Google: door tests use a fake agent runner ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)).
 - **Deterministic time.** Use `travel_to`, and never read the clock directly in code: use `Current.time` and
   `Current.today`, which follow the machine's zone (B-14). The suite runs in **two zones**, `UTC` and `Etc/GMT+3`, to
-  catch day-boundary bugs. A test that renders pages (every system test, and the integration page tests) includes
-  `MachineZone`, which pins `ENV["TZ"]` to the fixtures' zone, `America/Sao_Paulo`, and resets `Current`: a request
-  reads the machine's zone afresh, so `Current.zone` set in the test never reaches the page, while Capybara's server
-  is a thread of the test process and shares its `ENV`. `test/system/machine_zone_test.rb` guards it half an hour
-  before the fixtures' midnight; the system tests pass with `TZ=UTC`, `America/Sao_Paulo` and `Pacific/Kiritimati`.
+  catch day-boundary bugs. Any test that dates things in the machine's zone includes `MachineZone`, which pins
+  `ENV["TZ"]` to the fixtures' zone, `America/Sao_Paulo`, and resets `Current`. That covers the dated page tests
+  (every system test, and the integration page tests), and also tests that never render a page, such as the import's
+  (`test/import/import_v2_test.rb`). A request reads the machine's zone afresh, so `Current.zone` set in the test never
+  reaches the page, while Capybara's server is a thread of the test process and shares its `ENV`.
+  `test/system/machine_zone_test.rb` guards it half an hour before the fixtures' midnight; the system tests pass with
+  `TZ=UTC`, `America/Sao_Paulo` and `Pacific/Kiritimati`.
 - **Pages read as finished.** The integration page tests end with `assert_no_broken_text` (`test/test_helper.rb`).
   It fails on "translation missing" anywhere in the markup, and on `undefined` or `NaN` (case-sensitive, glued to a
   word or not) in what the page shows. What the page shows is its text and these attributes: `title`, `aria-label`,

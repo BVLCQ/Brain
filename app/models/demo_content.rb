@@ -202,7 +202,8 @@ class DemoContent
 
       as_agent do
         Artifact.write(original:, **attributes, prov: "observado")
-        original.process(prov: "observado", source: original.code, occurred_on: original.captured_at.to_date)
+        captured_on = original.captured_at.in_time_zone(Current.zone).to_date
+        original.process(prov: "observado", source: original.code, occurred_on: captured_on)
       end
     end
 
