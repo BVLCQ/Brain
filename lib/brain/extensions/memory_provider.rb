@@ -7,7 +7,9 @@ module Brain
     # - `recall(question, bank:, limit:)` answers Recollections from that bank;
     # - `store(documents, bank:)` keeps each Document in that bank, replacing the one with its id, and answers a Hash
     #   of document id → the operation id of queued work, or nil for a document already stored;
-    # - `status(ids, bank:)` answers a Hash of document id → one of STATES, for documents whose store was queued;
+    # - `status(queued, bank:)` answers a Hash of document id → one of STATES, for documents whose store was queued;
+    #   `queued` maps each id to the Document that store sent, and a bank holding another version of it is not done. A
+    #   nil Document (one removed or changed since) is done once the bank holds any version;
     # - `forget(id, bank:)` removes the document and what was drawn from it; a document the bank lacks is forgotten.
     #
     # A provider whose server does not answer raises Unavailable, and Memory::Sync stops and tries again later; any other

@@ -128,10 +128,14 @@ class Memory::Sync
       end
     end
 
-    # Each queued store the provider has finished is confirmed; a failed one is sent again after its wait.
+    # Each queued store the provider has finished is confirmed; a failed one is sent again after its wait. The provider
+    # checks each against the document the store sent, while the corpus still has it: an older copy in the bank is not
+    # that store done.
     def settle_queued
+      documents = corpus.documents.index_by { [ it.bank, it.id ] }
+
       @rows.values.select { it.state == "queued" }.group_by(&:bank).each do |bank, rows|
-        states = @provider.status(rows.map(&:document_id), bank:)
+        states = @provider.status(rows.to_h { [ it.document_id, sent_with(documents[[ bank, it.document_id ]], it) ] }, bank:)
 
         rows.each do |row|
           case states[row.document_id]
@@ -140,6 +144,11 @@ class Memory::Sync
           end
         end
       end
+    end
+
+    # The document as the row's store sent it, or nil once it was removed or changed since.
+    def sent_with(document, row)
+      document if document&.signature == row.signature
     end
 
     # A removed document is forgotten once its queued store, if any, has settled, and not before a failed forget's wait.

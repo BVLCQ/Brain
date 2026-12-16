@@ -5,8 +5,8 @@ module Hindsight
   #
   # The memory bank is created on first use with the settings P0-05 verified for embed mode (chunks, no observations);
   # P5-04 sets them for full mode. Retains to it are asynchronous: a store answers with its operation, and a document
-  # the bank holds is done, while one it lacks is pending as long as the bank has operations pending, and failed after.
-  # Knowledge is ingested at once.
+  # the bank holds as it was sent (its text and tags) is done, while one it lacks, or holds only in an older version, is
+  # pending as long as the bank has operations pending, and failed after. Knowledge is ingested at once.
   class Provider
     BANKS = { "memory" => "brain", "knowledge" => "brain-knowledge" }.freeze
     BANK_NAME = "Brain"
@@ -26,8 +26,8 @@ module Hindsight
         new.store(documents, bank:)
       end
 
-      def status(ids, bank:)
-        new.status(ids, bank:)
+      def status(queued, bank:)
+        new.status(queued, bank:)
       end
 
       def forget(id, bank:)
@@ -54,12 +54,12 @@ module Hindsight
       end
     end
 
-    def status(ids, bank:)
+    def status(queued, bank:)
       if bank == "knowledge"
-        ids.index_with { "done" }
+        queued.keys.index_with { "done" }
       else
         pending = reachable { @client.stats(BANKS.fetch(bank)) }["pending_operations"].to_i.positive?
-        ids.index_with { |id| held?(id) ? "done" : (pending ? "pending" : "failed") }
+        queued.to_h { |id, document| [ id, held?(id, document) ? "done" : (pending ? "pending" : "failed") ] }
       end
     end
 
@@ -116,8 +116,12 @@ module Hindsight
         reachable { @client.ingest_knowledge(bank, items) }
       end
 
-      def held?(id)
-        reachable { @client.document(BANKS.fetch("memory"), id) }.present?
+      # A store replaces the document under the same id, so an older copy is not the one sent: the bank holds what was
+      # sent only when its text and tags match. With no document to match, any copy will do.
+      def held?(id, document)
+        held = reachable { @client.document(BANKS.fetch("memory"), id) }
+
+        held.present? && (document.nil? || (held["original_text"] == document.content && Array(held["tags"]).sort == document.tags))
       end
 
       def reachable

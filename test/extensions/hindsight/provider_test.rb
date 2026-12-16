@@ -37,20 +37,34 @@ class Hindsight::ProviderTest < ActiveSupport::TestCase
 
     kept = @fake.knowledge_banks.dig("brain-knowledge", "SRC-0905")
     assert_equal [ manual.content, "SRC-0905.md" ], kept.values_at(:text, :filename)
-    assert_equal({ "SRC-0905" => "done" }, Hindsight::Provider.status([ "SRC-0905" ], bank: "knowledge"))
+    assert_equal({ "SRC-0905" => "done" }, Hindsight::Provider.status({ "SRC-0905" => manual }, bank: "knowledge"))
   end
 
   test "answers a queued retain pending while the bank works, done once held, failed once lost" do
     @fake.holding = true
     Hindsight::Provider.store([ decision ], bank: "memory")
-    assert_equal({ "DEC-0146" => "pending" }, Hindsight::Provider.status([ "DEC-0146" ], bank: "memory"))
+    assert_equal({ "DEC-0146" => "pending" }, Hindsight::Provider.status({ "DEC-0146" => decision }, bank: "memory"))
 
     @fake.settle
-    assert_equal({ "DEC-0146" => "done" }, Hindsight::Provider.status([ "DEC-0146" ], bank: "memory"))
+    assert_equal({ "DEC-0146" => "done" }, Hindsight::Provider.status({ "DEC-0146" => decision }, bank: "memory"))
 
     Hindsight::Provider.store([ win ], bank: "memory")
     @fake.drop
-    assert_equal({ "WIN-0146" => "failed" }, Hindsight::Provider.status([ "WIN-0146" ], bank: "memory"))
+    assert_equal({ "WIN-0146" => "failed" }, Hindsight::Provider.status({ "WIN-0146" => win }, bank: "memory"))
+  end
+
+  test "answers a queued edit pending, then failed, while the bank holds only the older copy" do
+    Hindsight::Provider.store([ decision ], bank: "memory")
+    edited = decision.with(content: "Usar só o forno a lenha.", tags: %w[ tipo:decisao ])
+
+    @fake.holding = true
+    Hindsight::Provider.store([ edited ], bank: "memory")
+    assert_equal({ "DEC-0146" => "pending" }, Hindsight::Provider.status({ "DEC-0146" => edited }, bank: "memory"))
+    assert_equal({ "DEC-0146" => "done" }, Hindsight::Provider.status({ "DEC-0146" => nil }, bank: "memory"), "any copy, with nothing to match")
+
+    @fake.drop
+    assert_equal({ "DEC-0146" => "failed" }, Hindsight::Provider.status({ "DEC-0146" => edited }, bank: "memory"))
+    assert_equal({ "DEC-0146" => "done" }, Hindsight::Provider.status({ "DEC-0146" => decision }, bank: "memory"))
   end
 
   test "recalls each bank with its label and the code it cites, up to the limit" do

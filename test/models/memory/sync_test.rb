@@ -127,6 +127,33 @@ class Memory::SyncTest < ActiveSupport::TestCase
     end
   end
 
+  test "sends an edited document again, after a wait, when its queued store failed while the bank kept the older copy" do
+    sync
+    acting_as(:owner) { decisions(:vespera_natal).update!(rationale: "Os padeiros passam a noite com as famílias.") }
+    @fake.holding = true
+    sync
+
+    still = sync
+    assert_equal [ 0, "queued" ], [ still.confirmed, Memory::Document.find_by!(document_id: "DEC-0903").state ], "the older copy is not this store"
+
+    @fake.drop
+    @fake.holding = false
+    sync
+    failed = Memory::Document.find_by!(document_id: "DEC-0903")
+    assert_equal [ "failed", 1 ], [ failed.state, failed.attempts ]
+    assert_not_includes @fake.banks.dig("brain", :documents, "DEC-0903", :text), "Os padeiros passam a noite"
+    WebMock.reset_executed_requests!
+
+    travel 61.seconds do
+      sync
+      assert_requested :post, MEMORY, times: 1 do |request|
+        JSON.parse(request.body)["items"].map { it["document_id"] } == %w[ DEC-0903 ]
+      end
+      assert_includes @fake.banks.dig("brain", :documents, "DEC-0903", :text), "Os padeiros passam a noite"
+      assert_equal 1, sync.confirmed
+    end
+  end
+
   test "stops when the server does not answer, and waits longer after each try" do
     stub_request(:any, FakeHindsight::ROOT).to_raise(Errno::ECONNREFUSED)
 
