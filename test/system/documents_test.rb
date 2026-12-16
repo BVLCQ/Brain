@@ -55,7 +55,12 @@ class DocumentsTest < ApplicationSystemTestCase
     click_button "Mostrar na pasta"
     assert_selector "#toasts .alert", text: "A pasta abriu com SRC-0901."
 
+    # The key's answer is the same page with the same toast, so the page is marked first: the answer's page replaces the
+    # marked body, and only then is the second launch sure to have run (issue #227).
+    execute_script "document.body.dataset.answered = 'click'"
+    assert_selector "body[data-answered=click]"
     find("body").send_keys("p")
+    assert_no_selector "body[data-answered=click]"
     assert_selector "#toasts .alert", count: 1, text: "A pasta abriu com SRC-0901."
     assert_equal [ Original::InFolder.new(originals(:reuniao_obra)).command ] * 2, @launched
   end
