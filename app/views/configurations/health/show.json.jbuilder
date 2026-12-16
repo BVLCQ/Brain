@@ -1,7 +1,6 @@
-# `brain health --json` and `brain_health` (B-07, spec/03 §4-5): the same checks as the page, in the envelope of spec/03 §2.
+# `brain health --json` and `brain_health` (B-07, spec/03 §4-5): the same checks as the page, inside the envelope of spec/03 §2 (layouts/command).
 problems = @report.problems
 
-json.ok true
 json.data do
   json.checks @report.findings do |finding|
     json.check finding.check

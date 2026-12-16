@@ -110,6 +110,9 @@ Rails.application.routes.draw do
   # The jump menu's results (⌘K, E-04), which the dialog asks for as the owner types.
   resource :jump, only: :show, path: "ir-para"
 
+  # The command catalog (spec/03 §1): what the CLI, MCP and the agent skill read to know every command.
+  resources :commands, only: :index
+
   resources :command_probes, only: %i[ index create ]
   match "/mcp", to: BrainMcp::Endpoint, via: :all
 

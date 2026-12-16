@@ -9,7 +9,8 @@ class Current < ActiveSupport::CurrentAttributes
 
   # `undoing` is the event Event#undo is undoing: each event its inverse records points back at it (ADR-0001 §5).
   # `command` is the extension command running now (Brain::Extensions.run): an extension writes only inside one (R5).
-  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command
+  # `scopes` are the verified token's, for a request an agent makes (F-03): the command layer reads them, nothing else.
+  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes
 
   def actor_kind
     super || ACTOR_KIND_OF_PRESENCE[presence]

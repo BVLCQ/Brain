@@ -34,6 +34,7 @@ module RoutePages
     "sessions#create" => "opens the owner's session from the launcher's one-time code, then redirects; no page",
     "dev/sessions#create" => "signs the demo owner in (development and test only), then redirects; no page",
     "styleguides#show" => "the development-only styleguide, outside the owner's pages; styleguide_test checks it in both themes",
+    "commands#index" => "the command catalog (ADR-0002): JSON for agents, which answers an HTML request 406",
     "command_probes#index" => "the command layer's JSON face for agents (ADR-0002), not a page",
     "documents/downloads#show" => "sends an original's file as an attachment, not a page",
     "offline#show" => "the service worker's page while the service is down: no session, no shell, no keys; installable_app_test covers it",

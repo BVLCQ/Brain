@@ -29,6 +29,28 @@ class UndoDeclaredTest < ActiveSupport::TestCase
     assert_empty stale
   end
 
+  # The same rule for the commands (spec/03 §1, R11, D-07): a command that writes names its inverse, a command of the
+  # catalog, or says why it has none. Declaration refuses one that does neither; this reads the catalog as served. P3-05
+  # adds the link to the model's `acts`, and P3-16 the round trip through `Event#undo` for every inverse.
+  test "declares, for every command that writes, an inverse that is a command that writes, or why it has none" do
+    entries = Brain::Commands::Catalog.entries.reject { it.kind == "read" }
+    names = entries.map(&:name)
+
+    assert_not_empty entries
+    entries.each do |entry|
+      assert_equal 1, [ entry.inverse, entry.irreversible ].count(&:present?), "#{entry.name}: an inverse, or why not, and not both"
+      assert_includes names, entry.inverse, "#{entry.name}: its inverse is not a command that writes" if entry.inverse
+      assert_not_equal entry.name, entry.inverse, entry.name
+    end
+  end
+
+  test "declares no inverse for a command that only reads" do
+    Brain::Commands::Catalog.entries.select { it.kind == "read" }.each do |entry|
+      assert_nil entry.inverse, entry.name
+      assert_nil entry.irreversible, entry.name
+    end
+  end
+
   test "reads the verbs from the source, those recorded through a helper included" do
     assert_includes recorded, [ Task, "closed" ]
     assert_includes recorded, [ Task, "due_confirmed" ]

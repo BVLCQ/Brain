@@ -17,16 +17,28 @@ module Authentication
       skip_before_action :require_owner_presence, **options
     end
 
-    # The command layer's JSON face (ADR-0002): an action an agent calls with its token, which checks the token's scopes
-    # itself. Until each command declares its presences (P3-01), an action opens to agents only by saying so here.
+    # An action an agent calls with its token. A command opens its action itself (`command`, Commandable), and checks
+    # the token's scope and voice; this is the lower door, for an action that has not declared a command and checks the
+    # scopes itself.
     def allow_agent_access(**options)
       skip_before_action :require_owner_presence, **options
     end
   end
 
   private
+    # A bearer token on the JSON face decides who the request is, and the session cookie is ignored (L-02): an agent
+    # that shares the owner's cookie jar speaks as the agent, never as the owner, and a token that does not verify is a
+    # request with no one, not a fall back to the cookie.
     def require_authentication
-      resume_owner_session || authenticate_by_token || start_preview_session || request_authentication
+      if bearer_presented?
+        authenticate_by_token || request_authentication
+      else
+        resume_owner_session || start_preview_session || request_authentication
+      end
+    end
+
+    def bearer_presented?
+      request.format.json? && Brain::BearerAuth.extract_bearer(request.authorization).present?
     end
 
     def resume_owner_session
@@ -35,10 +47,14 @@ module Authentication
       end
     end
 
-    # The command layer's JSON face answers agents (ADR-0002); its actions check the token's scopes themselves.
+    # The command layer's JSON face answers agents (ADR-0002). The token gives the request its presence and its scopes
+    # (L-02); a declared command checks them (Commandable), and any other action refuses the presence below.
     def authenticate_by_token
-      if request.format.json? && (token = Brain::BearerAuth.extract_bearer(request.authorization))
-        Brain::BearerAuth.verify(token)
+      raw = Brain::BearerAuth.extract_bearer(request.authorization)
+
+      Brain::BearerAuth.verify(raw).tap do |token|
+        Current.presence = Brain::BearerAuth.presence_of(raw)
+        Current.scopes = token.scopes
       end
     rescue MCP::Server::OAuth::InvalidTokenError
       nil

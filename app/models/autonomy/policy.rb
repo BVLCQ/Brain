@@ -29,10 +29,15 @@ class Autonomy::Policy
   }.freeze
 
   class << self
+    # What the table says for the kind and voice: :allowed, :hard_signal, :verdict, or the refusal code.
+    def cell(kind, voice)
+      TABLE.fetch(kind.to_s).fetch(voice.to_s, "forbidden_presence")
+    end
+
     # nil when allowed, else the F-06 code of the refusal. `evidence` is an Evidence kind, or nil for none; `verdict` is
     # true only with a decider's yes attached to a verb that declares it (Eventable).
     def refusal(kind, voice:, evidence: nil, verdict: false)
-      case cell = TABLE.fetch(kind.to_s).fetch(voice.to_s, "forbidden_presence")
+      case cell = cell(kind, voice)
       when :allowed then nil
       when :hard_signal then "gate_required" unless Evidence::KINDS.include?(evidence.to_s)
       when :verdict then "gate_required" unless verdict == true
@@ -46,6 +51,15 @@ class Autonomy::Policy
 
       if (code = refusal(kind, voice:, evidence:, verdict:))
         raise Brain::Error.for(code), refusal_message(kind, voice, action)
+      end
+    end
+
+    # Raises the refusal no request could lift for whoever speaks now, and nothing else: a cell that waits on evidence
+    # or a decider's yes is the model's to judge (Eventable#track_event), once it knows them. A controller calls this
+    # before it reads anything.
+    def authorize_voice(kind, action:)
+      if (code = cell(kind, Current.voice)).is_a?(String)
+        raise Brain::Error.for(code), refusal_message(kind, Current.voice, action)
       end
     end
 

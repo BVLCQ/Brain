@@ -54,3 +54,29 @@ the OAuth work in Fizzy's repository).
   and Phase 4 measures it.
 - The API is local-only (bound to loopback) and does not need versioning in 3.0. If the team hub ever calls Brain,
   that is a new ADR.
+
+## Amendment: how P3-01 built it (2026-12-16)
+
+Interpretations of F-01, F-02, F-06, D-06 and D-07 made while building the catalog. The owner may overrule any of them.
+
+1. **A declaration states what nothing else knows.** The command's name, its kind (`read`, or one of
+   [ADR-0003](0003-autonomy-approvals-and-undo.md)'s classes), its gate, its inverse or why it has none, its params, an
+   example and whether the HTML face has a control. The verb and path come from the routes, the summary from the locale,
+   and **who may call it comes from `Autonomy::Policy`**, the one place that rule lives. The catalog shows the policy's
+   row for the kind, so a declaration never lists presences by hand and cannot drift from the model's checks.
+2. **The controller refuses only what is certain.** The concern raises the refusals the policy's table makes for the
+   voice whatever else the request brings (`forbidden_presence`, `gate_required`). A cell that waits for evidence or a
+   decider's yes is left to `track_event`, which knows them, so the rule is never encoded twice.
+3. **A `quote` counts only from a token with the `relay` scope** (D-06). Any other token's `quote` is dropped, so a
+   write token cannot promote itself to the owner's relay. A token with `relay` but not `write` still cannot change
+   anything: a scope is never implied by another.
+4. **A token's presence is the token's** (L-02). Until P4-01 mints tokens per harness and per Auto-sync run, the only
+   tokens are the environment's, which speak as `agent`; `Brain::BearerAuth` takes an optional `presence` so the
+   `unattended` rows of the presence table can be exercised.
+5. **The envelope is a layout.** A command's jbuilder writes `data`, `summary` and, when it has them, `breadcrumbs` and
+   `warnings`; `layouts/command.json.jbuilder` adds `ok`. A refusal is one template, `commands/error`.
+6. **Params are validated with `json_schemer`**, the library the `mcp` gem already ships, against the schema the
+   declaration generates; the JSON face refuses an unknown or mistyped param as `usage`, which is how a derived field
+   sent as input is caught.
+7. **Writes that are not commands yet are counted, not hidden.** The parity test lists the owner's existing writes with
+   no JSON face; each Phase 3 task that declares one takes it off the list, and a new write that is neither fails.

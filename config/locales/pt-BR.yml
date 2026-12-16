@@ -15,6 +15,18 @@ pt-BR:
       forbidden_presence: "Esta presença não pode fazer isso."
       gate_required: "Precisa da aprovação do dono."
       door_closed: "Esta porta está fechada ou o destino não é permitido."
+      json_malformed: "O corpo do pedido não é um JSON válido."
+      scope_required: "Esta conexão não tem o escopo %{needed}."
+      quote_text: "A citação (quote) é o texto das palavras do dono."
+      params_object: "Os parâmetros precisam ser um objeto."
+      param_missing: "Falta o parâmetro %{field}."
+      param_unknown: "O parâmetro %{field} não existe neste comando, ou o Brain o calcula sozinho."
+      param_type: "O parâmetro %{field} precisa ser do tipo %{type}."
+      param_enum: "O parâmetro %{field} precisa ser um destes: %{values}."
+      param_date: "O parâmetro %{field} precisa ser uma data no formato AAAA-MM-DD."
+      param_too_long: "O parâmetro %{field} passa de %{max} caracteres."
+      params_in_query: "Este comando recebe os parâmetros no corpo do pedido, não na URL (%{field})."
+      params_in_body: "Este comando lê os parâmetros da URL e não aceita corpo."
   pwa:
     name: "Brain 3"
     description: "Seu segundo cérebro, neste computador."
@@ -1747,6 +1759,26 @@ pt-BR:
       extension: "uma extensão"
       narrative: "um resumo"
       other: "um registro"
+  commands:
+    index:
+      summary:
+        zero: "Nenhum comando no catálogo."
+        one: "1 comando no catálogo."
+        other: "%{count} comandos no catálogo."
+    irreversible:
+      probes:
+        create: "a sonda só vive na memória do servidor: não há o que desfazer"
+    no_ui:
+      commands:
+        list: "o catálogo é para agentes: não tem página"
+    summaries:
+      commands:
+        list: "Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer."
+      health:
+        checks: "Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma."
+      probes:
+        list: "Lista os itens da sonda de comandos."
+        create: "Registra um item na sonda de comandos."
   command_probes:
     title: "Sonda de comandos"
     subtitle: "Mesma ação do controlador respondendo HTML, JSON, CLI e MCP."
@@ -1762,8 +1794,6 @@ pt-BR:
       created: "Item %{code} registrado: %{title}."
     errors:
       blank_title: "O título é obrigatório."
-      unauthorized: "Autenticação obrigatória."
-      forbidden_write: "Este token não tem permissão de escrita."
   settings:
     levels:
       erro: "erro"

@@ -1,0 +1,219 @@
+# The command layer's controller side (spec/03, ADR-0002): an action declares itself a command, and answers its JSON
+# face in the one envelope, with the one error mapping.
+#
+#   command "probes.create", on: :create, kind: :fact, irreversible: "…", params: { title: { type: :string, required: true } },
+#     scope: :command_probe, example: { title: "Conferir o forno" }, ui: true
+#
+# A declared action is open to agents (a token on the JSON face), and before it reads anything the concern checks, in
+# this order: the token's scope (`read` to read, `write` to change), the voice the request speaks with (Autonomy::Policy,
+# the one place that rule lives; only the refusals nothing in the request could lift are raised here, the rest wait for
+# the model's `track_event`), and the params against the declared JSON Schema. An undeclared action stays the owner's
+# alone (Authentication).
+#
+# The voice comes from the token, never from input (L-02), with one exception that is the point of `relay`: a token with
+# the `relay` scope may pass the owner's words as `quote`, and then speaks as the owner's relay (D-06, D-07). A `quote`
+# from a token without that scope is dropped, so a write token cannot promote itself.
+module Commandable
+  extend ActiveSupport::Concern
+
+  # Not a param of any command: the owner's words an agent relays, read before the schema sees the rest.
+  RESERVED = %w[ quote ].freeze
+
+  included do
+    class_attribute :command_declarations, instance_accessor: false, default: {}.freeze
+
+    before_action :authorize_command, if: :command?
+
+    rescue_from Brain::Error, with: :render_error
+    rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+    rescue_from ActionController::ParameterMissing, with: :render_param_missing
+    rescue_from ActiveRecord::RecordInvalid, with: :render_record_invalid
+  end
+
+  class_methods do
+    # Declares the command an action is (see Brain::Commands::Declaration for the options), and opens the action to agents.
+    def command(name, on:, **options)
+      declaration = Brain::Commands::Declaration.build(name, controller_path:, action: on, **options)
+      self.command_declarations = command_declarations.merge(on.to_s => declaration).freeze
+      allow_agent_access only: on
+    end
+  end
+
+  private
+    # An agent's call is verified by its token, which a form's authenticity token cannot be (Rails runs this check
+    # first). Only a declared action's JSON face takes it: any other write by a token meets the CSRF check (spec/01 §8).
+    def verified_request?
+      super || (command? && request.format.json? && bearer_token.present?)
+    end
+
+    # Rails wraps a flat JSON body under a key of its own, which the schema would judge as a second copy of the params;
+    # a command wraps what it has judged itself, under its scope (check_params).
+    def _wrapper_enabled?
+      super && !command?
+    end
+
+    # A malformed JSON body fails while the params are read, before any callback can answer it.
+    def process_action(*)
+      super
+    rescue ActionDispatch::Http::Parameters::ParseError
+      request.format.json? ? render_error(Brain::Error::Usage.new(I18n.t("brain.errors.json_malformed"))) : raise
+    end
+
+    def declared_command
+      self.class.command_declarations[action_name]
+    end
+
+    def command? = declared_command.present?
+
+    def authorize_command
+      declaration = declared_command
+
+      unless Current.presence == "owner"
+        require_scope declaration
+        Current.quote = relayed_quote if Current.scopes.to_a.include?("relay")
+      end
+
+      Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name) unless declaration.read?
+      check_params declaration if request.format.json?
+    end
+
+    def require_scope(declaration)
+      unless Current.scopes.to_a.include?(declaration.required_scope)
+        raise Brain::Error::ForbiddenPresence, I18n.t("brain.errors.scope_required", needed: declaration.required_scope)
+      end
+    end
+
+    def relayed_quote
+      quote = request.request_parameters["quote"]
+      raise Brain::Error::Usage.new(I18n.t("brain.errors.quote_text"), field: "quote") unless quote.nil? || quote.is_a?(String)
+
+      quote.presence
+    end
+
+    # The declared params, judged as the action will read them: `params`, which merges the query and the body, and the
+    # query wins at the top level. So a command takes its params from one place only (a GET's query, else the body) and
+    # refuses the other, and a schema that judged one place would let the other carry what it forbids (a derived field,
+    # a second copy of the scope key). They come flat, as the CLI sends them, or nested under the scope key, as a form
+    # does, with nothing beside it.
+    def check_params(declaration)
+      refuse_second_source
+      given = given_params
+      given = unwrapped(declaration, given) unless query_only?
+
+      error = JSONSchemer.schema(declaration.schema).validate(coerce(declaration, given)).first
+      raise Brain::Error::Usage.new(params_message(error), field: params_field(error)) if error
+
+      # What Rails' parameter wrapper would add for a flat body, under the scope key the action reads (see _wrapper_enabled?).
+      params[declaration.scope] = given if declaration.scope && !query_only? && !params.key?(declaration.scope)
+    end
+
+    # What the action reads of `params`: the request's own, without Rails' routing keys and the path's.
+    def given_params
+      given = params.to_unsafe_h.except("controller", "action", "format", *request.path_parameters.keys.map(&:to_s))
+      raise Brain::Error::Usage.new(I18n.t("brain.errors.params_object")) if given.key?("_json")
+
+      query_only? ? given : given.except(*RESERVED)
+    end
+
+    # A GET has no body, and any other command has no query: the second place is refused, naming the first key in it.
+    def refuse_second_source
+      if query_only?
+        raise Brain::Error::Usage.new(I18n.t("brain.errors.params_in_body")) if request.raw_post.present?
+      elsif (key = request.query_parameters.except("format").keys.first)
+        raise Brain::Error::Usage.new(I18n.t("brain.errors.params_in_query", field: key), field: key)
+      end
+    end
+
+    def unwrapped(declaration, given)
+      scope = declaration.scope
+      return given unless scope && given.key?(scope)
+
+      if (key = given.keys.find { it != scope })
+        raise Brain::Error::Usage.new(I18n.t("brain.errors.param_unknown", field: key), field: key)
+      end
+      raise Brain::Error::Usage.new(I18n.t("brain.errors.params_object"), field: scope) unless given[scope].is_a?(Hash)
+
+      given[scope]
+    end
+
+    # A query string carries text only, so a GET's integers and booleans are read from it before the schema judges them.
+    def coerce(declaration, given)
+      return given unless query_only?
+
+      given.to_h { |key, value| [ key, coerced(declaration.params.dig(key, :type), value) ] }
+    end
+
+    def coerced(type, value)
+      case type
+      when :integer then value.to_s.match?(/\A-?\d+\z/) ? value.to_i : value
+      when :number then Float(value, exception: false) || value
+      when :boolean then { "true" => true, "false" => false }.fetch(value.to_s, value)
+      else value
+      end
+    end
+
+    def params_field(error)
+      error.dig("details", "missing_keys")&.first || error["data_pointer"].delete_prefix("/").presence
+    end
+
+    def params_message(error)
+      field = params_field(error)
+
+      case error["type"]
+      when "required" then I18n.t("brain.errors.param_missing", field:)
+      when "schema" then I18n.t("brain.errors.param_unknown", field:)
+      when "enum" then I18n.t("brain.errors.param_enum", field:, values: error["schema"]["enum"].to_sentence(two_words_connector: " ou ", last_word_connector: " ou "))
+      when "format" then I18n.t("brain.errors.param_date", field:)
+      when "maxLength" then I18n.t("brain.errors.param_too_long", field:, max: error["schema"]["maxLength"])
+      else I18n.t("brain.errors.param_type", field:, type: error["schema"]["type"])
+      end
+    end
+
+    # A GET, or the HEAD that is routed like it, carries its params in the query and has no body to relay a quote in.
+    def query_only?
+      request.get? || request.head?
+    end
+
+    # The bearer token of the request, when it is one Brain issued.
+    def bearer_token
+      Brain::BearerAuth.verify(Brain::BearerAuth.extract_bearer(request.authorization))
+    rescue MCP::Server::OAuth::InvalidTokenError
+      nil
+    end
+
+    # What Rails raises, in F-06's terms on the JSON face; the HTML face keeps what Rails does with it (a 404 page).
+    def render_not_found(exception)
+      refuse_json exception, Brain::Error::NotFound.new
+    end
+
+    def render_param_missing(exception)
+      refuse_json exception, Brain::Error::Usage.new(I18n.t("brain.errors.param_missing", field: exception.param), field: exception.param.to_s)
+    end
+
+    def render_record_invalid(exception)
+      errors = exception.record.errors
+      refuse_json exception, Brain::Error::Validation.new(errors.full_messages.to_sentence, field: errors.attribute_names.first.to_s)
+    end
+
+    def refuse_json(exception, error)
+      request.format.json? ? render_error(error) : raise(exception)
+    end
+
+    # Every refusal has one shape (F-06). The HTML face keeps what Rails does with an exception.
+    def render_error(error)
+      if request.format.json?
+        render "commands/error", formats: :json, layout: false, locals: { error: }, status: error.status
+      else
+        raise error
+      end
+    end
+
+    # A JSON action that renders nothing renders its jbuilder inside the envelope (layouts/command.json.jbuilder).
+    def default_render(*)
+      if command? && request.format.json?
+        render(layout: "command")
+      else
+        super
+      end
+    end
+end

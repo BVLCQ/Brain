@@ -70,3 +70,7 @@ group :test do
 end
 
 gem "mcp", "~> 1.12"
+
+# The command catalog's params are JSON Schemas (spec/03 §1), and the command layer judges each call against its own.
+# The mcp gem already depends on it, so this names a dependency the app now uses directly, and adds nothing to install.
+gem "json_schemer", "~> 2.4"

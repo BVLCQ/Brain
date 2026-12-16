@@ -11,18 +11,39 @@ One command layer with three faces (F-01). The design and its reasons are in
 - Every action answers `format.html` (the UI) and `format.json` (the CLI, MCP and tests). The two formats share the
   same strong params, the same presence and gate checks, and the same model call.
 - A command name is `<area>.<verb>` (`tasks.close`, `planning.goals.create`, `memory.recall`). It is declared once,
-  next to the controller action, with:
-  - a one-line summary (from the locale);
-  - the params' JSON Schema, generated from the permitted params plus a small type map;
-  - the presence classes allowed ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md));
+  next to the controller action (`command "tasks.close", on: :create, kind: :autonomous, …`,
+  `app/controllers/concerns/commandable.rb`), with:
+  - a one-line summary (from the locale, `commands.summaries.<area>.<verb>`);
+  - the params' JSON Schema, generated from the params it lists (`name: :type` or `name: { type:, required:, enum: }`,
+    over a small type map: `string`, `integer`, `number`, `boolean`, `date`, `strings`, `object`) and strict: a param
+    it does not list, such as a derived field, is refused as `usage`. A text param is at most 10 000 characters unless it
+    says `max:`, so a megabyte title is `usage` too. The call is judged as the action will read it: the params come from
+    one place (a GET's query, else the body), a GET with a body or any other command with a query string (but
+    `format`) is `usage`, and a body is flat or nested under the command's scope key with nothing beside it;
+  - its kind: `read`, or the class of [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) (`fact`, `autonomous`,
+    `owner_act`, `door`, `approval`). **Who may call it is not declared: it is `Autonomy::Policy`'s row for the kind**,
+    which the catalog shows as `presence`;
   - the gate kind (`none`, `confirm`, `exact_payload`, `structural`, `reason`, `typed_consent`);
-  - the inverse command (for undo), or `irreversible: "<reason>"`;
+  - the inverse command (for undo), or `irreversible: true` with its reason in the locale (`commands.irreversible.<name>`); a command that writes declares exactly one (R11),
+    and one that only reads, neither;
   - its owner: `core`, or the extension that registered it ([`11`](11-extensions.md) §3);
-  - an example.
-- `GET /commands.json` returns the full catalog: name, method, path, schema, presence, gate, inverse, summary and
-  example. It is the single source for the CLI, the MCP `describe` action and the agent skill.
+  - an example: the params of a valid call;
+  - `ui`: `true` when the HTML face has a control for it, else `false` with the reason in the locale
+    (`commands.no_ui.<name>`); the catalog shows the reason.
+  The declaration opens its action to agents (§3); an action without one stays the owner's.
+- `GET /commands.json` returns the full catalog, built from the controllers and the routes each time, so it cannot drift
+  from either. Each entry is `name`, `owner`, `method`, `path` (the JSON face is the path with `.json`, or `Accept`),
+  `summary`, `kind`, `gate`, `requires` (the token scope: `read` or `write`), `presence` (by voice, below), `schema`,
+  `inverse`, `irreversible`, `example` and `ui`. It is the single source for the CLI, the MCP `describe` action and the
+  agent skill. `presence` gives, for `owner`, `relay`, `agent` and `unattended`, one of: `allowed`; `hard_signal`
+  (allowed on an Evidence of a hard-signal kind, D-01); `verdict` (allowed with a decider's yes, G-08); or the F-06 code
+  that refuses it.
 
 ## 2. JSON shapes
+
+The envelope is a jbuilder layout (`layouts/command.json.jbuilder`): an action's own template writes `data`, `summary`
+and, when it has them, `breadcrumbs` and `warnings`, and the layout puts `ok: true` first. A refusal is the template
+`commands/error`.
 
 Success:
 
@@ -56,10 +77,18 @@ Error. HTTP status 4xx, and the CLI exit code follows `error.code`:
 
 Messages are PT-BR and come from the locale. Brain 2's texts are kept unless they mention a command line (L-07).
 
+The controller concern maps the errors Rails raises to the same codes on the JSON face: a record not found is
+`not_found`, a missing param `usage` (with the `field`), a record that fails validation `validation` (with the first
+`field`), and a body that is not JSON `usage`. The HTML face keeps what Rails does with each. A request with no session
+and no valid token answers 401 `unauthorized`, which is outside F-06's table because it is not a refusal of a command:
+it says who to be. Phase 4 decides the CLI's exit code for it.
+
 ## 3. Authentication and presence
 
 - **Owner** uses the session cookie ([`01`](01-architecture.md) §8).
-- **Agent and CLI** use `Authorization: Bearer <token>`, on the JSON face only. An action that has not opened itself
+- **Agent and CLI** use `Authorization: Bearer <token>`, on the JSON face only. When one is sent it decides who speaks:
+  the session cookie beside it is ignored, a token that does not verify is `401` (never the cookie's owner), and the
+  CSRF check is skipped only for a verified token on a declared action. An action that has not opened itself
   to agents is the owner's, and refuses any token before it reads anything: a read with `forbidden_presence`, and a
   write with the CSRF check's 422, which runs first ([`01`](01-architecture.md) §8). That 422 is Rails's own body
   (`{"status":422,"error":"Unprocessable Content"}` on the JSON face in production, where detailed exceptions are
@@ -68,8 +97,13 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
   - Tokens are minted per harness on Configurações › Agentes › Conectar, or with `brain auth login`. That command
     opens the browser, the owner clicks "Autorizar", and the token comes back over a loopback redirect.
   - The scopes are `read` (default), `write` (opt-in per connection, F-03) and `relay` (may relay owner acts and
-    approvals with `quote`, D-06; on by default for the owner's own harnesses, and the owner can turn it off).
-- **Auto-sync** gets a token per run, with presence `unattended`, which expires when the run ends.
+    approvals with `quote`, D-06; on by default for the owner's own harnesses, and the owner can turn it off). A scope
+    is never implied by another: a command that reads needs `read`, one that changes anything needs `write`, and a
+    call is a relay only when its token has `relay`; the `quote` of any other token is dropped. Without the scope the
+    answer is `forbidden_presence`. A `quote` travels in the body of a write.
+- **Auto-sync** gets a token per run, with presence `unattended`, which expires when the run ends. The token, never
+  the request, gives the presence (L-02); until P4-01 mints them, the only tokens are the environment's, which speak as
+  `agent`.
 - **Relaying the owner** (D-06, D-07). A class-3 or class-4 command called with a `relay` token must carry
   `quote` (the owner's words, verbatim). The approval records `via: cli | mcp` and the quote. Without a quote it
   answers `gate_required`. An `unattended` token always gets `forbidden_presence`.
@@ -150,9 +184,15 @@ the owner's open pages through Turbo Streams, and the activity drawer shows "age
 
 ## 7. Tests (M-02)
 
-- **Catalog parity.** Every command has a route, an HTML control (or `ui: false` with a reason), a JSON success on
-  demo fixtures, a CLI resolution (`--dry-run`) and an MCP `describe` entry with the same schema.
-- **Contract snapshots.** The JSON Schemas of the catalog are snapshotted, so a change shows up in the diff.
+- **Catalog parity.** Every command has a route, an HTML control (or a `ui` reason), a JSON success on
+  demo fixtures, a CLI resolution (`--dry-run`) and an MCP `describe` entry with the same schema. The writes the owner's
+  pages make before they are commands are listed (`CatalogParityTest::NOT_YET_COMMANDS`), so a write that is neither
+  fails the test; each Phase 3 task takes its own off.
+- **Undo declared.** Every command that writes names an inverse that is a command, or why it has none
+  (`test/static/undo_declared_test.rb`, with the model's verbs).
+- **Contract snapshots.** The catalog is snapshotted whole (`test/snapshots/command_catalog.json`), so a change to a
+  command's path, schema, presence, gate, inverse, summary or example shows up in the diff.
+  `bin/rails commands:snapshot` rewrites it.
 - **Presence table.** Every command × presence (`owner`, `agent` without `relay`, `agent` with `relay` and `quote`,
   `unattended`) gives the allowed or refused result its class says. Its rows for the extension actor (an extension
   acting for itself under each presence, [`11`](11-extensions.md) §5.4) are in

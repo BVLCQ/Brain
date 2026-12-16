@@ -1,0 +1,83 @@
+module Brain
+  module Commands
+    # What a controller action says about itself (spec/03 §1). Everything else a catalog entry shows comes from
+    # somewhere that already knows it: the verb and path from the routes, who may call it from Autonomy::Policy, the
+    # summary from the locale.
+    #
+    # `params` is a hash of name => type (`:string`) or name => { type:, required:, enum: }, the small type map the
+    # JSON Schema is generated from; `scope` is the key an HTML form nests them under (`command_probe[title]`).
+    # `irreversible` is true for a write with no inverse, and its reason is `commands.irreversible.<name>` in the locale;
+    # `ui` is true when the HTML face has a control for it, or false, and the reason is `commands.no_ui.<name>`.
+    # A text param takes `max:` to change its default length.
+    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner)
+      NAME = /\A[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z/
+      # A text param is as long as this unless it says `max:`: no param takes a body of megabytes (spec/03 §1).
+      MAX_LENGTH = 10_000
+      TYPES = {
+        string: { "type" => "string", "maxLength" => MAX_LENGTH }, integer: { "type" => "integer" }, number: { "type" => "number" },
+        boolean: { "type" => "boolean" }, date: { "type" => "string", "format" => "date" },
+        strings: { "type" => "array", "items" => { "type" => "string", "maxLength" => MAX_LENGTH } }, object: { "type" => "object" }
+      }.freeze
+
+      def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core")
+        kind, gate = kind.to_s, gate.to_s
+        raise ArgumentError, "#{name}: a name is <area>.<verb>" unless NAME.match?(name.to_s)
+        raise ArgumentError, "#{name}: kind is one of #{KINDS.join(", ")}" unless KINDS.include?(kind)
+        raise ArgumentError, "#{name}: gate is one of #{GATES.join(", ")}" unless GATES.include?(gate)
+        raise ArgumentError, "#{name}: a read has no inverse and is never irreversible" if kind == "read" && (inverse || irreversible)
+        raise ArgumentError, "#{name}: a command that writes declares its inverse, or why it is irreversible (R11, irreversible: true, the reason in the locale)" if kind != "read" && inverse.present? == (irreversible == true)
+        raise ArgumentError, "#{name}: ui is true, or false and the reason there is no control is in the locale" unless ui == true || ui == false
+        raise ArgumentError, "#{name}: the example is the params of a valid call" unless example.is_a?(Hash)
+
+        new(name: name.to_s, controller_path:, action: action.to_s, kind:, gate:, inverse: inverse&.to_s, irreversible:,
+          params: normalize(name, params), scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s)
+      end
+
+      def self.normalize(name, params)
+        params.to_h do |key, spec|
+          spec = { type: spec } unless spec.is_a?(Hash)
+          raise ArgumentError, "#{name}: #{key} has no known type (#{TYPES.keys.join(", ")})" unless TYPES.key?(spec[:type])
+          [ key.to_s, spec.freeze ]
+        end.freeze
+      end
+      private_class_method :normalize
+
+      def read? = kind == "read"
+
+      # The scope a token needs: reading is `read`, every change `write` (F-03).
+      def required_scope = read? ? "read" : "write"
+
+      def summary = I18n.t("commands.summaries.#{name}")
+
+      # Why it has no inverse, from the locale; nil for a command that has one.
+      def irreversible_reason = (I18n.t("commands.irreversible.#{name}") if irreversible)
+
+      # True, or the reason the HTML face has no control, from the locale.
+      def ui_note = ui || I18n.t("commands.no_ui.#{name}")
+
+      # The params' JSON Schema (draft 2020-12), from the type map. Strict: a name it does not list is refused as
+      # `usage`, which is how a derived field sent as input (progress, health, a code) is caught.
+      def schema
+        properties = params.to_h do |key, spec|
+          [ key, property(spec) ]
+        end
+        required = params.select { |_, spec| spec[:required] }.keys
+
+        { "type" => "object", "properties" => properties, "required" => required, "additionalProperties" => false }
+      end
+
+      def property(spec)
+        TYPES.fetch(spec[:type]).merge(spec.slice(:enum).stringify_keys.transform_values { it.map(&:to_s) }).tap do |property|
+          property["maxLength"] = spec[:max] if spec[:max] && property.key?("maxLength")
+        end
+      end
+      private :property
+
+      # Who may call it, by the voices spec/03 §7 reads: `allowed`, an F-06 code (the refusal), or what a request can
+      # still add: `hard_signal` (an Evidence the model checks) or `verdict` (a decider's yes).
+      def presence
+        VOICES.to_h { [ it, read? ? "allowed" : Autonomy::Policy.cell(kind, it).to_s ] }
+      end
+    end
+  end
+end

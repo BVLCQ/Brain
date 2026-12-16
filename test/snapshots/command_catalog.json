@@ -1,0 +1,122 @@
+{
+  "commands": [
+    {
+      "name": "commands.list",
+      "owner": "core",
+      "method": "GET",
+      "path": "/commands",
+      "summary": "Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": "o catálogo é para agentes: não tem página"
+    },
+    {
+      "name": "health.checks",
+      "owner": "core",
+      "method": "GET",
+      "path": "/configuracoes/saude",
+      "summary": "Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "probes.create",
+      "owner": "core",
+      "method": "POST",
+      "path": "/command_probes",
+      "summary": "Registra um item na sonda de comandos.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a sonda só vive na memória do servidor: não há o que desfazer",
+      "example": {
+        "title": "Conferir o forno",
+        "note": "Revisar a temperatura antes da primeira fornada"
+      },
+      "ui": true
+    },
+    {
+      "name": "probes.list",
+      "owner": "core",
+      "method": "GET",
+      "path": "/command_probes",
+      "summary": "Lista os itens da sonda de comandos.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    }
+  ]
+}

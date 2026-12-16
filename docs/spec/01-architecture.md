@@ -216,9 +216,10 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     (any verb but `GET` and `HEAD`) meets the CSRF check first, because a token brings no form's authenticity token,
     and that check answers 422 (Rails's `InvalidAuthenticityToken`); where the check is off, as in the test
     environment, the write answers 403 `forbidden_presence` too. So a page with no JSON face, or one added later, never
-    runs its queries for an agent. Today the one declared face is the command layer's probe (`/command_probes`), which
-    the CLI and `/mcp` call, and which takes a verified token in place of the authenticity token; P3-01 opens each
-    command as it declares its presences.
+    runs its queries for an agent. An action opens itself by declaring a command (`command`, P3-01, spec/03 §1): the
+    catalog (`/commands`), the command layer's probe (`/command_probes`) and Saúde's checks today. A declared action's
+    JSON face takes a verified token in place of the authenticity token, and checks the token's scope and who it
+    speaks as before it reads anything (spec/03 §3).
     `test/integration/owner_guard_test.rb` sweeps the route table with every kind of token, with the CSRF check off
     and on, and names each route that sits outside `ApplicationController` (`/up`, `/release`, `/mcp`, `/cable` and
     turbo-rails's), so a new one fails the sweep until it is named.
@@ -259,7 +260,7 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
   script. The importmap's inline tags carry the request's nonce. The policy is written outermost, so public files,
   error pages and refusals carry it too.
 - Agents use bearer **access tokens**. They are minted per connected harness by "Conectar", stored as digests,
-  scoped (`read`, `write`, `relay-approvals`), revocable and listed under Configurações › Agentes. Auto-sync gets a
+  scoped (`read`, `write`, `relay`), revocable and listed under Configurações › Agentes. Auto-sync gets a
   fresh token per run, with presence `unattended`.
 - Agent-written text (briefs, summaries, notes, question threads) is untrusted. It is always escaped and never
   rendered as HTML. Entity titles and statuses come from the data.

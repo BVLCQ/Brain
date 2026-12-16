@@ -5,7 +5,9 @@ module Brain
   # Phase 0 bearer token verification shared by /mcp and JSON controller actions.
   # Replaced by database-backed ApiToken records in Phase 1.
   module BearerAuth
-    TokenSpec = Data.define(:digest, :client_id, :scopes)
+    # `presence` is who the token speaks as (D-10): an agent, or an Auto-sync run that nobody is present for. Run tokens
+    # are minted per run with P4-01; until then the environment's tokens are agents'.
+    TokenSpec = Data.define(:digest, :client_id, :scopes, :presence)
 
     class Verifier < MCP::Server::OAuth::TokenVerifier
       def verify(token)
@@ -37,6 +39,12 @@ module Brain
         )
       end
 
+      # The presence a verified token speaks with (F-04, L-02): the token's, never the request's.
+      def presence_of(raw_token)
+        candidate_digest = Digest::SHA256.hexdigest(raw_token.to_s)
+        active_tokens.find { ActiveSupport::SecurityUtils.secure_compare(it.digest, candidate_digest) }&.presence || "agent"
+      end
+
       def extract_bearer(authorization_header)
         return nil if authorization_header.blank?
 
@@ -50,7 +58,8 @@ module Brain
         specs = token_map.map do |raw, attrs|
           scopes = Array(attrs[:scopes] || attrs["scopes"] || %w[read]).map(&:to_s)
           client_id = (attrs[:client_id] || attrs["client_id"] || "test-agent").to_s
-          TokenSpec.new(digest: Digest::SHA256.hexdigest(raw.to_s), client_id: client_id, scopes: scopes)
+          presence = (attrs[:presence] || attrs["presence"] || "agent").to_s
+          TokenSpec.new(digest: Digest::SHA256.hexdigest(raw.to_s), client_id: client_id, scopes: scopes, presence: presence)
         end
         previous = nil
         @override_mutex.synchronize do
@@ -73,14 +82,16 @@ module Brain
           specs << TokenSpec.new(
             digest: Digest::SHA256.hexdigest(ENV["BRAIN_MCP_TOKEN"]),
             client_id: "brain-env-write",
-            scopes: %w[read write]
+            scopes: %w[read write],
+            presence: "agent"
           )
         end
         if ENV["BRAIN_MCP_READ_ONLY_TOKEN"].present?
           specs << TokenSpec.new(
             digest: Digest::SHA256.hexdigest(ENV["BRAIN_MCP_READ_ONLY_TOKEN"]),
             client_id: "brain-env-read",
-            scopes: %w[read]
+            scopes: %w[read],
+            presence: "agent"
           )
         end
         specs

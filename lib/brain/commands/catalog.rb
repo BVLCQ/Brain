@@ -1,0 +1,85 @@
+module Brain
+  module Commands
+    # The command catalog (spec/03 §1, ADR-0002): every declared command, joined with the route that serves it. It is
+    # built from the controllers and the routes each time, never kept by hand, so it cannot drift from either. Only the
+    # Core's own controllers are read: a controller defined by a test declares commands that work, and stays out of the
+    # catalog. An extension's commands enter through its registry, with their owner (P3-02).
+    module Catalog
+      class DuplicateName < StandardError; end
+
+      Entry = Data.define(:declaration, :verb, :path) do
+        delegate :name, :kind, :gate, :inverse, :example, :owner, :summary, :presence, :schema, to: :declaration
+
+        def irreversible = declaration.irreversible_reason
+        def ui = declaration.ui_note
+
+        def as_json(*)
+          { "name" => name, "owner" => owner, "method" => verb, "path" => path, "summary" => summary, "kind" => kind,
+            "gate" => gate, "requires" => declaration.required_scope, "presence" => presence, "schema" => schema,
+            "inverse" => inverse, "irreversible" => irreversible, "example" => example, "ui" => ui }
+        end
+      end
+
+      # Where `bin/rails commands:snapshot` writes the catalog, and the test that compares it reads it.
+      SNAPSHOT = "test/snapshots/command_catalog.json"
+
+      ROOT = Rails.root.join("app/controllers").to_s.freeze
+
+      class << self
+        # The commands a route serves, by name.
+        def entries
+          declarations.filter_map { |declaration| entry(declaration) }.sort_by(&:name)
+        end
+
+        def find(name)
+          entries.find { it.name == name.to_s }
+        end
+
+        # Declared commands no route serves: a bug the parity test names.
+        def orphans
+          declarations.reject { entry(it) }
+        end
+
+        def declarations
+          load_controllers
+          unique controllers.flat_map { it.command_declarations.values }
+        end
+
+        # A subclass inherits its parent's declarations, so the same one is dedupped; two that share a name are not the
+        # same command, and the catalog cannot say which one a caller means.
+        def unique(declarations)
+          declarations.uniq(&:itself).group_by(&:name).map do |name, same|
+            raise DuplicateName, "#{name} is declared by #{same.map { "#{it.controller_path}##{it.action}" }.join(" and ")}" if same.many?
+
+            same.first
+          end
+        end
+
+        def as_json(*)
+          { "commands" => entries.map(&:as_json) }
+        end
+
+        private
+          def controllers
+            ApplicationController.descendants.select do |controller|
+              location = controller.name && Object.const_source_location(controller.name)&.first.to_s
+              location.start_with?(ROOT)
+            end
+          end
+
+          # Development and test load controllers on first use; a command's declaration runs when its class loads.
+          def load_controllers
+            Rails.autoloaders.main.eager_load_dir(ROOT) unless Rails.application.config.eager_load
+          end
+
+          def entry(declaration)
+            route = Rails.application.routes.routes.find do
+              it.defaults[:controller] == declaration.controller_path && it.defaults[:action] == declaration.action
+            end
+
+            Entry.new(declaration:, verb: route.verb, path: route.path.spec.to_s.delete_suffix("(.:format)")) if route
+          end
+      end
+    end
+  end
+end

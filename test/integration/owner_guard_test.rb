@@ -11,9 +11,10 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   # The test-only extension is on, so its page and settings panel are owner pages to sweep too (P2-12).
   setup :turn_on_test_extension
 
-  # The command layer's JSON face (ADR-0002): the CLI's and /mcp's routes, which check the token's scopes themselves.
-  # Saúde's checks are `brain health --json` and `brain_health` (B-07); its fixes stay the owner's.
-  AGENT_FACES = %w[ command_probes#index command_probes#create configurations/health#show ].freeze
+  # The command layer's JSON face (ADR-0002): every declared command, whose controller opens its action to agents and
+  # checks the token's scope and voice (Commandable). The catalog is the one list; Saúde's checks are `brain health
+  # --json` and `brain_health` (B-07), and its fixes, not yet commands, stay the owner's.
+  AGENT_FACES = Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" }.freeze
 
   # The routes that open the owner's session, so they run before there is one.
   SIGN_IN = %w[ sessions#create dev/sessions#create ].freeze
@@ -60,7 +61,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   TOKENS = {
     "agente-leitura" => { client_id: "claude-code", scopes: %w[ read ] },
     "agente-escrita" => { client_id: "claude-code", scopes: %w[ read write ] },
-    "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay-approvals ] },
+    "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
     "auto-sync" => { client_id: "auto-sync", scopes: %w[ read write ] }
   }.freeze
 
@@ -122,7 +123,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  # With the sweep above, the routes open to a token are exactly the three lists: no more, and none listed by mistake.
+  # With the sweep above, the routes open to a token are exactly the commands and the sign-in routes: no more, and none listed by mistake.
   test "leaves open to a token only the routes it lists, each of which exists" do
     open = app_routes.select { endpoint(it).in?(AGENT_FACES + SIGN_IN + PUBLIC) }
     assert_equal (AGENT_FACES + SIGN_IN + PUBLIC).sort, open.map { endpoint(it) }.uniq.sort
