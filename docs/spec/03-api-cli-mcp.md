@@ -62,8 +62,9 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
 - **Agent and CLI** use `Authorization: Bearer <token>`, on the JSON face only. An action that has not opened itself
   to agents is the owner's, and refuses any token before it reads anything: a read with `forbidden_presence`, and a
   write with the CSRF check's 422, which runs first ([`01`](01-architecture.md) §8). That 422 is Rails's own body
-  (its error page), outside the `{ok:false,error}` envelope, so a client tells it from `validation` by the missing
-  envelope, not by the status, which is 422 for both.
+  (`{"status":422,"error":"Unprocessable Content"}` on the JSON face), outside the `{ok:false,error}` envelope: it has
+  no `ok` and no `error.code`. `validation` answers 422 too, so a client tells them apart by the envelope, never by the
+  status.
   - Tokens are minted per harness on Configurações › Agentes › Conectar, or with `brain auth login`. That command
     opens the browser, the owner clicks "Autorizar", and the token comes back over a loopback redirect.
   - The scopes are `read` (default), `write` (opt-in per connection, F-03) and `relay` (may relay owner acts and
