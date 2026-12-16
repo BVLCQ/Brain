@@ -9,7 +9,7 @@
 #      (an Intel Mac until P8-11: never a Ruby compile, ADR-0008 Amendment);
 #   2. mise, into ~/.local/bin when missing, pinned and verified by SHA-256;
 #   3. the release: the platform's tarball from GitHub Releases, verified against SHA256SUMS, unpacked beside the
-#      other versions under the app folder, with `current` pointing at it;
+#      other versions under the app folder; `current` points at it just before step 8, once 4-7 are done;
 #   4. the Ruby the release's mise.toml pins, precompiled only (MISE_RUBY_COMPILE=false);
 #   5. the data directory, its master.key and credentials (ADR-0004), kept when they work;
 #   6. the databases (db:prepare), with the running Brain stopped first;
@@ -30,6 +30,7 @@
 #   BRAIN_RELEASE_URL         a folder holding one release's assets, https:// or file:// (CI builds its own)
 #   BRAIN_INSTALL_NO_OPEN     1 finishes without opening the browser (CI, agent-assisted installs)
 #   BRAIN_INSTALL_UP_TIMEOUT  seconds to wait for /up (180)
+#   BRAIN_INSTALL_PORT_WAIT   seconds to wait for the recorded port to come free after stopping Brain (10)
 #
 # Everything sits in functions and the last line calls main, so a download cut short runs nothing.
 
@@ -314,15 +315,32 @@ version_at_least() {
   return 0
 }
 
-# The installer's own mise in ~/.local/bin first; another one on PATH only when it is at least the pinned version, so an
-# old mise that would compile Ruby is never used.
+# Is this mise at least the pinned version? An older one might compile Ruby, and a pin bump must not keep reusing it.
+mise_current() {
+  [ -x "$1" ] && version_at_least "$("$1" --version 2>/dev/null | sed -e 's/^mise //' -e 's/ .*//')" "$MISE_VERSION"
+}
+
+# The installer's own mise in ~/.local/bin first, then another one on PATH, each only at the pinned version or newer, so
+# an old mise is never used: an old ~/.local/bin/mise (mise.run's default path) is replaced by the pinned one.
 ensure_mise() {
-  if [ -x "$HOME/.local/bin/mise" ]; then
+  MISE=
+  if mise_current "$HOME/.local/bin/mise"; then
     MISE="$HOME/.local/bin/mise"
-  elif have mise && version_at_least "$(mise --version 2>/dev/null | sed -e 's/^mise //' -e 's/ .*//')" "$MISE_VERSION"; then
-    MISE=$(command -v mise)
   else
-    install_mise || return 1
+    # PATH starts with ~/.local/bin (main), so the walk skips it: the mise there was just refused.
+    _em_ifs=$IFS
+    IFS=:
+    set -f
+    for _em_dir in $PATH; do
+      [ "$_em_dir" = "$HOME/.local/bin" ] && continue
+      if mise_current "$_em_dir/mise"; then
+        MISE="$_em_dir/mise"
+        break
+      fi
+    done
+    set +f
+    IFS=$_em_ifs
+    [ -n "$MISE" ] || install_mise || return 1
   fi
   printf 'mise: %s\n' "$MISE"
 }
@@ -399,7 +417,8 @@ fetch_release() {
   fi
 }
 
-# `current` moves only once the new version's Ruby is in place and the running Brain is stopped.
+# `current` moves only once the new version's Ruby is in place, the running Brain is stopped and the databases and the
+# port are ready, so a failure before it leaves the old version and the service that names its Ruby together.
 switch_current() {
   ln -sfn "versions/$RELEASE_NAME" "$APP_DIR/current" || { err "não consegui apontar $APP_DIR/current para a versão nova"; return 1; }
   printf 'current: versions/%s\n' "$RELEASE_NAME"
@@ -502,9 +521,11 @@ choose_port() {
   _cp_recorded=$(cat "$DATA_DIR/port" 2>/dev/null)
   case "$_cp_recorded" in '' | *[!0-9]*) _cp_recorded= ;; esac
   if [ -n "$_cp_recorded" ]; then
-    # The Brain stopped a moment ago may still be letting go of it.
+    # The Brain stopped a moment ago may still be letting go of it: a slow launchd bootout or Puma drain takes seconds.
+    _cp_limit=${BRAIN_INSTALL_PORT_WAIT:-10}
+    case "$_cp_limit" in '' | *[!0-9]*) _cp_limit=10 ;; esac
     _cp_wait=0
-    while ! port_free "$_cp_recorded" && [ "$_cp_wait" -lt 5 ]; do
+    while ! port_free "$_cp_recorded" && [ "$_cp_wait" -lt "$_cp_limit" ]; do
       sleep 1
       _cp_wait=$((_cp_wait + 1))
     done
@@ -540,7 +561,9 @@ systemd_quote() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's
 # ExecStart= also expands $VARIABLES, so a literal $ is written $$.
 systemd_exec_quote() { systemd_quote "$1" | sed -e 's/\$/$$/g'; }
 
-# One line per variable, NAME=value: what the service runs with, and nothing of the installer's own environment.
+# One line per variable, NAME=value: what the service runs with, and nothing of the installer's own environment. The
+# preview's switch and hosts are set empty, so a systemd user manager that imported a session's BRAIN_PREVIEW, or a
+# launchd that carries one, never passes it on (the app turns the preview on only for BRAIN_PREVIEW=1).
 service_environment() {
   printf 'RAILS_ENV=production\n'
   printf 'BRAIN_DATA_DIR=%s\n' "$DATA_DIR"
@@ -551,6 +574,8 @@ service_environment() {
   printf 'PIDFILE=%s\n' "$DATA_DIR/tmp/server.pid"
   printf 'PATH=%s\n' "$RUBY_DIR/bin:/usr/bin:/bin:/usr/sbin:/sbin"
   printf 'LANG=%s\n' "$UTF8_LOCALE"
+  printf 'BRAIN_PREVIEW=\n'
+  printf 'BRAIN_PREVIEW_HOSTS=\n'
 }
 
 write_launchd_plist() {
@@ -728,9 +753,10 @@ main() {
   run_step "Preparar a pasta de dados" prepare_data_dir
   run_step "Criar as chaves" make_credentials
   run_step "Parar o Brain em execução" stop_brain
-  run_step "Ativar a versão" switch_current
   run_step "Preparar o banco de dados" prepare_databases
   run_step "Escolher a porta" choose_port
+  # `current` moves last, just before the service that runs it: a failure above leaves it on the version that ran.
+  run_step "Ativar a versão" switch_current
   run_step "Registrar o serviço de login" register_service
   run_step "Esperar o Brain responder" wait_up
   if [ "${BRAIN_INSTALL_NO_OPEN:-}" = 1 ]; then

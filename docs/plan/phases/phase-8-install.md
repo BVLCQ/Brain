@@ -74,6 +74,10 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
   Forgejo job removes the compilers before the plain user installs, and installs twice.
 - [x] Brain 2's install cases rewritten in `test/install/installer_test.rb` against a fake machine (temporary home, stub
   service managers, no network); the clean-container smoke in the PR.
+- [x] Second review (#223): an old `~/.local/bin/mise` is version-checked too; the wait for the recorded port is 10 s
+  again; «Ativar a versão» runs just before the service; a `LEAK_PROBE` proves `env -i`; the service's environment sets
+  `BRAIN_PREVIEW` and `BRAIN_PREVIEW_HOSTS` empty; credentials that do not parse stop with a pt-BR line naming
+  `credentials.yml.enc`.
 - [ ] Left to later tasks: the app icon and the `brain` CLI on PATH (P8-03); the wizard's failure card and its
   "copiar diagnóstico" from `last-install.txt` (P8-04); updates, backups before a migration and pruning old versions
   (P8-05); Intel macOS (P8-11).

@@ -70,10 +70,13 @@ Everything else in the decision holds.
 6. **The instance name** in `app.brain3.<instance>` is `default` until a second instance on one machine is a need.
 7. **What the installer trusts from the shell.** Nothing of Brain's own: `PORT`, `BINDING`, `BRAIN_PREVIEW`, Rails'
    and Bundler's variables are cleared, the detached start runs under `env -i` with the service's environment only,
-   and everything it writes, the log included, is the owner's alone (`umask 077`). It prefers its own mise in
-   `~/.local/bin`, and takes another from PATH only at the pinned version or newer. `current` moves only after the
-   new version's Ruby is in place and the running Brain is stopped. A release folder must be `https://` or `file://`,
-   and a redirect must stay on `https`.
+   and everything it writes, the log included, is the owner's alone (`umask 077`). The service's own environment sets
+   `BRAIN_PREVIEW` and `BRAIN_PREVIEW_HOSTS` empty, so a systemd user manager that imported them from a session
+   passes nothing on (#223). It prefers its own mise in `~/.local/bin`, and takes that one or another from PATH only
+   at the pinned version or newer; an older one is replaced by the pinned download. `current` moves only after the
+   new version's Ruby is in place, the running Brain is stopped and the databases and the port are ready, just
+   before the service is registered, so a failure before it leaves the old version beside the service that names its
+   Ruby. A release folder must be `https://` or `file://`, and a redirect must stay on `https`.
 
 The clean-install jobs build a release from the commit under test and install it through `BRAIN_RELEASE_URL`, so
 neither waits on a published release; without that, the post-merge Install job would stay red until a release

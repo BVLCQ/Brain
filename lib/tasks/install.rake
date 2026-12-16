@@ -8,7 +8,13 @@ namespace :brain do
       data_dir = ENV["BRAIN_DATA_DIR"].to_s
       abort "BRAIN_DATA_DIR is not set: the credentials belong in the data directory." if data_dir.empty?
 
-      puts Brain::InstanceCredentials.new(data_dir).ensure!
+      begin
+        puts Brain::InstanceCredentials.new(data_dir).ensure!
+      rescue ActiveSupport::EncryptedConfiguration::InvalidContentError
+        # Credentials the key opens but that do not parse are kept, never replaced: the last line is the failure card's.
+        abort "O arquivo de credenciais (#{Brain::InstanceCredentials::CONTENT_FILE}) abre com a chave, mas o conteúdo dele " \
+          "está corrompido. Nada foi apagado; ele continua em #{data_dir}."
+      end
     end
   end
 end

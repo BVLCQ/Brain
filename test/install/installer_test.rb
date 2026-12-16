@@ -110,7 +110,7 @@ class InstallerTest < ActiveSupport::TestCase
 
     log = only_log(@home.join(".local/state/brain"))
     steps = [ "Conferir o sistema", "Instalar o mise", "Baixar o Brain", "Instalar o Ruby", "Preparar a pasta de dados", "Criar as chaves",
-              "Parar o Brain em execução", "Ativar a versão", "Preparar o banco de dados", "Escolher a porta", "Registrar o serviço de login", "Esperar o Brain responder" ]
+              "Parar o Brain em execução", "Preparar o banco de dados", "Escolher a porta", "Ativar a versão", "Registrar o serviço de login", "Esperar o Brain responder" ]
     steps.each do |step|
       assert_match(/INÍCIO passo=#{step} comando=\S+/, log)
       assert_match(/FIM passo=#{step} código=0 duração=\d+s/, log)
@@ -224,7 +224,7 @@ class InstallerTest < ActiveSupport::TestCase
   test "moves off a recorded port that another program took, with PORT exported, and says so" do
     assert install(:linux).ok?
 
-    result = install(:linux, "PORT" => "3000", "FAKE_BUSY_PORTS" => "8790")
+    result = install(:linux, "PORT" => "3000", "FAKE_BUSY_PORTS" => "8790", "BRAIN_INSTALL_PORT_WAIT" => "1")
 
     assert result.ok?, result.output
     assert_includes result.stdout, "⚠ a porta 8790 está ocupada por outro programa; o Brain passou para a 8791."
@@ -247,14 +247,28 @@ class InstallerTest < ActiveSupport::TestCase
   end
 
   test "starts the detached Brain with the service's environment only" do
-    result = install(:linux, "FAKE_NO_SYSTEMD" => "1", "BRAIN_PREVIEW" => "1", "BRAIN_PREVIEW_HOSTS" => "evil.example.test")
+    result = install(:linux, "FAKE_NO_SYSTEMD" => "1", "BRAIN_PREVIEW" => "1", "BRAIN_PREVIEW_HOSTS" => "evil.example.test", "LEAK_PROBE" => "1")
 
     assert result.ok?, result.output
     servers = calls("rails").select { it.start_with?("server|") }
     assert_equal 1, servers.size
-    assert_equal [ "server", "production", @home.join(".local/share/brain").to_s, @home.join(".local/share/brain/tmp/cache").to_s, "" ],
+    assert_equal [ "server", "production", @home.join(".local/share/brain").to_s, @home.join(".local/share/brain/tmp/cache").to_s, "", "", "" ],
       servers.first.split("|", -1)
-    assert calls("rails").all? { it.split("|", -1).last.empty? }, "BRAIN_PREVIEW reached the installed Brain"
+    assert calls("rails").all? { it.split("|", -1)[4].empty? }, "BRAIN_PREVIEW reached the installed Brain"
+    # The installer's own steps see the shell's LEAK_PROBE; only `env -i` keeps it from the server.
+    assert_includes calls("rails").find { it.start_with?("db:prepare|") }, "|1"
+  end
+
+  test "sets the preview's switch and hosts empty in the service, so a session's BRAIN_PREVIEW never reaches it" do
+    assert install(:linux).ok?
+    unit = @home.join(".config/systemd/user/#{LABEL}.service").read
+    assert_includes unit, %(Environment="BRAIN_PREVIEW="\n)
+    assert_includes unit, %(Environment="BRAIN_PREVIEW_HOSTS="\n)
+
+    assert install(:mac).ok?
+    plist = @home.join("Library/LaunchAgents/#{LABEL}.plist").read
+    assert_includes plist, "<key>BRAIN_PREVIEW</key>\n    <string></string>"
+    assert_includes plist, "<key>BRAIN_PREVIEW_HOSTS</key>\n    <string></string>"
   end
 
   test "refuses a release folder that is neither https:// nor file://" do
@@ -286,6 +300,18 @@ class InstallerTest < ActiveSupport::TestCase
     refute result.ok?
     assert_includes result.stdout, "«Instalar o mise»"
     assert calls("curl").any? { it.include?("/jdx/mise/releases/download/v2026.10.8/") }
+  end
+
+  test "refuses an old mise in ~/.local/bin too, and fetches the pinned one instead" do
+    stub @home.join(".local/bin/mise"), %([ "$1" = --version ] && echo "2024.1.0 linux-x64 (2024-01-01)"; printf '%s\\n' "$*" >>"$FAKE_STATE/old-mise.log")
+    fake = @root.join("fake-mise.tar.gz").tap { it.write("not mise") }
+
+    result = install(:linux, "FAKE_MISE_TARBALL" => fake.to_s)
+
+    refute result.ok?
+    assert_includes result.stdout, "«Instalar o mise»"
+    assert_includes calls("curl"), "https://github.com/jdx/mise/releases/download/v2026.10.8/mise-v2026.10.8-linux-x64.tar.gz"
+    assert_equal [ "--version" ], calls("old-mise"), "the old mise was used for more than its version"
   end
 
   test "uses a mise from PATH that is at least the pinned version" do
@@ -528,6 +554,7 @@ class InstallerTest < ActiveSupport::TestCase
         esac
       SH
       stub @home.join(".local/bin/mise"), <<~'SH'
+        [ "$1" = --version ] && { echo "2026.10.8 linux-x64 (2026-10-08)"; exit 0; }
         printf '%s|%s|%s\n' "$*" "$MISE_RUBY_COMPILE" "$(pwd -P)" >>"$FAKE_STATE/mise.log"
         case "$1" in
           install) if [ -n "$FAKE_MISE_FAIL" ]; then echo "baixando ruby" >&2; echo "$FAKE_MISE_FAIL" >&2; exit 1; fi ;;
@@ -573,7 +600,7 @@ class InstallerTest < ActiveSupport::TestCase
         dir.join("mise.toml").write(%([tools]\nruby = "#{RUBY_PIN}"\n))
         # The detached server starts with `env -i`, so the fake app finds its state by path, not by FAKE_STATE.
         stub dir.join("bin/rails"), <<~SH.gsub("$FAKE_STATE", @state.to_s)
-          printf '%s|%s|%s|%s|%s\\n' "$*" "$RAILS_ENV" "$BRAIN_DATA_DIR" "$BOOTSNAP_CACHE_DIR" "$BRAIN_PREVIEW" >>"$FAKE_STATE/rails.log"
+          printf '%s|%s|%s|%s|%s|%s|%s\\n' "$*" "$RAILS_ENV" "$BRAIN_DATA_DIR" "$BOOTSNAP_CACHE_DIR" "$BRAIN_PREVIEW" "$BRAIN_PREVIEW_HOSTS" "$LEAK_PROBE" >>"$FAKE_STATE/rails.log"
           case "$1" in
             brain:install:credentials)
               if [ -f "$BRAIN_DATA_DIR/master.key" ]; then echo kept; exit 0; fi

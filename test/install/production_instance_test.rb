@@ -33,6 +33,27 @@ class ProductionInstanceTest < ActiveSupport::TestCase
     end
   end
 
+  # The installer's failure card shows the task's last stderr line (B-06), so that line names the file, in pt-BR.
+  test "stops on credentials the key opens but cannot parse, names credentials.yml.enc, and keeps them" do
+    Dir.mktmpdir("brain-instance-") do |data_dir|
+      key = File.join(data_dir, "master.key")
+      File.write(key, ActiveSupport::EncryptedFile.generate_key)
+      File.chmod(0o600, key)
+      content = File.join(data_dir, "credentials.yml.enc")
+      ActiveSupport::EncryptedFile.new(content_path: content, key_path: key, env_key: "UNUSED", raise_if_missing_key: true).write("secret_key_base: [aberto\n")
+      before = File.binread(content)
+
+      env = { "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => data_dir, "SECRET_KEY_BASE" => nil, "RAILS_MASTER_KEY" => nil }
+      _stdout, stderr, status = Open3.capture3(env, "bin/rails", "brain:install:credentials", chdir: Rails.root.to_s)
+
+      refute status.success?
+      assert_match(/\AO arquivo de credenciais \(credentials\.yml\.enc\) abre com a chave, mas o conteúdo dele está corrompido\./, stderr.lines.last)
+      refute_match(/rake aborted|InvalidContentError/, stderr)
+      assert_equal before, File.binread(content)
+      assert_equal [ "credentials.yml.enc", "master.key" ], Dir.children(data_dir).sort
+    end
+  end
+
   test "keeps TLS on only with the preview switch" do
     probe = boot("RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1", "BRAIN_PREVIEW" => "1", "BRAIN_DATA_DIR" => nil)
 
