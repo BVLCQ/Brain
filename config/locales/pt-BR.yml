@@ -722,6 +722,7 @@ pt-BR:
         close_menu: "Fechar o menu"
         areas: "Áreas"
         more: "Mais"
+        jump: "Ir para…"
         theme: "Trocar o tema"
         version: "%{version} · Novidades"
         statuses:
@@ -738,6 +739,33 @@ pt-BR:
           other: "%{count} itens esperando você"
       page_header:
         activity: "Atividade"
+        shortcuts: "Atalhos desta página"
+      jump:
+        title: "Ir para"
+        placeholder: "Ir para uma tela, abrir um código ou fazer algo…"
+        loading: "Carregando"
+        close: "Fechar"
+      cheatsheet:
+        title: "Atalhos desta página"
+        close: "Fechar"
+        global: "Globais"
+        page_empty: "Esta página não tem teclas próprias."
+        footer: "Lida desta página: só aparece a tecla que tem um botão na tela. No celular, as teclas ficam desligadas."
+        list_keys:
+          title: "Teclas sem botão, com o motivo"
+          keys:
+            - key: "j / k"
+              action: "próximo / anterior item"
+              why: "andar na lista não tem botão; o item escolhido fica marcado"
+            - key: "↓ / ↑"
+              action: "próximo / anterior item"
+              why: "o mesmo que j / k"
+            - key: "← / →"
+              action: "coluna anterior / próxima"
+              why: "nos quadros, o mesmo que clicar na coluna"
+            - key: "↵"
+              action: "abrir o item"
+              why: "o mesmo que clicar nele"
       activity:
         title: "Atividade"
         purpose: "O que aconteceu, em português: quem fez, o quê e onde."
@@ -749,6 +777,29 @@ pt-BR:
     show:
       title: "Início"
       purpose: "Seu dia, o que precisa de você e a semana."
+  jumps:
+    show:
+      title: "Ir para"
+      purpose: "Uma tela, um registro pelo código ou pelo título."
+    results:
+      label: "Resultados"
+      nothing: "Nada com “%{query}”. Tente o código (TASK-0146) ou uma palavra do título."
+      kinds:
+        page: "página"
+        task: "tarefa"
+        proposal: "proposta"
+        question: "pergunta"
+        goal: "objetivo"
+        project: "projeto"
+        deliverable: "entregável"
+        document: "documento"
+        person: "pessoa"
+        decision: "decisão"
+        win: "conquista"
+      reasons:
+        exact_code: "código exato"
+        title: "no título"
+        text: "no texto"
   activities:
     show:
       title: "Atividade"

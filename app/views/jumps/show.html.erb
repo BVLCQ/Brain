@@ -1,0 +1,9 @@
+<% if turbo_frame_request? %>
+  <%= turbo_frame_tag "jump_results", target: "_top" do %>
+    <%= render "jumps/results", results: @results, query: params[:q], listbox: true %>
+  <% end %>
+<% else %>
+  <% content_for :title, t(".title") %>
+  <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+  <%= render "jumps/results", results: @results, query: params[:q], listbox: false %>
+<% end %>

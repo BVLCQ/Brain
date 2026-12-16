@@ -29,6 +29,33 @@ controls, and the render times measured with their targets set.
 | P2-14 | Live updates | Turbo Stream broadcasts after commits (counts, cards, drawer entries); Solid Cable | system test: a write from another session appears without a reload | E-13 | P2-06 |
 | P2-15 | Quality and performance pass | route sweep in both themes (no `undefined`/`NaN`, one `h1`, axe AA, no console errors); every empty state teaches the next step; measure Início on the demo and on `demo:scale` and set the targets; `docs/reports/phase-2.md` with try-it recipes | the sweep green; targets recorded with their measurements | E-19, L-19 | P2-01 … P2-14 |
 
+**P2-04 checklist** (the rulings are E-01 … E-06, E-21 and U10; P-06 accepted keyboard.md § Number keys; the screens
+are the owner's picks `jump` B and `atalhos` A):
+
+- [x] `hotkey` is Fizzy's controller, extended: it also ignores IME composition, selects, contenteditable and any
+  control behind an open dialog.
+- [x] `hotkey_link_to`, `hotkey_button_to` and `hotkey_options` (for a plain `<button>`) write the binding and
+  `aria-keyshortcuts` together. ⌘K and Ctrl+K are bound together; `?` and the backtick are key names registered in
+  `controllers/application.js`.
+- [x] The shell's keys: each numbered area's key, from `lib/nav.rb` (never a second list); ⌘K on the sidebar's
+  Ir para…; the backtick on the page header's Atividade; `?` on its new Atalhos desta página button.
+- [x] Holding Shift shows a `kbd` keycap (`b-keycap`) at each keyed control's corner, in a fixed layer over the page,
+  so nothing moves; releasing Shift or leaving the window hides them.
+- [x] `?` opens the cheat sheet (pick A): the global keys beside this page's, read from the visible controls'
+  `aria-keyshortcuts` each time it opens; the keys without a button show only on a page with a navigable list.
+- [x] `navigable_list` (Fizzy's, trimmed): j/k and the arrows walk a list, ←/→ the columns of a board, ↵ opens,
+  Space selects; from a text field only the arrows and ↵, so letters still type.
+- [x] The jump menu (pick B): one ranked list (`JumpMenu`), the exact code first in any accepted form (legacy ones
+  too), then titles, records before screens, then text, each with its reason; `/ir-para` answers the dialog's frame.
+- [x] No keys below 900 px or on a phone (Fizzy's `shouldLoad`): `hotkey`, `keycaps` and `navigable_list` do not
+  load, and the controls stay.
+- [x] Tests: the five of keyboard.md §5 in `test/system/keyboard_test.rb` (on every shell page), the jump menu's
+  keys and axe in both themes, keys off on mobile; `HotkeysHelper`, `JumpMenu` and `/ir-para`.
+- [ ] Left to later tasks: the actions in the jump menu and ⌘↵ (Nova tarefa with P3, Perguntar ao Brain with P5-05,
+  the extensions' with P2-12); goals, projects, proposals and questions found by title (they are not in the search
+  index, so only their code finds them); the record pages the results open (P2-06 … P2-10); Início's one-time
+  "Segure Shift" hint (P2-05); ⌘Z and ⌘↵ (P3); `n` and each page's own keys, with their pages.
+
 **P2-11 checklist** (the rulings are B-07, B-12 and M-05; the owner's picks are `cfg-visao` C, `cfg-perfil` B,
 `cfg-instancia` D and `cfg-aparencia` C):
 

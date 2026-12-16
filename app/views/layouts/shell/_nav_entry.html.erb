@@ -1,10 +1,12 @@
 <% current = shell.current?(entry) %>
 <li>
-  <%= link_to entry.path, class: class_names("font-medium", "menu-active": current), aria: { current: ("page" if current) } do %>
+  <%# The number is the entry's key (E-05), from lib/nav.rb; an entry with none is a plain link. %>
+  <%= hotkey_link_to entry.path, key: entry.number, class: class_names("font-medium", "menu-active": current),
+    aria: { current: ("page" if current) } do %>
     <%# The number key is a label of the key, so it goes where the keys go: off below 900 px (E-21). %>
     <%= tag.span entry.number, class: class_names("w-3 font-mono text-2xs max-shell:hidden", "text-muted": !current),
       data: { nav_number: entry.number.present? || nil } %>
-    <span class="flex-1"><%= t(entry.label) %></span>
+    <span class="flex-1" data-hotkey-label><%= t(entry.label) %></span>
     <% if (count = shell.badge(entry)) %>
       <span class="badge badge-sm badge-primary text-xs"><%= count %></span>
       <span class="sr-only"><%= t(".waiting", count:) %></span>

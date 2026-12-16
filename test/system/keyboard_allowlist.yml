@@ -1,0 +1,7 @@
+# Command controls (data-command) that stay mouse-only, each with its reason (docs/design/keyboard.md §5, test 2):
+#
+#   <the control's data-command>: "why it has no key"
+#
+# A destructive action in a menu may stay mouse-only only when the menu itself has a key. The shell (P2-04) runs no
+# command, so the list starts empty; each page task adds its own entries, with the reason.
+{}

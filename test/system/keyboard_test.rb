@@ -1,0 +1,370 @@
+require "application_system_test_case"
+
+# Mouse-first, keyboard-complete (E-01, E-02, E-03, U10): the five tests of docs/design/keyboard.md §5, on every page
+# the shell serves, at the desktop viewport. A key presses a visible control (hotkey), Shift shows the keys without
+# moving anything (keycaps), and `?` lists exactly the page's keys (cheatsheet).
+class KeyboardTest < ApplicationSystemTestCase
+  # Every page of the demo the app serves so far; each page task adds its own.
+  PAGES = %w[ / /atividade /ir-para ].freeze
+  ALLOWLIST = Rails.root.join("test/system/keyboard_allowlist.yml")
+
+  setup do
+    reduce_motion
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+    focus_page
+  end
+
+  # 1. Every key has a visible control.
+  test "gives every key a visible, enabled control of its own on every page" do
+    PAGES.each do |path|
+      visit path
+      focus_page
+      controls = keyed_controls
+
+      assert_operator controls.size, :>=, Nav.entries.count(&:number) + 3, path
+      controls.each do |control|
+        assert control["visible"], "#{path}: the control of #{control["keys"]} (#{control["name"]}) is not visible"
+        assert_not control["disabled"], "#{path}: the control of #{control["keys"]} (#{control["name"]}) is disabled"
+      end
+
+      shortcuts = controls.flat_map { it["keys"].split }
+      assert_equal shortcuts.uniq, shortcuts, "#{path}: two controls share a key"
+    end
+  end
+
+  # 2. Every action has a key.
+  test "gives every command control a key, or a reason in the allowlist" do
+    allowlist = YAML.load_file(ALLOWLIST)
+    assert_kind_of Hash, allowlist
+    allowlist.each { |command, reason| assert reason.to_s.strip.present?, "#{command} is allowlisted with no reason" }
+
+    PAGES.each do |path|
+      visit path
+      focus_page
+      assert_empty unkeyed_commands(allowlist), "#{path}: command controls with no key and no allowlist entry"
+    end
+
+    page.execute_script(<<~JS)
+      document.querySelector("main").insertAdjacentHTML("beforeend",
+        '<button type="button" data-command="probe-unkeyed">x</button><button type="button" data-command="probe-allowed">y</button>')
+    JS
+    assert_equal [ "probe-unkeyed" ], unkeyed_commands(allowlist.merge("probe-allowed" => "a reason"))
+  end
+
+  # 3. Key equals click, one sample per family: an area (a number key), the activity drawer (`), the jump menu (⌘K)
+  # and the cheat sheet (?).
+  test "makes each key do what clicking its control does" do
+    visit "/atividade"
+    focus_page
+    press "1"
+    assert_selector "h1", text: "Início"
+    by_key = [ current_path, find("nav a[aria-current=page]").text ]
+
+    visit "/atividade"
+    click_link "Início"
+    assert_selector "h1", text: "Início"
+    assert_equal by_key, [ current_path, find("nav a[aria-current=page]").text ]
+
+    { "`" => -> { click_button "Atividade" } }.each do |key, click|
+      press key
+      by_key = activity_state
+      close_activity
+
+      click.call
+      assert_equal by_key, activity_state
+      assert_equal [ true, "true" ], by_key
+      close_activity
+    end
+
+    open_jump
+    by_key = dialog_state("jump")
+    send_keys :escape
+    click_button "Ir para…"
+    assert_equal by_key, dialog_state("jump")
+    assert_equal [ true, "jump-query" ], by_key
+    send_keys :escape
+
+    press "?"
+    by_key = cheatsheet_rows
+    send_keys :escape
+    click_button "Atalhos desta página"
+    assert_equal by_key, cheatsheet_rows
+    assert_not_empty by_key
+  end
+
+  # 4. Shift reveals and does not shift.
+  test "shows every control's key while Shift is held, and moves nothing" do
+    before = boxes
+    controls = keyed_controls
+
+    keyboard.key_down(:shift).perform
+    assert_selector ".b-keycap", count: controls.size
+    assert_equal boxes, before, "holding Shift moved the layout"
+    assert_empty keycaps_away_from_their_corner, "every keycap sits on its control's top right corner"
+    assert_equal Nav.entries.filter_map(&:number).sort, all(".b-keycap").map(&:text).grep(/\A\d\z/).sort
+    assert_includes all(".b-keycap").map(&:text), "?"
+
+    keyboard.key_up(:shift).perform
+    assert_no_selector ".b-keycap"
+    assert_equal boxes, before
+
+    keyboard.key_down(:shift).perform
+    assert_selector ".b-keycap", count: controls.size
+    page.execute_script("window.dispatchEvent(new Event('blur'))")
+    assert_no_selector ".b-keycap"
+    keyboard.key_up(:shift).perform
+  end
+
+  # 5. The cheat sheet equals the controls.
+  test "lists in the cheat sheet exactly the keys of the page's controls" do
+    PAGES.each do |path|
+      visit path
+      focus_page
+      shortcuts = keyed_controls.map { it["keys"] }.sort
+      title = find("main h1").text
+
+      press "?"
+      assert_equal shortcuts, cheatsheet_rows.map(&:first).sort, path
+      within "dialog#cheatsheet" do
+        assert_selector "h2", text: "Atalhos desta página"
+        assert_selector "h3", text: /\Aglobais\z/i
+        assert_selector "h3", text: /\A#{title}\z/i
+        within(:xpath, ".//section[h3[normalize-space()='Globais']]") do
+          assert_selector "li", text: /Ir para…/
+          assert_selector "li", text: "Início"
+          assert_selector "li", text: "Atividade"
+        end
+        assert_text "Esta página não tem teclas próprias."
+      end
+      send_keys :escape
+      assert_no_selector "dialog#cheatsheet[open]"
+    end
+  end
+
+  test "reads the cheat sheet from the page each time it opens" do
+    page.execute_script(<<~JS)
+      document.querySelector("main").insertAdjacentHTML("beforeend",
+        '<button type="button" class="btn" aria-keyshortcuts="n">Nota rápida</button>')
+    JS
+
+    press "?"
+    within "dialog#cheatsheet" do
+      within(:xpath, ".//section[h3[normalize-space()='Início']]") do
+        assert_selector "li[data-keyshortcuts=n]", text: "Nota rápida"
+      end
+      assert_no_text "Esta página não tem teclas próprias."
+    end
+  end
+
+  test "keeps the keys off while the owner types, and behind an open dialog" do
+    open_jump
+
+    send_keys "1?`"
+    assert_equal "1?`", find("#jump-query").value
+    assert_equal "/", current_path
+    assert_no_selector "dialog#cheatsheet[open]"
+
+    send_keys :escape
+    press "?"
+    assert_selector "dialog#cheatsheet[open]"
+    press "2"
+    assert_equal "/", current_path, "a number key went through the open cheat sheet"
+  end
+
+  test "opens a record by its code from the jump menu, legacy codes too" do
+    Task.find_each(&:reindex)
+    record_visits
+
+    open_jump
+    send_keys "a-901"
+    within "dialog#jump" do
+      assert_selector "[role=option][aria-selected=true][href='/tarefas/TASK-0901']", text: /TASK-0901.*Conferir o forno a lenha.*código exato/m
+    end
+    send_keys :enter
+
+    # The task page is P2-06's; until it exists the visit ends on a 404, so the test reads the visit Turbo started.
+    assert_equal [ "/tarefas/TASK-0901" ], visits
+  end
+
+  test "walks the jump menu's results with the arrows and opens the chosen one" do
+    open_jump
+    within "dialog#jump" do
+      assert_selector "[role=option]", count: Nav.entries.size
+      assert_selector "[role=option][aria-selected=true]", text: "Início"
+    end
+
+    send_keys :down, :down, :up, :down
+    within("dialog#jump") { assert_selector "[role=option][aria-selected=true]", text: "Revisão" }
+    assert_equal find("[role=option][aria-selected=true]")[:id], find("#jump-query")["aria-activedescendant"]
+
+    send_keys "j"
+    assert_equal "j", find("#jump-query").value, "j types in the field"
+
+    visit "/atividade"
+    focus_page
+    open_jump
+    send_keys "inic"
+    within("dialog#jump") { assert_selector "[role=option][aria-selected=true]", text: /Início.*no título/m }
+    send_keys :enter
+
+    assert_selector "h1", text: "Início"
+    assert_equal "/", current_path
+  end
+
+  test "opens the jump menu result the owner clicks" do
+    visit "/atividade"
+    click_button "Ir para…"
+    within("dialog#jump") { click_on "Início" }
+
+    assert_selector "h1", text: "Início"
+    assert_equal "/", current_path
+  end
+
+  %w[light dark].each do |scheme|
+    test "passes axe-core WCAG 2.2 AA with the jump menu and the cheat sheet open in the #{scheme} theme" do
+      emulate_color_scheme(scheme)
+      visit current_path
+      focus_page
+
+      open_jump
+      within("dialog#jump") { assert_selector "[role=option]", count: Nav.entries.size }
+      assert_no_axe_violations
+      send_keys :escape
+
+      press "?"
+      within("dialog#cheatsheet") { assert_selector "li[data-keyshortcuts]" }
+      assert_no_axe_violations
+    end
+  end
+
+  private
+    def keyboard
+      page.driver.browser.action
+    end
+
+    # Keys go to the page the owner is in: a click on its title gives the window the focus, as a person's first click
+    # does (a driven browser's window starts without it, and the dialogs could not focus their fields).
+    def focus_page
+      find("main h1").click
+    end
+
+    # A chord holds its modifier down while the key goes: press(:control, "k").
+    def press(*keys)
+      if keys.first.is_a?(Symbol) && keys.size > 1
+        keyboard.key_down(keys.first).send_keys(*keys.drop(1)).key_up(keys.first).perform
+      else
+        keyboard.send_keys(*keys).perform
+      end
+    end
+
+    def send_keys(*keys)
+      press(*keys)
+    end
+
+    # ⌘K, then wait for the field to take the focus: keys sent before it has land on the page.
+    def open_jump
+      press :control, "k"
+      assert_selector "#jump-query:focus"
+    end
+
+    def record_visits
+      page.execute_script("window.visits = []; document.addEventListener('turbo:visit', (event) => window.visits.push(new URL(event.detail.url).pathname))")
+    end
+
+    def visits
+      page.evaluate_script("window.visits")
+    end
+
+    # Each control with a key, outside the dialogs: its keys, its name, and whether a person can see and use it.
+    def keyed_controls
+      page.evaluate_script(<<~JS)
+        [...document.querySelectorAll("[aria-keyshortcuts]")].filter((element) => !element.closest("dialog")).map((element) => ({
+          keys: element.getAttribute("aria-keyshortcuts"),
+          name: element.getAttribute("aria-label") || element.textContent.trim(),
+          visible: element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
+          disabled: element.matches(":disabled, [aria-disabled=true]")
+        }))
+      JS
+    end
+
+    def unkeyed_commands(allowlist)
+      page.evaluate_script(<<~JS).reject { allowlist.key?(it) }
+        [...document.querySelectorAll("[data-command]:not([aria-keyshortcuts])")].map((element) => element.dataset.command)
+      JS
+    end
+
+    # The cheat sheet's rows, once it has filled them.
+    def cheatsheet_rows
+      assert_selector "dialog#cheatsheet li[data-keyshortcuts]", text: /\S/
+      all("dialog#cheatsheet li[data-keyshortcuts]").map { [ it["data-keyshortcuts"], it.text ] }
+    end
+
+    def activity_state
+      within("#activity") { assert_selector "h2", text: "Atividade", visible: true }
+      [ page.evaluate_script("document.getElementById('activity-toggle').checked"),
+        find("button[aria-controls=activity]")["aria-expanded"] ]
+    end
+
+    def close_activity
+      within("#activity") { click_button "Fechar a atividade" }
+      assert_no_selector "#activity h2", visible: true
+    end
+
+    def dialog_state(id)
+      assert_selector "dialog##{id}[open]"
+      page.evaluate_script("[document.getElementById('#{id}').matches(':modal'), document.activeElement.id]")
+    end
+
+    # The keycaps whose middle is not within a keycap's size of a keyed control's top right corner.
+    def keycaps_away_from_their_corner
+      page.evaluate_script(<<~JS)
+        (() => {
+          const corners = [...document.querySelectorAll("[aria-keyshortcuts]")].map((element) => element.getBoundingClientRect())
+          return [...document.querySelectorAll(".b-keycap")].map((keycap) => keycap.getBoundingClientRect()).filter((box) => {
+            const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+            return !corners.some((corner) => Math.abs(corner.right - x) <= box.width && Math.abs(corner.top - y) <= box.height)
+          }).map((box) => [box.x, box.y])
+        })()
+      JS
+    end
+
+    # Where every control with a key, the sidebar and the page sit on the screen.
+    def boxes
+      page.evaluate_script(<<~JS)
+        [...document.querySelectorAll("[aria-keyshortcuts], aside, main")].map((element) => {
+          const box = element.getBoundingClientRect()
+          return [box.x, box.y, box.width, box.height]
+        })
+      JS
+    end
+end
+
+# Below 900 px Brain is mouse and touch only (E-21): no key presses anything and Shift shows nothing, while every
+# control stays, the jump menu included.
+class KeyboardMobileTest < MobileSystemTestCase
+  setup do
+    reduce_motion
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "turns the keys off and keeps the controls" do
+    keyboard = page.driver.browser.action
+    keyboard.send_keys("2").perform
+    keyboard.send_keys("`").perform
+    keyboard.key_down(:control).send_keys("k").key_up(:control).perform
+    keyboard.key_down(:shift).perform
+
+    assert_equal "/", current_path
+    assert_no_selector ".b-keycap"
+    assert_no_selector "dialog[open]"
+    assert_no_selector "#activity h2", visible: true
+    keyboard.key_up(:shift).perform
+
+    assert_no_button "Atalhos desta página"
+    click_button "Abrir o menu"
+    within("aside") { click_button "Ir para…" }
+    within("dialog#jump") { assert_selector "[role=option]", text: "Tarefas" }
+  end
+end

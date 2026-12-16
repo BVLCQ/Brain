@@ -16,6 +16,12 @@
       @apply outline-2 outline-offset-2 outline-primary;
     }
   }
+
+  /* Shift's keycap (keyboard.md §2, E-03): fixed over its control's top right corner, in a layer outside the page, so
+     holding Shift never moves the layout. */
+  .b-keycap {
+    @apply pointer-events-none fixed z-50 -translate-x-3/4 -translate-y-1/2 shadow-sm;
+  }
 }
 
 /*
@@ -62,6 +68,14 @@
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+
+    /* A dialog and what it holds show at once. The rule above gives every element a transition of every property, so
+       each child would fade its inherited visibility in for a frame, and the field a dialog opens on (the jump
+       menu's) could not take the focus. */
+    .modal,
+    .modal * {
+      transition-property: none !important;
     }
   }
 }

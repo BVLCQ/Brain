@@ -1,0 +1,33 @@
+// Where the keys are on (keyboard.md §4, E-21): never on a phone or a tablet, and never below 900 px, where the
+// sidebar is a drawer; there Brain is mouse and touch only. Fizzy's isMobile, plus the shell's own breakpoint.
+export function keyboardOff() {
+  return /iPhone|iPad|Android/.test(navigator.userAgent) || window.matchMedia("(width < 56.25rem)").matches
+}
+
+export function isMac() {
+  return /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+}
+
+// The key as the owner reads it, from a control's aria-keyshortcuts: ⌘K on a Mac and Ctrl+K elsewhere for
+// "Meta+K Control+K"; any other key as it is written.
+export function keyLabel(shortcuts) {
+  const options = shortcuts.split(/\s+/)
+  const shortcut = options.find((option) => option.startsWith(isMac() ? "Meta+" : "Control+")) || options[0]
+
+  return shortcut.replace(/^Meta\+/, "⌘").replace(/^Control\+/, "Ctrl+")
+}
+
+// A control's name as the cheat sheet lists it: its aria-label, or its [data-hotkey-label] text, or its own text.
+export function controlLabel(element) {
+  const label = element.getAttribute("aria-label") || element.querySelector("[data-hotkey-label]")?.textContent || element.textContent
+  return label.replace(/\s+/g, " ").trim()
+}
+
+// The modal dialog open on the page, if any: while it is open, only its own controls take keys (keyboard.md §4).
+export function openModal() {
+  return document.querySelector("dialog:modal")
+}
+
+export function isTyping(target) {
+  return target instanceof Element && target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")
+}

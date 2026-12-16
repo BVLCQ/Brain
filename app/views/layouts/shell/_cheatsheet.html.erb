@@ -1,0 +1,42 @@
+<%# The keys of this page (`?`, E-03; the owner's pick A of `atalhos`): a dialog over the page, the global keys beside
+    this page's. The cheatsheet controller fills both lists from the visible controls' aria-keyshortcuts each time it
+    opens, so the sheet never lists a key the page does not have. %>
+<dialog id="cheatsheet" class="modal" aria-labelledby="cheatsheet-title" data-cheatsheet-target="dialog"
+  data-action="turbo:before-cache@document->cheatsheet#close">
+  <div class="modal-box flex max-w-2xl flex-col gap-4">
+    <div class="flex items-center">
+      <h2 id="cheatsheet-title" class="flex-1 text-lg font-semibold"><%= t(".title") %></h2>
+      <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t(".close") %>" data-action="cheatsheet#close">
+        <%= icon "x-mark", class: "size-5" %>
+      </button>
+    </div>
+
+    <div class="grid gap-6 sm:grid-cols-2">
+      <section aria-labelledby="cheatsheet-global">
+        <h3 id="cheatsheet-global" class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t(".global") %></h3>
+        <ul class="flex flex-col" data-cheatsheet-target="global"></ul>
+      </section>
+      <section aria-labelledby="cheatsheet-page">
+        <h3 id="cheatsheet-page" class="mb-1 text-xs uppercase tracking-wider text-muted" data-cheatsheet-target="pageTitle"></h3>
+        <ul class="flex flex-col" data-cheatsheet-target="page"></ul>
+        <p class="text-sm text-muted" data-cheatsheet-target="pageEmpty" hidden><%= t(".page_empty") %></p>
+      </section>
+    </div>
+
+    <details class="text-xs" data-cheatsheet-target="listKeys" hidden>
+      <summary class="cursor-pointer text-muted"><%= t(".list_keys.title") %></summary>
+      <ul class="mt-1 flex flex-col gap-1">
+        <% t(".list_keys.keys").each do |row| %>
+          <li><kbd class="kbd kbd-xs"><%= row[:key] %></kbd> <%= row[:action] %> <span class="text-muted">· <%= row[:why] %></span></li>
+        <% end %>
+      </ul>
+    </details>
+
+    <p class="text-xs text-muted"><%= t(".footer") %></p>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button><%= t(".close") %></button></form>
+</dialog>
+
+<template data-cheatsheet-target="row">
+  <li class="flex items-center gap-3 py-1"><kbd class="kbd kbd-sm min-w-12 justify-center"></kbd><span class="flex-1" data-cheatsheet-label></span></li>
+</template>

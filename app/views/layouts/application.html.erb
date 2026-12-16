@@ -8,8 +8,10 @@
     <%= render "layouts/head" %>
   </head>
 
-  <body class="bg-base-200 text-base text-base-content" data-controller="shell-menu activity"
-    data-action="keydown.esc@document->activity#closeOnEscape keydown.esc@document->shell-menu#closeOnEscape">
+  <%# The keys (keyboard.md): Shift shows each control's key, ⌘K opens the jump menu and ? the keys of this page. %>
+  <body class="bg-base-200 text-base text-base-content" data-controller="shell-menu activity jump cheatsheet keycaps"
+    data-action="keydown.esc@document->activity#closeOnEscape keydown.esc@document->shell-menu#closeOnEscape
+      keydown@document->keycaps#show keyup@document->keycaps#hide blur@window->keycaps#hide">
     <div class="drawer shell:drawer-open">
       <input id="shell-menu" type="checkbox" class="drawer-toggle" tabindex="-1" aria-hidden="true"
         data-shell-menu-target="checkbox" data-action="shell-menu#sync">
@@ -33,5 +35,14 @@
 
     <%= render "layouts/shell/activity" %>
     <%= render "layouts/shell/toasts" %>
+
+    <% if @shell %>
+      <%= render "layouts/shell/jump" %>
+      <%= render "layouts/shell/cheatsheet" %>
+    <% end %>
+
+    <%# Shift's keycaps, drawn here over the page so no control moves (b-keycap). %>
+    <div aria-hidden="true" data-keycaps-target="layer" hidden></div>
+    <template data-keycaps-target="keycap"><kbd class="kbd kbd-sm b-keycap"></kbd></template>
   </body>
 </html>

@@ -1,5 +1,6 @@
 <%# The page header (ui-style.md §5): the h1, a one-line purpose and the page's actions (content_for :page_actions), the
-    activity drawer's button, and the one banner slot below (content_for :banner; the highest-priority banner wins). %>
+    activity drawer's button (`) and the keys of this page (?), and the one banner slot below (content_for :banner; the
+    highest-priority banner wins). %>
 <header class="mb-6 flex flex-col gap-3">
   <div class="flex flex-wrap items-start gap-3">
     <div class="min-w-0 flex-1">
@@ -11,10 +12,19 @@
 
     <div class="flex items-center gap-2">
       <%= content_for(:page_actions) %>
-      <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t(".activity") %>" title="<%= t(".activity") %>"
-        aria-controls="activity" aria-expanded="false" data-activity-target="opener" data-action="activity#open">
-        <%= icon "clock", class: "size-5" %>
-      </button>
+      <div class="contents" data-hotkeys="global">
+        <%= tag.button type: "button", class: "btn btn-ghost btn-sm btn-circle", title: t(".activity"),
+          **hotkey_options("`", aria: { label: t(".activity"), controls: "activity", expanded: "false" },
+            data: { activity_target: "opener", action: "activity#open" }) do %>
+          <%= icon "clock", class: "size-5" %>
+        <% end %>
+        <%# The cheat sheet lists keys, and below 900 px there are none (E-21). %>
+        <%= tag.button type: "button", class: "btn btn-ghost btn-sm btn-circle max-shell:hidden", title: t(".shortcuts"),
+          **hotkey_options("?", aria: { label: t(".shortcuts"), haspopup: "dialog", controls: "cheatsheet" },
+            data: { action: "cheatsheet#open" }) do %>
+          <%= icon "question-mark-circle", class: "size-5" %>
+        <% end %>
+      </div>
     </div>
   </div>
 

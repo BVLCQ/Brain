@@ -80,13 +80,14 @@
       "purpose": "Every page sits in the same frame: numbered areas on the left, the page title and its actions on top, one banner slot, and the activity drawer on the right.",
       "states": [
         "desktop: a barra lateral fica aberta ao lado da página",
-        "< 900 px: barra no topo com ☰ e o título da página; o menu abre como gaveta pela esquerda, com ✕ (escolha A de `mobile`); sem atalhos",
+        "< 900 px: barra no topo com ☰ e o título da página; o menu abre como gaveta pela esquerda, com ✕ (escolha A de `mobile`); sem atalhos (as teclas não carregam, os botões ficam)",
         "Revisão sem itens: sem contagem",
         "banner: dados antigos / agente trabalhando / memória offline (um por vez)"
       ],
       "rules": [
         "Nav comes from one source (lib/nav.rb) for sidebar and mobile drawer; the Core keeps 1–4, 6 and 7, and Portfólio's 5 and other extension pages join through the same registry (P2-12).",
-        "Number keys show beside the areas from 900 px only; the keys themselves are wired by P2-04 (E-21: none on mobile).",
+        "Each numbered area's key goes to it (P2-04, E-05); the numbers and every other key are off below 900 px (E-21), where the controls stay.",
+        "A key presses its visible control (E-02): holding Shift shows each control's key without moving the layout; ` opens the activity drawer, ? the keys of the page, Cmd+K (Ctrl+K) the jump menu.",
         "The foot shows the owner, one status per dependency (memória, agente), the theme switch and the version, which opens Novidades.",
         "The activity drawer opens from the page header and loads its entries (the newest 300, read-only) when it opens.",
         "One banner at a time, highest priority wins.",
@@ -99,7 +100,8 @@
           "text": "Título da página",
           "items": [
             "Ação",
-            "Atividade"
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
@@ -112,6 +114,7 @@
             "6 Documentos",
             "7 Pessoas",
             "Mais: Decisões · Conquistas · Linha do tempo",
+            "Ir para…  ⌘K",
             "Configurações"
           ]
         },
@@ -139,52 +142,43 @@
       "title": "Ir para… (Cmd+K)",
       "route": "/",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "From anywhere, the owner types to go to a screen, open a record by code or title (legacy codes too), run an action, or ask Brain a question (O-02).",
+      "status": "live",
+      "purpose": "From anywhere, the owner types to go to a screen or open a record by code or title (legacy codes too); actions and asking Brain (O-02) join the same list with their tasks.",
       "rules": [
-        "Enter opens, Cmd+Enter runs the highlighted action.",
-        "Ranked like Brain 2's search.",
+        "The owner's pick B of `jump`: one ranked list, each row with its kind, code, title and why it was found.",
+        "Ranked like Brain 2's search: the exact code (any accepted form, C-04) first, then titles (records before screens), then text.",
+        "Up and down arrows choose, Enter opens; typing never triggers a page key.",
+        "A record opens at /<area>/<code> (spec/04 §4).",
+        "Actions (Nova tarefa, Perguntar ao Brain, the extensions') come last when their tasks add them (P2-12, P3, P5-05); Cmd+Enter runs the highlighted one.",
         "A turned-off extension's records leave the results; an exact code opens a page that says the area is off, with \"Ligar\" (O-05)."
       ],
       "layout": [
         {
           "kind": "field",
-          "text": "Ir para, abrir ou fazer…"
-        },
-        {
-          "kind": "heading",
-          "text": "Telas"
+          "text": "Ir para uma tela, abrir um código ou fazer algo…"
         },
         {
           "kind": "list",
           "items": [
-            "Tarefas",
-            "Planejamento"
+            "tarefa · TASK-0901 · Conferir o forno a lenha · código exato",
+            "tarefa · TASK-0902 · Encomendar o forno novo · no título",
+            "página · Tarefas · no título",
+            "documento · SRC-0901 · Reunião da obra · no texto",
+            "ação · Perguntar ao Brain"
           ]
         },
         {
-          "kind": "heading",
-          "text": "Registros"
-        },
-        {
-          "kind": "list",
-          "items": [
-            "TASK-0011 · Pedir três orçamentos de exaustão",
-            "GOAL-1 · Abrir o segundo ponto"
-          ]
-        },
-        {
-          "kind": "heading",
-          "text": "Ações"
-        },
-        {
-          "kind": "list",
-          "items": [
-            "Nova tarefa  n",
-            "Sincronizar agora",
-            "Perguntar ao Brain"
-          ]
+          "kind": "button",
+          "text": "Fechar",
+          "primary": false
         }
+      ],
+      "states": [
+        "nada digitado: as telas, na ordem da barra lateral",
+        "código exato (TASK-0901, A-0901, G91): o registro primeiro, \"código exato\"",
+        "palavras: registros com elas no título, depois telas, depois registros com elas só no texto",
+        "nada encontrado: \"Nada com “…”. Tente o código (TASK-0146) ou uma palavra do título.\"",
+        "< 900 px: abre pelo Ir para… da gaveta; sem teclas"
       ]
     },
     {
@@ -264,9 +258,12 @@
       "title": "Atalhos (?)",
       "route": "/",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "A power user sees every key of the current page, built from the visible controls, so the sheet never lies.",
+      "status": "live",
+      "purpose": "A power user sees every key of the current page, read from its visible controls each time the sheet opens, so the sheet never lies.",
       "rules": [
+        "The owner's pick A of `atalhos`: a dialog over the page, the global keys beside this page's.",
+        "? or the page header's button opens it; Esc, ✕ or a click outside closes it.",
+        "It lists exactly the visible controls' aria-keyshortcuts (keyboard.md §5, test 5).",
         "Holding Shift shows keycaps on every control without moving the layout.",
         "Mobile: no keys, controls stay."
       ],
@@ -289,7 +286,7 @@
         },
         {
           "kind": "heading",
-          "text": "Nesta página"
+          "text": "Início (o título da página)"
         },
         {
           "kind": "table",
@@ -297,7 +294,16 @@
             "Tecla",
             "Ação"
           ]
+        },
+        {
+          "kind": "text",
+          "text": "Lida desta página: só aparece a tecla que tem um botão na tela. No celular, as teclas ficam desligadas."
         }
+      ],
+      "states": [
+        "página sem teclas próprias: \"Esta página não tem teclas próprias.\"",
+        "página com lista navegável: \"Teclas sem botão, com o motivo\" (j / k, setas, ↵)",
+        "< 900 px: sem o botão e sem teclas"
       ]
     },
     {

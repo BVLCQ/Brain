@@ -45,6 +45,9 @@ Rails.application.routes.draw do
     resource :instance, only: :show, path: "instancia", controller: "instance"
   end
 
+  # The jump menu's results (⌘K, E-04), which the dialog asks for as the owner types.
+  resource :jump, only: :show, path: "ir-para"
+
   resources :command_probes, only: %i[ index create ]
   match "/mcp", to: BrainMcp::Endpoint, via: :all
 

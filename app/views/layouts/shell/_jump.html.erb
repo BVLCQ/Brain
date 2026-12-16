@@ -1,0 +1,25 @@
+<%# The jump menu (⌘K, E-04; the owner's pick B of `jump`): the field on top and one ranked list below it, opened from
+    the sidebar's Ir para… The list loads when the dialog opens and again as the owner types. %>
+<dialog id="jump" class="modal modal-top shell:modal-middle" aria-label="<%= t(".title") %>" data-jump-target="dialog"
+  data-action="turbo:before-cache@document->jump#close">
+  <div class="modal-box max-w-2xl p-0" data-controller="navigable-list"
+    data-navigable-list-focus-on-selection-value="false" data-navigable-list-actionable-items-value="true"
+    data-action="turbo:frame-load->navigable-list#reset">
+    <%= form_with url: jump_path, method: :get, class: "flex items-center gap-2 border-b border-base-300 px-3",
+      data: { turbo_frame: "jump_results", jump_target: "form" } do |form| %>
+      <%= form.text_field :q, id: "jump-query", class: "input input-ghost w-full border-0 text-base focus:outline-none",
+        placeholder: t(".placeholder"), autocomplete: "off", role: "combobox",
+        aria: { label: t(".title"), controls: "jump-results", expanded: true, autocomplete: "list" },
+        data: { jump_target: "input", navigable_list_target: "input", action: "input->jump#search keydown->navigable-list#navigate" } %>
+    <% end %>
+
+    <%= turbo_frame_tag "jump_results", src: jump_path, loading: :lazy, target: "_top" do %>
+      <span class="loading loading-spinner loading-sm m-4" role="status" aria-label="<%= t(".loading") %>"></span>
+    <% end %>
+
+    <div class="flex border-t border-base-300 px-4 py-2">
+      <button type="button" class="link ml-auto text-xs" data-action="jump#close"><%= t(".close") %></button>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button><%= t(".close") %></button></form>
+</dialog>
