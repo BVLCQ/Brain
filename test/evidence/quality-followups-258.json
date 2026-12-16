@@ -1,0 +1,19 @@
+{
+  "name": "quality-followups-258",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light", "dark"],
+  "video": false,
+  "steps": [
+    { "goto": "/dev/session" },
+    { "expect_url": "/" },
+    { "goto": "/planejamento" },
+    { "expect_text": "Os objetivos ficam aqui, em Planejamento." },
+    { "screenshot": "planejamento" },
+    { "goto": "/configuracoes/perfil" },
+    { "expect_text": "O perfil fica aqui." },
+    { "screenshot": "perfil" },
+    { "goto": "/configuracoes/perfil?aba=areas" },
+    { "expect_text": "Os processos e as oportunidades das extensões leem esta lista." },
+    { "screenshot": "areas" }
+  ]
+}

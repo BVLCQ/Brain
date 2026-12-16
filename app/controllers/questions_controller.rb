@@ -4,7 +4,7 @@
 # Answering, replying and dropping arrive with P3-08.
 class QuestionsController < ApplicationController
   def show
-    page = Question::Page.new(params[:id])
+    page = Question::Page.new(params[:id], review_queue: @shell&.review_queue)
 
     @question = page.question
     @title = page.title

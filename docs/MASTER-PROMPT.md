@@ -143,7 +143,7 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
   - its "Done when" checks pass, each by a named command, with the real output in the PR;
   - `bin/ci` is green;
   - UI changes carry live evidence (both viewports; both themes);
-  - the phase file is ticked;
+  - the task's checklist (`docs/plan/checklists/<ID>.md`, or the phase file in older phases) is ticked;
   - the reference-map rows it implements are marked;
   - the PR body has every section of workflow.md §6.
 - **Merge rule (M-04).**

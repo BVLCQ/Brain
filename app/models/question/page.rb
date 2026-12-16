@@ -11,7 +11,9 @@ class Question::Page
   # `text` is the question itself, as the agent wrote it; `how` is how the agent says it applied the answer.
   attr_reader :question, :text, :how
 
-  def initialize(code)
+  # `review_queue` is the shell's, when the page has one: the queue is scanned once a page.
+  def initialize(code, review_queue: nil)
+    @review_queue = review_queue
     @question = Question.includes(:messages).find_by!(code: Codes.parse(code.to_s) || code.to_s)
     @text, @how, *@thread = AgentText.read_all([ question.text, question.how, *question.messages.map(&:body) ])
   end
@@ -55,7 +57,7 @@ class Question::Page
 
   # Where the owner goes after this one: the next item of the queue.
   def next_item
-    ReviewQueue.new.after(question.code)
+    (@review_queue || ReviewQueue.new).after(question.code)
   end
 
   # The question's history, from its events.

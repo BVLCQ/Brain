@@ -145,6 +145,35 @@ class Task::SimilarityTest < ActiveSupport::TestCase
     end
   end
 
+  # The reviewer's check of the pruning (#257), kept: random profiles over titles that stress the stems (empty, the
+  # line separators, accents, other scripts, task codes), shared links, citations and nil codes, at every threshold a
+  # score term could cross. A term added to the score without a key in `pairs` drops pairs here.
+  test "keeps every pair the full scan keeps, on seeded random profiles at every threshold" do
+    words = [ "", "forno", "lenha", "boletos", "naïve", "日本語", "Conferir", "Pagar", "TASK-0001", "ver TASK-0003", "a", "x2",
+      "reunião", "repo", "docs", "\u2028", "\u2029", "\u0085", "açúcar", "farinha" ]
+    links = [ nil, "", "https://example.com/a", "https://example.com/b" ]
+    random = Random.new(258)
+
+    checked = 8.times.sum do
+      profiles = Array.new(24) do |position|
+        profile(Array.new(random.rand(0..4)) { words.sample(random:) }.join(" "), code: ([ nil, "TASK-%04d" % position ].sample(random:)),
+          link: links.sample(random:), project: [ nil, "PROJ-1", "PROJ-2" ].sample(random:), deliverable: [ nil, "PROJ-1.1" ].sample(random:),
+          people: %w[ marina-demo heitor-demo sonia-demo ].sample(random.rand(0..2), random:))
+      end
+      full = Task::Similarity.new(profiles.map(&:title))
+
+      [ 0, 0.2, 0.2000001, 0.21, 0.3, 0.6, 1.0 ].sum do |threshold|
+        every = profiles.combination(2).select { |a, b| full.score(a, b).first >= threshold }
+        kept = full.pairs(profiles, threshold:).select { |a, b| full.score(a, b).first >= threshold }
+
+        assert_equal every, kept, "threshold #{threshold} dropped #{(every - kept).first(3).map { |a, b| [ a.title, b.title ] }}"
+        threshold > Task::Similarity::APART ? every.size : 0
+      end
+    end
+
+    assert_operator checked, :>, 0, "no pair reached a pruned threshold, so the comparison proved nothing"
+  end
+
   private
     def stems(text)
       Task::Similarity.stems(text).sort

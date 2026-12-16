@@ -3,7 +3,7 @@
 # line each. The counts stay the whole queue's. Read-only until P3-08 adds answering, accepting and rejecting.
 class ReviewsController < ApplicationController
   def index
-    queue = ReviewQueue.new(kind: kind)
+    queue = (@shell&.review_queue || ReviewQueue.new).of_kind(kind)
 
     @filter = params[:tipo].presence
     @kinds, @filters = queue.kinds, queue.filters

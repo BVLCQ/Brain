@@ -42,8 +42,10 @@ class ReviewQueue
 
   attr_reader :kind
 
-  # `kind` filters the items; the counts stay the whole queue's, for the badges.
-  def initialize(kind: nil)
+  # `kind` filters the items; the counts stay the whole queue's, for the badges. `items` are the whole queue's, already
+  # scanned, for a queue of one kind to share (`of_kind`).
+  def initialize(kind: nil, items: nil)
+    @all_items = items
     @extension_kinds = Brain::Extensions.slots(:review_item_kind)
 
     if kind && kinds.exclude?(kind.to_s)
@@ -51,6 +53,12 @@ class ReviewQueue
     end
 
     @kind = kind&.to_s
+  end
+
+  # This queue filtered by `kind`, reading the items it has already read: a page that shows one kind beside the shell's
+  # counts scans the open tasks for duplicates once, not twice.
+  def of_kind(kind)
+    kind ? self.class.new(kind:, items: all_items) : self
   end
 
   # The Core's kinds, then those of the extensions that are on.

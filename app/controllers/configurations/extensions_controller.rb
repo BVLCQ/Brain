@@ -13,7 +13,7 @@ class Configurations::ExtensionsController < Configurations::BaseController
 
   private
     def set_list
-      @list = Extension::InstalledList.new
+      @list = Extension::InstalledList.new(review_queue: @shell&.review_queue)
       @officials, @others = @list.officials_by_category, @list.others
       @developer_mode = Preference.current.developer_mode
     end

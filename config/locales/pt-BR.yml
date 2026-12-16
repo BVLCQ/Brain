@@ -1082,7 +1082,7 @@ pt-BR:
       computed: "O progresso é calculado dos pesos; mudar a estrutura passa pelo portão."
       empty:
         title: "Nenhum objetivo ainda"
-        body: "Comece pelo que mais importa neste trimestre. Um objetivo guarda projetos e entregáveis, e o Brain calcula o progresso deles; os objetivos do Brain 2 chegam com a importação."
+        body: "Os objetivos ficam aqui, em Planejamento. Cada um guarda projetos e entregáveis, e o Brain calcula o progresso deles; os objetivos do Brain 2 chegam com a importação."
     declared:
       value: "declarado %{pct}%"
       none: "não declarado"
@@ -1990,11 +1990,11 @@ pt-BR:
           about: "Sobre você"
         blank: "—"
         empty: "Perfil vazio."
-        empty_next: "O agente usa o perfil para entender quem é você, e propõe o que escrever nele."
+        empty_next: "O perfil fica aqui."
         areas_note: "As áreas agrupam processos e oportunidades. Elas ficam só aqui, num lugar."
         aliases: "também chamada de"
         areas_empty: "Nenhuma área ainda."
-        areas_empty_next: "Áreas agrupam processos e oportunidades (Produção, Atendimento…), e este é o único lugar onde elas se editam."
+        areas_empty_next: "Por exemplo, Produção e Atendimento. Os processos e as oportunidades das extensões leem esta lista."
     routines:
       show:
         title: "Rotina"

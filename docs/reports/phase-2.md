@@ -86,7 +86,9 @@ for Precisa de você. SQL was 36 ms of a 17 s request profiled under load.
 - The scan compares only the pairs that can reach its threshold (`Task::Similarity#pairs`). Without a title stem or
   a link in common, and with neither task citing the other, a pair scores at most 0.2: the same deliverable plus a
   person in common. At 810 open tasks, 39,704 pairs share a stem.
-- Início hands the shell's queue to the Cockpit, so the scan runs once per page.
+- Início, Revisão, a question's page and Configurações › Extensões hand the shell's queue on (to the Cockpit, to
+  `ReviewQueue#of_kind`, to `Question::Page` and to `Extension::InstalledList`), so the scan runs once on each of
+  those pages. Configurações' overview and the extensions' dialogs still build a queue of their own.
 
 The scan's output was compared pair by pair, with scores and reasons, before and after, on the scale fixture. It was
 identical at threshold 0 (all 327,645 pairs) and at 0.21, 0.25 and 0.3. The scan alone went from 4.3 s to 0.6 s.
@@ -94,9 +96,11 @@ identical at threshold 0 (all 327,645 pairs) and at 0.21, 0.25 and 0.3. The scan
 **What the suite guards.** Wall-clock numbers depend on the machine, so they are never asserted. The suite asserts
 what does not:
 - Início's query budget (≤ 90);
-- one scan per page (`home_page_test.rb`);
+- one scan per page, on Início (`home_page_test.rb`) and on the three pages that built a second queue
+  (`review_scan_test.rb`);
 - Início's constant query count for any number of tasks (P2-05);
-- the pruned scan equal to the full one above 0.2 (`similarity_test.rb`).
+- the pruned scan equal to the full one above 0.2, on the oracle's pairs and on seeded random profiles at seven
+  thresholds (`similarity_test.rb`).
 
 The targets above are for this benchmark. A CI job that runs it and fails beyond the margin is not built yet (§6).
 

@@ -17,6 +17,27 @@ class RoutePagesTest < ActiveSupport::TestCase
     end
   end
 
+  test "takes a route that answers several verbs, one of them GET, and refuses one that names none" do
+    route = ->(verb, controller = "tasks") { Struct.new(:verb, :defaults).new(verb, { controller:, action: "index" }) }
+
+    assert_equal 1, RoutePages.routes([ route.("GET|POST") ]).size
+    assert_equal 1, RoutePages.routes([ route.("GET") ]).size
+    assert_empty RoutePages.routes([ route.("POST|DELETE") ])
+    assert_empty RoutePages.routes([ route.("", "rails/pwa") ]), "a route outside the controllers is owner_guard_test's OUTSIDE"
+    assert_includes assert_raises(ArgumentError) { RoutePages.routes([ route.("") ]) }.message, "every verb"
+  end
+
+  test "knows what to open of every page an extension registers, with records or declared recordless" do
+    turn_on_test_extension
+    roots = Brain::Extensions.registry.entries(:page).map { it.attributes[:path] }
+    declared = RoutePages::EXTENSION_RECORDS.keys + RoutePages::EXTENSION_RECORDLESS
+
+    assert_operator roots.size, :>=, 3
+    assert_empty roots - RoutePages::EXTENSION_RECORDS.keys - RoutePages::EXTENSION_RECORDLESS, "a page of an extension that the sweeps know no record of"
+    assert_empty RoutePages::EXTENSION_RECORDLESS & RoutePages::EXTENSION_RECORDS.keys, "a page declared both with records and recordless"
+    assert_empty declared - roots, "a declared page no extension registers"
+  end
+
   test "lists each page once, the samples' records held by the fixtures" do
     pages = RoutePages.core
 
@@ -25,8 +46,12 @@ class RoutePagesTest < ActiveSupport::TestCase
     assert_includes pages, "/configuracoes/saude"
     assert_includes pages, "/tarefas?vista=lista"
     assert_not_includes pages, "/dev/session"
+    RoutePages::SAMPLES.each do |key, paths|
+      paths.each do |path|
+        assert_equal key, Rails.application.routes.recognize_path(path).values_at(:controller, :action).join("#"), "#{path} is a sample of #{key}"
+      end
+    end
     RoutePages::SAMPLES.values.flatten.each do |path|
-      assert Rails.application.routes.recognize_path(path), path
       assert Codes.parse(path.split("/").last).nil? || Nav.record_path(path.split("/").last) == path, path
     end
   end

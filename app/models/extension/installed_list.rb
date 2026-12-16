@@ -22,7 +22,9 @@ class Extension::InstalledList
   # An error in plain words, and what fixes it: turning the extension on again, Saúde, or updating Brain.
   Error = Data.define(:message, :fix)
 
-  def initialize
+  # `review_queue` is the shell's, when the page has one: the queue is scanned once a page.
+  def initialize(review_queue: nil)
+    @queue = review_queue
     @rows = Extension.all.index_by(&:name)
     @manifests = Brain::Extensions.registry.manifests.index_by(&:name)
     @on = @rows.values.select(&:enabled).map(&:name)

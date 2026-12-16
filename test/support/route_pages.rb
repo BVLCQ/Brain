@@ -51,6 +51,10 @@ module RoutePages
     "/portfolio/processos" => %w[ PROC-0091 ]
   }.freeze
 
+  # An extension's page that holds no record the sweeps could open, declared so: a page in neither list is one whose
+  # records nobody decided about, and RoutePagesTest fails on it.
+  EXTENSION_RECORDLESS = %w[].freeze
+
   # An extension's page whose tabs render other markup.
   EXTENSION_VARIANTS = {
     "/portfolio" => %w[ ?aba=oportunidades ?aba=matriz ?aba=mapa ?aba=areas ]
@@ -101,12 +105,16 @@ module RoutePages
     pages + off + panels + tabs
   end
 
-  # The GET routes Brain's own controllers answer; Rails's (Turbo, /up, the PWA files), /release and /mcp sit outside
-  # ApplicationController (owner_guard_test names them).
-  def routes
-    Rails.application.routes.routes.select do |route|
-      route.verb == "GET" && route.defaults[:controller] &&
-        "#{route.defaults[:controller].camelize}Controller".safe_constantize.then { it && it < ApplicationController }
+  # The GET routes Brain's own controllers answer, one that answers several verbs (`GET|POST`) included; Rails's
+  # (Turbo, /up, the PWA files), /release and /mcp sit outside ApplicationController (owner_guard_test names them). A
+  # route of Brain's own that names no verb at all answers every one of them, and owner_guard_test's OUTSIDE has no
+  # place for it, so it fails here until someone gives it a verb.
+  def routes(all = Rails.application.routes.routes)
+    all.select do |route|
+      next false unless route.defaults[:controller] && "#{route.defaults[:controller].camelize}Controller".safe_constantize.then { it && it < ApplicationController }
+      raise ArgumentError, "#{endpoint(route)} answers every verb: name them with `via:`" if route.verb.empty?
+
+      route.verb.split("|").include?("GET")
     end
   end
 
