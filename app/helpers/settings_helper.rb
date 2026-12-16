@@ -1,0 +1,40 @@
+# Configurações' words and marks: a level as a status dot with its name for screen readers, and a secret as
+# "definida" or "ausente", never its value (M-05).
+module SettingsHelper
+  LEVEL_STATUSES = { "erro" => "status-error", "aviso" => "status-warning", "falta" => "status-warning", "info" => "status-info",
+    "ok" => "status-success", "desligado" => "status-neutral" }.freeze
+
+  def settings_level_dot(level)
+    safe_join [ tag.span(class: "status #{LEVEL_STATUSES.fetch(level)} shrink-0", aria: { hidden: true }),
+      tag.span(t(level, scope: "settings.levels"), class: "sr-only") ]
+  end
+
+  def settings_level_badge(level)
+    badge = { "erro" => "badge-error", "aviso" => "badge-warning", "falta" => "badge-warning", "info" => "badge-info",
+      "ok" => "badge-success" }.fetch(level, "badge-ghost")
+
+    tag.span t(level, scope: "settings.levels"), class: "badge badge-sm badge-soft #{badge}"
+  end
+
+  # Whether a secret is set, in the only two words a screen may say about it.
+  def settings_secret(set)
+    state = set ? "set" : "missing"
+    tag.span t(state, scope: "settings.secrets"), class: class_names("badge badge-sm badge-soft", "badge-success": set, "badge-warning": !set),
+      data: { secret: state }
+  end
+
+  # A tab that is a link to its own page: the active one is marked for screen readers too, and the others take the
+  # muted colour, as daisyUI's faded tab text reads under AA (E-19).
+  def settings_tab_link(label, path, active:, classes: nil)
+    link_to label, path, class: class_names("tab", classes, "tab-active": active, "text-muted": !active),
+      aria: { current: ("page" if active) }
+  end
+
+  def settings_time(time)
+    if time
+      time.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M")
+    else
+      t("settings.never")
+    end
+  end
+end

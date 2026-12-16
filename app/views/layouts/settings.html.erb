@@ -1,0 +1,30 @@
+<%# Configurações (spec/04 §4): its own menu beside each section, from Nav::SETTINGS. On a computer the menu is a column
+    on the left; below it, a row of tabs that scrolls sideways (the owner's prototype, common to every section). %>
+<% content_for :content do %>
+  <div class="flex flex-col gap-4 lg:flex-row lg:gap-6">
+    <nav aria-label="<%= t(".menu") %>" class="shrink-0 lg:w-56">
+      <div class="-mx-4 overflow-x-auto px-4 lg:hidden">
+        <div class="tabs tabs-border tabs-sm w-max flex-nowrap">
+          <% Nav::SETTINGS.each do |setting| %>
+            <%= settings_tab_link t(setting.label), setting.path, active: setting == @setting, classes: "whitespace-nowrap" %>
+          <% end %>
+        </div>
+      </div>
+
+      <ul class="menu menu-sm hidden w-full rounded-box border border-base-300 bg-base-100 lg:sticky lg:top-4 lg:flex">
+        <li class="menu-title text-2xs uppercase tracking-wider text-muted"><%= t("nav.entries.configuracoes") %></li>
+        <% Nav::SETTINGS.each do |setting| %>
+          <li>
+            <%= link_to t(setting.label), setting.path, class: class_names("menu-active": setting == @setting),
+              aria: { current: ("page" if setting == @setting) } %>
+          </li>
+        <% end %>
+      </ul>
+    </nav>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-4">
+      <%= yield %>
+    </div>
+  </div>
+<% end %>
+<%= render template: "layouts/application" %>

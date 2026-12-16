@@ -28,3 +28,23 @@ controls, and the render times measured with their targets set.
 | P2-13 | Portfólio (in the `processes` and `opportunities` extensions) | Visão geral (KPIs, clickable funnel, by area, by goal); Oportunidades board plus a lateral row; Processos (hours per month); Matriz (impact × ease, rubric); Mapa; Áreas (a list with their numbers that links to Configurações › Perfil › Áreas, O-01); opportunity and process pages | system tests; suggested ICE in pink; Áreas links to Perfil › Áreas | K-02, U15, O-01 | P2-05, P2-12 |
 | P2-14 | Live updates | Turbo Stream broadcasts after commits (counts, cards, drawer entries); Solid Cable | system test: a write from another session appears without a reload | E-13 | P2-06 |
 | P2-15 | Quality and performance pass | route sweep in both themes (no `undefined`/`NaN`, one `h1`, axe AA, no console errors); every empty state teaches the next step; measure Início on the demo and on `demo:scale` and set the targets; `docs/reports/phase-2.md` with try-it recipes | the sweep green; targets recorded with their measurements | E-19, L-19 | P2-01 … P2-14 |
+
+**P2-11 checklist** (the rulings are B-07, B-12 and M-05; the owner's picks are `cfg-visao` C, `cfg-perfil` B,
+`cfg-instancia` D and `cfg-aparencia` C):
+
+- [x] `/configuracoes` and one read-only page per section, in `Nav::SETTINGS` (the one registry, beside the sidebar's
+  entries): Visão geral, Saúde, Perfil (Você · Áreas), Rotina, Agentes, Memória, Fontes, Repositórios, Conexões,
+  Portas, Privacidade, Backup, Atualização, Novidades (where the sidebar's version points), Aparência (Tema · Teclas ·
+  App) and Instância. Each section shares the settings layout: a column menu on a computer, a row of tabs on a phone.
+- [x] Visão geral (`Configurations::Overview`) computes each section's level and line: what asks for attention first, the
+  rest by group, then the extensions that are off.
+- [x] Saúde lists `Health::Checks.all`, one row each with its level and cause.
+- [x] Secrets show only "definida" or "ausente" (`Credential.defined_among` reads the keys, never a value); a token
+  never shows; no path or command on screen (L-07): Repositórios shows the folder's name, Instância no data folder.
+- [x] Portas lists the four doors of spec/06 (`DoorSetting.listed`, without P-07's feedback door).
+- [x] Tests: `Configurations::Overview`, `Configurations::Instance`, `Credential.defined_among`, `DoorSetting.listed`, the nav
+  registry, an integration sweep of every section, and a system test on desktop and phone with axe in both themes.
+- [ ] Left to later tasks: every write (P3-13 and each section's own task); Saúde's fixes and the rest of its checks
+  (P8-07, `cfg-saude` D); the Atalhos editor at `/configuracoes/atalhos` (P3-13; Aparência › Teclas shows the keys
+  until then); Extensões (P3-14); the setup wizard's "Configuração guiada" card (P8-04); the JSON face of each section
+  for the CLI and MCP (B-12).

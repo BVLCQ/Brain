@@ -1,0 +1,28 @@
+<%# Repositórios (G-04): the local repositories Brain fetches, by folder name, with the last commit it has seen. The
+    full path stays off the screen (L-07). %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="repositories-list">
+  <div class="card-body gap-3">
+    <h2 id="repositories-list" class="text-lg font-semibold"><%= t(".followed") %></h2>
+
+    <% if @repositories.any? %>
+      <ul class="flex flex-col">
+        <% @repositories.each do |repository| %>
+          <li class="flex flex-wrap items-center gap-3 border-t border-line-soft py-2 first:border-t-0" data-repository>
+            <span class="min-w-40 flex-1 font-medium"><%= repository.name %></span>
+            <span class="text-xs text-muted">
+              <%= t(".last_commit") %>
+              <span class="font-mono"><%= repository.last_commit_seen&.first(7) || t(".none") %></span>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".empty") %></p>
+    <% end %>
+
+    <p class="text-xs text-muted"><%= t(".note") %></p>
+  </div>
+</section>

@@ -1,0 +1,21 @@
+<%# Conexões (ADR-0007): Google only through the agent's own connector. Brain holds no Google client, token or key. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="connections-google">
+  <div class="card-body gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 id="connections-google" class="flex-1 text-lg font-semibold"><%= t(".google") %></h2>
+      <span class="badge badge-sm badge-outline"><%= t(".through_agent") %></span>
+    </div>
+    <p class="text-sm"><%= t(".google_note") %></p>
+    <% if @agent_names.any? %>
+      <p class="text-sm text-muted"><%= t(".agents", names: @agent_names.join(", ")) %></p>
+    <% else %>
+      <p class="text-sm text-muted">
+        <%= t(".no_agent") %>
+        <%= link_to t("nav.settings.agents"), settings_agents_path, class: "link" %>
+      </p>
+    <% end %>
+  </div>
+</section>

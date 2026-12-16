@@ -23,6 +23,28 @@ Rails.application.routes.draw do
   # The activity drawer's entries (E-10), which the drawer loads when it opens.
   resource :activity, only: :show, path: "atividade"
 
+  # Configurações (spec/04 §4, B-12): one page per section, in Nav::SETTINGS' order. Read-only until P3-13 adds the
+  # writes. The controllers live under Configurations, not Settings: an extension may have a Settings of its own, and
+  # the public-API gate reads constant names (test/static/extensions_public_api_test.rb).
+  get "configuracoes" => "configurations/overviews#show", as: :settings
+  scope "configuracoes", module: :configurations, as: :settings do
+    resource :health, only: :show, path: "saude", controller: "health"
+    resource :profile, only: :show, path: "perfil"
+    resource :routine, only: :show, path: "rotina"
+    resource :agents, only: :show, path: "agentes"
+    resource :memory, only: :show, path: "memoria", controller: "memory"
+    resource :sources, only: :show, path: "fontes"
+    resource :repositories, only: :show, path: "repositorios"
+    resource :connections, only: :show, path: "conexoes"
+    resource :doors, only: :show, path: "portas"
+    resource :privacy, only: :show, path: "privacidade", controller: "privacy"
+    resource :backup, only: :show, path: "backup", controller: "backup"
+    resource :update, only: :show, path: "atualizacao", controller: "update"
+    resource :news, only: :show, path: "novidades", controller: "news"
+    resource :appearance, only: :show, path: "aparencia", controller: "appearance"
+    resource :instance, only: :show, path: "instancia", controller: "instance"
+  end
+
   resources :command_probes, only: %i[ index create ]
   match "/mcp", to: BrainMcp::Endpoint, via: :all
 

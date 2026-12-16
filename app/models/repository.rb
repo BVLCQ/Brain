@@ -7,6 +7,11 @@ class Repository < ApplicationRecord
   validates :last_commit_seen, format: { with: COMMIT }, allow_nil: true
   validate :path_is_a_folder_of_its_own
 
+  # The folder's own name: what a screen shows, as a path is never shown (L-07).
+  def name
+    File.basename(path)
+  end
+
   private
     def path_is_a_folder_of_its_own
       if path.present?

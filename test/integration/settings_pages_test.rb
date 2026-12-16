@@ -1,0 +1,166 @@
+require "test_helper"
+
+# Configurações (spec/04 §4, P2-11), read-only: every section renders in the shell with its own menu, and a secret is
+# only ever "definida" or "ausente" (B-12, M-05).
+class SettingsPagesTest < ActionDispatch::IntegrationTest
+  SECRET = "demo-secret-value-0001-do-not-show"
+
+  test "asks for the owner's session before showing any section" do
+    Nav::SETTINGS.each do |setting|
+      get setting.path
+
+      assert_response :unauthorized
+      assert_select "nav[aria-label=?]", "Seções de Configurações", count: 0
+    end
+  end
+
+  test "renders every section with one h1, the menu of sections and its own entry marked" do
+    sign_in_as_owner
+
+    Nav::SETTINGS.each do |setting|
+      get setting.path
+
+      assert_response :success, setting.path
+      assert_select "h1", count: 1
+      assert_select "nav[aria-label=?]", "Seções de Configurações", count: 1 do
+        Nav::SETTINGS.each { |other| assert_select "ul.menu a[href=?]", other.path, count: 1, text: I18n.t(other.label) }
+        assert_select "ul.menu a[aria-current=page]", count: 1, text: I18n.t(setting.label)
+      end
+      assert_select "nav[aria-label=?] a[aria-current=page][href=?]", "Áreas", "/configuracoes", count: 1
+      assert_no_match(/translation missing|undefined|NaN/i, response.body, setting.path)
+    end
+  end
+
+  test "Visão geral puts what asks for attention first, each with its way in" do
+    sign_in_as_owner
+    get settings_path
+
+    assert_select "h1", text: "Configurações"
+    assert_select "[data-settings-attention] li[data-setting=profile] a[href=?]", settings_profile_path, text: "Abrir"
+    assert_select "[data-settings-attention] li[data-setting=sources]"
+    assert_select "[data-settings-in-order] li[data-setting=agents]", text: /Claude Code/
+    assert_select "[data-settings-in-order] li[data-setting=profile]", count: 0
+  end
+
+  test "Saúde lists the checks from the model, each with its level and cause" do
+    sign_in_as_owner
+    get settings_health_path
+
+    assert_select "li[data-check]", count: Health::Checks.all.size
+    assert_select "li[data-check=originals]", text: /Todos os originais estão na pasta/
+    assert_select "li[data-check=originals] .badge", text: "em ordem"
+  end
+
+  test "Memória says a key is definida or ausente and never shows its value" do
+    Credential.create!(key: MemorySetup.credential_key("embeddings"), value: SECRET)
+    MemorySetup.create!(mode: "full", providers: { "llm" => "anthropic", "embeddings" => "openai" })
+    sign_in_as_owner
+
+    get settings_memory_path
+
+    assert_select "tr[data-slot=embeddings] [data-secret=set]", text: "definida"
+    assert_select "tr[data-slot=llm] [data-secret=missing]", text: "ausente"
+    assert_select "tr[data-slot=reranker] [data-secret]", count: 0
+    assert_select "[data-secret]" do |badges|
+      assert badges.all? { it.text.strip.in?(%w[ definida ausente ]) }
+    end
+    assert_not_includes response.body, SECRET
+    assert_select "#memory-egress ~ ul li", minimum: 1
+  end
+
+  test "no section shows a stored secret's value" do
+    MemorySetup::Catalog.slots.each { Credential.create!(key: MemorySetup.credential_key(it), value: "#{SECRET}-#{it}") }
+    sign_in_as_owner
+
+    Nav::SETTINGS.each do |setting|
+      get setting.path
+
+      assert_not_includes response.body, SECRET, setting.path
+    end
+  end
+
+  test "Perfil shows the owner's profile, and the areas in their own tab" do
+    Profile.create!(name: "Você (demo)", role: "sócio-padeiro", email: "voce-demo@example.com", about: "Padeiro.\nSócio.")
+    sign_in_as_owner
+
+    get settings_profile_path
+    assert_select "[data-profile-tab=voce] dd", text: "Você (demo)"
+    assert_select "a.tab-active[href=?]", settings_profile_path, text: "Você"
+    assert_select "[data-area]", count: 0
+
+    get settings_profile_path(aba: "areas")
+    assert_select "a.tab-active", text: "Áreas (#{Area.count})"
+    assert_select "[data-area]", count: Area.count
+    assert_select "[data-area=producao] .badge", text: "cozinha"
+  end
+
+  test "Perfil teaches the next step while it is empty" do
+    sign_in_as_owner
+    get settings_profile_path(aba: "nada")
+
+    assert_select "[data-profile-tab=voce] p", text: /Perfil vazio/
+  end
+
+  test "Portas lists four doors, each off until turned on" do
+    DoorSetting.create!(door: "exports", enabled: true)
+    sign_in_as_owner
+    get settings_doors_path
+
+    assert_select "li[data-door]", count: 4
+    assert_select "li[data-door=feedback]", count: 0
+    assert_select "li[data-door=exports] .badge", text: "ligada"
+    assert_select "li[data-door=focus] .badge", text: "desligada"
+  end
+
+  test "Privacidade lists the egress register without content" do
+    EgressEntry.create!(purpose: "update.check", host: "example.com", classification: "remote", allowed: true, bytes_out: 0,
+      payload_class: "none")
+    sign_in_as_owner
+    get settings_privacy_path
+
+    assert_select "[data-privacy-summary]", text: /1 envio para fora/
+    assert_select "tr[data-egress=remote]", text: /procurar atualização.*example\.com/m
+  end
+
+  test "Repositórios and Instância keep paths off the screen" do
+    Repository.create!(path: "/srv/forno-demo/site")
+    sign_in_as_owner
+
+    get settings_repositories_path
+    assert_select "[data-repository]", text: /site/
+    assert_not_includes response.body, "/srv/forno-demo"
+
+    get settings_instance_path
+    assert_select "dd[data-version]", text: "Brain #{Brain::Constants::VERSION}"
+    assert_select "[data-danger-zone] h2", text: "Zona de perigo"
+    assert_not_includes response.body, Rails.root.to_s
+  end
+
+  test "Aparência opens on Tema and switches to Teclas and App by its tabs" do
+    sign_in_as_owner
+
+    get settings_appearance_path
+    assert_select "[data-appearance-tab=tema] [data-theme-card]", count: 3
+
+    get settings_appearance_path(aba: "teclas")
+    assert_select "[data-keyboard] kbd", count: 10
+    assert_select "tr[data-page]", count: Nav.entries.size
+    assert_select "tr[data-page=inicio] kbd", text: "1"
+
+    get settings_appearance_path(aba: "app")
+    assert_select "[data-appearance-tab=app]"
+  end
+
+  test "the version at the foot of the sidebar opens Novidades" do
+    sign_in_as_owner
+    get Nav::NEWS_PATH
+
+    assert_select "h1", text: "Novidades"
+    assert_select "h2", text: "Versão #{Brain::Constants::VERSION}"
+  end
+
+  private
+    def sign_in_as_owner
+      get dev_session_path
+    end
+end

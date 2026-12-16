@@ -31,6 +31,30 @@ module Nav
   # The version at the foot of the sidebar opens Novidades (B-15), in Configurações.
   NEWS_PATH = "/configuracoes/novidades"
 
+  # Configurações' own sections (spec/04 §4), in the order its menu lists them beside the page: a column on a computer,
+  # a row of tabs on a phone. `group` is where Visão geral files a section that is in order. P2-12's settings panels add
+  # the extensions' sections after these.
+  Setting = Data.define(:key, :label, :path, :group)
+
+  SETTINGS = [
+    Setting.new(key: "overview", label: "nav.settings.overview", path: "/configuracoes", group: nil),
+    Setting.new(key: "health", label: "nav.settings.health", path: "/configuracoes/saude", group: :you),
+    Setting.new(key: "profile", label: "nav.settings.profile", path: "/configuracoes/perfil", group: :you),
+    Setting.new(key: "routine", label: "nav.settings.routine", path: "/configuracoes/rotina", group: :you),
+    Setting.new(key: "agents", label: "nav.settings.agents", path: "/configuracoes/agentes", group: :uses),
+    Setting.new(key: "memory", label: "nav.settings.memory", path: "/configuracoes/memoria", group: :uses),
+    Setting.new(key: "sources", label: "nav.settings.sources", path: "/configuracoes/fontes", group: :uses),
+    Setting.new(key: "repositories", label: "nav.settings.repositories", path: "/configuracoes/repositorios", group: :uses),
+    Setting.new(key: "connections", label: "nav.settings.connections", path: "/configuracoes/conexoes", group: :uses),
+    Setting.new(key: "doors", label: "nav.settings.doors", path: "/configuracoes/portas", group: :egress),
+    Setting.new(key: "privacy", label: "nav.settings.privacy", path: "/configuracoes/privacidade", group: :egress),
+    Setting.new(key: "backup", label: "nav.settings.backup", path: "/configuracoes/backup", group: :instance),
+    Setting.new(key: "update", label: "nav.settings.update", path: "/configuracoes/atualizacao", group: :instance),
+    Setting.new(key: "news", label: "nav.settings.news", path: NEWS_PATH, group: :instance),
+    Setting.new(key: "appearance", label: "nav.settings.appearance", path: "/configuracoes/aparencia", group: :instance),
+    Setting.new(key: "instance", label: "nav.settings.instance", path: "/configuracoes/instancia", group: :instance)
+  ].freeze
+
   extend self
 
   # The Core's entries, then the extensions'. An extension never takes a Core page's key or number key: the Core pages
@@ -53,6 +77,11 @@ module Nav
   # only the root.
   def current(path, extensions: [])
     entries(extensions:).select { under?(path, it.path) }.max_by { it.path.size }
+  end
+
+  # The Configurações section a path is in, the same way.
+  def current_setting(path)
+    SETTINGS.select { under?(path, it.path) }.max_by { it.path.size }
   end
 
   private

@@ -691,7 +691,26 @@ pt-BR:
       conquistas: "Conquistas"
       linha_do_tempo: "Linha do tempo"
       configuracoes: "Configurações"
+    settings:
+      overview: "Visão geral"
+      health: "Saúde"
+      profile: "Perfil"
+      routine: "Rotina"
+      agents: "Agentes"
+      memory: "Memória"
+      sources: "Fontes"
+      repositories: "Repositórios"
+      connections: "Conexões"
+      doors: "Portas"
+      privacy: "Privacidade"
+      backup: "Backup"
+      update: "Atualização"
+      news: "Novidades"
+      appearance: "Aparência"
+      instance: "Instância"
   layouts:
+    settings:
+      menu: "Seções de Configurações"
     application:
       theme:
         light: "Tema claro"
@@ -836,3 +855,363 @@ pt-BR:
       blank_title: "O título é obrigatório."
       unauthorized: "Autenticação obrigatória."
       forbidden_write: "Este token não tem permissão de escrita."
+  settings:
+    levels:
+      erro: "erro"
+      aviso: "aviso"
+      falta: "falta configurar"
+      info: "informação"
+      ok: "em ordem"
+      desligado: "desligado"
+    secrets:
+      set: "definida"
+      missing: "ausente"
+    never: "nunca"
+    memory:
+      modes:
+        none: "nenhuma"
+        embed: "embed (local)"
+        full: "completa"
+    overview:
+      lines:
+        health:
+          problems:
+            one: "1 checagem pede atenção · %{total} ao todo"
+            other: "%{count} checagens pedem atenção · %{total} ao todo"
+          ok:
+            one: "tudo em ordem · 1 checagem"
+            other: "tudo em ordem · %{count} checagens"
+        profile:
+          areas:
+            one: "1 área"
+            other: "%{count} áreas"
+          empty: "vazio: o agente usa o perfil para entender você"
+        routine:
+          shifts:
+            one: "1 turno"
+            other: "%{count} turnos"
+          none: "sem turnos: o Auto-sync ainda não tem horário"
+        agents:
+          none: "nenhum agente conectado"
+        memory:
+          "off": "desligada: a recuperação usa só os registros"
+          "on": "memória %{mode}"
+          unprovided: "memória %{mode} · nenhum provedor de memória ligado"
+        sources:
+          none: "nenhuma fonte: o agente ainda não lê nada"
+          failing: "%{count} fontes · %{failing} com falhas seguidas"
+          reading:
+            one: "1 fonte · só o que está lá é lido"
+            other: "%{count} fontes · só o que está lá é lido"
+        repositories:
+          followed:
+            one: "1 repositório acompanhado"
+            other: "%{count} repositórios acompanhados"
+          none: "nenhum repositório acompanhado"
+        connections:
+          agent: "Google pelo conector do seu agente"
+        doors:
+          "on":
+            one: "1 de %{total} ligada · cada envio passa por você"
+            other: "%{count} de %{total} ligadas · cada envio passa por você"
+        privacy:
+          left:
+            zero: "nada saiu da máquina nos últimos 30 dias"
+            one: "1 envio para fora nos últimos 30 dias"
+            other: "%{count} envios para fora nos últimos 30 dias"
+        backup:
+          "on": "porta de backup ligada"
+          "off": "porta de backup desligada"
+        update:
+          version: "versão %{version}"
+        news:
+          latest: "o que mudou na versão %{version}"
+        appearance:
+          themes: "claro, escuro ou automático"
+        instance:
+          version: "versão %{version} · um processo só"
+  configurations:
+    memory:
+      show:
+        title: "Memória"
+        purpose: "Como a memória roda, o que cada parte usa e o que sai da máquina."
+        mode: "Modo"
+        modes:
+          none: "Sem memória: a recuperação usa só os registros do Brain."
+          embed: "Os vetores da busca são feitos nesta máquina; nenhum LLM roda."
+          full: "Um LLM extrai fatos, consolida e reflete, além dos vetores da busca."
+        slots: "Provedores"
+        columns:
+          slot: "Parte"
+          provider: "Provedor"
+          model: "Modelo"
+          place: "Onde roda"
+          key: "Chave"
+        none: "—"
+        providers:
+          local: "nesta máquina (LM Studio)"
+          "off": "desligado (fusão de rankings)"
+          custom: "endereço próprio"
+        places:
+          local: "nesta máquina"
+          cloud: "fora da máquina"
+        not_running: "não roda neste modo"
+        not_chosen: "nenhum provedor escolhido"
+        no_key: "não usa chave"
+        keys_note: "Uma chave nunca aparece aqui: a tela só diz se ela está definida ou ausente."
+        egress: "O que sai da máquina"
+        egress_line: "%{slot}: %{what}, para %{hosts}"
+        egress_none: "Nada da memória sai desta máquina."
+    overviews:
+      show:
+        purpose: "O que está ligado, o que falta e onde fica cada ajuste."
+        attention: "Pede atenção"
+        open: "Abrir"
+        open_section: "Abrir %{section}"
+        nothing: "Nada pede atenção. Tudo o que está configurado está em ordem."
+        in_order: "Em ordem"
+        groups:
+          you: "Você e o Brain"
+          uses: "O que o Brain usa"
+          egress: "O que sai da máquina"
+          instance: "A instância"
+        extensions_off: "Extensões desligadas"
+        extensions_off_note: "Ficam guardadas, com os dados delas, até você ligar de novo."
+    health:
+      show:
+        title: "Saúde"
+        purpose: "Uma linha por checagem, com o nível e a causa em palavras simples."
+        checks_title: "Checagens"
+        checks:
+          originals: "Originais"
+        empty: "Nenhuma checagem registrada."
+    profiles:
+      show:
+        title: "Perfil"
+        purpose: "Quem é você no trabalho. O agente lê isto para entender você; ele propõe mudanças e você aplica."
+        tabs:
+          voce: "Você"
+          areas: "Áreas (%{count})"
+        fields:
+          name: "Nome"
+          role: "Papel"
+          email: "E-mail"
+          about: "Sobre você"
+        blank: "—"
+        empty: "Perfil vazio. O agente usa o perfil para entender quem é você."
+        areas_note: "As áreas agrupam processos e oportunidades. Elas ficam só aqui, num lugar."
+        aliases: "também chamada de"
+        areas_empty: "Nenhuma área ainda. Áreas agrupam processos e oportunidades (Produção, Atendimento…)."
+    routines:
+      show:
+        title: "Rotina"
+        purpose: "Seus turnos de trabalho; pode haver vários no mesmo dia."
+        shifts: "Turnos"
+        weekdays: ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+        overnight: "(termina no dia seguinte)"
+        empty: "Nenhum turno ainda. Pode haver vários por dia, inclusive à noite."
+        zone: "Fuso: %{zone}, sempre o desta máquina."
+    agents:
+      show:
+        title: "Agentes"
+        purpose: "Os agentes conectados e o que o Brain instalou para cada um."
+        connected: "Conectados"
+        columns:
+          agent: "Agente"
+          seen: "Visto por último"
+          installed: "Instalado"
+          tokens: "Tokens ativos"
+        parts:
+          mcp: "MCP"
+          cli: "CLI"
+          hook: "lembrança"
+        installed: "instalado"
+        missing: "não instalado"
+        empty: "Nenhum agente conectado ainda."
+        tokens_note: "Um token nunca aparece aqui: o Brain guarda só uma impressão dele."
+    sources:
+      show:
+        title: "Fontes"
+        purpose: "Só as fontes desta lista são lidas, cada uma na janela dela."
+        listed: "Na lista"
+        columns:
+          source: "Fonte"
+          window: "Janela"
+          last_read: "Última leitura"
+          failures: "Falhas seguidas"
+          state: "Estado"
+        kinds:
+          gmail: "Gmail"
+          gcal: "Agenda"
+          slack: "Slack"
+          jira: "Jira"
+          drive: "Drive"
+          drive-doc: "Documento do Drive"
+          github: "Repositório no GitHub"
+          granola: "Granola"
+        on_change: "na mudança"
+        "on": "ligada"
+        "off": "desligada"
+        empty: "Nenhuma fonte ainda: o agente não lê nada até você listar uma."
+    repositories:
+      show:
+        title: "Repositórios"
+        purpose: "Os repositórios desta máquina que o Brain acompanha como evidência de trabalho."
+        followed: "Acompanhados"
+        last_commit: "último commit visto:"
+        none: "nenhum"
+        empty: "Nenhum repositório acompanhado."
+        note: "O Brain só busca as novidades: nunca mescla nem envia nada."
+    connections:
+      show:
+        title: "Conexões"
+        purpose: "As conexões com fora: o Google, pelo seu agente."
+        google: "Google"
+        through_agent: "pelo conector do agente"
+        google_note: "O Brain nunca entra no Google. Agenda, Drive e Docs passam pelo conector do seu agente, uma porta aprovada por vez."
+        agents: "Agente: %{names}"
+        no_agent: "Nenhum agente conectado. Conecte um em"
+    doors:
+      show:
+        title: "Portas"
+        purpose: "Cada porta leva algo para fora da máquina; nenhuma envia sem você."
+        doors: "Portas"
+        names:
+          focus: "Foco na agenda"
+          exports: "Exportações para o Drive"
+          backup: "Backup"
+          opportunity_drive: "Pastas de oportunidade"
+        does:
+          focus: "Cria os blocos de foco da semana na sua agenda."
+          exports: "Grava relatórios e a pasta de cada objetivo também numa pasta do Drive."
+          backup: "Copia o Brain para a pasta de backup."
+          opportunity_drive: "Cria e mantém uma pasta e um one-pager no Drive para cada oportunidade."
+        destinations:
+          zero: "nenhum destino"
+          one: "1 destino"
+          other: "%{count} destinos"
+        "on": "ligada"
+        "off": "desligada"
+        note: "Toda porta começa desligada."
+    privacy:
+      show:
+        title: "Privacidade"
+        purpose: "O que sai da máquina: para quê, para onde, quando e que tipo de dado."
+        left:
+          zero: "Nada saiu desta máquina nos últimos 30 dias."
+          one: "1 envio para fora desta máquina nos últimos 30 dias."
+          other: "%{count} envios para fora desta máquina nos últimos 30 dias."
+        memory: "O que a memória envia"
+        register: "Registro de saídas"
+        columns:
+          when: "Quando"
+          purpose: "Para quê"
+          destination: "Destino"
+          size: "Tamanho"
+          content: "Conteúdo"
+          result: "Resultado"
+        purposes:
+          memory:
+            server: "servidor de memória"
+            llm: "LLM da memória"
+            embeddings: "vetores da memória"
+            reranker: "reordenação da memória"
+            decider: "decisor da memória"
+            models_catalog: "lista de modelos"
+          door:
+            github: "porta do GitHub"
+          update:
+            check: "procurar atualização"
+            download: "baixar atualização"
+          install:
+            runtime: "instalar o que a memória usa"
+          extensions:
+            catalog: "catálogo de extensões"
+        classifications:
+          local: "nesta máquina"
+          remote: "fora da máquina"
+        bytes:
+          one: "1 byte"
+          other: "%{count} bytes"
+        payloads:
+          none: "nada seu"
+          metadata: "dados da configuração"
+          owner_text: "seu texto"
+        allowed: "enviado"
+        refused: "recusado"
+        empty: "Nada saiu desta máquina ainda."
+    backup:
+      show:
+        title: "Backup"
+        purpose: "As cópias do Brain, toda semana e quando você pede."
+        door: "Porta de backup"
+        "on": "ligada"
+        "off": "desligada"
+        destinations:
+          zero: "Nenhuma pasta de backup escolhida."
+          one: "1 pasta de backup escolhida."
+          other: "%{count} pastas de backup escolhidas."
+        empty: "Nenhum backup registrado ainda."
+    update:
+      show:
+        title: "Atualização"
+        purpose: "A versão do Brain nesta máquina."
+        installed: "Instalada"
+        version: "Brain %{version}"
+        news: "Ver as novidades"
+    news:
+      show:
+        title: "Novidades"
+        purpose: "O que cada versão trouxe, numa frase."
+        version: "Versão %{version}"
+        current: "atual"
+        empty: "As novidades de cada versão nova aparecem aqui, uma frase por versão."
+    appearance:
+      show:
+        title: "Aparência"
+        purpose: "Tema, teclas de número e o app."
+        tabs:
+          tema: "Tema"
+          teclas: "Teclas"
+          app: "App"
+        themes:
+          light:
+            name: "Claro"
+            note: "sempre claro"
+          dark:
+            name: "Escuro"
+            note: "sempre escuro"
+          auto:
+            name: "Automático"
+            note: "segue o sistema até você escolher"
+        theme_switch: "O tema se troca pelo botão no pé do menu lateral e fica neste navegador."
+        extensions_note: "Telas de extensões herdam os dois temas: só usam os componentes e as cores do Brain."
+        free: "livre"
+        columns:
+          page: "Página"
+          key: "Tecla"
+          default: "Padrão"
+        no_key: "—"
+        keys_note: "As páginas do Core ficam com 1 a 7; uma extensão pega a próxima livre entre 8, 9 e 0."
+        app: "O Brain pode abrir numa janela própria, fora das abas do navegador. A instalação como app ainda não está disponível nesta versão."
+    instance:
+      show:
+        title: "Instância"
+        purpose: "Onde o Brain roda e como sair dele."
+        this: "Esta instalação"
+        fields:
+          version: "Versão"
+          system: "Sistema"
+          process: "Processo"
+          mcp: "Servidor MCP"
+          address: "Endereço"
+        brain: "Brain %{version}"
+        systems:
+          macos: "macOS"
+          wsl: "Windows, pelo WSL2"
+          linux: "Linux"
+          other: "outro sistema"
+        one_process: "um processo só"
+        danger: "Zona de perigo"
+        uninstall: "Desinstalar"
+        uninstall_note: "Pergunta item a item. Seus dados ficam, a menos que você marque e digite o nome da pasta."

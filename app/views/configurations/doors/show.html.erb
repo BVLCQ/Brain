@@ -1,0 +1,25 @@
+<%# Portas (spec/06 §2): each door with what it does in one sentence, on or off, and how many destinations it has.
+    Every door is off until the owner turns it on; turning one on comes with P6-08. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="doors-list">
+  <div class="card-body gap-3">
+    <h2 id="doors-list" class="text-lg font-semibold"><%= t(".doors") %></h2>
+    <ul class="flex flex-col">
+      <% @doors.each do |door| %>
+        <li class="flex flex-wrap items-start gap-3 border-t border-line-soft py-3 first:border-t-0" data-door="<%= door.door %>">
+          <div class="min-w-48 flex-1">
+            <p class="font-medium"><%= t(".names.#{door.door}") %></p>
+            <p class="text-sm text-muted"><%= t(".does.#{door.door}") %></p>
+            <p class="text-xs text-muted"><%= t(".destinations", count: door.destinations.size) %></p>
+          </div>
+          <span class="<%= class_names("badge badge-sm badge-soft", "badge-success": door.enabled, "badge-ghost": !door.enabled) %>">
+            <%= door.enabled ? t(".on") : t(".off") %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+    <p class="text-xs text-muted"><%= t(".note") %></p>
+  </div>
+</section>

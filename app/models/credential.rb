@@ -11,6 +11,11 @@ class Credential < ApplicationRecord
   validates :key, presence: true, uniqueness: true, format: { with: KEY, allow_blank: true }
   validates :value, presence: true
 
+  # Which of these keys are set, read without decrypting a value: what a screen needs to say "definida" or "ausente".
+  def self.defined_among(keys)
+    where(key: keys).pluck(:key).to_set
+  end
+
   def serializable_hash(...)
     super.except("value")
   end

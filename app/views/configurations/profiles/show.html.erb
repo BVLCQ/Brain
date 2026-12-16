@@ -1,0 +1,51 @@
+<%# Perfil, the owner's pick B of `cfg-perfil` ("Abas: Você, Áreas"): each tab short, so Portfólio can open Áreas
+    directly. The editing and the agent's proposals (C-10) come with P3-13. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<div class="tabs tabs-box w-max">
+  <%= settings_tab_link t(".tabs.voce"), settings_profile_path, active: @tab == "voce" %>
+  <%= settings_tab_link t(".tabs.areas", count: @areas.size), settings_profile_path(aba: "areas"), active: @tab == "areas" %>
+</div>
+
+<section class="card border border-base-300 bg-base-100" data-profile-tab="<%= @tab %>">
+  <div class="card-body gap-3">
+    <% if @tab == "voce" %>
+      <h2 class="sr-only"><%= t(".tabs.voce") %></h2>
+      <% if @profile %>
+        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+          <dt class="text-muted"><%= t(".fields.name") %></dt>
+          <dd class="font-medium"><%= @profile.name %></dd>
+          <dt class="text-muted"><%= t(".fields.role") %></dt>
+          <dd><%= @profile.role.presence || t(".blank") %></dd>
+          <dt class="text-muted"><%= t(".fields.email") %></dt>
+          <dd><%= @profile.email.presence || t(".blank") %></dd>
+          <dt class="text-muted"><%= t(".fields.about") %></dt>
+          <dd class="whitespace-pre-line"><%= @profile.about.presence || t(".blank") %></dd>
+        </dl>
+      <% else %>
+        <p class="text-sm text-muted"><%= t(".empty") %></p>
+      <% end %>
+    <% else %>
+      <h2 class="sr-only"><%= t(".tabs.areas", count: @areas.size) %></h2>
+      <p class="text-sm text-muted"><%= t(".areas_note") %></p>
+      <% if @areas.any? %>
+        <ul class="flex flex-col">
+          <% @areas.each do |area| %>
+            <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 first:border-t-0" data-area="<%= area.slug %>">
+              <span class="min-w-40 flex-1 font-medium"><%= area.name %></span>
+              <% if area.aliases.any? %>
+                <span class="text-xs text-muted"><%= t(".aliases") %></span>
+                <% area.aliases.each do |name| %>
+                  <span class="badge badge-sm badge-ghost"><%= name %></span>
+                <% end %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-muted"><%= t(".areas_empty") %></p>
+      <% end %>
+    <% end %>
+  </div>
+</section>

@@ -104,4 +104,19 @@ class SettingsTest < ActiveSupport::TestCase
     assert MemorySetup.new(providers: { "embeddings" => "custom" }, base_urls: { "embeddings" => "https://vetores.forno-demo.com/v1" },
       slot_models: { "embeddings" => "vetor-demo" }).valid?
   end
+
+  test "door settings list the doors Portas offers, saved or off by default, without the dropped feedback door" do
+    DoorSetting.create!(door: "backup", enabled: true, destinations: [ "/srv/backups-demo" ])
+
+    doors = DoorSetting.listed
+
+    assert_equal %w[ focus exports backup opportunity_drive ], doors.map(&:door)
+    assert doors.find { it.door == "backup" }.enabled
+    assert doors.reject { it.door == "backup" }.none?(&:enabled)
+    assert doors.reject { it.door == "backup" }.none?(&:persisted?)
+  end
+
+  test "repository is named after its folder" do
+    assert_equal "site", Repository.new(path: "/srv/forno-demo/site").name
+  end
 end

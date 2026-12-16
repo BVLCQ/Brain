@@ -18,7 +18,8 @@
         <%= render "layouts/shell/top_bar" %>
 
         <main id="main" class="w-full max-w-6xl flex-1 px-4 py-5 shell:mx-auto shell:px-6">
-          <%= yield %>
+          <%# A nested layout (Configurações' menu beside its pages) hands its body over as :content. %>
+          <%= content_for?(:content) ? yield(:content) : yield %>
         </main>
       </div>
 

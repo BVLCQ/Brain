@@ -1,0 +1,80 @@
+<%# Aparência, the owner's pick C of `cfg-aparencia` ("Abas: Tema · Teclas · App"): one thing at a time, so each tab
+    fits a phone without scrolling. The theme is picked with the sidebar's switch; the keys become editable with P3-13
+    (O-09). %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<div class="tabs tabs-border">
+  <% @tabs.each do |tab| %>
+    <%= settings_tab_link t(".tabs.#{tab}"), settings_appearance_path(aba: (tab unless tab == "tema")), active: @tab == tab %>
+  <% end %>
+</div>
+
+<section class="card border border-base-300 bg-base-100" data-appearance-tab="<%= @tab %>">
+  <div class="card-body gap-3">
+    <h2 id="appearance-tab" class="sr-only"><%= t(".tabs.#{@tab}") %></h2>
+
+    <% case @tab %>
+    <% when "tema" %>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <% { "light" => [ "brain" ], "dark" => [ "brain-dark" ], "auto" => %w[ brain brain-dark ] }.each do |theme, previews| %>
+          <div class="card card-border bg-base-100" data-theme-card="<%= theme %>">
+            <div class="card-body gap-2 p-3">
+              <p class="font-semibold"><%= t(".themes.#{theme}.name") %></p>
+              <p class="text-xs text-muted"><%= t(".themes.#{theme}.note") %></p>
+              <div class="flex gap-1" aria-hidden="true">
+                <% previews.each do |preview| %>
+                  <div data-theme="<%= preview %>" class="flex h-20 flex-1 gap-2 rounded-box border border-base-300 bg-base-200 p-2">
+                    <div class="w-1/4 rounded border border-base-300 bg-base-100"></div>
+                    <div class="flex flex-1 flex-col gap-1">
+                      <div class="h-2 w-2/3 rounded bg-base-content opacity-70"></div>
+                      <div class="h-2 w-1/2 rounded bg-base-content opacity-30"></div>
+                      <div class="mt-auto h-4 w-12 rounded bg-primary"></div>
+                    </div>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+      <p class="text-sm text-muted"><%= t(".theme_switch") %></p>
+      <p class="text-xs text-muted"><%= t(".extensions_note") %></p>
+    <% when "teclas" %>
+      <% numbered = @entries.select(&:number).index_by(&:number) %>
+      <div class="grid grid-cols-5 gap-2 sm:grid-cols-10" data-keyboard>
+        <% %w[ 1 2 3 4 5 6 7 8 9 0 ].each do |key| %>
+          <div class="flex flex-col items-center gap-1">
+            <kbd class="kbd"><%= key %></kbd>
+            <span class="<%= class_names("text-center text-2xs", "text-muted": !numbered[key]) %>">
+              <%= numbered[key] ? t(numbered[key].label) : t(".free") %>
+            </span>
+          </div>
+        <% end %>
+      </div>
+      <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="appearance-tab">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th><%= t(".columns.page") %></th>
+              <th><%= t(".columns.key") %></th>
+              <th><%= t(".columns.default") %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @entries.each do |entry| %>
+              <tr data-page="<%= entry.key %>">
+                <td><%= t(entry.label) %></td>
+                <td><%= entry.number ? tag.kbd(entry.number, class: "kbd kbd-sm") : t(".no_key") %></td>
+                <td class="text-muted"><%= entry.number || t(".no_key") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-xs text-muted"><%= t(".keys_note") %></p>
+    <% else %>
+      <p class="text-sm"><%= t(".app") %></p>
+    <% end %>
+  </div>
+</section>

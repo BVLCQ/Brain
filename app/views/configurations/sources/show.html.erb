@@ -1,0 +1,44 @@
+<%# Fontes (G-03): only the sources listed here are read, each over its own window. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="sources-list">
+  <div class="card-body gap-3">
+    <h2 id="sources-list" class="text-lg font-semibold"><%= t(".listed") %></h2>
+
+    <% if @sources.any? %>
+      <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="sources-list">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th><%= t(".columns.source") %></th>
+              <th><%= t(".columns.window") %></th>
+              <th><%= t(".columns.last_read") %></th>
+              <th><%= t(".columns.failures") %></th>
+              <th><%= t(".columns.state") %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @sources.each do |source| %>
+              <tr data-source="<%= source.kind %>">
+                <td>
+                  <span class="font-medium"><%= t(".kinds.#{source.kind}") %></span>
+                  <span class="block text-xs text-muted"><%= source.key %></span>
+                </td>
+                <td><%= source.read_on_change? ? t(".on_change") : source.window %></td>
+                <td class="text-muted"><%= settings_time(source.last_pulled_at) %></td>
+                <td>
+                  <%= source.consecutive_failures %>
+                  <% if source.last_error.present? %><span class="block text-xs text-muted"><%= source.last_error %></span><% end %>
+                </td>
+                <td><%= source.enabled ? t(".on") : t(".off") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".empty") %></p>
+    <% end %>
+  </div>
+</section>

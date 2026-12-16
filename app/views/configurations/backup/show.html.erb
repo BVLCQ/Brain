@@ -1,0 +1,16 @@
+<%# Backup (spec/06 §6): the backup door's state. Making a backup and restoring one come with P6-05. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="backup-door">
+  <div class="card-body gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 id="backup-door" class="flex-1 text-lg font-semibold"><%= t(".door") %></h2>
+      <span class="<%= class_names("badge badge-sm badge-soft", "badge-success": @door.enabled, "badge-ghost": !@door.enabled) %>">
+        <%= @door.enabled ? t(".on") : t(".off") %>
+      </span>
+    </div>
+    <p class="text-sm text-muted"><%= t(".destinations", count: @door.destinations.size) %></p>
+    <p class="text-sm text-muted"><%= t(".empty") %></p>
+  </div>
+</section>

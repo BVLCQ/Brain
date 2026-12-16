@@ -59,4 +59,17 @@ class CredentialTest < ActiveSupport::TestCase
     assert_not Credential.new(key: "GitHub Token", value: SECRET).valid?
     assert_not Credential.new(key: "hub", value: "").valid?
   end
+
+  test "tells which keys are set without reading a value" do
+    Credential.create!(key: "memory.llm", value: SECRET)
+    log = StringIO.new
+    logger, ActiveRecord::Base.logger = ActiveRecord::Base.logger, ActiveSupport::Logger.new(log)
+
+    assert_equal Set["memory.llm"], Credential.defined_among(%w[ memory.llm memory.embeddings ])
+    assert_empty Credential.defined_among([])
+    assert_match(/SELECT "credentials"."key"/, log.string)
+    assert_no_match(/"credentials"."value"/, log.string)
+  ensure
+    ActiveRecord::Base.logger = logger
+  end
 end

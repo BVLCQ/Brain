@@ -1,0 +1,143 @@
+# Visão geral of Configurações (spec/04 §4; the owner's pick C of `cfg-visao`): one line per section, with its level
+# and what it holds now, in plain words. The model reads the settings; the page puts what asks for attention on top and
+# files the rest by group.
+class Configurations::Overview
+  # Worst first. `falta` is a section still empty; `desligado` one the owner turned off.
+  LEVELS = %w[ erro aviso falta info ok desligado ].freeze
+  ATTENTION = %w[ erro aviso falta ].freeze
+
+  # A source that failed this many reads in a row asks for attention.
+  FAILING_READS = 2
+
+  Line = Data.define(:setting, :level, :summary) do
+    def attention?
+      level.in?(ATTENTION)
+    end
+  end
+
+  attr_reader :lines, :extensions_off
+
+  def initialize
+    @lines = Nav::SETTINGS.drop(1).map { line_for(it) }
+    @extensions_off = Extension.off.order(:name).map { it.manifest&.title || it.name }
+  end
+
+  def attention
+    lines.select(&:attention?)
+  end
+
+  # What is in order, by the group its section sits in, in the menu's order.
+  def in_order
+    lines.reject(&:attention?).group_by { it.setting.group }
+  end
+
+  private
+    def line_for(setting)
+      level, summary = send(setting.key)
+      Line.new(setting:, level:, summary:)
+    end
+
+    def health
+      findings = Health::Checks.all
+      problems = findings.reject { it.level == "ok" }
+
+      if problems.any?
+        [ problems.any? { it.level == "erro" } ? "erro" : "aviso", summary(:health, :problems, count: problems.size, total: findings.size) ]
+      else
+        [ "ok", summary(:health, :ok, count: findings.size) ]
+      end
+    end
+
+    def profile
+      if (profile = Profile.order(:id).first)
+        [ "ok", [ profile.name, profile.role.presence, summary(:profile, :areas, count: Area.count) ].compact.join(" · ") ]
+      else
+        [ "falta", summary(:profile, :empty) ]
+      end
+    end
+
+    def routine
+      if (count = Shift.count).positive?
+        [ "ok", summary(:routine, :shifts, count:) ]
+      else
+        [ "falta", summary(:routine, :none) ]
+      end
+    end
+
+    def agents
+      if (names = Harness.order(:name).pluck(:name)).any?
+        [ "ok", names.join(", ") ]
+      else
+        [ "falta", summary(:agents, :none) ]
+      end
+    end
+
+    def memory
+      mode = Memory.mode
+
+      if mode == "none"
+        [ "desligado", summary(:memory, :off) ]
+      elsif Memory.provider
+        [ "ok", summary(:memory, :on, mode: I18n.t(mode, scope: "settings.memory.modes")) ]
+      else
+        [ "aviso", summary(:memory, :unprovided, mode: I18n.t(mode, scope: "settings.memory.modes")) ]
+      end
+    end
+
+    def sources
+      sources = Source.all.to_a
+      failing = sources.count { it.consecutive_failures >= FAILING_READS }
+
+      if sources.empty?
+        [ "falta", summary(:sources, :none) ]
+      elsif failing.positive?
+        [ "aviso", summary(:sources, :failing, count: sources.size, failing:) ]
+      else
+        [ "ok", summary(:sources, :reading, count: sources.size) ]
+      end
+    end
+
+    def repositories
+      if (count = Repository.count).positive?
+        [ "ok", summary(:repositories, :followed, count:) ]
+      else
+        [ "falta", summary(:repositories, :none) ]
+      end
+    end
+
+    def connections
+      [ "info", summary(:connections, :agent) ]
+    end
+
+    def doors
+      [ "ok", summary(:doors, :on, count: DoorSetting.where(door: DoorSetting::LISTED, enabled: true).count, total: DoorSetting::LISTED.size) ]
+    end
+
+    def privacy
+      [ "ok", summary(:privacy, :left, count: EgressEntry.remote.allowed.where(created_at: 30.days.ago..).count) ]
+    end
+
+    def backup
+      [ "info", summary(:backup, DoorSetting.exists?(door: "backup", enabled: true) ? :on : :off) ]
+    end
+
+    def update
+      [ "info", summary(:update, :version, version: Brain::Constants::VERSION) ]
+    end
+
+    def news
+      [ "info", summary(:news, :latest, version: Brain::Constants::VERSION) ]
+    end
+
+    def appearance
+      [ "ok", summary(:appearance, :themes) ]
+    end
+
+    def instance
+      [ "ok", summary(:instance, :version, version: Brain::Constants::VERSION) ]
+    end
+
+    def summary(section, state, **details)
+      I18n.t("settings.overview.lines.#{section}.#{state}", **details)
+    end
+end

@@ -1,0 +1,27 @@
+<%# Saúde (B-07): one row per check the model runs (Health::Checks), with its level and its cause in plain words.
+    The fix buttons come with P8-07, the version the owner picks for `cfg-saude`. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="health-checks">
+  <div class="card-body gap-3">
+    <h2 id="health-checks" class="text-lg font-semibold"><%= t(".checks_title") %></h2>
+
+    <% if @findings.any? %>
+      <ul class="flex flex-col">
+        <% @findings.each do |finding| %>
+          <li class="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-line-soft py-3 first:border-t-0" data-check="<%= finding.check %>">
+            <span class="pt-1.5"><%= settings_level_dot(finding.level) %></span>
+            <div class="min-w-48 flex-1">
+              <p class="font-medium"><%= t(".checks.#{finding.check}") %></p>
+              <p class="text-sm text-muted"><%= finding.cause %></p>
+            </div>
+            <%= settings_level_badge(finding.level) %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".empty") %></p>
+    <% end %>
+  </div>
+</section>

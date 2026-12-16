@@ -1,0 +1,35 @@
+<%# Instância, the owner's pick D of `cfg-instancia` ("Zona de perigo separada"): this installation on top; leaving
+    Brain sits below, in a marked zone far from a distracted click. The support bundle, the import from Brain 2 (O-04)
+    and Desinstalar come with P3-13; the data folder's path and the command stay off the screen (L-07). %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card card-border bg-base-100" aria-labelledby="instance-this">
+  <div class="card-body gap-3">
+    <h2 id="instance-this" class="card-title text-base"><%= t(".this") %></h2>
+    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+      <dt class="text-muted"><%= t(".fields.version") %></dt>
+      <dd data-version><%= t(".brain", version: @instance.version) %></dd>
+      <dt class="text-muted"><%= t(".fields.system") %></dt>
+      <dd><%= t(".systems.#{@instance.system}") %></dd>
+      <dt class="text-muted"><%= t(".fields.process") %></dt>
+      <dd><%= t(".one_process") %></dd>
+      <dt class="text-muted"><%= t(".fields.mcp") %></dt>
+      <dd class="font-mono"><%= @instance.mcp_server %></dd>
+      <dt class="text-muted"><%= t(".fields.address") %></dt>
+      <dd class="font-mono"><%= @instance.address %></dd>
+    </dl>
+  </div>
+</section>
+
+<section class="card card-border border-error bg-base-100" aria-labelledby="instance-danger" data-danger-zone>
+  <div class="card-body gap-4">
+    <h2 id="instance-danger" class="card-title text-base"><%= t(".danger") %></h2>
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="min-w-0 flex-1">
+        <p class="font-medium"><%= t(".uninstall") %></p>
+        <p class="text-sm text-muted"><%= t(".uninstall_note") %></p>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,46 @@
+<%# Agentes (F-09): the connected agents, what Brain installed for each and its live tokens. A token never shows. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="agents-list">
+  <div class="card-body gap-3">
+    <h2 id="agents-list" class="text-lg font-semibold"><%= t(".connected") %></h2>
+
+    <% if @harnesses.any? %>
+      <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="agents-list">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th><%= t(".columns.agent") %></th>
+              <th><%= t(".columns.seen") %></th>
+              <th><%= t(".columns.installed") %></th>
+              <th><%= t(".columns.tokens") %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @harnesses.each do |harness| %>
+              <tr data-harness="<%= harness.slug %>">
+                <td class="font-medium"><%= harness.name %></td>
+                <td class="text-muted"><%= settings_time(harness.last_seen_at) %></td>
+                <td>
+                  <span class="flex flex-wrap gap-1">
+                    <% { mcp: harness.mcp_registered, cli: harness.cli_installed, hook: harness.hook_installed }.each do |part, installed| %>
+                      <span class="<%= class_names("badge badge-sm", "badge-soft badge-success": installed, "badge-ghost": !installed) %>">
+                        <%= t(".parts.#{part}") %><span class="sr-only"> <%= installed ? t(".installed") : t(".missing") %></span>
+                      </span>
+                    <% end %>
+                  </span>
+                </td>
+                <td><%= @live_tokens.fetch(harness.id, 0) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".empty") %></p>
+    <% end %>
+
+    <p class="text-xs text-muted"><%= t(".tokens_note") %></p>
+  </div>
+</section>

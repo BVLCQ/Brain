@@ -1,0 +1,61 @@
+<%# Privacidade (H-06): what memory sends out as it is set, then the egress register, newest first. The register keeps
+    no content: when, the purpose, the host, whether it left the machine, the size and the kind of data. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<p class="text-sm" data-privacy-summary><%= t(".left", count: @remote_count) %></p>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-memory">
+  <div class="card-body gap-3">
+    <h2 id="privacy-memory" class="text-lg font-semibold"><%= t(".memory") %></h2>
+    <% if @egress.any? %>
+      <ul class="flex flex-col gap-1 text-sm">
+        <% @egress.each do |egress| %>
+          <li><%= t("configurations.memory.show.egress_line", slot: t(egress.slot, scope: "memory_setup.slots"), what: egress.what, hosts: egress.hosts.join(", ")) %></li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-muted"><%= t("configurations.memory.show.egress_none") %></p>
+    <% end %>
+  </div>
+</section>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="privacy-register">
+  <div class="card-body gap-3">
+    <h2 id="privacy-register" class="text-lg font-semibold"><%= t(".register") %></h2>
+
+    <% if @entries.any? %>
+      <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="privacy-register">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th><%= t(".columns.when") %></th>
+              <th><%= t(".columns.purpose") %></th>
+              <th><%= t(".columns.destination") %></th>
+              <th><%= t(".columns.size") %></th>
+              <th><%= t(".columns.content") %></th>
+              <th><%= t(".columns.result") %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @entries.each do |entry| %>
+              <tr data-egress="<%= entry.classification %>">
+                <td class="whitespace-nowrap text-muted"><%= settings_time(entry.created_at) %></td>
+                <td><%= t(".purposes.#{entry.purpose}", default: entry.purpose) %></td>
+                <td>
+                  <span class="font-mono text-xs"><%= entry.host %></span>
+                  <span class="block text-xs text-muted"><%= t(".classifications.#{entry.classification}") %></span>
+                </td>
+                <td class="whitespace-nowrap"><%= t(".bytes", count: entry.bytes_out) %></td>
+                <td><%= t(".payloads.#{entry.payload_class}") %></td>
+                <td><%= entry.allowed ? t(".allowed") : t(".refused") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".empty") %></p>
+    <% end %>
+  </div>
+</section>

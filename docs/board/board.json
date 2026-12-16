@@ -1761,11 +1761,14 @@
       "title": "Configurações · Visão geral",
       "route": "/configuracoes",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner reaches every setting and every setup step from one page, with what is on and off.",
       "rules": [
+        "The owner's pick C of cfg-visao: what asks for attention first, the rest in short lines by group.",
         "Every setup step stays reachable here (U9).",
-        "One editor per fact."
+        "One editor per fact.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ],
       "layout": [
         {
@@ -1774,20 +1777,30 @@
           "items": []
         },
         {
-          "kind": "cards",
+          "kind": "list",
+          "text": "Pede atenção",
           "items": [
-            "Saúde ● 1 aviso",
-            "Agentes · Claude Code",
-            "Memória · embed",
-            "Portas · 2 de 5 ligadas",
-            "Rotina · 2 turnos",
-            "Backup · há 3 dias"
+            "Fontes · nenhuma fonte: o agente ainda não lê nada · Abrir",
+            "Repositórios · nenhum repositório acompanhado · Abrir"
           ]
         },
         {
-          "kind": "button",
-          "text": "Refazer a configuração guiada",
-          "primary": false
+          "kind": "list",
+          "text": "Em ordem",
+          "items": [
+            "Você e o Brain: Saúde · Perfil · Rotina",
+            "O que o Brain usa: Agentes · Memória · Conexões",
+            "O que sai da máquina: Portas · Privacidade",
+            "A instância: Backup · Atualização · Novidades · Aparência · Instância"
+          ]
+        },
+        {
+          "kind": "list",
+          "text": "Extensões desligadas",
+          "items": [
+            "Hindsight",
+            "Processos"
+          ]
         }
       ]
     },
@@ -1796,11 +1809,13 @@
       "title": "Configurações · Saúde",
       "route": "/configuracoes/saude",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "When something breaks, the owner sees one row per check with the cause in plain words and a button that fixes it.",
       "rules": [
         "A fix that changes settings shows its effect first.",
-        "No terminal command on screen."
+        "No terminal command on screen.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ],
       "layout": [
         {
@@ -1834,13 +1849,20 @@
       "title": "Configurações · Perfil",
       "route": "/configuracoes/perfil",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner keeps who he is and how to call him, and the areas (the one editor, O-01: it works with the portfolio extensions off); changes the agent proposes from documents wait for him to apply.",
       "layout": [
         {
           "kind": "header",
           "text": "Perfil",
           "items": []
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Você",
+            "Áreas (3)"
+          ]
         },
         {
           "kind": "form",
@@ -1878,6 +1900,11 @@
           "text": "Aplicar",
           "primary": false
         }
+      ],
+      "rules": [
+        "The owner's pick B of cfg-perfil: tabs Você and Áreas, so Portfólio can open Áreas directly.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ]
     },
     {
@@ -1885,10 +1912,12 @@
       "title": "Configurações · Rotina",
       "route": "/configuracoes/rotina",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner sets his work shifts (several per day) and when Auto-sync runs.",
       "rules": [
-        "Time zone always from the machine (B-14)."
+        "Time zone always from the machine (B-14).",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ],
       "layout": [
         {
@@ -1924,11 +1953,13 @@
       "title": "Configurações · Agentes",
       "route": "/configuracoes/agentes",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner connects his coding agents with one click each, tests them, and controls what each may do.",
       "rules": [
         "Detection highlights, never decides (U4).",
-        "An agent that cannot run restricted is refused for Auto-sync, with the reason."
+        "An agent that cannot run restricted is refused for Auto-sync, with the reason.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ],
       "layout": [
         {
@@ -1972,12 +2003,15 @@
       "title": "Configurações · Memória",
       "route": "/configuracoes/memoria",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner chooses how much memory leaves the machine, sets providers, and keeps the banks healthy.",
       "rules": [
         "Choosing a cloud provider for the LLM, embeddings or reranker is the consent: no typed \"ok\" (P-10); the screen says what leaves the machine and to where; switching provider clears the old key.",
         "Every apply is a live job.",
-        "The decider (Provedores) is off by default. A hosted one (Hindsight, OpenAI, Typesafe) needs the owner to type \"ok\", as P-10 does not cover it; the screen says it sends two tasks' codes, titles and people to that provider's host, and switching provider asks again and clears its key. The local one runs only on a Mac with Apple Silicon, once its installer comes; elsewhere it is refused with the reason."
+        "The decider (Provedores) is off by default. A hosted one (Hindsight, OpenAI, Typesafe) needs the owner to type \"ok\", as P-10 does not cover it; the screen says it sends two tasks' codes, titles and people to that provider's host, and switching provider asks again and clears its key. The local one runs only on a Mac with Apple Silicon, once its installer comes; elsewhere it is refused with the reason.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS.",
+        "A secret shows only as \"definida\" or \"ausente\", never its value (M-05)."
       ],
       "layout": [
         {
@@ -2033,7 +2067,7 @@
       "title": "Configurações · Fontes",
       "route": "/configuracoes/fontes",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner picks what the agent may read and over which time window.",
       "layout": [
         {
@@ -2052,6 +2086,10 @@
             "Falhas"
           ]
         }
+      ],
+      "rules": [
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ]
     },
     {
@@ -2059,7 +2097,7 @@
       "title": "Configurações · Repositórios",
       "route": "/configuracoes/repositorios",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner lists local repositories Brain follows for work evidence.",
       "layout": [
         {
@@ -2077,6 +2115,10 @@
             "Última busca"
           ]
         }
+      ],
+      "rules": [
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ]
     },
     {
@@ -2084,10 +2126,12 @@
       "title": "Configurações · Conexões",
       "route": "/configuracoes/conexoes",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner sees which outside connections exist: Google through the agent.",
       "rules": [
-        "Brain never signs in to Google (ADR-0007)."
+        "Brain never signs in to Google (ADR-0007).",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ],
       "layout": [
         {
@@ -2108,11 +2152,13 @@
       "title": "Configurações · Portas",
       "route": "/configuracoes/portas",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner switches each door on or off, reading in one sentence what it does, and sets destinations.",
       "rules": [
         "Every door is off by default.",
-        "A door whose tools the agent lacks stays off with the reason."
+        "A door whose tools the agent lacks stays off with the reason.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ],
       "layout": [
         {
@@ -2136,12 +2182,14 @@
       "title": "Configurações · Privacidade",
       "route": "/configuracoes/privacidade",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner sees every byte that left the machine: purpose, destination, when and what.",
       "rules": [
         "With every door closed and local memory: zero outside requests.",
         "Calls to the memory server on this machine are listed as local; nothing leaves it.",
-        "Calls to the hosted decider are listed as memory.decider: two tasks' codes, titles and people, only to the chosen provider's host, over https, and nothing with memory none."
+        "Calls to the hosted decider are listed as memory.decider: two tasks' codes, titles and people, only to the chosen provider's host, over https, and nothing with memory none.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ],
       "layout": [
         {
@@ -2166,10 +2214,12 @@
       "title": "Configurações · Backup",
       "route": "/configuracoes/backup",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner sees the backups, makes one now, and restores one into a fresh copy with a way back.",
       "rules": [
-        "Restore goes into a new data directory, verified, with the previous one kept for rollback."
+        "Restore goes into a new data directory, verified, with the previous one kept for rollback.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ],
       "layout": [
         {
@@ -2203,10 +2253,12 @@
       "title": "Configurações · Atualização",
       "route": "/configuracoes/atualizacao",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner sees whether a new version exists and applies it as a live job that rolls back on failure.",
       "rules": [
-        "Auto-sync only checks; it never applies."
+        "Auto-sync only checks; it never applies.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ],
       "layout": [
         {
@@ -2234,7 +2286,7 @@
       "title": "Configurações · Novidades",
       "route": "/configuracoes/novidades",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner reads what each version brought, one plain sentence each, with the full changelog behind a toggle.",
       "layout": [
         {
@@ -2254,6 +2306,10 @@
           "text": "ver changelog",
           "primary": false
         }
+      ],
+      "rules": [
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ]
     },
     {
@@ -2261,13 +2317,21 @@
       "title": "Configurações · Aparência",
       "route": "/configuracoes/aparencia",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner picks light, dark or automatic, and can install Brain as an app from here.",
       "layout": [
         {
           "kind": "header",
           "text": "Aparência",
           "items": []
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Tema",
+            "Teclas",
+            "App"
+          ]
         },
         {
           "kind": "cards",
@@ -2286,6 +2350,11 @@
           "text": "Instalar como app…",
           "primary": false
         }
+      ],
+      "rules": [
+        "The owner's pick C of cfg-aparencia: tabs Tema, Teclas and App; Teclas shows each page's number key (O-09).",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
       ]
     },
     {
@@ -2325,10 +2394,14 @@
       "title": "Configurações · Instância",
       "route": "/configuracoes/instancia",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner imports from Brain 2 after the wizard (registered by brain2_import, O-04), and after the switch can go back to Brain 2 in one confirmed job.",
       "rules": [
-        "Spec gap: spec/09 names this page; spec/04's Configurações list does not."
+        "The owner's pick D of cfg-instancia: this installation on top, leaving Brain in a separate danger zone below.",
+        "Spec gap: spec/09 names this page; spec/04's Configurações list does not.",
+        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS.",
+        "No data folder path and no command on screen (L-07)."
       ],
       "layout": [
         {
@@ -2348,6 +2421,15 @@
         {
           "kind": "button",
           "text": "Voltar para o Brain 2…",
+          "primary": false
+        },
+        {
+          "kind": "heading",
+          "text": "Zona de perigo"
+        },
+        {
+          "kind": "button",
+          "text": "Desinstalar…",
           "primary": false
         }
       ]

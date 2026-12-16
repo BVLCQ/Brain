@@ -1,0 +1,69 @@
+<%# Memória (spec/05 §3): the mode, each slot's provider, model and place, and whether its key is set. A key's value is
+    never read for this page: it says "definida" or "ausente" (M-05). %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-mode">
+  <div class="card-body gap-2">
+    <h2 id="memory-mode" class="text-lg font-semibold"><%= t(".mode") %></h2>
+    <p><span class="badge badge-soft badge-primary" data-memory-mode="<%= @setup.mode %>"><%= t(@setup.mode, scope: "settings.memory.modes") %></span></p>
+    <p class="text-sm text-muted"><%= t(".modes.#{@setup.mode}") %></p>
+  </div>
+</section>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-slots">
+  <div class="card-body gap-3">
+    <h2 id="memory-slots" class="text-lg font-semibold"><%= t(".slots") %></h2>
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="memory-slots">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th><%= t(".columns.slot") %></th>
+            <th><%= t(".columns.provider") %></th>
+            <th><%= t(".columns.model") %></th>
+            <th><%= t(".columns.place") %></th>
+            <th><%= t(".columns.key") %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @slots.each do |slot| %>
+            <% vendor = @setup.vendor(slot) %>
+            <tr data-slot="<%= slot %>">
+              <td class="font-medium"><%= t(slot, scope: "memory_setup.slots").upcase_first %></td>
+              <% if @setup.runs?(slot) %>
+                <td><%= t(".providers.#{@setup.provider_of(slot)}", default: @setup.provider_of(slot)) %></td>
+                <td class="font-mono text-xs"><%= @setup.model_of(slot).presence || t(".none") %></td>
+                <td><%= @setup.leaves_machine?(slot) ? t(".places.cloud") : t(".places.local") %></td>
+              <% else %>
+                <td colspan="3" class="text-muted"><%= vendor ? t(".not_running") : t(".not_chosen") %></td>
+              <% end %>
+              <td>
+                <% if vendor.nil? || vendor.key %>
+                  <%= settings_secret(@keys_set.include?(MemorySetup.credential_key(slot))) %>
+                <% else %>
+                  <span class="text-muted"><%= t(".no_key") %></span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-muted"><%= t(".keys_note") %></p>
+  </div>
+</section>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-egress">
+  <div class="card-body gap-3">
+    <h2 id="memory-egress" class="text-lg font-semibold"><%= t(".egress") %></h2>
+    <% if @setup.egress.any? %>
+      <ul class="flex flex-col gap-1 text-sm">
+        <% @setup.egress.each do |egress| %>
+          <li><%= t(".egress_line", slot: t(egress.slot, scope: "memory_setup.slots"), what: egress.what, hosts: egress.hosts.join(", ")) %></li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".egress_none") %></p>
+    <% end %>
+  </div>
+</section>

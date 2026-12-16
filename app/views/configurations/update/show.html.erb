@@ -1,0 +1,11 @@
+<%# Atualização (B-08): the version this machine runs. Looking for a new one and applying it come with P8-05. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="update-version">
+  <div class="card-body gap-3">
+    <h2 id="update-version" class="text-lg font-semibold"><%= t(".installed") %></h2>
+    <p data-version><%= t(".version", version: @version) %></p>
+    <p class="text-sm"><%= link_to t(".news"), settings_news_path, class: "link" %></p>
+  </div>
+</section>
