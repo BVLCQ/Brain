@@ -113,7 +113,7 @@ job ─────────┘                                              
   |---|---|---|
   | owner's browser session | `owner` | everything; confirming a form **is** the approval |
   | interactive agent or CLI token | `agent` | facts; autonomous changes with evidence; owner acts and doors **only** when relaying the owner with `quote` (D-06) |
-  | Auto-sync run token (minted per run, expires) | `unattended` | facts; autonomous changes with evidence; never owner acts, approvals, sends, publications or calendar writes (D-10) |
+  | Auto-sync run token (minted per run, expires) | `unattended` | facts; autonomous changes with evidence; never owner acts, approvals, sends, publications or calendar writes (D-10), except a door action its manifest declares unattended (only `focus`'s `remove_closed`, P-11) |
   | recurring job | `system` | mechanical steps only |
 
 ## 5. The command layer
@@ -136,9 +136,8 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 | `AutoSync` | at the times set in Rotina (default: before the first shift), plus "Sincronizar agora" | the unattended routine ([`07`](07-agents-and-pipeline.md) §5) |
 | `Memory::Sync` | debounced after writes; inside Auto-sync | the Core, feeding the memory provider that is on (`hindsight`; Q-33); [`05`](05-memory.md) §2 |
 | `Repos::Fetch` | inside Auto-sync and on demand | the `git_repos` extension; fetch only (G-04) |
-| `Focus::Sync` | inside Auto-sync | the `focus` extension; lists blocks of closed tasks for the owner to remove |
+| `Focus::RemoveClosed` | inside Auto-sync (step 4) | the `focus` extension; removes by itself the future, marked blocks of closed tasks, each in the activity drawer with an undo (P-11) |
 | `Backup` | weekly, plus on demand | [`06`](06-doors.md) §6 |
-| `Feedback::Sync` | daily | reads issue states |
 | `Update::Check` | daily and whenever the app icon is clicked | [`08`](08-install-and-operations.md) §5 |
 | `Services::Watch` | every 5 minutes | each extension's services (Hindsight up?); fix what is safe; otherwise a Health warning |
 
@@ -150,7 +149,7 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 - Every call names a purpose from a closed list:
   - memory: `memory.server` (Brain's own Hindsight on loopback, local only), `memory.llm`, `memory.embeddings`,
     `memory.reranker`, `memory.decider`, `memory.models_catalog`;
-  - doors: `door.github`. There is no Google purpose: Brain never calls Google, and Google door
+  - doors: none since P-07 dropped `door.github` (the feedback door). There is no Google purpose: Brain never calls Google, and Google door
     runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
   - releases: `update.check`, `update.download`;
   - installs: `install.runtime`;
@@ -166,16 +165,16 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     Plain `http` is allowed only to loopback and private local networks (`10/8`, `172.16/12`, `192.168/16`,
     link-local, `fc00::/7`, `*.local`); anything else needs `https`.
   - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes. A `remote` one
-    goes only when its setting is on: a memory slot needs memory on and the owner's typed consent for that slot
+    goes only when its setting is on: a memory slot needs memory on and the owner's choice of that slot (the choice is the consent, P-10)
     ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` needs one slot open;
-    `door.github` needs the feedback door on. `memory.server` never goes to a remote host, in any mode and whatever
+    `door.github` is gone with the feedback door (P-07). `memory.server` never goes to a remote host, in any mode and whatever
     the consents: it is the Hindsight container on this machine, and only the slots behind it may leave, each by its
     own rule. Every other purpose stays closed until the task that builds its flow adds its rule.
   - An extension reaches a host only through `Brain::Extensions.request`, for a purpose its manifest declares in
     `outbound` and only while it is on ([`11`](11-extensions.md) §4); the bridge hands the call to `Outbound.request`,
     which judges and lists it like any other.
   - A refusal raises `Outbound::Refused` (`door_closed`, F-06) with the reason (`purpose_off`, `https_required`).
-- Every call is logged in the egress register: when, purpose, host, bytes out, payload class. The content is never
+- Every call **Brain makes** is logged in the egress register (the memory server's own calls to its providers in `full` mode are not; Privacidade explains them once in words, P-18): when, purpose, host, bytes out, payload class. The content is never
   logged.
   - `EgressEntry` keeps exactly that, plus whether the host was `local` or `remote` and whether the policy allowed
     the call: no path, query, header or body. A refused call is listed with zero bytes. The row is written before the
