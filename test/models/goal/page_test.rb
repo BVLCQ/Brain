@@ -24,6 +24,27 @@ class Goal::PageTest < ActiveSupport::TestCase
     assert_equal [ "GOAL-91", "PROJ-92" ], Goal::Page.new("GOAL-91").plan_history.map(&:node_code)
   end
 
+  test "lists the decisions and wins of the goal's projects, the newest first" do
+    acting_as(:owner) do
+      Decision.make(title: "Forno misto no lugar do de lastro", decided_by: %w[ voce ], project: "PROJ-91", occurred_on: Date.new(2026, 12, 11))
+      Decision.make(title: "Cardápio fecha na sexta", decided_by: %w[ marina-demo ], project: "PROJ-92", occurred_on: Date.new(2026, 12, 12))
+      Decision.make(title: "Contratos de um ano", decided_by: %w[ voce ], project: "PROJ-93")
+      Win.record(title: "Planta aprovada pela prefeitura", ref: "PROJ-91.1")
+      Win.record(title: "Receitas aprovadas", ref: "TASK-0908")
+      Win.record(title: "Primeiro produtor visitado", ref: "PROJ-93")
+    end
+    page = Goal::Page.new("GOAL-91")
+
+    assert_equal [ "Cardápio fecha na sexta", "Forno misto no lugar do de lastro" ], page.decisions.map(&:title)
+    assert_equal [ "Planta aprovada pela prefeitura", "Receitas aprovadas" ], page.wins.map(&:title).sort
+  end
+
+  test "gives each deliverable only its own files, one row per document (L-05)" do
+    files = Goal::Page.new("GOAL-91").files_by_deliverable
+
+    assert_equal({ "PROJ-91.1" => %w[ SRC-0902 ], "PROJ-92.1" => %w[ SRC-0903 ] }, files.transform_values { it.map(&:id) })
+  end
+
   test "is on track with no projects" do
     goal = acting_as(:owner) { Goal.add(title: "Curso de confeitaria para a equipe") }
 

@@ -41,6 +41,13 @@ class PlanningTreeTest < ActiveSupport::TestCase
     assert_equal %w[ TASK-0901 TASK-0905 ], PlanningTree.new.outside_plan.map(&:id)
   end
 
+  test "names the projects' owners by the slug each node keeps" do
+    projects = PlanningTree.new.goals.flat_map(&:projects)
+
+    assert_equal({ "voce" => "Você (demo)", "marina-demo" => "Marina-demo" }, PlanningTree.owner_names(projects))
+    assert_empty PlanningTree.owner_names([])
+  end
+
   test "reads the same tree for every presence" do
     trees = PRESENCE_CASES.keys.map { |who| acting_as(who) { PlanningTree.new.to_h } }
 

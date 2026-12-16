@@ -1,0 +1,19 @@
+<%# Conquistas ligadas: the wins in the goal's projects, the newest first, with their impact. %>
+<section class="card card-border bg-base-100" aria-labelledby="goal-wins-title" data-goal-wins>
+  <div class="card-body gap-1">
+    <h2 id="goal-wins-title" class="text-lg font-semibold"><%= t("planning.goal.wins.title") %></h2>
+    <% if wins.empty? %>
+      <p class="text-sm text-muted"><%= t("planning.goal.wins.empty") %></p>
+    <% else %>
+      <ul class="flex flex-col">
+        <% wins.each do |win| %>
+          <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 first:border-t-0" data-win="<%= win.code %>">
+            <%= record_code(win.code, win.title) %>
+            <span class="min-w-40 flex-1 text-sm"><%= win.title %></span>
+            <% if win.impact.present? %><span class="text-xs text-muted"><%= win.impact %></span><% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

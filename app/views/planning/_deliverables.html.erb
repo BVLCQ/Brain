@@ -1,0 +1,36 @@
+<%# Entregáveis de PROJ-1: the chosen project's deliverables, each with its state, its title, when it is due (the late in
+    red) and how its tasks stand; then the project's tasks that sit on no deliverable. Choosing one opens its tasks.
+    "Abrir objetivo" opens the goal's page. %>
+<%= render layout: "planning/column", locals: { id: "deliverables", title: project ? t("planning.deliverables.title", code: project.id) : t("planning.deliverables.title_none"),
+  action: link_to(t("planning.deliverables.goal"), goal_path(goal.id), class: "btn btn-ghost btn-xs text-xs") } do %>
+  <% if project.nil? %>
+    <p class="p-3 text-sm text-muted"><%= t("planning.deliverables.no_project") %></p>
+  <% elsif project.deliverables.empty? %>
+    <p class="p-3 text-sm text-muted"><%= t("planning.deliverables.empty") %></p>
+  <% else %>
+    <ul class="menu w-full">
+      <% project.deliverables.each do |deliverable| %>
+        <li data-deliverable="<%= deliverable.id %>">
+          <%= link_to Nav.record_path(deliverable.id), class: class_names("items-start", "menu-active": deliverable == chosen),
+            aria: { current: ("true" if deliverable == chosen) } do %>
+            <span class="mt-1"><%= planning_deliverable_mark(deliverable) %></span>
+            <span class="flex min-w-0 flex-1 flex-col gap-1">
+              <span class="<%= class_names("text-sm", "text-muted line-through": deliverable.status == "cancelado") %>"><%= deliverable.title %></span>
+              <span class="flex flex-wrap items-center gap-1">
+                <%= planning_deliverable_due(deliverable) %>
+                <%= planning_task_pills(counts.fetch(deliverable.id)) %>
+              </span>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if loose.any? %>
+    <div class="px-3 pb-3" data-loose-tasks>
+      <p class="mt-2 text-xs uppercase tracking-wider text-muted"><%= t("planning.deliverables.loose", count: loose.size) %></p>
+      <%= render "planning/tasks", tasks: loose %>
+    </div>
+  <% end %>
+<% end %>

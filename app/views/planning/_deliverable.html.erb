@@ -1,0 +1,37 @@
+<%# The fourth column, titled by the chosen deliverable's name and code (the owner's change to pick F: "Entregável +
+    código"): its state, due date, weight and place in the plan, its tasks, and only its own files, one row per document
+    with its Original and Resumo (L-05). Below xl it spans the row under the other three. %>
+<%= render layout: "planning/column",
+  locals: { id: "tasks", title: deliverable ? t("planning.deliverable.title", title: deliverable.title, code: deliverable.id) : t("planning.deliverable.title_none"),
+    classes: "lg:col-span-3 xl:col-span-1" } do %>
+  <% if deliverable %>
+    <div class="flex flex-col gap-1 border-b border-line-soft px-3 py-2" data-chosen-deliverable="<%= deliverable.id %>">
+      <div class="flex flex-wrap items-center gap-2">
+        <%= planning_deliverable_mark(deliverable) %>
+        <%= record_code(deliverable.id, deliverable.title) %>
+        <span class="<%= class_names("min-w-40 flex-1 font-semibold", "text-muted line-through": deliverable.status == "cancelado") %>"><%= deliverable.title %></span>
+      </div>
+      <p class="flex flex-wrap items-center gap-1 text-xs text-muted">
+        <%= planning_deliverable_due(deliverable) %>
+        <span>· <%= t("planning.deliverable.weight", weight: deliverable.weight) %> · <%= t("planning.deliverable.path", project: project.id, title: project.title, goal: goal.id) %></span>
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-2 px-3 pb-3">
+      <% if tasks.empty? %>
+        <p class="py-2 text-sm text-muted"><%= deliverable.status == "cancelado" ? t("planning.deliverable.cancelled") : t("planning.deliverable.empty") %></p>
+      <% else %>
+        <%= render "planning/tasks", tasks: %>
+      <% end %>
+
+      <% if files.any? %>
+        <details class="mt-1" data-files>
+          <summary class="link link-hover cursor-pointer text-xs"><%= t("planning.deliverable.files", count: files.size) %></summary>
+          <%= render "planning/files", files: %>
+        </details>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="p-3 text-sm text-muted"><%= t("planning.deliverable.none") %></p>
+  <% end %>
+<% end %>

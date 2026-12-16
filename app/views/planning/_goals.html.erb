@@ -1,0 +1,21 @@
+<%# Objetivos: every goal with its computed progress as a ring, its health, the reason when it asks for attention, and
+    what the owner declared beside it (K-01). Choosing one opens its projects. %>
+<%= render layout: "planning/column", locals: { id: "goals", title: t("planning.goals.title") } do %>
+  <ul class="menu w-full">
+    <% goals.each do |goal| %>
+      <li data-goal="<%= goal.id %>">
+        <%= link_to planning_goal_branch_path(goal), class: class_names("items-start", "menu-active": goal == chosen),
+          aria: { current: ("true" if goal == chosen) } do %>
+          <%= planning_ring(goal.progress.pct, goal.health.level, title: goal.title, size: "2rem") %>
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="text-sm"><%= goal.title %></span>
+            <span class="text-xs text-muted"><%= goal.health.label %> · <%= planning_declared(goal.declared) %></span>
+            <% if goal.health.level.in?(%w[ em-risco travado atencao ]) && goal.health.reason.present? %>
+              <span class="text-xs text-muted" data-health-reason><%= goal.health.reason %></span>
+            <% end %>
+          </span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

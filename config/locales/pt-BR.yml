@@ -587,6 +587,7 @@ pt-BR:
       none: "—"
       label: "%{pct}% (%{done}/%{total})"
       weighted: "%{pct}% (%{done}/%{total}), peso %{weight_done}/%{weight_total}"
+      of: "Progresso calculado de %{node}"
     health:
       levels:
         em-risco: "em risco"
@@ -638,6 +639,125 @@ pt-BR:
       has_history: "%{action}: %{code} tem histórico (tarefas, decisões, entregas, documentos ou eventos o citam) — apagar perderia esse histórico. Para tirá-lo de vista, mude o status para finalizado, congelado ou depois"
       pct_invalid: "%{action}: pct deve ser inteiro 0–100"
       nothing_declared: "%{action}: %{code} não tem esse progresso declarado"
+    show:
+      title: "Planejamento"
+      purpose:
+        one: "%{goals} objetivo · %{projects} projetos · %{deliverables} entregáveis."
+        other: "%{goals} objetivos · %{projects} projetos · %{deliverables} entregáveis."
+      late:
+        one: "1 entregável atrasado."
+        other: "%{count} entregáveis atrasados."
+      computed: "O progresso é calculado dos pesos; mudar a estrutura passa pelo portão."
+      empty:
+        title: "Nenhum objetivo ainda"
+        body: "Objetivos guardam projetos e entregáveis. Quando o primeiro objetivo for criado, ele aparece aqui com o progresso calculado."
+    declared:
+      value: "declarado %{pct}%"
+      none: "não declarado"
+    due:
+      none: "sem prazo"
+      suggested: "%{day} · sugerido"
+      late:
+        one: "venceu há 1 dia"
+        other: "venceu há %{count} dias"
+    goals:
+      title: "Objetivos"
+    projects:
+      title: "Projetos"
+      empty: "Sem projetos neste objetivo."
+      no_owner: "sem dono"
+      line:
+        one: "%{code} · %{pct} · %{owner} · 1 tarefa aberta"
+        other: "%{code} · %{pct} · %{owner} · %{count} tarefas abertas"
+    deliverables:
+      title: "Entregáveis de %{code}"
+      title_none: "Entregáveis"
+      goal: "Abrir objetivo"
+      no_project: "Escolha um projeto."
+      empty: "Sem entregáveis neste projeto."
+      loose: "Do projeto, sem entregável · %{count}"
+    deliverable:
+      title: "%{title} · %{code}"
+      title_none: "Tarefas"
+      none: "Escolha um entregável para ver as tarefas dele."
+      weight: "peso %{weight}"
+      path: "%{project} %{title} › %{goal}"
+      empty: "Nenhuma tarefa neste entregável ainda."
+      cancelled: "Entregável cancelado: nenhuma tarefa."
+      files:
+        one: "1 arquivo deste entregável"
+        other: "%{count} arquivos deste entregável"
+    tasks:
+      waiting: "%{person} me deve"
+      none_short: "sem tarefas"
+      done:
+        one: "%{done}/1 tarefa feita"
+        other: "%{done}/%{count} tarefas feitas"
+      late:
+        one: "1 atrasada"
+        other: "%{count} atrasadas"
+      blocked:
+        one: "1 bloqueada"
+        other: "%{count} bloqueadas"
+      states:
+        depois: "Depois"
+        aberta: "A fazer"
+        fazendo: "Fazendo"
+        bloqueada: "Bloqueada"
+        fechada: "Feita"
+        watching: "observando"
+    files:
+      tabs:
+        original: "Original"
+        resumo: "Resumo"
+    outside_plan:
+      title: "Fora do plano"
+      note: "trabalho aberto sem projeto"
+      empty: "Todo o trabalho aberto está ligado a um projeto."
+      parked: "depois"
+    goal:
+      title: "%{code} · %{title}"
+      back: "← Planejamento"
+      purpose: "%{health} · %{pct} calculado · %{declared} · %{horizon}"
+      horizon: "horizonte %{date}"
+      no_horizon: "horizonte não definido"
+      tabs:
+        visao: "Visão"
+        projetos: "Projetos"
+        registros: "Decisões e conquistas"
+        exportar: "Exportar"
+      numbers:
+        computed: "Calculado"
+        declared: "Declarado"
+        declared_on: "em %{date}"
+        done: "Entregáveis feitos"
+        late: "Atrasados"
+      why: "Por quê"
+      no_why: "Não consta."
+      health_from: "vem de %{code}"
+      history:
+        title: "Histórico do plano"
+        empty: "Nenhuma mudança no plano deste objetivo ainda."
+        reason: "motivo: %{reason}"
+      projects:
+        title: "Projetos e entregáveis"
+        empty: "Sem projetos neste objetivo ainda."
+        files:
+          one: "1 arquivo"
+          other: "%{count} arquivos"
+      decisions:
+        title: "Decisões ligadas"
+        empty: "Nenhuma decisão ligada a este objetivo. Decisões chegam das reuniões processadas."
+        superseded: "(substituída)"
+      wins:
+        title: "Conquistas ligadas"
+        empty: "Nenhuma conquista ainda neste objetivo."
+      export:
+        title: "Exportar goal"
+        body: "Um arquivo em Markdown e uma página HTML interativa, que abre sem rede e nos dois temas, para quem não usa o Brain. Uma nova exportação substitui a anterior."
+        folder: "Pasta"
+        no_folder: "nenhuma pasta escolhida"
+        later: "Exportar e escolher a pasta ainda não estão disponíveis nesta versão."
   deliverables:
     refusals:
       title_invalid: "%{action}: título: use uma linha só, não vazia"

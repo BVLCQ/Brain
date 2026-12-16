@@ -32,6 +32,11 @@ class PlanningTree
     def file_counts(deliverables)
       Artifact.where(deliverable_code: deliverables.map(&:code)).group(:deliverable_code).count
     end
+
+    # The names of the projects' owners, by the slug a ProjectNode keeps, for the pages that show them.
+    def owner_names(projects)
+      Person.where(slug: projects.filter_map(&:owner)).pluck(:slug, :name).to_h
+    end
   end
 
   attr_reader :goal

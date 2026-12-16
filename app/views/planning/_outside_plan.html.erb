@@ -1,0 +1,24 @@
+<%# Fora do plano (E-08): the owner's open tasks in no project, so nothing he works on sits outside the plan unseen.
+    Linking one to a project arrives with P3-09. %>
+<section class="card card-border bg-base-100" aria-labelledby="outside-plan-title" data-outside-plan>
+  <div class="card-body gap-2">
+    <div class="flex flex-wrap items-baseline gap-2">
+      <h2 id="outside-plan-title" class="flex-1 text-lg font-semibold"><%= t("planning.outside_plan.title") %></h2>
+      <span class="text-xs text-muted"><%= t("planning.outside_plan.note") %></span>
+    </div>
+
+    <% if tasks.empty? %>
+      <p class="text-sm text-success"><%= t("planning.outside_plan.empty") %></p>
+    <% else %>
+      <ul class="flex flex-col">
+        <% tasks.each do |task| %>
+          <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 first:border-t-0" data-task="<%= task.id %>">
+            <%= record_code(task.id, task.title) %>
+            <%= link_to task.title, Nav.record_path(task.id), class: "link link-hover min-w-32 flex-1 text-sm" %>
+            <span class="text-xs text-muted"><%= task.parked ? t("planning.outside_plan.parked") : t(task.status, scope: "agent_text.statuses") %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

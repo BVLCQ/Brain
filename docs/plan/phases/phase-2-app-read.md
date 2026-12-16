@@ -93,6 +93,30 @@ are the owner's picks `jump` B and `atalhos` A):
   `filtro` (P2-06); "O que o agente fez sozinho" itself (P3-15); the Foco da semana block (P6-02, through P2-12's
   Início-block point); the first-run state (P8-04); the JSON face of Início (B-12); live updates (P2-14).
 
+**P2-08 checklist** (the rulings are E-08, K-01 and L-05; the screens are the owner's picks F of `planejamento`, round 2,
+"Quatro colunas, até as tarefas", with his change "Entregável + código", and B of `goal`):
+
+- [x] `/planejamento` is pick F's four chained columns: Objetivos (computed ring, health, the reason when it asks for
+  attention, the declared value beside it), the chosen goal's Projetos (code, computed %, declared %, owner, open
+  tasks), Entregáveis de PROJ-n (state, due date with the late in red, how its tasks stand: done of all, late,
+  blocked; then the project's tasks on no deliverable) and a fourth column titled by the chosen deliverable's name and
+  code, with its tasks and only its own files, one row per document with Original · Resumo (L-05). Fora do plano closes
+  the page (E-08). The columns stack below `lg`; between `lg` and `xl` the fourth takes the row below.
+- [x] A branch is chosen by `?objetivo=GOAL-n` or by a project's or a deliverable's code in the path
+  (`/planejamento/PROJ-1.3`, `Nav.record_path`), in any accepted form; with none, the first goal and project open on
+  the first deliverable with open work. `PlanningTree::Branch` materialises it all, with a constant query count.
+- [x] `/planejamento/GOAL-n` is pick B's tabs: Visão (computed, declared, deliverables done, late; why, health and the
+  project it comes from; the plan's history), Projetos (each deliverable with its own files), Decisões e conquistas
+  (`Goal::Page#decisions`, `#wins`) and Exportar (the folder by its name only, L-07).
+- [x] Tests: `PlanningTree::Branch`, `Goal::Page`'s new parts, an integration test of both pages (escaping, not found,
+  constant queries), L-05 on the demo (`test/integration/planning_demo_test.rb`), and a system test on desktop and
+  phone with axe in both themes; both pages join the keyboard tests.
+- [ ] Left to later tasks: every write (P3-09: Novo objetivo, Novo projeto, Marcar feito, Ligar a tarefa, Concluir,
+  Nova tarefa, Editar, declaring progress); the agent's structural proposals in the page's footer (they stay in
+  Revisão, E-09) and "Do Portfólio" (the `opportunities` extension, P2-12/P2-13); exporting the goal (P6-04); the
+  project's own page (`projeto` on the board; its code opens the branch until then); j/k and ←/→ over the columns
+  (`navigable_list`); the JSON face of both pages (B-12); live updates (P2-14).
+
 **P2-10 checklist** (the ruling is K-03; the owner's picks are `pessoas` C, `pessoa` D, `decisoes` C, `conquistas` D and
 `linha` D, with his change to `linha`: "O filtro de pessoas deve ocultar as pessoas com 0 itens na linha do tempo.
 Conforme os filtros acima forem sendo aplicados, as opções vão surgindo."):

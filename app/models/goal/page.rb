@@ -29,6 +29,25 @@ class Goal::Page
     end
   end
 
+  # The decisions made in its projects, the newest first, superseded ones included.
+  def decisions
+    @decisions ||= Decision.where(project: goal.projects).includes(:project, :superseded_by).order(decided_on: :desc, code: :desc).to_a
+  end
+
+  # The wins in its projects (on a project, one of its deliverables or one of its tasks), the newest first.
+  def wins
+    @wins ||= begin
+      projects = goal.projects.to_a
+      Win.where(ref: projects).or(Win.where(ref_type: "Deliverable", ref_id: Deliverable.where(project: projects).select(:id)))
+        .or(Win.where(ref_type: "Task", ref_id: Task.where(project: projects).select(:id))).order(delivered_on: :desc, code: :desc).to_a
+    end
+  end
+
+  # Each deliverable's own documents, one row per document, from one look at the goal's (L-05).
+  def files_by_deliverable
+    @files_by_deliverable ||= LinkedFiles.new(goal.code).files.select(&:deliverable).group_by(&:deliverable)
+  end
+
   delegate :progress, to: :goal
 
   def declared

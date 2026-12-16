@@ -1,0 +1,15 @@
+<%# Exportar: what the goal's export writes and the folder it goes to, by its name only (L-07). Exporting itself, and
+    choosing the folder, arrive with P6-04. %>
+<section class="card card-border max-w-2xl bg-base-100" aria-labelledby="goal-export-title" data-goal-export>
+  <div class="card-body gap-3">
+    <h2 id="goal-export-title" class="text-lg font-semibold"><%= t("planning.goal.export.title") %></h2>
+    <p class="text-sm"><%= t("planning.goal.export.body") %></p>
+    <div class="flex flex-col gap-1">
+      <p class="text-xs uppercase tracking-wider text-muted"><%= t("planning.goal.export.folder") %></p>
+      <p class="text-sm" data-export-folder>
+        <%= goal.export_folder.present? ? File.basename(goal.export_folder) : t("planning.goal.export.no_folder") %>
+      </p>
+    </div>
+    <p class="text-xs text-muted"><%= t("planning.goal.export.later") %></p>
+  </div>
+</section>

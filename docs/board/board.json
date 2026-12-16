@@ -849,29 +849,72 @@
       "title": "Planejamento",
       "route": "/planejamento",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner sees goals → projects → deliverables with computed progress, health and late deliverables, plus open work attached to no project.",
+      "status": "live",
+      "purpose": "The owner walks goals → projects → deliverables one branch at a time, with computed progress beside the declared value, health and late deliverables, down to a deliverable's tasks and its own files, plus open work attached to no project.",
+      "states": [
+        "um ramo aberto: o primeiro objetivo, o primeiro projeto dele e o primeiro entregável com trabalho aberto (senão o primeiro não cancelado)",
+        "escolher um objetivo abre os projetos dele (/planejamento?objetivo=GOAL-2); o código de um projeto ou de um entregável abre esse ramo (/planejamento/PROJ-1, /planejamento/PROJ-1.3)",
+        "entregável sem tarefas: \"Nenhuma tarefa neste entregável ainda.\"; cancelado: \"Entregável cancelado: nenhuma tarefa.\"",
+        "nenhum objetivo: \"Nenhum objetivo ainda\"",
+        "nada fora do plano: \"Todo o trabalho aberto está ligado a um projeto.\"",
+        "< lg: as colunas empilham na ordem da árvore; entre lg e xl a coluna das tarefas ocupa a linha de baixo"
+      ],
       "rules": [
+        "The owner's pick F of planejamento (\"Quatro colunas, até as tarefas\"): Objetivos, Projetos, Entregáveis de PROJ-n and a fourth column titled by the chosen deliverable's name and code (the owner's change: \"Entregável + código\"); each click opens the next column.",
         "Progress computed by the model; a declared value shows beside it, never replaces it.",
-        "Each deliverable lists only its own files, one row per document (L-05).",
-        "Goals, projects and deliverables in code order; a goal's health is its worst project's, and names that project.",
-        "Fora do plano lists the owner's open tasks in no project (E-08)."
+        "Goals, projects and deliverables in code order; a goal's health is its worst project's, and names that project; a goal that asks for attention shows the reason.",
+        "Each deliverable shows when it is due (the late in red) and how its tasks stand: done of all, late, blocked.",
+        "The chosen deliverable lists its tasks (open first, by due date) and only its own files, one row per document with Original · Resumo (L-05); the project's tasks on no deliverable sit under its deliverables.",
+        "Fora do plano lists the owner's open tasks in no project (E-08).",
+        "Read-only until P3-09 (Novo objetivo, Novo projeto, Marcar feito, Ligar, Concluir); every part is computed once, so the page asks the same queries for any number of tasks."
       ],
       "layout": [
         {
           "kind": "header",
           "text": "Planejamento",
           "items": [
-            "Novo goal"
+            "Atividade",
+            "Atalhos desta página"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "3 objetivos · 5 projetos · 12 entregáveis. 1 entregável atrasado. O progresso é calculado dos pesos; mudar a estrutura passa pelo portão."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "OBJETIVOS",
+            "31% Abrir o segundo ponto da Forno & Farinha · em risco · declarado 40%",
+            "Primeiro ponto sem sustos",
+            "Parceria com produtores locais"
           ]
         },
         {
           "kind": "list",
           "items": [
-            "GOAL-1 Abrir o segundo ponto · 31% · em risco",
-            "  PROJ-1 Reforma do novo ponto · 25%",
-            "    PROJ-1.3 Reforma da galeria · não iniciado · 45d",
-            "GOAL-2 Primeiro ponto sem sustos · 40%"
+            "PROJETOS",
+            "Reforma do novo ponto · PROJ-1 · 25% · Você (demo) · 4 tarefas abertas",
+            "Cardápio do novo ponto · PROJ-2 · 40% · Marina-demo · 2 tarefas abertas"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "ENTREGÁVEIS DE PROJ-1 · Abrir objetivo",
+            "✓ Projeto executivo aprovado · 1/1 tarefa feita",
+            "✕ Alvenaria da esquina · cancelado",
+            "○ Reforma da galeria · 0/2 tarefas feitas · 1 atrasada · 1 bloqueada",
+            "○ Licença de funcionamento · sem tarefas",
+            "DO PROJETO, SEM ENTREGÁVEL · 2"
+          ]
+        },
+        {
+          "kind": "list",
+          "items": [
+            "REFORMA DA GALERIA · PROJ-1.3",
+            "TASK-0013 Confirmar com o fornecedor a entrega do forno a lenha · Bloqueada",
+            "TASK-0008 Revisar orçamento da reforma da galeria · Caio-demo me deve · venceu há 1 dia"
           ]
         },
         {
@@ -881,7 +924,7 @@
         {
           "kind": "list",
           "items": [
-            "TASK-0003 Comprar bancada fria da confeitaria"
+            "TASK-0003 Comprar bancada fria da confeitaria · aberta"
           ]
         }
       ]
@@ -891,41 +934,66 @@
       "title": "Goal",
       "route": "/planejamento/[codigo]",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner reads one goal (health, risk reason, projects, history) and exports it as a readable file.",
+      "status": "live",
+      "purpose": "The owner reads one goal (health, risk reason, numbers, projects, decisions, wins, history) and sees where its export goes.",
       "visit": "/planejamento/GOAL-1",
+      "states": [
+        "Visão: os números, o porquê com a saúde e o histórico do plano",
+        "?aba=projetos · ?aba=registros · ?aba=exportar abrem as outras abas; uma aba desconhecida abre Visão",
+        "sem decisões: \"Nenhuma decisão ligada a este objetivo. Decisões chegam das reuniões processadas.\"",
+        "sem pasta: \"nenhuma pasta escolhida\"",
+        "goal que o Brain não tem: 404"
+      ],
       "rules": [
-        "Edits go through the structural gate.",
-        "Exportar writes Markdown + HTML to the goal's folder (C-09).",
-        "Shows the project its health comes from, and the plan history of the goal and its projects, oldest first."
+        "The owner's pick B of goal (\"Abas: Visão · Projetos · Decisões · Exportar\"): the header says health, computed %, declared % and horizon; each tab holds one thing, so nothing needs scrolling.",
+        "Shows the project its health comes from, and the plan history of the goal and its projects, oldest first.",
+        "Projetos lists each deliverable with only its own files, one row per document (L-05).",
+        "Decisões e conquistas: the decisions made in its projects (a superseded one muted) and the wins on its projects, deliverables or tasks, the newest first.",
+        "Exportar shows the destination folder by its name only (L-07); exporting (Markdown + HTML, C-09) arrives with P6-04.",
+        "Edits go through the structural gate (P3-09); the page is read-only until then."
       ],
       "layout": [
         {
+          "kind": "text",
+          "text": "← Planejamento"
+        },
+        {
           "kind": "header",
-          "text": "GOAL-1",
+          "text": "GOAL-1 · Abrir o segundo ponto da Forno & Farinha",
           "items": [
-            "Editar",
+            "Atividade",
+            "Atalhos desta página"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "em risco · 31% calculado · declarado 40% · horizonte 27/02/2027"
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Visão",
+            "Projetos",
+            "Decisões e conquistas",
             "Exportar"
           ]
         },
         {
-          "kind": "heading",
-          "text": "Abrir o segundo ponto da Forno & Farinha"
-        },
-        {
           "kind": "cards",
           "items": [
-            "31% calculado",
-            "declarado: 35%",
-            "em risco: PROJ-2.2 atrasado"
+            "Calculado 31%",
+            "Declarado 40%",
+            "Entregáveis feitos 2/5",
+            "Atrasados 1"
           ]
         },
         {
-          "kind": "list",
-          "items": [
-            "PROJ-1 Reforma do novo ponto · 25%",
-            "PROJ-2 Cardápio do novo ponto · 40%"
-          ]
+          "kind": "heading",
+          "text": "Por quê"
+        },
+        {
+          "kind": "text",
+          "text": "em risco · PROJ-2.2 venceu há 1d (Cardápio e precificação) · vem de PROJ-2"
         },
         {
           "kind": "heading",
@@ -934,7 +1002,7 @@
         {
           "kind": "list",
           "items": [
-            "ajuste aprovado em 02/12"
+            "GOAL-1 goal criado: Abrir o segundo ponto da Forno & Farinha · motivo: …"
           ]
         }
       ]
@@ -952,7 +1020,8 @@
         "Remove only without history.",
         "A deliverable lists only the documents linked to it, one row per document (Original · Resumo); the project lists them all (L-05).",
         "Open tasks by list in code order, then the last 15 closed or dropped, the latest first.",
-        "People with their roles (dono de ação, envolvido, decidiu, citado, dono do projeto), the most involved first; up to 20 documents, the newest first; the timeline newest first."
+        "People with their roles (dono de ação, envolvido, decidiu, citado, dono do projeto), the most involved first; up to 20 documents, the newest first; the timeline newest first.",
+        "Until the project page ships, a project's or a deliverable's code (/planejamento/PROJ-1, /planejamento/PROJ-1.3) opens Planejamento on that branch."
       ],
       "layout": [
         {

@@ -1,0 +1,27 @@
+<%# Planejamento, the owner's pick F of `planejamento` ("Quatro colunas, até as tarefas"): Objetivos, the chosen goal's
+    Projetos, the chosen project's Entregáveis and, fourth, the chosen deliverable titled by its name and code, with its
+    tasks and its own files (L-05). Each click opens the next column, as in the Finder; below lg the columns stack,
+    and below xl the fourth spans the row. Fora do plano closes the page (E-08). Read-only until P3-09. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: planning_purpose(@totals) %>
+
+<% if @goals.empty? %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="planning-empty-title" data-planning-empty>
+    <div class="card-body gap-2">
+      <h2 id="planning-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
+      <p class="text-sm"><%= t(".empty.body") %></p>
+    </div>
+  </section>
+<% else %>
+  <div class="mb-4 grid items-start gap-3 lg:grid-cols-[13rem_13rem_minmax(0,1fr)] xl:grid-cols-[13rem_13rem_minmax(0,1fr)_minmax(0,1.2fr)]"
+    data-branch>
+    <%= render "planning/goals", goals: @goals, chosen: @goal %>
+    <%= render "planning/projects", goal: @goal, chosen: @project, counts: @project_counts, owners: @owners %>
+    <%= render "planning/deliverables", goal: @goal, project: @project, chosen: @deliverable, counts: @deliverable_counts, loose: @loose_tasks %>
+    <%= render "planning/deliverable", project: @project, goal: @goal, deliverable: @deliverable, tasks: @tasks, files: @files %>
+  </div>
+<% end %>
+
+<div class="grid items-start gap-4 lg:grid-cols-3">
+  <%= render "planning/outside_plan", tasks: @outside_plan %>
+</div>

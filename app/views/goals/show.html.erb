@@ -1,0 +1,32 @@
+<%# A goal's page, the owner's pick B of `goal` ("Abas: Visão · Projetos · Decisões · Exportar"): the header says its
+    health, computed progress, declared value and horizon; Visão opens short, and the projects, the decisions and wins,
+    and the export each sit in a tab of their own, so nothing needs scrolling. Read-only: editing arrives with P3-09 and
+    the export itself with P6-04. %>
+<% title = t("planning.goal.title", code: @goal.code, title: @goal.title) %>
+<% content_for :title, title %>
+<%= link_to t("planning.goal.back"), planning_path, class: "link link-hover text-sm text-muted" %>
+<%= render "layouts/shell/page_header", title:,
+  purpose: t("planning.goal.purpose", health: @health.label, pct: planning_pct(@progress.pct), declared: planning_declared(@declared),
+    horizon: @goal.horizon_on ? t("planning.goal.horizon", date: @goal.horizon_on.strftime("%d/%m/%Y")) : t("planning.goal.no_horizon")) %>
+
+<div class="tabs tabs-border mb-4" data-goal-tabs>
+  <% GoalsController::TABS.each do |tab| %>
+    <%= settings_tab_link t(tab, scope: "planning.goal.tabs"), planning_goal_tab_path(@goal, tab), active: @tab == tab %>
+  <% end %>
+</div>
+
+<div data-goal-tab="<%= @tab %>">
+  <% case @tab %>
+  <% when "visao" %>
+    <%= render "goals/overview", goal: @goal, progress: @progress, declared: @declared, health: @health, projects: @projects, history: @plan_history %>
+  <% when "projetos" %>
+    <%= render "goals/projects", goal: @goal, projects: @projects, files: @files, owners: @owners %>
+  <% when "registros" %>
+    <div class="grid items-start gap-4 md:grid-cols-2">
+      <%= render "goals/decisions", decisions: @decisions %>
+      <%= render "goals/wins", wins: @wins %>
+    </div>
+  <% when "exportar" %>
+    <%= render "goals/export", goal: @goal %>
+  <% end %>
+</div>

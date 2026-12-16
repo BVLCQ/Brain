@@ -1,0 +1,48 @@
+<%# Projetos: each project with its code, owner and computed progress (the declared value beside it), and its
+    deliverables with their state, weight and due date; a deliverable with documents opens only its own, one row per
+    document (L-05). %>
+<section class="card card-border bg-base-100" aria-labelledby="goal-projects-title" data-goal-projects>
+  <div class="card-body gap-2">
+    <h2 id="goal-projects-title" class="text-lg font-semibold"><%= t("planning.goal.projects.title") %></h2>
+
+    <% if projects.empty? %>
+      <p class="text-sm text-muted"><%= t("planning.goal.projects.empty") %></p>
+    <% else %>
+      <% projects.each do |project| %>
+        <div class="mt-1" data-project="<%= project.id %>">
+          <div class="flex flex-wrap items-center gap-2">
+            <%= record_code(project.id, project.title) %>
+            <%= link_to project.title, Nav.record_path(project.id), class: "link link-hover min-w-40 flex-1 font-medium" %>
+            <span class="text-xs text-muted"><%= owners.fetch(project.owner, t("planning.projects.no_owner")) %></span>
+            <progress class="progress progress-primary w-24" value="<%= project.progress.pct || 0 %>" max="100"
+              aria-label="<%= t("planning.progress.of", node: project.title) %>"></progress>
+            <span class="w-10 text-right text-xs"><%= planning_pct(project.progress.pct) %></span>
+            <% if project.declared %><span class="text-xs text-muted"><%= planning_declared(project.declared) %></span><% end %>
+          </div>
+
+          <ul class="ml-2 sm:ml-4">
+            <% project.deliverables.each do |deliverable| %>
+              <% own = files.fetch(deliverable.id, []) %>
+              <li class="border-t border-line-soft py-2" data-deliverable="<%= deliverable.id %>">
+                <div class="flex flex-wrap items-center gap-2">
+                  <%= planning_deliverable_mark(deliverable) %>
+                  <%= record_code(deliverable.id, deliverable.title) %>
+                  <span class="<%= class_names("min-w-40 flex-1", "text-muted line-through": deliverable.status == "cancelado") %>">
+                    <%= deliverable.title %> <span class="text-xs text-muted">· <%= t("planning.deliverable.weight", weight: deliverable.weight) %></span>
+                  </span>
+                  <%= planning_deliverable_due(deliverable) %>
+                </div>
+                <% if own.any? %>
+                  <details class="ml-6 mt-1" data-files>
+                    <summary class="link link-hover cursor-pointer text-xs"><%= t("planning.goal.projects.files", count: own.size) %></summary>
+                    <%= render "planning/files", files: own %>
+                  </details>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</section>

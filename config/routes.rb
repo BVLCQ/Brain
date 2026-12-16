@@ -20,6 +20,13 @@ Rails.application.routes.draw do
 
   root "home#show"
 
+  # Planejamento (spec/04 §4, K-01): the tree, one branch open at a time; a goal's page; and a project's or a
+  # deliverable's code (`/planejamento/PROJ-1.3`, Nav.record_path), which opens the tree on that branch. Read-only until
+  # P3-09 adds the writes.
+  resource :planning, only: :show, path: "planejamento", controller: "planning"
+  resources :goals, only: :show, path: "planejamento", constraints: { id: Codes.pattern("GOAL") }
+  resources :projects, only: :show, path: "planejamento", controller: "planning", constraints: { id: Codes.pattern("PROJ") }
+
   # The activity drawer's entries (E-10), which the drawer loads when it opens.
   resource :activity, only: :show, path: "atividade"
 

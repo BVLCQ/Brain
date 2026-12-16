@@ -1,0 +1,24 @@
+<%# Projetos: the chosen goal's projects, each with its code, computed progress, the declared value when there is one,
+    its owner and its open tasks. Choosing one opens its deliverables. %>
+<%= render layout: "planning/column", locals: { id: "projects", title: t("planning.projects.title") } do %>
+  <% if goal.projects.empty? %>
+    <p class="p-3 text-sm text-muted"><%= t("planning.projects.empty") %></p>
+  <% else %>
+    <ul class="menu w-full">
+      <% goal.projects.each do |project| %>
+        <li data-project="<%= project.id %>">
+          <%= link_to Nav.record_path(project.id), class: class_names("menu-active": project == chosen), aria: { current: ("true" if project == chosen) } do %>
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="text-sm"><%= project.title %></span>
+              <span class="text-xs text-muted">
+                <%= t("planning.projects.line", code: project.id, pct: planning_pct(project.progress.pct),
+                  owner: owners.fetch(project.owner, t("planning.projects.no_owner")), count: counts.fetch(project.id).open) %>
+                <% if project.declared %>· <%= planning_declared(project.declared) %><% end %>
+              </span>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

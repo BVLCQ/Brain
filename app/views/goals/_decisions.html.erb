@@ -1,0 +1,22 @@
+<%# Decisões ligadas: the decisions made in the goal's projects, the newest first; a superseded one stays, muted. %>
+<section class="card card-border bg-base-100" aria-labelledby="goal-decisions-title" data-goal-decisions>
+  <div class="card-body gap-1">
+    <h2 id="goal-decisions-title" class="text-lg font-semibold"><%= t("planning.goal.decisions.title") %></h2>
+    <% if decisions.empty? %>
+      <p class="text-sm text-muted"><%= t("planning.goal.decisions.empty") %></p>
+    <% else %>
+      <ul class="flex flex-col">
+        <% decisions.each do |decision| %>
+          <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 first:border-t-0" data-decision="<%= decision.code %>">
+            <%= record_code(decision.code, decision.title) %>
+            <span class="<%= class_names("min-w-40 flex-1 text-sm", "text-muted": decision.superseded?) %>">
+              <%= decision.title %><% if decision.superseded? %> <%= t("planning.goal.decisions.superseded") %><% end %>
+            </span>
+            <span class="badge badge-ghost badge-sm font-mono text-xs"><%= decision.prov %></span>
+            <span class="text-xs text-muted"><%= decision.decided_on.strftime("%d/%m") %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

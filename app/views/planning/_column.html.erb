@@ -1,0 +1,10 @@
+<%# One of pick F's chained columns: a section label on top (the one place uppercase is allowed, ui-style.md §5), an
+    optional link beside it, then the column's body. %>
+<section class="<%= class_names("flex min-w-0 flex-col rounded-box border border-base-300 bg-base-100", local_assigns[:classes]) %>"
+  aria-labelledby="<%= id %>-title" data-column="<%= id %>">
+  <div class="flex flex-wrap items-center gap-1 border-b border-base-300 px-3 py-2">
+    <h2 id="<%= id %>-title" class="min-w-0 flex-1 text-xs uppercase tracking-wider text-muted"><%= title %></h2>
+    <%= local_assigns[:action] %>
+  </div>
+  <%= yield %>
+</section>

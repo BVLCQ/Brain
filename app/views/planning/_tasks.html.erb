@@ -1,0 +1,12 @@
+<%# A list of tasks as the branch shows them: code, title (opening the task), where it stands and when it is due. %>
+<ul class="flex flex-col" data-task-list>
+  <% tasks.each do |task| %>
+    <li class="<%= class_names("flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line-soft py-2 first:border-t-0", "opacity-70": !task.open?) %>"
+      data-task="<%= task.id %>">
+      <%= record_code(task.id, task.title) %>
+      <%= link_to task.title, Nav.record_path(task.id), class: "link link-hover min-w-32 flex-1 text-sm" %>
+      <%= planning_task_state(task) %>
+      <%= planning_task_due(task) if task.open? %>
+    </li>
+  <% end %>
+</ul>

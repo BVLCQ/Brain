@@ -1,0 +1,14 @@
+<%# A deliverable's own documents (L-05): one row per document, its code, its name, and its Original and Resumo in the
+    reader (E-17). %>
+<ul class="flex flex-col gap-1">
+  <% files.each do |file| %>
+    <li class="flex flex-wrap items-center gap-2 text-sm" data-file="<%= file.id %>">
+      <%= record_code(file.id, file.name) %>
+      <span class="min-w-0 flex-1 truncate"><%= file.name %></span>
+      <% file.tabs.reverse.each_with_index do |tab, index| %>
+        <% if index.positive? %><span class="text-muted" aria-hidden="true">·</span><% end %>
+        <%= link_to t(tab, scope: "planning.files.tabs"), planning_reader_path(file, tab), class: "link text-xs" %>
+      <% end %>
+    </li>
+  <% end %>
+</ul>
