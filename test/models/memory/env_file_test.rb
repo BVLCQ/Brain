@@ -99,7 +99,7 @@ class Memory::EnvFileTest < ActiveSupport::TestCase
     file = env_file
     file.write
 
-    assert_equal [ "--env-file", @dir.join("memory.env").to_s ], file.compose_arguments
+    assert_equal [ "--project-directory", @dir.to_s, "--env-file", @dir.join("memory.env").to_s ], file.compose_arguments
     [ LLM_KEY, EMBEDDINGS_KEY ].each do |key|
       assert_not_includes file.compose_arguments.join(" "), key
       assert_not_includes ENV.to_h.values, key

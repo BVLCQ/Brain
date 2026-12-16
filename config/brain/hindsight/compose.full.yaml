@@ -1,10 +1,12 @@
 # Full-mode override for Brain 3 local memory (adds LLM verification and dry-run extract).
 # Slot keys come strictly from the generated runtime env file (mode 0600, never committed).
+# The base URL is reset, not defaulted: a vendor's own SDK (anthropic, openai, gemini, minimax) gets no endpoint, and an
+# OpenAI-wire provider gets its own from the env file (`env_file:` in compose.yaml).
 services:
   hindsight:
     environment:
       HINDSIGHT_API_LLM_PROVIDER: ${HINDSIGHT_API_LLM_PROVIDER:-lmstudio}
-      HINDSIGHT_API_LLM_BASE_URL: ${HINDSIGHT_API_LLM_BASE_URL:-http://host.docker.internal:1234/v1}
+      HINDSIGHT_API_LLM_BASE_URL: !reset null
       HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_API_LLM_MODEL:-qwen/qwen3-4b-2507}
       HINDSIGHT_API_LLM_API_KEY: ${HINDSIGHT_API_LLM_API_KEY:-lm-studio}
       HINDSIGHT_API_SKIP_LLM_VERIFICATION: ${HINDSIGHT_API_SKIP_LLM_VERIFICATION:-false}

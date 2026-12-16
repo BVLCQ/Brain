@@ -6,8 +6,10 @@
 #
 # Only `HINDSIGHT_API_*` variables are written: a provider that names any other, or a value that would break the file
 # (a line break or a control character), is refused before anything is written. Unrelated credentials (GitHub, the
-# team hub…) are never read here. The runtime hands Compose the file's path (`compose_arguments`), never a value, so
-# no key is on a command line, and removes the file once the container is up.
+# team hub…) are never read here. The runtime hands Compose the file's folder and path (`compose_arguments`), never a
+# value, so no key is on a command line, and removes the file once the container is up. The Compose service reads the
+# file whole into the container (`env_file:`), so every variable the provider names reaches it, not only those the
+# Compose files have a `${…}` placeholder for.
 class Memory::EnvFile
   FILE_NAME = "memory.env"
   NAME = /\AHINDSIGHT_API_[A-Z0-9_]+\z/
@@ -48,9 +50,11 @@ class Memory::EnvFile
     FileUtils.rm_f(path)
   end
 
-  # What the runtime passes Compose: where the file is.
+  # What the runtime passes Compose: where the file is. The file's folder is the project directory, where the service's
+  # `env_file: memory.env` is read from, so every variable goes into the container; `--env-file` fills the `${…}`
+  # placeholders the Compose files keep from the same file, so `environment:`, which wins over `env_file:`, agrees.
   def compose_arguments
-    [ "--env-file", path.to_s ]
+    [ "--project-directory", path.dirname.to_s, "--env-file", path.to_s ]
   end
 
   private

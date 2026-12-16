@@ -4,8 +4,8 @@
 #
 # Embed mode (default, no LLM calls):
 #   docker compose -f config/brain/hindsight/compose.yaml up -d
-# Full mode (with owner's LLM provider):
-#   docker compose --env-file <data-dir>/memory.env \
+# Full mode (with owner's LLM provider), as Memory::EnvFile#compose_arguments runs it:
+#   docker compose --project-directory <data-dir> --env-file <data-dir>/memory.env \
 #     -f config/brain/hindsight/compose.yaml \
 #     -f config/brain/hindsight/compose.full.yaml up -d
 name: brain3-memory
@@ -22,6 +22,12 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:${BRAIN_HINDSIGHT_PORT:-8890}:8888"
+    # Every HINDSIGHT_API_* variable of the owner's setup (Memory::EnvFile, mode 0600), read from the project directory
+    # the runtime passes (`--project-directory <data-dir>`). With no file there the service starts on the defaults
+    # below. `environment:` wins over this file, so each entry below the file may also set reads it through `--env-file`.
+    env_file:
+      - path: memory.env
+        required: false
     environment:
       # Embedded PostgreSQL (pg0) persisted in the named volume below.
       HINDSIGHT_API_DATABASE_URL: pg0
