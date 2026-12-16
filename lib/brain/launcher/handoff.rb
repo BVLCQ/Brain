@@ -40,19 +40,14 @@ module Brain
         end
       end
 
-      # Deletes the code when it is still this one, and the page. The code is moved aside before it is read, as
-      # LaunchCode#claim does, so a later launch minting its own meanwhile is never deleted: a code that is not this one
-      # goes back by a link, which fails when a newer one has taken the place.
+      # Deletes the code when it is still this one, and then the page, so a page that is gone means the code is settled.
+      # The code is read first and only moved aside when it is this one, so a newer launch's code is not touched at all;
+      # the moved file is read again, because a newer launch may have replaced the code in between, and a code that is
+      # not this one goes back by a link (which fails when an even newer one has taken the place) before the page goes.
       def void(code, page: nil)
-        FileUtils.rm_f(page) if page
-        path = @instance.launch_code_path
-        aside = path.sub_ext(".#{SecureRandom.hex(8)}.void")
-        File.rename(path, aside)
-        File.link(aside, path) unless aside.read == code
-      rescue SystemCallError
-        nil
+        settle(code)
       ensure
-        FileUtils.rm_f(aside) if aside
+        FileUtils.rm_f(page) if page
       end
 
       def redeemed?(code)
@@ -80,6 +75,22 @@ module Brain
       end
 
       private
+        def settle(code)
+          path = @instance.launch_code_path
+          # A newer launch minting between this read and the rename sits aside for the microseconds until the link
+          # puts it back; closing that would take a lock, and the page still goes only after the code is settled.
+          return unless path.read == code
+          aside = path.sub_ext(".#{SecureRandom.hex(8)}.void")
+          begin
+            File.rename(path, aside)
+            File.link(aside, path) unless aside.read == code
+          ensure
+            FileUtils.rm_f(aside) if aside
+          end
+        rescue SystemCallError
+          nil
+        end
+
         def write_owner_only(path, content)
           draft = path.sub_ext(".#{SecureRandom.hex(8)}.partial")
           File.open(draft, File::WRONLY | File::CREAT | File::EXCL, 0o600) { it.write(content) }

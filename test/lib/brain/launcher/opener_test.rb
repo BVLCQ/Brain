@@ -135,6 +135,7 @@ class Brain::Launcher::OpenerTest < ActiveSupport::TestCase
     assert_equal 0, open(:wsl, runner:, code_wait: 1)
     data.join("launch-code").write("a-newer-launch") # another click minted its own code meanwhile
     wait_until { data.glob("launch-*.html").empty? }
+    # Once the page is gone the code is settled: void puts a newer code back before it removes the page.
     assert_equal "a-newer-launch", data.join("launch-code").read
   end
 

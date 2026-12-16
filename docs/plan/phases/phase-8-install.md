@@ -152,7 +152,7 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
   in a real Chromium against a stopped and restarted server.
 - [x] Review (#236): every tool `brain open` waits on is bounded by its timeout, output included, and `xdg-open` and
   `wslview` run with stdout and stderr on `/dev/null`, so a browser they start never holds `brain open` or the
-  installer's last step; voiding a code moves it aside first, so a later launch's code survives; a signed-out tab that
+  installer's last step; voiding a code reads it first and moves it aside only when it is this launch's own, and a newer launch's code is put back before the page goes (#247), so a later launch's code survives and "page gone" means the code is settled; a signed-out tab that
   cannot be sent to the link falls back to the default browser; `brain` is not written when another program on PATH
   has that name.
 - [ ] Left to a real machine, tracked in #239: the icon's click on macOS, Linux and Windows with WSL2; the tab and the
