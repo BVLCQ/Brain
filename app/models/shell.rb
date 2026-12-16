@@ -10,7 +10,7 @@ class Shell
   def initialize(path:)
     @current = Nav.current(path)
     @review_count = ReviewQueue.new.total
-    @owner = Person.owner
+    @owner = Person.find_by(owner: true) # nil before the owner's record exists (a fresh install); the foot omits it
     @statuses = [ memory_status, agent_status ]
   end
 

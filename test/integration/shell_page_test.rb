@@ -60,6 +60,20 @@ class ShellPageTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "renders the shell before the owner's record exists" do
+    Person.where(owner: true).update_all(owner: false)
+    sign_in_as_owner
+
+    [ root_path, activity_path ].each do |path|
+      get path
+
+      assert_response :success
+      assert_select "nav[aria-label=?]", "Áreas", count: 1
+      assert_select "aside [data-status=memory] .status", count: 1
+      assert_select "aside a[href=?]", Nav::NEWS_PATH, text: /#{Regexp.escape(Brain::Constants::VERSION)}/
+    end
+  end
+
   test "escapes the agent's name in its status" do
     harnesses(:claude_code).update!(name: "<script>alert(1)</script>")
     sign_in_as_owner
