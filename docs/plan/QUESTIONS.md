@@ -20,42 +20,10 @@ A05), were answered on 2026-12-14 and are under "Answered". Q-27 to Q-32 came up
 resolved with the app-builder skill's guidance; the builder applied its roles rule: the owner decides what and why,
 the builder decides how. Q-27, Q-29, Q-30 and
 Q-31 are technical, so the builder closed them on the default that P5-02 already built (under "Answered"). Q-28 and
-Q-32 decide what can leave the machine, so they stay here and were put to the owner in plain words that day. Q-33 came
-up building its banks and sync (P5-03) and is technical; work continues on its default. Q-34 (the clickable prototype)
-was answered the same day.
-
-### Q-28 Which `Outbound` purpose do calls to the memory server use? (2026-12-15)
-
-Every call names a purpose from the closed list ([spec/01](../spec/01-architecture.md) §7), and none names the
-Hindsight server itself: the `memory.*` purposes are the slots behind it.
-
-| Option | Trade-off |
-|---|---|
-| **A** One new purpose, `memory.server`, local only: refused to any remote host in every memory mode | the register says exactly what the call is; a remote memory server can never be configured by accident ← **recommended** |
-| **B** Reuse a slot's purpose (`memory.embeddings`) | no new purpose; the register mislabels the call, and the slot's consent would open a remote server |
-| **C** `extension.hindsight` | fits the extension pattern; that purpose means a declarative extension's `https` hosts (R4) |
-| **D** No purpose: loopback calls skip `Outbound` | simplest; the register stops listing every call |
-
-**Default until the owner answers:** A. Work continues on the default.
-
-**Asked to the owner on 2026-12-15**, in plain words: "o Brain só conversa com o servidor de memória que roda no seu
-computador, nunca com um de fora; cada extensão só alcança os endereços que declara, e nenhum quando está desligada"
-(Confirmo / Permitir servidor de fora). No answer yet; the default holds.
-
-### Q-32 How is an extension's access to `Outbound` scoped? (2026-12-15)
-
-| Option | Trade-off |
-|---|---|
-| **A** The manifest gets an `outbound:` list checked against `Outbound.purpose?`; the bridge allows only a declared purpose, and only while the extension is on | the manifest says what the extension can reach, as R3 asks; a switched-off extension sends nothing ← **recommended** |
-| **B** Any purpose; `Outbound`'s policy decides | no manifest change; any extension could use any purpose |
-| **C** Each extension gets only `extension.<name>` | one rule for all; cannot express a local memory server |
-| **D** An allow-list in Core code | no manifest change; the Core must know every extension |
-
-**Default until the owner answers:** A. Work continues on the default.
-
-**Asked to the owner on 2026-12-15**, in plain words: "o Brain só conversa com o servidor de memória que roda no seu
-computador, nunca com um de fora; cada extensão só alcança os endereços que declara, e nenhum quando está desligada"
-(Confirmo / Permitir servidor de fora). No answer yet; the default holds.
+Q-32 decide what can leave the machine, so they were put to the owner in plain words that day; the owner confirmed
+both (A) on 2026-12-15, in the prototype's "Minhas escolhas" (P-03). Q-33 came up building its banks and sync (P5-03)
+and is technical; work continues on its default. Q-34 (the clickable prototype) was answered the same day. The one
+interpretation still waiting is spec/06 §3, below.
 
 ### Q-33 Where does memory sync live? (2026-12-15)
 
@@ -73,17 +41,14 @@ may not name a Core model ([spec/11](../spec/11-extensions.md) §4), and sync mu
 
 ## Interpretations waiting for the owner's nod
 
-These ADRs and spec sections record how the builder read rulings that pulled in different directions. They hold until
-the owner says otherwise. On 2026-12-15 the four rows that decide what the owner sees or what Brain does alone
-(ADR-0003, ADR-0006, spec/06 §3, `keyboard.md`) go to the owner in plain words; the readings that are only
-about how Brain is built moved to "Readings the builder confirmed" below.
+These ADRs and spec sections record how the builder read rulings that pulled in different directions. On 2026-12-15
+the four that decide what the owner sees or what Brain does alone went to the owner in plain words, and the owner
+answered in the prototype's "Minhas escolhas" the same day: ADR-0003 "Aceito" (P-04), `keyboard.md` "Aceito" (P-06),
+and ADR-0006 "uma pasta navegável por ano e mês, como no Brain 2" (P-05, the ADR is amended). One is still open:
 
 | Where | Reading | Ruling(s) |
 |---|---|---|
-| [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) | Four action classes (fact, autonomous change, owner act, door) and a closed list of hard signals | D-01 … D-10, G-08, I-06 |
-| [ADR-0006](../adr/0006-originals-in-active-storage.md) | Originals live in Active Storage (opaque file names) rather than a browsable folder tree | C-02 |
-| [spec/06](../spec/06-doors.md) §3, [spec/07](../spec/07-agents-and-pipeline.md) §5 | Auto-sync no longer removes focus blocks of closed tasks by itself. It lists them, and the owner confirms, because D-10 forbids unattended calendar writes | D-10, J-01 |
-| [`keyboard.md`](../design/keyboard.md) § Number keys | Q-21's "we add a default": the Core pages keep `1`–`7`; an extension page that registers a page gets the next free key of `8`, `9`, `0`, in the order the extensions were turned on, and none when all three are taken. The owner can reassign or clear any key, Core ones included, in one editor (Configurações › Atalhos); a key he set never moves when extensions come and go | O-09 (Q-21), E-05 |
+| [spec/06](../spec/06-doors.md) §3, [spec/07](../spec/07-agents-and-pipeline.md) §5 | Auto-sync no longer removes focus blocks of closed tasks by itself. It lists them, and the owner confirms, because D-10 forbids unattended calendar writes. **The owner answered on 2026-12-15:** "Só fecha os blocos de datas futuras. Nunca os blocos que já passaram." Which blocks is settled: only future ones, and a past block is never touched. Who removes them (Brain alone, which D-10 forbids, or the owner after Brain lists them) was asked back the same day; until then the listing-and-confirm reading holds | D-10, J-01 |
 
 ## Readings the builder confirmed
 
@@ -104,6 +69,35 @@ They stand as accepted ADRs; a ruling still wins over any of them.
 on-demand copy is dropped), so there was nothing left to nod to.
 
 ## Answered
+
+### Q-28 Which `Outbound` purpose do calls to the memory server use? (2026-12-15)
+
+Every call names a purpose from the closed list ([spec/01](../spec/01-architecture.md) §7), and none names the
+Hindsight server itself: the `memory.*` purposes are the slots behind it.
+
+| Option | Trade-off |
+|---|---|
+| **A** One new purpose, `memory.server`, local only: refused to any remote host in every memory mode | the register says exactly what the call is; a remote memory server can never be configured by accident ← **recommended** |
+| **B** Reuse a slot's purpose (`memory.embeddings`) | no new purpose; the register mislabels the call, and the slot's consent would open a remote server |
+| **C** `extension.hindsight` | fits the extension pattern; that purpose means a declarative extension's `https` hosts (R4) |
+| **D** No purpose: loopback calls skip `Outbound` | simplest; the register stops listing every call |
+
+**Answer: A (owner, 2026-12-15, P-03).** Asked in plain words: "o Brain só conversa com o servidor de memória que roda
+no seu computador, nunca com um de fora; cada extensão só alcança os endereços que declara, e nenhum quando está
+desligada". The owner answered "Confirmo".
+
+### Q-32 How is an extension's access to `Outbound` scoped? (2026-12-15)
+
+| Option | Trade-off |
+|---|---|
+| **A** The manifest gets an `outbound:` list checked against `Outbound.purpose?`; the bridge allows only a declared purpose, and only while the extension is on | the manifest says what the extension can reach, as R3 asks; a switched-off extension sends nothing ← **recommended** |
+| **B** Any purpose; `Outbound`'s policy decides | no manifest change; any extension could use any purpose |
+| **C** Each extension gets only `extension.<name>` | one rule for all; cannot express a local memory server |
+| **D** An allow-list in Core code | no manifest change; the Core must know every extension |
+
+**Answer: A (owner, 2026-12-15, P-03).** Asked in plain words: "o Brain só conversa com o servidor de memória que roda
+no seu computador, nunca com um de fora; cada extensão só alcança os endereços que declara, e nenhum quando está
+desligada". The owner answered "Confirmo".
 
 ### Q-34 Does every screen get a clickable prototype before it is built? (2026-12-15)
 
@@ -208,6 +202,9 @@ Brain's repo issues."
   to every public repository its owner can write to.
 
 See [`../spec/06-doors.md`](../spec/06-doors.md) §8 and P6-07.
+
+**Feedback dropped on 2026-12-15 (P-07).** Brain no longer files feedback; the app stays registered because the
+Forgejo intake workflow uses it.
 
 **Registered on 2026-12-12.** GitHub app names are global and "Brain" was taken, so the app is **"Brain (BVLCQ)"**
 (slug `brain-bvlcq`, App ID 6187293, client ID `Iv23linIAsXI6WOyiisD`; both are public identifiers). Device flow is on,
