@@ -32,12 +32,30 @@
     ler: function () { try { return JSON.parse(localStorage.getItem(CHAVE) || "{}") || {}; } catch (e) { return {}; } },
     gravar: function (t) { try { localStorage.setItem(CHAVE, JSON.stringify(t)); } catch (e) {} },
     hoje: function () { var d = new Date(); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); },
-    escolherTela: function (tela, alt) { var t = E.ler(); t.telas = t.telas || {}; t.telas[tela] = Object.assign({}, t.telas[tela], { alt: alt, quando: E.hoje() }); E.gravar(t); },
-    limparTela: function (tela) { var t = E.ler(); if (t.telas) { delete t.telas[tela]; E.gravar(t); } },
-    notaTela: function (tela, nota) { var t = E.ler(); t.telas = t.telas || {}; t.telas[tela] = Object.assign({}, t.telas[tela], { nota: nota }); E.gravar(t); },
+    // A rodada da tela (def.rodada; 1 quando não diz). Uma escolha vale só para a rodada em que foi feita: quando o
+    // builder abre uma rodada nova, a tela volta a "falta escolher" e a escolha antiga aparece como "antes".
+    rodadaDe: function (tela) { var d = Proto.telas[tela]; return (d && d.rodada) || 1; },
+    // O registro desta tela na rodada atual; o de uma rodada anterior vira "anterior" (a escolha e o pedido de mudança).
+    registro: function (t, tela) {
+      t.telas = t.telas || {}; var v = t.telas[tela];
+      if (v && (v.rodada || 1) !== E.rodadaDe(tela)) v = t.telas[tela] = { rodada: E.rodadaDe(tela), anterior: v.alt ? { alt: v.alt, nota: v.nota || "" } : v.anterior };
+      return (t.telas[tela] = Object.assign({ rodada: E.rodadaDe(tela) }, v));
+    },
+    escolherTela: function (tela, alt) { var t = E.ler(); Object.assign(E.registro(t, tela), { alt: alt, quando: E.hoje() }); E.gravar(t); },
+    limparTela: function (tela) { var t = E.ler(), v = E.registro(t, tela); delete v.alt; delete v.quando; E.gravar(t); },
+    notaTela: function (tela, nota) { var t = E.ler(); E.registro(t, tela).nota = nota; E.gravar(t); },
     responder: function (id, resposta, nota) { var t = E.ler(); t.decisoes = t.decisoes || {}; t.decisoes[id] = { resposta: resposta, nota: nota || "", quando: E.hoje() }; E.gravar(t); },
     // A escolha que vale para uma tela: a do dono neste navegador, senão a já registrada pelo builder (escolhas.js).
-    daTela: function (tela) { var t = (E.ler().telas || {})[tela]; if (t && t.alt) return { alt: t.alt, nota: t.nota || "", fonte: "voce" }; var r = (window.ESCOLHAS || {})[tela]; return r ? { alt: r, nota: "", fonte: "registrada" } : null; },
+    daTela: function (tela) {
+      var d = Proto.telas[tela], chaves = d ? Proto.chavesDaRodada(d) : [];
+      var t = (E.ler().telas || {})[tela], daRodada = t && (t.rodada || 1) === E.rodadaDe(tela);
+      if (daRodada && t.alt && chaves.indexOf(t.alt) >= 0) return { alt: t.alt, nota: t.nota || "", fonte: "voce" };
+      var r = (window.ESCOLHAS || {})[tela];
+      return r && chaves.indexOf(r) >= 0 ? { alt: r, nota: daRodada ? t.nota || "" : "", fonte: "registrada" } : null;
+    },
+    // A nota desta rodada (mesmo sem escolha ainda) e a escolha de uma rodada anterior, que aparece como "antes".
+    notaDe: function (tela) { var t = (E.ler().telas || {})[tela]; return t && (t.rodada || 1) === E.rodadaDe(tela) ? t.nota || "" : ""; },
+    antes: function (tela) { var t = (E.ler().telas || {})[tela]; if (!t) return null; return (t.rodada || 1) !== E.rodadaDe(tela) ? (t.alt ? { alt: t.alt, nota: t.nota || "" } : t.anterior || null) : t.anterior || null; },
     telas: function () { return Object.keys(Proto.telas).map(function (k) { return Proto.telas[k]; }).filter(function (d) { return (d.rodada_atual || Object.keys(d.alternativas)).length > 1; }); },
     contar: function () { var ts = E.telas(); return { feitas: ts.filter(function (d) { return E.daTela(d.nome); }).length, total: ts.length }; }
   });

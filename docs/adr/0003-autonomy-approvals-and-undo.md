@@ -1,6 +1,6 @@
 # 0003 — Autonomy, approvals and undo
 
-**Status:** accepted (interpretation of D-01 to D-10, G-08, I-06 and L-01).
+**Status:** accepted (interpretation of D-01 to D-10, G-08, I-06 and L-01); the owner accepted it on 2026-12-15 (P-04).
 
 ## Context
 

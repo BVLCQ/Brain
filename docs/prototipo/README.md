@@ -27,7 +27,9 @@ wireframe's navigation (E-05, E-06) and is not a pick.
    "Ir para minhas escolhas". `escolhas.html` (Minhas escolhas) lists every screen and the non-visual decisions, says
    what is missing, links to each page, and copies the answers as text for the chat (`telas/_escolher.js`; stored in
    the browser only). The owner can also pick in chat or on the issue, or ask for a change (a change opens a new
-   round of 4–5 versions of what it touches; a change stated exactly is applied as said).
+   round of 4–5 versions of what it touches; a change stated exactly is applied as said). A new round sets the
+   screen's `rodada` (2, 3…) and `rodada_atual` to the new letters; a pick counts only for the round it was made in,
+   so the screen shows as "Rodada nova · falta escolher" in Minhas escolhas, with the owner's earlier pick and request.
 2. The builder records the pick the same day: `escolhas.js`, the log below, and a comment on every issue the screen
    feeds (table below). For a screen whose issue waits with `awaits-choice`, the pick is relayed to the pipeline.
 3. The UI task builds the picked version. Rulings still win: a version shapes how ruled content reads, never what it is.
@@ -64,7 +66,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `cfg-portas`, `cfg-privacidade` (configuracoes-2.js) | #98 P6-08 |
 | `cfg-backup` (configuracoes-2.js) | #95 P6-05 |
 | `cfg-atualizacao` (configuracoes-2.js) | #111 P8-05 |
-| `cfg-sugestoes` (configuracoes-2.js) | #97 P6-07 |
+| ~~`cfg-sugestoes`~~ — removed by the owner on 2026-12-15 (P-07) | ~~#97 P6-07~~ |
 | `ext-instaladas`, `ext-cadeia`, `ext-desligar`, `ext-off` (extensoes.js) | #62 P3-14 |
 | `ext-loja`, `ext-instalar` (extensoes.js) | #105 P7-06 |
 | `ext-criar` (extensoes.js) | #103 P7-04 |
@@ -77,3 +79,81 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 
 | Date | Screen | Version | Owner's words | Issues told |
 |---|---|---|---|---|
+| 2026-12-15 | `estilos` | C | — | #34 |
+| 2026-12-15 | `mobile` | A | — | #36 |
+| 2026-12-15 | `jump` | B | — | #37 |
+| 2026-12-15 | `atalhos` | A | — | #37 |
+| 2026-12-15 | `atividade` | D | "Adicione também aquele filtro/agrupamento por tipo, igual no exemplo B." — exact change applied to D | #63 |
+| 2026-12-15 | `estados` | A | — | #53, #54 |
+| 2026-12-15 | `inicio` | A | — | #38 |
+| 2026-12-15 | `revisao` | A | — | #40, #56, #74 |
+| 2026-12-15 | `sozinho` | A | — | #63 |
+| 2026-12-15 | `perguntar` | B | "B, todavia, quero que as sessões fiquem armazenadas para poder voltar nelas. Precisamos permitir que o usuário apague e edite o título de sessões antigas." — exact change applied to B; ruling P-08 | #84 |
+| 2026-12-15 | `tarefas` | A | — | #39, #51, #55 |
+| 2026-12-15 | `tarefa` | A | "A, mas com a "linha do tempo" da letra D." — exact change applied to A | #39, #51, #55 |
+| 2026-12-15 | `nova-tarefa` | A | — | #39, #51, #55 |
+| 2026-12-15 | `goal` | B | — | #41, #57, #94 |
+| 2026-12-15 | `documentos` | B | "Depois de enviar para o agente, está duplicando o novo elemento" — prototype bug fixed | #42, #60 |
+| 2026-12-15 | `leitor` | C | — | #42, #60 |
+| 2026-12-15 | `pessoas` | C | — | #43, #58, #86 |
+| 2026-12-15 | `pessoa` | D | — | #43, #58, #86 |
+| 2026-12-15 | `decisoes` | C | — | #43, #58 |
+| 2026-12-15 | `conquistas` | D | — | #43, #58 |
+| 2026-12-15 | `linha` | D | "O filtro de pessoas deve ocultar as pessoas com 0 itens na linha do tempo. Conforme os filtros acima forem sendo aplicados, as opções vão surgindo." — exact change applied to D | #43, #58 |
+| 2026-12-15 | `foco` | A | "A, mas em vez de ter um seletor de "30 minutos antes, depois, etc", eu quero poder arrastar o bloco para o local desejado. Também quero poder aumentar ou diminuir como no Google Calendar (clicando na borda e arrastando para cima ou para baixo)" — exact change applied to A | #92 |
+| 2026-12-15 | `encomendas` | A | "Entendo que é só um exemplo de extensão e não será desenvolvido." — right: an example extension on the demo data, not a planned task | #101, #100 |
+| 2026-12-15 | `portfolio` | A | — | #46, #59 |
+| 2026-12-15 | `oportunidades` | A | — | #46, #59 |
+| 2026-12-15 | `oportunidade` | A | — | #46, #59 |
+| 2026-12-15 | `matriz` | D | — | #46, #59 |
+| 2026-12-15 | `processos` | C | — | #46, #59 |
+| 2026-12-15 | `mapa` | A | — | #46, #59 |
+| 2026-12-15 | `areas` | B | — | #46, #59 |
+| 2026-12-15 | `drive-pastas` | B | — | #96 |
+| 2026-12-15 | `cfg-visao` | C | — | #44, #61 |
+| 2026-12-15 | `cfg-saude` | D | — | #113 |
+| 2026-12-15 | `cfg-perfil` | B | — | #44, #61 |
+| 2026-12-15 | `cfg-rotina` | B | — | #75 |
+| 2026-12-15 | `cfg-agentes` | C | — | #72 |
+| 2026-12-15 | `cfg-memoria` | C | — | #89, #88, #83 |
+| 2026-12-15 | `cfg-fontes` | C | "C, mas a caixa de adicionar nova fonte precisa ficar no topo e precisa permitir "tirar" uma fonte, assim como na A" — exact change applied to C | #71 |
+| 2026-12-15 | `cfg-repos` | B | "Adicionar repos precisa ficar acima" — exact change applied to B | #71 |
+| 2026-12-15 | `cfg-conexoes` | C | — | #91 |
+| 2026-12-15 | `cfg-portas` | D | — | #98 |
+| 2026-12-15 | `cfg-privacidade` | B | — | #98 |
+| 2026-12-15 | `cfg-backup` | B | — | #95 |
+| 2026-12-15 | `cfg-atualizacao` | B | — | #111 |
+| 2026-12-15 | `cfg-aparencia` | C | — | #44, #61 |
+| 2026-12-15 | `cfg-instancia` | D | — | #44, #61 |
+| 2026-12-15 | `ext-instaladas` | B | — | #62 |
+| 2026-12-15 | `ext-loja` | A | — | #105 |
+| 2026-12-15 | `ext-instalar` | A | — | #105 |
+| 2026-12-15 | `ext-cadeia` | A | — | #62 |
+| 2026-12-15 | `ext-desligar` | B | — | #62 |
+| 2026-12-15 | `ext-criar` | A | — | #103 |
+| 2026-12-15 | `ext-dev` | D | — | #112 |
+| 2026-12-15 | `ext-off` | A | — | #62 |
+| 2026-12-15 | `imp-origem` | A | — | #117, #119 |
+| 2026-12-15 | `imp-relatorio` | D | — | #117, #119 |
+| 2026-12-15 | `imp-troca` | A | — | #117, #119 |
+| 2026-12-15 | `wz-inicio` | A | — | #110 |
+| 2026-12-15 | `wz-voce` | C | — | #110 |
+| 2026-12-15 | `wz-sobre` | C | — | #110 |
+| 2026-12-15 | `wz-agente` | C | — | #110 |
+| 2026-12-15 | `wz-extensoes` | B | — | #110 |
+| 2026-12-15 | `wz-conectores` | D | — | #110 |
+| 2026-12-15 | `wz-maquina` | B | — | #110 |
+| 2026-12-15 | `wz-app` | B | "Quero as janelas de exemplo do A. Como fica no navegador e como fica instalando (mostrando que a URL some)" — exact change applied to B | #110 |
+| 2026-12-15 | `wz-pronto` | B | — | #110 |
+| 2026-12-15 | `inst-falha` | C | — | #108, #113 |
+| 2026-12-15 | `pergunta` | (B) | "Quero que você crie mais variações do B. Estamos simulando uma conversa do Claude Code, que é o formato que quero, mas ainda não ficou muito harmoniozo" — new round (rodada 2) | #40, #56, #74 |
+| 2026-12-15 | `portoes` | (D) | "Não entendi o que essa funcionalidade faz. Preciso de mais contexto para decidir. Ainda, se eu não entendi, o usuário também não vai entender. Depois de entender, decidimos o layout" — no pick: explained to the owner first | #52 |
+| 2026-12-15 | `planejamento` | (D) | "D, mas eu quero adicionar também as tasks relacionadas aos entregáveis. Crie novas variações do layout D." — new round (rodada 2) | #41, #57, #94 |
+| 2026-12-15 | `relatorios` | (A) | "As opções A,C,E estão iguais, preciso dessas opções para decidir." — new round (rodada 2): the versions now differ | #101, #100 |
+| 2026-12-15 | `cfg-sugestoes` | — | "Não desenvolver essa tela e nem essa funcionalidade, no futuro iremos usar o Feed my app Back (app próprio que gerencia feedbacks de clientes)" — screen removed; ruling P-07 drops P6-07 | #97 |
+| 2026-12-15 | `wz-memoria` | — | "Não gostei de nenhuma opção. Quero que você pense da mesma forma que fez na configuração (pós wizard)" — new round (rodada 2), with the memory key (P-09) | #110 |
+| 2026-12-15 | `wz-chaves` | — | "A chave precisa ficar junto à config de memória, que usa o HindSight. Não faz sentido estar em etapa separada, use o mesmo padrão da config pós wizard." — merged into wz-memoria (P-09) | #110 |
+| 2026-12-15 | `wz-plan` | (D) | "Observe como o Brain 2 faz: Pode descrever, subir um arquivo com AI ou fazer à mão. quero trazer exatamente esse formato. Crie variações dos 3. O fazer à mão do Brain 2 está muito legal!" — new round (rodada 2), modelled on Brain 2 | #110 |
+
+A version in brackets was the owner's provisional letter on a screen that got a new round (or, for `portoes`, an
+explanation first); the screen's pick comes from the new round.

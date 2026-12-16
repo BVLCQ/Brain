@@ -1,6 +1,6 @@
 # 0006 — Original files in Active Storage
 
-**Status:** accepted (interpretation of C-02).
+**Status:** accepted (interpretation of C-02); amended by P-05 (owner, 2026-12-15): the files folder is browsable by year and month, as in Brain 2. See "Amendment" below.
 
 ## Context
 
@@ -37,3 +37,21 @@ tree as a working model, but it does need originals that are:
   under C-02, and the reader and exports are the human surfaces.
 - The Brain 2 import copies RAW files into Active Storage. It never moves them, so the Brain 2 folder stays an
   untouched archive (C-07).
+
+## Amendment (P-05, owner, 2026-12-15)
+
+The owner, asked in plain words whether the originals' folder could stay internal: "Quero uma pasta navegável por ano
+e mês, como no Brain 2". So:
+
+1. Each original is attached with an explicit Active Storage `key`, `<AAAA>/<MM>/<kind>/<file name>`. The year and
+   month come from the capture time, and the file name is the original's own, made safe for every OS. When two files
+   would share a name, the second one gets ` (2)` before the extension, then ` (3)`, and so on. `<data dir>/files`
+   then reads like Brain 2's `RAW/<year>/<month>/<type>/` in Finder, Explorer or a file manager.
+2. Everything else in the decision holds: the file stays immutable, sha256 dedupe still finds the original, and the
+   reader keeps "Mostrar na pasta" and "Baixar". A Markdown export still links by code.
+3. The folder is for looking, not for editing. Brain never watches it, so a file renamed or moved there by hand is a
+   broken original. `doctor` (Saúde) reports it, and "Mostrar na pasta" says the file is missing.
+4. The Brain 2 import keeps each RAW file's year, month and kind when it copies the file in.
+
+The consequence "the files folder is not meant to be browsed by hand" no longer applies.
+

@@ -140,7 +140,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P6-04 | Pasta de exportação por goal | goal exportado e atualizado na pasta local |
 | P6-05 | Backup e restauração | restaurar o demo dá o mesmo estado |
 | P6-06 | Extensão de pastas e one-pagers de oportunidade | Resumo sincronizado; divergência vira pergunta |
-| P6-07 | Sugestões e bugs como issues no GitHub (GitHub App) | login por código; guarda pública recusa dado sem ecoar |
+| ~~P6-07~~ | ~~Sugestões e bugs como issues no GitHub (GitHub App)~~ — removida pelo dono em 2026-12-15 (P-07) | login por código; guarda pública recusa dado sem ecoar |
 | P6-08 | Telas Portas e Privacidade | página lista exatamente os destinos permitidos |
 | P6-09 | Relatório da fase 6 | rodada manual com contas reais registrada |
 

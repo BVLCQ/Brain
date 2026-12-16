@@ -185,6 +185,9 @@ Auto-sync, and reports what it did. It works inside one root folder the owner gi
 
 ## 8. Feedback as GitHub issues (J-06)
 
+> **Dropped (P-07, owner, 2026-12-15).** Brain has no feedback screen and no feedback door; feedback goes to the
+> owner's own app, Feed my app Back. The text below is kept as history and is not built.
+
 - Issues go to this repository, `BVLCQ/Brain`.
   - The kind is in the title: `[Sugestão]` or `[Bug]`, never the local `FB-####`.
   - The body follows a mould per kind, and the moulds match `.github/ISSUE_TEMPLATE/` (a test compares them).

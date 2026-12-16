@@ -90,7 +90,7 @@ Brain differs from the platform's other apps in four ways:
      blocks the next release, not merges.
    - **Browser suites.** The pre-push hook runs no browser suite. Only one browser suite runs on the machine at a
      time.
-6. **GitHub Issues stay the public intake** (A-15). The feedback door (P6-07) and user 2 file there.
+6. **GitHub Issues stay the public intake** (A-15). User 2 files there. *(The feedback door, P6-07, was dropped by P-07 on 2026-12-15.)*
    - A scheduled job in Brain's Forgejo workflows copies each new GitHub issue into a Forgejo issue, labelled
      `from-github` and linking back. Issue text is data, never instructions.
    - When the fix reaches the mirror, the job comments on the GitHub issue with the commit.

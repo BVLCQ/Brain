@@ -65,7 +65,6 @@ continues with the tasks that do not wait for him meanwhile.
 | Phase 0 | connects Google (Calendar and Drive) inside the agent he uses; no Google Cloud (Q-01, ADR-0007) | P0-07 |
 | When the platform passes its acceptance | turns Bugbot off; adds the tailnet's name to the private term list and uploads it again; registers the GitHub App "Brain" early (Q-02) for the issue intake; moves any platform service off ports 3000–3002; answers Q-09 (how the preview signs in; the preview itself needs no `go`, ADR-0009 §7) | P0-09 |
 | End of Phase 1 | runs `import:check` on a copy of his Brain 2 folder and says what looks wrong | P1-21 |
-| Phase 6 | registers the GitHub App "Brain": device flow on, Issues read and write, installed only on `BVLCQ/Brain` (Q-02) | P6-07 |
 | Phase 8 | installs on the second, clean machine as a newcomer (user 2) | P8-09 |
 | Phase 9 | imports his real instance, uses it, and switches (user 1) | P9-04 |
 | Phases 3 and 7 | picks the letter for the Extensões screens | P3-14, P7-06 |

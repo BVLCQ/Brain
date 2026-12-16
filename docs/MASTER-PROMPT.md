@@ -346,7 +346,7 @@ stop when: every task is merged and ticked, and the report is merged; or an OWNE
 verify: the phase's Exit is shown with real output: every door works on the demo against fakes; each door is approved on the exact payload, logged in the egress register, and undoable or marked irreversible with a reason; the privacy suite is complete (with every door closed and memory local, zero outside requests); a manual run against the owner's real accounts is recorded, with counts only and no data; docs/reports/phase-6.md is merged; bin/ci is green on main.
 constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md, spec/06 and ADR-0007. Every Google read and write goes through the agent's own connector, one approved door run at a time, with only that door's tools allowed; Brain holds no Google credential. Auto-sync never approves, sends, publishes or writes the calendar (D-10). Every door starts off. The P0-07 report sets each door's tools and its fallback. Brain 3 ships complete (N-13). One PR per scope, at most two in flight, and the pipeline merges. Use the bakery demo only.
 boundaries: P6-01 to P6-09.
-stop when: every task is merged and ticked, and the report is merged; or his manual door run is the only work left. (The GitHub App P6-07 needs is registered: "Brain (BVLCQ)", client ID in QUESTIONS.md Q-02.) In that case, tell him in PT-BR exactly what to do.
+stop when: every task is merged and ticked, and the report is merged; or his manual door run is the only work left. (P6-07, the feedback door, was dropped by P-07 on 2026-12-15: skip it.) In that case, tell him in PT-BR exactly what to do.
 ```
 
 ### Phase 7: Declarative extensions, the agent kit, the store and the catalog

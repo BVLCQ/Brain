@@ -70,7 +70,8 @@
       var chaves = Proto.chavesDaRodada(d), atual = E.daTela(d.nome), rota = d.rota_exemplo || d.nome;
       var estado = atual
         ? '<span class="badge badge-success badge-soft">✓ ' + esc(atual.alt.toUpperCase()) + " — " + esc((d.alternativas[atual.alt] || {}).nome || "") + "</span>" + (atual.fonte === "registrada" ? ' <span class="text-xs text-muted">já registrada</span>' : "")
-        : '<span class="badge badge-warning badge-soft">Falta escolher</span>';
+        : '<span class="badge badge-warning badge-soft">' + ((d.rodada || 1) > 1 ? "Rodada nova · falta escolher" : "Falta escolher") + "</span>";
+      var antes = E.antes(d.nome);
       return '<li class="py-3 border-t border-line-soft flex flex-col gap-2" data-tela="' + esc(d.nome) + '">' +
         '<div class="flex flex-wrap items-center gap-2"><a class="font-semibold flex-1 min-w-48 link link-hover" href="index.html#/' + esc(rota) + '" title="Ir até a página">' + esc(d.titulo || d.nome) + ' <span class="font-mono text-xs text-muted">' + esc(d.nome) + "</span></a>" + estado + "</div>" +
         '<div class="flex flex-wrap items-center gap-2"><div class="join">' + chaves.map(function (k) {
@@ -80,7 +81,8 @@
         '<a class="btn btn-ghost btn-sm" href="vitrine.html?tela=' + encodeURIComponent(d.nome) + '" target="_blank">Ver lado a lado</a>' +
         '<a class="btn btn-sm" href="index.html#/' + esc(rota) + (atual ? "?alt=" + encodeURIComponent(atual.alt) : "") + '">Ir até a página →</a>' +
         (atual && atual.fonte === "voce" ? '<button class="btn btn-ghost btn-sm" data-limpar="1">Desfazer</button>' : "") + "</div>" +
-        '<input class="input input-sm w-full" data-nota="1" placeholder="Algo a mudar nesta tela? (opcional)" value="' + esc(atual && atual.nota || "") + '">' +
+        (antes ? '<p class="text-xs text-muted">Antes você escolheu a ' + esc(antes.alt.toUpperCase()) + (antes.nota ? " e pediu: “" + esc(antes.nota) + "”" : "") + ". As versões desta rodada já trazem isso.</p>" : "") +
+        '<input class="input input-sm w-full" data-nota="1" placeholder="Algo a mudar nesta tela? (opcional)" value="' + esc(E.notaDe(d.nome)) + '">' +
         '<p class="text-xs text-muted">★ recomendada: ' + esc(d.recomendada.toUpperCase()) + " — " + esc((d.alternativas[d.recomendada] || {}).porque || "") + "</p></li>";
     }
 
@@ -101,16 +103,17 @@
     }
 
     function texto() {
-      var linhas = ["Escolhas no protótipo do Brain — " + E.hoje(), ""], c = E.contar(), faltam = [];
+      var linhas = ["Escolhas no protótipo do Brain — " + E.hoje(), ""], c = E.contar(), faltam = [], jaRegistradas = 0;
       linhas.push("Telas escolhidas (" + c.feitas + " de " + c.total + "):");
       grupos().forEach(function (g) {
         g[1].forEach(function (d) {
           var a = E.daTela(d.nome);
           if (!a) { faltam.push(d.nome); return; }
-          if (a.fonte !== "voce") return;
+          if (a.fonte !== "voce" || (a.alt === (window.ESCOLHAS || {})[d.nome] && !a.nota)) { jaRegistradas++; return; }
           linhas.push("- " + d.nome + " (" + (d.titulo || d.nome) + "): " + a.alt.toUpperCase() + " — " + ((d.alternativas[a.alt] || {}).nome || "") + (a.nota ? " · mudar: " + a.nota : ""));
         });
       });
+      if (jaRegistradas) linhas.push("- e " + jaRegistradas + " já registradas pelo builder, sem mudança");
       linhas.push("", "Telas que faltam (" + faltam.length + "): " + (faltam.join(", ") || "nenhuma"), "", "Decisões:");
       var r = E.ler().decisoes || {};
       E.DECISOES.forEach(function (q) { var a = r[q.id]; linhas.push("- " + q.titulo + " (" + q.ref + "): " + (a ? a.resposta + (a.nota ? " · " + a.nota : "") : "falta responder")); });
