@@ -180,8 +180,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - an unattended run may not `drop`, `reopen`, `park`, `unpark` or `confirm_due` (`forbidden_presence`, D-10);
   - the system may not `park`, `unpark`, `suggest_due` or `confirm_due`;
   - `merge` and `unmerge` are the owner's, in person or relayed: an agent alone, an unattended run or the system get
-    `gate_required` until the agent may merge on the decision model's word (G-08); `not_duplicate` and its inverse are
-    anyone's, an agent's and an unattended run's with their provenance.
+    `gate_required`. An agent alone merges through `merge_or_propose`, on the decider's yes (G-08, P5-08, below);
+    `not_duplicate` and its inverse are anyone's, an agent's and an unattended run's with their provenance.
 
   On top of this table, the autonomy policy (§4, Autonomy): `close` is an autonomous change, so an agent alone or an
   unattended run closes only with an `Evidence` of a hard-signal kind (`gate_required` otherwise: it proposes);
@@ -203,8 +203,21 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - `watching` is never chased and never auto-closed.
 - **Duplicates (G-08).** Opening a task compares it with open tasks using Brain 2's similarity scores. A score above
   the threshold is refused with `duplicate_suspected` and candidates, unless the caller lists the judged candidates.
-  Pairs not yet judged go to the review queue. The agent may merge a pair alone when the decision model agrees,
-  with evidence and undo; otherwise it proposes `unificar-acao`.
+  Pairs not yet judged go to the review queue. The agent may merge a pair alone when the decider agrees, with the
+  verdict on the events and undo; otherwise it proposes `unificar-acao`.
+  - **The agent's merge** (`dup.merge_or_propose(into: keep, title:, reason:, evidence:)`, P5-08, spec/05 §6). The
+    owner's voice merges at once, asking no decider. An agent alone asks `Memory::Decider.same_task?(dup, keep)`,
+    which sends only the two codes, titles and people's slugs:
+    - yes: the merge below, with `task_merged` and `task_dropped` keeping the verdict (`answer`, `reason`, `provider`,
+      `model`); `merged` and `dropped` declare `decided`, so the autonomy policy lets the agent's owner act through
+      with the verdict attached, and only then. One-step undo works as for any merge;
+    - no: refused (`validation`) with the decider's reason, nothing written;
+    - no decider on (memory `none`, decider `off` or not consented), or one down, refused or malformed: one
+      `unificar-acao` proposal for the pair (the open duplicate proposal, if one is open already), whose evidence is the
+      agent's plus why the decider did not decide; the error is visible there, in its `proposal_opened` event and in
+      Revisão.
+
+    An unattended run, the system or an extension is refused as `merge` refuses them, and no decider is asked.
   - **Scores** (`Task::Similarity`, Brain 2's `dupes.py`, identical to the oracle). Each title becomes stems:
     `Folding.fold` without `TASK-####` references, words of `[a-z0-9]`, without stopwords, generic verbs (`fazer`,
     `ver`, `revisar`…), single characters and numbers, cut to five letters, then mapped through the synonyms (`git` →

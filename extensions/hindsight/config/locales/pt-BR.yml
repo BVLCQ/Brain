@@ -4,3 +4,13 @@ pt-BR:
       unavailable: "O servidor de memória não respondeu (%{reason})."
       failed: "O servidor de memória recusou o pedido (HTTP %{status}): %{detail}"
       malformed: "O servidor de memória respondeu algo que não é JSON (HTTP %{status})."
+    decider:
+      questions:
+        same_task: "As duas tarefas abaixo são a mesma tarefa, uma duplicada da outra? Diga sim ou não, e o motivo em uma frase."
+      json_answer: "Responda só com um objeto JSON: {\"answer\": \"yes\" ou \"no\", \"reason\": \"o motivo em uma frase\"}."
+      task: "%{code} · %{title} · pessoas: %{people}"
+      nobody: "nenhuma"
+      unavailable: "O decisor não respondeu (%{reason})."
+      failed: "O decisor recusou o pedido (HTTP %{status})."
+      malformed: "O decisor respondeu algo que não é um sim nem um não."
+      wire_unknown: "O decisor %{provider} não fala um protocolo que o Brain conheça."

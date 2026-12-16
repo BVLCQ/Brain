@@ -7,6 +7,11 @@
 # the slot, the provider and the hosts), and only then is the setup saved; a refusal saves nothing, and a failure
 # anywhere undoes it all, consent included. A slot that turns local again loses its consent.
 #
+# The hosted decider keeps the owner's typed consent (spec/05 §3: P-10 covers the memory mode's slots only): choosing
+# it, or switching it to another provider, needs `consent: "ok"` (relayed, the owner's own quoted "ok"), recorded with
+# `typed: true`; anything else saves and records nothing. The local decider runs on MLX, so a machine without Apple Silicon is refused it, and until the
+# installer brings it (P5-01, part 2 of P5-08) so is every machine.
+#
 # Switching a slot's provider, or a custom endpoint's host, clears the slot's key unless a new one comes with the
 # change, so a key never reaches another vendor. Full mode needs the LLM slot's own key, and only that one: an
 # embeddings, reranker or decider key does not open it.
@@ -16,15 +21,20 @@ module MemorySetup::Configurable
   CHOSEN = %w[ mode providers base_urls slot_models models ].freeze
   CHOICE = %w[ provider base_url model key ].freeze
 
+  # The slots whose cloud provider needs the owner's typed consent, and the word he types (Approval::WORDS' first).
+  TYPED_CONSENT = %w[ decider ].freeze
+  CONSENT_WORD = "ok"
+
   included do
     acts :consented, as: :owner_act, irreversible: "what was sent cannot be called back; choosing a local provider stops it"
     acts :changed, as: :owner_act, irreversible: "the previous vendor's key is cleared, so going back takes the key again"
   end
 
-  # `slots` maps a slot (`llm`, `embeddings`, `reranker`) to its choice: `provider`; for a custom one its `base_url`;
-  # `model`; and `key`, which replaces the slot's key (blank keeps it). `models` replaces the models per operation; left
-  # out, they stay, unless the LLM's provider changes. Returns the setup.
-  def configure(mode: self.mode, slots: {}, models: nil)
+  # `slots` maps a slot (`llm`, `embeddings`, `reranker`, `decider`) to its choice: `provider`; for a custom one its
+  # `base_url`; `model`; and `key`, which replaces the slot's key (blank keeps it). `models` replaces the models per
+  # operation; left out, they stay, unless the LLM's provider changes. `consent` is what the owner typed to consent to a
+  # hosted decider. Returns the setup.
+  def configure(mode: self.mode, slots: {}, models: nil, consent: nil)
     Autonomy::Policy.authorize("owner_act", action: "memory_setup_changed")
 
     choices = choices_from(slots)
@@ -35,6 +45,8 @@ module MemorySetup::Configurable
     refuse_invalid(target)
     refuse_unsafe(target, keys)
     refuse_full_without_llm_key(target, keys, switched)
+    refuse_local_decider(target)
+    refuse_untyped_consent(target, switched, consent)
 
     transaction do
       save! if new_record?
@@ -123,12 +135,37 @@ module MemorySetup::Configurable
       end
     end
 
+    # MLX runs on Apple Silicon only, and the installer that brings the local decider is P5-01's.
+    def refuse_local_decider(target)
+      if target.provider_of("decider") == "local"
+        refuse_change :providers, I18n.t(Brain::Platform.current.apple_silicon? ? :decider_local_pending : :decider_local_unsupported,
+          scope: "memory_setup.refusals")
+      end
+    end
+
+    # The owner types the word: in person, in `consent`; through an agent relaying him, as his own quoted words, which
+    # the agent cannot fill in for him (as Approval reads a relayed yes). The word is never echoed back: what was typed
+    # may be anything, a pasted key included.
+    def refuse_untyped_consent(target, switched, consent)
+      typed = Current.relaying? ? Current.quote : consent
+
+      if (slot = TYPED_CONSENT.find { needs_consent?(target, switched, it) }) && typed.to_s.squish.downcase != CONSENT_WORD
+        refuse_change :consent, I18n.t("memory_setup.refusals.consent_typed", slot: I18n.t(slot, scope: "memory_setup.slots"),
+          what: I18n.t(slot, scope: "memory_setup.sends"), hosts: target.hosts_of(slot).to_sentence, word: CONSENT_WORD)
+      end
+    end
+
+    def needs_consent?(target, switched, slot)
+      target.leaves_machine?(slot) && (consents[slot].blank? || switched.include?(slot))
+    end
+
     def consent_to(target, switched)
       MemorySetup::Catalog.slots.each_with_object(consents.dup) do |slot, consents|
         if !target.leaves_machine?(slot)
           consents.delete(slot)
-        elsif consents[slot].blank? || switched.include?(slot)
-          track_event :consented, particulars: { slot:, provider: target.provider_of(slot), hosts: target.hosts_of(slot) }
+        elsif needs_consent?(target, switched, slot)
+          particulars = { slot:, provider: target.provider_of(slot), hosts: target.hosts_of(slot) }
+          track_event :consented, particulars: TYPED_CONSENT.include?(slot) ? particulars.merge(typed: true) : particulars
           consents[slot] = Current.time.iso8601
         end
       end

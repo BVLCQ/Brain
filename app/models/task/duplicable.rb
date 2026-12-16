@@ -2,8 +2,11 @@
 # refused with the candidates; a pair judged different gets a DuplicatePair and leaves the scan; a duplicate merges into
 # the task that stays, which takes what only the duplicate had, and the merge undoes.
 #
-# Merging is the owner's (in person or relayed) until the decision model lets an agent merge on its word (G-08); judging a
-# pair different is anyone's, an agent's with its provenance.
+# Merging is the owner's (in person or relayed). An agent merges through `merge_or_propose`: on the decider's yes it
+# merges alone, with the verdict on the events and the owner's one-step undo; on its no it is refused with the
+# decider's reason; with no decider, or one that is down, it opens an `unificar-acao` proposal for the owner, with the
+# reason (G-08, P5-08). An unattended run never merges. Judging a pair different is anyone's, an agent's with its
+# provenance.
 module Task::Duplicable
   extend ActiveSupport::Concern
 
@@ -11,7 +14,8 @@ module Task::Duplicable
   DUE_FIELDS = %w[ due_on due_suggested due_reason ].freeze
 
   included do
-    acts :merged, as: :owner_act, undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).unmerge(reason: event.undo_reason, **provenance) }
+    acts :merged, as: :owner_act, decided: true,
+      undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).unmerge(reason: event.undo_reason, **provenance) }
     acts :unmerged, as: :owner_act, undo: ->(event, **provenance) { Task.find_by_code!(event.particulars["from"]).merge(into: self, **provenance) }
     acts :not_duplicate, as: :fact, undo: ->(event, **provenance) { retract_not_duplicate(event.particulars["other"], **provenance) }
     acts :not_duplicate_retracted, as: :fact,
@@ -64,23 +68,30 @@ module Task::Duplicable
   # its blockers both ways; the open tasks this one blocked are blocked by `into` instead. This one is dropped.
   def merge(into:, title: nil, reason: nil, prov: nil, source: nil, occurred_on: nil)
     require_merge_voice(:merged)
-    keep = self.class.find_task(into)
-    refuse_to(:merged, :merge_pair) if keep == self
-    refuse_to(:merged, :merge_open, into: keep.code) unless open? && keep.open?
+    merge_into(self.class.find_task(into), title:, reason:, prov:, source:, occurred_on:)
+  end
 
-    transaction do
-      before = keep.merge_state
-      keep.update!(merged_changes(keep, title))
-      people = absorb_people(keep)
-      added, removed = absorb_blocks(keep)
-      note = I18n.t("tasks.notes.merged", code:, title: self.title)
-      keep.notes.create!(body: note, author: Current.actor_kind)
+  # The way an agent merges (G-08, P5-08): it asks the decider whether this task duplicates `into`. On a yes it merges,
+  # and `task_merged` and `task_dropped` keep the verdict; on a no it is refused with the decider's reason and nothing
+  # is written; with no decider on, or one down, it opens one `unificar-acao` proposal for the pair (the open one, if
+  # there is one already), whose evidence says why the decider did not decide, and returns it. The owner merges at once,
+  # with no decider asked; anyone else is refused as `merge` refuses them.
+  def merge_or_propose(into:, title: nil, reason: nil, evidence: nil, prov: nil, source: nil, occurred_on: nil, decider: nil)
+    if Current.voice == "agent"
+      keep = self.class.find_task(into)
+      refuse_merge_pair(keep)
+      verdict, why = judged(decider || Memory::Decider.new, keep)
 
-      keep.track_event :merged, prov:, source:, occurred_on:, particulars: {
-        from: code, before:, after: keep.merge_state, people:, links_added: added, links_removed: removed, note:
-      }
-      drop reason: reason.presence || I18n.t("tasks.duplicates.merged_reason", code: keep.code), duplicate_of: keep,
-        prov:, source:, occurred_on:
+      if verdict.nil?
+        propose_merge(keep, [ evidence.presence, why ].compact.join(" · "), prov:, source:, occurred_on:)
+      elsif verdict.yes?
+        merge_into(keep, title:, reason:, prov:, source:, occurred_on:, verdict:)
+      else
+        refuse_to(:merged, :decider_declined, into: keep.code, provider: verdict.provider,
+          reason: verdict.reason || I18n.t("tasks.duplicates.decider_no_reason"))
+      end
+    else
+      merge(into:, title:, reason:, prov:, source:, occurred_on:)
     end
   end
 
@@ -136,7 +147,50 @@ module Task::Duplicable
   end
 
   private
-    # Until the decision model (G-08), merging needs the owner's voice; an agent alone, or nobody, is sent to the gate.
+    def merge_into(keep, title:, reason:, prov:, source:, occurred_on:, verdict: nil)
+      refuse_merge_pair(keep)
+
+      transaction do
+        before = keep.merge_state
+        keep.update!(merged_changes(keep, title))
+        people = absorb_people(keep)
+        added, removed = absorb_blocks(keep)
+        note = I18n.t("tasks.notes.merged", code:, title: self.title)
+        keep.notes.create!(body: note, author: Current.actor_kind)
+
+        keep.track_event :merged, prov:, source:, occurred_on:, verdict:, particulars: {
+          from: code, before:, after: keep.merge_state, people:, links_added: added, links_removed: removed, note:
+        }
+        drop reason: reason.presence || I18n.t("tasks.duplicates.merged_reason", code: keep.code), duplicate_of: keep,
+          prov:, source:, occurred_on:, verdict:
+      end
+    end
+
+    def refuse_merge_pair(keep)
+      refuse_to(:merged, :merge_pair) if keep == self
+      refuse_to(:merged, :merge_open, into: keep.code) unless open? && keep.open?
+    end
+
+    # The decider's verdict, or nil and why there is none: no decider on, or one that did not decide.
+    def judged(decider, keep)
+      if decider.available?
+        [ decider.same_task?(self, keep), nil ]
+      else
+        [ nil, I18n.t("memory.decider.none") ]
+      end
+    rescue Memory::Decider::Unavailable => error
+      [ nil, error.message ]
+    end
+
+    # One open duplicate proposal per pair: the one already open stands.
+    def propose_merge(keep, evidence, prov:, source:, occurred_on:)
+      Proposal.pending.find_by(kind: Proposal::DUPLICATE_KINDS, target: [ self, keep ], into: [ self, keep ]) ||
+        Proposal.propose(kind: "unificar-acao", summary: I18n.t("tasks.duplicates.merge_proposed", code:, into: keep.code),
+          target: self, into: keep, evidence: evidence.presence, prov:, source:, occurred_on:)
+    end
+
+    # Merging needs the owner's voice; an agent alone, or nobody, is sent to the gate. An agent merges through
+    # `merge_or_propose`, on the decider's yes (G-08).
     def require_merge_voice(verb)
       unless Current.owner_voice?
         raise Brain::Error::GateRequired, I18n.t("tasks.refusals.merge_owner_only", action: "task_#{verb}")

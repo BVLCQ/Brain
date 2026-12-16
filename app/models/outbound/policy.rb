@@ -5,8 +5,9 @@
 # - a memory slot: memory on (`embed` or `full`), the owner's consent for that slot, and a host of the provider he
 #   chose for it. Choosing a cloud provider is the consent, with nothing to type (P-10, amending H-06 for memory):
 #   MemorySetup records it before the choice is saved, and a slot that turns local loses it. The LLM slot needs `full`
-#   mode, as `embed` runs no LLM (spec/05 §3); memory `none` sends nothing out. The decider's hosted provider keeps its
-#   typed consent when it comes (P5-08);
+#   mode, as `embed` runs no LLM (spec/05 §3); memory `none` sends nothing out. The decider's consent is the owner's
+#   typed "ok" to its hosted provider (P5-08, spec/05 §3: P-10 does not cover it), and the decider speaks `https`
+#   only, a local network included; a local decider on this machine is loopback, which always goes;
 # - the models catalog: memory on, with at least one slot open;
 # - `door.github`: the feedback door switched on (J-06);
 # - `memory.server`: never. It is the Hindsight container Brain runs on loopback, so a remote memory server is refused
@@ -25,11 +26,14 @@ class Outbound::Policy
   # Purposes that only ever reach this machine.
   LOCAL_ONLY = %w[ memory.server ].freeze
 
+  # Purposes that leave the machine over `https` only, even to a private local network.
+  HTTPS_ONLY = %w[ memory.decider ].freeze
+
   # Nil when the call may go; otherwise the reason it may not (a key of outbound.refusals).
   def refusal_for(purpose, destination)
     if destination.local?
       nil
-    elsif !destination.transport_allowed?
+    elsif !destination.transport_allowed? || (HTTPS_ONLY.include?(purpose) && destination.uri.scheme != "https")
       :https_required
     elsif allows?(purpose) && chosen_host?(purpose, destination)
       nil

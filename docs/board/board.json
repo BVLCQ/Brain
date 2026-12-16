@@ -639,7 +639,8 @@
         "Batch accept for proposals only, one event each (D-08); doors never in batch.",
         "Silence and timeouts never approve.",
         "Dupl. lists the pairs of open tasks scoring 0.3 or more that nobody judged, best first; Juntar merges them (the owner's), Manter records them as different with a reason.",
-        "A proposal the owner already settled by acting on its task leaves the queue on its own, recorded by the system as aceita or rejeitada."
+        "A proposal the owner already settled by acting on its task leaves the queue on its own, recorded by the system as aceita or rejeitada.",
+        "An agent merges a duplicate pair alone only on the decider's yes, with the verdict on the merge and its undo in Atividade; on its no nothing is written. With no decider (memory none, off, or not consented) or one that is down, the agent's merge arrives here as one unificar-acao proposal per pair, whose why says so, the decider's error included."
       ],
       "layout": [
         {
@@ -1974,8 +1975,9 @@
       "status": "planned",
       "purpose": "The owner chooses how much memory leaves the machine, sets providers, and keeps the banks healthy.",
       "rules": [
-        "Choosing a cloud provider is the consent: no typed \"ok\" (P-10); the screen says what leaves the machine and to where; switching provider clears the old key.",
-        "Every apply is a live job."
+        "Choosing a cloud provider for the LLM, embeddings or reranker is the consent: no typed \"ok\" (P-10); the screen says what leaves the machine and to where; switching provider clears the old key.",
+        "Every apply is a live job.",
+        "The decider (Provedores) is off by default. A hosted one (Hindsight, OpenAI, Typesafe) needs the owner to type \"ok\", as P-10 does not cover it; the screen says it sends two tasks' codes, titles and people to that provider's host, and switching provider asks again and clears its key. The local one runs only on a Mac with Apple Silicon, once its installer comes; elsewhere it is refused with the reason."
       ],
       "layout": [
         {
@@ -2138,7 +2140,8 @@
       "purpose": "The owner sees every byte that left the machine: purpose, destination, when and what.",
       "rules": [
         "With every door closed and local memory: zero outside requests.",
-        "Calls to the memory server on this machine are listed as local; nothing leaves it."
+        "Calls to the memory server on this machine are listed as local; nothing leaves it.",
+        "Calls to the hosted decider are listed as memory.decider: two tasks' codes, titles and people, only to the chosen provider's host, over https, and nothing with memory none."
       ],
       "layout": [
         {
@@ -3469,6 +3472,14 @@
         {
           "screen": "tarefa",
           "action": "The task that stays has the people, link, due and blockers; the other is descartada · unificada em TASK-…"
+        },
+        {
+          "screen": "atividade",
+          "action": "An agent merges a pair alone with the decider: on its yes the merge carries the verdict; on its no nothing is written"
+        },
+        {
+          "screen": "revisao",
+          "action": "No decider (or one down): the agent's merge arrives as an unificar-acao proposal, its why saying so; Aceitar merges the pair"
         },
         {
           "screen": "atividade",

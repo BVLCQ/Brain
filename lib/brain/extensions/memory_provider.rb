@@ -13,12 +13,17 @@ module Brain
     # - `forget(id, bank:)` removes the document and what was drawn from it; a document the bank lacks is forgotten;
     # - `environment(setup)`, when its server runs in a container, answers the variables that container reads for the
     #   Setup: a Hash of name → String, or → Secret where a slot's key goes. The provider never reads a key (spec/11 R8):
-    #   the Core's Memory::EnvFile puts each in, and writes only the `HINDSIGHT_API_*` variables (ADR-0004 §4).
+    #   the Core's Memory::EnvFile puts each in, and writes only the `HINDSIGHT_API_*` variables (ADR-0004 §4);
+    # - `decide(question)`, from a provider whose manifest also provides DECIDE_CAPABILITY (P5-08, G-08), asks the
+    #   decider the owner chose (the Question's Slot) and answers a Verdict. It reaches the decider only through
+    #   `Brain::Extensions.request` as `memory.decider`, naming the `decider` slot as its `secret`: the Core puts the key
+    #   in (R8). A decider that does not answer, or answers no yes or no, raises Unavailable.
     #
     # A provider whose server does not answer raises Unavailable, and Memory::Sync stops and tries again later; any other
     # error fails only the documents at hand, which wait longer after each try.
     module MemoryProvider
       CAPABILITY = "memory.recall"
+      DECIDE_CAPABILITY = "memory.decide"
 
       class Unavailable < StandardError; end
 
@@ -27,6 +32,10 @@ module Brain
 
       # Where a queued store stands.
       STATES = %w[ done pending failed ].freeze
+
+      # What the decider is asked, and what it answers.
+      QUESTIONS = %w[ same_task ].freeze
+      ANSWERS = %w[ yes no ].freeze
 
       # One result: its bank, the code it cites (`TASK-0901`, `DOC-0003`), its label (`[doc]`, `[observado]`), the text
       # that answers, and its score within its bank.
@@ -58,6 +67,36 @@ module Brain
       Slot = Data.define(:provider, :base_url, :model, :local) do
         def initialize(provider:, base_url:, model:, local:)
           super(provider: -provider.to_s, base_url: base_url&.then { -it.to_s }, model: model&.then { -it.to_s }, local: local == true)
+        end
+      end
+
+      # One task as the decider sees it (P5-08): its code, its title and its people's slugs, and nothing else of it.
+      Subject = Data.define(:code, :title, :people) do
+        def initialize(code:, title:, people:)
+          super(code: -code.to_s, title: -title.to_s, people: people.map { -it.to_s }.freeze)
+        end
+      end
+
+      # What the Core asks the decider: the kind of question (`same_task`: is one of these tasks a duplicate of the
+      # other?), the Subjects it is about, and the decider's Slot, which holds no key.
+      Question = Data.define(:kind, :subjects, :slot) do
+        def initialize(kind:, subjects:, slot:)
+          raise ArgumentError, "unknown decider question: #{kind.inspect}" unless QUESTIONS.include?(kind.to_s)
+
+          super(kind: -kind.to_s, subjects: subjects.to_a.freeze, slot:)
+        end
+      end
+
+      # The decider's answer: `yes` or `no`, its reason when it gave one, and which provider and model answered.
+      Verdict = Data.define(:answer, :reason, :provider, :model) do
+        def initialize(answer:, reason:, provider:, model:)
+          raise ArgumentError, "a verdict is yes or no, not #{answer.inspect}" unless ANSWERS.include?(answer.to_s)
+
+          super(answer: -answer.to_s, reason: reason.presence&.then { -it.to_s }, provider: -provider.to_s, model: model&.then { -it.to_s })
+        end
+
+        def yes?
+          answer == "yes"
         end
       end
 

@@ -152,11 +152,18 @@ module Brain
       # that is not loaded, off or not installed is refused here, before Outbound is asked: nothing is sent or listed.
       # What goes through, Outbound judges and lists in the egress register like any call of the Core's, and its
       # refusal (Outbound::Refused) and network errors reach the caller unchanged. Returns Outbound's response.
-      def request(extension, purpose, url, payload_class:, method: :get, body: nil, headers: {})
+      #
+      # `secret` names a memory slot whose key the call carries (P5-08): the Core reads the slot's Credential and puts
+      # it in the `Authorization` header on the way out, over any the extension set, so the extension never holds the
+      # value (R8) and it never rides in a URL. Only the slot the purpose is for (`memory.decider` takes `decider`), only
+      # over `https` to a host of the provider the owner chose for that slot (never to this machine, where any listener
+      # would read it), and only a key the owner gave; anything else is refused before Outbound is asked.
+      def request(extension, purpose, url, payload_class:, method: :get, body: nil, headers: {}, secret: nil)
         manifest = registry.manifest(extension)
         raise Refused.new(:not_loaded, field: "name", extension: extension.to_s) unless manifest
         refuse_undeclared_purpose(manifest, purpose)
         refuse_off(manifest)
+        headers = headers.reject { |name, _| name.to_s.casecmp?("authorization") }.merge(authorization(manifest, purpose, url, secret)) if secret
 
         ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:)
       end
@@ -166,6 +173,30 @@ module Brain
         def exported(entry, record)
           fields = registry.manifest(entry.extension).exports.dig("records", entry.key).to_a
           JSON.parse(fields.index_with { record.public_send(it) }.to_json, freeze: true)
+        end
+
+        # The slot's key as a bearer header, replacing any `Authorization` the extension set.
+        def authorization(manifest, purpose, url, slot)
+          unless ::Outbound::Policy::MEMORY_SLOTS[purpose.to_s] == slot.to_s
+            raise Refused.new(:secret_foreign, field: "secret", extension: manifest.name, purpose: purpose.to_s, slot: slot.to_s)
+          end
+
+          uri = secret_destination(url)
+          unless uri && ::MemorySetup.current.hosts_of(slot).include?(uri.hostname.downcase)
+            raise Refused.new(:secret_host, field: "secret", extension: manifest.name, slot: slot.to_s, host: uri&.hostname.to_s)
+          end
+
+          key = ::Credential.find_by(key: ::MemorySetup.credential_key(slot))&.value
+          raise Refused.new(:secret_missing, field: "secret", extension: manifest.name, slot: slot.to_s) if key.blank?
+
+          { "Authorization" => "Bearer #{key}" }
+        end
+
+        def secret_destination(url)
+          uri = URI.parse(url.to_s)
+          uri if uri.is_a?(URI::HTTPS) && uri.hostname.present?
+        rescue URI::InvalidURIError
+          nil
         end
 
         def refuse_undeclared_purpose(manifest, purpose)

@@ -13,6 +13,9 @@
 # The class is one of Autonomy::Policy::KINDS, and the policy reads it on every event of the verb. An autonomous
 # change, an owner act or a door names its inverse, or why it has none; a fact may name its inverse. Event#undo runs
 # the inverse on the record (on its class, when the record is gone) with the event and the undoer's provenance.
+#
+# An owner act may also declare `decided: true`: an agent alone may then do it with a decider's yes attached (G-08,
+# P5-08), as a duplicate's merge does, and the event keeps the verdict. A verb that does not declare it takes none.
 module Eventable
   extend ActiveSupport::Concern
 
@@ -21,7 +24,7 @@ module Eventable
   DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
 
   # A verb's class, and its undo: the inverse, or why there is none.
-  Act = Data.define(:kind, :undo, :irreversible)
+  Act = Data.define(:kind, :undo, :irreversible, :decided)
 
   included do
     # Spelled from the top: an extension's record type lives in Brain::Extensions, beside the events it hands out.
@@ -40,15 +43,16 @@ module Eventable
       self.owner_act_verbs = (owner_act_verbs + verbs.map(&:to_s)).freeze
     end
 
-    def acts(*verbs, as:, undo: nil, irreversible: nil)
+    def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false)
       kind = as.to_s
       unless Autonomy::Policy::KINDS.include?(kind) && (undo.nil? || undo.lambda?) && (undo.nil? || irreversible.blank?) &&
           (kind == "fact" || undo || irreversible.present?)
         raise ArgumentError, "#{name}: #{verbs.join(", ")} (#{kind}) declares its inverse or why it is irreversible (ADR-0003)"
       end
+      raise ArgumentError, "#{name}: only an undoable owner act is decided by the decider (G-08)" if decided && !(kind == "owner_act" && undo)
 
       owner_acts(*verbs) if kind == "owner_act"
-      self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, Act.new(kind:, undo:, irreversible: irreversible.presence) ] }).freeze
+      self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, Act.new(kind:, undo:, irreversible: irreversible.presence, decided:) ] }).freeze
     end
 
     # The declaration of an event's action (`task_closed`), or nil when the verb was not declared.
@@ -61,8 +65,9 @@ module Eventable
     end
   end
 
-  # `evidence` is the hard signal an autonomous change rests on (an Evidence, D-01); the event keeps its id.
-  def track_event(verb, particulars: {}, prov: nil, source: nil, occurred_on: nil, evidence: nil)
+  # `evidence` is the hard signal an autonomous change rests on (an Evidence, D-01); the event keeps its id. `verdict`
+  # is the decider's (a MemoryProvider::Verdict) for a verb declared `decided`; the event keeps it.
+  def track_event(verb, particulars: {}, prov: nil, source: nil, occurred_on: nil, evidence: nil, verdict: nil)
     action = "#{self.class.event_prefix}_#{verb}"
     default_prov, default_source = DEFAULT_PROVENANCE[Current.voice]
     prov ||= default_prov
@@ -71,9 +76,10 @@ module Eventable
     Brain::Extensions.authorize_write(self.class)
     refuse_without_owner(verb, action)
     refuse_unsourced(verb, action, prov, source)
-    authorize(verb, action, evidence)
+    authorize(verb, action, evidence, verdict)
 
     particulars = particulars.merge(evidence_id: evidence.id) if evidence
+    particulars = particulars.merge(verdict: verdict.to_h) if verdict
     events.create! action:, code: (code if respond_to?(:code)), particulars:, prov:, source:,
       occurred_on: occurred_on || Current.today, undoes_event: Current.undoing,
       presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, quote: Current.quote
@@ -97,12 +103,19 @@ module Eventable
     end
 
     # ADR-0003: the verb's class × who speaks × the evidence. A verb no model declared answers to the checks above only.
-    def authorize(verb, action, evidence)
+    def authorize(verb, action, evidence, verdict)
       raise ArgumentError, "#{action}: the evidence is an Evidence, not a #{evidence.class}" unless evidence.nil? || evidence.is_a?(Evidence)
+      act = self.class.declared_acts[verb.to_s]
+      refuse_undecided(action, act, verdict) if verdict
 
-      if (act = self.class.declared_acts[verb.to_s])
-        Autonomy::Policy.authorize(act.kind, action:, evidence: evidence&.kind)
+      if act
+        Autonomy::Policy.authorize(act.kind, action:, evidence: evidence&.kind, verdict: verdict&.yes? == true)
       end
+    end
+
+    def refuse_undecided(action, act, verdict)
+      raise ArgumentError, "#{action}: the verdict is a Verdict, not a #{verdict.class}" unless verdict.is_a?(Brain::Extensions::MemoryProvider::Verdict)
+      raise ArgumentError, "#{action}: only a verb that declares it takes a decider's verdict" unless act&.decided
     end
 
     def refuse(field, message)

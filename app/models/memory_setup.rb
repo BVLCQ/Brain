@@ -4,7 +4,8 @@
 # variables only through the Core (Memory::EnvFile).
 #
 # Choosing a cloud provider for a slot is the owner's consent to send it what that slot sends (P-10, amending H-06 for
-# memory): Configurable records it before the choice is saved, and `consents` keeps when. A slot's key is a Credential
+# memory): Configurable records it before the choice is saved, and `consents` keeps when. The hosted decider is the
+# exception: P-10 does not cover it, so it needs the owner's typed "ok" (spec/05 §3, P5-08). A slot's key is a Credential
 # (ADR-0004) named by `credential_key`, bound to the vendor and host the slot had when it was given: switching the
 # slot's provider, or a custom endpoint's host, clears it.
 class MemorySetup < ApplicationRecord

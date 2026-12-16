@@ -6,12 +6,13 @@ require "test_helper"
 class MemoryModesTest < ActiveSupport::TestCase
   LLM_KEY = "chave-llm-demo-0001"
   EMBEDDINGS_KEY = "chave-vetores-demo-0002"
+  DECIDER_KEY = "chave-decisor-demo-0003"
 
   CALLS = {
     "memory.llm" => %w[ https://api.anthropic.com/v1/messages https://api.openai.com/v1/chat/completions ],
     "memory.embeddings" => %w[ https://api.cohere.com/v2/embed https://api.openai.com/v1/embeddings ],
     "memory.reranker" => %w[ https://api.cohere.com/v2/rerank https://api.zeroentropy.dev/v1/rerank ],
-    "memory.decider" => %w[ https://api.openai.com/v1/decisions ]
+    "memory.decider" => %w[ https://api.openai.com/v1/chat/completions https://inference.hindsight.vectorize.io/v1/systemone ]
   }.freeze
 
   setup do
@@ -81,9 +82,38 @@ class MemoryModesTest < ActiveSupport::TestCase
     assert_equal CALLS.values.flatten.size - 3, EgressEntry.refused.remote.count
   end
 
+  # P5-08: the hosted decider sends two tasks' codes, titles and people to its own provider, in embed and full, once the
+  # owner typed "ok"; with memory none it sends nothing, and its key never reaches the memory container.
+  test "the hosted decider sends only to its own provider, and nothing with memory none" do
+    configure(mode: "embed", consent: "ok", decider: { provider: "hindsight", key: DECIDER_KEY })
+
+    assert_equal [ [ "decider", "hindsight", %w[ inference.hindsight.vectorize.io ] ] ], memory_setup.egress.map { [ it.slot, it.provider, it.hosts ] }
+    assert_match "título", memory_setup.egress.sole.what
+    assert_equal [ [ "memory.decider", "inference.hindsight.vectorize.io" ] ], sent
+    assert_not_requested :post, "https://api.openai.com/v1/chat/completions"
+    assert_not_includes env_text, DECIDER_KEY
+
+    configure(mode: "full", llm: { provider: "anthropic", key: LLM_KEY })
+    assert_equal %w[ llm decider ], memory_setup.egress.map(&:slot)
+    assert_equal 2, sent.count { it.first == "memory.decider" }
+
+    configure(mode: "none")
+    assert_empty memory_setup.egress
+    assert_equal 2, sent.count { it.first == "memory.decider" }, "nothing more left with memory none"
+  end
+
+  test "the decider off sends nothing, in every mode" do
+    %w[ embed full ].each do |mode|
+      configure(mode:, llm: { provider: "anthropic", key: LLM_KEY })
+      assert_not_includes memory_setup.egress.map(&:slot), "decider", mode
+    end
+
+    assert_empty sent.select { it.first == "memory.decider" }
+  end
+
   private
-    def configure(mode:, **slots)
-      acting_as(:owner) { MemorySetup.current.configure(mode:, slots:) }
+    def configure(mode:, consent: nil, **slots)
+      acting_as(:owner) { MemorySetup.current.configure(mode:, slots:, consent:) }
     end
 
     def memory_setup

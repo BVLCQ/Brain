@@ -88,3 +88,38 @@ consent, with no typed `ok`):
   start (P5-01); the local-embeddings engine per P0-05 / Q-03 (the catalog only points at LM Studio's `bge-m3` on the
   host); subscription LLMs that sign in inside the container (P5-01); the decider's providers (P5-08); the bank
   settings for full mode.
+
+**P5-08 checklist, part 1** (the rulings are G-08, H-07, L-15, N-10 and N-11; spec/05 §3: P-10 does not cover the
+decider, so the hosted one keeps its typed consent; option B on issue #87: part 1 now, part 2 after P5-01 and P3-06):
+
+- [x] `Brain::Platform` (`lib/brain/platform.rb`): Apple Silicon Mac, Intel Mac, Linux or WSL2, from Ruby's build and
+  the kernel's release; `Brain::Platform.as(kind)` for tests.
+- [x] The decider slot in `MemorySetup::Catalog`: `off` (default), `local` (`hs-decide-1-flash`), and the hosted
+  `hindsight` (`inference.hindsight.vectorize.io`), `openai` (`api.openai.com`) and `typesafe` (`api.typesafe.ai`); no
+  custom endpoint; no schema change (the slots are JSON columns).
+- [x] `MemorySetup#configure` takes the decider: `local` is refused off Apple Silicon, and everywhere until the
+  installer ("decisor local chega com o instalador (P5-01)"); a hosted one needs `consent: "ok"` (relayed: the owner's
+  own quoted `ok`), recorded as `memory_setup_consented` with `typed: true` before the setup is saved; a missing or
+  wrong word saves and records nothing; switching provider asks again and clears the old key; no key in any event; the
+  decider key never opens full mode.
+- [x] `Outbound::Policy` opens `memory.decider` only with the consent, memory on, to the chosen provider's hosts, over
+  `https` only.
+- [x] The key seam: `Brain::Extensions.request(…, secret: "decider")`, the Core putting the slot's `Credential` in the
+  `Authorization` header; only the purpose's own slot; the extension never reads the value (R8).
+- [x] The contract: `MemoryProvider#decide(question)` answering a `Verdict` (answer, reason, provider, model), with
+  `Question` and `Subject`, capability `memory.decide`; `hindsight` implements it in `Hindsight::Decider` (the
+  systemone wire and the openai wire), declares `memory.decider` in `outbound`, with PT-BR strings in its locale.
+- [x] `Memory::Decider` (`available?`, `same_task?`), sending only codes, titles and people's slugs.
+- [x] Merges: `Task#merge_or_propose` for the agent (yes merges with the verdict on `task_merged` and `task_dropped`,
+  undone in one step; no refuses with the reason; off or down opens one `unificar-acao` proposal per pair, with the
+  error in its evidence); `Autonomy::Policy`'s owner act × agent cell is `:verdict`, for verbs that declare `decided`
+  (`merged`, `dropped`); unattended merges stay refused.
+- [x] Tests: `Brain::Platform`, `MemorySetup` (decider slot, `local` refused on Linux, WSL2 and Intel Mac, the
+  consent order, nothing saved without `ok`, key cleared on switch, no key in events), `Outbound::Policy`, the privacy
+  suite per mode, `Hindsight::Decider` on a fake `/v1/systemone` (yes, no, malformed, down) and a fake OpenAI answer,
+  the bridge's secret, `Memory::Decider`, `Autonomy::Policy`, and Brain 2's merge cases with the decider on and off.
+- [ ] Left to part 2: the MLX runtime as live jobs on P3-06's `Run` (install, start, verify, repair: a hash-locked
+  venv, the model pinned to a reviewed revision, the key in a 0600 env file, repair steps, `Services::Watch`), and the
+  local decider then allowed on Apple Silicon; the manual MLX run on Apple Silicon and the recorded hosted run on Linux
+  (which also pin the systemone answer's exact shape); the decider's choice on the Memória screen (P5-10); its cost in
+  the meter (P5-09).

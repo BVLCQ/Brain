@@ -137,9 +137,10 @@ class OutboundTest < ActiveSupport::TestCase
   end
 
   private
-    # Every slot open toward the bakery's own provider, as a custom endpoint the owner chose.
+    # Every slot that takes a custom endpoint open toward the bakery's own provider, as the owner chose. The decider
+    # takes none: its providers are the catalog's own (P5-08).
     def open_memory
-      slots = MemorySetup::Catalog.slots
+      slots = MemorySetup::Catalog.slots.select { MemorySetup::Catalog.vendor(it, MemorySetup::Catalog::CUSTOM) }
       MemorySetup.create!(mode: "full", providers: slots.index_with { "custom" }, models: { "default" => "modelo-demo" },
         base_urls: slots.index_with { "https://api.forno-demo.com/v1" }, slot_models: (slots - %w[ llm ]).index_with { "modelo-demo" },
         consents: MemorySetup::SLOTS.index_with { CONSENT })

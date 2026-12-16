@@ -5,7 +5,11 @@
 # Local embeddings are LM Studio's `bge-m3` on the host's loopback, seen from the container (Q-03, P0-05); the reranker
 # is off by default, which is Hindsight's RRF fusion, and nothing leaves. Brain 2's subscription LLMs (claude-code,
 # xai-oauth, chatgpt…) sign in inside the container, which is the runtime's job (P5-01), so they are not offered yet.
-# The decider's providers come with the decider (P5-08), whose hosted one keeps its typed consent (P-10).
+#
+# The decider (P5-08, H-07, N-11) is Brain 2's `decision` slot: off by default; `local`, Hindsight's `hs-decide-1-flash`
+# on MLX, on a Mac with Apple Silicon once the installer brings it; or hosted, at Hindsight's inference cloud, OpenAI or
+# Typesafe, whose endpoints Brain calls itself (Memory::Decider). The hosted ones keep the owner's typed consent
+# (spec/05 §3: P-10 does not lift it), and none takes a custom endpoint.
 module MemorySetup::Catalog
   CUSTOM = "custom"
 
@@ -47,12 +51,18 @@ module MemorySetup::Catalog
     Vendor.new(slot: "reranker", name: "cohere", hosts: %w[ api.cohere.ai api.cohere.com ], model: "rerank-v3.5"),
     Vendor.new(slot: "reranker", name: "zeroentropy", hosts: %w[ api.zeroentropy.dev ], model: "zerank-2"),
     Vendor.new(slot: "reranker", name: "openrouter", hosts: %w[ openrouter.ai ], model: "cohere/rerank-v3.5"),
-    Vendor.new(slot: "reranker", name: CUSTOM)
+    Vendor.new(slot: "reranker", name: CUSTOM),
+
+    Vendor.new(slot: "decider", name: "off", local: true, key: false),
+    Vendor.new(slot: "decider", name: "local", model: "hs-decide-1-flash", local: true, key: false),
+    Vendor.new(slot: "decider", name: "hindsight", base_url: "https://inference.hindsight.vectorize.io", model: "hs-decide-1-flash"),
+    Vendor.new(slot: "decider", name: "openai", base_url: "https://api.openai.com/v1", model: "gpt-6-luna"),
+    Vendor.new(slot: "decider", name: "typesafe", base_url: "https://api.typesafe.ai", model: "jev-latest")
   ].freeze
 
-  # What a slot runs on until the owner chooses: local embeddings and no reranker. The LLM has none, as only full mode
-  # runs it, and full mode asks for one.
-  DEFAULTS = { "embeddings" => "local", "reranker" => "off" }.freeze
+  # What a slot runs on until the owner chooses: local embeddings, no reranker and no decider. The LLM has none, as only
+  # full mode runs it, and full mode asks for one.
+  DEFAULTS = { "embeddings" => "local", "reranker" => "off", "decider" => "off" }.freeze
 
   class << self
     def slots

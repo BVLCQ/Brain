@@ -110,6 +110,10 @@ pt-BR:
   memory:
     documents:
       decided_by: "Decidido por: %{names}"
+    decider:
+      none: "sem decisor: a memória está desligada, ou nenhum decisor hospedado foi escolhido e consentido"
+      unavailable: "decisor indisponível: %{reason}"
+      malformed: "o decisor respondeu algo que não é um veredito"
     sync:
       operation_failed: "O servidor de memória não concluiu o envio (operação %{operation}); nova tentativa em breve."
     rebuild:
@@ -129,11 +133,15 @@ pt-BR:
       llm: "o texto dos seus documentos, para extrair fatos, consolidar e refletir"
       embeddings: "o texto dos seus documentos e das perguntas, para gerar os vetores da busca"
       reranker: "cada pergunta e os trechos candidatos, para reordenar as respostas"
+      decider: "o código, o título e as pessoas de duas tarefas, para julgar se uma é duplicada da outra"
     refusals:
       slot_unknown: "A memória não tem '%{slot}' para escolher aqui: nada foi salvo."
       key_unused: "O provedor %{provider} não usa chave: nada foi salvo."
       key_invalid: "A chave tem uma quebra de linha ou um caractere de controle: nada foi salvo."
       full_needs_llm_key: "O modo completo precisa de um provedor de LLM e da chave dele: nada foi salvo."
+      decider_local_unsupported: "O decisor local roda só num Mac com Apple Silicon (MLX). Neste computador, escolha um decisor hospedado: nada foi salvo."
+      decider_local_pending: "O decisor local chega com o instalador (P5-01). Por enquanto, escolha um decisor hospedado: nada foi salvo."
+      consent_typed: "O %{slot} hospedado envia para %{hosts} %{what}. Para consentir, digite %{word}: nada foi salvo."
   outbound:
     refusals:
       purpose_off: "Nada saiu: as configurações não permitem enviar para %{host} (%{purpose})."
@@ -233,6 +241,9 @@ pt-BR:
       import_check_inside_repository: "Brain 2: a conferência não grava dentro do repositório. Aponte %{variable} para uma pasta fora dele."
       outbound_undeclared: "Extensão %{extension}: o propósito '%{purpose}' não está declarado no manifesto. Nada saiu."
       extension_off: "Extensão %{extension}: está desligada. Nada saiu."
+      secret_foreign: "Extensão %{extension}: a chave de '%{slot}' não vale para '%{purpose}'. Nada saiu."
+      secret_missing: "Extensão %{extension}: falta a chave de '%{slot}' — informe-a em Configurações › Memória. Nada saiu."
+      secret_host: "Extensão %{extension}: a chave de '%{slot}' só vai, por https, ao provedor escolhido para ele, e não a '%{host}'. Nada saiu."
       command_unknown: "O comando '%{command}' não está no catálogo."
       command_foreign: "Extensão %{extension}: o comando '%{command}' precisa ter o nome da própria extensão — ela não registra comandos do Core nem de outra extensão."
       door_gate: "Extensão %{extension}: a porta '%{command}' precisa mostrar ao dono o conteúdo exato que sai."
@@ -290,6 +301,7 @@ pt-BR:
       not_blocked_by: "%{action}: %{code} não é bloqueada por %{blocker}"
       not_involved: "%{action}: %{person} não está envolvida em %{code}"
       merge_owner_only: "%{action}: unificar é decisão do dono (ou do agente repassando o \"ok\" dele); o agente propõe a unificação"
+      decider_declined: "%{action}: o decisor (%{provider}) diz que %{code} não é duplicada de %{into}: %{reason} — nada gravado"
       merge_pair: "%{action}: informe duas tarefas existentes e diferentes"
       deliverable_outside_project: "%{action}: o entregável %{deliverable} não é do projeto %{project}"
       merge_open: "%{action}: %{code} e %{into} precisam estar abertas"
@@ -301,6 +313,8 @@ pt-BR:
       suspected: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, repita informando as candidatas julgadas"
       judged_on_open: "julgada diferente ao abrir"
       merged_reason: "unificada em %{code}"
+      merge_proposed: "Unificar %{code} em %{into}"
+      decider_no_reason: "sem motivo dado"
       unmerged_reason: "unificação com %{code} desfeita"
       why:
         same_link: "mesmo link (%{link})"

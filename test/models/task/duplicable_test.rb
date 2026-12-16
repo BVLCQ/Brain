@@ -6,6 +6,7 @@ class Task::DuplicableTest < ActiveSupport::TestCase
   include TaskTestHelper
 
   ALL = %i[ owner agent relay unattended system ].freeze
+  SYSTEMONE = "https://inference.hindsight.vectorize.io/v1/systemone"
 
   # test_open_refuses_near_duplicate_until_forced: refused with the candidates, and nothing written.
   test "refuses to open a task too like an open one, with the candidates" do
@@ -291,7 +292,117 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     end
   end
 
+  # The decider (P5-08, G-08): an agent merges a pair alone on the decider's yes, with the verdict on the events and
+  # the owner's one-step undo; a no refuses, with the decider's reason; with no decider, or one down, it proposes.
+  test "lets an agent merge on the decider's yes, with the verdict on its events, and the owner undoes it in one step" do
+    decider_answers answer: "yes", reason: "mesma vistoria do forno"
+    dup, keep = open_duplicate, tasks(:forno)
+    before = keep.attributes
+
+    acting_as(:agent) { dup.merge_or_propose(into: keep, prov: "observado", source: "SRC-0001") }
+
+    assert dup.reload.merged?
+    verdict = { "answer" => "yes", "reason" => "mesma vistoria do forno", "provider" => "hindsight", "model" => "hs-decide-1-flash" }
+    merged = keep.events.find_by!(action: "task_merged")
+    assert_equal [ verdict, "agent", "claude-code", "observado" ], [ merged.particulars["verdict"], merged.presence, merged.actor_name, merged.prov ]
+    assert_equal verdict, dup.events.find_by!(action: "task_dropped").particulars["verdict"]
+    assert_empty Proposal.where(kind: "unificar-acao")
+
+    acting_as(:owner) { merged.undo }
+
+    assert_equal [ "aberta", nil ], [ dup.reload.status, dup.duplicate_of ]
+    assert_equal before.except("updated_at"), keep.reload.attributes.except("updated_at")
+  end
+
+  test "refuses an agent's merge on the decider's no, with its reason, writing nothing" do
+    decider_answers answer: "no", reason: "uma é vistoria, a outra é compra"
+    baseline = Event.maximum(:id).to_i
+    tasks_before = Task.order(:id).map(&:attributes)
+
+    error = assert_raises(Brain::Error::Validation) do
+      acting_as(:agent) { tasks(:forno_novo).merge_or_propose(into: tasks(:forno), prov: "observado", source: "SRC-0001") }
+    end
+
+    assert_match "uma é vistoria, a outra é compra", error.message
+    assert_match "TASK-0902", error.message
+    assert_equal tasks_before, Task.order(:id).map(&:attributes)
+    assert_empty Event.where(id: (baseline + 1)..)
+    assert_empty Proposal.where(kind: "unificar-acao")
+  end
+
+  test "opens one unificar-acao proposal for an agent's merge with no decider" do
+    2.times do
+      proposal = acting_as(:agent) do
+        tasks(:forno_novo).merge_or_propose(into: tasks(:forno), evidence: "o mesmo forno", prov: "observado", source: "SRC-0001")
+      end
+
+      assert_equal [ "unificar-acao", tasks(:forno_novo), tasks(:forno), "aberta" ], [ proposal.kind, proposal.target, proposal.into, proposal.status ]
+    end
+
+    proposal = Proposal.where(kind: "unificar-acao").sole
+    assert_match "o mesmo forno", proposal.evidence
+    assert_match "sem decisor", proposal.evidence
+    assert_equal [ "aberta", nil ], [ tasks(:forno_novo).reload.status, tasks(:forno_novo).duplicate_of ]
+    assert_equal 1, Event.where(action: "proposal_opened").count
+    assert_not Event.exists?(action: %w[ task_merged task_dropped ])
+    assert_not_requested :any, /.*/
+  end
+
+  test "opens the proposal with the decider's error when it is down, so the owner sees it" do
+    decider_answers answer: "yes"
+    stub_request(:post, SYSTEMONE).to_raise(Errno::ECONNREFUSED)
+
+    proposal = acting_as(:agent) { tasks(:forno_novo).merge_or_propose(into: tasks(:forno), prov: "observado", source: "SRC-0001") }
+
+    assert_equal "unificar-acao", proposal.kind
+    assert_match "O decisor não respondeu", proposal.evidence
+    assert_match "O decisor não respondeu", proposal.events.sole.particulars.dig("after", "evidence")
+    assert_match "O decisor não respondeu", proposal.review_item.why
+    assert_equal "aberta", tasks(:forno_novo).reload.status
+  end
+
+  test "refuses an unattended merge, decider or not, asking the decider nothing" do
+    decider_answers answer: "yes"
+    baseline = Event.maximum(:id).to_i
+
+    assert_raises(Brain::Error::GateRequired) do
+      acting_as(:unattended) { tasks(:forno_novo).merge_or_propose(into: tasks(:forno), prov: "observado", source: "SRC-0001") }
+    end
+
+    assert_not_requested :post, SYSTEMONE
+    assert_empty Event.where(id: (baseline + 1)..)
+    assert_empty Proposal.where(kind: "unificar-acao")
+  end
+
+  test "lets the owner merge with no decider asked" do
+    decider_answers answer: "no"
+
+    %i[ owner relay ].each do |who|
+      dup = acting_as(:owner) { Task.open(title: "Conferir a chaminé #{who}", not_duplicate_of: Task.active.to_a) }
+      acting_as(who) { dup.merge_or_propose(into: tasks(:forno)) }
+      assert dup.reload.merged?, who
+      assert_nil tasks(:forno).events.where(action: "task_merged").order(:id).last.particulars["verdict"]
+    end
+
+    assert_not_requested :post, SYSTEMONE
+  end
+
+  test "still refuses an agent's direct merge, with no verdict" do
+    decider_answers answer: "yes"
+
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { tasks(:forno_novo).merge(into: tasks(:forno), prov: "observado") } }
+    assert_not_requested :post, SYSTEMONE
+  end
+
   private
+    # A hosted decider the owner consented to, answering every question the same.
+    def decider_answers(answer:, reason: nil)
+      extensions(:hindsight).update!(enabled: true)
+      MemorySetup.create!(mode: "embed", providers: { "decider" => "hindsight" }, consents: { "decider" => "2026-12-14T10:00:00-03:00" })
+      Credential.create!(key: "memory.decider", value: "chave-decisor-demo-0003")
+      stub_request(:post, SYSTEMONE).to_return(body: JSON.generate(answers: { same_task: { answer:, reason: }.compact }))
+    end
+
     # A second check of the oven, someone else's, with its own people, link, firm due and blocks.
     def open_duplicate
       acting_as(:owner) do

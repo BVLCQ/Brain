@@ -2,10 +2,12 @@ require "test_helper"
 
 # Setups, providers and consent (P5-04, spec/05 §3, H-06 as amended by P-10, H-07, M-05): the owner changes how memory
 # runs; choosing a cloud provider is the consent, recorded before the setup is saved; a remote endpoint needs https;
-# switching a slot's vendor clears its key; full mode reads the LLM slot's own key only.
+# switching a slot's vendor clears its key; full mode reads the LLM slot's own key only. The decider (P5-08) keeps the
+# owner's typed consent for a hosted provider, and its local one waits for Apple Silicon and the installer.
 class MemorySetupTest < ActiveSupport::TestCase
   LLM_KEY = "chave-llm-demo-0001"
   EMBEDDINGS_KEY = "chave-vetores-demo-0002"
+  DECIDER_KEY = "chave-decisor-demo-0003"
   # Built from its octets: the data gate (script/data-gate) refuses a literal IPv4 address.
   LAN_HOST = [ 192, 168, 0, 20 ].join(".")
 
@@ -241,11 +243,132 @@ class MemorySetupTest < ActiveSupport::TestCase
     [ LLM_KEY, EMBEDDINGS_KEY ].each { assert_not_includes stored, it }
   end
 
-  test "leaves the decider to its own task, and refuses an unknown slot" do
-    %i[ decider tts ].each do |slot|
-      error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { MemorySetup.current.configure(slots: { slot => { provider: "local" } }) } }
-      assert_equal "slots", error.details[:field]
+  test "refuses an unknown slot" do
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { MemorySetup.current.configure(slots: { tts: { provider: "local" } }) } }
+
+    assert_equal "slots", error.details[:field]
+    assert_nil MemorySetup.first
+  end
+
+  # The decider (P5-08, H-07, N-11): off by default; hosted with the owner's typed "ok", which P-10 does not lift
+  # (spec/05 §3); local only on a Mac with Apple Silicon, once the installer brings it.
+  test "takes the decider from its provider list, off by default" do
+    assert_equal "off", MemorySetup.current.provider_of("decider")
+    assert_equal %w[ off local hindsight openai typesafe ], MemorySetup::Catalog.vendors("decider").map(&:name)
+    assert_empty MemorySetup.current.egress
+
+    { "hindsight" => %w[ inference.hindsight.vectorize.io ], "openai" => %w[ api.openai.com ], "typesafe" => %w[ api.typesafe.ai ] }.each do |provider, hosts|
+      setup = acting_as(:owner) { MemorySetup.current.configure(slots: { decider: { provider:, key: DECIDER_KEY } }, consent: "ok") }
+
+      assert_equal [ provider, hosts, true ], [ setup.reload.provider_of("decider"), setup.hosts_of("decider"), setup.leaves_machine?("decider") ]
+      assert setup.base_url_of("decider").start_with?("https://"), provider
+      MemorySetup.delete_all
     end
+  end
+
+  test "refuses the local decider off a Mac with Apple Silicon, saving nothing" do
+    %w[ linux wsl2 intel_mac ].each do |kind|
+      error = Brain::Platform.as(kind) do
+        assert_raises(Brain::Error::Validation, kind) { acting_as(:owner) { MemorySetup.current.configure(slots: { decider: { provider: "local" } }) } }
+      end
+
+      assert_equal "providers", error.details[:field], kind
+      assert_match "Apple Silicon", error.message, kind
+    end
+
+    assert_nil MemorySetup.first
+    assert_empty Event.all
+  end
+
+  test "refuses the local decider on a Mac with Apple Silicon until the installer brings it" do
+    error = Brain::Platform.as("apple_silicon") do
+      assert_raises(Brain::Error::Validation) { acting_as(:owner) { MemorySetup.current.configure(slots: { decider: { provider: "local" } }) } }
+    end
+
+    assert_match "decisor local chega com o instalador (P5-01)", error.message
+    assert_nil MemorySetup.first
+  end
+
+  test "records the typed consent to a hosted decider before the setup that needs it is saved" do
+    setup = MemorySetup.create!(mode: "embed")
+    statements = []
+
+    callback = ->(*, payload) { statements << payload[:sql] if payload[:sql].match?(/\A(?:INSERT|UPDATE)/) }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      acting_as(:owner) { setup.configure(slots: { decider: { provider: "hindsight", key: DECIDER_KEY } }, consent: " OK ") }
+    end
+
+    consent = statements.index { it.start_with?('INSERT INTO "events"') }
+    saved = statements.index { it.start_with?('UPDATE "memory_setups"') }
+    assert consent && saved, statements.inspect
+    assert_operator consent, :<, saved
+    assert_equal %w[ memory_setup_consented memory_setup_changed ], setup.events.order(:id).map(&:action)
+    assert_equal({ "slot" => "decider", "provider" => "hindsight", "hosts" => %w[ inference.hindsight.vectorize.io ], "typed" => true },
+      setup.events.find_by!(action: "memory_setup_consented").particulars)
+    assert setup.reload.consents["decider"].present?
+  end
+
+  test "saves and records nothing for a hosted decider without the typed ok" do
+    [ nil, "", "sim", "okay", "o k", "aprovo" ].each do |consent|
+      assert_no_difference -> { Event.count }, consent.inspect do
+        error = assert_raises(Brain::Error::Validation, consent.inspect) do
+          acting_as(:owner) { MemorySetup.current.configure(slots: { decider: { provider: "typesafe", key: DECIDER_KEY } }, consent:) }
+        end
+
+        assert_equal "consent", error.details[:field]
+        assert_match "api.typesafe.ai", error.message
+      end
+    end
+
+    assert_nil MemorySetup.first
+    assert_not Credential.exists?(key: "memory.decider")
+  end
+
+  test "takes a relayed consent to a hosted decider only as the owner's own quoted ok" do
+    choice = { decider: { provider: "hindsight" } }
+
+    error = assert_raises(Brain::Error::Validation) { acting_as(:relay) { MemorySetup.current.configure(slots: choice, consent: "ok") } }
+    assert_equal "consent", error.details[:field]
+    assert_nil MemorySetup.first
+
+    Current.set(presence: "agent", actor_name: "claude-code", quote: "Ok") { MemorySetup.current.configure(slots: choice) }
+    consent = MemorySetup.sole.events.find_by!(action: "memory_setup_consented")
+    assert_equal [ "agent", "Ok", true ], [ consent.presence, consent.quote, consent.particulars["typed"] ]
+  end
+
+  test "asks the typed ok again when the decider switches provider, and clears the old key" do
+    setup = acting_as(:owner) { MemorySetup.current.configure(slots: { decider: { provider: "hindsight", key: DECIDER_KEY } }, consent: "ok") }
+
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { setup.configure(slots: { decider: { provider: "openai" } }) } }
+    assert_equal [ "hindsight", DECIDER_KEY ], [ setup.reload.provider_of("decider"), Credential.find_by(key: "memory.decider").value ]
+
+    acting_as(:owner) { setup.configure(slots: { decider: { provider: "openai" } }, consent: "ok") }
+    assert_not Credential.exists?(key: "memory.decider"), "the previous vendor's key"
+    assert_equal %w[ decider ], setup.events.order(:id).last.particulars["keys_cleared"]
+    assert_equal [ "openai", true ], setup.events.where(action: "memory_setup_consented").order(:id).last.particulars.values_at("provider", "typed")
+
+    acting_as(:owner) { setup.configure(slots: { decider: { provider: "off" } }) }
+    assert_nil setup.reload.consents["decider"]
+  end
+
+  test "asks no new typed consent while the decider keeps its provider" do
+    setup = acting_as(:owner) { MemorySetup.current.configure(slots: { decider: { provider: "hindsight" } }, consent: "ok") }
+
+    assert_no_difference -> { Event.where(action: "memory_setup_consented").count } do
+      acting_as(:owner) { setup.configure(slots: { decider: { provider: "hindsight", model: "hs-decide-1-pro", key: DECIDER_KEY } }) }
+    end
+    assert_equal "hs-decide-1-pro", setup.reload.model_of("decider")
+  end
+
+  test "keeps the decider's key out of the events, and never opens full mode with it" do
+    setup = acting_as(:owner) do
+      MemorySetup.current.configure(slots: { llm: { provider: "anthropic" }, decider: { provider: "hindsight", key: DECIDER_KEY } }, consent: "ok")
+    end
+
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { setup.configure(mode: "full") } }
+    assert_equal "mode", error.details[:field]
+    assert_not_includes Event.pluck(:particulars, :quote).to_json, DECIDER_KEY
+    assert_equal %w[ decider ], setup.events.find_by!(action: "memory_setup_changed").particulars["keys_set"]
   end
 
   test "refuses a provider outside the curated list" do

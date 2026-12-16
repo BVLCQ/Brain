@@ -14,8 +14,8 @@ class Hindsight::ClientTest < ActiveSupport::TestCase
     @client = Hindsight::Client.new
   end
 
-  test "is the official hindsight extension, declaring only the memory server" do
-    assert_equal %w[ memory.server ], Brain::Extensions.registry.manifest("hindsight").outbound
+  test "is the official hindsight extension, declaring the memory server and the decider" do
+    assert_equal %w[ memory.server memory.decider ], Brain::Extensions.registry.manifest("hindsight").outbound
     assert_equal "http://127.0.0.1:8890", Hindsight::Client::DEFAULT_BASE_URL
   end
 

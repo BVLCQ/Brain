@@ -106,7 +106,9 @@ The **failure causes** each have a plain message and an action:
 | full | vault text to the LLM provider, with the owner's key; also to the embeddings provider if cloud | monthly cost meter, no cap |
 
 - There is a **provider per slot**: LLM, embeddings, reranker, decider (H-07). Each slot is local or cloud and keeps
-  Brain 2's curated provider list plus a `custom` base URL.
+  Brain 2's curated provider list; the LLM, embeddings and reranker add a `custom` base URL. The decider's list is
+  Brain 2's `decision` slot: `off` (the default), `local`, and the hosted `hindsight`, `openai` and `typesafe` (§6),
+  with no custom endpoint.
 - **Multilingual by default** (Q-03). The vault mixes Portuguese, English and Spanish:
   - embeddings: `bge-m3`, served by LM Studio on loopback. Hindsight's default model, `bge-small-en-v1.5`, is
     English-only.
@@ -120,11 +122,15 @@ The **failure causes** each have a plain message and an action:
   (`http` only on loopback or private local networks). Switching a slot's provider or changing its host clears the
   previous vendor's credential so old keys are never sent to a new endpoint.
 - **Choosing is the consent** (H-06 as amended by P-10, owner, 2026-12-15: "Não precisamos da confirmação 'ok' para
-  full"). Turning on a cloud slot (LLM, embeddings, reranker) shows, as information, what leaves and to whom; the
-  choice itself is the consent, with no typed `"ok"`. Nothing persists on a refused or failed save (no partial
-  writes). Full mode still verifies the active LLM slot's own `Credential` (never an embedding/reranker/decider key).
-  The choice is recorded and listed on Privacidade with the egress register. The hosted decider below keeps its typed
-  consent (P-10 covers the memory mode's slots only).
+  full"). Turning on a cloud slot (LLM, embeddings, reranker) shows, as information, what leaves and to whom; the choice
+  itself is the consent, with no typed `"ok"`. Nothing persists on a refused or failed save (no partial writes). Full
+  mode still verifies the active LLM slot's own `Credential` (never an embedding/reranker/decider key). The choice is
+  recorded and listed on Privacidade with the egress register. The hosted decider keeps its typed consent (P-10 covers
+  the memory mode's slots only): choosing it, or switching it to another provider, needs the owner to type `ok` (through
+  an agent, as his own quoted words), recorded as `memory_setup_consented` (slot, provider, hosts, `typed: true`) before
+  the setup is saved; a missing or wrong word saves and records nothing, and the refusal never echoes what was typed.
+  The `local` decider is refused on a machine without Apple Silicon, and, until its installer comes (P5-01, part 2 of
+  P5-08), on every machine.
 - **Keys** are `Credential` rows ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)). They reach the container
   only as the exact `HINDSIGHT_API_*` slot variables described there, never via CLI flags.
 
@@ -179,6 +185,33 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   autonomy decisions that need a second opinion. It runs as a visible job with visible errors (L-15). Local decider
   models and packages are pinned to a reviewed revision/digest (never floating branches, runtime `pip install` or
   `trust_remote_code`), and keys never pass via argv.
+  - **Hosted providers and wires.** Brain calls the decider itself (`Memory::Decider`, through the memory provider's
+    `decide`, `hindsight`'s `Hindsight::Decider`); it does not drive Hindsight's own System-1 judgements.
+
+    | Provider | Host | Wire | Model |
+    |---|---|---|---|
+    | `hindsight` | `inference.hindsight.vectorize.io` | `POST /v1/systemone` | `hs-decide-1-flash` |
+    | `typesafe` | `api.typesafe.ai` | `POST /v1/systemone` | `jev-latest` |
+    | `openai` | `api.openai.com` | `POST /v1/chat/completions`, a JSON object answer | `gpt-6-luna` |
+
+    The systemone wire sends the model, the state and one typed question (`same_task`) and reads `answers.same_task`;
+    a yes or no comes as a boolean, a word, or an object with `answer` and `reason` (the exact shape is pinned by the
+    recorded hosted run, part 2).
+  - **What is sent.** Only the two tasks' codes, titles and people's slugs, as `owner_text` in the egress register
+    under `memory.decider`. Nothing else of the tasks (notes, links, dues, the vault) goes.
+  - **The key.** The decider slot's key is a `Credential` (`memory.decider`). The extension names the slot
+    (`Brain::Extensions.request(…, secret: "decider")`) and the Core puts the key in the `Authorization` header on the
+    way out: the extension never reads it (spec/11 R8), and it is never in a URL, an event, a log or argv. Only the
+    purpose's own slot may be named. Switching the provider clears the key; it never opens full mode.
+  - **Outbound.** `memory.decider` leaves only with memory on (`embed` or `full`), the typed consent, and to the chosen
+    provider's hosts, over `https` only (a private local network included); a local decider on loopback is local.
+  - **Merges.** An agent's merge (`merge_or_propose`) asks the decider: on a yes it merges, and `task_merged` and
+    `task_dropped` keep the verdict (answer, reason, provider, model), undone in one step like any merge; on a no it is
+    refused with the decider's reason and nothing is written; with no decider on (memory `none`, `off`, no consent) or
+    one down, refusing or answering no yes or no, it opens one `unificar-acao` proposal for the pair in Revisão, whose
+    evidence says why (the error, worded in PT-BR). The autonomy policy lets an agent alone make an owner act only with
+    a decider's yes, for the verbs that declare it (`merged`, and the duplicate's `dropped`); an unattended run never
+    merges.
 - **Eval**: a gold set of questions on the demo data, with deterministic scoring, run in CI against recorded
   fixtures.
 

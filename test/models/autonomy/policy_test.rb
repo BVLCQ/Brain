@@ -5,13 +5,15 @@ require "test_helper"
 class Autonomy::PolicyTest < ActiveSupport::TestCase
   VOICES = %w[ owner relay agent unattended system extension ].freeze
 
-  # nil is allowed; :hard_signal is allowed on a hard signal and `gate_required` on anything else (D-01). An extension
-  # acting for itself (P1-17, R7) never gets more than an agent alone: it never approves and never lowers a gate.
+  # nil is allowed; :hard_signal is allowed on a hard signal and `gate_required` on anything else (D-01); :verdict is
+  # allowed only with a decider's yes attached, for the verbs that declare it (G-08, P5-08), and `gate_required` without
+  # one. An extension acting for itself (P1-17, R7) never gets more than an agent alone: it never approves and never
+  # lowers a gate.
   EXPECTED = {
     #                 owner relay agent                  unattended             system                 extension
     "fact" => [ nil, nil, nil, nil, nil, nil ],
     "autonomous" => [ nil, nil, :hard_signal, :hard_signal, nil, :hard_signal ],
-    "owner_act" => [ nil, nil, "gate_required", "forbidden_presence", nil, "gate_required" ],
+    "owner_act" => [ nil, nil, :verdict, "forbidden_presence", nil, "gate_required" ],
     "door" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence", "gate_required" ],
     "approval" => [ nil, nil, "gate_required", "forbidden_presence", "forbidden_presence", "gate_required" ]
   }.freeze
@@ -24,7 +26,11 @@ class Autonomy::PolicyTest < ActiveSupport::TestCase
     VOICES.zip(row).each do |voice, cell|
       test "answers #{kind} from #{voice}" do
         (HARD_SIGNALS + GUESSES).each do |evidence|
-          expected = cell == :hard_signal ? ("gate_required" unless HARD_SIGNALS.include?(evidence)) : cell
+          expected = case cell
+          when :hard_signal then "gate_required" unless HARD_SIGNALS.include?(evidence)
+          when :verdict then "gate_required"
+          else cell
+          end
 
           refusal = Autonomy::Policy.refusal(kind, voice:, evidence:)
 
@@ -53,6 +59,32 @@ class Autonomy::PolicyTest < ActiveSupport::TestCase
     [ nil, "", "nightly", "dono" ].each do |voice|
       assert_equal "forbidden_presence", Autonomy::Policy.refusal("fact", voice:), voice.inspect
     end
+  end
+
+  test "lets an agent alone make an owner act only with a decider's yes attached, and nobody else" do
+    assert_nil Autonomy::Policy.refusal("owner_act", voice: "agent", verdict: true)
+    assert_equal "gate_required", Autonomy::Policy.refusal("owner_act", voice: "agent", verdict: false)
+    assert_equal "gate_required", Autonomy::Policy.refusal("owner_act", voice: "extension", verdict: true)
+    assert_equal "forbidden_presence", Autonomy::Policy.refusal("owner_act", voice: "unattended", verdict: true)
+
+    { "fact" => nil, "autonomous" => "gate_required", "door" => "gate_required", "approval" => "gate_required" }.each do |kind, refusal|
+      assert_equal [ refusal ], [ Autonomy::Policy.refusal(kind, voice: "agent", verdict: true) ], kind
+    end
+  end
+
+  test "honours a verdict only on the verbs that declare it" do
+    decided = Task.declared_acts.select { |_verb, act| act.decided }.keys
+
+    assert_equal %w[ dropped merged ], decided.sort
+    verdict = Brain::Extensions::MemoryProvider::Verdict.new(answer: "yes", reason: nil, provider: "hindsight", model: "hs-decide-1-flash")
+
+    acting_as(:agent) do
+      error = assert_raises(ArgumentError) { tasks(:forno).track_event(:closed, prov: "doc", source: "SRC-0904", verdict:) }
+      assert_match "declares it", error.message
+      error = assert_raises(ArgumentError) { tasks(:forno).track_event(:merged, prov: "doc", verdict: { answer: "yes" }) }
+      assert_match "Verdict", error.message
+    end
+    assert_empty Event.all
   end
 
   test "reads who speaks from Current, and raises the refusal with its code" do

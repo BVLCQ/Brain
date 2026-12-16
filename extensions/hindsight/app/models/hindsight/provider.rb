@@ -38,6 +38,11 @@ module Hindsight
       def environment(setup)
         Environment.new(setup).variables
       end
+
+      # The hosted decider's verdict on the question (Decider, P5-08).
+      def decide(question)
+        Hindsight::Decider.new.decide(question)
+      end
     end
 
     # P5-01 passes the port its runtime picked; until then, the Compose default.

@@ -41,6 +41,29 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     assert_equal :purpose_off, policy.refusal_for("memory.decider", REMOTE), "no decider provider chosen"
   end
 
+  # P5-08: the hosted decider keeps the owner's typed consent (spec/05 §3), and speaks https only, a local network
+  # included; a local decider on this machine is loopback, which always goes.
+  test "opens the decider only with its hosted consent, only to its provider's hosts, and only over https" do
+    decider = Outbound::Destination.new(URI("https://inference.hindsight.vectorize.io/v1/systemone"))
+    memory = MemorySetup.create!(mode: "embed", providers: { "decider" => "hindsight" })
+    assert_equal :purpose_off, policy.refusal_for("memory.decider", decider), "no consent"
+
+    memory.update!(consents: { "decider" => CONSENT })
+    assert_nil policy.refusal_for("memory.decider", decider)
+    assert_equal :purpose_off, policy.refusal_for("memory.decider", Outbound::Destination.new(URI("https://api.typesafe.ai/v1/systemone")))
+    assert_equal :purpose_off, policy.refusal_for("memory.decider", REMOTE)
+    assert_equal :https_required, policy.refusal_for("memory.decider", Outbound::Destination.new(URI("http://inference.hindsight.vectorize.io/v1")))
+    lan_host = [ 192, 168, 0, 20 ].join(".")
+    assert_equal :https_required, policy.refusal_for("memory.decider", Outbound::Destination.new(URI("http://#{lan_host}:8000/v1/systemone")))
+    assert_nil policy.refusal_for("memory.decider", Outbound::Destination.new(URI("http://127.0.0.1:8000/v1/systemone")))
+
+    memory.update!(providers: { "decider" => "off" })
+    assert_equal :purpose_off, policy.refusal_for("memory.decider", decider), "the decider off, its old consent left"
+
+    memory.update!(mode: "none", providers: { "decider" => "hindsight" })
+    assert_equal :purpose_off, policy.refusal_for("memory.decider", decider), "memory none"
+  end
+
   test "opens a memory slot only with memory on and the owner's consent for that slot" do
     MemorySetup.create!(mode: "full", consents: { "embeddings" => CONSENT })
 
