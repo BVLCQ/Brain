@@ -287,8 +287,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - status: `inbox`, `processed` or `descartado` (with a reason).
 - **Capture** (`Original.capture`, the inbox drop and `seed folder`):
   - The file goes to Active Storage on the Disk service, at `<data dir>/files` (`BRAIN_DATA_DIR`; `storage/files`
-    in a checkout), under the key `<AAAA>/<MM>/<kind>/<file name>`, so the folder reads by year and month as in
-    Brain 2 (P-05, [ADR-0006](../adr/0006-originals-in-active-storage.md) § Amendment).
+    in a checkout).
   - The kind comes from the file name, as Brain 2's `rawsort.classify` did: the dated note pattern
     (`…-YYYY-MM-DD-note.md`), then the snapshot prefix (`slack`, `jira`, `gmail`, `gcal`, `drive`, `databricks`,
     `github`, `granola`, or a kind's own name; a `drive-…-meet-…` transcript is `meetings`), then the extension. The
