@@ -112,7 +112,7 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
 | `brain_review` | `queue`, `ask`, `reply`, `applied`, `propose`, `accept` (relay), `reject` (relay) |
 | `brain_inbox` | `list` (originals without artifact), `snapshot_save`, `archive`, `extract_text` (in slices: offset and limit), `artifact_write` |
 | `brain_sources` | `list` (what to read, windows, allowed tools), `report` (pulled or failed), `repos_fetch` |
-| `brain_memory` | `recall`, `reflect`, `dossier`, `status`; /ask sessions (P-08): `ask` (a new question, or one that continues a conversation by its id), `conversations_list`, `conversation_rename`, `conversation_delete` |
+| `brain_memory` | `recall`, `reflect`, `dossier`, `status`; /ask sessions (P-08): `ask` (a new question, or one that continues a conversation by its id), `conversations_list`, `conversation_rename`, `conversation_delete`. Rename and delete are the owner's: an agent may only continue a conversation (P-15) |
 | `brain_doors` | `focus_plan`, `focus_apply`, `export`, `backup`, `opportunity_folder_sync` |
 | `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only) |
 | `brain_health` | `checks`, `fix` (safe fixes) |

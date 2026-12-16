@@ -397,10 +397,10 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     reason (never Auto-sync), and reopens it as it was.
   - Asking again with the same text and context returns the open question: the text folded (no accents, any case and
     spacing), the context sorted and its codes in their current form. A unique partial index backs it.
-- **Review queue** (E-09) is a query over open questions, proposals, focus plans, export requests, feedback drafts
-  and unjudged duplicate pairs, all with one item anatomy.
+- **Review queue** (E-09) is a query over open questions, proposals, focus plans, export requests and
+  unjudged duplicate pairs, all with one item anatomy.
   - `ReviewQueue` reads the open proposals, the open questions and the unjudged pairs, in that order (Brain 2's
-    `review.queue`). Export requests, feedback drafts and focus plans join as their models land.
+    `review.queue`). Export requests and focus plans join as their models land (feedback drafts were dropped with P-07).
   - Each item has: kind (`proposal`, `ask`, `dupe`), code (`DUPE:TASK-…:TASK-…` for a pair), title, why, effect,
     provenance and source, date, and whether it is batch-acceptable or a door. A kind filter keeps the whole queue's
     counts; an unknown kind is a `validation` error.
@@ -701,13 +701,16 @@ registered by it ([`11`](11-extensions.md) §3). The rest are Core.
 `Area` and `DocLink` stay in the Core, because more than one extension uses them (N-01). `MemorySetup` stays in the
 Core too, because the Core's router and `Outbound::Policy` read it; `hindsight` sets it up through Core commands.
 
-The Core adds two models:
+The Core adds these models:
 
 - `Extension`: name, kind (`official`, `declarative`, `native_local`), source, version, pinned commit and content
   digest, enabled, the saved state used across updates, and the last error.
 - `ExtensionRecord`: a declarative extension's record. It has the extension, a code from the extension's prefix, a
   schema version, a JSON document validated against the schema, and links to other records by code. It records
   events like any model.
+- `Conversation` and `ConversationTurn` (P-08, P5-05): the /ask sessions, in the tables `conversations` and
+  `conversation_turns`. spec/05 §4 and the P5-05 row are their spec: the owner reopens, renames and deletes a
+  session; an agent may only continue one (P-15); events about a conversation carry no question or answer text.
 
 ## 8. Queries (P1-18)
 

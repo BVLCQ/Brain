@@ -30,7 +30,7 @@ the owner's machine
 └────────────────────────────────────────────────────────────────────────────┘
          │ only through Outbound, per door, logged
          ▼
-   GitHub issues · LLM, embedding and decider providers (if consented) · extension hosts (if consented)
+   LLM, embedding and decider providers (if consented) · extension hosts (if consented)
    (never Google: the agent reaches it with its own connector, one door run at a time; ADR-0007)
 ```
 
