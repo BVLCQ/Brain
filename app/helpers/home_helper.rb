@@ -36,9 +36,18 @@ module HomeHelper
       aria: { valuenow: goal.pct || 0, valuemin: 0, valuemax: 100, label: t("home.goals.progress", goal: goal.title) }
   end
 
+  # A block an extension adds to Início (P2-12), in the Core's card. One whose template fails is reported and left out:
+  # Início is the daily loop, and one extension never breaks it.
+  def home_block(block)
+    render "home/block", block:
+  rescue ActionView::Template::Error => error
+    Rails.error.report(error.cause || error, handled: true, context: { extension: block.extension, home_block: block.key })
+    nil
+  end
+
   # The page of an area of the nav registry (lib/nav.rb).
   def home_area_path(key)
-    Nav.entries.find { it.key == key }.path
+    Nav.core_path(key)
   end
 
   # Tarefas, filtered by the number's own KPI (E-20: the full strip lives there, as filters).

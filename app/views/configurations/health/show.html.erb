@@ -13,7 +13,7 @@
           <li class="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-line-soft py-3 first:border-t-0" data-check="<%= finding.check %>">
             <span class="pt-1.5"><%= settings_level_dot(finding.level) %></span>
             <div class="min-w-48 flex-1">
-              <p class="font-medium"><%= t(".checks.#{finding.check}") %></p>
+              <p class="font-medium"><%= finding.label || t(".checks.#{finding.check}") %></p>
               <p class="text-sm text-muted"><%= finding.cause %></p>
             </div>
             <%= settings_level_badge(finding.level) %>

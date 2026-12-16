@@ -8,8 +8,8 @@ class Brain::Extensions::RegistryTest < ActiveSupport::TestCase
   end
 
   test "names every point of spec/11 §3 and the event subscription" do
-    assert_equal %i[ record_type command nav_item record_tab home_block jump_action review_item_kind skill routine source_kind
-      door export_kind memory_provider health_check settings_panel wizard_step import_entry subscription ],
+    assert_equal %i[ record_type command nav_item page record_tab home_block jump_action review_item_kind skill routine
+      source_kind door export_kind memory_provider health_check settings_panel wizard_step import_entry subscription ],
       Brain::Extensions::Registry::POINTS
   end
 
@@ -19,13 +19,13 @@ class Brain::Extensions::RegistryTest < ActiveSupport::TestCase
     points.command "batches.bake", summary: "batches.commands.bake", kind: "fact", inverse: "batches.discard"
     points.nav_item :batches, label: "batches.nav.label", path: "/fornadas"
     points.subscribe "task_closed", to: "Batches::ClosedTaskWatcher"
-    points.health_check :oven, label: "batches.health.oven"
+    points.health_check :oven, label: "batches.health.oven", with: "Batches::OvenCheck"
 
     assert_equal [ [ "batches", "batch", { model: "Batches::Batch", prefix: "BATCH" } ] ], listed(:record_type)
     assert_equal [ "batches.bake" ], @registry.entries(:command).map(&:key)
     assert_equal({ summary: "batches.commands.bake", kind: "fact", gate: "none", inverse: "batches.discard", irreversible: nil },
       @registry.entries(:command).first.attributes)
-    assert_equal [ [ "batches", "batches", { label: "batches.nav.label", path: "/fornadas" } ] ], listed(:nav_item)
+    assert_equal [ [ "batches", "batches", { label: "batches.nav.label", path: "/fornadas", section: :more } ] ], listed(:nav_item)
     assert_equal [ "task_closed" ], @registry.entries(:subscription).map { it.attributes[:action] }
     assert_equal [ "oven" ], @registry.entries(:health_check).map(&:key)
     assert_equal({ "BATCH" => 4 }, @registry.code_widths)

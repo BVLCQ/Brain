@@ -2,7 +2,16 @@
 # where it opens, and the queue filtered by kind.
 module ReviewsHelper
   def review_kind(item)
-    t(item.kind, scope: "reviews.kinds")
+    item.label || t(item.kind, scope: "reviews.kinds")
+  end
+
+  # A filter chip's name: the Core's kinds in their plural, an extension's by its label, capitalised like them.
+  def review_filter_name(kind)
+    if ReviewQueue::KINDS.include?(kind)
+      t(kind, scope: "reviews.index.filter_names")
+    else
+      t(Brain::Extensions.registry.entries(:review_item_kind).find { it.key == kind }.attributes[:label]).upcase_first
+    end
   end
 
   # The kind chip's colour, as the owner's pick A of `revisao` draws it: a door in info, a question in warning, the
@@ -34,9 +43,9 @@ module ReviewsHelper
     reviews_path(tipo: filter, item: item.code)
   end
 
-  # The queue filtered by a kind, or the whole queue.
-  def review_filter_path(kind)
-    reviews_path(tipo: kind && ReviewQueue::FILTERS.fetch(kind))
+  # The queue filtered by a kind, or the whole queue; `filters` has the extensions' kinds too (ReviewQueue#filters).
+  def review_filter_path(kind, filters = ReviewQueue::FILTERS)
+    reviews_path(tipo: kind && filters.fetch(kind))
   end
 
   def reviews_purpose(total)

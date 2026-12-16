@@ -13,6 +13,9 @@
   <% GoalsController::TABS.each do |tab| %>
     <%= settings_tab_link t(tab, scope: "planning.goal.tabs"), planning_goal_tab_path(@goal, tab), active: @tab == tab %>
   <% end %>
+  <% @extension_tabs.each do |tab| %>
+    <%= settings_tab_link t(tab.attributes[:label]), planning_goal_tab_path(@goal, tab.key), active: @tab == tab.key %>
+  <% end %>
 </div>
 
 <div data-goal-tab="<%= @tab %>">
@@ -28,5 +31,9 @@
     </div>
   <% when "exportar" %>
     <%= render "goals/export", goal: @goal %>
+  <% else %>
+    <%= tag.div data: { record_tab: "#{@extension_tab.extension}.#{@extension_tab.key}" } do %>
+      <%= render template: @extension_tab.attributes[:template], locals: { code: @goal.code, tab: @extension_model } %>
+    <% end %>
   <% end %>
 </div>

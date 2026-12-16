@@ -109,7 +109,9 @@ The engines load before boot, as a gem's would. Then, on boot and on every code 
 and calls `register_points` with the registry of points (§3) for that extension. An official extension that breaks a
 rule stops the boot. The public API is `Brain::Extensions`: the points, `Brain::Extensions::Record` (the base of a
 record type, with codes and events), `Brain::Extensions::Event` (the frozen copy of an event a subscriber receives),
-`Brain::Extensions::MemoryProvider` (the memory contract, its `Recollection`, `Document` and `Unavailable`), `Brain::Extensions::ImportRecord`
+`Brain::Extensions::MemoryProvider` (the memory contract, its `Recollection`, `Document` and `Unavailable`),
+`Brain::Extensions::ReviewItem` and `Brain::Extensions::HealthFinding` (what a review item kind and a health check
+answer), `Brain::Extensions::ImportRecord`
 (the frozen Brain 2 record an import entry receives), `Brain::Extensions.request` (the extension's one way to a
 host) and `Brain::Extensions::Refused`. An extension reads the Core
 through it too: `Brain::Extensions.on?` (whether an extension is on), `Brain::Extensions.find_record` (another
@@ -128,7 +130,29 @@ rules of its point:
   another extension holds it (R13);
 - a command has a `<area>.<verb>` name, a locale key for its summary, a kind (`read`, or one of ADR-0003's classes)
   and a gate kind; a command that writes declares its `inverse`, or why it is `irreversible` (R11);
-- a nav item has a locale key for its label and a path inside the app;
+- a nav item has a locale key for its label, a path inside the app that the Core does not hold, and its section: Mais
+  by default, or the numbered areas. It never declares a number key. `lib/nav.rb` gives each extension page the next
+  free key of `8`, `9` and `0` in the order the extensions were turned on, read from their switches; a page keeps its
+  key while others go off, and gets none while all three are taken. Portfólio's page, under the key `portfolio`,
+  takes `5`. A key the owner set wins, is never handed out as a default, and never moves (O-09; the Atalhos editor is
+  P3-13);
+- the interface's other points (P2-12) name what the Core places: a locale key for each label (never one ending in
+  `html`, whose value would print unescaped), a template of the extension's own views (`<name>/…`), and, when the
+  template shows data, a class of the extension's own (`with:`) that the Core calls. The Core draws the frame from
+  its own components (the page header with the one h1, a block's card and title, a tab's link, the settings menu), so
+  the extension adds only what goes inside (R10). Each is shown only while its extension is on, in the order the
+  extensions were turned on (`Brain::Extensions.slots`):
+
+  | Point | What it takes | Where the Core shows it |
+  |---|---|---|
+  | page | `path` (no Core address, no other extension's), `title`, `template`, `with` | in the shell at `path`, and a record at `path/<code>` when `with` answers it (a code it does not know is a 404); a turned-off extension's pages are no page. The route matches the registry in memory without a query, so the owner guard runs first, and the page answers 404 after it while the extension is off |
+  | record tab | `on` (a Core record page with tabs: `GOAL`), `label`, `template`, `with` | after the record page's own tabs; a Core tab's name is never taken |
+  | Início block | `label`, `template`, `with` | Início's right column, after the goals (pick A of `inicio`); a `with` that answers nil, a `with` that fails and a template that fails each leave it out, the failures reported |
+  | ⌘K action | `label`, `path` | last in the jump menu's list (pick B of `jump`) |
+  | review item kind | `label`, `filter` (no Core kind's or filter's), `items` | Revisão and Precisa de você, after the Core's kinds, in the one anatomy; its `items` answers `Brain::Extensions::ReviewItem`s (texts as strings, the day a `Date`, each code of one of the extension's own record types), never batch-accepted; a kind that fails, or answers anything else, leaves the queue without its items |
+  | settings panel | `label`, `path` (one section right under `/configuracoes`, none of the Core's, nor Atalhos or Extensões, still to come), `template`, `with` | after Configurações' own sections; routed like a page |
+  | health check | `label`, `with` | Saúde, after the Core's checks; `with` answers a `Brain::Extensions::HealthFinding` (`ok`, `aviso` or `erro`, and its cause), and one that fails is an `erro` |
+  | wizard step | `label`, `template` | the setup wizard (P8-04) |
 - an event subscription names a class of the extension's own, called with the event once its change commits; a
   failing subscriber is reported and never undoes the Core's write.
 - a memory provider names a class of the extension's own that answers `recall(question, bank:, limit:)` with

@@ -17,6 +17,9 @@ class Cockpit
   GoalTile = Data.define(:id, :title, :horizon, :pct, :health, :health_label, :health_reason, :next)
   # The deliverable a goal tile points to: the one late the longest, or else the next one due.
   NextDeliverable = Data.define(:id, :title, :due, :overdue_days)
+  # A block an extension that is on adds to Início (spec/11 §3, P2-12): its title, its template, and what its `with`
+  # answered for it.
+  Block = Data.define(:key, :extension, :label, :template, :model)
 
   # Minhas abertas (the owner's open tasks, parked ones included, as Brain 2 counts them), Atrasadas, and Me devem: the
   # open tasks on the waiting list, whoever owns them.
@@ -26,6 +29,21 @@ class Cockpit
 
   def number_label(key)
     I18n.t(key, scope: "cockpit.numbers")
+  end
+
+  # The extensions' blocks, in the order they were turned on (P2-12). A block whose `with` answers nil has nothing to
+  # show, and one that fails is reported and left out: Início is the daily loop, and one extension never breaks it.
+  def blocks
+    Brain::Extensions.slots(:home_block).filter_map do |entry|
+      with = entry.attributes[:with]&.constantize
+      model = with&.call
+      if with.nil? || model
+        Block.new(key: entry.key, extension: entry.extension, label: entry.attributes[:label], template: entry.attributes[:template], model:)
+      end
+    rescue StandardError => error
+      Rails.error.report(error, handled: true, context: { extension: entry.extension, home_block: entry.key })
+      nil
+    end
   end
 
   # The review queue's top five; the first one opens in full, with its gate (E-08).

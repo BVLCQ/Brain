@@ -6,6 +6,7 @@ class ReviewsController < ApplicationController
     queue = ReviewQueue.new(kind: kind)
 
     @filter = params[:tipo].presence
+    @kinds, @filters = queue.kinds, queue.filters
     @counts = queue.counts
     @total = queue.total
     @entries = queue.entries
@@ -21,7 +22,7 @@ class ReviewsController < ApplicationController
     # The kind the address's `tipo` names; one it does not know is no page.
     def kind
       if params[:tipo].present?
-        ReviewQueue::FILTERS.key(params[:tipo]) || raise(ActiveRecord::RecordNotFound, "no review kind #{params[:tipo]}")
+        ReviewQueue.new.filters.key(params[:tipo]) || raise(ActiveRecord::RecordNotFound, "no review kind #{params[:tipo]}")
       end
     end
 end

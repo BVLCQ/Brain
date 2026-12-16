@@ -20,13 +20,13 @@
 <% else %>
   <div class="flex max-w-4xl flex-col gap-3">
     <nav class="flex flex-wrap gap-1" aria-label="<%= t(".filters") %>" data-review-filters>
-      <% [ nil, *ReviewQueue::KINDS ].each do |kind| %>
+      <% [ nil, *@kinds ].each do |kind| %>
         <% count = kind ? @counts[kind] : @total %>
-        <% active = @filter == (kind && ReviewQueue::FILTERS[kind]) %>
+        <% active = @filter == (kind && @filters[kind]) %>
         <% if count.positive? || active %>
-          <%= link_to review_filter_path(kind), class: class_names("btn btn-xs", active ? "btn-neutral" : "btn-soft"),
+          <%= link_to review_filter_path(kind, @filters), class: class_names("btn btn-xs", active ? "btn-neutral" : "btn-soft"),
             aria: { current: ("page" if active) }, data: { review_filter: kind || "all" } do %>
-            <%= kind ? t(kind, scope: "reviews.index.filter_names") : t(".all") %>
+            <%= kind ? review_filter_name(kind) : t(".all") %>
             <span class="opacity-70"><%= count %></span>
           <% end %>
         <% end %>

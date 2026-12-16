@@ -1,0 +1,51 @@
+# A page an extension registers (spec/11 §3, P2-12), at the address the owner opened: the page itself at its path, or
+# one of its records at `<path>/<code>` (spec/04 §4). The routes ask it, as a constraint after every Core route, against
+# the registry in memory, so routing never queries and the owner guard runs first (#221). Whether the extension is on
+# is the controller's question, after the guard: a turned-off extension's pages are no page (spec/04 §4), and its exact
+# codes wait for P3-14's "Ligar" page (O-05).
+class ExtensionPage
+  attr_reader :entry, :id
+
+  # The registered page at `path`, on or off, or nil.
+  def self.find(path)
+    Brain::Extensions.registry.entries(:page).each do |entry|
+      root = entry.attributes[:path]
+
+      if path == root
+        return new(entry, nil)
+      elsif path.start_with?("#{root}/") && (id = path.delete_prefix("#{root}/")).exclude?("/")
+        return new(entry, id)
+      end
+    end
+
+    nil
+  end
+
+  def self.matches?(request)
+    find(request.path).present?
+  end
+
+  def initialize(entry, id)
+    @entry, @id = entry, id
+  end
+
+  def on?
+    Brain::Extensions.on?(entry.extension)
+  end
+
+  def title
+    entry.attributes[:title]
+  end
+
+  def template
+    entry.attributes[:template]
+  end
+
+  # What the extension's `with` answers for the record's code, or for nil on the page itself; nil when a record's code
+  # names nothing, or when the page has no records.
+  def model
+    if (with = entry.attributes[:with])
+      with.constantize.call(id)
+    end
+  end
+end

@@ -50,6 +50,12 @@ Rails.application.routes.draw do
     resource :news, only: :show, path: "novidades", controller: "news"
     resource :appearance, only: :show, path: "aparencia", controller: "appearance"
     resource :instance, only: :show, path: "instancia", controller: "instance"
+
+    # The sections extensions register, after the Core's (spec/11 §3, P2-12). The constraint reads the registry in
+    # memory, so routing never queries; the controller answers 404, after the owner guard, while the extension is off.
+    get ":panel", to: "panels#show", as: :panel, constraints: ->(request) {
+      Brain::Extensions.registry.entries(:settings_panel).any? { it.attributes[:path] == "/configuracoes/#{request.path_parameters[:panel]}" }
+    }
   end
 
   # Revisão (spec/04 §4–5, E-09, D-09): the queue, filtered by kind (`?tipo=perguntas`), and each proposal and question at
@@ -84,6 +90,11 @@ Rails.application.routes.draw do
 
   resources :command_probes, only: %i[ index create ]
   match "/mcp", to: BrainMcp::Endpoint, via: :all
+
+  # The pages extensions register (spec/11 §3, P2-12), and their records at `<path>/<code>`. The constraint reads the
+  # registry in memory, never the database; the controller answers 404, after the owner guard, while the extension is
+  # off. Drawn last, so no Core route is ever shadowed.
+  get "*path", to: "extension_pages#show", as: :extension_page, format: false, constraints: ExtensionPage
 
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest

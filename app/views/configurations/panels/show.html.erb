@@ -1,0 +1,8 @@
+<%# An extension's section of Configurações (spec/11 §3): the Core's page header, then the extension's template, which
+    shows what its `with` answered as `panel`. %>
+<% title = t(@panel.attributes[:label]) %>
+<% content_for :title, title %>
+<%= render "layouts/shell/page_header", title: %>
+<div data-settings-panel="<%= @panel.extension %>">
+  <%= render template: @panel.attributes[:template], locals: { panel: @model } %>
+</div>

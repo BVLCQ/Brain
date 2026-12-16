@@ -128,3 +128,41 @@ class ShellMobileTest < MobileSystemTestCase
     assert_no_axe_violations
   end
 end
+
+# The shell's tests again with the test-only extension on (P2-12): its page joins the sidebar under Mais with its
+# number key, and the Core's areas keep theirs.
+class ShellWithExtensionTest < ShellTest
+  include TestExtension
+
+  setup do
+    turn_on_test_extension
+    visit "/"
+    assert_selector "h1", text: "Início"
+  end
+
+  test "lists the extension's page under Mais with the key 8" do
+    within "aside nav" do
+      assert_selector "a[href='/fornadas'] [data-nav-number]", text: "8"
+      Nav::CORE.select(&:number).each { assert_selector "a[href='#{it.path}'] [data-nav-number]", text: it.number }
+    end
+  end
+end
+
+class ShellMobileWithExtensionTest < ShellMobileTest
+  include TestExtension
+
+  setup do
+    turn_on_test_extension
+    visit "/"
+    assert_selector "h1", text: "Início"
+  end
+
+  test "lists the extension's page in the drawer with its key 8, which the phone does not show" do
+    click_button "Abrir o menu"
+
+    within "aside nav" do
+      assert_link "Fornadas", href: "/fornadas"
+      assert_selector "a[href='/fornadas'] [data-nav-number]", text: "8", visible: :hidden
+    end
+  end
+end

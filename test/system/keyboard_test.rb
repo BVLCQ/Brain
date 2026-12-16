@@ -19,7 +19,7 @@ class KeyboardTest < ApplicationSystemTestCase
 
   # 1. Every key has a visible control.
   test "gives every key a visible, enabled control of its own on every page" do
-    PAGES.each do |path|
+    self.class::PAGES.each do |path|
       visit path
       focus_page
       controls = keyed_controls
@@ -41,7 +41,7 @@ class KeyboardTest < ApplicationSystemTestCase
     assert_kind_of Hash, allowlist
     allowlist.each { |command, reason| assert reason.to_s.strip.present?, "#{command} is allowlisted with no reason" }
 
-    PAGES.each do |path|
+    self.class::PAGES.each do |path|
       visit path
       focus_page
       assert_empty unkeyed_commands(allowlist), "#{path}: command controls with no key and no allowlist entry"
@@ -120,7 +120,7 @@ class KeyboardTest < ApplicationSystemTestCase
 
   # 5. The cheat sheet equals the controls.
   test "lists in the cheat sheet exactly the keys of the page's controls" do
-    PAGES.each do |path|
+    self.class::PAGES.each do |path|
       visit path
       focus_page
       shortcuts = keyed_controls.map { it["keys"] }.sort
@@ -211,7 +211,7 @@ class KeyboardTest < ApplicationSystemTestCase
   test "walks the jump menu's results with the arrows and opens the chosen one" do
     open_jump
     within "dialog#jump" do
-      assert_selector "[role=option]", count: Nav.entries.size
+      assert_selector "[role=option]", count: jump_results_size
       assert_selector "[role=option][aria-selected=true]", text: "Início"
     end
 
@@ -249,7 +249,7 @@ class KeyboardTest < ApplicationSystemTestCase
       focus_page
 
       open_jump
-      within("dialog#jump") { assert_selector "[role=option]", count: Nav.entries.size }
+      within("dialog#jump") { assert_selector "[role=option]", count: jump_results_size }
       assert_no_axe_violations
       send_keys :escape
 
@@ -262,6 +262,11 @@ class KeyboardTest < ApplicationSystemTestCase
   private
     def keyboard
       page.driver.browser.action
+    end
+
+    # What the jump menu lists with nothing typed: the screens, then the extensions' actions (P2-12).
+    def jump_results_size
+      Nav.entries.size + Brain::Extensions.slots(:jump_action).size
     end
 
     # Keys go to the page the owner is in: a click on its title gives the window the focus, as a person's first click
@@ -387,5 +392,27 @@ class KeyboardMobileTest < MobileSystemTestCase
     click_button "Abrir o menu"
     within("aside") { click_button "Ir para…" }
     within("dialog#jump") { assert_selector "[role=option]", text: "Tarefas" }
+  end
+end
+
+# The five tests again with the test-only extension on (P2-12): its page and one of its records join the sweep, its
+# number key 8 is one more control, and its ⌘K action closes the jump menu's list.
+class KeyboardWithExtensionTest < KeyboardTest
+  include TestExtension
+
+  PAGES = [ *KeyboardTest::PAGES, "/fornadas", "/fornadas/BATCH-0001", "/configuracoes/fornadas" ].freeze
+
+  setup do
+    turn_on_test_extension
+    visit "/"
+    assert_selector "nav a[href='/fornadas'] [data-nav-number]", text: "8"
+    focus_page
+  end
+
+  test "opens the extension's page with its number key" do
+    press "8"
+
+    assert_selector "h1", text: "Fornadas"
+    assert_equal "/fornadas", current_path
   end
 end

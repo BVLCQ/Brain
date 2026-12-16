@@ -1,6 +1,6 @@
-# The frame around every page (spec/04 §3): the nav registry's entries with the page's own marked and Revisão's count,
-# the owner, one status per dependency (memória, agente) and the version. The controller builds it once per page, so
-# the layout never queries.
+# The frame around every page (spec/04 §3): the nav registry's entries (those of the extensions that are on among them,
+# P2-12) with the page's own marked and Revisão's count, the owner, one status per dependency (memória, agente) and the
+# version. The controller builds it once per page, so the layout never queries.
 class Shell
   # `state` picks the status's wording; `level` its dot (success, warning, neutral). `name` is data (an agent's name).
   Status = Data.define(:key, :state, :level, :name)
@@ -8,14 +8,15 @@ class Shell
   attr_reader :review_count, :owner, :statuses
 
   def initialize(path:)
-    @current = Nav.current(path)
+    @entries = Nav.entries
+    @current = Nav.current(path, entries: @entries)
     @review_count = ReviewQueue.new.total
     @owner = Person.find_by(owner: true) # nil before the owner's record exists (a fresh install); the foot omits it
     @statuses = [ memory_status, agent_status ]
   end
 
   def section(name)
-    Nav.section(name)
+    Nav.section(name, entries: @entries)
   end
 
   def current?(entry)

@@ -1,6 +1,7 @@
 module Batches
-  # A test-only extension (P1-05, P1-07): it registers a record type, two commands, a nav item, an event subscription
-  # and an import entry, through the public extension API only.
+  # A test-only extension (P1-05, P1-07, P2-12): it registers a record type, two commands, an event subscription and an
+  # import entry, and a mark on every point of the interface (a nav item and its page, a goal tab, an Início block, a ⌘K
+  # action, a Revisão kind, a settings panel, a health check and a wizard step), through the public extension API only.
   class Engine < ::Rails::Engine
     isolate_namespace Batches
 
@@ -9,6 +10,15 @@ module Batches
       ext.command "batches.bake", summary: "batches.commands.bake", kind: "fact", inverse: "batches.discard"
       ext.command "batches.discard", summary: "batches.commands.discard", kind: "owner_act", inverse: "batches.bake"
       ext.nav_item :batches, label: "batches.nav.label", path: "/fornadas"
+      ext.page :batches, path: "/fornadas", title: "batches.nav.label", template: "batches/pages/shelf", with: "Batches::Shelf"
+      ext.record_tab :fornadas, on: "GOAL", label: "batches.tab.label", template: "batches/tabs/goal", with: "Batches::Shelf"
+      ext.home_block :oven, label: "batches.home.label", template: "batches/home/oven", with: "Batches::Oven"
+      ext.jump_action :today, label: "batches.jump.today", path: "/fornadas/BATCH-0002"
+      ext.review_item_kind :batch, label: "batches.review.label", filter: "fornadas", items: "Batches::Waiting"
+      ext.settings_panel :batches, label: "batches.settings.label", path: "/configuracoes/fornadas",
+        template: "batches/settings/panel", with: "Batches::Oven"
+      ext.health_check :oven, label: "batches.health.label", with: "Batches::OvenCheck"
+      ext.wizard_step :batches, label: "batches.wizard.label", template: "batches/wizard/step"
       ext.subscribe "task_closed", to: "Batches::ClosedTaskWatcher"
       ext.import_entry :batches, to: "Batches::Importer", types: %w[ batch.baked ]
     end

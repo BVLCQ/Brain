@@ -1,7 +1,7 @@
 # What the jump menu finds (⌘K, E-04; the owner's pick B of `jump`): one list, ranked like Brain 2's search. A code in
 # any accepted form, legacy ones included (`A-0901`, `G91`; C-04), opens its record first; then the records and the
 # screens whose title has what was typed; then the records that have it only in their text. Each result says why it is
-# there. With nothing typed, the screens, in the sidebar's order.
+# there. With nothing typed, the screens, in the sidebar's order. The actions extensions register come last (P2-12).
 #
 #   JumpMenu.new("a-901").results.first   # => #<data Result kind: :task, code: "TASK-0901", path: "/tarefas/TASK-0901", reason: :exact_code …>
 class JumpMenu
@@ -26,19 +26,32 @@ class JumpMenu
 
   def results
     @results ||= if Folding.fold(@query).empty?
-      pages.map { page_result(it) }
+      [ *pages.map { page_result(it) }, *actions ]
     else
-      [ *exact_code, *by_title, *pages_by_title, *by_text ].uniq(&:path).first(LIMIT)
+      [ *exact_code, *by_title, *pages_by_title, *by_text ].uniq(&:path).first([ LIMIT - actions.size, 0 ].max) + actions
     end
   end
 
   private
     def pages
-      Nav.entries
+      @pages ||= Nav.entries
     end
 
     def page_result(entry, reason: nil)
       Result.new(kind: :page, code: nil, title: I18n.t(entry.label), path: entry.path, reason:)
+    end
+
+    # The ⌘K actions the extensions that are on register (spec/11 §3), last in the list (pick B of `jump`): with
+    # nothing typed all of them, otherwise those whose label has what was typed.
+    def actions
+      typed = Folding.fold(@query)
+
+      @actions ||= Brain::Extensions.slots(:jump_action).filter_map do |action|
+        title = I18n.t(action.attributes[:label])
+        if typed.empty? || Folding.fold(title).include?(typed)
+          Result.new(kind: :action, code: nil, title:, path: action.attributes[:path], reason: (:title unless typed.empty?))
+        end
+      end
     end
 
     def exact_code
@@ -89,7 +102,7 @@ class JumpMenu
       kind, area = KINDS.fetch(record.class.name)
       code = code_of(record)
 
-      Result.new(kind:, code:, title: title_of(record), path: "#{Nav.entries.find { it.key == area }.path}/#{code || record.to_param}", reason:)
+      Result.new(kind:, code:, title: title_of(record), path: "#{Nav.core_path(area)}/#{code || record.to_param}", reason:)
     end
 
     # An artifact is one document with its original (E-17), under the original's code; a person has a slug, not a code.

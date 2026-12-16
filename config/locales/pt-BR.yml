@@ -255,6 +255,7 @@ pt-BR:
       record_type: "tipo de registro"
       command: "comando"
       nav_item: "item do menu"
+      page: "página"
       record_tab: "aba de registro"
       home_block: "bloco do Início"
       jump_action: "ação do ⌘K"
@@ -285,6 +286,8 @@ pt-BR:
       command_invalid: "Extensão %{extension}: o comando '%{command}' é inválido."
       command_undo: "Extensão %{extension}: o comando '%{command}' precisa declarar como se desfaz, ou por que não se desfaz."
       nav_item_invalid: "Extensão %{extension}: o item do menu '%{key}' é inválido."
+      point_invalid: "Extensão %{extension}: %{point} '%{key}' é inválido."
+      path_taken: "Extensão %{extension}: o endereço %{path} já é do Core ou de outra extensão."
       subscription_invalid: "Extensão %{extension}: a inscrição em '%{action}' precisa de uma classe da própria extensão."
       brain_version: "Extensão %{extension}: pede o Brain %{range}, e este é o %{version}."
       dependency_missing: "Extensão %{extension}: precisa de %{dependency}, que não está instalada."
@@ -692,6 +695,8 @@ pt-BR:
         missing:
           one: "O arquivo de 1 original sumiu da pasta (renomeado ou movido à mão): %{originals}. Devolva-o ao lugar, com o mesmo nome."
           other: "Os arquivos de %{count} originais sumiram da pasta (renomeados ou movidos à mão): %{originals}. Devolva-os ao lugar, com os mesmos nomes."
+      extension:
+        failed: "A verificação da extensão %{extension} falhou ao rodar. Desligue-a e ligue de novo; se continuar, peça ao agente para corrigi-la."
   artifacts:
     refusals:
       already_written: "%{action}: fonte já processada: %{original} (idempotência — pulado)"
@@ -1486,6 +1491,7 @@ pt-BR:
         person: "pessoa"
         decision: "decisão"
         win: "conquista"
+        action: "ação"
       reasons:
         exact_code: "código exato"
         title: "no título"

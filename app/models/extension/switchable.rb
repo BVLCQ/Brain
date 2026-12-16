@@ -16,7 +16,26 @@ module Extension::Switchable
     scope :off, -> { where(enabled: false) }
   end
 
+  SWITCHES = %w[ extension_enabled extension_disabled extension_removed ].freeze
+
   class_methods do
+    # Every switch of every extension, oldest first, from the events: the extension's name and whether it went on. The
+    # nav registry reads the order the extensions were turned on from it (O-09).
+    def switches
+      Event.where(eventable_type: name, action: SWITCHES).order(:id).pluck(:action, :particulars).map do |action, particulars|
+        [ particulars["extension"], action == "extension_enabled" ]
+      end
+    end
+
+    # The names of the extensions that are on, in the order they were last turned on; one with no switch recorded (a
+    # row written on) comes after them, by name.
+    def turned_on
+      names = on.order(:name).pluck(:name)
+      last_on = switches.each_with_index.filter_map { |(extension, on), index| [ extension, index ] if on }.to_h
+
+      names.sort_by.with_index { |name, index| [ last_on[name] || Float::INFINITY, index ] }
+    end
+
     # The routines of the extensions that are on, in dependency order (spec/11 §5.7): pairs of the extension's name and
     # its routine.
     def routines

@@ -50,21 +50,93 @@ class NavTest < ActiveSupport::TestCase
     assert_equal numbers.uniq, numbers
   end
 
-  test "adds an extension's entry after the Core's own" do
-    batches = Nav::Entry.new(key: "fornadas", label: "batches.nav.label", path: "/fornadas", number: "8", section: :main)
-
-    entries = Nav.entries(extensions: [ batches ])
-
-    assert_equal "fornadas", entries.select { it.section == :main }.last.key
-    assert_equal Nav::CORE, entries - [ batches ]
+  test "gives extension pages only keys no Core page holds, and Portfólio its 5" do
+    assert_equal %w[ 8 9 0 ], Nav::EXTENSION_NUMBERS
+    assert_empty Nav::EXTENSION_NUMBERS & Nav::CORE.filter_map(&:number)
+    assert_equal({ "portfolio" => "5" }, Nav::RESERVED_NUMBERS)
   end
 
-  test "refuses an extension entry that takes a Core key or number key" do
-    [ { key: "inicio", number: "8" }, { key: "fornadas", number: "3" } ].each do |taken|
-      entry = Nav::Entry.new(label: "batches.nav.label", path: "/fornadas", section: :main, **taken)
+  # O-09: each extension page takes the next free key of 8, 9 and 0, in the order the extensions were turned on.
+  test "gives extension pages 8, 9 and 0 in the order their extensions were turned on, and none past the third" do
+    pages = { "padaria" => %w[ fornadas ], "confeitaria" => %w[ bolos tortas ], "cafe" => %w[ cafes ] }
+    switches = [ [ "confeitaria", true ], [ "padaria", true ], [ "cafe", true ] ]
 
-      assert_raises(ArgumentError, taken.inspect) { Nav.entries(extensions: [ entry ]) }
+    assert_equal({ "bolos" => "8", "tortas" => "9", "fornadas" => "0" },
+      Nav.default_numbers(pages, switches:, on: %w[ confeitaria padaria cafe ]))
+  end
+
+  test "keeps a page's key while another extension goes off, and gives the freed key to the next turned on" do
+    pages = { "padaria" => %w[ fornadas ], "confeitaria" => %w[ bolos ], "cafe" => %w[ cafes ], "sorveteria" => %w[ sorvetes ] }
+    switches = [ [ "padaria", true ], [ "confeitaria", true ], [ "padaria", false ] ]
+
+    assert_equal({ "bolos" => "9" }, Nav.default_numbers(pages, switches:, on: %w[ confeitaria ]))
+
+    switches += [ [ "cafe", true ], [ "padaria", true ], [ "sorveteria", true ] ]
+    assert_equal({ "bolos" => "9", "cafes" => "8", "fornadas" => "0" },
+      Nav.default_numbers(pages, switches:, on: %w[ confeitaria cafe padaria sorveteria ]))
+  end
+
+  test "gives a waiting page the key that frees, and a page with no switch recorded what is free" do
+    pages = { "a" => %w[ a ], "b" => %w[ b ], "c" => %w[ c ], "d" => %w[ d ], "e" => %w[ e ] }
+    switches = [ [ "a", true ], [ "b", true ], [ "c", true ], [ "d", true ], [ "b", false ] ]
+
+    assert_equal({ "a" => "8", "c" => "0", "d" => "9" }, Nav.default_numbers(pages, switches:, on: %w[ a c d ]))
+    assert_equal({ "a" => "8", "c" => "0", "d" => "9" }, Nav.default_numbers(pages, switches:, on: %w[ a c d e ]))
+    assert_equal({ "e" => "8" }, Nav.default_numbers(pages, switches: [], on: %w[ e ]))
+  end
+
+  test "lets a waiting page take a freed key at once, so an extension turned on later never takes it" do
+    pages = { "a" => %w[ a ], "b" => %w[ b ], "c" => %w[ c ], "d" => %w[ d ], "e" => %w[ e ] }
+    switches = [ [ "a", true ], [ "b", true ], [ "c", true ], [ "d", true ], [ "b", false ], [ "e", true ] ]
+
+    assert_equal({ "a" => "8", "c" => "0", "d" => "9" }, Nav.default_numbers(pages, switches:, on: %w[ a c d e ]))
+
+    switches += [ [ "a", false ], [ "b", true ] ]
+    assert_equal({ "c" => "0", "d" => "9", "e" => "8" }, Nav.default_numbers(pages, switches:, on: %w[ c d e b ]))
+  end
+
+  test "gives Portfólio its 5, outside the extension keys" do
+    pages = { "opportunities" => %w[ portfolio ], "padaria" => %w[ fornadas ] }
+
+    assert_equal({ "portfolio" => "5", "fornadas" => "8" },
+      Nav.default_numbers(pages, switches: [ [ "opportunities", true ], [ "padaria", true ] ], on: %w[ opportunities padaria ]))
+  end
+
+  test "never hands out a key the owner set, and gives no default to a page whose key he set" do
+    pages = { "padaria" => %w[ fornadas ], "confeitaria" => %w[ bolos ] }
+    switches = [ [ "padaria", true ], [ "confeitaria", true ] ]
+
+    assert_equal({ "bolos" => "9" }, Nav.default_numbers(pages, switches:, on: %w[ padaria confeitaria ],
+      owner_keys: { "fornadas" => "0", "decisoes" => "8" }))
+  end
+
+  test "lets the owner's key win over a Core default, and clear any key" do
+    entries = Nav.entries(owner_keys: { "decisoes" => "2", "pessoas" => nil })
+
+    assert_equal "2", entries.find { it.key == "decisoes" }.number
+    assert_nil entries.find { it.key == "tarefas" }.number
+    assert_equal "2", entries.find { it.key == "tarefas" }.default
+    assert_nil entries.find { it.key == "pessoas" }.number
+    numbers = entries.filter_map(&:number)
+    assert_equal numbers.uniq, numbers
+  end
+
+  test "holds as the Core's every address the app routes, and draws the extensions' pages last" do
+    routes = Rails.application.routes.routes.reject { it.name.in?(%w[ extension_page settings_panel ]) }
+    roots = routes.filter_map { it.path.spec.to_s[%r{\A/([^/(.:*]+)}, 1] }.uniq
+
+    assert_includes roots, "tarefas"
+    roots.each { assert Nav.core_path?("/#{it}"), "/#{it} is routed by the Core but not in Nav::CORE_ROOTS" }
+
+    app = Rails.application.routes.routes.select { it.defaults[:controller] && !it.defaults[:controller].start_with?("rails/", "active_storage/", "turbo/", "action_mailbox/") }
+    assert_equal "extension_page", app.last.name
+  end
+
+  test "knows the Core's addresses, which no extension page takes" do
+    %w[ / /tarefas /tarefas/TASK-0901 /revisao /atividade/hoje /ir-para /configuracoes/fornadas /dev/session ].each do |path|
+      assert Nav.core_path?(path), path
     end
+    %w[ /fornadas /fornadas/BATCH-0001 /tarefasx /foco ].each { assert_not Nav.core_path?(it), it }
   end
 
   test "marks the entry the path is under, and only it" do

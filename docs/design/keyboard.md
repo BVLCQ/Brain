@@ -61,7 +61,7 @@ Consequences:
 | Key | Action |
 |---|---|
 | ⌘K (Ctrl+K outside macOS) | jump menu: go to a screen, open a record by code or title, run an action (E-04). **Not** J or ⌘J. |
-| `1`–`7` | areas, by default: 1 Início · 2 Tarefas · 3 Revisão · 4 Planejamento · 5 Portfólio · 6 Documentos · 7 Pessoas (E-05). Every page's number is a default the owner can change (O-09); `8`, `9` and `0` go to extension pages by default, as `QUESTIONS.md` reads Q-21 (the owner accepted this on 2026-12-15, P-06) |
+| `1`–`7` | areas, by default: 1 Início · 2 Tarefas · 3 Revisão · 4 Planejamento · 5 Portfólio · 6 Documentos · 7 Pessoas (E-05). Every page's number is a default the owner can change (O-09); `8`, `9` and `0` go to extension pages by default, as `QUESTIONS.md` reads Q-21 (the owner accepted this on 2026-12-15, P-06): the next free one, in the order the extensions were turned on; a page keeps its key while others go off, and none is left once all three are taken; a key the owner set wins and never moves (`lib/nav.rb`, P2-12) |
 | `?` | cheat sheet |
 | `` ` `` | activity drawer |
 | `n` | the page's "new" (Início: nota rápida; Tarefas: nova tarefa; Decisões: nova decisão…) |

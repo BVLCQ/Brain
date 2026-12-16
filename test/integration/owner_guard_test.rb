@@ -6,7 +6,10 @@ require "test_helper"
 # `forbidden_presence` before it reads anything. A route added later with no entry here fails the sweep until someone
 # decides which it is.
 class OwnerGuardTest < ActionDispatch::IntegrationTest
-  include QueryCounting
+  include QueryCounting, TestExtension
+
+  # The test-only extension is on, so its page and settings panel are owner pages to sweep too (P2-12).
+  setup :turn_on_test_extension
 
   # The command layer's JSON face (ADR-0002): the CLI's and /mcp's routes, which check the token's scopes themselves.
   AGENT_FACES = %w[ command_probes#index command_probes#create ].freeze
@@ -26,7 +29,9 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "win" => { id: "WIN-0901" },
     "document" => { id: "SRC-0901" },
     "document_reveal" => { document_id: "SRC-0901" },
-    "document_download" => { document_id: "SRC-0901" }
+    "document_download" => { document_id: "SRC-0901" },
+    "extension_page" => { path: "fornadas" },
+    "settings_panel" => { panel: "fornadas" }
   }.freeze
 
   # Every token an agent may hold (spec/01 §8): read, write, relaying approvals, and an Auto-sync run's. A token carries

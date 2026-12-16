@@ -1,6 +1,7 @@
 <%# Início, the owner's pick A of `inicio` ("Cockpit em duas colunas", E-08): Seu dia and Precisa de você on the left,
     where the eye starts; the three numbers (E-20), today and the next 7 days, recent wins, the goals and what the agent
-    did alone on the right, to check at a glance. One column below lg. Read-only until P3-08 wires the inline answers. %>
+    did alone on the right, to check at a glance; the extensions' blocks join the right column after the goals, where
+    pick A draws Foco da semana. One column below lg. Read-only until P3-08 wires the inline answers. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose", day: day_label(Current.today)) %>
 <%= render "home/shift_hint" %>
@@ -16,6 +17,9 @@
     <%= render "home/agenda", agenda: @agenda %>
     <%= render "home/wins", wins: @wins %>
     <%= render "home/goals", goals: @goals %>
+    <% @blocks.each do |block| %>
+      <%= home_block(block) %>
+    <% end %>
     <%= link_to Nav::DONE_ALONE_PATH, class: "link link-hover flex items-center gap-2 text-sm", data: { done_alone: @done_alone } do %>
       <span class="status status-info" aria-hidden="true"></span>
       <%= t("home.done_alone", count: @done_alone) %>

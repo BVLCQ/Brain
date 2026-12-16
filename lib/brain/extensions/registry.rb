@@ -5,8 +5,8 @@ module Brain
     # (Brain::Extensions.import) and, as each subsystem lands, its own slot. A key is taken once per point, whoever took
     # it first: two extensions never share a command, a nav item or a record type.
     class Registry
-      POINTS = %i[ record_type command nav_item record_tab home_block jump_action review_item_kind skill routine source_kind
-        door export_kind memory_provider health_check settings_panel wizard_step import_entry subscription ].freeze
+      POINTS = %i[ record_type command nav_item page record_tab home_block jump_action review_item_kind skill routine
+        source_kind door export_kind memory_provider health_check settings_panel wizard_step import_entry subscription ].freeze
 
       # Extension codes are padded like the Core's long ones (`OPP-0012`).
       CODE_WIDTH = 4
@@ -49,6 +49,16 @@ module Brain
         end
 
         Entry.new(point:, extension:, key:, attributes: attributes.freeze).tap { entries(point) << it }
+      end
+
+      # The folders of the extensions' own views that the app does not already read, as resolvers built once: the Core
+      # renders an extension's templates (P2-12), and an engine loaded after boot (a test-only extension) is not on the
+      # app's view paths.
+      def view_resolvers
+        @view_resolvers ||= begin
+          known = ActionController::Base.view_paths.map(&:to_s)
+          @engines.values.flat_map { it.paths["app/views"].existent }.uniq.excluding(known).map { ActionView::FileSystemResolver.new(it) }
+        end
       end
 
       # A command of the catalog by its name, whoever registered it.

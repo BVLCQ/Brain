@@ -2,12 +2,32 @@ module Brain
   module Extensions
     # The registry of points as one extension sees it: its engine's `register_points(ext)` receives one, and each call
     # registers under that extension's name, with the rules the point inherits (spec/11 §3). The points other phases
-    # build (skills, doors, health checks…) are open slots for now; each phase adds its rules when it lands.
+    # build (skills, doors, routines…) are open slots for now; each phase adds its rules when it lands.
+    #
+    # The interface's points (P2-12) take what the Core needs to place them: a locale key for each label, a template of
+    # the extension's own views (`batches/pages/fornadas`), and, when the template shows data, a class of the
+    # extension's own (`with:`) the Core calls for it. The Core draws the frame (the page header and its one h1, a
+    # block's card and title, a tab's link) from its own components, so an extension adds only what goes inside (R10).
     class Points
       PREFIX = /\A[A-Z]{2,10}\z/
       COMMAND = /\A[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+\z/
-      LOCALE_KEY = /\A[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+\z/
+      # A key ending in `html` would print its value unescaped, so none is taken (R10).
+      LOCALE_KEY = /\A[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+(?<![._]html)\z/
       PATH = %r{\A(?:/[a-z0-9_-]+)+\z}
+      # Where an action goes may name a record's code (`/fornadas/BATCH-0002`).
+      ACTION_PATH = %r{\A(?:/[A-Za-z0-9_-]+(?:\.[0-9]+)*)+\z}
+      TEMPLATE = %r{\A[a-z][a-z0-9_]*(?:/[a-z0-9_]+)+\z}
+      FILTER = /\A[a-z][a-z0-9-]*\z/
+
+      # Where a nav item sits: the numbered areas, or Mais (spec/04 §3). Both get a number key by default (O-09).
+      SECTIONS = %w[ main more ].freeze
+
+      # The Core's record pages that show tabs, by code prefix: a goal's page (pick B of `goal`). Each tabbed record page
+      # the Core adds joins here.
+      TABBED_RECORDS = %w[ GOAL ].freeze
+
+      # Configurações' own address, under which every settings panel sits (spec/04 §4).
+      SETTINGS_ROOT = "/configuracoes"
       CONSTANT = /\A[A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*\z/
       IMPORT_TYPE = /\A[a-z_]+\.[a-z_]+\z/
 
@@ -49,13 +69,111 @@ module Brain
         register :command, name, summary:, kind:, gate:, inverse:, irreversible:
       end
 
-      # An entry in the nav registry: a locale key for its label, and a path inside the app.
-      def nav_item(key, label:, path:)
-        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && PATH.match?(path.to_s)
+      # An entry in the nav registry (lib/nav.rb): a locale key for its label, a path inside the app the Core does not
+      # hold, and its section, Mais unless it is one of the numbered areas. The registry gives it its number key (O-09);
+      # an extension never declares one (Q-21 D).
+      def nav_item(key, label:, path:, section: "more")
+        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && PATH.match?(path.to_s) &&
+            SECTIONS.include?(section.to_s) && Nav::CORE.none? { it.key == key.to_s }
           refuse :nav_item_invalid, field: "nav_item", key: key.to_s
         end
+        refuse_core_path path
 
-        register :nav_item, key.to_s, label:, path:
+        register :nav_item, key.to_s, label:, path:, section: section.to_sym
+      end
+
+      # A page inside the shell at `path`, and its records at `path/<code>` (spec/04 §4). The Core serves it while the
+      # extension is on, with the page header titled by `title`, and renders `template` with `page:`, what `with`
+      # answers for the record's code, or for nil on the page itself; with no `with`, the page has no records.
+      def page(key, path:, title:, template:, with: nil)
+        unless Manifest::KEY.match?(key.to_s) && PATH.match?(path.to_s) && LOCALE_KEY.match?(title.to_s) &&
+            own_template?(template) && (with.nil? || own_class?(with))
+          refuse :point_invalid, field: "page", key: key.to_s, point: point_name(:page)
+        end
+        refuse_core_path path
+        refuse :path_taken, field: "page", path: path.to_s if @registry.entries(:page).any? { it.attributes[:path] == path }
+
+        register :page, key.to_s, path:, title:, template:, with: with&.to_s
+      end
+
+      # A tab on a Core record's page, named by the record's code prefix (`GOAL`). The Core links it after its own tabs
+      # and renders `template` with `code:`, the record's code, and `tab:`, what `with` answers for that code.
+      def record_tab(key, on:, label:, template:, with: nil)
+        unless Manifest::KEY.match?(key.to_s) && TABBED_RECORDS.include?(on.to_s) && LOCALE_KEY.match?(label.to_s) &&
+            own_template?(template) && (with.nil? || own_class?(with))
+          refuse :point_invalid, field: "record_tab", key: key.to_s, point: point_name(:record_tab)
+        end
+
+        register :record_tab, key.to_s, on: on.to_s, label:, template:, with: with&.to_s
+      end
+
+      # A block on Início (E-08), in the right column after the goals (pick A of `inicio`, where the prototype draws Foco
+      # da semana). The Core draws its card and title and renders `template` with `block:`, what `with` answers; a
+      # block whose `with` answers nil has nothing to show and stays out.
+      def home_block(key, label:, template:, with: nil)
+        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && own_template?(template) &&
+            (with.nil? || own_class?(with))
+          refuse :point_invalid, field: "home_block", key: key.to_s, point: point_name(:home_block)
+        end
+
+        register :home_block, key.to_s, label:, template:, with: with&.to_s
+      end
+
+      # An action in the jump menu (⌘K, E-04): its label and where it goes. Actions come last in the one ranked list
+      # (pick B of `jump`).
+      def jump_action(key, label:, path:)
+        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && ACTION_PATH.match?(path.to_s)
+          refuse :point_invalid, field: "jump_action", key: key.to_s, point: point_name(:jump_action)
+        end
+
+        register :jump_action, key.to_s, label:, path:
+      end
+
+      # A kind of item in Revisão (E-09): its label, the word that filters the queue by it (`?tipo=fornadas`), and a
+      # class of the extension's own whose `call` answers its waiting items as ReviewItems, in the queue's one anatomy.
+      # Its items are never batch-accepted (D-08), and a door's shows its exact payload.
+      def review_item_kind(key, label:, filter:, items:)
+        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && FILTER.match?(filter.to_s) && own_class?(items) &&
+            ::ReviewQueue::KINDS.exclude?(key.to_s) && ::ReviewQueue::FILTERS.values.exclude?(filter.to_s) &&
+            @registry.entries(:review_item_kind).none? { it.attributes[:filter] == filter.to_s }
+          refuse :point_invalid, field: "review_item_kind", key: key.to_s, point: point_name(:review_item_kind)
+        end
+
+        register :review_item_kind, key.to_s, label:, filter: filter.to_s, items: items.to_s
+      end
+
+      # A section of Configurações, after the Core's own (B-12), at its own address under /configuracoes. The Core draws
+      # the settings menu and the page header, and renders `template` with `panel:`, what `with` answers.
+      def settings_panel(key, label:, path:, template:, with: nil)
+        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && own_template?(template) &&
+            (with.nil? || own_class?(with)) && settings_path?(path)
+          refuse :point_invalid, field: "settings_panel", key: key.to_s, point: point_name(:settings_panel)
+        end
+        if @registry.entries(:settings_panel).any? { it.attributes[:path] == path }
+          refuse :path_taken, field: "settings_panel", path: path.to_s
+        end
+
+        register :settings_panel, key.to_s, label:, path:, template:, with: with&.to_s
+      end
+
+      # A row on Saúde (B-07): its label, and a class of the extension's own whose `call` answers a HealthFinding, its
+      # level and its cause in plain words (L-07).
+      def health_check(key, label:, with:)
+        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && own_class?(with)
+          refuse :point_invalid, field: "health_check", key: key.to_s, point: point_name(:health_check)
+        end
+
+        register :health_check, key.to_s, label:, with: with.to_s
+      end
+
+      # A step of the setup wizard (N-09, B-13): its label and its template. The wizard shows the steps of the
+      # extensions the owner chose, in the order they were turned on (P8-04).
+      def wizard_step(key, label:, template:)
+        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && own_template?(template)
+          refuse :point_invalid, field: "wizard_step", key: key.to_s, point: point_name(:wizard_step)
+        end
+
+        register :wizard_step, key.to_s, label:, template:
       end
 
       # Hears the Core's events with this action (spec/11 §5.3). The handler is a class of the extension's own, called
@@ -89,7 +207,8 @@ module Brain
         register :import_entry, key.to_s, to: to.to_s, types: types.map { -it }.freeze
       end
 
-      (Registry::POINTS - %i[ record_type command nav_item subscription memory_provider import_entry ]).each do |point|
+      (Registry::POINTS - %i[ record_type command nav_item page record_tab home_block jump_action review_item_kind
+        settings_panel health_check wizard_step subscription memory_provider import_entry ]).each do |point|
         define_method(point) { |key, **attributes| register(point, key.to_s, **attributes) }
       end
 
@@ -101,6 +220,27 @@ module Brain
 
         def namespace
           manifest.name.camelize
+        end
+
+        # A template of the extension's own views, under its own folder.
+        def own_template?(template)
+          TEMPLATE.match?(template.to_s) && template.to_s.start_with?("#{manifest.name}/")
+        end
+
+        # One section's address right under /configuracoes, none of the Core's own.
+        def settings_path?(path)
+          PATH.match?(path.to_s) && path.to_s.start_with?("#{SETTINGS_ROOT}/") && path.to_s.count("/") == 2 &&
+            Nav::SETTINGS.none? { it.path == path.to_s } && Nav::PLANNED_SETTINGS.exclude?(path.to_s)
+        end
+
+        # A page or a nav item never takes an address the Core serves: an area of the nav registry, its records, or the
+        # Core's other pages (Nav.core_path?).
+        def refuse_core_path(path)
+          refuse :path_taken, field: "path", path: path.to_s if Nav.core_path?(path.to_s)
+        end
+
+        def point_name(point)
+          I18n.t(point, scope: "extensions.points")
         end
 
         def import_types?(types)

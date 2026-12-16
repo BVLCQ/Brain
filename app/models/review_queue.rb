@@ -1,18 +1,25 @@
 # Everything waiting for the owner, in one queue with one item anatomy (E-09, spec/04 §5): Brain 2's review.queue, a
 # query over every source and no record of its own. Open proposals, open questions and the duplicate pairs nobody
-# judged come in that order; export requests, feedback drafts and focus plans join as their models land (P2, and the
-# `focus` extension through its review item kind). Its top items are Início's "Precisa de você".
+# judged come in that order, then the items of the kinds the extensions that are on register (P2-12; the `focus`
+# extension's plans, doors' payloads), in the order they were turned on; export requests and feedback drafts join as
+# their models land. Its top items are Início's "Precisa de você".
 class ReviewQueue
-  # Brain 2's queue kinds, the ones Brain 3 has so far.
+  # Brain 2's queue kinds, the ones the Core has so far.
   KINDS = %w[ proposal ask dupe ].freeze
   # The word each kind takes in Revisão's address (`/revisao?tipo=perguntas`).
   FILTERS = { "proposal" => "propostas", "ask" => "perguntas", "dupe" => "duplicadas" }.freeze
 
   # The anatomy every item shares: kind and code, title, why it is here, the effect if accepted, the provenance and
-  # the source, when, and whether it may go in a batch (proposals only, D-08) or is a door (approved alone).
-  Item = Data.define(:kind, :code, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record) do
+  # the source, when, and whether it may go in a batch (proposals only, D-08) or is a door (approved alone). `label`
+  # names an extension's kind, from its own locale.
+  Item = Data.define(:kind, :code, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record, :label) do
+    def initialize(label: nil, **)
+      super
+    end
+
     # The gate the owner's decision goes through (spec/04 §5): a door's exact payload, a plan change's structural gate,
-    # a question's answer, a duplicate pair's merge or keep, and a plain confirmation for the other proposals.
+    # a question's answer, a duplicate pair's merge or keep, and a plain confirmation for the other proposals and for an
+    # extension's items.
     def gate
       case kind
       when "ask" then "answer"
@@ -20,7 +27,7 @@ class ReviewQueue
       else
         if door
           "exact_payload"
-        elsif record.kind == "mudar-plano"
+        elsif kind == "proposal" && record.kind == "mudar-plano"
           "structural"
         else
           "confirm"
@@ -37,11 +44,23 @@ class ReviewQueue
 
   # `kind` filters the items; the counts stay the whole queue's, for the badges.
   def initialize(kind: nil)
-    if kind && KINDS.exclude?(kind.to_s)
-      raise Brain::Error::Validation.new(I18n.t("review_queue.kind_invalid", value: kind, kinds: KINDS.join(", ")), field: "kind")
+    @extension_kinds = Brain::Extensions.slots(:review_item_kind)
+
+    if kind && kinds.exclude?(kind.to_s)
+      raise Brain::Error::Validation.new(I18n.t("review_queue.kind_invalid", value: kind, kinds: kinds.join(", ")), field: "kind")
     end
 
     @kind = kind&.to_s
+  end
+
+  # The Core's kinds, then those of the extensions that are on.
+  def kinds
+    KINDS + @extension_kinds.map(&:key)
+  end
+
+  # The word each kind takes in the address, the extensions' kinds among them.
+  def filters
+    FILTERS.merge(@extension_kinds.to_h { [ it.key, it.attributes[:filter] ] })
   end
 
   def items
@@ -69,7 +88,7 @@ class ReviewQueue
   end
 
   def counts
-    KINDS.index_with { |kind| all_items.count { it.kind == kind } }
+    kinds.index_with { |kind| all_items.count { it.kind == kind } }
   end
 
   def total
@@ -93,7 +112,29 @@ class ReviewQueue
       @all_items ||= [
         *Proposal.pending.includes(:target, :into).order(:code).map(&:review_item),
         *Question.pending.order(:code).map(&:review_item),
-        *DuplicatePair.unjudged.map(&:review_item)
+        *DuplicatePair.unjudged.map(&:review_item),
+        *@extension_kinds.flat_map { extension_items(it) }
       ]
+    end
+
+    # An extension's waiting items in the queue's anatomy, never batch-accepted (D-08), each with a code of one of the
+    # extension's own record types. A failing kind, or one that answers anything else, is reported and leaves the queue
+    # without its items: the badge on every page counts the queue, so one extension never breaks it.
+    def extension_items(entry)
+      label = I18n.t(entry.attributes[:label])
+      prefixes = Brain::Extensions.registry.entries(:record_type).select { it.extension == entry.extension }.map { it.attributes[:prefix] }
+
+      entry.attributes[:items].constantize.call.map do |item|
+        raise ArgumentError, "#{item.class} is not a Brain::Extensions::ReviewItem" unless item.is_a?(Brain::Extensions::ReviewItem)
+        unless (sequence, = Codes.split(item.code)) && prefixes.include?(sequence)
+          raise ArgumentError, "#{entry.extension} puts #{item.code} in Revisão, which is not a code of its own record types"
+        end
+
+        Item.new(kind: entry.key, code: item.code, title: item.title, why: item.why, effect: item.effect, prov: item.prov,
+          source: item.source, occurred_on: item.occurred_on, batch_acceptable: false, door: item.door, record: nil, label:)
+      end
+    rescue StandardError => error
+      Rails.error.report(error, handled: true, context: { extension: entry.extension, review_item_kind: entry.key })
+      []
     end
 end

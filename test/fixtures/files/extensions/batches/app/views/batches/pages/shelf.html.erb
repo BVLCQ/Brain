@@ -1,0 +1,12 @@
+<% if page.is_a?(Array) %>
+  <ul class="flex flex-col gap-1" data-batches>
+    <% page.each do |loaf| %>
+      <li class="flex items-center gap-2 text-sm">
+        <span class="font-mono text-xs"><%= loaf.code %></span>
+        <%= link_to loaf.title, "/fornadas/#{loaf.code}", class: "link link-hover" %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-sm" data-batch="<%= page.code %>"><%= t("batches.page.batch", title: page.title, oven: page.oven) %></p>
+<% end %>

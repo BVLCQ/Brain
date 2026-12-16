@@ -66,7 +66,7 @@
               <tr data-page="<%= entry.key %>">
                 <td><%= t(entry.label) %></td>
                 <td><%= entry.number ? tag.kbd(entry.number, class: "kbd kbd-sm") : t(".no_key") %></td>
-                <td class="text-muted"><%= entry.number || t(".no_key") %></td>
+                <td class="text-muted"><%= entry.default || t(".no_key") %></td>
               </tr>
             <% end %>
           </tbody>

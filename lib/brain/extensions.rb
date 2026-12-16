@@ -38,6 +38,19 @@ module Brain
         ::Extension.on.exists?(name: name.to_s)
       end
 
+      # What the extensions that are on registered at a point of the interface (P2-12): their nav items, pages, record
+      # tabs, Início blocks, ⌘K actions, Revisão kinds, settings panels, health checks and wizard steps, in the order the
+      # extensions were turned on, then in the order each registered them. A turned-off extension's are left out, so its
+      # pages, blocks and items leave the screens and come back with it (spec/04 §4, O-06). Nothing is asked of the
+      # database while no loaded extension registers the point.
+      def slots(point)
+        entries = registry.entries(point)
+        return [] if entries.empty?
+
+        order = ::Extension.turned_on
+        entries.select { order.include?(it.extension) }.sort_by.with_index { |entry, index| [ order.index(entry.extension), index ] }
+      end
+
       # Another extension's record by any form of its code, as that extension's contract shows it (spec/11 §5.1, §5.4): a
       # frozen hash of the fields its manifest exports for the record type. Nil when no record has the code, when the code
       # is the Core's, or while the extension that owns it is off (O-05).

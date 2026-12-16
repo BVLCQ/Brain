@@ -5,3 +5,26 @@ pt-BR:
     commands:
       bake: "Registra uma fornada."
       discard: "Descarta uma fornada."
+    page:
+      batch: "%{title}, no %{oven}."
+    tab:
+      label: "Fornadas"
+      count:
+        one: "1 fornada ligada a este objetivo."
+        other: "%{count} fornadas ligadas a este objetivo."
+    home:
+      label: "Forno"
+      oven: "O forno está a %{temperature} °C. Próxima fornada: %{next_batch}."
+    jump:
+      today: "Ver a fornada de hoje"
+    review:
+      label: "fornada"
+    settings:
+      label: "Fornadas"
+      oven: "Forno"
+    health:
+      label: "Forno"
+      ok: "O forno está quente."
+    wizard:
+      label: "Fornadas"
+      text: "As fornadas aparecem em Fornadas."

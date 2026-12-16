@@ -1,0 +1,8 @@
+<%# A page an extension registers (spec/11 §3): the Core's page header, then the extension's own template, which shows
+    what its `with` answered as `page`. %>
+<% title = t(@page.title) %>
+<% content_for :title, title %>
+<%= render "layouts/shell/page_header", title: %>
+<div data-extension-page="<%= @page.entry.extension %>">
+  <%= render template: @page.template, locals: { page: @model } %>
+</div>
