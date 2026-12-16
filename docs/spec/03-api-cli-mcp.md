@@ -59,7 +59,8 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
 ## 3. Authentication and presence
 
 - **Owner** uses the session cookie ([`01`](01-architecture.md) §8).
-- **Agent and CLI** use `Authorization: Bearer <token>`.
+- **Agent and CLI** use `Authorization: Bearer <token>`, on the JSON face only. An action that has not opened itself
+  to agents is the owner's, and answers any token `forbidden_presence` ([`01`](01-architecture.md) §8).
   - Tokens are minted per harness on Configurações › Agentes › Conectar, or with `brain auth login`. That command
     opens the browser, the owner clicks "Autorizar", and the token comes back over a loopback redirect.
   - The scopes are `read` (default), `write` (opt-in per connection, F-03) and `relay` (may relay owner acts and

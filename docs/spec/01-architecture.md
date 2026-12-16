@@ -204,6 +204,12 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     so a guess gets no second try. A file that others can read is refused.
   - The session is Rails's encrypted cookie session, and it gives the request the presence `owner` (L-02). JSON
     actions also accept an agent's bearer token. A page without either answers 401 with a pointer to the app icon.
+  - **Every action is the owner's unless it opens itself to agents** (#213). A bearer token authenticates any JSON
+    request, by `.json` or by `Accept`, whatever its scopes, but an action that has not declared an agent face
+    (`allow_agent_access`) answers it 403 `forbidden_presence` before it reads anything. So a page with no JSON face,
+    or one added later, never runs its queries for an agent. Today the one declared face is the command layer's
+    probe (`/command_probes`), which the CLI and `/mcp` call; P3-01 opens each command as it declares its presences.
+    `test/integration/owner_guard_test.rb` sweeps the route table with every kind of token.
   - `GET /dev/session` signs in as the demo owner in development and test only. `dev_routes_test` proves the
     production route set has no `/dev` route.
   - **The preview** (Q-09 A). `BRAIN_PREVIEW=1` signs the demo owner in on arrival, and `BRAIN_PREVIEW_HOSTS`

@@ -1,4 +1,8 @@
+# The Phase 0 probe of the command layer (ADR-0002): the one face agents reach today, from the CLI and through /mcp. It
+# checks the token and its scopes itself.
 class CommandProbesController < ApplicationController
+  allow_agent_access
+
   before_action :authenticate_json_bearer!, if: -> { request.format.json? }
   before_action :require_write_scope!, only: :create, if: -> { request.format.json? }
 

@@ -2,8 +2,6 @@
 # render (a web page, an SVG or a script stays a file), so the original itself is never touched and nothing in it runs.
 # The file is read through its storage service a chunk at a time, so a long recording is never held in memory.
 class Documents::DownloadsController < ApplicationController
-  require_owner
-
   def show
     original = Original.find_by_code!(params[:document_id])
 

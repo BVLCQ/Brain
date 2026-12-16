@@ -1,8 +1,6 @@
 # "Mostrar na pasta" (O-08): the original's file shown in its folder, inert, and the owner sent back to where he clicked.
 # A file that is gone, or one that runs, is refused in words (Original::InFolder).
 class Documents::RevealsController < ApplicationController
-  require_owner
-
   def create
     original = Original.find_by_code!(params[:document_id])
     Original::InFolder.new(original).reveal

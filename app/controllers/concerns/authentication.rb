@@ -3,19 +3,24 @@
 module Authentication
   extend ActiveSupport::Concern
 
+  # Every action is the owner's alone unless it says otherwise. An agent's token passes authentication on any JSON
+  # request, whatever its scopes, and is refused by the second check before anything is read or run, so a page with no
+  # JSON face, or one added later, never runs its reads for an agent.
   included do
     before_action :require_authentication
+    before_action :require_owner_presence
   end
 
   class_methods do
     def allow_unauthenticated_access(**options)
       skip_before_action :require_authentication, **options
+      skip_before_action :require_owner_presence, **options
     end
 
-    # For pages and acts that are the owner's alone until their command declares its presences (P3-01): an agent's token
-    # passes authentication on the JSON face, whatever its scopes, and is refused here before anything is read or run.
-    def require_owner(**options)
-      before_action :require_owner_presence, **options
+    # The command layer's JSON face (ADR-0002): an action an agent calls with its token, which checks the token's scopes
+    # itself. Until each command declares its presences (P3-01), an action opens to agents only by saying so here.
+    def allow_agent_access(**options)
+      skip_before_action :require_owner_presence, **options
     end
   end
 
