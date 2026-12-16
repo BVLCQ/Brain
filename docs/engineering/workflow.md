@@ -279,12 +279,14 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
   `script/release wait <version>` resumes the wait.
 - The tag on GitHub runs `release.yml` (testing.md §8). Each platform's job runs
   `script/release build --platform <platform> --out dist --tag v<version>`, on a machine of that platform with the
-  Ruby `mise.toml` pins, and smokes the tarball with no compiler. `publish` writes `SIZES.json`
-  (`script/release sizes`) and `SHA256SUMS` (`script/release checksums`), creates a draft GitHub Release with the
-  sizes and GitHub's generated notes (until P8-05 brings the `CHANGELOG.md` convention), uploads every asset, and only
-  then makes it public. That is the release the app's update check reads
+  Ruby `mise.toml` pins, and smokes the tarball with no compiler. A read-only `assets` job writes `SIZES.json`
+  (`script/release sizes`) and `SHA256SUMS` (`script/release checksums`). `publish`, the one job that may write and
+  that runs no checkout, no mise and no third-party action, verifies the checksums, creates a draft GitHub Release
+  with the sizes and GitHub's generated notes (until P8-05 brings the `CHANGELOG.md` convention), uploads every
+  asset, and only then makes it public. That is the release the app's update check reads
   ([`../spec/08-install-and-operations.md`](../spec/08-install-and-operations.md) §5). A red release job publishes
-  nothing and comes back as a Forgejo issue. Running the workflow by hand builds and smokes without publishing.
+  nothing and comes back as a Forgejo issue. Running the workflow by hand builds, smokes and writes the checksums and
+  sizes without publishing.
 - `script/release build` runs locally the same way, and writes nothing in the checkout: it stages a copy outside it.
 
 ## 10. Working with the owner

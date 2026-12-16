@@ -171,6 +171,8 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-08 | Instalação limpa no CI | macOS, Ubuntu e Windows (WSL2) verdes com vídeo do assistente |
 | P8-09 | (DONO) Usuário 2: instalação numa máquina limpa | relatório com tempos e vídeo |
 | P8-10 | Relatório da fase 8 | publicado |
+| P8-11 | Release para Mac Intel | `macos-x86_64` gerado e instalado sem compilador |
+| P8-12 | Primeira execução da release | execução manual verde em todas as plataformas, com link |
 
 ## Fase 9 — Importação e virada
 

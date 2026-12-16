@@ -35,9 +35,9 @@ P8-01 builds the release (`script/release`, `.github/workflows/release.yml`) for
 precompiled mise Ruby, the ones [ADR-0009](0009-delivery-through-the-local-pipeline.md) and `testing.md` §8 list:
 `macos-arm64`, `linux-x86_64` and `linux-arm64`. Decision 5 is not built yet:
 
-1. **Intel macOS (`x86_64-darwin`) is a follow-up task**, not part of P8-01. Neither option of decision 5 exists
-   today: Brain has no `x86_64-darwin` Ruby archive of its own, and the container fallback has no installer path.
-   Until the follow-up lands, `script/install` (P8-02) tells an Intel Mac that it is not supported yet, rather than
+1. **Intel macOS (`x86_64-darwin`) is a follow-up task (P8-11)**, not part of P8-01. Neither option of decision 5
+   exists today: Brain has no `x86_64-darwin` Ruby archive of its own, and the container fallback has no installer
+   path. Until P8-11 lands, `script/install` (P8-02) tells an Intel Mac that it is not supported yet, rather than
    compiling Ruby.
 2. **Runners.** Decision 2 named `macos-latest`, `ubuntu-24.04` and `ubuntu-24.04-arm`. The release pins
    `macos-15` with `MACOSX_DEPLOYMENT_TARGET=14.0`, so the compiled gems load on macOS 14 (spec/08 §8) and the

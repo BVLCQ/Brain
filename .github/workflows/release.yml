@@ -2,12 +2,13 @@
 # Release, which the installer (P8-02) and the update check (P8-05) download and verify by SHA-256.
 #
 # `script/release <version>` tags a green `main` on Forgejo, and the platform's host deployer mirrors the tag here. A
-# `v*` tag builds every platform, smokes each tarball with no compiler, then publishes. A dispatch builds and smokes
-# only, which proves the build without a release. A red run publishes nothing and comes back as a Forgejo issue.
+# `v*` tag builds every platform, smokes each tarball with no compiler, computes the checksums and sizes, then
+# publishes. A dispatch stops before publishing, which proves the build without a release. A red run publishes
+# nothing and comes back as a Forgejo issue.
 #
 # Ruby comes from mise's precompiled build, never setup-ruby: the tarball's compiled gems must match the Ruby the
-# installer puts on the user's machine (install-spike gotcha 1). Nothing is cached: a tag build must not restore
-# anything another run wrote.
+# installer puts on the user's machine (install-spike gotcha 1). mise itself is pinned, so a new mise release cannot
+# change a build. Nothing is cached: a tag build must not restore anything another run wrote.
 name: Release
 
 on:
@@ -31,7 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macOS 14 and later (spec/08 §8). Intel macOS is a follow-up (ADR-0008 amendment).
+          # macOS 14 and later (spec/08 §8). Intel macOS is P8-11 (ADR-0008 amendment).
           - platform: macos-arm64
             runner: macos-15
             macosx-deployment-target: "14.0"
@@ -51,6 +52,7 @@ jobs:
         env:
           MISE_RUBY_COMPILE: "false"
         with:
+          version: 2026.10.8
           cache: false
 
       - name: Build the release tarball
@@ -105,14 +107,14 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  publish:
-    name: publish
+  # The assets are computed here, with read-only permissions, so the one job that may write runs no third-party action
+  # and no mise: mise-action receives the job's token, and publish's token can write the repository.
+  assets:
+    name: assets
     needs: build
-    if: always() && !failure() && !cancelled() && startsWith(github.ref, 'refs/tags/v')
+    if: always() && !failure() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    permissions:
-      contents: write # create the release and upload its assets; the repository's only writing job
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -124,6 +126,7 @@ jobs:
         env:
           MISE_RUBY_COMPILE: "false"
         with:
+          version: 2026.10.8
           cache: false
 
       - name: Download the tarballs
@@ -138,8 +141,9 @@ jobs:
           set -euo pipefail
           count="$(find dist -maxdepth 1 -name 'brain-*.tar.gz' | wc -l | tr -d ' ')"
           if [ "$count" != "3" ]; then echo "expected 3 tarballs, found $count"; exit 1; fi
-          script/release sizes dist > "$RUNNER_TEMP/sizes.md"
-          cat "$RUNNER_TEMP/sizes.md" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p notes
+          script/release sizes dist > notes/sizes.md
+          cat notes/sizes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Write the checksums
         run: |
@@ -147,12 +151,54 @@ jobs:
           script/release checksums dist
           (cd dist && shasum -a 256 -c SHA256SUMS)
 
+      - name: Upload the checksums and sizes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-sums
+          path: |
+            dist/SHA256SUMS
+            dist/SIZES.json
+            notes/sizes.md
+          if-no-files-found: error
+          retention-days: 14
+
+  # The one job that may write. It runs only GitHub's own download action and `gh`: no checkout, no mise, nothing
+  # that could carry its token elsewhere.
+  publish:
+    name: publish
+    needs: assets
+    if: always() && !failure() && !cancelled() && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release and upload its assets; the repository's only writing job
+    steps:
+      - name: Download the tarballs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: brain-*
+          path: dist
+          merge-multiple: true
+
+      - name: Download the checksums and sizes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-sums
+          path: .
+
+      - name: Verify the checksums
+        run: |
+          set -euo pipefail
+          count="$(find dist -maxdepth 1 -name 'brain-*.tar.gz' | wc -l | tr -d ' ')"
+          if [ "$count" != "3" ]; then echo "expected 3 tarballs, found $count"; exit 1; fi
+          (cd dist && shasum -a 256 -c SHA256SUMS)
+
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --draft --verify-tag --generate-notes --notes-file "$RUNNER_TEMP/sizes.md"
+        run: gh release create "$TAG" --draft --verify-tag --generate-notes --notes-file notes/sizes.md
 
       - name: Upload the assets
         env:

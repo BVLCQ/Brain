@@ -365,10 +365,10 @@ stop when: every task is merged and ticked, and the report is merged; or OWNER i
 ### Phase 8: Install, setup and operations
 
 ```text
-/goal Complete Phase 8 of Brain 3 (P8-01 to P8-10) exactly as docs/plan/phases/phase-8-install.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/08-install-and-operations.md.
+/goal Complete Phase 8 of Brain 3 (P8-01 to P8-12) exactly as docs/plan/phases/phase-8-install.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/08-install-and-operations.md.
 verify: the phase's Exit is shown with real output: the clean-install CI is green on Ubuntu arm64, macOS and Windows with WSL2 (Q-11); the installer, the icon and brain open work on all three; the installable app (PWA, Q-12) installs and opens signed in, proved per browser (Safari, Chrome, Edge), and Firefox says plainly that it cannot install; the 11-step wizard (P-09), including "O que você quer usar" and "Instalar como app", passes a system test per step; updates switch back by themselves on failure; developer mode's native local extensions keep their state across an update and come back on, and one that fails stays off with its error; Health fixes what it finds; docs/reports/phase-8.md is merged; bin/ci is green on main.
 constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md, spec/08 and ADR-0008. The installer uses no sudo, asks no question of Brain's own, is idempotent, logs every step and never fails anonymously (B-06). There is no Electron and no native shell (Q-12). Windows goes through WSL2 only (Q-11). No screen shows a command line (L-07). The wizard follows the wireframe (docs/mockups/wireframe/, column I); each step builds the version picked in the clickable prototype (docs/prototipo/, P-01) and waits while it has no pick. Never touch the installed Brain on 8790 or Brain 2 on 8787. Brain 3 ships complete (N-13). One PR per scope, at most two in flight, and the pipeline merges. Use the bakery demo only.
-boundaries: P8-01 to P8-10.
+boundaries: P8-01 to P8-12.
 stop when: every task is merged and ticked, and the report is merged; or P8-09 is the only work left. P8-09 is the owner installing on a second, clean machine as a newcomer would, with no Homebrew and no agent help. In that case, tell him in PT-BR how to run it and what to record.
 ```
 

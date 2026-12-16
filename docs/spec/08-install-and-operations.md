@@ -182,7 +182,7 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 | Platform | Status |
 |---|---|
 | macOS 14+ arm64 (Apple silicon) | supported; the tarball is built on `macos-15` with `MACOSX_DEPLOYMENT_TARGET=14.0` |
-| macOS 14+ x86_64 (Intel) | a follow-up: mise has no precompiled Intel macOS Ruby ([ADR-0008](../adr/0008-packaging-and-distribution.md), Amendment) |
+| macOS 14+ x86_64 (Intel) | a follow-up (P8-11): mise has no precompiled Intel macOS Ruby ([ADR-0008](../adr/0008-packaging-and-distribution.md), Amendment) |
 | Linux glibc 2.35+ (x86_64, arm64), Ubuntu 22.04/24.04 and Debian 12 first | supported; the tarballs are built on `ubuntu-22.04` and `ubuntu-22.04-arm`, so glibc 2.35 is the baseline |
 | Windows 11 + WSL2 (Ubuntu) | supported through WSL2 (B-05); the Windows browser opens the app |
 | native Windows | not supported; the installer explains WSL2 (Q-11: WSL2 is the Windows path) |

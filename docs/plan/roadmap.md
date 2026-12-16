@@ -23,7 +23,7 @@ screen in Phase 3, its agent and service points and the extension matrix in Phas
 | [5 Memory](phases/phase-5-memory.md) | Hindsight (the `hindsight` extension) installed, fed and recalled from the app; the decider | "memória pronta" with no terminal; eval green | 11 | 4 |
 | [6 Doors](phases/phase-6-doors.md) | Foco, exports, backup, one-pagers (feedback dropped by P-07) | every door works on fakes and in a manual run; the privacy suite is complete | 8 | 5, P0-07 |
 | [7 Declarative extensions, kit, store and catalog](phases/phase-7-store-and-catalog.md) | anyone extends Brain with their agent, with no approval step | the P7-07 end to end on the three platforms | 7 | 6 |
-| [8 Install and operations](phases/phase-8-install.md) | one-command install, the installable app, wizard, updates, developer mode, Health | user 2's acceptance run | 10 | 7 |
+| [8 Install and operations](phases/phase-8-install.md) | one-command install, the installable app, wizard, updates, developer mode, Health | user 2's acceptance run | 12 | 7 |
 | [9 Import and switch](phases/phase-9-import-switch.md) | user 1 on Brain 3, with a way back | the owner switched | 5 | 8 |
 | [10 Close](phases/phase-10-close.md) | hardening, accessibility, guide, scale, retirement | `docs/reports/3.0.md` | 6 | 9 |
 

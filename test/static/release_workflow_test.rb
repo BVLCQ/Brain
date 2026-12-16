@@ -15,6 +15,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     @text = PATH.read
     @doc = YAML.safe_load(@text)
     @build = @doc.dig("jobs", "build")
+    @assets = @doc.dig("jobs", "assets")
     @publish = @doc.dig("jobs", "publish")
   end
 
@@ -23,7 +24,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
 
     assert_equal %w[push workflow_dispatch], on.keys
     assert_equal({ "tags" => [ "v*" ] }, on["push"])
-    assert_equal %w[build publish], @doc["jobs"].keys
+    assert_equal %w[build assets publish], @doc["jobs"].keys
   end
 
   test "builds each platform on its own decided runner, the Mac for macOS 14 and the Linux ones on glibc 2.35" do
@@ -37,15 +38,18 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_equal "${{ matrix.macosx-deployment-target }}", step(@build, "Build the release tarball").dig("env", "MACOSX_DEPLOYMENT_TARGET")
   end
 
-  test "takes Ruby from mise with a precompiled build forced, never from setup-ruby (the ABI rule)" do
+  test "takes Ruby from a pinned mise with a precompiled build forced, never from setup-ruby (the ABI rule)" do
     refute_includes @text, "ruby/setup-ruby"
 
-    [ @build, @publish ].each do |job|
+    versions = [ @build, @assets ].map do |job|
       mise = job["steps"].find { it["uses"].to_s.start_with?("jdx/mise-action@") }
       assert mise, "a job sets up no mise"
       assert_equal "false", mise.dig("env", "MISE_RUBY_COMPILE")
       assert_equal false, mise.dig("with", "cache")
+      mise.dig("with", "version").to_s
     end
+    assert_match(/\A\d{4}\.\d+\.\d+\z/, versions.first, "mise is not pinned to a release")
+    assert_equal 1, versions.uniq.size, "the jobs pin different mise versions"
   end
 
   test "caches nothing: a tag workflow must not restore what another run wrote" do
@@ -80,10 +84,20 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_equal({ "contents" => "read" }, @doc["permissions"])
     assert_nil @build["permissions"]
     assert_equal({ "contents" => "write" }, @publish["permissions"])
-    assert_equal "build", @publish["needs"]
+    assert_equal "assets", @publish["needs"]
+    assert_equal "build", @assets["needs"]
+    assert_nil @assets["permissions"]
+    assert_includes @assets["if"], "always() && !failure()"
     assert_includes @publish["if"], "always() && !failure()"
     assert_includes @publish["if"], "startsWith(github.ref, 'refs/tags/v')"
     assert_equal 1, @text.scan("contents: write").size
+  end
+
+  test "the writing job runs no checkout, no mise and no action outside GitHub's download, so its token goes nowhere else" do
+    actions = @publish["steps"].filter_map { it["uses"]&.split("@")&.first }
+
+    assert_equal %w[actions/download-artifact actions/download-artifact], actions
+    refute_includes @publish["steps"].filter_map { it["run"] }.join("\n"), "script/"
   end
 
   test "the token reaches only the release steps' env" do
@@ -108,10 +122,23 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_includes steps[publish]["run"], "--draft=false"
     assert_operator create, :<, upload
     assert_operator upload, :<, publish
+    verify = steps.index { it["run"].to_s.include?("shasum -a 256 -c SHA256SUMS") }
+    assert_operator verify, :<, create
+    assert_includes steps[create]["run"], "--notes-file notes/sizes.md"
+  end
+
+  test "computes the sizes before the checksums, read-only, and hands both to publish as one artifact" do
+    steps = @assets["steps"]
     sums = steps.index { it["run"].to_s.include?("script/release checksums dist") }
-    sizes = steps.index { it["run"].to_s.include?("script/release sizes dist") }
+    sizes = steps.index { it["run"].to_s.include?("script/release sizes dist > notes/sizes.md") }
+    upload = steps.index { it["uses"].to_s.start_with?("actions/upload-artifact@") }
+
     assert_operator sizes, :<, sums
-    assert_operator sums, :<, create
+    assert_operator sums, :<, upload
+    assert_equal "release-sums", steps[upload].dig("with", "name")
+    assert_equal %w[dist/SHA256SUMS dist/SIZES.json notes/sizes.md], steps[upload].dig("with", "path").split
+    fetch = @publish["steps"].find { it.dig("with", "name") == "release-sums" }
+    assert fetch, "publish never downloads the checksums and sizes"
   end
 
   private

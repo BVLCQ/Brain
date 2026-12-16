@@ -17,8 +17,11 @@ by a thin `release.yml`. Testable offline with Minitest like `script/deps-report
 - Q2 sizes: release body, `$GITHUB_STEP_SUMMARY` and a `SIZES.json` asset.
 - Q3 green main: `script/release` reads Forgejo's combined status for `main`'s SHA (token from an environment
   variable, never printed) plus GitHub's public CI macOS and Install runs for that SHA.
-- Q4 proof of "builds every platform": after merge, `workflow_dispatch` (build and smoke, no publish), linked on
-  #107. The PR carries local evidence; its body says `Closes #107`.
+- Q4 proof of "builds every platform": after merge, `workflow_dispatch` (build, smoke, checksums and sizes, no
+  publish), tracked as P8-12 in the phase file. The PR carries local evidence; its body says `Closes #107`.
+- Review of a8cb99b: `publish` (the `contents: write` job) ran `jdx/mise-action`, which receives the job's token.
+  The checksums and sizes moved to a read-only `assets` job; `publish` runs only `actions/download-artifact` and
+  `gh`. mise is pinned by `version:`. Intel macOS is P8-11.
 - Q5 signing: SHA-256 only (`SHA256SUMS`); signatures are P8-05.
 - Q6 `tzinfo-data` unconditional in the Gemfile, in this commit (it defines the tarball's contents).
 - Q7 release notes: `gh release create --generate-notes` until P8-05 brings the CHANGELOG convention.
