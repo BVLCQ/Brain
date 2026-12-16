@@ -32,7 +32,7 @@ class ProposalPageTest < ActionDispatch::IntegrationTest
       assert_select "dd", text: /SRC-0001\s+\[observado\]/
       assert_select "dd", text: "sex 11/12 · há 3 dias"
     end
-    assert_select "[data-history] p", text: "Nenhum evento registrado."
+    assert_select "[data-history] [data-empty]", text: /\ANenhum evento registrado\. Cada mudança desta proposta/
     assert_select "main form, main button[type=submit], main input, main textarea", count: 0
     assert_no_broken_text
   end

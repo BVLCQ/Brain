@@ -20,7 +20,7 @@
         <% end %>
       </ul>
     <% else %>
-      <p class="text-sm text-muted"><%= t(".empty") %></p>
+      <%= empty_state t(".empty"), t(".empty_next") %>
     <% end %>
 
     <p class="text-xs text-muted"><%= t(".note") %></p>

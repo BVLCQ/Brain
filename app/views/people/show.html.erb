@@ -45,16 +45,16 @@
       </section>
 
       <div class="grid items-start gap-4 md:grid-cols-2">
-        <%= render layout: "people/box", locals: { id: "owes-me", title: t(".owes_me.title"), count: @owes_me.size, empty: t(".owes_me.empty"), data: { owes_me: true } } do %>
+        <%= render layout: "people/box", locals: { id: "owes-me", title: t(".owes_me.title"), count: @owes_me.size, empty: empty_state(t(".owes_me.empty"), t(".owes_me.empty_next")), data: { owes_me: true } } do %>
           <%= render partial: "people/task", collection: @owes_me %>
         <% end %>
-        <%= render layout: "people/box", locals: { id: "i-owe", title: t(".i_owe.title"), count: @i_owe.size, empty: t(".i_owe.empty"), data: { i_owe: true } } do %>
+        <%= render layout: "people/box", locals: { id: "i-owe", title: t(".i_owe.title"), count: @i_owe.size, empty: empty_state(t(".i_owe.empty"), t(".i_owe.empty_next")), data: { i_owe: true } } do %>
           <%= render partial: "people/task", collection: @i_owe %>
         <% end %>
       </div>
     <% end %>
 
-    <%= render layout: "people/box", locals: { id: "decisions", title: t(".decisions.title"), count: @decisions.size, empty: t(".decisions.empty"), data: { decisions: true } } do %>
+    <%= render layout: "people/box", locals: { id: "decisions", title: t(".decisions.title"), count: @decisions.size, empty: empty_state(t(".decisions.empty"), t(".decisions.empty_next")), data: { decisions: true } } do %>
       <% @decisions.each do |decision| %>
         <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2" data-decision="<%= decision.id %>">
           <%= record_code(decision.id, decision.title) %>
@@ -78,7 +78,7 @@
       <% end %>
     <% end %>
 
-    <%= render layout: "people/box", locals: { id: "documents", title: t(".documents.title"), count: @documents.size, empty: t(".documents.empty"), data: { documents: true } } do %>
+    <%= render layout: "people/box", locals: { id: "documents", title: t(".documents.title"), count: @documents.size, empty: empty_state(t(".documents.empty"), t(".documents.empty_next")), data: { documents: true } } do %>
       <% @documents.each do |document| %>
         <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2" data-document="<%= document.id %>">
           <span class="<%= class_names("badge badge-soft badge-sm text-xs", document.kind == "reuniao" ? "badge-info" : "badge-ghost") %>">

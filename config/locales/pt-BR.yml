@@ -79,18 +79,22 @@ pt-BR:
       owes_me:
         title: "Me deve"
         empty: "Não te deve nada agora."
+        empty_next: "O que esta pessoa assumir com você aparece aqui."
       i_owe:
         title: "Eu devo"
         empty: "Você não deve nada a esta pessoa."
+        empty_next: "O que você assumir com esta pessoa aparece aqui."
       decisions:
         title: "Decisões juntos"
         empty: "Nenhuma decisão registrada com esta pessoa."
+        empty_next: "As decisões das reuniões com esta pessoa aparecem aqui."
         superseded: " (substituída)"
       projects:
         title: "Projetos"
       documents:
         title: "Documentos recentes"
         empty: "Nenhum original cita esta pessoa."
+        empty_next: "As reuniões e os documentos que a citarem aparecem aqui."
         kinds:
           reuniao: "reunião"
           documento: "documento"
@@ -391,8 +395,10 @@ pt-BR:
       waiting:
         purpose: "o que outros te devem, com a idade"
         empty: "Ninguém te deve nada agora."
+        empty_next: "O que alguém assumir com você aparece aqui, com há quantos dias está parado."
       watching:
         empty: "Nada em observação."
+        empty_next: "As tarefas de outras pessoas que você acompanha aparecem aqui."
       empty:
         title: "Nenhuma tarefa ainda"
         text: "O agente cria tarefas quando lê reuniões e documentos, sempre com a fonte."
@@ -410,6 +416,7 @@ pt-BR:
         effort: "Esforço"
         no_project: "fora do plano"
         empty: "Nenhuma tarefa sua aberta ou feita nos últimos 14 dias."
+        empty_next: "O que o agente registrar como seu aparece aqui."
     card:
       blocked_by: "bloqueada por"
     lists:
@@ -471,6 +478,7 @@ pt-BR:
       notes:
         title: "Notas"
         none: "Sem notas."
+        none_next: "As notas que você ou o agente deixarem nesta tarefa aparecem aqui."
       history:
         title: "Linha do tempo"
         opened: "Aberta"
@@ -482,6 +490,7 @@ pt-BR:
       unblocks:
         title: "Desbloqueia"
         none: "Nenhuma tarefa espera por esta."
+        none_next: "Uma tarefa que espere por esta aparece aqui."
       source:
         from: "de"
         opened: "aberta %{day}"
@@ -602,12 +611,14 @@ pt-BR:
       evidence: "Evidência:"
       missing: "—"
       week_empty: "Nenhuma conquista nesta semana."
+      week_empty_next: "Quando uma tarefa fechar com resultado nesta semana, a conquista aparece aqui."
       also:
         title: "Também nesta semana"
         deliverables: "Entregáveis feitos"
         closed: "Tarefas que você fechou"
         decisions: "Decisões"
-        empty: "Nada mais registrado nesta semana."
+        empty: "Nada mais nesta semana."
+        empty_next: "Entregáveis feitos, tarefas suas fechadas e decisões aparecem aqui."
       empty:
         title: "Nenhuma conquista ainda"
         text: "Quando o agente fechar uma tarefa com resultado, a conquista aparece aqui."
@@ -678,6 +689,7 @@ pt-BR:
       filter: "Filtrar por tipo"
       every_kind: "Todos"
       empty: "Nenhum original deste tipo."
+      empty_next: "Ver todos os originais"
       caption: "Todos os originais, os mais novos primeiro"
       limited: "Mostrando os %{shown} mais novos de %{total}. Para os outros, filtre por tipo ou abra o código em Ir para."
       columns:
@@ -899,6 +911,7 @@ pt-BR:
       none: "—"
       history: "Histórico"
       no_history: "Nenhum evento registrado."
+      no_history_next: "Cada mudança desta proposta aparece aqui."
   questions:
     review:
       why: "contexto: %{context}"
@@ -1057,7 +1070,7 @@ pt-BR:
       computed: "O progresso é calculado dos pesos; mudar a estrutura passa pelo portão."
       empty:
         title: "Nenhum objetivo ainda"
-        body: "Objetivos guardam projetos e entregáveis. Quando o primeiro objetivo for criado, ele aparece aqui com o progresso calculado."
+        body: "Comece pelo que mais importa neste trimestre. Um objetivo guarda projetos e entregáveis, e o Brain calcula o progresso deles; os objetivos do Brain 2 chegam com a importação."
     declared:
       value: "declarado %{pct}%"
       none: "não declarado"
@@ -1072,6 +1085,7 @@ pt-BR:
     projects:
       title: "Projetos"
       empty: "Sem projetos neste objetivo."
+      empty_next: "Um projeto entra no plano por uma mudança de estrutura, com a sua aprovação."
       no_owner: "sem dono"
       line:
         one: "%{code} · %{pct} · %{owner} · 1 tarefa aberta"
@@ -1082,6 +1096,7 @@ pt-BR:
       goal: "Abrir objetivo"
       no_project: "Escolha um projeto."
       empty: "Sem entregáveis neste projeto."
+      empty_next: "Os entregáveis dizem o que o projeto entrega, e o progresso dele passa a ser calculado deles."
       loose: "Do projeto, sem entregável · %{count}"
     deliverable:
       title: "%{title} · %{code}"
@@ -1090,6 +1105,7 @@ pt-BR:
       weight: "peso %{weight}"
       path: "%{project} %{title} › %{goal}"
       empty: "Nenhuma tarefa neste entregável ainda."
+      empty_next: "Uma tarefa ligada a ele aparece aqui e conta no progresso."
       cancelled: "Entregável cancelado: nenhuma tarefa."
       files:
         one: "1 arquivo deste entregável"
@@ -1145,20 +1161,24 @@ pt-BR:
       history:
         title: "Histórico do plano"
         empty: "Nenhuma mudança no plano deste objetivo ainda."
+        empty_next: "Cada mudança de estrutura aprovada fica registrada aqui."
         reason: "motivo: %{reason}"
       projects:
         title: "Projetos e entregáveis"
         empty: "Sem projetos neste objetivo ainda."
+        empty_next: "Um projeto entra no plano por uma mudança de estrutura, com a sua aprovação."
         files:
           one: "1 arquivo"
           other: "%{count} arquivos"
       decisions:
         title: "Decisões ligadas"
-        empty: "Nenhuma decisão ligada a este objetivo. Decisões chegam das reuniões processadas."
+        empty: "Nenhuma decisão ligada a este objetivo."
+        empty_next: "Decisões chegam das reuniões processadas."
         superseded: "(substituída)"
       wins:
         title: "Conquistas ligadas"
         empty: "Nenhuma conquista ainda neste objetivo."
+        empty_next: "Quando uma tarefa ou um entregável deste objetivo fechar com resultado, a conquista aparece aqui."
       export:
         title: "Exportar goal"
         body: "Um arquivo em Markdown e uma página HTML interativa, que abre sem rede e nos dois temas, para quem não usa o Brain. Uma nova exportação substitui a anterior."
@@ -1535,11 +1555,13 @@ pt-BR:
     brief:
       title: "Seu dia"
       written: "Resumo de hoje, %{time}"
-      empty: "O agente ainda não escreveu o resumo de hoje. Ele aparece aqui depois da rotina da manhã."
+      empty: "O agente ainda não escreveu o resumo de hoje."
+      empty_next: "Ele aparece aqui depois da rotina da manhã."
     needs:
       title: "Precisa de você"
       review: "Revisão"
-      empty: "Nada esperando você. O agente avisa aqui quando algo precisar de uma decisão."
+      empty: "Nada esperando você."
+      empty_next: "O agente avisa aqui quando algo precisar de uma decisão."
       all: "Ver os %{count} itens em Revisão"
       open: "Abrir"
       open_item: "Abrir %{item}"
@@ -1548,7 +1570,8 @@ pt-BR:
       label: "Seus números"
     agenda:
       title: "Hoje e próximos 7 dias"
-      empty: "Nada vence hoje nem nos próximos 7 dias. Tarefas e entregáveis com prazo aparecem aqui."
+      empty: "Nada vence hoje nem nos próximos 7 dias."
+      empty_next: "Tarefas e entregáveis com prazo aparecem aqui."
       today: "hoje"
       tomorrow: "amanhã"
       late:
@@ -1557,11 +1580,13 @@ pt-BR:
     wins:
       title: "Conquistas recentes"
       all: "Conquistas"
-      empty: "Nenhuma conquista nos últimos 30 dias. Entregas registradas e entregáveis feitos aparecem aqui."
+      empty: "Nenhuma conquista nos últimos 30 dias."
+      empty_next: "Entregas registradas e entregáveis feitos aparecem aqui."
     goals:
       title: "Objetivos"
       planning: "Planejamento"
-      empty: "Nenhum objetivo ainda. Objetivos e projetos nascem no Planejamento."
+      empty: "Nenhum objetivo ainda."
+      empty_next: "Objetivos e projetos nascem no Planejamento."
       next: "Próximo: %{code} %{title}, %{day}"
       next_undated: "Próximo: %{code} %{title}, sem prazo"
       next_late: "Atrasado: %{code} %{title}, venceu há %{days}d"
@@ -1631,7 +1656,8 @@ pt-BR:
       title: "Atividade"
       purpose: "O que aconteceu, em português: quem fez, o quê e onde."
     entries:
-      empty: "Nada aconteceu ainda. O que você e os agentes fizerem aparece aqui."
+      empty: "Nada aconteceu ainda."
+      empty_next: "O que você e os agentes fizerem aparece aqui."
     entry:
       details: "detalhes"
     time:
@@ -1933,10 +1959,12 @@ pt-BR:
           email: "E-mail"
           about: "Sobre você"
         blank: "—"
-        empty: "Perfil vazio. O agente usa o perfil para entender quem é você."
+        empty: "Perfil vazio."
+        empty_next: "O agente usa o perfil para entender quem é você, e propõe o que escrever nele."
         areas_note: "As áreas agrupam processos e oportunidades. Elas ficam só aqui, num lugar."
         aliases: "também chamada de"
-        areas_empty: "Nenhuma área ainda. Áreas agrupam processos e oportunidades (Produção, Atendimento…)."
+        areas_empty: "Nenhuma área ainda."
+        areas_empty_next: "Áreas agrupam processos e oportunidades (Produção, Atendimento…), e este é o único lugar onde elas se editam."
     routines:
       show:
         title: "Rotina"
@@ -1944,7 +1972,8 @@ pt-BR:
         shifts: "Turnos"
         weekdays: ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
         overnight: "(termina no dia seguinte)"
-        empty: "Nenhum turno ainda. Pode haver vários por dia, inclusive à noite."
+        empty: "Nenhum turno ainda."
+        empty_next: "Seus turnos entram aqui, e o Auto-sync roda dentro deles. Pode haver vários por dia, inclusive à noite."
         zone: "Fuso: %{zone}, sempre o desta máquina."
     agents:
       show:
@@ -1963,6 +1992,7 @@ pt-BR:
         installed: "instalado"
         missing: "não instalado"
         empty: "Nenhum agente conectado ainda."
+        empty_next: "Cada agente em que o Brain se instalar aparece aqui, com o que foi instalado para ele."
         tokens_note: "Um token nunca aparece aqui: o Brain guarda só uma impressão dele."
     sources:
       show:
@@ -1987,7 +2017,8 @@ pt-BR:
         on_change: "na mudança"
         "on": "ligada"
         "off": "desligada"
-        empty: "Nenhuma fonte ainda: o agente não lê nada até você listar uma."
+        empty: "Nenhuma fonte ainda."
+        empty_next: "O agente não lê nada até você listar uma."
     repositories:
       show:
         title: "Repositórios"
@@ -1996,6 +2027,7 @@ pt-BR:
         last_commit: "último commit visto:"
         none: "nenhum"
         empty: "Nenhum repositório acompanhado."
+        empty_next: "Os repositórios que você acompanhar aparecem aqui como evidência do seu trabalho."
         note: "O Brain só busca as novidades: nunca mescla nem envia nada."
     connections:
       show:
@@ -2087,6 +2119,7 @@ pt-BR:
           one: "1 pasta de backup escolhida."
           other: "%{count} pastas de backup escolhidas."
         empty: "Nenhum backup registrado ainda."
+        empty_next: "Com a porta de backup ligada, cada cópia aparece aqui, com a data e a pasta."
     update:
       show:
         title: "Atualização"

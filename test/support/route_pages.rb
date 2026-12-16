@@ -5,9 +5,11 @@
 # exclusion fails RoutePagesTest until someone decides which it is. The keyboard sweep, the live updates sweep and the
 # route sweep read the same list, so a new page task edits none of them.
 module RoutePages
-  # A held record for each route that names one: the address the sweeps open.
+  # A held record for each route that names one: the addresses the sweeps open, each tab that renders other markup
+  # included.
   SAMPLES = {
-    "goals#show" => %w[ /planejamento/GOAL-91 ],
+    "goals#show" => %w[ /planejamento/GOAL-91 /planejamento/GOAL-91?aba=projetos /planejamento/GOAL-91?aba=registros
+      /planejamento/GOAL-91?aba=exportar ],
     "planning#show" => %w[ /planejamento/PROJ-91.1 ],
     "proposals#show" => %w[ /revisao/PROP-0901 ],
     "questions#show" => %w[ /revisao/ASK-0901 ],
@@ -15,12 +17,16 @@ module RoutePages
     "people#show" => %w[ /pessoas/marina-demo ],
     "decisions#show" => %w[ /decisoes/DEC-0901 ],
     "wins#show" => %w[ /conquistas/WIN-0901 ],
-    "documents#show" => %w[ /documentos/SRC-0901 ]
+    "documents#show" => %w[ /documentos/SRC-0901?aba=original /documentos/SRC-0901?aba=resumo ]
   }.freeze
 
-  # The same route rendering other markup, opened too.
+  # The same route rendering other markup, opened too: each tab, and one filter of each filtered page.
   VARIANTS = {
-    "tasks#index" => %w[ /tarefas?vista=lista ]
+    "tasks#index" => %w[ /tarefas?vista=lista /tarefas?filtro=atrasadas ],
+    "reviews#index" => %w[ /revisao?tipo=propostas /revisao?tipo=perguntas /revisao?tipo=duplicadas ],
+    "documents#index" => %w[ /documentos?aba=todos /documentos?aba=todos&tipo=reuniao ],
+    "configurations/profiles#show" => %w[ /configuracoes/perfil?aba=areas ],
+    "configurations/appearance#show" => %w[ /configuracoes/aparencia?aba=teclas /configuracoes/aparencia?aba=app ]
   }.freeze
 
   # The GET routes that are not a page of the shell, each with its reason.
@@ -54,18 +60,21 @@ module RoutePages
 
   extend self
 
-  # Every page, the extensions' that are on included: ask it after the test turned them on.
-  def all
-    core + extensions
+  # Every page, the extensions' that are on included: ask it after the test turned them on. Without `records`, only
+  # the pages that need no record, which a fresh install opens too.
+  def all(records: true)
+    core(records:) + extensions(records:)
   end
 
-  def core
+  def core(records: true)
     routes.flat_map do |route|
       endpoint = endpoint(route)
 
       if EXCLUDED.key?(endpoint)
         []
       elsif route.required_parts.any?
+        next [] unless records
+
         SAMPLES.fetch(endpoint) { raise KeyError, "#{endpoint} names a record: add a sample to RoutePages::SAMPLES, or exclude it with its reason" }
       else
         [ route.format({}), *VARIANTS[endpoint] ]
@@ -75,18 +84,18 @@ module RoutePages
 
   # The pages, records, tabs and settings panels of the extensions that are on; of those that are off, the page and the
   # record's exact code, which say the area is off, with Ligar (O-05).
-  def extensions
+  def extensions(records: true)
     on = Brain::Extensions.slots(:page)
     pages = on.flat_map do |entry|
       root = entry.attributes[:path]
-      [ root, *EXTENSION_VARIANTS[root]&.map { "#{root}#{it}" }, *EXTENSION_RECORDS[root]&.map { "#{root}/#{it}" } ]
+      [ root, *EXTENSION_VARIANTS[root]&.map { "#{root}#{it}" }, *(EXTENSION_RECORDS[root]&.map { "#{root}/#{it}" } if records) ]
     end
     off = (Brain::Extensions.registry.entries(:page) - on).flat_map do |entry|
       root = entry.attributes[:path]
-      [ root, *EXTENSION_RECORDS[root]&.map { "#{root}/#{it}" } ]
+      [ root, *(EXTENSION_RECORDS[root]&.map { "#{root}/#{it}" } if records) ]
     end
     panels = Brain::Extensions.slots(:settings_panel).map { it.attributes[:path] }
-    tabs = Brain::Extensions.slots(:record_tab).map { "#{TAB_RECORDS.fetch(it.attributes[:on])}?aba=#{it.key}" }
+    tabs = records ? Brain::Extensions.slots(:record_tab).map { "#{TAB_RECORDS.fetch(it.attributes[:on])}?aba=#{it.key}" } : []
 
     pages + off + panels + tabs
   end

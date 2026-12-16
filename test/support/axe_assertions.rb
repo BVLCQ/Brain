@@ -24,9 +24,14 @@ module AxeAssertions
   end
 
   def assert_no_axe_violations(tags: WCAG_AA)
-    page.execute_script(AxeAssertions.script) unless page.evaluate_script("typeof window.axe === 'object'")
-    violations = page.evaluate_async_script(RUN, tags)
+    violations = axe_violations(tags:)
 
     assert_empty violations, "axe-core #{tags.join(', ')} on #{page.current_path}:\n#{violations.join("\n")}"
+  end
+
+  # The page's violations, each with its rule, impact and the elements that break it.
+  def axe_violations(tags: WCAG_AA)
+    page.execute_script(AxeAssertions.script) unless page.evaluate_script("typeof window.axe === 'object'")
+    page.evaluate_async_script(RUN, tags)
   end
 end

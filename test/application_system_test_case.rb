@@ -44,6 +44,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       opts.add_argument("--disable-backgrounding-occluded-windows")
       opts.add_argument("--deny-permission-prompts")
       opts.add_argument("--enable-automation")
+      # The browser's console, which the route sweep reads for errors (P2-15).
+      opts.add_option("goog:loggingPrefs", { browser: "ALL" })
 
       # The CI job container (A-12) runs as uid 1000 with every capability dropped, a small /dev/shm and Debian's
       # Chromium instead of Chrome, whose paths the image names. A developer's machine sets none of this.

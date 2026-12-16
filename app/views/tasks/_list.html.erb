@@ -43,6 +43,6 @@
   </div>
 <% else %>
   <section class="card card-border mb-4 bg-base-100" data-list-empty>
-    <div class="card-body"><p><%= t("tasks.index.list.empty") %></p></div>
+    <div class="card-body"><%= empty_state t("tasks.index.list.empty"), t("tasks.index.list.empty_next"), class: nil %></div>
   </section>
 <% end %>

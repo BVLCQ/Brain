@@ -27,10 +27,10 @@
   <% shown = [ (@columns.sum { it.cards.size } if @board.shows?(:columns)), (@waiting.size if @board.shows?(:waiting)),
     (@watching.size if @board.shows?(:watching)) ].compact.sum %>
   <% if shown.zero? %>
-    <section class="card card-border mb-4 bg-base-100" data-filter-empty>
+    <section class="card card-border mb-4 bg-base-100" data-filter-empty data-empty>
       <div class="card-body gap-1">
         <p><%= t(".nothing") %></p>
-        <%= link_to t(".see_all"), tasks_page_path(filter: nil), class: "link text-sm" %>
+        <%= link_to t(".see_all"), tasks_page_path(filter: nil), class: "link text-sm", data: { next_step: true } %>
       </div>
     </section>
   <% else %>
@@ -42,20 +42,20 @@
       <div class="grid items-start gap-4 md:grid-cols-2">
         <% if @board.shows?(:waiting) %>
           <%= render "tasks/others", id: "waiting", title: t("tasks.board.waiting"), purpose: t(".waiting.purpose"), cards: @waiting,
-            empty: t(".waiting.empty") %>
+            empty: empty_state(t(".waiting.empty"), t(".waiting.empty_next")) %>
         <% end %>
         <% if @board.shows?(:watching) %>
           <%= render "tasks/others", id: "watching", title: t("tasks.board.watching"), purpose: nil, cards: @watching,
-            empty: t(".watching.empty") %>
+            empty: empty_state(t(".watching.empty"), t(".watching.empty_next")) %>
         <% end %>
       </div>
     <% end %>
   <% end %>
 <% else %>
-  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="tasks-empty-title" data-tasks-empty>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="tasks-empty-title" data-tasks-empty data-empty>
     <div class="card-body gap-2">
       <h2 id="tasks-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
-      <p><%= t(".empty.text") %></p>
+      <p data-next-step><%= t(".empty.text") %></p>
     </div>
   </section>
 <% end %>

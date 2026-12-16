@@ -12,7 +12,7 @@
     <% if text %>
       <%= agent_text text %>
     <% else %>
-      <p class="text-muted"><%= t("home.brief.empty") %></p>
+      <%= empty_state t("home.brief.empty"), t("home.brief.empty_next"), class: "text-muted" %>
     <% end %>
   </div>
 </section>

@@ -14,9 +14,10 @@
     </div>
 
     <% if needs.empty? %>
-      <p class="flex items-center gap-2 text-success" data-needs-empty>
-        <%= icon "check-circle", class: "size-5" %>
-        <%= t("home.needs.empty") %>
+      <p class="flex items-center gap-2" data-needs-empty data-empty>
+        <%= icon "check-circle", class: "size-5 shrink-0 text-success" %>
+        <span><span class="text-success"><%= t("home.needs.empty") %></span>
+          <span class="text-sm text-muted" data-next-step><%= t("home.needs.empty_next") %></span></span>
       </p>
     <% else %>
       <% first, *rest = needs %>

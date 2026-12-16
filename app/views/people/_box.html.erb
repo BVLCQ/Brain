@@ -5,7 +5,7 @@
       <%= title %> <span class="badge badge-ghost badge-sm text-xs"><%= count %></span>
     </h2>
     <% if count.zero? %>
-      <p class="text-sm text-muted"><%= empty %></p>
+      <%= empty %>
     <% else %>
       <ul class="flex flex-col"><%= yield %></ul>
     <% end %>

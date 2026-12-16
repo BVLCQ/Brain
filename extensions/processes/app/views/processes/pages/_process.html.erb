@@ -46,7 +46,7 @@
             <% end %>
           </ol>
         <% else %>
-          <p class="text-sm text-muted"><%= t("processes.page.no_history") %></p>
+          <p class="text-sm text-muted" data-empty><%= t("processes.page.no_history") %> <span data-next-step><%= t("processes.page.no_history_next") %></span></p>
         <% end %>
       </div>
     </section>

@@ -19,9 +19,11 @@ class DuplicatePair < ApplicationRecord
       judged = judged_pairs
       profiles = Task.active.includes(:people, :project, :deliverable).order(:code).to_h { [ it, it.similarity_profile ] }
 
-      profiles.keys.combination(2).filter_map { |task, other|
+      tasks = profiles.invert
+      index.pairs(profiles.values, threshold:).filter_map { |profile, other_profile|
+        task, other = tasks.fetch(profile), tasks.fetch(other_profile)
         unless judged.include?(Set[task.id, other.id])
-          score, why = index.score(profiles[task], profiles[other])
+          score, why = index.score(profile, other_profile)
           new(task:, other:, score:, why:) if score >= threshold
         end
       }.sort_by { [ -it.score, it.task.code, it.other.code ] }

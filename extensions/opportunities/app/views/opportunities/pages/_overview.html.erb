@@ -68,7 +68,7 @@
                   <% end %>
                 </ul>
               <% else %>
-                <p class="text-sm text-muted"><%= t("opportunities.overview.by_process.empty") %></p>
+                <p class="text-sm text-muted" data-empty><%= t("opportunities.overview.by_process.empty") %> <span data-next-step><%= link_to t("opportunities.overview.by_process.empty_next"), "/portfolio/processos", class: "link" %></span></p>
               <% end %>
             </div>
           </section>
@@ -96,7 +96,7 @@
                 <% end %>
               </ul>
             <% else %>
-              <p class="text-sm text-muted"><%= t("opportunities.overview.by_area.empty") %></p>
+              <p class="text-sm text-muted" data-empty><%= t("opportunities.overview.by_area.empty") %> <span data-next-step><%= link_to t("opportunities.overview.by_area.empty_next"), "/configuracoes/perfil?aba=areas", class: "link" %></span></p>
             <% end %>
           </div>
         </section>

@@ -3,7 +3,7 @@
   <div class="card-body gap-3">
     <h2 id="also-title" class="text-lg font-semibold"><%= t("wins.index.also.title") %></h2>
     <% if also.values.all?(&:empty?) %>
-      <p class="text-sm text-muted"><%= t("wins.index.also.empty") %></p>
+      <%= empty_state t("wins.index.also.empty"), t("wins.index.also.empty_next") %>
     <% else %>
       <% also.each do |key, records| %>
         <% next if records.empty? %>

@@ -21,6 +21,11 @@ class Cockpit
   # answered for it.
   Block = Data.define(:key, :extension, :label, :template, :model)
 
+  # The review queue the page's shell already read for its badge, so the page reads it once.
+  def initialize(review_queue: nil)
+    @review_queue = review_queue
+  end
+
   # Minhas abertas (the owner's open tasks, parked ones included, as Brain 2 counts them), Atrasadas, and Me devem: the
   # open tasks on the waiting list, whoever owns them.
   def numbers

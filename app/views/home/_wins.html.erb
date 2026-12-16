@@ -7,7 +7,7 @@
     </div>
 
     <% if wins.empty? %>
-      <p class="text-sm text-muted"><%= t("home.wins.empty") %></p>
+      <%= empty_state t("home.wins.empty"), t("home.wins.empty_next") %>
     <% else %>
       <ul class="flex flex-col">
         <% wins.each do |win| %>

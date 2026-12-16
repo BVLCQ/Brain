@@ -6,7 +6,7 @@
     <h2 id="goal-projects-title" class="text-lg font-semibold"><%= t("planning.goal.projects.title") %></h2>
 
     <% if projects.empty? %>
-      <p class="text-sm text-muted"><%= t("planning.goal.projects.empty") %></p>
+      <%= empty_state t("planning.goal.projects.empty"), t("planning.goal.projects.empty_next") %>
     <% else %>
       <% projects.each do |project| %>
         <div class="mt-1" data-project="<%= project.id %>">

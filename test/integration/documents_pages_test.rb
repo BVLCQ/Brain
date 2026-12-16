@@ -121,7 +121,9 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
     assert_equal %w[ SRC-0905 SRC-0903 SRC-0902 ], css_select("[data-originals] [data-document]").map { it["data-document"] }
 
     get documents_path(aba: "todos", tipo: "images")
-    assert_select "[data-originals-empty]", text: "Nenhum original deste tipo."
+    assert_select "[data-originals-empty]", text: "Nenhum original deste tipo. Ver todos os originais" do
+      assert_select "[data-next-step] a[href=?]", "/documentos?aba=todos"
+    end
   end
 
   test "teaches where originals come from before there is any" do

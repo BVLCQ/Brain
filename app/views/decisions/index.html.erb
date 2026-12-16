@@ -6,10 +6,10 @@
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: decisions_purpose(@decisions) %>
 
 <% if @decisions.empty? %>
-  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="decisions-empty-title" data-decisions-empty>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="decisions-empty-title" data-decisions-empty data-empty>
     <div class="card-body gap-2">
       <h2 id="decisions-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
-      <p><%= t(".empty.text") %></p>
+      <p data-next-step><%= t(".empty.text") %></p>
     </div>
   </section>
 <% else %>

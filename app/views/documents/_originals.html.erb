@@ -12,7 +12,7 @@
 </div>
 
 <% if rows.empty? %>
-  <p class="p-4 text-sm text-muted" data-originals-empty><%= t(".empty") %></p>
+  <%= empty_state t(".empty"), link_to(t(".empty_next"), documents_path(aba: "todos"), class: "link"), class: "p-4 text-sm text-muted", data: { originals_empty: true } %>
 <% else %>
   <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
     <table class="table table-sm" data-originals>

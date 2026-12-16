@@ -26,7 +26,7 @@
         <%= render partial: "wins/win", collection: @wins, locals: { marked: @week.marked, held: @held_sources } %>
       <% else %>
         <section class="card card-border bg-base-100">
-          <div class="card-body"><p class="text-muted" data-week-empty><%= t(".week_empty") %></p></div>
+          <div class="card-body"><%= empty_state t(".week_empty"), t(".week_empty_next"), class: "text-muted", data: { week_empty: true } %></div>
         </section>
       <% end %>
     </div>
@@ -34,10 +34,10 @@
     <%= render "wins/also", also: @also %>
   </div>
 <% else %>
-  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="wins-empty-title" data-wins-empty>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="wins-empty-title" data-wins-empty data-empty>
     <div class="card-body gap-2">
       <h2 id="wins-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
-      <p><%= t(".empty.text") %></p>
+      <p data-next-step><%= t(".empty.text") %></p>
     </div>
   </section>
 <% end %>

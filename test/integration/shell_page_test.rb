@@ -112,7 +112,7 @@ class ShellPageTest < ActionDispatch::IntegrationTest
     get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
 
     assert_select "turbo-frame#activity_entries li", count: 0
-    assert_select "turbo-frame#activity_entries p", text: I18n.t("activities.entries.empty")
+    assert_select "turbo-frame#activity_entries [data-empty]", text: "#{I18n.t("activities.entries.empty")} #{I18n.t("activities.entries.empty_next")}"
   end
 
   test "keeps the styleguide on its own layout" do

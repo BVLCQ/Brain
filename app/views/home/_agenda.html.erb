@@ -5,7 +5,7 @@
     <h2 id="agenda-title" class="text-lg font-semibold"><%= t("home.agenda.title") %></h2>
 
     <% if agenda.empty? %>
-      <p class="text-sm text-muted"><%= t("home.agenda.empty") %></p>
+      <%= empty_state t("home.agenda.empty"), t("home.agenda.empty_next") %>
     <% else %>
       <ul class="flex flex-col">
         <% agenda.each do |item| %>

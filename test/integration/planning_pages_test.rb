@@ -180,7 +180,7 @@ class PlanningPagesTest < ActionDispatch::IntegrationTest
     end
     assert_select "[data-goal-why]", text: /a loja que paga as contas não pode parar durante a reforma/
     assert_select "[data-goal-why]", text: /em risco\s+PROJ-92.2 venceu há 1d \(Cardápio e precificação\)\s+vem de PROJ-92/
-    assert_select "[data-plan-history] p", text: "Nenhuma mudança no plano deste objetivo ainda."
+    assert_select "[data-plan-history] [data-empty]", text: /\ANenhuma mudança no plano deste objetivo ainda\. Cada mudança/
     assert_no_broken_text
   end
 
@@ -211,7 +211,9 @@ class PlanningPagesTest < ActionDispatch::IntegrationTest
 
     get goal_path("GOAL-92", aba: "registros")
     assert_select "[data-goal-decisions] p", text: /Nenhuma decisão ligada a este objetivo/
-    assert_select "[data-goal-wins] p", text: "Nenhuma conquista ainda neste objetivo."
+    assert_select "[data-goal-wins] [data-empty]", text: /\ANenhuma conquista ainda neste objetivo\. Quando uma tarefa/ do
+      assert_select "[data-next-step]", text: I18n.t("planning.goal.wins.empty_next")
+    end
   end
 
   test "shows where the goal's export goes by the folder's name only" do

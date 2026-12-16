@@ -8,7 +8,7 @@
     </div>
 
     <% if goals.empty? %>
-      <p class="text-sm text-muted"><%= t("home.goals.empty") %></p>
+      <%= empty_state t("home.goals.empty"), t("home.goals.empty_next") %>
     <% else %>
       <% goals.each do |goal| %>
         <%= link_to Nav.record_path(goal.id), class: "-mx-1 flex items-center gap-3 rounded-field p-1 hover:bg-base-200", data: { goal: goal.id } do %>

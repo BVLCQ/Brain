@@ -3,7 +3,7 @@
   <div class="card-body gap-1">
     <h2 id="goal-decisions-title" class="text-lg font-semibold"><%= t("planning.goal.decisions.title") %></h2>
     <% if decisions.empty? %>
-      <p class="text-sm text-muted"><%= t("planning.goal.decisions.empty") %></p>
+      <%= empty_state t("planning.goal.decisions.empty"), t("planning.goal.decisions.empty_next") %>
     <% else %>
       <ul class="flex flex-col">
         <% decisions.each do |decision| %>

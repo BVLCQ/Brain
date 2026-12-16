@@ -1,0 +1,33 @@
+{
+  "name": "p2-15-empty-states",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light", "dark"],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+    { "expect_url": "/" },
+    { "expect_text": "Nada vence hoje nem nos próximos 7 dias." },
+    { "screenshot": "inicio" },
+    { "goto": "/planejamento" },
+    { "expect_text": "Nenhum objetivo ainda" },
+    { "screenshot": "planejamento" },
+    { "goto": "/tarefas" },
+    { "expect_text": "Nenhuma tarefa ainda" },
+    { "screenshot": "tarefas" },
+    { "goto": "/configuracoes/perfil" },
+    { "expect_text": "Perfil vazio." },
+    { "screenshot": "perfil" },
+    { "goto": "/configuracoes/perfil?aba=areas" },
+    { "expect_text": "Nenhuma área ainda." },
+    { "screenshot": "areas" },
+    { "goto": "/configuracoes/rotina" },
+    { "expect_text": "Nenhum turno ainda." },
+    { "screenshot": "rotina" },
+    { "goto": "/configuracoes/agentes" },
+    { "expect_text": "Nenhum agente conectado ainda." },
+    { "screenshot": "agentes" },
+    { "goto": "/configuracoes/backup" },
+    { "expect_text": "Nenhum backup registrado ainda." },
+    { "screenshot": "backup" }
+  ]
+}

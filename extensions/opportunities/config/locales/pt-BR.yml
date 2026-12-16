@@ -34,11 +34,13 @@ pt-BR:
           one: "1 oport."
           other: "%{count} oport."
         empty: "Nenhum processo ativo."
+        empty_next: "Os processos ativos entram em Portfólio › Processos."
       by_area:
         title: "Por área"
         link: "Áreas"
         gain: "%{hours} h/mês a ganhar"
         empty: "Nenhuma área ainda."
+        empty_next: "As áreas ficam em Configurações › Perfil › Áreas."
       by_goal:
         title: "Por objetivo"
         none: "sem objetivo ainda"
@@ -95,7 +97,7 @@ pt-BR:
       no_opportunities: "sem oportunidades"
       empty:
         title: "Nenhuma área ainda"
-        text: "Áreas organizam processos e oportunidades (Produção, Atendimento, Financeiro). Crie as suas no Perfil."
+        text: "Áreas organizam processos e oportunidades (Produção, Atendimento, Financeiro). Elas ficam em Configurações › Perfil › Áreas."
     page:
       breadcrumb: "Caminho"
       sheet: "Ficha"
@@ -104,6 +106,7 @@ pt-BR:
       promotion: "Promoção"
       origin: "Origem"
       no_history: "Nada registrado ainda."
+      no_history_next: "Cada mudança desta oportunidade aparece aqui."
       reason: "motivo: %{reason}"
       not_declared: "não declarado"
       declared_note: "declarado; o Brain nunca estima"
@@ -156,6 +159,7 @@ pt-BR:
       label: "Do Portfólio"
       title: "Oportunidades ligadas a este objetivo"
       empty: "Nenhuma oportunidade mira este objetivo ainda."
+      empty_next: "Uma oportunidade que mirar este objetivo, ou que for promovida a ele, aparece aqui."
       open: "Abrir o Portfólio"
     stages:
       ideia: "Ideia"

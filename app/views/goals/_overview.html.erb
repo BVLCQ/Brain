@@ -41,7 +41,7 @@
     <div class="card-body gap-2">
       <h2 id="goal-history-title" class="text-lg font-semibold"><%= t("planning.goal.history.title") %></h2>
       <% if history.empty? %>
-        <p class="text-sm text-muted"><%= t("planning.goal.history.empty") %></p>
+        <%= empty_state t("planning.goal.history.empty"), t("planning.goal.history.empty_next") %>
       <% else %>
         <ul class="flex flex-col">
           <% history.each do |change| %>

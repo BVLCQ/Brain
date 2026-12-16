@@ -4,7 +4,7 @@
 # query of its own.
 class HomeController < ApplicationController
   def show
-    cockpit = Cockpit.new
+    cockpit = Cockpit.new(review_queue: @shell&.review_queue)
 
     @numbers = cockpit.numbers
     @needs = cockpit.needs_you

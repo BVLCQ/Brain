@@ -24,7 +24,7 @@
           <dd class="whitespace-pre-line"><%= @profile.about.presence || t(".blank") %></dd>
         </dl>
       <% else %>
-        <p class="text-sm text-muted"><%= t(".empty") %></p>
+        <%= empty_state t(".empty"), t(".empty_next") %>
       <% end %>
     <% else %>
       <h2 class="sr-only"><%= t(".tabs.areas", count: @areas.size) %></h2>
@@ -44,7 +44,7 @@
           <% end %>
         </ul>
       <% else %>
-        <p class="text-sm text-muted"><%= t(".areas_empty") %></p>
+        <%= empty_state t(".areas_empty"), t(".areas_empty_next") %>
       <% end %>
     <% end %>
   </div>

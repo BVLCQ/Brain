@@ -5,12 +5,12 @@ class Shell
   # `state` picks the status's wording; `level` its dot (success, warning, neutral). `name` is data (an agent's name).
   Status = Data.define(:key, :state, :level, :name)
 
-  attr_reader :review_count, :owner, :statuses
+  attr_reader :review_queue, :owner, :statuses
 
   def initialize(path:)
     @entries = Nav.entries
     @current = Nav.current(path, entries: @entries)
-    @review_count = ReviewQueue.new.total
+    @review_queue = ReviewQueue.new.tap(&:total)
     @owner = Person.find_by(owner: true) # nil before the owner's record exists (a fresh install); the foot omits it
     @statuses = [ memory_status, agent_status ]
   end
@@ -21,6 +21,11 @@ class Shell
 
   def current?(entry)
     entry == @current
+  end
+
+  # Revisão's count, on its entry in the sidebar. The page may read the same queue (Início's Precisa de você).
+  def review_count
+    review_queue.total
   end
 
   def badge(entry)

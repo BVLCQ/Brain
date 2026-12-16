@@ -111,6 +111,40 @@ class Task::SimilarityTest < ActiveSupport::TestCase
     assert_equal @oracle, JSON.parse(out)
   end
 
+  # The scan scores only the pairs that can reach its threshold (P2-15): above APART, a pair shares a title stem or a
+  # link, or one cites the other.
+  test "scores at most APART for a pair with no stem or link in common, neither citing the other" do
+    a = profile("Conferir o forno a lenha", code: "TASK-0001", project: "PROJ-1", deliverable: "PROJ-1.1", people: %w[ marina-demo ])
+    b = profile("Pagar os boletos", code: "TASK-0002", project: "PROJ-1", deliverable: "PROJ-1.1", people: %w[ marina-demo heitor-demo ])
+
+    assert_equal Task::Similarity::APART, index.score(a, b).first
+    assert_empty index.pairs([ a, b ], threshold: 0.3)
+    assert_equal [ [ a, b ] ], index.pairs([ a, b ], threshold: Task::Similarity::APART)
+  end
+
+  test "pairs the profiles that share a stem, a link or a citation, in their order" do
+    forno = profile("Conferir o forno a lenha", code: "TASK-0001")
+    lenha = profile("Comprar lenha de eucalipto", code: "TASK-0002")
+    boletos = profile("Pagar os boletos", code: "TASK-0003", link: "https://example.com/boletos")
+    link = profile("Arquivar recibos", code: "TASK-0004", link: "https://example.com/boletos")
+    cites = profile("Ligar para o contador (ver TASK-0003)", code: "TASK-0005")
+    alone = profile("Trocar a vitrine", code: "TASK-0006")
+
+    assert_equal [ [ forno, lenha ], [ boletos, link ], [ boletos, cites ] ],
+      index.pairs([ forno, lenha, boletos, link, cites, alone ], threshold: Task::Similarity::CANDIDATE)
+  end
+
+  test "keeps every pair the full scan keeps, from any threshold above APART" do
+    profiles = @oracle["pairs"].flat_map { [ oracle_profile(it["a"]), oracle_profile(it["b"]) ] }.uniq
+
+    [ 0.21, Task::Similarity::CANDIDATE, Task::Similarity::STRONG ].each do |threshold|
+      every = profiles.combination(2).select { |a, b| index.score(a, b).first >= threshold }
+      kept = index.pairs(profiles, threshold:).select { |a, b| index.score(a, b).first >= threshold }
+
+      assert_equal every, kept, "threshold #{threshold}"
+    end
+  end
+
   private
     def stems(text)
       Task::Similarity.stems(text).sort

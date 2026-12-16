@@ -48,7 +48,7 @@ class WinsPageTest < ActionDispatch::IntegrationTest
     assert_select "[data-week='2026-W51']", text: "Esta semana · 14/12 a 20/12"
     assert_select "a", text: "Próxima ›", count: 0
     assert_select "[aria-disabled=true]", text: "Próxima ›"
-    assert_select "[data-week-empty]", text: "Nenhuma conquista nesta semana."
+    assert_select "[data-week-empty][data-empty]", text: /\ANenhuma conquista nesta semana\. Quando uma tarefa fechar/
 
     get wins_path(semana: "2026-W49")
     assert_select "[data-week='2026-W49']", text: "Semana de 30/11 a 06/12"

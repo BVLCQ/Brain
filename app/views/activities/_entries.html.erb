@@ -4,5 +4,5 @@
   <%= tag.ul id: (local_assigns[:live] ? "activity_list" : nil), class: "flex flex-col gap-3" do %>
     <%= render partial: "activities/entry", collection: events, as: :event, locals: { live: local_assigns[:live] } %>
   <% end %>
-  <p class="text-sm text-muted group-has-[li]:hidden"><%= t(".empty") %></p>
+  <%= empty_state t(".empty"), t(".empty_next"), class: "text-sm text-muted group-has-[li]:hidden" %>
 </div>

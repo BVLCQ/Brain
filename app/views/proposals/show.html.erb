@@ -64,7 +64,7 @@
           <% end %>
         </ol>
       <% else %>
-        <p class="text-sm text-muted"><%= t(".no_history") %></p>
+        <%= empty_state t(".no_history"), t(".no_history_next") %>
       <% end %>
     </div>
   </section>

@@ -11,6 +11,6 @@
       </span>
     </div>
     <p class="text-sm text-muted"><%= t(".destinations", count: @door.destinations.size) %></p>
-    <p class="text-sm text-muted"><%= t(".empty") %></p>
+    <%= empty_state t(".empty"), t(".empty_next") %>
   </div>
 </section>

@@ -7,13 +7,13 @@
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: reviews_purpose(@total) %>
 
 <% if @total.zero? %>
-  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="reviews-empty-title" data-reviews-empty>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="reviews-empty-title" data-reviews-empty data-empty>
     <div class="card-body gap-3">
       <h2 id="reviews-empty-title" class="flex items-center gap-2 text-lg font-semibold">
         <%= icon "check-circle", class: "size-5 text-success" %>
         <%= t(".empty.title") %>
       </h2>
-      <p><%= t(".empty.text") %></p>
+      <p data-next-step><%= t(".empty.text") %></p>
       <div><%= link_to t(".empty.done_alone"), Nav::DONE_ALONE_PATH, class: "btn btn-sm" %></div>
     </div>
   </section>
@@ -34,11 +34,11 @@
     </nav>
 
     <% if @entries.empty? %>
-      <section class="card card-border bg-base-100" aria-labelledby="reviews-none-title" data-reviews-none>
+      <section class="card card-border bg-base-100" aria-labelledby="reviews-none-title" data-reviews-none data-empty>
         <div class="card-body gap-3">
           <h2 id="reviews-none-title" class="text-lg font-semibold"><%= t(".none.title") %></h2>
           <p><%= t(".none.text") %></p>
-          <div><%= link_to t(".none.all"), reviews_path, class: "btn btn-sm" %></div>
+          <div data-next-step><%= link_to t(".none.all"), reviews_path, class: "btn btn-sm" %></div>
         </div>
       </section>
     <% else %>

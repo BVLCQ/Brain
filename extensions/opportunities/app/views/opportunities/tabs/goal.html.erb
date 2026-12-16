@@ -15,7 +15,7 @@
         <% end %>
       </ul>
     <% else %>
-      <p class="text-sm text-muted"><%= t("opportunities.goal_tab.empty") %></p>
+      <p class="text-sm text-muted" data-empty><%= t("opportunities.goal_tab.empty") %> <span data-next-step><%= t("opportunities.goal_tab.empty_next") %></span></p>
     <% end %>
     <%= link_to t("opportunities.goal_tab.open"), "/portfolio", class: "link text-sm" %>
   </div>

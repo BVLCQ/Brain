@@ -1,0 +1,18 @@
+{
+  "name": "p2-15-demo-pages",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light", "dark"],
+  "steps": [
+    { "goto": "/dev/session" },
+    { "expect_url": "/" },
+    { "goto": "/pessoas/caio-demo" },
+    { "expect_text": "Decisões juntos" },
+    { "screenshot": "pessoa" },
+    { "goto": "/planejamento/GOAL-3?aba=registros" },
+    { "expect_text": "Nenhuma conquista ainda neste objetivo." },
+    { "screenshot": "objetivo-registros" },
+    { "goto": "/tarefas/TASK-0001" },
+    { "expect_text": "Sem notas." },
+    { "screenshot": "tarefa" }
+  ]
+}

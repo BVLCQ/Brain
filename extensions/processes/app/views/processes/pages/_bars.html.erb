@@ -51,10 +51,10 @@
     </section>
   </div>
 <% else %>
-  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="processes-empty-title" data-processes-empty>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="processes-empty-title" data-processes-empty data-empty>
     <div class="card-body gap-2">
       <h2 id="processes-empty-title" class="text-lg font-semibold"><%= t("processes.page.empty.title") %></h2>
-      <p><%= t("processes.page.empty.text") %></p>
+      <p data-next-step><%= t("processes.page.empty.text") %></p>
     </div>
   </section>
 <% end %>

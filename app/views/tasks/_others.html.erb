@@ -10,7 +10,7 @@
       <% if purpose %><span class="text-xs text-muted"><%= purpose %></span><% end %>
     </div>
     <% if cards.empty? %>
-      <p class="text-sm text-muted"><%= empty %></p>
+      <%= empty %>
     <% else %>
       <ul class="flex flex-col">
         <% cards.each do |card| %>

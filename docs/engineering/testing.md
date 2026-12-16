@@ -88,15 +88,22 @@ Brain 3 keeps.
 - **Motion:** drawers slide in, so a test that reads a drawer's colours or clicks inside it calls `reduce_motion`
   (CDP `prefers-reduced-motion: reduce`; Brain's CSS then drops the transition, ui-style.md §8).
 - **Themes:** a page with no `data-theme` follows the system's colour scheme, so a test picks a theme with
-  `emulate_color_scheme("dark")` (CDP `Emulation.setEmulatedMedia`; teardown clears it). The route sweep, which P2-15
-  adds and which is **not built yet**, will run every page of the demo in `brain` and `brain-dark`:
-  - no `undefined`, `NaN` or empty chips in the rendered page, text that JavaScript writes included. Until the sweep
-    lands, no system test checks for `undefined` or `NaN`: only the integration page tests do, on the server's HTML
-    (`assert_no_broken_text`, §1);
-  - one `h1`;
-  - axe-core AA with no violations (`assert_no_axe_violations`, `test/support/axe_assertions.rb`: it injects the
-    `axe.min.js` bundled in the `axe-core-api` gem through the driver and runs the WCAG 2.0–2.2 A and AA rules);
-  - no console errors.
+  `emulate_color_scheme("dark")` (CDP `Emulation.setEmulatedMedia`; teardown clears it). The route sweep (P2-15,
+  `test/system/route_sweep_test.rb`) opens every page (`RoutePages.all`, below) on the fixtures in `brain` and
+  `brain-dark` at the desktop size, again on a phone in the light theme, and again on a fresh install (every row gone
+  but the extensions' and the events, so the pages that need no record show their empty states) in both themes. On
+  each page it gathers every finding before it fails, and fails on:
+  - `undefined`, `NaN` or an empty chip (a `badge` or `b-code` a person sees that says nothing) in the rendered page,
+    text that JavaScript writes included: the page's `innerText` and the attributes `assert_no_broken_text` reads;
+  - anything but one `h1`, or a visible heading that skips a level (spec/04 §8);
+  - axe-core AA violations (`axe_violations`, `test/support/axe_assertions.rb`: it injects the `axe.min.js` bundled in
+    the `axe-core-api` gem through the driver and runs the WCAG 2.0–2.2 A and AA rules);
+  - a console error, read from Chrome's log (`goog:loggingPrefs`), which a page's refused resource or policy writes
+    too;
+  - an empty state with no next step: every `data-empty` element (the `empty_state` helper) holds a non-blank
+    `data-next-step`.
+
+  A probe test plants one of each on a page and checks that the sweep catches it.
 - **Keyboard:** the five tests in [`../design/keyboard.md`](../design/keyboard.md) §5.
 - **The page list comes from the routes** (`test/support/route_pages.rb`, #216). The keyboard sweep, the live updates
   sweep and the route sweep open `RoutePages.all`: every GET route of the app with no parameter, a held fixture record
@@ -173,8 +180,12 @@ Targets come from measurements, never from guesses (P2-15):
 - the jump menu's search latency;
 - an import of the scale ledger.
 
-`test/performance/` holds the benchmarks. They are not part of `bin/rails test`. CI runs them on `main` and records
-the numbers in the job summary, and a regression beyond the margin recorded in the phase report fails the job.
+`test/performance/` holds the benchmarks. They are not part of `bin/rails test` (their files do not end in
+`_test.rb`). `home_benchmark.rb` times Início, or any page given as `PAGE`, in process, after the demo or the scale
+fixture: `bin/rails runner test/performance/home_benchmark.rb`. The targets and their measurements are in
+[`../reports/phase-2.md`](../reports/phase-2.md) §4; the suite guards what does not depend on the machine (Início's query
+budget and one review-queue read per page, `test/integration/home_page_test.rb`). A CI job that runs the benchmarks on
+`main`, records the numbers in the job summary and fails beyond the recorded margin is not built yet.
 
 ## 8. CI (Forgejo Actions, plus GitHub Actions on the mirror)
 

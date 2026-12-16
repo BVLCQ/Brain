@@ -94,7 +94,7 @@
               <% end %>
             </ul>
           <% else %>
-            <p class="text-sm text-muted"><%= t(".notes.none") %></p>
+            <%= empty_state t(".notes.none"), t(".notes.none_next") %>
           <% end %>
         </section>
       </div>
@@ -153,7 +153,7 @@
         <% if @page.unblocks.any? %>
           <%= render partial: "tasks/link", collection: @page.unblocks %>
         <% else %>
-          <p class="text-sm text-muted"><%= t(".unblocks.none") %></p>
+          <%= empty_state t(".unblocks.none"), t(".unblocks.none_next") %>
         <% end %>
       </div>
     </section>

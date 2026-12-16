@@ -6,7 +6,7 @@
   <% if project.nil? %>
     <p class="p-3 text-sm text-muted"><%= t("planning.deliverables.no_project") %></p>
   <% elsif project.deliverables.empty? %>
-    <p class="p-3 text-sm text-muted"><%= t("planning.deliverables.empty") %></p>
+    <%= empty_state t("planning.deliverables.empty"), t("planning.deliverables.empty_next"), class: "p-3 text-sm text-muted" %>
   <% else %>
     <ul class="menu w-full">
       <% project.deliverables.each do |deliverable| %>

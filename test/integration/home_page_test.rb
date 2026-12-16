@@ -178,6 +178,26 @@ class HomePageTest < ActionDispatch::IntegrationTest
     assert_equal before, queries_in { get root_path }
   end
 
+  # The sidebar's Revisão badge and Precisa de você read the same queue, so its duplicate scan, which compares the open
+  # tasks pair by pair, runs once a page (P2-15).
+  test "reads the review queue once for the badge and Precisa de você" do
+    sign_in_as_owner
+    scans = 0
+    counter = ->(*, payload) { scans += 1 if payload[:sql].match?(/\ASELECT "tasks"."title" FROM "tasks"/) }
+
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get root_path }
+
+    assert_response :success
+    assert_equal 1, scans
+  end
+
+  # Início's budget (docs/reports/phase-2.md): the queries it asks do not grow with the data, and stay under this.
+  test "asks no more queries than its budget" do
+    sign_in_as_owner
+
+    assert_operator queries_in { get root_path }, :<=, 90
+  end
+
   private
     def sign_in_as_owner
       get dev_session_path

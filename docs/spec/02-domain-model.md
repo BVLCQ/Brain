@@ -236,7 +236,10 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     open tasks from 0.3 that no row judges, best first, as unsaved pairs with `score` and `why`: the review queue
     reads it. `not_duplicate(other, reason:)` records a pair and the note `não é duplicada de TASK-…: <reason>`.
     As in Brain 2, a pair a duplicate proposal (`descartar-acao`, `unificar-acao`) of any status names counts as
-    judged too.
+    judged too. The scan scores only the pairs that can reach its threshold (`Task::Similarity#pairs`, P2-15): with no
+    title stem and no link in common, and neither citing the other, a pair scores at most 0.2 (`APART`: the same
+    deliverable and a person in common), so from above that it compares only the pairs that share one of the three,
+    with the same result as comparing every pair. Each title's stems are read once per scan.
   - **Merge** (`dup.merge(into: keep, title:, reason:)`): both open and different. `keep` takes the new title if
     given, `dup`'s people and its owner when another, `dup`'s link when it has none, and `dup`'s firm due when it has
     none, has only a suggested one, or `dup`'s is earlier; `dup`'s blockers block `keep`, the blocks between the pair
@@ -400,7 +403,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 - **Review queue** (E-09) is a query over open questions, proposals, focus plans, export requests and
   unjudged duplicate pairs, all with one item anatomy.
   - `ReviewQueue` reads the open proposals, the open questions and the unjudged pairs, in that order (Brain 2's
-    `review.queue`). Export requests and focus plans join as their models land (feedback drafts were dropped with P-07).
+    `review.queue`). A page reads it once: the shell's Revisão badge and Início's Precisa de você share one queue. Export requests and focus plans join as their models land (feedback drafts were dropped with P-07).
   - Each item has: kind (`proposal`, `ask`, `dupe`), code (`DUPE:TASK-…:TASK-…` for a pair), title, why, effect,
     provenance and source, date, and whether it is batch-acceptable or a door. A kind filter keeps the whole queue's
     counts; an unknown kind is a `validation` error.

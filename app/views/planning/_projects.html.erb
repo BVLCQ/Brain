@@ -2,7 +2,7 @@
     its owner and its open tasks. Choosing one opens its deliverables. %>
 <%= render layout: "planning/column", locals: { id: "projects", title: t("planning.projects.title") } do %>
   <% if goal.projects.empty? %>
-    <p class="p-3 text-sm text-muted"><%= t("planning.projects.empty") %></p>
+    <%= empty_state t("planning.projects.empty"), t("planning.projects.empty_next"), class: "p-3 text-sm text-muted" %>
   <% else %>
     <ul class="menu w-full">
       <% goal.projects.each do |project| %>
