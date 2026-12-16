@@ -61,9 +61,12 @@ idempotent: running it again checks and repairs.
    (B-09, B-10). Until the switch the label is `app.brain3.default` (§7), and the port is recorded in `<data>/port`
    and kept on the next run. Where no service manager answers (a container, WSL2 without systemd), the installer
    starts Brain detached, says so, and says how to turn systemd on in WSL2.
-6. Install the **app icon** and the `brain` CLI on PATH (§3).
-7. Wait for `/up`, then open the browser on a one-time session link. That leads to the setup wizard on first run.
-8. Print one line ("Brain instalado. Abra pelo ícone Brain.") and exit 0.
+6. Install the **app icon** and the CLI on PATH (§3): `~/.local/bin/brain3`, and `~/.local/bin/brain` too when no other
+   program holds that name, there or anywhere on PATH (Brain 2's CLI does, B-10). Each is a small script that runs the
+   release's `bin/brain` with the service's Ruby, so no Ruby on PATH and nothing of the owner's shell is needed.
+7. Wait for `/up`, then run `brain3 open`, which opens the browser on a one-time session link (§3). That leads to the
+   setup wizard on first run.
+8. Print one line ("Brain 3 instalado. Abra pelo ícone Brain 3.", Brain 3's name until the switch, B-10) and exit 0.
 
 **Every step is logged** (B-06) with start, end, the command, the exit code and the tail of stderr:
 
@@ -87,45 +90,91 @@ and install from it, so they never wait on a published release.
 Brain is served over plain HTTP on loopback, so production forces TLS only with the preview switch
 (`BRAIN_PREVIEW=1`); the installed Brain reads its credentials from the data directory, and Bootsnap caches there
 too. The installer ignores an exported `PORT`, `BINDING` or `BRAIN_PREVIEW`, writes its log and files for the owner
-alone, and opens the browser without ever logging the one-time code; a code no browser received is deleted.
+alone, and opens the browser without ever logging the one-time code; a code no browser received is deleted. The service's
+environment sets `BRAIN_PREVIEW` and `BRAIN_PREVIEW_HOSTS` empty, and is also kept in `<data>/service.env` (0600) for the
+icon's start where no service manager answers.
 
 ## 3. The app icon (B-03)
 
-Brain 2's icon and behaviour are kept:
+Brain 2's icon and behaviour are kept. Until the switch every name is Brain 3's (B-10, §7), because Brain 2's own icon
+is `Brain.app` and its CLI is `brain`:
 
-- **macOS:** `~/Applications/Brain.app`, with Brain 2's icon.
-- **Linux:** a `.desktop` entry.
-- **Windows (WSL2):** a desktop shortcut that runs `brain open` inside the WSL distribution and opens the Windows
-  browser through `wslview` (B-05).
+- **macOS:** `~/Applications/Brain 3.app`, with Brain 2's icon.
+- **Linux:** a `brain3.desktop` entry in `${XDG_DATA_HOME:-~/.local/share}/applications`.
+- **Windows (WSL2):** a "Brain 3" shortcut on the Windows desktop that runs `wsl.exe -d <distribution> -e
+  ~/.local/bin/brain3 open`, with Brain 2's icon beside it in `%LOCALAPPDATA%\Brain 3`; the Windows browser opens through
+  `wslview` (B-05).
 
-`brain open` is what the icon runs. It does four things, in order:
+Each icon carries a mark of Brain 3's (the bundle ID `app.brain3.launcher`, `X-Brain3-Launcher=true`, the shortcut's
+description). The installer rewrites its own icon on every run and leaves one of the same name without the mark, with a
+warning. The art is the release's `public/icon.png` (the `.icns` is built from it at install), plus a prebuilt `.ico`
+for Windows in `lib/brain/launcher/icons/`.
 
-1. Start the service if it is not running.
-2. **Check for an update in the background** and apply it only when one is needed (§5).
+`brain open` (the `brain3` command) is what the icon runs. It reads the port the installer recorded in `<data>/port`,
+and does four things, in order:
+
+1. **Start the service** if `/up` does not answer: `launchctl kickstart` (or `bootstrap`, if the agent was booted out),
+   `systemctl --user start`, or, with no service manager, Brain started detached with the environment the installer
+   recorded in `<data>/service.env` and nothing of the caller's.
+2. **Ask for an update check in the background** (§5): the release's `bin/rails brain:update:check`, detached, when the
+   release has it (P8-05 adds it). Opening never waits for it, and its failure changes nothing. The installer's own
+   `brain3 open` skips it (`--no-update-check`), and skips asking the browsers for their tabs too (`--no-focus`):
+   that takes macOS's Automation consent, a prompt §1 does not allow during the install. The icon asks, as Brain 2's
+   did, and macOS names Brain 3 in the prompt.
 3. **Focus the Brain that is already open**, reusing the existing browser tab where the platform allows it.
    Otherwise open a new tab with a one-time session link. On macOS, ask each running browser instance by its process
    ID (JavaScript for Automation, `SBApplication` by pid) and skip headless instances, which have no window. Asking
    by application name (`tell application "Google Chrome"`) reaches whichever instance macOS picks, often an
    agent's automation Chrome, and opens a new tab on every click (Brain 2 2.65.1). Safari and the Chromium family
-   are covered.
-4. Return immediately. The update never blocks opening.
+   are covered. The default browser is asked first, and a browser that is not running is never launched.
+   - A Brain tab that shows the sign-in page (its session is gone) gets the one-time link in that same tab.
+   - With no tab, the installed app's window (below) gets the link, through Launch Services; without one, the default
+     browser does.
+   - Linux and WSL2 have no way to ask a browser for its tabs, so `brain open` opens the link there every time.
+4. Return immediately. The update never blocks opening, and neither does a browser an opener started: every tool
+   `brain open` runs is bounded by its timeout, and `xdg-open` and `wslview` run with their output and errors on
+   `/dev/null`, so the browser they start inherits no pipe to hold, `brain open`'s or its caller's.
+
+**The one-time code** is handed over out of sight (spec/01 §8). It is minted into `<data>/launch-code` (0600), never
+printed or logged, and never put on a command line where the platform allows it:
+
+- On macOS the link travels inside the script osascript reads from its stdin, and Launch Services passes it to the
+  browser by Apple Event, so no process list ever shows it.
+- Under WSL2, `wslview` and the Windows browser take what they open on their command line. They get the path of a page
+  in the data folder, the owner's alone (0600), that sends the browser on to the link; the command line shows only that
+  path.
+- On Linux the link goes on `xdg-open`'s command line, as P8-02's installer did. A page would keep it off, but the
+  browsers Ubuntu ships are snaps, and a snap reads no hidden folder of the home (snapd's `home` interface), so it could
+  not open a page in `~/.local/share/brain`; there is no place that is both the owner's alone and visible to a
+  confined browser. The code is good for one attempt and is voided when unused.
+- Once the browser redeems the code, or after 120 seconds, `brain open` deletes the page and the code, unless a later
+  launch already minted another.
 
 **The installable app (Q-12).** Brain is also a PWA, so the owner can install it from the browser and get a window of
 its own, with no address bar and its own icon in the Dock, the Start menu or the launcher. It is Rails' own PWA
 support (`rails/pwa#manifest` and `#service_worker`), served by the same `127.0.0.1` service. There is no Electron and
 no native shell, and there is nothing to package per platform.
 
-- The manifest names the app Brain (Brain 3 before the switch, B-10), with Brain 2's icon, `display: standalone` and
-  `start_url: /`.
-- The service worker caches nothing of the owner's. It only serves an offline page, "O Brain está parado", with
-  the way back through the icon, for when the service is down.
+- The manifest names the app Brain 3 until the switch (B-10), with Brain 2's icon (`/icon.png`,
+  512 px, also the favicon and the `apple-touch-icon` Safari reads), `display: standalone`, and `/` as its `start_url`, `scope` and `id`. It sets no colours.
+- The service worker caches nothing of the owner's. It keeps only the offline page, "O Brain está parado" (`/parado`),
+  and the stylesheets that page links, and shows it only when a page cannot reach the service at all: every answer the
+  service gives, a 401 included, passes through. The page points the way back through the icon and asks for the page
+  again every five seconds, so the window comes back by itself once the icon has started Brain. Each release names a
+  new cache and drops the old one.
+- The manifest, the service worker and `/parado` answer without a session. A browser fetches the manifest without
+  cookies, the worker fetches the offline page the same way, and an installed window with its own cookie store has no
+  session yet when it reads them. None of them shows anything of the owner's.
 - Installing is the owner's own click in the browser. Brain offers it in the wizard step "Instalar como app" (§4) and
   in Configurações › Aparência, with each browser's path: Safari "Adicionar ao Dock", Chrome and Edge "Instalar".
   A browser that cannot install web apps (Firefox) gets that said plainly, and the icon still works.
 - The icon stays. It is still what starts the service and applies updates (§5). When the installed app exists,
-  `brain open` focuses or opens its window instead of a tab, where the platform allows it.
-- The installed window must keep the owner signed in. Some browsers give an installed app its own cookie store
-  (Safari), so P8-03 proves, per browser, how the window gets its session without a password.
+  `brain open` focuses or opens its window instead of a tab, where the platform allows it. On macOS it finds Chrome's
+  and Edge's web apps by their start URL (`CrAppModeShortcutURL` in `~/Applications/Chrome Apps.localized/` and
+  `Edge Apps.localized/`), and Safari's by its bundle ID and name, and opens the session link in that app.
+- The installed window must keep the owner signed in. Chrome's and Edge's web apps share the browser profile's cookies.
+  Safari gives an installed app its own cookie store, so `brain open` hands that window its own one-time link. Each
+  browser's install, and the window's session after it, is checked by hand on a real machine (P8-03's checklist).
 
 ## 4. The setup wizard (B-13)
 

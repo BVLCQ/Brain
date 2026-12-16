@@ -8,10 +8,16 @@ require "json"
 require "net/http"
 require "optparse"
 require "uri"
+require_relative "../lib/brain/launcher/instance"
+require_relative "../lib/brain/launcher/runner"
+require_relative "../lib/brain/launcher/service"
+require_relative "../lib/brain/launcher/handoff"
+require_relative "../lib/brain/launcher/mac_browsers"
+require_relative "../lib/brain/launcher/opener"
+require_relative "../lib/brain/launcher/icon"
 
 module BrainCli
   VERSION = "0.1.0-p0"
-  DEFAULT_URL = "http://127.0.0.1:8790"
   CONFIG_PATH = File.expand_path("~/.config/brain/cli.json")
 
   EXIT_CODES = {
@@ -94,7 +100,7 @@ module BrainCli
   def run(argv)
     config = load_config
     options = {
-      url: ENV.fetch("BRAIN_URL", config["url"] || DEFAULT_URL),
+      url: ENV.fetch("BRAIN_URL", config["url"]),
       token: ENV.fetch("BRAIN_TOKEN", config["token"] || ""),
       format: :json,
       note: nil
@@ -106,6 +112,8 @@ module BrainCli
       opts.on("--md", "Human-readable Markdown output") { options[:format] = :md }
       opts.on("--quiet", "Print data payload only") { options[:format] = :quiet }
       opts.on("--note TEXT", "Optional note for probe create") { |v| options[:note] = v }
+      opts.on("--no-update-check", "open: skip the background update check") { options[:update_check] = false }
+      opts.on("--no-focus", "open: do not ask the browsers for an open Brain tab") { options[:focus] = false }
       opts.on("--version", "Print version") do
         puts "brain #{VERSION}"
         return 0
@@ -124,18 +132,68 @@ module BrainCli
       run_mcp_bridge(options)
     when "probe"
       run_probe(rest, options)
+    when "open"
+      run_open(options)
+    when "icon"
+      rest == [ "install" ] ? run_icon_install : usage
     else
-      warn "Uso: brain [--url URL] (probe list | probe create <titulo> [--note TEXTO] | mcp)"
-      1
+      usage
     end
   rescue OptionParser::InvalidOption => e
     warn sanitize_terminal(e.message)
     1
   end
 
+  # The installed Brain's address: --url, then BRAIN_URL, then cli.json, then the port the installer recorded in
+  # <data>/port (it may have picked one other than 8790, B-10). Read only when a command talks to Brain.
+  def base_url(options)
+    options[:url] || Brain::Launcher::Instance.new.base_url
+  end
+
+  def usage
+    warn "Uso: brain [--url URL] (open | probe list | probe create <titulo> [--note TEXTO] | mcp)"
+    1
+  end
+
+  # What the icon runs (spec/08 §3): start the service, ask for an update check in the background, then focus the open
+  # Brain or open a one-time session link. The port is the one the installer recorded.
+  def run_open(options)
+    instance = Brain::Launcher::Instance.new
+    runner = Brain::Launcher::Runner.new
+    service = Brain::Launcher::Service.new(instance, runner:, up: -> { up?(instance.base_url) })
+    Brain::Launcher::Opener.new(instance, runner:, service:, update_check: options.fetch(:update_check, true), focus: options.fetch(:focus, true),
+      up_timeout: seconds("BRAIN_OPEN_UP_TIMEOUT", 120), code_wait: seconds("BRAIN_OPEN_CODE_WAIT", 120)).call
+  end
+
+  # The installer's step "Instalar o ícone" (spec/08 §2 step 6).
+  def run_icon_install
+    outcome = Brain::Launcher::Icon.new(Brain::Launcher::Instance.new, runner: Brain::Launcher::Runner.new).install
+    if outcome.installed?
+      puts "ícone: #{outcome.path}"
+    else
+      warn "aviso: já existe um #{File.basename(outcome.path.to_s.tr("\\", "/"))} que não é do Brain 3; deixei-o como está, e o Brain 3 abre pelo comando #{Brain::Launcher::Instance::COMMAND} open."
+    end
+    0
+  rescue Brain::Launcher::Icon::Error, SystemCallError => e
+    warn sanitize_terminal(e.message)
+    1
+  end
+
+  def up?(base_url)
+    uri = URI.parse("#{base_url}/up")
+    Net::HTTP.start(uri.host, uri.port, open_timeout: 2, read_timeout: 5) { |http| http.get(uri.request_uri).is_a?(Net::HTTPSuccess) }
+  rescue StandardError
+    false
+  end
+
+  def seconds(name, default)
+    value = ENV[name].to_s
+    value.match?(/\A\d+\z/) ? value.to_i : default
+  end
+
   def run_probe(args, options)
     action = args.shift
-    client = Client.new(base_url: options[:url], token: options[:token])
+    client = Client.new(base_url: base_url(options), token: options[:token])
 
     status, payload = case action
     when "list"
@@ -183,7 +241,7 @@ module BrainCli
   end
 
   def run_mcp_bridge(options)
-    client = Client.new(base_url: options[:url], token: options[:token])
+    client = Client.new(base_url: base_url(options), token: options[:token])
     protocol_version = nil
     $stdin.sync = true
     $stdout.sync = true

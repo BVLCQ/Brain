@@ -17,7 +17,10 @@
 #   8. one login service, `app.brain3.default` (B-09, B-10): a launchd agent on macOS, a systemd user unit on Linux
 #      and WSL2; with no service manager to talk to (a container, WSL2 without systemd) Brain starts now, detached,
 #      and the installer says so;
-#   9. /up, then the browser on a one-time session link, unless BRAIN_INSTALL_NO_OPEN=1.
+#   9. the `brain3` command in ~/.local/bin (and `brain`, when no other program has that name) and the app icon, which
+#      runs `brain3 open` (P8-03; spec/08 §3): Brain 3.app on macOS, a .desktop entry on Linux, a Windows shortcut
+#      under WSL2, each named Brain 3 until the switch so it never takes Brain 2's place (B-10);
+#  10. /up, then `brain3 open`: the browser on a one-time session link, unless BRAIN_INSTALL_NO_OPEN=1.
 #
 # On failure it prints the failure card: the step, its last error line, the log and the one command to retry. The log
 # is ~/Library/Logs/Brain/ on macOS and ${XDG_STATE_HOME:-~/.local/state}/brain/ elsewhere, beside last-install.txt,
@@ -633,7 +636,14 @@ start_detached() {
   )
 }
 
+# The service's environment for whatever starts Brain without the service manager: the icon, when no service manager
+# answers (P8-03). The owner's alone, like everything the installer writes.
+write_service_env() {
+  service_environment >"$DATA_DIR/service.env.tmp" && mv -f "$DATA_DIR/service.env.tmp" "$DATA_DIR/service.env"
+}
+
 register_service() {
+  write_service_env || { err "não consegui escrever $DATA_DIR/service.env"; return 1; }
   case "$SERVICE" in
     launchd)
       write_launchd_plist || { err "não consegui escrever $LAUNCHD_PLIST"; return 1; }
@@ -677,36 +687,71 @@ wait_up() {
   done
 }
 
-# The app trades this one-time code for the owner's session (spec/01 §8); only the owner can read the file.
-mint_launch_code() {
-  _ml_code=$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 43)
-  [ "${#_ml_code}" -eq 43 ] || return 1
-  (umask 077 && printf '%s' "$_ml_code" >"$DATA_DIR/launch-code.partial") &&
-    mv -f "$DATA_DIR/launch-code.partial" "$DATA_DIR/launch-code" || return 1
-  LAUNCH_CODE=$_ml_code
+# --- 10. the command and the icon ------------------------------------------------------------------------------------
+
+sh_quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+
+# The command runs the installed Brain's CLI with the service's Ruby, so it needs no Ruby on PATH and nothing from the
+# owner's shell (RUBYOPT, a Bundler setup). The marker line says it is Brain 3's, so a re-run may rewrite it.
+command_wrapper() {
+  printf '#!/bin/sh\n'
+  printf '# brain3-command: the installed Brain 3, written by script/install (spec/08 §2 step 6). A re-run rewrites it.\n'
+  printf 'BRAIN_DATA_DIR=%s\n' "$(sh_quote "$DATA_DIR")"
+  printf 'BRAIN_APP_DIR=%s\n' "$(sh_quote "$APP_DIR")"
+  printf 'export BRAIN_DATA_DIR BRAIN_APP_DIR\n'
+  printf 'unset RUBYOPT RUBYLIB BUNDLE_GEMFILE BUNDLE_PATH BUNDLE_APP_CONFIG GEM_HOME GEM_PATH\n'
+  # shellcheck disable=SC2016 # the wrapper expands it when it runs
+  printf ': "${LANG:=%s}"\n' "$UTF8_LOCALE"
+  printf 'export LANG\n'
+  printf 'exec %s %s "$@"\n' "$(sh_quote "$RUBY_DIR/bin/ruby")" "$(sh_quote "$APP_DIR/current/bin/brain")"
 }
 
-# Never logs the address it opens, nor what an opener says about it: it carries the one-time code.
-open_browser() {
-  if mint_launch_code; then
-    _ob_url="http://127.0.0.1:$PORT/session/new?code=$LAUNCH_CODE"
+# Writes one command, unless that name belongs to another program: Brain 2's `brain`, for one (B-10).
+write_command() {
+  if [ -e "$1" ] || [ -L "$1" ]; then
+    if [ -L "$1" ] || ! grep -q '^# brain3-command:' "$1" 2>/dev/null; then
+      return 2
+    fi
+  fi
+  command_wrapper >"$1.partial" && chmod 755 "$1.partial" && mv -f "$1.partial" "$1"
+}
+
+install_launcher() {
+  mkdir -p "$HOME/.local/bin" || return 1
+  BRAIN_COMMAND="$HOME/.local/bin/brain3"
+  write_command "$BRAIN_COMMAND"
+  case $? in
+    0) printf 'comando: %s\n' "$BRAIN_COMMAND" ;;
+    2) err "já existe um $BRAIN_COMMAND que não é do Brain 3; renomeie-o e tente de novo"; return 1 ;;
+    *) err "não consegui escrever $BRAIN_COMMAND"; return 1 ;;
+  esac
+  # A `brain` elsewhere on PATH (another program's) keeps its name: one in ~/.local/bin, ahead of it, would shadow it.
+  if _il_brain=$(command -v brain 2>/dev/null) && [ "$_il_brain" != "$HOME/.local/bin/brain" ]; then
+    _il_status=2
   else
-    _ob_url="http://127.0.0.1:$PORT/"
+    write_command "$HOME/.local/bin/brain"
+    _il_status=$?
   fi
-  if [ "$OS" = macos ] && have open; then
-    open "$_ob_url" >/dev/null 2>&1 && { printf 'abri o navegador\n'; return 0; }
-  elif [ "$WSL" = 1 ] && have wslview; then
-    wslview "$_ob_url" >/dev/null 2>&1 && { printf 'abri o navegador do Windows\n'; return 0; }
-  elif [ "$WSL" = 1 ] && have explorer.exe; then
-    explorer.exe "$_ob_url" >/dev/null 2>&1
-    printf 'abri o navegador do Windows\n'
-    return 0
-  elif { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; } && have xdg-open; then
-    xdg-open "$_ob_url" >/dev/null 2>&1 && { printf 'abri o navegador\n'; return 0; }
+  case $_il_status in
+    0) printf 'comando: %s\n' "$HOME/.local/bin/brain" ;;
+    2) printf 'o comando brain é de outro programa (o Brain 2?); o Brain 3 atende por brain3\n' ;;
+    *) warn "não consegui escrever $HOME/.local/bin/brain; o Brain 3 atende por brain3." ;;
+  esac
+  # An icon the system refuses (Windows interop turned off in WSL2, for one) leaves Brain reachable by its command.
+  if ! "$BRAIN_COMMAND" icon install; then
+    warn "não consegui criar o ícone do Brain 3; ele abre pelo comando brain3 open, e a próxima instalação tenta de novo."
   fi
-  # A code no browser received must not stay redeemable.
-  rm -f "$DATA_DIR/launch-code"
-  warn "não consegui abrir o navegador; abra http://127.0.0.1:$PORT nele."
+  return 0
+}
+
+# `brain3 open` hands the browser its one-time code: never on a command line where the platform allows it, never in the
+# log, and deleted when no browser took it (Brain::Launcher::Handoff).
+open_browser() {
+  # No tab scan here: asking the browsers takes macOS's Automation consent, a prompt that is not the system's own (§1).
+  if ! "$BRAIN_COMMAND" open --no-update-check --no-focus; then
+    warn "não consegui abrir o navegador; abra http://127.0.0.1:$PORT nele."
+  fi
+  return 0
 }
 
 # --- main ----------------------------------------------------------------------------------------------------------
@@ -758,6 +803,7 @@ main() {
   # `current` moves last, just before the service that runs it: a failure above leaves it on the version that ran.
   run_step "Ativar a versão" switch_current
   run_step "Registrar o serviço de login" register_service
+  run_step "Instalar o ícone e o comando" install_launcher
   run_step "Esperar o Brain responder" wait_up
   if [ "${BRAIN_INSTALL_NO_OPEN:-}" = 1 ]; then
     log "navegador: não abri (BRAIN_INSTALL_NO_OPEN=1)"
@@ -767,7 +813,7 @@ main() {
 
   write_status ok "$STEP_NAME" "instalada a versão $RELEASE_VERSION na porta $PORT"
   log "Brain 3: instalação terminou"
-  say "Brain instalado. Abra pelo ícone Brain."
+  say "Brain 3 instalado. Abra pelo ícone Brain 3."
 }
 
 main "$@"

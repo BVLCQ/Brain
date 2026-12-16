@@ -1,0 +1,127 @@
+require "test_helper"
+require "open3"
+require "socket"
+
+# `bin/brain open` run for real, as the icon runs it, against a fake machine: a temporary HOME, a PATH of stubs only (no
+# real browser, service manager or osascript is reachable), and a Brain stand-in on an ephemeral loopback port, recorded
+# in <data>/port as the installer records it. The host's own platform path runs: macOS here, Linux on CI.
+class BrainOpenTest < ActiveSupport::TestCase
+  CLI = Rails.root.join("bin/brain").to_s
+
+  setup do
+    @root = Pathname(Dir.mktmpdir("brain-open-"))
+    @home = @root.join("home").tap(&:mkpath)
+    @data = @root.join("data").tap(&:mkpath)
+    @app = @root.join("app").tap(&:mkpath)
+    @bin = @root.join("bin").tap(&:mkpath)
+    @state = @root.join("state").tap(&:mkpath)
+    write_stubs
+    @server = TCPServer.new("127.0.0.1", 0)
+    @data.join("port").write("#{@server.addr[1]}\n")
+    @requests = Queue.new
+    @listener = Thread.new { loop { answer(@server.accept) } rescue IOError }
+  end
+
+  teardown do
+    @server.close
+    @listener.join
+    FileUtils.rm_rf(@root)
+  end
+
+  test "opens a one-time session link on the recorded port, with the code on no command line, and voids it unredeemed" do
+    stdout, stderr, status = brain_open({ "BRAIN_OPEN_CODE_WAIT" => "1" })
+
+    assert status.success?, stderr
+    assert_equal "Abri o Brain no navegador.\n", stdout
+    code = handed_code
+    assert_match(/\A[A-Za-z0-9]{43}\z/, code)
+    assert_includes handed_link, "http://127.0.0.1:#{@server.addr[1]}/session/new?code=#{code}"
+    # On macOS the link travels on osascript's stdin; on Linux it is xdg-open's argument (a snap browser cannot read a
+    # page in the data folder, spec/08 §3), and nowhere else.
+    argv = @state.glob("*.argv").reject { RUBY_PLATFORM.include?("linux") && it.basename.to_s == "xdg-open.argv" }.map(&:read).join
+    assert_not_includes argv, code, "the one-time code reached a command line"
+    assert_not_includes stdout + stderr, code
+    assert_equal "-rw-------", @state.join("code-perms").read.strip, "the code was not the owner's alone while the browser held it"
+
+    wait_until { @data.children.none? { it.basename.to_s.start_with?("launch") } }
+    assert_empty @data.children.select { it.basename.to_s.start_with?("launch") }, "an unredeemed code outlived its wait"
+  end
+
+  test "returns at once and leaves the release's update check running in the background" do
+    current = @app.join("current").tap { it.join("bin").mkpath }
+    current.join("lib/tasks").mkpath
+    current.join("lib/tasks/update.rake").write("")
+    current.join("bin/rails").write("sleep 20\nexit 1\n")
+    @data.join("service.env").tap { it.write("PATH=/usr/bin:/bin\n") }.chmod(0o600)
+    @data.join("log").mkpath
+
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    _stdout, stderr, status = brain_open({}, update_check: true)
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+    assert status.success?, stderr
+    assert_operator elapsed, :<, 12, "brain open waited for the update check, which takes 20 s"
+  end
+
+  test "talks to the Brain on the port the installer recorded when no address is given" do
+    _stdout, _stderr, _status = Open3.capture3({ "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s },
+      RbConfig.ruby, CLI, "probe", "list", unsetenv_others: true, chdir: @root.to_s)
+
+    assert_includes Array.new(@requests.size) { @requests.pop }, "GET /command_probes.json"
+  end
+
+  private
+    def brain_open(env = {}, update_check: false)
+      env = { "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @app.to_s,
+              "FAKE_STATE" => @state.to_s, "DISPLAY" => ":0", "LANG" => "en_US.UTF-8" }.merge(env)
+      args = update_check ? [ "open" ] : [ "open", "--no-update-check" ]
+      Open3.capture3(env, RbConfig.ruby, CLI, *args, unsetenv_others: true, chdir: @root.to_s)
+    end
+
+    # A Brain that answers /up and nothing else.
+    def answer(client)
+      request = client.gets.to_s
+      @requests << request.split.first(2).join(" ")
+      client.write(request.start_with?("GET /up ") ? "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" : "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+    ensure
+      client.close
+    end
+
+    # Each stub writes its argv to <name>.argv and its stdin to <name>.stdin. osascript finds no tab and opens the URL;
+    # xdg-open records the owner-only mode of the code; pgrep finds no browser running.
+    def write_stubs
+      stub "osascript", <<~'SH'
+        printf '%s\n' "$*" >>"$FAKE_STATE/osascript.argv"
+        script=$(cat); printf '%s\n' "$script" >>"$FAKE_STATE/osascript.stdin"
+        case "$script" in *NSWorkspace.sharedWorkspace.openURL*)
+          ls -l "$BRAIN_DATA_DIR/launch-code" | cut -c1-10 >"$FAKE_STATE/code-perms"
+          echo ok ;;
+        esac
+      SH
+      stub "xdg-open", <<~'SH'
+        printf '%s\n' "$*" >>"$FAKE_STATE/xdg-open.argv"
+        ls -l "$BRAIN_DATA_DIR/launch-code" | cut -c1-10 >"$FAKE_STATE/code-perms"
+        exit 0
+      SH
+      %w[ sh cat cp sed ls cut sleep ].each do |name|
+        real = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).map { File.join(it, name) }.find { File.executable?(it) }
+        File.symlink(real, @bin.join(name)) if real
+      end
+      %w[ pgrep ps plutil launchctl systemctl wslview ].each { stub it, %(printf '%s\\n' "$*" >>"$FAKE_STATE/#{it}.argv"; exit 1) }
+    end
+
+    def stub(name, body)
+      @bin.join(name).tap { it.write("#!/bin/sh\n#{body}") }.chmod(0o755)
+    end
+
+    def handed_link
+      @state.join("osascript.stdin").exist? ? @state.join("osascript.stdin").read : @state.join("xdg-open.argv").read
+    end
+
+    def handed_code = handed_link[/code=([A-Za-z0-9]{43})/, 1]
+
+    def wait_until(seconds: 10)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+      sleep 0.1 until yield || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    end
+end

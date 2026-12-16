@@ -17,6 +17,10 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   # The routes that open the owner's session, so they run before there is one.
   SIGN_IN = %w[ sessions#create dev/sessions#create ].freeze
 
+  # Pages open to anyone because they show nothing of the owner's: the installable app's offline page, which the service
+  # worker fetches with no cookies (Q-12). Rails' manifest and service worker sit outside ApplicationController.
+  PUBLIC = %w[ offline#show ].freeze
+
   # A held record for each route that names one, so each refused action would have had something to read.
   SAMPLES = {
     "goal" => { id: "GOAL-91" },
@@ -36,10 +40,12 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,
   # the deploy's release page (ActionController::API), /mcp (a Rack app that checks its own tokens), Action Cable's
-  # mount for Turbo Streams, and turbo-rails's native navigation. A controller on Base or API, a mounted engine or a
-  # Rack app added later is a name not listed here, and fails the sweep until someone decides. Active Storage draws no
-  # routes (#231), so one of its routes drawn again fails here by its controller#action.
-  OUTSIDE = %w[ /cable /mcp rails/health#show releases#show turbo/* ].freeze
+  # mount for Turbo Streams, turbo-rails's native navigation, and the installable app's manifest and service worker
+  # (Rails::PwaController, GET only; Q-12), which a browser fetches without cookies and which hold nothing of the owner's.
+  # A controller on Base or API, a mounted engine or a Rack app added later is a name not listed here, and fails the
+  # sweep until someone decides. Active Storage draws no routes (#231), so one of its routes drawn again fails here by
+  # its controller#action.
+  OUTSIDE = %w[ /cable /mcp rails/health#show rails/pwa#manifest rails/pwa#service_worker releases#show turbo/* ].freeze
 
   # Every token an agent may hold (spec/01 §8): read, write, relaying approvals, and an Auto-sync run's. A token carries
   # scopes only, so the HTTP layer gives none of them a presence; each is refused the same way.
@@ -108,10 +114,10 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  # With the sweep above, the routes open to a token are exactly the two lists: no more, and none listed by mistake.
+  # With the sweep above, the routes open to a token are exactly the three lists: no more, and none listed by mistake.
   test "leaves open to a token only the routes it lists, each of which exists" do
-    open = app_routes.select { endpoint(it).in?(AGENT_FACES + SIGN_IN) }
-    assert_equal (AGENT_FACES + SIGN_IN).sort, open.map { endpoint(it) }.uniq.sort
+    open = app_routes.select { endpoint(it).in?(AGENT_FACES + SIGN_IN + PUBLIC) }
+    assert_equal (AGENT_FACES + SIGN_IN + PUBLIC).sort, open.map { endpoint(it) }.uniq.sort
 
     Brain::BearerAuth.with_tokens(TOKENS) do
       open.each do |route|
@@ -198,7 +204,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     end
 
     def owner_routes
-      @owner_routes ||= app_routes.reject { endpoint(it).in?(AGENT_FACES + SIGN_IN) }
+      @owner_routes ||= app_routes.reject { endpoint(it).in?(AGENT_FACES + SIGN_IN + PUBLIC) }
     end
 
     def endpoint(route)

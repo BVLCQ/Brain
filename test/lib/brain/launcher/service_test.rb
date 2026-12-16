@@ -1,0 +1,87 @@
+require "test_helper"
+require_relative "../../../support/fake_launcher_runner"
+
+# `brain open` starts the service when it is not answering (spec/08 §3 step 1), through the manager the installer
+# registered it with, or detached with the recorded environment and nothing of the caller's.
+class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
+  setup do
+    @home = Pathname(Dir.mktmpdir("brain-service-"))
+    @data = @home.join(".local/share/brain").tap(&:mkpath)
+    @current = @home.join(".local/share/brain-app/current/bin").tap(&:mkpath).dirname
+    @current.join("bin/rails").write("")
+  end
+
+  teardown { FileUtils.rm_rf(@home) }
+
+  test "does nothing when Brain already answers" do
+    runner = FakeLauncherRunner.new { flunk "it started a running Brain" }
+
+    assert service(runner, up: true).ensure_running(timeout: 5)
+  end
+
+  test "kickstarts the launchd agent when it is loaded, and bootstraps it when it was booted out" do
+    loaded = FakeLauncherRunner.new { |argv| argv[0] == "launchctl" }
+    up = [ false, true ]
+    assert service(loaded, up: -> { up.shift }, os: "darwin24").ensure_running(timeout: 5)
+    assert_equal [ "print", "print", "kickstart" ], loaded.commands("launchctl").map { it.argv[1] }
+    assert_equal "gui/#{Process.uid}/app.brain3.default", loaded.commands("launchctl").last.argv.last
+
+    @home.join("Library/LaunchAgents").mkpath
+    @home.join("Library/LaunchAgents/app.brain3.default.plist").write("<plist/>")
+    booted_out = FakeLauncherRunner.new { |argv| argv[0] == "launchctl" && argv[2] !~ /app\.brain3/ }
+    up = [ false, true ]
+    assert service(booted_out, up: -> { up.shift }, os: "darwin24").ensure_running(timeout: 5)
+    assert_equal [ "bootstrap", "gui/#{Process.uid}", @home.join("Library/LaunchAgents/app.brain3.default.plist").to_s ],
+      booted_out.commands("launchctl").last.argv.drop(1)
+  end
+
+  test "starts the systemd user unit when there is one" do
+    @home.join(".config/systemd/user").mkpath
+    @home.join(".config/systemd/user/app.brain3.default.service").write("[Unit]\n")
+    runner = FakeLauncherRunner.new { |argv| argv[0] == "systemctl" }
+    up = [ false, false, true ]
+
+    assert service(runner, up: -> { up.shift }).ensure_running(timeout: 5)
+    assert_equal [ "--user", "start", "app.brain3.default.service" ], runner.commands("systemctl").last.argv.drop(1)
+  end
+
+  test "with no service manager, starts Brain detached with the recorded environment only, as the installer does" do
+    write_service_env("RAILS_ENV=production\nPORT=8792\nBRAIN_PREVIEW=\n# not a variable\n")
+    runner = FakeLauncherRunner.new
+    up = [ false, true ]
+
+    assert service(runner, up: -> { up.shift }).ensure_running(timeout: 5)
+    argv, options = runner.spawned.sole
+    assert_equal [ RbConfig.ruby, "bin/rails", "server" ], argv
+    assert_equal({ "RAILS_ENV" => "production", "PORT" => "8792", "BRAIN_PREVIEW" => "", "HOME" => @home.to_s }, options[:env])
+    assert options[:unsetenv_others], "the caller's environment reached the server"
+    assert_equal [ @current, @data.join("log/brain.log") ], options.values_at(:chdir, :log)
+  end
+
+  test "refuses a service environment others can read or write, and starts nothing" do
+    write_service_env("PORT=8790\n", mode: 0o644)
+    runner = FakeLauncherRunner.new
+
+    assert_not service(runner, up: false).ensure_running(timeout: 0)
+    assert_empty runner.spawned
+  end
+
+  test "gives up when Brain never answers in the time it has" do
+    write_service_env("PORT=8790\n")
+    clock = [ 0, 0, 1, 2, 3 ]
+    runner = FakeLauncherRunner.new
+
+    assert_not service(runner, up: false, clock: -> { clock.shift || 99 }).ensure_running(timeout: 2)
+  end
+
+  private
+    def service(runner, up:, os: "linux-gnu", clock: -> { 0 })
+      probe = up.respond_to?(:call) ? up : -> { up }
+      instance = Brain::Launcher::Instance.new(env: {}, home: @home, host_os: os, kernel_release: "6.8.0")
+      Brain::Launcher::Service.new(instance, runner:, up: probe, clock:, sleeper: ->(_) { })
+    end
+
+    def write_service_env(text, mode: 0o600)
+      @data.join("service.env").tap { it.write(text) }.chmod(mode)
+    end
+end

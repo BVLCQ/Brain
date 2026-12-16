@@ -41,9 +41,11 @@ module Nav
   # The sidebar's order of the numbered areas, by their default key: 0 comes after 9, as on the keyboard.
   KEY_ORDER = %w[ 1 2 3 4 5 6 7 8 9 0 ].freeze
 
-  # The Core's addresses outside the nav registry, which no extension's page may take (spec/11 §3).
+  # The Core's addresses outside the nav registry, which no extension's page may take (spec/11 §3), the installable
+  # app's manifest, service worker and offline page among them (Q-12).
   # test/lib/nav_test.rb checks that every route the app draws sits under one of these or under an area.
   CORE_ROOTS = %w[ atividade ir-para perguntas configuracoes dev session up release mcp command_probes styleguide rails
+    manifest service-worker parado
     assets cable recede_historical_location resume_historical_location refresh_historical_location ].freeze
 
   # Configurações' sections still to come, which no extension's panel may take: Atalhos (P3-13) and Extensões (P3-14).

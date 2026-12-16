@@ -81,3 +81,29 @@ Everything else in the decision holds.
 The clean-install jobs build a release from the commit under test and install it through `BRAIN_RELEASE_URL`, so
 neither waits on a published release; without that, the post-merge Install job would stay red until a release
 existed, and `script/release` refuses to tag while Install is red.
+
+## Amendment (P8-03): the icon, the command and the installable app
+
+`brain open`, the icon and the PWA (spec/08 §3) sit on the P8-02 layout. Their readings of the decision and of B-10:
+
+1. **Brain 3's names until the switch.** Spec/08 §3 says `Brain.app` and `brain`, but B-10 names the new app "Brain 3"
+   while Brain 2 is installed, and Brain 2's own icon is `Brain.app` and its CLI is `~/.local/bin/brain`. So the icon is
+   `~/Applications/Brain 3.app` (bundle ID `app.brain3.launcher`), `brain3.desktop` and a "Brain 3" Windows shortcut,
+   the command is `~/.local/bin/brain3`, and `~/.local/bin/brain` is written only when it is absent or already Brain 3's
+   and no other `brain` is on PATH, which it would shadow.
+   Each carries a mark, and one without it is never written over. The switch (P9) renames them.
+2. **The command is a script, not a link.** `~/.local/bin/brain3` sets `BRAIN_DATA_DIR` and `BRAIN_APP_DIR`, clears
+   Ruby's and Bundler's variables, and runs `current/bin/brain` with the absolute Ruby the service runs, so it needs no
+   Ruby on PATH and follows `current` across updates. An update that changes the Ruby pin rewrites it with the service
+   (P8-05).
+3. **One source for the service's environment.** The installer writes `service_environment` to `<data>/service.env`
+   (0600); `brain open` replays it, with `HOME` only, when it must start Brain with no service manager, and so does the
+   background update check.
+4. **The launcher is plain Ruby in the release** (`lib/brain/launcher/`). Brain 2's art is `public/icon.png` (the one
+   image path the owner-data gate allows outside the mockups), from which the macOS `.icns` is built at install, plus
+   a prebuilt Windows `.ico` in `icons/`, which Zeitwerk ignores. It opens no connection: `bin/brain` asks `/up` and passes the answer in, so the library stays inside
+   `OutboundOnlyTest`. Every tool it runs gets an argument list, never a shell, and whatever must stay out of a process
+   list goes on stdin (osascript, PowerShell) or in the environment (`WSLENV`).
+5. **The installable app's three files answer without a session** (spec/01 §8): `Rails::PwaController` sits outside
+   `ApplicationController`, and `/parado` opens itself with `allow_unauthenticated_access`. None holds anything of the
+   owner's.

@@ -15,6 +15,13 @@ pt-BR:
       forbidden_presence: "Esta presença não pode fazer isso."
       gate_required: "Precisa da aprovação do dono."
       door_closed: "Esta porta está fechada ou o destino não é permitido."
+  pwa:
+    name: "Brain 3"
+    description: "Seu segundo cérebro, neste computador."
+  offline:
+    show:
+      title: "O Brain está parado"
+      body: "Abra o Brain pelo ícone do app para ligá-lo de novo. Esta página volta sozinha quando ele responder."
   sessions:
     required:
       title: "Entre pelo ícone do Brain"

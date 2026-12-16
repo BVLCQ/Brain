@@ -91,12 +91,18 @@ Rails.application.routes.draw do
   resources :command_probes, only: %i[ index create ]
   match "/mcp", to: BrainMcp::Endpoint, via: :all
 
+  # The installable app (Q-12, spec/08 §3): Rails' own PWA files, from app/views/pwa/. Rails::PwaController sits outside
+  # ApplicationController, so neither asks for a session: a browser fetches the manifest without cookies, and an installed
+  # window with a cookie store of its own (Safari's) has no session yet when it reads them. Neither holds anything of the
+  # owner's, and neither is a page.
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+
+  # The page the service worker shows when the service is down, open without a session for the same reasons.
+  resource :offline, only: :show, path: "parado", controller: "offline"
+
   # The pages extensions register (spec/11 §3, P2-12), and their records at `<path>/<code>`. The constraint reads the
   # registry in memory, never the database; the controller answers 404, after the owner guard, while the extension is
   # off. Drawn last, so no Core route is ever shadowed.
   get "*path", to: "extension_pages#show", as: :extension_page, format: false, constraints: ExtensionPage
-
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 end

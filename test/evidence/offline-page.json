@@ -1,0 +1,12 @@
+{
+  "name": "offline-page",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light", "dark"],
+  "video": false,
+  "steps": [
+    { "goto": "/parado" },
+    { "expect_text": "O Brain está parado" },
+    { "expect_text": "Abra o Brain pelo ícone do app para ligá-lo de novo." },
+    { "screenshot": "parado" }
+  ]
+}

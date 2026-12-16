@@ -1,0 +1,142 @@
+require "test_helper"
+require_relative "../../../support/fake_launcher_runner"
+
+# The app icon (spec/08 §3; B-03, B-05), which runs `brain3 open`: Brain 3.app on macOS, a .desktop entry on Linux and a
+# Windows shortcut under WSL2. Named Brain 3 until the switch (B-10), and never written over an icon that is not its own.
+# Brain 2's launcher cases (tests/test_launcher.py) rewritten for the v3 icon; Windows is faked, as nothing here has it.
+class Brain::Launcher::IconTest < ActiveSupport::TestCase
+  setup { @home = Pathname(Dir.mktmpdir("brain-icon-")) }
+  teardown { FileUtils.rm_rf(@home) }
+
+  test "makes ~/Applications/Brain 3.app with Brain 2's icon, running brain3 open and showing a dialog when it fails" do
+    outcome = icon(:macos).install
+
+    app = @home.join("Applications/Brain 3.app")
+    assert outcome.installed?
+    assert_equal app, outcome.path
+    plist = app.join("Contents/Info.plist").read
+    { "CFBundleIdentifier" => "app.brain3.launcher", "CFBundleName" => "Brain 3", "CFBundleExecutable" => "brain3",
+      "CFBundleIconFile" => "brain3", "CFBundlePackageType" => "APPL", "CFBundleShortVersionString" => Brain::Constants::VERSION }.each do |key, value|
+      assert_includes plist, "<key>#{key}</key>\n  <string>#{value}</string>", key
+    end
+    icns = app.join("Contents/Resources/brain3.icns").binread
+    png = Rails.root.join("public/icon.png").binread
+    assert_equal [ "icns", 16 + png.bytesize, "ic09", 8 + png.bytesize ], icns.unpack("a4Na4N")
+    assert_equal png, icns.byteslice(16..)
+    launcher = app.join("Contents/MacOS/brain3")
+    assert launcher.executable?
+    assert_includes launcher.read, "'#{@home}/.local/bin/brain3' open >>\"$LOG\" 2>&1 && exit 0"
+    assert_includes launcher.read, %(display dialog "Não consegui abrir o Brain 3.")
+    _out, err, status = Open3.capture3("sh", "-n", launcher.to_s)
+    assert status.success?, err
+    if (plutil = tool("plutil"))
+      out, _err, status = Open3.capture3(plutil, "-lint", app.join("Contents/Info.plist").to_s)
+      assert status.success?, out
+    end
+  end
+
+  test "rewrites its own app on a second run, and leaves an app of the same name that is not its own" do
+    ours = FakeLauncherRunner.new { |argv| argv.first == "plutil" && "app.brain3.launcher" }
+    icon(:macos, ours).install
+    @home.join("Applications/Brain 3.app/Contents/stale").write("")
+    assert icon(:macos, ours).install.installed?
+    assert_not @home.join("Applications/Brain 3.app/Contents/stale").exist?
+
+    theirs = FakeLauncherRunner.new { |argv| argv.first == "plutil" && "com.apple.Safari.WebApp.1234" }
+    @home.join("Applications/Brain 3.app/Contents/marca").write("do Safari")
+    assert_not icon(:macos, theirs).install.installed?
+    assert_equal "do Safari", @home.join("Applications/Brain 3.app/Contents/marca").read
+    assert_empty @home.join("Applications").children.reject { it.basename.to_s == "Brain 3.app" }, "a draft was left behind"
+  end
+
+  test "quotes a home with a quote in it in the app's script" do
+    @home = Pathname(Dir.mktmpdir("brain-icon-d'Ana-"))
+
+    icon(:macos).install
+
+    launcher = @home.join("Applications/Brain 3.app/Contents/MacOS/brain3")
+    assert_includes launcher.read, "'#{@home.to_s.gsub("'", %q('\\\\''))}/.local/bin/brain3' open"
+    _out, err, status = Open3.capture3("sh", "-n", launcher.to_s)
+    assert status.success?, err
+  end
+
+  test "adds brain3.desktop to the Linux applications menu, with Brain 2's icon from the running release" do
+    outcome = icon(:linux, env: { "XDG_DATA_HOME" => @home.join("xdg").to_s }).install
+
+    entry = @home.join("xdg/applications/brain3.desktop")
+    assert outcome.installed?
+    assert_equal 0o644, entry.stat.mode & 0o777
+    lines = entry.readlines(chomp: true)
+    assert_equal "[Desktop Entry]", lines.first
+    [ "Type=Application", "Name=Brain 3", "Comment=Abre o Brain 3", %(Exec="#{@home}/.local/bin/brain3" open),
+      "Icon=#{@home}/xdg/brain-app/current/public/icon.png", "Terminal=false", "Categories=Office;",
+      "X-Brain3-Launcher=true" ].each { assert_includes lines, it }
+    if (validate = tool("desktop-file-validate"))
+      out, _err, status = Open3.capture3(validate, entry.to_s)
+      assert status.success?, out
+    end
+  end
+
+  test "escapes the Desktop Entry's reserved characters in Exec and leaves a .desktop that is not its own" do
+    @home = Pathname(Dir.mktmpdir("brain-icon-")).join(%(a "b" $c `d` 100% e\\f)).tap(&:mkpath)
+
+    icon(:linux).install
+
+    exec = @home.join(".local/share/applications/brain3.desktop").readlines(chomp: true).find { it.start_with?("Exec=") }
+    assert_equal %(Exec="#{@home.to_s.gsub("\\", "\\\\\\\\\\\\\\\\").gsub('"', '\\\\\\\\"').gsub("$", "\\\\\\\\$").gsub("`", "\\\\\\\\`").gsub("%", "%%")}/.local/bin/brain3" open), exec
+
+    entry = @home.join(".local/share/applications/brain3.desktop").tap { it.write("[Desktop Entry]\nName=Outro\n") }
+    assert_not icon(:linux).install.installed?
+    assert_equal "[Desktop Entry]\nName=Outro\n", entry.read
+  end
+
+  test "under WSL2, puts a Brain 3 shortcut on the Windows desktop that runs brain3 open in this distribution, with Brain 2's icon" do
+    windows = @home.join("mnt/c/Users/demo/AppData/Local").tap(&:mkpath)
+    runner = FakeLauncherRunner.new do |argv, stdin|
+      case argv.first
+      when "powershell.exe" then stdin.include?("GetFolderPath") ? "C:\\Users\\demo\\Desktop\r\nC:\\Users\\demo\\AppData\\Local\r\n" : true
+      when "wslpath" then argv == [ "wslpath", "-u", "C:\\Users\\demo\\AppData\\Local" ] && "#{windows}\n"
+      end
+    end
+
+    outcome = icon(:wsl, runner, env: { "WSL_DISTRO_NAME" => "Ubuntu", "WSLENV" => "WT_SESSION" }).install
+
+    assert outcome.installed?
+    assert_equal "C:\\Users\\demo\\Desktop\\Brain 3.lnk", outcome.path
+    assert_equal Rails.root.join("lib/brain/launcher/icons/brain3.ico").binread, windows.join("Brain 3/brain3.ico").binread
+    shortcut = runner.commands("powershell.exe").last
+    assert_equal %w[ powershell.exe -NoProfile -NonInteractive -Command - ], shortcut.argv
+    assert_equal({ "BRAIN3_LNK" => "C:\\Users\\demo\\Desktop\\Brain 3.lnk", "BRAIN3_ICON" => "C:\\Users\\demo\\AppData\\Local\\Brain 3\\brain3.ico",
+      "BRAIN3_MARK" => "Abre o Brain 3", "BRAIN3_ARGS" => "-d Ubuntu -e #{@home}/.local/bin/brain3 open",
+      "WSLENV" => "WT_SESSION:BRAIN3_LNK:BRAIN3_ICON:BRAIN3_MARK:BRAIN3_ARGS" }, shortcut.env)
+    assert_includes shortcut.stdin, "Join-Path $env:SystemRoot 'System32\\wsl.exe'"
+    assert_includes shortcut.stdin, "$link.WindowStyle = 7"
+    assert_not_includes shortcut.stdin, "Ubuntu", "a value reached the script instead of the environment"
+  end
+
+  test "leaves a Windows shortcut of that name that is not its own, and reports a shortcut Windows refused" do
+    windows = @home.join("local").tap(&:mkpath)
+    answer = ->(code) do
+      FakeLauncherRunner.new do |argv, stdin|
+        case argv.first
+        when "powershell.exe" then stdin.include?("GetFolderPath") ? "C:\\D\nC:\\L\n" : Brain::Launcher::Runner::Result.new(ok: code.zero?, out: "", code:)
+        when "wslpath" then windows.to_s
+        end
+      end
+    end
+
+    assert_not icon(:wsl, answer.call(3), env: { "WSL_DISTRO_NAME" => "Ubuntu" }).install.installed?
+    error = assert_raises(Brain::Launcher::Icon::Error) { icon(:wsl, answer.call(1), env: { "WSL_DISTRO_NAME" => "Ubuntu" }).install }
+    assert_equal "o Windows recusou o atalho C:\\D\\Brain 3.lnk", error.message
+  end
+
+  private
+    def icon(os, runner = FakeLauncherRunner.new, env: {})
+      host_os, kernel = { macos: [ "darwin24", "" ], linux: [ "linux-gnu", "6.8.0" ], wsl: [ "linux-gnu", "6.6.87-microsoft-standard-WSL2" ] }.fetch(os)
+      Brain::Launcher::Icon.new(Brain::Launcher::Instance.new(env:, home: @home, host_os:, kernel_release: kernel), runner:)
+    end
+
+    def tool(name)
+      ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).map { File.join(it, name) }.find { File.executable?(it) }
+    end
+end

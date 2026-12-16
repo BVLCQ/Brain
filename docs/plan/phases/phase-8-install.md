@@ -78,6 +78,42 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
   again; «Ativar a versão» runs just before the service; a `LEAK_PROBE` proves `env -i`; the service's environment sets
   `BRAIN_PREVIEW` and `BRAIN_PREVIEW_HOSTS` empty; credentials that do not parse stop with a pt-BR line naming
   `credentials.yml.enc`.
-- [ ] Left to later tasks: the app icon and the `brain` CLI on PATH (P8-03); the wizard's failure card and its
-  "copiar diagnóstico" from `last-install.txt` (P8-04); updates, backups before a migration and pruning old versions
-  (P8-05); Intel macOS (P8-11).
+- [ ] Left to later tasks: the wizard's failure card and its "copiar diagnóstico" from `last-install.txt` (P8-04);
+  updates, backups before a migration and pruning old versions (P8-05); Intel macOS (P8-11). The app icon and the CLI
+  on PATH came with P8-03.
+
+**P8-03 checklist** (rulings B-03, Q-12, read with B-10; [spec/08](../../spec/08-install-and-operations.md) §3;
+[ADR-0008](../../adr/0008-packaging-and-distribution.md) and its P8-03 Amendment):
+
+- [x] The icon, named Brain 3 until the switch (B-10) and carrying a mark of its own, never written over one that is not
+  its own: `~/Applications/Brain 3.app` with Brain 2's icon (an `.icns` built at install from `public/icon.png`, now Brain 2's), `brain3.desktop` on Linux, a
+  "Brain 3" shortcut on the Windows desktop under WSL2 (`wsl.exe -d <distribution> -e ~/.local/bin/brain3 open`, made by
+  PowerShell with every value passed through `WSLENV`, never inside the script).
+- [x] `~/.local/bin/brain3`, and `brain` when no other program holds the name, running the release's `bin/brain` with
+  the service's Ruby; the installer's step «Instalar o ícone e o comando».
+- [x] `brain open` reads the port from `<data>/port`; so do `probe` and `mcp` when no `--url`, `BRAIN_URL` or
+  `cli.json` names one.
+- [x] It starts the service (`launchctl kickstart` or `bootstrap`, `systemctl --user start`, or detached from
+  `<data>/service.env` with nothing of the caller's environment).
+- [x] It asks for the release's update check in the background, detached, and never waits for it; the check itself is
+  P8-05's (`bin/rails brain:update:check`).
+- [x] It focuses the open Brain on macOS by process ID, default browser first, headless instances skipped, a closed
+  browser never launched; a tab whose session is gone gets a new link in place; otherwise the installed app's window or
+  the default browser gets a one-time link (Brain 2 2.65.1's cases in `test/lib/brain/launcher/mac_browsers_test.rb`,
+  and every script compiled with `osacompile`).
+- [x] The one-time code never on a command line where the platform allows it (osascript's stdin on macOS; a 0600
+  redirect page under WSL2; on Linux `xdg-open`'s command line, since a snap browser cannot read the data folder),
+  never logged, and deleted with its page when no browser redeemed it. The installer's own opening skips the tab scan
+  (`--no-focus`), so installing raises no Automation prompt.
+- [x] The installable app: the manifest (Brain 3, Brain 2's icon at `/icon.png`, standalone, `/`), the service worker that keeps only
+  `/parado` and its stylesheets, and the offline page "O Brain está parado", all three open without a session; proved
+  in a real Chromium against a stopped and restarted server.
+- [x] Review (#236): every tool `brain open` waits on is bounded by its timeout, output included, and `xdg-open` and
+  `wslview` run with stdout and stderr on `/dev/null`, so a browser they start never holds `brain open` or the
+  installer's last step; voiding a code moves it aside first, so a later launch's code survives; a signed-out tab that
+  cannot be sent to the link falls back to the default browser; `brain` is not written when another program on PATH
+  has that name.
+- [ ] Left to a real machine, tracked in #239: the icon's click on macOS, Linux and Windows with WSL2; the tab and the
+  installed window focused in Safari, Chrome and Edge; each browser's install and the installed window's session after
+  it (Safari's own cookie store, Chrome's and Edge's shared one); Firefox saying it cannot install; under WSL2 without
+  systemd, whether a Brain the shortcut started detached outlives the distribution's idle shutdown once `wsl.exe` exits.

@@ -73,7 +73,7 @@ class InstallerTest < ActiveSupport::TestCase
     result = install(:linux)
 
     assert result.ok?, result.output
-    assert_equal "Brain instalado. Abra pelo ícone Brain.", result.stdout.lines.last.strip
+    assert_equal "Brain 3 instalado. Abra pelo ícone Brain 3.", result.stdout.lines.last.strip
 
     app = @home.join(".local/share/brain-app")
     data = @home.join(".local/share/brain")
@@ -110,7 +110,7 @@ class InstallerTest < ActiveSupport::TestCase
 
     log = only_log(@home.join(".local/state/brain"))
     steps = [ "Conferir o sistema", "Instalar o mise", "Baixar o Brain", "Instalar o Ruby", "Preparar a pasta de dados", "Criar as chaves",
-              "Parar o Brain em execução", "Preparar o banco de dados", "Escolher a porta", "Ativar a versão", "Registrar o serviço de login", "Esperar o Brain responder" ]
+              "Parar o Brain em execução", "Preparar o banco de dados", "Escolher a porta", "Ativar a versão", "Registrar o serviço de login", "Instalar o ícone e o comando", "Esperar o Brain responder" ]
     steps.each do |step|
       assert_match(/INÍCIO passo=#{step} comando=\S+/, log)
       assert_match(/FIM passo=#{step} código=0 duração=\d+s/, log)
@@ -126,7 +126,7 @@ class InstallerTest < ActiveSupport::TestCase
     assert status.select { |key, _| key.start_with?("step.") }.values.all? { it.match?(/\|ok\|\d+\z/) }
   end
 
-  test "registers a launchd agent on an Apple Silicon Mac and opens the browser on a one-time session link" do
+  test "registers a launchd agent on an Apple Silicon Mac and opens the browser through brain3 open" do
     result = install(:mac, "BRAIN_INSTALL_NO_OPEN" => nil)
     assert result.ok?, result.output
 
@@ -144,15 +144,11 @@ class InstallerTest < ActiveSupport::TestCase
     assert_equal [ "print gui/#{Process.uid}", "print gui/#{Process.uid}/#{LABEL}", "bootstrap gui/#{Process.uid} #{@home}/Library/LaunchAgents/#{LABEL}.plist" ],
       calls("launchctl")
 
-    opened = calls("opened")
-    assert_equal 1, opened.size
-    code = opened.first[%r{\Ahttp://127\.0\.0\.1:8790/session/new\?code=([A-Za-z0-9]{43})\z}, 1]
-    assert code, opened.first
-    assert_equal code, data.join("launch-code").read
-    assert_equal 0o600, data.join("launch-code").stat.mode & 0o777
-    log = only_log(@home.join("Library/Logs/Brain"))
-    refute_includes log, code, "the one-time code reached the log"
-    refute_includes result.output, code, "the one-time code reached the terminal"
+    # The one-time code is brain3 open's to mint and hand over (Brain::Launcher::Handoff); the installer never holds one.
+    app = @home.join(".local/share/brain-app")
+    assert_equal [ "icon install|#{data}|#{app}", "open --no-update-check --no-focus|#{data}|#{app}" ], calls("brain")
+    assert_not data.join("launch-code").exist?
+    assert_empty calls("opened")
   end
 
   test "takes an Apple Silicon Mac whose shell runs under Rosetta as arm64" do
@@ -188,7 +184,7 @@ class InstallerTest < ActiveSupport::TestCase
     assert_includes result.stdout, "WSL 1"
   end
 
-  test "under WSL2 without systemd, starts Brain now, says how to turn systemd on and opens the Windows browser" do
+  test "under WSL2 without systemd, starts Brain now, says how to turn systemd on and opens the browser" do
     result = install(:wsl2, "FAKE_NO_SYSTEMD" => "1", "BRAIN_INSTALL_NO_OPEN" => nil)
 
     assert result.ok?, result.output
@@ -196,7 +192,7 @@ class InstallerTest < ActiveSupport::TestCase
     assert_includes result.stdout, "[boot] systemd=true"
     assert_equal [ "--user show-environment" ], calls("systemctl")
     assert_includes calls("rails").map { it.split("|").first }, "server"
-    assert_match %r{\Ahttp://127\.0\.0\.1:8790/session/new\?code=}, calls("wslview").first
+    assert_equal "open --no-update-check --no-focus", calls("brain").last.split("|").first
     assert_equal "Linux (WSL2)", status_file(@home.join(".local/state/brain"))["system"]
   end
 
@@ -232,18 +228,94 @@ class InstallerTest < ActiveSupport::TestCase
     assert_includes @home.join(".config/systemd/user/#{LABEL}.service").read, %(Environment="PORT=8791")
   end
 
-  test "keeps the one-time code out of the log when the browser does not open, and voids it" do
-    stub @bin.join("open"), %(printf '%s\\n' "$1" >>"$FAKE_STATE/opened.log"; echo "LSOpenURLsWithRole() failed for $1" >&2; exit 1)
-
-    result = install(:mac, "BRAIN_INSTALL_NO_OPEN" => nil)
+  test "says how to reach Brain when brain3 open cannot open the browser, and still finishes" do
+    result = install(:mac, "BRAIN_INSTALL_NO_OPEN" => nil, "FAKE_OPEN_FAIL" => "1")
 
     assert result.ok?, result.output
-    code = calls("opened").first[/code=([A-Za-z0-9]{43})/, 1]
-    assert code
     assert_includes result.stdout, "⚠ não consegui abrir o navegador; abra http://127.0.0.1:8790 nele."
-    refute_includes only_log(@home.join("Library/Logs/Brain")), code
-    refute_includes result.output, code
-    assert_not @home.join("Library/Application Support/Brain/launch-code").exist?, "a code no browser received stays redeemable"
+    assert_equal "Brain 3 instalado. Abra pelo ícone Brain 3.", result.stdout.lines.last.strip
+  end
+
+  test "writes brain3, and brain when no other program has that name, each running the release's CLI with the service's Ruby" do
+    assert install(:linux).ok?
+
+    data = @home.join(".local/share/brain")
+    app = @home.join(".local/share/brain-app")
+    command = @home.join(".local/bin/brain3")
+    assert_equal 0o755, command.stat.mode & 0o777
+    text = command.read
+    assert_includes text, "BRAIN_DATA_DIR='#{data}'\n"
+    assert_includes text, "BRAIN_APP_DIR='#{app}'\n"
+    assert_includes text, "unset RUBYOPT RUBYLIB"
+    assert_includes text, %(exec '#{@ruby}/bin/ruby' '#{app}/current/bin/brain' "$@"\n)
+    assert_equal text, @home.join(".local/bin/brain").read
+    assert_equal [ "icon install|#{data}|#{app}" ], calls("brain")
+    _out, err, status = Open3.capture3(tool("sh"), "-n", command.to_s)
+    assert status.success?, err
+  end
+
+  test "quotes a folder with a quote in it in the command it writes" do
+    data = @root.join("dados d'Ana")
+
+    assert install(:linux, "BRAIN_DATA_DIR" => data.to_s).ok?
+    assert_equal [ "icon install|#{data}|#{@home.join(".local/share/brain-app")}" ], calls("brain")
+  end
+
+  test "finishes with a warning when the system refuses the icon, since the command still opens Brain" do
+    result = install(:wsl2, "FAKE_ICON_FAIL" => "1")
+
+    assert result.ok?, result.output
+    assert_includes result.stdout, "⚠ não consegui criar o ícone do Brain 3; ele abre pelo comando brain3 open"
+    assert_includes only_log(@home.join(".local/state/brain")), "stderr: o Windows recusou o atalho"
+  end
+
+  test "leaves Brain 2's brain command alone and answers as brain3" do
+    brain2 = @root.join("brain2/brain").tap { it.dirname.mkpath }.tap { it.write("#!/bin/sh\necho brain 2\n") }
+    @home.join(".local/bin/brain").make_symlink(brain2)
+
+    result = install(:linux)
+
+    assert result.ok?, result.output
+    assert @home.join(".local/bin/brain").symlink?
+    assert_equal "#!/bin/sh\necho brain 2\n", brain2.read
+    assert @home.join(".local/bin/brain3").exist?
+    assert_includes only_log(@home.join(".local/state/brain")), "o comando brain é de outro programa (o Brain 2?); o Brain 3 atende por brain3"
+  end
+
+  test "leaves the name brain to another program on PATH, which a brain in ~/.local/bin would shadow" do
+    stub @bin.join("brain"), "echo outro brain"
+
+    result = install(:linux)
+
+    assert result.ok?, result.output
+    assert_not @home.join(".local/bin/brain").exist?
+    assert @home.join(".local/bin/brain3").exist?
+    assert_includes only_log(@home.join(".local/state/brain")), "o comando brain é de outro programa (o Brain 2?); o Brain 3 atende por brain3"
+  end
+
+  test "rewrites its own commands on a second run, and refuses a brain3 that is not its own" do
+    assert install(:linux).ok?
+    assert install(:linux).ok?
+    assert_equal @home.join(".local/bin/brain3").read, @home.join(".local/bin/brain").read
+
+    @home.join(".local/bin/brain3").write("#!/bin/sh\necho outro\n")
+    result = install(:linux)
+
+    refute result.ok?
+    assert_includes result.stdout, "«Instalar o ícone e o comando»"
+    assert_includes result.stdout, "que não é do Brain 3"
+  end
+
+  test "records the service's environment, the owner's alone, for the icon's start without a service manager" do
+    assert install(:linux).ok?
+
+    env = @home.join(".local/share/brain/service.env")
+    assert_equal 0o600, env.stat.mode & 0o777
+    lines = env.readlines(chomp: true)
+    assert_includes lines, "PORT=8790"
+    assert_includes lines, "BINDING=127.0.0.1"
+    assert_includes lines, "BRAIN_DATA_DIR=#{@home.join(".local/share/brain")}"
+    assert_includes lines, "BRAIN_PREVIEW="
   end
 
   test "starts the detached Brain with the service's environment only" do
@@ -614,6 +686,13 @@ class InstallerTest < ActiveSupport::TestCase
               : >"$BRAIN_DATA_DIR/production.sqlite3" ;;
             server) [ -f "$FAKE_STATE/never-up" ] || printf '%s' "$PORT" >"$FAKE_STATE/up" ;;
           esac
+        SH
+        # The release's CLI, run by the brain3 command with the service's Ruby: it records what the installer asked of it.
+        stub dir.join("bin/brain"), <<~SH.gsub("$FAKE_STATE", @state.to_s)
+          printf '%s|%s|%s\\n' "$*" "$BRAIN_DATA_DIR" "$BRAIN_APP_DIR" >>"$FAKE_STATE/brain.log"
+          [ "$1" = open ] && [ -n "$FAKE_OPEN_FAIL" ] && exit 1
+          [ "$1" = icon ] && [ -n "$FAKE_ICON_FAIL" ] && { echo "o Windows recusou o atalho" >&2; exit 1; }
+          exit 0
         SH
         tarball = @releases.join("#{name}.tar.gz")
         system({ "COPYFILE_DISABLE" => "1" }, "tar", "-czf", tarball.to_s, "-C", stage.to_s, name, exception: true)

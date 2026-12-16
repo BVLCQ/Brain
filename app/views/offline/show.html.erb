@@ -1,0 +1,10 @@
+<%# Served by the service worker in place of any page the service cannot answer; the refresh asks for that page again, so
+    the window comes back by itself once the icon has started Brain. %>
+<% content_for :title, t(".title") %>
+<% content_for :head do %>
+  <meta http-equiv="refresh" content="5">
+<% end %>
+<section class="w-full max-w-2xl space-y-3">
+  <h1 class="text-2xl font-semibold"><%= t(".title") %></h1>
+  <p><%= t(".body") %></p>
+</section>

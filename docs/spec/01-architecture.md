@@ -202,6 +202,11 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
   process that cannot read the owner's files cannot become the owner. Development has a dev-only sign-in route.
   - The code lives in `<data dir>/launch-code` (`LaunchCode`). Any code offered, right or wrong, consumes the file,
     so a guess gets no second try. A file that others can read is refused.
+  - The launcher (`brain open`, `Brain::Launcher::Handoff`) never prints, logs or puts the code on a command line where
+    the platform allows it: on macOS the link reaches the browser inside osascript's stdin and Launch Services; under
+    WSL2 the opener gets the path of a 0600 page in the data folder that redirects to the link. On Linux it goes on
+    `xdg-open`'s command line, because a snap browser cannot read the data folder (spec/08 §3). A code no browser
+    redeemed is deleted with its page after 120 seconds ([`08`](08-install-and-operations.md) §3).
   - The session is Rails's encrypted cookie session, and it gives the request the presence `owner` (L-02). JSON
     actions also accept an agent's bearer token. A page without either answers 401 with a pointer to the app icon.
   - **Every action is the owner's unless it opens itself to agents** (#213). A bearer token authenticates any JSON
@@ -222,6 +227,11 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     and wrote its bytes (`/rails/active_storage/disk/:token`). A file reaches the owner only through Baixar
     (`Documents::DownloadsController`), and nothing builds a blob URL. `local_security_test` holds both requests at
     404, and the sweep above fails if any Active Storage route is drawn again.
+  - **Open without a session**, because they show nothing of the owner's: `/up`, `/release`, the installable app's
+    manifest and service worker (Rails' `Rails::PwaController`, outside `ApplicationController`, answering `GET` only),
+    and its offline page `/parado` (Q-12). A browser fetches the manifest without cookies, the service worker fetches
+    the offline page the same way, and an installed window with its own cookie store has no session yet. The owner guard
+    lists `/parado` as public and names the two PWA routes as outside, so the sweep still covers every other page.
   - `GET /dev/session` signs in as the demo owner in development and test only. `dev_routes_test` proves the
     production route set has no `/dev` route.
   - **The preview** (Q-09 A). `BRAIN_PREVIEW=1` signs the demo owner in on arrival, and `BRAIN_PREVIEW_HOSTS`
