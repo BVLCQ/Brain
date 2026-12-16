@@ -6,7 +6,8 @@ class SessionsController < ApplicationController
   def create
     if LaunchCode.redeem(params[:code])
       start_owner_session
-      redirect_to "/"
+      # The one page the launcher may name: Atualização, where the icon sends the owner after an update ran.
+      redirect_to(params[:to] == "update" ? settings_update_path : "/")
     else
       request_authentication
     end

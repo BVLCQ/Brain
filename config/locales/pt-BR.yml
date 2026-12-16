@@ -761,6 +761,7 @@ pt-BR:
       sources: "Fontes"
       clock: "Relógio e fuso"
       service: "Serviço de login"
+      update: "Atualização"
     databases:
       primary: "principal"
       queue: "fila de trabalhos"
@@ -829,6 +830,12 @@ pt-BR:
         disabled: "O serviço de login está desligado: o Brain não abre sozinho quando você entra. O conserto liga o serviço de novo."
         missing: "O serviço de login sumiu: o Brain não abre sozinho quando você entra. O Brain continua abrindo pelo ícone Brain 3. Para refazer o serviço, peça ao seu agente para reinstalar o Brain; a tela Instância mostra a versão e o endereço que ele vai precisar."
         none: "Este sistema não tem gerenciador de serviços: o Brain abre pelo ícone, não sozinho quando você entra."
+      update:
+        ok: "Você está na versão %{version}, a mais nova que o Brain conhece."
+        available: "A versão %{version} está disponível (a instalada é a %{installed}). A tela Atualização e Novidades atualiza com um clique."
+        rolled_back: "A versão %{version} falhou e o Brain voltou sozinho para a %{from}, com seus dados como estavam. A tela Atualização e Novidades conta o que houve."
+        interrupted: "A última atualização foi interrompida no meio (o computador desligou ou a sessão foi encerrada). Na volta, o Brain desfez a troca de pastas e ficou na versão %{from}, com os dados de antes da atualização; o que foi escrito nesse meio tempo ficou guardado à parte. A tela Atualização e Novidades conta o que houve."
+        incomplete: "A última atualização não conseguiu voltar sozinha. Seus dados estão guardados nas pastas da atualização, ao lado da pasta storage, e nada foi apagado; peça ajuda ao seu agente."
       extension:
         failed: "A verificação da extensão %{extension} falhou ao rodar. Desligue-a e ligue de novo; se continuar, peça ao agente para corrigi-la."
     fixes:
@@ -841,6 +848,28 @@ pt-BR:
       nothing: "%{check}: não há o que consertar agora."
       service_refused: "O sistema não religou o serviço de login."
       failed: "%{check}: o sistema recusou o conserto. Nada foi apagado; tente de novo ou gere o pacote de suporte."
+  update:
+    errors:
+      nothing_new: "Não há versão nova para instalar. Procure uma atualização primeiro."
+      unavailable: "Este Brain não foi instalado nesta máquina: não há versão para trocar."
+      running: "Já há uma atualização em andamento."
+    refusals:
+      agent: "Atualizar é só do dono, na tela Atualização: um agente não atualiza o Brain, nem repassando o pedido do dono."
+      unattended: "Atualizar é só do dono, na tela Atualização: nada atualiza o Brain sem ele presente."
+    reasons:
+      download: "Não consegui baixar a versão nova."
+      checksum: "O pacote baixado não confere com o checksum da versão (SHA-256), então foi recusado."
+      signature: "A assinatura da versão não confere, então ela foi recusada."
+      package: "O pacote não é uma versão do Brain que este Brain aceite."
+      ruby: "A versão nova pede outro Ruby, que ainda não está nesta máquina."
+      stop: "O Brain não parou a tempo."
+      backup: "Não consegui preparar a cópia dos dados para a atualização."
+      migration: "Os dados não passaram para o formato novo. Seus dados de verdade nem foram tocados: só a cópia."
+      service: "O serviço não ligou com a versão nova."
+      health: "A checagem de saúde do Core falhou."
+      unexpected: "Algo inesperado aconteceu."
+      interrupted: "A atualização foi interrompida no meio (o computador desligou ou a sessão foi encerrada)."
+    refused: "O Brain não abriu porque a última atualização foi interrompida e não deu para desfazê-la sozinha. Seus dados estão na pasta %{storage}, e a atualização guardou outras cópias em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para olhar essas pastas e devolver os dados à pasta storage."
   uninstalls:
     errors:
       nothing: "Marque pelo menos um item."
@@ -1394,7 +1423,7 @@ pt-BR:
       doors: "Portas"
       privacy: "Privacidade"
       backup: "Backup"
-      update: "Atualização"
+      update: "Atualização e Novidades"
       news: "Novidades"
       appearance: "Aparência"
       instance: "Instância"
@@ -2155,18 +2184,56 @@ pt-BR:
         empty_next: "Com a porta de backup ligada, cada cópia aparece aqui, com a data e a pasta."
     update:
       show:
-        title: "Atualização"
-        purpose: "A versão do Brain nesta máquina."
+        title: "Atualização e Novidades"
+        purpose:
+          current: "Versão %{version}"
+          available: "%{from} → %{to}"
         installed: "Instalada"
-        version: "Brain %{version}"
-        news: "Ver as novidades"
+        available: "Disponível"
+        checked: "checada %{when}"
+        never_checked: "ainda não checada"
+        sentence_below: "uma frase sobre ela abaixo"
+        nothing_new: "nada novo"
+        search: "Procurar atualização"
+        apply: "Atualizar agora"
+        unavailable: "Este Brain não foi instalado nesta máquina, então não há versão para trocar aqui."
+        job: "Atualizando para a %{version}"
+        running: "em andamento"
+        leave: "Você pode sair desta página: a atualização continua e, se algo falhar, o Brain volta sozinho para a versão anterior."
+        note: "O Auto-sync só checa; aplicar é aqui. Se a saúde do Core falhar, o Brain volta sozinho para a versão anterior; as extensões oficiais atualizam junto."
+        steps:
+          download: "Baixar a versão nova"
+          verify: "Conferir o checksum e a assinatura"
+          unpack: "Desempacotar ao lado da versão atual"
+          stop: "Parar o Brain"
+          backup: "Preparar uma cópia dos seus dados"
+          migrate: "Atualizar a cópia dos dados"
+          switch: "Trocar de versão"
+          start: "Ligar o Brain de novo"
+          health: "Checar a saúde do Core"
+      notices:
+        found: "A versão %{version} está disponível."
+        current: "Você já está na versão mais nova (%{version})."
+        offline: "Não consegui falar com o lugar das versões agora. Confira a conexão e tente de novo."
+        refused: "A configuração de privacidade não deixa o Brain consultar esse endereço de versões."
+        unreadable: "O lugar das versões respondeu algo que o Brain não entendeu. Tente de novo mais tarde."
+      outcomes:
+        succeeded: "Atualizado para a versão %{version}."
+        rolled_back: "A versão %{version} não passou: %{why} O Brain voltou sozinho para a versão %{from}, com seus dados como estavam antes. O que a versão nova escreveu nesse tempo ficou guardado à parte, nada foi apagado."
+        unchanged: "Nada mudou no seu Brain."
+        incomplete: "O Brain não conseguiu voltar sozinho: seus dados estão guardados nas pastas da atualização, ao lado da pasta storage, e nada foi apagado. Peça ajuda ao seu agente."
     news:
       show:
         title: "Novidades"
         purpose: "O que cada versão trouxe, numa frase."
         version: "Versão %{version}"
-        current: "atual"
+        installed: "instalada"
+        available: "nova"
         empty: "As novidades de cada versão nova aparecem aqui, uma frase por versão."
+        empty_next: "Procure uma atualização em Atualização e Novidades para ver o que a próxima versão traz."
+        no_sentence: "Sem resumo para esta versão."
+        changelog: "Changelog completo"
+        update: "Atualização"
     appearance:
       show:
         title: "Aparência"

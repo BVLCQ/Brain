@@ -43,10 +43,11 @@ idempotent: running it again checks and repairs.
      `lib/`, `public/` with the precompiled `public/assets/`, `vendor/bundle/` (production gems only, `.gem` caches
      and compiler logs stripped), `.bundle/config` (`BUNDLE_DEPLOYMENT`, `BUNDLE_PATH: vendor/bundle`,
      `BUNDLE_WITHOUT: development:test`), `Gemfile`, `Gemfile.lock`, `Rakefile`, `config.ru`, `mise.toml`,
-     `.ruby-version` and `LICENSE`. Never the tests, the docs, `script/`, the workflows, `storage/`, `tmp/`, `log/`,
+     `.ruby-version`, `LICENSE` and `CHANGELOG.md` (Novidades reads it, §5). Never the tests, the docs, `script/`, the workflows, `storage/`, `tmp/`, `log/`,
      a key, `config/credentials.yml.enc` or an `.env` file: the installer makes the instance's own credentials (step
      4). Start it through `bin/rails`, never `vendor/bundle/bin/*`, whose binstubs hold the builder's paths.
-   - `SHA256SUMS`, in the format `shasum -a 256 -c` reads, for every other asset;
+   - `SHA256SUMS`, in the format `shasum -a 256 -c` reads, for every other asset, `CHANGELOG.md` included (P8-05);
+   - `SHA256SUMS.sig` when the owner signs the release (`script/release sign`, §5);
    - `SIZES.json`, each tarball's compressed and unpacked size, also shown as a table in the release notes.
    The installer unpacks it under the app folder, `${XDG_DATA_HOME:-~/.local/share}/brain-app/` (on macOS
    `~/.local/share/brain-app/`), as `versions/brain-<version>-<platform>/`, and points `current` at it, so an update
@@ -225,18 +226,124 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 
 ## 5. Updates (B-08, B-15)
 
-- The release feed is GitHub Releases of this repository. The check runs daily and on every icon click (purpose
-  `update.check`). Opening the installed app does not check: a found update shows in Configurações › Atualização.
-- An apply runs as a live job: download, verify the SHA-256 checksum (and release signature when configured), unpack
-  beside the current version, run migrations (after a backup), switch `current`, restart the service, run the health
-  check. **On failure it switches back automatically** and says so.
-- Migrations must be reversible, or paired with the pre-update backup.
-- **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with
-  the full changelog behind a toggle.
-- Auto-sync only checks; applying is the icon's job, or "Atualizar agora" in Configurações › Atualização.
+Configurações › **Atualização e Novidades** (the owner's pick B of `cfg-atualizacao`, "Versão em destaque"): the
+installed and the available versions in big numbers, "Procurar atualização" (`p`) and "Atualizar agora" (`a`) beside
+them, the live job's steps, how the last update ended, and Novidades.
+
+- **The feed** is GitHub Releases of the public mirror, `https://api.github.com/repos/BVLCQ/Brain/releases`, read through
+  Outbound (purpose `update.check`; assets `update.download`). `BRAIN_UPDATE_URL` names another feed of the same shape
+  (https, or loopback for a fixture server, whose host and port are then the only loopback an update call may reach). The
+  policy lets an update call reach only the feed's host, plus GitHub's own
+  asset hosts (`github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`) when the feed is
+  GitHub's, over https; a redirect is followed by hand, each hop its own listed call, so a redirect to `http` or to any
+  other host is refused. There is no setting to turn the daily check off, and it sends nothing of the owner's.
+- **The check** runs daily (`Update::CheckJob`, unattended) and on every icon click (`bin/rails brain:update:check`, which
+  `brain open` starts in the background, §3), and when the owner presses "Procurar atualização". It records what it found in
+  `<data>/update/state.json`, never downloads a package, and says why in plain words when it cannot look.
+- **An apply** is the owner's act, in person (no CLI verb, no MCP tool, no agent, no unattended run), from "Atualizar agora"
+  on a Brain that `script/install` set up (a checkout has no `versions/` to switch). It is a live job (E-12) kept in
+  `<data>/update/job.json`, not a table: the update restores databases, and a row would be restored with them. The page
+  shows the steps resolving to ✓ or ✗, polls while it runs, and never locks; leaving the page leaves the job running.
+  1. **Download** the platform's tarball, `SHA256SUMS` and, when it exists, `SHA256SUMS.sig`, into `<data>/update/downloads/`.
+  2. **Verify** `SHA256SUMS`' signature when a public key is configured (`BRAIN_UPDATE_PUBLIC_KEY`, a PEM file, else
+     `config/release_signing_key.pem` of the running version, so each release's key vouches for the next): Ed25519 over the
+     bytes of `SHA256SUMS`, raw or base64; with a key configured, a missing or bad signature refuses the release. Then the
+     tarball's SHA-256 against that list. Any failure refuses the release with nothing unpacked and nothing changed.
+  3. **Unpack** beside the current version, into `versions/.unpack.<id>` and renamed to `versions/<name>`: one top-level
+     folder, no entry outside it, no link that leaves it, a `bin/rails`, the version the release names, and the Ruby this
+     Brain runs (a release that pins another Ruby is refused, plainly: installing a Ruby is not an update's job). A folder of
+     that name already there is renamed aside, never written over.
+  4. The rest is `bin/brain-updater`, started detached (in its own systemd unit under systemd) from the running version,
+     which has to outlive the Brain it stops. Six rules, in this order, and nothing else is allowed on the owner's data:
+     1. **Never migrate the live files.** With Brain stopped, each SQLite file of `<data>/storage/` is copied by SQLite's own
+        `VACUUM INTO` (read-only on the source; no `-wal` comes with the copy) into `<data>/update/staging-<job>/storage/`,
+        and the whole copy is kept as `<data>/update/backup-<job>/`. The new release's `bin/rails db:prepare` runs on the
+        staging copy with `BRAIN_DATA_DIR` set to the staging folder, so the live path is not even named to the migration.
+        If the migration fails, only the staging folder is removed (it is ours), `current` and `storage/` were never
+        touched, the old Brain starts again, and the job ends `failed` with the reason in plain words. Nothing to recover.
+     2. **fsync before going live.** Each migrated staging file, then the staging folders, are flushed before any rename that
+        makes them live. On macOS a flush is `F_FULLFSYNC` (plain `fsync` only where a file system refuses it), for the
+        data and for the journal alike.
+     3. **Go live by renames only, journaled and flushed** (file and folder), in this order: `staged` → `storage_swapped`
+        (`storage/` becomes `<data>/update/previous-<job>/storage`, the staging copy becomes `storage/`) →
+        `current_swapped` (the relative link, renamed over the old one) → `started` → `done`. Each state is written after the
+        renames it names. No copy and no delete is on this path.
+     4. **Boot reconciliation only renames** (`Brain::Updater::Reconciliation`, run in Puma's config before the #218
+        relocation and before any database opens). A journal between `staged` and `done`, whose updater is gone, is settled.
+        Once the updater has taken the job over, gone means it no longer holds `<data>/update/updater.lock`: the system
+        drops the lock when the process dies, and with a reboot. Before that (the app downloads and unpacks), gone means
+        another boot (macOS `sysctl -n kern.boottime`, Linux `/proc/sys/kernel/random/boot_id`), or a pid that is gone or
+        is this very process: a pid alone never says an updater lives. From `current_swapped` on, with the folders as the
+        forward renames left them (`previous-<job>/storage` there, `failed-<job>/storage` not), it **goes forward**: the new
+        code and the migrated storage agree, nothing moves; any other shape is not forward, and is refused (rule 6). At
+        `storage_swapped` (or at `staged` with something moved) it **goes back by renames**: it journals `rolling_back`
+        first, then `storage/` to `<data>/update/failed-<job>/storage`, the kept storage back, `current` back. At
+        `rolling_back` (a way back, the updater's or its own, cut short) it goes on going back by the same renames, which
+        see from the folders what is left; every way back ends the job `rolled_back`. Earlier, nothing live moved: the
+        staging folder is set aside as `discarded-<job>`. It never copies, never deletes, never restores a backup. While
+        the updater is alive and has Brain stopped (copying, with no journal yet, `staged`, `storage_swapped`,
+        `rolling_back`), a Brain that starts opens nothing and exits cleanly; the updater ends those states before it
+        starts a Brain itself.
+     5. **After health passes the job is `done`** and reconciliation never touches it again; a done job blocks no later
+        update. If health fails inside the updater, it stops the new version, journals `rolling_back` before the first
+        rename of the way back (not before the stop: a version still serving may take the owner's writes, and a kill there
+        leaves `started`, which goes forward), goes back by the same renames (what the new version wrote in those seconds stays in
+        `failed-<job>/`), ends the job `rolled_back`, and only then starts the old version, which boots on a job that has
+        ended; if that version never answers, the outcome becomes a failed start, the renames kept. If the updater dies after
+        `started` and the new version is the one serving, the running app (`Update::Outcome.settle`) closes the job as
+        `done` when its own version is the plan's and its Core is sound: what the owner wrote on the new version is never
+        rolled back. The app does this only when the updater is gone, and the updater stands down when it finds the job done.
+     6. **A refused boot never loops.** A state renames cannot settle (a folder is missing) ends the job `failed` with
+        rollback `incomplete`, and Puma exits 0, so launchd (`KeepAlive SuccessfulExit=false`) and systemd
+        (`Restart=on-failure`) do not start it again. `brain open` then says, in plain words, why Brain did not open and
+        which folders hold the data (`update.refused` in `config/locales/pt-BR.yml`), without a command to run; the icon
+        shows it: on macOS the dialog carries the last line `brain open` wrote, on a Linux desktop a notification
+        (`notify-send`, else a `zenity` dialog; with neither, only the log).
+
+     Before it stops anything the updater checks that the unpacked release says the version the plan names. It restarts the
+     service (`launchctl kickstart -k`, `systemctl --user restart`) and requires the answering Brain to say, in
+     `X-Brain-Version` on `/up`, the version it installed, and `brain:update:health` of the new version checks
+     `BRAIN_UPDATE_EXPECT_VERSION` too, so an old Brain that stayed up never counts as a success. A service that will not
+     stop, or a package that is not a release, changes nothing and does not stop Brain. `brain open` does not start the
+     service while an update runs: it says so, and when Brain already answers it opens Atualização.
+  5. **The journal** is the job's file, `<data>/update/job.json`: `journal` (the states above, `rolling_back` while a way
+     back runs, or `rolled_back`, `discarded`, `refused` once it ended without going forward), the version `current` was (`previous_target`), the boot and pid of the
+     updater, and each step as it starts and ends. It is separate from the visible steps. Every write is flushed to the disk,
+     file and folder, before the work it vouches for goes on. No second update starts while a switch has begun and has no
+     ending, and the updater takes over only a job that is still running with no updater and no journal: any other (one that
+     ended, or that another updater took) it leaves exactly as it is. Saúde shows an error, in plain words, until the owner has read an interrupted or unsettled outcome on Atualização.
+     **The extra copy**: `backup-<job>/` is a whole, flushed copy taken before the migration; nothing restores it by itself.
+     **Pruning the update's folders.** After a later success, of the `backup-*`, `previous-*` and `staging-*` folders the
+     newest two of each kind stay (this update's among them) and older ones go. `failed-*` and `discarded-*` are never
+     pruned, and neither is any folder of an update that ended refused: that job leaves `<data>/update/refused-<job>`,
+     which outlives its file, and keeps its folders.
+  6. After a success `versions/` keeps the version now current and the one it replaced; older releases the installer or the
+     updater made, and the leftovers of an unpack, go. In `versions/` only code is pruned; the data folders follow item 5.
+- **The outcome** is told once, as an event, when Brain next reads the job: `update_applied`, `update_rolled_back` or
+  `update_failed`; the owner's "Atualizar agora" is `update_started`, irreversible (going back would lose what he wrote
+  after the update, so it is the owner's restore, not an undo).
+- **Signing is off, by the owner's decision (B-17, 2026-12-16), until the first public release (P8-12)**, when the owner
+  decides it again. No public key ships and `release.yml` does not sign, so `SHA256SUMS` comes from the same release as
+  the package: SHA-256 guards against a damaged download, and TLS against a network attacker,
+  but whoever controls the GitHub repository or account can publish a package and its list, and it would run over the
+  owner's data. To turn signing on: generate an Ed25519 key, keep the private half as a secret of the release workflow
+  and call `script/release sign` there, and ship the public half as `config/release_signing_key.pem` (or name a file in
+  `BRAIN_UPDATE_PUBLIC_KEY`, which refuses the update when it names a file that cannot be read). From then on a release
+  with no valid signature is refused, and each release's key vouches for the next.
+- **Limits.** The package download stops at 1 GB and the feed at 5 MB as the bytes arrive, not after.
+- **Migrations** must be reversible, or paired with the pre-update backup, which every update takes.
+- **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with the
+  full changelog behind a toggle ("Changelog completo"). The `CHANGELOG.md` convention: one `## <version> - <date>`
+  section per release, newest first; the first paragraph is the one sentence, then the list of changes. The file ships in
+  the tarball (the versions installed) and as a release asset covered by `SHA256SUMS` (the version waiting; it is read only
+  if the list vouches for it). A release's text is untrusted: plain text, control characters dropped, never markup. The
+  version at the foot of the sidebar opens `/configuracoes/novidades`, the same list.
+- **Saúde** has an `update` check: a warning while a newer version waits or the last update was switched back, an error
+  when the switch-back itself could not finish.
+- Auto-sync and the icon's click only check (B-16, Q-36); applying is the owner's, from "Atualizar agora".
 - **Extensions.** Official extensions update with the release. Catalog extensions move to a new pin from
   Configurações › Extensões. Native local extensions keep their state across the update and come back on by
-  themselves; the switch-back judges the Core only ([`11`](11-extensions.md) §8).
+  themselves; the switch-back judges the Core only ([`11`](11-extensions.md) §8, P8-06).
 
 ## 6. Health that fixes (B-07)
 
@@ -269,10 +376,12 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
   - sources (failing reads in a row, as Visão geral counts them);
   - clock and time zone (the machine's own, never a fallback);
   - the login service (when its file is gone there is no fix: the row sends the owner to the icon, and to his agent to
-    reinstall).
+    reinstall);
+  - the update (P8-05): a newer version waits, or the last update was switched back (a warning), or its switch-back could
+    not finish (an error); it reads the files the check and the updater keep, never the network.
 
-  Then come the extensions' checks. The Hindsight, Google-tools, update and backup-age rows arrive with the tasks that
-  build those parts, through the same list or an extension's `health_check`.
+  Then come the extensions' checks. The Hindsight, Google-tools and backup-age rows arrive with the tasks that build those
+  parts, through the same list or an extension's `health_check`.
 - A run is kept for 15 minutes (`Health::Report`). The page, Visão geral, the CLI and MCP read that run, and each row
   shows when it ran. "Checar de novo" runs the checks again, and so does every fix.
 - A fix (`Health::Fix`) is an owner act (ADR-0003). The owner, or an agent relaying him, runs it; an agent alone or an

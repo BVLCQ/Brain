@@ -142,6 +142,7 @@ jobs:
           count="$(find dist -maxdepth 1 -name 'brain-*.tar.gz' | wc -l | tr -d ' ')"
           if [ "$count" != "3" ]; then echo "expected 3 tarballs, found $count"; exit 1; fi
           mkdir -p notes
+          cp CHANGELOG.md dist/CHANGELOG.md
           script/release sizes dist > notes/sizes.md
           cat notes/sizes.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -158,6 +159,7 @@ jobs:
           path: |
             dist/SHA256SUMS
             dist/SIZES.json
+            dist/CHANGELOG.md
             notes/sizes.md
           if-no-files-found: error
           retention-days: 14
@@ -205,7 +207,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        run: gh release upload "$TAG" dist/brain-*.tar.gz dist/SIZES.json dist/SHA256SUMS
+        run: gh release upload "$TAG" dist/brain-*.tar.gz dist/SIZES.json dist/CHANGELOG.md dist/SHA256SUMS
 
       - name: Publish the release
         env:

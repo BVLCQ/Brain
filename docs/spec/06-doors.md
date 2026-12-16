@@ -24,8 +24,11 @@ own Google connector does every Google read and write, one approved door run at 
 - Every call has a purpose, and the policy allows or refuses it before any byte leaves.
 - Every call is written to the egress register. Door runs through the agent are written there too: the agent, the
   tools used and the payload digest.
-- **With every door closed and memory in a local setup, Brain makes zero outside requests.** The privacy suite
-  proves this for each door state and each memory mode.
+- **With every door closed and memory in a local setup, Brain makes zero outside requests**, bar the one that is not a
+  door: the release feed (B-08, [`08`](08-install-and-operations.md) §5). `update.check` (daily, on the icon's click and
+  on "Procurar atualização") and `update.download` (after the owner's "Atualizar agora") reach only the feed's host and
+  GitHub's asset hosts over https, carry nothing of the owner's, and are in the register like every call. The privacy
+  suite proves the rest for each door state and each memory mode.
 
 ## 2. The door contract
 

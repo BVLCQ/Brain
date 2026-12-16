@@ -8,6 +8,8 @@
 #   script/release build --platform P --out DIR [--tag vX.Y.Z]
 #   script/release checksums DIR                        SHA256SUMS of every file in DIR, for `shasum -a 256 -c`
 #   script/release sizes DIR                            SIZES.json, and the same as a Markdown table on stdout
+#   script/release sign DIR                             SHA256SUMS.sig, the Ed25519 signature of DIR/SHA256SUMS (base64),
+#                                                       with the private key in the file BRAIN_RELEASE_SIGNING_KEY names
 #
 # Tagging refuses, in one line and before anything is pushed, a version that is not 3.MINOR.PATCH (ASCII digits), one
 # that differs from Brain::Constants::VERSION, a tag that already exists on Forgejo or GitHub, and a `main` that is not
@@ -27,6 +29,7 @@ require "fileutils"
 require "json"
 require "net/http"
 require "open3"
+require "openssl"
 require "optparse"
 require "rbconfig"
 require "rubygems/package"
@@ -50,7 +53,7 @@ module Release
   # What the tarball carries: the app, its official extensions, the production bundle, the precompiled assets, and
   # what boots them. Everything else in the repository stays out.
   INCLUDED_DIRS = %w[app/ bin/ config/ db/ extensions/ lib/ public/ vendor/bundle/ vendor/javascript/].freeze
-  INCLUDED_FILES = %w[.bundle/config Gemfile Gemfile.lock Rakefile config.ru mise.toml .ruby-version LICENSE].freeze
+  INCLUDED_FILES = %w[.bundle/config Gemfile Gemfile.lock Rakefile config.ru mise.toml .ruby-version LICENSE CHANGELOG.md].freeze
   EXCLUDED = [
     %r{(\A|/)(test|docs)/},                     # tests and docs, the app's and each extension's
     %r{(\A|/)\.git},                            # .git, .github, .gitignore, .gitkeep
@@ -155,6 +158,22 @@ module Release
       File.write(File.join(dir, "SHA256SUMS"), lines.join)
     end
 
+    # The signature the app checks when it holds the matching public key (Update::Source, spec/08 §5): Ed25519 over the
+    # bytes of SHA256SUMS, written base64. The key is the owner's, kept off the repository and the workflows.
+    def sign(dir, key_file)
+      raise Error, "sign needs BRAIN_RELEASE_SIGNING_KEY, the file with the Ed25519 private key." if key_file.to_s.empty? || !File.file?(key_file)
+
+      sums = File.join(dir, "SHA256SUMS")
+      raise Error, "#{sums} is missing: write the checksums first." unless File.file?(sums)
+
+      key = OpenSSL::PKey.read(File.read(key_file))
+      raise Error, "the signing key is not an Ed25519 key." unless key.oid == "ED25519"
+
+      File.write(File.join(dir, "SHA256SUMS.sig"), "#{[ key.sign(nil, File.binread(sums)) ].pack("m0")}\n")
+    rescue OpenSSL::PKey::PKeyError
+      raise Error, "the signing key cannot be read, or it is not a private key."
+    end
+
     def write_sizes(dir)
       pattern = /\Abrain-(?<version>3\.[0-9]+\.[0-9]+)-(?<platform>#{PLATFORMS.join('|')})\.tar\.gz\z/
       found = Dir.children(dir).filter_map { pattern.match(it) }.sort_by { PLATFORMS.index(it[:platform]) }
@@ -183,6 +202,10 @@ module Release
         0
       when "sizes"
         out.print write_sizes(directory(argv[1]))
+        0
+      when "sign"
+        sign(directory(argv[1]), env["BRAIN_RELEASE_SIGNING_KEY"])
+        out.puts "release: wrote #{File.join(argv[1], 'SHA256SUMS.sig')}"
         0
       when "wait"
         tagger(argv[1], env, out:, git:, clock:, sleeper:).wait

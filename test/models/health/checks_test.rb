@@ -9,9 +9,9 @@ class Health::ChecksTest < ActiveSupport::TestCase
   test "lists the Core's checks in the spec's order, in order on a healthy machine, with when they ran" do
     findings = Health::Checks.all
 
-    assert_equal %w[ instance database storage disk originals agents sources clock service ], findings.first(9).map(&:check)
+    assert_equal %w[ instance database storage disk originals agents sources clock service update ], findings.first(10).map(&:check)
     assert_equal Time.current, findings.first.checked_at
-    findings.first(9).each { assert_equal "ok", it.level, "#{it.check}: #{it.cause}" }
+    findings.first(10).each { assert_equal "ok", it.level, "#{it.check}: #{it.cause}" }
     findings.each { assert_no_match %r{/Users|/home|\bbin/}, it.cause, it.check }
   end
 
@@ -159,6 +159,40 @@ class Health::ChecksTest < ActiveSupport::TestCase
       assert_equal [ level, state.to_s ], [ finding.level, finding.reason ], state
       state == :disabled ? assert_equal("service", finding.repair.check) : assert_nil(finding.repair, state)
     end
+  end
+
+  # --- update -------------------------------------------------------------------------------------------------------
+
+  test "says the version is the newest when nothing waits, and warns when a newer one does, with the screen that applies it" do
+    assert_finding Health::Checks.update, "ok", "Você está na versão #{Brain::Constants::VERSION}, a mais nova que o Brain conhece."
+
+    Update.state.write("available" => { "version" => "3.0.1" })
+    finding = assert_finding(Health::Checks.update, "aviso", /A versão 3.0.1 está disponível \(a instalada é a #{Brain::Constants::VERSION}\)/)
+    assert_equal "update", finding.link
+    assert_nil finding.repair
+  end
+
+  test "warns of an update that was switched back, and is an error when the switch-back itself could not finish" do
+    Update.state.write("available" => { "version" => "3.0.1" })
+    Update.job.start({ "version" => "3.0.1", "from" => Brain::Constants::VERSION })
+    Update.job.finish(:rolled_back, reason: :health)
+
+    assert_finding Health::Checks.update, "aviso", /A versão 3.0.1 falhou e o Brain voltou sozinho para a #{Brain::Constants::VERSION}, com seus dados como estavam/
+
+    Update.job.path.delete
+    Update.job.start({ "version" => "3.0.1", "from" => Brain::Constants::VERSION })
+    Update.job.finish(:failed, reason: :migration, rollback: "incomplete")
+    assert_finding Health::Checks.update, "erro", /não conseguiu voltar sozinha. Seus dados estão guardados nas pastas da atualização/
+  end
+
+  test "is an error, in plain words, after an update was cut short and put back at the next start, until the owner has read it" do
+    Update.job.start({ "version" => "3.0.1", "from" => Brain::Constants::VERSION })
+    Update.job.finish(:rolled_back, reason: :interrupted, rollback: "done", backup: "update-3.0.0-to-3.0.1")
+
+    assert_finding Health::Checks.update, "erro", /foi interrompida no meio.*desfez a troca de pastas e ficou na versão #{Brain::Constants::VERSION}, com os dados de antes/
+
+    Update.job.settle
+    assert_not_equal "erro", Health::Checks.update.level
   end
 
   # --- extensions ---------------------------------------------------------------------------------------------------

@@ -1,0 +1,23 @@
+<%# How the last update ended, in plain words: updated, switched back on its own with the data as they were, or refused
+    with nothing changed. %>
+<% status = job["status"] %>
+<% reason = job["reason"] %>
+<% version = job.dig("plan", "version") %>
+<% finished = (Time.iso8601(job["finished_at"]) if job["finished_at"]) %>
+<% case status %>
+<% when "succeeded" %>
+  <% if finished && finished > 1.day.ago %>
+    <div role="status" class="alert alert-soft alert-success text-sm" data-outcome="succeeded"><span><%= t("configurations.update.outcomes.succeeded", version:) %></span></div>
+  <% end %>
+<% when "rolled_back" %>
+  <div role="alert" class="alert alert-soft alert-warning text-sm" data-outcome="rolled_back" data-reason="<%= reason %>">
+    <span><%= t("configurations.update.outcomes.rolled_back", version:, from: job.dig("plan", "from"), why: t("update.reasons.#{reason}", default: t("update.reasons.unexpected"))) %></span>
+  </div>
+<% when "failed" %>
+  <div role="alert" class="alert alert-soft alert-error text-sm" data-outcome="failed" data-reason="<%= reason %>">
+    <span>
+      <%= t("update.reasons.#{reason}", default: t("update.reasons.unexpected")) %>
+      <%= job["rollback"] == "incomplete" ? t("configurations.update.outcomes.incomplete") : t("configurations.update.outcomes.unchanged") %>
+    </span>
+  </div>
+<% end %>

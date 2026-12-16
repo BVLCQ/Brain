@@ -7,11 +7,17 @@ module Brain
   module Launcher
     # `brain open`, what the icon runs (spec/08 §3; B-03, Q-12), in order:
     #
+    # 0. while an update is switching versions, starts nothing (it stops and starts the service itself, and a Brain started
+    #    then would open databases that are being migrated): says so, waits for the update to end and Brain to answer, and
+    #    opens Atualização, where its outcome is told;
     # 1. starts the service when it is not answering;
     # 2. asks for an update check in the background, which never holds the opening up (§5; the check is P8-05's);
     # 3. focuses the Brain already open: on macOS the browser tab, found by process (MacBrowsers), or the installed
     #    app's window; otherwise opens the session link, with a one-time code handed over out of sight (Handoff);
     # 4. returns.
+    #
+    # What it cannot do it says in plain words on stderr, which the icon shows: macOS's dialog carries the last line (Icon),
+    # and on a Linux desktop it goes to a notification (`notify-send`, else a `zenity` dialog; with neither, the log alone).
     class Opener
       # The release's update check, run in the background when the release has one (P8-05 adds it).
       UPDATE_CHECK_TASK = "lib/tasks/update.rake"
@@ -19,7 +25,8 @@ module Brain
       # The release this code runs from, whose locale names the sign-in page.
       LOCALE = File.expand_path("../../../config/locales/pt-BR.yml", __dir__)
 
-      def initialize(instance, runner:, service:, browsers: nil, out: $stdout, err: $stderr, update_check: true, focus: true, up_timeout: 120, code_wait: 120)
+      def initialize(instance, runner:, service:, browsers: nil, out: $stdout, err: $stderr, update_check: true, focus: true, up_timeout: 120, code_wait: 120, update_wait: 900,
+                     sleeper: ->(seconds) { sleep(seconds) })
         @instance = instance
         @runner = runner
         @service = service
@@ -31,25 +38,85 @@ module Brain
         @focus = focus
         @up_timeout = up_timeout
         @code_wait = code_wait
+        @update_wait = update_wait
+        @sleeper = sleeper
+        @landing = nil
       end
 
       def call
+        return 1 unless wait_for_update
+
         if @service.ensure_running(timeout: @up_timeout)
           check_for_update if @update_check
           if show
             0
           else
-            @err.puts "Não consegui abrir o navegador; abra #{@instance.base_url} nele."
-            @err.puts "Para abrir o navegador do Windows, instale o pacote wslu (ele traz o comando wslview)." if @instance.wsl?
+            tell "Não consegui abrir o navegador; abra #{@instance.base_url} nele."
+            tell "Para abrir o navegador do Windows, instale o pacote wslu (ele traz o comando wslview)." if @instance.wsl?
             1
           end
+        elsif (job = @service.refusal)
+          tell refused_text(job)
+          1
         else
-          @err.puts "O #{Instance::NAME} não respondeu em #{@instance.base_url}. O registro dele está em #{@instance.log_file}."
+          tell "O #{Instance::NAME} não respondeu em #{@instance.base_url}. O registro dele está em #{@instance.log_file}."
           1
         end
       end
 
       private
+        # true when no update is running (any more) or Brain answers anyway; false when the owner has to come back later.
+        def wait_for_update
+          return true unless @service.updating?
+
+          @landing = :update
+          return true if @service.up?
+
+          @err.puts "O #{Instance::NAME} está sendo atualizado agora. Não vou ligá-lo no meio da atualização; abro a tela Atualização assim que ele responder."
+          deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @update_wait
+          while @service.updating? && !@service.up?
+            if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+              tell "A atualização ainda não terminou. Clique no ícone de novo daqui a pouco."
+              return false
+            end
+            @sleeper.call(2)
+          end
+          true
+        end
+
+        # A line for the owner: on stderr, whose last line macOS's icon shows in its dialog, and on a Linux desktop as a
+        # notification too, since a .desktop entry shows nothing of what its program says. A missing tool is no failure.
+        def tell(text)
+          @err.puts text
+          notify(text) if desktop_linux?
+        end
+
+        def desktop_linux?
+          !@instance.macos? && !@instance.wsl? && (@instance.env["DISPLAY"].to_s != "" || @instance.env["WAYLAND_DISPLAY"].to_s != "")
+        end
+
+        # notify-send exits at once; zenity's dialog waits for a click, so it runs detached. Neither one goes through a shell,
+        # and a missing one is a failed result, never an error.
+        def notify(text)
+          return if @runner.run("notify-send", "--app-name=#{Instance::NAME}", "--", Instance::NAME, text, timeout: 5, output: false).ok?
+
+          @runner.spawn_detached("zenity", "--error", "--no-markup", "--title=#{Instance::NAME}", "--text=#{text}")
+        end
+
+        # Why Brain stayed closed after an update it could not settle, with the folders that hold the data (config/locales/pt-BR.yml).
+        def refused_text(job)
+          id = job["id"]
+          text = locale_text("update.refused") || "O Brain não abriu porque a última atualização não terminou. Seus dados estão em %{storage} e em %{update}; nada foi apagado."
+          text.gsub("%{storage}", @instance.data_dir.join("storage").to_s).gsub("%{update}", @instance.data_dir.join("update").to_s)
+            .gsub("%{folders}", %w[ previous failed backup ].map { "#{it}-#{id}" }.join(", "))
+        end
+
+        def locale_text(key)
+          YAML.safe_load_file(LOCALE).dig("pt-BR", *key.split(".")) if File.file?(LOCALE)
+        rescue Psych::Exception, SystemCallError
+          nil
+        end
+
         def check_for_update
           if @instance.current_dir.join(UPDATE_CHECK_TASK).file? && (environment = @service.environment)
             @runner.spawn_detached(RbConfig.ruby, "bin/rails", "brain:update:check", env: environment.merge("HOME" => @instance.home.to_s),
@@ -85,7 +152,7 @@ module Brain
         # folder that only the owner can read, and the page holds the link.
         def show_on_windows
           code = @handoff.mint
-          page = @handoff.page(code)
+          page = @handoff.page(code, to: @landing)
           if @runner.run("wslview", page, timeout: 30, output: false).ok?
             @handoff.reap_later(code, page:, wait: @code_wait)
             @out.puts "Abri o Brain no navegador."
@@ -110,7 +177,7 @@ module Brain
 
         def hand_over
           code = @handoff.mint
-          if yield(@handoff.link(code))
+          if yield(@handoff.link(code, to: @landing))
             @handoff.reap_later(code, wait: @code_wait)
             @out.puts "Abri o Brain no navegador."
             true

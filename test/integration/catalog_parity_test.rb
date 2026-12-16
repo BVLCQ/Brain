@@ -15,6 +15,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/developer_modes#create configurations/developer_modes#destroy
     configurations/extensions/activations#create configurations/extensions/deactivations#create
     configurations/uninstalls#create
+    configurations/update_checks#create configurations/update_installations#create
     configurations/health_checks#create configurations/health_fixes#create configurations/safe_health_fixes#create
     configurations/support_bundles#create
     documents/reveals#create

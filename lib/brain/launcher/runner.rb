@@ -17,12 +17,14 @@ module Brain
       # long as that program does, so the read has the same deadline: a tool that exited is judged by its status, with
       # whatever it wrote by then. A tool whose output nobody reads (an opener) gets `output: false`: its output and
       # errors go to /dev/null, so the browser it starts holds neither this read nor the launcher's caller's.
-      def run(*argv, stdin: nil, env: {}, timeout: 10, output: true)
+      def run(*argv, stdin: nil, env: {}, timeout: 10, output: true, chdir: nil, unsetenv_others: false)
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
         feed, input = IO.pipe
         reading, writing = output ? IO.pipe : [ nil, File::NULL ]
         begin
-          pid = Process.spawn(env, *argv.map(&:to_s), in: feed, out: writing, **(output ? {} : { err: File::NULL }))
+          options = { in: feed, out: writing, unsetenv_others: }
+          options[:chdir] = chdir.to_s if chdir
+          pid = Process.spawn(env, *argv.map(&:to_s), **options, **(output ? {} : { err: File::NULL }))
         ensure
           feed.close
           writing.close if reading

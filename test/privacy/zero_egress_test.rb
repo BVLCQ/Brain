@@ -6,7 +6,8 @@ require "socket"
 # requests to a host outside the machine, and the whole suite runs under a guard that refuses any. P6-08 completes the
 # suite for each door state and memory mode; P7-03 adds each extension state.
 class ZeroEgressTest < ActiveSupport::TestCase
-  PURPOSES = Outbound::PURPOSES + %w[ extension.caderno ]
+  # The release feed is the one purpose that is not a door (B-08, spec/06 §1): Outbound::UpdatePolicyTest holds its hosts.
+  PURPOSES = Outbound::PURPOSES - Outbound::Policy::UPDATES + %w[ extension.caderno ]
   # Built from its octets: the data gate (script/data-gate) refuses a literal IPv4 address.
   LAN_HOST = [ 192, 168, 0, 20 ].join(".")
   REMOTE_URLS = [ "https://api.github.com/repos", "https://api.openai.com/v1/chat", "https://#{LAN_HOST}:8890/v1",

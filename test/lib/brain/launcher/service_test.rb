@@ -58,6 +58,35 @@ class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
     assert_equal [ @current, @data.join("log/brain.log") ], options.values_at(:chdir, :log)
   end
 
+  test "starts nothing while an update is switching versions, and starts again once it ended or its process is gone" do
+    write_service_env("PORT=8790\n")
+    job = Brain::Updater::Job.new(@data.join("update"))
+    job.start({ "version" => "3.0.1" })
+    runner = FakeLauncherRunner.new
+
+    assert_not service(runner, up: false).ensure_running(timeout: 0)
+    assert service(runner, up: true).ensure_running(timeout: 0), "a Brain that answers is left alone"
+    assert_empty runner.spawned
+    assert_empty runner.calls
+
+    job.finish(:succeeded)
+    up = [ false, true ]
+    assert service(runner, up: -> { up.shift }).ensure_running(timeout: 5)
+    assert_equal 1, runner.spawned.size
+  end
+
+  test "restarts the service for real: kickstart -k, systemctl restart, or the recorded pid told to stop first" do
+    loaded = FakeLauncherRunner.new { |argv| argv[0] == "launchctl" }
+    assert service(loaded, up: true, os: "darwin24").restart
+    assert_equal [ "kickstart", "-k", "gui/#{Process.uid}/app.brain3.default" ], loaded.commands("launchctl").last.argv.drop(1)
+
+    @home.join(".config/systemd/user").mkpath
+    @home.join(".config/systemd/user/app.brain3.default.service").write("[Unit]\n")
+    units = FakeLauncherRunner.new { |argv| argv[0] == "systemctl" }
+    assert service(units, up: true).restart
+    assert_equal [ "--user", "restart", "app.brain3.default.service" ], units.commands("systemctl").last.argv.drop(1)
+  end
+
   test "refuses a service environment others can read or write, and starts nothing" do
     write_service_env("PORT=8790\n", mode: 0o644)
     runner = FakeLauncherRunner.new
@@ -72,6 +101,36 @@ class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
     runner = FakeLauncherRunner.new
 
     assert_not service(runner, up: false, clock: -> { clock.shift || 99 }).ensure_running(timeout: 2)
+  end
+
+  test "stops the launchd agent, the systemd unit, and a Brain with no manager by the pid it recorded" do
+    loaded = FakeLauncherRunner.new { |argv| argv[0] == "launchctl" }
+    assert service(loaded, up: true, os: "darwin24").stop
+    assert_equal "bootout", loaded.commands("launchctl").last.argv[1]
+    assert_equal "gui/#{Process.uid}/app.brain3.default", loaded.commands("launchctl").last.argv.last
+
+    @home.join(".config/systemd/user").mkpath
+    @home.join(".config/systemd/user/app.brain3.default.service").write("[Unit]\n")
+    units = FakeLauncherRunner.new { |argv| argv[0] == "systemctl" }
+    assert service(units, up: true).stop
+    assert_equal [ "--user", "stop", "app.brain3.default.service" ], units.commands("systemctl").last.argv.drop(1)
+
+    # No manager: the pid file names a Puma, so it is told to stop; one naming another program is left alone.
+    child = Process.spawn("sleep", "30")
+    @data.join("tmp").mkpath
+    @data.join("tmp/server.pid").write(child.to_s)
+    runner = FakeLauncherRunner.new { |argv| argv[0] == "ps" ? "puma 7.0 (tcp://127.0.0.1:8790) [brain]" : nil }
+    waiter = Process.detach(child)
+    assert service(runner, up: true).stop
+    assert waiter.join(5), "the recorded Brain was not told to stop"
+
+    other = Process.spawn("sleep", "30")
+    @data.join("tmp/server.pid").write(other.to_s)
+    assert service(FakeLauncherRunner.new { |argv| argv[0] == "ps" ? "vim notes.md" : nil }, up: true).stop
+    assert Process.kill(0, other), "a program that is not Brain's was stopped"
+  ensure
+    Process.kill("KILL", other) if other
+    Process.wait(other) if other
   end
 
   private

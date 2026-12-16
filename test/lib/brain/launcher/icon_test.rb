@@ -25,14 +25,46 @@ class Brain::Launcher::IconTest < ActiveSupport::TestCase
     assert_equal png, icns.byteslice(16..)
     launcher = app.join("Contents/MacOS/brain3")
     assert launcher.executable?
-    assert_includes launcher.read, "'#{@home}/.local/bin/brain3' open >>\"$LOG\" 2>&1 && exit 0"
-    assert_includes launcher.read, %(display dialog "Não consegui abrir o Brain 3.")
+    assert_includes launcher.read, "'#{@home}/.local/bin/brain3' open >>\"$LOG\" 2>\"$WHY_FILE\""
+    assert_includes launcher.read, %(display dialog "Não consegui abrir o Brain 3." & why)
     _out, err, status = Open3.capture3("sh", "-n", launcher.to_s)
     assert status.success?, err
     if (plutil = tool("plutil"))
       out, _err, status = Open3.capture3(plutil, "-lint", app.join("Contents/Info.plist").to_s)
       assert status.success?, out
     end
+  end
+
+  test "the app's dialog says why Brain did not open, from the last line brain3 open wrote, and logs it all" do
+    icon(:macos).install
+    launcher = @home.join("Applications/Brain 3.app/Contents/MacOS/brain3")
+    log = @home.join("Library/Application Support/Brain/log").tap(&:mkpath).join("launcher.log")
+    bin = @home.join("fake-bin").tap(&:mkpath)
+    temp = @home.join("tmp").tap(&:mkpath)
+    why = "O Brain não abriu porque a última atualização foi interrompida; nada foi apagado. \"$(touch #{@home}/pwned)\" & `id`"
+    brain3 = @home.join(".local/bin").tap(&:mkpath).join("brain3")
+    brain3.write("#!/bin/sh\necho opening\necho 'a first line' >&2\nprintf '%s\\n' \"$WHY\" >&2\nexit \"$CODE\"\n")
+    brain3.chmod(0o755)
+    bin.join("osascript").write("#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\" >>\"$STATE/osascript.argv\"; done\ncat >\"$STATE/osascript.stdin\"\n")
+    bin.join("osascript").chmod(0o755)
+    env = { "PATH" => "#{bin}:/usr/bin:/bin", "STATE" => @home.to_s, "TMPDIR" => temp.to_s, "WHY" => why }
+
+    _out, _err, status = Open3.capture3(env.merge("CODE" => "1"), "sh", launcher.to_s)
+
+    assert_equal 1, status.exitstatus
+    assert_equal [ "-", log.to_s, why ], @home.join("osascript.argv").readlines(chomp: true), "the reason reaches osascript as an argument"
+    script = @home.join("osascript.stdin").read
+    assert_includes script, "set why to item 2 of argv"
+    assert_not_includes script, "atualização", "never inside the script"
+    assert_not @home.join("pwned").exist?
+    assert_equal "opening\na first line\n#{why}\n", log.read
+    assert_empty temp.children, "the file that held stderr is gone"
+
+    @home.join("osascript.argv").delete
+    _out, _err, status = Open3.capture3(env.merge("CODE" => "0"), "sh", launcher.to_s)
+    assert_equal 0, status.exitstatus
+    assert_not @home.join("osascript.argv").exist?, "no dialog when it opened"
+    assert_empty temp.children
   end
 
   test "rewrites its own app on a second run, and leaves an app of the same name that is not its own" do

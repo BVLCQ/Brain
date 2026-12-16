@@ -25,16 +25,17 @@ module Brain
         SecureRandom.alphanumeric(43).tap { |code| write_owner_only(@instance.launch_code_path, code) }
       end
 
-      def link(code) = "#{@instance.base_url}/session/new?code=#{code}"
+      # `to: :update` lands on Atualização, after the session is made (the only page the link may name).
+      def link(code, to: nil) = "#{@instance.base_url}/session/new?code=#{code}#{"&to=#{to}" if to}"
 
       # A page that sends the browser on to the session link, for the openers that take a path on their command line.
-      def page(code)
+      def page(code, to: nil)
         @instance.data_dir.join("#{PAGE_PREFIX}#{SecureRandom.hex(8)}.html").tap do |path|
           write_owner_only(path, <<~HTML)
             <!DOCTYPE html>
             <meta charset="utf-8">
             <meta name="referrer" content="no-referrer">
-            <meta http-equiv="refresh" content="0;url=#{link(code)}">
+            <meta http-equiv="refresh" content="0;url=#{link(code, to:)}">
             <title>#{Instance::NAME}</title>
           HTML
         end

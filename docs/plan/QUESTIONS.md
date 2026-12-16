@@ -23,8 +23,8 @@ Q-31 are technical, so the builder closed them on the default that P5-02 already
 Q-32 decide what can leave the machine, so they were put to the owner in plain words that day; the owner confirmed
 both (A) on 2026-12-15, in the prototype's "Minhas escolhas" (P-03). Q-33 came up building its banks and sync (P5-03)
 and is technical; work continues on its default. Q-34 (the clickable prototype) was answered the same day. Q-35 came
-up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what a number on Início means. Nothing else
-is open here now.
+up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what a number on Início means. Q-36 (does the
+icon's click apply an update) was answered on 2026-12-16 (under "Answered"). Nothing else is open here now.
 
 ### Q-33 Where does memory sync live? (2026-12-15)
 
@@ -83,6 +83,24 @@ They stand as accepted ADRs; a ruling still wins over any of them.
 on-demand copy is dropped), so there was nothing left to nod to.
 
 ## Answered
+
+### Q-36 Does the icon's click apply an update, or only look for one? (2026-12-16)
+
+B-03 says every icon click "checks for an update in the background and applies it when one is needed". Spec/08 §5 says
+opening only checks, and applying is "Atualizar agora" (`bin/brain-updater`, P8-05). Applying restarts Brain and changes
+its version, and `brain open` is a command an agent can run as well as the owner's click, so applying from it would let an
+agent update Brain without the owner (ADR-0003).
+
+| Option | Trade-off |
+|---|---|
+| **A** The click only checks; a found update waits on Atualização e Novidades, where the owner presses "Atualizar agora" | the owner decides when Brain restarts; never an update he did not see ← **recommended** |
+| **B** The click applies, always | what B-03 says, word for word; an agent running `brain open` updates Brain |
+| **C** The click applies only when the owner's own click started it (the icon passes a flag the CLI never offers) | B-03's behaviour without an agent's path; the flag is a convention, not a guard |
+| **D** The click checks, and when one waits it opens Atualização with "Atualizar agora" in front | one click closer, still the owner's act |
+
+**Answer: A (owner, 2026-12-16).** Ruling B-16, which amends B-03: the click only checks, and a found update waits on
+Atualização e Novidades for "Atualizar agora". The same day the owner ruled that releases stay unsigned until the first
+public release, when signing is decided again (B-17, P8-12).
 
 ### Q-28 Which `Outbound` purpose do calls to the memory server use? (2026-12-15)
 

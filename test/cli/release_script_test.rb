@@ -190,7 +190,7 @@ class ReleaseScriptTest < ActiveSupport::TestCase
       db/schema.rb db/migrate/20261201000000_create_tasks.rb lib/brain/constants.rb public/assets/application-abc123.css
       public/404.html extensions/hindsight/lib/hindsight/engine.rb vendor/bundle/ruby/4.0.0/gems/puma-8.1.4/lib/puma.rb
       vendor/bundle/ruby/4.0.0/specifications/puma-8.1.4.gemspec .bundle/config Gemfile Gemfile.lock Rakefile config.ru
-      mise.toml .ruby-version LICENSE
+      mise.toml .ruby-version LICENSE CHANGELOG.md
     ]
     excluded = %w[
       test/models/task_test.rb docs/spec/08-install-and-operations.md .git/HEAD .gitignore app/assets/builds/.gitkeep
@@ -274,6 +274,26 @@ class ReleaseScriptTest < ActiveSupport::TestCase
 
       File.write(File.join(dir, "brain-3.0.0-linux-arm64.tar.gz"), "tampered")
       refute verify_checksums(dir), "a tampered file passed"
+    end
+  end
+
+  test "signs SHA256SUMS with an Ed25519 key, a signature the app's package check accepts, and refuses what it cannot sign with" do
+    Dir.mktmpdir do |dir|
+      key = OpenSSL::PKey.generate_key("ED25519")
+      key_file = File.join(dir, "release.pem")
+      File.write(key_file, key.private_to_pem)
+      File.write(File.join(dir, "brain-3.0.0-linux-arm64.tar.gz"), "linux")
+      assert_raises(Release::Error, "signing a list that is not written") { Release.sign(dir, key_file) }
+      Release.write_checksums(dir)
+
+      Release.sign(dir, key_file)
+
+      Brain::Updater::Package.signature!(File.binread(File.join(dir, "SHA256SUMS")), File.read(File.join(dir, "SHA256SUMS.sig")), key.public_to_pem)
+      assert_raises(Release::Error) { Release.sign(dir, nil) }
+      File.write(key_file, "not a key")
+      assert_raises(Release::Error) { Release.sign(dir, key_file) }
+      File.write(key_file, OpenSSL::PKey.generate_key("ED25519").public_to_pem)
+      assert_raises(Release::Error) { Release.sign(dir, key_file) }
     end
   end
 

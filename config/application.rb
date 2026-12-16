@@ -22,10 +22,16 @@ Bundler.require(*Rails.groups)
 # the app boots, as a gem's would; Brain::Extensions.load_official then reads their manifests and points.
 Dir[File.expand_path("../extensions/*/lib/*/engine.rb", __dir__)].sort.each { require it }
 
+require_relative "../lib/brain/constants"
+
 module Brain
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
+
+    # The version that answers, on every response and so on /up: the updater checks that the Brain it started is the one it
+    # installed, not an older one that was already up (spec/08 §5).
+    config.action_dispatch.default_headers = config.action_dispatch.default_headers.merge("X-Brain-Version" => Brain::Constants::VERSION)
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.

@@ -14,7 +14,11 @@
 # - `memory.server`: never. It is the Hindsight container Brain runs on loopback, so a remote memory server is refused
 #   in every mode, whatever the consents; only the slots behind it (LLM, embeddings…) may leave, each by its own rule.
 #
-# Every other purpose (`update.*`, `install.runtime`, `extensions.catalog`, `extension.<name>`) has no setting yet,
+# - `update.check` and `update.download` (P8-05): the release feed's host, and GitHub's asset hosts when the feed is GitHub's
+#   (Update::Source.hosts), over `https`; loopback only when the feed itself is there, host and port (a fixture server). There is no setting: the daily check is part of Brain (B-08), it
+#   sends nothing of the owner's, and applying what it found is the owner's act (Update::Apply);
+#
+# Every other purpose (`install.runtime`, `extensions.catalog`, `extension.<name>`) has no setting yet,
 # so it stays closed until the task that builds its flow adds its rule here.
 class Outbound::Policy
   MEMORY_SLOTS = {
@@ -24,15 +28,20 @@ class Outbound::Policy
 
   DOORS = { "door.github" => "feedback" }.freeze
 
+  UPDATES = %w[ update.check update.download ].freeze
+
   # Purposes that only ever reach this machine.
   LOCAL_ONLY = %w[ memory.server ].freeze
 
   # Purposes that leave the machine over `https` only, even to a private local network.
-  HTTPS_ONLY = %w[ memory.decider ].freeze
+  HTTPS_ONLY = ([ "memory.decider" ] + UPDATES).freeze
 
   # Nil when the call may go; otherwise the reason it may not (a key of outbound.refusals).
   def refusal_for(purpose, destination)
-    if destination.local?
+    if destination.local? && UPDATES.include?(purpose)
+      # Loopback is not a way round the feed: only the feed itself may be there, so a redirect cannot reach Brain's other services.
+      Update::Source.feed_on_loopback?(destination.uri) ? nil : :purpose_off
+    elsif destination.local?
       nil
     elsif !destination.transport_allowed? || (HTTPS_ONLY.include?(purpose) && destination.uri.scheme != "https")
       :https_required
@@ -49,6 +58,7 @@ class Outbound::Policy
     when *MEMORY_SLOTS.keys then slot_open?(MEMORY_SLOTS.fetch(purpose))
     when "memory.models_catalog" then MEMORY_SLOTS.values.any? { slot_open?(it) }
     when *DOORS.keys then DoorSetting.find_by(door: DOORS.fetch(purpose))&.open? || false
+    when *UPDATES then true
     else false
     end
   end
@@ -62,6 +72,8 @@ class Outbound::Policy
     def chosen_host?(purpose, destination)
       if (slot = MEMORY_SLOTS[purpose])
         memory_setup.hosts_of(slot).include?(destination.host)
+      elsif UPDATES.include?(purpose)
+        Update::Source.hosts.include?(destination.host)
       else
         true
       end

@@ -187,17 +187,108 @@ class Brain::Launcher::OpenerTest < ActiveSupport::TestCase
     assert_empty runner.spawned
   end
 
+  test "starts nothing while an update runs, says so, and opens Atualização when Brain answers again" do
+    job = Brain::Updater::Job.new(data.join("update"))
+    job.start({ "version" => "3.0.1" })
+    runner = FakeLauncherRunner.new
+    browsers = FakeBrowsers.new
+
+    assert_equal 1, open(:macos, runner:, browsers:, up: false)
+    assert_empty runner.calls
+    assert_empty runner.spawned
+    assert_empty browsers.asked
+    assert_match "está sendo atualizado agora", @err.string
+    assert_match "Clique no ícone de novo", @err.string
+
+    @err.truncate(0)
+    # The owner waits at the icon, and the update ends while it waits.
+    assert_equal 0, open(:macos, runner:, browsers:, up: true, update_wait: 60, sleeper: ->(_) { job.finish(:succeeded) })
+    assert_match "to=update", browsers.asked.flatten.grep(/session\/new/).first.to_s
+  end
+
+  test "says in plain words, and names the folders, why Brain stayed closed after an update it could not settle" do
+    job = Brain::Updater::Job.new(data.join("update"))
+    job.start({ "version" => "3.0.1" })
+    job.finish(:failed, reason: :interrupted, rollback: "incomplete", journal: "refused")
+    id = job.read["id"]
+    runner = FakeLauncherRunner.new { |argv| argv[0] == "launchctl" }
+
+    assert_equal 1, open(:macos, runner:, up: false)
+
+    assert_match "O Brain não abriu porque a última atualização foi interrompida", @err.string
+    assert_includes @err.string, data.join("storage").to_s
+    assert_includes @err.string, "previous-#{id}, failed-#{id}, backup-#{id}"
+    assert_match "nada foi apagado", @err.string
+    assert_no_match(/bin\/rails|launchctl|mv |rm /, @err.string, "no command strings on screen (L-07)")
+  end
+
+  test "on a Linux desktop the refusal also goes to a notification, since the menu entry shows nothing of stderr" do
+    job = Brain::Updater::Job.new(data.join("update"))
+    job.start({ "version" => "3.0.1" })
+    job.finish(:failed, reason: :interrupted, rollback: "incomplete", journal: "refused")
+    runner = FakeLauncherRunner.new { |argv| argv[0] == "notify-send" }
+
+    assert_equal 1, open(:linux, runner:, env: { "DISPLAY" => ":0" }, up: false)
+
+    argv = runner.commands("notify-send").sole.argv
+    assert_equal [ "notify-send", "--app-name=Brain 3", "--", "Brain 3" ], argv.first(4)
+    assert_match "O Brain não abriu porque a última atualização foi interrompida", argv.last
+    assert_equal @err.string.chomp, argv.last
+    assert_empty runner.spawned, "no dialog when the notification went"
+  end
+
+  test "falls back to zenity without notify-send, and with neither still says it on stderr and fails as before" do
+    job = Brain::Updater::Job.new(data.join("update"))
+    job.start({ "version" => "3.0.1" })
+    job.finish(:failed, reason: :interrupted, rollback: "incomplete", journal: "refused")
+    runner = FakeLauncherRunner.new
+
+    assert_equal 1, open(:linux, runner:, env: { "WAYLAND_DISPLAY" => "wayland-0" }, up: false)
+    argv, = runner.spawned.sole
+    assert_equal [ "zenity", "--error", "--no-markup", "--title=Brain 3" ], argv.first(4)
+    assert_equal "--text=#{@err.string.chomp}", argv.last
+
+    @err.truncate(0)
+    @err.rewind
+    neither = FakeLauncherRunner.new
+    neither.define_singleton_method(:spawn_detached) { |*| false }
+    assert_equal 1, open(:linux, runner: neither, env: { "DISPLAY" => ":0" }, up: false)
+    assert_match "O Brain não abriu porque", @err.string
+    assert_equal 1, Brain::Launcher::Runner.new.run("brain3-no-such-notifier-#{SecureRandom.hex(4)}").then { it.ok? ? 0 : 1 }, "a missing tool is a failed result, not an error"
+  end
+
+  test "sends no notification on macOS or WSL, where the icon says it itself" do
+    runner = FakeLauncherRunner.new
+
+    assert_equal 1, open(:macos, runner:, browsers: FakeBrowsers.new, up: false)
+    assert_equal 1, open(:wsl, runner:, env: { "DISPLAY" => ":0" }, up: false)
+
+    assert_empty runner.commands("notify-send")
+    assert_empty runner.spawned
+  end
+
+  test "opens Atualização at once when Brain already answers during an update, without waiting" do
+    job = Brain::Updater::Job.new(data.join("update"))
+    job.start({ "version" => "3.0.1" })
+    browsers = FakeBrowsers.new
+
+    assert_equal 0, open(:macos, browsers:, up: true, update_wait: 0)
+
+    assert_match "to=update", browsers.asked.flatten.grep(/session\/new/).first.to_s
+    assert_empty @err.string
+  end
+
   private
     def data = @home.join(".local/share/brain").tap(&:mkpath).tap { it.join("port").write("8794\n") unless it.join("port").exist? }
     def current = @home.join(".local/share/brain-app/current").tap(&:mkpath)
 
-    def open(os, runner: FakeLauncherRunner.new, browsers: nil, env: {}, up: true, update_check: true, focus: true, code_wait: 120)
+    def open(os, runner: FakeLauncherRunner.new, browsers: nil, env: {}, up: true, update_check: true, focus: true, code_wait: 120, update_wait: 0, sleeper: ->(_) { })
       host_os, kernel = { macos: [ "darwin24", "" ], linux: [ "linux-gnu", "6.8.0" ], wsl: [ "linux-gnu", "6.6.87-microsoft-standard-WSL2" ] }.fetch(os)
       data
       folders = { "BRAIN_DATA_DIR" => data.to_s, "BRAIN_APP_DIR" => current.dirname.to_s }
       instance = Brain::Launcher::Instance.new(env: folders.merge(env), home: @home, host_os:, kernel_release: kernel)
       service = Brain::Launcher::Service.new(instance, runner:, up: -> { up })
-      Brain::Launcher::Opener.new(instance, runner:, service:, browsers:, out: @out, err: @err, update_check:, focus:, up_timeout: 0, code_wait:).call
+      Brain::Launcher::Opener.new(instance, runner:, service:, browsers:, out: @out, err: @err, update_check:, focus:, up_timeout: 0, code_wait:, update_wait:, sleeper:).call
     end
 
     def wait_until(seconds: 10)

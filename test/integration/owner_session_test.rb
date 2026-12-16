@@ -27,6 +27,20 @@ class OwnerSessionTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "sends the owner to Atualização when the launcher says so, and to nowhere else it names" do
+    get new_session_path(code: LaunchCode.mint, to: "update")
+    assert_redirected_to settings_update_path
+
+    get new_session_path(code: LaunchCode.mint, to: "https://evil.example.com/")
+    assert_redirected_to "/"
+  end
+
+  test "answers every response with the version that serves it, which the updater checks on /up" do
+    get rails_health_check_path
+
+    assert_equal Brain::Constants::VERSION, response.headers["X-Brain-Version"]
+  end
+
   test "sets the session cookie HttpOnly and SameSite=Strict" do
     get new_session_path(code: LaunchCode.mint)
 

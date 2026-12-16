@@ -1,11 +1,78 @@
-<%# Atualização (B-08): the version this machine runs. Looking for a new one and applying it come with P8-05. %>
+<%# Atualização e Novidades, the owner's pick B of `cfg-atualizacao` ("Versão em destaque"): the installed and the available
+    versions in big numbers with the buttons beside them, the live job's steps while an update runs (never locking the page,
+    E-12), and Novidades, one sentence per version with the full changelog behind a toggle (B-15). The causes of a refusal
+    are plain words, never a path or a command (L-07). %>
 <% content_for :title, t(".title") %>
-<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<%= render "layouts/shell/page_header", title: t(".title"),
+  purpose: @available ? t(".purpose.available", from: Update.installed_version, to: @available["version"]) : t(".purpose.current", version: Update.installed_version) %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="update-version">
-  <div class="card-body gap-3">
-    <h2 id="update-version" class="text-lg font-semibold"><%= t(".installed") %></h2>
-    <p data-version><%= t(".version", version: @version) %></p>
-    <p class="text-sm"><%= link_to t(".news"), settings_news_path, class: "link" %></p>
+<% steps = update_steps(@job) %>
+<% sentence = (Update::News.sentence_of(@available["version"], state: @state) if @available) %>
+<% can_apply = @available && Update::Apply.available? && !@running %>
+<%= tag.div class: "flex flex-col gap-4", data: { controller: ("update-job" if @running), update_job_url_value: settings_update_path(format: :json),
+  update_job_signature_value: update_signature(@job) } do %>
+  <div class="stats stats-vertical w-full border border-base-300 bg-base-100 sm:stats-horizontal">
+    <div class="stat" data-stat="installed">
+      <div class="stat-title"><%= t(".installed") %></div>
+      <div class="stat-value text-2xl" data-version><%= Update.installed_version %></div>
+      <div class="stat-desc" data-checked>
+        <%= @state.checked_at ? t(".checked", when: health_checked_at(@state.checked_at)) : t(".never_checked") %>
+      </div>
+    </div>
+    <div class="stat" data-stat="available">
+      <div class="stat-title"><%= t(".available") %></div>
+      <div class="stat-value text-2xl" data-available><%= @available ? @available["version"] : "—" %></div>
+      <div class="stat-desc"><%= @available ? t(".sentence_below") : t(".nothing_new") %></div>
+      <div class="stat-actions flex flex-wrap gap-2">
+        <%= hotkey_button_to t(".search"), settings_update_check_path, key: "p", class: "btn btn-sm", form: { class: "contents" },
+          disabled: @running, data: { command: "update-check" } %>
+        <% if can_apply %>
+          <%= hotkey_button_to t(".apply"), settings_update_installation_path, key: "a", class: "btn btn-sm btn-primary",
+            form: { class: "contents" }, data: { command: "update-apply" } %>
+        <% end %>
+      </div>
+    </div>
   </div>
-</section>
+
+  <% if @state.error %>
+    <div role="status" class="alert alert-soft alert-warning text-sm" data-update-error="<%= @state.error %>">
+      <span><%= t("configurations.update.notices.#{@state.error}") %></span>
+    </div>
+  <% end %>
+
+  <% if @available && !Update::Apply.available? %>
+    <div role="status" class="alert alert-soft alert-info text-sm" data-update-unavailable><span><%= t(".unavailable") %></span></div>
+  <% end %>
+
+  <% if steps.any? %>
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="update-job" data-update-job data-status="<%= @job["status"] %>">
+      <div class="card-body gap-3">
+        <h2 id="update-job" class="font-semibold"><%= t(".job", version: @job.dig("plan", "version")) %></h2>
+        <ul class="steps steps-vertical" aria-live="polite">
+          <% steps.each do |name, state| %>
+            <%= tag.li class: class_names("step", "step-primary": state == "done" || state == "running", "step-error": state == "failed"),
+              data: { content: UpdateHelper::STEP_MARKS[state] || "", step: name, state: } do %>
+              <span class="flex items-center gap-2 text-left">
+                <%= t(".steps.#{name}") %>
+                <% if state == "running" %><span class="loading loading-spinner loading-xs" role="status" aria-label="<%= t(".running") %>"></span><% end %>
+              </span>
+            <% end %>
+          <% end %>
+        </ul>
+        <% if @job["status"] == "running" %>
+          <p class="text-xs text-muted"><%= t(".leave") %></p>
+        <% end %>
+      </div>
+    </section>
+    <%= render "configurations/update/outcome", job: @job %>
+  <% end %>
+
+  <p class="text-xs text-muted"><%= t(".note") %></p>
+
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="news" id="novidades">
+    <div class="card-body gap-3">
+      <h2 id="news" class="font-semibold"><%= t("configurations.news.show.title") %></h2>
+      <%= render "configurations/update/news", versions: @news %>
+    </div>
+  </section>
+<% end %>

@@ -13,3 +13,7 @@ production:
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12
+  # Looks for a newer release once a day (spec/08 §5, P8-05). It only looks: applying is the owner's.
+  update_check:
+    class: Update::CheckJob
+    schedule: every day at 7am

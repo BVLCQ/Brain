@@ -96,12 +96,14 @@ back to the first column.
 
 Configurações' pages that act declare theirs too:
 
-| Key | Saúde | Instância |
-|---|---|---|
-| `f` | Corrigir tudo o que é seguro | — |
-| `r` | Checar de novo | — |
-| `s` | Pacote de suporte | Pacote de suporte |
-| `u` | — | Desinstalar… (opens the gate; its own submit is mouse-only) |
+| Key | Saúde | Instância | Atualização e Novidades |
+|---|---|---|---|
+| `f` | Corrigir tudo o que é seguro | — | — |
+| `r` | Checar de novo | — | — |
+| `s` | Pacote de suporte | Pacote de suporte | — |
+| `u` | — | Desinstalar… (opens the gate; its own submit is mouse-only) | — |
+| `p` | — | — | Procurar atualização |
+| `a` | — | — | Atualizar agora (only while a version waits) |
 
 Port the rest of Brain 2's per-page keys from:
 

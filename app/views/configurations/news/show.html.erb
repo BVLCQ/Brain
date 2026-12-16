@@ -1,14 +1,12 @@
-<%# Novidades (B-15), which the version at the foot of the sidebar opens: one plain sentence per version, for readers
-    who are not technical. %>
+<%# Novidades (B-15), which the version at the foot of the sidebar opens: one plain sentence per version, for readers who
+    are not technical, with the full changelog behind a toggle. It is the same list Atualização e Novidades ends with. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
 <section class="card border border-base-300 bg-base-100" aria-labelledby="news-current">
   <div class="card-body gap-3">
-    <div class="flex flex-wrap items-center gap-2">
-      <h2 id="news-current" class="text-lg font-semibold"><%= t(".version", version: @version) %></h2>
-      <span class="badge badge-sm badge-soft badge-primary"><%= t(".current") %></span>
-    </div>
-    <p class="text-sm text-muted" data-empty><span data-next-step><%= t(".empty") %></span></p>
+    <h2 id="news-current" class="font-semibold"><%= t(".version", version: @version) %></h2>
+    <%= render "configurations/update/news", versions: @versions %>
+    <p class="text-sm"><%= link_to t(".update"), settings_update_path, class: "link" %></p>
   </div>
 </section>

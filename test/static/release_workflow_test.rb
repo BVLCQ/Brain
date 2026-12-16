@@ -119,6 +119,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_includes steps[create]["run"], "--generate-notes"
     assert_includes steps[upload]["run"], "dist/SHA256SUMS"
     assert_includes steps[upload]["run"], "dist/SIZES.json"
+    assert_includes steps[upload]["run"], "dist/CHANGELOG.md"
     assert_includes steps[publish]["run"], "--draft=false"
     assert_operator create, :<, upload
     assert_operator upload, :<, publish
@@ -136,7 +137,7 @@ class ReleaseWorkflowTest < ActiveSupport::TestCase
     assert_operator sizes, :<, sums
     assert_operator sums, :<, upload
     assert_equal "release-sums", steps[upload].dig("with", "name")
-    assert_equal %w[dist/SHA256SUMS dist/SIZES.json notes/sizes.md], steps[upload].dig("with", "path").split
+    assert_equal %w[dist/SHA256SUMS dist/SIZES.json dist/CHANGELOG.md notes/sizes.md], steps[upload].dig("with", "path").split
     fetch = @publish["steps"].find { it.dig("with", "name") == "release-sums" }
     assert fetch, "publish never downloads the checksums and sizes"
   end

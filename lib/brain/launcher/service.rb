@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rbconfig"
+require_relative "../updater/job"
 
 module Brain
   module Launcher
@@ -11,8 +12,9 @@ module Brain
     class Service
       # `up` answers whether /up responds on the instance's port; the CLI passes it in, since the library opens no
       # connection of its own (spec/01 §7).
-      def initialize(instance, runner:, up:, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }, sleeper: ->(seconds) { sleep(seconds) })
+      def initialize(instance, runner:, up:, job: nil, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }, sleeper: ->(seconds) { sleep(seconds) })
         @instance = instance
+        @job = job || Updater::Job.new(instance.data_dir.join("update"))
         @runner = runner
         @up = up
         @clock = clock
@@ -21,9 +23,31 @@ module Brain
 
       def up? = @up.call
 
-      # true once /up answers, starting the service first when it does not; false when it never answers in `timeout`.
+      # An update is switching Brain's versions right now: it stops and starts the service itself, so nobody else may.
+      def updating? = @job.running?
+
+      # The update that stopped Brain from opening, as its job says, or nil: it ended with a switch that renames could not
+      # settle (spec/08 §5), and Brain stays closed until the owner has looked at the folders.
+      def refusal
+        job = @job.read
+        job if job && job["status"] == "failed" && job["rollback"] == "incomplete" && !job["settled"]
+      end
+
+      # true once /up answers, starting the service first when it does not; false when it never answers in `timeout`, and
+      # while an update runs: a Brain started then would open the databases the update is migrating (spec/08 §5).
       def ensure_running(timeout:)
-        up? || (start && wait_up(timeout))
+        up? || (!updating? && start && wait_up(timeout))
+      end
+
+      # Stops the service as script/install's stop_brain does: through the service manager, then a Brain that runs without
+      # one, by the pid it recorded (a stale file naming another program is left alone). true once nothing of it is
+      # left, or when nothing was running; false when it still runs after `timeout` seconds.
+      def stop(timeout: 20)
+        case manager
+        when :launchd then @runner.run("launchctl", "bootout", "#{domain}/#{Instance::LABEL}", timeout: 30) if @runner.run("launchctl", "print", "#{domain}/#{Instance::LABEL}").ok?
+        when :systemd then @runner.run("systemctl", "--user", "stop", "#{Instance::LABEL}.service", timeout: 30) if @instance.systemd_unit.file?
+        end
+        stop_pid(timeout)
       end
 
       def start
@@ -31,6 +55,16 @@ module Brain
         when :launchd then start_launchd
         when :systemd then start_systemd
         else start_detached
+        end
+      end
+
+      # Starts the service so that what runs is the one `current` names now, whatever was running: the updater's way to
+      # start the new version. A plain start leaves a Puma that is already up, and that one is the old code.
+      def restart
+        case manager
+        when :launchd then restart_launchd
+        when :systemd then restart_systemd
+        else stop_pid(20) && start_detached
         end
       end
 
@@ -66,6 +100,23 @@ module Brain
           end
         end
 
+        # `kickstart -k` kills the running instance first; a service that is not loaded is bootstrapped.
+        def restart_launchd
+          if @runner.run("launchctl", "print", "#{domain}/#{Instance::LABEL}").ok?
+            @runner.run("launchctl", "kickstart", "-k", "#{domain}/#{Instance::LABEL}").ok?
+          else
+            start_launchd
+          end
+        end
+
+        def restart_systemd
+          if @instance.systemd_unit.file?
+            @runner.run("systemctl", "--user", "restart", "#{Instance::LABEL}.service", timeout: 30).ok?
+          else
+            stop_pid(20) && start_detached
+          end
+        end
+
         def start_systemd
           if @instance.systemd_unit.file?
             @runner.run("systemctl", "--user", "start", "#{Instance::LABEL}.service", timeout: 30).ok?
@@ -82,6 +133,42 @@ module Brain
           else
             false
           end
+        end
+
+        # The pid Puma wrote (PIDFILE in service.env): a Brain running with no service manager, or one still shutting down.
+        def stop_pid(timeout)
+          pid = recorded_pid or return true
+          Process.kill("TERM", pid)
+          deadline = @clock.call + timeout
+          while alive?(pid)
+            return false if @clock.call >= deadline
+
+            @sleeper.call(0.5)
+          end
+          true
+        rescue Errno::ESRCH
+          true
+        end
+
+        def recorded_pid
+          pid = Integer(@instance.data_dir.join("tmp/server.pid").read.strip, 10)
+          pid if pid.positive? && alive?(pid) && brain_process?(pid)
+        rescue SystemCallError, ArgumentError
+          nil
+        end
+
+        def alive?(pid)
+          Process.kill(0, pid)
+          true
+        rescue Errno::ESRCH
+          false
+        rescue Errno::EPERM
+          true
+        end
+
+        # Only a Puma or Rails process is Brain's: a stale pid file may name another program now.
+        def brain_process?(pid)
+          @runner.run("ps", "-p", pid.to_s, "-o", "command=").out.match?(/puma|rails/)
         end
 
         def wait_up(timeout)

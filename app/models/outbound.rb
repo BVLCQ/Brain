@@ -27,6 +27,15 @@ module Outbound
   OPEN_TIMEOUT = 5
   READ_TIMEOUT = 30
 
+  REDIRECTS = [ 301, 302, 303, 307, 308 ].freeze
+  MAX_REDIRECTS = 3
+
+  # A redirect chain that does not end.
+  class TooManyRedirects < StandardError; end
+
+  # A body that grew past the limit the caller set: the read stops there, so a huge answer never fills the disk or memory.
+  class TooLarge < StandardError; end
+
   # A call the policy refused (F-06 `door_closed`). Nothing left the machine; the register lists the refusal.
   class Refused < Brain::Error::DoorClosed
     attr_reader :reason
@@ -44,7 +53,10 @@ module Outbound
 
     # Sends one request for the purpose and returns the Net::HTTPResponse, or raises Outbound::Refused. The payload
     # class says what the body carries (EgressEntry::PAYLOAD_CLASSES); the caller declares it, as it knows the data.
-    def request(purpose, url, payload_class:, method: :get, body: nil, headers: {})
+    # With `into:` (an IO), a successful response's body is written there as it arrives, never held in memory, and the
+    # response comes back with its body unread. With `limit:` the bytes are counted as they arrive and the read stops with
+    # TooLarge once they pass it (`into:` is then needed to read the body from).
+    def request(purpose, url, payload_class:, method: :get, body: nil, headers: {}, into: nil, limit: nil)
       purpose, uri, verb = purpose.to_s, URI(url), METHODS[method]
       raise ArgumentError, "unknown Outbound purpose: #{purpose.inspect}" unless purpose?(purpose)
       raise ArgumentError, "unknown Outbound method: #{method.inspect}" unless verb
@@ -57,23 +69,56 @@ module Outbound
       if refusal
         raise Refused.new(refusal, purpose:, host: destination.host)
       else
-        transmit(uri, verb, body:, headers:)
+        transmit(uri, verb, body:, headers:, into:, limit:)
       end
     end
 
+    # A GET that follows redirects by hand, each hop its own call: judged by the policy and written to the register, so
+    # a release host that sends the download to a CDN is one more listed, allowed host, and a redirect to `http` or to a
+    # host the purpose does not name is refused like any other call.
+    def get(purpose, url, payload_class:, headers: {}, into: nil, limit: nil)
+      (MAX_REDIRECTS + 1).times do
+        into&.truncate(0)
+        into&.rewind
+        response = request(purpose, url, payload_class:, headers:, into:, limit:)
+        return response unless REDIRECTS.include?(response.code.to_i) && response["location"].present?
+
+        url = URI.join(url, response["location"]).to_s
+      end
+      raise TooManyRedirects, "more than #{MAX_REDIRECTS} redirects"
+    end
+
     private
+      def stream(response, into, limit)
+        raise TooLarge, "the answer is larger than #{limit} bytes" if limit && response["content-length"].to_i > limit
+
+        received = 0
+        response.read_body do |chunk|
+          received += chunk.bytesize
+          raise TooLarge, "the answer is larger than #{limit} bytes" if limit && received > limit
+
+          into.write(chunk)
+        end
+      end
+
       # Written before the request goes, so a call that times out or fails is listed too.
       def record(purpose, destination, payload_class:, body:, allowed:)
         EgressEntry.create!(purpose:, host: destination.host, classification: destination.classification, allowed:,
           bytes_out: allowed ? body.to_s.bytesize : 0, payload_class:)
       end
 
-      def transmit(uri, verb, body:, headers:)
+      def transmit(uri, verb, body:, headers:, into:, limit:)
         request = verb.new(uri, headers)
         request.body = body if body
 
         Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", open_timeout: OPEN_TIMEOUT,
-          read_timeout: READ_TIMEOUT) { |http| http.request(request) }
+          read_timeout: READ_TIMEOUT) do |http|
+          if into
+            http.request(request) { |response| stream(response, into, limit) if response.is_a?(Net::HTTPSuccess) }
+          else
+            http.request(request)
+          end
+        end
       end
   end
 end

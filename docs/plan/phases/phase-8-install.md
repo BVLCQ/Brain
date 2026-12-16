@@ -22,7 +22,7 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
 | P8-09 | **OWNER**: user 2 acceptance | the owner installs on the second, clean machine as a newcomer would: no Homebrew, no agent help; timings, video and the step log in `docs/reports/install-macos-<date>.md` (demo data only) | the report merged; gaps turned into tasks | A-06, L-03 | P8-08 |
 | P8-10 | Report | `docs/reports/phase-8.md` | merged | — | P8-09 |
 | P8-11 | Intel macOS release | `macos-x86_64` (`x86_64-darwin`) as ADR-0008 decision 5 and its P8-01 Amendment say: an Intel Ruby that needs no compiler on the user's Mac (Brain's own archive, or the container fallback); a `macos-x86_64` entry in `release.yml`'s build matrix on an Intel runner with `MACOSX_DEPLOYMENT_TARGET=14.0`; `script/release` and the installer accept the platform, and the installer's Intel refusal goes | the release workflow builds and smokes `macos-x86_64`; the installer's Intel case installs instead of refusing | B-08 | P8-01, P8-02 |
-| P8-12 | First release run | after P8-01 merges and the mirror runs (Q-24, Q-25): run `release.yml` by hand (`workflow_dispatch`) on `main`; every platform builds and smokes with no compiler, and the `assets` job writes `SHA256SUMS` and `SIZES.json`; link the run and its sizes on the issue; a red platform becomes a fix in `script/release` or `release.yml` | the dispatch run green on every platform, linked | B-08 | P8-01 |
+| P8-12 | First release run | after P8-01 merges and the mirror runs (Q-24, Q-25): run `release.yml` by hand (`workflow_dispatch`) on `main`; every platform builds and smokes with no compiler, and the `assets` job writes `SHA256SUMS` and `SIZES.json`; link the run and its sizes on the issue; a red platform becomes a fix in `script/release` or `release.yml`; **before the first public release, ask the owner again whether releases are signed** (B-17: no signature until then) | the dispatch run green on every platform, linked | B-08 | P8-01 |
 
 **P8-01 checklist** (ruling B-08; [ADR-0008](../../adr/0008-packaging-and-distribution.md) and its P8-01 Amendment):
 
@@ -40,7 +40,8 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
 - [x] mise pinned in `release.yml`, and the checksums and sizes computed in a read-only `assets` job, so `publish`,
   the one job that may write, runs no third-party action and no mise.
 - [ ] Left to later tasks: the `workflow_dispatch` run that proves all three platforms build on GitHub, after the
-  merge (P8-12); Intel macOS (P8-11, ADR-0008 Amendment); signatures and the `CHANGELOG.md` notes (P8-05);
+  merge (P8-12); Intel macOS (P8-11, ADR-0008 Amendment); signing in the workflow (P8-05 built the signature and the
+  `CHANGELOG.md` asset; the key is the owner's);
   `BOOTSNAP_CACHE_DIR` in the data directory and `assume_ssl`/`force_ssl` on loopback (P8-02).
 
 **P8-02 checklist** (rulings B-03, B-05, B-06, B-09, B-10; [spec/08](../../spec/08-install-and-operations.md) §2;
@@ -88,7 +89,7 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
   `BRAIN_PREVIEW` and `BRAIN_PREVIEW_HOSTS` empty; credentials that do not parse stop with a pt-BR line naming
   `credentials.yml.enc`.
 - [ ] Left to later tasks: the wizard's failure card and its "copiar diagnóstico" from `last-install.txt` (P8-04);
-  updates, backups before a migration and pruning old versions (P8-05); Intel macOS (P8-11). The app icon and the CLI
+  Intel macOS (P8-11); updates, backups before a migration and pruning old versions came with P8-05. The app icon and the CLI
   on PATH came with P8-03.
 
 **P8-07 checklist** (ruling B-07; [spec/08](../../spec/08-install-and-operations.md) §6 and §9; the owner's picks
@@ -118,11 +119,62 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
   the data stays unless its exact name is typed (`Uninstall`, `Brain::Launcher::Uninstaller`). It runs detached from a
   one-time ticket the page writes, with no CLI verb, so no agent starts one.
 - [ ] Left to later tasks:
-  - the Hindsight, Google-tools, update and backup-age checks, with the tasks that build those parts (P5, P4, P8-05);
+  - the Hindsight, Google-tools and backup-age checks, with the tasks that build those parts (P5, P4; the update check came with P8-05);
   - `brain_health`'s `fix` action, once a relayed presence reaches the command layer (P3-01);
   - the agent registrations among Desinstalar's items (P4-08);
   - the live-job view of a fix (E-12) and "Pedir ao agente para corrigir", with the live jobs and the agent runs;
   - on a real Mac, that the detached uninstaller outlives `launchctl bootout` (with #239's real-machine list).
+
+**P8-05 checklist** (rulings B-08, B-15; [spec/08](../../spec/08-install-and-operations.md) §5; the owner's pick B of
+`cfg-atualizacao`):
+
+- [x] The check (`Update::Check`): the release feed through Outbound (`update.check`), the newest release with a package for
+  this platform, kept in `<data>/update/state.json`; daily (`Update::CheckJob`, `config/recurring.yml`), on the icon's click
+  (`bin/rails brain:update:check`, the task `brain open` asks for) and from "Procurar atualização". Anyone present may ask;
+  it never downloads a package. The policy opens `update.*` to the feed's host and GitHub's asset hosts over https, and a
+  redirect is followed by hand, each hop listed (`Outbound.get`).
+- [x] The apply (`Update::Apply`, `Update::ApplyJob`, `bin/brain-updater`, `Brain::Updater`): the owner's alone, in person;
+  download, verify (SHA-256, and Ed25519 over `SHA256SUMS` when a public key is configured), unpack beside the current
+  version, stop, back up, migrate, switch, start, health; a live job in `<data>/update/job.json`; the switch-back judged on
+  the Core alone (`brain:update:health`); the live data never migrated (a copy is) and gone live by flushed renames, put back by renames, nothing deleted; old versions
+  pruned after a success, the replaced one kept.
+- [x] Atualização e Novidades as pick B ("Versão em destaque"): the stats with their two buttons (`p`, `a`), the steps, the
+  outcome in plain words, Novidades with the changelog behind a toggle; `/configuracoes/novidades` shows the same list.
+- [x] The `CHANGELOG.md` convention (`Update::Changelog`), shipped in the tarball and as a release asset covered by
+  `SHA256SUMS`; `script/release sign` writes `SHA256SUMS.sig`.
+- [x] Saúde's `update` check (the row P8-07 left for this task).
+- [x] "Done when": `test/models/update/chain_test.rb`, two fake releases over a fake mirror: a bad checksum and a bad or
+  missing signature refused with nothing unpacked or switched, a broken release switched back with the live data as they
+  were; `test/lib/brain/updater/applier_test.rb` adds a failing migration, a Core that is not sound, a
+  version that never answers /up, and a service that will not start or stop.
+- [x] Rebuild of the apply path (PR #260, two review rounds): the live files are never migrated (a consistent copy is, in
+  `update/staging-<job>/`), live is reached by journaled, flushed renames only, a start after a kill is settled by renames
+  alone (`Brain::Updater::Reconciliation`, run in `config/puma.rb` before any database opens, judged by the
+  updater's lock, never by a pid), a done job is never touched again, and a refused boot exits 0 and `brain open` explains
+  it in PT-BR (spec/08 §5, ADR-0008 Amendment P8-05). Tests: `test/lib/brain/updater/{applier,reconciliation,snapshot,puma_boot}_test.rb`,
+  `test/models/update/chain_test.rb`. Also: no second update over an unsettled one; `brain open` starts nothing while an
+  update runs, and the updater restarts for real and checks `X-Brain-Version`; tar extraction resolves links by real paths
+  and checks every folder it makes; downloads are counted as they stream; loopback is reachable by `update.*` only as the
+  feed itself; an unreadable `BRAIN_UPDATE_PUBLIC_KEY` refuses.
+- [x] Final round (PR #260, the owner's one more round, 2026-12-16): the way back has its own journal state,
+  `rolling_back`, written and flushed once the new version is stopped and before the first rename (the updater's and
+  Reconciliation's), so a kill anywhere in a rollback's renames is settled going back and ends `rolled_back`; the updater ends the job before it starts the old version,
+  so that Puma never waits on it; going forward needs the folders as the forward renames left them (`previous-<id>/storage`
+  there, `failed-<id>/storage` not); `F_FULLFSYNC` on macOS, the journal's own writes included; an updater that took the
+  job over is alive by its lock alone; a Brain that starts while the updater copies (no journal yet) waits; an updater
+  that is not the job's own writes nothing; the icon's refusal is shown in PT-BR (macOS's dialog, a Linux notification);
+  an update that ended refused leaves `refused-<id>`, and its folders are never pruned. The KILLS table of
+  `reconciliation_test.rb` covers every forward and rollback kill point on the same boot and on another one.
+- [x] The owner's rulings of 2026-12-16: Q-36 A (the icon's click only checks; B-16), and no signing for now, decided
+  again before the first public release (B-17, P8-12).
+- [ ] Left to later tasks and to a real machine:
+  - signing in the release workflow: off by the owner's decision (B-17) until P8-12 decides it again; `script/release
+    sign` is there and the app verifies when a key is configured, but `release.yml` does not call it;
+  - a release that pins another Ruby than the running one is refused plainly; installing that Ruby through mise
+    (`install.runtime`) is not built;
+  - native local extensions across an update (P8-06);
+  - on a real Mac and Linux, that the detached updater outlives the service it stops (launchd's `bootout`, systemd's unit
+    stop), the update run end to end against a real release, with #239's real-machine list.
 
 **P8-03 checklist** (rulings B-03, Q-12, read with B-10; [spec/08](../../spec/08-install-and-operations.md) §3;
 [ADR-0008](../../adr/0008-packaging-and-distribution.md) and its P8-03 Amendment):

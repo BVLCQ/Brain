@@ -107,3 +107,31 @@ existed, and `script/release` refuses to tag while Install is red.
 5. **The installable app's three files answer without a session** (spec/01 §8): `Rails::PwaController` sits outside
    `ApplicationController`, and `/parado` opens itself with `allow_unauthenticated_access`. None holds anything of the
    owner's.
+
+## Amendment (P8-05): an update never touches the live databases
+
+Decision 4 (the swap and the switch-back are atomic) is built as renames, after two review rounds showed that a boot-time
+restore of a backup over live databases has to guess whether the updater is alive (a pid is recycled), whether the backup
+is durable, whether anyone wrote since, and whether a file is busy. Every patch added another guess. The updater is
+rebuilt around rules that need none (spec/08 §5 has them in full):
+
+1. **Never migrate the live files.** The migration runs on a consistent copy (`VACUUM INTO`, no `-wal`) in
+   `<data>/update/staging-<job>/`, with that folder as the release's `BRAIN_DATA_DIR`. A failed migration removes only the
+   copy; the live data were never touched.
+2. **Flush before going live**: every staged file and folder (`F_FULLFSYNC` on macOS), and every write of the journal.
+3. **Go live by renames only**, journaled and flushed in order: `staged`, `storage_swapped`, `current_swapped`, `started`,
+   `done`. The storage that was live is kept as `update/previous-<job>/storage`.
+4. **Reconciliation at boot only renames.** It judges the updater by the lock the updater holds for its life (the boot id
+   and the pid only before the updater takes the job over), never by a pid alone. Past the link swap, with the folders as
+   the forward renames left them, it goes forward; before it, back by renames; never a copy, a delete, or a restored
+   backup. The way back has its own state, `rolling_back`, written before its first rename, so a way back cut short (the
+   updater's or reconciliation's own) is finished going back.
+5. **A done job is final.** If the updater dies after the new version serves, the running app closes the job as done;
+   what the owner wrote on the new version is never rolled back. A health failure inside the updater goes back by the
+   same renames, keeps what the new version wrote in `update/failed-<job>/`, and ends the job before it starts the old
+   version.
+6. **A refused boot exits 0**, so the service managers do not loop, and the icon says why in PT-BR.
+
+The pre-update copy stays as `update/backup-<job>/`, flushed, restored by nothing; the newest two of each kind of an earlier
+update's folders are kept after a later success, and an update that ended refused keeps all of its folders. The updater has no gems: the copy and the post-migration check run
+through the new release's own bundle (`lib/brain/updater/snapshot.rb`).

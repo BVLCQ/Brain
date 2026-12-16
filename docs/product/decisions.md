@@ -1,7 +1,7 @@
 # Owner decisions
 
 The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. Rulings he added later carry
-the next free ID in their area (A-10 … A-15, J-08, J-09), section N (extensions) was added on 2026-12-11, and section P (the clickable prototype) on 2026-12-15. **These rulings win every
+the next free ID in their area (A-10 … A-15, B-16, B-17, J-08, J-09), section N (extensions) was added on 2026-12-11, and section P (the clickable prototype) on 2026-12-15. **These rulings win every
 conflict.** If a spec, plan, ADR, mockup or habit disagrees with a ruling, the ruling is right. Fix the other text
 in the same PR.
 
@@ -56,7 +56,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 |---|---|
 | B-01 | Brain 3 is local-only. It is one private app for one user, on that user's machine, with no team mode and no server mode. Team features live in a separate **team hub**, and Brain is its client (section I). |
 | B-02 | Rails native, with the fewest moving parts: ERB, Turbo, Stimulus, Propshaft and importmap, with POROs where they help. There is no JavaScript build. One process (Puma with Solid Queue) runs under one login service. |
-| B-03 | *(Amended by Q-12, 2026-12-11: Brain is also an installable web app, a PWA, offered by the wizard step "Instalar como app"; no Electron and no native shell.)* Install is one command, using mise. There is no drag-to-install image and no Windows installer wizard. Brain keeps Brain 2's **app icon** (macOS Dock, Linux launcher, Windows desktop through WSL2). Clicking the icon focuses the Brain that is already open, if there is one. Every click also checks for an update in the background and applies it when one is needed. |
+| B-03 | *(Amended by B-16, 2026-12-16: the click only checks for an update; applying one is the owner's "Atualizar agora".)* *(Amended by Q-12, 2026-12-11: Brain is also an installable web app, a PWA, offered by the wizard step "Instalar como app"; no Electron and no native shell.)* Install is one command, using mise. There is no drag-to-install image and no Windows installer wizard. Brain keeps Brain 2's **app icon** (macOS Dock, Linux launcher, Windows desktop through WSL2). Clicking the icon focuses the Brain that is already open, if there is one. Every click also checks for an update in the background and applies it when one is needed. |
 | B-04 | *(Amended by N-02, N-09: Hindsight is the official `hindsight` extension, pre-checked in the wizard.)* Memory works out of the box. When the owner picks local memory, the setup wizard does the whole job, showing each step live: it installs the container runtime if it is missing, starts Hindsight, creates the banks, checks health, and offers **Reparar** on failure. *(also Brain 2)* |
 | B-05 | *(Confirmed by Q-11, 2026-12-11: WSL2 is the Windows path, made first class; there is no native Windows build. See N-10.)* Windows is supported through WSL2. The wizard explains WSL2 and checks it. *(also Brain 2)* |
 | B-06 | *(Amended by N-10: the clean install also runs on Windows with WSL2.)* An install never fails anonymously. Every step is logged, and the failing step is shown with its message. CI runs a clean install on macOS and on Ubuntu. *(also Brain 2)* |
@@ -69,6 +69,8 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | B-13 | *(Amended by N-09: a new step, "O que você quer usar"; by Q-12: a new step, "Instalar como app"; and by P-09: the "Chaves e portas" step merged into the memory step, so the wizard has 11 steps.)* The first run is the **setup wizard** ("configuração"). It is not "onboarding": onboarding means teaching the app, which is a separate thing. It keeps Brain 2's steps minus "Conversa". "Sobre você" and the goals step accept files (an onboarding document, one-pagers) for the agent to extract from. Skipping a step that carries information creates a visible task. |
 | B-14 | Routine: the owner sets work shifts, each with a start and an end, and can have several per day (people who also work at night). There are no vacations and no lunch time. The time zone is always the machine's current one. |
 | B-15 | "Novidades" is written for non-technical readers: one sentence per version, with the full changelog behind a toggle. |
+| B-16 | **The icon's click only checks for an update** (Q-36, A, 2026-12-16; amends B-03). An update it finds waits on Configurações › Atualização e Novidades, and Brain changes version only when the owner presses "Atualizar agora" there. `brain open`, which an agent can also run, never applies one. |
+| B-17 | **Releases are not signed for now** (2026-12-16). Updates check each package's SHA-256 against the release's `SHA256SUMS` and travel over https, but no signature vouches for `SHA256SUMS` itself, so whoever controls the GitHub repository or account could publish a package that runs over the owner's data. The owner accepts that risk until the first public release: before it (P8-12), the owner decides signing again. The signature check is built and turns on when a key is configured. |
 
 ## C. Data
 

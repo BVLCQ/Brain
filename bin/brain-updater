@@ -1,0 +1,63 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# The switch of an update (spec/08 §5), run detached from the Brain it stops. Brain's page starts it (Update::Apply) with
+# the instance's folders in the environment, after the release is downloaded, verified and unpacked; the plan is in the
+# job file it reads. There is no way in from the CLI or MCP: applying an update is the owner's act.
+#
+# Plain Ruby with no Rails and no gems, from the running version's own folder. It lives in bin/, outside lib/, because it
+# is the one place that asks the Brain it brought up whether /up answers, on loopback, and no code of lib/ opens a
+# connection (spec/01 §7).
+
+require "net/http"
+require "rbconfig"
+require_relative "../lib/brain/launcher/instance"
+require_relative "../lib/brain/launcher/runner"
+require_relative "../lib/brain/launcher/service"
+require_relative "../lib/brain/updater/job"
+require_relative "../lib/brain/updater/applier"
+require_relative "../lib/brain/updater/snapshot"
+
+instance = Brain::Launcher::Instance.new
+runner = Brain::Launcher::Runner.new
+log_file = instance.data_dir.join("update/update.log")
+log_file.dirname.mkpath
+log = File.open(log_file, File::WRONLY | File::CREAT | File::APPEND, 0o600)
+log.sync = true
+$stderr.reopen(log)
+logger = ->(line) { log.puts("#{Time.now.utc.iso8601} #{line}") }
+
+up = lambda do
+  Net::HTTP.start("127.0.0.1", instance.port, open_timeout: 3, read_timeout: 5) { it.get("/up") }.is_a?(Net::HTTPSuccess)
+rescue SystemCallError, IOError, Timeout::Error
+  false
+end
+
+served_version = lambda do
+  Net::HTTP.start("127.0.0.1", instance.port, open_timeout: 3, read_timeout: 5) { it.get("/up") }["X-Brain-Version"]
+rescue SystemCallError, IOError, Timeout::Error
+  nil
+end
+
+service = Brain::Launcher::Service.new(instance, runner:, up:)
+rails = lambda do |release, *args, timeout: 120, env: {}|
+  environment = ENV.to_h.slice("PATH", "LANG").merge(service.environment || {}).merge("RAILS_ENV" => "production", "BRAIN_DATA_DIR" => instance.data_dir.to_s,
+    "HOME" => instance.home.to_s).merge(env)
+  runner.run(RbConfig.ruby, "bin/rails", *args, env: environment, chdir: release, unsetenv_others: true, timeout:)
+end
+
+# The copy of the databases and the check of the migrated copy need SQLite, which the updater has through the new release's own bundle.
+snapshot_through = lambda do |release, verb, *folders|
+  environment = ENV.to_h.slice("PATH", "LANG").merge("HOME" => instance.home.to_s, "BUNDLE_GEMFILE" => release.join("Gemfile").to_s)
+  result = runner.run(RbConfig.ruby, "-rbundler/setup", release.join("lib/brain/updater/snapshot.rb").to_s, verb, *folders.map(&:to_s), env: environment,
+    chdir: release, unsetenv_others: true, timeout: 900)
+  raise "#{verb} of the databases failed (#{result.code.inspect})" unless result.ok?
+end
+
+job = Brain::Updater::Job.new(instance.data_dir.join("update"))
+logger.call("update started")
+plan = job.read.fetch("plan")
+release = instance.app_dir.join("versions", plan.fetch("name"))
+Brain::Updater::Applier.new(instance:, job:, service:, rails:, up:, served_version:, log: logger,
+  snapshot: ->(from, to) { snapshot_through.call(release, "copy", from, to) }, settle: ->(folder) { snapshot_through.call(release, "settle", folder) }).call
+logger.call("update ended: #{job.read&.fetch("status")}")

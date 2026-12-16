@@ -1,0 +1,26 @@
+<%# Novidades (B-15): one plain sentence per version, newest first, and its full changelog behind a toggle. The text is a
+    release's, so it is escaped as any text and never markup. %>
+<% if versions.empty? %>
+  <%= empty_state t("configurations.news.show.empty"), t("configurations.news.show.empty_next") %>
+<% else %>
+  <ul class="flex flex-col gap-3" data-news>
+    <% versions.each do |entry| %>
+      <li class="flex flex-col gap-1" data-version="<%= entry.version %>">
+        <p>
+          <span class="font-semibold"><%= entry.version %></span>
+          <% if entry.state == :installed %><span class="badge badge-sm badge-ghost"><%= t("configurations.news.show.installed") %></span><% end %>
+          <% if entry.state == :available %><span class="badge badge-sm badge-soft badge-primary"><%= t("configurations.news.show.available") %></span><% end %>
+          <%= entry.sentence.presence || t("configurations.news.show.no_sentence") %>
+        </p>
+        <% if entry.changes.any? %>
+          <details class="text-sm" data-changelog>
+            <summary class="cursor-pointer text-muted"><%= t("configurations.news.show.changelog") %></summary>
+            <ul class="list-disc pl-5 pt-1">
+              <% entry.changes.each do |change| %><li><%= change %></li><% end %>
+            </ul>
+          </details>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

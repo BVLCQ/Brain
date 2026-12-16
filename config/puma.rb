@@ -25,6 +25,30 @@
 # Any libraries that use a connection pool or another resource pool should
 # be configured to provide at least as many connections as the number of
 # threads. This includes Active Record's `pool` parameter in `database.yml`.
+# An update the updater did not finish (killed, power lost, logged out) is settled before anything else, before a database
+# opens: by renames only, judged by the journal and the boot (spec/08 §5; lib/brain/updater/reconciliation.rb says how).
+# What it cannot settle by renames is refused with a clean exit, so the service manager does not start it again and
+# again; `brain open` then explains it in plain words.
+if ENV["RAILS_ENV"] == "production" && !ENV["BRAIN_DATA_DIR"].to_s.empty?
+  require_relative "../lib/brain/updater/reconciliation"
+  release = File.realpath(File.expand_path("..", __dir__))
+  versions = File.dirname(release)
+  if File.basename(versions) == "versions" && File.symlink?(File.join(File.dirname(versions), "current"))
+    app_dir = File.dirname(versions)
+    result = Brain::Updater::Reconciliation.new(data_dir: ENV["BRAIN_DATA_DIR"], app_dir:, log: ->(line) { warn "brain: #{line}" }).call
+    if result.action == :refused
+      warn "brain: refusing to start: the last update could not be settled by renames; look at #{File.join(ENV["BRAIN_DATA_DIR"], "update")} (nothing was deleted)."
+      exit 0
+    elsif result.action == :waiting
+      warn "brain: an update is swapping the folders right now; it starts Brain itself when it is done."
+      exit 0
+    end
+
+    # This Puma runs a version `current` no longer names (the switch went back): the service starts the one it names.
+    exit 75 if result.changed? && File.realpath(File.join(app_dir, "current")) != release
+  end
+end
+
 # An installed Brain keeps its SQLite files in <data>/storage/ (spec/01 §3); one from before issue #218 kept them at the
 # data folder's root. Puma moves them before the app opens a database, while it is the one process that holds them.
 if ENV["RAILS_ENV"] == "production" && !ENV["BRAIN_DATA_DIR"].to_s.empty?

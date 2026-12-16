@@ -113,16 +113,26 @@ module Brain
           PLIST
         end
 
-        # What the click runs. A failure says so in a dialog, with the log, as Brain 2's icon did.
+        # What the click runs. A failure says so in a dialog, with the log, as Brain 2's icon did, and with the last line
+        # `open` wrote on stderr: why, in plain words (an update it could not settle names the folders). That line reaches
+        # osascript as an argument, never inside the script.
         def mac_launcher
           <<~SH
             #!/bin/sh
             # #{Instance::NAME}'s icon (spec/08 §3): runs `#{Instance::COMMAND} open`. script/install writes it again on every run.
             LOG=#{sh(@instance.data_dir.join("log/launcher.log"))}
-            #{sh(@instance.command_path)} open >>"$LOG" 2>&1 && exit 0
-            osascript - "$LOG" >/dev/null 2>&1 <<'OSA'
+            WHY_FILE=$(mktemp "${TMPDIR:-/tmp}/brain3-open.XXXXXX") || WHY_FILE=/dev/null
+            #{sh(@instance.command_path)} open >>"$LOG" 2>"$WHY_FILE"
+            STATUS=$?
+            cat "$WHY_FILE" >>"$LOG" 2>/dev/null
+            WHY=$(tail -n 1 "$WHY_FILE" 2>/dev/null)
+            [ "$WHY_FILE" = /dev/null ] || rm -f "$WHY_FILE"
+            [ "$STATUS" -eq 0 ] && exit 0
+            osascript - "$LOG" "$WHY" >/dev/null 2>&1 <<'OSA'
             on run argv
-              display dialog "Não consegui abrir o #{Instance::NAME}." & return & return & "Detalhes em:" & return & (item 1 of argv) buttons {"OK"} default button "OK" with icon caution
+              set why to item 2 of argv
+              if why is not "" then set why to return & return & why
+              display dialog "Não consegui abrir o #{Instance::NAME}." & why & return & return & "Detalhes em:" & return & (item 1 of argv) buttons {"OK"} default button "OK" with icon caution
             end run
             OSA
             exit 1

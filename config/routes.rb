@@ -55,7 +55,11 @@ Rails.application.routes.draw do
     resource :doors, only: :show, path: "portas"
     resource :privacy, only: :show, path: "privacidade", controller: "privacy"
     resource :backup, only: :show, path: "backup", controller: "backup"
-    resource :update, only: :show, path: "atualizacao", controller: "update"
+    # Atualização e Novidades (B-08, B-15, P8-05): look for a new version, and apply it, the owner's act.
+    resource :update, only: :show, path: "atualizacao", controller: "update" do
+      resource :check, only: :create, path: "checagem", controller: "update_checks"
+      resource :installation, only: :create, path: "instalar", controller: "update_installations"
+    end
     resource :news, only: :show, path: "novidades", controller: "news"
     resource :appearance, only: :show, path: "aparencia", controller: "appearance"
     resource :instance, only: :show, path: "instancia", controller: "instance" do
