@@ -10,9 +10,12 @@ module Brain
       CAPABILITY = /\A[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+\z/
       LABEL = /[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/
       HOST = /\A(?=.{1,253}\z)#{LABEL.source}(?:\.#{LABEL.source})+\z/
+      # Where Configurações › Extensões files an extension (the owner's pick B of `ext-instaladas`, cards by category);
+      # one that names none is filed under the last, `other`.
+      CATEGORIES = %w[ memory sources portfolio calendar reports operations install other ].freeze
 
-      FIELDS = %w[ name version requires_brain title requires enhances requires_capability capabilities exports reads
-        records doors routines egress outbound ].freeze
+      FIELDS = %w[ name version requires_brain title summary category requires enhances requires_capability capabilities
+        exports reads records doors routines egress outbound ].freeze
 
       attr_reader(*FIELDS)
 
@@ -44,6 +47,8 @@ module Brain
         @version = read("version") { it.is_a?(String) && VERSION.match?(it) }
         @requires_brain = read("requires_brain") { range?(it) }
         @title = read("title", nil) { it.nil? || it.is_a?(String) }
+        @summary = read("summary", nil) { it.nil? || (it.is_a?(String) && it.present? && !it.match?(/[\r\n\u2028\u2029\u0085]/)) }
+        @category = read("category", "other") { CATEGORIES.include?(it) }
         @requires = read("requires", {}) { dependencies?(it) }
         @enhances = read("enhances", {}) { dependencies?(it) }
         @requires_capability = read("requires_capability", []) { list_of?(it, CAPABILITY) }

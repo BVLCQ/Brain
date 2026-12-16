@@ -33,7 +33,7 @@ Every door has the following:
 
 | Part | Rule |
 |---|---|
-| switch | Configurações › Portas: off by default, with what the door does in one sentence |
+| switch | Configurações › Portas: off by default, with what the door does in one sentence. Turning it on is the owner's consent (an owner act). An extension's door is listed while its extension is on, is open only then, and keeps its consent while it is off (O-07, [`11`](11-extensions.md) §5) |
 | connection | Google: the agent's connector, with the owner's tool list for each door ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)) |
 | approval | `exact_payload` gate. In the UI, confirming the form is the approval. The CLI or an agent can relay it with the owner's `quote` (D-06). Auto-sync never approves (D-10). Door 6 is approved once, when switched on (J-05). The one door action Auto-sync may run is `focus`'s declared `remove_closed` (P-11, §3). |
 | record | a model with its state machine and events (`PUB-`, `FOCUS-`…) |

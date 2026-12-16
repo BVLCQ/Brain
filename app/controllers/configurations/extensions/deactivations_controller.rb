@@ -1,0 +1,45 @@
+# Turning an extension off (spec/11 §5.6; the owner's pick B of `ext-desligar`, before and after). `new` shows, over the
+# list, what turns off with it, what stays on with less, and its pending Revisão items, counted (O-06). `create` turns
+# them off, dependents first, and says what left the queue to wait for it. Nothing is deleted (R14), and its doors keep
+# their consent for when it comes back (O-07).
+class Configurations::Extensions::DeactivationsController < Configurations::BaseController
+  before_action :set_deactivation
+
+  def new
+    @list = Extension::InstalledList.new
+    @officials, @others = @list.officials_by_category, @list.others
+    @developer_mode = Preference.current.developer_mode
+    @turning_off, @with_less, @waiting, @kept_doors = @deactivation.turning_off, @deactivation.with_less, @deactivation.waiting, @deactivation.kept_doors
+  end
+
+  def create
+    waiting = @deactivation.waiting.size
+    turned_off = Extension.find_by!(name: @deactivation.name).turn_off
+    summary = summary_of(turned_off, waiting)
+
+    respond_to do |format|
+      format.html { redirect_to settings_extensions_path, status: :see_other, notice: summary }
+      format.json { render json: { ok: true, data: { turned_off: }, summary: } }
+    end
+  rescue Brain::Error => refusal
+    respond_to do |format|
+      format.html { redirect_to settings_extensions_path, status: :see_other, alert: refusal.message }
+      format.json { render json: { ok: false, error: refusal.to_h }, status: refusal.status }
+    end
+  end
+
+  private
+    def set_deactivation
+      @deactivation = Extension::Deactivation.new(params[:extension_name])
+    end
+
+    def summary_of(turned_off, waiting)
+      if turned_off.any?
+        titles = turned_off.map { @deactivation.title_of(it) }
+        [ (turned_off.many? ? t("configurations.extensions.deactivations.create.many", titles: titles.to_sentence) : t("configurations.extensions.deactivations.create.one", title: titles.first)),
+          (t("configurations.extensions.deactivations.create.waiting", count: waiting) if waiting.positive?) ].compact.join(" ")
+      else
+        t("configurations.extensions.deactivations.create.already_off", title: @deactivation.title)
+      end
+    end
+end

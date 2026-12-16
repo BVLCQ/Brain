@@ -35,7 +35,11 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "document_reveal" => { document_id: "SRC-0901" },
     "document_download" => { document_id: "SRC-0901" },
     "extension_page" => { path: "fornadas" },
-    "settings_panel" => { panel: "fornadas" }
+    "settings_panel" => { panel: "fornadas" },
+    "new_settings_extension_activation" => { extension_name: "processes" },
+    "settings_extension_activation" => { extension_name: "processes" },
+    "new_settings_extension_deactivation" => { extension_name: "processes" },
+    "settings_extension_deactivation" => { extension_name: "processes" }
   }.freeze
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,

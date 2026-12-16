@@ -48,8 +48,8 @@ module Nav
     manifest service-worker parado
     assets cable recede_historical_location resume_historical_location refresh_historical_location ].freeze
 
-  # Configurações' sections still to come, which no extension's panel may take: Atalhos (P3-13) and Extensões (P3-14).
-  PLANNED_SETTINGS = %w[ /configuracoes/atalhos /configuracoes/extensoes ].freeze
+  # Configurações' sections still to come, which no extension's panel may take: Atalhos (P3-13).
+  PLANNED_SETTINGS = %w[ /configuracoes/atalhos ].freeze
 
   # The version at the foot of the sidebar opens Novidades (B-15), in Configurações.
   NEWS_PATH = "/configuracoes/novidades"
@@ -63,7 +63,7 @@ module Nav
 
   # Configurações' own sections (spec/04 §4), in the order its menu lists them beside the page: a column on a computer,
   # a row of tabs on a phone. `group` is where Visão geral files a section that is in order. P2-12's settings panels add
-  # the extensions' sections after these.
+  # the extensions' sections after these, before Extensões, which closes the menu (the owner's prototype).
   Setting = Data.define(:key, :label, :path, :group)
 
   SETTINGS = [
@@ -82,7 +82,8 @@ module Nav
     Setting.new(key: "update", label: "nav.settings.update", path: "/configuracoes/atualizacao", group: :instance),
     Setting.new(key: "news", label: "nav.settings.news", path: NEWS_PATH, group: :instance),
     Setting.new(key: "appearance", label: "nav.settings.appearance", path: "/configuracoes/aparencia", group: :instance),
-    Setting.new(key: "instance", label: "nav.settings.instance", path: "/configuracoes/instancia", group: :instance)
+    Setting.new(key: "instance", label: "nav.settings.instance", path: "/configuracoes/instancia", group: :instance),
+    Setting.new(key: "extensions", label: "nav.settings.extensions", path: "/configuracoes/extensoes", group: :extensions)
   ].freeze
 
   extend self
@@ -151,11 +152,15 @@ module Nav
   end
 
   # Configurações' sections: the Core's, then the panels of the extensions that are on (spec/11 §3), each in the group
-  # `extensions`.
+  # `extensions`, then Extensões.
   def settings
-    SETTINGS + Brain::Extensions.slots(:settings_panel).map do |panel|
+    extensions = SETTINGS.find { it.key == "extensions" }
+    core = SETTINGS - [ extensions ]
+    panels = Brain::Extensions.slots(:settings_panel).map do |panel|
       Setting.new(key: panel.key, label: panel.attributes[:label], path: panel.attributes[:path], group: :extensions)
     end
+
+    core + panels + [ extensions ]
   end
 
   # The Configurações section a path is in, the same way.

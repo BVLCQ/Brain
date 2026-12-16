@@ -1,0 +1,59 @@
+# What a set of extensions may do, generated from their manifests (R3): what they read, the records they keep, the
+# doors they declare, the routines they run and where they connect. Summed over a chain that turns on together
+# (spec/11 §5.6), so the screen never says less than the manifests do. Each line is plain words, never a command.
+class Extension::Permissions
+  def initialize(manifests)
+    @manifests = manifests
+    @names = manifests.map(&:name)
+  end
+
+  def lines
+    lines = [ reads, records, doors, routines, connections ].compact
+    lines.any? ? lines : [ t(:nothing) ]
+  end
+
+  private
+    def reads
+      if (scopes = @manifests.flat_map(&:reads).uniq).any?
+        t(:reads, scopes: scopes.map { scope_label(it) }.uniq.to_sentence)
+      end
+    end
+
+    # A scope of the Core (`tasks`, `planning.read`) by its name, or another extension's records (`processes.process`)
+    # by that extension's title.
+    def scope_label(scope)
+      area, _ = scope.split(".", 2)
+
+      if (other = Brain::Extensions.registry.manifest(area))
+        t(:records_of, title: other.title || area)
+      else
+        I18n.t(area, scope: "extensions.permissions.scopes", default: scope)
+      end
+    end
+
+    def records
+      prefixes = Brain::Extensions.registry.entries(:record_type).select { @names.include?(it.extension) }.map { "#{it.attributes[:prefix]}-" }
+      t(:records, prefixes: prefixes.to_sentence) if prefixes.any?
+    end
+
+    def doors
+      doors = @manifests.flat_map { it.doors.keys }.map { DoorSetting.new(door: it).title }
+      t(:doors, doors: doors.to_sentence) if doors.any?
+    end
+
+    def routines
+      count = @manifests.sum { it.routines.size }
+      t(:routines, count:) if count.positive?
+    end
+
+    # The hosts it reaches itself (egress) and the Core's connections it uses (Outbound purposes), as Privacidade names
+    # them.
+    def connections
+      places = @manifests.flat_map(&:egress) + @manifests.flat_map(&:outbound).map { I18n.t(it, scope: "configurations.privacy.show.purposes", default: it) }
+      t(:connections, places: places.uniq.to_sentence) if places.any?
+    end
+
+    def t(key, **)
+      I18n.t(key, scope: "extensions.permissions", **)
+    end
+end

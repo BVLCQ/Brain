@@ -1,0 +1,62 @@
+<%# Turning an extension on, over the list (spec/11 §5.6; the owner's pick A of `ext-cadeia`, "Passos na ordem"): the
+    chain as steps in the order it turns on, then the permissions summed, then each door: asked the first time, its
+    earlier consent restored after (O-07). %>
+<%= render template: "configurations/extensions/index" %>
+
+<%= render layout: "configurations/extensions/dialog", locals: { id: "extension-activation", title: t("configurations.extensions.activations.new.title", title: @activation.title), back: @return_path } do %>
+  <% if @refusal %>
+    <div role="alert" class="alert alert-soft alert-error text-sm"><span><%= @refusal %></span></div>
+    <%= render "configurations/extensions/dialog_actions", back: @return_path %>
+  <% elsif @activation.turning_on.none? %>
+    <div role="status" class="alert alert-soft alert-success text-sm"><span><%= t("configurations.extensions.activations.new.already_on", title: @activation.title) %></span></div>
+    <%= render "configurations/extensions/activations/steps", steps: @steps, name: @activation.name %>
+    <%= render "configurations/extensions/dialog_actions", back: @return_path %>
+  <% else %>
+    <%= form_with url: settings_extension_activation_path(@activation.name), method: :post, class: "flex flex-col gap-3",
+      data: { extension_activation: @activation.name } do |form| %>
+      <%= hidden_field_tag :return_to, @return_path %>
+      <p class="text-sm">
+        <% if @activation.turning_on.many? %>
+          <%= t("configurations.extensions.activations.new.intro_chain") %>
+        <% elsif @asked_doors.any? %>
+          <%= t("configurations.extensions.activations.new.intro_door") %>
+        <% else %>
+          <%= t("configurations.extensions.activations.new.intro_one") %>
+        <% end %>
+      </p>
+      <%= render "configurations/extensions/activations/steps", steps: @steps, name: @activation.name %>
+
+      <div class="rounded-box bg-base-200 p-3" data-extension-permissions>
+        <p class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t("configurations.extensions.activations.new.permissions") %></p>
+        <ul class="ml-5 list-disc text-sm">
+          <% @permissions.each do |line| %>
+            <li><%= line %></li>
+          <% end %>
+        </ul>
+      </div>
+
+      <% @asked_doors.each do |door| %>
+        <label class="flex flex-col gap-1 rounded-box border border-warning/50 p-3" data-extension-door-asked="<%= door.door %>">
+          <span class="flex items-center gap-2 font-medium">
+            <%= check_box_tag "consent[]", door.door, false, id: "consent-#{door.door}", class: "checkbox checkbox-sm" %>
+            <%= t("configurations.extensions.activations.new.consent", door: door.title) %>
+          </span>
+          <% if door.purpose.present? %>
+            <span class="text-sm text-muted"><%= door.purpose %></span>
+          <% end %>
+          <span class="text-xs text-muted"><%= t("configurations.extensions.activations.new.consent_note") %></span>
+        </label>
+      <% end %>
+
+      <% @restored_doors.each do |door| %>
+        <div class="rounded-box border border-base-300 p-3" data-extension-door-restored="<%= door.door %>">
+          <p class="font-medium"><%= door.title %> <span class="badge badge-sm badge-soft badge-success"><%= t("configurations.extensions.activations.new.restored") %></span></p>
+          <p class="text-sm text-muted"><%= t("configurations.extensions.activations.new.restored_note") %></p>
+        </div>
+      <% end %>
+
+      <%= render "configurations/extensions/dialog_actions", back: @return_path,
+        submit: @activation.turning_on.many? ? t("configurations.extensions.activations.new.submit_many", count: @activation.turning_on.size) : t("configurations.extensions.activations.new.submit") %>
+    <% end %>
+  <% end %>
+<% end %>

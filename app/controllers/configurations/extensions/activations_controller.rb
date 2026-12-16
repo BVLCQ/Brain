@@ -1,0 +1,54 @@
+# Turning an extension on (spec/11 §5.6; the owner's pick A of `ext-cadeia`). `new` shows, over the list, its chain in
+# the order it turns on, the permissions of what turns on summed, and each door: asked the first time, its earlier
+# consent restored after (O-07). `create` turns the chain on with the doors the owner consents to, and says what came
+# back with it: the doors' consent and the Revisão items (O-06). Every door run is still approved on its exact payload.
+class Configurations::Extensions::ActivationsController < Configurations::BaseController
+  before_action :set_activation
+
+  def new
+    @list = Extension::InstalledList.new
+    @officials, @others = @list.officials_by_category, @list.others
+    @developer_mode = Preference.current.developer_mode
+    @steps, @permissions, @asked_doors, @restored_doors = @activation.steps, @activation.permissions, @activation.asked_doors, @activation.restored_doors
+    @refusal = @activation.refusal
+  end
+
+  def create
+    restored = @activation.restored_doors
+    turned_on = Extension.turn_on(@activation.name, consent: Array(params[:consent]).compact_blank)
+    summary = summary_of(turned_on, restored, ReviewQueue.new.items_of(turned_on).size)
+
+    respond_to do |format|
+      format.html { redirect_to return_path, status: :see_other, notice: summary }
+      format.json { render json: { ok: true, data: { turned_on: }, summary: } }
+    end
+  rescue Brain::Error => refusal
+    respond_to do |format|
+      format.html { redirect_to return_path, status: :see_other, alert: refusal.message }
+      format.json { render json: { ok: false, error: refusal.to_h }, status: refusal.status }
+    end
+  end
+
+  private
+    def set_activation
+      @activation = Extension::Activation.new(params[:extension_name])
+      @return_path = return_path
+    end
+
+    # Back where the owner turned it on: the list, or the page that said its area was off (O-05).
+    def return_path
+      url_from(params[:return_to]).presence || settings_extensions_path
+    end
+
+    def summary_of(turned_on, restored, back)
+      if turned_on.any?
+        titles = turned_on.map { Brain::Extensions.registry.manifest(it)&.title || it }
+        parts = [ turned_on.many? ? t("configurations.extensions.activations.create.chain", titles: titles.join(" → ")) : t("configurations.extensions.activations.create.one", title: titles.first) ]
+        parts << t("configurations.extensions.activations.create.restored", doors: restored.map(&:title).to_sentence, count: restored.size) if restored.any?
+        parts << t("configurations.extensions.activations.create.back", count: back) if back.positive?
+        parts.join(" · ")
+      else
+        t("configurations.extensions.activations.create.already_on", title: @activation.title)
+      end
+    end
+end

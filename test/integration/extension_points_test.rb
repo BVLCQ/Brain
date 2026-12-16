@@ -201,14 +201,15 @@ class ExtensionPointsTest < ActionDispatch::IntegrationTest
     assert_not ReviewQueue.new(kind: "batch").items.sole.batch_acceptable
   end
 
-  test "adds its panel after Configurações' own sections, and its check to Saúde" do
+  test "adds its panel after Configurações' own sections, before Extensões, and its check to Saúde" do
     turn_on_test_extension
 
     get "/configuracoes/fornadas"
     assert_response :success
     assert_select "h1", count: 1, text: "Fornadas"
     assert_select "ul.menu a[aria-current=page][href='/configuracoes/fornadas']"
-    assert_equal "/configuracoes/fornadas", css_select("nav[aria-label='Seções de Configurações'] ul.menu a[href]").last["href"]
+    assert_equal [ "/configuracoes/instancia", "/configuracoes/fornadas", "/configuracoes/extensoes" ],
+      css_select("nav[aria-label='Seções de Configurações'] ul.menu a[href]").to_a.last(3).map { it["href"] }
     assert_select "[data-settings-panel=batches] [data-oven-settings]", text: /220 °C/
 
     get settings_health_path

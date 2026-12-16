@@ -12,13 +12,14 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     assert_equal "1.0.0", manifest.version
     assert_equal ">=3.0 <4", manifest.requires_brain
     assert_equal "Fornadas", manifest.title
+    assert_equal "operations", manifest.category
     assert_equal({}, manifest.requires)
     assert_equal({}, manifest.enhances)
     assert_equal %w[ batches.bake ], manifest.capabilities
     assert_equal({ "records" => { "batch" => %w[ code title ] }, "events" => %w[ batch_baked ] }, manifest.exports)
     assert_equal %w[ tasks ], manifest.reads
     assert_equal %w[ batch ], manifest.records
-    assert_equal({}, manifest.doors)
+    assert_equal({ "batch_board" => { "via" => "local", "approval" => { "post" => "per_item_exact_payload" } } }, manifest.doors)
     assert_equal [ { "name" => "count_batches", "in" => "auto_sync" } ], manifest.routines
     assert_equal [], manifest.egress
     assert_equal [], manifest.outbound
@@ -28,6 +29,7 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     manifest = parse(MINIMAL)
 
     assert_nil manifest.title
+    assert_equal "other", manifest.category
     assert_equal({}, manifest.requires)
     assert_equal [], manifest.requires_capability
     assert_equal [], manifest.records
@@ -62,6 +64,7 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
   test "refuses malformed optional fields" do
     {
       "title" => [ 3 ],
+      "category" => [ nil, "", "Fontes", "padaria", [ "sources" ], "sources\u2028" ],
       "requires" => [ [ "opportunities" ], { "opportunities" => "qualquer" }, { "Opportunities" => ">=1.0" } ],
       "enhances" => [ "processes" ],
       "requires_capability" => [ "memory.recall", [ "memory" ] ],
@@ -75,6 +78,10 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     }.each do |field, values|
       values.each { |value| assert_refused(field) { parse(MINIMAL.merge(field => value)) } }
     end
+  end
+
+  test "files the extension in one of the closed categories" do
+    Brain::Extensions::Manifest::CATEGORIES.each { |category| assert_equal category, parse(MINIMAL.merge("category" => category)).category }
   end
 
   test "keeps the Outbound purposes the extension declares" do

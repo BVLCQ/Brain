@@ -5,6 +5,8 @@ name: opportunities
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Oportunidades"
+summary: "Funil de oportunidades de melhoria: estágios, ICE com a rubrica e promoção ao plano."
+category: portfolio
 requires: {}
 enhances:
   processes: ">=1.0 <2"

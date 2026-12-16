@@ -1,0 +1,69 @@
+<%# Turning an extension off, over the list (spec/11 §5.6; the owner's pick B of `ext-desligar`, "Antes e depois"): how
+    the affected extensions are now and how they will be, then its pending Revisão items, counted, which leave the queue
+    and come back when it is turned on (O-06), and the doors whose consent waits for it (O-07). Nothing is deleted. %>
+<%= render template: "configurations/extensions/index" %>
+
+<%= render layout: "configurations/extensions/dialog", locals: { id: "extension-deactivation", title: t("configurations.extensions.deactivations.new.title", title: @deactivation.title),
+  back: settings_extensions_path, width: "sm:max-w-3xl" } do %>
+  <% if @turning_off.none? %>
+    <p class="text-sm"><%= t("configurations.extensions.deactivations.new.already_off", title: @deactivation.title) %></p>
+    <%= render "configurations/extensions/dialog_actions", back: settings_extensions_path %>
+  <% else %>
+    <%= form_with url: settings_extension_deactivation_path(@deactivation.name), method: :post, class: "flex flex-col gap-3",
+      data: { extension_deactivation: @deactivation.name } do %>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <% [ false, true ].each do |after| %>
+          <div class="rounded-box border border-base-300 p-3" data-extension-column="<%= after ? "after" : "now" %>">
+            <p class="mb-2 font-medium"><%= after ? t("configurations.extensions.deactivations.new.after") : t("configurations.extensions.deactivations.new.now") %></p>
+            <ul class="flex flex-col gap-1 text-sm">
+              <% @turning_off.each do |name| %>
+                <li class="flex items-center gap-2">
+                  <span class="status <%= after ? "status-neutral" : "status-success" %>" aria-hidden="true"></span>
+                  <span class="flex-1"><%= @deactivation.title_of(name) %></span>
+                  <span class="text-xs text-muted"><%= after ? t("configurations.extensions.deactivations.new.off") : t("configurations.extensions.deactivations.new.on") %></span>
+                </li>
+              <% end %>
+              <% @with_less.each do |lesser| %>
+                <li class="flex items-center gap-2">
+                  <span class="status <%= after ? "status-warning" : "status-success" %>" aria-hidden="true"></span>
+                  <span class="flex-1"><%= lesser.title %></span>
+                  <span class="text-xs text-muted"><%= after ? t("configurations.extensions.deactivations.new.without", titles: lesser.without.to_sentence) : t("configurations.extensions.deactivations.new.on") %></span>
+                </li>
+              <% end %>
+            </ul>
+            <p class="mt-2 text-xs text-muted">
+              <% if @waiting.none? %>
+                <%= t("configurations.extensions.deactivations.new.review_none") %>
+              <% elsif after %>
+                <%= t("configurations.extensions.deactivations.new.review_kept") %>
+              <% else %>
+                <%= t("configurations.extensions.deactivations.new.review_queue", count: @waiting.size) %>
+              <% end %>
+            </p>
+          </div>
+        <% end %>
+      </div>
+
+      <% if @waiting.any? %>
+        <div class="rounded-box border border-warning/50 p-3" data-extension-waiting="<%= @waiting.size %>">
+          <p class="font-medium"><%= t("configurations.extensions.deactivations.new.waiting", count: @waiting.size) %></p>
+          <ul class="mt-1 flex flex-col gap-1 text-sm">
+            <% @waiting.each do |item| %>
+              <li class="flex flex-wrap items-center gap-2"><span class="b-code"><%= item.code %></span> <%= item.title %></li>
+            <% end %>
+          </ul>
+          <p class="mt-1 text-xs text-muted"><%= t("configurations.extensions.deactivations.new.waiting_note") %></p>
+        </div>
+      <% end %>
+
+      <% @kept_doors.each do |door| %>
+        <p class="text-sm" data-extension-door-kept="<%= door.door %>"><%= t("configurations.extensions.deactivations.new.door_kept", door: door.title) %></p>
+      <% end %>
+
+      <div role="status" class="alert alert-soft alert-info text-sm"><span><%= t("configurations.extensions.deactivations.new.nothing_deleted") %></span></div>
+
+      <%= render "configurations/extensions/dialog_actions", back: settings_extensions_path,
+        submit: @turning_off.many? ? t("configurations.extensions.deactivations.new.submit_many", count: @turning_off.size) : t("configurations.extensions.deactivations.new.submit") %>
+    <% end %>
+  <% end %>
+<% end %>

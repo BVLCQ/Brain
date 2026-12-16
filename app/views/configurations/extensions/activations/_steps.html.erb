@@ -1,0 +1,11 @@
+<%# The chain as steps, top to bottom in the order it turns on: what is on already, what turns on, and this one last. %>
+<ul class="steps steps-vertical w-full" data-extension-chain-steps>
+  <% steps.each do |step| %>
+    <li class="step <%= step.on ? "step-success" : "step-primary" %>" data-content="<%= step.on ? "✓" : "→" %>" data-extension-step="<%= step.name %>">
+      <span class="flex flex-col text-left">
+        <span><%= step.title %></span>
+        <span class="text-xs text-muted"><%= t(step.on ? "on" : (step.name == name ? "last" : "next"), scope: "configurations.extensions.activations.steps") %></span>
+      </span>
+    </li>
+  <% end %>
+</ul>

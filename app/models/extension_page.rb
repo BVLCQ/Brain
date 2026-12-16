@@ -1,8 +1,8 @@
 # A page an extension registers (spec/11 §3, P2-12), at the address the owner opened: the page itself at its path, or
 # one of its records at `<path>/<code>` (spec/04 §4). The routes ask it, as a constraint after every Core route, against
 # the registry in memory, so routing never queries and the owner guard runs first (#221). Whether the extension is on
-# is the controller's question, after the guard: a turned-off extension's pages are no page (spec/04 §4), and its exact
-# codes wait for P3-14's "Ligar" page (O-05).
+# is the controller's question, after the guard: a turned-off extension's pages are no page (spec/04 §4), and they and
+# its records' exact codes say that its area is off, with Ligar (O-05).
 class ExtensionPage
   attr_reader :entry, :id
 
@@ -31,8 +31,23 @@ class ExtensionPage
     @entry, @id = entry, id
   end
 
+  def extension
+    entry.extension
+  end
+
   def on?
-    Brain::Extensions.on?(entry.extension)
+    Brain::Extensions.on?(extension)
+  end
+
+  # Whether one of the extension's records has the code the address names, read from its table without running the
+  # extension, so the page can say so while it is off.
+  def holds?(code)
+    (code = Codes.parse(code)) && record_types.any? { it.exists?(code:) }
+  end
+
+  # How many records the extension keeps, which wait for it while it is off (R14).
+  def stored
+    record_types.sum(&:count)
   end
 
   def title
@@ -50,4 +65,9 @@ class ExtensionPage
       with.constantize.call(id)
     end
   end
+
+  private
+    def record_types
+      Brain::Extensions.registry.entries(:record_type).select { it.extension == extension }.map { it.attributes[:model].constantize }
+    end
 end

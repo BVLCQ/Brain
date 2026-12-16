@@ -1,0 +1,58 @@
+<%# One extension (pick B's card), its id from its name so a live refresh pairs it with its own fresh render (P2-14):
+    its switch, where it comes from and its state, what it does, its chain, its doors' consent (O-07), what waits for it
+    in Revisão (O-06), and each error with the control that fixes it. %>
+<article id="extension-<%= card.name %>" class="card card-sm border bg-base-100 data-selected:bg-base-200 <%= card.errors.any? ? "border-warning/50" : "border-base-300" %>"
+  data-extension="<%= card.name %>" data-navigable-list-target="item" tabindex="-1" aria-labelledby="extension-<%= card.name %>-title">
+  <div class="card-body gap-2">
+    <div class="flex items-start gap-2">
+      <h3 id="extension-<%= card.name %>-title" class="min-w-0 flex-1 font-semibold"><%= card.title %></h3>
+      <%= render "configurations/extensions/switch", card: %>
+    </div>
+
+    <div class="flex flex-wrap gap-1">
+      <span class="badge badge-sm badge-ghost"><%= t(card.kind, scope: "configurations.extensions.card.kinds") %></span>
+      <% if card.on %>
+        <span class="badge badge-sm badge-soft badge-success" data-extension-state="on"><%= t("configurations.extensions.card.on") %></span>
+      <% elsif card.turned_off_with %>
+        <span class="badge badge-sm badge-ghost" data-extension-state="off"><%= t("configurations.extensions.card.off_with", title: card.turned_off_with) %></span>
+      <% else %>
+        <span class="badge badge-sm badge-ghost" data-extension-state="off"><%= t("configurations.extensions.card.off") %></span>
+      <% end %>
+    </div>
+
+    <% if card.summary %>
+      <p class="text-sm text-muted"><%= card.summary %></p>
+    <% end %>
+
+    <%= render "configurations/extensions/chain", label: t("configurations.extensions.card.requires"), links: card.requires, kind: "requires" %>
+    <%= render "configurations/extensions/chain", label: t("configurations.extensions.card.enhances"), links: card.enhances, kind: "enhances" %>
+    <%= render "configurations/extensions/chain", label: t("configurations.extensions.card.dependents"), links: card.dependents, kind: "dependents" %>
+
+    <% card.doors.each do |door| %>
+      <p class="text-xs" data-extension-door="<%= door.door %>">
+        <span class="text-muted"><%= t("configurations.extensions.card.door") %></span> <%= door.title %> ·
+        <% if door.enabled && card.on %>
+          <%= t("configurations.extensions.card.door_consented") %>
+        <% elsif door.enabled %>
+          <%= t("configurations.extensions.card.door_kept") %>
+        <% else %>
+          <%= t("configurations.extensions.card.door_not_consented") %>
+        <% end %>
+      </p>
+    <% end %>
+
+    <% if card.waiting.positive? %>
+      <p class="text-xs" data-extension-waiting="<%= card.waiting %>">
+        <%= link_to t("configurations.extensions.card.waiting", count: card.waiting), reviews_path, class: "link" %>
+      </p>
+    <% end %>
+
+    <% card.errors.each do |error| %>
+      <div class="flex flex-wrap items-center gap-2" data-extension-error="<%= error.fix %>">
+        <span class="status status-warning shrink-0" aria-hidden="true"></span>
+        <p class="min-w-0 flex-1 text-xs"><%= error.message %></p>
+        <%= render "configurations/extensions/fix", card:, error: %>
+      </div>
+    <% end %>
+  </div>
+</article>

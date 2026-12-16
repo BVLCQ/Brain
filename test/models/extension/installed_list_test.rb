@@ -1,0 +1,62 @@
+require "test_helper"
+
+# Configurações › Extensões' list (spec/11 §9; pick B of `ext-instaladas`): every extension the release brings and every
+# one installed, the officials by category, each with its state, chain, doors' consent, waiting items and errors.
+class Extension::InstalledListTest < ActiveSupport::TestCase
+  include TestExtension
+
+  test "files the officials by category, in the categories' order, and the others after them" do
+    list = Extension::InstalledList.new
+
+    assert_equal [ [ "memory", %w[ hindsight ] ], [ "portfolio", %w[ opportunities processes ] ], [ "operations", %w[ batches ] ],
+      [ "install", %w[ brain2_import ] ], [ "other", %w[ caderno google intruder opportunity_drive reports ] ] ],
+      list.officials_by_category.map { |category, cards| [ category, cards.map(&:name) ] }
+    assert_equal %w[ recall_lite ], list.others.map(&:name)
+  end
+
+  test "shows an extension's summary, its door's consent, and what waits for it while it is on" do
+    card = card("batches")
+    assert_equal [ "Fornadas", "Registra cada fornada e mostra o forno do dia.", false, 0 ], [ card.title, card.summary, card.on, card.waiting ]
+    assert_equal [ [ "batch_board", false ] ], card.doors.map { [ it.door, it.enabled ] }
+    assert_not card.immediate, "a door never consented is asked in the dialog"
+
+    acting_as(:owner) { Extension.turn_on("batches", consent: [ "batch_board" ]) }
+    card = card("batches")
+    assert_equal [ true, 1 ], [ card.on, card.waiting ]
+    assert_equal [ [ "batch_board", true ] ], card.doors.map { [ it.door, it.enabled ] }
+  end
+
+  test "says which dependency an extension went off with" do
+    acting_as(:owner) { Extension.turn_on("batches") }
+    acting_as(:owner) { @test_extension.reload.send(:switch_off, dependency: "processes", prov: nil, source: nil) }
+
+    assert_equal "Processos", card("batches").turned_off_with
+  end
+
+  test "gives every error the control that fixes it" do
+    @test_extension.update!(last_error: "não religou depois da atualização")
+    assert_equal [ [ "não religou depois da atualização", :turn_on ] ], card("batches").errors.map { [ it.message, it.fix ] }
+    assert_equal [ [ "Não carregou: esta versão do Brain não traz o código dela.", :update ] ], card("google").errors.map { [ it.message, it.fix ] }
+    assert_not card("google").switchable?
+
+    turn_on_test_extension
+    assert_empty card("batches").errors, "turning it on again clears the error"
+
+    with_cold_oven do
+      assert_equal [ [ "Forno: O forno esfriou.", :health ] ], card("batches").errors.map { [ it.message, it.fix ] }
+    end
+  end
+
+  private
+    def card(name)
+      Extension::InstalledList.new.cards.find { it.name == name }
+    end
+
+    def with_cold_oven
+      Batches::OvenCheck.singleton_class.alias_method :hot, :call
+      Batches::OvenCheck.define_singleton_method(:call) { Brain::Extensions::HealthFinding.new(level: "erro", cause: "O forno esfriou.") }
+      yield
+    ensure
+      Batches::OvenCheck.singleton_class.alias_method :call, :hot
+    end
+end

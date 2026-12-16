@@ -1,0 +1,17 @@
+<%# A card's switch (pick B): a toggle that turns the extension on or off at once when that switches only it, or opens
+    the dialog that shows first what it does: the chain and the doors when turning on (`ext-cadeia`), the dependents
+    and the Revisão items when turning off (`ext-desligar`). One per card, so no key of its own: j/k walk the cards
+    and ↵ presses the focused card's switch (keyboard_allowlist.yml). %>
+<% label = t(card.on ? "turn_off" : "turn_on", scope: "configurations.extensions.switch", title: card.title) %>
+<% options = { class: "toggle toggle-success shrink-0", role: "switch", title: label, aria: { checked: card.on, label: }, data: { command: "extension-switch" } } %>
+<% if !card.switchable? %>
+  <%= tag.button type: "button", disabled: true, **options %>
+<% elsif card.on && card.immediate %>
+  <%= button_to settings_extension_deactivation_path(card.name), form_class: "contents", **options do %><% end %>
+<% elsif card.on %>
+  <%= link_to "", new_settings_extension_deactivation_path(card.name), **options %>
+<% elsif card.immediate %>
+  <%= button_to settings_extension_activation_path(card.name), form_class: "contents", **options do %><% end %>
+<% else %>
+  <%= link_to "", new_settings_extension_activation_path(card.name), **options %>
+<% end %>

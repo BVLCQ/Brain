@@ -1,0 +1,29 @@
+<%# The page of an extension that is off, or one of its records by its exact code (O-05; the owner's pick A of `ext-off`,
+    "Página inteira, centrada"): under the Core's page header (its h1 and its keys), in the page's place, a calm notice
+    in the middle with Ligar and Voltar ao Início, never a dry error. Ligar turns it on as its switch on Extensões does, and comes back here. %>
+<% content_for :title, t(".title", title: @activation.title) %>
+<%= render "layouts/shell/page_header", title: t(".title", title: @activation.title) %>
+<section class="card mx-auto mt-2 max-w-xl border-2 border-dashed border-base-300 bg-base-100 lg:mt-10" data-extension-off="<%= @page.extension %>">
+  <div class="card-body items-center gap-3 text-center">
+    <% if @page.id %>
+      <p class="text-xs text-muted"><%= t(".opened") %> <span class="b-code"><%= Codes.parse(@page.id) %></span></p>
+    <% end %>
+    <h2 class="text-lg font-semibold"><%= t(".area_off", title: @activation.title) %></h2>
+    <p class="text-sm text-muted"><%= t(".stored", count: @stored) %></p>
+
+    <div class="flex flex-wrap justify-center gap-2">
+      <% if @refusal %>
+        <p class="text-sm"><%= @refusal %></p>
+      <% elsif @immediate %>
+        <%= hotkey_button_to t(".turn_on", title: @activation.title), settings_extension_activation_path(@page.extension, return_to: request.path),
+          key: "l", class: "btn btn-primary", form_class: "contents", data: { command: "extension-turn-on" } %>
+      <% else %>
+        <%= hotkey_link_to t(".turn_on", title: @activation.title), new_settings_extension_activation_path(@page.extension, return_to: request.path),
+          key: "l", class: "btn btn-primary", data: { command: "extension-turn-on" } %>
+      <% end %>
+      <%= hotkey_link_to root_path, key: "esc", class: "btn btn-ghost" do %>
+        <%= t(".home") %> <kbd class="kbd kbd-xs max-shell:hidden"><%= t("configurations.extensions.dialog.esc") %></kbd>
+      <% end %>
+    </div>
+  </div>
+</section>

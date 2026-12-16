@@ -43,8 +43,10 @@ module Extension::Switchable
     end
   end
 
-  # Returns the names turned on, in order, so the screen can show the chain.
-  def turn_on(prov: nil, source: nil)
+  # Returns the names turned on, in order, so the screen can show the chain. `consent` names the doors of the chain the
+  # owner consents to now, the first time each is asked (spec/11 §5.6); a door he consented to before comes back with
+  # its extension and is not asked again (O-07). Consenting is his act alone, so nothing turns on when it is refused.
+  def turn_on(prov: nil, source: nil, consent: [])
     raise Brain::Extensions::Refused.new(:not_loaded, field: "name", extension: name) unless manifest
 
     transaction do
@@ -52,6 +54,7 @@ module Extension::Switchable
       chain = self.class.resolver.chain(name, on:)
       replace_memory_provider(on, chain, prov:, source:)
       installed(chain).each { it.switch_on(required_by: name, prov:, source:) }
+      consent_to_doors(chain, consent.map(&:to_s), prov:, source:)
       chain
     end
   end
@@ -68,7 +71,7 @@ module Extension::Switchable
   protected
     def switch_on(required_by:, prov:, source:)
       missed_after = events.where(action: "extension_disabled").maximum(:id)
-      update!(enabled: true)
+      update!(enabled: true, last_error: nil)
       event = track_event :enabled, prov:, source:, particulars: { extension: name, required_by: (required_by unless required_by == name) }.compact
 
       if missed_after
@@ -94,6 +97,17 @@ module Extension::Switchable
           end
         end
       end
+    end
+
+    # The doors of the chain the owner consents to now, among those never consented: any other door is refused.
+    def consent_to_doors(chain, doors, prov:, source:)
+      declared = DoorSetting.declared.select { |_door, extension| chain.include?(extension) }.keys
+
+      if (foreign = doors.find { declared.exclude?(it) })
+        raise Brain::Extensions::Refused.new(:door_foreign, field: "consent", extension: name, door: foreign)
+      end
+
+      DoorSetting.of(doors.uniq).reject(&:enabled).each { it.turn_on(prov:, source:) }
     end
 
     def memory_providers_among(names)

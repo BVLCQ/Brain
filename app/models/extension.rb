@@ -14,9 +14,30 @@ class Extension < ApplicationRecord
   validates :content_digest, format: { with: /\Asha256:\h{64}\z/ }, allow_nil: true
   validate :saved_state_is_a_hash
 
-  # How the installed extensions depend on each other (spec/11 §5): those whose manifest is loaded in this process.
-  def self.resolver
-    Brain::Extensions::Resolver.new(all.filter_map(&:manifest))
+  class << self
+    # How the installed extensions depend on each other (spec/11 §5): those whose manifest is loaded in this process.
+    def resolver
+      Brain::Extensions::Resolver.new(all.filter_map(&:manifest))
+    end
+
+    # Turns an extension on by name, as Configurações › Extensões does. An official extension ships in the release
+    # (spec/11 §9), so its row, and those of the officials its chain needs, are written the first time it turns on.
+    # Returns the names turned on, like #turn_on.
+    def turn_on(name, consent: [], prov: nil, source: nil)
+      transaction do
+        install_chain(name.to_s)
+        find_by!(name: name.to_s).turn_on(consent:, prov:, source:)
+      end
+    end
+
+    private
+      def install_chain(name)
+        if Brain::Extensions.registry.manifest(name)
+          Brain::Extensions::Resolver.new(Brain::Extensions.registry.manifests).chain(name, on: on.pluck(:name)).each do |member|
+            find_or_create_by!(name: member) { it.version = Brain::Extensions.registry.manifest(member).version }
+          end
+        end
+      end
   end
 
   # The manifest the loader read for this extension, or nil when it is not loaded in this process.

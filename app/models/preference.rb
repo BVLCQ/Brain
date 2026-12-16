@@ -1,12 +1,50 @@
-# The owner's preferences: the theme, export defaults and similar.
+# The owner's preferences: the theme, export defaults and similar, and developer mode (N-06, spec/11 §8). One row.
 class Preference < ApplicationRecord
+  include Eventable
+
   # `auto` follows the operating system until the owner picks one of the two daisyUI themes.
   THEMES = %w[ auto brain brain-dark ].freeze
+
+  # The word the owner types to turn developer mode on (N-06), as an approval's literal answer is typed (D-06).
+  TYPED_CONSENT = "ok"
+
+  # Turning developer mode on suspends the hard rules for native extensions, so it is the owner's alone, in person or
+  # relayed with his typed "ok". Turning it off gives the guarantees back, and anyone present may.
+  acts :developer_mode_enabled, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { turn_off_developer_mode(prov:, source:) }
+  acts :developer_mode_disabled, as: :fact
 
   validates :theme, inclusion: { in: THEMES }
   validate :export_defaults_are_a_hash
 
+  def self.current
+    order(:id).first || new
+  end
+
+  # `typed` is what the owner typed on Configurações › Extensões; an agent relaying him passes his words as the quote.
+  # Anything but "ok" changes nothing.
+  def turn_on_developer_mode(typed: nil, prov: nil, source: nil)
+    unless typed_consent?(Current.relaying? ? Current.quote : typed)
+      raise Brain::Error::GateRequired, I18n.t("preferences.refusals.developer_mode_typed", action: "preference_developer_mode_enabled")
+    end
+
+    transaction do
+      update!(developer_mode: true)
+      track_event :developer_mode_enabled, prov:, source:
+    end
+  end
+
+  def turn_off_developer_mode(prov: nil, source: nil)
+    transaction do
+      update!(developer_mode: false)
+      track_event :developer_mode_disabled, prov:, source:
+    end
+  end
+
   private
+    def typed_consent?(answer)
+      answer.to_s.squish.downcase == TYPED_CONSENT
+    end
+
     def export_defaults_are_a_hash
       errors.add(:export_defaults, :invalid) unless export_defaults.is_a?(Hash)
     end

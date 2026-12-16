@@ -278,7 +278,35 @@ pt-BR:
       wizard_step: "etapa da configuração"
       import_entry: "entrada de importação"
       subscription: "inscrição em evento"
+    categories:
+      memory: "Memória"
+      sources: "Fontes"
+      portfolio: "Portfólio"
+      calendar: "Agenda"
+      reports: "Relatórios"
+      operations: "Operação"
+      install: "Instalação"
+      other: "Outras"
+    errors:
+      not_loaded: "Não carregou: esta versão do Brain não traz o código dela."
+    permissions:
+      reads: "Lê %{scopes}"
+      records: "Guarda só os registros dela (%{prefixes})"
+      doors: "Porta: %{doors} · cada envio passa por você"
+      routines:
+        one: "Roda 1 rotina"
+        other: "Roda %{count} rotinas"
+      connections: "Conecta-se a %{places}"
+      nothing: "Não lê nada fora dela, não guarda registros e não se conecta a nada."
+      records_of: "os registros de %{title}"
+      scopes:
+        tasks: "tarefas"
+        areas: "áreas"
+        people: "pessoas"
+        questions: "perguntas"
+        planning: "o planejamento"
     refusals:
+      door_foreign: "Extensão %{extension}: a porta '%{door}' não é de uma extensão desta cadeia. Nada foi ligado."
       manifest_unreadable: "Manifesto de extensão ilegível (%{reason})."
       manifest_not_mapping: "O manifesto da extensão precisa ser um mapa de campos."
       manifest_invalid: "Extensão %{extension}: o campo %{field} do manifesto é inválido."
@@ -1244,6 +1272,7 @@ pt-BR:
       news: "Novidades"
       appearance: "Aparência"
       instance: "Instância"
+      extensions: "Extensões"
   layouts:
     settings:
       menu: "Seções de Configurações"
@@ -1499,7 +1528,10 @@ pt-BR:
         decision: "decisão"
         win: "conquista"
         action: "ação"
+        record: "registro"
+        area_off: "desligada"
       reasons:
+        area_off: "a área está desligada"
         exact_code: "código exato"
         title: "no título"
         text: "no texto"
@@ -1685,6 +1717,14 @@ pt-BR:
           themes: "claro, escuro ou automático"
         instance:
           version: "versão %{version} · um processo só"
+        extensions:
+          "on":
+            zero: "nenhuma de %{total} ligada · ligue só o que você usa"
+            one: "1 de %{total} ligada"
+            other: "%{count} de %{total} ligadas"
+          errors:
+            one: "1 extensão com erro · %{on} de %{total} ligadas"
+            other: "%{count} extensões com erro · %{on} de %{total} ligadas"
   configurations:
     memory:
       show:
@@ -1730,6 +1770,7 @@ pt-BR:
           uses: "O que o Brain usa"
           egress: "O que sai da máquina"
           instance: "A instância"
+          extensions: "Extensões"
         extensions_off: "Extensões desligadas"
         extensions_off_note: "Ficam guardadas, com os dados delas, até você ligar de novo."
     health:
@@ -1970,3 +2011,128 @@ pt-BR:
         danger: "Zona de perigo"
         uninstall: "Desinstalar"
         uninstall_note: "Pergunta item a item. Seus dados ficam, a menos que você marque e digite o nome da pasta."
+    extensions:
+      index:
+        title: "Extensões"
+        purpose: "Ligue só o que você usa. Ligar e desligar nunca apaga dados."
+        others: "Da comunidade e locais"
+        others_empty: "Nada da comunidade ou local ainda. A loja de extensões chega numa próxima versão."
+      card:
+        kinds:
+          official: "oficial"
+          declarative: "declarativa"
+          native_local: "nativa local"
+        "on": "ligada"
+        "off": "desligada"
+        off_with: "desligada junto com %{title}"
+        requires: "precisa de:"
+        enhances: "melhora com:"
+        dependents: "dependem dela:"
+        link:
+          "on": "ligada"
+          "off": "desligada"
+        door: "Porta:"
+        door_consented: "consentida"
+        door_kept: "consentida, guardada até você ligar de novo"
+        door_not_consented: "ainda sem o seu consentimento"
+        waiting:
+          one: "1 item espera você na Revisão"
+          other: "%{count} itens esperam você na Revisão"
+      switch:
+        turn_on: "Ligar %{title}"
+        turn_off: "Desligar %{title}"
+      fix:
+        turn_on: "Tentar de novo"
+        health: "Abrir Saúde"
+        update: "Abrir Atualização"
+      dialog:
+        close: "Fechar"
+        cancel: "Cancelar"
+        esc: "Esc"
+        submit_key: "⌘↵"
+      developer_mode:
+        title: "Modo desenvolvedor"
+        "on": "ligado"
+        "off": "desligado"
+        risk: "Extensões nativas rodam dentro do Brain com acesso total e não passam pelas regras duras. Use só código seu."
+        typed_label: "Para ligar, digite ok"
+        turn_on: "Ligar o modo desenvolvedor"
+        default_off: "Desligado por padrão. As extensões nativas chegam numa próxima versão."
+        turn_off: "Desligar o modo desenvolvedor"
+        turn_off_note: "Desligar devolve as garantias."
+      activations:
+        new:
+          title: "Ligar %{title}"
+          already_on: "%{title} já está ligada, com tudo de que precisa."
+          intro_chain: "Ela precisa de outras. Vamos ligar nesta ordem:"
+          intro_door: "Só ela, e a porta pede o seu consentimento:"
+          intro_one: "Só ela, sem nada mais para ligar:"
+          permissions: "Permissões somadas"
+          consent: "Dar o meu consentimento: %{door}"
+          consent_note: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato."
+          restored: "o consentimento de antes volta"
+          restored_note: "Cada envio pela porta ainda pede você, no conteúdo exato."
+          submit: "Ligar"
+          submit_many: "Ligar as %{count}"
+        steps:
+          "on": "já ligada"
+          next: "será ligada"
+          last: "será ligada por último"
+        create:
+          one: "%{title} ligada"
+          chain: "Ligadas na ordem: %{titles}"
+          restored:
+            one: "%{doors} volta com o consentimento de antes"
+            other: "%{doors} voltam com o consentimento de antes"
+          back:
+            one: "1 item voltou para a Revisão"
+            other: "%{count} itens voltaram para a Revisão"
+          already_on: "%{title} já estava ligada"
+      deactivations:
+        new:
+          title: "Desligar %{title}?"
+          already_off: "%{title} já está desligada. Os dados dela continuam guardados."
+          now: "Agora"
+          after: "Depois"
+          "on": "ligada"
+          "off": "desligada"
+          without: "sem a parte de %{titles}"
+          review_queue:
+            one: "Revisão: 1 na fila"
+            other: "Revisão: %{count} na fila"
+          review_kept: "Revisão: guardados até você ligar de novo"
+          review_none: "Revisão: nada delas"
+          waiting:
+            one: "1 item espera você"
+            other: "%{count} itens esperam você"
+          waiting_note: "Saem da fila da Revisão agora e voltam quando você ligar."
+          door_kept: "%{door} fica com o seu consentimento e volta quando você ligar."
+          nothing_deleted: "Nenhum dado é apagado. As que dependem ficam desligadas até você religá-las, e então recuperam o que perderam."
+          submit: "Desligar"
+          submit_many: "Desligar as %{count}"
+        create:
+          one: "%{title} desligada. Nenhum dado apagado."
+          many: "Desligadas: %{titles}. Nenhum dado apagado."
+          waiting:
+            one: "1 item saiu da Revisão e volta quando você ligar."
+            other: "%{count} itens saíram da Revisão e voltam quando você ligar."
+          already_off: "%{title} já estava desligada."
+    developer_modes:
+      create:
+        turned_on: "Modo desenvolvedor ligado. As garantias ficam suspensas para as extensões nativas."
+      destroy:
+        turned_off: "Modo desenvolvedor desligado. As garantias voltaram."
+  extension_pages:
+    "off":
+      title: "%{title} desligada"
+      opened: "Você abriu"
+      area_off: "Esta área vem da extensão %{title}, que está desligada."
+      stored:
+        zero: "Nada dela está guardado ainda. Ligar traz a área de volta."
+        one: "Seus dados estão guardados (1 registro). Ligar de novo traz tudo de volta."
+        other: "Seus dados estão guardados (%{count} registros). Ligar de novo traz tudo de volta."
+      turn_on: "Ligar %{title}"
+      home: "Voltar ao Início"
+  preferences:
+    refusals:
+      developer_mode_typed: "%{action}: para ligar o modo desenvolvedor, digite ok. Nada mudou."

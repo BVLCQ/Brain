@@ -3,6 +3,10 @@
 # screens whose title has what was typed; then the records that have it only in their text. Each result says why it is
 # there. With nothing typed, the screens, in the sidebar's order. The actions extensions register come last (P2-12).
 #
+# An extension's records are found while it is on, by code and by title, at its page's address. While it is off they
+# leave the list (O-05): only an exact code still answers, with a result that opens the page saying the area is off,
+# with Ligar.
+#
 #   JumpMenu.new("a-901").results.first   # => #<data Result kind: :task, code: "TASK-0901", path: "/tarefas/TASK-0901", reason: :exact_code …>
 class JumpMenu
   Result = Data.define(:kind, :code, :title, :path, :reason)
@@ -28,7 +32,7 @@ class JumpMenu
     @results ||= if Folding.fold(@query).empty?
       [ *pages.map { page_result(it) }, *actions ]
     else
-      [ *exact_code, *by_title, *pages_by_title, *by_text ].uniq(&:path).first([ LIMIT - actions.size, 0 ].max) + actions
+      [ *exact_code, *by_title, *extension_records_by_title, *pages_by_title, *by_text ].uniq(&:path).first([ LIMIT - actions.size, 0 ].max) + actions
     end
   end
 
@@ -57,8 +61,47 @@ class JumpMenu
     def exact_code
       if (code = Codes.parse(@query)) && (record = coded(code))
         [ record_result(record, :exact_code) ]
+      elsif code && (result = extension_record(code))
+        [ result ]
       else
         []
+      end
+    end
+
+    # An extension's record by its exact code, on or off: off, it says only that its area is off (O-05).
+    def extension_record(code)
+      if (type = extension_record_type(Codes.split(code).first)) && (path = record_path(type, code)) && (model = type.attributes[:model].constantize).exists?(code:)
+        if Brain::Extensions.on?(type.extension)
+          Result.new(kind: :record, code:, title: model.find_by(code:).try(:title).to_s, path:, reason: :exact_code)
+        else
+          Result.new(kind: :area_off, code:, title: Brain::Extensions.registry.manifest(type.extension).title || type.extension, path:, reason: :area_off)
+        end
+      end
+    end
+
+    def extension_record_type(sequence)
+      Brain::Extensions.registry.record_type_with_prefix(sequence)
+    end
+
+    # An extension's record lives at `<its page>/<code>` (spec/11 §3), on its first page.
+    def record_path(type, code)
+      if (page = Brain::Extensions.registry.entries(:page).find { it.extension == type.extension })
+        "#{page.attributes[:path]}/#{code}"
+      end
+    end
+
+    # The records of the extensions that are on whose title has every term, at their page's address.
+    def extension_records_by_title
+      return [] if @search.terms.empty?
+
+      Brain::Extensions.registry.entries(:record_type).select { Brain::Extensions.on?(it.extension) }.flat_map do |type|
+        model = type.attributes[:model].constantize
+        next [] unless model.column_names.include?("title") && record_path(type, "")
+
+        model.order(:code).pluck(:code, :title).filter_map do |code, title|
+          folded = Folding.fold(title)
+          Result.new(kind: :record, code:, title:, path: record_path(type, code), reason: :title) if @search.terms.all? { folded.include?(it.downcase) }
+        end
       end
     end
 

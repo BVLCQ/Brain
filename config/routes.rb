@@ -51,6 +51,16 @@ Rails.application.routes.draw do
     resource :appearance, only: :show, path: "aparencia", controller: "appearance"
     resource :instance, only: :show, path: "instancia", controller: "instance"
 
+    # Extensões (spec/11 §9, P3-14): the installed list; turning an extension on or off, each first showing what it does
+    # in a dialog over the list when it does more than switch the one extension; and developer mode (N-06).
+    resource :developer_mode, only: %i[ create destroy ], path: "extensoes/modo-desenvolvedor"
+    resources :extensions, only: :index, path: "extensoes", param: :name, constraints: { name: /[a-z][a-z0-9_]{1,39}/ } do
+      scope module: :extensions do
+        resource :activation, only: %i[ new create ], path: "ligar", path_names: { new: "confirmar" }
+        resource :deactivation, only: %i[ new create ], path: "desligar", path_names: { new: "confirmar" }
+      end
+    end
+
     # The sections extensions register, after the Core's (spec/11 §3, P2-12). The constraint reads the registry in
     # memory, so routing never queries; the controller answers 404, after the owner guard, while the extension is off.
     get ":panel", to: "panels#show", as: :panel, constraints: ->(request) {

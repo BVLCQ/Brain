@@ -6,6 +6,8 @@ name: brain2_import
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Importar do Brain 2"
+summary: "Importa uma instância do Brain 2, com o relatório de conferência; a pasta do Brain 2 fica intacta."
+category: install
 requires: {}
 enhances: {}
 exports: {}

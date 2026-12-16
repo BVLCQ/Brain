@@ -3,6 +3,8 @@ name: batches
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Fornadas"
+summary: "Registra cada fornada e mostra o forno do dia."
+category: operations
 requires: {}
 enhances: {}
 capabilities: [batches.bake]
@@ -12,7 +14,11 @@ exports:
   events: [batch_baked]
 reads: [tasks]
 records: [batch]
-doors: {}
+doors:
+  batch_board:
+    via: local
+    approval:
+      post: per_item_exact_payload
 routines:
   - {name: count_batches, in: auto_sync}
 egress: []

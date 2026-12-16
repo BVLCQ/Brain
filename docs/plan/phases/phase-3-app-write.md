@@ -31,3 +31,37 @@ presence table and the keyboard tests are green.
 | P3-14 | Configurações › Extensões (installed) | the installed list: state, chain, permissions summed, door consent, errors with their fix button; turn on and off; developer mode. Turning off: the dialog counts the extension's pending Revisão items ("3 itens esperam você"), which leave the queue and come back when it is turned on (O-06); its records leave search and ⌘K, and an exact code opens a page that says the area is off, with "Ligar" (O-05). Turning back on restores its doors' earlier consent, each door run still approved on its exact payload (O-07). **UI task: four variations first** | system tests in both themes; keyboard parity; off and back on with a test extension: the counted Revisão items leave and return, its records leave search while an exact code opens the "Ligar" page, and its door's consent comes back | N-05, N-09, O-05, O-06, O-07 | P1-06, P2-12 |
 | P3-15 | "O que o agente fez sozinho" and the drawer | `/atividade/hoje` (autonomous actions with evidence, provenance and Desfazer); the Início link; the activity drawer's plain-language line for every command family | system test: each command family produces a line | D-03, E-10 | P3-05 |
 | P3-16 | Parity suites and the report | `catalog_parity_test` over every command; the presence table complete; keys equal to controls on every page; `docs/reports/phase-3.md` with try-it recipes for the daily loop | all green; report merged | E-02, F-01, M-02 | P3-01 … P3-15 |
+
+**P3-14 checklist** (the rulings are N-05, N-09, O-05, O-06 and O-07; the screens are the owner's picks B of
+`ext-instaladas`, A of `ext-cadeia`, B of `ext-desligar` and A of `ext-off`, P-01):
+
+- [x] Configurações › Extensões (`/configuracoes/extensoes`), last in the settings menu, after the extensions' own
+  sections, and a line on Visão geral: every official extension the release loads and every one installed, in cards
+  by the manifest's new `category`, each with its `summary`, its switch, its state ("desligada junto com …"), its
+  chain (precisa de, melhora com, dependem dela), its doors' consent, its pending Revisão items and its errors, each
+  with the control that fixes it (Tentar de novo, Abrir Saúde, Abrir Atualização).
+- [x] Turning on (`Extension.turn_on`, which writes an official's row and those its chain needs the first time): at
+  once from the switch when only it turns on and no door is asked; otherwise the dialog over the list with the chain
+  as steps, the permissions summed from the manifests (R3) and each door asked the first time (`consent`, an owner
+  act, `DoorSetting#turn_on`) or restored (O-07). The toast says what came back: the doors' consent and the items.
+- [x] Turning off: at once when nothing depends on it and nothing waits; otherwise the before-and-after dialog, which
+  counts its pending Revisão items ("1 item espera você", O-06) and names the doors whose consent waits for it.
+- [x] O-05: while an extension is off, its records leave the jump menu (by title), an exact code answers "a área está
+  desligada", and its page and its records' addresses say the area is off, with Ligar (l) and Voltar ao Início (Esc).
+  While it is on, the jump menu finds its records by code and by title at its page's address.
+- [x] Doors: an extension declares its door in its manifest, Portas lists it while the extension is on, and it is open
+  only while its extension is on and the owner consented; turning the extension off writes nothing on it.
+- [x] Developer mode's switch (N-06) with a typed "ok" (`Preference#turn_on_developer_mode`, migration
+  `preferences.developer_mode`); its screen and the native extensions are P8-06's.
+- [x] Keyboard: j/k walk the cards and ↵ presses the focused card's switch; Esc cancels a dialog and ⌘↵ confirms it
+  (`dialog_controller`, new `mod+enter` and `esc` keys); the off page's Ligar is `l`. `/configuracoes/extensoes` joins
+  the keyboard sweep.
+- [x] Tests: the round trip with the test extension (request and system, both themes with axe, mouse and keyboard),
+  door consent per presence, developer mode per presence, the list, the dialogs' models, the jump menu, the owner
+  guard's samples.
+- [x] Live updates (P2-14): each card carries its extension's id (`extension-<name>`), so a morph refresh pairs it with
+  its own render and the j selection stays on it; the dialogs are `data-live-keep`, so a refresh leaves them open with
+  what the owner ticked; the typed "ok" stays; the list, its dialogs and the area-off page carry the owner's stream.
+- [ ] Left to later tasks: the store, install and remove (P7-06), Criar com seu agente (P7-04), the developer-mode
+  screen and native extensions (P8-06), each door's destination (Phase 6), undo from the toast (P3-05), and the
+  agents' JSON face of these switches (P3-01).

@@ -1,5 +1,9 @@
 pt-BR:
   batches:
+    doors:
+      batch_board:
+        name: "Quadro de fornadas"
+        does: "Publica as fornadas do dia no quadro da loja."
     nav:
       label: "Fornadas"
     commands:

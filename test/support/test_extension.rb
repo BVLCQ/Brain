@@ -1,5 +1,5 @@
 # The test-only `batches` extension on every point of the interface (P2-12), beside the official extensions: a registry
-# of its own for the test, its models and its PT-BR strings loaded, and its row installed. `turn_on_test_extension`
+# of its own for the test, its models and its PT-BR strings loaded, its records' table, and its row installed. `turn_on_test_extension`
 # switches it on as the owner would, so the switch the nav registry reads its number key from is recorded (O-09).
 module TestExtension
   FIXTURES = Rails.root.join("test/fixtures/files/extensions")
@@ -27,11 +27,26 @@ module TestExtension
       I18n.reload!
     end
 
+    create_batches_table
     @test_extension = Extension.create!(name: NAME, version: "1.0.0")
   end
 
   def unload_test_extension
     Brain::Extensions.registry = @official_registry
+    ActiveRecord::Base.connection.drop_table(:batches_batches, if_exists: true)
+    Batches::Batch.reset_column_information
+  end
+
+  # Its records' table, holding the two batches its page shows (Batches::Shelf), so their codes are found by ⌘K and
+  # stay findable by exact code while it is off (O-05).
+  def create_batches_table
+    ActiveRecord::Base.connection.create_table(:batches_batches, if_not_exists: true) do |t|
+      t.string :code, null: false
+      t.string :title, null: false
+      t.timestamps
+    end
+    Batches::Batch.reset_column_information
+    Batches::Shelf::LOAVES.each { Batches::Batch.insert({ code: it.code, title: it.title }, record_timestamps: true) }
   end
 
   def turn_on_test_extension

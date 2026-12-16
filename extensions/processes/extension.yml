@@ -4,6 +4,8 @@ name: processes
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Processos"
+summary: "Mapeia os processos recorrentes das áreas: quem executa, com que frequência e quantas horas por mês."
+category: portfolio
 requires: {}
 enhances: {}
 exports:

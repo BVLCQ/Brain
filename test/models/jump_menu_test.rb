@@ -79,3 +79,36 @@ class JumpMenuTest < ActiveSupport::TestCase
     assert_operator JumpMenu.new("o").results.size, :<=, JumpMenu::LIMIT
   end
 end
+
+# An extension's records in the jump menu (O-05, Q-17 A), with the test-only `batches` extension: found by code and by
+# title while it is on, at its page's address; gone while it is off, when only an exact code still answers, with a
+# result that opens the page saying the area is off.
+class JumpMenuWithExtensionTest < ActiveSupport::TestCase
+  include TestExtension
+
+  test "finds its records by exact code and by title while it is on" do
+    turn_on_test_extension
+
+    by_code = JumpMenu.new("batch-2").results.first
+    assert_equal [ :record, "BATCH-0002", "Broa de milho", "/fornadas/BATCH-0002", :exact_code ],
+      [ by_code.kind, by_code.code, by_code.title, by_code.path, by_code.reason ]
+
+    by_title = JumpMenu.new("broa").results.find { it.code == "BATCH-0002" }
+    assert_equal [ :record, "/fornadas/BATCH-0002", :title ], [ by_title.kind, by_title.path, by_title.reason ]
+  end
+
+  test "leaves its records out while it is off, and answers an exact code with its area off" do
+    turn_on_test_extension
+    turn_off_test_extension
+
+    assert_nil JumpMenu.new("broa").results.find { it.code == "BATCH-0002" }
+    assert_nil JumpMenu.new("pão de queijo").results.find { it.code == "BATCH-0001" }
+
+    off = JumpMenu.new("BATCH-0002").results.first
+    assert_equal [ :area_off, "BATCH-0002", "Fornadas", "/fornadas/BATCH-0002", :area_off ], [ off.kind, off.code, off.title, off.path, off.reason ]
+  end
+
+  test "answers nothing for a code of its prefix that no record has" do
+    assert_empty JumpMenu.new("BATCH-0404").results.select { it.code }
+  end
+end

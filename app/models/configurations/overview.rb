@@ -137,6 +137,18 @@ class Configurations::Overview
       [ "ok", summary(:instance, :version, version: Brain::Constants::VERSION) ]
     end
 
+    # Extensões: how many of the release's and the installed are on, and an error first.
+    def extensions
+      list = Extension::InstalledList.new
+      on, total = list.cards.count(&:on), list.cards.size
+
+      if (failing = list.cards.count { it.errors.any? }).positive?
+        [ "aviso", summary(:extensions, :errors, count: failing, on:, total:) ]
+      else
+        [ "ok", summary(:extensions, :on, count: on, total:) ]
+      end
+    end
+
     def summary(section, state, **details)
       I18n.t("settings.overview.lines.#{section}.#{state}", **details)
     end

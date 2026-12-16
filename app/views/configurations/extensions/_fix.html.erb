@@ -1,0 +1,16 @@
+<%# The control that fixes a card's error: turning the extension on again, Saúde for a check that failed, or
+    Atualização for an extension this version of Brain does not bring. %>
+<% case error.fix %>
+<% when :turn_on %>
+  <% if card.immediate %>
+    <%= button_to t("configurations.extensions.fix.turn_on"), settings_extension_activation_path(card.name), class: "btn btn-xs", form_class: "contents",
+      data: { command: "extension-fix" } %>
+  <% else %>
+    <%= link_to t("configurations.extensions.fix.turn_on"), new_settings_extension_activation_path(card.name), class: "btn btn-xs",
+      data: { command: "extension-fix" } %>
+  <% end %>
+<% when :health %>
+  <%= link_to t("configurations.extensions.fix.health"), settings_health_path, class: "btn btn-xs" %>
+<% when :update %>
+  <%= link_to t("configurations.extensions.fix.update"), settings_update_path, class: "btn btn-xs" %>
+<% end %>

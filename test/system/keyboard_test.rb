@@ -4,10 +4,11 @@ require "application_system_test_case"
 # the shell serves, at the desktop viewport. A key presses a visible control (hotkey), Shift shows the keys without
 # moving anything (keycaps), and `?` lists exactly the page's keys (cheatsheet).
 class KeyboardTest < ApplicationSystemTestCase
-  # Every page of the demo the app serves so far; each page task adds its own.
+  # Every page of the demo the app serves so far; each page task adds its own. The portfolio extensions are off in the
+  # fixtures, so Portfólio and an opportunity's code are the page that says the area is off (O-05).
   PAGES = %w[ / /atividade /ir-para /tarefas /tarefas?vista=lista /tarefas/TASK-0902 /revisao /revisao/PROP-0901
     /revisao/ASK-0901 /planejamento /planejamento/GOAL-91 /pessoas /pessoas/marina-demo /decisoes /conquistas
-    /linha-do-tempo /documentos /documentos/SRC-0901 ].freeze
+    /linha-do-tempo /documentos /documentos/SRC-0901 /configuracoes/extensoes /portfolio /portfolio/OPP-0091 ].freeze
   ALLOWLIST = Rails.root.join("test/system/keyboard_allowlist.yml")
 
   setup do

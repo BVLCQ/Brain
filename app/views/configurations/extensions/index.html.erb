@@ -1,0 +1,33 @@
+<%# Extensões (spec/11 §9; the owner's pick B of `ext-instaladas`, "Cartões por categoria"): the officials in groups of
+    cards by category, then the community's and the local ones, then developer mode (N-06). j/k walk the cards and ↵
+    presses the focused card's switch (navigable_list). The store, Criar com seu agente and the developer-mode screen
+    come with P7-06, P7-04 and P8-06. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<div class="flex flex-col gap-5" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+  data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+  <% @officials.each do |category, cards| %>
+    <section aria-labelledby="extensions-<%= category %>" data-extension-category="<%= category %>">
+      <h2 id="extensions-<%= category %>" class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t(category, scope: "extensions.categories") %></h2>
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <%= render partial: "configurations/extensions/card", collection: cards %>
+      </div>
+    </section>
+  <% end %>
+
+  <section aria-labelledby="extensions-others" data-extension-category="others">
+    <h2 id="extensions-others" class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t(".others") %></h2>
+    <% if @others.any? %>
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <%= render partial: "configurations/extensions/card", collection: @others %>
+      </div>
+    <% else %>
+      <div class="card border border-base-300 bg-base-100">
+        <p class="p-4 text-sm text-muted"><%= t(".others_empty") %></p>
+      </div>
+    <% end %>
+  </section>
+</div>
+
+<%= render "configurations/extensions/developer_mode", on: @developer_mode %>

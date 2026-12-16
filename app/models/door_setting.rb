@@ -1,6 +1,10 @@
 # A door's switch and its destinations on Configurações › Portas (spec/06 §2). Every door is off until the owner
-# turns it on.
+# turns it on: turning it on is his consent, an owner act (ADR-0003), and each run through it is still approved on its
+# exact payload. An extension declares its door in its manifest and the Core runs it (N-07); while the extension is
+# off its door is closed and the consent stays, so turning the extension back on brings the door back (O-07).
 class DoorSetting < ApplicationRecord
+  include Eventable
+
   # The doors of spec/06. Extensions will declare theirs (N-07); until the extension core lands, they are listed here.
   DOORS = %w[ focus exports backup opportunity_drive feedback ].freeze
 
@@ -8,13 +12,76 @@ class DoorSetting < ApplicationRecord
   # until the door's code goes, but no screen offers it.
   LISTED = (DOORS - %w[ feedback ]).freeze
 
-  validates :door, inclusion: { in: DOORS }, uniqueness: true
+  acts :enabled, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
+  acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_on(prov:, source:) }
+
+  validates :door, inclusion: { in: ->(_) { doors } }, uniqueness: true
   validate :destinations_are_a_list
 
-  # Each listed door's setting, saved or the default one (off, no destinations).
-  def self.listed
-    saved = where(door: LISTED).index_by(&:door)
-    LISTED.map { saved[it] || new(door: it) }
+  class << self
+    # The Core's doors and those the loaded extensions declare.
+    def doors
+      DOORS | declared.keys
+    end
+
+    # Each door a loaded extension declares, with the extension: `{ "batch_board" => "batches" }`.
+    def declared
+      Brain::Extensions.registry.manifests.flat_map { |manifest| manifest.doors.keys.map { [ it, manifest.name ] } }.to_h
+    end
+
+    # Each listed door's setting, saved or the default one (off, no destinations), then those of the doors the
+    # extensions that are on declare.
+    def listed
+      of(LISTED | declared.select { |_door, extension| Brain::Extensions.on?(extension) }.keys)
+    end
+
+    # The settings of these doors, in their order, saved or the default one.
+    def of(doors)
+      saved = where(door: doors).index_by(&:door)
+      doors.map { saved[it] || new(door: it) }
+    end
+  end
+
+  # The extension that declares the door, or nil for one of the Core's.
+  def extension
+    self.class.declared[door]
+  end
+
+  # The door's name: the Core's from Portas, an extension's from its own locale.
+  def title
+    if extension
+      I18n.t("#{extension}.doors.#{door}.name", default: door)
+    else
+      I18n.t(door, scope: "configurations.doors.show.names")
+    end
+  end
+
+  # What the door does, in one sentence, from the same place.
+  def purpose
+    if extension
+      I18n.t("#{extension}.doors.#{door}.does", default: "")
+    else
+      I18n.t(door, scope: "configurations.doors.show.does")
+    end
+  end
+
+  # Whether a run may pass: the owner's consent, and the door's extension on.
+  def open?
+    enabled && (extension.nil? || Brain::Extensions.on?(extension))
+  end
+
+  def turn_on(prov: nil, source: nil)
+    transaction do
+      update!(enabled: true)
+      track_event :enabled, prov:, source:, particulars: { door: }
+    end
+  end
+
+  def turn_off(prov: nil, source: nil)
+    transaction do
+      update!(enabled: false)
+      track_event :disabled, prov:, source:, particulars: { door: }
+    end
   end
 
   private

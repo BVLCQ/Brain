@@ -6,6 +6,8 @@ name: hindsight
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Hindsight"
+summary: "O provedor de memória: o servidor local, os bancos, a sincronização e o decisor."
+category: memory
 requires: {}
 enhances: {}
 capabilities: [memory.recall, memory.decide]

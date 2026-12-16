@@ -69,6 +69,8 @@ name: opportunity_drive
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
 title: "Pastas de oportunidade no Drive"   # the PT-BR strings live in the extension's locale file
+summary: "Cria e mantém uma pasta e um one-pager no Drive para cada oportunidade, pelo seu agente."
+category: portfolio
 requires:
   opportunities: ">=1.0 <2"
   google: ">=1.0 <2"
@@ -93,6 +95,10 @@ outbound: []                 # Outbound purposes the extension may call (hindsig
 
 The manifest is read strictly: an unknown key, or a value of the wrong shape, refuses the extension. Two more keys
 complete it: `capabilities` (what this extension provides, such as `memory.recall`) and `requires_capability` (§5).
+`summary` is one line in PT-BR, what the extension does, shown on its card in Extensões (§9); `category` files it
+there, one of `memory`, `sources`, `portfolio`, `calendar`, `reports`, `operations`, `install` and `other` (the
+default). The permissions the turn-on dialog sums (R3) are generated from `reads`, `records`, `doors`, `routines`,
+`egress` and `outbound`, never written by hand.
 `outbound` lists the `Outbound` purposes the extension calls ([`01`](01-architecture.md) §7); each must be on
 `Outbound`'s closed list, with no repeats, or the manifest is refused.
 Version ranges are checked for their syntax at load; the resolver judges whether they can be met (P1-06).
@@ -145,7 +151,7 @@ rules of its point:
 
   | Point | What it takes | Where the Core shows it |
   |---|---|---|
-  | page | `path` (no Core address, no other extension's), `title`, `template`, `with` | in the shell at `path`, and a record at `path/<code>` when `with` answers it (a code it does not know is a 404); a turned-off extension's pages are no page. A page may sit under another one's path (`/portfolio/processos` under `/portfolio`): the longest path that holds an address serves it, whatever order the extensions registered in. The route matches the registry in memory without a query, so the owner guard runs first, and the page answers 404 after it while the extension is off |
+  | page | `path` (no Core address, no other extension's), `title`, `template`, `with` | in the shell at `path`, and a record at `path/<code>` when `with` answers it (a code it does not know is a 404); a turned-off extension's pages are no page. A page may sit under another one's path (`/portfolio/processos` under `/portfolio`): the longest path that holds an address serves it, whatever order the extensions registered in. The route matches the registry in memory without a query, so the owner guard runs first, and the page answers 404 after it while the extension is off: in its place, and in that of a record whose code its record types hold, a page says the area is off, with Ligar (O-05, the owner's pick A of `ext-off`); nothing of the extension runs to say so. An extension's records live at its first page's `path/<code>`, where the jump menu finds them by code and by title while it is on, and only by exact code while it is off, with a result that opens that page |
   | record tab | `on` (a Core record page with tabs: `GOAL`), `label`, `template`, `with` | after the record page's own tabs; a Core tab's name is never taken |
   | Início block | `label`, `template`, `with` | Início's right column, after the goals (pick A of `inicio`); a `with` that answers nil, a `with` that fails and a template that fails each leave it out, the failures reported |
   | ⌘K action | `label`, `path` | last in the jump menu's list (pick B of `jump`) |
@@ -223,6 +229,7 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
    | The owner | What happens |
    |---|---|
    | turns on an extension | the screen shows the chain of what it needs, turns it on in order with one click, shows the summed permissions and asks each door's consent the first time; turned back on, a door's earlier consent is restored (O-07) |
+   | turns off an extension | the dialog counts its pending Revisão items ("3 itens esperam você"), which leave the queue and come back when it is turned on (O-06); its records leave search and the jump menu (O-05) |
    | turns off a dependency | its dependents turn off first, with a warning; all data is kept |
    | turns a dependency back on | dependents stay off until he turns them on; they then catch up on the events they missed |
    | removes a dependency | refused while dependents are installed, or "remover os dois" |
@@ -246,6 +253,15 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
   requirement, or the last provider of its capability. What only enhanced it stays on. Each switch records
   `extension_disabled`, naming the dependency that caused it. Every presence can turn extensions off, so the kill
   switch can run unattended (R15). Nothing is deleted (R14).
+- **Doors** (O-07). A door an extension declares is open only while its extension is on and the owner has consented
+  to it, which is turning its switch on (`DoorSetting#turn_on`, an owner act: the owner in person or relayed, never an
+  agent alone nor an unattended run). `Extension#turn_on(consent:)` takes the consent of the doors of its chain in the
+  same transaction, and refuses a door outside the chain (`door_foreign`); one left unconsented stays closed. Turning
+  the extension off writes nothing on its doors, so the consent is kept and comes back with it, whoever turns it back
+  on; every run through the door is still approved on its exact payload (ADR-0003).
+- **The officials ship in the release.** `Extension.turn_on(name)` writes the row of an official extension, and of the
+  officials its chain needs, the first time it turns on; Extensões lists every official extension the release loads,
+  installed or not.
 - **Catch-up.** An extension that is off hears no events. Turned back on, it receives the events it subscribes to
   that were recorded between its last `extension_disabled` and the new `extension_enabled`, in order, once the switch
   commits. A first switch-on catches up on nothing.
@@ -298,7 +314,10 @@ declarative extension is `reports`.
 
 ## 8. Native local extensions (developer mode)
 
-- Configurações › Extensões › Modo desenvolvedor, after a typed "ok". Off by default.
+- Configurações › Extensões › Modo desenvolvedor, after a typed "ok". Off by default. The switch is
+  `Preference#turn_on_developer_mode(typed:)`, an owner act (the owner in person, or an agent relaying his own "ok" as
+  the quote); anyone present turns it off. P3-14 puts the switch on Extensões; P8-06 brings its screen and the native
+  extensions it lets run.
 - They load only from `<data>/extensions-dev/`. They are never installed from a URL, a zip or the store.
 - While one is on, Privacidade and Saúde say "garantias suspensas: a extensão X tem acesso total".
 - No new gems: only the gems in Brain's own bundle, so the install stays compiler-free (ADR-0008).
@@ -335,8 +354,11 @@ Official extensions ship in the release and update with it.
 - **Why not this repository:** Brain's pull requests go through the owner's private Forgejo (A-11), which outside
   contributors cannot reach.
 - **Kill switch:** `removed.yaml`, read by the daily update check through the `Outbound` purpose `extensions.catalog`.
-- **The store** is Configurações › Extensões: the installed list (with each one's state, chain and errors), the
-  catalog with search and categories, install from the catalog at the pinned commit, install of a declarative
+- **The store** is Configurações › Extensões: the installed list (P3-14; the owner's pick B of `ext-instaladas`, cards
+  by category: each one's switch, state, chain, doors' consent, pending Revisão items and errors, every error with
+  the control that fixes it: Tentar de novo, Saúde or Atualização), the dialogs that show first what turning one on
+  (pick A of `ext-cadeia`) or off (pick B of `ext-desligar`) does when it does more than switch that one, developer
+  mode's switch (§8), the catalog with search and categories, install from the catalog at the pinned commit, install of a declarative
   extension from a local folder or Git URL (marked "local, não listada"), update to a new pin, and remove. Official
   extensions appear in the store but install from the release.
 

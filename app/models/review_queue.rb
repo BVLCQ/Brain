@@ -67,6 +67,13 @@ class ReviewQueue
     kind ? all_items.select { it.kind == kind } : all_items
   end
 
+  # The items of the kinds these extensions register: those that leave the queue when they are turned off, and come
+  # back when they are turned on (O-06).
+  def items_of(extensions)
+    kinds = @extension_kinds.select { extensions.include?(it.extension) }.map(&:key)
+    all_items.select { kinds.include?(it.kind) }
+  end
+
   def top(limit = 5)
     items.first(limit)
   end

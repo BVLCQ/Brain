@@ -1,0 +1,9 @@
+<%# A line of a card's chain (spec/11 §5): the extensions it needs, those that make it more complete, or those that
+    need it, each with whether it is on. %>
+<% if links.any? %>
+  <p class="text-xs" data-extension-chain="<%= kind %>">
+    <span class="text-muted"><%= label %></span>
+    <% links.each_with_index do |link, index| %><%= ", " if index.positive? %><%= link.title %>
+      <span class="<%= link.on ? "text-success" : "text-muted" %>">(<%= t(link.on ? "on" : "off", scope: "configurations.extensions.card.link") %>)</span><% end %>
+  </p>
+<% end %>
