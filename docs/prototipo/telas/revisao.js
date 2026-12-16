@@ -730,12 +730,190 @@
     }
   };
 
+  // ---------- pergunta, rodada 3 ----------
+  // O dono escolheu J ("Conversa compacta") como a mais parecida com uma conversa no Claude Code, "mas ainda não está
+  // como eu quero", e pediu para olhar outras ferramentas (Claude Code, Antigravity…). Cada versão segue o desenho de
+  // uma referência real, sem copiar marca: o terminal do Claude Code (K), o painel do Claude Code no app (L), a
+  // visão do agente do Antigravity (M) e a bandeja de perguntas do Cursor com o "trabalhou em…" do Codex (N).
+  // O que tiramos da J: hora em cada linha, a caixa em volta da conversa, três cores de marcador.
+  var CHIP = "Pessoa";
+  // Depois de responder, a última fala do fio é a sua resposta: ela aparece no bloco "Você respondeu", não duas vezes.
+  function r3Fio(p) { return p.resp ? p.fio.slice(0, -1) : p.fio; }
+  function r3Resumo(p) {
+    var doc = docDe(p);
+    return (doc ? "Leu 1 documento" : "Procurou o documento") + " e buscou em Pessoas";
+  }
+  function r3Feito(p) {
+    var r = p.resp, ev = p.base.evidencia || "a fonte", cand = candidatos(p.s)[0], quem = String(r.resposta).split(": ").slice(1).join(": ");
+    return /caio-demo/i.test(r.resposta) ? "“o empreiteiro” em " + ev + " agora aponta para " + (cand ? cand.nome : "Caio-demo") : "pessoa nova, “" + (quem || "outra pessoa") + "”, ligada só à " + ev;
+  }
+  function r3Fecho(p) { return p.resp.retomou ? "Pronto. Apliquei agora e gravei como apliquei em Atividade." : "Anotado. Aplico no passo 0 da próxima rodada e gravo como apliquei."; }
+  // A sua fala, como no app: à direita, num balão claro sobre a página.
+  function r3Voce(texto) { return '<div class="flex justify-end"><p class="max-w-[85%] rounded-box bg-base-100 border border-base-300 px-3 py-2 leading-relaxed break-words">' + e(texto) + "</p></div>"; }
+  function r3Prosa(texto) { return '<p class="leading-relaxed break-words">' + e(texto) + "</p>"; }
+  // Os passos do agente recolhidos numa linha só; abrindo, cada passo com o resumo e o "ver".
+  function r3Recolhido(p, rotulo, cls) {
+    return '<details class="group ' + (cls || "") + '"><summary class="' + SUMARIO + ' inline-flex items-center gap-1.5 text-sm text-muted hover:text-base-content">' +
+      '<span class="inline-block transition-transform group-open:rotate-90" aria-hidden="true">›</span><span>' + e(rotulo) + "</span></summary>" +
+      '<div class="flex flex-col gap-2 pt-2 pl-4">' + ccPassos(p).map(ccPasso).join("") + "</div></details>";
+  }
+  // A caixa de texto do app: o campo em cima e, embaixo, a barra com anexar, o modo e enviar. Uma só por página (rv-cc-msg).
+  function r3Compositor(p, opts) {
+    opts = opts || {};
+    return '<form class="rounded-box border border-base-300 bg-base-100 focus-within:border-primary/60 ' + (opts.cls || "") + '" data-acao="rv_mensagem" data-id="' + e(p.id) + '">' +
+      '<textarea id="rv-cc-msg" name="texto" rows="' + (opts.linhas || 1) + '" class="block w-full resize-none bg-transparent border-0 shadow-none outline-none focus:outline-none px-3 pt-2.5 pb-1 leading-relaxed" placeholder="' + e(opts.placeholder || "Escreva ao agente…") + '" aria-label="Mensagem ao agente"' +
+      " onkeydown=\"if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}\"></textarea>" +
+      '<div class="flex items-center gap-1 px-2 pb-2"><span class="btn btn-ghost btn-xs btn-square text-muted" aria-hidden="true">+</span>' +
+      '<span class="text-xs text-muted truncate min-w-0">' + e(opts.rodape || "Claude Code · " + p.id) + "</span><span class=\"flex-1\"></span>" +
+      '<button class="btn btn-primary btn-sm btn-circle" aria-label="Enviar">↑</button></div></form>';
+  }
+
+  var PERG3 = {
+    // K: o terminal do Claude Code. Tudo em fonte mono; ● marca o que o agente diz e faz, ⎿ o resultado; a pergunta
+    // toma o lugar do prompt, com a etiqueta, as opções em linhas e "escrever outra coisa" ali mesmo.
+    k: function (c) {
+      var p = dadosPergunta(c), sem = semPergunta(c, p); if (sem) return sem;
+      var ponto = function (cls) { return '<span class="w-4 shrink-0 ' + cls + '" aria-hidden="true">●</span>'; };
+      var res = function (html) { return '<div class="flex gap-2 pl-6 text-muted"><span class="shrink-0" aria-hidden="true">⎿</span><div class="min-w-0 flex-1 break-words">' + html + "</div></div>"; };
+      var fala = function (t) { return '<div class="flex gap-2">' + ponto("text-base-content") + '<p class="min-w-0 flex-1 break-words">' + e(t) + "</p></div>"; };
+      var passos = ccPassos(p).map(function (x) {
+        var cab = '<div class="flex gap-2">' + ponto("text-success") + '<p class="min-w-0 flex-1 break-words"><span class="font-semibold">' + e(x.verbo) + "</span>(" + e(x.alvo) + ")</p></div>";
+        if (!x.corpo) return '<div class="flex flex-col gap-0.5">' + cab + res(e(x.resumo)) + "</div>";
+        return '<details class="group"><summary class="' + SUMARIO + ' flex flex-col gap-0.5">' + cab +
+          res(e(x.resumo) + ' <span class="link link-hover group-open:hidden">(ver)</span><span class="link link-hover hidden group-open:inline">(recolher)</span>') + "</summary>" +
+          '<div class="pl-12 pt-2 flex flex-col gap-2 font-sans">' + x.corpo + "</div></details>";
+      }).join("");
+      var linhas = [passos, fala(p.base.texto)].concat(r3Fio(p).map(function (m) {
+        if (m.quem === "sistema") return res(e(m.texto));
+        if (m.quem === "voce") return '<div class="flex gap-2 rounded-field bg-base-200 px-2 py-1 -mx-2"><span class="w-4 shrink-0 text-muted" aria-hidden="true">›</span><p class="min-w-0 flex-1 break-words">' + e(m.texto) + "</p></div>";
+        return fala(m.texto);
+      }));
+      if (p.resp) {
+        linhas.push('<div class="flex flex-col gap-0.5"><div class="flex gap-2">' + ponto("text-base-content") + '<p class="min-w-0 flex-1">Você respondeu à pergunta do agente:</p></div>' + res("· " + e(p.base.titulo) + " → " + e(p.resp.resposta)) + "</div>");
+        linhas.push('<div class="flex flex-col gap-0.5"><div class="flex gap-2">' + ponto("text-success") + '<p class="min-w-0 flex-1 break-words"><span class="font-semibold">' + (p.resp.retomou ? "Aplicou" : "Guardou") + "</span>(" + e(p.id) + ")</p></div>" + res(e(r3Feito(p))) + "</div>");
+        linhas.push(fala(r3Fecho(p)));
+      }
+      var ops = p.base.opcoes || [];
+      var linhaOp = function (i, rot, desc) {
+        return '<span class="w-4 shrink-0 text-primary invisible group-hover/op:visible group-focus-visible/op:visible group-open/op:visible" aria-hidden="true">❯</span>' +
+          '<span class="shrink-0">' + LETRAS[i] + '.</span><span class="min-w-0 flex-1 flex flex-col"><span>' + rot + '</span><span class="text-muted">' + desc + "</span></span>";
+      };
+      var cls = "group/op w-full flex items-start gap-2 rounded-field px-1 py-1 text-left cursor-pointer hover:bg-base-200";
+      var doca = p.resp ? '<div class="border-t border-base-300 pt-3 font-sans">' + ccDepois(p) + "</div>" :
+        '<section class="border-t border-base-300 pt-3 flex flex-col gap-2" aria-label="Pergunta do agente">' +
+        '<p><span class="badge badge-sm badge-soft badge-primary font-mono">☐ ' + e(CHIP) + "</span></p>" +
+        '<p class="font-semibold break-words">' + e(p.base.titulo) + "</p>" +
+        '<ul class="flex flex-col">' + ops.map(function (o, i) {
+          var miolo = linhaOp(i, e(o), e(efeitoOpcao(p, o)));
+          if (ehOutra(o)) return '<li><details class="group/op"><summary data-cc-op="' + i + '" class="' + SUMARIO + " " + cls + '">' + miolo + "</summary>" + ccFormOutra(p, o, "flex gap-2 pl-10 pr-1 pb-2 pt-1 font-sans") + "</details></li>";
+          return '<li><button type="button" data-cc-op="' + i + '" class="' + cls + '"' + ccAtributos(p, o) + ">" + miolo + "</button></li>";
+        }).join("") +
+        '<li><label for="rv-cc-msg" data-cc-op="' + ops.length + '" class="' + cls + '">' + linhaOp(ops.length, "Escrever outra coisa", "o agente lê e pode perguntar de volta") + "</label></li></ul>" +
+        '<form class="flex items-center gap-2 pl-10" data-acao="rv_mensagem" data-id="' + e(p.id) + '"><input id="rv-cc-msg" name="texto" class="input input-sm flex-1 min-w-0 font-mono" placeholder="escreva aqui e tecle Enter" autocomplete="off" aria-label="Mensagem ao agente"></form>' +
+        '<p class="text-xs text-muted hidden lg:block">A ou B responde · C escreve · Enter envia</p></section>';
+      var janela = '<div class="rounded-box border border-base-300 bg-base-100 font-mono text-sm leading-relaxed px-4 py-4 lg:px-5 flex flex-col gap-3 min-w-0">' + linhas.join("") + doca + "</div>";
+      return B.moldura(c, "revisao", cabPergunta(p) + janela + '<div class="mt-3">' + ccNota() + "</div>", { largura: "max-w-3xl" });
+    },
+    // L: o painel do Claude Code no app. Letra comum, a sua fala num balão à direita, o que o agente fez recolhido
+    // numa linha, e a pergunta num cartão preso logo acima da caixa de texto.
+    l: function (c) {
+      var p = dadosPergunta(c), sem = semPergunta(c, p); if (sem) return sem;
+      var fio = r3Fio(p).map(function (m) {
+        if (m.quem === "sistema") return '<p class="text-xs text-muted text-center">' + e(m.texto) + "</p>";
+        return m.quem === "voce" ? r3Voce(m.texto) : r3Prosa(m.texto);
+      }).join("");
+      var conversa = '<div class="flex flex-col gap-5 text-sm pb-3">' + '<div class="flex flex-col gap-2">' + r3Recolhido(p, r3Resumo(p)) + r3Prosa(p.base.texto) + "</div>" + fio +
+        (p.resp ? r3Voce(p.resp.resposta) + '<div class="flex flex-col gap-2"><details class="group"><summary class="' + SUMARIO + ' inline-flex items-center gap-1.5 text-sm text-muted hover:text-base-content"><span class="inline-block transition-transform group-open:rotate-90" aria-hidden="true">›</span><span>' + (p.resp.retomou ? "Retomou a sessão e aplicou" : "Guardou a resposta") + "</span></summary>" +
+          '<p class="pt-2 pl-4 text-sm text-muted">' + e(r3Feito(p)) + "</p></details>" + r3Prosa(r3Fecho(p)) + "</div>" : "") + "</div>";
+      var cartao = p.resp ? '<div class="rounded-box border border-base-300 bg-base-100 p-3">' + ccDepois(p) + "</div>" :
+        '<section class="rounded-box border border-base-300 bg-base-100 shadow-sm" aria-label="Pergunta do agente">' +
+        '<header class="flex items-center gap-2 px-4 pt-3"><span class="badge badge-sm badge-ghost">' + e(CHIP) + '</span><span class="flex-1"></span><span class="text-xs text-muted">1 de 1</span></header>' +
+        '<p class="px-4 pt-2 pb-1 font-semibold">' + e(p.base.titulo) + "</p>" +
+        '<div class="px-2">' + ccOpcoesLinhas(p, true) + "</div>" +
+        '<footer class="flex items-center gap-2 border-t border-base-300 mt-1 px-4 py-2"><a class="btn btn-ghost btn-xs" data-ir="#/revisao">Pular por agora</a><span class="flex-1"></span><span class="text-xs text-muted hidden lg:inline">A ou B responde · C escreve abaixo</span></footer></section>';
+      var doca = '<div class="sticky bottom-0 z-10 bg-base-200 pt-2 pb-2 flex flex-col gap-2">' + cartao +
+        (p.resp ? "" : r3Compositor(p, { placeholder: "Ou escreva outra coisa ao agente…", rodape: "Claude Code · pede antes de mudar registros" })) + "</div>";
+      return B.moldura(c, "revisao", cabPergunta(p) + conversa + doca + '<div class="mt-2">' + ccNota() + "</div>", { largura: "max-w-2xl" });
+    },
+    // M: a visão do agente do Antigravity. A conversa mostra o trabalho como uma tarefa com progresso e pede a
+    // decisão num cartão; ao lado, os artefatos (a lista de tarefas e a evidência) para conferir sem ler registro.
+    m: function (c) {
+      var p = dadosPergunta(c), sem = semPergunta(c, p); if (sem) return sem;
+      var doc = docDe(p), cand = candidatos(p.s)[0], feito = !!p.resp;
+      var itens = [["Ler a " + (p.base.evidencia || "fonte") + " e achar as menções", true], ["Buscar em Pessoas quem tem esse papel", true],
+        ["Confirmar com você quem é", feito], ["Ligar a menção à pessoa certa", feito && p.resp.retomou]];
+      var lista = '<ul class="flex flex-col gap-1.5 text-sm">' + itens.map(function (t) {
+        return '<li class="flex items-start gap-2"><span class="w-4 shrink-0 ' + (t[1] ? "text-success" : "text-muted") + '" aria-hidden="true">' + (t[1] ? "✓" : "○") + '</span><span class="min-w-0 ' + (t[1] ? "text-muted line-through" : "") + '">' + e(t[0]) + "</span></li>";
+      }).join("") + "</ul>";
+      var rot = function (t, extra) { return '<div class="flex items-center gap-2"><p class="text-xs uppercase tracking-wider text-muted flex-1">' + e(t) + "</p>" + (extra || "") + "</div>"; };
+      var artefatos = '<div class="flex flex-col gap-3">' + rot("Tarefas", '<span class="text-xs text-muted">' + itens.filter(function (t) { return t[1]; }).length + " de " + itens.length + "</span>") + lista + "</div>" +
+        '<div class="flex flex-col gap-2">' + rot("Evidência", doc ? cod(p.s, doc.id) : "") +
+        (doc ? '<blockquote class="border-l-2 border-warning/60 pl-3 whitespace-pre-line text-sm break-words">' + marcar(doc.original) + '</blockquote><p class="text-xs text-muted">' + e(doc.titulo) + " · " + e(B.data(doc.data)) + "</p>" : '<p class="text-sm text-muted">O documento de origem não está mais na caixa de entrada.</p>') + "</div>" +
+        '<div class="flex flex-col gap-2">' + rot("Quem bate") + ccQuemBate(p) + "</div>";
+      var tarefa = '<section class="rounded-box border border-base-300 bg-base-100">' +
+        '<div class="flex items-start gap-3 px-4 py-3"><span class="status ' + (feito ? "status-success" : "status-warning") + ' mt-1.5 shrink-0" aria-hidden="true"></span><div class="min-w-0 flex-1"><p class="font-semibold">Descobrir quem é “o empreiteiro”</p>' +
+        '<p class="text-xs text-muted">' + (feito ? "concluída" : "2 de 4 passos · espera você") + "</p></div></div>" +
+        '<details class="group border-t border-base-300"><summary class="' + SUMARIO + ' flex items-center gap-1.5 px-4 py-2 text-xs text-muted hover:text-base-content"><span class="inline-block transition-transform group-open:rotate-90" aria-hidden="true">›</span>Progresso</summary>' +
+        '<div class="flex flex-col gap-2 px-4 pb-3">' + ccPassos(p).map(ccPasso).join("") + "</div></details></section>";
+      var fio = r3Fio(p).map(function (m) {
+        if (m.quem === "sistema") return '<p class="text-xs text-muted text-center">' + e(m.texto) + "</p>";
+        return m.quem === "voce" ? r3Voce(m.texto) : r3Prosa(m.texto);
+      }).join("");
+      var ops = p.base.opcoes || [];
+      var pedido = feito ? r3Voce(p.resp.resposta) + r3Prosa(r3Fecho(p)) + '<p class="text-sm text-muted">' + e(r3Feito(p)) + "</p>" + ccDepois(p) :
+        '<section class="rounded-box border border-primary/40 bg-base-100 p-4 flex flex-col gap-3" aria-label="O agente espera você">' +
+        '<div class="flex items-center gap-2"><span class="status status-warning" aria-hidden="true"></span><p class="text-xs uppercase tracking-wider text-muted flex-1">O agente espera você</p></div>' +
+        '<p class="font-semibold">' + e(p.base.titulo) + "</p>" +
+        '<div class="flex flex-wrap gap-2">' + ops.map(function (o, i) {
+          var r = '<span class="font-mono opacity-70">' + LETRAS[i] + "</span> " + e(o);
+          if (ehOutra(o)) return '<details class="dropdown"><summary data-cc-op="' + i + '" class="btn btn-sm">' + r + "</summary>" + ccFormOutra(p, o, "dropdown-content z-10 card card-sm bg-base-100 border border-base-300 shadow w-72 max-w-[80vw] p-3 flex flex-col gap-2") + "</details>";
+          return '<button type="button" data-cc-op="' + i + '" class="btn btn-sm"' + ccAtributos(p, o) + ">" + r + "</button>";
+        }).join("") + '<label for="rv-cc-msg" data-cc-op="' + ops.length + '" class="btn btn-sm btn-ghost"><span class="font-mono opacity-70">' + LETRAS[ops.length] + "</span> Comentar</label></div>" +
+        '<p class="text-xs text-muted">' + e(cand ? "A liga a menção a " + cand.nome + "; B cria uma pessoa nova, ligada só à " + (p.base.evidencia || "fonte") + "." : "Escolha uma resposta.") + "</p></section>";
+      var conversa = '<div class="flex flex-col gap-4 text-sm min-w-0">' + tarefa + r3Prosa(p.base.texto) + fio + pedido +
+        (feito ? "" : r3Compositor(p, { placeholder: "Comente ou pergunte ao agente…", rodape: "Planejar · Claude Code" })) + "</div>";
+      var celular = '<details class="lg:hidden rounded-box border border-base-300 bg-base-100 mb-3 group"><summary class="' + SUMARIO + ' flex items-center gap-2 px-4 py-3 text-sm"><span class="flex-1 font-medium">Artefatos · tarefas e evidência</span>' +
+        '<span class="link link-hover text-xs group-open:hidden">ver</span><span class="link link-hover text-xs hidden group-open:inline">recolher</span></summary><div class="flex flex-col gap-5 px-4 pb-4">' + artefatos + "</div></details>";
+      var lado = '<aside class="hidden lg:flex flex-col gap-5 rounded-box border border-base-300 bg-base-100 p-4 sticky top-4"><p class="font-semibold">Artefatos</p>' + artefatos + "</aside>";
+      return B.moldura(c, "revisao", cabPergunta(p) + celular + '<div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] items-start">' + conversa + lado + "</div>" + '<div class="mt-3">' + ccNota() + "</div>", { largura: "max-w-6xl" });
+    },
+    // N: "trabalhou em 2 passos" (Codex) recolhe tudo o que o agente fez numa régua; a pergunta vem numa bandeja
+    // presa em cima da caixa de texto (Cursor), com as opções em pílulas.
+    n: function (c) {
+      var p = dadosPergunta(c), sem = semPergunta(c, p); if (sem) return sem;
+      var regua = '<details class="group"><summary class="' + SUMARIO + ' flex items-center gap-2 text-xs text-muted hover:text-base-content"><span class="flex-1 border-t border-base-300"></span>' +
+        '<span>Trabalhou em ' + ccPassos(p).length + ' passos</span><span class="inline-block transition-transform group-open:rotate-90" aria-hidden="true">›</span><span class="flex-1 border-t border-base-300"></span></summary>' +
+        '<div class="flex flex-col gap-2 pt-3">' + ccPassos(p).map(ccPasso).join("") + "</div></details>";
+      var fio = r3Fio(p).map(function (m) {
+        if (m.quem === "sistema") return '<p class="text-xs text-muted text-center">' + e(m.texto) + "</p>";
+        return m.quem === "voce" ? r3Voce(m.texto) : r3Prosa(m.texto);
+      }).join("");
+      var conversa = '<div class="flex flex-col gap-5 text-sm pb-3">' + regua + r3Prosa(p.base.texto) + fio +
+        (p.resp ? r3Voce(p.resp.resposta) + '<div class="flex items-center gap-2 text-xs text-muted"><span class="flex-1 border-t border-base-300"></span><span>' + (p.resp.retomou ? "Aplicou em 1 passo" : "Guardou a resposta") + '</span><span class="flex-1 border-t border-base-300"></span></div>' +
+          r3Prosa(r3Fecho(p)) + '<p class="text-sm text-muted">' + e(r3Feito(p)) + "</p>" + ccDepois(p) : "") + "</div>";
+      var ops = p.base.opcoes || [];
+      var pilula = "btn btn-sm rounded-full btn-outline border-base-300 font-normal";
+      var bandeja = '<section class="rounded-t-box border border-b-0 border-base-300 bg-base-100 px-4 pt-3 pb-3 flex flex-col gap-2" aria-label="Pergunta do agente">' +
+        '<div class="flex items-center gap-2 text-xs text-muted"><span class="status status-warning" aria-hidden="true"></span><span class="flex-1">Pergunta · ' + e(CHIP) + '</span><a class="link link-hover" data-ir="#/revisao">Responder depois</a></div>' +
+        '<p class="font-semibold">' + e(p.base.titulo) + "</p>" +
+        '<div class="flex flex-wrap gap-2">' + ops.map(function (o, i) {
+          var r = '<span class="font-mono text-muted">' + LETRAS[i] + "</span> " + e(o);
+          if (ehOutra(o)) return '<details class="dropdown dropdown-top"><summary data-cc-op="' + i + '" class="' + pilula + '">' + r + "</summary>" + ccFormOutra(p, o, "dropdown-content z-10 card card-sm bg-base-100 border border-base-300 shadow w-72 max-w-[80vw] p-3 mb-2 flex flex-col gap-2") + "</details>";
+          return '<button type="button" data-cc-op="' + i + '" class="' + pilula + '"' + ccAtributos(p, o) + ">" + r + "</button>";
+        }).join("") + '<label for="rv-cc-msg" data-cc-op="' + ops.length + '" class="' + pilula + ' btn-ghost"><span class="font-mono text-muted">' + LETRAS[ops.length] + "</span> Outra resposta</label></div>" +
+        '<p class="text-xs text-muted">' + ops.map(function (o, i) { return LETRAS[i] + " " + e(efeitoOpcao(p, o)); }).join(" · ") + "</p></section>";
+      var doca = p.resp ? "" : '<div class="sticky bottom-0 z-10 bg-base-200 pt-2 pb-2">' + bandeja +
+        r3Compositor(p, { cls: "rounded-t-none", placeholder: "Escreva a resposta com as suas palavras…", rodape: "Claude Code · Revisão" }) + "</div>";
+      return B.moldura(c, "revisao", cabPergunta(p) + conversa + doca + '<div class="mt-2">' + ccNota() + "</div>", { largura: "max-w-2xl" });
+    }
+  };
+
   Proto.tela("pergunta", {
     titulo: "Pergunta com conversa",
     rota_exemplo: "pergunta/ASK-0001",
-    recomendada: "h",
-    rodada: 2,
-    rodada_atual: ["f", "g", "h", "i", "j"],
+    recomendada: "l",
+    rodada: 3,
+    rodada_atual: ["k", "l", "m", "n"],
     alternativas: {
       a: { nome: "Pergunta em cima, conversa embaixo", porque: "As opções logo no topo, para responder em um clique; a conversa e o “como será aplicada” ficam à mão para quando falta contexto.", render: PERG.a },
       b: { nome: "Tudo como conversa", porque: "Lê como um chat com o agente: a pergunta é a primeira mensagem e as opções viram respostas rápidas no fim.", render: PERG.b },
@@ -747,7 +925,12 @@
       g: { nome: "Conversa arejada", porque: "Mais calma: o que já foi dito recolhe numa linha, e a última fala do agente, o trecho da vistoria e as opções em cartões grandes ganham espaço.", render: PERG2.g },
       h: { nome: "Opções no lugar da caixa de texto", porque: "É como o Claude Code pergunta: as opções tomam o lugar da caixa de texto, presas embaixo, então há um só lugar para agir e a conversa acima fica limpa.", render: PERG2.h },
       i: { nome: "Conversa com a prova ao lado", porque: "A conversa à esquerda e, ao lado, o trecho com as menções marcadas e a pessoa que bate, para responder olhando a prova sem abrir nada.", render: PERG2.i },
-      j: { nome: "Conversa compacta", porque: "Para quem responde muitas perguntas: uma linha por passo com a hora ao lado, cada opção num botão e o próximo da fila logo depois de responder.", render: PERG2.j }
+      j: { nome: "Conversa compacta", porque: "Para quem responde muitas perguntas: uma linha por passo com a hora ao lado, cada opção num botão e o próximo da fila logo depois de responder.", render: PERG2.j },
+      // Rodada 3 (2026-12-15): a partir da J, cada uma seguindo uma ferramenta de verdade.
+      k: { nome: "Terminal do Claude Code", porque: "Segue o Claude Code no terminal: tudo em letra de máquina, ● para o que o agente faz e ⎿ para o resultado, e a pergunta toma o lugar do prompt com as opções em linhas.", render: PERG3.k },
+      l: { nome: "Painel do Claude Code", porque: "Segue o Claude Code no app: o agente escreve solto, a sua fala num balão à direita, o que ele fez recolhido numa linha e a pergunta num cartão preso acima da caixa de texto.", render: PERG3.l },
+      m: { nome: "Tarefa e artefatos", porque: "Segue a visão do agente do Google Antigravity: o trabalho aparece como uma tarefa com progresso, a decisão num cartão e, ao lado, a lista de passos e a evidência para conferir.", render: PERG3.m },
+      n: { nome: "Bandeja de pergunta", porque: "Junta o “trabalhou em 2 passos” do Codex, que recolhe tudo numa régua, com a bandeja de perguntas do Cursor, presa em cima da caixa de texto com as opções em pílulas.", render: PERG3.n }
     }
   });
 
@@ -1216,11 +1399,11 @@
       if (l[j]) { ev.preventDefault(); Proto.ir("#/sozinho?item=" + l[j].id + "&manter_rolagem=1"); }
       return;
     }
-    // Pergunta, rodada 2: A, B… escolhem a opção (C, onde aparece, vai para a caixa de texto). Só nas versões f–j:
-    // nas antigas, abertas por ?alt=, as letras a–e continuam do motor. As letras f–j continuam trocando a versão.
+    // Pergunta, rodadas 2 e 3: A, B… escolhem a opção (C, onde aparece, vai para a caixa de texto). Só nas versões f–n:
+    // nas antigas, abertas por ?alt=, as letras a–e continuam do motor. As letras f–n continuam trocando a versão.
     if (r.tela === "pergunta") {
       var tecla = ev.key.toLowerCase();
-      if (["f", "g", "h", "i", "j"].indexOf(document.documentElement.dataset.alternativa) < 0 || !/^[a-e]$/.test(tecla)) return;
+      if (["f", "g", "h", "i", "j", "k", "l", "m", "n"].indexOf(document.documentElement.dataset.alternativa) < 0 || !/^[a-e]$/.test(tecla)) return;
       var op = document.querySelector('[data-cc-op="' + LETRAS.indexOf(tecla.toUpperCase()) + '"]');
       if (!op) return;
       ev.preventDefault();

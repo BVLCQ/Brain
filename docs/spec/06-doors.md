@@ -65,8 +65,9 @@ stays off, and Conexões › Google gives the reason.
     - Before deleting or changing any event, the agent re-reads it and checks the mark. An unmarked event is never
       touched.
   - **ICS**: write an `.ics` file and offer it for download, with no agent and no API.
-- **Sync.** Auto-sync lists future blocks of closed tasks. Removing them waits for the owner, because nothing writes
-  the calendar unattended (D-10).
+- **Sync** (P-11, owner, 2026-12-15). Auto-sync removes, by itself, the future blocks of tasks that closed: only
+  events with Brain's mark, never a block whose time has started or passed. Each removal shows in the activity
+  drawer with an undo. This is the one unattended calendar write D-10 allows.
 - **Undo** deletes the blocks the apply created.
 
 ## 4. Exports, share and publish (J-03, K-05, E-18)

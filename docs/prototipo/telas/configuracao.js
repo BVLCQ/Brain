@@ -1201,6 +1201,20 @@
       '<label class="flex flex-wrap items-center gap-2 text-sm">Digite <span class="font-mono font-semibold">ok</span> para concordar<input class="input input-sm w-24" name="memoria.consentimento" value="' + e(c.memoria.consentimento || "") + '" oninput="WZ.campo(this)" autocomplete="off" aria-label="Digite ok para concordar"></label>' +
       (ok ? '<span class="text-xs text-success">✓ consentimento registrado (fica em Privacidade)</span>' : "") + "</div>";
   }
+  // Só a F (o dono, 2026-12-15): escolher o modo na nuvem já é o consentimento, sem "ok" digitado nem "Concordo".
+  // O que sai da máquina e para onde continua à vista, só como informação; a chave continua pedida.
+  function saiDaMaquina(s) {
+    var nv = WZ.nuvens(s); if (!nv.length) return "";
+    var para = nv.map(function (x) { return WZ.prov(s, x[0])[0] + " (" + x[1] + ")"; }).join(" e ");
+    return '<div class="alert alert-soft alert-info flex flex-col items-start gap-1"><p><span class="font-semibold">Vai sair da máquina:</span> o texto dos seus documentos, para ' + e(para) + ", com a sua chave. Custo: medidor mensal, sem teto.</p>" +
+      '<p class="text-xs">Escolher este modo já é o seu de acordo; fica registrado em Privacidade.</p></div>';
+  }
+  function qF(c, html) { return WZ.quadro(c, "memoria", html, { acao: "wz_memoria_continuar_f" }); }
+  // Continuar da F: a escolha do modo vale como consentimento; o resto (chave guardada, instalação) segue igual.
+  Proto.acao("wz_memoria_continuar_f", function (s, d) {
+    if (WZ.nuvens(s).length) WZ.cfg(s).memoria.consentimento = "ok";
+    return Proto.acoes.wz_continuar(s, d);
+  });
   function instalacao(s, estilo) {
     if (modo(s) === "nenhum") return '<p class="text-sm text-muted">Nada para instalar. Dá para ligar a memória depois em Configurações › Memória.</p>';
     var j = s.wz_jobs.memoria.estado;
@@ -1312,7 +1326,7 @@
       } },
       f: { nome: "Números no topo", porque: "O mesmo desenho de Configurações › Memória que você escolheu: quatro números dizem o que vai acontecer (modo, o que sai, custo, instalação) e embaixo vem cada bloco, com a chave na linha do provedor que precisa dela.", render: function (c) {
         var s = c.estado; if (!WZ.ext(s, "hindsight")) return semHindsight(c);
-        return q(c, numeros(s) + WZ.cartao(null, WZ.rotulo("Modo") + modoCartoes(s)) + consentimento(s) +
+        return qF(c, numeros(s) + WZ.cartao(null, WZ.rotulo("Modo") + modoCartoes(s)) + saiDaMaquina(s) +
           WZ.cartao(null, WZ.rotulo("Quem processa e a chave") + slotLinhas(s)) +
           '<div class="grid xl:grid-cols-2 gap-4 items-start">' + WZ.cartao(null, WZ.rotulo("Instalação") + instalacao(s, "lista") + '<div class="border-t border-line-soft pt-3">' + servidor(s) + "</div>") +
           WZ.cartao(null, WZ.rotulo("Bancos") + bancos(s) + '<div class="border-t border-line-soft pt-3 flex flex-col gap-1">' + WZ.rotulo("Custo do mês") + custo(s) + "</div>") + "</div>");
@@ -1618,6 +1632,14 @@
   function hier() {
     return '<div class="flex flex-wrap items-center gap-2 text-xs"><span class="badge badge-outline text-primary">Goal · objetivo grande</span><span class="text-muted">→</span><span class="badge badge-outline text-secondary">Projeto · como chegar lá</span><span class="text-muted">→</span><span class="badge badge-outline">Entregável · o que sai pronto</span></div>';
   }
+  // A mesma legenda, só com spans (cabe dentro de um <button>): a G mostra em cada um dos três cartões (o dono,
+  // 2026-12-15: "deve ficar visível em todos os cards"). No celular corre numa linha que quebra entre os passos; a partir
+  // de sm o cartão tem um terço da largura e a legenda não cabe numa linha, então desce um passo por linha.
+  function hierLinha() {
+    function pe(seta, t, d, cls) { return '<span class="whitespace-nowrap">' + (seta ? '<span aria-hidden="true">→ </span>' : "") + '<span class="font-semibold ' + cls + '">' + e(t) + "</span> · " + e(d) + "</span>"; }
+    return '<span class="flex flex-wrap sm:flex-col gap-x-1.5 gap-y-0.5 text-2xs text-muted border-t border-base-300 pt-2 mt-1 w-full">' +
+      pe(false, "Goal", "objetivo grande", "text-primary") + pe(true, "Projeto", "como chegar lá", "text-secondary") + pe(true, "Entregável", "o que sai pronto", "text-base-content") + "</span>";
+  }
   function rot(t, cls) { return '<span class="w-20 shrink-0 text-2xs font-bold uppercase tracking-wider ' + cls + '">' + e(t) + "</span>"; }
   function inp(nome, valor, ph, rotulo) { return '<input class="input input-sm flex-1 min-w-0" name="' + e(nome) + '" value="' + e(valor || "") + '" placeholder="' + e(ph) + '" aria-label="' + e(rotulo) + '" oninput="WZ.campo(this)">'; }
   function dia(nome, valor, rotulo) { return '<input class="input input-sm flex-1 min-w-0 ml-22 sm:ml-0 sm:flex-none sm:w-40" type="date" name="' + e(nome) + '" value="' + e(valor || "") + '" aria-label="' + e(rotulo) + '" title="' + e(rotulo) + '" oninput="WZ.campo(this)">'; }
@@ -1748,7 +1770,7 @@
         var CART = [["desc", "Descrever", "Conte com as suas palavras o que quer alcançar; a IA monta a árvore."], ["arq", "Subir um arquivo", "Um plano, OKRs ou apresentação; a IA lê e monta a árvore."], ["mao", "Fazer à mão", "Você monta goal, projeto e entregável, linha por linha."]];
         var cartoes = '<div class="grid sm:grid-cols-3 gap-3">' + CART.map(function (k) {
           var on = a === k[0];
-          return '<button type="button" class="flex flex-col items-start gap-1 rounded-box border-2 bg-base-100 p-4 text-left cursor-pointer hover:bg-base-200 ' + (on ? "border-primary" : "border-base-300") + '" aria-pressed="' + on + '" onclick="WZ.planAba(\'' + k[0] + '\')"><span class="font-semibold">' + e(k[1]) + (on ? " ✓" : "") + '</span><span class="text-sm text-muted">' + e(k[2]) + "</span></button>";
+          return '<button type="button" class="flex flex-col items-start gap-1 rounded-box border-2 bg-base-100 p-4 text-left cursor-pointer hover:bg-base-200 ' + (on ? "border-primary" : "border-base-300") + '" aria-pressed="' + on + '" onclick="WZ.planAba(\'' + k[0] + '\')"><span class="font-semibold">' + e(k[1]) + (on ? " ✓" : "") + '</span><span class="text-sm text-muted flex-1">' + e(k[2]) + "</span>" + hierLinha() + "</button>";
         }).join("") + "</div>";
         var corpo;
         if (revisandoIA(s)) corpo = WZ.cartao("O rascunho da IA", '<p class="text-sm">' + e(P(s).resumo || "") + "</p>" + previa(s, false) +

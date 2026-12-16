@@ -118,10 +118,12 @@ The **failure causes** each have a plain message and an action:
   presence (class 3/4; `unattended` and un-relayed `agent` are refused). Remote `base_url` values require `https`
   (`http` only on loopback or private local networks). Switching a slot's provider or changing its host clears the
   previous vendor's credential so old keys are never sent to a new endpoint.
-- **Typed consent** (H-06). Turning on a cloud slot shows what leaves and to whom, and requires literal `"ok"`
-  verified **before** persisting any provider or mode change (never any truthy string, and never partial writes on
-  refusal). Full mode also verifies the active LLM slot's own `Credential` (never an embedding/reranker/decider key).
-  The consent is stored and listed on Privacidade with the egress register.
+- **Choosing is the consent** (H-06 as amended by P-10, owner, 2026-12-15: "Não precisamos da confirmação 'ok' para
+  full"). Turning on a cloud slot (LLM, embeddings, reranker) shows, as information, what leaves and to whom; the
+  choice itself is the consent, with no typed `"ok"`. Nothing persists on a refused or failed save (no partial
+  writes). Full mode still verifies the active LLM slot's own `Credential` (never an embedding/reranker/decider key).
+  The choice is recorded and listed on Privacidade with the egress register. The hosted decider below keeps its typed
+  consent (P-10 covers the memory mode's slots only).
 - **Keys** are `Credential` rows ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)). They reach the container
   only as the exact `HINDSIGHT_API_*` slot variables described there, never via CLI flags.
 

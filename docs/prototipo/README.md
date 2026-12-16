@@ -154,6 +154,12 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | 2026-12-15 | `wz-memoria` | — | "Não gostei de nenhuma opção. Quero que você pense da mesma forma que fez na configuração (pós wizard)" — new round (rodada 2), with the memory key (P-09) | #110 |
 | 2026-12-15 | `wz-chaves` | — | "A chave precisa ficar junto à config de memória, que usa o HindSight. Não faz sentido estar em etapa separada, use o mesmo padrão da config pós wizard." — merged into wz-memoria (P-09) | #110 |
 | 2026-12-15 | `wz-plan` | (D) | "Observe como o Brain 2 faz: Pode descrever, subir um arquivo com AI ou fazer à mão. quero trazer exatamente esse formato. Crie variações dos 3. O fazer à mão do Brain 2 está muito legal!" — new round (rodada 2), modelled on Brain 2 | #110 |
+| 2026-12-15 | `planejamento` | F (round 2) | "Tarefas de PROJ-1.3 vira 'Entregável + código'" — exact change applied to F | #41, #57, #94 |
+| 2026-12-15 | `relatorios` | E (round 2) | "Em 'Gerar relatório', pode filtrar o tipo. Se for tipo <> de pessoa, traga um seletor. Se for uma pessoa, traga uma caixa de texto pesquisável que vai auto-preenchendo ao digitar. Podemos ter >100 pessoas mapeadas no Brain" — exact change applied to E | #101, #100 |
+| 2026-12-15 | `wz-memoria` | F (round 2) | "Não precisamos da confirmação 'ok' para full." — ruling P-10, applied to F | #110 |
+| 2026-12-15 | `cfg-memoria` | C | "Não precisamos da confirmação 'ok' para full." — ruling P-10, applied to C | #89, #88, #83 |
+| 2026-12-15 | `wz-plan` | G (round 2) | "'Goal · objetivo grande → Projeto · como chegar lá → Entregável · o que sai pronto' deve ficar visível em todos os cards." — exact change applied to G | #110 |
+| 2026-12-15 | `pergunta` | (J, round 2) | "A versão J é a que mais se parece com uma conversa no Claude Code. Mas ainda não está como eu quero. Veja outras soluções como Claude Code, Antigravity," (the note was cut there) — round 3: k–n, recommended L | #40, #56, #74 |
 
 A version in brackets was the owner's provisional letter on a screen that got a new round (or, for `portoes`, an
 explanation first); the screen's pick comes from the new round.

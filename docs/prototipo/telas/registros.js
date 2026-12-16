@@ -1038,6 +1038,9 @@
   function relPorId(s, id) { return rels(s).find(function (r) { return r.id === id; }); }
   function modeloRel(id) {
     if (id === "semana") return { tipo: "Semana", assunto: null };
+    // "semana-<n>": a semana de n semanas atrás (só a E oferece; a "semana" sem número é a desta semana).
+    var w = String(id).match(/^semana-(\d+)$/);
+    if (w) return { tipo: "Semana", assunto: null, semana: segunda(0) - 7 * Number(w[1]) };
     if (id === "retrato") return { tipo: "Retrato do painel", assunto: null };
     var m = String(id).match(/^(recap|projeto|pessoa)-(.+)$/);
     if (!m) return null;
@@ -1046,13 +1049,13 @@
   function nomeRel(s, r) {
     if (r.tipo === "Recap") return "Recap de " + r.assunto;
     if (r.tipo === "Projeto") { var p = (s.projetos || []).find(function (x) { return x.id === r.assunto; }); return "Projeto " + r.assunto + (p ? " · " + p.titulo : ""); }
-    if (r.tipo === "Pessoa") return "Pessoa · " + B.pessoa(r.assunto);
-    if (r.tipo === "Semana") return "Semana de " + B.curta(segunda(r.ultima == null ? 0 : r.ultima));
+    if (r.tipo === "Pessoa") return "Pessoa · " + nomePessoaRel(s, r.assunto);
+    if (r.tipo === "Semana") return "Semana de " + B.curta(r.semana != null ? r.semana : segunda(r.ultima == null ? 0 : r.ultima));
     return r.tipo;
   }
   function assuntoHtml(s, r) {
     if (r.tipo === "Projeto") return B.chip(r.assunto);
-    if (r.tipo === "Pessoa") return pessoaLink(r.assunto);
+    if (r.tipo === "Pessoa") return pessoaMapeada(r.assunto) ? e(nomePessoaRel(s, r.assunto)) : pessoaLink(r.assunto);
     if (r.tipo === "Recap") return e(r.assunto);
     return '<span class="text-muted">—</span>';
   }
@@ -1064,10 +1067,13 @@
     var narrativa = null, secoes = [];
     var abertas = (s.tarefas || []).filter(function (t) { return t.lista === "minhas" && t.coluna !== "feita"; });
     if (r.tipo === "Semana") {
-      narrativa = "Semana da galeria: o ponto novo mudou de endereço e o cardápio ficou para a semana que vem, à espera das receitas da Marina-demo.";
-      secoes.push({ h: "Decisões", l: linhas((s.decisoes || []).filter(function (d) { return d.data >= -7 && !subst(d); }), function (d) { return [d.id, d.titulo, B.data(d.data)]; }) });
-      secoes.push({ h: "Conquistas", l: linhas((s.conquistas || []).filter(function (w) { return w.data >= -7; }), function (w) { return [w.id, w.titulo, w.resultado]; }) });
-      secoes.push({ h: "Concluídas", l: linhas((s.tarefas || []).filter(function (t) { return t.coluna === "feita" && t.fechada != null && t.fechada >= -7; }), function (t) { return [t.id, t.titulo, B.data(t.fechada)]; }) });
+      // Uma semana passada (r.semana, só da E) lê os dias dela; a de sempre lê os últimos 7 dias.
+      var ini = r.semana != null ? r.semana : -7, fim = r.semana != null ? r.semana + 6 : 0;
+      function naSemana(n) { return n != null && n >= ini && n <= fim; }
+      narrativa = r.semana != null && r.semana < segunda(0) ? null : "Semana da galeria: o ponto novo mudou de endereço e o cardápio ficou para a semana que vem, à espera das receitas da Marina-demo.";
+      secoes.push({ h: "Decisões", l: linhas((s.decisoes || []).filter(function (d) { return naSemana(d.data) && !subst(d); }), function (d) { return [d.id, d.titulo, B.data(d.data)]; }) });
+      secoes.push({ h: "Conquistas", l: linhas((s.conquistas || []).filter(function (w) { return naSemana(w.data); }), function (w) { return [w.id, w.titulo, w.resultado]; }) });
+      secoes.push({ h: "Concluídas", l: linhas((s.tarefas || []).filter(function (t) { return t.coluna === "feita" && naSemana(t.fechada); }), function (t) { return [t.id, t.titulo, B.data(t.fechada)]; }) });
       secoes.push({ h: "Atrasadas e devidas", l: linhas((s.tarefas || []).filter(function (t) { return t.coluna !== "feita" && t.prazo != null && t.prazo < 0; }), function (t) { return [t.id, t.titulo, t.quem ? B.pessoa(t.quem) + " deve" : B.relativo(t.prazo)]; }) });
     } else if (r.tipo === "Recap") {
       narrativa = "O mês em que o segundo ponto deixou de ser ideia: projeto executivo aprovado, forno a lenha decidido e o manual de rotinas publicado.";
@@ -1124,6 +1130,92 @@
     return '<form class="flex flex-col gap-1" data-acao="rg_rel_gerar">' + campo("Relatório", '<select class="select w-full" name="id">' + opcoesGerar(s) + "</select>", "Gerado dos dados agora; o texto da semana e do recap vem do agente.") +
       '<div class="flex gap-2 mt-2"><button class="btn btn-primary btn-sm">Gerar</button>' + (cancelar || "") + "</div></form>";
   }
+  // ---- E (escolhida pelo dono, 2026-12-15): "Em 'Gerar relatório', pode filtrar o tipo. Se for tipo <> de pessoa, traga
+  // um seletor. Se for uma pessoa, traga uma caixa de texto pesquisável que vai auto-preenchendo ao digitar. Podemos ter
+  // >100 pessoas mapeadas no Brain". As pessoas mapeadas além dos 4 contatos da demo ficam só aqui (papéis da padaria
+  // com número, nunca nomes de gente), para não encher Pessoas, Ir para… e os filtros das outras telas.
+  var PAPEIS_MAPEADOS = [["Fornecedor de farinha", "fornecedor"], ["Fornecedora de laticínios", "fornecedora"], ["Produtor de ovos", "produtor local"],
+    ["Produtora de frutas", "produtora local"], ["Entregador", "entrega"], ["Cliente de encomendas", "cliente"], ["Atendente do balcão", "equipe"],
+    ["Padeiro do turno da noite", "equipe"], ["Confeiteira auxiliar", "equipe"], ["Técnico do forno", "manutenção"],
+    ["Representante de embalagens", "fornecedor"], ["Freguês fiel", "cliente"]];
+  var MAPEADAS = [];
+  PAPEIS_MAPEADOS.forEach(function (p, i) { for (var n = 1; n <= 9; n++) MAPEADAS.push({ id: "mapeada-" + (i * 9 + n), nome: p[0] + " " + n, papel: p[1] }); });
+  function pessoaMapeada(id) { return MAPEADAS.find(function (x) { return x.id === id; }) || null; }
+  function nomePessoaRel(s, id) { var m = pessoaMapeada(id); return m ? m.nome : B.pessoa(id); }
+  function pessoasRel(s) { return (s.contatos || []).map(function (p) { return { id: p.id, nome: p.nome, papel: p.papel }; }).concat(MAPEADAS); }
+  var TIPOS_E = [["semana", "Semana"], ["recap", "Recap do mês"], ["projeto", "Projeto"], ["pessoa", "Pessoa"], ["retrato", "Retrato do painel"]];
+  function formGerarE(s) {
+    var seg = segunda(0), mesAtual = MESES[HOJE.getMonth()], mesAnt = MESES[(HOJE.getMonth() + 11) % 12], pessoas = pessoasRel(s);
+    window.RgRel.lista = pessoas;
+    function sel(nome, ops) { return '<select class="select w-full" name="id" aria-label="' + e(nome) + '"' + ">" + ops.map(function (o) { return '<option value="' + e(o[0]) + '">' + e(o[1]) + "</option>"; }).join("") + "</select>"; }
+    function grupo(tipo, html, on) { return '<div data-rg-tipo="' + tipo + '"' + (on ? "" : ' class="hidden"') + ">" + (on ? html : html.replace(/<(select|input)\b/g, "<$1 disabled")) + "</div>"; }
+    var semanas = [0, 1, 2, 3].map(function (n) { return [n ? "semana-" + n : "semana", rotuloSemana(seg - 7 * n) + (n ? "" : " (até hoje)")]; });
+    var grupos =
+      grupo("semana", campo("Qual semana", sel("Qual semana", semanas)), true) +
+      grupo("recap", campo("Qual mês", sel("Qual mês", [["recap-" + mesAtual, mesAtual + " (até hoje)"], ["recap-" + mesAnt, mesAnt]]))) +
+      grupo("projeto", campo("Qual projeto", sel("Qual projeto", (s.projetos || []).map(function (p) { return ["projeto-" + p.id, p.id + " · " + p.titulo]; })))) +
+      grupo("pessoa", campo("Qual pessoa", '<div class="relative" data-rg-combo><input class="input w-full" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rg-pessoas-lista" autocomplete="off" spellcheck="false"' +
+        ' placeholder="Digite parte do nome ou do papel" aria-label="Qual pessoa" oninput="RgRel.buscar(this)" onfocus="RgRel.buscar(this)" onkeydown="RgRel.tecla(event, this)" onblur="RgRel.fechar(this)">' +
+        '<input type="hidden" name="id" value="pessoa-"><ul id="rg-pessoas-lista" role="listbox" aria-label="Pessoas" class="hidden absolute left-0 right-0 z-20 mt-1 menu w-full flex-nowrap bg-base-100 border border-base-300 rounded-box shadow max-h-72 overflow-y-auto"></ul></div>',
+        pessoas.length + " pessoas mapeadas no Brain. ↑ ↓ para mover, Enter ou clique para escolher.")) +
+      grupo("retrato", '<input type="hidden" name="id" value="retrato"><p class="text-sm text-muted py-2">O retrato não tem assunto: é o painel inteiro como está agora.</p>');
+    return '<form class="flex flex-col gap-1" data-acao="rg_rel_gerar" data-por-semana="1">' +
+      campo("Tipo", '<select class="select w-full" aria-label="Tipo de relatório" onchange="RgRel.tipo(this)">' + TIPOS_E.map(function (t) { return '<option value="' + t[0] + '">' + e(t[1]) + "</option>"; }).join("") + "</select>") +
+      grupos + '<p class="text-xs text-muted">Gerado dos dados agora; o texto da semana e do recap vem do agente.</p>' +
+      '<div class="flex gap-2 mt-2"><button class="btn btn-primary btn-sm">Gerar</button></div></form>';
+  }
+  // O tipo troca o campo de baixo sem redesenhar a tela; a caixa de pessoa filtra a lista a cada tecla.
+  var MAX_SUGESTOES = 8;
+  window.RgRel = {
+    lista: [],
+    norm: function (t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); },
+    tipo: function (sel) {
+      sel.form.querySelectorAll("[data-rg-tipo]").forEach(function (g) {
+        var on = g.dataset.rgTipo === sel.value; g.classList.toggle("hidden", !on);
+        g.querySelectorAll("input, select").forEach(function (x) { x.disabled = !on; });
+      });
+      if (sel.value === "pessoa") { var i = sel.form.querySelector("[role=combobox]"); if (i) i.focus(); }
+    },
+    partes: function (inp) { var box = inp.closest("[data-rg-combo]"); return { ul: box.querySelector("[role=listbox]"), hid: box.querySelector("input[type=hidden]") }; },
+    buscar: function (inp) {
+      var x = RgRel.partes(inp), q = RgRel.norm(inp.value.trim());
+      if (inp.value !== inp.dataset.nome) x.hid.value = "pessoa-";
+      var achadas = RgRel.lista.filter(function (p) { return !q || RgRel.norm(p.nome + " " + p.papel).indexOf(q) >= 0; });
+      var mostrar = achadas.slice(0, MAX_SUGESTOES);
+      inp.dataset.ativo = mostrar.length ? "0" : "-1";
+      x.ul.innerHTML = mostrar.length ? mostrar.map(function (p, i) {
+        return '<li role="option" id="rg-op-' + i + '" data-id="' + e(p.id) + '" data-nome="' + e(p.nome) + '" aria-selected="' + (i === 0) + '" onmousedown="RgRel.clicar(event, this)">' +
+          '<a class="flex flex-wrap items-baseline gap-x-2' + (i === 0 ? " menu-active" : "") + '"><span>' + e(p.nome) + '</span><span class="text-xs opacity-70">' + e(p.papel) + "</span></a></li>";
+      }).join("") + (achadas.length > mostrar.length ? '<li class="menu-title text-xs font-normal">Mais ' + (achadas.length - mostrar.length) + ": continue digitando para afinar</li>" : "") :
+        '<li class="px-3 py-2 text-sm text-muted">Nenhuma pessoa com “' + e(inp.value.trim()) + "”</li>";
+      x.ul.classList.remove("hidden"); inp.setAttribute("aria-expanded", "true");
+      if (mostrar.length) inp.setAttribute("aria-activedescendant", "rg-op-0"); else inp.removeAttribute("aria-activedescendant");
+    },
+    mover: function (inp, passo) {
+      var ops = RgRel.partes(inp).ul.querySelectorAll("[role=option]"); if (!ops.length) return;
+      var i = Math.max(0, Math.min(ops.length - 1, Number(inp.dataset.ativo || 0) + passo));
+      ops.forEach(function (li, k) { li.setAttribute("aria-selected", String(k === i)); li.firstChild.classList.toggle("menu-active", k === i); });
+      inp.dataset.ativo = String(i); inp.setAttribute("aria-activedescendant", ops[i].id); ops[i].scrollIntoView({ block: "nearest" });
+    },
+    escolher: function (inp, li) {
+      var x = RgRel.partes(inp);
+      inp.value = li.dataset.nome; inp.dataset.nome = li.dataset.nome; x.hid.value = "pessoa-" + li.dataset.id;
+      RgRel.esconder(inp);
+    },
+    esconder: function (inp) { RgRel.partes(inp).ul.classList.add("hidden"); inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); },
+    clicar: function (ev, li) { ev.preventDefault(); var inp = li.closest("[data-rg-combo]").querySelector("[role=combobox]"); RgRel.escolher(inp, li); },
+    tecla: function (ev, inp) {
+      var aberta = !RgRel.partes(inp).ul.classList.contains("hidden");
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); if (!aberta) RgRel.buscar(inp); else RgRel.mover(inp, ev.key === "ArrowDown" ? 1 : -1); return; }
+      if (ev.key === "Escape" && aberta) { ev.preventDefault(); RgRel.esconder(inp); return; }
+      if (ev.key === "Enter" && aberta) {
+        ev.preventDefault();
+        var ops = RgRel.partes(inp).ul.querySelectorAll("[role=option]"), i = Number(inp.dataset.ativo || -1);
+        if (ops[i]) RgRel.escolher(inp, ops[i]);
+      }
+    },
+    fechar: function (inp) { setTimeout(function () { RgRel.esconder(inp); }, 120); }
+  };
   function botaoGerarDialogo() { return '<button class="btn btn-primary btn-sm" ' + abre("rg-dlg-gerar") + ">Gerar relatório " + B.kbd("n") + "</button>"; }
   function dlgGerar(s) { return dialogo("rg-dlg-gerar", "Gerar relatório", formGerar(s, fechaDialogo())); }
   function subRel() { return "Gerados dos dados; narrativas escritas pelo agente. Markdown ou HTML, na pasta local ou no Drive."; }
@@ -1140,7 +1232,21 @@
 
   Proto.acao("rg_rel_gerar", function (s, d) {
     var lista = s.rg_relatorios = s.rg_relatorios || [], r = lista.find(function (x) { return x.id === d.id; });
-    if (!r) { var m = modeloRel(d.id); if (!m) return { aviso: "Escolha um relatório", tipo: "erro" }; r = { id: d.id, tipo: m.tipo, assunto: m.assunto, destinos: ["pasta local"], formato: "html" }; lista.push(r); }
+    if (d.id === "pessoa-") return { aviso: "Escolha uma pessoa da lista: digite parte do nome ou do papel", tipo: "erro" };
+    // Do formulário da E (data-por-semana): a semana escolhida é a que vale. Se já há um relatório dessa mesma semana,
+    // ele é gerado de novo (o novo substitui o anterior); senão nasce um com id livre. Nunca dois com a mesma segunda.
+    if (d.porSemana && /^semana(-\d+)?$/.test(d.id || "")) {
+      var alvo = modeloRel(d.id).semana; if (alvo == null) alvo = segunda(0);
+      r = lista.find(function (x) { return x.tipo === "Semana" && (x.semana != null ? x.semana : segunda(x.ultima == null ? 0 : x.ultima)) === alvo; }) || null;
+      if (!r) {
+        var nid = d.id, k = 0;
+        if (relPorId(s, nid)) nid = "semana-" + Math.round((segunda(0) - alvo) / 7);
+        while (relPorId(s, nid)) nid = "semana-" + Math.round((segunda(0) - alvo) / 7) + "-" + (++k);
+        r = { id: nid, tipo: "Semana", assunto: null, destinos: ["pasta local"], formato: "html" }; lista.push(r);
+      }
+      r.semana = alvo;
+    }
+    if (!r) { var m = modeloRel(d.id); if (!m) return { aviso: "Escolha um relatório", tipo: "erro" }; r = { id: d.id, tipo: m.tipo, assunto: m.assunto, destinos: ["pasta local"], formato: "html" }; if (m.semana != null) r.semana = m.semana; lista.push(r); }
     r.ultima = 0; r.hora = "agora";
     if (!r.destinos || !r.destinos.length) r.destinos = ["pasta local"];
     anotar(s, "você", "Gerou o relatório " + nomeRel(s, r), "números do modelo · texto do agente · pasta local", "relatorios");
@@ -1243,7 +1349,7 @@
         var s = c.estado;
         var cab = B.cabecalho("Relatórios", subRel());
         // fieldset tem largura mínima = a da opção mais longa do select; no celular isso vazava a página.
-        var gerar = card(titulo2("Gerar relatório") + '<div class="[&_fieldset]:min-w-0 [&_fieldset]:grid-cols-1 [&_select]:min-w-0 [&_.label]:whitespace-normal">' + formGerar(s, "") + "</div>");
+        var gerar = card(titulo2("Gerar relatório") + '<div class="[&_fieldset]:min-w-0 [&_fieldset]:grid-cols-1 [&_select]:min-w-0 [&_.label]:whitespace-normal">' + formGerarE(s) + "</div>");
         if (primeiraVez(c) || !rels(s).length) return B.moldura(c, "relatorios", cab + '<div class="flex flex-col gap-4 max-w-2xl">' + gerar + vazioRel(c, "") + "</div>");
         var aberto = c.params[0] || null, sel = aberto ? relPorId(s, aberto) : null;
         var feitos = rels(s).filter(function (r) { return r.ultima != null; }).sort(function (a, b) { return b.ultima - a.ultima; }), nunca = rels(s).filter(function (r) { return r.ultima == null; });

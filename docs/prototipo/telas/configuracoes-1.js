@@ -930,25 +930,30 @@
   };
   function dinheiro(n) { return "US$ " + Number(n || 0).toFixed(2).replace(".", ","); }
   function nuvem(m) { return m.slots.filter(function (x) { return x.onde === "nuvem"; }); }
-  function modosHtml(m) {
-    var ms = [["nenhum", "Nenhum", "nada sai · /ask usa busca, documento e original"], ["embed", "Embed", "nada sai com embeddings locais (LM Studio, bge-m3)"], ["completo", "Completo", "o texto vai ao LLM com a sua chave · pede “ok” digitado"]];
+  // opts.semOk (só a C, regra do dono de 2026-12-15): escolher o modo na nuvem já é o consentimento. Nada de "ok"
+  // digitado; o que sai e para onde continua à vista, como informação, e a chave continua pedida.
+  function modosHtml(m, opts) {
+    var semOk = !!(opts && opts.semOk);
+    var ms = [["nenhum", "Nenhum", "nada sai · /ask usa busca, documento e original"], ["embed", "Embed", "nada sai com embeddings locais (LM Studio, bge-m3)"], ["completo", "Completo", semOk ? "o texto vai ao LLM escolhido, com a sua chave" : "o texto vai ao LLM com a sua chave · pede “ok” digitado"]];
     return '<div class="c1-modos flex flex-col gap-3"><div class="grid sm:grid-cols-3 gap-3">' + ms.map(function (x) {
       var on = m.modo === x[0];
       return '<div class="rounded-box border-2 p-3 flex flex-col gap-1 ' + (on ? "border-primary" : "border-base-300") + '"><p class="font-semibold">' + e(x[1]) + (on ? ' <span class="badge badge-sm badge-primary">atual</span>' : "") + '</p><p class="text-sm text-muted flex-1">' + e(x[2]) + "</p>" +
         (on ? "" : x[0] === "completo" ? '<button class="btn btn-sm" onclick="this.closest(\'.c1-modos\').querySelector(\'.c1-completo\').classList.remove(\'hidden\')">Escolher…</button>' : '<button class="btn btn-sm" data-acao="c1_mem_modo" data-modo="' + x[0] + '">Usar ' + e(x[1]) + "</button>") + "</div>";
     }).join("") + "</div>" +
-      '<form class="c1-completo hidden rounded-box border border-warning/60 bg-base-200 p-3 flex flex-col gap-2" data-acao="c1_mem_completo"><p class="font-medium">Modo completo: o que sai e para onde</p><p class="text-sm">O texto dos seus registros vai ao provedor de LLM escolhido, com a sua chave. O custo do mês aparece aqui, sem teto.</p>' +
-      '<div class="grid sm:grid-cols-3 gap-2"><select class="select select-sm w-full" name="provedor" aria-label="Provedor do LLM">' + PROV.llm.slice(1).map(function (p) { return "<option>" + e(p[0]) + "</option>"; }).join("") + '</select><input class="input input-sm w-full" type="password" name="chave" placeholder="Chave do provedor (não precisa no LM Studio)" aria-label="Chave"><input class="input input-sm w-full" name="ok" placeholder="Digite ok para concordar" aria-label="Consentimento"></div>' +
+      '<form class="c1-completo hidden rounded-box border border-warning/60 bg-base-200 p-3 flex flex-col gap-2" data-acao="c1_mem_completo"' + (semOk ? ' data-sem-ok="1"' : "") + '><p class="font-medium">Modo completo: o que sai e para onde</p><p class="text-sm">O texto dos seus registros vai ao provedor de LLM escolhido, com a sua chave. O custo do mês aparece aqui, sem teto.</p>' +
+      (semOk ? '<p class="text-xs text-muted">Escolher um provedor na nuvem já é o seu de acordo com o envio; fica registrado em Privacidade.</p>' : "") +
+      '<div class="grid ' + (semOk ? "sm:grid-cols-2" : "sm:grid-cols-3") + ' gap-2"><select class="select select-sm w-full" name="provedor" aria-label="Provedor do LLM">' + PROV.llm.slice(1).map(function (p) { return "<option>" + e(p[0]) + "</option>"; }).join("") + '</select><input class="input input-sm w-full" type="password" name="chave" placeholder="Chave do provedor (não precisa no LM Studio)" aria-label="Chave">' + (semOk ? "" : '<input class="input input-sm w-full" name="ok" placeholder="Digite ok para concordar" aria-label="Consentimento">') + "</div>" +
       '<div class="flex gap-2"><button class="btn btn-sm btn-warning">Ligar o modo completo</button><button type="button" class="btn btn-ghost btn-sm" onclick="this.closest(\'form\').classList.add(\'hidden\')">Cancelar</button></div></form></div>';
   }
-  function slotsHtml(m) {
+  function slotsHtml(m, opts) {
+    var semOk = !!(opts && opts.semOk);
     return '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Slot</th><th>Provedor</th><th>Modelo</th><th>Onde</th><th>Chave</th><th></th></tr></thead><tbody>' + m.slots.map(function (x) {
       var opts = PROV[x.id].map(function (p) { return '<option value="' + e(p[0]) + '"' + (p[0] === x.provedor ? " selected" : "") + ">" + e(p[0] || "nenhum") + (p[2] === "nuvem" ? " (nuvem)" : p[2] === "local" ? " (nesta máquina)" : "") + "</option>"; }).join("");
       return '<tr><td class="font-medium">' + e(x.nome) + "</td><td>" + e(x.provedor || "—") + '</td><td class="text-muted">' + e(x.modelo || "—") + "</td><td>" + (x.onde === "nuvem" ? '<span class="badge badge-sm badge-warning badge-soft">nuvem</span>' : x.onde ? "nesta máquina" : "—") + "</td><td>" + (x.chave ? "guardada" : x.onde === "nuvem" ? "ausente" : "—") + "</td>" +
         '<td><div class="flex gap-1 justify-end">' + (x.provedor ? '<button class="btn btn-ghost btn-xs" data-acao="c1_mem_testar_slot" data-slot="' + x.id + '"' + (rodando("slot-" + x.id) ? " disabled" : "") + ">Testar</button>" : "") +
-        '<details class="dropdown dropdown-end"><summary class="btn btn-ghost btn-xs">Trocar</summary><form class="dropdown-content z-10 card card-sm bg-base-100 border border-base-300 shadow w-72 p-3 flex flex-col gap-2" data-acao="c1_mem_slot" data-slot="' + x.id + '">' +
-        '<select class="select select-sm w-full" name="provedor" aria-label="Provedor">' + opts + '</select><input class="input input-sm w-full" type="password" name="chave" placeholder="Chave (só para nuvem)" aria-label="Chave"><input class="input input-sm w-full" name="ok" placeholder="Para nuvem, digite ok" aria-label="Consentimento">' +
-        '<p class="text-xs text-muted">Trocar o host apaga a chave anterior.</p><button class="btn btn-sm btn-primary">Trocar</button></form></details></div></td></tr>';
+        '<details class="dropdown dropdown-end"><summary class="btn btn-ghost btn-xs">Trocar</summary><form class="dropdown-content z-10 card card-sm bg-base-100 border border-base-300 shadow w-72 p-3 flex flex-col gap-2" data-acao="c1_mem_slot" data-slot="' + x.id + '"' + (semOk ? ' data-sem-ok="1"' : "") + ">" +
+        '<select class="select select-sm w-full" name="provedor" aria-label="Provedor">' + opts + '</select><input class="input input-sm w-full" type="password" name="chave" placeholder="Chave (só para nuvem)" aria-label="Chave">' + (semOk ? "" : '<input class="input input-sm w-full" name="ok" placeholder="Para nuvem, digite ok" aria-label="Consentimento">') +
+        '<p class="text-xs text-muted">Trocar o host apaga a chave anterior.' + (semOk ? " Na nuvem, o texto vai para esse provedor com a sua chave; escolher é o seu de acordo (fica em Privacidade)." : "") + '</p><button class="btn btn-sm btn-primary">Trocar</button></form></details></div></td></tr>';
     }).join("") + "</tbody></table></div>" + m.slots.map(function (x) { return jobHtml("slot-" + x.id); }).join("") +
       '<p class="text-xs text-muted">Embeddings no LM Studio com bge-m3, que entende português, inglês e espanhol (Q-03). Decisor local em MLX neste Mac com Apple Silicon; sem decisor, duplicadas viram proposta para você.</p>';
   }
@@ -1011,14 +1016,15 @@
     estado.atividade.push({ hora: "agora", quem: "você", o_que: "Mudou o modo da memória", detalhe: "agora: " + d.modo });
     return { aviso: d.modo === "nenhum" ? "Memória no modo nenhum: o /ask usa busca, documento e original" : "Memória no modo embed: nada sai desta máquina" };
   });
-  function consentir(d, onde) { return onde !== "nuvem" || String(d.ok || "").trim() === "ok"; }
+  // d.semOk vem da versão C (data-sem-ok): ali escolher o provedor na nuvem já é o consentimento.
+  function consentir(d, onde) { return onde !== "nuvem" || !!d.semOk || String(d.ok || "").trim() === "ok"; }
   Proto.acao("c1_mem_completo", function (estado, d) {
     var m = R(estado).memoria, p = PROV.llm.find(function (x) { return x[0] === d.provedor; }); if (!p) return { aviso: "Escolha o provedor do LLM", tipo: "erro" };
     if (p[2] === "nuvem" && !String(d.chave || "").trim()) return { aviso: "O " + p[0] + " precisa da sua chave", tipo: "erro" };
-    if (String(d.ok || "").trim() !== "ok") return { aviso: "Nada foi gravado: digite ok para concordar", tipo: "erro" };
+    if (!d.semOk && String(d.ok || "").trim() !== "ok") return { aviso: "Nada foi gravado: digite ok para concordar", tipo: "erro" };
     var llm = m.slots.find(function (x) { return x.id === "llm"; }); llm.provedor = p[0]; llm.modelo = p[1]; llm.onde = p[2]; llm.chave = p[2] === "nuvem";
     m.modo = "completo"; if (p[2] === "nuvem") m.consentimento = { quando: "agora", para: p[0] };
-    estado.atividade.push({ hora: "agora", quem: "você", o_que: "Ligou o modo completo da memória", detalhe: p[0] + (p[2] === "nuvem" ? " · consentimento “ok” guardado em Privacidade" : " · nesta máquina") });
+    estado.atividade.push({ hora: "agora", quem: "você", o_que: "Ligou o modo completo da memória", detalhe: p[0] + (p[2] === "nuvem" ? (d.semOk ? " · a escolha do modo ficou como consentimento em Privacidade" : " · consentimento “ok” guardado em Privacidade") : " · nesta máquina") });
     return { aviso: "Modo completo ligado com " + p[0] + (p[2] === "nuvem" ? " · o consentimento fica em Privacidade" : "") };
   });
   Proto.acao("c1_mem_slot", function (estado, d) {
@@ -1087,7 +1093,7 @@
         return memoria(c, function (s, m) {
           var st = [["Modo", m.modo, "#/cfg-memoria?alt=c"], ["Documentos", String(m.bancos[0].docs + m.bancos[1].docs), ""], ["Custo do mês", dinheiro(m.custo.mes), ""], ["Servidor", m.servidor.estado, ""]];
           return '<div class="stats stats-vertical sm:stats-horizontal bg-base-100 border border-base-300 w-full">' + st.map(function (x) { return '<div class="stat"><div class="stat-title">' + e(x[0]) + '</div><div class="stat-value text-2xl">' + e(x[1]) + "</div></div>"; }).join("") + "</div>" +
-            cartao(rotulo("Testar a recuperação") + testeHtml(s, m)) + cartao(rotulo("Modo") + modosHtml(m)) + cartao(rotulo("Provedores por slot") + slotsHtml(m)) +
+            cartao(rotulo("Testar a recuperação") + testeHtml(s, m)) + cartao(rotulo("Modo") + modosHtml(m, { semOk: true })) + cartao(rotulo("Provedores por slot") + slotsHtml(m, { semOk: true })) +
             '<div class="grid xl:grid-cols-2 gap-4 items-start">' + cartao(rotulo("Bancos") + bancosHtml(m)) + cartao(rotulo("Servidor") + servidorHtml(m) + '<div class="border-t border-line-soft pt-3">' + custoHtml(m) + "</div>") + "</div>";
         });
       } },

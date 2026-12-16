@@ -108,7 +108,7 @@
       grupos().forEach(function (g) {
         g[1].forEach(function (d) {
           var a = E.daTela(d.nome);
-          if (!a) { faltam.push(d.nome); return; }
+          if (!a) { faltam.push(d.nome); var n = E.notaDe(d.nome); if (n) linhas.push("- " + d.nome + " (" + (d.titulo || d.nome) + "): ainda sem escolha · mudar: " + n); return; }
           if (a.fonte !== "voce" || (a.alt === (window.ESCOLHAS || {})[d.nome] && !a.nota)) { jaRegistradas++; return; }
           linhas.push("- " + d.nome + " (" + (d.titulo || d.nome) + "): " + a.alt.toUpperCase() + " — " + ((d.alternativas[a.alt] || {}).nome || "") + (a.nota ? " · mudar: " + a.nota : ""));
         });

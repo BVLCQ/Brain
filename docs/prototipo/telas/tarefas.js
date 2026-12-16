@@ -1157,16 +1157,18 @@
   function listaTarefasPlano(s, l, opts) { return '<ul class="flex flex-col">' + ordemTarefas(l).map(function (t) { return linhaTarefaPlano(s, t, opts); }).join("") + "</ul>"; }
   // Tarefas abertas sem entregável (fora do plano ou do mesmo projeto): dá para ligar uma delas aqui mesmo (usa a ação "Ligar" do Fora do plano).
   function livres(s) { return (s.tarefas || []).filter(function (t) { return aberta(t) && ["minhas", "aguardando", "observando"].indexOf(t.lista) >= 0 && !extra(s, t, "entregavel"); }); }
-  function formLigarAqui(s, p, dl) {
+  // opts.nomeCompleto (só a F, pedido do dono): o entregável aparece como "título · código", não só o código.
+  function formLigarAqui(s, p, dl, opts) {
     var l = livres(s).filter(function (t) { return !t.projeto || t.projeto === p.id; }); if (!l.length || dl.situacao === "cancelado") return "";
+    var alvo = opts && opts.nomeCompleto ? dl.titulo + " · " + dl.id : dl.id;
     return '<form class="join w-full mt-2" data-acao="tf_ligar"><input type="hidden" name="projeto" value="' + e(p.id + "|" + dl.id) + '">' +
-      '<select class="select select-sm join-item flex-1 min-w-0" name="id" required aria-label="Ligar uma tarefa a ' + e(dl.id) + '"><option value="">Ligar uma tarefa a ' + e(dl.id) + "…</option>" +
+      '<select class="select select-sm join-item flex-1 min-w-0" name="id" required aria-label="Ligar uma tarefa a ' + e(alvo) + '"><option value="">Ligar uma tarefa a ' + e(alvo) + "…</option>" +
       l.map(function (t) { return '<option value="' + e(t.id) + '">' + e(t.id + " · " + t.titulo) + "</option>"; }).join("") + '</select><button class="btn btn-sm join-item">Ligar</button></form>';
   }
-  function tarefasDoEntregavel(s, p, dl) {
+  function tarefasDoEntregavel(s, p, dl, opts) {
     var l = tarefasDe(s, dl.id);
     return (l.length ? listaTarefasPlano(s, l) : '<p class="text-sm text-muted py-2">' + (dl.situacao === "cancelado" ? "Entregável cancelado: nenhuma tarefa." : "Nenhuma tarefa neste entregável ainda.") + "</p>") +
-      formLigarAqui(s, p, dl) + (dl.situacao === "cancelado" ? "" : '<a class="link text-xs mt-1 inline-block" data-ir="#/nova-tarefa">Nova tarefa</a>');
+      formLigarAqui(s, p, dl, opts) + (dl.situacao === "cancelado" ? "" : '<a class="link text-xs mt-1 inline-block" data-ir="#/nova-tarefa">Nova tarefa</a>');
   }
   function arquivosResumo(s, dl) {
     var n = arquivosDe(s, dl).length; if (!n) return "";
@@ -1304,14 +1306,16 @@
         return paginaPlano(c, '<div class="overflow-x-auto bg-base-100 border border-base-300 rounded-box mb-4"><table class="table table-sm"><thead><tr><th>Item</th><th>Calculado</th><th>Declarado</th><th>Saúde</th><th>Prazo</th><th>Arquivos</th><th>Dono</th><th></th></tr></thead><tbody>' + linhas + "</tbody></table></div>" +
           '<div class="grid md:grid-cols-3 gap-4 items-start">' + caixaForaDoPlano(s) + caixaPropostas(s) + caixaOportunidades(s) + "</div>", { largura: "max-w-7xl" });
       } },
+      // Escolhida pelo dono (2026-12-15): "Tarefas de PROJ-1.3 vira 'Entregável + código'": a quarta coluna e o "Ligar
+      // uma tarefa a …" dizem o título do entregável e o código (ex.: "Reforma da galeria · PROJ-1.3").
       f: { nome: "Quatro colunas, até as tarefas", porque: "A D com mais um passo: escolha o entregável e a quarta coluna mostra as tarefas dele, com concluir e ligar tarefa ali mesmo.", render: function (c) {
         var x = selecaoPlano(c), s = x.s;
-        var c4 = x.dl ? '<div class="px-3 py-2 flex flex-col gap-1 border-b border-line-soft">' + cabEntregavel(x) + "</div>" + '<div class="px-3 pb-3">' + tarefasDoEntregavel(s, x.p, x.dl) + arquivosResumo(s, x.dl) + "</div>" :
+        var c4 = x.dl ? '<div class="px-3 py-2 flex flex-col gap-1 border-b border-line-soft">' + cabEntregavel(x) + "</div>" + '<div class="px-3 pb-3">' + tarefasDoEntregavel(s, x.p, x.dl, { nomeCompleto: true }) + arquivosResumo(s, x.dl) + "</div>" :
           '<p class="p-3 text-sm text-muted">Escolha um entregável para ver as tarefas dele.</p>';
         return paginaPlano(c, '<div class="grid lg:grid-cols-[13rem_13rem_minmax(0,1fr)] xl:grid-cols-[13rem_13rem_minmax(0,1fr)_minmax(0,1.2fr)] gap-3 mb-4 items-start">' +
           colPlano("Objetivos", menuObjetivos(c, x)) + colPlano("Projetos", menuProjetos(c, x), acoesColProjetos(x)) +
           colPlano(x.p ? "Entregáveis de " + x.p.id : "Entregáveis", menuEntregaveis(c, x) + (x.p ? soltasDoProjeto(s, x.p) : ""), acoesColEntregaveis(x)) +
-          colPlano(x.dl ? "Tarefas de " + x.dl.id : "Tarefas", c4, "", "lg:col-span-3 xl:col-span-1") + "</div>" + rodapePlano(s), { inline: true, largura: "max-w-7xl" });
+          colPlano(x.dl ? x.dl.titulo + " · " + x.dl.id : "Tarefas", c4, "", "lg:col-span-3 xl:col-span-1") + "</div>" + rodapePlano(s), { inline: true, largura: "max-w-7xl" });
       } },
       g: { nome: "Tarefas dentro do entregável", porque: "Três colunas como na D, e cada entregável abre no lugar mostrando as tarefas dele; a contagem (feitas, atrasadas, bloqueadas) aparece mesmo fechado.", render: function (c) {
         var x = selecaoPlano(c), s = x.s, todos = c.query.abrir === "todos";
