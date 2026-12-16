@@ -69,8 +69,15 @@ idempotent: running it again checks and repairs.
    **Failure rollback.** `current` still names the version that ran until «Ativar a versão», and that version reads
    the root. So when «Preparar o banco de dados» or «Ativar a versão» fails after a move, or the install is
    interrupted, the installer renames each moved set back to the root (`bin/rails brain:install:storage_back`, also
-   rename-only, side files first, never over a file there) before it prints the failure card, and says so. Once
-   `current` moved, nothing goes back.
+   rename-only, the main file first and the side files after, never over a file there) before it prints the failure card, and says so. Once
+   `current` moved, nothing goes back. A move that fails partway (a rename refused after some sets moved) is rolled
+   back the same way: the task prints `moving: <set>`, flushed, before it renames the first file of each set, and the
+   installer reads those lines even when the task failed. The task's output goes to a file in the installer's work
+   folder, not to a command substitution, so an interrupt (Ctrl-C, a closed terminal) that kills the task mid-move
+   still leaves the lines for the exit trap, which gives the sets back before it removes the folder. So a set moved
+   whole and the one cut short (its `-wal` moved, its main file not) both go back, the main file first, and never over
+   a file at the root (issue #253). A move or a rollback nobody finishes is the same cut state, and the next run ends it
+   (the main file moves last going forward, first going back).
 5. Register **one login service**: a launchd agent `app.brain.<instance>` on macOS, or a systemd user unit on
    Linux and WSL2. It runs Puma with Solid Queue on `127.0.0.1:8790`, or the next free port, which is recorded
    (B-09, B-10). Until the switch the label is `app.brain3.default` (§7), and the port is recorded in `<data>/port`

@@ -16,7 +16,8 @@ module Brain
   #   nothing, and Brain does not start until the owner looks;
   # - in neither: nothing.
   #
-  # A failed install gives a moved set back (move_back!), by the same rename. Nothing is ever deleted or written over. Plain Ruby, no Rails: Puma's config and the install task load it before the
+  # A failed install gives a moved set back (move_back!), by the same rename, and so does a move that failed partway:
+  # each set is announced before it moves, the one cut short included. Nothing is ever deleted or written over. Plain Ruby, no Rails: Puma's config and the install task load it before the
   # app boots.
   class StorageLocation
     DIRECTORY = "storage"
@@ -43,13 +44,18 @@ module Brain
 
     def storage_dir = data_dir.join(DIRECTORY)
 
+    # Each set is announced to the block before its first rename, so a caller that sees the move fail (a refused rename)
+    # still knows every set that may be, whole or in part, in storage/ (move_back! gives them back).
     def relocate!
       refuse_strays!
       moved = DATABASES.select { movable?(it) }
       if moved.any?
         storage_dir.mkpath
         storage_dir.chmod(0o700)
-        moved.each { move(it) }
+        moved.each do |name|
+          yield name if block_given?
+          move(name)
+        end
       end
       Report.new(moved:, conflicts:)
     end
@@ -60,7 +66,9 @@ module Brain
     end
 
     # The installer's undo when a step after the move fails and the version that ran stays current: each named set goes
-    # back to the root by a rename, its side files first and the main file last, only where the root's place is free.
+    # back to the root by a rename, the main file first and its side files after, only where the root's place is free: a
+    # rollback cut short then looks like a forward move cut short (a main file at the root, its -wal still in storage/),
+    # which the next relocate! finishes.
     # Answers the names whose files are all back.
     def move_back!(names)
       names = DATABASES & Array(names).map(&:to_s)
@@ -128,7 +136,7 @@ module Brain
       def relative(path) = path.relative_path_from(data_dir).to_s
 
       def move(name, from: :root)
-        SUFFIXES.each do |suffix|
+        (from == :root ? SUFFIXES : SUFFIXES.rotate(-1)).each do |suffix|
           source, target = from == :root ? [ old_path(name, suffix), new_path(name, suffix) ] : [ new_path(name, suffix), old_path(name, suffix) ]
           File.rename(source, target) if source.exist? && !target.exist?
         end

@@ -529,13 +529,25 @@ stop_brain() {
 # The SQLite files live in <data>/storage/ (spec/01 §3). A Brain installed before issue #218 kept them at the data
 # folder's root: each set moves, with the Brain stopped; one found in both places stays in both, for Saúde to report.
 move_databases() {
-  _md_result=$(rails brain:install:storage) || return 1
+  _md_status=0
+  # The task's output goes to a file, not to a command substitution: Ctrl-C or a closed terminal kills the task and the
+  # shell's trap runs before a substitution would assign anything, so rollback_databases reads the file instead.
+  rails brain:install:storage >"$TMP_WORK/storage.out" || _md_status=$?
+  _md_result=$(cat "$TMP_WORK/storage.out")
+  # What moved is remembered, even when the move itself failed partway: the task names each set before it moves it
+  # ("moving:"), the one cut short included, and a failure gives them back (rollback_databases).
+  MOVED_DATABASES=$(storage_sets "$TMP_WORK/storage.out")
+  [ "$_md_status" -eq 0 ] || return 1
+  _md_result=$(printf '%s\n' "$_md_result" | sed '/^moving: /d')
   printf 'banco de dados: %s\n' "$_md_result"
-  # What moved is remembered: a later step that fails gives it back (rollback_databases).
-  MOVED_DATABASES=$(printf '%s\n' "$_md_result" | sed -n 's/^moved: //p')
   case "$_md_result" in
     *both:*) warn "há um banco de dados antigo na pasta de dados além do que está em storage; deixei os dois, o Brain usa o de storage, e a tela Saúde mostra o caso." ;;
   esac
+}
+
+# The set names a storage task announced ("moving:") or reported ("moved:") in its output file, space separated.
+storage_sets() {
+  sed -n -e 's/^moving: //p' -e 's/^moved: //p' "$1" 2>/dev/null | tr '\n' ' '
 }
 
 prepare_databases() {
@@ -547,8 +559,15 @@ prepare_databases() {
 # comes up with its own rows and not with empty files. Once `current` moved (CURRENT_SWITCHED) the new version reads
 # storage/, and nothing goes back. Never deletes or writes over; idempotent, it also runs from the exit trap.
 rollback_databases() {
-  [ -n "${MOVED_DATABASES:-}" ] || return 0
   [ -z "${CURRENT_SWITCHED:-}" ] || return 0
+  # An install cut during the move (INT, HUP, TERM) never got to set MOVED_DATABASES: the task's own output says what
+  # it had announced.
+  if [ -z "${MOVED_DATABASES:-}" ] && [ -n "${TMP_WORK:-}" ] && [ -f "$TMP_WORK/storage.out" ]; then
+    MOVED_DATABASES=$(storage_sets "$TMP_WORK/storage.out")
+  fi
+  # Read once: the file goes, so the exit trap after a failure's rollback does not give back twice.
+  [ -z "${TMP_WORK:-}" ] || rm -f "$TMP_WORK/storage.out"
+  [ -n "${MOVED_DATABASES:-}" ] || return 0
   _rd_sets=$MOVED_DATABASES
   MOVED_DATABASES=
   if _rd_result=$( BRAIN_STORAGE_SETS=$_rd_sets; export BRAIN_STORAGE_SETS; rails brain:install:storage_back 2>&1 ); then

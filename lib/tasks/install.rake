@@ -25,10 +25,16 @@ namespace :brain do
       data_dir = ENV["BRAIN_DATA_DIR"].to_s
       abort "BRAIN_DATA_DIR is not set: the databases belong in the data directory." if data_dir.empty?
 
+      # Each set is named before it moves and the line is flushed at once: if a rename is refused midway, the installer
+      # still reads which sets to give back (issue #253).
+      $stdout.sync = true
       begin
-        report = Brain::StorageLocation.new(data_dir).relocate!
+        report = Brain::StorageLocation.new(data_dir).relocate! { puts "moving: #{it}" }
       rescue Brain::StorageLocation::Stray => error
         abort error.message
+      rescue SystemCallError => error
+        abort "Não consegui mover o banco de dados para #{File.join(data_dir, Brain::StorageLocation::DIRECTORY)}: #{error.message}. " \
+          "Nada foi apagado; o instalador devolve à pasta de dados o que já tinha movido."
       end
       puts report.moved.any? ? "moved: #{report.moved.join(" ")}" : "in place"
       puts "both: #{report.conflicts.join(" ")}" if report.conflicts.any?

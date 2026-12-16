@@ -132,6 +132,59 @@ class InstallerTest < ActiveSupport::TestCase
     assert_not @home.join(".local/share/brain-app/current").exist?, "current moved on a failed install"
   end
 
+  # Issue #253: the move task failing after it renamed some sets recorded nothing, and `current` (still the old build)
+  # opened empty files at the root for them. The task names each set before it moves it; the installer gives back every
+  # named set, the whole one and the one cut short, even though the move step itself is what failed.
+  test "gives back the sets a failed move had already renamed, the one cut short too" do
+    data = @home.join(".local/share/brain")
+    data.mkpath
+    %w[ production production_cache ].each do |name|
+      [ "", "-wal" ].each { data.join("#{name}.sqlite3#{it}").write("#{name}#{it}") }
+    end
+
+    result = install(:linux, "FAKE_DB_MOVE_CUT" => "1")
+
+    refute result.ok?
+    assert_includes result.stdout, "✗ A instalação parou no passo «Mover o banco de dados para storage»"
+    assert_includes result.stdout, "O banco de dados voltou para a pasta de dados"
+    %w[ production production_cache ].each do |name|
+      [ "", "-wal" ].each { assert_equal "#{name}#{it}", data.join("#{name}.sqlite3#{it}").read }
+    end
+    assert_empty data.join("storage").children, "a file stayed in storage/"
+    assert_equal %w[ brain:install:credentials brain:install:storage brain:install:storage_back ], calls("rails").map { it.split("|").first }
+  end
+
+  # The review of #259: Ctrl-C reaches the whole foreground group, so the task dies and the shell's trap runs before a
+  # command substitution could assign what moved. The task's output sits in a file the exit trap reads.
+  test "gives every announced set back when INT cuts the install during the move" do
+    data = @home.join(".local/share/brain")
+    data.mkpath
+    %w[ production production_cache ].each do |name|
+      [ "", "-wal" ].each { data.join("#{name}.sqlite3#{it}").write("#{name}#{it}") }
+    end
+
+    pid = Process.spawn(install_env(:linux, "FAKE_DB_MOVE_HANG" => "1"), "sh", SCRIPT, unsetenv_others: true, chdir: @root.to_s,
+      pgroup: true, in: File::NULL, out: File::NULL, err: File::NULL)
+    waited = 0
+    until @state.join("hanging").exist?
+      sleep 0.05
+      flunk "the fake move task never reached its pause" if (waited += 0.05) > 120
+    end
+    Process.kill("INT", -pid)
+    Process.wait(pid)
+
+    %w[ production production_cache ].each do |name|
+      [ "", "-wal" ].each { assert_equal "#{name}#{it}", data.join("#{name}.sqlite3#{it}").read }
+    end
+    assert_empty data.join("storage").children, "a file stayed in storage/"
+    # The trap runs inside the step, whose output goes to the log, so the line is there and not on the terminal.
+    assert_includes only_log(@home.join(".local/state/brain")), "banco de dados: devolvi à pasta de dados: production production_cache"
+    assert_equal %w[ brain:install:credentials brain:install:storage brain:install:storage_back ], calls("rails").map { it.split("|").first }
+    assert_not @home.join(".local/share/brain-app/current").exist?, "current moved on an interrupted install"
+  ensure
+    Process.kill("KILL", -pid) if pid && (Process.getpgid(pid) rescue nil)
+  end
+
   test "chooses the port before the move and gives nothing back when no step failed" do
     data = @home.join(".local/share/brain")
     data.mkpath
@@ -616,14 +669,17 @@ class InstallerTest < ActiveSupport::TestCase
       def output = "#{stdout}\n--- stderr ---\n#{stderr}"
     end
 
-    def install(machine, shell: "sh", **env)
+    def install_env(machine, env)
       base = {
         "PATH" => @bin.to_s, "HOME" => @home.to_s, "TMPDIR" => @tmpdir.to_s, "USER" => "marina-demo",
         "FAKE_STATE" => @state.to_s, "FAKE_RUBY" => @ruby.to_s, "BRAIN_RELEASE_URL" => "file://#{@releases}",
         "BRAIN_INSTALL_NO_OPEN" => "1", "BRAIN_INSTALL_UP_TIMEOUT" => "5"
       }
-      stdout, stderr, status = Open3.capture3(base.merge(MACHINES.fetch(machine)).merge(env).compact, shell, SCRIPT,
-        unsetenv_others: true, chdir: @root.to_s)
+      base.merge(MACHINES.fetch(machine)).merge(env).compact
+    end
+
+    def install(machine, shell: "sh", **env)
+      stdout, stderr, status = Open3.capture3(install_env(machine, env), shell, SCRIPT, unsetenv_others: true, chdir: @root.to_s)
       Result.new(stdout, stderr, status)
     end
 
@@ -742,7 +798,25 @@ class InstallerTest < ActiveSupport::TestCase
               (umask 077; printf 'key-%s' "$$" >"$BRAIN_DATA_DIR/master.key"; printf 'enc' >"$BRAIN_DATA_DIR/credentials.yml.enc")
               echo created ;;
             brain:install:storage)
-              if [ -n "$FAKE_DB_MOVE" ]; then
+              if [ -n "$FAKE_DB_MOVE_CUT" ]; then
+                # Two sets: the first moves whole, the second is cut short after its -wal (the main file moves last).
+                mkdir -p "$BRAIN_DATA_DIR/storage"
+                echo "moving: production"
+                for f in "$BRAIN_DATA_DIR"/production.sqlite3*; do mv "$f" "$BRAIN_DATA_DIR/storage/"; done
+                echo "moving: production_cache"
+                mv "$BRAIN_DATA_DIR/production_cache.sqlite3-wal" "$BRAIN_DATA_DIR/storage/"
+                echo "Operation not permitted @ rb_file_s_rename" >&2
+                exit 1
+              elif [ -n "$FAKE_DB_MOVE_HANG" ]; then
+                # Cut by a signal after the first set moved whole and the second moved its -wal.
+                mkdir -p "$BRAIN_DATA_DIR/storage"
+                echo "moving: production"
+                for f in "$BRAIN_DATA_DIR"/production.sqlite3*; do mv "$f" "$BRAIN_DATA_DIR/storage/"; done
+                echo "moving: production_cache"
+                mv "$BRAIN_DATA_DIR/production_cache.sqlite3-wal" "$BRAIN_DATA_DIR/storage/"
+                : >"$FAKE_STATE/hanging"
+                sleep 30
+              elif [ -n "$FAKE_DB_MOVE" ]; then
                 mkdir -p "$BRAIN_DATA_DIR/storage"
                 for f in "$BRAIN_DATA_DIR/$FAKE_DB_MOVE".sqlite3*; do mv "$f" "$BRAIN_DATA_DIR/storage/"; done
                 echo "moved: $FAKE_DB_MOVE"
@@ -751,7 +825,7 @@ class InstallerTest < ActiveSupport::TestCase
               fi ;;
             brain:install:storage_back)
               for name in $BRAIN_STORAGE_SETS; do
-                for f in "$BRAIN_DATA_DIR/storage/$name".sqlite3*; do mv "$f" "$BRAIN_DATA_DIR/"; done
+                for f in "$BRAIN_DATA_DIR/storage/$name".sqlite3*; do [ -e "$f" ] && mv "$f" "$BRAIN_DATA_DIR/"; done
               done ;;
             db:prepare)
               if [ -n "$FAKE_DB_FAIL" ]; then

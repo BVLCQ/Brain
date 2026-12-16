@@ -93,6 +93,68 @@ class Brain::StorageLocationTest < ActiveSupport::TestCase
     assert_equal "production-journal", @data_dir.join("storage/production.sqlite3-journal").read
   end
 
+  # Issue #253: a rename refused midway. The sets are announced before they move, so the installer can give back the whole
+  # one and the one cut short (its -wal moved, its main file not), and a run that is not undone finishes the cut one.
+  test "announces each set before it moves, and a refused rename leaves every announced set restorable" do
+    root_set("production")
+    root_set("production_cache")
+    announced = []
+    refusing = Module.new do
+      def rename(from, to) = from.to_s.end_with?("production_cache.sqlite3") ? raise(Errno::EACCES, from.to_s) : super
+    end
+
+    File.singleton_class.prepend(refusing)
+    begin
+      assert_raises(Errno::EACCES) { @location.relocate! { announced << it } }
+    ensure
+      # A prepended module cannot be removed: it stops refusing instead.
+      refusing.module_eval { def rename(from, to) = super }
+    end
+
+    assert_equal %w[ production production_cache ], announced
+    assert_equal "production_cache-wal", @data_dir.join("storage/production_cache.sqlite3-wal").read, "the cut set's -wal did not move"
+    assert_equal "production_cache", @data_dir.join("production_cache.sqlite3").read
+
+    assert_equal %w[ production production_cache ], @location.move_back!(announced)
+
+    Brain::StorageLocation::DATABASES.first(2).each do |name|
+      [ "", "-wal", "-shm" ].each { assert_equal "#{name}#{it}", @data_dir.join("#{name}.sqlite3#{it}").read }
+    end
+    assert_empty @data_dir.join("storage").children
+  end
+
+  test "finishes a rollback cut short on the next run: the main file goes back first, so it is a cut forward move" do
+    root_set("production")
+    @location.relocate!
+    cut_after_main = Module.new do
+      def rename(from, to) = from.to_s.end_with?("production.sqlite3-wal") ? raise(Errno::EACCES, from.to_s) : super
+    end
+    File.singleton_class.prepend(cut_after_main)
+    begin
+      assert_raises(Errno::EACCES) { @location.move_back!(%w[ production ]) }
+    ensure
+      cut_after_main.module_eval { def rename(from, to) = super }
+    end
+
+    assert_equal "production", @data_dir.join("production.sqlite3").read, "the main file did not go back first"
+    assert_equal "production-wal", @data_dir.join("storage/production.sqlite3-wal").read
+
+    assert_equal %w[ production ], @location.relocate!.moved
+    [ "", "-wal", "-shm" ].each { assert_equal "production#{it}", @data_dir.join("storage/production.sqlite3#{it}").read }
+    assert_empty @data_dir.glob("production.sqlite3*")
+  end
+
+  test "finishes a set cut short on the next run, with its -wal still beside its database" do
+    root_set("production_cache")
+    @data_dir.join("storage").mkpath
+    File.rename(@data_dir.join("production_cache.sqlite3-wal"), @data_dir.join("storage/production_cache.sqlite3-wal"))
+
+    assert_equal %w[ production_cache ], @location.relocate!.moved
+
+    [ "", "-wal", "-shm" ].each { assert_equal "production_cache#{it}", @data_dir.join("storage/production_cache.sqlite3#{it}").read }
+    assert_empty @data_dir.glob("production_cache.sqlite3*")
+  end
+
   test "gives a moved set back to the root by a rename, side files first, and never writes over what is there" do
     root_set("production")
     root_set("production_cache")
@@ -168,7 +230,7 @@ class Brain::StorageLocationTest < ActiveSupport::TestCase
 
     stdout, stderr, status = Open3.capture3({ "BRAIN_DATA_DIR" => @data_dir.to_s }, "bin/rails", "brain:install:storage", chdir: Rails.root.to_s)
     assert status.success?, stderr
-    assert_equal "moved: production", stdout.strip
+    assert_equal "moving: production\nmoved: production", stdout.strip
 
     storage_set("production_cache")
     root_set("production_cache")
