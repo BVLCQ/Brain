@@ -6,6 +6,10 @@ require_relative "import_test_helper"
 class Brain2Import::ImportV2Test < ActiveSupport::TestCase
   include ImportTestHelper
 
+  # The import dates in the machine's zone (B-14), which Current reads from ENV["TZ"]: pinned, it dates the same way
+  # wherever the suite runs (issue #226).
+  include MachineZone
+
   test "imports the people, the plan, tasks and the portfolio, and keeps every event as v2_ history" do
     folder = instance([
       owner_added(1),
@@ -161,9 +165,24 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
 
     original = Original.sole
     assert_equal [ "meetings", "inbox", "# Ata da fornada\n" ], [ original.kind, original.status, original.file.download ]
-    assert_equal Date.new(2026, 11, 1), original.captured_at.to_date
+    assert_equal Date.new(2026, 11, 1), original.captured_at.in_time_zone(Current.zone).to_date
     assert_equal %w[ RAW/2026/11/documents RAW/2026/11/meetings/link-para-fora.md ], result[:skipped_files].map { it["path"] }.sort
     assert result[:skipped_files].all? { it["reason"] == "symlink" }
+  end
+
+  # B-14 at the edge: noon of the 1st at UTC+14 is the 31st in UTC, so a day comes out of a capture time only in the
+  # machine's zone. An artifact with no day of its own takes its original's (issue #226).
+  test "dates an undated artifact and its original's folder on the capture day in the machine's zone, even at UTC+14" do
+    added = event(2, "artifact.added", id: "PROCESSED/2026/11/ata.md", by: "agent", source: "RAW/2026/11/meetings/ata.md", date: nil,
+      data: { "kind" => "reuniao", "title" => "Ata da fornada", "raw" => "RAW/2026/11/meetings/ata.md" }).except("ts")
+    folder = instance([ owner_added, added ]) do |root|
+      root.join("vault/RAW/2026/11/meetings").tap(&:mkpath).join("ata.md").write("# Ata da fornada\n")
+    end
+
+    in_machine_zone("Pacific/Kiritimati") { import folder }
+
+    assert_equal Date.new(2026, 11, 1), Artifact.sole.occurred_on
+    assert_equal "2026/11/meetings/ata.md", Original.sole.file.key
   end
 
   # P-05: the folder by year and month reads as Brain 2's RAW did, right after the import.
@@ -299,6 +318,15 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
   end
 
   private
+    def in_machine_zone(zone)
+      pinned, ENV["TZ"] = ENV["TZ"], zone
+      Current.reset
+      yield
+    ensure
+      ENV["TZ"] = pinned
+      Current.reset
+    end
+
     def with_file_store(root)
       service = ActiveStorage::Blob.service
       ActiveStorage::Blob.service = ActiveStorage::Service::DiskService.new(root: root.to_s).tap { it.name = service.name }

@@ -171,8 +171,10 @@ class Brain2::Writer
       end
     end
 
+    # The capture day, from the RAW path or else the file's time, at noon in the machine's zone (B-14). It is stored in
+    # UTC, so a day is read back from it in that zone too, never as the UTC date: at UTC+14 noon of the 1st is the 31st.
     def captured_at(file)
-      day = file["captured_on"] ? Date.iso8601(file["captured_on"]) : File.mtime(file["file"]).to_date
+      day = file["captured_on"] ? Date.iso8601(file["captured_on"]) : File.mtime(file["file"]).in_time_zone(Current.zone).to_date
       day.in_time_zone(Current.zone) + 12.hours
     end
 
@@ -192,7 +194,7 @@ class Brain2::Writer
       projects = (artifact["projects"].map { Codes.parse(it) || it }.select { Project.exists?(code: it) } | [ deliverable && Codes.split(deliverable).first ]).compact
 
       record = Artifact.create!(original:, kind: Artifact::KIND_SPELLINGS.fetch(artifact["kind"].to_s, artifact["kind"].to_s), title: artifact["title"],
-        summary: artifact["summary"].presence, occurred_on: artifact["date"] || original.captured_at.to_date, project_codes: projects,
+        summary: artifact["summary"].presence, occurred_on: artifact["date"] || original.captured_at.in_time_zone(Current.zone).to_date, project_codes: projects,
         deliverable_code: deliverable, prov: artifact["prov"].presence, source: original.code)
       artifact["people"].filter_map { person(it) }.uniq.each { record.artifact_people.create!(person: it) }
       record
