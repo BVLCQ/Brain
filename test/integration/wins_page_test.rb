@@ -34,7 +34,7 @@ class WinsPageTest < ActionDispatch::IntegrationTest
       assert_select "li[data-code=DEC-0903]"
     end
     assert_select "[data-recent]", text: "Últimos 30 dias: 4 entregas e entregáveis feitos · 1 tarefa fechada"
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "walks to the week before and after, never past this week" do

@@ -108,8 +108,29 @@ end
 
 # Brain answers loopback names only (spec/01 §8), so every integration session talks to 127.0.0.1.
 class ActionDispatch::IntegrationTest
+  # A missing translation says so in the title of its span, or in any attribute it fills. The phrase has a space, which
+  # neither base64 alphabet has, so it is looked for in the whole markup.
+  MISSING_TRANSLATION = /translation missing/i
+  # A value lost in JavaScript or a sum shows "undefined" or "NaN". These are looked for only where a reader meets them:
+  # the rest of the markup holds random values (a script's nonce, the CSRF token) that spell them by chance, even
+  # between word boundaries, since base64 has "+" and "/" (issue #212).
+  LOST_VALUE = /\bundefined\b|\bNaN\b/
+  SHOWN_ATTRIBUTES = %w[ title aria-label alt placeholder ].freeze
+
   def create_session(app)
     super.tap { it.host! "127.0.0.1" }
+  end
+
+  # The page reads as finished: no missing translation anywhere in it, and no undefined or NaN in what it shows, its
+  # text and the attributes above, never its scripts, styles or the rest of its markup.
+  def assert_no_broken_text(html = response.body, message = nil)
+    assert_no_match MISSING_TRANSLATION, html, message
+
+    page = Nokogiri::HTML5(html)
+    page.css("script, style").each(&:remove)
+    shown = [ page.text, *page.xpath(SHOWN_ATTRIBUTES.map { "//@#{it}" }.join(" | ")).map(&:value) ].join("\n")
+
+    assert_no_match LOST_VALUE, shown, message
   end
 end
 

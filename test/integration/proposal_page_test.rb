@@ -34,7 +34,7 @@ class ProposalPageTest < ActionDispatch::IntegrationTest
     end
     assert_select "[data-history] p", text: "Nenhum evento registrado."
     assert_select "main form, main button[type=submit], main input, main textarea", count: 0
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "shows a door's exact payload and the pair a duplicate proposal names" do

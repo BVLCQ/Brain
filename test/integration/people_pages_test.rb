@@ -31,7 +31,7 @@ class PeoplePagesTest < ActionDispatch::IntegrationTest
     end
     assert_select "[data-person=sonia-demo] [data-last]", text: "não consta"
     assert_select "[data-person=voce]", count: 0
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   # A fresh install opens Pessoas before the owner's record exists (spec/08 §4).
@@ -84,7 +84,7 @@ class PeoplePagesTest < ActionDispatch::IntegrationTest
     assert_equal %w[ PROJ-91 PROJ-92 ], css_select("[data-projects] li").map { it["data-project"] }
     assert_equal %w[ SRC-0901 SRC-0903 ], css_select("[data-documents] li").map { it["data-document"] }
     assert_select "[data-documents] a[href=?]", "/documentos/SRC-0901", text: "Reunião da obra"
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "shows what someone owes the owner, with its due date" do

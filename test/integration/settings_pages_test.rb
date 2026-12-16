@@ -27,7 +27,7 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
         assert_select "ul.menu a[aria-current=page]", count: 1, text: I18n.t(setting.label)
       end
       assert_select "nav[aria-label=?] a[aria-current=page][href=?]", "Áreas", "/configuracoes", count: 1
-      assert_no_match(/translation missing|undefined|NaN/i, response.body, setting.path)
+      assert_no_broken_text(response.body, setting.path)
     end
   end
 

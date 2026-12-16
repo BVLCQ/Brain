@@ -63,7 +63,7 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
     end
     assert_select "[data-watching] li[data-card=TASK-0904] a[href=?]", "/pessoas/sonia-demo", text: "Sônia-demo"
     assert_select "[data-card=TASK-0907]", count: 0
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "filters by a KPI card, which a second click turns off" do
@@ -161,7 +161,7 @@ class TasksPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-notes]", text: /Sem notas\./
     assert_select "[data-origin]", text: /\[declarado\]\s+de\s+painel/
     assert_select "[data-unblocks]", text: /Nenhuma tarefa espera por esta\./
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "shows who owes a waiting task, its age and its suggested due with the reason" do

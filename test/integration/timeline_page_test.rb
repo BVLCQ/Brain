@@ -28,7 +28,7 @@ class TimelinePageTest < ActionDispatch::IntegrationTest
     end
     assert_select "li[data-item=SRC-0901]", text: /PROJ-91/
     assert_select "a", text: "Limpar filtros", count: 0
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "offers the kinds, projects and people with items, each with its count, and hides the people with none" do

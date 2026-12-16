@@ -24,7 +24,7 @@ class DecisionsPageTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?]", "/decisoes/DEC-0902", text: "→ DEC-0902"
     end
     assert_select "[data-decision=DEC-0902] .line-through", count: 0
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   # A fresh install opens Decisões before the owner's record exists (spec/08 §4).

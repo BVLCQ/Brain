@@ -23,7 +23,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
     %w[ data-brief data-needs data-numbers data-agenda data-wins data-goals data-done-alone ].each { assert_select "[#{it}]", count: 1 }
     assert_equal [ "Seu dia", "Precisa de você", "Hoje e próximos 7 dias", "Conquistas recentes", "Objetivos" ],
       css_select("main h2").map { it.text.squish.sub(/ \d+\z/, "") }
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "renders today's brief through agent_text, with tags from the data" do

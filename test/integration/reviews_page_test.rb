@@ -45,7 +45,7 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
       assert_select "a[href=?][aria-label=?]", "/revisao?item=PROP-0904", "Ver payload de PROP-0904", text: "Ver payload"
       assert_select "a", text: "Abrir", count: 0
     end
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "writes nothing: no form, no accept, reject or answer control" do

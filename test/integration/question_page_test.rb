@@ -36,7 +36,7 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
       assert_select "[data-gate-rule]", text: "Responda com uma das opções ou com as suas palavras."
     end
     assert_select "main form, main button[type=submit], main input, main textarea", count: 0
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "counts the open questions of the same agent run" do

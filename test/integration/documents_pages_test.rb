@@ -68,7 +68,7 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
       assert_select "span", text: "esperando o agente"
       assert_select "span", text: "hoje"
     end
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "says the inbox is empty when the agent has read everything" do

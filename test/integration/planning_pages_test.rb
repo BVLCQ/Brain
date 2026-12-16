@@ -27,7 +27,7 @@ class PlanningPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-column=goals] a[aria-current=true]", text: /Primeiro ponto sem sustos/
     assert_select "[data-column=projects] a[aria-current=true][href=?]", "/planejamento/PROJ-91"
     assert_select "[data-column=deliverables] a[aria-current=true][href=?]", "/planejamento/PROJ-91.3"
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "shows each goal's computed progress with the declared value beside it, and its health" do
@@ -181,7 +181,7 @@ class PlanningPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-goal-why]", text: /a loja que paga as contas não pode parar durante a reforma/
     assert_select "[data-goal-why]", text: /em risco\s+PROJ-92.2 venceu há 1d \(Cardápio e precificação\)\s+vem de PROJ-92/
     assert_select "[data-plan-history] p", text: "Nenhuma mudança no plano deste objetivo ainda."
-    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+    assert_no_broken_text
   end
 
   test "lists the goal's projects and each deliverable with only its own files (L-05)" do
