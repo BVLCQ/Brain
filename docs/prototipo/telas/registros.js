@@ -44,7 +44,8 @@
       { dia: -8, hora: "14:00", tipo: "decisoes", quem: "voce", texto: "Registrou “Forno principal do novo ponto será a lenha”", cod: "DEC-0002", projeto: "PROJ-1", pessoas: [] },
       { dia: -12, hora: "17:00", tipo: "decisoes", quem: "voce", texto: "Registrou “Ponto novo fica na loja da esquina”", cod: "DEC-0001", projeto: "PROJ-1", pessoas: ["marina-demo", "caio-demo"] }
     ],
-    // Foco: o turno da Rotina (B-14) e os blocos antigos de tarefas já fechadas (o Auto-sync só lista).
+    // Foco: o turno da Rotina (B-14) e os blocos futuros de tarefas já fechadas, que o Auto-sync tirou sozinho (P-11);
+    // voltou: true quando o dono desfez a remoção.
     rg_foco_turno: { inicio: 8, fim: 18 },
     rg_foco_orfaos: [{ tarefa: "TASK-0010", dia: 3, inicio: 15, fim: 16 }, { tarefa: "TASK-0001", dia: 4, inicio: 9, fim: 10.5 }],
     // Relatórios (extensão reports). ultima: dia da última versão (null = nunca gerado).
@@ -608,7 +609,7 @@
   });
 
   // =====================================================================================================
-  // FOCO (extensão focus: J-01, B-14, D-10, ADR-0007)
+  // FOCO (extensão focus: J-01, B-14, D-10, P-11, ADR-0007)
   // =====================================================================================================
   var DIAS = [0, 1, 2, 3, 4];
   function turno(s) { return s.rg_foco_turno || { inicio: 8, fim: 18 }; }
@@ -619,9 +620,12 @@
       .filter(function (b) { return b.t; })
       .sort(function (a, b) { return a.dia - b.dia || a.inicio - b.inicio; });
   }
-  function orfaos(s) {
+  // Blocos de tarefas fechadas: os que o Brain tirou da agenda (P-11) e os que voltaram porque o dono desfez.
+  function fechados(s) {
     return (s.rg_foco_orfaos || []).filter(function (o) { var t = tarefa(s, o.tarefa); return t && t.coluna === "feita"; });
   }
+  function tirados(s) { return fechados(s).filter(function (o) { return !o.voltou; }); }
+  function orfaos(s) { return fechados(s).filter(function (o) { return o.voltou; }); }
   function minutos(l) { return l.reduce(function (n, b) { return n + (b.fim - b.inicio) * 60; }, 0); }
   function digestFoco(s) {
     var b = JSON.stringify(foco(s).blocos || []);
@@ -839,11 +843,11 @@
     if (era === "aplicado") { anotar(s, "agente", "Apagou os " + n + " blocos de foco que tinha gravado", "pedido seu · só eventos com a marca brain_focus", "foco"); return { aviso: "Desfeito: o agente apagou os " + n + " blocos da sua Agenda" }; }
     return { aviso: "Desfeito: o plano voltou a rascunho. Apague o ICS importado no seu calendário." };
   });
-  Proto.acao("rg_foco_limpar_orfaos", function (s) {
-    var n = orfaos(s).length; if (!n) return {};
-    s.rg_foco_orfaos = (s.rg_foco_orfaos || []).filter(function (o) { var t = tarefa(s, o.tarefa); return !(t && t.coluna === "feita"); });
-    anotar(s, "agente", "Removeu " + n + " blocos de foco de tarefas já fechadas", "pedido seu · o Auto-sync só listou", "foco");
-    return { aviso: "O agente removeu " + n + " blocos da sua Agenda" };
+  Proto.acao("rg_foco_desfazer_tirados", function (s) {
+    var t = tirados(s), n = t.length; if (!n) return {};
+    t.forEach(function (o) { o.voltou = true; });
+    anotar(s, "agente", "Recriou " + n + " blocos de foco que o Brain tinha tirado", "pedido seu · desfazer", "foco");
+    return { aviso: "Desfeito: o agente recriou " + n + " blocos na sua Agenda" };
   });
 
   function botaoRecalcular() { return '<button class="btn btn-sm" data-acao="rg_foco_recalcular">Recalcular ' + B.kbd("r") + "</button>"; }
@@ -940,18 +944,20 @@
     var f = foco(s), dg = digestFoco(s);
     if (f.situacao === "aplicado") return '<div class="flex flex-wrap items-center gap-2"><span class="text-success text-sm flex-1">✓ Na sua Agenda · digest ' + e(f.digest_aprovado || dg) + '</span><button class="btn btn-ghost btn-sm" data-acao="rg_foco_desfazer">Desfazer</button></div><p class="text-xs text-muted">Desfazer apaga os blocos que o agente criou.</p>';
     if (f.situacao === "aprovado") return '<div class="flex flex-wrap items-center gap-2"><span class="text-success text-sm flex-1">✓ Aprovado · ICS baixado · digest ' + e(f.digest_aprovado || dg) + '</span><button class="btn btn-ghost btn-sm" data-acao="rg_foco_aprovar" data-digest="' + e(dg) + '">Baixar de novo</button><button class="btn btn-ghost btn-sm" data-acao="rg_foco_desfazer">Desfazer</button></div>';
-    return '<p class="text-xs text-muted">Porta 1 · Foco · você aprova exatamente isto (digest <span class="font-mono">' + e(dg) + "</span>). Nada grava a agenda sem você: o Auto-sync só propõe.</p>" +
+    return '<p class="text-xs text-muted">Porta 1 · Foco · você aprova exatamente isto (digest <span class="font-mono">' + e(dg) + "</span>). Nenhum bloco entra na agenda sem você: o Auto-sync só propõe.</p>" +
       '<div class="flex flex-wrap gap-2"><button class="btn btn-primary btn-sm" data-acao="rg_foco_aprovar" data-digest="' + e(dg) + '">Aprovar plano</button></div>';
   }
   function cardAplicar(s, comPayload) {
     return card(titulo2("Aplicar") + escolhaModo(s) + (comPayload ? listaPayload(s) : '<details class="collapse collapse-arrow border border-base-300"><summary class="collapse-title text-sm">Ver o que será gravado (' + blocos(s).length + " eventos)</summary><div class=\"collapse-content\">" + listaPayload(s) + "</div></details>") + acaoPorta(s));
   }
+  // P-11: o Auto-sync tira sozinho os blocos futuros, marcados, de tarefas fechadas; aqui só se lê e se desfaz.
   function cardSync(s) {
-    var o = orfaos(s);
-    if (!o.length) return card(titulo2("Sincronização") + '<p class="text-sm text-muted">Nenhum bloco antigo de tarefa fechada na sua agenda.</p>');
-    return card(titulo2("Sincronização") + '<p class="text-sm">' + o.length + " blocos futuros de tarefas já fechadas</p>" +
-      '<ul class="text-xs text-muted">' + o.map(function (x) { return "<li>" + e(B.data(x.dia) + " " + hm(x.inicio)) + " · " + B.chip(x.tarefa) + "</li>"; }).join("") + "</ul>" +
-      '<p class="text-xs text-muted">O Auto-sync só lista; remover espera você.</p><div><button class="btn btn-sm" data-acao="rg_foco_limpar_orfaos">Remover os ' + o.length + "</button></div>");
+    var t = tirados(s), o = orfaos(s);
+    if (!t.length && !o.length) return card(titulo2("Sincronização") + '<p class="text-sm text-muted">Nenhum bloco de tarefa fechada na sua agenda.</p>');
+    if (!t.length) return card(titulo2("Sincronização") + '<p class="text-sm text-muted">' + o.length + " blocos de tarefas fechadas voltaram para a agenda (desfeito).</p>");
+    return card(titulo2("Sincronização") + '<p class="text-sm">o Brain tirou ' + t.length + ' blocos · <a class="link" data-acao="rg_foco_desfazer_tirados">desfazer</a></p>' +
+      '<ul class="text-xs text-muted">' + t.map(function (x) { return "<li>" + e(B.data(x.dia) + " " + hm(x.inicio)) + " · " + B.chip(x.tarefa) + "</li>"; }).join("") + "</ul>" +
+      '<p class="text-xs text-muted">Só blocos futuros com a marca do Brain, de tarefas já fechadas. Os que já começaram ficam.</p>');
   }
   function hrefFoco(extra) { return function (i) { return "#/foco?" + (extra ? extra + "&" : "") + "bloco=" + i; }; }
 

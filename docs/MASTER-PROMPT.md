@@ -23,7 +23,7 @@ keeps:
 - the meetings, notes and documents all of it came from.
 
 Brain **observes and organises**. It never acts in the outside world, except through a few narrow, approved, logged
-and undoable **doors**: focus blocks in the calendar, exports, backups, opportunity one-pagers and feedback issues.
+and undoable **doors**: focus blocks in the calendar, exports, backups and opportunity one-pagers.
 
 **Brain 2** is a Python CLI with a terminal UI, a single-file HTML panel and a set of OS services. Its owner uses it
 every day. He is rebuilding it because:
@@ -67,7 +67,7 @@ commits, docs and your reports are English. IDs and enum values are data and sta
 | 8 | [`plan/roadmap.md`](plan/roadmap.md), then your phase file in [`plan/phases/`](plan/phases/) | what to do next, task by task |
 | 9 | [`plan/QUESTIONS.md`](plan/QUESTIONS.md) | open owner questions, each with the default you follow meanwhile |
 | 10 | [`reference/v2/`](reference/v2/README.md) | lookup maps of Brain 2: every event, command, form, module and test, with its destination |
-| 11 | [`mockups/`](mockups/README.md) | the layout direction (A, Cockpit). Read its status block: some elements must not be built |
+| 11 | [`prototipo/`](prototipo/README.md), then [`mockups/`](mockups/README.md) | the screens: the owner's pick for each (P-01), read as its "Reading a pick (for builders)" says; the mockups' wireframe marks what is Core and what each extension adds |
 
 **Brain 2 is your oracle.** When a spec sentence and Brain 2's behaviour differ, and no ruling says Brain 3 changes
 it, Brain 2 is right and the spec has a bug. Follow Brain 2 and fix the spec in the same PR. Get Brain 2 read-only:
@@ -90,7 +90,8 @@ It needs Python 3.11 or later. Never push to it: Brain 2's own work is tracked i
    unforgivable error.
 4. **Provenance on every fact.** An agent fact needs a source.
 5. **Presence comes from the token, never from a variable** (D-10):
-   - Auto-sync never approves, sends, publishes or writes the calendar.
+   - Auto-sync never approves, sends, publishes or writes the calendar, except the one declared action: it removes
+     the future, marked focus blocks of closed tasks, each with an undo (P-11).
    - Silence never approves.
    - Door approvals are bound to the exact payload.
    - An agent may relay the owner's approval only with his words, as `quote`.
@@ -150,10 +151,12 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
     check merges once the reviewer, CI and the data gate are green on the head, no owner comment is unanswered, there
     is no `hold`, and `main` is green. **You never merge by hand.**
   - The owner's approval is not needed. Never force-push, and never skip hooks.
-- **Mockups.**
-  - For a ported page, start from the mockups (direction A).
-  - For a new flow with no mockup, build it to ui-style.md and keyboard.md, capture the evidence, and flag it for the
-    owner in the phase report. Do not wait.
+- **Screens.**
+  - Since P-01 the screen reference is the prototype pick: `docs/prototipo/escolhas.js`, read as
+    `docs/prototipo/README.md` § "Reading a pick (for builders)" says. The mockups (direction A) no longer decide a
+    layout.
+  - For a new flow with no screen in the prototype, build it to ui-style.md and keyboard.md, capture the evidence, and
+    flag it for the owner in the phase report. Do not wait.
 - **Questions.** You cannot ask the owner mid-run. When a decision is his, take the default from
   `plan/QUESTIONS.md`. If there is none, choose the most reversible option, add an entry with the options and your
   recommendation, and continue. Technical choices inside the rulings are yours; record the expensive ones as ADRs.
@@ -182,7 +185,7 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
 | **3 App, writing** | the owner's whole day in the browser; the command catalog and its extension point; gates; undo; live jobs; Extensões | 2 |
 | **4 Agents** | the CLI, MCP, the pipeline, connecting agents, watchers, Auto-sync; agent and service extension points; the extension matrix | 3 |
 | **5 Memory** | Hindsight installed and repaired by the app; two banks; recall; the hook; the decider | 4 |
-| **6 Doors** | Foco, exports, goal exports, backup and restore, one-pagers, feedback | 5 |
+| **6 Doors** | Foco, exports, goal exports, backup and restore, one-pagers | 5 |
 | **7 Declarative extensions, kit, store and catalog** | anyone extends Brain with their agent; the catalog merges with no approval step | 6 |
 | **8 Install and operations** | the one-command installer, app icon, installable app, wizard, updates, developer mode, Health; user 2 | 7 |
 | **9 Import and switch** | user 1 imports, checks, switches, and can go back | 8 |
@@ -292,10 +295,10 @@ stop when: P0-09 is merged and ticked; or the only work left waits on the owner,
 ### Phase 1: Domain core and the extension core
 
 ```text
-/goal Complete Phase 1 of Brain 3 (P1-01 to P1-21) exactly as docs/plan/phases/phase-1-domain.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/11-extensions.md.
+/goal Complete Phase 1 of Brain 3 (P1-01 to P1-22) exactly as docs/plan/phases/phase-1-domain.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/11-extensions.md.
 verify: each task's Tests and "Done when" pass in CI on the merged head, with the real test summary line in its PR; the domain suite runs in under 60 s; every_domain_method_tracks_test, one_writer_test, events_immutable_test and the extension public-API static test are green; a test extension registers a record type, a command, a nav item and an event subscription; import parity is green on the demo and the 10 oracle seeds; docs/reports/phase-1.md is merged; bin/ci is green on main.
 constraints: follow docs/MASTER-PROMPT.md, AGENTS.md and STYLE.md. For each task: list the Brain 2 rules with file:line in the PR, then write the tests (ported cases; every presence: owner, agent, agent relaying the owner, unattended), then the code. The owner's rulings win; open questions use their default. Brain 3 ships complete (N-13). One PR per scope with one commit per task (`Task: P1-nn`); a migration or data-model change ships alone; at most two PRs in flight. PRs go to Forgejo and the pipeline merges them: never merge by hand, and never use --no-verify or --force. Children never commit or push. PT-BR messages stay identical to Brain 2 unless they name a command line (L-07). Official extensions use the public extension API only. Use the bakery demo only. Never read the owner's data, and never touch 8790, 8787, his Hindsight or the platform.
-boundaries: P1-01 to P1-21, in the phase file's order: P1-01 → P1-04 as the first scope; the extension core P1-05 → P1-07; P1-08 to P1-14 two or three at a time; then P1-15 to P1-20; P1-21 last. There is no UI in this phase.
+boundaries: P1-01 to P1-22, in this order: P1-01 → P1-04 as the first scope; the extension core P1-05 → P1-07; P1-08 to P1-14 two or three at a time; then P1-15 to P1-20; then P1-22, alone in its own scope (it changes the data model, the importer's keys and moves files), before P1-21, so the owner's check runs on the final importer; P1-21 last. There is no UI in this phase.
 stop when: every task is merged and ticked, and the report is merged; or P1-21's OWNER step is the only work left. In that case, ask him in PT-BR to run `bin/rails import:check <a copy of his Brain 2 folder>` and to say what looks wrong, then fold his answer into the report.
 ```
 
@@ -304,7 +307,7 @@ stop when: every task is merged and ticked, and the report is merged; or P1-21's
 ```text
 /goal Complete Phase 2 of Brain 3 (P2-01 to P2-15) exactly as docs/plan/phases/phase-2-app-read.md defines it, working by docs/MASTER-PROMPT.md.
 verify: the phase's Exit is shown with real output: every page renders the demo in both themes with no undefined or NaN, one h1, axe AA clean, keys equal to controls, and the route sweep clean with a test extension on and off; each UI PR carries Playwright evidence at 1440×900 and 390×844, plus light and dark at desktop; the static suite (no colour literals, the closed type scale, referenced b-* selectors, keys equal controls) is green; docs/reports/phase-2.md is merged; bin/ci is green on main.
-constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md, docs/design/ui-style.md and docs/design/keyboard.md. The screen reference is mockup direction A (docs/mockups/a-cockpit.html) plus the wireframe in docs/mockups/wireframe/, which marks what is Core and what each extension adds. Every screen is picked in the clickable prototype (docs/prototipo/, P-01): build the picked version of each screen, and leave a screen with no pick yet waiting while you work on the tasks that do not wait. Q-13 to Q-21 use their defaults until he answers. Raw colours go only in themes.css, every user-facing string goes in config/locales/pt-BR.yml, and no command string appears on screen (L-07). Brain 3 ships complete (N-13). One PR per scope, one commit per task, at most two PRs in flight, and the pipeline merges. Use the bakery demo only. Evidence servers run on 3001 and 3002 (or 3201 and 3202). Never touch 8790, 8787 or the platform.
+constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md, docs/design/ui-style.md and docs/design/keyboard.md. The screen reference is the prototype pick (P-01): docs/prototipo/escolhas.js, read as docs/prototipo/README.md "Reading a pick (for builders)" says; the wireframe in docs/mockups/wireframe/ still marks what is Core and what each extension adds. Build the picked version of each screen, and leave a screen with no pick yet waiting while you work on the tasks that do not wait. Q-13 to Q-21 use their defaults until he answers. Raw colours go only in themes.css, every user-facing string goes in config/locales/pt-BR.yml, and no command string appears on screen (L-07). Brain 3 ships complete (N-13). One PR per scope, one commit per task, at most two PRs in flight, and the pipeline merges. Use the bakery demo only. Evidence servers run on 3001 and 3002 (or 3201 and 3202). Never touch 8790, 8787 or the platform.
 boundaries: P2-01 to P2-15: read-only pages and the UI extension point. Writes belong to Phase 3.
 stop when: every task is merged and ticked, and the report is merged; or every remaining task waits for an owner letter. In that case, list in PT-BR the issues waiting for his pick, with links.
 ```
@@ -334,7 +337,7 @@ stop when: every task is merged and ticked, and the report is merged; or an OWNE
 ```text
 /goal Complete Phase 5 of Brain 3 (P5-01 to P5-11) exactly as docs/plan/phases/phase-5-memory.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/05-memory.md.
 verify: the phase's Exit is shown with real output: on a clean machine, choosing local memory in the wizard reaches "memória pronta" with no terminal; recall answers from the UI, the tools and the coding agents' hook, each part labelled by leg, with "não consta" when nothing grounds an answer; the decider (P5-08) decides duplicate merges locally on MLX on Apple Silicon and through a hosted provider on Linux and WSL2, and without a decider the merges are proposals; the eval is green; hindsight's suite passes with the extension on and off; docs/reports/phase-5.md is merged; bin/ci is green on main.
-constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md and spec/05. Tests never need Hindsight: they use recorded fixtures. Live memory work uses bin/memory-dev only (Compose project brain-dev, on loopback, at a free port). Never use, stop or kill the owner's Hindsight containers. LM Studio on port 1234 serves embeddings for development only: never stop it, and never load or unload its models. Hosted providers go through Outbound, require https and the owner's typed consent, and switching providers clears the previous vendor's key. Decider models and packages are pinned (never floating branches, runtime installs or trust_remote_code), and keys never pass through argv. Inventing memory is the one unforgivable error. Brain 3 ships complete (N-13). One PR per scope, at most two in flight, and the pipeline merges. Use the bakery demo only.
+constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md and spec/05. Tests never need Hindsight: they use recorded fixtures. Live memory work uses bin/memory-dev only (Compose project brain-dev, on loopback, at a free port). Never use, stop or kill the owner's Hindsight containers. LM Studio on port 1234 serves embeddings for development only: never stop it, and never load or unload its models. Hosted providers go through Outbound and require https; choosing a cloud memory provider is the consent, with no typed "ok" (P-10; the hosted decider keeps its typed consent); switching providers clears the previous vendor's key. Decider models and packages are pinned (never floating branches, runtime installs or trust_remote_code), and keys never pass through argv. Inventing memory is the one unforgivable error. Brain 3 ships complete (N-13). One PR per scope, at most two in flight, and the pipeline merges. Use the bakery demo only.
 boundaries: P5-01 to P5-11.
 stop when: every task is merged and ticked, and the report is merged; or an OWNER item blocks every remaining task. In that case, say in PT-BR what he must do.
 ```
@@ -344,7 +347,7 @@ stop when: every task is merged and ticked, and the report is merged; or an OWNE
 ```text
 /goal Complete Phase 6 of Brain 3 (P6-01 to P6-09) exactly as docs/plan/phases/phase-6-doors.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/06-doors.md.
 verify: the phase's Exit is shown with real output: every door works on the demo against fakes; each door is approved on the exact payload, logged in the egress register, and undoable or marked irreversible with a reason; the privacy suite is complete (with every door closed and memory local, zero outside requests); a manual run against the owner's real accounts is recorded, with counts only and no data; docs/reports/phase-6.md is merged; bin/ci is green on main.
-constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md, spec/06 and ADR-0007. Every Google read and write goes through the agent's own connector, one approved door run at a time, with only that door's tools allowed; Brain holds no Google credential. Auto-sync never approves, sends, publishes or writes the calendar (D-10). Every door starts off. The P0-07 report sets each door's tools and its fallback. Brain 3 ships complete (N-13). One PR per scope, at most two in flight, and the pipeline merges. Use the bakery demo only.
+constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md, spec/06 and ADR-0007. Every Google read and write goes through the agent's own connector, one approved door run at a time, with only that door's tools allowed; Brain holds no Google credential. Auto-sync never approves, sends, publishes or writes the calendar (D-10), except focus's declared remove_closed: the future, marked blocks of closed tasks, each with an undo (P-11). Every door starts off. The P0-07 report sets each door's tools and its fallback. Brain 3 ships complete (N-13). One PR per scope, at most two in flight, and the pipeline merges. Use the bakery demo only.
 boundaries: P6-01 to P6-09.
 stop when: every task is merged and ticked, and the report is merged; or his manual door run is the only work left. (P6-07, the feedback door, was dropped by P-07 on 2026-12-15: skip it.) In that case, tell him in PT-BR exactly what to do.
 ```
@@ -363,7 +366,7 @@ stop when: every task is merged and ticked, and the report is merged; or OWNER i
 
 ```text
 /goal Complete Phase 8 of Brain 3 (P8-01 to P8-10) exactly as docs/plan/phases/phase-8-install.md defines it, working by docs/MASTER-PROMPT.md and docs/spec/08-install-and-operations.md.
-verify: the phase's Exit is shown with real output: the clean-install CI is green on Ubuntu arm64, macOS and Windows with WSL2 (Q-11); the installer, the icon and brain open work on all three; the installable app (PWA, Q-12) installs and opens signed in, proved per browser (Safari, Chrome, Edge), and Firefox says plainly that it cannot install; the 12-step wizard, including "O que você quer usar" and "Instalar como app", passes a system test per step; updates switch back by themselves on failure; developer mode's native local extensions keep their state across an update and come back on, and one that fails stays off with its error; Health fixes what it finds; docs/reports/phase-8.md is merged; bin/ci is green on main.
+verify: the phase's Exit is shown with real output: the clean-install CI is green on Ubuntu arm64, macOS and Windows with WSL2 (Q-11); the installer, the icon and brain open work on all three; the installable app (PWA, Q-12) installs and opens signed in, proved per browser (Safari, Chrome, Edge), and Firefox says plainly that it cannot install; the 11-step wizard (P-09), including "O que você quer usar" and "Instalar como app", passes a system test per step; updates switch back by themselves on failure; developer mode's native local extensions keep their state across an update and come back on, and one that fails stays off with its error; Health fixes what it finds; docs/reports/phase-8.md is merged; bin/ci is green on main.
 constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md, spec/08 and ADR-0008. The installer uses no sudo, asks no question of Brain's own, is idempotent, logs every step and never fails anonymously (B-06). There is no Electron and no native shell (Q-12). Windows goes through WSL2 only (Q-11). No screen shows a command line (L-07). The wizard follows the wireframe (docs/mockups/wireframe/, column I); each step builds the version picked in the clickable prototype (docs/prototipo/, P-01) and waits while it has no pick. Never touch the installed Brain on 8790 or Brain 2 on 8787. Brain 3 ships complete (N-13). One PR per scope, at most two in flight, and the pipeline merges. Use the bakery demo only.
 boundaries: P8-01 to P8-10.
 stop when: every task is merged and ticked, and the report is merged; or P8-09 is the only work left. P8-09 is the owner installing on a second, clean machine as a newcomer would, with no Homebrew and no agent help. In that case, tell him in PT-BR how to run it and what to record.

@@ -239,7 +239,8 @@ Stable assertion strings: page titles fall back to "Brain", and the nav labels c
 - **Provenance on every fact.** An agent fact needs a source. "Não consta" is a valid answer, and inventing memory is
   the one unforgivable error.
 - **Presence and autonomy** ([ADR-0003](docs/adr/0003-autonomy-approvals-and-undo.md)):
-  - Auto-sync never approves, sends, publishes or writes the calendar;
+  - Auto-sync never approves, sends, publishes or writes the calendar, except one declared action: it removes the
+    future, marked focus blocks of closed tasks, each listed in the activity drawer with an undo (P-11);
   - doors are approved item by item, on the exact payload;
   - every action has an undo, or is marked irreversible with a reason.
 - **Outbound only.** No connection to a non-loopback host outside `Outbound`. Remote `base_url` settings require

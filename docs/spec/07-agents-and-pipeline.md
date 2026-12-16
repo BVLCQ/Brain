@@ -103,6 +103,8 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   (`hindsight`). A step whose extension is off is skipped and says so. Extensions add their own routines after step 3,
   in dependency order ([`11`](11-extensions.md) §5), under the same limits.
 - **Limits** (D-10). The run token cannot write owner events, approvals, publications, sends or calendar entries.
+  The one calendar write is step 4's declared door action (`unattended: [remove_closed]` in the `focus` manifest,
+  P-11): a read run then a delete run, only Brain's marked events whose start is still in the future.
   It cannot answer questions. A refused step becomes a question for later.
 - **The agent step reports what it read** (Brain 2 2.66.2). An agent that exits cleanly has not necessarily read
   anything (no connector, a failed write). The step fails when the run recorded no pull from any enabled source,

@@ -52,6 +52,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P1-19 | Dados de demonstração (padaria) | demo idêntico a cada reset; suíte do domínio em menos de 1 min |
 | P1-20 | Importador do Brain 2 (extensão) e paridade | paridade verde no demo e em 10 instâncias geradas |
 | P1-21 | (DONO) Primeiro olhar nos próprios dados | o dono rodou a checagem e apontou o que estranhou |
+| P1-22 | Originais numa pasta por ano e mês | a pasta abre por ano, mês e tipo no Finder; os antigos foram movidos e conferidos; arquivo sumido aparece na checagem |
 
 ## Fase 2 — App (leitura)
 
@@ -163,7 +164,7 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P8-01 | Build de release por plataforma | release gerada para todas as plataformas |
 | P8-02 | Instalador de um comando | instala sem compilador e sem sudo; passos no log |
 | P8-03 | Ícone do app, "abrir" e app instalável (PWA) | foca o Brain aberto; checa atualização ao clicar |
-| P8-04 | Assistente de configuração | 12 passos, com "O que você quer usar" e "Instalar como app", ao vivo; pular vira tarefa |
+| P8-04 | Assistente de configuração | 11 passos, com "O que você quer usar" e "Instalar como app", ao vivo; pular vira tarefa |
 | P8-05 | Atualizações e Novidades | atualização ruim volta sozinha |
 | P8-06 | Extensões locais nativas (modo desenvolvedor) | atualização mantém e religa; a que falha fica desligada sozinha |
 | P8-07 | Saúde que conserta, suporte e desinstalar | cada verificação com botão de correção |

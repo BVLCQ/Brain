@@ -108,7 +108,7 @@ conversa" (B-13):
 
 | Group | Step (Brain 2 id) | The owner | Brain |
 |---|---|---|---|
-| Você | Boas-vindas (`inicio`) | chooses: new Brain · import from Brain 2 ([`09`](09-import-from-v2.md)) · look at the demo | — |
+| Você | Boas-vindas (`inicio`) | chooses: new Brain · import from Brain 2 ([`09`](09-import-from-v2.md); the option exists only once `brain2_import` registers it as a wizard-step entry, P9-01, with no placeholder before, N-13) · look at the demo | "look at the demo" opens a separate, throwaway instance with the bakery data, never mixed with the owner's, deleted when closed (P-17) |
 | Você | Você e sua rotina (`voce`) | name, how to be called, role, e-mail; **work shifts**, several per day if needed (B-14) | creates the owner `Person`; time zone from the machine, always (B-14) |
 | Você | Sobre você (`sobre`) | free text, **or an uploaded file** (an onboarding document, a CV, a role description) | the file becomes an original; the agent proposes the profile; the owner applies it (C-10) |
 | Conexões | Seu agente (`agente`) | picks a detected agent or "outro" | Conectar + "testar agora" ([`07`](07-agents-and-pipeline.md) §6) |
@@ -118,7 +118,7 @@ conversa" (B-13):
 | O cérebro | A máquina (`maquina`) | Auto-sync times; start Brain at login | recurring schedule; login service and container runtime checks |
 | O cérebro | Instalar como app (`app`, new) | installs Brain as an app from the browser, or skips | detects the browser and shows its path; checks that the installed window opens signed in (§3, Q-12). Skipping creates no task: the step carries no information |
 | Começando | Goals e projetos (`planejamento`) | three ways, as in Brain 2: **describe** the goals in words, **upload a file** (one-pagers, plans) for the agent to read, or **build by hand** in Brain 2's tree editor (goal → project → deliverable, with the legend on every way) | files become originals; the agent's draft is shown before it lands in the tree; the owner approves the tree (structural gate) |
-| Começando | Pronto (`pronto`) | — | what is on and what is off, and the first three things to do |
+| Começando | Pronto (`pronto`) | shows the backup recovery key once, with "Copiar" and "Guardei"; the setup ends only after "Guardei" (P-16) | what is on and what is off, and the first three things to do |
 
 Onboarding in the sense of teaching the app is a separate feature and is not in this plan.
 
@@ -141,10 +141,12 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 
 - Configurações › Saúde shows one row per check:
   - instance, database integrity, disk;
+  - missing originals: a file renamed or moved by hand in the originals folder (`Original.missing_files`,
+    [ADR-0006](../adr/0006-originals-in-active-storage.md) Amendment);
   - the Hindsight runtime, server, banks and sync;
   - the agent registrations and their logins;
   - sources with failures;
-  - the agent's Google tools (from the last probe) and the GitHub connection;
+  - the agent's Google tools (from the last probe);
   - the update and the backup age;
   - clock and time zone;
   - the login service.

@@ -1,7 +1,7 @@
 // Configuração: o wizard de primeira vez (B-13, "configuração", nunca "onboarding") e o cartão de falha da instalação.
 // Regras: B-03 e Q-12 (instalar como app = PWA do navegador, sem Electron), B-04, B-06 (falha nunca anônima), B-09,
 // B-13, B-14 (turnos; fuso sempre o da máquina), C-03, C-10 (o agente propõe o perfil, você aplica), D-09, E-12 (job ao
-// vivo nunca trava a tela), F-09, G-03, H-06 (ok digitado para a nuvem), M-05 (segredo só escrita), N-09, N-10, Q-01 (o
+// vivo nunca trava a tela), F-09, G-03, H-06 e P-10 (escolher a nuvem para a memória já é o consentimento), M-05 (segredo só escrita), N-09, N-10, Q-01 (o
 // Brain nunca entra no Google; o conector do agente entra), Q-03 (embeddings locais pelo LM Studio com bge-m3, instalado pelo wizard), U4, U6, U7, U9, L-07 (nenhum comando na tela).
 // Spec: docs/spec/08-install-and-operations.md §4; desenho: docs/mockups/wireframe/screens_wizard.py (wz-*, inst-falha).
 // Uma moldura só (quadro) em todas as versões de todos os passos: progresso, Voltar, Continuar e "Sair e continuar depois".
@@ -478,10 +478,10 @@
       if (j === "parado" || j === "erro") return "Clique em Conectar para ligar o " + nomeAgente(s) + ", ou pule este passo";
     }
     if (passo === "memoria" && ext(s, "hindsight")) {
-      // A chave mora aqui, junto da memória que a usa (como em Configurações › Memória): só os slots na nuvem pedem chave e "ok".
+      // A chave mora aqui, junto da memória que a usa (como em Configurações › Memória): só os slots na nuvem pedem chave.
+      // Escolher um provedor na nuvem já é o consentimento, sem "ok" digitado (P-10, o dono, 2026-12-15).
       var fc = faltaChave(s);
       if (fc) return "Guarde a chave do " + provDe(s, fc[0])[0] + " (" + fc[1] + "): ele roda na nuvem e precisa dela";
-      if (nuvens(s).length && (c.memoria.consentimento || "").trim() !== "ok") return "Para mandar texto para fora da máquina, digite ok para concordar com o envio";
       if (c.memoria.modo !== "nenhum" && s.wz_jobs.memoria.estado === "parado") return "Clique em Instalar a memória (ela segue enquanto você avança) ou escolha Nenhum";
     }
     if (passo === "maquina" && !c.maquina.sync.length) return "Escolha pelo menos um horário para o Auto-sync";
@@ -1135,7 +1135,7 @@
 
 // ======================================================================================= 7 · Memória (Hindsight)
 // wz-memoria (B-04, H-06, N-09, Q-03, U7): aparece só com a extensão hindsight. Modo nenhum, embed (recomendado, nada sai
-// da máquina: LM Studio com bge-m3) ou completo (LLM na nuvem com a sua chave; pede ok digitado). A instalação é à prova
+// da máquina: LM Studio com bge-m3) ou completo (LLM na nuvem com a sua chave; escolher já é o consentimento, P-10). A instalação é à prova
 // de erro e ao vivo: detectar, instalar, iniciar, verificar; a janela de senha do sistema é anunciada antes. Nenhum
 // comando de terminal. A instalação segue enquanto você avança (E-12).
 (function () {
@@ -1145,7 +1145,7 @@
       simples: "O Brain procura pelas palavras exatas nos seus registros e documentos. Nada a instalar; dá para ligar depois." },
     { id: "embed", t: "Embed", d: "recomendado · nada sai da máquina", sai: "nada: o LM Studio com o bge-m3 roda nesta máquina", custo: "nenhum", pergunta: "Sim, sem nada sair desta máquina",
       simples: "O Brain encontra pelo sentido (“forno” acha “assar”), tudo nesta máquina e de graça. Baixa uns 3,5 GB." },
-    { id: "completo", t: "Completo", d: "um LLM na nuvem resume e liga os fatos · pede ok digitado", sai: "o texto dos seus documentos, para o provedor do LLM, com a sua chave", custo: "medidor mensal, sem teto", pergunta: "Sim, e pode usar um LLM na nuvem para resumir",
+    { id: "completo", t: "Completo", d: "um LLM na nuvem resume e liga os fatos, com a sua chave", sai: "o texto dos seus documentos, para o provedor do LLM, com a sua chave", custo: "medidor mensal, sem teto", pergunta: "Sim, e pode usar um LLM na nuvem para resumir",
       simples: "Além de encontrar pelo sentido, um LLM lê, resume e liga os fatos entre reuniões. O texto vai ao provedor com a sua chave; paga pelo uso." }
   ];
   function modo(s) { return WZ.cfg(s).memoria.modo; }
@@ -1193,28 +1193,17 @@
     }).join("") + '</ul><p class="text-xs text-muted">Os recomendados já vêm escolhidos. O decisor de duplicadas roda nesta máquina (MLX) e não precisa de nada.</p>';
   }
   function provedores(s) { return slotLinhas(s); }
-  function consentimento(s) {
-    var nv = WZ.nuvens(s); if (!nv.length) return "";
-    var c = WZ.cfg(s), ok = (c.memoria.consentimento || "").trim() === "ok";
-    var para = nv.map(function (x) { return WZ.prov(s, x[0])[0] + " (" + x[1] + ")"; }).join(" e ");
-    return '<div class="alert alert-soft alert-warning flex flex-col items-start gap-2"><p><span class="font-semibold">Vai sair da máquina:</span> o texto dos seus documentos, para ' + e(para) + ", com a sua chave. Custo: medidor mensal, sem teto.</p>" +
-      '<label class="flex flex-wrap items-center gap-2 text-sm">Digite <span class="font-mono font-semibold">ok</span> para concordar<input class="input input-sm w-24" name="memoria.consentimento" value="' + e(c.memoria.consentimento || "") + '" oninput="WZ.campo(this)" autocomplete="off" aria-label="Digite ok para concordar"></label>' +
-      (ok ? '<span class="text-xs text-success">✓ consentimento registrado (fica em Privacidade)</span>' : "") + "</div>";
-  }
-  // Só a F (o dono, 2026-12-15): escolher o modo na nuvem já é o consentimento, sem "ok" digitado nem "Concordo".
-  // O que sai da máquina e para onde continua à vista, só como informação; a chave continua pedida.
+  // P-10 (o dono, 2026-12-15): escolher o modo na nuvem já é o consentimento, sem "ok" digitado nem "Concordo", em
+  // todas as versões. O que sai da máquina e para onde continua à vista, só como informação; a chave continua pedida.
+  function consentimento(s) { return saiDaMaquina(s); }
   function saiDaMaquina(s) {
     var nv = WZ.nuvens(s); if (!nv.length) return "";
     var para = nv.map(function (x) { return WZ.prov(s, x[0])[0] + " (" + x[1] + ")"; }).join(" e ");
     return '<div class="alert alert-soft alert-info flex flex-col items-start gap-1"><p><span class="font-semibold">Vai sair da máquina:</span> o texto dos seus documentos, para ' + e(para) + ", com a sua chave. Custo: medidor mensal, sem teto.</p>" +
       '<p class="text-xs">Escolher este modo já é o seu de acordo; fica registrado em Privacidade.</p></div>';
   }
-  function qF(c, html) { return WZ.quadro(c, "memoria", html, { acao: "wz_memoria_continuar_f" }); }
-  // Continuar da F: a escolha do modo vale como consentimento; o resto (chave guardada, instalação) segue igual.
-  Proto.acao("wz_memoria_continuar_f", function (s, d) {
-    if (WZ.nuvens(s).length) WZ.cfg(s).memoria.consentimento = "ok";
-    return Proto.acoes.wz_continuar(s, d);
-  });
+  // A F continua como as outras: na nuvem, basta a chave guardada (P-10).
+  function qF(c, html) { return WZ.quadro(c, "memoria", html); }
   function instalacao(s, estilo) {
     if (modo(s) === "nenhum") return '<p class="text-sm text-muted">Nada para instalar. Dá para ligar a memória depois em Configurações › Memória.</p>';
     var j = s.wz_jobs.memoria.estado;

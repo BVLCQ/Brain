@@ -189,7 +189,10 @@
       "rules": [
         "Each follow-up continues the same thread.",
         "Every answer labels each part with its leg and source; \"Não consta\" is a valid answer.",
-        "Answers are agent text: escaped."
+        "Answers are agent text: escaped.",
+        "Each conversation is a session kept on the machine; the owner reopens it to keep asking, renames it and deletes it (P-08).",
+        "Three legs, each labelled: registros, memória, conhecimento (spec/05 §4).",
+        "No question or answer text goes into events."
       ],
       "layout": [
         {
@@ -1640,7 +1643,7 @@
       ],
       "rules": [
         "The schedule is computed by the model, earliest deadline first, never by the LLM.",
-        "Removing blocks of closed tasks waits for the owner (D-10)."
+        "Auto-sync removes by itself the future blocks of closed tasks: only Brain's marked events, never a block that started or passed; each removal is in the activity drawer with Desfazer (P-11)."
       ],
       "layout": [
         {
@@ -1673,9 +1676,8 @@
           "primary": false
         },
         {
-          "kind": "button",
-          "text": "Remover blocos",
-          "primary": false
+          "kind": "text",
+          "text": "o Brain tirou 2 blocos · desfazer"
         }
       ]
     },
@@ -1963,7 +1965,7 @@
       "status": "planned",
       "purpose": "The owner chooses how much memory leaves the machine, sets providers, and keeps the banks healthy.",
       "rules": [
-        "Cloud providers need typed consent; switching provider clears the old key.",
+        "Choosing a cloud provider is the consent: no typed \"ok\" (P-10); the screen says what leaves the machine and to where; switching provider clears the old key.",
         "Every apply is a live job."
       ],
       "layout": [
@@ -1991,8 +1993,8 @@
           ]
         },
         {
-          "kind": "field",
-          "text": "Digite \"ok\" para enviar a um provedor na nuvem"
+          "kind": "text",
+          "text": "Sai do computador: o texto das memórias vai para o provedor escolhido"
         },
         {
           "kind": "table",
@@ -2394,6 +2396,9 @@
       "access": "signed-in",
       "status": "planned",
       "purpose": "On first run the owner chooses: start a new Brain, import from Brain 2, or look at the demo.",
+      "rules": [
+        "\"Importar do Brain 2\" appears only once `brain2_import` registers it (P9-01); there is no placeholder (N-13)."
+      ],
       "layout": [
         {
           "kind": "header",
@@ -2682,12 +2687,23 @@
       "route": "/configuracao/planejamento",
       "access": "signed-in",
       "status": "planned",
-      "purpose": "The owner types goals or drops plan files; the agent proposes the tree and he approves it.",
+      "purpose": "The owner describes the goals, uploads plan files, or builds the tree by hand; describe and upload start an agent draft, and he approves the tree.",
+      "rules": [
+        "Fazer à mão builds the tree directly, as in Brain 2; approval goes through the structural gate."
+      ],
       "layout": [
         {
           "kind": "header",
           "text": "Goals e projetos",
           "items": []
+        },
+        {
+          "kind": "tabs",
+          "items": [
+            "Descrever",
+            "Subir arquivo",
+            "Fazer à mão"
+          ]
         },
         {
           "kind": "field",
@@ -3171,28 +3187,6 @@
         {
           "screen": "atividade",
           "action": "Blocks listed with Desfazer"
-        }
-      ]
-    },
-    {
-      "id": "sugestao",
-      "title": "Mandar uma sugestão aos mantenedores",
-      "steps": [
-        {
-          "screen": "cfg-sugestoes",
-          "action": "Write an idea or bug"
-        },
-        {
-          "screen": "cfg-sugestoes",
-          "action": "The guard refuses private data by type and line"
-        },
-        {
-          "screen": "porta-aprovar",
-          "action": "Approve the exact public text"
-        },
-        {
-          "screen": "cfg-sugestoes",
-          "action": "Published; state synced daily"
         }
       ]
     },

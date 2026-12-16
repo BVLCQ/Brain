@@ -42,8 +42,10 @@ connector here too!"
    - Backups: the weekly copy goes to the local backup folder. When the owner points that folder at a Google Drive for
      desktop folder, Google uploads each copy and Brain needs no credentials. On demand, the agent can also send a
      copy if its connector can upload a binary file.
-7. **Unattended runs follow D-10.** Auto-sync never writes the calendar. The opportunity door is the only one that
-   acts unattended, because it is approved once (J-05).
+7. **Unattended runs follow D-10.** Auto-sync writes the calendar only through the one declared unattended action:
+   `focus`'s `remove_closed` deletes the future, marked focus blocks of closed tasks, each with an undo (P-11,
+   [ADR-0003](0003-autonomy-approvals-and-undo.md) Amendment). Apart from that action, the opportunity door is the
+   only one that acts unattended, because it is approved once (J-05).
 
 ## Consequences
 

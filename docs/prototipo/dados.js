@@ -112,6 +112,7 @@ window.DADOS_INICIAIS = {
   ],
   atividade: [
     { hora: "09:00", quem: "Auto-sync", o_que: "Processou 6 itens da caixa de entrada", detalhe: "2 reuniões · 3 mensagens · 1 documento → 4 tarefas, 2 decisões" },
+    { hora: "09:01", quem: "Auto-sync", o_que: "Tirou 2 blocos de foco de tarefas já fechadas", detalhe: "só blocos futuros com a marca do Brain · Desfazer disponível" },
     { hora: "09:02", quem: "agente", o_que: "Abriu PROP-0001", detalhe: "fonte: SRC-0031 · [observado]" },
     { hora: "09:02", quem: "agente", o_que: "Fechou TASK-0006 sozinho", detalhe: "evidência: card movido para Feito · Desfazer disponível" },
     { hora: "09:05", quem: "você", o_que: "Aceitou PROP-0003", detalhe: "TASK-0011 ganhou prazo" }

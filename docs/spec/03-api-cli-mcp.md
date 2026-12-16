@@ -112,8 +112,8 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
 | `brain_review` | `queue`, `ask`, `reply`, `applied`, `propose`, `accept` (relay), `reject` (relay) |
 | `brain_inbox` | `list` (originals without artifact), `snapshot_save`, `archive`, `extract_text` (in slices: offset and limit), `artifact_write` |
 | `brain_sources` | `list` (what to read, windows, allowed tools), `report` (pulled or failed), `repos_fetch` |
-| `brain_memory` | `recall`, `reflect`, `dossier`, `status` |
-| `brain_doors` | `focus_plan`, `focus_apply`, `export`, `backup`, `opportunity_folder_sync`, `team_publish` (no `feedback_draft`: P-07) |
+| `brain_memory` | `recall`, `reflect`, `dossier`, `status`; /ask sessions (P-08): `ask` (a new question, or one that continues a conversation by its id), `conversations_list`, `conversation_rename`, `conversation_delete` |
+| `brain_doors` | `focus_plan`, `focus_apply`, `export`, `backup`, `opportunity_folder_sync` |
 | `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only) |
 | `brain_health` | `checks`, `fix` (safe fixes) |
 
@@ -129,7 +129,7 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
 - **Read-only by default.** A connection without the `write` scope sees read actions only.
 - **Prompts** are the skills (F-07). Each Brain 2 skill (`dump`, `update`, `brief`, `week`, `ask`, `recap`,
   `person`, `project`, `goal`, `todo`, `done`, `process`, `opportunity`, `map`, `timeline`, `slack`, `gmail`,
-  `drive`, `calendar`, `connect`, `focus`, `share`, `publish`, `feedback`, …) is one Markdown file in
+  `drive`, `calendar`, `connect`, `focus`, `share`, `publish`, …; no `feedback` since P-07) is one Markdown file in
   `app/mcp/prompts/`. Each is rewritten to name tool actions instead of `./brain`. `outbox` is dropped (J-02).
   `init`, `setup`, `backup` and `upgrade` become one-line pointers to their screens. The same files feed
   `brain skill install`.

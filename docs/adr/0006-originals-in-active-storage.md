@@ -52,6 +52,14 @@ e mês, como no Brain 2". So:
 3. The folder is for looking, not for editing. Brain never watches it, so a file renamed or moved there by hand is a
    broken original. `doctor` (Saúde) reports it, and "Mostrar na pasta" says the file is missing.
 4. The Brain 2 import keeps each RAW file's year, month and kind when it copies the file in.
+5. **How (P1-22).** Stock Active Storage's Disk service nests each key under two two-character folders
+   (`folder_for`), which would give `files/20/26/2026/12/…`. A custom `originals` service subclasses `DiskService`,
+   stores at the key's own path and keeps the path-traversal checks. It overrides a private method, so each Rails
+   upgrade re-checks it (A-10). The blob key is a separate attribute, `storage_key`, because `originals.key` is the
+   snapshot key (§5). The importer writes the same keys on the same service.
+6. **Reclassifying moves the file** to the new kind's folder. Any move copies, verifies the sha256, re-points the blob
+   and only then deletes the old file. The bytes never change, so the original stays immutable.
+7. `Original.missing_files` and `bin/rails originals:check` find a broken original; Saúde shows them (P8-07).
 
 The consequence "the files folder is not meant to be browsed by hand" no longer applies.
 

@@ -13,7 +13,8 @@ e clicável, não apenas screenshots."
 - **Fake data:** the Forno & Farinha bakery (A-07), in `dados.js`. "Ver tudo vazio" empties the lists, and "Ver como ›
   Primeira vez" shows a fresh install. Everything the owner does stays in this browser only.
 - **Colour:** `../mockups/_tokens.css` holds Brain 2's tokens (U1) as the daisyUI themes `brain` and `brain-escuro`,
-  the same values as `app/assets/tailwind/themes.css` (P2-01). No screen file has a colour literal.
+  the same values as `app/assets/tailwind/themes.css` (P2-01). The app's themes are `brain` and `brain-dark`;
+  `brain-escuro` is the prototype's alias for `brain-dark`. No screen file has a colour literal.
 - **Check:** `node docs/prototipo/conferir.mjs` renders every version of every screen (with data, empty, first run)
   and refuses colour literals, sizes outside the type scale, and fewer than 4 or more than 5 versions.
 
@@ -33,6 +34,42 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 2. The builder records the pick the same day: `escolhas.js`, the log below, and a comment on every issue the screen
    feeds (table below). For a screen whose issue waits with `awaits-choice`, the pick is relayed to the pipeline.
 3. The UI task builds the picked version. Rulings still win: a version shapes how ruled content reads, never what it is.
+
+## Reading a pick (for builders)
+
+- **What the pick decides.** Layout, arrangement, hierarchy, and which controls show and where. Rulings, the specs,
+  [`keyboard.md`](../design/keyboard.md) and [`ui-style.md`](../design/ui-style.md) decide content, gates, keys,
+  component classes and tokens, and they win where a version differs (P-01).
+- **Content the spec requires and the version omits** is built in the version's style. For example, Início A gets
+  "Hoje e próximos 7 dias" and "Conquistas recentes" under the numbers, and shows 5 items in "Precisa de você"
+  (spec/04 §4).
+- **Controls the spec requires** are added in the version's style:
+  - Descartar, with a reason dialog, in the question card's footer;
+  - the reasons for Rejeitar, "Manter as duas" and "Desfazer a resposta";
+  - "Desfazer a resposta" is hidden once the question is `aplicada`;
+  - a door item shows "Ver payload", never a one-click Aceitar;
+  - Início's "nota rápida" is a header button, "Nota rápida (n)".
+- **States the version doesn't draw** follow its patterns: a `permissao` question, `aplicada`, `descartada`, a resume
+  that is running or that failed, a question from Auto-sync.
+- **Not specs:**
+  - demo heuristics: agent steps built by regex, canned replies, hardcoded highlights, per-option effect lines;
+  - demo copy: write neutral copy that claims nothing the spec doesn't back;
+  - hash routes (spec/04's routes win);
+  - static key bars and always-visible kbd hints (keyboard.md: keycaps show on Shift);
+  - text glyphs used as icons (Heroicons through `icon()`, ui-style §9);
+  - the "+" attach control (not built);
+  - planner constants in the demo (spec/06 and Brain 2's values win).
+- **Pergunta L:**
+  - answering resumes the agent's session when it supports resuming (spec/07); otherwise it keeps the step-0
+    outcome;
+  - "Outra coisa" is the free answer (`ask.free`, [`E-forms-map`](../reference/v2/E-forms-map.md));
+  - "1 de 1" counts the open questions of the same agent run;
+  - the agent's steps show only the context codes the question carries; an optional `steps` field on
+    `brain_review.ask` is technical and allowed.
+- **Theme names.** `brain` and `brain-dark`; the prototype's `brain-escuro` is an alias. ui-style.md's `--color-*`
+  names are canonical, and `_tokens.css`'s `--b-*` names carry the same values.
+- **Início blocks.** The "Foco da semana" block is registered by P6-02 through the P2-12 Início-block point. Início's
+  inline answer, approve and reject are wired by P3-08.
 
 ## Screens and the issues they feed
 

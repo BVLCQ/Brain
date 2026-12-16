@@ -4,7 +4,8 @@
 imported demo. The owner can read his day in Brain 3.
 
 Every task follows [`../../design/ui-style.md`](../../design/ui-style.md) and [`../../design/keyboard.md`](../../design/keyboard.md),
-starts from the mockups (direction A; [`../../mockups/`](../../mockups/README.md)), and carries live evidence: both
+starts from the screen's prototype pick (P-01: [`../../prototipo/escolhas.js`](../../prototipo/escolhas.js), read as
+[`../../prototipo/README.md`](../../prototipo/README.md) § "Reading a pick" says), and carries live evidence: both
 viewports, both themes. Inventory: [`../../reference/v2/v2-inventory/04-panel-ui.md`](../../reference/v2/v2-inventory/04-panel-ui.md).
 
 **Exit:** every page renders the demo in both themes with no `undefined`/`NaN`, one `h1`, axe AA clean, keys equal to
@@ -20,7 +21,7 @@ controls, and the render times measured with their targets set.
 | P2-06 | Tarefas | board (Depois · A fazer · Fazendo · Bloqueada/aguardando · Feita 14 dias) and list view; the KPI strip as filters; Aguardando (age); Observando; the task page with its history from events; provenance chips | system tests; sentence-case card titles (L-09 CSS test) | E-20, G-10, L-09 | P2-05 |
 | P2-07 | Revisão | the unified queue with one anatomy, filtered by kind; the question page with its thread; proposal pages; gates shown read-only | system test per item kind | D-09, E-09 | P2-05 |
 | P2-08 | Planejamento | tree: goals → projects → deliverables; progress, computed with the declared value beside it; health; late deliverables; each deliverable's own files (one row per document); **Fora do plano** | system test; L-05 test on the demo | E-08, K-01, L-05 | P2-05 |
-| P2-09 | Documentos and the reader | inbox list; all originals by kind and date; the reader with **Original · Resumo** tabs; "Mostrar na pasta", the same label on every system (O-08; inert reveal only, never executing scripts or arbitrary IDE commands) | system test on a demo artifact; L-05 rows; refusal on executable open | E-16, E-17, O-08 | P2-05 |
+| P2-09 | Documentos and the reader | inbox list; all originals by kind and date; the reader with **Original · Resumo** tabs; "Mostrar na pasta", the same label on every system (O-08; inert reveal only, never executing scripts or arbitrary IDE commands); when the file is gone from its folder (`Original.missing_files`, P1-22), "Mostrar na pasta" says the file is missing | system test on a demo artifact; L-05 rows; refusal on executable open | E-16, E-17, O-08 | P2-05, P1-22 |
 | P2-10 | Pessoas, Decisões, Conquistas, Linha do tempo | person pages (owes, is owed, decisions together); decisions table (superseded struck through); wins by week; timeline by day with filters | system tests | K-03 | P2-05 |
 | P2-11 | Configurações (read) | every section of [`spec/04`](../../spec/04-ui.md) §4, read-only; Saúde lists the checks from the model | system test; secrets show only "definida"/"ausente" | B-07, B-12, M-05 | P2-03 |
 | P2-12 | UI extension points | the `lib/nav.rb` registry with extension entries and their default number keys (O-09: the Core pages keep `1`–`7`; an extension page gets the next free key of `8`, `9`, `0` in the order the extensions were turned on, and none when all three are taken; a key the owner set wins and never moves; the editor is P3-13); pages; record tabs; Início blocks; review item kinds; ⌘K actions; settings panels; health checks; wizard steps | the shell, keyboard and route-sweep tests pass with a test extension on and off; the default number keys follow O-09 | N-01, E-02, E-08, E-09, O-09 | P1-05, P2-03, P2-04, P2-07, P2-11 |

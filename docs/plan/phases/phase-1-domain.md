@@ -330,9 +330,22 @@ navegável por ano e mês, como no Brain 2" ([ADR-0006](../../adr/0006-originals
 - **Do:**
   - `Original.capture` attaches the file with the key `<AAAA>/<MM>/<kind>/<file name>`: year and month of the
     capture time, the file name made safe for every OS, ` (2)`, ` (3)`… before the extension on a clash.
-  - A one-time move of the originals already stored to the new keys, idempotent, with the sha256 checked after each
-    move; nothing is deleted before its copy is verified.
-  - `doctor` reports an original whose file is missing (renamed or moved by hand).
-- **Tests:** the key for each kind and a name clash; dedupe and immutability unchanged; the move on a fixture
-  directory, run twice; a missing file reported.
-- **Rulings:** P-05, C-02, E-16 · **Depends on:** P1-10
+  - **Storage.** Active Storage's Disk service nests every key under two two-character folders (`folder_for`), so the
+    stock service would write `files/20/26/2026/12/…`. An `originals` service subclasses `DiskService`, stores the
+    file at the key's own path and keeps `path_for`'s path-traversal checks. It overrides a private method, a risk on
+    Rails upgrades recorded under A-10 ([`stack.md`](../../engineering/stack.md), Version policy).
+  - **Naming.** The blob key is a separate attribute, `storage_key`, because `originals.key` already means the
+    snapshot key (ADR-0006 §5).
+  - **Importer.** `app/models/brain2/writer.rb` writes the same keys on the same `originals` service, with each RAW
+    file's year, month and kind (ADR-0006 Amendment §4); import parity stays green.
+  - **Reclassifying** an original moves its file to the new kind's folder.
+  - **Moving a file** (the one-time move of the originals already stored, and a reclassification) copies it,
+    verifies the copy's sha256, re-points the blob, then deletes the old file. The one-time move is idempotent.
+  - **Missing files.** `Original.missing_files` lists an original whose file is gone (renamed or moved by hand), and
+    `bin/rails originals:check` prints it. Saúde shows it when P8-07 lands; "Mostrar na pasta" says the file is
+    missing (P2-09).
+- **Tests:** the key for each kind and a name clash; the real path on disk (`files/2026/12/meetings/ata.md`, no
+  two-character folders); dedupe and immutability unchanged; imported RAW files keep year, month and kind; a
+  reclassification moves the file; the move on a fixture directory, run twice, and a sha256 mismatch keeps the old
+  file; a missing file reported.
+- **Rulings:** P-05, C-02, E-16, A-10 · **Depends on:** P1-10, P1-20

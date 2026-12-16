@@ -1,6 +1,6 @@
 # 0003 — Autonomy, approvals and undo
 
-**Status:** accepted (interpretation of D-01 to D-10, G-08, I-06 and L-01); the owner accepted it on 2026-12-15 (P-04).
+**Status:** accepted (interpretation of D-01 to D-10, G-08, I-06 and L-01); the owner accepted it on 2026-12-15 (P-04). Amended by P-11 (owner, 2026-12-15): one declared unattended door action. See "Amendment" below.
 
 ## Context
 
@@ -26,7 +26,7 @@ in the prompt.
 | **1. Fact** (inside Brain, additive) | open a task from a transcript, record a decision, add an artifact, ask a question, suggest a due date or an ICE score | owner, agent, Auto-sync | `by: agent`, `prov: observado` or `doc`, `source` required |
 | **2. Autonomous change** (inside Brain, reversible, hard signal) | close a task whose tracker card moved to Done; mark a deliverable done when its PR merged; merge two duplicates the decision model judged equal (G-08) | agent, Auto-sync, **only** with an `Evidence` row of a hard-signal kind | event with `evidence_id`; listed in "O que o agente fez sozinho" with one-click undo (D-03) |
 | **3. Owner act** (inside Brain, judgement or structure) | close a task without a hard signal; drop or reopen with a reason; create, change or close a goal or project; accept a proposal; answer a question; apply a profile change; delete | the owner in the UI; or the CLI or an agent **relaying** the owner in an interactive session, with the owner's words as `quote` | `approved_via: ui \| cli \| mcp`; `quote` when relayed; **refused** for an Auto-sync token |
-| **4. Door** (leaves the machine) | calendar write, export to Drive, one-pager sync, feedback issue, publish to the team hub | as class 3, with the exact payload shown and hashed; **refused** for Auto-sync, except door 6 (approved once, J-05) and team-memory contribution (I-06) | approval bound to a payload digest; undo = a compensating action (delete the event, trash or restore the file, close the issue, retract the contribution) |
+| **4. Door** (leaves the machine) | calendar write, export to Drive, one-pager sync | as class 3, with the exact payload shown and hashed; **refused** for Auto-sync, except door 6 (approved once, J-05) and the one declared unattended action, `focus`'s `remove_closed` (P-11, Amendment below) | approval bound to a payload digest; undo = a compensating action (delete or re-create the event, trash or restore the file) |
 
 Hard signals (D-01, G-07) are these:
 
@@ -53,3 +53,19 @@ compensation cannot restore, for example a reader who already saw a published fi
      classes.
 - The policy lives in one place (`Autonomy::Policy` or the model concern that owns it) and is tested as a table:
   command class × presence × evidence kind gives allowed or refused.
+
+## Amendment (P-11, owner, 2026-12-15)
+
+The owner ruled that Brain removes, by itself, the future focus blocks of tasks that closed: "Só fecha os blocos de
+datas futuras. Nunca os blocos que já passaram." So class 4 has one more exception for Auto-sync:
+
+1. **A declared unattended door action.** A door's manifest may list actions in `unattended:`. The only one is
+   `focus`'s `unattended: [remove_closed]`. `Autonomy::Policy` allows an `unattended` token that action and nothing
+   else; plan, approve and apply stay refused. Only the Core door runner may use it.
+2. **What it may touch.** Only events that carry Brain's mark, of a task that closed, whose start is still in the
+   future. The removal is a read run then a delete run, and the delete run re-checks the mark and the start time on
+   the event it read back. With no agent the step is skipped and says so.
+3. **Undo.** Each removal is listed in the activity drawer with Desfazer, which re-creates the block in an
+   owner-triggered door run.
+
+D-10 holds for every other unattended calendar write.

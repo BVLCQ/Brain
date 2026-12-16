@@ -24,7 +24,7 @@ macOS, Linux and WSL2, with no OS keychain.
    deletes that file once the container is up. Unrelated credentials (GitHub, team hub, etc.) are never mounted or
    written to container env files, and the file never sits in a world-readable place.
 5. Backups include the encrypted rows, but not `master.key`. A restore on another machine asks for the backup's
-   recovery key, which the setup wizard shows once and the owner saves.
+   recovery key, which the setup wizard shows once, in its last step "Pronto", where the setup ends only after "Guardei" (P-16), and the owner saves.
 
 ## Consequences
 

@@ -37,7 +37,7 @@
         { n: "2", nome: "repositórios", ext: "git_repos", estado: "ok", nota: "3 repositórios · 5 commits novos" },
         { n: "3", nome: "agente (restrito)", ext: null, estado: "ok", nota: "6 originais · leu 7 de 8 fontes" },
         { n: "3+", nome: "rotinas de extensão", ext: "opportunities", dono: "google → opportunities → opportunity_drive", estado: "ok", nota: "ordem do grafo" },
-        { n: "4", nome: "foco", ext: "focus", estado: "pergunta", nota: "2 blocos a remover: esperam você na Revisão" },
+        { n: "4", nome: "foco", ext: "focus", estado: "ok", nota: "o Brain tirou 2 blocos · desfazer" },
         { n: "5", nome: "memória", ext: "hindsight", estado: "ok", nota: "12 documentos enviados" },
         { n: "6", nome: "exportações", ext: null, estado: "ok", nota: "1 objetivo atualizado" },
         { n: "7", nome: "backup", ext: null, estado: "espera", nota: "roda no domingo" },
@@ -611,8 +611,9 @@
 
   // ---------- Rotina e Auto-sync (B-14, D-09, D-10, F-08, G-05, G-06) ----------
   var PODE = ["Ler só as fontes listadas em Fontes, cada uma na janela dela", "Guardar originais e criar propostas e perguntas (ASK) para a Revisão",
-    "Fechar sozinho só o que tem sinal forte e pode ser desfeito (D-01), sempre com Desfazer", "Sincronizar a memória, fazer o backup, escrever o brief e checar atualização"];
-  var NUNCA = ["Aprovar qualquer coisa ou responder uma pergunta (D-09)", "Escrever na sua agenda, enviar mensagem ou publicar (D-10)",
+    "Fechar sozinho só o que tem sinal forte e pode ser desfeito (D-01), sempre com Desfazer", "Sincronizar a memória, fazer o backup, escrever o brief e checar atualização",
+    "Tirar da agenda os blocos de foco futuros de tarefas fechadas, só os com a marca do Brain, com Desfazer (P-11)"];
+  var NUNCA = ["Aprovar qualquer coisa ou responder uma pergunta (D-09)", "Pôr ou mudar blocos na sua agenda, enviar mensagem ou publicar (D-10)",
     "Adicionar ou mudar fontes e repositórios", "Usar terminal ou editar arquivos (F-08)", "Instalar algo: o passo de serviços só repara"];
   function regras(grande) {
     function lista(t, itens, cl, ic) { return '<div class="flex flex-col gap-2">' + rotulo(t) + '<ul class="flex flex-col gap-1.5">' + itens.map(function (x) { return '<li class="flex gap-2 ' + (grande ? "" : "text-sm") + '"><span class="' + cl + '">' + ic + "</span><span>" + e(x) + "</span></li>"; }).join("") + "</ul></div>"; }

@@ -1,5 +1,5 @@
 // As versões que o dono escolheu, por tela. Cada escolha também fica registrada, com a data, em
-// docs/plan/QUESTIONS.md (seção "Protótipo") e na issue da tela no Forgejo (`pick:`).
+// docs/prototipo/README.md (seção "Pick log") e na issue da tela no Forgejo (`pick:`).
 // Uma tela sem escolha mostra a versão recomendada.
 // Registradas em 2026-12-15 (o dono colou "Copiar respostas" de Minhas escolhas). As telas em rodada nova
 // (pergunta, planejamento, relatorios, wz-memoria, wz-plan) e portoes ainda não tinham escolha; as da rodada 2 vêm no fim.

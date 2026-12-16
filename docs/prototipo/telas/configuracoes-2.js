@@ -51,7 +51,7 @@
       ],
       consentimentos: [
         { id: "CONS-2", o_que: "Porta 6 · Pastas de oportunidade ligada", quando: -9, como: "aprovada uma vez, ao ligar (J-05)", porta: "pastas" },
-        { id: "CONS-1", o_que: "Memória no modo embed: tudo nesta máquina", quando: -14, como: "ok digitado", porta: "" }
+        { id: "CONS-1", o_que: "Memória no modo embed: tudo nesta máquina", quando: -14, como: "escolha do modo", porta: "" }
       ],
       chamadas: [
         { id: "C5", quando: "hoje, 09:12", destino: "memoria", o_que: "busca de 3 trechos para Perguntar ao Brain", sai: false },

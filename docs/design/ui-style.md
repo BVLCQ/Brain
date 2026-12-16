@@ -208,6 +208,10 @@ The expected members, each built only when it is needed:
 
 ## 10. Mockups
 
+**Since P-01 the screen reference is the prototype pick** ([`../prototipo/escolhas.js`](../prototipo/escolhas.js),
+read as [`../prototipo/README.md`](../prototipo/README.md) § "Reading a pick (for builders)" says). Where the text
+below and a pick differ, the pick decides layout; this file still decides classes and tokens.
+
 [`docs/mockups/`](../mockups/) holds the navigable mockups made before this style guide. They fix **layout,
 content and flows**: what each page shows, in which order, with which actions. They do not fix CSS. The visual
 layer is this file. Direction A (Cockpit) is the chosen home (E-08). The other directions are kept for reference

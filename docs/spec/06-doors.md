@@ -6,8 +6,9 @@ these doors:
 - Foco (Google Calendar, through the agent): the `focus` extension;
 - Exports: local in the Core; the Google Drive destination is the `google` extension;
 - Backup: Core;
-- Opportunity folders (Google Drive and Docs, through the agent): the `opportunity_drive` extension;
-- Feedback (GitHub issues): Core.
+- Opportunity folders (Google Drive and Docs, through the agent): the `opportunity_drive` extension.
+
+The feedback door is dropped (P-07, §8).
 
 The door contract (§2) and the door runner are Core. An extension declares its door in its manifest, and the Core runs
 it (N-07, [`11`](11-extensions.md) §5).
@@ -33,11 +34,11 @@ Every door has the following:
 | Part | Rule |
 |---|---|
 | switch | Configurações › Portas: off by default, with what the door does in one sentence |
-| connection | Google: the agent's connector, with the owner's tool list for each door ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)); GitHub: the GitHub App, signed in with a device code (§8) |
-| approval | `exact_payload` gate. In the UI, confirming the form is the approval. The CLI or an agent can relay it with the owner's `quote` (D-06). Auto-sync never approves (D-10). Door 6 is approved once, when switched on (J-05). |
-| record | a model with its state machine and events (`PUB-`, `FOCUS-`, `FB-`…) |
+| connection | Google: the agent's connector, with the owner's tool list for each door ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)) |
+| approval | `exact_payload` gate. In the UI, confirming the form is the approval. The CLI or an agent can relay it with the owner's `quote` (D-06). Auto-sync never approves (D-10). Door 6 is approved once, when switched on (J-05). The one door action Auto-sync may run is `focus`'s declared `remove_closed` (P-11, §3). |
+| record | a model with its state machine and events (`PUB-`, `FOCUS-`…) |
 | undo | a compensating action, declared and tested (D-07); what it cannot restore is written on the screen |
-| route | an `Outbound` purpose (`door.github`), or a door run through the agent (Google) |
+| route | a door run through the agent (Google), or local (exports to a folder, backup) |
 
 **A Google door run** has four steps:
 
@@ -67,7 +68,10 @@ stays off, and Conexões › Google gives the reason.
   - **ICS**: write an `.ics` file and offer it for download, with no agent and no API.
 - **Sync** (P-11, owner, 2026-12-15). Auto-sync removes, by itself, the future blocks of tasks that closed: only
   events with Brain's mark, never a block whose time has started or passed. Each removal shows in the activity
-  drawer with an undo. This is the one unattended calendar write D-10 allows.
+  drawer with an undo. This is the one unattended calendar write D-10 allows: the manifest declares it
+  (`unattended: [remove_closed]`, [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) Amendment), and it is a read
+  run then a delete run that re-checks the mark and that the start is still in the future. With no agent the step is
+  skipped and says so.
 - **Undo** deletes the blocks the apply created.
 
 ## 4. Exports, share and publish (J-03, K-05, E-18)

@@ -940,7 +940,7 @@
     { id: "exato", nome: "Payload exato", tec: "exact_payload", rigor: 4, quando: "Portas: o que sai da máquina (calendário, Drive). A aprovação fica presa ao digest.", mostra: "o payload exato, o destino e o digest", registra: "Approval com o digest", tecla: "Cmd+Enter" },
     { id: "estrutural", nome: "Mudança estrutural", tec: "structural", rigor: 3, quando: "Criar, mudar ou fechar objetivo e projeto, e promover.", mostra: "a diferença no plano e o motivo", registra: "PlanChange com o motivo", tecla: "Cmd+Enter" },
     { id: "motivo", nome: "Motivo", tec: "reason", rigor: 2, quando: "Descartar, reabrir, rejeitar, estágio lateral, substituir.", mostra: "o que muda e um campo de motivo sem preenchimento automático", registra: "o motivo no evento", tecla: "Cmd+Enter" },
-    { id: "consentimento", nome: "Consentimento digitado", tec: "typed_consent", rigor: 5, quando: "Provedores na nuvem e saída de dados de extensões (R4).", mostra: "o que sai, para onde e com qual chave; você digita ok", registra: "Consent com o texto digitado", tecla: "Cmd+Enter" }
+    { id: "consentimento", nome: "Consentimento digitado", tec: "typed_consent", rigor: 5, quando: "Modo desenvolvedor (N-06) e saída de dados de extensões (R4). Provedores de memória na nuvem não pedem: escolher já é o consentimento (P-10).", mostra: "o que muda ou o que sai, e para onde; você digita ok", registra: "Consent com o texto digitado", tecla: "Cmd+Enter" }
   ];
   function feito(s, id) { return ((s.rv_portoes || {}).feitos || {})[id]; }
   function registrado(s, id) {
@@ -963,7 +963,7 @@
       '<form class="flex flex-col gap-2" data-acao="rv_portao" data-portao="estrutural"><label class="text-xs text-muted" for="rv-g-estr">Motivo (obrigatório)</label><input id="rv-g-estr" name="motivo" class="input input-sm w-full" autocomplete="off"><div><button class="btn btn-primary btn-sm">Aplicar mudança</button></div></form>';
     if (id === "motivo") return '<p class="font-medium">Descartar OPP-0004 · Cardápio digital no balcão</p>' +
       '<form class="flex flex-col gap-2" data-acao="rv_portao" data-portao="motivo"><label class="text-xs text-muted" for="rv-g-mot">Motivo</label><input id="rv-g-mot" name="motivo" class="input input-sm w-full" placeholder="sem preenchimento automático" autocomplete="off"><div><button class="btn btn-error btn-sm">Descartar</button></div></form>';
-    if (id === "consentimento") return '<p class="font-medium">Ligar o modo completo da memória</p><p class="text-sm">Vai sair desta máquina: o texto do seu vault, para api.anthropic.com, com a sua chave. Nada é gravado antes de você digitar.</p>' +
+    if (id === "consentimento") return '<p class="font-medium">Ligar o modo desenvolvedor</p><p class="text-sm">Extensões nativas locais rodam código seu nesta máquina, e as garantias das declarativas ficam suspensas enquanto uma delas estiver ligada. Nada é gravado antes de você digitar.</p>' +
       '<form class="flex flex-col gap-2" data-acao="rv_portao" data-portao="consentimento"><label class="text-xs text-muted" for="rv-g-ok">Digite ok para confirmar</label><input id="rv-g-ok" name="texto" class="input input-sm w-40 font-mono" autocomplete="off"><div><button class="btn btn-primary btn-sm">Ligar</button></div></form>';
     return "";
   }
@@ -1040,7 +1040,7 @@
     if (p === "exato") { if (d.digest !== g.digest) { g.visto = g.digest; return { aviso: "O payload mudou depois que você abriu (digest novo " + g.digest + "). Confira de novo e aprove.", tipo: "erro" }; } txt = "Registrado: Approval presa ao digest " + g.digest + " · via: ui. O agente escreve os eventos."; }
     if (p === "estrutural") { if (!(d.motivo || "").trim()) return { aviso: "Diga o motivo: mudança no plano sempre guarda o porquê.", tipo: "erro" }; txt = "Registrado: PlanChange · PROJ-1.2 fechado · motivo: " + d.motivo.trim(); }
     if (p === "motivo") { if (!(d.motivo || "").trim()) return { aviso: "Diga o motivo do descarte; o campo não se preenche sozinho.", tipo: "erro" }; txt = "Registrado: OPP-0004 descartada · motivo: " + d.motivo.trim(); }
-    if (p === "consentimento") { if ((d.texto || "").trim() !== "ok") return { aviso: "Digite ok para confirmar. Nada foi gravado.", tipo: "erro" }; txt = "Registrado: Consent digitado (“ok”) · modo completo da memória ligado."; }
+    if (p === "consentimento") { if ((d.texto || "").trim() !== "ok") return { aviso: "Digite ok para confirmar. Nada foi gravado.", tipo: "erro" }; txt = "Registrado: Consent digitado (“ok”) · modo desenvolvedor ligado."; }
     if (p === "relay") { if (!(d.citacao || "").trim()) return { aviso: "Sem a citação literal do dono, o agente não pode retransmitir a aprovação (D-06).", tipo: "erro" }; txt = "Registrado: Approval · via: mcp · citação: “" + d.citacao.trim() + "”"; }
     if (!txt) return {};
     g.feitos[p] = { ok: !d.cancelar, texto: txt };

@@ -669,12 +669,12 @@ registered by it ([`11`](11-extensions.md) §3). The rest are Core.
 | `processes` | `Process` | `PROC-` |
 | `opportunities` | `Opportunity`, `Opportunity::Rubric` | `OPP-` |
 | `opportunity_drive` | `OpportunityFolder` | — |
-| `focus` | `FocusPlan`, `FocusBlock` | `FOCUS-` |
+| `focus` | `FocusPlan`, `FocusBlock` | `FOCUS-` (P6-02 takes it out of the Core's `Codes::WIDTHS`; the legacy `F-` keeps resolving) |
 | `git_repos` | `Repository` | — |
-| `hindsight` | `MemorySetup` | — |
 | `reports` | the `week` and `recap` kinds of `Narrative` (the brief stays Core) | — |
 
-`Area` and `DocLink` stay in the Core, because more than one extension uses them (N-01).
+`Area` and `DocLink` stay in the Core, because more than one extension uses them (N-01). `MemorySetup` stays in the
+Core too, because the Core's router and `Outbound::Policy` read it; `hindsight` sets it up through Core commands.
 
 The Core adds two models:
 
