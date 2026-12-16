@@ -28,6 +28,10 @@ export function openModal() {
   return document.querySelector("dialog:modal")
 }
 
+// Whether a key goes to a field the owner is typing in. A field of a closed dialog is not one: closing a dialog the
+// owner opened by its key (⌘K from the page) leaves the focus in its field until the browser moves it (daisyUI's modal
+// hides with visibility and a fade, not display: none), and a key pressed in that moment must press its control.
 export function isTyping(target) {
-  return target instanceof Element && target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")
+  const field = target instanceof Element && target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")
+  return !!field && !field.closest("dialog:not([open])") && field.checkVisibility()
 }

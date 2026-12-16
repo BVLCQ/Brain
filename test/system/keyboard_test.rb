@@ -172,6 +172,20 @@ class KeyboardTest < ApplicationSystemTestCase
     assert_equal "/", current_path, "a number key went through the open cheat sheet"
   end
 
+  # Opened by ⌘K from the page, the jump menu has no control to hand the focus back to, so for a moment after Escape
+  # the focus is still in its field, now hidden. A key the owner presses then is not typing: it presses its control.
+  test "takes the keys back as soon as the jump menu closes, even while the focus is still in its field" do
+    open_jump
+    send_keys "1?`"
+
+    page.execute_script(<<~JS)
+      const field = document.getElementById("jump-query")
+      document.getElementById("jump").close()
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true, cancelable: true }))
+    JS
+    assert_selector "dialog#cheatsheet[open]"
+  end
+
   test "opens a record by its code from the jump menu, legacy codes too" do
     Task.find_each(&:reindex)
     record_visits
