@@ -618,7 +618,8 @@ by their codes (spec/11 §5.4).
     day allowed (B-14); a shift that ends before it starts runs past midnight;
   - `MemorySetup` holds the mode, the providers per slot, the models per operation and the consent;
   - `DoorSetting` holds each door's switch and its destinations;
-  - `Preference` holds the theme, export defaults and similar.
+  - `Preference` holds the theme, export defaults and similar, and developer mode (N-06): off by default, turned on
+    only with the owner's typed "ok" ([`11`](11-extensions.md) §8).
 
   The time zone is the machine's current one, read on boot and on every request, and never stored as a setting
   (B-14).
