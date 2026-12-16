@@ -4,7 +4,7 @@ require "test_helper"
 # você with the first item open and its gate shown, the three numbers, the week, recent wins, the goals and what the
 # agent did alone, every part from the Cockpit, and the agent's text escaped.
 class HomePageTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing the Cockpit" do
     get root_path

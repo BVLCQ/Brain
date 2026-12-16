@@ -4,7 +4,7 @@ require "test_helper"
 # its steps folded into one row, the owner's messages as bubbles and the question pinned at the bottom with its options,
 # read-only and escaped, on the bakery.
 class QuestionPageTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing a question" do
     get question_path("ASK-0901")

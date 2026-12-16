@@ -4,7 +4,7 @@ require "test_helper"
 # read-only on the bakery: the four columns, a branch chosen by a goal, a project's or a deliverable's code, each
 # deliverable with its tasks and only its own files, Fora do plano, and the goal's tabs.
 class PlanningPagesTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing the plan" do
     get planning_path

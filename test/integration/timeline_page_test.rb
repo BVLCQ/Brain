@@ -4,7 +4,7 @@ require "test_helper"
 # filters by kind, project and person in a column beside them, each listing only what still has an item under the
 # filters above it, read-only on the bakery.
 class TimelinePageTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing the timeline" do
     get timeline_path

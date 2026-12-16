@@ -4,7 +4,7 @@ require "test_helper"
 # bakery: everyone by relation, whoever owes the owner first; a person's card beside what they owe, what the owner owes
 # them and the decisions made together.
 class PeoplePagesTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing anyone" do
     get people_path

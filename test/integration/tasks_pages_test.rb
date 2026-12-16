@@ -4,21 +4,7 @@ require "test_helper"
 # timeline of D), read-only on the bakery: the eight KPI cards as filters, the five columns or the list, what others
 # owe with its age and what the owner watches; a task's fields, blockers both ways, notes, provenance and history.
 class TasksPagesTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
-
-  # A request reads the machine's zone (B-14): Rails resets Current for each one, so the zone TaskTestHelper gives
-  # Current never reaches the page. The machine's zone is set here instead, so a clock time on the page is the
-  # fixtures' wherever the suite runs (the CI runner is in UTC).
-  setup do
-    @machine_zone = ENV["TZ"]
-    ENV["TZ"] = "America/Sao_Paulo"
-    Current.reset
-  end
-
-  teardown do
-    ENV["TZ"] = @machine_zone
-    Current.reset
-  end
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing any task" do
     get tasks_path

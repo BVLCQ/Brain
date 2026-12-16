@@ -5,7 +5,6 @@ require "application_system_test_case"
 # people with an item under the filters above it; axe in both themes.
 class TimelineTest < ApplicationSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path
@@ -64,7 +63,6 @@ end
 
 class TimelineMobileTest < MobileSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path

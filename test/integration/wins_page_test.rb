@@ -3,7 +3,7 @@ require "test_helper"
 # Conquistas (spec/04 §4, K-03; the owner's pick D of `conquistas`, "Uma semana por vez"): a week's wins with result and
 # impact, the pager between weeks, and what else that week brought, read-only on the bakery.
 class WinsPageTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing wins" do
     get wins_path

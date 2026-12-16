@@ -3,7 +3,7 @@ require "test_helper"
 # Decisões (spec/04 §4, K-03; the owner's pick C of `decisoes`): the list beside the open decision, a superseded one
 # struck through and pointing to what replaced it, read-only on the bakery.
 class DecisionsPageTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing decisions" do
     get decisions_path

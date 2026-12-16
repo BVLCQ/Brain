@@ -20,7 +20,11 @@ goes with every PR that changes what a person sees or does.
   calls Google: door tests use a fake agent runner ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)).
 - **Deterministic time.** Use `travel_to`, and never read the clock directly in code: use `Current.time` and
   `Current.today`, which follow the machine's zone (B-14). The suite runs in **two zones**, `UTC` and `Etc/GMT+3`, to
-  catch day-boundary bugs.
+  catch day-boundary bugs. A test that renders pages (every system test, and the integration page tests) includes
+  `MachineZone`, which pins `ENV["TZ"]` to the fixtures' zone, `America/Sao_Paulo`, and resets `Current`: a request
+  reads the machine's zone afresh, so `Current.zone` set in the test never reaches the page, while Capybara's server
+  is a thread of the test process and shares its `ENV`. `test/system/machine_zone_test.rb` guards it half an hour
+  before the fixtures' midnight; the system tests pass with `TZ=UTC`, `America/Sao_Paulo` and `Pacific/Kiritimati`.
 - **Names start with a verb.** `test "refuses mine for another person"`, not `test "should refuse"`.
 - **Every presence.** A command's tests cover the owner, an agent without `relay`, an agent relaying with a quote,
   and unattended, each with the result its class says ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)).

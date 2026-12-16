@@ -6,7 +6,6 @@ require "application_system_test_case"
 # both themes.
 class DocumentsTest < ApplicationSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     decisions(:forno_misto).update!(source: "SRC-0901")
     @launched = []
@@ -94,7 +93,6 @@ end
 # Documentos at a phone's width (E-21): what came out of the original above its text, nothing off the side, no keys.
 class DocumentsMobileTest < MobileSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path

@@ -7,7 +7,6 @@ class ReviewsTest < ApplicationSystemTestCase
   PAGES = %w[ /revisao /revisao/PROP-0904 /revisao/ASK-0901 ].freeze
 
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path
@@ -113,7 +112,6 @@ end
 
 class ReviewsMobileTest < MobileSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path

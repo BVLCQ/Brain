@@ -3,7 +3,7 @@ require "test_helper"
 # Revisão (spec/04 §4–5, E-09; the owner's pick A of `revisao`): the one queue with one anatomy, filtered by kind, the
 # item the address names open with its gate shown read-only, the others one line each, read-only on the bakery.
 class ReviewsPageTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing the queue" do
     get reviews_path

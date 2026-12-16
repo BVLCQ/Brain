@@ -4,7 +4,6 @@ require "application_system_test_case"
 # open decision, a superseded one struck through and pointing to what replaced it; axe in both themes.
 class DecisionsTest < ApplicationSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path
@@ -55,7 +54,6 @@ end
 
 class DecisionsMobileTest < MobileSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path

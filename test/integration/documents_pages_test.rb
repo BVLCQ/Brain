@@ -5,7 +5,7 @@ require "test_helper"
 # tabs with what came out of the original, and "Mostrar na pasta", which only shows a file, says when it is gone and
 # refuses one that runs. Agent text and the original's own text are escaped, never run.
 class DocumentsPagesTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   setup do
     @launched = []

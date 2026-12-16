@@ -5,7 +5,6 @@ require "application_system_test_case"
 # owed each way and the decisions made together; axe in both themes.
 class PeopleTest < ApplicationSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path
@@ -71,7 +70,6 @@ end
 # Pessoas at a phone's width (E-21): one column, the card above the rest, nothing off the side, no keys.
 class PeopleMobileTest < MobileSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path

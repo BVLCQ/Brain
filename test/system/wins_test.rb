@@ -4,7 +4,6 @@ require "application_system_test_case"
 # with the pager, each win's result and impact, and what else the week brought beside them; axe in both themes.
 class WinsTest < ApplicationSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path
@@ -53,7 +52,6 @@ end
 
 class WinsMobileTest < MobileSystemTestCase
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path

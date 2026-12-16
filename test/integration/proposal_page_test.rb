@@ -3,7 +3,7 @@ require "test_helper"
 # A proposal's page in Revisão (spec/04 §4–5): the queue's anatomy with its gate shown read-only, how it was settled,
 # every field and its history from the events, at its code in any accepted form, read-only on the bakery.
 class ProposalPageTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, QueryCounting
+  include TaskTestHelper, MachineZone, QueryCounting
 
   test "asks for the owner's session before showing a proposal" do
     get proposal_path("PROP-0901")

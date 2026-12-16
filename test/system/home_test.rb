@@ -7,7 +7,6 @@ class HomeTest < ApplicationSystemTestCase
   FIVE_SECTIONS = (1..5).map { "## Seção #{it}\n- TASK-090#{it} no item #{it}" }.join("\n\n")
 
   setup do
-    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
     travel_to Time.utc(2026, 12, 14, 15)
     reduce_motion
     visit dev_session_path
