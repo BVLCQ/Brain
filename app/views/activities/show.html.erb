@@ -1,0 +1,9 @@
+<% if turbo_frame_request? %>
+  <%= turbo_frame_tag "activity_entries" do %>
+    <%= render "activities/entries", events: @events %>
+  <% end %>
+<% else %>
+  <% content_for :title, t(".title") %>
+  <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+  <%= render "activities/entries", events: @events %>
+<% end %>

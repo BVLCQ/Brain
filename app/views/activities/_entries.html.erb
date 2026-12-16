@@ -1,0 +1,21 @@
+<% if events.any? %>
+  <ul class="flex flex-col gap-3">
+    <% events.each do |event| %>
+      <li class="border-b border-line-soft pb-3">
+        <p class="text-xs text-muted"><%= activity_time(event) %></p>
+        <p class="font-medium"><%= activity_line(event) %></p>
+        <details class="text-xs">
+          <summary class="cursor-pointer text-muted"><%= t(".details") %></summary>
+          <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+            <% activity_fields(event).each do |label, value| %>
+              <dt class="text-muted"><%= label %></dt>
+              <dd class="break-words font-mono"><%= value %></dd>
+            <% end %>
+          </dl>
+        </details>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-sm text-muted"><%= t(".empty") %></p>
+<% end %>

@@ -1,0 +1,56 @@
+<%# The sidebar, rendered from lib/nav.rb through the Shell (spec/04 §3): the areas with their number keys and Revisão's
+    count, Mais, Configurações, and the foot with the owner, one status per dependency, the theme and the version. The
+    same markup is the drawer below 900 px, where its close button shows and the number keys do not (E-21). %>
+<aside id="shell-sidebar" class="flex min-h-full w-64 flex-col border-r border-base-300 bg-base-100 shell:w-59">
+  <div class="flex justify-end px-2 pt-2 shell:hidden">
+    <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t(".close_menu") %>"
+      data-action="shell-menu#close">
+      <%= icon "x-mark", class: "size-5" %>
+    </button>
+  </div>
+
+  <div class="flex items-center gap-2 px-4 pt-4 pb-2">
+    <span class="size-6 rounded-field bg-base-content" aria-hidden="true"></span>
+    <span class="text-lg font-bold"><%= t("app_name") %></span>
+  </div>
+
+  <nav aria-label="<%= t(".areas") %>">
+    <ul class="menu w-full gap-0.5">
+      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:main), as: :entry, locals: { shell: } %>
+
+      <li class="menu-title mt-2 text-2xs uppercase tracking-wider text-muted"><%= t(".more") %></li>
+      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:more), as: :entry, locals: { shell: } %>
+
+      <li class="mt-2" aria-hidden="true"></li>
+      <%= render partial: "layouts/shell/nav_entry", collection: shell.section(:settings), as: :entry, locals: { shell: } %>
+    </ul>
+  </nav>
+
+  <div class="mt-auto flex flex-col gap-1 border-t border-base-300 p-4 text-xs">
+    <div class="flex items-center gap-2">
+      <% if shell.owner %>
+        <div class="avatar avatar-placeholder" aria-hidden="true">
+          <div class="w-6 rounded-full bg-neutral text-neutral-content"><span class="text-2xs"><%= shell.owner.name.first.upcase %></span></div>
+        </div>
+        <span class="flex-1 truncate text-sm font-medium"><%= shell.owner.name %></span>
+      <% else %>
+        <span class="flex-1"></span>
+      <% end %>
+      <button type="button" class="btn btn-ghost btn-xs btn-square" data-action="theme#toggle" data-theme-target="button"
+        aria-label="<%= t(".theme") %>">
+        <%= icon "sun", class: "size-4 hidden", data: { theme_icon: "light" } %>
+        <%= icon "moon", class: "size-4", data: { theme_icon: "dark" } %>
+      </button>
+    </div>
+
+    <% shell.statuses.each do |status| %>
+      <span class="flex items-center gap-2" data-status="<%= status.key %>">
+        <span class="status <%= { success: "status-success", warning: "status-warning", neutral: "status-neutral" }.fetch(status.level) %>"
+          aria-hidden="true"></span>
+        <%= t(".statuses.#{status.key}.#{status.state}", name: status.name) %>
+      </span>
+    <% end %>
+
+    <%= link_to t(".version", version: shell.version), Nav::NEWS_PATH, class: "link link-hover text-muted" %>
+  </div>
+</aside>

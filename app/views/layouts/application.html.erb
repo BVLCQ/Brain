@@ -1,12 +1,36 @@
 <!DOCTYPE html>
-<html lang="<%= I18n.locale %>">
+<%# The shell (spec/04 §3; the owner's pick A of `mobile`): the sidebar from lib/nav.rb, open beside the page from 900 px
+    and an off-canvas drawer below it (E-21); the activity drawer on the right; the toasts. With no data-theme the page
+    follows the system until the owner picks a theme (ui-style.md §2). %>
+<html lang="<%= I18n.locale %>" data-controller="theme"
+    data-theme-light-label-value="<%= t(".theme.light") %>" data-theme-dark-label-value="<%= t(".theme.dark") %>">
   <head>
     <%= render "layouts/head" %>
   </head>
 
-  <body>
-    <main class="container mx-auto mt-28 px-5 flex">
-      <%= yield %>
-    </main>
+  <body class="bg-base-200 text-base text-base-content" data-controller="shell-menu activity"
+    data-action="keydown.esc@document->activity#closeOnEscape keydown.esc@document->shell-menu#closeOnEscape">
+    <div class="drawer shell:drawer-open">
+      <input id="shell-menu" type="checkbox" class="drawer-toggle" tabindex="-1" aria-hidden="true"
+        data-shell-menu-target="checkbox" data-action="shell-menu#sync">
+
+      <div class="drawer-content flex min-h-dvh min-w-0 flex-col">
+        <%= render "layouts/shell/top_bar" %>
+
+        <main id="main" class="w-full max-w-6xl flex-1 px-4 py-5 shell:mx-auto shell:px-6">
+          <%= yield %>
+        </main>
+      </div>
+
+      <% if @shell %>
+        <div class="drawer-side z-40">
+          <label for="shell-menu" class="drawer-overlay" aria-hidden="true"></label>
+          <%= render "layouts/shell/sidebar", shell: @shell %>
+        </div>
+      <% end %>
+    </div>
+
+    <%= render "layouts/shell/activity" %>
+    <%= render "layouts/shell/toasts" %>
   </body>
 </html>

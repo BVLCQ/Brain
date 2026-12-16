@@ -76,15 +76,19 @@
       "title": "Moldura (sidebar, banner, gaveta)",
       "route": "/",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "Every page sits in the same frame: numbered areas on the left, the page title and its actions on top, one banner slot, and the activity drawer on the right.",
       "states": [
-        "desktop",
-        "< 900 px: gaveta lateral (sem atalhos)",
-        "banner: dados antigos / agente trabalhando / memória offline"
+        "desktop: a barra lateral fica aberta ao lado da página",
+        "< 900 px: barra no topo com ☰ e o título da página; o menu abre como gaveta pela esquerda, com ✕ (escolha A de `mobile`); sem atalhos",
+        "Revisão sem itens: sem contagem",
+        "banner: dados antigos / agente trabalhando / memória offline (um por vez)"
       ],
       "rules": [
-        "Nav comes from one source (lib/nav.rb) for sidebar and mobile drawer.",
+        "Nav comes from one source (lib/nav.rb) for sidebar and mobile drawer; the Core keeps 1–4, 6 and 7, and Portfólio's 5 and other extension pages join through the same registry (P2-12).",
+        "Number keys show beside the areas from 900 px only; the keys themselves are wired by P2-04 (E-21: none on mobile).",
+        "The foot shows the owner, one status per dependency (memória, agente), the theme switch and the version, which opens Novidades.",
+        "The activity drawer opens from the page header and loads its entries (the newest 300, read-only) when it opens.",
         "One banner at a time, highest priority wins.",
         "Never a command line on screen (L-07).",
         "Every page's number key is a default the owner can change in Configurações › Atalhos (O-09)."
@@ -95,7 +99,7 @@
           "text": "Título da página",
           "items": [
             "Ação",
-            "●"
+            "Atividade"
           ]
         },
         {
@@ -104,7 +108,11 @@
             "1 Início",
             "2 Tarefas",
             "3 Revisão •4",
-            "4-7 …"
+            "4 Planejamento",
+            "6 Documentos",
+            "7 Pessoas",
+            "Mais: Decisões · Conquistas · Linha do tempo",
+            "Configurações"
           ]
         },
         {
@@ -122,7 +130,7 @@
         },
         {
           "kind": "text",
-          "text": "Rodapé: Você (demo) · ● memória ok · ● agente ok · 3.0 · tema"
+          "text": "Rodapé: Você (demo) · ● memória ligada · ● agente: Claude Code · 3.0.0 · Novidades · tema"
         }
       ]
     },
@@ -223,7 +231,8 @@
       "rules": [
         "Last 300 entries, arriving live over Turbo Streams.",
         "Every entry links to its record.",
-        "A merge undoes in one step: the duplicate reopens, and the task that stays gets back what the merge wrote, unless it was edited since."
+        "A merge undoes in one step: the duplicate reopens, and the task that stays gets back what the merge wrote, unless it was edited since.",
+        "Until P3-15 the drawer only reads: time, who and what in plain words, and a \"detalhes\" disclosure with the event fields."
       ],
       "layout": [
         {

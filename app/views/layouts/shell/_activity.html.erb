@@ -1,0 +1,24 @@
+<%# The activity drawer (E-10, spec/04 §3): what happened, in plain words, on the right over the page. Its entries load
+    when it opens (a lazy Turbo Frame) and it only reads; Desfazer and live entries come with P3-15 and P2-14. %>
+<div id="activity" class="drawer drawer-end">
+  <input id="activity-toggle" type="checkbox" class="drawer-toggle" tabindex="-1" aria-hidden="true"
+    data-activity-target="checkbox" data-action="activity#sync">
+  <div class="drawer-content"></div>
+
+  <div class="drawer-side z-50">
+    <label for="activity-toggle" class="drawer-overlay" aria-hidden="true"></label>
+    <section class="flex min-h-full w-full max-w-md flex-col bg-base-100 p-4" aria-labelledby="activity-title">
+      <div class="mb-1 flex items-center">
+        <h2 id="activity-title" class="flex-1 text-lg font-semibold"><%= t(".title") %></h2>
+        <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t(".close") %>" data-action="activity#close">
+          <%= icon "x-mark", class: "size-5" %>
+        </button>
+      </div>
+      <p class="mb-4 text-sm text-muted"><%= t(".purpose") %></p>
+
+      <%= turbo_frame_tag "activity_entries", src: activity_path, loading: :lazy do %>
+        <span class="loading loading-spinner loading-sm" role="status" aria-label="<%= t(".loading") %>"></span>
+      <% end %>
+    </section>
+  </div>
+</div>

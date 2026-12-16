@@ -16,7 +16,7 @@ module Brain
     OFFICIAL = "extensions"
 
     # The Brain release a manifest's `requires_brain` is judged against (spec/11 §4).
-    BRAIN_VERSION = "3.0.0"
+    BRAIN_VERSION = Constants::VERSION
 
     # The actor kind of every write an import entry makes (spec/09).
     IMPORT_ACTOR_KIND = "import"

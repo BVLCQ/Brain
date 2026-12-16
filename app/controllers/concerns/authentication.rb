@@ -43,7 +43,7 @@ module Authentication
 
     def request_authentication
       respond_to do |format|
-        format.html { render "sessions/required", status: :unauthorized }
+        format.html { render "sessions/required", status: :unauthorized, layout: "public" }
         format.json do
           render json: { ok: false, error: { code: "unauthorized", message: t("sessions.required.body") } }, status: :unauthorized
         end

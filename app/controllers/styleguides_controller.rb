@@ -5,6 +5,7 @@ class StyleguidesController < ApplicationController
     icones avisos vazio ].freeze
 
   layout "styleguide"
+  skip_before_action :set_shell
 
   def show
     @sections = SECTIONS

@@ -1,0 +1,22 @@
+<%# The page header (ui-style.md §5): the h1, a one-line purpose and the page's actions (content_for :page_actions), the
+    activity drawer's button, and the one banner slot below (content_for :banner; the highest-priority banner wins). %>
+<header class="mb-6 flex flex-col gap-3">
+  <div class="flex flex-wrap items-start gap-3">
+    <div class="min-w-0 flex-1">
+      <h1 class="text-xl font-bold"><%= title %></h1>
+      <% if local_assigns[:purpose] %>
+        <p class="mt-1 text-sm text-muted"><%= purpose %></p>
+      <% end %>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <%= content_for(:page_actions) %>
+      <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t(".activity") %>" title="<%= t(".activity") %>"
+        aria-controls="activity" aria-expanded="false" data-activity-target="opener" data-action="activity#open">
+        <%= icon "clock", class: "size-5" %>
+      </button>
+    </div>
+  </div>
+
+  <div id="banner" class="empty:hidden" aria-live="polite"><%= content_for(:banner) %></div>
+</header>

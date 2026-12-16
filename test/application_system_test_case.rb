@@ -26,20 +26,30 @@ end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigin)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  browser_options = Selenium::WebDriver::Chrome::Options.new.tap do |opts|
-    opts.add_argument("--window-size=1440,900")
-    opts.add_argument("--disable-extensions")
-    opts.add_argument("--disable-renderer-backgrounding")
-    opts.add_argument("--disable-backgrounding-occluded-windows")
-    opts.add_argument("--deny-permission-prompts")
-    opts.add_argument("--enable-automation")
+  DESKTOP = [ 1440, 900 ].freeze
+  MOBILE = [ 390, 844 ].freeze
 
-    # The CI job container (A-12) runs as uid 1000 with every capability dropped, a small /dev/shm and Debian's
-    # Chromium instead of Chrome, whose paths the image names. A developer's machine sets none of this.
-    if ENV["CI"]
-      opts.add_argument("--no-sandbox")
-      opts.add_argument("--disable-dev-shm-usage")
-      opts.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"].present?
+  # Icon buttons are named by aria-label (ui-style.md §9), so tests find them by the name a screen reader reads.
+  Capybara.enable_aria_label = true
+
+  def self.browser_options(width, height)
+    Selenium::WebDriver::Chrome::Options.new.tap do |opts|
+      opts.add_argument("--window-size=#{width},#{height}")
+      # Chrome keeps a window at least 500 px wide, so a phone's width is emulated rather than set (testing.md §4).
+      opts.add_emulation(device_metrics: { width:, height:, pixelRatio: 1, touch: true }) if width < 500
+      opts.add_argument("--disable-extensions")
+      opts.add_argument("--disable-renderer-backgrounding")
+      opts.add_argument("--disable-backgrounding-occluded-windows")
+      opts.add_argument("--deny-permission-prompts")
+      opts.add_argument("--enable-automation")
+
+      # The CI job container (A-12) runs as uid 1000 with every capability dropped, a small /dev/shm and Debian's
+      # Chromium instead of Chrome, whose paths the image names. A developer's machine sets none of this.
+      if ENV["CI"]
+        opts.add_argument("--no-sandbox")
+        opts.add_argument("--disable-dev-shm-usage")
+        opts.binary = ENV["CHROME_BIN"] if ENV["CHROME_BIN"].present?
+      end
     end
   end
 
@@ -47,31 +57,47 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     Selenium::WebDriver::Chrome::Service.driver_path = ENV["CHROMEDRIVER_PATH"]
   end
 
-  Capybara.register_driver :chrome_headless do |app|
-    headless_options = browser_options.dup
-    headless_options.add_argument("--headless=new")
-    Capybara::Selenium::Driver.new(app, browser: :chrome, options: headless_options)
+  { chrome: DESKTOP, chrome_mobile: MOBILE }.each do |name, size|
+    Capybara.register_driver :"#{name}_headless" do |app|
+      Capybara::Selenium::Driver.new(app, browser: :chrome, options: browser_options(*size).tap { it.add_argument("--headless=new") })
+    end
+
+    Capybara.register_driver name do |app|
+      Capybara::Selenium::Driver.new(app, browser: :chrome, options: browser_options(*size))
+    end
   end
 
-  Capybara.register_driver :chrome do |app|
-    Capybara::Selenium::Driver.new(app, browser: :chrome, options: browser_options)
+  def self.drive_at(size, driver)
+    driven_by ENV["SYSTEM_TESTS_BROWSER"] ? driver : :"#{driver}_headless", screen_size: size
   end
 
-  if ENV["SYSTEM_TESTS_BROWSER"]
-    driven_by :chrome, screen_size: [ 1440, 900 ]
-  else
-    driven_by :chrome_headless, screen_size: [ 1440, 900 ]
-  end
+  drive_at DESKTOP, :chrome
 
   include AxeAssertions
 
-  teardown { emulate_color_scheme(nil) if @color_scheme_emulated }
+  teardown { emulate_media("prefers-color-scheme" => nil, "prefers-reduced-motion" => nil) if @emulated_media.present? }
 
   # Both themes follow the system's colour scheme (ui-style.md §2), so a test picks one by emulating it. The emulation
   # outlives the page, so teardown clears it for the next test.
   def emulate_color_scheme(scheme)
-    @color_scheme_emulated = scheme.present?
-    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia",
-      features: [ { name: "prefers-color-scheme", value: scheme.to_s } ])
+    emulate_media("prefers-color-scheme" => scheme.to_s)
   end
+
+  # Drawers slide in; with reduced motion they are in place at once (ui-style.md §8), so a check reads the settled page.
+  def reduce_motion
+    emulate_media("prefers-reduced-motion" => "reduce")
+  end
+
+  # Chrome replaces the whole list on each call, so every feature emulated so far is sent again.
+  def emulate_media(features)
+    names = ((@emulated_media || {}).keys + features.keys).uniq
+    @emulated_media = (@emulated_media || {}).merge(features).compact_blank
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia",
+      features: names.map { { name: it, value: @emulated_media[it].to_s } })
+  end
+end
+
+# The mobile subset (testing.md §4, E-21): the shell, the drawer and the main pages at a phone's 390×844.
+class MobileSystemTestCase < ApplicationSystemTestCase
+  drive_at MOBILE, :chrome_mobile
 end

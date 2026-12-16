@@ -63,8 +63,11 @@ Brain 3 keeps.
 - **Driver:** Selenium, headless Chrome. Set the window size with a Chrome argument (`--window-size=1440,900`), as
   Fizzy does (`--window-size=1200,800`), and assert it in a smoke test so a driver change cannot silently shrink the
   viewport.
-- **Mobile subset:** a second driven class at 390×844 covers the shell, the drawer and the main pages. Keys are off on
-  mobile (E-21), and a test checks that.
+- **Mobile subset:** a second driven class at 390×844 (`MobileSystemTestCase`) covers the shell, the drawer and the
+  main pages. Chrome keeps a window at least 500 px wide, so the phone's width is emulated (`add_emulation`). Keys are
+  off on mobile (E-21), and a test checks that.
+- **Motion:** drawers slide in, so a test that reads a drawer's colours or clicks inside it calls `reduce_motion`
+  (CDP `prefers-reduced-motion: reduce`; Brain's CSS then drops the transition, ui-style.md §8).
 - **Themes:** a page with no `data-theme` follows the system's colour scheme, so a test picks a theme with
   `emulate_color_scheme("dark")` (CDP `Emulation.setEmulatedMedia`; teardown clears it). The route sweep runs every page
   of the demo in `brain` and `brain-dark`:
@@ -97,14 +100,14 @@ Brain 3 keeps.
 | `every_domain_method_tracks_test` | a public state-changing domain method records no event |
 | `undo_declared_test` | a class 2, 3 or 4 command has no inverse and is not marked `irreversible` with a reason |
 | `catalog_parity_test` | a command lacks a route, an HTML control (or `ui: false` with a reason), a JSON success, a CLI resolution or an MCP schema |
-| `no_command_strings_test` | a view, locale value, flash or error message contains a command line, a path or a flag (L-07) |
+| `no_command_strings_test` | a view, locale value, flash or error message contains a command line, a path or a flag (L-07); a key never shown in the app (a developer task's terminal text) is allow-listed with its reason |
 | `outbound_only_test` | `Net::HTTP`, `URI.open`, `TCPSocket`, `Socket.tcp`, an HTTP client gem or a shell `curl`/`wget` appears in `app/`, `lib/`, `config/`, `extensions/` or `db/` outside `app/models/outbound*` |
 | `colour_literals_test` | a hex, rgb, hsl, oklch (or other colour function) literal, a named colour in CSS, or a Tailwind palette utility (`bg-red-500`, `text-white`) appears in views, helpers, JS, Brain's CSS or icons outside `app/assets/tailwind/themes.css` |
 | `themes_test` | `themes.css` drifts from Brain 2's tokens as `ui-style.md` §2 lists them, `secondary`/`accent` stop aliasing `primary`, or a `*-content` colour, the text or `text-muted` falls under 4.5:1 on its fill or base |
 | `type_scale_test` | `tokens.css` declares other than the seven sizes, or a `text-[…]`/`text-(…)` arbitrary size, a size utility outside the seven, or a `font-size` not through `var(--text-…)` appears in views, helpers, JS or Brain's CSS |
 | `b_selectors_referenced_test` | a `b-*` selector in `brain.css` is applied by no view, helper or controller, or a `b-*` class is applied but defined nowhere |
-| `html_safe_test` | `raw`, `html_safe` or `<%==` appears outside the allow-list |
-| `locales_test` | a key is missing from `pt-BR.yml`, a key is unused, or a value is empty |
+| `html_safe_test` | `raw`, `html_safe` or `<%==` appears outside the allow-list (each entry names why its string is trusted) |
+| `locales_test` | a key is missing from `pt-BR.yml`, a key is unused, or a value is empty. "Used" is read from the code: the key or a parent read whole is named, or its parent is named (a `scope:`, a lazy `t(".x.#{…}")`, a built `"….refusals"`) and its own name appears as data; keys a later task will use sit in `PENDING`, each with its task |
 | `dev_routes_test` | a development-only route (`/dev/session`, `/styleguide`) exists in the production route set |
 | `docs_pins_test` | wraps `script/check_agents_docs`: a value restated in the docs disagrees with its source |
 

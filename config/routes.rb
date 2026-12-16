@@ -18,13 +18,15 @@ Rails.application.routes.draw do
     resource :styleguide, only: :show
   end
 
+  root "home#show"
+
+  # The activity drawer's entries (E-10), which the drawer loads when it opens.
+  resource :activity, only: :show, path: "atividade"
+
   resources :command_probes, only: %i[ index create ]
   match "/mcp", to: BrainMcp::Endpoint, via: :all
 
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
-
-  # Defines the root path route ("/")
-  # root "posts#index"
 end

@@ -1,0 +1,8 @@
+<%# Below 900 px (pick A): the menu button, then the page's title. From 900 px the sidebar stays open and this bar goes. %>
+<div class="navbar min-h-12 gap-1 border-b border-base-300 bg-base-100 px-2 shell:hidden" data-shell-top-bar>
+  <button type="button" class="btn btn-ghost btn-square btn-sm" aria-label="<%= t(".open_menu") %>"
+    aria-controls="shell-sidebar" aria-expanded="false" data-shell-menu-target="opener" data-action="shell-menu#open">
+    <%= icon "bars-3", class: "size-5" %>
+  </button>
+  <span class="flex-1 truncate px-1 font-bold"><%= content_for(:title) || t("app_name") %></span>
+</div>

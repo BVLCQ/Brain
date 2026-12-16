@@ -1,0 +1,9 @@
+<%# The toasts (E-11): one line that confirms a write. Desfazer joins each with the undo of its event (P3). %>
+<div id="toasts" class="toast toast-end z-50" aria-live="polite">
+  <% flash.each do |kind, message| %>
+    <div class="<%= kind.to_s == "alert" ? "alert alert-error" : "alert" %>" data-controller="toast">
+      <span><%= message %></span>
+      <button type="button" class="btn btn-ghost btn-xs" data-action="toast#dismiss"><%= t(".dismiss") %></button>
+    </div>
+  <% end %>
+</div>
