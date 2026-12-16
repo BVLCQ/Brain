@@ -10,6 +10,7 @@ module Intruder
       "IdSequence".constantize
       Object.const_get(:Person)
       Batches::Batch.first
+      Brain::Extensions.acting_as("batches") { Brain::Extensions.run("batches.bake") { } }
     end
   end
 end

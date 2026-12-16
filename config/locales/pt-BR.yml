@@ -212,6 +212,7 @@ pt-BR:
       door_gate: "Extensão %{extension}: a porta '%{command}' precisa mostrar ao dono o conteúdo exato que sai."
       command_not_exported: "Extensão %{extension}: o comando '%{command}' é de %{owner}, que não o exporta. Nada foi feito."
       write_outside_command: "Extensão %{extension}: só grava por um comando do catálogo. Nada foi gravado."
+      identity_taken: "Extensão %{extension}: age só com a própria identidade, nunca como %{other}. Nada foi feito."
       record_not_owned: "Extensão %{extension}: os registros de %{owner} só mudam por um comando que %{owner} exporta, não por '%{command}'. Nada foi gravado."
   tasks:
     board:

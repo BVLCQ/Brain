@@ -13,6 +13,9 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
   ESCAPES = %i[ const_get constantize safe_constantize send __send__ instance_variable_get instance_variable_set eval
     instance_eval class_eval module_eval ]
   REFLECTION = %w[ ObjectSpace ]
+  # Public methods of Brain::Extensions only the Core calls: an extension acting as another would pass that one's
+  # exports and ownership checks under its name (P1-17, spec/11 §5.4).
+  CORE_ONLY = %i[ acting_as ]
 
   test "finds no private reference in the official extensions" do
     offences = offences_under(OFFICIAL)
@@ -26,7 +29,7 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
     assert_equal %w[
       intruder/app/models/intruder/spy.rb:3 intruder/app/models/intruder/spy.rb:4 intruder/app/models/intruder/spy.rb:7
       intruder/app/models/intruder/spy.rb:8 intruder/app/models/intruder/spy.rb:9 intruder/app/models/intruder/spy.rb:10
-      intruder/app/models/intruder/spy.rb:11 intruder/app/models/intruder/spy.rb:12
+      intruder/app/models/intruder/spy.rb:11 intruder/app/models/intruder/spy.rb:12 intruder/app/models/intruder/spy.rb:13
       intruder/app/views/intruder/spies/index.html.erb:1
     ], offences
   end
@@ -67,7 +70,7 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
       "class Spy < ApplicationRecord; end", "include Eventable", "Codes.parse(code)", "IdSequence.next_code(\"BATCH\")",
       "belongs_to :owner, class_name: \"Person\"", "\"Task\".constantize", "Object.const_get(:Task)", "task.send(:refuse)",
       "task.instance_variable_get(:@status)", "Task.class_eval { }", "ObjectSpace.each_object(Class)",
-      "Other::Thing.new", "Current.presence"
+      "Other::Thing.new", "Current.presence", "Brain::Extensions.acting_as(\"opportunities\") { }"
     ].each { |code| assert_equal 1, offences_in(code, own: "Batches", others: %w[ Other ]).size, code }
   end
 
@@ -161,7 +164,7 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
       end
 
       def visit_call_node(node)
-        if ESCAPES.include?(node.name)
+        if ESCAPES.include?(node.name) || CORE_ONLY.include?(node.name)
           offences << node.location.start_line
         elsif (name = class_name_argument(node))
           check node, name.split("::")

@@ -56,6 +56,32 @@ class Brain::Extensions::IdentityTest < ActiveSupport::TestCase
     assert_equal [ [ "extension", "processes", nil, "agent" ] ], Probe.seen
   end
 
+  test "refuses an extension taking another extension's identity, running nothing" do
+    ran = false
+
+    as_extension(:processes) do
+      assert_refused(:identity_taken) do
+        Brain::Extensions.acting_as(:opportunities) { Brain::Extensions.run("opportunities.status") { ran = true } }
+      end
+      assert_equal "processes", Current.acting_extension
+      Brain::Extensions.acting_as(:processes) { assert_equal "processes", Current.acting_extension }
+    end
+    assert_not ran
+  end
+
+  test "hands a subscriber the event as its own extension while another extension acts" do
+    registry = Brain::Extensions::Registry.new
+    registry.register(:subscription, extension: "opportunities", key: "task_closed probe", action: "task_closed", to: Probe.name)
+    event = Event.new(action: "task_closed", code: "TASK-0901", particulars: {}, occurred_on: Current.today, presence: "owner", actor_kind: "extension")
+
+    as_extension(:processes) do
+      registry.deliver(event)
+      assert_equal [ "extension", "processes" ], [ Current.actor_kind, Current.actor_name ]
+    end
+
+    assert_equal [ [ "extension", "opportunities", nil, "owner" ] ], Probe.seen
+  end
+
   test "refuses an identity that names no extension" do
     [ nil, "", "Processes", "um nome" ].each do |name|
       assert_raises(ArgumentError, name.inspect) { Brain::Extensions.acting_as(name) { } }

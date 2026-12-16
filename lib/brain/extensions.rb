@@ -66,9 +66,16 @@ module Brain
       # Runs the block as extension `name`, with its own scoped identity (P1-17, spec/11 §5.4): every event it records
       # names `actor_kind: extension` and the extension, under the presence that drove it, which it never takes over.
       # It carries none of the owner's words (no relay, R7), and it writes only inside a command (`run`, R5). The Core
-      # calls it when it hands control to an extension: an event to its subscriber, and, as they land, its routines.
+      # calls it when it hands control to an extension: an event to its subscriber, and, as they land, its routines. An
+      # extension's code never calls it (test/static/extensions_public_api_test.rb refuses it there), and an extension
+      # acting never takes another's identity: only the Core's hand-over (Registry#hand) passes control from one
+      # extension to another, so `command_not_exported` and `record_not_owned` always judge the real caller.
       def acting_as(name, &)
         raise ArgumentError, "an extension acts under its own name, not #{name.inspect}" unless Manifest::NAME.match?(name.to_s)
+
+        if (actor = ::Current.acting_extension) && actor != name.to_s
+          raise Refused.new(:identity_taken, field: "name", extension: actor, other: name.to_s)
+        end
 
         ::Current.set(actor_kind: EXTENSION_ACTOR_KIND, actor_name: name.to_s, quote: nil, command: nil, &)
       end

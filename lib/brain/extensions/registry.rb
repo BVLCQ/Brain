@@ -119,9 +119,13 @@ module Brain
           entries(:subscription).select { it.attributes[:action] == action.to_s }
         end
 
+        # The Core's hand-over: the subscriber acts as its own extension even when another one's write recorded the
+        # event, so the identity the caller had is set aside first (acting_as refuses one extension taking another's).
         def hand(event, subscriptions)
           subscriptions.each do |entry|
-            Brain::Extensions.acting_as(entry.extension) { entry.attributes[:to].constantize.call(Event.from(event)) }
+            ::Current.set(actor_kind: nil, actor_name: nil) do
+              Brain::Extensions.acting_as(entry.extension) { entry.attributes[:to].constantize.call(Event.from(event)) }
+            end
           rescue StandardError => error
             Rails.error.report(error, handled: true, context: { extension: entry.extension, action: event.action.to_s })
           end
