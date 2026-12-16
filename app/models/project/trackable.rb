@@ -68,9 +68,14 @@ module Project::Trackable
       plan_deliverables.select(&:pending?)
     end
 
-    # Brain 2 counts the tasks whose owner is the Brain's owner, whatever their list.
+    # Brain 2 counts the tasks whose owner is the Brain's owner, whatever their list; before the owner's record exists
+    # (a fresh install) there are none.
     def owners_late_tasks
-      tasks.where(owner: Person.owner).late.order(:code).to_a
+      if (owner = Person.find_by(owner: true))
+        tasks.where(owner:).late.order(:code).to_a
+      else
+        []
+      end
     end
 
     def stuck?(idle)

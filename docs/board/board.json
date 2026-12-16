@@ -311,39 +311,46 @@
       "title": "Início (Cockpit)",
       "route": "/",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner opens Brain and sees his day: the brief, what needs him, the numbers, the week, recent wins and the goals, and acts on the first item without leaving the page.",
+      "status": "live",
+      "purpose": "The owner opens Brain and sees his day: the brief, what needs him, the numbers, the week, recent wins and the goals, and opens the first item's decision in one click.",
       "states": [
         "dia normal",
-        "nada precisa de você",
-        "primeiro uso: dica \"Segure Shift para ver os atalhos\"",
-        "brief vazio"
+        "nada precisa de você: \"Nada esperando você. O agente avisa aqui quando algo precisar de uma decisão.\"",
+        "primeiro uso, num computador: dica \"Segure Shift para ver os atalhos.\" (Entendi; some depois de segurar Shift)",
+        "brief vazio: \"O agente ainda não escreveu o resumo de hoje. Ele aparece aqui depois da rotina da manhã.\"",
+        "brief com mais de 3 seções: Mostrar tudo · N seções",
+        "brief com código aberto (uma crase sem par): a linha aparece como o agente escreveu",
+        "< 900 px: uma coluna, sem a dica"
       ],
       "rules": [
-        "Top 5 of the review queue; the first item open in full with its gate (E-08).",
-        "Three numbers only here; the full strip lives on Tarefas (E-20).",
-        "Brief is agent text: escaped, only ## sections, lists and ID tags (M-06).",
+        "The owner's pick A of inicio (\"Cockpit em duas colunas\"): Seu dia and Precisa de você on the left; numbers, week, wins, goals and the agent's link on the right; one column on narrow screens.",
+        "Top 5 of the review queue; the first item open in full with its gate shown read-only (E-08): the effect, a door's exact text, a question's options; the others one line each. Answering and approving inline arrive with P3-08; until then each item opens in Revisão.",
+        "Three numbers only here; the full strip lives on Tarefas (E-20), and each number opens Tarefas on its filter.",
+        "Brief is agent text (M-06, U13): escaped, only #/## sections, lists, code spans and ID tags; a code is a tag only when it names a record Brain holds, with that record's title and status; a line with a code span left open shows as written; terminal escapes and control characters are removed.",
+        "Seu dia opens 3 sections; the rest behind Mostrar tudo.",
         "Minhas abertas counts the owner's open tasks, parked ones included; Atrasadas leaves the parked out; Me devem counts the open tasks on the waiting list, whoever owns them (Brain 2's counts).",
         "Hoje e próximos 7 dias: the owner's open tasks and the pending deliverables due by the seventh day, the late included, by date then code (Brain 2's agenda).",
         "Conquistas recentes: the 7 newest wins and deliverables done in the last 30 days; a deliverable a win names shows once, as the win.",
-        "Each goal tile: computed progress, health with its reason, and the deliverable late the longest, or else the next one due."
+        "Each goal tile: computed progress, health with its reason, and the deliverable late the longest, or else the next one due.",
+        "The link to \"O que o agente fez sozinho\" counts today's autonomous changes nobody undid (D-03).",
+        "Read-only: the page writes nothing; the Shift hint's dismissal stays in this browser."
       ],
       "layout": [
         {
           "kind": "header",
           "text": "Início",
           "items": [
-            "Nota rápida  n"
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
-          "kind": "nav",
-          "items": [
-            "1 Início",
-            "2 Tarefas",
-            "3 Revisão •4",
-            "4-7 …"
-          ]
+          "kind": "text",
+          "text": "Hoje, seg 14/12. O que importa, o que espera você e como estão seus objetivos."
+        },
+        {
+          "kind": "text",
+          "text": "Dica: Segure Shift para ver os atalhos. · Entendi"
         },
         {
           "kind": "heading",
@@ -351,18 +358,18 @@
         },
         {
           "kind": "text",
-          "text": "Brief de hoje: até 3 seções abertas · Mostrar tudo"
+          "text": "Resumo de hoje, 08:40 · até 3 seções abertas · Mostrar tudo · 4 seções"
         },
         {
           "kind": "heading",
-          "text": "Precisa de você"
+          "text": "Precisa de você •4"
         },
         {
           "kind": "cards",
           "items": [
-            "PROP-0001 · Dar prazo à compra da bancada fria — efeito + Aceitar / Rejeitar (aberto)",
-            "ASK-0001 · Quem é \"o empreiteiro\"? · Responder",
-            "FOCUS-0001 · Plano de foco da semana · Ver"
+            "proposta PROP-0001 [observado] há 3 dias · Dar prazo à compra da bancada fria — Se aceitar: … · Decidir em Revisão (aberto)",
+            "pergunta ASK-0001 · Quem é \"o empreiteiro\"? · Abrir",
+            "Ver os 7 itens em Revisão"
           ]
         },
         {
@@ -380,23 +387,34 @@
         {
           "kind": "list",
           "items": [
-            "qui · TASK-0011 Pedir três orçamentos de exaustão"
+            "venceu há 1 dia · PROJ-2.2 Cardápio e precificação",
+            "qui 17/12 · TASK-0011 Pedir três orçamentos de exaustão"
           ]
         },
         {
           "kind": "heading",
-          "text": "Goals"
+          "text": "Conquistas recentes"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "12/12 · WIN-0002 Vitrine de Natal montada"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Objetivos"
         },
         {
           "kind": "cards",
           "items": [
-            "GOAL-1 31% · em risco · próximo: PROJ-1.3",
-            "GOAL-2 40% · em dia"
+            "31% Primeiro ponto sem sustos · em risco · PROJ-2.2 venceu há 1d",
+            "40% Parceria com produtores locais · em dia"
           ]
         },
         {
           "kind": "button",
-          "text": "O que o agente fez sozinho",
+          "text": "O agente fez 2 coisas sozinho hoje · ver e desfazer",
           "primary": false
         }
       ]

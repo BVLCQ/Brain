@@ -1,0 +1,27 @@
+<%# The goals (Brain 2's homeGoals; pick A's Objetivos): each with its computed progress as a ring, its health, and
+    the risk's reason or the deliverable to look at. %>
+<section class="card card-border bg-base-100" aria-labelledby="goals-title" data-goals>
+  <div class="card-body gap-3">
+    <div class="flex items-center gap-2">
+      <h2 id="goals-title" class="flex-1 text-lg font-semibold"><%= t("home.goals.title") %></h2>
+      <%= link_to t("home.goals.planning"), home_area_path("planejamento"), class: "link text-sm" %>
+    </div>
+
+    <% if goals.empty? %>
+      <p class="text-sm text-muted"><%= t("home.goals.empty") %></p>
+    <% else %>
+      <% goals.each do |goal| %>
+        <%= link_to Nav.record_path(goal.id), class: "-mx-1 flex items-center gap-3 rounded-field p-1 hover:bg-base-200", data: { goal: goal.id } do %>
+          <%= home_goal_ring(goal) %>
+          <span class="flex min-w-0 flex-col">
+            <span class="font-medium"><%= goal.title %></span>
+            <span class="flex flex-wrap items-center gap-1 text-xs text-muted">
+              <%= home_health_badge(goal) %>
+              <%= home_goal_line(goal) %>
+            </span>
+          </span>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</section>

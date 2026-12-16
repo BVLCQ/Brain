@@ -43,6 +43,14 @@ class Project::TrackableTest < ActiveSupport::TestCase
     assert_health [ "em-risco", "em risco", "TASK-0001 atrasada 4d" ], projects(:cardapio_natal)
   end
 
+  # A fresh install opens Início before the owner's record exists (spec/08 §4): no task is his yet.
+  test "counts no late task of the owner's before the owner's record exists" do
+    deliverables(:precos).update!(due_on: Date.new(2027, 1, 10))
+    Person.where(owner: true).update_all(owner: false)
+
+    assert_not_equal "TASK-0908 atrasada 2d", projects(:cardapio_natal).health.reason
+  end
+
   # A task someone else owes, or one the owner put off on purpose, is never his lateness.
   test "leaves out the tasks of others and the parked ones" do
     deliverables(:precos).update!(due_on: Date.new(2027, 1, 10))

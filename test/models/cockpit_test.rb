@@ -29,6 +29,36 @@ class CockpitTest < ActiveSupport::TestCase
     assert_equal [ true, false, false, false, false ], needs.map(&:expanded)
   end
 
+  test "says how long each item waited, where it opens, and links its source only when Brain holds the original" do
+    proposals(:reestimar_forno_novo).update_column(:source, "SRC-0901")
+    needs = Cockpit.new.needs_you.index_by { it.item.code }
+
+    assert_equal [ 3, "/revisao/PROP-0901", "/documentos/SRC-0901" ], needs["PROP-0901"].to_h.values_at(:age_days, :path, :source_path)
+    assert_equal [ "/revisao/ASK-0901", nil ], needs["ASK-0901"].to_h.values_at(:path, :source_path)
+
+    acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
+    assert_nil Cockpit.new.needs_you.find { it.item.kind == "dupe" }.path, "a duplicate pair has no page of its own"
+  end
+
+  test "counts the whole review queue beside its top five" do
+    assert_equal ReviewQueue.new.total, Cockpit.new.needs_total
+    acting_as(:agent) { 3.times { Question.ask(text: "Qual forno para a broa #{it}?", **provenance_of(:agent)) } }
+
+    assert_equal ReviewQueue.new.total, Cockpit.new.needs_total
+    assert_operator Cockpit.new.needs_total, :>, Cockpit::NEEDS
+  end
+
+  test "counts what the agent did alone today and nobody undid" do
+    assert_equal 0, Cockpit.new.done_alone
+    acting_as(:agent) do
+      [ tasks(:forno), tasks(:centeio) ].each { it.close(evidence: evidences(:forno_conferido), prov: "doc", source: "SRC-0904") }
+    end
+    assert_equal 2, Cockpit.new.done_alone
+
+    acting_as(:owner) { Event.done_alone.first.undo }
+    assert_equal 1, Cockpit.new.done_alone
+  end
+
   test "lists today and the next seven days, the late included, tasks and deliverables in date order" do
     agenda = Cockpit.new.agenda
 

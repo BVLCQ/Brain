@@ -31,6 +31,13 @@ module Nav
   # The version at the foot of the sidebar opens Novidades (B-15), in Configurações.
   NEWS_PATH = "/configuracoes/novidades"
 
+  # "O que o agente fez sozinho" (D-03), the day's autonomous changes; Início links to it (P3-15 builds the page).
+  DONE_ALONE_PATH = "/atividade/hoje"
+
+  # The area each code prefix's records live in (spec/04 §4), for Nav.record_path.
+  RECORD_AREAS = { "TASK" => "tarefas", "PROP" => "revisao", "ASK" => "revisao", "GOAL" => "planejamento", "PROJ" => "planejamento",
+    "SRC" => "documentos", "DEC" => "decisoes", "WIN" => "conquistas" }.freeze
+
   # Configurações' own sections (spec/04 §4), in the order its menu lists them beside the page: a column on a computer,
   # a row of tabs on a phone. `group` is where Visão geral files a section that is in order. P2-12's settings panels add
   # the extensions' sections after these.
@@ -82,6 +89,14 @@ module Nav
   # The Configurações section a path is in, the same way.
   def current_setting(path)
     SETTINGS.select { under?(path, it.path) }.max_by { it.path.size }
+  end
+
+  # Where a record's page is: /<area>/<code> (spec/04 §4), the code in its current form. A deliverable lives in
+  # Planejamento with its project; a code of a prefix with no page of the Core (an extension's, a door's) has none.
+  def record_path(code)
+    if (sequence, = Codes.split(code)) && (area = RECORD_AREAS[sequence.split("-").first])
+      "#{entries.find { it.key == area }.path}/#{Codes.parse(code)}"
+    end
   end
 
   private

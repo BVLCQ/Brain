@@ -1,0 +1,28 @@
+<%# Conquistas recentes (Brain 2's): the wins and deliverables done in the last 30 days, the newest first. %>
+<section class="card card-border bg-base-100" aria-labelledby="wins-title" data-wins>
+  <div class="card-body gap-2">
+    <div class="flex items-center gap-2">
+      <h2 id="wins-title" class="flex-1 text-lg font-semibold"><%= t("home.wins.title") %></h2>
+      <%= link_to t("home.wins.all"), home_area_path("conquistas"), class: "link text-sm" %>
+    </div>
+
+    <% if wins.empty? %>
+      <p class="text-sm text-muted"><%= t("home.wins.empty") %></p>
+    <% else %>
+      <ul class="flex flex-col">
+        <% wins.each do |win| %>
+          <li class="flex flex-col gap-0.5 border-t border-line-soft py-1.5 first:border-t-0" data-win="<%= win.id %>">
+            <div class="flex items-center gap-2">
+              <span class="w-12 shrink-0 text-xs text-muted"><%= win.date.strftime("%d/%m") %></span>
+              <%= home_code(win.id, win.title) %>
+              <span class="min-w-0 flex-1 truncate text-sm"><%= win.title %></span>
+            </div>
+            <% if win.result %>
+              <p class="pl-14 text-xs text-muted"><%= win.result %></p>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

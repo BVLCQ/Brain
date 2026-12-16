@@ -776,7 +776,96 @@ pt-BR:
   home:
     show:
       title: "Início"
-      purpose: "Seu dia, o que precisa de você e a semana."
+      purpose: "Hoje, %{day}. O que importa, o que espera você e como estão seus objetivos."
+    weekdays: [ "dom", "seg", "ter", "qua", "qui", "sex", "sáb" ]
+    shift_hint:
+      text: "Segure Shift para ver os atalhos."
+      dismiss: "Entendi"
+    brief:
+      title: "Seu dia"
+      written: "Resumo de hoje, %{time}"
+      empty: "O agente ainda não escreveu o resumo de hoje. Ele aparece aqui depois da rotina da manhã."
+    needs:
+      title: "Precisa de você"
+      review: "Revisão"
+      empty: "Nada esperando você. O agente avisa aqui quando algo precisar de uma decisão."
+      all: "Ver os %{count} itens em Revisão"
+      open: "Abrir"
+      open_item: "Abrir %{item}"
+      decide: "Decidir em Revisão"
+      source: "fonte:"
+      effect: "Se aceitar:"
+      options: "Opções:"
+      free: "Sem opções: responda com as suas palavras."
+      age_today: "hoje"
+      age:
+        one: "há 1 dia"
+        other: "há %{count} dias"
+      kinds:
+        proposal: "proposta"
+        ask: "pergunta"
+        dupe: "duplicata"
+    gates:
+      confirm: "Aceitar aplica o efeito; rejeitar pede um motivo."
+      structural: "Muda a estrutura do plano: aceitar pede a sua aprovação e um motivo."
+      exact_payload: "Sai da máquina: você aprova exatamente este texto, sozinho, nunca em lote."
+      answer: "Responda com uma das opções ou com as suas palavras."
+      merge: "Unificar as duas tarefas, ou manter as duas com um motivo."
+    numbers:
+      label: "Seus números"
+    agenda:
+      title: "Hoje e próximos 7 dias"
+      empty: "Nada vence hoje nem nos próximos 7 dias. Tarefas e entregáveis com prazo aparecem aqui."
+      today: "hoje"
+      tomorrow: "amanhã"
+      late:
+        one: "venceu há 1 dia"
+        other: "venceu há %{count} dias"
+    wins:
+      title: "Conquistas recentes"
+      all: "Conquistas"
+      empty: "Nenhuma conquista nos últimos 30 dias. Entregas registradas e entregáveis feitos aparecem aqui."
+    goals:
+      title: "Objetivos"
+      planning: "Planejamento"
+      empty: "Nenhum objetivo ainda. Objetivos e projetos nascem no Planejamento."
+      next: "Próximo: %{code} %{title}, %{day}"
+      next_undated: "Próximo: %{code} %{title}, sem prazo"
+      next_late: "Atrasado: %{code} %{title}, venceu há %{days}d"
+      no_progress: "—"
+      progress: "Progresso de %{goal}"
+    done_alone:
+      zero: "O agente não fez nada sozinho hoje"
+      one: "O agente fez 1 coisa sozinho hoje · ver e desfazer"
+      other: "O agente fez %{count} coisas sozinho hoje · ver e desfazer"
+  agent_text:
+    more:
+      one: "Mostrar tudo · %{count} seção"
+      other: "Mostrar tudo · %{count} seções"
+    less: "Mostrar menos"
+    late: "venceu há %{days}d"
+    statuses:
+      aberta: "aberta"
+      fazendo: "fazendo"
+      aguardando: "aguardando"
+      bloqueada: "bloqueada"
+      fechada: "feita"
+      descartada: "descartada"
+      nao-iniciado: "não iniciado"
+      em-andamento: "em andamento"
+      feito: "feito"
+      cancelado: "cancelado"
+      ativo: "ativo"
+      congelado: "congelado"
+      depois: "depois"
+      finalizado: "finalizado"
+      aceita: "aceita"
+      rejeitada: "rejeitada"
+      obsoleta: "obsoleta"
+      respondida: "respondida"
+      aplicada: "aplicada"
+      ativa: "em vigor"
+      substituida: "substituída"
   jumps:
     show:
       title: "Ir para"

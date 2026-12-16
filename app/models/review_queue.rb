@@ -8,7 +8,24 @@ class ReviewQueue
 
   # The anatomy every item shares: kind and code, title, why it is here, the effect if accepted, the provenance and
   # the source, when, and whether it may go in a batch (proposals only, D-08) or is a door (approved alone).
-  Item = Data.define(:kind, :code, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
+  Item = Data.define(:kind, :code, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record) do
+    # The gate the owner's decision goes through (spec/04 §5): a door's exact payload, a plan change's structural gate,
+    # a question's answer, a duplicate pair's merge or keep, and a plain confirmation for the other proposals.
+    def gate
+      case kind
+      when "ask" then "answer"
+      when "dupe" then "merge"
+      else
+        if door
+          "exact_payload"
+        elsif record.kind == "mudar-plano"
+          "structural"
+        else
+          "confirm"
+        end
+      end
+    end
+  end
 
   attr_reader :kind
 

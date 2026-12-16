@@ -1,0 +1,12 @@
+<%# The three headline numbers (E-20), as the Cockpit counts them; each opens Tarefas on its filter, where the full
+    strip lives. %>
+<nav aria-label="<%= t("home.numbers.label") %>" data-numbers>
+  <div class="stats stats-vertical w-full border border-base-300 bg-base-100 sm:stats-horizontal">
+    <% Cockpit::NUMBERS.each do |key| %>
+      <%= link_to home_number_path(key), class: "stat hover:bg-base-200", data: { number: key } do %>
+        <span class="stat-title text-xs"><%= t(key, scope: "cockpit.numbers") %></span>
+        <span class="stat-value text-2xl <%= "text-error" if key == :mine_overdue && numbers[key].positive? %>"><%= numbers[key] %></span>
+      <% end %>
+    <% end %>
+  </div>
+</nav>

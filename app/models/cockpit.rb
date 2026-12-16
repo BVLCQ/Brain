@@ -9,7 +9,10 @@ class Cockpit
   WINS = 7
   WINS_DAYS = 30
 
-  Need = Data.define(:item, :expanded)
+  # An item of the review queue as Início shows it: open in full or one line, how many days it has waited, its page
+  # (none for a duplicate pair, which opens in Revisão), and the page of its source when the source is an original
+  # Brain holds.
+  Need = Data.define(:item, :expanded, :age_days, :path, :source_path)
   # Brain 2's agenda item. Focus blocks (`foco`) join with the focus extension.
   AgendaItem = Data.define(:date, :kind, :id, :title, :project, :overdue_days, :status)
   RecentWin = Data.define(:date, :kind, :id, :title, :result, :project)
@@ -29,7 +32,19 @@ class Cockpit
 
   # The review queue's top five; the first one opens in full, with its gate (E-08).
   def needs_you
-    ReviewQueue.new.top(NEEDS).each_with_index.map { |item, index| Need.new(item:, expanded: index.zero?) }
+    items = review_queue.top(NEEDS)
+    sources = Original.where(code: items.filter_map { Codes.parse(it.source) }).pluck(:code).to_set
+
+    items.each_with_index.map do |item, index|
+      Need.new(item:, expanded: index.zero?, age_days: item.occurred_on && (Current.today - item.occurred_on).to_i,
+        path: Nav.record_path(item.code),
+        source_path: (Nav.record_path(item.source) if sources.include?(Codes.parse(item.source))))
+    end
+  end
+
+  # How many items wait in the whole queue, beyond the five shown.
+  def needs_total
+    review_queue.total
   end
 
   # The owner's open tasks and the pending deliverables due by the seventh day, the late ones included, by date.
@@ -80,11 +95,21 @@ class Cockpit
     Narrative.where(kind: "brief", written_on: Current.today).order(:id).last
   end
 
+  # How many changes an agent or Auto-sync made alone today and nobody undid yet (D-03): the count on the link to "O
+  # que o agente fez sozinho".
+  def done_alone
+    Event.done_alone.where.not(id: Event.where.not(undoes_event_id: nil).select(:undoes_event_id)).count
+  end
+
   def to_h
-    { numbers:, needs_you:, agenda:, recent_wins:, goals:, brief: }
+    { numbers:, needs_you:, needs_total:, agenda:, recent_wins:, goals:, brief:, done_alone: }
   end
 
   private
+    def review_queue
+      @review_queue ||= ReviewQueue.new
+    end
+
     def kind(key)
       I18n.t(key, scope: "timeline.kinds")
     end

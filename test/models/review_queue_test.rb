@@ -44,6 +44,13 @@ class ReviewQueueTest < ActiveSupport::TestCase
     assert_equal [ false, false ], [ pair.batch_acceptable, pair.door ]
   end
 
+  test "names the gate each item's decision goes through" do
+    acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
+
+    assert_equal({ "PROP-0901" => "confirm", "PROP-0902" => "structural", "PROP-0904" => "exact_payload", "ASK-0901" => "answer",
+      "DUPE:TASK-0001:TASK-0901" => "merge" }, ReviewQueue.new.items.to_h { [ it.code, it.gate ] })
+  end
+
   test "filters by kind and keeps the whole queue's counts for the badges" do
     acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
     all = ReviewQueue.new

@@ -1,0 +1,56 @@
+<%# The first item of Precisa de você, open in full with the review anatomy (spec/04 §5): kind and code, title,
+    provenance and age, why it is here, its source, and its gate, read-only. %>
+<% item = need.item %>
+<article class="flex flex-col gap-2 rounded-box border border-primary/40 bg-base-200 p-3" data-need="<%= item.code %>" data-expanded
+  data-gate="<%= item.gate %>">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="badge badge-soft badge-info badge-sm text-xs"><%= t(item.kind, scope: "home.needs.kinds") %></span>
+    <% if need.path %>
+      <%= home_code(item.code, item.title) %>
+    <% end %>
+    <% if item.prov %>
+      <span class="badge badge-ghost badge-sm font-mono text-xs">[<%= item.prov %>]</span>
+    <% end %>
+    <% if need.age_days %>
+      <span class="ml-auto text-xs text-muted"><%= home_age(need.age_days) %></span>
+    <% end %>
+  </div>
+  <h3 class="font-semibold"><%= item.title %></h3>
+
+  <% if item.why.present? %>
+    <p class="text-sm"><%= item.why %></p>
+  <% end %>
+  <% if item.source.present? %>
+    <p class="flex flex-wrap items-center gap-1 text-xs text-muted">
+      <%= t("home.needs.source") %>
+      <% if need.source_path %>
+        <%= link_to item.source, need.source_path, class: "b-code" %>
+      <% else %>
+        <span><%= item.source %></span>
+      <% end %>
+    </p>
+  <% end %>
+
+  <% if item.gate == "answer" %>
+    <% if item.record.options.any? %>
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-muted"><%= t("home.needs.options") %></span>
+        <% item.record.options.each do |option| %>
+          <span class="badge badge-outline badge-sm text-xs" data-option><%= option %></span>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-sm text-muted"><%= t("home.needs.free") %></p>
+    <% end %>
+  <% elsif item.gate == "exact_payload" %>
+    <p class="text-sm text-muted"><%= t("home.needs.effect") %></p>
+    <p class="whitespace-pre-line rounded-field border border-base-300 bg-base-100 p-2 text-sm" data-payload><%= item.effect %></p>
+  <% elsif item.effect.present? %>
+    <p class="text-sm"><span class="text-muted"><%= t("home.needs.effect") %></span> <%= item.effect %></p>
+  <% end %>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <p class="flex-1 text-xs text-muted"><%= t(item.gate, scope: "home.gates") %></p>
+    <%= link_to t("home.needs.decide"), need.path || home_area_path("revisao"), class: "btn btn-sm" %>
+  </div>
+</article>

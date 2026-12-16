@@ -1,0 +1,18 @@
+<%# Seu dia (E-22): today's brief, the agent's text read by AgentText and printed by agent_text, escaped; up to three
+    sections open, the rest behind Mostrar tudo. %>
+<section id="seu-dia" class="card card-border bg-base-100" aria-labelledby="seu-dia-title" data-brief>
+  <div class="card-body gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 id="seu-dia-title" class="flex-1 text-lg font-semibold"><%= t("home.brief.title") %></h2>
+      <% if brief %>
+        <span class="text-xs text-muted"><%= t("home.brief.written", time: brief.created_at.in_time_zone(Current.zone).strftime("%H:%M")) %></span>
+      <% end %>
+    </div>
+
+    <% if text %>
+      <%= agent_text text %>
+    <% else %>
+      <p class="text-muted"><%= t("home.brief.empty") %></p>
+    <% end %>
+  </div>
+</section>

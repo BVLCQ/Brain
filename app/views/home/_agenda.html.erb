@@ -1,0 +1,24 @@
+<%# Hoje e próximos 7 dias (Brain 2's agenda): the owner's open tasks and the pending deliverables due by the seventh
+    day, the late first, as the Cockpit lists them. %>
+<section class="card card-border bg-base-100" aria-labelledby="agenda-title" data-agenda>
+  <div class="card-body gap-2">
+    <h2 id="agenda-title" class="text-lg font-semibold"><%= t("home.agenda.title") %></h2>
+
+    <% if agenda.empty? %>
+      <p class="text-sm text-muted"><%= t("home.agenda.empty") %></p>
+    <% else %>
+      <ul class="flex flex-col">
+        <% agenda.each do |item| %>
+          <li class="flex items-center gap-2 border-t border-line-soft py-1.5 first:border-t-0" data-agenda-item="<%= item.id %>">
+            <span class="w-24 shrink-0 text-xs <%= item.overdue_days.positive? ? "text-error" : "text-muted" %>"><%= home_due(item) %></span>
+            <%= home_code(item.id, item.title) %>
+            <span class="min-w-0 flex-1 truncate text-sm"><%= item.title %></span>
+            <% if item.status == "bloqueada" %>
+              <span class="badge badge-soft badge-warning badge-sm text-xs"><%= home_status(item.status) %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

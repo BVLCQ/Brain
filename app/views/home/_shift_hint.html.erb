@@ -1,0 +1,7 @@
+<%# The one-time hint of keyboard.md §2 (E-03): shown on a computer until the owner holds Shift or dismisses it; the
+    choice stays in this browser. Below 900 px there are no keys (E-21), so it never shows there. %>
+<div role="status" class="alert alert-soft alert-info mb-4 max-shell:hidden" hidden data-controller="shift-hint"
+  data-action="keydown@document->shift-hint#learn" data-shift-hint>
+  <span><%= t("home.shift_hint.text") %></span>
+  <button type="button" class="btn btn-ghost btn-sm" data-action="shift-hint#dismiss"><%= t("home.shift_hint.dismiss") %></button>
+</div>

@@ -1,2 +1,24 @@
+<%# Início, the owner's pick A of `inicio` ("Cockpit em duas colunas", E-08): Seu dia and Precisa de você on the left,
+    where the eye starts; the three numbers (E-20), today and the next 7 days, recent wins, the goals and what the agent
+    did alone on the right, to check at a glance. One column below lg. Read-only until P3-08 wires the inline answers. %>
 <% content_for :title, t(".title") %>
-<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose", day: home_day(Current.today)) %>
+<%= render "home/shift_hint" %>
+
+<div class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+  <div class="flex min-w-0 flex-col gap-4">
+    <%= render "home/brief", brief: @brief, text: @brief_text %>
+    <%= render "home/needs", needs: @needs, total: @needs_total %>
+  </div>
+
+  <div class="flex min-w-0 flex-col gap-4">
+    <%= render "home/numbers", numbers: @numbers %>
+    <%= render "home/agenda", agenda: @agenda %>
+    <%= render "home/wins", wins: @wins %>
+    <%= render "home/goals", goals: @goals %>
+    <%= link_to Nav::DONE_ALONE_PATH, class: "link link-hover flex items-center gap-2 text-sm", data: { done_alone: @done_alone } do %>
+      <span class="status status-info" aria-hidden="true"></span>
+      <%= t("home.done_alone", count: @done_alone) %>
+    <% end %>
+  </div>
+</div>

@@ -56,6 +56,43 @@ are the owner's picks `jump` B and `atalhos` A):
   index, so only their code finds them); the record pages the results open (P2-06 … P2-10); Início's one-time
   "Segure Shift" hint (P2-05); ⌘Z and ⌘↵ (P3); `n` and each page's own keys, with their pages.
 
+**P2-05 checklist** (the rulings are E-08, E-20, E-22, M-06 and U13; the screen is the owner's pick A of `inicio`,
+"Cockpit em duas colunas"):
+
+- [x] `/` is the Cockpit in pick A's two columns: Seu dia and Precisa de você on the left; the three numbers, Hoje e
+  próximos 7 dias, Conquistas recentes, Objetivos and the link to "O que o agente fez sozinho" on the right (the
+  README's reading of pick A puts the week and the wins under the numbers); one column below `lg`. Every part comes
+  from P1-18's `Cockpit`, materialised by the controller, so the page asks no query of its own and the same number of
+  queries for any number of tasks or codes.
+- [x] `AgentText` reads agent text (`#`/`##` sections, `###` labels, `-`/`*`/`+` and numbered lists, paragraphs, code
+  spans) into pieces; the `agent_text` helper prints them with tag helpers only, escaped, never `raw` or `html_safe`.
+  Terminal escapes, C0/C1 controls and bidi overrides are stripped; U+2028, U+0085, form and line feeds end a line,
+  U+2029 a paragraph. A line with a code span left open is shown as the agent wrote it; anything that fails falls back
+  to the whole text as plain lines.
+- [x] A code becomes a tag only when it names a record Brain holds (`AgentText::Tags`, looked up together, a fixed number of queries per kind of record): a `b-code`
+  link to its page (`Nav.record_path`), the record's title and status on hover and for screen readers, and a late or
+  blocked status beside it. A code no record holds stays text.
+- [x] Seu dia opens three sections; the others sit behind "Mostrar tudo · N seções", a native `<details>` with no key
+  (it acts on nothing but the page, like the theme switch).
+- [x] Precisa de você: the queue's count, the first item open in full (kind, code, provenance, age, why, its source
+  linked when Brain holds the original, and its gate read-only: the effect, a door's exact text, a question's options),
+  the other four in one line each, and "Ver os N itens em Revisão" past five. `ReviewQueue::Item#gate` names each
+  item's gate (`confirm`, `structural`, `exact_payload`, `answer`, `merge`).
+- [x] The three numbers (E-20) each open Tarefas on its filter (`?filtro=abertas|atrasadas|outros`); goals show their
+  ring, health and the risk's reason or the next deliverable; "O que o agente fez sozinho" counts today's autonomous
+  changes nobody undid (`Cockpit#done_alone`).
+- [x] The one-time hint of keyboard.md §2, "Segure Shift para ver os atalhos.", on a computer only: Entendi hides it,
+  and holding Shift retires it from the next visit without moving the page.
+- [x] A project's health no longer needs the owner's record (`Project::Trackable#owners_late_tasks`), so Início renders
+  on a fresh install.
+- [x] Tests: `AgentText` and `agent_text` on the untrusted and malformed-code-span fixtures
+  (`test/fixtures/files/agent_text/`), `Cockpit`'s new parts, `ReviewQueue::Item#gate`, `Nav.record_path`, an
+  integration test of every block, and a system test on desktop and phone with axe in both themes.
+- [ ] Left to later tasks: answering, accepting and rejecting inline (P3-08; until then each item opens in Revisão);
+  "Nota rápida (n)" in the header (P3); the record pages the tags and chips open (P2-06 … P2-10) and Tarefas reading
+  `filtro` (P2-06); "O que o agente fez sozinho" itself (P3-15); the Foco da semana block (P6-02, through P2-12's
+  Início-block point); the first-run state (P8-04); the JSON face of Início (B-12); live updates (P2-14).
+
 **P2-11 checklist** (the rulings are B-07, B-12 and M-05; the owner's picks are `cfg-visao` C, `cfg-perfil` B,
 `cfg-instancia` D and `cfg-aparencia` C):
 
