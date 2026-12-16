@@ -64,3 +64,27 @@ mode.
 - [ ] Left to later tasks: the step inside Auto-sync (P4, once `AutoSync` exists); the price per token for the preview
   (P5-09's measured prices); the bank settings for full mode (P5-04); the base URL from the runtime's port (P5-01);
   ranked, labelled recall (P5-05); the Bancos panel and the rebuild as a live job (P5-10).
+
+**P5-04 checklist** (the rulings are H-06, H-07, M-05 and P-10; P-10: choosing a cloud provider for memory is the
+consent, with no typed `ok`):
+
+- [x] `MemorySetup` takes the mode (`none`, `embed`, `full`), a provider per slot from Brain 2's curated list
+  (`MemorySetup::Catalog`) plus `custom` with its endpoint and model (new `base_urls` and `slot_models` columns), the
+  models per operation and each slot's key, as one owner act (`configure`). Defaults: local embeddings, no reranker.
+- [x] A remote `base_url` needs `https`; plain `http` only on this machine or the local network; no user or password
+  in the address; a vendor's own provider takes no endpoint of the owner's.
+- [x] Switching a slot's provider, or a custom endpoint's host, clears the slot's key unless a new one comes with it.
+- [x] The owner (or an agent relaying his words) is present; an agent alone or an unattended run is refused.
+- [x] The consent per slot (`memory_setup_consented`, with provider and hosts) is recorded before the setup is saved;
+  a refusal saves nothing and a failure rolls back the consent and the keys; a slot that turns local loses it.
+- [x] Full mode checks only the LLM slot's key: another slot's key does not open it. No key reaches the events.
+- [x] `Memory::EnvFile` writes the 0600 file with `HINDSIGHT_API_*` variables only, filling each slot's key from its
+  Credential; `hindsight` supplies only the variable map (`Hindsight::Environment`, with a `Secret` where a key goes);
+  Compose gets the file's path, so no secret is in argv.
+- [x] `Outbound::Policy`'s comment now says P-10, and a memory slot reaches only its chosen provider's hosts.
+- [x] Tests: `MemorySetup` (presence, consent order, rollback, `https`, key clear, LLM-key-only, no key in events),
+  `Memory::EnvFile`, `Hindsight::Environment`, `Outbound::Policy`, settings validation, and the privacy suite per mode.
+- [ ] Left to later tasks: the Memória screen (cfg-memoria pick C, P5-10); wiring the env file into the runtime's
+  start (P5-01); the local-embeddings engine per P0-05 / Q-03 (the catalog only points at LM Studio's `bge-m3` on the
+  host); subscription LLMs that sign in inside the container (P5-01); the decider's providers (P5-08); the bank
+  settings for full mode.
