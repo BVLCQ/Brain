@@ -24,11 +24,18 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
-  # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  config.assume_ssl = true
+  # Brain is served over plain HTTP on 127.0.0.1, installed (spec/08 §2) or previewed, and a forced TLS there would mark
+  # its cookies Secure and send HSTS to a loopback address. TLS stays on only with the preview switch (BRAIN_PREVIEW=1),
+  # for a preview put behind a TLS-terminating proxy.
+  config.assume_ssl = config.x.preview
+  config.force_ssl = config.x.preview
 
-  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  config.force_ssl = true
+  # An installed Brain keeps its own master.key and credentials in its data directory, never in the release, which
+  # ships neither (ADR-0004, ADR-0008 §4); script/install makes them. Without a data directory, Rails' own paths hold.
+  if (data_dir = ENV["BRAIN_DATA_DIR"].presence)
+    config.credentials.content_path = Pathname(data_dir).join("credentials.yml.enc")
+    config.credentials.key_path = Pathname(data_dir).join("master.key")
+  end
 
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }

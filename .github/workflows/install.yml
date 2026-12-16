@@ -2,8 +2,10 @@
 # plain user it gives you. After the merge, when a push to `main` touches what an install is made of, weekly, and on
 # dispatch. A red run comes back as a Forgejo issue and blocks the next release, never a merge.
 #
-# `script/install` arrives with P8-02 and P8-08 grows this job into the full check (the wizard's first screen, the
-# log and the video); until it exists the job says so and passes. The Linux clean install is Forgejo's.
+# The installer takes a release; this job makes one from the commit under test with the pinned mise's precompiled
+# Ruby (the ABI rule), so it never waits on a published release (P8-02). The install then runs with no compiler and a
+# minimal PATH of its own, and registers Brain as a launchd agent. P8-08 grows this job into the full check (the
+# wizard's first screen, the log and the video). The Linux clean install is Forgejo's.
 name: Install
 
 on:
@@ -11,7 +13,9 @@ on:
     branches: [main]
     paths:
       - script/install
+      - script/release
       - lib/brain/**
+      - lib/tasks/install.rake
       - config/**
       - .github/workflows/install.yml
   schedule:
@@ -25,20 +29,47 @@ jobs:
   install-macos:
     name: install-macos
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Set up the pinned Ruby through mise, for the build only
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          MISE_RUBY_COMPILE: "false"
+          # The build's mise keeps its Ruby and downloads apart, and they are deleted before the install, which must
+          # download its own.
+          MISE_DATA_DIR: ${{ runner.temp }}/brain-build-mise/data
+          MISE_CACHE_DIR: ${{ runner.temp }}/brain-build-mise/cache
+        with:
+          version: 2026.10.8
+          cache: false
+
+      - name: Build the release tarball from this commit
+        env:
+          MISE_DATA_DIR: ${{ runner.temp }}/brain-build-mise/data
+          MISE_CACHE_DIR: ${{ runner.temp }}/brain-build-mise/cache
+        run: |
+          set -euo pipefail
+          script/release build --platform macos-arm64 --out "$RUNNER_TEMP/brain-dist"
+          script/release checksums "$RUNNER_TEMP/brain-dist"
+          rm -rf "$RUNNER_TEMP/brain-build-mise"
+
       - name: Install on a clean runner
         env:
           BRAIN_INSTALL_NO_OPEN: "1"
+          CC: /nonexistent
+          CXX: /nonexistent
         run: |
           set -euo pipefail
-          if [ ! -x script/install ]; then
-            echo "script/install does not exist yet (P8-01): nothing to install, so nothing to check."
-            exit 0
-          fi
-          BRAIN_DATA_DIR="$RUNNER_TEMP/brain-data" script/install
+          # script/install waits for /up itself and exits non-zero when the app is not healthy.
+          env PATH=/usr/bin:/bin:/usr/sbin:/sbin BRAIN_RELEASE_URL="file://$RUNNER_TEMP/brain-dist" BRAIN_DATA_DIR="$RUNNER_TEMP/brain-data" sh script/install
+
+      - name: The install log
+        if: always()
+        run: |
+          cat "$HOME"/Library/Logs/Brain/install-*.log 2>/dev/null || true
+          tail -n 50 "$RUNNER_TEMP/brain-data/log/brain.log" 2>/dev/null || true

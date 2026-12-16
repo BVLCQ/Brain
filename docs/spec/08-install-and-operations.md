@@ -48,11 +48,19 @@ idempotent: running it again checks and repairs.
      4). Start it through `bin/rails`, never `vendor/bundle/bin/*`, whose binstubs hold the builder's paths.
    - `SHA256SUMS`, in the format `shasum -a 256 -c` reads, for every other asset;
    - `SIZES.json`, each tarball's compressed and unpacked size, also shown as a table in the release notes.
-4. Create the data directory, `master.key` and the credentials ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)),
-   then prepare the databases.
+   The installer unpacks it under the app folder, `${XDG_DATA_HOME:-~/.local/share}/brain-app/` (on macOS
+   `~/.local/share/brain-app/`), as `versions/brain-<version>-<platform>/`, and points `current` at it, so an update
+   unpacks beside it and switches (§5). A build already in place is not downloaded again.
+4. Create the data directory (mode 0700), `master.key` and the credentials
+   ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)), then prepare the databases. `bin/rails
+   brain:install:credentials` writes the `secret_key_base` and the Active Record encryption keys; it keeps a key and
+   credentials that work, adds a secret a newer Brain expects, and only when the credentials cannot be read sets them
+   aside, with a timestamp, and makes new ones. A running Brain is stopped before `db:prepare`.
 5. Register **one login service**: a launchd agent `app.brain.<instance>` on macOS, or a systemd user unit on
    Linux and WSL2. It runs Puma with Solid Queue on `127.0.0.1:8790`, or the next free port, which is recorded
-   (B-09, B-10).
+   (B-09, B-10). Until the switch the label is `app.brain3.default` (§7), and the port is recorded in `<data>/port`
+   and kept on the next run. Where no service manager answers (a container, WSL2 without systemd), the installer
+   starts Brain detached, says so, and says how to turn systemd on in WSL2.
 6. Install the **app icon** and the `brain` CLI on PATH (§3).
 7. Wait for `/up`, then open the browser on a one-time session link. That leads to the setup wizard on first run.
 8. Print one line ("Brain instalado. Abra pelo ícone Brain.") and exit 0.
@@ -60,14 +68,26 @@ idempotent: running it again checks and repairs.
 **Every step is logged** (B-06) with start, end, the command, the exit code and the tail of stderr:
 
 - macOS: `~/Library/Logs/Brain/install-<date>.log`;
-- Linux and WSL2: `${XDG_STATE_HOME:-~/.local/state}/brain/`.
+- Linux and WSL2: `${XDG_STATE_HOME:-~/.local/state}/brain/install-<date>.log`.
+
+Beside the log, `last-install.txt` holds the run's status for the wizard's card: the result, the step, its message,
+the version, the system, the architecture and each step with its state and seconds, with the home folder written as
+`~`, the user's name left out, and nothing from the environment.
 
 On failure the installer prints the step that stopped, its last error line, the log path and the one command to
 retry. The wizard shows the same card, with "copiar diagnóstico". The diagnostic replaces the home path with `~`,
 leaves out the environment and secrets, and includes the version, OS, architecture, each step with its state and
 duration, and the error.
 
-`BRAIN_INSTALL_NO_OPEN=1` finishes without opening a browser, for CI and agent-assisted installs.
+`BRAIN_INSTALL_NO_OPEN=1` finishes without opening a browser, for CI and agent-assisted installs. `BRAIN_DATA_DIR`
+and `BRAIN_APP_DIR` move the two folders, `BRAIN_VERSION` picks a release, and `BRAIN_RELEASE_URL` names a folder
+holding one release's assets (`file://` included): the clean-install jobs build a release from the commit under test
+and install from it, so they never wait on a published release.
+
+Brain is served over plain HTTP on loopback, so production forces TLS only with the preview switch
+(`BRAIN_PREVIEW=1`); the installed Brain reads its credentials from the data directory, and Bootsnap caches there
+too. The installer ignores an exported `PORT`, `BINDING` or `BRAIN_PREVIEW`, writes its log and files for the owner
+alone, and opens the browser without ever logging the one-time code; a code no browser received is deleted.
 
 ## 3. The app icon (B-03)
 

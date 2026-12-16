@@ -1,0 +1,747 @@
+#!/bin/sh
+# Brain 3's installer (B-03, B-05, B-06, B-09, B-10; spec/08 §2; ADR-0008). One command, no question of Brain's own,
+# no `sudo`, and safe to run again: a second run checks and repairs.
+#
+#   curl -fsSL https://raw.githubusercontent.com/BVLCQ/Brain/main/script/install | sh
+#
+# Steps, each logged with its start, end, command, exit code and the tail of its stderr (B-06):
+#   1. the OS, the architecture and WSL; native Windows, WSL 1 and an Intel Mac are refused in plain words
+#      (an Intel Mac until P8-11: never a Ruby compile, ADR-0008 Amendment);
+#   2. mise, into ~/.local/bin when missing, pinned and verified by SHA-256;
+#   3. the release: the platform's tarball from GitHub Releases, verified against SHA256SUMS, unpacked beside the
+#      other versions under the app folder, with `current` pointing at it;
+#   4. the Ruby the release's mise.toml pins, precompiled only (MISE_RUBY_COMPILE=false);
+#   5. the data directory, its master.key and credentials (ADR-0004), kept when they work;
+#   6. the databases (db:prepare), with the running Brain stopped first;
+#   7. port 8790 or the next free one, recorded in <data>/port (B-10);
+#   8. one login service, `app.brain3.default` (B-09, B-10): a launchd agent on macOS, a systemd user unit on Linux
+#      and WSL2; with no service manager to talk to (a container, WSL2 without systemd) Brain starts now, detached,
+#      and the installer says so;
+#   9. /up, then the browser on a one-time session link, unless BRAIN_INSTALL_NO_OPEN=1.
+#
+# On failure it prints the failure card: the step, its last error line, the log and the one command to retry. The log
+# is ~/Library/Logs/Brain/ on macOS and ${XDG_STATE_HOME:-~/.local/state}/brain/ elsewhere, beside last-install.txt,
+# the run's status without the home folder, the user's name or the environment, for the wizard's card (P8-04).
+#
+# Environment, all optional:
+#   BRAIN_DATA_DIR            the data directory (~/Library/Application Support/Brain, or ${XDG_DATA_HOME:-~/.local/share}/brain)
+#   BRAIN_APP_DIR             the app folder with the versions (${XDG_DATA_HOME:-~/.local/share}/brain-app)
+#   BRAIN_VERSION             a release to install, 3.MINOR.PATCH (the latest by default)
+#   BRAIN_RELEASE_URL         a folder holding one release's assets, https:// or file:// (CI builds its own)
+#   BRAIN_INSTALL_NO_OPEN     1 finishes without opening the browser (CI, agent-assisted installs)
+#   BRAIN_INSTALL_UP_TIMEOUT  seconds to wait for /up (180)
+#
+# Everything sits in functions and the last line calls main, so a download cut short runs nothing.
+
+INSTALL_URL="https://raw.githubusercontent.com/BVLCQ/Brain/main/script/install"
+RELEASES_URL="https://github.com/BVLCQ/Brain/releases"
+FIRST_PORT=8790
+LAST_PORT=8799
+INSTANCE=default
+LABEL="app.brain3.$INSTANCE"
+NL=$(printf '\n_')
+NL=${NL%_}
+
+# The mise release.yml builds with (the ABI rule), and its published SHA-256 per platform.
+MISE_VERSION=2026.10.8
+MISE_SHA256_MACOS_ARM64=8228699f316dc17931beb86f7a1aac70e4685535430441492ff4e857c72535ad
+MISE_SHA256_LINUX_X64=e908ea27810ae358c9a9a7d897ea10197bdc38d39839243e1b36acc31cbef868
+MISE_SHA256_LINUX_ARM64=88aea77e41c2a3c45a9cbd64df9516ba887017442846213b3de178acbd3c9a46
+
+# --- output, log and status ----------------------------------------------------------------------------------------
+
+say() { printf '%s\n' "$*"; }
+
+# A step's message for the failure card: its last stderr line is the card's message.
+err() { printf '%s\n' "$*" >&2; }
+
+# A warning a step leaves for the person, shown after the step and kept in the log.
+warn() { printf 'aviso: %s\n' "$*" >&2; }
+
+now() { date '+%Y-%m-%dT%H:%M:%S%z' 2>/dev/null || printf 'sem-relogio'; }
+
+seconds() { date +%s 2>/dev/null || printf '0'; }
+
+log() { printf '%s %s\n' "$(now)" "$*" >>"$LOG_FILE"; }
+
+# A path as the person reads it, with the home folder as ~.
+tilde() {
+  case "$1" in
+    "$HOME") printf '~' ;;
+    "$HOME"/*) printf '~%s' "${1#"$HOME"}" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+# Text with every home folder written as ~, for what the person reads.
+home_as_tilde() {
+  _ht_text=$1
+  _ht_out=
+  if [ -n "$HOME" ] && [ "$HOME" != / ]; then
+    while :; do
+      case "$_ht_text" in
+        *"$HOME"*) _ht_out="$_ht_out${_ht_text%%"$HOME"*}~"; _ht_text=${_ht_text#*"$HOME"} ;;
+        *) break ;;
+      esac
+    done
+  fi
+  printf '%s' "$_ht_out$_ht_text" | tr '\n\r' '  '
+}
+
+# Text for what may be copied (spec/08 §2): the home folder as ~ and the user's name left out.
+redact() {
+  _r_text=$(home_as_tilde "$1")
+  _r_user=$(id -un 2>/dev/null || true)
+  if [ "${#_r_user}" -ge 3 ]; then
+    _r_out=
+    while :; do
+      case "$_r_text" in
+        *"$_r_user"*) _r_out="$_r_out${_r_text%%"$_r_user"*}pessoa"; _r_text=${_r_text#*"$_r_user"} ;;
+        *) break ;;
+      esac
+    done
+    _r_text="$_r_out$_r_text"
+  fi
+  printf '%s' "$_r_text"
+}
+
+init_log() {
+  if [ "$(uname -s 2>/dev/null)" = Darwin ]; then
+    LOG_DIR="$HOME/Library/Logs/Brain"
+  else
+    LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/brain"
+  fi
+  # Everything the installer writes, the log included, is the owner's alone (umask 077 in main).
+  if mkdir -p "$LOG_DIR" 2>/dev/null; then
+    LOG_FILE="$LOG_DIR/install-$(date '+%Y%m%d-%H%M%S' 2>/dev/null || printf 'agora').log"
+    STATUS_FILE="$LOG_DIR/last-install.txt"
+    : >>"$LOG_FILE" 2>/dev/null || { LOG_FILE=/dev/null; STATUS_FILE=; }
+  else
+    LOG_FILE=/dev/null
+    STATUS_FILE=
+  fi
+  STEPS=
+  STEP_COUNT=0
+  log "Brain 3: instalação começou"
+}
+
+# result step message: the run's status for the wizard's failure card, written whole each time.
+write_status() {
+  [ -n "$STATUS_FILE" ] || return 0
+  {
+    printf 'result=%s\n' "$1"
+    printf 'step=%s\n' "$2"
+    printf 'message=%s\n' "$(redact "$3")"
+    printf 'when=%s\n' "$(now)"
+    printf 'log=%s\n' "$(tilde "$LOG_FILE")"
+    printf 'version=%s\n' "${RELEASE_VERSION:-}"
+    printf 'system=%s\n' "${SYSTEM:-}"
+    printf 'arch=%s\n' "${ARCH:-}"
+    printf '%s' "$STEPS"
+  } >"$STATUS_FILE.tmp" 2>/dev/null && mv -f "$STATUS_FILE.tmp" "$STATUS_FILE"
+}
+
+retry_command() {
+  if [ -f "$0" ] && [ "${0##*/}" = install ]; then
+    printf 'sh %s' "$(tilde "$0")"
+  else
+    printf 'curl -fsSL %s | sh' "$INSTALL_URL"
+  fi
+}
+
+# The failure card (B-06): the step, its last error line, the log, and the one command that tries again.
+failure_card() {
+  say ""
+  say "✗ A instalação parou no passo «$1»."
+  say "  Mensagem: $2"
+  if [ "$LOG_FILE" = /dev/null ]; then
+    say "  Registro: indisponível (não consegui criar a pasta do registro)"
+  else
+    say "  Registro: $(tilde "$LOG_FILE")"
+  fi
+  say "  Para tentar de novo: $(retry_command)"
+}
+
+# run_step "Name" command [args…]: runs one step, logged; a failure ends the install with the card.
+run_step() {
+  STEP_NAME=$1
+  shift
+  STEP_COUNT=$((STEP_COUNT + 1))
+  say "→ $STEP_NAME"
+  _rs_started=$(seconds)
+  log "INÍCIO passo=$STEP_NAME comando=$*"
+  : >"$TMP_WORK/stderr"
+  "$@" <&3 >>"$LOG_FILE" 2>"$TMP_WORK/stderr"
+  _rs_code=$?
+  _rs_secs=$(( $(seconds) - _rs_started ))
+  if [ -s "$TMP_WORK/stderr" ]; then
+    tail -n 20 "$TMP_WORK/stderr" | while IFS= read -r _rs_line; do log "stderr: $_rs_line"; done
+  fi
+  log "FIM passo=$STEP_NAME código=$_rs_code duração=${_rs_secs}s"
+  if [ "$_rs_code" -eq 0 ]; then
+    STEPS="${STEPS}step.$STEP_COUNT=$STEP_NAME|ok|$_rs_secs$NL"
+    grep '^aviso: ' "$TMP_WORK/stderr" 2>/dev/null | while IFS= read -r _rs_line; do say "  ⚠ ${_rs_line#aviso: }"; done
+    return 0
+  fi
+  STEPS="${STEPS}step.$STEP_COUNT=$STEP_NAME|failed|$_rs_secs$NL"
+  _rs_message=$(grep -v '^aviso: ' "$TMP_WORK/stderr" 2>/dev/null | sed '/^[[:space:]]*$/d' | tail -n 1)
+  [ -n "$_rs_message" ] || _rs_message="o passo terminou com o código $_rs_code"
+  write_status failed "$STEP_NAME" "$_rs_message"
+  failure_card "$STEP_NAME" "$(home_as_tilde "$_rs_message")"
+  exit 1
+}
+
+cleanup() {
+  [ -n "${TMP_WORK:-}" ] && rm -rf "$TMP_WORK"
+  TMP_WORK=
+}
+
+# --- helpers -------------------------------------------------------------------------------------------------------
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+sha256_of() {
+  if have sha256sum; then
+    _sh_out=$(sha256sum "$1") || return 1
+  elif have shasum; then
+    _sh_out=$(shasum -a 256 "$1") || return 1
+  else
+    return 1
+  fi
+  printf '%s\n' "${_sh_out%% *}" | tr 'A-F' 'a-f'
+}
+
+# file expected: is the file's SHA-256 the expected one?
+sha256_matches() {
+  _sm_got=$(sha256_of "$1") || { err "não encontrei o sha256sum nem o shasum para conferir o download"; return 1; }
+  [ "$_sm_got" = "$2" ]
+}
+
+download() {
+  curl -fsSL --proto =https,file --proto-redir =https --retry 3 --connect-timeout 20 -o "$1" "$2"
+}
+
+# Is something answering on 127.0.0.1:port? curl's exit 7 is "could not connect": the port is free.
+port_free() {
+  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$1/"
+  [ $? -eq 7 ]
+}
+
+# Runs the release's bin/rails as the installed Brain will, with the pinned Ruby and the data directory.
+rails() {
+  (
+    cd "$RELEASE_DIR" &&
+      RAILS_ENV=production BRAIN_DATA_DIR="$DATA_DIR" BOOTSNAP_CACHE_DIR="$DATA_DIR/tmp/cache" \
+        PATH="$RUBY_DIR/bin:$PATH" LANG="$UTF8_LOCALE" LC_ALL="$UTF8_LOCALE" \
+        "$RUBY_DIR/bin/ruby" bin/rails "$@"
+  )
+}
+
+# --- 1. the system -------------------------------------------------------------------------------------------------
+
+detect_system() {
+  _ds_kernel=$(uname -s 2>/dev/null)
+  _ds_machine=$(uname -m 2>/dev/null)
+  case "$_ds_kernel" in
+    Darwin) OS=macos SYSTEM=macOS UTF8_LOCALE=en_US.UTF-8 ;;
+    Linux) OS=linux SYSTEM=Linux UTF8_LOCALE=C.UTF-8 ;;
+    MINGW* | MSYS* | CYGWIN* | Windows_NT)
+      err "O Brain roda no Windows pelo WSL2, não direto no Windows. Instale o WSL2 (no PowerShell: wsl --install), reinicie o computador, abra o Ubuntu e rode este comando lá dentro."
+      return 1 ;;
+    *)
+      err "O Brain não instala neste sistema (${_ds_kernel:-desconhecido}): ele roda no macOS, no Linux e no Windows pelo WSL2."
+      return 1 ;;
+  esac
+  case "$_ds_machine" in
+    arm64 | aarch64) ARCH=arm64 ;;
+    x86_64 | amd64) ARCH=x86_64 ;;
+    *)
+      err "O Brain não instala neste processador (${_ds_machine:-desconhecido}): ele precisa de um arm64 ou x86_64."
+      return 1 ;;
+  esac
+  # A shell under Rosetta reports x86_64 on an Apple Silicon Mac.
+  if [ "$OS" = macos ] && [ "$ARCH" = x86_64 ]; then
+    if [ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then
+      ARCH=arm64
+    else
+      err "Este Mac tem processador Intel, e o Brain 3 ainda não instala em Macs Intel. Nada foi instalado; o suporte a eles está a caminho."
+      return 1
+    fi
+  fi
+  WSL=0
+  if [ "$OS" = linux ]; then
+    _ds_release=$(uname -r 2>/dev/null)
+    case "$_ds_release" in
+      *[Mm]icrosoft* | *WSL*) WSL=1 ;;
+    esac
+    [ -n "${WSL_DISTRO_NAME:-}" ] && WSL=1
+    if [ "$WSL" = 1 ]; then
+      case "$_ds_release" in
+        *WSL2* | *microsoft-standard*) SYSTEM="Linux (WSL2)" ;;
+        *)
+          err "Este Ubuntu roda no WSL 1, e o Brain precisa do WSL2. No PowerShell: wsl --set-version <distribuição> 2, e rode este comando de novo."
+          return 1 ;;
+      esac
+    fi
+  fi
+  PLATFORM="$OS-$ARCH"
+  if ! have curl; then
+    err "O curl não está instalado, e o instalador precisa dele para baixar o Brain."
+    return 1
+  fi
+  if ! have tar; then
+    err "O tar não está instalado, e o instalador precisa dele para abrir o pacote do Brain."
+    return 1
+  fi
+  printf 'sistema: %s, arquitetura: %s, plataforma: %s\n' "$SYSTEM" "$ARCH" "$PLATFORM"
+}
+
+# --- 2. mise -------------------------------------------------------------------------------------------------------
+
+# have want: is the dotted version `have` at least `want`? (mise's versions are YEAR.MONTH.PATCH.)
+version_at_least() {
+  _va_have=$1
+  _va_want=$2
+  for _va_part in 1 2 3; do
+    _va_h=${_va_have%%.*}
+    _va_w=${_va_want%%.*}
+    case "$_va_h" in '' | *[!0-9]*) return 1 ;; esac
+    [ "$_va_h" -gt "$_va_w" ] && return 0
+    [ "$_va_h" -lt "$_va_w" ] && return 1
+    case "$_va_have" in *.*) _va_have=${_va_have#*.} ;; *) _va_have=0 ;; esac
+    case "$_va_want" in *.*) _va_want=${_va_want#*.} ;; *) _va_want=0 ;; esac
+  done
+  return 0
+}
+
+# The installer's own mise in ~/.local/bin first; another one on PATH only when it is at least the pinned version, so an
+# old mise that would compile Ruby is never used.
+ensure_mise() {
+  if [ -x "$HOME/.local/bin/mise" ]; then
+    MISE="$HOME/.local/bin/mise"
+  elif have mise && version_at_least "$(mise --version 2>/dev/null | sed -e 's/^mise //' -e 's/ .*//')" "$MISE_VERSION"; then
+    MISE=$(command -v mise)
+  else
+    install_mise || return 1
+  fi
+  printf 'mise: %s\n' "$MISE"
+}
+
+install_mise() {
+  case "$PLATFORM" in
+    macos-arm64) _im_asset=macos-arm64 _im_sum=$MISE_SHA256_MACOS_ARM64 ;;
+    linux-x86_64) _im_asset=linux-x64 _im_sum=$MISE_SHA256_LINUX_X64 ;;
+    linux-arm64) _im_asset=linux-arm64 _im_sum=$MISE_SHA256_LINUX_ARM64 ;;
+  esac
+  _im_url="https://github.com/jdx/mise/releases/download/v$MISE_VERSION/mise-v$MISE_VERSION-$_im_asset.tar.gz"
+  download "$TMP_WORK/mise.tar.gz" "$_im_url" || { err "não consegui baixar o mise de $_im_url"; return 1; }
+  sha256_matches "$TMP_WORK/mise.tar.gz" "$_im_sum" || { err "o mise baixado não confere com o SHA-256 esperado: recusei."; return 1; }
+  mkdir -p "$TMP_WORK/mise" "$HOME/.local/bin" || return 1
+  tar -xzf "$TMP_WORK/mise.tar.gz" -C "$TMP_WORK/mise" || { err "não consegui abrir o pacote do mise"; return 1; }
+  [ -f "$TMP_WORK/mise/mise/bin/mise" ] || { err "o pacote do mise não traz mise/bin/mise"; return 1; }
+  mv -f "$TMP_WORK/mise/mise/bin/mise" "$HOME/.local/bin/mise.partial" &&
+    chmod 755 "$HOME/.local/bin/mise.partial" &&
+    mv -f "$HOME/.local/bin/mise.partial" "$HOME/.local/bin/mise" || return 1
+  MISE="$HOME/.local/bin/mise"
+}
+
+# --- 3. the release ------------------------------------------------------------------------------------------------
+
+release_base() {
+  if [ -n "${BRAIN_RELEASE_URL:-}" ]; then
+    printf '%s' "${BRAIN_RELEASE_URL%/}"
+  elif [ -n "${BRAIN_VERSION:-}" ]; then
+    printf '%s/download/v%s' "$RELEASES_URL" "$BRAIN_VERSION"
+  else
+    printf '%s/latest/download' "$RELEASES_URL"
+  fi
+}
+
+fetch_release() {
+  if [ -n "${BRAIN_VERSION:-}" ]; then
+    printf '%s\n' "$BRAIN_VERSION" | grep -Eqx '3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)' ||
+      { err "BRAIN_VERSION=$BRAIN_VERSION não é uma versão: use 3.MINOR.PATCH."; return 1; }
+    _fr_version_pattern=$(printf '%s' "$BRAIN_VERSION" | sed 's/\./\\./g')
+  else
+    _fr_version_pattern='3\.[0-9][0-9]*\.[0-9][0-9]*'
+  fi
+  case "${BRAIN_RELEASE_URL:-https://}" in
+    https://* | file://*) ;;
+    *) err "BRAIN_RELEASE_URL precisa começar com https:// ou file://: recusei $BRAIN_RELEASE_URL"; return 1 ;;
+  esac
+  _fr_base=$(release_base)
+  download "$TMP_WORK/SHA256SUMS" "$_fr_base/SHA256SUMS" ||
+    { err "não consegui baixar a lista de pacotes (SHA256SUMS) de $_fr_base"; return 1; }
+  _fr_line=$(grep -E "^[0-9a-fA-F]{64}  brain-$_fr_version_pattern-$PLATFORM\.tar\.gz\$" "$TMP_WORK/SHA256SUMS" | tail -n 1)
+  [ -n "$_fr_line" ] || { err "a versão em $_fr_base não tem um pacote para $PLATFORM"; return 1; }
+  _fr_sum=$(printf '%s' "${_fr_line%%  *}" | tr 'A-F' 'a-f')
+  _fr_file=${_fr_line#*  }
+  RELEASE_NAME=${_fr_file%.tar.gz}
+  RELEASE_VERSION=${RELEASE_NAME#brain-}
+  RELEASE_VERSION=${RELEASE_VERSION%-"$PLATFORM"}
+  _fr_dir="$APP_DIR/versions/$RELEASE_NAME"
+  RELEASE_DIR=$_fr_dir
+  mkdir -p "$APP_DIR/versions" || return 1
+  if [ -f "$_fr_dir/.brain-sha256" ] && [ "$(cat "$_fr_dir/.brain-sha256")" = "$_fr_sum" ] && [ -f "$_fr_dir/bin/rails" ]; then
+    printf 'versão %s já instalada em %s\n' "$RELEASE_VERSION" "$_fr_dir"
+  else
+    download "$TMP_WORK/$_fr_file" "$_fr_base/$_fr_file" || { err "não consegui baixar $_fr_file de $_fr_base"; return 1; }
+    sha256_matches "$TMP_WORK/$_fr_file" "$_fr_sum" || { err "o pacote $_fr_file não confere com o SHA-256 do SHA256SUMS: recusei."; return 1; }
+    _fr_unpack=$(mktemp -d "$APP_DIR/versions/.unpack.XXXXXX") || return 1
+    if ! tar -xzf "$TMP_WORK/$_fr_file" -C "$_fr_unpack" || [ ! -f "$_fr_unpack/$RELEASE_NAME/bin/rails" ]; then
+      rm -rf "$_fr_unpack"
+      err "o pacote $_fr_file não abriu como uma versão do Brain"
+      return 1
+    fi
+    printf '%s\n' "$_fr_sum" >"$_fr_unpack/$RELEASE_NAME/.brain-sha256"
+    rm -rf "$_fr_dir" && mv "$_fr_unpack/$RELEASE_NAME" "$_fr_dir" && rm -rf "$_fr_unpack" || return 1
+    printf 'versão %s instalada em %s\n' "$RELEASE_VERSION" "$_fr_dir"
+  fi
+}
+
+# `current` moves only once the new version's Ruby is in place and the running Brain is stopped.
+switch_current() {
+  ln -sfn "versions/$RELEASE_NAME" "$APP_DIR/current" || { err "não consegui apontar $APP_DIR/current para a versão nova"; return 1; }
+  printf 'current: versions/%s\n' "$RELEASE_NAME"
+}
+
+# --- 4. Ruby -------------------------------------------------------------------------------------------------------
+
+install_ruby() {
+  _ir_pin=$(sed -n 's/^ruby[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$RELEASE_DIR/mise.toml" 2>/dev/null | head -n 1)
+  [ -n "$_ir_pin" ] || { err "o mise.toml da versão não fixa o Ruby"; return 1; }
+  # From the app folder, where no mise.toml asks to be trusted; precompiled only, never a compile.
+  (cd "$APP_DIR" && MISE_RUBY_COMPILE=false MISE_YES=1 "$MISE" install "ruby@$_ir_pin") || return 1
+  RUBY_DIR=$(cd "$APP_DIR" && "$MISE" where "ruby@$_ir_pin") || return 1
+  [ -x "$RUBY_DIR/bin/ruby" ] || { err "o mise não deixou um Ruby $_ir_pin em $RUBY_DIR"; return 1; }
+  printf 'ruby %s em %s\n' "$_ir_pin" "$RUBY_DIR"
+}
+
+# --- 5. the data directory and its keys ----------------------------------------------------------------------------
+
+prepare_data_dir() {
+  mkdir -p "$DATA_DIR" "$DATA_DIR/log" "$DATA_DIR/tmp/cache" || { err "não consegui criar a pasta de dados $DATA_DIR"; return 1; }
+  chmod 700 "$DATA_DIR" || return 1
+  printf 'pasta de dados: %s\n' "$DATA_DIR"
+}
+
+# The task keeps a master.key and credentials that work; it writes new ones only when there are none or they cannot
+# be read, and then it moves the old ones aside, never deleting them (ADR-0004).
+make_credentials() {
+  _mc_result=$(rails brain:install:credentials) || return 1
+  printf 'credenciais: %s\n' "$_mc_result"
+  case "$_mc_result" in
+    *replaced*) warn "as credenciais antigas não abriam com o master.key; guardei-as ao lado e criei novas. As chaves de provedores precisam ser informadas de novo." ;;
+  esac
+}
+
+# --- 6. the running Brain and the databases ------------------------------------------------------------------------
+
+service_manager() {
+  if [ "$OS" = macos ]; then
+    launchctl print "gui/$(id -u)" >/dev/null 2>&1 && { printf 'launchd'; return 0; }
+  elif have systemctl && systemctl --user show-environment >/dev/null 2>&1; then
+    printf 'systemd'
+    return 0
+  fi
+  printf 'none'
+}
+
+pidfile_brain() {
+  [ -f "$DATA_DIR/tmp/server.pid" ] || return 1
+  _pb_pid=$(cat "$DATA_DIR/tmp/server.pid" 2>/dev/null)
+  case "$_pb_pid" in '' | *[!0-9]*) return 1 ;; esac
+  kill -0 "$_pb_pid" 2>/dev/null || return 1
+  # A stale file may name another program now: only a Puma or Rails process is Brain's.
+  if [ -r "/proc/$_pb_pid/cmdline" ]; then
+    tr '\000' ' ' <"/proc/$_pb_pid/cmdline" | grep -Eq 'puma|rails' || return 1
+  elif have ps; then
+    ps -p "$_pb_pid" -o command= 2>/dev/null | grep -Eq 'puma|rails' || return 1
+  else
+    return 1
+  fi
+  printf '%s' "$_pb_pid"
+}
+
+stop_brain() {
+  SERVICE=$(service_manager)
+  case "$SERVICE" in
+    launchd)
+      if launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1; then
+        launchctl bootout "gui/$(id -u)/$LABEL" || return 1
+        printf 'parei o serviço %s\n' "$LABEL"
+      fi ;;
+    systemd)
+      if [ -f "$SYSTEMD_UNIT" ]; then
+        systemctl --user stop "$LABEL.service" || return 1
+        printf 'parei o serviço %s\n' "$LABEL.service"
+      fi ;;
+  esac
+  if _sb_pid=$(pidfile_brain); then
+    kill "$_sb_pid" 2>/dev/null
+    _sb_wait=0
+    while kill -0 "$_sb_pid" 2>/dev/null && [ "$_sb_wait" -lt 20 ]; do
+      sleep 1
+      _sb_wait=$((_sb_wait + 1))
+    done
+    printf 'parei o Brain que rodava sem serviço (pid %s)\n' "$_sb_pid"
+  fi
+  return 0
+}
+
+prepare_databases() {
+  rails db:prepare
+}
+
+# --- 7. the port ---------------------------------------------------------------------------------------------------
+
+# The recorded port again when it is free, else 8790 or the next free one; Brain 2's 8787 is below the range (B-10).
+choose_port() {
+  # A PORT the shell exported (a dev server's 3000) is not Brain's: the choice starts empty (B-10).
+  PORT=
+  _cp_recorded=$(cat "$DATA_DIR/port" 2>/dev/null)
+  case "$_cp_recorded" in '' | *[!0-9]*) _cp_recorded= ;; esac
+  if [ -n "$_cp_recorded" ]; then
+    # The Brain stopped a moment ago may still be letting go of it.
+    _cp_wait=0
+    while ! port_free "$_cp_recorded" && [ "$_cp_wait" -lt 5 ]; do
+      sleep 1
+      _cp_wait=$((_cp_wait + 1))
+    done
+    if port_free "$_cp_recorded"; then
+      PORT=$_cp_recorded
+    fi
+  fi
+  if [ -z "${PORT:-}" ]; then
+    _cp_port=$FIRST_PORT
+    while [ "$_cp_port" -le "$LAST_PORT" ]; do
+      if port_free "$_cp_port"; then
+        PORT=$_cp_port
+        break
+      fi
+      _cp_port=$((_cp_port + 1))
+    done
+  fi
+  [ -n "${PORT:-}" ] || { err "as portas $FIRST_PORT a $LAST_PORT estão todas ocupadas: feche o programa que usa uma delas e tente de novo"; return 1; }
+  printf '%s\n' "$PORT" >"$DATA_DIR/port.tmp" && mv -f "$DATA_DIR/port.tmp" "$DATA_DIR/port" || return 1
+  [ -n "$_cp_recorded" ] && [ "$_cp_recorded" != "$PORT" ] && warn "a porta $_cp_recorded está ocupada por outro programa; o Brain passou para a $PORT."
+  printf 'porta: %s\n' "$PORT"
+}
+
+# --- 8. the login service ------------------------------------------------------------------------------------------
+
+xml_escape() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'; }
+
+# systemd expands %-specifiers in these settings; quotes only where systemd unquotes (ExecStart=, Environment=).
+systemd_escape() { printf '%s' "$1" | sed -e 's/%/%%/g'; }
+
+systemd_quote() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/%/%%/g')"; }
+
+# ExecStart= also expands $VARIABLES, so a literal $ is written $$.
+systemd_exec_quote() { systemd_quote "$1" | sed -e 's/\$/$$/g'; }
+
+# One line per variable, NAME=value: what the service runs with, and nothing of the installer's own environment.
+service_environment() {
+  printf 'RAILS_ENV=production\n'
+  printf 'BRAIN_DATA_DIR=%s\n' "$DATA_DIR"
+  printf 'PORT=%s\n' "$PORT"
+  printf 'BINDING=127.0.0.1\n'
+  printf 'SOLID_QUEUE_IN_PUMA=1\n'
+  printf 'BOOTSNAP_CACHE_DIR=%s\n' "$DATA_DIR/tmp/cache"
+  printf 'PIDFILE=%s\n' "$DATA_DIR/tmp/server.pid"
+  printf 'PATH=%s\n' "$RUBY_DIR/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  printf 'LANG=%s\n' "$UTF8_LOCALE"
+}
+
+write_launchd_plist() {
+  mkdir -p "$(dirname "$LAUNCHD_PLIST")" || return 1
+  {
+    printf '<?xml version="1.0" encoding="UTF-8"?>\n'
+    printf '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+    printf '<plist version="1.0">\n<dict>\n'
+    printf '  <key>Label</key>\n  <string>%s</string>\n' "$LABEL"
+    printf '  <key>ProgramArguments</key>\n  <array>\n'
+    printf '    <string>%s</string>\n' "$(xml_escape "$RUBY_DIR/bin/ruby")" "$(xml_escape "$APP_DIR/current/bin/rails")" server
+    printf '  </array>\n'
+    printf '  <key>WorkingDirectory</key>\n  <string>%s</string>\n' "$(xml_escape "$APP_DIR/current")"
+    printf '  <key>EnvironmentVariables</key>\n  <dict>\n'
+    service_environment | while IFS= read -r _wl_line; do
+      printf '    <key>%s</key>\n    <string>%s</string>\n' "${_wl_line%%=*}" "$(xml_escape "${_wl_line#*=}")"
+    done
+    printf '  </dict>\n'
+    printf '  <key>RunAtLoad</key>\n  <true/>\n'
+    printf '  <key>KeepAlive</key>\n  <dict>\n    <key>SuccessfulExit</key>\n    <false/>\n  </dict>\n'
+    printf '  <key>ProcessType</key>\n  <string>Interactive</string>\n'
+    printf '  <key>StandardOutPath</key>\n  <string>%s</string>\n' "$(xml_escape "$DATA_DIR/log/brain.log")"
+    printf '  <key>StandardErrorPath</key>\n  <string>%s</string>\n' "$(xml_escape "$DATA_DIR/log/brain.log")"
+    printf '</dict>\n</plist>\n'
+  } >"$LAUNCHD_PLIST.tmp" && mv -f "$LAUNCHD_PLIST.tmp" "$LAUNCHD_PLIST"
+}
+
+write_systemd_unit() {
+  mkdir -p "$(dirname "$SYSTEMD_UNIT")" || return 1
+  {
+    printf '[Unit]\nDescription=Brain 3\n\n[Service]\nType=simple\n'
+    printf 'WorkingDirectory=%s\n' "$(systemd_escape "$APP_DIR/current")"
+    service_environment | while IFS= read -r _ws_line; do
+      printf 'Environment=%s\n' "$(systemd_quote "$_ws_line")"
+    done
+    printf 'ExecStart=%s %s server\n' "$(systemd_exec_quote "$RUBY_DIR/bin/ruby")" "$(systemd_exec_quote "$APP_DIR/current/bin/rails")"
+    printf 'Restart=on-failure\nRestartSec=5\n'
+    printf 'StandardOutput=append:%s\n' "$(systemd_escape "$DATA_DIR/log/brain.log")"
+    printf 'StandardError=append:%s\n' "$(systemd_escape "$DATA_DIR/log/brain.log")"
+    printf '\n[Install]\nWantedBy=default.target\n'
+  } >"$SYSTEMD_UNIT.tmp" && mv -f "$SYSTEMD_UNIT.tmp" "$SYSTEMD_UNIT"
+}
+
+# With no service manager to talk to, Brain starts now, detached, and the icon starts it later (P8-03).
+# Its environment is the service's and nothing of the installer's shell, as under launchd or systemd.
+start_detached() {
+  (
+    cd "$APP_DIR/current" || exit 1
+    service_environment >"$TMP_WORK/service.env" || exit 1
+    set -- "HOME=$HOME"
+    while IFS= read -r _sd_line; do
+      set -- "$@" "$_sd_line"
+    done <"$TMP_WORK/service.env"
+    nohup env -i "$@" "$RUBY_DIR/bin/ruby" bin/rails server >>"$DATA_DIR/log/brain.log" 2>&1 </dev/null &
+  )
+}
+
+register_service() {
+  case "$SERVICE" in
+    launchd)
+      write_launchd_plist || { err "não consegui escrever $LAUNCHD_PLIST"; return 1; }
+      launchctl bootstrap "gui/$(id -u)" "$LAUNCHD_PLIST" || { err "o launchd recusou o serviço $LABEL"; return 1; }
+      printf 'serviço de login: launchd %s\n' "$LABEL" ;;
+    systemd)
+      write_systemd_unit || { err "não consegui escrever $SYSTEMD_UNIT"; return 1; }
+      if ! { systemctl --user daemon-reload && systemctl --user enable "$LABEL.service" && systemctl --user restart "$LABEL.service"; }; then
+        err "o systemd recusou o serviço $LABEL.service"
+        return 1
+      fi
+      printf 'serviço de login: systemd %s.service\n' "$LABEL" ;;
+    *)
+      start_detached || { err "não consegui iniciar o Brain"; return 1; }
+      if [ "$WSL" = 1 ]; then
+        warn "o systemd não está ligado neste WSL, então o Brain não abre sozinho quando você entra. Ele já está rodando; para ligar o systemd, ponha [boot] systemd=true no /etc/wsl.conf e reinicie o WSL (no PowerShell: wsl --shutdown)."
+      else
+        warn "não há um gerenciador de serviços para registrar o Brain ao entrar; ele já está rodando e o ícone o inicia depois."
+      fi
+      printf 'serviço de login: nenhum; Brain iniciado sem serviço\n' ;;
+  esac
+}
+
+# --- 9. /up and the browser ----------------------------------------------------------------------------------------
+
+wait_up() {
+  _wu_limit=${BRAIN_INSTALL_UP_TIMEOUT:-180}
+  case "$_wu_limit" in '' | *[!0-9]*) _wu_limit=180 ;; esac
+  _wu_started=$(seconds)
+  while :; do
+    if curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1:$PORT/up" 2>/dev/null; then
+      printf 'o Brain responde em http://127.0.0.1:%s\n' "$PORT"
+      return 0
+    fi
+    if [ $(( $(seconds) - _wu_started )) -ge "$_wu_limit" ]; then
+      [ -f "$DATA_DIR/log/brain.log" ] && tail -n 20 "$DATA_DIR/log/brain.log" >&2
+      err "o Brain não respondeu em http://127.0.0.1:$PORT/up depois de ${_wu_limit}s; o registro do Brain está em $DATA_DIR/log/brain.log"
+      return 1
+    fi
+    sleep 1
+  done
+}
+
+# The app trades this one-time code for the owner's session (spec/01 §8); only the owner can read the file.
+mint_launch_code() {
+  _ml_code=$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 43)
+  [ "${#_ml_code}" -eq 43 ] || return 1
+  (umask 077 && printf '%s' "$_ml_code" >"$DATA_DIR/launch-code.partial") &&
+    mv -f "$DATA_DIR/launch-code.partial" "$DATA_DIR/launch-code" || return 1
+  LAUNCH_CODE=$_ml_code
+}
+
+# Never logs the address it opens, nor what an opener says about it: it carries the one-time code.
+open_browser() {
+  if mint_launch_code; then
+    _ob_url="http://127.0.0.1:$PORT/session/new?code=$LAUNCH_CODE"
+  else
+    _ob_url="http://127.0.0.1:$PORT/"
+  fi
+  if [ "$OS" = macos ] && have open; then
+    open "$_ob_url" >/dev/null 2>&1 && { printf 'abri o navegador\n'; return 0; }
+  elif [ "$WSL" = 1 ] && have wslview; then
+    wslview "$_ob_url" >/dev/null 2>&1 && { printf 'abri o navegador do Windows\n'; return 0; }
+  elif [ "$WSL" = 1 ] && have explorer.exe; then
+    explorer.exe "$_ob_url" >/dev/null 2>&1
+    printf 'abri o navegador do Windows\n'
+    return 0
+  elif { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; } && have xdg-open; then
+    xdg-open "$_ob_url" >/dev/null 2>&1 && { printf 'abri o navegador\n'; return 0; }
+  fi
+  # A code no browser received must not stay redeemable.
+  rm -f "$DATA_DIR/launch-code"
+  warn "não consegui abrir o navegador; abra http://127.0.0.1:$PORT nele."
+}
+
+# --- main ----------------------------------------------------------------------------------------------------------
+
+main() {
+  # The installer's own shell may carry a developer's settings; none of them belongs to the installed Brain.
+  unset RAILS_MASTER_KEY SECRET_KEY_BASE SECRET_KEY_BASE_DUMMY DATABASE_URL RAILS_ENV RACK_ENV \
+    BUNDLE_GEMFILE BUNDLE_PATH BUNDLE_WITHOUT BUNDLE_WITH BUNDLE_DEPLOYMENT BUNDLE_FROZEN BUNDLE_APP_CONFIG \
+    BUNDLE_BIN_PATH RUBYOPT RUBYLIB GEM_HOME GEM_PATH PORT BINDING BRAIN_PREVIEW BRAIN_PREVIEW_HOSTS
+  umask 077
+
+  if [ -z "${HOME:-}" ] || [ ! -d "$HOME" ]; then
+    say "✗ A instalação precisa da pasta pessoal (HOME), e ela não existe neste ambiente."
+    exit 1
+  fi
+
+  TMP_WORK=$(mktemp -d "${TMPDIR:-/tmp}/brain-install.XXXXXX") || { say "✗ Não consegui criar uma pasta temporária."; exit 1; }
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  # Under `curl … | sh` the script itself is stdin: steps read from /dev/null instead.
+  exec 3</dev/null
+
+  init_log
+  case "${PATH:-}" in *"$HOME/.local/bin"*) ;; *) PATH="$HOME/.local/bin:${PATH:-/usr/bin:/bin}" ;; esac
+  export PATH
+
+  run_step "Conferir o sistema" detect_system
+
+  if [ "$OS" = macos ]; then
+    DATA_DIR=${BRAIN_DATA_DIR:-"$HOME/Library/Application Support/Brain"}
+    APP_DIR=${BRAIN_APP_DIR:-"$HOME/.local/share/brain-app"}
+  else
+    DATA_DIR=${BRAIN_DATA_DIR:-"${XDG_DATA_HOME:-$HOME/.local/share}/brain"}
+    APP_DIR=${BRAIN_APP_DIR:-"${XDG_DATA_HOME:-$HOME/.local/share}/brain-app"}
+  fi
+  LAUNCHD_PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+  SYSTEMD_UNIT="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$LABEL.service"
+
+  run_step "Instalar o mise" ensure_mise
+  run_step "Baixar o Brain" fetch_release
+  run_step "Instalar o Ruby" install_ruby
+  run_step "Preparar a pasta de dados" prepare_data_dir
+  run_step "Criar as chaves" make_credentials
+  run_step "Parar o Brain em execução" stop_brain
+  run_step "Ativar a versão" switch_current
+  run_step "Preparar o banco de dados" prepare_databases
+  run_step "Escolher a porta" choose_port
+  run_step "Registrar o serviço de login" register_service
+  run_step "Esperar o Brain responder" wait_up
+  if [ "${BRAIN_INSTALL_NO_OPEN:-}" = 1 ]; then
+    log "navegador: não abri (BRAIN_INSTALL_NO_OPEN=1)"
+  else
+    run_step "Abrir o navegador" open_browser
+  fi
+
+  write_status ok "$STEP_NAME" "instalada a versão $RELEASE_VERSION na porta $PORT"
+  log "Brain 3: instalação terminou"
+  say "Brain instalado. Abra pelo ícone Brain."
+}
+
+main "$@"

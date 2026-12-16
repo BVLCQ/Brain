@@ -42,3 +42,38 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
 - [ ] Left to later tasks: the `workflow_dispatch` run that proves all three platforms build on GitHub, after the
   merge (P8-12); Intel macOS (P8-11, ADR-0008 Amendment); signatures and the `CHANGELOG.md` notes (P8-05);
   `BOOTSNAP_CACHE_DIR` in the data directory and `assume_ssl`/`force_ssl` on loopback (P8-02).
+
+**P8-02 checklist** (rulings B-03, B-05, B-06, B-09, B-10; [spec/08](../../spec/08-install-and-operations.md) §2;
+[ADR-0008](../../adr/0008-packaging-and-distribution.md) and its P8-02 Amendment):
+
+- [x] `script/install`, POSIX sh for `curl … | sh`, every command inside functions and `main` called on the last line,
+  so a download cut short runs nothing; no `sudo` anywhere.
+- [x] Detects the OS, the architecture and WSL: native Windows gets the way to WSL2, WSL 1 is refused, an Intel Mac is
+  refused in plain words before anything downloads (until P8-11), and a shell under Rosetta counts as Apple Silicon.
+- [x] mise into `~/.local/bin` when missing, pinned to `release.yml`'s version and verified by SHA-256; the Ruby the
+  release's `mise.toml` pins, with `MISE_RUBY_COMPILE=false`.
+- [x] The release: the platform's tarball from the release's `SHA256SUMS`, verified, unpacked under the app folder's
+  `versions/` with `current` pointing at it, and not downloaded again when the same build is in place.
+- [x] The data directory (0700), its `master.key` and credentials through `bin/rails brain:install:credentials`
+  (`Brain::InstanceCredentials`): kept when they work, completed when a secret is missing, set aside and remade only when
+  they cannot be read; production reads them from `BRAIN_DATA_DIR`.
+- [x] The running Brain stopped, then `db:prepare`; port 8790 or the next free one up to 8799, recorded in `<data>/port`
+  and kept on a re-run.
+- [x] One login service, `app.brain3.default`: a launchd agent or a systemd user unit; with neither reachable (a
+  container, WSL2 without systemd) Brain starts detached and the installer says so.
+- [x] `/up`, then the browser on a one-time session link, never logged and deleted when no browser took it;
+  `BRAIN_INSTALL_NO_OPEN=1` skips the browser.
+- [x] Nothing of Brain's own comes from the shell: an exported `PORT`, `BINDING` or `BRAIN_PREVIEW` is cleared, the
+  detached start runs under `env -i`, and the log and files are written under `umask 077` (review of #217).
+- [x] Every step logged with its start, end, command, exit code and stderr tail; `last-install.txt` with the run's
+  status and no home path, user name or environment; the failure card with the step, its last error line, the log and
+  the retry command.
+- [x] Left over from P8-01: `BOOTSNAP_CACHE_DIR` in the data directory, and no `assume_ssl`/`force_ssl` outside the
+  preview.
+- [x] Both clean-install jobs build a release from the commit under test, so neither waits on a published release; the
+  Forgejo job removes the compilers before the plain user installs, and installs twice.
+- [x] Brain 2's install cases rewritten in `test/install/installer_test.rb` against a fake machine (temporary home, stub
+  service managers, no network); the clean-container smoke in the PR.
+- [ ] Left to later tasks: the app icon and the `brain` CLI on PATH (P8-03); the wizard's failure card and its
+  "copiar diagnóstico" from `last-install.txt` (P8-04); updates, backups before a migration and pruning old versions
+  (P8-05); Intel macOS (P8-11).

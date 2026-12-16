@@ -1,24 +1,32 @@
 # Clean install on Forgejo (A-12, B-06, ADR-0009 §5): `script/install` in a clean Ubuntu arm64 container as a plain
 # user, which must leave Brain answering `/up`. The macOS clean install is GitHub's (.github/workflows/install.yml), after the merge.
 #
-# Runs when a change touches what an install is made of. `script/install` arrives with P8-02 and P8-08 grows this job
-# into the full check (the wizard's first screen, the log and the video); until it exists the job says so and passes,
-# so an install-affecting PR is never red for a file that is not there yet. The job never needs the owner's data:
-# `BRAIN_DATA_DIR` is a scratch folder and memory is off.
+# The installer takes a release; this job makes one from the commit under test, so a PR is checked against its own
+# code and no published release is needed (P8-02). As root, with the pinned mise's precompiled Ruby (the ABI rule,
+# install-spike gotcha 1), `script/release` builds the tarball and its SHA256SUMS. Then the compilers are removed, and
+# the plain user runs `script/install` from that folder, with no compiler and an empty home: mise, Ruby, the keys, the
+# databases, the port and the start are all the installer's own. There is no systemd in the container, so Brain starts
+# without a login service and the installer says so. P8-08 grows this job into the full check (the wizard's first
+# screen, the log and the video). The job never needs the owner's data: `BRAIN_DATA_DIR` is a scratch folder and
+# memory is off.
 name: Install
 
 on:
   pull_request:
     paths:
       - script/install
+      - script/release
       - lib/brain/**
+      - lib/tasks/install.rake
       - config/**
       - .forgejo/workflows/install.yml
   push:
     branches: [main]
     paths:
       - script/install
+      - script/release
       - lib/brain/**
+      - lib/tasks/install.rake
       - config/**
       - .forgejo/workflows/install.yml
 
@@ -32,18 +40,18 @@ permissions:
 jobs:
   install-ubuntu:
     runs-on: ci
-    timeout-minutes: 30
+    timeout-minutes: 45
     container:
       # Ubuntu 24.04, linux/arm64, from the public registry, pinned by digest.
       image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
       # The job runs a PR's script/install as root until `su`, so it keeps only what apt, useradd and su need.
       options: --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE --cap-add=SETUID --cap-add=SETGID --security-opt=no-new-privileges
     steps:
-      - name: Tools the checkout needs (the install itself must not use them)
+      - name: Tools the checkout and the build need (the install itself must not use them)
         run: |
           set -euo pipefail
           apt-get update -q
-          apt-get install -y -q --no-install-recommends ca-certificates curl git nodejs
+          apt-get install -y -q --no-install-recommends ca-certificates curl git nodejs build-essential libyaml-dev
           useradd --create-home --shell /bin/bash brain
 
       - name: Checkout
@@ -52,19 +60,67 @@ jobs:
           github-server-url: ${{ vars.CONTAINER_FORGEJO_URL }}
           persist-credentials: false
 
-      - name: Install as a plain user, with no compiler
+      - name: Build the release tarball from this commit
         env:
-          BRAIN_INSTALL_NO_OPEN: "1"
+          # script/install's pins, which equal release.yml's (test/static/install_workflow_test.rb).
+          MISE_VERSION: 2026.10.8
+          MISE_SHA256_LINUX_ARM64: 88aea77e41c2a3c45a9cbd64df9516ba887017442846213b3de178acbd3c9a46
+          MISE_SHA256_LINUX_X64: e908ea27810ae358c9a9a7d897ea10197bdc38d39839243e1b36acc31cbef868
+          MISE_RUBY_COMPILE: "false"
+          MISE_YES: "1"
+          MISE_DATA_DIR: /opt/brain-build/mise-data
+          # The container has no locale, and Ruby would read the sources as US-ASCII.
+          LANG: C.UTF-8
         run: |
           set -euo pipefail
-          if [ ! -x script/install ]; then
-            echo "script/install does not exist yet (P8-01): nothing to install, so nothing to check."
-            exit 0
-          fi
-          if command -v gcc >/dev/null 2>&1 || command -v make >/dev/null 2>&1; then
-            echo "the clean container has a compiler: it is not clean"
-            exit 1
-          fi
+          case "$(uname -m)" in
+            aarch64 | arm64) platform=linux-arm64 asset=linux-arm64 sum="$MISE_SHA256_LINUX_ARM64" ;;
+            *) platform=linux-x86_64 asset=linux-x64 sum="$MISE_SHA256_LINUX_X64" ;;
+          esac
+          mkdir -p /opt/brain-build /opt/brain-dist
+          curl -fsSL -o /opt/brain-build/mise.tar.gz "https://github.com/jdx/mise/releases/download/v$MISE_VERSION/mise-v$MISE_VERSION-$asset.tar.gz"
+          echo "$sum  /opt/brain-build/mise.tar.gz" | sha256sum -c -
+          tar -xzf /opt/brain-build/mise.tar.gz -C /opt/brain-build
+          export PATH="/opt/brain-build/mise/bin:$PATH"
+          mise trust "$PWD/mise.toml"
+          mise install
+          mise exec -- script/release build --platform "$platform" --out /opt/brain-dist
+          mise exec -- script/release checksums /opt/brain-dist
+          chmod -R a+rX /opt/brain-dist
+          ls -l /opt/brain-dist
+
+      - name: Remove the compilers
+        run: |
+          set -euo pipefail
+          apt-get purge -y -q --auto-remove build-essential gcc g++ cpp make libyaml-dev
+          rm -rf /opt/brain-build
+          for tool in gcc cc g++ c++ make; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "the clean container still has $tool: it is not clean"
+              exit 1
+            fi
+          done
+
+      - name: Install as a plain user, with no compiler
+        run: |
+          set -euo pipefail
           chown -R brain:brain "$PWD"
           # script/install waits for /up itself and exits non-zero when the app is not healthy.
-          su brain -c "cd '$PWD' && BRAIN_INSTALL_NO_OPEN=1 BRAIN_DATA_DIR=\"\$HOME/data\" script/install"
+          su brain -c "cd '$PWD' && BRAIN_INSTALL_NO_OPEN=1 BRAIN_RELEASE_URL=file:///opt/brain-dist BRAIN_DATA_DIR=\"\$HOME/data\" sh script/install"
+          port="$(cat /home/brain/data/port)"
+          curl -fsS -o /dev/null "http://127.0.0.1:$port/up"
+          echo "/up answered on port $port"
+
+      - name: Install again, which checks and repairs
+        run: |
+          set -euo pipefail
+          key="$(sha256sum /home/brain/data/master.key)"
+          su brain -c "cd '$PWD' && BRAIN_INSTALL_NO_OPEN=1 BRAIN_RELEASE_URL=file:///opt/brain-dist BRAIN_DATA_DIR=\"\$HOME/data\" sh script/install"
+          test "$key" = "$(sha256sum /home/brain/data/master.key)"
+          test "$(cat /home/brain/data/port)" = 8790
+
+      - name: The install logs
+        if: always()
+        run: |
+          cat /home/brain/.local/state/brain/install-*.log 2>/dev/null || true
+          tail -n 50 /home/brain/data/log/brain.log 2>/dev/null || true

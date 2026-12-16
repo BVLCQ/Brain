@@ -46,3 +46,35 @@ precompiled mise Ruby, the ones [ADR-0009](0009-delivery-through-the-local-pipel
 3. **`tzinfo-data`** (decision 4) is an unconditional gem, so every tarball carries the zone data.
 
 Everything else in the decision holds.
+
+## Amendment (P8-02): how the installer lays the release out and starts it
+
+`script/install` (spec/08 §2) consumes the P8-01 assets. Its readings of the decision:
+
+1. **Two folders.** The data directory stays where spec/01 §3 puts it. The release goes to an app folder of its own,
+   `${XDG_DATA_HOME:-~/.local/share}/brain-app/` (on macOS `~/.local/share/brain-app/`, beside mise and the CLI's
+   `~/.local/bin`), as `versions/brain-<version>-<platform>/` with a `current` link, so decision 4's swap and switch-back
+   (P8-05) move one link and the data directory never holds code. Uninstall removes the app folder and keeps the data.
+2. **The instance's secrets** (ADR-0004): production reads `master.key` and `credentials.yml.enc` from
+   `BRAIN_DATA_DIR` when it is set; without it, Rails' own paths hold. The release ships neither file.
+3. **Plain HTTP on loopback.** Brain is served over plain HTTP on `127.0.0.1`, installed or previewed, so production
+   neither assumes nor forces TLS; it does only with the preview switch (`BRAIN_PREVIEW=1`), for a preview put behind
+   a TLS-terminating proxy. Bootsnap's cache and the server's pid file live under `<data>/tmp/`, so the release
+   folder is not written to at run time by them.
+4. **No service manager, no failure.** Where launchd's GUI domain or a systemd user session is not reachable (a
+   container, WSL2 without `systemd=true`), Brain starts detached and the installer says so; the icon (P8-03) starts
+   it later. Turning systemd on in WSL2 needs root, so the installer explains it instead of doing it.
+5. **The ruby the service runs** is the absolute path `mise where ruby@<pin>` gives, written into the launchd agent or
+   the systemd unit, so the running Brain never depends on mise's shims or on the owner's shell. An update that
+   changes the Ruby pin rewrites the service (P8-05).
+6. **The instance name** in `app.brain3.<instance>` is `default` until a second instance on one machine is a need.
+7. **What the installer trusts from the shell.** Nothing of Brain's own: `PORT`, `BINDING`, `BRAIN_PREVIEW`, Rails'
+   and Bundler's variables are cleared, the detached start runs under `env -i` with the service's environment only,
+   and everything it writes, the log included, is the owner's alone (`umask 077`). It prefers its own mise in
+   `~/.local/bin`, and takes another from PATH only at the pinned version or newer. `current` moves only after the
+   new version's Ruby is in place and the running Brain is stopped. A release folder must be `https://` or `file://`,
+   and a redirect must stay on `https`.
+
+The clean-install jobs build a release from the commit under test and install it through `BRAIN_RELEASE_URL`, so
+neither waits on a published release; without that, the post-merge Install job would stay red until a release
+existed, and `script/release` refuses to tag while Install is red.
