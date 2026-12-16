@@ -4,9 +4,10 @@
  */
 
 @layer components {
-  /* The code chip (TASK-0146): mono, inside a link; the title shows on hover (ui-style.md §4). */
+  /* The code chip (TASK-0146): mono, inside a link, on one line even in a narrow table cell; the title shows on hover
+     (ui-style.md §4). */
   .b-code {
-    @apply inline-flex items-center rounded-selector bg-neutral px-1.5 font-mono text-xs font-semibold text-neutral-content no-underline;
+    @apply inline-flex items-center whitespace-nowrap rounded-selector bg-neutral px-1.5 font-mono text-xs font-semibold text-neutral-content no-underline;
 
     &:hover {
       @apply bg-chip-strong;

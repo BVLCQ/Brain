@@ -160,4 +160,54 @@ class TasksMobileTest < MobileSystemTestCase
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     assert_no_axe_violations
   end
+
+  # Issue #215: "TASK-" on one line and "0902" on the next. The chip is record_code's, so this holds on every page.
+  test "keeps each code chip of the list on one line" do
+    visit tasks_path(vista: "lista")
+    assert_selector "[data-list] tr[data-card]", count: 5
+
+    lines = page.evaluate_script(<<~JS)
+      [...document.querySelectorAll("[data-list] .b-code")].map((chip) => {
+        const range = document.createRange()
+        range.selectNodeContents(chip)
+        return [ chip.textContent, new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size ]
+      })
+    JS
+    assert_operator lines.size, :>=, 5
+    lines.each { |code, count| assert_equal 1, count, "#{code} stays on one line" }
+  end
+
+  # Issue #215: a KPI's matches can all sit in a column right of the screen; the board opens on the first column that
+  # has them, and the page itself stays where it was.
+  test "opens a filtered board on the first column with matches" do
+    visit tasks_path
+    assert_equal 0, find("[data-board]").evaluate_script("this.scrollLeft"), "unfiltered, the board starts at its first column"
+
+    find("[data-kpi=bloqueadas]").click
+    assert_selector "[data-filtered=bloqueadas]"
+    assert_selector "[data-board] [data-card]", count: 1
+    assert_no_selector "[data-column=depois] [data-card], [data-column=aberta] [data-card], [data-column=fazendo] [data-card]"
+    assert_selector "[data-column=aguardando] [data-card=TASK-0902]"
+
+    assert_in_board_view "[data-column=aguardando]"
+    alert = find("[data-filtered]").rect
+    assert_operator alert.y, :>=, 0, "the filter's note stays on screen"
+    assert_operator alert.y + alert.height, :<=, 844
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, "nothing runs off the side"
+  end
+
+  private
+    # The scroll runs when the board connects, so the check retries until it lands.
+    def assert_in_board_view(selector)
+      page.document.synchronize do
+        inside = page.evaluate_script(<<~JS)
+          (() => {
+            const board = document.querySelector("[data-board]").getBoundingClientRect()
+            const column = document.querySelector(#{selector.to_json}).getBoundingClientRect()
+            return column.left >= board.left - 1 && column.right <= board.right + 1
+          })()
+        JS
+        raise Capybara::ExpectationNotMet, "#{selector} is off the board's visible part" unless inside
+      end
+    end
 end

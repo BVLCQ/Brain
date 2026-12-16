@@ -35,7 +35,7 @@
     </section>
   <% else %>
     <% if @board.shows?(:columns) && @columns.any? { it.cards.any? } || @board.filter.nil? %>
-      <%= render (@view == "lista" ? "tasks/list" : "tasks/board"), columns: @columns %>
+      <%= render (@view == "lista" ? "tasks/list" : "tasks/board"), columns: @columns, filtered: @board.filter.present? %>
     <% end %>
 
     <% if @board.shows?(:waiting) || @board.shows?(:watching) %>

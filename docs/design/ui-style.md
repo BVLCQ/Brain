@@ -141,7 +141,7 @@ Weights: 400 body, 500 nav, 600 card titles and chips, 700 page titles and numbe
 |---|---|---|
 | button | `btn` (`btn-primary` for the one primary action, `btn-ghost`, `btn-soft`, `btn-sm`) | the key, when it has one, shows as a `kbd` on Shift (keyboard.md) |
 | status, provenance and list chips | `badge badge-soft badge-<color>` | provenance chips `[doc]`, `[observado]`… are `badge-ghost` with mono text |
-| code chip (`TASK-0146`) | `b-code` (§6) inside a link | mono; the title shows on hover and in the jump menu |
+| code chip (`TASK-0146`) | `b-code` (§6) inside a link | mono, on one line; the title shows on hover and in the jump menu |
 | card or panel | `card card-border bg-base-100` (`card-body`, `card-title`) | the card title is sentence case, 14px, weight 600 (L-09) |
 | KPI numbers | `stats` / `stat` (`stat-title`, `stat-value`) | three on Início, the full strip on Tarefas as filters (E-20) |
 | table | `table table-sm` (`table-pin-rows` for long lists) | decisions, processes, aguardando |
@@ -178,9 +178,10 @@ the evidence rule (AGENTS.md: three real uses) or a genuinely Brain-specific nee
   slot below.
 - **Boards** (Tarefas, Oportunidades): columns are `b-board` and `b-column`. A column header is a section label (the
   one place uppercase is allowed); cards inside are daisyUI `card`s with sentence-case titles.
-- **Narrow screens** (E-21): below 900 px the sidebar goes off-canvas, boards scroll horizontally, and keycaps and
-  list navigation are off. The cut is `--breakpoint-shell` (56.25rem) in `tokens.css`: `shell:` styles the desktop
-  frame and `max-shell:` the narrow one, never daisyUI's `lg` (1024 px).
+- **Narrow screens** (E-21): below 900 px the sidebar goes off-canvas, boards scroll horizontally (a filtered board
+  opens on its first column with cards), and keycaps and list navigation are off. The cut is `--breakpoint-shell`
+  (56.25rem) in `tokens.css`: `shell:` styles the desktop frame and `max-shell:` the narrow one, never daisyUI's `lg`
+  (1024 px).
 - **The shell's partials** live in `app/views/layouts/shell/`: the sidebar (one markup for the open sidebar and the
   drawer, from `lib/nav.rb`), the top bar below 900 px (the owner's pick A of `mobile`: ☰ and the page title), the
   page header (`render "layouts/shell/page_header", title:, purpose:`, with `content_for :page_actions` and
