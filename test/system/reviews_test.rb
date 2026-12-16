@@ -1,0 +1,137 @@
+require "application_system_test_case"
+
+# Revisão in a real browser on the bakery (spec/04 §4–5, E-09, D-09): the queue in the owner's pick A of `revisao`, one
+# item open with its gate read-only, filtered by kind; a proposal's page; a duplicate pair open in place; and a
+# question's page in his pick L of `pergunta`, the question pinned under the conversation. Axe in both themes.
+class ReviewsTest < ApplicationSystemTestCase
+  PAGES = %w[ /revisao /revisao/PROP-0904 /revisao/ASK-0901 ].freeze
+
+  setup do
+    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
+    travel_to Time.utc(2026, 12, 14, 15)
+    reduce_motion
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "opens a proposal from the queue, the first item open in full and the others one line each" do
+    within("aside") { click_link "Revisão" }
+
+    assert_current_path "/revisao"
+    assert_selector "article[data-review-item]", count: 1
+    within("li[aria-current=true][data-review=PROP-0901]") do
+      assert_selector "[data-why] p", text: /por que está aqui/i
+      assert_text "Se aceitar: Atualizar TASK-0902"
+      assert_text "Aceitar aplica o efeito; rejeitar pede um motivo."
+      click_link "Abrir a proposta"
+    end
+
+    assert_current_path "/revisao/PROP-0901"
+    assert_selector "h1", text: "Proposta PROP-0901"
+    within("article[data-review-item=PROP-0901]") { assert_selector "h2", text: "Encomendar o forno novo leva 2h com a visita do fornecedor" }
+    assert_text "reestimar o esforço"
+    assert_no_selector "main form, main textarea"
+  end
+
+  test "filters the queue to questions and opens the question's conversation" do
+    visit reviews_path
+    within("[data-review-filters]") { click_link "Perguntas" }
+
+    assert_current_path "/revisao?tipo=perguntas"
+    assert_selector "[data-review]", count: 1
+    within("li[aria-current=true][data-review=ASK-0901]") do
+      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], all("[data-option]").map(&:text)
+      click_link "Abrir a conversa"
+    end
+
+    assert_current_path "/revisao/ASK-0901"
+    conversation, card = [ find("[data-conversation]"), find("[data-question-card]") ].map(&:rect)
+    assert_operator conversation.y + conversation.height, :<=, card.y, "the question sits under the conversation"
+    within("[data-question-card] li[data-option=free]") { assert_text "Outra coisa" }
+
+    find("[data-steps] summary", text: "Consultou 1 registro").click
+    within("[data-steps] li[data-context=SRC-0001]") { assert_text "não está no Brain" }
+  end
+
+  test "shows the agent's text loose and the owner's messages as bubbles on the right" do
+    question = questions(:empreiteiro)
+    Current.set(presence: "owner") { question.reply("Acho que é o da obra vizinha.") }
+    visit question_path(question.code)
+
+    agent, owner = [ find("[data-message=agent]"), find("[data-message=owner] .rounded-box") ].map(&:rect)
+    assert_operator owner.x, :>, agent.x, "the owner's bubble sits right"
+    assert_operator agent.y + agent.height, :<=, owner.y
+  end
+
+  test "opens a door in place from its row's Ver payload, with its exact payload and no accept" do
+    visit reviews_path
+
+    within("li[data-review=PROP-0904]") { click_link "Ver payload" }
+
+    assert_current_path "/revisao?item=PROP-0904"
+    within("li[aria-current=true][data-review=PROP-0904] article[data-gate=exact_payload]") do
+      assert_selector "[data-payload]", text: "Abrir issue pública: Atalho para duplicar uma tarefa"
+      assert_text "Sai da máquina: você aprova exatamente este texto, sozinho, nunca em lote."
+      assert_no_selector "button, form"
+    end
+  end
+
+  test "opens a duplicate pair in place, with its merge gate" do
+    Current.set(presence: "owner") { Task.open(title: "Limpar o forno a lenha") }
+    visit reviews_path(tipo: "duplicadas")
+
+    within("li[aria-current=true]") do
+      assert_selector "article[data-gate=merge]"
+      assert_text "TASK-0001 (Limpar o forno a lenha) ↔ TASK-0901 (Conferir o forno a lenha)"
+      assert_text "Unificar as duas tarefas, ou manter as duas com um motivo."
+    end
+  end
+
+  test "walks the queue with j and opens an item in place with Enter" do
+    visit reviews_path
+
+    send_keys "j", "j", "j"
+    assert_selector "li[data-review=ASK-0901][data-selected]"
+    send_keys :enter
+
+    assert_current_path "/revisao?item=ASK-0901"
+    assert_selector "li[aria-current=true][data-review=ASK-0901] article[data-gate=answer]"
+  end
+
+  %w[light dark].each do |scheme|
+    test "passes axe-core WCAG 2.2 AA on the queue, a door's page and a question's page in the #{scheme} theme" do
+      emulate_color_scheme(scheme)
+
+      PAGES.each do |path|
+        visit path
+        assert_selector "h1", count: 1
+        assert_no_axe_violations
+      end
+    end
+  end
+end
+
+class ReviewsMobileTest < MobileSystemTestCase
+  setup do
+    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
+    travel_to Time.utc(2026, 12, 14, 15)
+    reduce_motion
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "fits the queue, a proposal and a question on a phone with nothing off the side" do
+    Current.set(presence: "owner") { Task.open(title: "Limpar o forno a lenha") }
+
+    [ reviews_path(tipo: "duplicadas"), *ReviewsTest::PAGES ].each do |path|
+      visit path
+      assert_selector "h1", count: 1
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, path
+      assert_no_axe_violations
+    end
+
+    visit question_path("ASK-0901")
+    card = find("[data-question-card]").rect
+    assert_operator card.width, :<=, 390
+  end
+end

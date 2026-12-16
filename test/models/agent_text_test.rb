@@ -97,6 +97,11 @@ class AgentTextTest < ActiveSupport::TestCase
     assert_equal [ "## Hoje", "- TASK-0908 `x`", "<b>fim</b>" ], text.sections.sole.blocks.sole.lines.map { it.sole.text }
   end
 
+  test "gives the whole text as one clean line for a title" do
+    assert_equal "Quem assina hoje ? Fim.", AgentText.new("Quem\e[31m assina\u2028hoje\u0085?\n\n\u202eFim.", tags: {}).line
+    assert_equal "", AgentText.new(nil, tags: {}).line
+  end
+
   test "reads nothing from an empty or missing text" do
     assert_empty AgentText.new(nil).sections
     assert_empty AgentText.new(" \n\u2028\n").sections
@@ -107,6 +112,19 @@ class AgentTextTest < ActiveSupport::TestCase
     many = queries_in { AgentText.new("TASK-0908 TASK-0901 TASK-0902 TASK-0905 TASK-9999") }
 
     assert_equal one, many
+  end
+
+  test "reads several texts together, their codes looked up in one pass" do
+    one = queries_in { AgentText.read_all([ "TASK-0908" ]) }
+    texts = nil
+    many = queries_in { texts = AgentText.read_all([ "TASK-0908 e `TASK-0901`", "nada aqui", "TASK-0902 e TASK-9999" ]) }
+
+    assert_equal one, many
+    assert_equal [ %w[ TASK-0908 TASK-0901 ], [], %w[ TASK-0902 TASK-9999 ] ], texts.map(&:codes)
+    tags = texts.flat_map { it.sections.flat_map(&:blocks).flat_map(&:lines).flatten }.grep(AgentText::Tag)
+    assert_equal [ [ "TASK-0908", "Fechar o cardápio de Natal" ], [ "TASK-0901", "Conferir o forno a lenha" ], [ "TASK-0902", "Encomendar o forno novo" ] ],
+      tags.map { [ it.code, it.title ] }
+    assert_equal "TASK-0902 e TASK-9999", texts.third.sections.sole.blocks.sole.lines.sole.map { it.try(:code) || it.text }.join
   end
 
   private

@@ -9,9 +9,7 @@ class Cockpit
   WINS = 7
   WINS_DAYS = 30
 
-  # An item of the review queue as Início shows it: open in full or one line, how many days it has waited, its page
-  # (none for a duplicate pair, which opens in Revisão), and the page of its source when the source is an original
-  # Brain holds.
+  # An item of the review queue as Início shows it (ReviewQueue::Entry), open in full or in one line.
   Need = Data.define(:item, :expanded, :age_days, :path, :source_path)
   # Brain 2's agenda item. Focus blocks (`foco`) join with the focus extension.
   AgendaItem = Data.define(:date, :kind, :id, :title, :project, :overdue_days, :status)
@@ -32,13 +30,8 @@ class Cockpit
 
   # The review queue's top five; the first one opens in full, with its gate (E-08).
   def needs_you
-    items = review_queue.top(NEEDS)
-    sources = Original.where(code: items.filter_map { Codes.parse(it.source) }).pluck(:code).to_set
-
-    items.each_with_index.map do |item, index|
-      Need.new(item:, expanded: index.zero?, age_days: item.occurred_on && (Current.today - item.occurred_on).to_i,
-        path: Nav.record_path(item.code),
-        source_path: (Nav.record_path(item.source) if sources.include?(Codes.parse(item.source))))
+    review_queue.entries(review_queue.top(NEEDS)).each_with_index.map do |entry, index|
+      Need.new(**entry.to_h, expanded: index.zero?)
     end
   end
 

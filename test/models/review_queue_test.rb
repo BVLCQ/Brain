@@ -61,6 +61,30 @@ class ReviewQueueTest < ActiveSupport::TestCase
     assert_equal %w[ PROP-0901 PROP-0902 ], ReviewQueue.new(kind: "proposal").top(2).map(&:code)
   end
 
+  test "names each kind the way Revisão's address does" do
+    assert_equal ReviewQueue::KINDS, ReviewQueue::FILTERS.keys
+    assert_equal "ask", ReviewQueue::FILTERS.key("perguntas")
+  end
+
+  test "gives each item as pages show it: its age, its page and its source's page when Brain holds the original" do
+    proposals(:reestimar_forno_novo).update_column(:source, "SRC-0901")
+    acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
+    entries = ReviewQueue.new.entries.index_by { it.item.code }
+
+    assert_equal [ 3, "/revisao/PROP-0901", "/documentos/SRC-0901" ], entries["PROP-0901"].to_h.values_at(:age_days, :path, :source_path)
+    assert_equal [ 3, "/revisao/ASK-0901", nil ], entries["ASK-0901"].to_h.values_at(:age_days, :path, :source_path)
+    assert_equal [ nil, nil, nil ], entries["DUPE:TASK-0001:TASK-0901"].to_h.values_at(:age_days, :path, :source_path)
+    assert_equal %w[ ASK-0901 ], ReviewQueue.new.entries([ questions(:empreiteiro).review_item ]).map { it.item.code }
+  end
+
+  test "says which item comes after another, and the first after one no longer in the queue" do
+    queue = ReviewQueue.new
+
+    assert_equal "PROP-0902", queue.after("PROP-0901").code
+    assert_nil queue.after("ASK-0901")
+    assert_equal "PROP-0901", queue.after("ASK-0902").code
+  end
+
   test "refuses a kind it does not have" do
     error = assert_raises(Brain::Error::Validation) { ReviewQueue.new(kind: "desconhecido") }
 

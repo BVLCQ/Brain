@@ -1,0 +1,153 @@
+<%# A question's page, the owner's pick L of `pergunta` ("Painel do Claude Code"): the conversation reads like the Claude
+    Code panel. What the agent looked at folds into one row (the codes the question carries), the agent writes loose and
+    the owner's messages are bubbles on the right, and the question with its options is a card pinned at the bottom.
+    Every text the agent wrote goes through agent_text, escaped. Answering (by option or with "Outra coisa"), replying
+    in the composer and Descartar arrive with P3-08, Responder e retomar with P4-10 and Desfazer a resposta with P3-05;
+    until then the card shows the gate read-only. %>
+<% content_for :title, @question.code %>
+<% content_for :page_actions do %>
+  <%= link_to t(".back"), reviews_path, class: "btn btn-ghost btn-sm" %>
+<% end %>
+<%= render "layouts/shell/page_header", title: t(".title", code: @question.code, title: @title),
+  purpose: t(@question.status, scope: "questions.show.purpose") %>
+
+<div class="flex max-w-2xl flex-col" data-question="<%= @question.code %>" data-status="<%= @question.status %>">
+  <section class="flex flex-col gap-5 pb-3 text-sm" aria-label="<%= t(".conversation") %>" data-conversation>
+    <div class="flex flex-col gap-2">
+      <p class="flex flex-wrap items-center gap-1 text-xs text-muted">
+        <%= t(".asked", day: day_label(@question.asked_on)) %>
+        <% if @question.source.present? %>
+          · <%= t("reviews.item.source") %>
+          <% if @source_path %>
+            <%= link_to @question.source, @source_path, class: "b-code" %>
+          <% else %>
+            <span><%= @question.source %></span>
+          <% end %>
+        <% end %>
+        <%= provenance_chip(@question.prov) %>
+      </p>
+
+      <% if @context.any? %>
+        <details class="group" data-steps>
+          <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-muted hover:text-base-content [&::-webkit-details-marker]:hidden">
+            <%= icon "chevron-right", class: "size-4 transition-transform group-open:rotate-90" %>
+            <span><%= t(".steps", count: @context.size) %></span>
+          </summary>
+          <ul class="flex flex-col gap-1 pt-2 pl-6">
+            <% @context.each do |context| %>
+              <li class="flex flex-wrap items-center gap-2" data-context="<%= context.code %>">
+                <span class="status status-success" aria-hidden="true"></span>
+                <% if context.record %>
+                  <%= record_code(context.code, context.record.title) %>
+                  <span><%= context.record.title %></span>
+                  <span class="text-xs text-muted"><%= context.record.status %></span>
+                <% else %>
+                  <span class="b-code"><%= context.code %></span>
+                  <span class="text-xs text-muted"><%= t(".not_held") %></span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </details>
+      <% end %>
+
+      <% if @events.any? %>
+        <details class="group" data-history>
+          <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-muted hover:text-base-content [&::-webkit-details-marker]:hidden">
+            <%= icon "chevron-right", class: "size-4 transition-transform group-open:rotate-90" %>
+            <span><%= t(".history", count: @events.size) %></span>
+          </summary>
+          <ol class="flex flex-col gap-1 pt-2 pl-6">
+            <% @events.each do |event| %>
+              <li class="flex gap-3"><span class="w-24 shrink-0 text-xs text-muted"><%= activity_time(event) %></span><%= activity_line(event) %></li>
+            <% end %>
+          </ol>
+        </details>
+      <% end %>
+
+      <% unless @question.pending? %>
+        <div data-question-text><%= agent_text @text %></div>
+      <% end %>
+    </div>
+
+    <% @thread.each do |message| %>
+      <% if message.author == "owner" %>
+        <div class="flex justify-end" data-message="owner">
+          <div class="max-w-[85%] break-words rounded-box border border-base-300 bg-base-100 px-3 py-2">
+            <span class="sr-only"><%= t(".you") %></span>
+            <%= agent_text message.text %>
+          </div>
+        </div>
+      <% else %>
+        <div class="break-words" data-message="agent">
+          <span class="sr-only"><%= t(".agent") %></span>
+          <%= agent_text message.text %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if @question.answer.present? %>
+      <div class="flex justify-end" data-message="answer">
+        <p class="max-w-[85%] break-words rounded-box border border-base-300 bg-base-100 px-3 py-2">
+          <span class="sr-only"><%= t(".you") %></span>
+          <%= @question.answer %>
+        </p>
+      </div>
+      <details class="group" data-applied>
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-muted hover:text-base-content [&::-webkit-details-marker]:hidden">
+          <%= icon "chevron-right", class: "size-4 transition-transform group-open:rotate-90" %>
+          <span><%= @question.status == "aplicada" ? t(".applied") : t(".answered") %></span>
+        </summary>
+        <div class="pt-2 pl-6 text-muted" data-how>
+          <%= @question.status == "aplicada" ? agent_text(@how) : t(".answered_text") %>
+        </div>
+      </details>
+    <% end %>
+
+    <% if @question.status == "descartada" %>
+      <p class="text-center text-xs text-muted" data-dropped><%= t(".dropped", reason: @drop_reason) %></p>
+    <% end %>
+
+  </section>
+
+  <div class="sticky bottom-0 z-10 flex flex-col gap-2 bg-base-200 py-2">
+    <% if @question.pending? %>
+      <section class="rounded-box border border-base-300 bg-base-100 shadow-sm" aria-label="<%= t(".card") %>" data-question-card>
+        <header class="flex items-center gap-2 px-4 pt-3">
+          <span class="badge badge-ghost badge-sm text-xs"><%= t(@question.kind, scope: "questions.show.kinds") %></span>
+          <span class="flex-1"></span>
+          <% if @position %>
+            <span class="text-xs text-muted" data-position><%= t(".position", index: @position.first, count: @position.last) %></span>
+          <% end %>
+        </header>
+        <div class="px-4 pt-2 pb-1 font-semibold"><%= agent_text @text %></div>
+        <ul class="flex flex-col gap-0.5 px-2" aria-label="<%= t(".options") %>">
+          <% [ *@question.options, nil ].each_with_index do |option, index| %>
+            <li class="flex items-baseline gap-3 rounded-field px-3 py-2" data-option="<%= option || "free" %>">
+              <span class="w-4 shrink-0 font-mono text-sm text-muted" aria-hidden="true"><%= ("A".ord + index).chr %></span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span><%= option || t(".free") %></span>
+                <% unless option %>
+                  <span class="text-xs text-muted"><%= t(".free_hint") %></span>
+                <% end %>
+              </span>
+            </li>
+          <% end %>
+        </ul>
+        <footer class="mt-1 flex flex-wrap items-center gap-2 border-t border-base-300 px-4 py-2">
+          <%= link_to t(".skip"), reviews_path, class: "btn btn-ghost btn-xs" %>
+          <p class="min-w-0 flex-1 text-right text-xs text-muted" data-gate-rule><%= t("reviews.gates.answer") %></p>
+        </footer>
+      </section>
+    <% else %>
+      <div class="flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 p-3" data-after>
+        <% if @next_item %>
+          <%= link_to t(".next", code: @next_item.code), review_item_path(@next_item), class: "btn btn-primary btn-sm" %>
+        <% end %>
+        <%= link_to t(".queue"), reviews_path, class: "btn btn-ghost btn-sm" %>
+      </div>
+    <% end %>
+  </div>
+
+  <p class="mt-2 text-xs text-muted"><%= t(".note") %></p>
+</div>

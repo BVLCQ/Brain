@@ -60,11 +60,4 @@ module HomeHelper
       end
     end
   end
-
-  # The day an item has waited in the review queue, in words.
-  def home_age(days)
-    if days
-      days.zero? ? t("home.needs.age_today") : t("home.needs.age", count: days)
-    end
-  end
 end

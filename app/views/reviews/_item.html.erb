@@ -1,0 +1,68 @@
+<%# The review item's one anatomy (spec/04 §5, E-09), shared by Revisão, a proposal's page and Início's Precisa de você:
+    kind and code (the chip coloured as pick A of `revisao` does), provenance and age, the title, why it is here, its
+    evidence, and its gate shown read-only (the effect, a door's exact text, a question's options). `link` is the
+    [label, path] the item ends with, if any; `data` adds the page's own attributes; `settled` (a proposal no longer open)
+    drops the age and the gate's rule, which speak of an open item. Answering, accepting and rejecting arrive with
+    P3-08. %>
+<% item = entry.item %>
+<% settled = local_assigns.fetch(:settled, false) %>
+<%= tag.article class: "flex flex-col gap-2 rounded-box border border-primary/40 bg-base-200 p-3",
+  data: { review_item: item.code, gate: item.gate, **local_assigns.fetch(:data, {}) } do %>
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="<%= class_names("badge badge-soft badge-sm text-xs", review_kind_badge(item)) %>"><%= review_kind(item) %></span>
+    <% if entry.path %>
+      <%= record_code(item.code, item.title) %>
+    <% end %>
+    <%= provenance_chip(item.prov) %>
+    <% if entry.age_days && !settled %>
+      <span class="ml-auto text-xs text-muted" data-age><%= review_age(entry.age_days) %></span>
+    <% end %>
+  </div>
+  <%= tag.public_send local_assigns.fetch(:heading, :h3), item.title, class: "font-semibold" %>
+
+  <% if item.why.present? %>
+    <div class="flex flex-col gap-1" data-why>
+      <p class="text-xs uppercase tracking-wider text-muted"><%= t("reviews.item.why") %></p>
+      <p class="text-sm"><%= item.why %></p>
+    </div>
+  <% end %>
+  <% if item.source.present? %>
+    <p class="flex flex-wrap items-center gap-1 text-xs text-muted">
+      <%= t("reviews.item.evidence") %>
+      <% if entry.source_path %>
+        <%= link_to item.source, entry.source_path, class: "b-code" %>
+      <% else %>
+        <span><%= item.source %></span>
+      <% end %>
+    </p>
+  <% end %>
+
+  <% if item.gate == "answer" %>
+    <% if item.record.options.any? %>
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-muted"><%= t("reviews.item.options") %></span>
+        <% item.record.options.each do |option| %>
+          <span class="badge badge-outline badge-sm text-xs" data-option><%= option %></span>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-sm text-muted"><%= t("reviews.item.free") %></p>
+    <% end %>
+  <% elsif item.gate == "exact_payload" %>
+    <p class="text-sm text-muted"><%= t("reviews.item.effect") %></p>
+    <p class="whitespace-pre-line rounded-field border border-base-300 bg-base-100 p-2 text-sm" data-payload><%= item.effect %></p>
+  <% elsif item.effect.present? %>
+    <p class="text-sm"><span class="text-muted"><%= t("reviews.item.effect") %></span> <%= item.effect %></p>
+  <% end %>
+
+  <% unless settled && !local_assigns[:link] %>
+    <div class="flex flex-wrap items-center gap-2">
+      <% unless settled %>
+        <p class="flex-1 text-xs text-muted" data-gate-rule><%= t(item.gate, scope: "reviews.gates") %></p>
+      <% end %>
+      <% if local_assigns[:link] %>
+        <%= link_to(*link, class: "btn btn-sm") %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

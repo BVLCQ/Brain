@@ -530,6 +530,38 @@ pt-BR:
       accepted_by_owner: "%{action}: proposta %{code} foi aceita pelo dono — desfaça o efeito na própria tarefa"
       reason_required: "%{action}: %{code}: motivo vazio — informe o motivo"
       target_closed: "%{action}: %{target} já está %{status}"
+    show:
+      title: "Proposta %{code}"
+      back: "Revisão"
+      purpose:
+        aberta: "Proposta do agente · espera você"
+        aceita: "Proposta do agente · aceita"
+        rejeitada: "Proposta do agente · rejeitada"
+        obsoleta: "Proposta do agente · obsoleta"
+      closed:
+        aceita: "Aceita em %{day}."
+        rejeitada: "Rejeitada em %{day}. Motivo: %{reason}"
+        obsoleta: "Obsoleta desde %{day}. Motivo: %{reason}"
+      details: "Detalhes"
+      fields:
+        kind: "Tipo"
+        target: "Sobre"
+        into: "A que fica"
+        evidence: "Evidência"
+        source: "Fonte"
+        proposed: "Proposta em"
+      kinds:
+        fechar-acao: "fechar a tarefa"
+        atualizar-acao: "atualizar a tarefa"
+        descartar-acao: "descartar a tarefa"
+        unificar-acao: "unificar duas tarefas"
+        mudar-plano: "mudar o plano"
+        reestimar: "reestimar o esforço"
+        framework: "sugestão pública"
+        outro: "outra"
+      none: "—"
+      history: "Histórico"
+      no_history: "Nenhum evento registrado."
   questions:
     review:
       why: "contexto: %{context}"
@@ -549,6 +581,44 @@ pt-BR:
       open_twin: "%{action}: pergunta igual já aberta: %{other}"
       body_required: "%{action}: mensagem vazia"
       thread_closed: "%{action}: %{code} já está '%{status}' — a conversa terminou"
+    show:
+      title: "%{code} · %{title}"
+      back: "Revisão"
+      purpose:
+        aberta: "Pergunta do agente · espera você"
+        respondida: "Pergunta do agente · respondida; o agente aplica a seguir"
+        aplicada: "Pergunta do agente · respondida e aplicada"
+        descartada: "Pergunta do agente · descartada"
+      asked: "Perguntou %{day}"
+      conversation: "Conversa com o agente"
+      history:
+        one: "Histórico · 1 evento"
+        other: "Histórico · %{count} eventos"
+      steps:
+        one: "Consultou 1 registro"
+        other: "Consultou %{count} registros"
+      not_held: "não está no Brain"
+      agent: "Agente:"
+      you: "Você:"
+      answered: "Guardou a resposta"
+      answered_text: "O agente aplica a resposta no passo 0 da próxima rodada e grava como aplicou."
+      applied: "Aplicou a resposta"
+      dropped: "Descartada: %{reason}"
+      card: "Pergunta do agente"
+      kinds:
+        identidade: "identidade"
+        classificacao: "classificação"
+        permissao: "permissão"
+        confirmacao: "confirmação"
+        outro: "pergunta"
+      position: "%{index} de %{count}"
+      options: "Opções"
+      free: "Outra coisa"
+      free_hint: "responder com as suas palavras"
+      skip: "Pular por agora"
+      next: "Próximo da fila: %{code}"
+      queue: "Voltar à Revisão"
+      note: "O agente aplica a resposta e grava como aplicou. O Auto-sync pode perguntar, mas nunca responde."
   cockpit:
     numbers:
       mine_open: "Minhas abertas"
@@ -1032,6 +1102,55 @@ pt-BR:
       ahead:
         one: "em 1 dia"
         other: "em %{count} dias"
+  reviews:
+    kinds:
+      proposal: "proposta"
+      ask: "pergunta"
+      dupe: "duplicata"
+    item:
+      source: "fonte:"
+      evidence: "Evidência:"
+      why: "Por que está aqui"
+      effect: "Se aceitar:"
+      options: "Opções:"
+      free: "Sem opções: responda com as suas palavras."
+      age_today: "hoje"
+      age:
+        one: "há 1 dia"
+        other: "há %{count} dias"
+    gates:
+      confirm: "Aceitar aplica o efeito; rejeitar pede um motivo."
+      structural: "Muda a estrutura do plano: aceitar pede a sua aprovação e um motivo."
+      exact_payload: "Sai da máquina: você aprova exatamente este texto, sozinho, nunca em lote."
+      answer: "Responda com uma das opções ou com as suas palavras."
+      merge: "Unificar as duas tarefas, ou manter as duas com um motivo."
+    index:
+      title: "Revisão"
+      purpose:
+        one: "1 item espera uma decisão sua. O agente só propõe e pergunta; nunca aprova."
+        other: "%{count} itens esperam uma decisão sua. O agente só propõe e pergunta; nunca aprova."
+      purpose_empty: "O único lugar de decisões: propostas, perguntas e duplicatas."
+      filters: "Filtrar por tipo"
+      all: "Todas"
+      filter_names:
+        proposal: "Propostas"
+        ask: "Perguntas"
+        dupe: "Duplicadas"
+      list: "Itens da fila"
+      open: "Abrir"
+      open_item: "Abrir %{item}"
+      see_payload: "Ver payload"
+      see_payload_item: "Ver payload de %{item}"
+      open_question: "Abrir a conversa"
+      open_proposal: "Abrir a proposta"
+      empty:
+        title: "Nada esperando você"
+        text: "O agente propõe e pergunta aqui; ele nunca aprova sozinho. O que ele fez sem perguntar fica em “O que o agente fez sozinho”, com Desfazer."
+        done_alone: "Ver o que o agente fez sozinho"
+      none:
+        title: "Nenhum item deste tipo"
+        text: "Os outros itens da fila continuam lá."
+        all: "Ver todas"
   timelines:
     show:
       title: "Linha do tempo"
@@ -1087,24 +1206,6 @@ pt-BR:
       open: "Abrir"
       open_item: "Abrir %{item}"
       decide: "Decidir em Revisão"
-      source: "fonte:"
-      effect: "Se aceitar:"
-      options: "Opções:"
-      free: "Sem opções: responda com as suas palavras."
-      age_today: "hoje"
-      age:
-        one: "há 1 dia"
-        other: "há %{count} dias"
-      kinds:
-        proposal: "proposta"
-        ask: "pergunta"
-        dupe: "duplicata"
-    gates:
-      confirm: "Aceitar aplica o efeito; rejeitar pede um motivo."
-      structural: "Muda a estrutura do plano: aceitar pede a sua aprovação e um motivo."
-      exact_payload: "Sai da máquina: você aprova exatamente este texto, sozinho, nunca em lote."
-      answer: "Responda com uma das opções ou com as suas palavras."
-      merge: "Unificar as duas tarefas, ou manter as duas com um motivo."
     numbers:
       label: "Seus números"
     agenda:

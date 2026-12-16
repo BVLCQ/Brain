@@ -52,6 +52,12 @@ Rails.application.routes.draw do
     resource :instance, only: :show, path: "instancia", controller: "instance"
   end
 
+  # Revisão (spec/04 §4–5, E-09, D-09): the queue, filtered by kind (`?tipo=perguntas`), and each proposal and question at
+  # its code, in any accepted form (Nav.record_path). Read-only until P3-08 adds answering, accepting and rejecting.
+  resources :reviews, only: :index, path: "revisao"
+  resources :proposals, only: :show, path: "revisao", constraints: { id: Codes.pattern("PROP") }
+  resources :questions, only: :show, path: "revisao", constraints: { id: Codes.pattern("ASK") }
+
   # Pessoas, Decisões, Conquistas and Linha do tempo (spec/04 §4, K-03), read-only until P3-10 adds the writes. A person
   # opens at their slug; a decision or a win at its code, in any accepted form, on its area's page (Nav.record_path).
   resources :people, only: %i[ index show ], path: "pessoas", constraints: { id: /[a-z0-9]+(?:-[a-z0-9]+)*/ }

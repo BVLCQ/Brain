@@ -5,7 +5,8 @@ require "application_system_test_case"
 # moving anything (keycaps), and `?` lists exactly the page's keys (cheatsheet).
 class KeyboardTest < ApplicationSystemTestCase
   # Every page of the demo the app serves so far; each page task adds its own.
-  PAGES = %w[ / /atividade /ir-para /planejamento /planejamento/GOAL-91 /pessoas /pessoas/marina-demo /decisoes /conquistas /linha-do-tempo ].freeze
+  PAGES = %w[ / /atividade /ir-para /revisao /revisao/PROP-0901 /revisao/ASK-0901 /planejamento /planejamento/GOAL-91
+    /pessoas /pessoas/marina-demo /decisoes /conquistas /linha-do-tempo ].freeze
   ALLOWLIST = Rails.root.join("test/system/keyboard_allowlist.yml")
 
   setup do
@@ -129,7 +130,7 @@ class KeyboardTest < ApplicationSystemTestCase
       within "dialog#cheatsheet" do
         assert_selector "h2", text: "Atalhos desta página"
         assert_selector "h3", text: /\Aglobais\z/i
-        assert_selector "h3", text: /\A#{title}\z/i
+        assert_selector "h3", text: /\A#{Regexp.escape(title)}\z/i
         within(:xpath, ".//section[h3[normalize-space()='Globais']]") do
           assert_selector "li", text: /Ir para…/
           assert_selector "li", text: "Início"

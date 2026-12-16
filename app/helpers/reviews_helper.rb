@@ -1,0 +1,45 @@
+# Revisão's words and paths (E-09, spec/04 §5), shared with Início's Precisa de você: an item's kind and age in words,
+# where it opens, and the queue filtered by kind.
+module ReviewsHelper
+  def review_kind(item)
+    t(item.kind, scope: "reviews.kinds")
+  end
+
+  # The kind chip's colour, as the owner's pick A of `revisao` draws it: a door in info, a question in warning, the
+  # rest plain (ghost: pick A's soft neutral fails AA contrast in both themes).
+  def review_kind_badge(item)
+    if item.door
+      "badge-info"
+    elsif item.kind == "ask"
+      "badge-warning"
+    else
+      "badge-ghost"
+    end
+  end
+
+  # The days an item has waited in the queue.
+  def review_age(days)
+    if days
+      days.zero? ? t("reviews.item.age_today") : t("reviews.item.age", count: days)
+    end
+  end
+
+  # Where an item opens: its own page, or Revisão with it open (a duplicate pair has no page of its own).
+  def review_item_path(item, filter: nil)
+    Nav.record_path(item.code) || reviews_path(tipo: filter, item: item.code)
+  end
+
+  # The queue with one item open, under the filter the owner chose.
+  def review_open_path(item, filter:)
+    reviews_path(tipo: filter, item: item.code)
+  end
+
+  # The queue filtered by a kind, or the whole queue.
+  def review_filter_path(kind)
+    reviews_path(tipo: kind && ReviewQueue::FILTERS.fetch(kind))
+  end
+
+  def reviews_purpose(total)
+    total.positive? ? t("reviews.index.purpose", count: total) : t("reviews.index.purpose_empty")
+  end
+end

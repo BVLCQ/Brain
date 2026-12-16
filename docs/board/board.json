@@ -653,13 +653,21 @@
       "title": "Revisão",
       "route": "/revisao",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "Everything waiting for the owner, in one queue with one anatomy: kind, code, title, why it is here, the effect, and the actions.",
+      "status": "live",
+      "purpose": "Everything waiting for the owner, in one queue with one anatomy: kind, code, title, why it is here, the source, the effect and the gate; the owner filters by kind and opens each item's page.",
       "states": [
-        "com itens",
-        "vazia: \"Nada esperando você\""
+        "com itens: o item que o endereço nomeia (ou o primeiro) aberto por inteiro, os outros numa linha cada",
+        "filtrada por tipo (?tipo=propostas|perguntas|duplicadas): as contagens seguem as da fila inteira",
+        "tipo sem itens: \"Nenhum item deste tipo\" · Ver todas",
+        "vazia: \"Nada esperando você\" · Ver o que o agente fez sozinho",
+        "tipo desconhecido no endereço: 404"
       ],
       "rules": [
+        "The owner's pick A of revisao (\"Lista com o item atual aberto\"): the open item shows the one anatomy Início's Precisa de você shares (reviews/_item), with its gate read-only: the effect, a door's exact payload, a question's options, a pair's merge rule.",
+        "Filter chips by kind (Todas, Propostas, Perguntas, Duplicadas), each with its count; a kind with no item shows only while it is the filter.",
+        "A proposal or a question opens its page at /revisao/<code>; a duplicate pair has no page and opens in place (?item=DUPE:…).",
+        "j/k walk the queue and Enter opens an item; keys are off below 900 px.",
+        "Read-only (P2-07): accept, reject with a reason, answer, merge or keep, and the batch accept arrive with P3-08.",
         "Batch accept for proposals only, one event each (D-08); doors never in batch.",
         "Silence and timeouts never approve.",
         "Dupl. lists the pairs of open tasks scoring 0.3 or more that nobody judged, best first; Juntar merges them (the owner's), Manter records them as different with a reason.",
@@ -671,26 +679,29 @@
           "kind": "header",
           "text": "Revisão",
           "items": [
-            "Aceitar selecionadas"
+            "Atividade",
+            "Atalhos desta página"
           ]
+        },
+        {
+          "kind": "text",
+          "text": "4 itens esperam uma decisão sua. O agente só propõe e pergunta; nunca aprova."
         },
         {
           "kind": "nav",
           "items": [
-            "Tudo 4",
-            "Propostas",
-            "Perguntas",
-            "Portas",
-            "Dupl."
+            "Todas 4",
+            "Propostas 3",
+            "Perguntas 1"
           ]
         },
         {
           "kind": "cards",
           "items": [
-            "[proposta] PROP-0001 Dar prazo à compra da bancada fria — efeito: TASK-0003 ganha prazo · Aceitar  a · Rejeitar  x",
-            "[pergunta] ASK-0001 Quem é \"o empreiteiro\"? · Responder  r",
-            "[porta] FOCUS-0001 Plano de foco · Ver payload",
-            "[duplicata] TASK-0004 ≈ TASK-0006 · Juntar / Manter"
+            "proposta PROP-0001 [observado] há 3 dias · Encomendar o forno novo leva 2h com a visita do fornecedor — Se aceitar: Atualizar TASK-0002 · Aceitar aplica o efeito; rejeitar pede um motivo. · Abrir a proposta (aberto)",
+            "proposta PROP-0002 Incluir a vitrine nova no projeto da reforma · Abrir",
+            "pergunta ASK-0001 Quem é \"o empreiteiro\"? · Abrir",
+            "duplicata DUPE:TASK-0001:TASK-0004 TASK-0001 (…) ↔ TASK-0004 (…) · 0.41"
           ]
         }
       ]
@@ -700,10 +711,13 @@
       "title": "Pergunta",
       "route": "/revisao/[codigo]",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner answers the agent's question by option or free text, and can continue the thread; when the agent supports it, he answers and lets it resume.",
       "visit": "/revisao/ASK-0001",
       "rules": [
+        "The owner's pick L of pergunta (\"Painel do Claude Code\"): what the agent looked at (the codes the question carries) folds into one row, the agent writes loose, the owner's messages are bubbles on the right, and the question with its options is a card pinned above where the composer goes.",
+        "The question and every message of the thread are agent text (U13): escaped, codes tagged only when Brain holds the record; the page asks the same number of queries however long the thread is.",
+        "Read-only (P2-07): answering by option or with Outra coisa, replying in the composer and Descartar arrive with P3-08, Responder e retomar with P4-10 and Desfazer a resposta with P3-05 (undo); the card shows the gate's rule meanwhile.",
         "Dialog thread (D-09).",
         "Answering is an owner act: agents may only relay it with his quote.",
         "An agent asking again with the same text and context lands on this open question; Auto-sync asks and replies, never answers."
@@ -712,46 +726,45 @@
         {
           "kind": "header",
           "text": "ASK-0001 · Quem é \"o empreiteiro\"?",
-          "items": []
+          "items": [
+            "Revisão",
+            "Atividade",
+            "Atalhos desta página"
+          ]
         },
         {
           "kind": "text",
-          "text": "Por que: citado em 3 reuniões sem nome"
+          "text": "Perguntou sex 11/12 · fonte: SRC-0001 [observado] · › Consultou 1 registro · › Histórico · 2 eventos"
         },
         {
           "kind": "list",
           "items": [
-            "agente: É o caio-demo, da reforma?",
-            "você: …"
+            "agente: Citado em três reuniões da obra sem nome. É o caio-demo, da reforma?",
+            "você (balão): Acho que é o da obra vizinha."
           ]
         },
         {
           "kind": "cards",
           "items": [
-            "caio-demo",
-            "outra pessoa",
-            "não sei"
+            "identidade · 1 de 1 · Quem é \"o empreiteiro\"?",
+            "A caio-demo",
+            "B outra pessoa",
+            "C não sei",
+            "D Outra coisa · responder com as suas palavras",
+            "Pular por agora · Responda com uma das opções ou com as suas palavras."
           ]
         },
         {
-          "kind": "field",
-          "text": "Resposta livre"
-        },
-        {
-          "kind": "button",
-          "text": "Responder e retomar",
-          "primary": true
-        },
-        {
-          "kind": "button",
-          "text": "Responder",
-          "primary": false
-        },
-        {
-          "kind": "button",
-          "text": "Descartar",
-          "primary": false
+          "kind": "text",
+          "text": "O agente aplica a resposta e grava como aplicou. O Auto-sync pode perguntar, mas nunca responde."
         }
+      ],
+      "states": [
+        "aberta: a pergunta num cartão preso embaixo, com as opções (A, B, C…) e Outra coisa; 1 de N perguntas abertas da mesma rodada do agente",
+        "respondida: a resposta num balão, \"Guardou a resposta\", Próximo da fila · Voltar à Revisão",
+        "aplicada: \"Aplicou a resposta\" com como o agente aplicou",
+        "descartada: \"Descartada: <motivo>\"",
+        "código que não existe: 404"
       ]
     },
     {
@@ -759,14 +772,18 @@
       "title": "Proposta",
       "route": "/revisao/[codigo]",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner sees exactly what an agent proposes and its effect, and accepts or rejects with a reason.",
+      "status": "live",
+      "purpose": "The owner sees exactly what an agent proposes, its effect and its evidence, in the queue's anatomy, with how it was settled and its history.",
       "visit": "/revisao/PROP-0001",
       "states": [
-        "confirm",
-        "structural: diff + motivo obrigatório"
+        "aberta: a anatomia da fila com o portão (confirm, structural, exact_payload) só para leitura",
+        "aceita, rejeitada ou obsoleta: a data e o motivo",
+        "código antigo (R-901) abre a mesma proposta",
+        "código que não existe: 404"
       ],
       "rules": [
+        "In the style of the owner's pick A of revisao: the same anatomy as the queue's open item, then Detalhes (tipo, sobre, a que fica, evidência, fonte, data) and Histórico from the events.",
+        "Read-only (P2-07): Aceitar (a) and Rejeitar (x) with a reason arrive with P3-08.",
         "Reject needs a reason with no prefill.",
         "Structural changes record a PlanChange + Approval.",
         "Aceitar applies the effect on the task in the same step (close, drop as duplicate, merge, new effort).",
@@ -775,30 +792,36 @@
       "layout": [
         {
           "kind": "header",
-          "text": "PROP-0001 · Dar prazo à compra da bancada fria",
-          "items": []
+          "text": "Proposta PROP-0001",
+          "items": [
+            "Revisão",
+            "Atividade",
+            "Atalhos desta página"
+          ]
         },
         {
           "kind": "text",
-          "text": "Efeito: TASK-0003 ganha prazo sugerido: antes de PROJ-1.3"
+          "text": "Proposta do agente · espera você"
         },
         {
-          "kind": "text",
-          "text": "Evidência: SRC-0042 [observado]"
+          "kind": "cards",
+          "items": [
+            "proposta PROP-0001 [observado] há 3 dias · Encomendar o forno novo leva 2h com a visita do fornecedor — Se aceitar: Atualizar TASK-0002 · Aceitar aplica o efeito; rejeitar pede um motivo."
+          ]
         },
         {
-          "kind": "button",
-          "text": "Aceitar  a",
-          "primary": true
+          "kind": "list",
+          "items": [
+            "Tipo: reestimar o esforço",
+            "Sobre: TASK-0002 Encomendar o forno novo",
+            "Evidência: …",
+            "Fonte: SRC-0001 [observado]",
+            "Proposta em sex 11/12 · há 3 dias"
+          ]
         },
         {
-          "kind": "field",
-          "text": "Motivo (para rejeitar)"
-        },
-        {
-          "kind": "button",
-          "text": "Rejeitar  x",
-          "primary": false
+          "kind": "heading",
+          "text": "Histórico"
         }
       ]
     },

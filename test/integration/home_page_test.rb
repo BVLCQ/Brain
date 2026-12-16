@@ -72,7 +72,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
         assert_select "a.b-code[href=?]", "/revisao/#{codes.first}"
         assert_select "*", text: /Se aceitar:/
         assert_select "a[href=?]", "/revisao/#{codes.first}", text: "Decidir em Revisão"
-        assert_select "p", text: /fonte:\s+SRC-0001/
+        assert_select "p", text: /Evidência:\s+SRC-0001/
         assert_select "a[href=?]", "/documentos/SRC-0001", count: 0
       end
       assert_equal codes.drop(1), css_select("li[data-need]").map { it["data-need"] }
@@ -103,14 +103,14 @@ class HomePageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "lists a duplicate pair with no code chip, opening Revisão" do
+  test "lists a duplicate pair with no code chip, opening Revisão with the pair open" do
     acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
     sign_in_as_owner
     get root_path
 
     assert_select "li[data-need='DUPE:TASK-0001:TASK-0901']" do
       assert_select ".b-code", count: 0
-      assert_select "a[href=?]", "/revisao", text: "Abrir"
+      assert_select "a[href=?]", "/revisao?item=DUPE%3ATASK-0001%3ATASK-0901", text: "Abrir"
     end
   end
 

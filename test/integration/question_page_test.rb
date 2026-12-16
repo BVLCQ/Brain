@@ -1,0 +1,162 @@
+require "test_helper"
+
+# A question's page in Revisão (D-09, spec/04 §4; the owner's pick L of `pergunta`): the conversation with the agent,
+# its steps folded into one row, the owner's messages as bubbles and the question pinned at the bottom with its options,
+# read-only and escaped, on the bakery.
+class QuestionPageTest < ActionDispatch::IntegrationTest
+  include TaskTestHelper, QueryCounting
+
+  test "asks for the owner's session before showing a question" do
+    get question_path("ASK-0901")
+
+    assert_response :unauthorized
+  end
+
+  test "shows an open question: the folded steps, the thread and the card with its options" do
+    sign_in_as_owner
+    get question_path("ASK-0901")
+
+    assert_response :success
+    assert_select "h1", count: 1, text: "ASK-0901 · Quem é \"o empreiteiro\"?"
+    assert_select "header p", text: "Pergunta do agente · espera você"
+    assert_select "[data-conversation]" do
+      assert_select "p", text: /Perguntou sex 11\/12\s+· fonte:\s+SRC-0001\s+\[observado\]/
+      assert_select "details[data-steps] summary", text: "Consultou 1 registro"
+      assert_select "details[data-steps] li[data-context=SRC-0001]", text: /não está no Brain/
+      assert_select "[data-message=agent] [data-agent-text]", text: "Citado em três reuniões da obra sem nome. É o caio-demo, da reforma?"
+      assert_select "[data-question-text]", count: 0
+    end
+    assert_select "section[data-question-card][aria-label=?]", "Pergunta do agente" do
+      assert_select ".badge", text: "identidade"
+      assert_select "[data-position]", text: "1 de 1"
+      assert_select "[data-agent-text]", text: "Quem é \"o empreiteiro\"?"
+      assert_equal [ "A caio-demo", "B outra pessoa", "C não sei", "D Outra coisa responder com as suas palavras" ],
+        css_select("li[data-option]").map { it.text.squish }
+      assert_select "a[href=?]", "/revisao", text: "Pular por agora"
+      assert_select "[data-gate-rule]", text: "Responda com uma das opções ou com as suas palavras."
+    end
+    assert_select "main form, main button[type=submit], main input, main textarea", count: 0
+    assert_no_match(/translation missing|undefined|NaN/i, response.body)
+  end
+
+  test "counts the open questions of the same agent run" do
+    acting_as(:agent) { Question.ask(text: "Quem é o fornecedor da lenha?", run: "run-0901", **provenance_of(:agent)) }
+    sign_in_as_owner
+
+    get question_path("ASK-0901")
+    assert_select "[data-position]", text: "1 de 2"
+    get question_path("ASK-0001")
+    assert_select "[data-position]", text: "2 de 2"
+    assert_select "[data-question-card] li[data-option]", count: 1, text: /Outra coisa/
+  end
+
+  test "shows the owner's messages as bubbles and the records the context names" do
+    question = questions(:empreiteiro)
+    question.update_column(:context, [ "SRC-0901", "TASK-0902" ])
+    acting_as(:owner) { question.reply("Acho que é o empreiteiro da obra vizinha.") }
+    acting_as(:agent) { question.reply("Então crio uma pessoa nova ligada só à TASK-0902?", **provenance_of(:agent)) }
+    sign_in_as_owner
+    get question_path(question.code)
+
+    assert_equal %w[ agent owner agent ], css_select("[data-message]").map { it["data-message"] }
+    assert_select "[data-message=owner] .rounded-box", text: /Você: Acho que é o empreiteiro da obra vizinha./
+    assert_select "[data-message=agent] a.b-code[data-agent-tag=TASK-0902][href=?]", "/tarefas/TASK-0902"
+    assert_select "details[data-steps]" do
+      assert_select "summary", text: "Consultou 2 registros"
+      assert_select "li[data-context=TASK-0902] a.b-code[href=?]", "/tarefas/TASK-0902"
+      assert_select "li[data-context=TASK-0902]", text: /Encomendar o forno novo/
+    end
+  end
+
+  test "shows an answered question without the card, with what comes next in the queue" do
+    sign_in_as_owner
+    get question_path("ASK-0902")
+
+    assert_select "header p", text: "Pergunta do agente · respondida; o agente aplica a seguir"
+    assert_select "[data-question-card]", count: 0
+    assert_select "[data-question-text]", text: "Qual farinha usar no teste de centeio?"
+    assert_select "[data-message=answer]", text: /integral/
+    assert_select "details[data-applied] summary", text: "Guardou a resposta"
+    assert_select "[data-after]" do
+      assert_select "a[href=?]", "/revisao/PROP-0901", text: "Próximo da fila: PROP-0901"
+      assert_select "a[href=?]", "/revisao", text: "Voltar à Revisão"
+    end
+  end
+
+  test "says how an applied answer was applied, its codes linked, and why a dropped question was dropped" do
+    question = questions(:farinha_centeio)
+    acting_as(:agent) { question.apply(how: "TASK-0905 ganhou a farinha integral", **provenance_of(:agent)) }
+    sign_in_as_owner
+
+    get question_path(question.code)
+    assert_select "details[data-applied]", text: /Aplicou a resposta\s+TASK-0905\b.*ganhou a farinha integral/
+    assert_select "[data-applied] [data-how] a.b-code[href=?]", "/tarefas/TASK-0905", text: /TASK-0905/
+    assert_select "[data-history] li", count: 1, text: /aplicou a resposta de ASK-0902/i
+
+    get question_path("ASK-0903")
+    assert_select "[data-dropped]", text: "Descartada: já decidimos abrir só até o meio-dia"
+    assert_select "[data-question-card], [data-steps]", count: 0
+  end
+
+  test "lists the codes a permission question carries, never its allow rule" do
+    questions(:empreiteiro).update_columns(kind: "permissao", context: [ "TASK-0902", "allow:Bash(ls)" ])
+    sign_in_as_owner
+    get question_path("ASK-0901")
+
+    assert_equal %w[ TASK-0902 ], css_select("[data-context]").map { it["data-context"] }
+    assert_not_includes response.body, "allow:Bash(ls)"
+  end
+
+  test "answers 404 for a question that does not exist" do
+    sign_in_as_owner
+    get question_path("ASK-9999")
+
+    assert_response :not_found
+  end
+
+  test "escapes the question and the thread, and strips terminal escapes" do
+    question = acting_as(:agent) do
+      Question.ask(text: "<b>Quem</b> assina?", options: [ "<i>eu</i>" ], **provenance_of(:agent)).tap do
+        it.reply(file_fixture("agent_text/untrusted.md").read, **provenance_of(:agent))
+      end
+    end
+    sign_in_as_owner
+    get question_path(question.code)
+
+    assert_select "main script, main img, main iframe, main b, main i", count: 0
+    assert_select "h1", text: "ASK-0001 · <b>Quem</b> assina?"
+    assert_select "[data-question-card] li[data-option=?]", "<i>eu</i>", text: /<i>eu<\/i>/
+    assert_includes response.body, "&lt;script&gt;alert(&quot;brief&quot;)&lt;/script&gt;"
+    assert_not_includes response.body, "<script>alert("
+    assert_not_includes response.body, "\e["
+  end
+
+  test "cleans the question's title and a dropped question's reason of terminal escapes and odd line breaks" do
+    question = acting_as(:agent) { Question.ask(text: "Quem\e[31m assina\u2028hoje\u0085?", **provenance_of(:agent)) }
+    acting_as(:owner) { question.drop(reason: "já\u2028decidido\e[2J") }
+    sign_in_as_owner
+    get question_path(question.code)
+
+    assert_select "h1", text: "ASK-0001 · Quem assina hoje ?"
+    assert_select "[data-dropped]", text: "Descartada: já decidido"
+    [ "\e", "\u2028", "\u0085" ].each { assert_not_includes response.body, it }
+  end
+
+  # A fixed number per kind of record the texts name (AgentText::Tags), however many messages and codes.
+  test "renders a question in the same number of queries however long its thread" do
+    question = questions(:empreiteiro)
+    sign_in_as_owner
+    reply = ->(bodies) { acting_as(:agent) { bodies.each { question.reply(it, **provenance_of(:agent)) } } }
+
+    reply.call([ "Olhei a TASK-0902 e a SRC-0901." ])
+    before = queries_in { get question_path(question.code) }
+    reply.call([ "E a TASK-0906 também.", "Mais a SRC-0902 e a TASK-0901.", "Por fim, a TASK-0903." ])
+
+    assert_equal before, queries_in { get question_path(question.code) }
+  end
+
+  private
+    def sign_in_as_owner
+      get dev_session_path
+    end
+end

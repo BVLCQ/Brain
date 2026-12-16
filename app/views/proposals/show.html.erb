@@ -1,0 +1,71 @@
+<%# A proposal's page (spec/04 §4–5), in the style of the owner's pick A of `revisao`: the queue's anatomy with its gate
+    shown read-only, how it was settled when it is no longer open, every field, and its history from the events. Aceitar
+    (a) and Rejeitar (x) with its reason arrive with P3-08. %>
+<% content_for :title, t(".title", code: @proposal.code) %>
+<% content_for :page_actions do %>
+  <%= link_to t(".back"), reviews_path, class: "btn btn-ghost btn-sm" %>
+<% end %>
+<%= render "layouts/shell/page_header", title: t(".title", code: @proposal.code),
+  purpose: t(@proposal.status, scope: "proposals.show.purpose") %>
+
+<div class="flex max-w-4xl flex-col gap-4" data-proposal="<%= @proposal.code %>">
+  <% unless @proposal.pending? %>
+    <p class="<%= class_names("alert alert-soft text-sm", @proposal.status == "aceita" ? "alert-success" : "alert-info") %>" data-settled>
+      <%= t(@proposal.status, scope: "proposals.show.closed", day: @proposal.closed_on ? day_label(@proposal.closed_on) : t(".none"),
+        reason: @proposal.reason.presence || t(".none")) %>
+    </p>
+  <% end %>
+
+  <%= render "reviews/item", entry: @entry, heading: :h2, settled: !@proposal.pending? %>
+
+  <section class="card card-border bg-base-100" aria-labelledby="proposal-details-title">
+    <div class="card-body gap-3">
+      <h2 id="proposal-details-title" class="text-lg font-semibold"><%= t(".details") %></h2>
+      <dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+        <dt class="text-muted"><%= t(".fields.kind") %></dt>
+        <dd><%= t(@proposal.kind, scope: "proposals.show.kinds") %></dd>
+
+        <% if (target = @proposal.target&.code || @proposal.target_code) %>
+          <dt class="text-muted"><%= t(".fields.target") %></dt>
+          <dd class="flex flex-wrap items-center gap-1"><%= record_code(target, @proposal.target&.title) %> <%= @proposal.target&.title %></dd>
+        <% end %>
+
+        <% if @proposal.into %>
+          <dt class="text-muted"><%= t(".fields.into") %></dt>
+          <dd class="flex flex-wrap items-center gap-1"><%= record_code(@proposal.into.code, @proposal.into.title) %> <%= @proposal.into.title %></dd>
+        <% end %>
+
+        <dt class="text-muted"><%= t(".fields.evidence") %></dt>
+        <dd><%= @proposal.evidence.presence || t(".none") %></dd>
+
+        <dt class="text-muted"><%= t(".fields.source") %></dt>
+        <dd class="flex flex-wrap items-center gap-1">
+          <% if @entry.source_path %>
+            <%= link_to @proposal.source, @entry.source_path, class: "b-code" %>
+          <% else %>
+            <span><%= @proposal.source.presence || t(".none") %></span>
+          <% end %>
+          <%= provenance_chip(@proposal.prov) %>
+        </dd>
+
+        <dt class="text-muted"><%= t(".fields.proposed") %></dt>
+        <dd><%= day_label(@proposal.proposed_on) %> · <%= relative_day(@proposal.proposed_on) %></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card card-border bg-base-100" aria-labelledby="proposal-history-title" data-history>
+    <div class="card-body gap-3">
+      <h2 id="proposal-history-title" class="text-lg font-semibold"><%= t(".history") %></h2>
+      <% if @events.any? %>
+        <ol class="flex flex-col gap-1 text-sm">
+          <% @events.each do |event| %>
+            <li class="flex gap-3"><span class="w-24 shrink-0 text-xs text-muted"><%= activity_time(event) %></span><%= activity_line(event) %></li>
+          <% end %>
+        </ol>
+      <% else %>
+        <p class="text-sm text-muted"><%= t(".no_history") %></p>
+      <% end %>
+    </div>
+  </section>
+</div>

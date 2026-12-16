@@ -36,10 +36,18 @@ class AgentText
 
   attr_reader :sections
 
-  def initialize(body)
+  # Several texts read together (a question and its thread): the codes they all name are looked up in one pass, so a
+  # page of them asks the same number of queries however many texts there are.
+  def self.read_all(bodies)
+    tags = Tags.new(bodies.flat_map { new(it, tags: {}).codes }.uniq).to_h
+    bodies.map { new(it, tags:) }
+  end
+
+  # `tags` are the codes' tags when the caller looked them up already; otherwise the text looks up its own.
+  def initialize(body, tags: nil)
     @lines = clean(body).split("\n")
     @refs = []
-    @sections = resolve(parse)
+    @sections = resolve(parse, tags)
   rescue StandardError => error
     Rails.logger.warn("AgentText fell back to plain text: #{error.class}: #{error.message}")
     @sections = plain
@@ -48,6 +56,16 @@ class AgentText
   # The sections with a title; the text before the first one is not counted.
   def titled_sections
     sections.select(&:title)
+  end
+
+  # The whole text as one plain line, cleaned (no escapes, controls or odd line breaks), for a title or a sentence.
+  def line
+    @lines.to_a.join(" ").squish
+  end
+
+  # Every code the text names, in its current form.
+  def codes
+    @refs.filter_map { it[:ref] }.uniq
   end
 
   private
@@ -159,8 +177,8 @@ class AgentText
     end
 
     # Every code the text names, looked up together; a code no record holds stays the text the agent wrote.
-    def resolve(sections)
-      tags = Tags.new(@refs.filter_map { it[:ref] }.uniq).to_h
+    def resolve(sections, tags)
+      tags ||= Tags.new(codes).to_h
 
       sections.map do |section|
         Section.new(title: section[:title]&.then { pieces(it, tags) }, blocks: section[:blocks].map { block(it, tags) })

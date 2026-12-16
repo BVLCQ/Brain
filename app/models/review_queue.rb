@@ -5,6 +5,8 @@
 class ReviewQueue
   # Brain 2's queue kinds, the ones Brain 3 has so far.
   KINDS = %w[ proposal ask dupe ].freeze
+  # The word each kind takes in Revisão's address (`/revisao?tipo=perguntas`).
+  FILTERS = { "proposal" => "propostas", "ask" => "perguntas", "dupe" => "duplicadas" }.freeze
 
   # The anatomy every item shares: kind and code, title, why it is here, the effect if accepted, the provenance and
   # the source, when, and whether it may go in a batch (proposals only, D-08) or is a door (approved alone).
@@ -27,6 +29,10 @@ class ReviewQueue
     end
   end
 
+  # An item as a page shows it (Início, Revisão): how many days it has waited, its page (none for a duplicate pair,
+  # which opens in Revisão), and the page of its source when the source is an original Brain holds.
+  Entry = Data.define(:item, :age_days, :path, :source_path)
+
   attr_reader :kind
 
   # `kind` filters the items; the counts stay the whole queue's, for the badges.
@@ -44,6 +50,22 @@ class ReviewQueue
 
   def top(limit = 5)
     items.first(limit)
+  end
+
+  # The items as pages show them, their held sources looked up together.
+  def entries(items = self.items)
+    held = Original.where(code: items.filter_map { Codes.parse(it.source) }).pluck(:code).to_set
+
+    items.map do |item|
+      Entry.new(item:, age_days: item.occurred_on && (Current.today - item.occurred_on).to_i, path: Nav.record_path(item.code),
+        source_path: (Nav.record_path(item.source) if held.include?(Codes.parse(item.source))))
+    end
+  end
+
+  # The item after `code` in the queue, or the first when `code` is not in it: where the owner goes next.
+  def after(code)
+    index = all_items.index { it.code == code }
+    index ? all_items[index + 1] : all_items.first
   end
 
   def counts
