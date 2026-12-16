@@ -25,6 +25,6 @@ module Health::Checks
 
   private
     def finding(check, level, cause = level, **details)
-      Finding.new(check: check.to_s, level:, cause: I18n.t(cause, scope: [ :health, :checks, check ], **details))
+      Finding.new(check: check.to_s, level:, cause: I18n.t(cause, scope: "health.checks.#{check}", **details))
     end
 end

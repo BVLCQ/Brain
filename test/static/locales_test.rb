@@ -68,6 +68,7 @@ class LocalesTest < ActiveSupport::TestCase
     assert_not used?("activities.verbs_nobody_asks_for")
     assert used?("nav.entries.inicio")
     assert used?("planning.health.levels.em-risco")
+    assert used?("health.checks.originals.missing")
     assert_nil resolve("layouts.shell.sidebar.nobody_asks_for_this", Rails.root.join("lib/nav.rb"))
   end
 
