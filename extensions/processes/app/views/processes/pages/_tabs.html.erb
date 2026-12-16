@@ -1,0 +1,8 @@
+<%# Portfólio's tabs, with Processos open; Portfólio's other tabs are the `opportunities` extension's and show while it is
+    on. On a phone they wrap, as a goal's tabs do. %>
+<div class="tabs tabs-border mb-4" data-portfolio-tabs>
+  <% tabs.each do |key, path| %>
+    <%= link_to t(key, scope: "processes.page.tabs"), path, class: class_names("tab whitespace-nowrap", "tab-active": key == "processos", "text-muted": key != "processos"),
+      aria: { current: ("page" if key == "processos") }, data: { portfolio_tab_link: key } %>
+  <% end %>
+</div>

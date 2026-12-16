@@ -1,0 +1,48 @@
+<%# Mapa, the owner's pick A of `mapa` ("Mapa em colunas"): one column per area, holding its active processes (while
+    `processes` is on), each with the opportunities that would improve it, then those with no process; each
+    opportunity with its stage and the goal it aims at. Exporting the map is P6-03's. %>
+<% areas = map.areas %>
+<% if areas.any? { it.opportunities.any? } %>
+  <section class="card card-border bg-base-100" aria-labelledby="map-title" data-map>
+    <div class="card-body gap-3">
+      <h2 id="map-title" class="text-lg font-semibold"><%= t("opportunities.map.title") %></h2>
+      <div class="grid gap-3 md:grid-cols-3">
+        <% areas.each do |area| %>
+          <% under = area.processes.flat_map(&:opportunities) %>
+          <% loose = area.opportunities.reject { under.include?(it.id) } %>
+          <% by_code = area.opportunities.index_by(&:id) %>
+          <div class="flex flex-col gap-2 rounded-box bg-base-200 p-2" data-map-area="<%= area.slug %>">
+            <h3 class="rounded-field border border-base-300 bg-base-100 p-2 text-center font-semibold"><%= area.name %></h3>
+            <% area.processes.each do |process| %>
+              <div class="flex flex-col gap-1 rounded-field border border-base-300 bg-base-100 p-2" data-map-process="<%= process.id %>">
+                <%= link_to "#{process.id} · #{process.title}", "#{Opportunities::PortfolioPage::PROCESSES_PATH}/#{process.id}", class: "link link-hover text-sm font-medium" %>
+                <% if process.opportunities.any? %>
+                  <% process.opportunities.each do |code| %>
+                    <%= render "opportunities/pages/map_item", item: by_code.fetch(code) %>
+                  <% end %>
+                <% else %>
+                  <span class="text-xs text-muted"><%= t("opportunities.map.no_opportunity") %></span>
+                <% end %>
+              </div>
+            <% end %>
+            <% if loose.any? %>
+              <div class="flex flex-col gap-1" data-map-loose>
+                <% if area.processes.any? %>
+                  <p class="text-xs uppercase tracking-wider text-muted"><%= t("opportunities.map.without_process") %></p>
+                <% end %>
+                <% loose.each do |item| %>
+                  <%= render "opportunities/pages/map_item", item: %>
+                <% end %>
+              </div>
+            <% elsif area.processes.empty? %>
+              <p class="px-1 text-xs text-muted"><%= t("opportunities.map.empty_area") %></p>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <p class="text-xs text-muted"><%= t(processes_on ? "opportunities.map.legend_with_processes" : "opportunities.map.legend") %></p>
+    </div>
+  </section>
+<% else %>
+  <%= render "opportunities/pages/empty" %>
+<% end %>

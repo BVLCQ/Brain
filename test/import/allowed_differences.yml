@@ -95,7 +95,7 @@
   query: Opportunities::Portfolio#overview
   brain2: counts has opportunities, prioritized, active processes and the total of gaps (areas with no process, process gaps, ideas with no ICE or a suggested one, stale ideas).
   brain3: opportunities, prioritized and the declared gain in hours; the active processes and their hours a month only while processes is on; no gaps yet.
-  reason: The gaps need playbook links and each record's last activity, which the Portfólio screen's task brings; the processes' numbers are that extension's, shown only while it is on (spec/11 §5.2).
+  reason: The gaps need playbook links (P3-11's doc links) and each record's last activity, which P4-04 brings with portfolio_overview, whose output must match Brain 2's; the processes' numbers are that extension's, shown only while it is on (spec/11 §5.2).
 
 - id: artifact-ids
   query: People, Project::Page, Timeline, LinkedFiles
@@ -196,7 +196,7 @@
   query: Processes::Process (Brain3State#processes)
   brain2: A process carries added and last_activity (from its events), docs and playbook (its doc links with their last read), files, and gaps.
   brain3: None of them on the record.
-  reason: The dates are the v2_process_ events' (ADR-0001 §7); a doc link's last read is opportunity_drive's (import-doc-link-drive-state); files are artifacts (artifact-ids); gaps come with the Portfólio screen's task (portfolio-counts).
+  reason: The dates are the v2_process_ events' (ADR-0001 §7); a doc link's last read is opportunity_drive's (import-doc-link-drive-state); files are artifacts (artifact-ids); gaps come with P4-04's portfolio_overview (portfolio-counts).
   keys: { section: state.portfolio.processes, missing: [ added, last_activity, docs, playbook, files, gaps, source ] }
 
 - id: import-opportunity-history-fields

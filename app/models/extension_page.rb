@@ -6,9 +6,11 @@
 class ExtensionPage
   attr_reader :entry, :id
 
-  # The registered page at `path`, on or off, or nil.
+  # The registered page at `path`, on or off, or nil. A page may sit under another one's address (Portfólio's Processos,
+  # `/portfolio/processos`, under `/portfolio`), so the longest root that holds the path wins, whatever order the
+  # extensions registered in: its own address before a record of the shorter one.
   def self.find(path)
-    Brain::Extensions.registry.entries(:page).each do |entry|
+    Brain::Extensions.registry.entries(:page).sort_by { -it.attributes[:path].size }.each do |entry|
       root = entry.attributes[:path]
 
       if path == root

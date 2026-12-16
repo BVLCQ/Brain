@@ -1,0 +1,8 @@
+<%# Portfólio's tabs (the owner's picks draw them under the header): the one open is marked; on a phone they wrap, as
+    a goal's tabs do. %>
+<div class="tabs tabs-border mb-4" data-portfolio-tabs>
+  <% tabs.each do |key, path| %>
+    <%= link_to t(key, scope: "opportunities.portfolio.tabs"), path, class: class_names("tab whitespace-nowrap", "tab-active": key == active, "text-muted": key != active),
+      aria: { current: ("page" if key == active) }, data: { portfolio_tab_link: key } %>
+  <% end %>
+</div>

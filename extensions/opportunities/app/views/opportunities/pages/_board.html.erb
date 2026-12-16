@@ -1,0 +1,79 @@
+<%# Oportunidades, the owner's pick A of `oportunidades` ("Quadro com faixa lateral"): the seven stages side by side,
+    scrolling sideways when they do not fit (E-21), and em-espera and descartada in the row below with their reasons.
+    ?area= filters by an area; ?etapa= marks the stage the funnel opened. Moving a card is P3-11's. %>
+<% if board.any? %>
+  <% if (area = board.area) %>
+    <div class="mb-3 flex flex-wrap items-center gap-2" data-board-filter="<%= area.slug %>">
+      <span class="text-sm text-muted"><%= t("opportunities.board.filtered") %></span>
+      <span class="badge badge-primary badge-soft"><%= area.name %></span>
+      <%= link_to t("opportunities.board.clear", area: area.name), Opportunities::Overview::BOARD, class: "link text-sm" %>
+    </div>
+  <% end %>
+
+  <div class="overflow-x-auto pb-2" data-board>
+    <div class="grid auto-cols-[15rem] grid-flow-col gap-3">
+      <% board.columns.each do |column| %>
+        <section id="etapa-<%= column.status %>" class="<%= class_names("flex min-h-40 flex-col gap-2 rounded-box border bg-base-200 p-2", column.marked ? "border-primary" : "border-base-300") %>"
+          aria-labelledby="stage-<%= column.status %>-title" data-stage="<%= column.status %>" <%= "data-marked" if column.marked %>>
+          <h2 id="stage-<%= column.status %>-title" class="flex items-center gap-1 px-1 text-xs uppercase tracking-wider text-muted">
+            <span class="flex-1"><%= t(column.status, scope: "opportunities.stages") %></span>
+            <span class="badge badge-xs badge-ghost"><%= column.opportunities.size %></span>
+          </h2>
+          <% if column.opportunities.any? %>
+            <% column.opportunities.each do |opportunity| %>
+              <article class="card card-sm border border-base-300 bg-base-100" data-opportunity="<%= opportunity.code %>">
+                <div class="card-body gap-2">
+                  <div class="flex items-center gap-2">
+                    <%= render "opportunities/pages/code", code: opportunity.code %>
+                    <span class="truncate text-xs text-muted"><%= board.area_names[opportunity.area_slug] %></span>
+                  </div>
+                  <%= link_to opportunity.title, "/portfolio/#{opportunity.code}", class: "link link-hover font-medium" %>
+                  <div class="flex flex-wrap items-center gap-1">
+                    <%= render "opportunities/pages/ice_badge", opportunity: %>
+                    <% if board.processes_on? && opportunity.process_code %>
+                      <%= link_to opportunity.process_code, "#{Opportunities::PortfolioPage::PROCESSES_PATH}/#{opportunity.process_code}",
+                        class: "badge badge-sm badge-dash font-mono", title: t("opportunities.board.process") %>
+                    <% end %>
+                  </div>
+                </div>
+              </article>
+            <% end %>
+          <% else %>
+            <p class="px-1 text-xs text-muted"><%= t("opportunities.board.empty_column") %></p>
+          <% end %>
+        </section>
+      <% end %>
+    </div>
+  </div>
+
+  <section id="<%= Opportunities::Board::LATERALS_ANCHOR %>" class="<%= class_names("card card-border mt-4 bg-base-100", "border-primary": board.laterals_marked?) %>"
+    aria-labelledby="board-laterals-title" data-laterals <%= "data-marked" if board.laterals_marked? %>>
+    <div class="card-body gap-3">
+      <h2 id="board-laterals-title" class="text-lg font-semibold"><%= t("opportunities.board.laterals.title") %></h2>
+      <% if board.laterals.any? %>
+        <ul class="flex flex-col">
+          <% board.laterals.each do |lateral| %>
+            <% opportunity = lateral.opportunity %>
+            <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 first:border-t-0" data-opportunity="<%= opportunity.code %>">
+              <%= render "opportunities/pages/code", code: opportunity.code %>
+              <div class="min-w-48 flex-1">
+                <%= link_to opportunity.title, "/portfolio/#{opportunity.code}", class: "link link-hover font-medium" %>
+                <p class="text-xs text-muted">
+                  <%= board.area_names[opportunity.area_slug] %><% if lateral.reason %> · <span data-reason><%= t("opportunities.board.laterals.reason", reason: lateral.reason) %></span><% end %>
+                </p>
+              </div>
+              <%= render "opportunities/pages/stage_badge", status: opportunity.status %>
+              <%= render "opportunities/pages/ice_badge", opportunity: %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-muted"><%= t("opportunities.board.laterals.empty") %></p>
+      <% end %>
+    </div>
+  </section>
+
+  <p class="mt-3 text-xs text-muted"><%= t("opportunities.board.legend") %></p>
+<% else %>
+  <%= render "opportunities/pages/empty" %>
+<% end %>

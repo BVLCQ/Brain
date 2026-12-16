@@ -738,10 +738,15 @@ The portfolio's queries live in its extensions and use the public API only ([`11
 
 | Query | Screen | What it answers |
 |---|---|---|
-| `Opportunities::Portfolio` | Portfólio › Visão geral | `overview` (`opportunities prioritized gain_hours`, plus `processes hours_per_month` while `processes` is on) · `funnel` in Brain 2's stage order · `by_area` · `by_goal` (`""` for none yet) · `ranking` by ICE, the closed and unscored left out |
-| `Opportunities::Matrix` | Portfólio › Matriz | `quadrants` (`ganho rápido`, `aposta`, `preencher depois`, `evitar`; 3 or more is high), the highest ICE first · `rubric` |
+| `Opportunities::Portfolio` | Portfólio › Visão geral | `overview` (`opportunities prioritized gain_hours`, plus `processes hours_per_month` while `processes` is on) · `funnel` in Brain 2's stage order · `by_area` · `by_goal` (`""` for none yet) · `by_process` (`""` for none) · `gain_hours_by_area` (the dropped left out) · `ranking` by ICE, the closed and unscored left out |
+| `Opportunities::Overview` | Portfólio › Visão geral | the screen over `Portfolio`: `numbers`, `funnel` (the seven stages of the flow) and `laterals`, `by_process` (while `processes` is on), `by_area` (every area), `by_goal` (then those aiming at none), each with the path it opens |
+| `Opportunities::Board` | Portfólio › Oportunidades | `columns` (the seven stages, one `marked` by `?etapa=`), `laterals` (em-espera and descartada with the reason of their last move, from the events), filtered by `?area=` |
+| `Opportunities::Matrix` | Portfólio › Matriz | `quadrants` (`ganho rápido`, `aposta`, `preencher depois`, `evitar`; 3 or more is high), the highest ICE first · `rubric` · `rows` (the 5 × 5 plane of open scored opportunities, impact 5 to 1 by ease 1 to 5) · `unscored` · `selected` (by code, else the first whose ICE waits for the owner) |
 | `Opportunities::Map` | Portfólio › Mapa | `areas` → `opportunities` → their goal; the `processes` layer only while that extension is on |
+| `Opportunities::AreaCards` | Portfólio › Áreas | `cards`: every area with its active processes (while `processes` is on) and its opportunities |
+| `Opportunities::Opportunity::Page` | an opportunity's page | its area, people, goal, process (while `processes` is on), `axes` against the rubric, `quadrant`, `promoted_into`, the lateral `reason` and its `history` from the events |
 | `Processes::Overview` | Processos, Áreas | `by_area` (`area processes hours_per_month`) and the total, active processes only |
+| `Processes::ProcessesPage`, `Processes::Process::Page` | Portfólio › Processos, a process's page | the active processes by hours a month, the most first, and the chosen one; a process's people by name, its executors' count and its `history` |
 
 The extensions read another extension's records through `Brain::Extensions.records("processes.process")` (its exported
 fields, empty while it is off) and the areas through `Brain::Extensions::Areas.all`.

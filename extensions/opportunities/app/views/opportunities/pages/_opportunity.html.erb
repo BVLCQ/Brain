@@ -1,0 +1,165 @@
+<%# An opportunity's page, the owner's pick A of `oportunidade` ("Ficha com painel lateral"): its fields, its ICE and its
+    history on the left; its promotion into the plan and where it came from on the right. Editing, moving, scoring and
+    promoting are P3-11's. %>
+<% opportunity = page.opportunity %>
+<nav class="breadcrumbs mb-1 py-0 text-sm" aria-label="<%= t("opportunities.page.breadcrumb") %>">
+  <ul>
+    <li><%= link_to t("opportunities.portfolio.title"), "/portfolio" %></li>
+    <li><%= link_to t("opportunities.portfolio.tabs.oportunidades"), Opportunities::Overview::BOARD %></li>
+    <li><span aria-current="page"><%= opportunity.code %></span></li>
+  </ul>
+</nav>
+<div class="mb-4" data-opportunity-page="<%= opportunity.code %>">
+  <h2 class="text-lg font-semibold"><%= opportunity.code %> · <%= opportunity.title %></h2>
+  <p class="text-sm text-muted">
+    <%= t(opportunity.status, scope: "opportunities.stages") %> · <%= page.area_name %>
+    <% if (quadrant = page.quadrant) %> · <%= t(quadrant, scope: "opportunities.matrix.quadrants") %><% end %>
+    <% if (reason = page.reason) %> · <span data-reason><%= t("opportunities.page.reason", reason:) %></span><% end %>
+  </p>
+</div>
+
+<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+  <div class="flex flex-col gap-4">
+    <section class="card card-border bg-base-100" aria-labelledby="opportunity-sheet-title" data-sheet>
+      <div class="card-body gap-3">
+        <h3 id="opportunity-sheet-title" class="text-lg font-semibold"><%= t("opportunities.page.sheet") %></h3>
+        <dl class="flex flex-col gap-3 text-sm">
+          <div>
+            <dt class="text-xs text-muted"><%= t("opportunities.page.fields.problem") %></dt>
+            <dd><%= opportunity.problem.presence || t("opportunities.page.none") %></dd>
+          </div>
+          <% if opportunity.suggestion.present? %>
+            <div>
+              <dt class="text-xs text-muted"><%= t("opportunities.page.fields.suggestion") %></dt>
+              <dd><%= opportunity.suggestion %></dd>
+            </div>
+          <% end %>
+        </dl>
+        <dl class="grid gap-3 text-sm sm:grid-cols-2">
+          <div>
+            <dt class="text-xs text-muted"><%= t("opportunities.page.fields.area") %></dt>
+            <dd><%= page.area_name %></dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted"><%= t("opportunities.page.fields.kind") %></dt>
+            <dd><%= t(opportunity.kind, scope: "opportunities.kinds") %></dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted"><%= t("opportunities.page.fields.goal") %></dt>
+            <dd data-goal>
+              <% if (goal = page.goal) %>
+                <%= link_to goal.code, "/planejamento/#{goal.code}", class: "b-code" %> <%= goal.title %>
+              <% else %>
+                <span class="text-muted"><%= t("opportunities.page.no_goal") %></span>
+              <% end %>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted"><%= t("opportunities.page.fields.hours_saved") %></dt>
+            <dd>
+              <% if opportunity.hours_saved %>
+                <%= t("opportunities.overview.hours", hours: Opportunities::Format.hours(opportunity.hours_saved)) %>
+              <% else %>
+                <span class="text-muted"><%= t("opportunities.page.not_declared") %></span>
+              <% end %>
+              <span class="block text-xs text-muted"><%= t("opportunities.page.declared_note") %></span>
+            </dd>
+          </div>
+        </dl>
+        <dl class="flex flex-col gap-3 text-sm">
+          <% if opportunity.gain.present? %>
+            <div>
+              <dt class="text-xs text-muted"><%= t("opportunities.page.fields.gain") %></dt>
+              <dd><%= opportunity.gain %></dd>
+            </div>
+          <% end %>
+          <% if page.processes_on? %>
+            <div class="rounded-box border border-dashed border-base-300 p-3" data-process-field>
+              <dt class="text-xs text-muted"><%= t("opportunities.page.fields.process") %></dt>
+              <dd>
+                <% if (process = page.process) %>
+                  <%= link_to process["code"], "#{Opportunities::PortfolioPage::PROCESSES_PATH}/#{process["code"]}", class: "badge badge-sm badge-dash font-mono" %>
+                  <%= process["title"] %>
+                  <% if process["hours_per_month"] %>
+                    <span class="text-muted">· <%= t("opportunities.overview.hours", hours: Opportunities::Format.hours(process["hours_per_month"])) %></span>
+                  <% end %>
+                <% else %>
+                  <span class="text-muted"><%= t("opportunities.page.no_process") %></span>
+                <% end %>
+                <span class="block text-xs text-muted"><%= t("opportunities.page.process_note") %></span>
+              </dd>
+            </div>
+          <% end %>
+          <% if opportunity.people.any? %>
+            <div>
+              <dt class="text-xs text-muted"><%= t("opportunities.page.fields.people") %></dt>
+              <dd data-people><%= safe_join(page.people.map { link_to it.title, "/pessoas/#{it.code}", class: "link link-hover" }, ", ") %></dd>
+            </div>
+          <% end %>
+          <% if opportunity.evidence.any? %>
+            <div>
+              <dt class="text-xs text-muted"><%= t("opportunities.page.fields.evidence") %></dt>
+              <dd class="flex flex-wrap items-center gap-1" data-evidence>
+                <% opportunity.evidence.each do |source| %>
+                  <% if source.start_with?("SRC-") %>
+                    <%= link_to source, "/documentos/#{source}", class: "b-code" %>
+                  <% else %>
+                    <span class="badge badge-sm badge-ghost"><%= source %></span>
+                  <% end %>
+                <% end %>
+                <span class="text-xs text-muted"><%= t("opportunities.page.evidence_count", count: opportunity.evidence_count) %></span>
+              </dd>
+            </div>
+          <% end %>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100" aria-labelledby="opportunity-ice-title">
+      <div class="card-body gap-3">
+        <h3 id="opportunity-ice-title" class="text-lg font-semibold"><%= t("opportunities.page.ice") %></h3>
+        <%= render "opportunities/pages/ice", page: %>
+      </div>
+    </section>
+
+    <%= render "opportunities/pages/history", history: page.history %>
+  </div>
+
+  <div class="flex flex-col gap-4">
+    <section class="card card-border bg-base-100" aria-labelledby="opportunity-promotion-title" data-promotion>
+      <div class="card-body gap-3">
+        <h3 id="opportunity-promotion-title" class="text-lg font-semibold"><%= t("opportunities.page.promotion") %></h3>
+        <% if (node = page.promoted_into) %>
+          <p class="text-sm">
+            <%= t("opportunities.page.promoted") %>
+            <%= link_to node.code, "/planejamento/#{node.code}", class: "b-code" %>
+            <%= node.title %>
+            (<%= t("opportunities.page.promoted_level", level: t(opportunity.promoted_level, scope: "opportunities.page.levels")) %>)
+          </p>
+        <% elsif opportunity.status.in?(Opportunities::Opportunity::CLOSED) %>
+          <p class="text-sm text-muted"><%= t("opportunities.page.closed") %></p>
+        <% else %>
+          <p class="text-sm"><%= t("opportunities.page.not_promoted") %></p>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100" aria-labelledby="opportunity-origin-title" data-origin>
+      <div class="card-body gap-2">
+        <h3 id="opportunity-origin-title" class="text-lg font-semibold"><%= t("opportunities.page.origin") %></h3>
+        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+          <dt class="text-muted"><%= t("opportunities.page.prov") %></dt>
+          <dd><span class="badge badge-sm badge-ghost font-mono">[<%= opportunity.prov %>]</span></dd>
+          <dt class="text-muted"><%= t("opportunities.page.source") %></dt>
+          <dd>
+            <% if opportunity.source.to_s.start_with?("SRC-") %>
+              <%= link_to opportunity.source, "/documentos/#{opportunity.source}", class: "b-code" %>
+            <% else %>
+              <%= opportunity.source.presence || t("opportunities.page.none") %>
+            <% end %>
+          </dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>

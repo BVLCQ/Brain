@@ -1,0 +1,130 @@
+<%# Visão geral, the owner's pick A of `portfolio` ("Painel em duas colunas"): the numbers, then the funnel on the left
+    and the cuts on the right (by process while `processes` is on, by area, by goal). Each number opens what it counts. %>
+<% if overview.any? %>
+  <div class="flex flex-col gap-4" data-portfolio-overview>
+    <div class="stats stats-vertical w-full border border-base-300 bg-base-100 lg:stats-horizontal" aria-label="<%= t("opportunities.overview.numbers.label") %>">
+      <% overview.numbers.each do |number| %>
+        <%= link_to number.path, class: "stat hover:bg-base-200", data: { portfolio_number: number.key } do %>
+          <span class="stat-title"><%= t(number.key, scope: "opportunities.overview.numbers") %></span>
+          <span class="stat-value text-2xl">
+            <%= number.key.in?(%i[ gain_hours hours_per_month ]) ? t("opportunities.overview.hours", hours: Opportunities::Format.hours(number.value)) : number.value %>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="grid items-start gap-4 lg:grid-cols-2">
+      <section class="card card-border bg-base-100" aria-labelledby="portfolio-funnel-title">
+        <div class="card-body gap-3">
+          <div class="flex items-center gap-2">
+            <h2 id="portfolio-funnel-title" class="flex-1 text-lg font-semibold"><%= t("opportunities.overview.funnel.title") %></h2>
+            <%= link_to t("opportunities.overview.funnel.board"), Opportunities::Overview::BOARD, class: "link text-sm" %>
+          </div>
+          <ul class="flex flex-col gap-1" data-funnel>
+            <% max = overview.funnel_max %>
+            <% overview.funnel.each do |stage| %>
+              <li>
+                <%= link_to stage.path, class: "grid grid-cols-[6.5rem_minmax(0,1fr)_1.5rem] items-center gap-2 rounded-field px-2 py-1 hover:bg-base-200",
+                  data: { funnel_stage: stage.status } do %>
+                  <span class="text-sm"><%= t(stage.status, scope: "opportunities.stages") %></span>
+                  <progress class="progress progress-primary w-full" value="<%= stage.count %>" max="<%= max %>" aria-hidden="true"></progress>
+                  <span class="text-right text-sm font-semibold"><%= stage.count %></span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+          <p class="text-xs text-muted" data-funnel-laterals>
+            <%= t("opportunities.overview.funnel.laterals") %>:
+            <% overview.laterals.each_with_index do |stage, index| %>
+              <%= " · " if index.positive? %><%= link_to t("opportunities.overview.funnel.stage", stage: t(stage.status, scope: "opportunities.stages"), count: stage.count),
+                stage.path, class: "link", data: { funnel_stage: stage.status } %>
+            <% end %>
+          </p>
+        </div>
+      </section>
+
+      <div class="flex flex-col gap-4">
+        <% if overview.processes_on? %>
+          <section class="card card-border bg-base-100" aria-labelledby="portfolio-by-process-title" data-by-process>
+            <div class="card-body gap-3">
+              <div class="flex items-center gap-2">
+                <h2 id="portfolio-by-process-title" class="flex-1 text-lg font-semibold"><%= t("opportunities.overview.by_process.title") %></h2>
+                <%= link_to t("opportunities.overview.by_process.link"), Opportunities::PortfolioPage::PROCESSES_PATH, class: "link text-sm" %>
+              </div>
+              <% processes = overview.by_process %>
+              <% if processes.any? %>
+                <ul class="flex flex-col">
+                  <% processes.each do |process| %>
+                    <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-1 first:border-t-0" data-process="<%= process.code %>">
+                      <%= link_to process.code, process.path, class: "badge badge-sm badge-dash font-mono" %>
+                      <span class="min-w-0 flex-1"><%= process.title %></span>
+                      <span class="text-xs text-muted"><%= t("opportunities.overview.by_process.count", count: process.count) %></span>
+                      <% if process.hours %>
+                        <b class="text-sm"><%= t("opportunities.overview.hours", hours: Opportunities::Format.hours(process.hours)) %></b>
+                      <% else %>
+                        <span class="text-sm text-muted"><%= t("opportunities.overview.unknown_hours") %></span>
+                      <% end %>
+                    </li>
+                  <% end %>
+                </ul>
+              <% else %>
+                <p class="text-sm text-muted"><%= t("opportunities.overview.by_process.empty") %></p>
+              <% end %>
+            </div>
+          </section>
+        <% end %>
+
+        <section class="card card-border bg-base-100" aria-labelledby="portfolio-by-area-title" data-by-area>
+          <div class="card-body gap-3">
+            <div class="flex items-center gap-2">
+              <h2 id="portfolio-by-area-title" class="flex-1 text-lg font-semibold"><%= t("opportunities.overview.by_area.title") %></h2>
+              <%= link_to t("opportunities.overview.by_area.link"), "/portfolio?aba=areas", class: "link text-sm" %>
+            </div>
+            <% areas = overview.by_area %>
+            <% if areas.any? %>
+              <ul class="flex flex-col">
+                <% areas.each do |area| %>
+                  <li>
+                    <%= link_to area.path, class: "flex items-center gap-2 rounded-field px-1 py-1 hover:bg-base-200", data: { area: area.code } do %>
+                      <span class="flex-1"><%= area.title %></span>
+                      <% if area.hours.positive? %>
+                        <span class="text-xs text-muted"><%= t("opportunities.overview.by_area.gain", hours: Opportunities::Format.hours(area.hours)) %></span>
+                      <% end %>
+                      <b class="text-sm"><%= area.count %></b>
+                    <% end %>
+                  </li>
+                <% end %>
+              </ul>
+            <% else %>
+              <p class="text-sm text-muted"><%= t("opportunities.overview.by_area.empty") %></p>
+            <% end %>
+          </div>
+        </section>
+
+        <section class="card card-border bg-base-100" aria-labelledby="portfolio-by-goal-title" data-by-goal>
+          <div class="card-body gap-3">
+            <h2 id="portfolio-by-goal-title" class="text-lg font-semibold"><%= t("opportunities.overview.by_goal.title") %></h2>
+            <ul class="flex flex-col">
+              <% overview.by_goal.each do |goal| %>
+                <% if goal.code %>
+                  <li class="flex items-center gap-2 py-1" data-goal="<%= goal.code %>">
+                    <%= link_to goal.code, goal.path, class: "b-code" %>
+                    <%= link_to goal.title, goal.path, class: "link link-hover min-w-0 flex-1" %>
+                    <b class="text-sm"><%= goal.count %></b>
+                  </li>
+                <% else %>
+                  <li class="flex items-center gap-2 py-1 text-muted" data-goal="none">
+                    <span class="flex-1"><%= t("opportunities.overview.by_goal.none") %></span>
+                    <b class="text-sm"><%= goal.count %></b>
+                  </li>
+                <% end %>
+              <% end %>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+<% else %>
+  <%= render "opportunities/pages/empty" %>
+<% end %>

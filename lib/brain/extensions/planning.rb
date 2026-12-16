@@ -1,11 +1,13 @@
 module Brain
   module Extensions
     # The planning tree as an extension reaches it (spec/11 §5.1, `reads: [planning.read]`): a node by any form of its
-    # code, as a frozen Node, and the one way an extension grows the tree, behind the Core's structural gate (D-04,
-    # ADR-0003 class 3). Every level writes its PlanChange, a deliverable's too, so the owner's approval is on record
-    # wherever an opportunity is promoted (Brain 2's `opportunity promote`).
+    # code, as a frozen Node, or many at once, and the one way an extension grows the tree, behind the Core's structural
+    # gate (D-04, ADR-0003 class 3). Every level writes its PlanChange, a deliverable's too, so the owner's approval is
+    # on record wherever an opportunity is promoted (Brain 2's `opportunity promote`).
     module Planning
       LEVELS = %w[ goal project deliverable ].freeze
+      # What a node of each level reads beyond its own row: the codes of the goal and the project it sits in.
+      PARENTS = { "Goal" => [], "Project" => :goal, "Deliverable" => { project: :goal } }.freeze
 
       # A node of the plan: its code, its level, its title, and the codes of the goal and the project it sits in.
       Node = Data.define(:code, :level, :title, :goal, :project)
@@ -16,6 +18,17 @@ module Brain
         if (code = ::Codes.parse(code)) && (record = record_of(code))
           node_of(record)
         end
+      end
+
+      # The nodes of many codes, each under the code as it was asked for (any form), in one query per level, however
+      # many codes: what a page that names the goal of every row reads. A code no node holds is left out.
+      def nodes(codes)
+        asked = Array(codes).compact_blank.uniq.index_with { ::Codes.parse(it) }.compact
+        found = asked.values.uniq.group_by { model_of(it) }.except(nil)
+          .flat_map { |model, level_codes| model.eager_load(PARENTS.fetch(model.name)).where(code: level_codes).to_a }
+          .to_h { [ it.code, node_of(it) ] }
+
+        asked.transform_values { found[it] }.compact
       end
 
       # Adds a node at `level` under its parent (nothing for a goal, a goal for a project, a project for a deliverable),
@@ -33,10 +46,14 @@ module Brain
 
       private
         def record_of(code)
+          model_of(code)&.find_by(code:)
+        end
+
+        def model_of(code)
           case ::Codes.split(code).first
-          when "GOAL" then ::Goal.find_by(code:)
-          when "PROJ" then ::Project.find_by(code:)
-          when ::Codes::DELIVERABLE_SEQUENCE then ::Deliverable.find_by(code:)
+          when "GOAL" then ::Goal
+          when "PROJ" then ::Project
+          when ::Codes::DELIVERABLE_SEQUENCE then ::Deliverable
           end
         end
 

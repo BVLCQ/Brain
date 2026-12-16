@@ -1,0 +1,56 @@
+<%# Áreas, the owner's pick B of `areas` ("Um cartão por área"): each area with its numbers (active processes while
+    `processes` is on, and opportunities), each opening what it counts, and their names. Areas have one editor,
+    Configurações › Perfil › Áreas (O-01), which the button opens; nothing is edited here. %>
+<% cards = areas.cards %>
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <p class="min-w-60 flex-1 text-sm text-muted"><%= t("opportunities.areas.note") %></p>
+  <%= link_to t("opportunities.areas.edit"), Opportunities::AreaCards::EDITOR_PATH, class: "btn btn-primary btn-sm", data: { areas_editor: true } %>
+</div>
+<% if cards.any? %>
+  <div class="grid gap-4 md:grid-cols-3" data-area-cards>
+    <% cards.each do |card| %>
+      <section class="card card-border bg-base-100" aria-labelledby="area-<%= card.slug %>-title" data-area-card="<%= card.slug %>">
+        <div class="card-body gap-3">
+          <h2 id="area-<%= card.slug %>-title" class="text-lg font-semibold"><%= card.name %></h2>
+          <div class="stats stats-horizontal border border-base-300">
+            <% if areas.processes_on? %>
+              <%= link_to Opportunities::PortfolioPage::PROCESSES_PATH, class: "stat p-2 hover:bg-base-200", data: { area_count: "processes" } do %>
+                <span class="stat-title"><%= t("opportunities.areas.processes") %></span>
+                <span class="stat-value text-2xl"><%= card.processes.size %></span>
+              <% end %>
+            <% end %>
+            <%= link_to "#{Opportunities::Overview::BOARD}&area=#{card.slug}", class: "stat p-2 hover:bg-base-200", data: { area_count: "opportunities" } do %>
+              <span class="stat-title"><%= t("opportunities.areas.opportunities") %></span>
+              <span class="stat-value text-2xl"><%= card.opportunities.size %></span>
+            <% end %>
+          </div>
+          <% if areas.processes_on? %>
+            <p class="text-sm" data-area-processes>
+              <% if card.processes.any? %>
+                <%= safe_join(card.processes.map { link_to it["title"], "#{Opportunities::PortfolioPage::PROCESSES_PATH}/#{it["code"]}", class: "link link-hover" }, " · ") %>
+              <% else %>
+                <span class="text-muted"><%= t("opportunities.areas.no_processes") %></span>
+              <% end %>
+            </p>
+          <% end %>
+          <div class="flex flex-wrap gap-1" data-area-opportunities>
+            <% if card.opportunities.any? %>
+              <% card.opportunities.each do |opportunity| %>
+                <%= render "opportunities/pages/code", code: opportunity.code, title: opportunity.title %>
+              <% end %>
+            <% else %>
+              <span class="text-sm text-muted"><%= t("opportunities.areas.no_opportunities") %></span>
+            <% end %>
+          </div>
+        </div>
+      </section>
+    <% end %>
+  </div>
+<% else %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="areas-empty-title" data-areas-empty>
+    <div class="card-body gap-2">
+      <h2 id="areas-empty-title" class="text-lg font-semibold"><%= t("opportunities.areas.empty.title") %></h2>
+      <p><%= t("opportunities.areas.empty.text") %></p>
+    </div>
+  </section>
+<% end %>

@@ -1,0 +1,86 @@
+<%# A process's fields: where it sits, who runs it, how often and for how long, the hours a month that makes (the
+    formula shown), its maturity, and what the owner noted about it. %>
+<dl class="grid gap-3 text-sm sm:grid-cols-2" data-process-fields>
+  <div>
+    <dt class="text-xs text-muted"><%= t("processes.page.fields.area") %></dt>
+    <dd><%= page.area_name %></dd>
+  </div>
+  <div>
+    <dt class="text-xs text-muted"><%= t("processes.page.fields.owner") %></dt>
+    <dd>
+      <% if page.process.owner_slug %>
+        <%= link_to page.owner, "/pessoas/#{page.process.owner_slug}", class: "link link-hover" %>
+      <% else %>
+        <span class="text-muted"><%= t("processes.page.nobody") %></span>
+      <% end %>
+    </dd>
+  </div>
+  <div>
+    <dt class="text-xs text-muted"><%= t("processes.page.fields.recurrence") %></dt>
+    <dd>
+      <%= page.recurrence ? t(page.recurrence, scope: "processes.page.recurrences") : t("processes.page.none") %>
+      <% if page.duration_minutes %> · <%= t("processes.page.duration", minutes: page.duration_minutes) %><% end %>
+    </dd>
+  </div>
+  <div>
+    <dt class="text-xs text-muted"><%= t("processes.page.fields.executors") %></dt>
+    <dd data-executors>
+      <% if page.process.executor_slugs.any? %>
+        <%= safe_join(page.process.executor_slugs.zip(page.executors).map { |slug, name| link_to name, "/pessoas/#{slug}", class: "link link-hover" }, ", ") %>
+      <% else %>
+        <span class="text-muted"><%= t("processes.page.nobody") %></span>
+      <% end %>
+    </dd>
+  </div>
+  <div class="sm:col-span-2">
+    <dt class="text-xs text-muted"><%= t("processes.page.fields.hours") %></dt>
+    <dd data-hours>
+      <% if page.hours_per_month %>
+        <b><%= t("processes.page.hours", hours: Processes::Format.hours(page.hours_per_month)) %></b>
+        <span class="block text-xs text-muted">
+          <%= t("processes.page.formula", runs: Processes::Format.hours(page.runs_per_month), minutes: page.duration_minutes,
+            executors: t("processes.page.executors", count: page.executor_count), hours: Processes::Format.hours(page.hours_per_month)) %>
+        </span>
+      <% else %>
+        <span class="text-muted"><%= t("processes.page.formula_missing") %></span>
+      <% end %>
+    </dd>
+  </div>
+  <div>
+    <dt class="text-xs text-muted"><%= t("processes.page.fields.maturity") %></dt>
+    <dd>
+      <% if page.maturity %>
+        <span class="inline-flex items-center gap-1">
+          <progress class="progress w-12" value="<%= page.maturity %>" max="5" aria-hidden="true"></progress>
+          <span class="text-xs"><%= t("processes.page.maturity", maturity: page.maturity) %></span>
+        </span>
+      <% else %>
+        <span class="text-muted"><%= t("processes.page.none") %></span>
+      <% end %>
+    </dd>
+  </div>
+  <% if page.tools.any? %>
+    <div>
+      <dt class="text-xs text-muted"><%= t("processes.page.fields.tools") %></dt>
+      <dd><%= page.tools.join(", ") %></dd>
+    </div>
+  <% end %>
+  <% if page.io.present? %>
+    <div class="sm:col-span-2">
+      <dt class="text-xs text-muted"><%= t("processes.page.fields.io") %></dt>
+      <dd><%= page.io %></dd>
+    </div>
+  <% end %>
+  <% if page.pains.any? %>
+    <div class="sm:col-span-2">
+      <dt class="text-xs text-muted"><%= t("processes.page.fields.pains") %></dt>
+      <dd><ul class="list-inside list-disc"><% page.pains.each do |pain| %><li><%= pain %></li><% end %></ul></dd>
+    </div>
+  <% end %>
+  <% if page.notes.any? %>
+    <div class="sm:col-span-2">
+      <dt class="text-xs text-muted"><%= t("processes.page.fields.notes") %></dt>
+      <dd><ul class="list-inside list-disc"><% page.notes.each do |note| %><li><%= note %></li><% end %></ul></dd>
+    </div>
+  <% end %>
+</dl>

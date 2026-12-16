@@ -1,0 +1,72 @@
+<%# A process's page (spec/04 §4 › Record pages): every field, where it came from and its history from the events.
+    Editing and retiring are P3-11's. %>
+<% process = page.process %>
+<nav class="breadcrumbs mb-1 py-0 text-sm" aria-label="<%= t("processes.page.breadcrumb") %>">
+  <ul>
+    <li><%= page.portfolio_on? ? link_to(t("processes.page.title"), "/portfolio") : t("processes.page.title") %></li>
+    <li><%= link_to t("processes.page.tabs.processos"), Processes::ProcessesPage::PATH %></li>
+    <li><span aria-current="page"><%= process.code %></span></li>
+  </ul>
+</nav>
+<div class="mb-4" data-process-page="<%= process.code %>">
+  <h2 class="text-lg font-semibold"><%= process.code %> · <%= process.title %></h2>
+  <p class="text-sm text-muted">
+    <%= t(process.status, scope: "processes.page.statuses") %> · <%= page.area_name %>
+    <% if process.hours_per_month %> · <%= t("processes.page.hours", hours: Processes::Format.hours(process.hours_per_month)) %><% end %>
+  </p>
+  <% if process.retired_reason.present? %>
+    <p class="text-sm" data-retired><%= t("processes.page.retired", reason: process.retired_reason) %></p>
+  <% end %>
+</div>
+
+<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+  <div class="flex flex-col gap-4">
+    <section class="card card-border bg-base-100" aria-labelledby="process-sheet-title" data-sheet>
+      <div class="card-body gap-3">
+        <h3 id="process-sheet-title" class="text-lg font-semibold"><%= t("processes.page.sheet") %></h3>
+        <%= render "processes/pages/fields", page: %>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100" aria-labelledby="process-history-title" data-history>
+      <div class="card-body gap-3">
+        <h3 id="process-history-title" class="text-lg font-semibold"><%= t("processes.page.history") %></h3>
+        <% if (history = page.history).any? %>
+          <ol class="flex flex-col">
+            <% history.each do |entry| %>
+              <li class="flex flex-col gap-0.5 border-t border-line-soft py-2 first:border-t-0" data-history-entry="<%= entry.verb %>">
+                <span class="text-xs text-muted"><%= entry.on.strftime("%d/%m/%Y") %></span>
+                <span class="text-sm">
+                  <span class="font-semibold"><%= t(entry.who, scope: "processes.page.who", default: entry.who) %></span>
+                  <%= t(entry.verb, scope: "processes.page.history_actions", default: :other) %>
+                  <% if entry.detail %><span>· <%= entry.detail %></span><% end %>
+                  <% if entry.prov.present? %><span class="badge badge-sm badge-ghost font-mono">[<%= entry.prov %>]</span><% end %>
+                </span>
+              </li>
+            <% end %>
+          </ol>
+        <% else %>
+          <p class="text-sm text-muted"><%= t("processes.page.no_history") %></p>
+        <% end %>
+      </div>
+    </section>
+  </div>
+
+  <section class="card card-border bg-base-100" aria-labelledby="process-origin-title" data-origin>
+    <div class="card-body gap-2">
+      <h3 id="process-origin-title" class="text-lg font-semibold"><%= t("processes.page.origin") %></h3>
+      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+        <dt class="text-muted"><%= t("processes.page.prov") %></dt>
+        <dd><span class="badge badge-sm badge-ghost font-mono">[<%= process.prov %>]</span></dd>
+        <dt class="text-muted"><%= t("processes.page.source") %></dt>
+        <dd>
+          <% if process.source.to_s.start_with?("SRC-") %>
+            <%= link_to process.source, "/documentos/#{process.source}", class: "b-code" %>
+          <% else %>
+            <%= process.source.presence || t("processes.page.none") %>
+          <% end %>
+        </dd>
+      </dl>
+    </div>
+  </section>
+</div>

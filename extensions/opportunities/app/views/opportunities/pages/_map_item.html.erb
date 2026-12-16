@@ -1,0 +1,9 @@
+<%= link_to "/portfolio/#{item.id}", class: "flex flex-wrap items-center gap-1 rounded-field border border-base-300 bg-base-100 px-2 py-1 hover:bg-base-200",
+  data: { map_opportunity: item.id } do %>
+  <span class="font-mono text-xs"><%= item.id %></span>
+  <span class="text-sm"><%= item.title %></span>
+  <%= render "opportunities/pages/stage_badge", status: item.status %>
+  <% if item.goal %>
+    <span class="text-xs text-muted" title="<%= item.goal_title %>"><%= t("opportunities.map.goal", goal: item.goal) %></span>
+  <% end %>
+<% end %>

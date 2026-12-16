@@ -1,0 +1,10 @@
+<%# Portfólio › Processos (spec/04 §4, P2-13), inside the Core's page header: a process's own page at
+    /portfolio/processos/PROC-…, or the bars of where the time goes beside the chosen process. Read-only until P3-11. %>
+<% if page.is_a?(Processes::Process::Page) %>
+  <%= render "processes/pages/process", page: %>
+<% else %>
+  <%= render "processes/pages/tabs", tabs: page.tabs %>
+  <div data-portfolio-tab="processos">
+    <%= render "processes/pages/bars", page:, selected: page.selected(params[:proc]) %>
+  </div>
+<% end %>

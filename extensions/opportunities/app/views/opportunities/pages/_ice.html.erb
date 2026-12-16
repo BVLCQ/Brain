@@ -1,0 +1,30 @@
+<%# An opportunity's ICE: its three scores, each with its rubric level, the product out of 125 and its quadrant; a
+    suggested ICE in pink with the agent's reason until the owner confirms it (U15). %>
+<% opportunity = page.opportunity %>
+<div class="flex flex-col gap-3" data-ice-block="<%= opportunity.ice_suggested && opportunity.score ? "suggested" : (opportunity.score ? "confirmed" : "none") %>">
+  <% if opportunity.score %>
+    <div class="grid grid-cols-3 gap-2">
+      <% page.axes.each do |axis| %>
+        <div class="rounded-box border border-base-300 p-2">
+          <p class="text-xs text-muted"><%= axis.name %></p>
+          <p class="<%= class_names("text-2xl font-bold", "text-sug-score": opportunity.ice_suggested) %>"><%= axis.score %></p>
+          <p class="text-xs text-muted"><%= axis.label %></p>
+        </div>
+      <% end %>
+    </div>
+    <p class="text-sm">
+      <%= t("opportunities.ice.total", score: opportunity.score) %>
+      <% if (quadrant = page.quadrant) %> · <%= t("opportunities.ice.quadrant", quadrant: t(quadrant, scope: "opportunities.matrix.quadrants")) %><% end %>
+    </p>
+    <% if opportunity.ice_suggested %>
+      <div class="alert alert-soft py-2 text-sm" data-ice-suggested>
+        <span>
+          <span class="font-semibold text-sug-score"><%= t("opportunities.ice.suggested_by") %></span>
+          <% if opportunity.ice_reason.present? %> · <%= t("opportunities.ice.reason", reason: opportunity.ice_reason) %><% end %>
+        </span>
+      </div>
+    <% end %>
+  <% else %>
+    <p class="text-muted"><%= t("opportunities.ice.waiting") %></p>
+  <% end %>
+</div>

@@ -19,6 +19,14 @@ module Opportunities
         irreversible: "opportunities.irreversible.promote"
       ext.command "opportunities.rubric", summary: "opportunities.commands.rubric", kind: "read"
 
+      # Portfólio (spec/04 §4, P2-13): area 5 of the sidebar, its tabs at `/portfolio?aba=`, an opportunity at
+      # `/portfolio/OPP-0012`, and the opportunities a goal aims at as a tab of the goal's page.
+      ext.nav_item :portfolio, label: "opportunities.portfolio.title", path: "/portfolio", section: "main"
+      ext.page :portfolio, path: "/portfolio", title: "opportunities.portfolio.title", template: "opportunities/pages/portfolio",
+        with: "Opportunities::PortfolioPage"
+      ext.record_tab :portfolio, on: "GOAL", label: "opportunities.goal_tab.label", template: "opportunities/tabs/goal",
+        with: "Opportunities::GoalTab"
+
       ext.import_entry :opportunities, to: "Opportunities::Importer",
         types: %w[ opportunity.added opportunity.updated opportunity.status opportunity.scored opportunity.evidence opportunity.promoted ]
     end

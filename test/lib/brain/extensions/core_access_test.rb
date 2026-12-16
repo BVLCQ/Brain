@@ -4,7 +4,7 @@ require "test_helper"
 # on, another extension's record as its exports show it, areas and people by any name, and the planning tree, which it
 # grows only behind the Core's structural gate (P1-14).
 class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include TaskTestHelper, QueryCounting
 
   test "says whether an extension is on" do
     assert_not Brain::Extensions.on?("processes")
@@ -54,6 +54,14 @@ class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::NotFound) { Brain::Extensions::Areas.resolve("confeitaria") }
   end
 
+  test "names people by their slugs in one query, leaving out a slug no one holds" do
+    names = nil
+    assert_equal 1, queries_in { names = Brain::Extensions::People.names([ "marina-demo", "voce", "marina-demo", "ninguem-demo", nil ]) }
+
+    assert_equal({ "marina-demo" => people(:marina_demo).name, "voce" => people(:voce).name }, names)
+    assert_equal 0, queries_in { assert_equal({}, Brain::Extensions::People.names([])) }
+  end
+
   test "reads a node of the plan by any form of its code" do
     node = Brain::Extensions::Planning.node("P91.3")
 
@@ -62,6 +70,17 @@ class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
     assert_equal "project", Brain::Extensions::Planning.node("PROJ-92").level
     assert_nil Brain::Extensions::Planning.node("GOAL-404")
     assert_nil Brain::Extensions::Planning.node("TASK-0901")
+  end
+
+  test "reads many nodes of the plan in one query per level, each under the code as it was asked for" do
+    nodes = nil
+    assert_equal 3, queries_in { nodes = Brain::Extensions::Planning.nodes([ "G91", "GOAL-92", "PROJ-92", "P91.3", "GOAL-404", "TASK-0901", nil, "" ]) }
+
+    assert_equal [ "G91", "GOAL-92", "PROJ-92", "P91.3" ], nodes.keys
+    assert_equal [ "GOAL-91", "goal" ], nodes["G91"].to_h.values_at(:code, :level)
+    assert_equal [ "PROJ-91.3", "deliverable", "GOAL-91", "PROJ-91" ], nodes["P91.3"].to_h.values_at(:code, :level, :goal, :project)
+    assert_equal Brain::Extensions::Planning.node("PROJ-92"), nodes["PROJ-92"]
+    assert_equal 0, queries_in { assert_equal({}, Brain::Extensions::Planning.nodes([])) }
   end
 
   test "adds a deliverable behind the gate, with its plan change" do

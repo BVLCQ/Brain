@@ -1,0 +1,4 @@
+<%# A stage as a badge: done in green, set aside in amber, running in blue, the rest plain. %>
+<% tone = { "entregue" => "badge-soft badge-success", "em-espera" => "badge-soft badge-warning", "em-andamento" => "badge-soft badge-info",
+  "piloto" => "badge-soft badge-info", "validando" => "badge-soft badge-info" }.fetch(status, "badge-ghost") %>
+<span class="badge badge-sm <%= tone %>" data-stage-badge="<%= status %>"><%= t(status, scope: "opportunities.stages") %></span>

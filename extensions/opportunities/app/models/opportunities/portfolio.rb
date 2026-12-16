@@ -33,6 +33,16 @@ module Opportunities
       opportunities.group_by { it.goal_code.to_s }.transform_values { it.map(&:code) }
     end
 
+    # By the process each would improve; those with none under "". The link is kept while `processes` is off.
+    def by_process
+      opportunities.group_by { it.process_code.to_s }.transform_values { it.map(&:code) }
+    end
+
+    # The hours a month each area's opportunities would save, as declared, the dropped left out (as in `overview`).
+    def gain_hours_by_area
+      opportunities.reject { it.status == "descartada" }.group_by(&:area_slug).transform_values { it.sum(0.0) { it.hours_saved || 0.0 } }
+    end
+
     # The open opportunities with an ICE score, the highest first.
     def ranking
       opportunities.select { it.score && Opportunity::CLOSED.exclude?(it.status) }.sort_by { [ -it.score, it.code ] }.map(&:code)

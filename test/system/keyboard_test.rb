@@ -416,3 +416,29 @@ class KeyboardWithExtensionTest < KeyboardTest
     assert_equal "/fornadas", current_path
   end
 end
+
+# The five tests again with Portfólio's extensions on (P2-13): its tabs and both record pages join the sweep, and its
+# number key 5 opens it.
+class KeyboardWithPortfolioTest < KeyboardTest
+  include TaskTestHelper
+
+  PAGES = [ *KeyboardTest::PAGES, "/portfolio", "/portfolio?aba=oportunidades", "/portfolio?aba=matriz", "/portfolio?aba=mapa",
+    "/portfolio?aba=areas", "/portfolio/OPP-0092", "/portfolio/processos", "/portfolio/processos/PROC-0091", "/planejamento/GOAL-91?aba=portfolio" ].freeze
+
+  setup do
+    acting_as(:owner) do
+      extensions(:processes).turn_on
+      extensions(:opportunities).turn_on
+    end
+    visit "/"
+    assert_selector "nav a[href='/portfolio'] [data-nav-number]", text: "5"
+    focus_page
+  end
+
+  test "opens Portfólio with its number key" do
+    press "5"
+
+    assert_selector "h1", text: "Portfólio"
+    assert_equal "/portfolio", current_path
+  end
+end

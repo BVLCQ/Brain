@@ -8,7 +8,9 @@ module Opportunities
     OpportunityNode = Data.define(:id, :title, :status, :process, :goal, :goal_title)
 
     def areas
-      opportunities = Opportunity.order(:code).to_a.group_by(&:area_slug)
+      all = Opportunity.order(:code).to_a
+      @goals = Brain::Extensions::Planning.nodes(all.map(&:goal_code))
+      opportunities = all.group_by(&:area_slug)
       processes = processes_on? ? Brain::Extensions.records(Portfolio::PROCESSES).select { it["status"] == "ativo" }.group_by { it["area_slug"] } : {}
 
       Brain::Extensions::Areas.all.map do |area|
@@ -28,8 +30,9 @@ module Opportunities
           opportunities: opportunities.select { it.process_code == process["code"] }.map(&:code))
       end
 
+      # The goals are read together, however many opportunities aim at them.
       def item_of(opportunity)
-        goal = opportunity.goal_code && Brain::Extensions::Planning.node(opportunity.goal_code)
+        goal = @goals[opportunity.goal_code]
 
         OpportunityNode.new(id: opportunity.code, title: opportunity.title, status: opportunity.status, process: (opportunity.process_code if processes_on?),
           goal: goal&.code, goal_title: goal&.title)

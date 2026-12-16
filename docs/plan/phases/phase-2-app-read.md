@@ -191,9 +191,9 @@ and `pergunta` L, "Painel do Claude Code"):
   phone with axe in both themes; both pages join the keyboard tests.
 - [ ] Left to later tasks: every write (P3-09: Novo objetivo, Novo projeto, Marcar feito, Ligar a tarefa, Concluir,
   Nova tarefa, Editar, declaring progress); the agent's structural proposals in the page's footer (they stay in
-  Revisão, E-09) and "Do Portfólio" (the `opportunities` extension, P2-12/P2-13); exporting the goal (P6-04); the
-  project's own page (`projeto` on the board; its code opens the branch until then); j/k and ←/→ over the columns
-  (`navigable_list`); the JSON face of both pages (B-12); live updates (P2-14).
+  Revisão, E-09); exporting the goal (P6-04); the project's own page (`projeto` on the board; its code opens the
+  branch until then); j/k and ←/→ over the columns (`navigable_list`); the JSON face of both pages (B-12); live
+  updates (P2-14). "Do Portfólio" came with P2-13, as a tab of the goal's page, the one point the Core offers there.
 
 **P2-09 checklist** (the rulings are E-16, E-17 and O-08, with P-05's amendment of ADR-0006; the owner's picks are
 `documentos` B and `leitor` C):
@@ -328,4 +328,63 @@ Conforme os filtros acima forem sendo aplicados, as opções vão surgindo."):
 - [ ] Left to later tasks: the Atalhos editor and where the owner's keys are stored (P3-13; until then no key is the
   owner's); the "Ligar" page an off extension's exact code opens, and the note of its Revisão items (P3-14, O-05,
   O-06); the wizard that shows the steps (P8-04); ⌘↵ running an action (P3); the extensions that register these
-  points (P2-13 Portfólio, P6-02 Foco da semana, P7 reports); the full route sweep in both themes (P2-15).
+  points (P6-02 Foco da semana, P7 reports; P2-13 registered Portfólio's); the full route sweep in both themes (P2-15).
+
+**P2-13 checklist** (the rulings are K-02, U15 and O-01; the owner's picks are `portfolio` A, `oportunidades` A,
+`oportunidade` A, `matriz` D, `processos` C, `mapa` A and `areas` B):
+
+- [x] The `opportunities` extension registers Portfólio through the public API (spec/11 §3): its nav item `portfolio`
+  in the numbered areas, so it takes 5 (O-09), and its page at `/portfolio`, whose tabs open at `?aba=` (Visão geral,
+  Oportunidades, Matriz, Mapa, Áreas), with an opportunity at `/portfolio/OPP-…` in any form of its code. The
+  `processes` extension registers its own page under it, `/portfolio/processos`, with a process at
+  `/portfolio/processos/PROC-…`; `ExtensionPage.find` now takes the longest root that holds an address, whatever order
+  the extensions registered in. Processos is listed among the tabs only while `processes` is on, and Portfólio's other
+  tabs on Processos' page only while `opportunities` is on.
+- [x] Visão geral (pick A, `Opportunities::Overview`): the numbers `Portfolio#overview` counts (opportunities,
+  prioritized, hours to gain; with `processes` on, the active processes and their hours a month), each opening what it
+  counts; the funnel in stage order, each stage opening the board with its column marked and scrolled to, em-espera and
+  descartada below it; beside it the cuts by process (while `processes` is on), by area (with the hours to gain) and by
+  goal, with those aiming at none.
+- [x] Oportunidades (pick A, `Opportunities::Board`): the seven stages side by side, scrolling sideways when they do
+  not fit, each card with its area, its ICE and the process it would improve (while `processes` is on); em-espera and
+  descartada in a row below, each with the reason of its last move there, read from its events; `?area=` filters by
+  an area and `?etapa=` marks a stage.
+- [x] Matriz (pick D, `Opportunities::Matrix#rows`, `#unscored`, `#selected`): the 5 × 5 plane of the open scored
+  opportunities, the corners named by their quadrant; a point opens beside it the opportunity's three scores, each read
+  against the rubric's five levels from its one source (`Opportunity::Rubric`), the chosen level marked. The open
+  ones with no ICE are listed below the plane.
+- [x] Processos (pick C, `Processes::ProcessesPage`): one bar per active process, the most hours a month first, and the
+  chosen one in full beside them (`?proc=`), with the formula of its hours.
+- [x] Mapa (pick A, `Opportunities::Map`): a column per area with its active processes, each holding the opportunities
+  that would improve it, then those with no process, each with its stage and goal. The goals are read together
+  (`Brain::Extensions::Planning.nodes`, one query per level), however many opportunities aim at them, as on Visão
+  geral's cut by goal.
+- [x] Áreas (pick B, `Opportunities::AreaCards`): a card per area with its numbers (active processes while `processes`
+  is on, and opportunities), each opening what it counts, and their names; "Editar em Perfil › Áreas" opens
+  `/configuracoes/perfil?aba=areas`, their one editor (O-01).
+- [x] The record pages: an opportunity (pick A, `Opportunity::Page`) with every field, its process while `processes` is
+  on, its ICE against the rubric with the quadrant, its promotion into the plan, its provenance and source, and its
+  history from the events; a process (`Process::Page`) with every field, its people by name, its hours' formula, its
+  provenance and source, and its history. Both histories read the events the import kept from Brain 2
+  (`v2_opportunity_*`, `v2_process_*`) as Brain's own verbs, an unknown one as "registrou uma mudança", and never show
+  an event's or a field's internal name (B-11); an imported em-espera or descartada gives its reason from Brain 2's
+  `opportunity.status`, on the board's row and the opportunity's page.
+- [x] A suggested ICE shows in pink (`text-sug-score`) on the board, the matrix and the opportunity's page, with the
+  agent's reason, until the owner confirms it (U15).
+- [x] "Do Portfólio", which P2-08 left to this extension, is a tab of the goal's page (`Opportunities::GoalTab`, the
+  `record_tab` point): the opportunities that aim at the goal or were promoted into it.
+- [x] `Brain::Extensions::People.names` gives an extension the names of the people it keeps by slug, in one query, and
+  `Brain::Extensions::Planning.nodes` the nodes of many codes, in one query per level.
+- [x] Tests: the read models of both extensions (`Opportunities::PortfolioPageTest`, `Processes::ProcessesPageTest`,
+  with constant queries), `ExtensionPage.find`'s longest root, an integration test of every tab and record page (one
+  h1, blocks, filters, the pink ICE, Áreas' link, escaping, 404s, each extension off, an agent's token refused, constant
+  queries), a system test on desktop and phone with axe in both themes (key 5, the funnel to the board, an opportunity,
+  the matrix, Processos, Áreas' editor), and `KeyboardWithPortfolioTest`, whose sweep adds every Portfólio page.
+- [ ] Left to later tasks: every write (P3-11: Nova oportunidade, moving a card, Promover, Confirmar ICE and the
+  scores, Editar, Novo processo, maturity, doc links); the documents linked to a process or an opportunity and the
+  Docs count on Áreas (no read of doc links in the public API yet; P3-11's doc link); Pastas no Drive and the
+  opportunity's folder (P6-06, `opportunity_drive`); exporting the map (P6-03); the "Ligar" page an off extension's
+  address opens (P3-14, O-05); j/k over the board and the bars (`navigable_list`); the JSON face of each page (B-12);
+  live updates (P2-14); the portfolio's gaps (areas with no process, a process with no playbook, ideas with no ICE or a
+  suggested one, stale ideas), which need P3-11's playbook links and each record's last activity, with P4-04's
+  `portfolio_overview`, whose output matches Brain 2's.

@@ -1,0 +1,22 @@
+<%# "Do Portfólio" on a goal's page: the opportunities that aim at the goal or were promoted into it, each opening its
+    own page, with its stage and ICE. %>
+<section class="card card-border bg-base-100" aria-labelledby="goal-portfolio-title" data-goal-opportunities="<%= code %>">
+  <div class="card-body gap-3">
+    <h2 id="goal-portfolio-title" class="text-lg font-semibold"><%= t("opportunities.goal_tab.title") %></h2>
+    <% if tab.any? %>
+      <ul class="flex flex-col">
+        <% tab.each do |opportunity| %>
+          <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 first:border-t-0" data-opportunity="<%= opportunity.code %>">
+            <%= render "opportunities/pages/code", code: opportunity.code %>
+            <%= link_to opportunity.title, "/portfolio/#{opportunity.code}", class: "link link-hover min-w-40 flex-1" %>
+            <%= render "opportunities/pages/stage_badge", status: opportunity.status %>
+            <%= render "opportunities/pages/ice_badge", opportunity: %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-muted"><%= t("opportunities.goal_tab.empty") %></p>
+    <% end %>
+    <%= link_to t("opportunities.goal_tab.open"), "/portfolio", class: "link text-sm" %>
+  </div>
+</section>

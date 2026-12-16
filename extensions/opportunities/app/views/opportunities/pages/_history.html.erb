@@ -1,0 +1,23 @@
+<%# An opportunity's history from its events, the newest first: the day, who did what, and on what provenance. %>
+<section class="card card-border bg-base-100" aria-labelledby="record-history-title" data-history>
+  <div class="card-body gap-3">
+    <h3 id="record-history-title" class="text-lg font-semibold"><%= t("opportunities.page.history") %></h3>
+    <% if history.any? %>
+      <ol class="flex flex-col">
+        <% history.each do |entry| %>
+          <li class="flex flex-col gap-0.5 border-t border-line-soft py-2 first:border-t-0" data-history-entry="<%= entry.verb %>">
+            <span class="text-xs text-muted"><%= entry.on.strftime("%d/%m/%Y") %></span>
+            <span class="text-sm">
+              <span class="font-semibold"><%= t(entry.who, scope: "opportunities.page.who", default: entry.who) %></span>
+              <%= t(entry.verb, scope: "opportunities.page.history_actions", default: :other) %>
+              <% if entry.detail %><span>· <%= entry.detail %></span><% end %>
+              <% if entry.prov.present? %><span class="badge badge-sm badge-ghost font-mono">[<%= entry.prov %>]</span><% end %>
+            </span>
+          </li>
+        <% end %>
+      </ol>
+    <% else %>
+      <p class="text-sm text-muted"><%= t("opportunities.page.no_history") %></p>
+    <% end %>
+  </div>
+</section>

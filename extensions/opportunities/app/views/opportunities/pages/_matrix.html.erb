@@ -1,0 +1,95 @@
+<%# Matriz, the owner's pick D of `matriz` ("Plano e ajuste lado a lado"): the 5 × 5 plane of impact × ease, each open
+    scored opportunity a point (pink while its ICE is suggested, U15), and beside it the chosen point's three scores,
+    each read against the rubric's levels, from its one source. Changing a score is P3-11's. %>
+<% if matrix.any? %>
+  <% selected = matrix.selected %>
+  <% tints = { "quick_win" => "bg-success/10", "bet" => "bg-info/10", "later" => "bg-base-200", "avoid" => "bg-error/5" } %>
+  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]" data-matrix>
+    <section class="card card-border min-w-0 bg-base-100" aria-labelledby="matrix-title">
+      <div class="card-body gap-3">
+        <h2 id="matrix-title" class="text-lg font-semibold"><%= t("opportunities.matrix.title") %></h2>
+        <%# relative: the cells' screen-reader labels are positioned, and stay inside the scrolling plane. %>
+        <div class="relative overflow-x-auto">
+          <div class="min-w-[30rem]" role="group" aria-label="<%= t("opportunities.matrix.plane") %>">
+            <div class="grid grid-cols-[1.25rem_repeat(5,minmax(0,1fr))] gap-1">
+              <% rows = matrix.rows %>
+              <% rows.each do |row| %>
+                <div class="flex items-center justify-center text-xs text-muted" aria-hidden="true"><%= row.first.impact %></div>
+                <% row.each do |cell| %>
+                  <div class="<%= class_names("flex min-h-14 flex-col gap-1 rounded-field p-1", tints.fetch(cell.quadrant)) %>"
+                    data-cell="<%= cell.impact %>-<%= cell.ease %>" data-quadrant="<%= cell.quadrant %>">
+                    <% if cell.corner %>
+                      <span class="text-2xs uppercase tracking-wider"><%= t(cell.corner, scope: "opportunities.matrix.quadrants") %></span>
+                    <% end %>
+                    <% if cell.opportunities.any? %>
+                      <span class="sr-only"><%= t("opportunities.matrix.cell", impact: cell.impact, ease: cell.ease) %></span>
+                      <div class="flex flex-wrap gap-1">
+                        <% cell.opportunities.each do |opportunity| %>
+                          <% chosen = opportunity == selected %>
+                          <%= link_to opportunity.code, "/portfolio?aba=matriz&sel=#{opportunity.code}",
+                            class: class_names("badge badge-sm font-mono", opportunity.ice_suggested ? "badge-outline text-sug-score bg-base-100" : "badge-neutral", "ring-2 ring-primary": chosen),
+                            title: "#{opportunity.title} · #{t("opportunities.ice.score", impact: opportunity.impact, confidence: opportunity.confidence, ease: opportunity.ease, score: opportunity.score)}",
+                            aria: { current: ("true" if chosen) }, data: { point: opportunity.code, ice: opportunity.ice_suggested ? "suggested" : "confirmed" } %>
+                        <% end %>
+                      </div>
+                    <% end %>
+                  </div>
+                <% end %>
+              <% end %>
+              <div></div>
+              <% rows.first.each do |cell| %>
+                <div class="text-center text-xs text-muted" aria-hidden="true"><%= cell.ease %></div>
+              <% end %>
+            </div>
+            <div class="mt-1 flex justify-between text-xs text-muted" aria-hidden="true">
+              <span><%= t("opportunities.matrix.impact_axis") %></span>
+              <span><%= t("opportunities.matrix.ease_axis") %></span>
+            </div>
+          </div>
+        </div>
+        <% if matrix.unscored.any? %>
+          <p class="flex flex-wrap items-center gap-1 text-sm text-muted" data-unscored>
+            <%= t("opportunities.matrix.unscored") %>
+            <% matrix.unscored.each do |opportunity| %>
+              <%= link_to opportunity.code, "/portfolio?aba=matriz&sel=#{opportunity.code}",
+                class: class_names("badge badge-sm badge-ghost font-mono", "ring-2 ring-primary": opportunity == selected),
+                title: opportunity.title, aria: { current: ("true" if opportunity == selected) }, data: { point: opportunity.code } %>
+            <% end %>
+          </p>
+        <% end %>
+        <p class="text-xs text-muted"><%= t("opportunities.matrix.hint") %></p>
+      </div>
+    </section>
+
+    <section class="card card-border min-w-0 bg-base-100" aria-labelledby="matrix-notes-title" data-matrix-notes="<%= selected.code %>">
+      <div class="card-body gap-3">
+        <h2 id="matrix-notes-title" class="text-lg font-semibold"><%= t("opportunities.matrix.notes") %></h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <%= render "opportunities/pages/code", code: selected.code %>
+          <%= link_to selected.title, "/portfolio/#{selected.code}", class: "link link-hover font-semibold" %>
+        </div>
+        <% if selected.problem.present? %>
+          <p class="text-sm text-muted"><%= selected.problem %></p>
+        <% end %>
+        <%= render "opportunities/pages/ice", page: Opportunities::Opportunity::Page.new(selected) %>
+
+        <h3 class="text-sm font-semibold"><%= t("opportunities.matrix.rubric") %></h3>
+        <% Opportunities::Opportunity::Rubric::AXES.each do |name| %>
+          <% axis = Opportunities::Opportunity::Rubric.axis(name) %>
+          <% score = selected.public_send(name) %>
+          <div class="flex flex-col gap-1" data-rubric-axis="<%= name %>">
+            <p class="text-xs text-muted"><%= t("opportunities.matrix.formula", name: axis[:name], question: axis[:question]) %></p>
+            <ol class="flex flex-col rounded-box border border-base-300">
+              <% axis[:levels].each do |level| %>
+                <%= tag.li level[:label], class: class_names("border-t border-line-soft px-2 py-1 text-sm first:border-t-0", "bg-base-200 font-semibold": level[:n] == score),
+                  aria: { current: ("true" if level[:n] == score) }, data: { level: level[:n], chosen: level[:n] == score } %>
+              <% end %>
+            </ol>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+<% else %>
+  <%= render "opportunities/pages/empty" %>
+<% end %>

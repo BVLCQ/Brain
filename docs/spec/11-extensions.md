@@ -120,7 +120,7 @@ extension's record by its code, as the frozen fields its manifest exports, or no
 while it is off), `Brain::Extensions.minutes` (a duration as people type it), `Brain::Extensions.code` (a code in its
 current form, from any accepted form, legacy ones included), `Brain::Extensions::Areas` (slugs from
 any name the Core resolves, and `all`, each area's slug and name) and `Brain::Extensions::People` (slugs from any name
-the Core resolves) and `Brain::Extensions::Planning` (a node by its code, and adding one behind
+the Core resolves, and `names`, each slug's name, in one query) and `Brain::Extensions::Planning` (a node by its code, `nodes`, many at once in one query per level, and adding one behind
 the structural gate, each level with its `PlanChange`). `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)). A record type's refusals and owner gates are worded from its
 extension's own locale scope (`opportunities.refusals`). Each registration keeps the
@@ -145,7 +145,7 @@ rules of its point:
 
   | Point | What it takes | Where the Core shows it |
   |---|---|---|
-  | page | `path` (no Core address, no other extension's), `title`, `template`, `with` | in the shell at `path`, and a record at `path/<code>` when `with` answers it (a code it does not know is a 404); a turned-off extension's pages are no page. The route matches the registry in memory without a query, so the owner guard runs first, and the page answers 404 after it while the extension is off |
+  | page | `path` (no Core address, no other extension's), `title`, `template`, `with` | in the shell at `path`, and a record at `path/<code>` when `with` answers it (a code it does not know is a 404); a turned-off extension's pages are no page. A page may sit under another one's path (`/portfolio/processos` under `/portfolio`): the longest path that holds an address serves it, whatever order the extensions registered in. The route matches the registry in memory without a query, so the owner guard runs first, and the page answers 404 after it while the extension is off |
   | record tab | `on` (a Core record page with tabs: `GOAL`), `label`, `template`, `with` | after the record page's own tabs; a Core tab's name is never taken |
   | Início block | `label`, `template`, `with` | Início's right column, after the goals (pick A of `inicio`); a `with` that answers nil, a `with` that fails and a template that fails each leave it out, the failures reported |
   | ⌘K action | `label`, `path` | last in the jump menu's list (pick B of `jump`) |

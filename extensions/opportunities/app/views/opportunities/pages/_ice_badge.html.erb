@@ -1,0 +1,11 @@
+<%# An opportunity's ICE as a badge: the suggested one in pink until the owner confirms it (U15), none said in words. %>
+<% if opportunity.score %>
+  <% score = t("opportunities.ice.score", impact: opportunity.impact, confidence: opportunity.confidence, ease: opportunity.ease, score: opportunity.score) %>
+  <% if opportunity.ice_suggested %>
+    <span class="badge badge-sm badge-outline text-sug-score" title="<%= t("opportunities.ice.suggested_title") %>" data-ice="suggested"><%= t("opportunities.ice.suggested", score:) %></span>
+  <% else %>
+    <span class="badge badge-sm badge-ghost" data-ice="confirmed"><%= score %></span>
+  <% end %>
+<% else %>
+  <span class="badge badge-sm badge-ghost" data-ice="none"><%= t("opportunities.ice.none") %></span>
+<% end %>

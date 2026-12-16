@@ -1,0 +1,60 @@
+<%# Processos, the owner's pick C of `processos` ("Barras de onde o tempo vai"): one bar per active process, the one
+    that takes the most hours a month first, each opening its detail beside them (?proc=). Adding a process and its
+    maturity are P3-11's. %>
+<% if page.processes.any? %>
+  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" data-processes>
+    <section class="card card-border bg-base-100" aria-labelledby="processes-bars-title">
+      <div class="card-body gap-3">
+        <h2 id="processes-bars-title" class="text-lg font-semibold"><%= t("processes.page.where_time_goes") %></h2>
+        <p class="text-sm text-muted" data-processes-total>
+          <%= t("processes.page.total", count: page.processes.size, hours: Processes::Format.hours(page.hours_per_month)) %>
+        </p>
+        <ul class="flex flex-col gap-2">
+          <% max = page.most_hours %>
+          <% page.processes.each do |process| %>
+            <% chosen = selected&.code == process.code %>
+            <li>
+              <%= link_to "#{Processes::ProcessesPage::PATH}?proc=#{process.code}",
+                class: class_names("flex flex-col gap-1 rounded-field p-2 hover:bg-base-200", "bg-base-200": chosen),
+                aria: { current: ("true" if chosen) }, data: { process_bar: process.code } do %>
+                <span class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono text-xs text-muted"><%= process.code %></span>
+                  <span class="flex-1 font-medium"><%= process.title %></span>
+                  <b class="text-sm">
+                    <%= process.hours_per_month ? t("processes.page.hours", hours: Processes::Format.hours(process.hours_per_month)) : t("processes.page.unknown_hours") %>
+                  </b>
+                </span>
+                <progress class="progress progress-primary w-full" value="<%= process.hours_per_month.to_f %>" max="<%= max %>" aria-hidden="true"></progress>
+                <span class="text-xs text-muted">
+                  <%= page.area_names[process.area_slug] || process.area_slug %>
+                  <% if process.owner_slug %> · <%= page.names[process.owner_slug] || process.owner_slug %><% end %>
+                  <% if process.recurrence %> · <%= t(process.recurrence, scope: "processes.page.recurrences") %><% end %>
+                  <% if process.maturity %> · <%= t("processes.page.fields.maturity").downcase %> <%= t("processes.page.maturity", maturity: process.maturity) %><% end %>
+                </span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100" aria-labelledby="processes-detail-title" data-process-detail="<%= selected.code %>">
+      <div class="card-body gap-3">
+        <h2 id="processes-detail-title" class="text-lg font-semibold"><%= t("processes.page.detail") %></h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="badge badge-sm badge-ghost font-mono"><%= selected.code %></span>
+          <span class="font-semibold"><%= selected.title %></span>
+        </div>
+        <%= render "processes/pages/fields", page: selected %>
+        <%= link_to t("processes.page.open", code: selected.code), "#{Processes::ProcessesPage::PATH}/#{selected.code}", class: "link text-sm" %>
+      </div>
+    </section>
+  </div>
+<% else %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="processes-empty-title" data-processes-empty>
+    <div class="card-body gap-2">
+      <h2 id="processes-empty-title" class="text-lg font-semibold"><%= t("processes.page.empty.title") %></h2>
+      <p><%= t("processes.page.empty.text") %></p>
+    </div>
+  </section>
+<% end %>
