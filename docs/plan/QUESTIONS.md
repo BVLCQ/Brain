@@ -22,8 +22,8 @@ the builder decides how. Q-27, Q-29, Q-30 and
 Q-31 are technical, so the builder closed them on the default that P5-02 already built (under "Answered"). Q-28 and
 Q-32 decide what can leave the machine, so they were put to the owner in plain words that day; the owner confirmed
 both (A) on 2026-12-15, in the prototype's "Minhas escolhas" (P-03). Q-33 came up building its banks and sync (P5-03)
-and is technical; work continues on its default. Q-34 (the clickable prototype) was answered the same day. The one
-interpretation still waiting is spec/06 §3, below.
+and is technical; work continues on its default. Q-34 (the clickable prototype) was answered the same day. Nothing
+else is open here now.
 
 ### Q-33 Where does memory sync live? (2026-12-15)
 
@@ -41,14 +41,11 @@ may not name a Core model ([spec/11](../spec/11-extensions.md) §4), and sync mu
 
 ## Interpretations waiting for the owner's nod
 
-These ADRs and spec sections record how the builder read rulings that pulled in different directions. On 2026-12-15
-the four that decide what the owner sees or what Brain does alone went to the owner in plain words, and the owner
-answered in the prototype's "Minhas escolhas" the same day: ADR-0003 "Aceito" (P-04), `keyboard.md` "Aceito" (P-06),
-and ADR-0006 "uma pasta navegável por ano e mês, como no Brain 2" (P-05, the ADR is amended). One is still open:
-
-| Where | Reading | Ruling(s) |
-|---|---|---|
-| [spec/06](../spec/06-doors.md) §3, [spec/07](../spec/07-agents-and-pipeline.md) §5 | Auto-sync no longer removes focus blocks of closed tasks by itself. It lists them, and the owner confirms, because D-10 forbids unattended calendar writes. **The owner answered on 2026-12-15:** "Só fecha os blocos de datas futuras. Nunca os blocos que já passaram." Which blocks is settled: only future ones, and a past block is never touched. Who removes them (Brain alone, which D-10 forbids, or the owner after Brain lists them) was asked back the same day; until then the listing-and-confirm reading holds | D-10, J-01 |
+None. On 2026-12-15 the four readings that decide what the owner sees or what Brain does alone went to the owner in
+plain words, and the owner answered them all that day in the prototype's "Minhas escolhas" and in chat:
+ADR-0003 "Aceito" (P-04); `keyboard.md` "Aceito" (P-06); ADR-0006 "uma pasta navegável por ano e mês, como no
+Brain 2" (P-05, the ADR is amended); and spec/06 §3, "Só fecha os blocos de datas futuras. Nunca os blocos que já
+passaram", then "O Brain tira sozinho" (P-11, an exception to D-10; spec/06 §3 and spec/07 §5 are updated).
 
 ## Readings the builder confirmed
 
