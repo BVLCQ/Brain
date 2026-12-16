@@ -56,6 +56,20 @@
   reason: A display label; the view names the original from its own record, with no second copy of the title.
   keys: { section: decisions, missing: [ source_label ] }
 
+- id: decision-supersede-reason
+  query: Decision::Log
+  brain2: A superseded decision's row names its successor only; the reason sits in the ledger's decision.superseded event.
+  brain3: The row also carries supersede_reason, the reason the decision stopped being in force.
+  reason: Decisões shows why a decision was replaced beside the decision that replaced it (P2-10, the owner's pick C of decisoes); the decision keeps the reason as a column, so the page reads it without the events.
+  keys: { section: decisions, extra: [ supersede_reason ] }
+
+- id: timeline-people
+  query: Timeline#past
+  brain2: A past item names its people only as who, the deciders' names joined, on decisions.
+  brain3: Every past item also carries people, the slugs it names (deciders, the people a meeting cites, the owner and whoever a closed task involves).
+  reason: Linha do tempo filters by person (spec/04 §4; the owner's pick D of linha, P2-10), which needs who each item names, by a key that does not change with a name.
+  keys: { section: timeline.past, extra: [ people ] }
+
 - id: goal-plan-history
   query: Goal::Page
   brain2: The goal's dict has no plan history; the panel filters the whole model's plan_changes.

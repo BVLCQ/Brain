@@ -11,7 +11,7 @@
         <% agenda.each do |item| %>
           <li class="flex items-center gap-2 border-t border-line-soft py-1.5 first:border-t-0" data-agenda-item="<%= item.id %>">
             <span class="w-24 shrink-0 text-xs <%= item.overdue_days.positive? ? "text-error" : "text-muted" %>"><%= home_due(item) %></span>
-            <%= home_code(item.id, item.title) %>
+            <%= record_code(item.id, item.title) %>
             <span class="min-w-0 flex-1 truncate text-sm"><%= item.title %></span>
             <% if item.status == "bloqueada" %>
               <span class="badge badge-soft badge-warning badge-sm text-xs"><%= home_status(item.status) %></span>

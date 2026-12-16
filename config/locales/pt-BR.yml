@@ -23,6 +23,72 @@ pt-BR:
     resolve:
       not_found: "pessoa '%{value}' não encontrada — registre a pessoa primeiro"
       ambiguous: "'%{value}' é ambíguo: %{candidates} — pergunte ao dono"
+    last_unknown: "não consta"
+    due:
+      late:
+        one: "venceu há 1 dia"
+        other: "venceu há %{count} dias"
+      "on": "vence %{day}"
+      none: "sem prazo"
+    where:
+      owes_me:
+        one: "Te deve 1 (%{items})."
+        other: "Te deve %{count} (%{items})."
+      owes_nothing: "Não te deve nada."
+      i_owe:
+        one: "Você deve 1."
+        other: "Você deve %{count}."
+      i_owe_nothing: "Você não deve nada."
+      decisions:
+        one: "1 decisão juntos, a última em %{date}."
+        other: "%{count} decisões juntos, a última em %{date}."
+      last: "Última conversa registrada: %{title}, %{when}."
+    index:
+      title: "Pessoas"
+      purpose: "%{count} pessoas, contando você. O agente usa esta lista para saber de quem cada reunião fala."
+      alone: "Só você por enquanto. O agente usa esta lista para saber de quem cada reunião fala."
+      owes_me: "Te deve:"
+      groups:
+        partners: "Sócios"
+        team: "Equipe"
+        suppliers: "Fornecedores"
+        others: "Outros"
+      empty:
+        title: "Só você por enquanto"
+        text: "O agente cria pessoas quando lê reuniões e documentos. Se alguém aparecer com um nome ambíguo, ele pergunta antes de ligar."
+    show:
+      back: "← Pessoas"
+      profile: "Ficha"
+      relation: "Relação"
+      owner: "dono do Brain"
+      none: "—"
+      last: "Última interação"
+      email: "E-mail"
+      aliases: "Apelidos:"
+      no_aliases: "nenhum"
+      where:
+        title: "Onde estamos com %{name}"
+        from_records: "Montado dos registros."
+      owes_me:
+        title: "Me deve"
+        empty: "Não te deve nada agora."
+      i_owe:
+        title: "Eu devo"
+        empty: "Você não deve nada a esta pessoa."
+      decisions:
+        title: "Decisões juntos"
+        empty: "Nenhuma decisão registrada com esta pessoa."
+        superseded: " (substituída)"
+      projects:
+        title: "Projetos"
+      documents:
+        title: "Documentos recentes"
+        empty: "Nenhum original cita esta pessoa."
+        kinds:
+          reuniao: "reunião"
+          documento: "documento"
+          nota: "nota"
+          conector: "conector"
   areas:
     resolve:
       not_found: "área '%{value}' não cadastrada — cadastre a área primeiro (cadastradas: %{known})"
@@ -326,6 +392,37 @@ pt-BR:
         cites: "uma cita a outra no título"
   decisions:
     superseded_by: "substituída por %{code}"
+    index:
+      title: "Decisões"
+      purpose: "O que foi decidido, por quem e por quê."
+      purpose_count: "O que foi decidido, por quem e por quê. %{decisions} · %{superseded}."
+      count:
+        one: "1 decisão"
+        other: "%{count} decisões"
+      superseded:
+        one: "1 substituída"
+        other: "%{count} substituídas"
+      list: "Decisões, as mais novas primeiro"
+      statuses:
+        ativa: "ativa"
+        substituida: "substituída"
+      fields:
+        when: "Quando"
+        who: "Quem"
+        project: "Projeto"
+        source: "Fonte"
+        context: "Contexto"
+        why: "Por quê"
+        supersedes: "Substitui"
+        superseded_by: "Substituída por"
+      none: "—"
+      you: "você"
+      no_rationale: "Sem motivo registrado."
+      retired: "nenhuma: deixou de valer"
+      reason: "motivo: %{reason}"
+      empty:
+        title: "Nenhuma decisão registrada"
+        text: "As decisões chegam das reuniões que o agente processa e do que você registra."
     refusals:
       deciders_required: "%{action}: informe quem decidiu"
       reason_required: "%{action}: motivo obrigatório"
@@ -336,6 +433,37 @@ pt-BR:
       not_superseded: "%{action}: %{code} não foi substituída"
   wins:
     no_result: "resultado não declarado"
+    index:
+      title: "Conquistas"
+      purpose: "Por semana: resultado e impacto, para a avaliação e o recap. Muitas nascem do fechamento rico do agente."
+      pager: "Semanas"
+      previous: "‹ Anterior"
+      next: "Próxima ›"
+      days: "%{from} a %{to}"
+      this_week: "Esta semana · %{days}"
+      last_week: "Semana passada · %{days}"
+      week_of: "Semana de %{days}"
+      recent: "Últimos 30 dias: %{delivered} · %{closed}"
+      delivered:
+        one: "1 entrega ou entregável feito"
+        other: "%{count} entregas e entregáveis feitos"
+      closed:
+        one: "1 tarefa fechada"
+        other: "%{count} tarefas fechadas"
+      result: "Resultado"
+      impact: "Impacto"
+      evidence: "Evidência:"
+      missing: "—"
+      week_empty: "Nenhuma conquista nesta semana."
+      also:
+        title: "Também nesta semana"
+        deliverables: "Entregáveis feitos"
+        closed: "Tarefas que você fechou"
+        decisions: "Decisões"
+        empty: "Nada mais registrado nesta semana."
+      empty:
+        title: "Nenhuma conquista ainda"
+        text: "Quando o agente fechar uma tarefa com resultado, a conquista aparece aqui."
     weeks:
       label: "semana %{week} · %{from}–%{to}"
     refusals:
@@ -773,11 +901,57 @@ pt-BR:
         loading: "Carregando a atividade"
       toasts:
         dismiss: "Fechar"
+  records:
+    weekdays: [ "dom", "seg", "ter", "qua", "qui", "sex", "sáb" ]
+    relative:
+      today: "hoje"
+      yesterday: "ontem"
+      ago:
+        one: "há 1 dia"
+        other: "há %{count} dias"
+      ahead:
+        one: "em 1 dia"
+        other: "em %{count} dias"
+  timelines:
+    show:
+      title: "Linha do tempo"
+      purpose: "O que aconteceu nos últimos 90 dias, dia a dia."
+      filters: "Filtros"
+      facets:
+        kind: "Tipo"
+        project: "Projeto"
+        person: "Pessoa"
+      all:
+        kind: "Todos"
+        project: "Todos"
+        person: "Todas"
+      kinds:
+        task_closed: "Tarefas fechadas"
+        decision: "Decisões"
+        win: "Entregas"
+        deliverable: "Entregáveis feitos"
+        meeting: "Reuniões"
+        plan: "Mudanças no plano"
+      no_options:
+        kind: "Nenhum tipo com esses filtros"
+        project: "Nenhum projeto nesses eventos"
+        person: "Ninguém nesses eventos"
+      count:
+        one: "1 evento"
+        other: "%{count} eventos"
+      count_filtered:
+        one: "1 evento com esses filtros"
+        other: "%{count} eventos com esses filtros"
+      clear: "Limpar filtros"
+      today: "Hoje · %{day}"
+      yesterday: "Ontem · %{day}"
+      empty:
+        title: "Nenhum evento ainda"
+        text: "Cada coisa que você ou o agente registrar aparece aqui, por dia."
   home:
     show:
       title: "Início"
       purpose: "Hoje, %{day}. O que importa, o que espera você e como estão seus objetivos."
-    weekdays: [ "dom", "seg", "ter", "qua", "qui", "sex", "sáb" ]
     shift_hint:
       text: "Segure Shift para ver os atalhos."
       dismiss: "Entendi"

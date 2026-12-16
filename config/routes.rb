@@ -45,6 +45,13 @@ Rails.application.routes.draw do
     resource :instance, only: :show, path: "instancia", controller: "instance"
   end
 
+  # Pessoas, Decisões, Conquistas and Linha do tempo (spec/04 §4, K-03), read-only until P3-10 adds the writes. A person
+  # opens at their slug; a decision or a win at its code, in any accepted form, on its area's page (Nav.record_path).
+  resources :people, only: %i[ index show ], path: "pessoas", constraints: { id: /[a-z0-9]+(?:-[a-z0-9]+)*/ }
+  resources :decisions, only: %i[ index show ], path: "decisoes", constraints: { id: Codes.pattern("DEC") }
+  resources :wins, only: %i[ index show ], path: "conquistas", constraints: { id: Codes.pattern("WIN") }
+  resource :timeline, only: :show, path: "linha-do-tempo"
+
   # The jump menu's results (⌘K, E-04), which the dialog asks for as the owner types.
   resource :jump, only: :show, path: "ir-para"
 

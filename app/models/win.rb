@@ -33,6 +33,14 @@ class Win < ApplicationRecord
       end
     end
 
+    # The wins with their refs and each ref's project loaded (Win#project), in one query per kind of ref.
+    def with_projects
+      includes(:ref).to_a.tap do |wins|
+        refs = wins.map(&:ref)
+        ActiveRecord::Associations::Preloader.new(records: refs.grep(Task) + refs.grep(Deliverable), associations: :project).call
+      end
+    end
+
     # A ref given as a record, or as any form of its code; a blank one is no ref.
     def ref_for(verb, value)
       if value.is_a?(ActiveRecord::Base)

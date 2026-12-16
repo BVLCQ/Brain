@@ -1,0 +1,24 @@
+<%# What else the week brought (Brain 2's weeks): the deliverables done, the owner's closed tasks and the decisions. %>
+<section class="card card-border bg-base-100 lg:sticky lg:top-4" aria-labelledby="also-title" data-week-also>
+  <div class="card-body gap-3">
+    <h2 id="also-title" class="text-lg font-semibold"><%= t("wins.index.also.title") %></h2>
+    <% if also.values.all?(&:empty?) %>
+      <p class="text-sm text-muted"><%= t("wins.index.also.empty") %></p>
+    <% else %>
+      <% also.each do |key, records| %>
+        <% next if records.empty? %>
+        <div>
+          <h3 class="text-xs uppercase tracking-wider text-muted"><%= t(key, scope: "wins.index.also") %></h3>
+          <ul class="flex flex-col">
+            <% records.each do |record| %>
+              <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-1.5 first:border-t-0" data-code="<%= record.code %>">
+                <%= record_code(record.code, record.title) %>
+                <span class="min-w-0 flex-1 text-sm"><%= record.title %></span>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</section>

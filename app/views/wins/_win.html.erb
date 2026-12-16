@@ -1,0 +1,33 @@
+<%# A win (pick D of `conquistas`): its code, title and project, its result and impact side by side, the evidence, and
+    when and from where it was recorded. The win the address names is marked. %>
+<% is_marked = marked == win.code %>
+<%= tag.article id: win.code, class: class_names("card card-border bg-base-100", "border-primary": is_marked),
+  aria: { labelledby: "#{win.code}-title", current: ("true" if is_marked) }, data: { win: win.code } do %>
+  <div class="card-body gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <%= record_code(win.code, win.title) %>
+      <h2 id="<%= win.code %>-title" class="min-w-48 flex-1 text-base font-semibold"><%= win.title %></h2>
+      <% if (project = win.project) %>
+        <%= record_code(project.code, project.title) %>
+      <% end %>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <p class="text-xs uppercase tracking-wider text-muted"><%= t("wins.index.result") %></p>
+        <p><%= win.result.presence || t("wins.index.missing") %></p>
+      </div>
+      <div>
+        <p class="text-xs uppercase tracking-wider text-muted"><%= t("wins.index.impact") %></p>
+        <p><%= win.impact.presence || t("wins.index.missing") %></p>
+      </div>
+    </div>
+    <% if win.evidence.present? %>
+      <p class="text-sm"><span class="text-muted"><%= t("wins.index.evidence") %></span> <%= win.evidence %></p>
+    <% end %>
+    <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
+      <span><%= day_label(win.delivered_on) %></span>
+      <%= provenance_chip(win.prov) %>
+      <%= record_source(win.source, held:) if win.source.present? %>
+    </div>
+  </div>
+<% end %>

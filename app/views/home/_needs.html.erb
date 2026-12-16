@@ -28,7 +28,7 @@
             <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2" data-need="<%= need.item.code %>">
               <span class="badge badge-ghost badge-sm text-xs"><%= t(need.item.kind, scope: "home.needs.kinds") %></span>
               <% if need.path %>
-                <%= home_code(need.item.code, need.item.title) %>
+                <%= record_code(need.item.code, need.item.title) %>
               <% end %>
               <span class="min-w-0 flex-1 truncate"><%= need.item.title %></span>
               <%= link_to t("home.needs.open"), need.path || home_area_path("revisao"), class: "link link-hover text-sm",

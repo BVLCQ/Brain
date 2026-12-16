@@ -1,0 +1,21 @@
+<%# The filters' column (pick D of `linha`): kind, then project, then person, each a menu of the options with an item
+    under the filters above it, with how many items choosing it shows; the chosen one is marked. %>
+<nav class="card card-border bg-base-100 lg:sticky lg:top-4" aria-label="<%= t("timelines.show.filters") %>">
+  <% facets.each do |facet| %>
+    <ul class="menu menu-sm w-full" aria-labelledby="facet-<%= facet.key %>" data-facet="<%= facet.key %>">
+      <li class="menu-title"><h2 id="facet-<%= facet.key %>" class="text-2xs uppercase tracking-wider text-muted"><%= t(facet.key, scope: "timelines.show.facets") %></h2></li>
+      <% facet.options.each do |option| %>
+        <li>
+          <%= link_to timeline_path(timeline_params(option.filters)), class: class_names("flex justify-between text-sm", "menu-active": option.selected),
+            aria: { current: ("true" if option.selected) } do %>
+            <span><%= timeline_option_label(facet.key, option) %></span>
+            <span class="<%= class_names("text-xs", "text-muted": !option.selected) %>"><%= option.count %></span>
+          <% end %>
+        </li>
+      <% end %>
+      <% if facet.options.one? %>
+        <li class="px-3 py-1 text-xs text-muted"><%= t(facet.key, scope: "timelines.show.no_options") %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</nav>

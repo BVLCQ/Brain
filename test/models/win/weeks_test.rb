@@ -31,6 +31,15 @@ class Win::WeeksTest < ActiveSupport::TestCase
     assert_equal [ 5, 1 ], [ weeks.last_30d, weeks.closed_30d ]
   end
 
+  test "ends at the week asked for, with the records of each week" do
+    weeks = Win::Weeks.new(through: Date.new(2026, 12, 9), count: 2)
+    last_week = weeks.weeks.first
+
+    assert_equal %w[ 2026-W50 2026-W49 ], weeks.weeks.map(&:key)
+    assert_equal [ %w[ WIN-0902 WIN-0901 ], %w[ PROJ-92.1 ], %w[ TASK-0906 ], %w[ DEC-0902 DEC-0903 ] ],
+      weeks.records(last_week).to_h.values_at(:wins, :deliverables, :closed, :decisions).map { it.map(&:code) }
+  end
+
   test "crosses the year boundary by ISO week" do
     travel_to Time.utc(2027, 1, 4, 15)
     acting_as(:owner) do

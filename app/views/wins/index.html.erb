@@ -1,0 +1,43 @@
+<%# Conquistas, the owner's pick D of `conquistas` ("Uma semana por vez"): the owner walks week by week with the pager,
+    each win a card with its result and impact; beside them, what else the week brought (deliverables done, his closed
+    tasks, decisions), where Registrar conquista goes with P3-10. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<% if @week.any? %>
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <nav class="join max-w-full overflow-x-auto" aria-label="<%= t(".pager") %>">
+      <%= link_to t(".previous"), wins_path(semana: @week.previous_key), class: "join-item btn btn-sm text-sm" %>
+      <span class="join-item btn btn-sm btn-active pointer-events-none text-sm" aria-current="page" data-week="<%= @week.key %>"><%= wins_week_label(@week) %></span>
+      <% if @week.next_key %>
+        <%= link_to t(".next"), wins_path(semana: @week.next_key), class: "join-item btn btn-sm text-sm" %>
+      <% else %>
+        <span class="join-item btn btn-sm btn-disabled text-sm" aria-disabled="true"><%= t(".next") %></span>
+      <% end %>
+    </nav>
+    <p class="text-xs text-muted" data-recent>
+      <%= t(".recent", delivered: t(".delivered", count: @week.last_30d), closed: t(".closed", count: @week.closed_30d)) %>
+    </p>
+  </div>
+
+  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <div class="flex min-w-0 flex-col gap-3">
+      <% if @wins.any? %>
+        <%= render partial: "wins/win", collection: @wins, locals: { marked: @week.marked, held: @held_sources } %>
+      <% else %>
+        <section class="card card-border bg-base-100">
+          <div class="card-body"><p class="text-muted" data-week-empty><%= t(".week_empty") %></p></div>
+        </section>
+      <% end %>
+    </div>
+
+    <%= render "wins/also", also: @also %>
+  </div>
+<% else %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="wins-empty-title" data-wins-empty>
+    <div class="card-body gap-2">
+      <h2 id="wins-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
+      <p><%= t(".empty.text") %></p>
+    </div>
+  </section>
+<% end %>

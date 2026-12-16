@@ -12,6 +12,18 @@ class TimelineTest < ActiveSupport::TestCase
       Timeline.new.past.map { [ it.date.iso8601, it.kind, it.id ] }
   end
 
+  test "names the people of each item: who decided, who a meeting cites, the owner and whoever a closed task involves" do
+    people = Timeline.new.past.to_h { [ it.id, it.people ] }
+
+    assert_equal %w[ caio-demo voce ], people["DEC-0902"]
+    assert_equal %w[ caio-demo marina-demo ], people["SRC-0901"]
+    assert_equal %w[ voce ], people["TASK-0906"]
+    assert_equal [ [], [] ], people.values_at("WIN-0901", "PROJ-92.1")
+
+    acting_as(:owner) { Task.open(title: "Provar o panetone", people: [ "heitor-demo" ]).close(how: "provado") }
+    assert_equal %w[ heitor-demo voce ], Timeline.new.past.find { it.id == "TASK-0001" }.people
+  end
+
   test "lists what is due, the late included, oldest first" do
     assert_equal [ [ "2026-12-01", "TASK-0905", false ], [ "2026-12-12", "TASK-0908", true ], [ "2026-12-13", "PROJ-92.2", true ],
       [ "2026-12-18", "PROJ-91.3", false ], [ "2026-12-18", "TASK-0901", false ], [ "2027-01-13", "PROJ-93.1", false ], [ "2027-01-15", "PROJ-91.4", false ] ],

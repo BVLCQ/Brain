@@ -6,8 +6,13 @@
 class People
   ARTIFACTS_SHOWN = 25
 
+  # The groups Pessoas lists everyone in (the owner's pick C of `pessoas`), each with the relations it takes, as their
+  # folded words begin; any other relation is in `others`.
+  GROUPS = { partners: /\Asoci/, team: /\A(equipe|par)\b/, suppliers: /\Afornecedor/ }.freeze
+
   Row = Data.define(:id, :name, :aliases, :role, :relation, :email, :is_owner, :last_interaction, :owes_me, :i_owe, :decisions, :artifacts,
     :projects, :mentions)
+  Group = Data.define(:key, :rows)
 
   def rows
     @rows ||= people.map { row_of(it) }.each_with_index
@@ -18,7 +23,24 @@ class People
     rows.find { it.id == slug } || raise(ActiveRecord::RecordNotFound, "no person #{slug}")
   end
 
+  # Everyone but the owner, by the group of their relation, in GROUPS' order and `others` last; in each group whoever
+  # owes the owner the most comes first, and among equals the person last met.
+  def groups
+    grouped = rows.reject(&:is_owner).group_by { group_of(it.relation) }
+
+    [ *GROUPS.keys, :others ].filter_map do |key|
+      if (members = grouped[key])
+        Group.new(key:, rows: members.each_with_index.sort_by { |row, index| [ -row.owes_me.size, index ] }.map(&:first))
+      end
+    end
+  end
+
   private
+    def group_of(relation)
+      folded = Folding.fold(relation.to_s)
+      GROUPS.find { |_, pattern| pattern.match?(folded) }&.first || :others
+    end
+
     def people
       Person.where(merged_into_id: nil).includes(:aliases).order(:id)
     end

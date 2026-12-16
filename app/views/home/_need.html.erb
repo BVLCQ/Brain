@@ -6,11 +6,9 @@
   <div class="flex flex-wrap items-center gap-2">
     <span class="badge badge-soft badge-info badge-sm text-xs"><%= t(item.kind, scope: "home.needs.kinds") %></span>
     <% if need.path %>
-      <%= home_code(item.code, item.title) %>
+      <%= record_code(item.code, item.title) %>
     <% end %>
-    <% if item.prov %>
-      <span class="badge badge-ghost badge-sm font-mono text-xs">[<%= item.prov %>]</span>
-    <% end %>
+    <%= provenance_chip(item.prov) %>
     <% if need.age_days %>
       <span class="ml-auto text-xs text-muted"><%= home_age(need.age_days) %></span>
     <% end %>

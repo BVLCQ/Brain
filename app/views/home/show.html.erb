@@ -2,7 +2,7 @@
     where the eye starts; the three numbers (E-20), today and the next 7 days, recent wins, the goals and what the agent
     did alone on the right, to check at a glance. One column below lg. Read-only until P3-08 wires the inline answers. %>
 <% content_for :title, t(".title") %>
-<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose", day: home_day(Current.today)) %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose", day: day_label(Current.today)) %>
 <%= render "home/shift_hint" %>
 
 <div class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

@@ -19,6 +19,13 @@ class Decision::LogTest < ActiveSupport::TestCase
     assert_equal [ "Caio-demo", "Você (demo)" ], misto.decided_by_names.sort
   end
 
+  test "says why a superseded decision stopped being in force" do
+    lenha, misto = Decision::Log.new.rows.values_at(2, 0)
+
+    assert_equal "o forno misto mantém a lenha e corta o gasto com gás", lenha.supersede_reason
+    assert_nil misto.supersede_reason
+  end
+
   test "names a decision's project and goal" do
     acting_as(:owner) { Decision.make(title: "Forno instalado num sábado", decided_by: "eu", project: "PROJ-91") }
 

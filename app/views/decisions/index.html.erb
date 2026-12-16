@@ -1,0 +1,46 @@
+<%# Decisões, the owner's pick C of `decisoes` ("Lista e detalhe lado a lado"): the decisions, newest first, on the
+    left, a superseded one struck through and pointing to what replaced it; the open one on the right with who decided,
+    the project, the source, the context, the reason and the chain of supersession. j/k walk the list and ↵ opens one.
+    Nova decisão and Substituir arrive with P3-10. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: decisions_purpose(@decisions) %>
+
+<% if @decisions.empty? %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="decisions-empty-title" data-decisions-empty>
+    <div class="card-body gap-2">
+      <h2 id="decisions-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
+      <p><%= t(".empty.text") %></p>
+    </div>
+  </section>
+<% else %>
+  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <ul class="rounded-box border border-base-300 bg-base-100" aria-label="<%= t(".list") %>" data-controller="navigable-list"
+      data-action="keydown->navigable-list#navigate" data-navigable-list-actionable-items-value="true"
+      data-navigable-list-selection-attribute-value="data-selected">
+      <% @decisions.each do |decision| %>
+        <% open = decision == @decision %>
+        <%= tag.li class: class_names("flex gap-3 border-t border-line-soft px-4 py-3 first:rounded-t-box first:border-t-0 last:rounded-b-box data-selected:bg-base-200", "bg-base-200": open),
+          tabindex: -1, aria: { current: ("true" if open) }, data: { decision: decision.id, navigable_list_target: "item" } do %>
+          <span class="w-12 shrink-0 pt-0.5 text-xs text-muted"><%= decision.date.strftime("%d/%m") %></span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <%= record_code(decision.id, decision.title) %>
+              <% if decision.project %>
+                <span class="text-xs text-muted"><%= decision.project %></span>
+              <% end %>
+            </div>
+            <div class="mt-1 flex flex-wrap items-center gap-x-3">
+              <%= link_to decision.title, decision_path(decision.id),
+                class: class_names("link link-hover inline-flex min-h-6 items-center", decision.status == "substituida" ? "line-through text-muted" : "font-medium") %>
+              <% if decision.superseded_by %>
+                <%= link_to "→ #{decision.superseded_by}", decision_path(decision.superseded_by), class: "link inline-flex min-h-6 items-center whitespace-nowrap text-sm" %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
+    </ul>
+
+    <%= render "decisions/detail", decision: @decision, decisions: @decisions, held: @held_sources %>
+  </div>
+<% end %>

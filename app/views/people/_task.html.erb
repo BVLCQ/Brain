@@ -1,0 +1,7 @@
+<%# An open task between the owner and the person: its code, its title and when it is due, late in red and a suggested
+    date in its own colour (U15). %>
+<li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2" data-task="<%= task.id %>">
+  <%= record_code(task.id, task.title) %>
+  <%= link_to task.title, Nav.record_path(task.id), class: "link link-hover min-w-40 flex-1" %>
+  <%= people_task_due(task) %>
+</li>

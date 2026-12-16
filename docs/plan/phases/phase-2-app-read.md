@@ -93,6 +93,47 @@ are the owner's picks `jump` B and `atalhos` A):
   `filtro` (P2-06); "O que o agente fez sozinho" itself (P3-15); the Foco da semana block (P6-02, through P2-12's
   Início-block point); the first-run state (P8-04); the JSON face of Início (B-12); live updates (P2-14).
 
+**P2-10 checklist** (the ruling is K-03; the owner's picks are `pessoas` C, `pessoa` D, `decisoes` C, `conquistas` D and
+`linha` D, with his change to `linha`: "O filtro de pessoas deve ocultar as pessoas com 0 itens na linha do tempo.
+Conforme os filtros acima forem sendo aplicados, as opções vão surgindo."):
+
+- [x] `/pessoas` (pick C): everyone but the owner by relation, Sócios, Equipe, Fornecedores and Outros
+  (`People#groups`, on the folded relation), whoever owes the owner the most first in each group, then the person last
+  met; each row with initials, name, role, the codes of what they owe and the last interaction. The owner is counted in
+  the page's line, not listed.
+- [x] `/pessoas/:slug` (pick D): the person's card (relation, last interaction, e-mail, aliases) held on the left beside
+  Onde estamos (one sentence from the records), Me deve and Eu devo (each task with its due date, late in red, a
+  suggested date in its own colour, U15), Decisões juntos (a superseded one marked), Projetos and the five latest
+  Documentos recentes (`Person::Page`). The owner's own page keeps to his decisions, projects and documents; a merged
+  person's page opens the person who absorbed them.
+- [x] `/decisoes` and `/decisoes/DEC-…` (pick C): the list, newest first, beside the open decision (the newest in force,
+  or the one the address names in any form of its code); a superseded decision struck through in both, with "→ DEC-…"
+  and the reason it was replaced (`Decision::Log` now carries `supersede_reason`); a source that is an original Brain
+  holds opens in the reader.
+- [x] `/conquistas` and `/conquistas/WIN-…` (pick D): one ISO week at a time with a pager that never passes this week,
+  opening on the newest win's week or the week of the win the address names, marked (`Win::Page` over `Win::Weeks`,
+  which now ends at any week and gives a week's records); each win with Resultado and Impacto, the evidence, provenance
+  and source; beside them Também nesta semana (deliverables done, the owner's closed tasks, decisions) and the counts of
+  the last 30 days.
+- [x] `/linha-do-tempo` (pick D, with the owner's change): `Timeline#past` by day beside a column of filters, Tipo, then
+  Projeto, then Pessoa (`Timeline::Page`). Each filter lists only the options with an item under the filters above it,
+  with how many items choosing it shows, so a person with no item never shows; a choice left with no item falls away
+  by itself. A past item now names its people (`Timeline::Past#people`): who decided, who a meeting cites, the owner and
+  whoever a closed task involves.
+- [x] Every page reads its data in the same number of queries however many records there are (`Win.with_projects`
+  loads a win's project through its task or deliverable); j/k walk the people, the decisions and the timeline's items
+  and ↵ opens one (`navigable_list`, off below 900 px). `record_code`, `provenance_chip`, `day_label` and
+  `relative_day` (`RecordsHelper`) replace Início's own copies.
+- [x] Tests: `People#groups`, `Person::Page`, `Decision::Log`, `Timeline#past`'s people, `Timeline::Page`'s cascade,
+  `Win::Weeks` and `Win::Page`; an integration test per page (blocks, empty states, 404s, constant queries); a system
+  test per page on desktop and phone with axe in both themes; the keyboard tests now sweep the five pages too.
+  `allowed_differences.yml` lists the two added keys.
+- [ ] Left to later tasks: every write (P3-10: Nova pessoa, Editar, Apelido, Juntar com…, Nova decisão, Substituir,
+  Registrar conquista, each with its key); Da memória on a person's page (P5-07); Relatório da pessoa (the `reports`
+  extension, P7-02); the notice of identities in doubt above Pessoas (with P3-10's people writes); the task pages the task chips open (P2-06)
+  and the reader the document chips open (P2-09); what is due ahead (`Timeline#future`), which Início and Planejamento
+  show; the JSON face of each page (B-12); live updates (P2-14).
+
 **P2-11 checklist** (the rulings are B-07, B-12 and M-05; the owner's picks are `cfg-visao` C, `cfg-perfil` B,
 `cfg-instancia` D and `cfg-aparencia` C):
 

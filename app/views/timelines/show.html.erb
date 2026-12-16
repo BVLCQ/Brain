@@ -1,0 +1,62 @@
+<%# Linha do tempo, the owner's pick D of `linha` ("Filtros na lateral"), with his change: kind, project and person sit
+    in a column of menus beside the days, each listing only the options with an item under the filters above it, with
+    its count, so the people filter never offers someone with no item. j/k walk the items and ↵ opens one. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<% if @page.total.zero? %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="timeline-empty-title" data-timeline-empty>
+    <div class="card-body gap-2">
+      <h2 id="timeline-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
+      <p><%= t(".empty.text") %></p>
+    </div>
+  </section>
+<% else %>
+  <div class="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <%= render "timelines/filters", facets: @facets %>
+
+    <div class="min-w-0">
+      <div class="mb-2 flex flex-wrap items-center gap-2">
+        <p class="flex-1 text-xs text-muted" data-count>
+          <% if @page.filtered? %>
+            <%= t(".count_filtered", count: @page.items.size) %>
+          <% else %>
+            <%= t(".count", count: @page.items.size) %>
+          <% end %>
+        </p>
+        <% if @page.filtered? %>
+          <%= link_to t(".clear"), timeline_path, class: "btn btn-ghost btn-xs text-xs" %>
+        <% end %>
+      </div>
+
+      <div class="flex flex-col gap-4" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+        data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+        <% @days.each do |date, items| %>
+          <section aria-labelledby="day-<%= date.iso8601 %>" data-day="<%= date.iso8601 %>">
+            <h2 id="day-<%= date.iso8601 %>" class="mb-1 text-xs uppercase tracking-wider text-muted"><%= timeline_day(date) %></h2>
+            <ul class="rounded-box border border-base-300 bg-base-100">
+              <% items.each do |item| %>
+                <li class="flex flex-col gap-1 border-t border-line-soft px-4 py-2 first:rounded-t-box first:border-t-0 last:rounded-b-box data-selected:bg-base-200"
+                  data-item="<%= item.id %>" data-navigable-list-target="item" tabindex="-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <%= record_code(item.id, item.title) if Codes.parse(item.id) %>
+                    <span class="min-w-0"><%= item.title %></span>
+                  </div>
+                  <p class="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                    <% if (names = @page.names_of(item)).any? %>
+                      <span><%= names.join(", ") %></span><span aria-hidden="true">·</span>
+                    <% end %>
+                    <span class="badge badge-ghost badge-sm text-xs"><%= item.kind %></span>
+                    <% if item.project %>
+                      <span aria-hidden="true">·</span><span><%= item.project %></span>
+                    <% end %>
+                  </p>
+                </li>
+              <% end %>
+            </ul>
+          </section>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>

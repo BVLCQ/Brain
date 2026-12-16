@@ -1,0 +1,13 @@
+<%# A titled card of a person's page (pick D of `pessoa`) with its count, its lines, or a sentence when there are none. %>
+<section class="card card-border bg-base-100" aria-labelledby="<%= id %>-title" <%= tag.attributes(data:) %>>
+  <div class="card-body gap-1">
+    <h2 id="<%= id %>-title" class="flex items-center gap-2 text-lg font-semibold">
+      <%= title %> <span class="badge badge-ghost badge-sm text-xs"><%= count %></span>
+    </h2>
+    <% if count.zero? %>
+      <p class="text-sm text-muted"><%= empty %></p>
+    <% else %>
+      <ul class="flex flex-col"><%= yield %></ul>
+    <% end %>
+  </div>
+</section>

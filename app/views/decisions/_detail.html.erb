@@ -1,0 +1,61 @@
+<%# The open decision (pick C of `decisoes`): every field, and the chain of supersession both ways. %>
+<% superseded = decision.status == "substituida" %>
+<% by_code = decisions.index_by(&:id) %>
+<section class="card card-border bg-base-100 lg:sticky lg:top-4" aria-labelledby="decision-title" data-decision-detail="<%= decision.id %>">
+  <div class="card-body gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <%= record_code(decision.id, decision.title) %>
+      <span class="<%= class_names("badge badge-sm text-xs", superseded ? "badge-ghost" : "badge-soft badge-success") %>">
+        <%= t(decision.status, scope: "decisions.index.statuses") %>
+      </span>
+    </div>
+    <h2 id="decision-title" class="<%= class_names("text-lg font-semibold", "line-through text-muted": superseded) %>"><%= decision.title %></h2>
+
+    <dl class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+      <dt class="text-muted"><%= t("decisions.index.fields.when") %></dt>
+      <dd><%= day_label(decision.date) %> · <%= relative_day(decision.date) %></dd>
+
+      <dt class="text-muted"><%= t("decisions.index.fields.who") %></dt>
+      <dd><%= safe_join(decision.decided_by.zip(decision.decided_by_names).map { |slug, name| link_to name, person_path(slug), class: "link link-hover" }, ", ") %></dd>
+
+      <dt class="text-muted"><%= t("decisions.index.fields.project") %></dt>
+      <dd><%= decision.project ? record_code(decision.project, decision.project_title) : t("decisions.index.none") %></dd>
+
+      <dt class="text-muted"><%= t("decisions.index.fields.source") %></dt>
+      <dd class="flex flex-wrap items-center gap-1">
+        <%= decision.source.present? ? record_source(decision.source, held:) : tag.span(t("decisions.index.you")) %>
+        <%= provenance_chip(decision.prov) %>
+      </dd>
+
+      <% if decision.context.present? %>
+        <dt class="text-muted"><%= t("decisions.index.fields.context") %></dt>
+        <dd><%= decision.context %></dd>
+      <% end %>
+
+      <dt class="text-muted"><%= t("decisions.index.fields.why") %></dt>
+      <dd><%= decision.rationale.presence || t("decisions.index.no_rationale") %></dd>
+
+      <% decision.supersedes.each do |code| %>
+        <dt class="text-muted"><%= t("decisions.index.fields.supersedes") %></dt>
+        <dd class="flex flex-wrap items-center gap-1">
+          <%= record_code(code, by_code[code]&.title) %>
+          <%= link_to by_code[code]&.title || code, decision_path(code), class: "link line-through text-muted" %>
+        </dd>
+      <% end %>
+
+      <% if superseded %>
+        <dt class="text-muted"><%= t("decisions.index.fields.superseded_by") %></dt>
+        <dd>
+          <% if (successor = by_code[decision.superseded_by]) %>
+            <%= link_to "→ #{successor.id} #{successor.title}", decision_path(successor.id), class: "link" %>
+          <% else %>
+            <span><%= t("decisions.index.retired") %></span>
+          <% end %>
+          <% if decision.supersede_reason.present? %>
+            <p class="text-xs text-muted"><%= t("decisions.index.reason", reason: decision.supersede_reason) %></p>
+          <% end %>
+        </dd>
+      <% end %>
+    </dl>
+  </div>
+</section>

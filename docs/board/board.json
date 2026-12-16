@@ -1419,27 +1419,62 @@
       "title": "Pessoas",
       "route": "/pessoas",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner sees everyone he works with, with role, relation and last interaction.",
+      "status": "live",
+      "purpose": "The owner sees everyone he works with, grouped by relation, with what each one owes him and when they last met.",
+      "states": [
+        "dia normal: Sócios, Equipe, Fornecedores e Outros, cada grupo com quem deve algo primeiro",
+        "só o dono: \"Só você por enquanto\" · \"O agente cria pessoas quando lê reuniões e documentos. Se alguém aparecer com um nome ambíguo, ele pergunta antes de ligar.\"",
+        "< 900 px: os grupos um embaixo do outro, sem atalhos"
+      ],
       "rules": [
-        "Sorted by the last interaction (the latest meeting, or else the latest document), then by how many documents cite the person."
+        "The owner's pick C of pessoas (\"Agrupado por relação\"): Sócios, Equipe, Fornecedores and Outros by the folded relation; whoever owes the owner the most comes first in each group, then the person last met (People#groups).",
+        "Each row: initials, name (opens the person), role, the codes of what they owe, and the last interaction (the latest meeting, or else the latest document; \"não consta\" when none).",
+        "The owner is counted in the page's line, not listed.",
+        "j/k walk the people and ↵ opens one (navigable_list); keys are off below 900 px.",
+        "Read-only (P2-10): Nova pessoa (n) arrives with P3-10."
       ],
       "layout": [
         {
           "kind": "header",
           "text": "Pessoas",
           "items": [
-            "Nova  n"
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
-          "kind": "table",
+          "kind": "text",
+          "text": "5 pessoas, contando você. O agente usa esta lista para saber de quem cada reunião fala."
+        },
+        {
+          "kind": "heading",
+          "text": "Sócios · 1"
+        },
+        {
+          "kind": "list",
           "items": [
-            "Pessoa",
-            "Papel",
-            "Relação",
-            "Última interação",
-            "Devo / Me devem"
+            "M Marina-demo · sócia, chef de confeitaria · há 4 dias"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Equipe · 1"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "H Heitor-demo · padeiro-chefe · não consta"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Outros · 2"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "C Caio-demo · empreiteiro da reforma · TASK-0903 · há 4 dias",
+            "S Sônia-demo · contadora externa · TASK-0904 · não consta"
           ]
         }
       ]
@@ -1449,20 +1484,34 @@
       "title": "Pessoa",
       "route": "/pessoas/[slug]",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "Before talking to someone, the owner sees what he owes them, what they owe him and the decisions made together.",
+      "status": "live",
+      "purpose": "Before talking to someone, the owner sees where things stand: what they owe him, what he owes them, the decisions made together, their projects and the documents that cite them.",
       "visit": "/pessoas/marina-demo",
+      "states": [
+        "dia normal",
+        "nada pendente: \"Não te deve nada agora.\" · \"Você não deve nada a esta pessoa.\"",
+        "a página do dono: só decisões, projetos e documentos",
+        "pessoa juntada a outra: abre a página de quem a absorveu",
+        "< 900 px: a ficha em cima, o resto embaixo"
+      ],
       "rules": [
-        "Merge is an owner act with undo.",
-        "Me deve lists every open task the person owns, the watched ones included, with its age (Brain 2); Eu devo lists the owner's open tasks that involve them."
+        "The owner's pick D of pessoa (\"Ficha fixa e o resto ao lado\"): the card (relation, last interaction, e-mail, aliases) stays on the left while the rest scrolls.",
+        "Onde estamos is one sentence built from the records (what they owe with its due, what the owner owes, the decisions made together, the last conversation), never from agent prose.",
+        "Me deve lists every open task the person owns, the watched ones included (Brain 2); Eu devo lists the owner's open tasks that involve them; late in red, a suggested date in its own colour (U15).",
+        "Decisões juntos marks a superseded decision \"(substituída)\" with its provenance; Documentos recentes lists the five latest originals that cite them, each opening in the reader.",
+        "Read-only (P2-10): Editar, Apelido and Juntar com… arrive with P3-10; Da memória with P5-07; Relatório da pessoa with the reports extension."
       ],
       "layout": [
         {
+          "kind": "text",
+          "text": "← Pessoas"
+        },
+        {
           "kind": "header",
-          "text": "marina-demo",
+          "text": "Marina-demo",
           "items": [
-            "Editar",
-            "Apelido"
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
@@ -1470,39 +1519,68 @@
           "text": "sócia, chef de confeitaria"
         },
         {
-          "kind": "heading",
-          "text": "Me deve"
-        },
-        {
-          "kind": "list",
+          "kind": "cards",
           "items": [
-            "TASK-0007 Aprovar as 8 receitas novas · 2d"
+            "Ficha: M · Relação sócia · Última interação há 4 dias · E-mail · Apelidos: Mari-demo, Chef-demo"
           ]
         },
         {
           "kind": "heading",
-          "text": "Eu devo"
+          "text": "Onde estamos com Marina-demo"
+        },
+        {
+          "kind": "text",
+          "text": "Não te deve nada. Você deve 1. 1 decisão juntos, a última em 30/11. Última conversa registrada: Reunião da obra, há 4 dias."
+        },
+        {
+          "kind": "heading",
+          "text": "Me deve 0"
+        },
+        {
+          "kind": "text",
+          "text": "Não te deve nada agora."
+        },
+        {
+          "kind": "heading",
+          "text": "Eu devo 1"
         },
         {
           "kind": "list",
           "items": [
-            "—"
+            "TASK-0908 Fechar o cardápio de Natal · venceu há 2 dias"
           ]
         },
         {
           "kind": "heading",
-          "text": "Decisões juntos"
+          "text": "Decisões juntos 1"
         },
         {
           "kind": "list",
           "items": [
-            "DEC-0005 Trocar a esquina pelo espaço da galeria"
+            "DEC-0901 Manter o forno a lenha na reforma (substituída) [declarado] 30/11"
           ]
         },
         {
-          "kind": "button",
-          "text": "Juntar com…",
-          "primary": false
+          "kind": "heading",
+          "text": "Projetos 2"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "PROJ-91 Reforma da loja",
+            "PROJ-92 Cardápio de Natal"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Documentos recentes 2"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "reunião SRC-0901 Reunião da obra · há 4 dias",
+            "documento SRC-0903 Receitas de Natal · há 5 dias"
+          ]
         }
       ]
     },
@@ -1511,30 +1589,46 @@
       "title": "Decisões",
       "route": "/decisoes",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner looks up what was decided, by whom, when and from which source; superseded decisions stay visible but struck through.",
+      "status": "live",
+      "purpose": "The owner looks up what was decided, by whom, when and from which source, with the open decision beside the list; superseded decisions stay visible but struck through.",
+      "states": [
+        "dia normal: abre a decisão em vigor mais nova",
+        "nenhuma decisão: \"Nenhuma decisão registrada\" · \"As decisões chegam das reuniões que o agente processa e do que você registra.\"",
+        "< 900 px: a lista em cima, a decisão aberta embaixo"
+      ],
+      "rules": [
+        "The owner's pick C of decisoes (\"Lista e detalhe lado a lado\"): the list, newest first by date then code, on the left; the open decision on the right.",
+        "A superseded decision is struck through in the list and in its detail, with \"→ DEC-…\" to the one that replaced it (Decision::Log).",
+        "A source that is an original Brain holds opens in the reader; another code stays a chip.",
+        "j/k walk the list and ↵ opens a decision; keys are off below 900 px.",
+        "Read-only (P2-10): Nova decisão (n) and Substituir arrive with P3-10."
+      ],
       "layout": [
         {
           "kind": "header",
           "text": "Decisões",
           "items": [
-            "Nova  n"
-          ]
-        },
-        {
-          "kind": "table",
-          "items": [
-            "Data",
-            "Código",
-            "Decisão",
-            "Quem",
-            "Projeto",
-            "Fonte"
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
           "kind": "text",
-          "text": "DEC-0001 ~~riscada~~ → DEC-0005"
+          "text": "O que foi decidido, por quem e por quê. 3 decisões · 1 substituída."
+        },
+        {
+          "kind": "list",
+          "items": [
+            "10/12 DEC-0902 Usar um forno misto, a lenha e a gás",
+            "08/12 DEC-0903 Fechar às 14h na véspera de Natal",
+            "30/11 DEC-0901 ~~Manter o forno a lenha na reforma~~ → DEC-0902"
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "DEC-0902 ativa · Usar um forno misto, a lenha e a gás · Quando qui 10/12 · há 4 dias · Quem Você (demo), Caio-demo · Projeto — · Fonte SRC-0001 [observado] · Contexto · Por quê · Substitui DEC-0901"
+          ]
         }
       ]
     },
@@ -1543,35 +1637,39 @@
       "title": "Decisão",
       "route": "/decisoes/[codigo]",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner reads one decision with its rationale and source, and supersedes it with a new one when it changes.",
-      "visit": "/decisoes/DEC-0005",
+      "status": "live",
+      "purpose": "The owner opens one decision at its code, on Decisões with that decision open, with its rationale, source and chain of supersession.",
+      "visit": "/decisoes/DEC-0901",
+      "states": [
+        "em vigor",
+        "substituída: riscada, com → DEC-… e o motivo",
+        "código antigo (D-901) abre a mesma decisão",
+        "código que não existe: 404"
+      ],
       "rules": [
-        "Decisions are immutable; changing one means a superseding decision with a reason."
+        "Decisions are immutable; changing one means a superseding decision with a reason (Substituir arrives with P3-10).",
+        "The page is Decisões (pick C) with the decision open; the address takes any accepted form of the code (C-04)."
       ],
       "layout": [
         {
           "kind": "header",
-          "text": "DEC-0005",
+          "text": "Decisões",
           "items": [
-            "Substituir"
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
           "kind": "heading",
-          "text": "Trocar a esquina pelo espaço da galeria"
+          "text": "~~Manter o forno a lenha na reforma~~"
         },
         {
           "kind": "text",
-          "text": "Motivo: break-even no 9º mês e reforma de até 25 mil"
+          "text": "DEC-0901 substituída · Quando seg 30/11 · Quem Você (demo), Marina-demo · Fonte painel [declarado]"
         },
         {
           "kind": "text",
-          "text": "Quem: você, marina-demo · PROJ-1"
-        },
-        {
-          "kind": "text",
-          "text": "Fonte: documento [doc]"
+          "text": "Substituída por → DEC-0902 Usar um forno misto, a lenha e a gás · motivo: o forno misto mantém a lenha e corta o gasto com gás"
         }
       ]
     },
@@ -1580,37 +1678,64 @@
       "title": "Conquistas",
       "route": "/conquistas",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner sees his wins by week, for reviews and one-on-ones.",
+      "status": "live",
+      "purpose": "The owner walks his wins week by week, with result and impact, for reviews and one-on-ones, and sees what else each week brought.",
+      "states": [
+        "abre na semana da conquista mais nova",
+        "semana sem conquista: \"Nenhuma conquista nesta semana.\"",
+        "esta semana: Próxima › desligado",
+        "nenhuma conquista: \"Nenhuma conquista ainda\" · \"Quando o agente fechar uma tarefa com resultado, a conquista aparece aqui.\"",
+        "/conquistas/WIN-0001: a semana dessa conquista, ela marcada",
+        "< 900 px: as conquistas em cima, o resto da semana embaixo"
+      ],
       "rules": [
-        "Eight ISO weeks, newest first, labelled \"semana 48 · 23/11–29/11\"; each lists the wins, the deliverables done, the owner's closed tasks and the decisions."
+        "The owner's pick D of conquistas (\"Uma semana por vez\"): a pager of ISO weeks (\"Esta semana\", \"Semana passada\", \"Semana de …\"), never past this week (Win::Page over Win::Weeks).",
+        "Each win: code, title, project, Resultado and Impacto side by side, the evidence, the day, its provenance and source.",
+        "Também nesta semana: the deliverables done, the owner's closed tasks and the decisions of the week (Brain 2's weeks); the counts of the last 30 days beside the pager.",
+        "Read-only (P2-10): Registrar conquista arrives with P3-10, in the column beside the wins."
       ],
       "layout": [
         {
           "kind": "header",
           "text": "Conquistas",
           "items": [
-            "Registrar"
+            "Atividade",
+            "Atalhos desta página"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Por semana: resultado e impacto, para a avaliação e o recap. Muitas nascem do fechamento rico do agente."
+        },
+        {
+          "kind": "nav",
+          "items": [
+            "‹ Anterior",
+            "Semana passada · 07/12 a 13/12",
+            "Próxima ›"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Últimos 30 dias: 4 entregas e entregáveis feitos · 1 tarefa fechada"
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "WIN-0902 Vitrine de Natal montada · Resultado — · Impacto —",
+            "WIN-0901 Farinha de trigo garantida para dezembro · Resultado Estoque do moinho para o mês inteiro · Impacto Nenhum dia sem pão na semana do Natal"
           ]
         },
         {
           "kind": "heading",
-          "text": "Esta semana"
+          "text": "Também nesta semana"
         },
         {
           "kind": "list",
           "items": [
-            "WIN-0002 Fechamento de setembro conferido"
-          ]
-        },
-        {
-          "kind": "heading",
-          "text": "Semana passada"
-        },
-        {
-          "kind": "list",
-          "items": [
-            "WIN-0001 Manual de rotinas v1 publicado"
+            "Entregáveis feitos: PROJ-92.1",
+            "Tarefas que você fechou: TASK-0906",
+            "Decisões: DEC-0902, DEC-0903"
           ]
         }
       ]
@@ -1620,43 +1745,64 @@
       "title": "Linha do tempo",
       "route": "/linha-do-tempo",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner scrolls what happened day by day, filtered by kind, project or person.",
+      "status": "live",
+      "purpose": "The owner scrolls what happened day by day, filtered by kind, project or person from a column beside the days.",
+      "states": [
+        "sem filtro: os 90 dias, por dia",
+        "com filtros: \"N eventos com esses filtros\" · Limpar filtros",
+        "nada ainda: \"Nenhum evento ainda\" · \"Cada coisa que você ou o agente registrar aparece aqui, por dia.\"",
+        "< 900 px: os filtros em cima, os dias embaixo"
+      ],
       "rules": [
-        "The last 90 days, newest first, and what is due in the next 45, the late included, oldest first."
+        "The owner's pick D of linha (\"Filtros na lateral\"), with his change: Tipo, then Projeto, then Pessoa; each lists only the options with an item under the filters above it, with how many items choosing it shows, so a person with no item never shows (Timeline::Page).",
+        "A choice left with no item (a filter above changed, or an old address) falls away by itself, with the ones below it.",
+        "The items are Timeline#past (the last 90 days: wins, deliverables done, decisions, plan changes, meetings and the owner's closed tasks); a person is in an item when it names them: who decided, who a meeting cites, the owner and whoever a closed task involves. What is due ahead stays on Início and Planejamento.",
+        "j/k walk the items and ↵ opens one; keys are off below 900 px."
       ],
       "layout": [
         {
           "kind": "header",
           "text": "Linha do tempo",
-          "items": []
+          "items": [
+            "Atividade",
+            "Atalhos desta página"
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "O que aconteceu nos últimos 90 dias, dia a dia."
         },
         {
           "kind": "nav",
           "items": [
-            "Tipo",
-            "Projeto",
-            "Pessoa"
+            "Tipo: Todos 9 · Tarefas fechadas 1 · Decisões 3 · Entregas 2 · Entregáveis feitos 2 · Reuniões 1",
+            "Projeto: Todos 9 · PROJ-91 · Reforma da loja 2 · PROJ-92 · Cardápio de Natal 1",
+            "Pessoa: Todas 9 · Você (demo) 4 · Caio-demo 2 · Heitor-demo 1 · Marina-demo 2"
           ]
         },
         {
+          "kind": "text",
+          "text": "9 eventos"
+        },
+        {
           "kind": "heading",
-          "text": "Hoje"
+          "text": "sáb 12/12"
         },
         {
           "kind": "list",
           "items": [
-            "tarefa fechada · TASK-0012"
+            "WIN-0902 Vitrine de Natal montada · entrega"
           ]
         },
         {
           "kind": "heading",
-          "text": "Ontem"
+          "text": "qui 10/12"
         },
         {
           "kind": "list",
           "items": [
-            "decisão · DEC-0005"
+            "SRC-0901 Reunião da obra · Caio-demo, Marina-demo · reunião · PROJ-91",
+            "DEC-0902 Usar um forno misto, a lenha e a gás · Caio-demo, Você (demo) · decisão"
           ]
         }
       ]

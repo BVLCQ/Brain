@@ -48,6 +48,31 @@ class PeopleTest < ActiveSupport::TestCase
     assert_equal [], Person::Page.new("caio-demo").i_owe
   end
 
+  test "groups everyone but the owner by relation, whoever owes the owner something first in each group" do
+    assert_equal [ [ :partners, %w[ marina-demo ] ], [ :team, %w[ heitor-demo ] ], [ :others, %w[ caio-demo sonia-demo ] ] ],
+      People.new.groups.map { [ it.key, it.rows.map(&:id) ] }
+
+    people(:caio_demo).update!(relation: "Fornecedor de fornos")
+    people(:heitor_demo).update!(relation: "par")
+    acting_as(:owner) { Task.open(title: "Mandar o balanço", owner: "sonia-demo", list: "waiting") }
+
+    assert_equal [ [ :partners, %w[ marina-demo ] ], [ :team, %w[ heitor-demo ] ], [ :suppliers, %w[ caio-demo ] ], [ :others, %w[ sonia-demo ] ] ],
+      People.new.groups.map { [ it.key, it.rows.map(&:id) ] }
+  end
+
+  test "puts whoever owes more first in a group, keeping the last met first among equals" do
+    people(:sonia_demo).update!(relation: "externo")
+    acting_as(:owner) { Task.open(title: "Mandar o balanço", owner: "sonia-demo", list: "waiting") }
+
+    assert_equal %w[ sonia-demo caio-demo ], People.new.groups.find { it.key == :others }.rows.map(&:id)
+  end
+
+  test "has no group when only the owner is there" do
+    Person.where(owner: false).find_each { it.update!(merged_into: people(:voce)) }
+
+    assert_empty People.new.groups
+  end
+
   test "reads the same people for every presence" do
     rows = PRESENCE_CASES.keys.map { |who| acting_as(who) { People.new.rows.map(&:to_h) } }
 

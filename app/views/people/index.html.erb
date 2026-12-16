@@ -1,0 +1,44 @@
+<%# Pessoas, the owner's pick C of `pessoas` ("Agrupado por relação"): everyone but the owner by relation (sócios,
+    equipe, fornecedores, outros), whoever owes the owner something first in each group, with what they owe and when
+    they last met. j/k walk the people and ↵ opens one. Nova pessoa arrives with P3-10. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: @groups.any? ? t(".purpose", count: @count) : t(".alone") %>
+
+<% if @groups.empty? %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="people-empty-title" data-people-empty>
+    <div class="card-body gap-2">
+      <h2 id="people-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
+      <p><%= t(".empty.text") %></p>
+    </div>
+  </section>
+<% else %>
+  <div class="flex max-w-4xl flex-col gap-4" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+    data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+    <% @groups.each do |group| %>
+      <section aria-labelledby="people-<%= group.key %>">
+        <h2 id="people-<%= group.key %>" class="mb-1 text-xs uppercase tracking-wider text-muted">
+          <%= t(group.key, scope: "people.index.groups") %> · <%= group.rows.size %>
+        </h2>
+        <ul class="rounded-box border border-base-300 bg-base-100">
+          <% group.rows.each do |person| %>
+            <li class="flex flex-wrap items-center gap-3 border-t border-line-soft px-3 py-2 first:rounded-t-box first:border-t-0 last:rounded-b-box data-selected:bg-base-200"
+              data-person="<%= person.id %>" data-navigable-list-target="item" tabindex="-1">
+              <%= person_avatar(person.name) %>
+              <%= link_to person.name, person_path(person.id), class: "link link-hover font-semibold" %>
+              <span class="min-w-32 flex-1 text-sm text-muted"><%= person.role %></span>
+              <% if person.owes_me.any? %>
+                <span class="flex flex-wrap items-center gap-1">
+                  <span class="sr-only"><%= t(".owes_me") %></span>
+                  <% person.owes_me.each do |code| %>
+                    <%= record_code(code) %>
+                  <% end %>
+                </span>
+              <% end %>
+              <span class="text-xs text-muted" data-last><%= people_last_interaction(person) %></span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  </div>
+<% end %>
