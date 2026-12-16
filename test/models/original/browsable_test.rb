@@ -168,6 +168,27 @@ class Original::BrowsableTest < ActiveSupport::TestCase
     assert_equal old_key, original.reload.file.key
   end
 
+  test "reclassifying moves the file to the new kind's folder" do
+    original = capture("Ata da obra, salva como documento", filename: "x.md", captured_at: Time.utc(2026, 12, 3, 12))
+    assert_equal "2026/12/documents/x.md", original.file.key
+
+    acting_as(:owner) { original.reclassify(kind: "meetings") }
+
+    assert_equal "2026/12/meetings/x.md", original.reload.file.key
+    assert_equal "Ata da obra, salva como documento", File.read(stored_at("2026/12/meetings/x.md"))
+    assert_not File.exist?(stored_at("2026/12/documents/x.md"))
+    assert_not original.file_missing?
+  end
+
+  test "reclassifying the reference alone keeps the file where it is" do
+    original = capture("Manual da batedeira", filename: "manual.pdf")
+
+    acting_as(:owner) { original.reclassify(reference: true) }
+
+    assert_equal "2026/12/documents/manual.pdf", original.reload.file.key
+    assert File.exist?(stored_at("2026/12/documents/manual.pdf"))
+  end
+
   test "knows an original whose file was renamed or moved by hand" do
     original = capture("Receita do pão de mel", filename: "pao-de-mel.md")
     assert_not original.file_missing?

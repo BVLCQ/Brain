@@ -152,16 +152,21 @@ class Brain2::Writer
       end
     end
 
+    # Filed as Brain 2 kept it (P-05): the RAW path's year, month and type folder make the key `<AAAA>/<MM>/<kind>/<name>`.
     def capture(file, sha256)
+      kind = file["type"] if Original::Classifiable::KINDS.include?(file["type"])
+      kind ||= Original.classify(file["filename"])
+      captured_at = captured_at(file)
+      key = Original.browsable_key(filename: file["filename"], kind:, captured_at:, sha256:)
+
       blob = File.open(file["file"], "rb") do |io|
-        ActiveStorage::Blob.create_and_upload!(io:, filename: file["filename"], metadata: { "identified" => true, "analyzed" => true })
+        ActiveStorage::Blob.create_and_upload!(io:, key:, filename: file["filename"], metadata: { "identified" => true, "analyzed" => true })
       end
       Brain2::Writer.uploaded << blob.key
-      kind = file["type"] if Original::Classifiable::KINDS.include?(file["type"])
 
       status = @fold.artifacts.each_value.any? { it["raw"] == file["path"] } ? "processed" : "inbox"
 
-      Original.create!(kind: kind || Original.classify(file["filename"]), status:, captured_at: captured_at(file), sha256:, file: blob).tap do |original|
+      Original.create!(kind:, status:, captured_at:, sha256:, file: blob).tap do |original|
         original.track_event :captured, prov: "doc", source: file["path"], particulars: original.state
       end
     end

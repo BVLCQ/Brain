@@ -166,6 +166,23 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
     assert result[:skipped_files].all? { it["reason"] == "symlink" }
   end
 
+  # P-05: the folder by year and month reads as Brain 2's RAW did, right after the import.
+  test "imported RAW files keep year, month and kind" do
+    folder = instance([ owner_added ]) do |root|
+      root.join("vault/RAW/2025/03/meetings").tap(&:mkpath).join("ata.md").write("# Ata de marco\n")
+      root.join("vault/RAW/2026/11/notes").tap(&:mkpath).join("lembrete.md").write("# Lembrete do forno\n")
+      root.join("vault/RAW/2026/10/rascunhos").tap(&:mkpath).join("planta.pdf").write("%PDF planta")
+    end
+
+    import(folder)
+
+    keys = Original.all.to_h { [ it.file.blob[:filename], it.file.key ] }
+    assert_equal({ "ata.md" => "2025/03/meetings/ata.md", "lembrete.md" => "2026/11/notes/lembrete.md",
+      "planta.pdf" => "2026/10/documents/planta.pdf" }, keys)
+    keys.each_value { assert File.exist?(File.join(ActiveStorage::Blob.service.root, it)), it }
+    assert_equal "# Ata de marco\n", Original.find_by!(kind: "meetings").file.download
+  end
+
   test "maps work hours to shifts and watch.toml sources, reading enabled strictly" do
     watch = <<~TOML
       [[source]]

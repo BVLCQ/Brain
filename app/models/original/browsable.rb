@@ -15,6 +15,12 @@ module Original::Browsable
   # Windows' device names, which it refuses with any extension.
   RESERVED = /\A(?:con|prn|aux|nul|com\d|lpt\d)\z/i
 
+  included do
+    # Reclassifying moves the file to the new kind's folder, so the folder keeps reading as the data says. It runs once
+    # the new kind is committed: a reclassification rolled back moves nothing.
+    after_update_commit :file_to_kind_folder, if: :saved_change_to_kind?
+  end
+
   class_methods do
     # The key a file is stored under. A name already taken in its folder, in any case (macOS and Windows tell no
     # difference), or by a file Brain does not know, gets ` (2)`, ` (3)`… before its extension. A file there with the
@@ -62,6 +68,7 @@ module Original::Browsable
     def with_missing_file
       includes(file_attachment: :blob).find_each.select(&:file_missing?).sort_by(&:code)
     end
+    alias_method :missing_files, :with_missing_file
 
     def stored_sha256(key)
       digest = Digest::SHA256.new
@@ -96,6 +103,12 @@ module Original::Browsable
   end
 
   private
+    # The copy is checked before the old file goes; a file missing or a copy that does not match stays where it was, and
+    # Saúde or `originals:check` reports the first.
+    def file_to_kind_folder
+      copy_to_folder(file.blob) unless file_missing?
+    end
+
     # The blob points at the copy only once the copy is checked, and the old file goes last: a move cut short leaves
     # the original whole where it was, with at most a copy its next run takes over.
     def copy_to_folder(blob)
