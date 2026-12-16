@@ -97,5 +97,11 @@ class SettingsTest < ActiveSupport::TestCase
     assert_not MemorySetup.new(providers: [ "local" ]).valid?
     assert_not MemorySetup.new(models: { "dream" => "x" }).valid?
     assert_not MemorySetup.new(consents: { "tts" => "ok" }).valid?
+    assert_not MemorySetup.new(providers: { "llm" => "lmstudio" }).valid?, "outside the curated list"
+    assert_not MemorySetup.new(providers: { "embeddings" => "custom" }).valid?, "a custom provider needs its endpoint and model"
+    assert_not MemorySetup.new(base_urls: { "llm" => "https://api.forno-demo.com" }, providers: { "llm" => "anthropic" }).valid?
+    assert_not MemorySetup.new(models: { "default" => "modelo\nHINDSIGHT_API_X=1" }).valid?
+    assert MemorySetup.new(providers: { "embeddings" => "custom" }, base_urls: { "embeddings" => "https://vetores.forno-demo.com/v1" },
+      slot_models: { "embeddings" => "vetor-demo" }).valid?
   end
 end

@@ -1,20 +1,172 @@
-# How memory runs (spec/05): the mode, a provider per slot, a model per operation (H-07), and the typed consent per
-# cloud slot (H-06).
+# How memory runs (spec/05 §3): the mode, a provider per slot from Brain 2's curated list (H-07, Catalog), where a
+# `custom` provider is reached and its model, the model per operation, and the consent per slot. It stays in the Core
+# (spec/02 §7), as the Core's router and Outbound::Policy read it; the memory provider turns it into its server's
+# variables only through the Core (Memory::EnvFile).
+#
+# Choosing a cloud provider for a slot is the owner's consent to send it what that slot sends (P-10, amending H-06 for
+# memory): Configurable records it before the choice is saved, and `consents` keeps when. A slot's key is a Credential
+# (ADR-0004) named by `credential_key`, bound to the vendor and host the slot had when it was given: switching the
+# slot's provider, or a custom endpoint's host, clears it.
 class MemorySetup < ApplicationRecord
+  include Eventable
+  include Configurable
+
   MODES = %w[ none embed full ].freeze
   SLOTS = %w[ llm embeddings reranker decider ].freeze
   OPERATIONS = %w[ retain reflect consolidation mental_models default ].freeze
 
+  # The modes a slot runs in: embed runs no LLM, and none runs nothing (spec/05 §3).
+  SLOT_MODES = Hash.new(%w[ embed full ]).merge("llm" => %w[ full ]).freeze
+
+  # What the setup lets leave the machine, and to where: the screen shows it before the owner saves (P-10), and
+  # Privacidade lists it beside the egress register.
+  Egress = Data.define(:slot, :provider, :hosts) do
+    def what
+      I18n.t(slot, scope: "memory_setup.sends")
+    end
+  end
+
+  # A name, model or endpoint goes to a file the memory container reads, one variable per line.
+  CONTROL = /[[:cntrl:]\u2028\u2029]/
+
   validates :mode, inclusion: { in: MODES }
-  validate :providers_by_slot, :models_by_operation, :consents_by_slot
+  validate :providers_by_slot, :endpoints_by_slot, :models_by_operation, :consents_by_slot
+
+  class << self
+    # The setup in force: the saved one, or the defaults memory runs on with none saved.
+    def current
+      order(:id).first || new
+    end
+
+    def credential_key(slot)
+      "memory.#{slot}"
+    end
+  end
+
+  def provider_of(slot)
+    providers[slot.to_s].presence || Catalog::DEFAULTS[slot.to_s]
+  end
+
+  def vendor(slot)
+    Catalog.vendor(slot, provider_of(slot)) if provider_of(slot)
+  end
+
+  # Where the slot's calls go: a custom provider's endpoint, or the vendor's own (nil when its SDK knows it).
+  def base_url_of(slot)
+    if (vendor = vendor(slot))
+      vendor.custom? ? base_urls[slot.to_s] : vendor.base_url
+    end
+  end
+
+  # The slot's model: the owner's, or the vendor's. The LLM's is the default operation's.
+  def model_of(slot)
+    if (vendor = vendor(slot))
+      chosen = slot.to_s == "llm" ? models["default"] : slot_models[slot.to_s]
+      chosen.presence || vendor.model
+    end
+  end
+
+  def hosts_of(slot)
+    if (vendor = vendor(slot))
+      vendor.custom? ? [ endpoint_of(base_urls[slot.to_s])&.hostname&.downcase ].compact : vendor.hosts
+    else
+      []
+    end
+  end
+
+  # Whether the slot's calls leave this machine: a cloud vendor, or a custom endpoint on another host.
+  def leaves_machine?(slot)
+    if (vendor = vendor(slot))
+      vendor.custom? ? !local_endpoint?(base_urls[slot.to_s]) : !vendor.local
+    else
+      false
+    end
+  end
+
+  # Whether the slot is in use in this mode.
+  def runs?(slot)
+    SLOT_MODES[slot.to_s].include?(mode) && vendor(slot).present?
+  end
+
+  def egress
+    Catalog.slots.select { runs?(it) && leaves_machine?(it) }.map { Egress.new(slot: it, provider: provider_of(it), hosts: hosts_of(it)) }
+  end
+
+  # The setup as the memory provider receives it (Brain::Extensions::MemoryProvider::Setup): the slots that run in this
+  # mode, and no key.
+  def snapshot
+    slots = Catalog.slots.select { runs?(it) }.to_h do |slot|
+      [ slot, Brain::Extensions::MemoryProvider::Slot.new(provider: provider_of(slot), base_url: base_url_of(slot),
+        model: model_of(slot), local: !leaves_machine?(slot)) ]
+    end
+
+    Brain::Extensions::MemoryProvider::Setup.new(mode:, slots:, models: models.compact_blank)
+  end
 
   private
     def providers_by_slot
-      errors.add(:providers, :invalid) unless keyed_by?(providers, SLOTS)
+      if !keyed_by?(providers, SLOTS)
+        errors.add(:providers, :invalid)
+      elsif (slot = providers.find { |slot, name| name.present? && Catalog.vendor(slot, name).nil? }&.first)
+        errors.add(:providers, :unknown, slot: slot_label(slot))
+      end
+    end
+
+    def endpoints_by_slot
+      if !keyed_by?(base_urls, SLOTS) || !keyed_by?(slot_models, SLOTS - %w[ llm ]) || !texts?(slot_models)
+        errors.add(:base_urls, :invalid, slot: "")
+      elsif providers.is_a?(Hash) && models.is_a?(Hash)
+        SLOTS.each { endpoint_of_slot(it) }
+      end
+    end
+
+    def endpoint_of_slot(slot)
+      if vendor(slot)&.custom?
+        custom_endpoint(slot)
+      elsif base_urls[slot].present?
+        errors.add(:base_urls, :custom_only, slot: slot_label(slot))
+      end
+    end
+
+    def custom_endpoint(slot)
+      if (problem = endpoint_problem(base_urls[slot]))
+        errors.add(:base_urls, problem, slot: slot_label(slot))
+      end
+
+      if model_of(slot).blank?
+        errors.add(:slot_models, :custom_required, slot: slot_label(slot))
+      end
+    end
+
+    # Remote endpoints need https; plain http is fine on this machine (the container's name for it included) and on a
+    # private local network (spec/05 §3). No user or password rides in the address.
+    def endpoint_problem(url)
+      if url.blank?
+        :custom_required
+      elsif !url.is_a?(String) || url.match?(CONTROL) || (uri = endpoint_of(url)).nil? || uri.userinfo
+        :invalid
+      elsif !(local_endpoint?(url) || Outbound::Destination.new(uri).transport_allowed?)
+        :https_required
+      end
+    end
+
+    def endpoint_of(url)
+      uri = URI.parse(url.to_s)
+      uri if uri.is_a?(URI::HTTP) && uri.host.present?
+    rescue URI::InvalidURIError
+      nil
+    end
+
+    def local_endpoint?(url)
+      if (uri = endpoint_of(url))
+        uri.host.downcase == Catalog::HOST_LOOPBACK || Outbound::Destination.new(uri).local?
+      else
+        false
+      end
     end
 
     def models_by_operation
-      errors.add(:models, :invalid) unless keyed_by?(models, OPERATIONS)
+      errors.add(:models, :invalid) unless keyed_by?(models, OPERATIONS) && texts?(models)
     end
 
     def consents_by_slot
@@ -23,5 +175,13 @@ class MemorySetup < ApplicationRecord
 
     def keyed_by?(value, keys)
       value.is_a?(Hash) && (value.keys - keys).none?
+    end
+
+    def texts?(value)
+      value.values.all? { it.nil? || (it.is_a?(String) && !it.match?(CONTROL)) }
+    end
+
+    def slot_label(slot)
+      I18n.t(slot, scope: "memory_setup.slots")
     end
 end

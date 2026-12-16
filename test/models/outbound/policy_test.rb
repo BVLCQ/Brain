@@ -25,10 +25,23 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     assert_equal :https_required, policy.refusal_for("memory.llm", Outbound::Destination.new(URI("http://api.forno-demo.com")))
     # Built from its octets: the data gate (script/data-gate) refuses a literal IPv4 address.
     lan_host = [ 192, 168, 0, 20 ].join(".")
+    MemorySetup.sole.update!(base_urls: { "llm" => "http://#{lan_host}:8890/v1" })
     assert_nil policy.refusal_for("memory.llm", Outbound::Destination.new(URI("http://#{lan_host}:8890")))
   end
 
-  test "opens a memory slot only with memory on and the owner's typed consent for that slot" do
+  test "sends a memory slot's calls only to a host of the provider the owner chose for it" do
+    MemorySetup.create!(mode: "full", providers: { "llm" => "anthropic", "embeddings" => "cohere" },
+      consents: { "llm" => CONSENT, "embeddings" => CONSENT })
+
+    assert_nil policy.refusal_for("memory.llm", Outbound::Destination.new(URI("https://api.anthropic.com/v1/messages")))
+    assert_nil policy.refusal_for("memory.embeddings", Outbound::Destination.new(URI("https://API.cohere.com/v2/embed")))
+    assert_nil policy.refusal_for("memory.embeddings", Outbound::Destination.new(URI("https://api.cohere.ai/v1/embed")))
+    assert_equal :purpose_off, policy.refusal_for("memory.llm", Outbound::Destination.new(URI("https://api.openai.com/v1/chat")))
+    assert_equal :purpose_off, policy.refusal_for("memory.embeddings", Outbound::Destination.new(URI("https://api.anthropic.com/v1")))
+    assert_equal :purpose_off, policy.refusal_for("memory.decider", REMOTE), "no decider provider chosen"
+  end
+
+  test "opens a memory slot only with memory on and the owner's consent for that slot" do
     MemorySetup.create!(mode: "full", consents: { "embeddings" => CONSENT })
 
     assert policy.allows?("memory.embeddings")
@@ -103,7 +116,8 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     end
 
     def open_every_setting
-      MemorySetup.create!(mode: "full", consents: MemorySetup::SLOTS.index_with { CONSENT })
+      MemorySetup.create!(mode: "full", providers: { "llm" => "custom" }, base_urls: { "llm" => "https://api.forno-demo.com/v1" },
+        models: { "default" => "modelo-demo" }, consents: MemorySetup::SLOTS.index_with { CONSENT })
       DoorSetting::DOORS.each { DoorSetting.create!(door: it, enabled: true) }
     end
 end

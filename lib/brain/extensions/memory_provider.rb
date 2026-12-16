@@ -10,7 +10,10 @@ module Brain
     # - `status(queued, bank:)` answers a Hash of document id → one of STATES, for documents whose store was queued;
     #   `queued` maps each id to the Document that store sent, and a bank holding another version of it is not done. A
     #   nil Document (one removed or changed since) is done once the bank holds any version;
-    # - `forget(id, bank:)` removes the document and what was drawn from it; a document the bank lacks is forgotten.
+    # - `forget(id, bank:)` removes the document and what was drawn from it; a document the bank lacks is forgotten;
+    # - `environment(setup)`, when its server runs in a container, answers the variables that container reads for the
+    #   Setup: a Hash of name → String, or → Secret where a slot's key goes. The provider never reads a key (spec/11 R8):
+    #   the Core's Memory::EnvFile puts each in, and writes only the `HINDSIGHT_API_*` variables (ADR-0004 §4).
     #
     # A provider whose server does not answer raises Unavailable, and Memory::Sync stops and tries again later; any other
     # error fails only the documents at hand, which wait longer after each try.
@@ -39,6 +42,29 @@ module Brain
 
         def signature
           Digest::SHA256.hexdigest(JSON.generate([ id, bank, title, content, tags ]))
+        end
+      end
+
+      # How memory runs, as the Core hands it to `environment`: the mode (`none`, `embed`, `full`), the Slots that run in
+      # it by name (`llm`, `embeddings`, `reranker`), and the LLM's model per operation. It holds no key.
+      Setup = Data.define(:mode, :slots, :models) do
+        def initialize(mode:, slots:, models:)
+          super(mode: -mode.to_s, slots: slots.to_h.transform_keys { -it.to_s }.freeze, models: models.to_h.transform_keys { -it.to_s }.transform_values { -it.to_s }.freeze)
+        end
+      end
+
+      # One slot: its provider from the Core's catalog (`anthropic`, `local`, `custom`…), its endpoint (nil when the
+      # vendor's own SDK knows it), its model, and whether it runs on this machine.
+      Slot = Data.define(:provider, :base_url, :model, :local) do
+        def initialize(provider:, base_url:, model:, local:)
+          super(provider: -provider.to_s, base_url: base_url&.then { -it.to_s }, model: model&.then { -it.to_s }, local: local == true)
+        end
+      end
+
+      # Where a slot's key goes in `environment`'s answer.
+      Secret = Data.define(:slot) do
+        def initialize(slot:)
+          super(slot: -slot.to_s)
         end
       end
     end

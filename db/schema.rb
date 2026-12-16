@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_100000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -323,6 +323,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120100) do
     t.json "consents", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "base_urls", default: {}, null: false
+    t.json "slot_models", default: {}, null: false
   end
 
   create_table "narratives", force: :cascade do |t|

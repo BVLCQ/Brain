@@ -84,6 +84,17 @@ pt-BR:
           attributes:
             deliverable_code:
               outside_projects: "O entregável é do %{project}, que precisa estar nos projetos do artefato."
+        memory_setup:
+          attributes:
+            providers:
+              unknown: "Esse provedor não está na lista de %{slot}."
+            base_urls:
+              invalid: "O endereço de %{slot} precisa ser http ou https, sem usuário nem senha."
+              https_required: "O endereço de %{slot} fica fora desta máquina e da rede local, então precisa de https."
+              custom_required: "O provedor personalizado de %{slot} precisa de um endereço."
+              custom_only: "Só o provedor personalizado de %{slot} leva endereço próprio."
+            slot_models:
+              custom_required: "O provedor personalizado de %{slot} precisa de um modelo."
   events:
     refusals:
       unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
@@ -108,6 +119,21 @@ pt-BR:
       stale: "Os documentos mudaram desde a prévia: veja a prévia de novo antes de reconstruir."
       owner_required: "Reconstruir a memória exige você presente: confirme pela tela Memória."
       memory_off: "A memória está desligada: não há bancos para reconstruir."
+  memory_setup:
+    slots:
+      llm: "LLM"
+      embeddings: "embeddings"
+      reranker: "reranker"
+      decider: "decisor"
+    sends:
+      llm: "o texto dos seus documentos, para extrair fatos, consolidar e refletir"
+      embeddings: "o texto dos seus documentos e das perguntas, para gerar os vetores da busca"
+      reranker: "cada pergunta e os trechos candidatos, para reordenar as respostas"
+    refusals:
+      slot_unknown: "A memória não tem '%{slot}' para escolher aqui: nada foi salvo."
+      key_unused: "O provedor %{provider} não usa chave: nada foi salvo."
+      key_invalid: "A chave tem uma quebra de linha ou um caractere de controle: nada foi salvo."
+      full_needs_llm_key: "O modo completo precisa de um provedor de LLM e da chave dele: nada foi salvo."
   outbound:
     refusals:
       purpose_off: "Nada saiu: as configurações não permitem enviar para %{host} (%{purpose})."
@@ -214,6 +240,7 @@ pt-BR:
       write_outside_command: "Extensão %{extension}: só grava por um comando do catálogo. Nada foi gravado."
       identity_taken: "Extensão %{extension}: age só com a própria identidade, nunca como %{other}. Nada foi feito."
       record_not_owned: "Extensão %{extension}: os registros de %{owner} só mudam por um comando que %{owner} exporta, não por '%{command}'. Nada foi gravado."
+      memory_variable_invalid: "Extensão %{extension}: a variável %{name} não pode ir ao servidor de memória — só variáveis HINDSIGHT_API_ com valor de uma linha. Nada foi gravado."
   tasks:
     board:
       title: "Tarefas"

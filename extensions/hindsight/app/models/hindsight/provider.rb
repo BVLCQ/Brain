@@ -33,6 +33,11 @@ module Hindsight
       def forget(id, bank:)
         new.forget(id, bank:)
       end
+
+      # The container's variables for the setup (Environment); the Core fills in the keys.
+      def environment(setup)
+        Environment.new(setup).variables
+      end
     end
 
     # P5-01 passes the port its runtime picked; until then, the Compose default.

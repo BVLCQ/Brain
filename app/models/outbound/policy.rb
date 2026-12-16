@@ -2,8 +2,11 @@
 # before any byte goes. A `local` destination is always allowed: nothing leaves. A `remote` one needs `https` (or a
 # private local network) and a setting that opens its purpose:
 #
-# - a memory slot: memory on (`embed` or `full`) and the owner's typed consent for that slot (H-06). The LLM slot
-#   needs `full` mode, as `embed` runs no LLM (spec/05 §3); memory `none` sends nothing out;
+# - a memory slot: memory on (`embed` or `full`), the owner's consent for that slot, and a host of the provider he
+#   chose for it. Choosing a cloud provider is the consent, with nothing to type (P-10, amending H-06 for memory):
+#   MemorySetup records it before the choice is saved, and a slot that turns local loses it. The LLM slot needs `full`
+#   mode, as `embed` runs no LLM (spec/05 §3); memory `none` sends nothing out. The decider's hosted provider keeps its
+#   typed consent when it comes (P5-08);
 # - the models catalog: memory on, with at least one slot open;
 # - `door.github`: the feedback door switched on (J-06);
 # - `memory.server`: never. It is the Hindsight container Brain runs on loopback, so a remote memory server is refused
@@ -17,9 +20,6 @@ class Outbound::Policy
     "memory.decider" => "decider"
   }.freeze
 
-  # The memory modes (MemorySetup::MODES) a slot may leave the machine in.
-  SLOT_MODES = Hash.new(%w[ embed full ]).merge("llm" => %w[ full ]).freeze
-
   DOORS = { "door.github" => "feedback" }.freeze
 
   # Purposes that only ever reach this machine.
@@ -31,7 +31,7 @@ class Outbound::Policy
       nil
     elsif !destination.transport_allowed?
       :https_required
-    elsif allows?(purpose)
+    elsif allows?(purpose) && chosen_host?(purpose, destination)
       nil
     else
       :purpose_off
@@ -50,11 +50,20 @@ class Outbound::Policy
 
   private
     def slot_open?(slot)
-      SLOT_MODES[slot].include?(memory_setup.mode) && memory_setup.consents[slot].present?
+      MemorySetup::SLOT_MODES[slot].include?(memory_setup.mode) && memory_setup.consents[slot].present?
+    end
+
+    # A memory slot's calls go only to the provider the owner chose for it: the consent names it.
+    def chosen_host?(purpose, destination)
+      if (slot = MEMORY_SLOTS[purpose])
+        memory_setup.hosts_of(slot).include?(destination.host)
+      else
+        true
+      end
     end
 
     # With no setup saved, memory runs in its default mode (embed), as Memory::Router reads it.
     def memory_setup
-      @memory_setup ||= MemorySetup.order(:id).first || MemorySetup.new
+      @memory_setup ||= MemorySetup.current
     end
 end
