@@ -297,7 +297,7 @@ them on 2026-12-14; six took the recommendation, and Q-14, Q-19 and Q-21 did not
 ## P. The clickable prototype (2026-12-15)
 
 The owner, on 2026-12-15, on the screenshots of P2-01's four variations: "O protótipo precisa ser navegável e
-clicável, não apenas screenshots." Asked how far to go, the owner chose every screen (Q-33).
+clicável, não apenas screenshots." Asked how far to go, the owner chose every screen (Q-34).
 
 | ID | Decision |
 |---|---|

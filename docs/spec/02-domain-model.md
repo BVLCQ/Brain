@@ -287,8 +287,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - status: `inbox`, `processed` or `descartado` (with a reason).
 - **Capture** (`Original.capture`, the inbox drop and `seed folder`):
   - The file goes to Active Storage on the Disk service, at `<data dir>/files` (`BRAIN_DATA_DIR`; `storage/files`
-    in a checkout), under the key `<AAAA>/<MM>/<kind>/<file name>`, so the folder reads by year and month as in
-    Brain 2 (P-05, [ADR-0006](../adr/0006-originals-in-active-storage.md) § Amendment).
+    in a checkout).
   - The kind comes from the file name, as Brain 2's `rawsort.classify` did: the dated note pattern
     (`…-YYYY-MM-DD-note.md`), then the snapshot prefix (`slack`, `jira`, `gmail`, `gcal`, `drive`, `databricks`,
     `github`, `granola`, or a kind's own name; a `drive-…-meet-…` transcript is `meetings`), then the extension. The
@@ -533,7 +532,7 @@ by their codes (spec/11 §5.4).
 - `Export` (`PUB-`): kind, formats, destinations, payload digest, status, links, and the replaced earlier version
   (kept for undo).
 - `BackupRun`.
-- ~~`FeedbackItem` (`FB-`)~~: dropped by P-07; the `FB-` sequence stays only so imported Brain 2 codes keep their numbers.
+- `FeedbackItem` (`FB-`).
 - `OpportunityFolder` holds the Drive folder and the one-pager.
 
 ### Autonomy, identity and settings
@@ -669,12 +668,12 @@ registered by it ([`11`](11-extensions.md) §3). The rest are Core.
 | `processes` | `Process` | `PROC-` |
 | `opportunities` | `Opportunity`, `Opportunity::Rubric` | `OPP-` |
 | `opportunity_drive` | `OpportunityFolder` | — |
-| `focus` | `FocusPlan`, `FocusBlock` | `FOCUS-` (P6-02 takes it out of the Core's `Codes::WIDTHS`; the legacy `F-` keeps resolving) |
+| `focus` | `FocusPlan`, `FocusBlock` | `FOCUS-` |
 | `git_repos` | `Repository` | — |
+| `hindsight` | `MemorySetup` | — |
 | `reports` | the `week` and `recap` kinds of `Narrative` (the brief stays Core) | — |
 
-`Area` and `DocLink` stay in the Core, because more than one extension uses them (N-01). `MemorySetup` stays in the
-Core too, because the Core's router and `Outbound::Policy` read it; `hindsight` sets it up through Core commands.
+`Area` and `DocLink` stay in the Core, because more than one extension uses them (N-01).
 
 The Core adds two models:
 

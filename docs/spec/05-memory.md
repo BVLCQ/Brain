@@ -5,8 +5,7 @@ it up by itself and repairs it by itself (B-04). It starts on Hindsight 1.3 (H-0
 the owner's imported data (H-02).
 
 **Core and extension** (N-02). The memory contract is Core: the router and its record leg, the labels, "não consta",
-the two bank kinds, the dossier (every mode; with memory off it uses the records only), the recall hook, the /ask
-sessions and the `none` mode. Hindsight is the official `hindsight` extension,
+the two bank kinds, the dossier, the recall hook and the `none` mode. Hindsight is the official `hindsight` extension,
 the one memory provider in 3.0. It brings the runtime (§1), the banks and sync (§2), the setups and providers (§3),
 reflect and mental models, the decider, the cost meter and the Memória screen. Any other memory provider is a
 community extension on the same contract, outside the plan (N-11).
@@ -119,12 +118,10 @@ The **failure causes** each have a plain message and an action:
   presence (class 3/4; `unattended` and un-relayed `agent` are refused). Remote `base_url` values require `https`
   (`http` only on loopback or private local networks). Switching a slot's provider or changing its host clears the
   previous vendor's credential so old keys are never sent to a new endpoint.
-- **Choosing is the consent** (H-06 as amended by P-10, owner, 2026-12-15: "Não precisamos da confirmação 'ok' para
-  full"). Turning on a cloud slot (LLM, embeddings, reranker) shows, as information, what leaves and to whom; the
-  choice itself is the consent, with no typed `"ok"`. Nothing persists on a refused or failed save (no partial
-  writes). Full mode still verifies the active LLM slot's own `Credential` (never an embedding/reranker/decider key).
-  The choice is recorded and listed on Privacidade with the egress register. The hosted decider below keeps its typed
-  consent (P-10 covers the memory mode's slots only).
+- **Typed consent** (H-06). Turning on a cloud slot shows what leaves and to whom, and requires literal `"ok"`
+  verified **before** persisting any provider or mode change (never any truthy string, and never partial writes on
+  refusal). Full mode also verifies the active LLM slot's own `Credential` (never an embedding/reranker/decider key).
+  The consent is stored and listed on Privacidade with the egress register.
 - **Keys** are `Credential` rows ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)). They reach the container
   only as the exact `HINDSIGHT_API_*` slot variables described there, never via CLI flags.
 
@@ -149,11 +146,6 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   and the deadlines to this router.
 - The router, the ranking, the abstention threshold and the deadlines port Brain 2's `route.py` and
   `recall_rank.py` behaviour. Measure the deadlines again in Phase 5 before you depend on them.
-- **Three legs win.** The picked panel (`perguntar` B) draws two legs; an answer shows the three legs above, each
-  labelled.
-- **/ask sessions** (O-02, P-08). A conversation with Brain is kept on the machine in `conversations` and
-  `conversation_turns`. The owner reopens it to keep asking, renames it and deletes it. Events about a conversation
-  carry no question or answer text, because events are immutable and go into every backup.
 
 ## 5. Recall hook for coding agents (H-05)
 
@@ -171,7 +163,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 ## 6. Dossier, reflect, mental models, decider, eval
 
 - **Dossier** ("onde estamos com X"): the record, its linked decisions and wins, and the best excerpts tagged with
-  that entity. It is Core and works in every mode; with memory off it uses the records only (P5-05).
+  that entity.
 - **Reflect and mental models** run in full mode only, as in Brain 2.
 - **Decider** (P5-08, N-11): local on MLX on a Mac with Apple Silicon; hosted on Linux, Windows (WSL2) and Intel Macs,
   through `Outbound` with `https` and the owner's typed consent (a Mac may pick hosted too). With no decider, duplicate
@@ -184,8 +176,7 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 
 ## 7. The Memória screen
 
-- **Modo** shows none, embed or full, each with what it costs and what it sends, and where it goes. Choosing a cloud
-  provider is the consent: there is no consent field and no typed "ok" (P-10).
+- **Modo** shows none, embed or full, each with what it costs and what it sends, and the consent field.
 - **Provedores** lists one row per slot: provider, model per operation, where it runs, key status
   ("definida"/"ausente"), and "testar".
 - **Bancos** shows, for the memory and knowledge banks: documents, facts, last sync, pending, "sincronizar agora",
