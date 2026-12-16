@@ -65,15 +65,25 @@ Brain 3 keeps.
   viewport.
 - **Mobile subset:** a second driven class at 390×844 covers the shell, the drawer and the main pages. Keys are off on
   mobile (E-21), and a test checks that.
-- **Themes:** the route sweep runs every page of the demo in `brain` and `brain-dark`:
+- **Themes:** a page with no `data-theme` follows the system's colour scheme, so a test picks a theme with
+  `emulate_color_scheme("dark")` (CDP `Emulation.setEmulatedMedia`; teardown clears it). The route sweep runs every page
+  of the demo in `brain` and `brain-dark`:
   - no `undefined`, `NaN` or empty chips;
   - one `h1`;
-  - axe-core AA with no violations;
+  - axe-core AA with no violations (`assert_no_axe_violations`, `test/support/axe_assertions.rb`: it injects the
+    `axe.min.js` bundled in the `axe-core-api` gem through the driver and runs the WCAG 2.0–2.2 A and AA rules);
   - no console errors.
 - **Keyboard:** the five tests in [`../design/keyboard.md`](../design/keyboard.md) §5.
 - **Live updates:** an API write from a second session appears on the open page without a reload (E-13).
 - **Untrusted text:** agent-written fixtures containing `<script>`, `<img onerror>` and fake code chips render as
-  text. Evaluate Fizzy's Trusted Types violations helper (`test/application_system_test_case.rb`) in P2-01.
+  text.
+- **Trusted Types: evaluated in P2-01, deferred to P10-01.** Fizzy's `TrustedTypesViolationsTestHelper`
+  (`test/test_helpers/trusted_types_violations_test_helper.rb`) records, without failing any test, the violations of a
+  report-only `require-trusted-types-for 'script'` policy its test environment serves, and writes an inventory by sink
+  and source line. Brain has nothing for it to inventory yet: its CSP serves no Trusted Types policy, the only scripts
+  are Turbo, Stimulus and importmap's, and no view writes HTML from script. The helper earns its place once Brain has
+  its own Stimulus controllers that write into the DOM (P2-03 onward) and a policy to report against, which is P10-01's
+  "CSP and Trusted Types review". P10-01 ports the helper and the report-only policy together.
 - **Failure screenshots** go to `tmp/screenshots/`. CI uploads them as artifacts.
 - **Known driver quirks** are fixed in `ApplicationSystemTestCase`, with a comment stating the bug, the upstream link
   and the condition for removing the workaround. Fizzy's Capybara 3.40 reset workaround is the model.
@@ -89,12 +99,13 @@ Brain 3 keeps.
 | `catalog_parity_test` | a command lacks a route, an HTML control (or `ui: false` with a reason), a JSON success, a CLI resolution or an MCP schema |
 | `no_command_strings_test` | a view, locale value, flash or error message contains a command line, a path or a flag (L-07) |
 | `outbound_only_test` | `Net::HTTP`, `URI.open`, `TCPSocket`, `Socket.tcp`, an HTTP client gem or a shell `curl`/`wget` appears in `app/`, `lib/`, `config/`, `extensions/` or `db/` outside `app/models/outbound*` |
-| `colour_literals_test` | a hex, rgb, hsl or oklch literal appears outside `app/assets/tailwind/themes.css` |
-| `type_scale_test` | a `text-[…]` arbitrary size, or a size utility outside the seven, appears in views, helpers or JS |
-| `b_selectors_referenced_test` | a `b-*` selector in `brain.css` is applied by no view, helper or controller |
+| `colour_literals_test` | a hex, rgb, hsl, oklch (or other colour function) literal, a named colour in CSS, or a Tailwind palette utility (`bg-red-500`, `text-white`) appears in views, helpers, JS, Brain's CSS or icons outside `app/assets/tailwind/themes.css` |
+| `themes_test` | `themes.css` drifts from Brain 2's tokens as `ui-style.md` §2 lists them, `secondary`/`accent` stop aliasing `primary`, or a `*-content` colour, the text or `text-muted` falls under 4.5:1 on its fill or base |
+| `type_scale_test` | `tokens.css` declares other than the seven sizes, or a `text-[…]`/`text-(…)` arbitrary size, a size utility outside the seven, or a `font-size` not through `var(--text-…)` appears in views, helpers, JS or Brain's CSS |
+| `b_selectors_referenced_test` | a `b-*` selector in `brain.css` is applied by no view, helper or controller, or a `b-*` class is applied but defined nowhere |
 | `html_safe_test` | `raw`, `html_safe` or `<%==` appears outside the allow-list |
 | `locales_test` | a key is missing from `pt-BR.yml`, a key is unused, or a value is empty |
-| `dev_routes_test` | a development-only route (`/dev/session`) exists in the production route set |
+| `dev_routes_test` | a development-only route (`/dev/session`, `/styleguide`) exists in the production route set |
 | `docs_pins_test` | wraps `script/check_agents_docs`: a value restated in the docs disagrees with its source |
 
 ## 6. Memory

@@ -30,7 +30,7 @@ matches those files.
 | Assets | Propshaft | Rails 8 default |
 | CSS | **Tailwind v4** through `tailwindcss-rails` (the `tailwindcss-ruby` standalone binary) | the owner's request for this plan; no Node |
 | Components | **daisyUI 5**, vendored as `vendor/daisyui/daisyui.mjs` + `daisyui-theme.mjs`, pinned | a component vocabulary without a JS framework ([`ui-style.md`](../design/ui-style.md)) |
-| Icons | one vendored SVG set (Heroicons or Lucide; chosen in P2-01) | offline; no icon font |
+| Icons | **Heroicons** (MIT), outline 24, vendored in `app/assets/images/icons/`, only the icons used; chosen in P2-01 | offline; no icon font; the same family as Tailwind, and its outline style matches Brain 2's thin line icons ([`ui-style.md`](../design/ui-style.md) §9) |
 | Fonts | the system stack | offline; Brain 2's choice |
 
 ## Memory and containers
@@ -47,7 +47,7 @@ matches those files.
 |---|---|---|
 | Unit, integration and system tests | Minitest + fixtures; Capybara + Selenium, headless Chrome | Rails built-ins, the same tools the reference apps use |
 | Network in tests | WebMock (no real connections) + VCR (recorded provider responses) | what Fizzy uses |
-| Accessibility | axe-core, vendored and loaded only in system tests | E-19 |
+| Accessibility | axe-core (MPL-2.0), the copy bundled in Deque's `axe-core-api` gem (`:test` group, `require: false`); only its `axe.min.js` is used, injected by system tests (`test/support/axe_assertions.rb`) | E-19 |
 | Live evidence | Playwright (Node), in a **separate, pinned toolchain** under `script/evidence/` | dev-only; never a dependency of the app or of `bin/ci` ([`live-testing.md`](live-testing.md)) |
 | Lint and security | `rubocop-rails-omakase`, Brakeman, bundler-audit, `bin/importmap audit`, gitleaks | the reference apps' `config/ci.rb` steps |
 | Workflow lint | actionlint, zizmor, over `.forgejo/workflows/` and `.github/workflows/` | Once Campfire's `config/ci.rb` steps |
@@ -114,6 +114,8 @@ These are filled in by P0-01 and kept current by every upgrade PR:
 | Rails | 8.1.4.1 | `Gemfile.lock` |
 | Tailwind (tailwindcss-ruby) | 4.3.5 | `Gemfile.lock` |
 | daisyUI | 5.8.3 | `vendor/daisyui/` header |
+| Heroicons | 2.2.0 | `app/assets/images/icons/README.md` |
+| axe-core-api (system tests; bundles axe-core of the same version) | 4.14.0 | `Gemfile.lock` |
 | mcp gem | 1.13.1 | `Gemfile.lock` |
 | Hindsight image | — | `config/memory/compose.yml` (digest) |
 | Playwright (evidence) | — | `script/evidence/package-lock.json` |

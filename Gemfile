@@ -64,6 +64,8 @@ group :test do
   gem "selenium-webdriver"
   gem "webmock"
   gem "vcr"
+  # axe-core for system-test accessibility checks; only its bundled axe.min.js is used (test/support/axe_assertions.rb)
+  gem "axe-core-api", "~> 4.14", require: false
 end
 
 gem "mcp", "~> 1.12"

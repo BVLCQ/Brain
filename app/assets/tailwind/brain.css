@@ -1,0 +1,67 @@
+/*
+ * The b-* layer: Brain-specific components daisyUI does not ship (docs/design/ui-style.md §6). Every b-* selector here
+ * is applied by a view, helper or Stimulus controller (test/static/b_selectors_referenced_test.rb).
+ */
+
+@layer components {
+  /* The code chip (TASK-0146): mono, inside a link; the title shows on hover (ui-style.md §4). */
+  .b-code {
+    @apply inline-flex items-center rounded-selector bg-neutral px-1.5 font-mono text-xs font-semibold text-neutral-content no-underline;
+
+    &:hover {
+      @apply bg-chip-strong;
+    }
+
+    &:focus-visible {
+      @apply outline-2 outline-offset-2 outline-primary;
+    }
+  }
+}
+
+/*
+ * Where Brain tunes a daisyUI default to Brain 2's look (ui-style.md §6). daisyUI 5 writes its components into nested
+ * layers under `utilities` (utilities.daisyui.*), and a rule directly in `utilities` wins over those, so the tuning
+ * lives here and needs no !important. These rules come after Tailwind's utilities in the same layer, so each selector
+ * is wrapped in :where() (no specificity): a utility class in the markup still wins over the tuning.
+ */
+@layer utilities {
+  /*
+   * The plain button is Brain 2's: a panel with a line border (dashboard.css .btn). daisyUI's draws its border from
+   * the fill and the depth, which is 0 in dark, so a plain button on a dark card had no visible edge.
+   */
+  :where(.btn):not(:where(.btn-primary, .btn-secondary, .btn-accent, .btn-neutral, .btn-info, .btn-success, .btn-warning,
+      .btn-error, .btn-ghost, .btn-link, .btn-soft, .btn-outline, .btn-dash, .btn-disabled, :disabled, [disabled])) {
+    --btn-color: var(--color-base-100);
+    --btn-border: var(--color-base-300);
+  }
+
+  /*
+   * Secondary text is Brain 2's muted token. daisyUI mixes table heads and stat labels at 60% of the text colour,
+   * which reads 4.49:1 on white, under AA (axe-core, E-19); muted is 6.96:1 light and 6.11:1 dark.
+   */
+  :where(.table thead, .table tfoot, .stat-title, .stat-desc) {
+    @apply text-muted;
+  }
+
+  /* A closed popover stays hidden even when its component or a utility sets a display (toasts), as the browser's own
+     rule means; this one keeps its specificity on purpose. */
+  [popover]:not(:popover-open) {
+    display: none;
+  }
+
+  /* An open dialog dims the page with Brain 2's light backdrop, never a blur (U14). */
+  :where(.modal:is(.modal-open, [open], :popover-open, :target)) {
+    background-color: var(--brain-backdrop);
+  }
+
+  /* Reduced motion turns transitions and animations off (E-19, ui-style.md §8). */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

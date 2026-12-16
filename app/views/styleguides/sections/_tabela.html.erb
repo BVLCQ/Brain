@@ -1,0 +1,29 @@
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+  <table class="table table-sm">
+    <thead>
+      <tr>
+        <th class="text-sm"><%= t(".code") %></th>
+        <th class="text-sm"><%= t(".decision") %></th>
+        <th class="text-sm"><%= t(".who") %></th>
+        <th class="text-sm"><%= t(".when") %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% t(".rows").each do |row| %>
+        <tr class="text-sm">
+          <td class="font-mono"><%= row[:code] %></td>
+          <td><%= row[:title] %></td>
+          <td><%= row[:who] %></td>
+          <td><%= row[:when] %></td>
+        </tr>
+      <% end %>
+      <% row = t(".superseded_row") %>
+      <tr class="text-sm">
+        <td class="font-mono"><%= row[:code] %></td>
+        <td><s class="text-muted"><%= row[:title] %></s> <span class="badge badge-ghost badge-sm text-xs"><%= t(".superseded") %></span></td>
+        <td><%= row[:who] %></td>
+        <td><%= row[:when] %></td>
+      </tr>
+    </tbody>
+  </table>
+</div>

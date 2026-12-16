@@ -2791,41 +2791,127 @@
     },
     {
       "id": "styleguide",
-      "title": "Guia de estilo (dev)",
+      "title": "Estilos (dev)",
       "route": "/styleguide",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "Builders see every component in both themes before reusing it.",
+      "status": "live",
+      "purpose": "Builders see every component of the design system, in a catalogue with an index, before reusing one (P2-01, pick C).",
+      "states": [
+        "tema claro ou escuro, conforme o sistema (um por vez)"
+      ],
       "rules": [
-        "Development only; absent in installs."
+        "Development and test only: production has no /styleguide route (test/static/dev_routes_test.rb); absent in installs.",
+        "One theme at a time: the page follows the system's colour scheme, so evidence captures it once per theme.",
+        "Every component comes from daisyUI and Brain's tokens; the only b-* member is b-code."
       ],
       "layout": [
         {
           "kind": "header",
-          "text": "Componentes",
-          "items": []
+          "text": "Estilos",
+          "items": [
+            "← voltar ao Brain",
+            "Escolha um componente no índice."
+          ]
+        },
+        {
+          "kind": "nav",
+          "items": [
+            "Cores",
+            "Tipografia",
+            "Botões",
+            "Chips",
+            "Campos",
+            "Tabela",
+            "Lista",
+            "Abas",
+            "Diálogo",
+            "Alertas",
+            "Cartões",
+            "Números",
+            "Progresso",
+            "Teclas",
+            "Ícones",
+            "Avisos",
+            "Vazio"
+          ]
         },
         {
           "kind": "heading",
-          "text": "Tipografia (7 tamanhos)"
+          "text": "Cores"
+        },
+        {
+          "kind": "heading",
+          "text": "Tipografia"
         },
         {
           "kind": "heading",
           "text": "Botões"
         },
         {
+          "kind": "heading",
+          "text": "Chips"
+        },
+        {
+          "kind": "heading",
+          "text": "Campos"
+        },
+        {
+          "kind": "heading",
+          "text": "Tabela"
+        },
+        {
+          "kind": "heading",
+          "text": "Lista"
+        },
+        {
+          "kind": "heading",
+          "text": "Abas"
+        },
+        {
+          "kind": "heading",
+          "text": "Diálogo"
+        },
+        {
+          "kind": "heading",
+          "text": "Alertas"
+        },
+        {
+          "kind": "heading",
+          "text": "Cartões"
+        },
+        {
+          "kind": "heading",
+          "text": "Números"
+        },
+        {
+          "kind": "heading",
+          "text": "Progresso"
+        },
+        {
+          "kind": "heading",
+          "text": "Teclas"
+        },
+        {
+          "kind": "heading",
+          "text": "Ícones"
+        },
+        {
+          "kind": "heading",
+          "text": "Avisos"
+        },
+        {
+          "kind": "heading",
+          "text": "Vazio"
+        },
+        {
           "kind": "button",
-          "text": "Primário",
+          "text": "Fechar tarefa",
           "primary": true
         },
         {
           "kind": "button",
           "text": "Neutro",
           "primary": false
-        },
-        {
-          "kind": "heading",
-          "text": "Chips e estados"
         }
       ]
     }

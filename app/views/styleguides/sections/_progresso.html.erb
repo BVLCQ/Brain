@@ -1,0 +1,13 @@
+<div class="flex flex-col gap-3">
+  <ul class="steps w-full text-xs">
+    <% t(".steps").each_with_index do |step, index| %>
+      <li class="step <%= "step-primary" if index < 2 %>"><%= step %></li>
+    <% end %>
+  </ul>
+  <progress class="progress progress-primary w-full" value="31" max="100" aria-label="<%= t(".bar") %>"></progress>
+  <div class="flex items-center gap-3">
+    <div class="radial-progress text-xs text-primary" style="--value: 31; --size: 3rem;" role="progressbar"
+      aria-valuenow="31" aria-valuemin="0" aria-valuemax="100" aria-label="<%= t(".ring") %>">31%</div>
+    <span class="text-sm"><%= t(".goal") %></span>
+  </div>
+</div>

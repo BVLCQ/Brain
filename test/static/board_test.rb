@@ -101,6 +101,18 @@ class BoardTest < ActiveSupport::TestCase
     assert_no_match(/expirado/, [ text, *screen["states"] ].join("\n"))
   end
 
+  test "the styleguide is live on the board as a development-only page" do
+    screen = @screens.fetch("styleguide")
+
+    assert_equal "/styleguide", screen["route"]
+    assert_equal "live", screen["status"]
+    assert_equal({ controller: "styleguides", action: "show" },
+      Rails.application.routes.recognize_path(screen["route"], method: :get))
+    assert screen["rules"].any? { it.match?(/development and test only/i) }
+    text = layout_text(screen)
+    I18n.t("styleguides.show.sections", locale: :"pt-BR").each_value { assert_includes text, it }
+  end
+
   test "the installed app's offline page is on the board" do
     offline = @board.fetch("screens").find { |screen| layout_text(screen).include?("O Brain está parado") }
 

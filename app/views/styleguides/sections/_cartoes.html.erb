@@ -1,0 +1,22 @@
+<div class="grid gap-3 sm:grid-cols-2">
+  <div class="card border border-base-300 bg-base-100">
+    <div class="card-body">
+      <h3 class="card-title text-base"><%= t(".oven_title") %></h3>
+      <p><%= t(".oven_body") %></p>
+      <div class="flex items-center gap-2">
+        <span class="badge badge-soft badge-error text-xs"><%= t(".oven_status") %></span>
+        <span class="text-xs text-muted"><%= t(".oven_meta") %></span>
+      </div>
+    </div>
+  </div>
+  <div class="card border border-base-300 bg-base-100">
+    <div class="card-body">
+      <h3 class="card-title text-base"><%= t(".kitchen_title") %></h3>
+      <p><%= t(".kitchen_body") %></p>
+      <div class="flex items-center gap-2">
+        <span class="badge badge-soft badge-info text-xs"><%= t(".kitchen_status") %></span>
+        <span class="text-xs text-muted"><%= t(".kitchen_meta") %></span>
+      </div>
+    </div>
+  </div>
+</div>

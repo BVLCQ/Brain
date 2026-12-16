@@ -43,8 +43,9 @@ Before building a component, read three things:
 @import "./brain.css";       /* @layer components: the b-* layer */
 ```
 
-- There are **two themes**: `brain` (light, the default) and `brain-dark`, each declared with
-  `@plugin ".../daisyui-theme.mjs" { name: "…"; … }`.
+- There are **two themes**: `brain` (light, the default) and `brain-dark` (`prefersdark: true`), each declared with
+  `@plugin ".../daisyui-theme.mjs" { name: "…"; … }`. With no `data-theme` on `<html>`, the page follows the system's
+  colour scheme. (The clickable prototype calls the dark theme `brain-escuro`; the app's name is `brain-dark`.)
 - The `theme` controller sets `data-theme` on `<html>`. It follows the OS (`prefersdark`) until the owner chooses
   light or dark in Configurações › Aparência.
 
@@ -65,10 +66,24 @@ The colour values are Brain 2's tokens verbatim (`brainlib/assets/src/dashboard.
 | `--info` | info | `--color-info` | `#14599b` | `#5c9df2` |
 | `--chip` | neutral chip | `--color-neutral` (soft) | `#eef0f4` | `#1f2530` |
 
-The `*-content` colours (text on a solid fill) are chosen in P2-01 for AA contrast against each fill.
+The `*-content` colours (text on a solid fill) were chosen in P2-01 for AA contrast against each fill. Each reuses a
+Brain 2 value (`--accent-ink`, `--panel`, `--bg`, `--ink`), so no new colour entered the palette. The ratios are
+computed with WCAG's formula, and `test/static/themes_test.rb` fails below 4.5:1:
+
+| Fill | light content | ratio | dark content | ratio |
+|---|---|---|---|---|
+| `primary` (and `secondary`, `accent`, aliased to it) | `#ffffff` | 5.67 | `#0d0f13` | 6.46 |
+| `info` | `#ffffff` | 7.16 | `#0d0f13` | 6.91 |
+| `success` | `#ffffff` | 6.56 | `#0d0f13` | 6.73 |
+| `warning` | `#ffffff` | 6.11 | `#0d0f13` | 9.46 |
+| `error` | `#ffffff` | 6.65 | `#0d0f13` | 6.78 |
+| `neutral` | `#191c22` | 14.96 | `#e7eaef` | 12.75 |
+
+daisyUI's `secondary` and `accent` are aliased to `primary`: Brain has one accent colour.
 
 Brain 2 also has tokens with no daisyUI equivalent. They become **custom semantic tokens**, with the raw values in
-`themes.css` and the utilities registered in `tokens.css` through `@theme inline`:
+`themes.css` (as `--brain-<name>`, for example `--brain-muted`, so the theme value and the Tailwind token never share a
+name) and the utilities registered in `tokens.css` through `@theme inline` (`--color-muted: var(--brain-muted)`):
 
 | Token | Brain 2 | light | dark | Utilities |
 |---|---|---|---|---|
@@ -102,7 +117,14 @@ Soft backgrounds (Brain 2's `--okbg`, `--warnbg`, `--riskbg`, `--infobg`) are **
 | `text-xl` | 20px | page title (`h1`) |
 | `text-2xl` | 26px | headline numbers (KPIs) |
 
-`tokens.css` resets the namespace (`--text-*: initial;`) and declares exactly these seven, with line heights.
+`tokens.css` resets the namespace (`--text-*: initial;`) and declares exactly these seven, with line heights. The body
+is `text-base` (14px).
+
+daisyUI's small variants size their text at 12px (`btn-sm`, `menu-sm`, `table-sm` rows, `kbd-sm`), and its badges
+and stat labels at 14px and 12px, which are off the scale. Pair them with a scale utility in the markup: `btn-sm
+text-sm`, `text-sm` on each `menu-sm` link and `table-sm` row, `kbd-sm text-xs`, chips `badge text-xs`, `stat-title
+text-xs`, `stat-desc text-xs`, `stat-value text-2xl`. The styleguide's system test checks the computed size of every
+visible text against the seven.
 
 Fonts:
 
@@ -165,7 +187,19 @@ The `b-*` layer lives in `app/assets/tailwind/brain.css`, inside `@layer compone
 is used. **A selector no view, helper or Stimulus controller applies is deleted**, and a static test greps each
 `b-*` class against `app/views`, `app/helpers` and `app/javascript`.
 
-The expected members, each built only when it is needed:
+Below the `b-*` members, `brain.css` tunes a few daisyUI defaults to Brain 2's look, in `@layer utilities` (daisyUI 5
+writes its components into layers nested under `utilities`, so a rule there wins without `!important`):
+
+- the plain `btn` is a panel with a line border (Brain 2's `.btn`); daisyUI's border follows the fill and the depth,
+  which left a plain button on a dark card with no visible edge;
+- table heads and stat labels use `text-muted`; daisyUI's 60% mix of the text colour read 4.49:1 on white, under AA;
+- a closed `[popover]` stays hidden even when its component sets a display (toasts);
+- an open dialog dims with `--brain-backdrop`;
+- `prefers-reduced-motion` turns transitions and animations off.
+
+Each tuning has a comment with its reason. Add one only for a defect or a Brain 2 rule, never for taste.
+
+The expected members, each built only when it is needed (P2-01 shipped `b-code` only):
 
 - `b-code`: the code chip;
 - `b-prov`: provenance chip tuning;
@@ -191,7 +225,7 @@ The expected members, each built only when it is needed:
 
 ## 8. Accessibility (E-19)
 
-- WCAG 2.2 AA contrast in both themes. axe-core runs in the system tests, vendored and loaded only in tests.
+- WCAG 2.2 AA contrast in both themes. axe-core runs in the system tests, from the `axe-core-api` gem and loaded only in tests.
 - Visible focus: `focus-visible` outlines in `--color-primary`, never removed.
 - Targets are at least 24×24 px.
 - `prefers-reduced-motion` turns off transitions and drag animations.
@@ -201,12 +235,21 @@ The expected members, each built only when it is needed:
 
 ## 9. Icons
 
-- Use one vendored SVG set with a permissive licence (Heroicons, MIT, or Lucide, ISC; pick one in P2-01 and record
-  it in `stack.md`), in `app/assets/images/icons/`.
-- An `icon("name")` helper inlines and caches them.
+- The one set is **Heroicons v2.2.0, outline 24 (MIT)**, chosen in P2-01 and recorded in `stack.md`. Only the icons a
+  view uses are vendored, unmodified, in `app/assets/images/icons/` (its `README.md` names the version and licence).
+- An `icon("name")` helper (`IconsHelper`) inlines and caches them, so they take the text colour. Without `label:` an
+  icon is decorative (`aria-hidden`) and sits next to its text; with `label:` it is `role="img"` with that name.
 - No icon fonts, no CDN, and no icon without a text label or `aria-label`.
 
-## 10. Mockups
+## 10. The styleguide
+
+`/styleguide` (development and test only; production has no route) shows every component, in the owner's pick C of
+the clickable prototype's `estilos` screen: a left index of the sections, each section in its own card, one theme at a
+time. It follows the system's colour scheme, so evidence captures it once per theme (in Chrome, DevTools › Rendering ›
+"Emulate CSS media feature prefers-color-scheme"; in Playwright, `colorScheme: "dark"`). A component added to the
+design system gets its section or its example there in the same PR.
+
+## 11. Mockups
 
 **Since P-01 the screen reference is the prototype pick** ([`../prototipo/escolhas.js`](../prototipo/escolhas.js),
 read as [`../prototipo/README.md`](../prototipo/README.md) § "Reading a pick (for builders)" says). Where the text

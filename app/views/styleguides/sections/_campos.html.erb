@@ -1,0 +1,22 @@
+<div class="grid gap-3 sm:grid-cols-2">
+  <label class="flex flex-col gap-1">
+    <span class="text-sm"><%= t(".title") %></span>
+    <input class="input w-full" value="<%= t(".title_value") %>">
+  </label>
+  <label class="flex flex-col gap-1">
+    <span class="text-sm"><%= t(".project") %></span>
+    <select class="select w-full">
+      <% t(".projects").each do |project| %>
+        <option><%= project %></option>
+      <% end %>
+    </select>
+  </label>
+  <label class="flex flex-col gap-1 sm:col-span-2">
+    <span class="text-sm"><%= t(".note") %></span>
+    <textarea class="textarea w-full"><%= t(".note_value") %></textarea>
+  </label>
+  <label class="flex items-center gap-2">
+    <input type="checkbox" class="toggle toggle-primary" checked>
+    <span><%= t(".auto_sync") %></span>
+  </label>
+</div>

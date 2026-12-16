@@ -64,6 +64,23 @@ PINNED_LITERALS = [
     ]
   },
   {
+    describes: "Heroicons version",
+    defined_in: "app/assets/images/icons/README.md",
+    pattern: /\*\*Version:\*\* v([0-9]+\.[0-9]+\.[0-9]+)/,
+    claims: [
+      { path: "docs/engineering/stack.md", pattern: /\|\s*Heroicons\s*\|\s*([0-9]+\.[0-9]+\.[0-9]+)\s*\|/ },
+      { path: "docs/design/ui-style.md", pattern: /\*\*Heroicons v([0-9]+\.[0-9]+\.[0-9]+)/ }
+    ]
+  },
+  {
+    describes: "axe-core (axe-core-api) version",
+    defined_in: "Gemfile.lock",
+    pattern: /^    axe-core-api \(([0-9]+\.[0-9]+\.[0-9]+)\)/,
+    claims: [
+      { path: "docs/engineering/stack.md", pattern: /\|\s*axe-core-api \(system tests[^|]*\)\s*\|\s*([0-9]+\.[0-9]+\.[0-9]+)\s*\|\s*`Gemfile\.lock`\s*\|/ }
+    ]
+  },
+  {
     describes: "installed port",
     defined_in: "lib/brain/constants.rb",
     pattern: /INSTALLED_PORT\s*=\s*(\d+)/,

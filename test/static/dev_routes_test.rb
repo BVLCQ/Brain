@@ -1,13 +1,16 @@
 require "test_helper"
 require "open3"
 
-# Development-only routes (/dev/session) exist in development and test, never in the production route set
-# (docs/engineering/testing.md §5, live-testing.md §3).
+# Development-only routes (/dev/session, /styleguide) exist in development and test, never in the production route
+# set (docs/engineering/testing.md §5, live-testing.md §3, ui-style.md §2).
 class DevRoutesTest < ActiveSupport::TestCase
-  DEV_ROUTE = %r{\A/dev(/|\(|\z)}
+  DEV_ROUTE = %r{\A/(dev|styleguide)(/|\(|\z)}
 
-  test "serves /dev/session in test" do
-    assert_includes route_paths(Rails.application.routes), "/dev/session(.:format)"
+  test "serves /dev/session and /styleguide in test" do
+    paths = route_paths(Rails.application.routes)
+
+    assert_includes paths, "/dev/session(.:format)"
+    assert_includes paths, "/styleguide(.:format)"
   end
 
   test "keeps every development-only route out of the production route set" do

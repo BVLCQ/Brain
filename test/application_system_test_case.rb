@@ -1,5 +1,6 @@
 require "test_helper"
 require "capybara/selenium/driver"
+require_relative "support/axe_assertions"
 
 # Chrome rejects Storage.clearDataForOrigin with the "*" origin, which Capybara 3.40's
 # ChromeDriver#reset! sends after every system test (teamcapybara/capybara#2865).
@@ -60,5 +61,17 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     driven_by :chrome, screen_size: [ 1440, 900 ]
   else
     driven_by :chrome_headless, screen_size: [ 1440, 900 ]
+  end
+
+  include AxeAssertions
+
+  teardown { emulate_color_scheme(nil) if @color_scheme_emulated }
+
+  # Both themes follow the system's colour scheme (ui-style.md §2), so a test picks one by emulating it. The emulation
+  # outlives the page, so teardown clears it for the next test.
+  def emulate_color_scheme(scheme)
+    @color_scheme_emulated = scheme.present?
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia",
+      features: [ { name: "prefers-color-scheme", value: scheme.to_s } ])
   end
 end

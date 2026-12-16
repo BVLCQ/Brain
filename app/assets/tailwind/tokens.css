@@ -1,0 +1,38 @@
+/*
+ * Tokens with no raw colour (docs/design/ui-style.md §2–3): the closed type scale, the fonts, and Brain's semantic
+ * colours as utilities over the --brain-* values themes.css sets per theme.
+ */
+
+@theme {
+  /* The closed type scale: seven sizes and no others (ui-style.md §3; test/static/type_scale_test.rb). */
+  --text-*: initial;
+  --text-2xs: 0.65625rem;
+  --text-2xs--line-height: 1.4;
+  --text-xs: 0.71875rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.78125rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.2;
+
+  /* Brain 2's system stacks; no web fonts, so the app works offline. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Brain 2's tokens with no daisyUI equivalent (ui-style.md §2): text-muted, border-line-soft, text-sug-date… */
+@theme inline {
+  --color-muted: var(--brain-muted);
+  --color-line-soft: var(--brain-line-soft);
+  --color-sug-date: var(--brain-sug-date);
+  --color-sug-score: var(--brain-sug-score);
+  --color-chart-a: var(--brain-chart-a);
+  --color-chart-b: var(--brain-chart-b);
+  --color-chip-strong: var(--brain-chip-strong);
+}

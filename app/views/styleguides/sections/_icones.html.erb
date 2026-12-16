@@ -1,0 +1,9 @@
+<div class="flex flex-wrap items-end gap-4 text-muted">
+  <% { "home" => :home, "check-circle" => :done, "magnifying-glass" => :search, "clock" => :due }.each do |name, label| %>
+    <span class="flex flex-col items-center gap-1">
+      <%= icon name, class: "size-6" %>
+      <span class="text-2xs"><%= t(".#{label}") %></span>
+    </span>
+  <% end %>
+  <span class="text-xs"><%= t(".set") %></span>
+</div>

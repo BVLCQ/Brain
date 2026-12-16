@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<%# No data-theme: the page follows the system's colour scheme, one theme at a time (pick C, ui-style.md §2). %>
+<html lang="<%= I18n.locale %>" class="motion-safe:scroll-smooth">
+  <head>
+    <%= render "layouts/head" %>
+  </head>
+
+  <body class="bg-base-200 text-base text-base-content">
+    <%= yield %>
+  </body>
+</html>

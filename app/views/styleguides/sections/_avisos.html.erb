@@ -1,0 +1,19 @@
+<%# Toasts are popovers the buttons open, so the page runs no script (CSP). The live region announces them. %>
+<div class="flex flex-wrap gap-2">
+  <button type="button" class="btn" popovertarget="aviso-sucesso"><%= t(".show_success") %></button>
+  <button type="button" class="btn btn-soft btn-error" popovertarget="aviso-erro"><%= t(".show_error") %></button>
+</div>
+
+<div id="aviso-sucesso" popover class="toast toast-end m-0 overflow-visible border-0 bg-transparent p-0" role="status" aria-live="polite">
+  <div class="alert alert-soft alert-success">
+    <span><%= t(".success") %></span>
+    <button type="button" class="btn btn-ghost btn-sm text-sm" popovertarget="aviso-sucesso" popovertargetaction="hide"><%= t(".undo") %></button>
+  </div>
+</div>
+
+<div id="aviso-erro" popover class="toast toast-end m-0 overflow-visible border-0 bg-transparent p-0" role="status" aria-live="polite">
+  <div class="alert alert-soft alert-error">
+    <span><%= t(".error") %></span>
+    <button type="button" class="btn btn-ghost btn-sm text-sm" popovertarget="aviso-erro" popovertargetaction="hide"><%= t(".dismiss") %></button>
+  </div>
+</div>

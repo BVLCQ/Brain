@@ -1,0 +1,16 @@
+<ul class="list rounded-box border border-base-300 bg-base-100">
+  <% t(".rows").each do |row| %>
+    <li class="list-row items-center">
+      <div class="avatar avatar-placeholder">
+        <div class="w-8 rounded-full bg-neutral text-neutral-content">
+          <span class="text-xs"><%= row[:initials] %></span>
+        </div>
+      </div>
+      <div>
+        <p class="font-semibold"><%= row[:title] %></p>
+        <p class="text-xs text-muted"><%= row[:meta] %></p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm text-sm"><%= t(".open") %></button>
+    </li>
+  <% end %>
+</ul>
