@@ -1,5 +1,5 @@
 // Configurações, parte 1 (prefixo c1): Visão geral, Saúde, Perfil, Rotina e Auto-sync, Agentes, Memória, Fontes e
-// Repositórios. As outras oito seções estão em configuracoes-2.js; as duas usam o mesmo submenu (submenu(ativo)).
+// Repositórios. As outras sete seções estão em configuracoes-2.js; as duas usam o mesmo submenu (submenu(ativo)).
 // Regras: B-12 (configuração é tela), U9 (todo passo do wizard alcançável), B-07 (saúde que conserta), B-04 (memória à
 // prova de erro), B-14 (turnos, fuso da máquina), C-10 (perfil curado), O-01 (Áreas só se editam aqui), D-09/D-10
 // (Auto-sync pergunta, nunca aprova nem escreve na agenda), F-03/F-08/F-09/U4 (agentes: detectar destaca, você conecta;
@@ -130,11 +130,11 @@
   // Cmd+Enter salva o formulário (E-05, ⌘↵).
   var CMD_ENTER = ' onkeydown="if((event.metaKey||event.ctrlKey)&&event.key===\'Enter\'){event.preventDefault();this.requestSubmit();}"';
 
-  // ---------- o submenu comum às 16 seções (igual em configuracoes-2.js) ----------
+  // ---------- o submenu comum às 15 seções (igual em configuracoes-2.js; Sugestões saiu por decisão do dono) ----------
   var SECOES = [["Visão geral", "cfg-visao"], ["Saúde", "cfg-saude"], ["Perfil", "cfg-perfil"], ["Rotina e Auto-sync", "cfg-rotina"],
     ["Agentes", "cfg-agentes"], ["Memória", "cfg-memoria", "hindsight"], ["Fontes", "cfg-fontes"], ["Repositórios", "cfg-repos", "git_repos"],
     ["Conexões", "cfg-conexoes"], ["Portas", "cfg-portas"], ["Privacidade", "cfg-privacidade"], ["Backup e restaurar", "cfg-backup"],
-    ["Atualização e Novidades", "cfg-atualizacao"], ["Sugestões", "cfg-sugestoes"], ["Aparência", "cfg-aparencia"], ["Instância", "cfg-instancia"],
+    ["Atualização e Novidades", "cfg-atualizacao"], ["Aparência", "cfg-aparencia"], ["Instância", "cfg-instancia"],
     null, ["Extensões", "ext-instaladas"]];
   function submenu(ativo) {
     var itens = SECOES.filter(function (s) { return !s || B.ligada(s[2]); });
@@ -269,18 +269,17 @@
       { id: "cfg-fontes", t: "Fontes", g: "O que o Brain usa", nivel: !r.fontes.length ? "falta" : fAviso ? "aviso" : "ok", linha: r.fontes.length ? plural(r.fontes.length, "fonte", "fontes") + (fAviso ? " · " + fAviso + " com aviso" : " · todas em dia") + " · só o que está lá é lido" : "nenhuma fonte: o agente não lê nada ainda", passo: "wz-conectores" },
       { id: "cfg-repos", t: "Repositórios", g: "O que o Brain usa", ext: "git_repos", nivel: !B.ligada("git_repos") ? "off" : rErro ? "aviso" : r.repos.length ? "ok" : "falta", linha: !B.ligada("git_repos") ? "extensão desligada · o passo 2 do Auto-sync é pulado" : r.repos.length ? plural(r.repos.length, "repositório", "repositórios") + (rErro ? " · " + rErro + " com erro" : "") + " · só fetch" : "nenhum repositório acompanhado" },
       { id: "cfg-conexoes", t: "Conexões", g: "O que o Brain usa", nivel: "ok", linha: "Google e Slack pelo conector do seu agente" },
-      { id: "cfg-portas", t: "Portas", g: "O que sai da máquina", nivel: "ok", linha: "5 disponíveis · 3 ligadas · cada envio passa por você" },
+      { id: "cfg-portas", t: "Portas", g: "O que sai da máquina", nivel: "ok", linha: "4 disponíveis · 2 ligadas · cada envio passa por você" },
       { id: "cfg-privacidade", t: "Privacidade", g: "O que sai da máquina", nivel: r.dev && r.dev.ligada ? "erro" : "ok", linha: r.dev && r.dev.ligada ? "garantias suspensas: extensão local em modo dev" : "o que sai, para onde e por quê" },
       { id: "cfg-backup", t: "Backup e restaurar", g: "A instância", nivel: bk.nivel === "aviso" ? "aviso" : "ok", linha: bk.detalhe || "semanal e sob demanda" },
       { id: "cfg-atualizacao", t: "Atualização e Novidades", g: "A instância", nivel: "info", linha: "3.0.0 · a 3.0.1 está disponível" },
-      { id: "cfg-sugestoes", t: "Sugestões", g: "A instância", nivel: "ok", linha: "vão para o GitHub público do Brain" },
       { id: "cfg-aparencia", t: "Aparência", g: "A instância", nivel: "ok", linha: "segue o aparelho: claro ou escuro" },
       { id: "cfg-instancia", t: "Instância", g: "A instância", nivel: "ok", linha: (n ? "instalação nova" : (s.dono || {}).empresa || "") + " · versão 3.0.0" },
       { id: "ext-instaladas", t: "Extensões", g: "A instância", nivel: "ok", linha: lig + " de " + ext.length + " oficiais ligadas" + (r.dev && r.dev.extensao ? " · 1 local" : "") }
     ].filter(function (x) { return x.id !== "cfg-repos" || B.ligada("git_repos"); });
   }
   var PASSOS_WZ = [["wz-inicio", "Boas-vindas", null], ["wz-voce", "Você e sua rotina", "cfg-rotina"], ["wz-sobre", "Sobre você", "cfg-perfil"], ["wz-extensoes", "O que você quer usar", "ext-instaladas"],
-    ["wz-agente", "Seu agente", "cfg-agentes"], ["wz-conectores", "Fontes pelo agente", "cfg-fontes"], ["wz-memoria", "Memória", "cfg-memoria"], ["wz-chaves", "Chaves dos provedores", "cfg-memoria"],
+    ["wz-agente", "Seu agente", "cfg-agentes"], ["wz-conectores", "Fontes pelo agente", "cfg-fontes"], ["wz-memoria", "Memória", "cfg-memoria"], 
     ["wz-maquina", "Esta máquina", "cfg-instancia"], ["wz-app", "Instalar como app", "cfg-instancia"], ["wz-plan", "Objetivos e projetos", null], ["wz-pronto", "Pronto", null]];
   function guiada() {
     return '<a class="card card-sm bg-base-100 border border-dashed border-base-300 hover:border-primary cursor-pointer" data-ir="#/wz-inicio"><div class="card-body gap-1"><span class="font-semibold">Configuração guiada</span><span class="text-sm text-muted">refazer qualquer passo do wizard (U9)</span></div></a>';
@@ -1140,7 +1139,7 @@
   }
   function regrasFontes() { return '<p class="text-xs text-muted">Só o que está aqui é lido, sem exceção; o Auto-sync não pode acrescentar nem mudar fontes. Duas falhas seguidas viram aviso em Saúde. A leitura usa o conector do seu agente: o Brain nunca entra no Google (Q-01).</p>'; }
   function cabFontes(s) { var n = R(s).fontes.filter(function (f) { return fonteEstado(f).nivel === "aviso"; }).length; return B.cabecalho("Fontes", "Uma linha por fonte que o agente pode ler. Só o que está aqui é lido." + (n ? " " + plural(n, "fonte precisa", "fontes precisam") + " de você." : "")); }
-  function semFontes() { return '<div class="rounded-box border border-dashed border-base-300 p-6 text-center flex flex-col gap-2"><p class="font-medium">Nenhuma fonte ainda</p><p class="text-sm text-muted">Sem fonte, o agente não lê nada. Acrescente a primeira abaixo, ou deixe a configuração guiada sugerir as do seu agente.</p><a class="link text-sm" data-ir="#/wz-conectores">Configuração guiada</a></div>'; }
+  function semFontes(onde) { return '<div class="rounded-box border border-dashed border-base-300 p-6 text-center flex flex-col gap-2"><p class="font-medium">Nenhuma fonte ainda</p><p class="text-sm text-muted">Sem fonte, o agente não lê nada. Acrescente a primeira ' + (onde || "abaixo") + ', ou deixe a configuração guiada sugerir as do seu agente.</p><a class="link text-sm" data-ir="#/wz-conectores">Configuração guiada</a></div>'; }
   function ferramentasHtml(f) {
     return '<ul class="flex flex-col">' + f.ferramentas.map(function (x, i) {
       return '<li><label class="label cursor-pointer gap-2 py-1"><input type="checkbox" class="checkbox checkbox-sm" data-acao="c1_fonte_ferramenta" data-id="' + e(f.id) + '" data-i="' + i + '"' + (x[1] ? " checked" : "") + (f.tipo === "github" ? " disabled" : "") + '><span class="text-sm">' + e(x[0]) + "</span></label></li>";
@@ -1204,14 +1203,14 @@
       c: { nome: "Agrupada pela extensão", porque: "Cada tipo de fonte vem de uma extensão: agrupar mostra de onde vem cada leitura e o que para se você desligar uma.", render: function (c) {
         var s = c.estado, l = R(s).fontes, exts = [];
         l.forEach(function (f) { if (exts.indexOf(f.ext) < 0) exts.push(f.ext); });
-        return cfg(c, "cfg-fontes", cabFontes(s) + avisoNovo(c, "wz-conectores") + (l.length ? exts.map(function (x) {
+        return cfg(c, "cfg-fontes", cabFontes(s) + avisoNovo(c, "wz-conectores") + cartao(titulo2("Nova fonte") + novaFonte()) + (l.length ? exts.map(function (x) {
           var g = l.filter(function (f) { return f.ext === x; });
           return cartao('<div class="flex flex-wrap items-center gap-2">' + extTag(x) + '<span class="text-sm text-muted flex-1">' + plural(g.length, "fonte", "fontes") + "</span>" + (B.ligada(x) ? "" : '<span class="badge badge-sm badge-ghost">desligada · fontes paradas</span>') + "</div>" +
             '<ul class="flex flex-col">' + g.map(function (f) {
               var st = fonteEstado(f);
-              return '<li class="flex flex-col gap-2 py-2 border-t border-line-soft first:border-t-0"><div class="flex flex-wrap items-center gap-2">' + ponto(st.nivel) + tipoChip(f) + '<span class="font-medium">' + e(f.alvo) + '</span><span class="text-sm text-muted flex-1 min-w-40">' + e(f.janela) + " · " + e(f.ultima) + (st.nivel === "aviso" || st.nivel === "off" ? " · " + e(st.t) : "") + '</span><div class="flex gap-1">' + botoesFonte(f) + "</div></div>" + jobFonte(f) + "</li>";
+              return '<li class="flex flex-col gap-2 py-2 border-t border-line-soft first:border-t-0"><div class="flex flex-wrap items-center gap-2">' + ponto(st.nivel) + tipoChip(f) + '<span class="font-medium">' + e(f.alvo) + '</span><span class="text-sm text-muted flex-1 min-w-40">' + e(f.janela) + " · " + e(f.ultima) + (st.nivel === "aviso" || st.nivel === "off" ? " · " + e(st.t) : "") + '</span><div class="flex gap-1">' + botoesFonte(f) + '<button class="btn btn-ghost btn-xs" data-acao="c1_fonte_del" data-id="' + e(f.id) + '">Tirar</button></div></div>' + jobFonte(f) + "</li>";
             }).join("") + "</ul>");
-        }).join("") : semFontes()) + cartao(titulo2("Nova fonte") + novaFonte()) + regrasFontes());
+        }).join("") : semFontes("acima")) + regrasFontes());
       } },
       d: { nome: "Lista e detalhe", porque: "Para ajustar uma fonte: à direita a janela, as ferramentas que o agente pode usar e o último erro por inteiro.", render: function (c) {
         var s = c.estado, l = R(s).fontes, sel = l.find(function (f) { return f.id === c.query.fonte; }) || l.slice().sort(function (a, b) { return b.falhas - a.falhas; })[0];
@@ -1299,11 +1298,11 @@
       } },
       b: { nome: "Cartões com os sinais", porque: "O que importa de um repositório é o que ele mudou nas suas tarefas: cada cartão mostra os sinais recentes com o código que eles citam.", render: function (c) {
         return repos(c, function (s, l) {
-          return (l.length ? '<div class="grid lg:grid-cols-2 gap-3">' + l.map(function (x) {
+          return cartao(titulo2("Adicionar repositório") + novoRepo()) + (l.length ? '<div class="grid lg:grid-cols-2 gap-3">' + l.map(function (x) {
             return '<article class="card card-sm bg-base-100 border ' + (x.erro ? "border-error/50" : "border-base-300") + '"><div class="card-body gap-2"><div class="flex items-center gap-2">' + ponto(x.erro ? "erro" : "ok") + '<h2 class="font-semibold flex-1">' + e(x.nome) + '</h2><span class="badge badge-sm badge-ghost">' + e(x.ramo) + "</span></div>" +
               '<p class="font-mono text-xs text-muted">' + e(x.caminho) + '</p><p class="text-sm">última busca ' + e(x.ultimo) + (x.novos ? " · " + plural(x.novos, "commit novo", "commits novos") : "") + "</p>" + localizar(x) + rotulo("Sinais fortes") + sinaisHtml(x) +
               '<div class="flex flex-wrap gap-1">' + botoesRepo(x, "btn-sm") + "</div>" + jobHtml("repo-" + x.id) + "</div></article>";
-          }).join("") + "</div>" : semRepos()) + cartao(titulo2("Adicionar repositório") + novoRepo()) + regrasRepos();
+          }).join("") + "</div>" : semRepos()) + regrasRepos();
         });
       } },
       c: { nome: "Lista curta e formulário ao lado", porque: "Poucos repositórios cabem numa lista enxuta; adicionar fica sempre à vista, à direita.", render: function (c) {

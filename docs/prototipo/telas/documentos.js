@@ -191,7 +191,8 @@
   function paginaDocs(c, corpo, opts) {
     opts = opts || {};
     var s = c.estado;
-    var topo = vazio(c) ? "" : (opts.semZona ? "" : zonaSoltar(opts.zonaCompacta)) + avisoDuplicata(s) + jobHtml(s);
+    // semZona: a versão põe a zona de soltar, o aviso de duplicata e o cartão do agente no lugar dela (uma vez só).
+    var topo = vazio(c) || opts.semZona ? "" : zonaSoltar(opts.zonaCompacta) + avisoDuplicata(s) + jobHtml(s);
     return B.moldura(c, "documentos", cabDocs(vazio(c) ? { documentos: [], dc_pendentes: [] } : s) + barraDesfazer(s) + topo + (semDocs(c) ? docsVazio(c) : corpo) + midia(), { largura: opts.largura || "max-w-6xl" });
   }
   function grupoDia(n) { return n === 0 ? "Hoje" : n === -1 ? "Ontem" : n >= -7 ? "Esta semana" : n >= -31 ? "Este mês" : "Antes"; }
@@ -397,6 +398,8 @@
       (s.documentos = s.documentos || []).unshift({ id: d.id, tipo: d.tipo, titulo: d.titulo, data: d.data, pessoas: d.pessoas, projetos: d.projetos, novo: true, origem: d.origem, original: d.original, resumo: d.resumo_previsto || "O agente leu o original e não encontrou fatos novos." });
       feitos.push(d.id);
     });
+    // Um envio já lido pelo agente não está mais na caixa: o "Desfazer" do envio deixa de valer.
+    s.dc_desfazer = (s.dc_desfazer || []).filter(function (u) { return !(u.tipo === "enviado" && feitos.indexOf(u.id) >= 0); });
     if (feitos.length) j.etapas.push({ t: "Resumos escritos", s: "ok", det: feitos.join(", ") + " · agora no leitor" });
     falhas.forEach(function (d) { j.etapas.push({ t: d.id + ": a transcrição não veio", s: "erro", det: "O agente não conseguiu transcrever " + d.titulo + ". Tente de novo ou descarte com motivo.", id: d.id }); });
     atividade(s, "Auto-sync processou a caixa", feitos.length + " resumos" + (falhas.length ? " · " + falhas.length + " com erro" : ""));
@@ -489,7 +492,7 @@
           '<a role="tab" class="tab gap-2' + (aba === "todos" ? " tab-active" : "") + '" aria-selected="' + (aba === "todos") + '" data-ir="' + e(rota(c, "documentos", { aba: "todos" })) + '">Todos os originais <span class="badge badge-sm badge-ghost">' + docs(s).length + "</span></a></div>";
         var corpo = aba === "caixa" ? zonaSoltar(true) + avisoDuplicata(s) + jobHtml(s) + caixa(s, { primaria: true }) +
           (novos.length ? '<section class="card bg-base-100 border border-base-300"><div class="card-body gap-1"><h2 class="text-lg font-semibold">Novos, ainda não vistos</h2><ul>' + novos.map(liDoc).join("") + "</ul></div></section>" : "") :
-          filtroTipos(c) + tabelaOriginais(c);
+          avisoDuplicata(s) + jobHtml(s) + filtroTipos(c) + tabelaOriginais(c);
         return paginaDocs(c, tabs + corpo, { semZona: true });
       } },
       c: { nome: "Agrupado por tipo", porque: "Reuniões, documentos, conectores e áudios em seções próprias, com o que espera o agente marcado dentro de cada uma; enviar fica num botão do topo.", render: function (c) {

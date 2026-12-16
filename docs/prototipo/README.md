@@ -72,7 +72,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `ext-criar` (extensoes.js) | #103 P7-04 |
 | `ext-dev` (extensoes.js) | #112 P8-06 |
 | `imp-origem`, `imp-relatorio`, `imp-troca` (extensoes.js) | #117 P9-01, #119 P9-03 |
-| `wz-*`, 12 steps (configuracao.js) | #110 P8-04 |
+| `wz-*`, 11 steps since `wz-chaves` merged into `wz-memoria` (configuracao.js) | #110 P8-04 |
 | `inst-falha` (configuracao.js) | #108 P8-02, #113 P8-07 |
 
 ## Pick log
@@ -157,3 +157,9 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 
 A version in brackets was the owner's provisional letter on a screen that got a new round (or, for `portoes`, an
 explanation first); the screen's pick comes from the new round.
+
+P-07 (no feedback door) also took the Sugestões door out of three picked screens, with no change to their layout:
+`cfg-portas` D (door 7 is gone), `cfg-privacidade` B (the GitHub destination and its consent are gone) and
+`cfg-conexoes` C (the GitHub connection is gone, so the list has only Google). `inst-falha` C keeps "Copiar
+diagnóstico" and no longer sends a report.
+

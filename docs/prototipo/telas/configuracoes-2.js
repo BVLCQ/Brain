@@ -1,10 +1,10 @@
 // Configurações, parte 2 (prefixo c2): Conexões, Portas, Privacidade, Backup e restaurar, Atualização e Novidades,
-// Sugestões, Aparência e Instância. As 16 seções dividem o mesmo submenu (o mesmo de configuracoes-1.js); as versões
+// Aparência e Instância. As 15 seções dividem o mesmo submenu (o mesmo de configuracoes-1.js); as versões
 // de cada tela mudam só a estrutura do conteúdo (cartões, tabela, lista e detalhe, passos, grupos), com os mesmos dados.
-// Regras: portas J-01..J-09 e spec/06 (1 Foco, 3 Exportações, 4 Backup, 6 Pastas de oportunidade, 7 Sugestões; a 2 e a 5
-// do Brain 2 caíram), O-07 (religar uma extensão devolve o estado ligado das portas dela), D-10 (o Auto-sync nunca
-// aprova), Q-01/ADR-0007 (o Brain nunca entra no Google: tudo pelo conector do agente), Q-02 (GitHub App "Brain (BVLCQ)"
-// com código de dispositivo), J-07/H-06/Q-28 (um gateway Outbound; o servidor de memória é só local), N-06 (extensão
+// Regras: portas J-01..J-09 e spec/06 (1 Foco, 3 Exportações, 4 Backup, 6 Pastas de oportunidade; a 2 e a 5
+// do Brain 2 caíram; a 7 Sugestões e a conexão GitHub saíram: o dono vai usar o app próprio de feedbacks, 2026-12-15),
+// O-07 (religar uma extensão devolve o estado ligado das portas dela), D-10 (o Auto-sync nunca aprova), Q-01/ADR-0007
+// (o Brain nunca entra no Google: tudo pelo conector do agente), J-07/H-06/Q-28 (um gateway Outbound; o servidor de memória é só local), N-06 (extensão
 // nativa local: garantias suspensas, atualização a religa uma a uma), N-12 e C-11/J-04 (backup local; o Drive vem por
 // uma pasta do Google Drive para desktop), B-08/B-15 (atualização com volta automática; Novidades em uma frase),
 // E-12 (job ao vivo que nunca trava a tela), E-19 (vazio que ensina), Q-12 (instalar como app), O-09 (teclas de número
@@ -23,7 +23,6 @@
         { nome: "Agenda", tem: true, usada: "fonte gcal · porta 1 Foco", nota: "" },
         { nome: "Drive", tem: true, usada: "fonte drive · porta 3 (destino Drive) · porta 6", nota: "cria arquivos, mas não reescreve o conteúdo de um arquivo: a exportação HTML vai por uma pasta do Google Drive para desktop" },
         { nome: "Docs", tem: true, usada: "one-pagers da porta 6 · exportação Markdown como Doc", nota: "" }] },
-      github: { conectado: true, conta: "voce-demo", desde: -12, codigo: "" }
     },
     portas: [
       { id: "foco", n: 1, nome: "Foco na agenda", faz: "Cria os blocos de foco da semana na sua agenda.", via: "Google, pelo seu agente (Agenda)", google: true,
@@ -33,14 +32,11 @@
       { id: "backup", n: 4, nome: "Backup", faz: "Copia o Brain para a pasta de backup, toda semana e quando você pede.", via: "esta máquina (uma pasta do Drive para desktop sobe sozinha)", google: false,
         aprovacao: "nenhuma: não sai da máquina", registro: "brain-backup-*", desfazer: "restaurar troca de pasta e guarda a anterior", nao_volta: "nada: a pasta anterior fica guardada", ext: null, ligada: true, grupo: "local" },
       { id: "pastas", n: 6, nome: "Pastas de oportunidade", faz: "Cria e mantém uma pasta e um one-pager no Drive para cada oportunidade.", via: "Google, pelo seu agente (Drive e Docs)", google: true,
-        aprovacao: "uma vez, ao ligar; fechar e renomear pedem você", registro: "aba Drive da OPP-####", desfazer: "tira da lixeira ou tira o prefixo [Done]", nao_volta: "nada é apagado de vez", ext: "opportunity_drive", ligada: true, grupo: "google", raiz: "Forno & Farinha › Oportunidades" },
-      { id: "sugestoes", n: 7, nome: "Sugestões", faz: "Abre issues no GitHub público do Brain, sem dado seu.", via: "GitHub App Brain (BVLCQ), só issues de BVLCQ/Brain", google: false,
-        aprovacao: "o texto exato de cada issue", registro: "FB-####", desfazer: "comenta e fecha a issue", nao_volta: "quem já leu a issue viu o texto", ext: null, ligada: true, grupo: "github" }
+        aprovacao: "uma vez, ao ligar; fechar e renomear pedem você", registro: "aba Drive da OPP-####", desfazer: "tira da lixeira ou tira o prefixo [Done]", nao_volta: "nada é apagado de vez", ext: "opportunity_drive", ligada: true, grupo: "google", raiz: "Forno & Farinha › Oportunidades" }
     ],
     historico: [
       { id: "R1", porta: "pastas", quando: "hoje, 08:40", o_que: "One-pager OPP-0001 atualizado (Resumo)", digest: "9c1e44a0", desfeito: false },
       { id: "R2", porta: "backup", quando: "há 9 dias", o_que: "Backup semanal gravado e verificado (48 MB)", digest: "", desfeito: false },
-      { id: "R3", porta: "sugestoes", quando: "há 5 dias", o_que: "Issue 142 aberta: [Bug] Ir para não acha tarefa pelo número curto", digest: "51f0b2c3", desfeito: false },
       { id: "R4", porta: "pastas", quando: "há 9 dias", o_que: "Pasta OPP-0003: Conciliação automática do caixa criada", digest: "e07a19d4", desfeito: false }
     ],
     privacidade: {
@@ -49,19 +45,16 @@
         { id: "memoria", destino: "Servidor de memória (Hindsight)", host: "127.0.0.1:8890", vai: "texto do seu vault, para indexar", sai: false, n30: 214, liberado: "sempre local: o propósito memory.server recusa qualquer host remoto", grupo: "local", ext: "hindsight", proposito: "memory.server", inativo: false },
         { id: "embeddings", destino: "Embeddings no LM Studio", host: "127.0.0.1:1234", vai: "trechos de texto, para virar vetores", sai: false, n30: 1380, liberado: "memória no modo embed, local", grupo: "local", ext: "hindsight", proposito: "memory.embeddings", inativo: false },
         { id: "llm", destino: "Extração por LLM", host: "nenhum enquanto o modo completo estiver desligado", vai: "texto do vault, para extrair fatos", sai: true, n30: 0, liberado: "só no modo de memória completo, com ok digitado", grupo: "consentimento", ext: "hindsight", proposito: "memory.llm", inativo: true },
-        { id: "github", destino: "GitHub", host: "api.github.com", vai: "sugestões e bugs, sem dado seu", sai: true, n30: 2, liberado: "porta 7 Sugestões", grupo: "porta", ext: null, proposito: "door.github", inativo: false },
         { id: "atualizacoes", destino: "Atualizações do Brain", host: "github.com/BVLCQ/Brain/releases", vai: "só a pergunta: qual a versão mais nova?", sai: true, n30: 30, liberado: "sempre", grupo: "sempre", ext: null, proposito: "update.check", inativo: false },
         { id: "google", destino: "Google, pelo seu agente", host: "o conector Google do agente", vai: "blocos de foco, exportações, pastas e one-pagers", sai: true, n30: 3, liberado: "portas 1, 3 e 6", grupo: "porta", ext: "google", proposito: "door.agent", inativo: false },
         { id: "agente", destino: "Seu agente (Claude Code)", host: "o provedor do agente", vai: "o que ele ler no Brain para trabalhar", sai: true, n30: -1, liberado: "você escolheu o agente", grupo: "agente", ext: null, proposito: "agent", inativo: false }
       ],
       consentimentos: [
-        { id: "CONS-3", o_que: "Porta 7 · Sugestões ligada", quando: -12, como: "ligada por você", porta: "sugestoes" },
         { id: "CONS-2", o_que: "Porta 6 · Pastas de oportunidade ligada", quando: -9, como: "aprovada uma vez, ao ligar (J-05)", porta: "pastas" },
         { id: "CONS-1", o_que: "Memória no modo embed: tudo nesta máquina", quando: -14, como: "ok digitado", porta: "" }
       ],
       chamadas: [
         { id: "C5", quando: "hoje, 09:12", destino: "memoria", o_que: "busca de 3 trechos para Perguntar ao Brain", sai: false },
-        { id: "C4", quando: "hoje, 09:01", destino: "github", o_que: "feedback sync leu 2 issues", sai: true },
         { id: "C3", quando: "hoje, 08:40", destino: "google", o_que: "porta 6 · one-pager OPP-0001 · digest 9c1e44a0", sai: true },
         { id: "C2", quando: "hoje, 06:00", destino: "atualizacoes", o_que: "versão mais nova: 3.0.1", sai: true },
         { id: "C1", quando: "ontem, 22:10", destino: "embeddings", o_que: "48 trechos novos viraram vetores", sai: false }
@@ -76,13 +69,6 @@
       versoes: [
         { v: "3.0.1", frase: "O Foco agora respeita os intervalos de almoço dos seus turnos.", mudancas: ["Foco: o planejador pula as pausas declaradas no turno.", "Saúde: a checagem da memória mostra a porta do servidor.", "Ir para: acha uma tarefa pelo número curto."] },
         { v: "3.0.0", frase: "Extensões: ligue só o que você usa.", mudancas: ["12 extensões oficiais, cada uma liga e desliga sem perder dados.", "Portas novas: cada escrita para fora é aprovada, registrada e tem Desfazer.", "Instalar como app, com janela própria."] }] },
-    sugestoes: {
-      rascunho: { tipo: "Sugestão", titulo: "Foco respeitar intervalos de almoço",
-        texto: "Quando o turno tem pausa, o plano de foco coloca bloco no meio dela.\nExemplo: turno das 07:00 às 15:00 com almoço às 11:30.\nQuem reportou: heitor-demo@example.com\nSugestão: pular a pausa ao montar os blocos." },
-      guarda: null, seq: 3,
-      enviadas: [
-        { id: "FB-0003", tipo: "Bug", titulo: "Ir para não acha tarefa pelo número curto", issue: 142, estado: "aberta", dia: -5 },
-        { id: "FB-0002", tipo: "Sugestão", titulo: "Atalho para duplicar uma tarefa", issue: 131, estado: "fechada · concluída", dia: -20 }] },
     teclas: { inicio: "1", tarefas: "2", revisao: "3", planejamento: "4", portfolio: "5", documentos: "6", pessoas: "7", foco: "8", relatorios: "9", decisoes: "", conquistas: "", linha: "", "cfg-visao": "" },
     app: { instalado: true, navegador: "Chrome" },
     instancia: { versao: "3.0.0", so: "mac", mcp: "brain", endereco: "http://127.0.0.1:8790", brain2: { trocado: -15, pasta: "~/Library/Application Support/Brain 2", voltou: false }, desinstalado: null },
@@ -92,7 +78,6 @@
   var NOVO = JSON.parse(JSON.stringify(DEMO));
   NOVO.conexoes.google.sondado = "";
   NOVO.conexoes.google.ferramentas.forEach(function (f) { f.tem = null; });
-  NOVO.conexoes.github = { conectado: false, conta: "", desde: 0, codigo: "" };
   NOVO.portas.forEach(function (p) { p.ligada = false; delete p.raiz; });
   NOVO.historico = [];
   NOVO.privacidade.destinos.forEach(function (d) { d.n30 = d.id === "agente" ? -1 : 0; });
@@ -101,7 +86,6 @@
   NOVO.dev_local = null;
   NOVO.backup.copias = []; NOVO.backup.seq = 0;
   NOVO.atualizacao.nova = ""; NOVO.atualizacao.checado = "";
-  NOVO.sugestoes = { rascunho: { tipo: "Sugestão", titulo: "", texto: "" }, guarda: null, seq: 0, enviadas: [] };
   NOVO.app.instalado = false;
   NOVO.instancia.brain2 = null;
   Object.assign(window.DADOS_INICIAIS, { c2_demo: DEMO, c2_novo: NOVO });
@@ -111,7 +95,6 @@
   function M(s) { var k = novo(s) ? "c2_novo" : "c2_demo"; if (!s[k]) s[k] = Proto.copiar(window.DADOS_INICIAIS[k]); if (!s[k].jobs) s[k].jobs = {}; return s[k]; }
   function ativ(s, quem, o_que, detalhe) { (s.atividade = s.atividade || []).push({ hora: "agora", quem: quem, o_que: o_que, detalhe: detalhe }); }
   function iso(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d = new Date(d.getTime() + n * 86400000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function digest(t) { var h = 0; t = String(t); for (var i = 0; i < t.length; i++) h = ((h << 5) - h + t.charCodeAt(i)) | 0; return ("00000000" + (h >>> 0).toString(16)).slice(-8); }
   function portaLigada(m, id) { var p = m.portas.find(function (x) { return x.id === id; }); return !!(p && p.ligada); }
   // O registro de saída (J-07): toda chamada pelo Outbound entra em Privacidade, com destino e propósito.
   function saiu(m, destino, o_que) {
@@ -133,11 +116,11 @@
     }).join("") + "</dl>";
   }
 
-  // ---------- o submenu comum das 16 seções ----------
+  // ---------- o submenu comum das 15 seções ----------
   var SECOES = [["cfg-visao", "Visão geral"], ["cfg-saude", "Saúde"], ["cfg-perfil", "Perfil"], ["cfg-rotina", "Rotina e Auto-sync"],
     ["cfg-agentes", "Agentes"], ["cfg-memoria", "Memória", "hindsight"], ["cfg-fontes", "Fontes"], ["cfg-repos", "Repositórios", "git_repos"],
     ["cfg-conexoes", "Conexões"], ["cfg-portas", "Portas"], ["cfg-privacidade", "Privacidade"], ["cfg-backup", "Backup e restaurar"],
-    ["cfg-atualizacao", "Atualização e Novidades"], ["cfg-sugestoes", "Sugestões"], ["cfg-aparencia", "Aparência"], ["cfg-instancia", "Instância"]];
+    ["cfg-atualizacao", "Atualização e Novidades"], ["cfg-aparencia", "Aparência"], ["cfg-instancia", "Instância"]];
   // O mesmo markup de configuracoes-1.js: menu-sm numa coluna w-56 (lg+) e abas roláveis no celular.
   function submenu(ativo) {
     var vis = SECOES.filter(function (x) { return B.ligada(x[2]); }).concat([null, ["ext-instaladas", "Extensões"]]);
@@ -222,11 +205,6 @@
       m.conexoes.google.sondado = "agora"; m.conexoes.google.ferramentas.forEach(function (f) { f.tem = true; }); saiu(m, "agente", "sondou as ferramentas do conector Google");
       j.resultado = "Gmail, Agenda, Drive e Docs encontrados. O Drive cria arquivos mas não reescreve conteúdo: a exportação HTML vai por uma pasta do Google Drive para desktop.";
     },
-    github: function (s, m, j) {
-      m.conexoes.github = { conectado: true, conta: "voce-demo", desde: 0, codigo: "" }; saiu(m, "github", "conexão pelo código de dispositivo");
-      j.resultado = "GitHub conectado pelo app Brain (BVLCQ). O token só alcança as issues de BVLCQ/Brain.";
-    },
-    github_teste: function (s, m, j) { saiu(m, "github", "teste da conexão (só leitura)"); j.resultado = "Tudo certo: o token só alcança as issues de BVLCQ/Brain."; },
     porta_teste: function (s, m, j) { saiu(m, "google", j.titulo.toLowerCase() + " · só leitura"); j.resultado = "As ferramentas desta porta respondem. Nada foi escrito: o teste só lê."; },
     backup: function (s, m, j) {
       var b = m.backup; b.seq += 1;
@@ -249,15 +227,6 @@
       if (m.dev_local && m.dev_local.ligada) { m.dev_local.ligada = false; m.dev_local.erro = "não carrega na " + a.atual + ": usa um nome do Core que mudou"; }
       j.resultado = "Brain " + a.atual + " no ar. As extensões oficiais vieram junto." + (m.dev_local && m.dev_local.erro ? " A extensão local " + m.dev_local.nome + " ficou desligada: veja o erro." : "");
     },
-    publicar: function (s, m, j) {
-      var g = m.sugestoes, d = j.dados; saiu(m, "github", "abriu a issue de " + d.id + " · digest " + d.digest);
-      var n = g.enviadas.reduce(function (x, f) { return Math.max(x, f.issue || 0); }, 142) + 1;
-      g.enviadas.unshift({ id: d.id, tipo: d.tipo, titulo: d.titulo, issue: n, estado: "aberta", dia: 0 });
-      g.rascunho = { tipo: "Sugestão", titulo: "", texto: "" }; g.guarda = null;
-      m.historico.unshift({ id: "R" + (m.historico.length + 10), porta: "sugestoes", quando: "agora", o_que: "Issue aberta: [" + d.tipo + "] " + d.titulo, digest: d.digest, desfeito: false });
-      j.resultado = d.id + " virou a issue " + n + " em BVLCQ/Brain. O texto lido de volta bate com o aprovado (digest " + d.digest + ").";
-    },
-    sync: function (s, m, j) { saiu(m, "github", "feedback sync leu " + m.sugestoes.enviadas.length + " issues"); j.resultado = m.sugestoes.enviadas.length + " issues conferidas no GitHub; nada mudou desde ontem."; },
     app: function (s, m, j) { m.app.instalado = true; j.resultado = "Instalado como app no " + m.app.navegador + ": janela própria, mesmo tema."; },
     pacote: function (s, m, j) { m.instancia.pacote = "brain-suporte-" + iso(0) + ".zip"; j.resultado = "Pacote pronto: brain-suporte-" + iso(0) + ".zip (2,1 MB), sem segredos nem dados pessoais."; }
   };
@@ -268,7 +237,7 @@
   function semDados(texto, botao) { return '<div class="rounded-box border border-dashed border-base-300 p-4 text-sm flex flex-col gap-2 items-start"><p>' + e(texto) + "</p>" + (botao || "") + "</div>"; }
 
   // =====================================================================================================
-  // Conexões (Q-01, Q-02, ADR-0007, J-06)
+  // Conexões (Q-01, ADR-0007)
   // =====================================================================================================
   function gEstado(m) {
     var g = m.conexoes.google;
@@ -276,7 +245,6 @@
     var falta = g.ferramentas.filter(function (f) { return f.tem === false; });
     return falta.length ? ["warning", "falta " + falta.map(function (f) { return f.nome; }).join(", ")] : ["success", "ferramentas encontradas · " + g.sondado];
   }
-  function ghEstado(m) { var h = m.conexoes.github; return h.conectado ? ["success", "conectado como " + h.conta] : h.codigo ? ["info", "esperando o código no github.com"] : ["neutral", "não conectado"]; }
   function googleOff() {
     return '<div role="alert" class="alert alert-soft alert-warning text-sm"><span>A extensão Google está desligada: as fontes Google pararam e as portas que dependem dela (1 Foco, o destino Drive da 3 e a 6) estão fora. <a class="link" data-ir="#/ext-instaladas">Ligar em Extensões</a></span></div>';
   }
@@ -297,62 +265,44 @@
     if (!B.ligada("google")) return googleOff();
     return googleIntro(m) + googleSemSonda(m) + (tabela === false ? "" : googleTabela(m)) + '<div class="flex flex-wrap gap-2">' + googleBotao(c) + "</div>" + job(c.estado, "sondar");
   }
-  function githubCorpo(c) {
-    var s = c.estado, m = M(s), h = m.conexoes.github;
-    if (emCurso(s, "github")) return job(s, "github");
-    if (h.conectado) {
-      return '<p class="text-sm">Conectado pelo app <span class="font-semibold">Brain (BVLCQ)</span> como ' + e(h.conta) + ", " + e(B.relativo(h.desde)) + ". O token só mexe nas issues de BVLCQ/Brain e fica guardado cifrado. Serve para Sugestões (porta 7).</p>" +
-        '<div class="flex flex-wrap gap-2"><button class="btn btn-sm" data-acao="c2_github_testar">Testar</button><button class="btn btn-sm btn-ghost" data-acao="c2_github_desconectar">Desconectar</button></div>' + job(s, "github_teste") + job(s, "github");
-    }
-    if (h.codigo) {
-      return '<ol class="list-decimal pl-5 text-sm flex flex-col gap-1"><li>Abra <span class="font-mono">github.com/login/device</span> no navegador.</li><li>Digite o código <kbd class="kbd kbd-sm font-mono">' + e(h.codigo) + "</kbd></li><li>Aprove o app Brain (BVLCQ): issues, leitura e escrita, só em BVLCQ/Brain.</li></ol>" +
-        '<div class="flex flex-wrap gap-2"><button class="btn btn-sm btn-primary" data-acao="c2_github_confirmar">Já digitei o código</button><button class="btn btn-sm btn-ghost" data-acao="c2_github_cancelar">Cancelar</button></div>';
-    }
-    return '<p class="text-sm">Para mandar Sugestões direto como issues. Você clica, digita um código no github.com e pronto: o token só alcança as issues de BVLCQ/Brain. Sem conexão, Enviar abre o formulário do GitHub preenchido e você envia lá.</p>' +
-      '<div><button class="btn btn-sm btn-primary" data-acao="c2_github_conectar">Conectar GitHub</button></div>' + job(s, "github");
-  }
-  function conexoesSub() { return "o Google pelo seu agente e o GitHub para sugestões"; }
+  function conexoesSub() { return "o Google pelo seu agente"; }
 
   Proto.tela("cfg-conexoes", {
     titulo: "Configurações › Conexões",
     recomendada: "a",
     rodada_atual: ["a", "b", "c", "d"],
     alternativas: {
-      a: { nome: "Um cartão por conexão", porque: "São só duas conexões, cada uma com um jeito próprio de entrar: um cartão para cada deixa o código do GitHub e a sondagem do Google com espaço.", render: function (c) {
-        var m = M(c.estado), g = gEstado(m), h = ghEstado(m);
+      a: { nome: "Um cartão por conexão", porque: "Um cartão por conexão, com espaço para a sondagem do Google e a tabela das ferramentas.", render: function (c) {
+        var m = M(c.estado), g = gEstado(m);
         return secao(c, "cfg-conexoes", "Conexões", conexoesSub(), "", '<div class="flex flex-col gap-4">' +
-          cartao("Google, pelo seu agente", googleCorpo(c), "", B.ligada("google") ? '<span class="flex items-center gap-2 text-xs">' + ponto(g[0]) + e(g[1]) + "</span>" : "") +
-          cartao("GitHub", githubCorpo(c), "", '<span class="flex items-center gap-2 text-xs">' + ponto(h[0]) + e(h[1]) + "</span>") + "</div>");
+          cartao("Google, pelo seu agente", googleCorpo(c), "", B.ligada("google") ? '<span class="flex items-center gap-2 text-xs">' + ponto(g[0]) + e(g[1]) + "</span>" : "") + "</div>");
       } },
       b: { nome: "Tabela única", porque: "Uma linha por conexão com estado e o que ela serve: para conferir tudo de relance e só abrir o que precisa de ação.", render: function (c) {
-        var m = M(c.estado), g = gEstado(m), h = ghEstado(m);
-        var linhas = (B.ligada("google") ? '<tr><td class="font-medium">Google</td><td>conector do seu agente</td><td><span class="flex items-center gap-2">' + ponto(g[0]) + e(g[1]) + "</span></td><td>fontes gmail, gcal, drive · portas 1, 3 e 6</td><td>" + googleBotao(c) + "</td></tr>" : "") +
-          '<tr><td class="font-medium">GitHub</td><td>app Brain (BVLCQ), código de dispositivo</td><td><span class="flex items-center gap-2">' + ponto(h[0]) + e(h[1]) + '</span></td><td>porta 7 Sugestões</td><td>' +
-          (m.conexoes.github.conectado ? '<button class="btn btn-sm" data-acao="c2_github_testar">Testar</button>' : m.conexoes.github.codigo ? "" : '<button class="btn btn-sm btn-primary" data-acao="c2_github_conectar">Conectar</button>') + "</td></tr>";
-        return secao(c, "cfg-conexoes", "Conexões", conexoesSub(), "", '<div class="flex flex-col gap-4"><div class="overflow-x-auto rounded-box border border-base-300 bg-base-100"><table class="table table-sm"><thead><tr><th>Conexão</th><th>Como entra</th><th>Estado</th><th>Serve para</th><th></th></tr></thead><tbody>' + linhas + "</tbody></table></div>" +
+        var m = M(c.estado), g = gEstado(m);
+        var linhas = (B.ligada("google") ? '<tr><td class="font-medium">Google</td><td>conector do seu agente</td><td><span class="flex items-center gap-2">' + ponto(g[0]) + e(g[1]) + "</span></td><td>fontes gmail, gcal, drive · portas 1, 3 e 6</td><td>" + googleBotao(c) + "</td></tr>" : "");
+        return secao(c, "cfg-conexoes", "Conexões", conexoesSub(), "", '<div class="flex flex-col gap-4">' + (linhas ? '<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100"><table class="table table-sm"><thead><tr><th>Conexão</th><th>Como entra</th><th>Estado</th><th>Serve para</th><th></th></tr></thead><tbody>' + linhas + "</tbody></table></div>" : "") +
           (B.ligada("google") ? "" : googleOff()) + job(c.estado, "sondar") +
-          (m.conexoes.github.codigo || emCurso(c.estado, "github") || m.conexoes.github.conectado ? cartao("GitHub", githubCorpo(c)) : "") +
           (B.ligada("google") ? '<details class="collapse collapse-arrow bg-base-100 border border-base-300"><summary class="collapse-title font-medium">Ferramentas do Google na última sondagem</summary><div class="collapse-content">' + googleIntro(m) + googleSemSonda(m) + googleTabela(m) + "</div></details>" : "") + "</div>");
       } },
       c: { nome: "Lista e detalhe", porque: "À esquerda as conexões com o estado; à direita só a escolhida, inteira: bom quando você vem resolver uma delas.", render: function (c) {
-        var m = M(c.estado), ver = c.query.ver === "github" || !B.ligada("google") ? "github" : "google", g = gEstado(m), h = ghEstado(m);
-        var itens = (B.ligada("google") ? [["google", "Google, pelo seu agente", g]] : []).concat([["github", "GitHub", h]]);
+        var m = M(c.estado), ver = "google", g = B.ligada("google") ? gEstado(m) : ["warning", "extensão Google desligada"];
+        var itens = [["google", "Google, pelo seu agente", g]];
         var lista = '<ul class="menu w-full md:w-64 bg-base-100 rounded-box border border-base-300 shrink-0">' + itens.map(function (i) {
           return '<li><a class="' + (i[0] === ver ? "menu-active" : "") + '" data-ir="#/cfg-conexoes?ver=' + i[0] + '"><span class="flex flex-col"><span class="font-medium">' + e(i[1]) + '</span><span class="flex items-center gap-2 text-xs">' + ponto(i[2][0]) + e(i[2][1]) + "</span></span></a></li>";
         }).join("") + "</ul>";
-        var detalhe = ver === "google" ? cartao("Google, pelo seu agente", googleCorpo(c), "flex-1 min-w-0") : cartao("GitHub", githubCorpo(c), "flex-1 min-w-0");
-        return secao(c, "cfg-conexoes", "Conexões", conexoesSub(), "", (B.ligada("google") ? "" : '<div class="mb-4">' + googleOff() + "</div>") + '<div class="flex flex-col md:flex-row gap-4 items-start">' + lista + detalhe + "</div>");
+        var detalhe = cartao("Google, pelo seu agente", googleCorpo(c), "flex-1 min-w-0");
+        return secao(c, "cfg-conexoes", "Conexões", conexoesSub(), "", '<div class="flex flex-col md:flex-row gap-4 items-start">' + lista + detalhe + "</div>");
       } },
       d: { nome: "Pelo que cada uma libera", porque: "Organiza pelo efeito: o que o Brain consegue ler e escrever, e qual conexão segura cada coisa. Responde por que uma porta não liga.", render: function (c) {
-        var m = M(c.estado), gf = m.conexoes.google.ferramentas, h = m.conexoes.github;
+        var m = M(c.estado), gf = m.conexoes.google.ferramentas;
         function tem(n) { var f = gf.find(function (x) { return x.nome === n; }); return B.ligada("google") && f && f.tem === true; }
         function linha(ok, oque, por) { return '<li class="flex flex-wrap items-center gap-2 py-2 border-t border-line-soft">' + ponto(ok ? "success" : "warning") + '<span class="flex-1 min-w-0">' + e(oque) + '</span><span class="text-xs text-muted">' + e(por) + "</span></li>"; }
         var ler = '<ul>' + linha(tem("Gmail"), "Ler o Gmail (fonte gmail)", "Google · Gmail") + linha(tem("Agenda"), "Ler a agenda (fonte gcal)", "Google · Agenda") + linha(tem("Drive"), "Ler pastas e documentos do Drive", "Google · Drive") + "</ul>";
         var escrever = '<ul>' + linha(tem("Agenda"), "Porta 1 · blocos de foco na agenda", "Google · Agenda") + linha(tem("Drive") && tem("Docs"), "Porta 3 · exportações no Drive (HTML por pasta do Drive para desktop)", "Google · Drive e Docs") +
-          linha(tem("Drive") && tem("Docs"), "Porta 6 · pastas e one-pagers de oportunidade", "Google · Drive e Docs") + linha(h.conectado, "Porta 7 · sugestões como issues" + (h.conectado ? "" : " (sem conexão: pelo formulário do GitHub)"), "GitHub · app Brain (BVLCQ)") + "</ul>";
+          linha(tem("Drive") && tem("Docs"), "Porta 6 · pastas e one-pagers de oportunidade", "Google · Drive e Docs") + "</ul>";
         return secao(c, "cfg-conexoes", "Conexões", conexoesSub(), "", '<div class="grid lg:grid-cols-2 gap-4">' +
           cartao("O que o Brain consegue ler", ler) + cartao("O que o Brain consegue escrever lá fora", escrever) +
-          cartao("Google, pelo seu agente", googleCorpo(c, false)) + cartao("GitHub", githubCorpo(c)) + "</div>");
+          cartao("Google, pelo seu agente", googleCorpo(c, false)) + "</div>");
       } }
     }
   });
@@ -371,7 +321,6 @@
   function alertaPorta(c, p) {
     var m = M(c.estado);
     if (p.google && !m.conexoes.google.sondado) return '<p class="text-xs text-warning">Sem as ferramentas do Google sondadas, esta porta não liga. <a class="link" data-ir="#/cfg-conexoes">Sondar em Conexões</a></p>';
-    if (p.id === "sugestoes" && !m.conexoes.github.conectado) return '<p class="text-xs text-muted">Sem conexão com o GitHub, Enviar abre o formulário do GitHub preenchido. <a class="link" data-ir="#/cfg-conexoes?ver=github">Conectar</a></p>';
     if (p.id === "foco") return '<p class="text-xs text-muted">O Auto-sync nunca aprova: ele só lista o que mudou e espera você.</p>';
     return "";
   }
@@ -424,8 +373,8 @@
         }).join("") + "</div>");
       } },
       c: { nome: "Agrupadas por destino", porque: "Agrupa pelo lugar para onde a escrita vai: as três portas do Google dependem das mesmas ferramentas do agente, e isso explica por que ligam ou não.", render: function (c) {
-        var s = c.estado, m = M(s), g = gEstado(m), h = ghEstado(m);
-        var grupos = [["google", "Google, pelo seu agente", g, "#/cfg-conexoes"], ["github", "GitHub", h, "#/cfg-conexoes?ver=github"], ["local", "Esta máquina", ["success", "não sai daqui"], ""]];
+        var s = c.estado, m = M(s), g = gEstado(m);
+        var grupos = [["google", "Google, pelo seu agente", g, "#/cfg-conexoes"], ["local", "Esta máquina", ["success", "não sai daqui"], ""]];
         return portasCab(c, '<div class="flex flex-col gap-4">' + grupos.map(function (gr) {
           var ps = portasVis(c).filter(function (p) { return p.grupo === gr[0]; });
           if (!ps.length) return "";
@@ -701,97 +650,6 @@
   });
 
   // =====================================================================================================
-  // Sugestões (J-06, Q-02, spec/06 §8)
-  // =====================================================================================================
-  var REGRAS = [
-    ["CPF", /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/], ["CNPJ", /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/], ["e-mail", /[^\s@]+@[^\s@]+\.[a-z]{2,}/i],
-    ["menção com @", /(^|\s)@[a-z0-9-]+/i], ["código interno", /\b(TASK|GOAL|PROJ|SRC|ASK|PROP|DEC|WIN|OPP|PROC|FOCUS|FB)-\d+/],
-    ["link fora do github.com", /https?:\/\/(?!(github\.com|example\.|localhost))/i], ["endereço IP", /\b\d{1,3}(\.\d{1,3}){3}\b/],
-    ["telefone", /\(?\b\d{2}\)?\s?9?\d{4}-?\d{4}\b/], ["caminho de arquivo", /(~\/|\/Users\/|\/home\/|[A-Z]:\\)/]];
-  function guardar(titulo, texto) {
-    var linhas = [String(titulo || "")].concat(String(texto || "").split("\n"));
-    for (var i = 0; i < linhas.length; i++) {
-      for (var r = 0; r < REGRAS.length; r++) if (REGRAS[r][1].test(linhas[i])) return { ok: false, linha: i, tipo: REGRAS[r][0] };
-    }
-    return { ok: true };
-  }
-  function ondeLinha(g) { return g.linha === 0 ? "No título" : "Linha " + g.linha; }
-  function guardaHtml(m) {
-    var g = m.sugestoes.guarda;
-    if (!g) return '<p class="text-xs text-muted">O guarda de texto público roda antes de aprovar. Ele recusa dado pessoal ou da empresa, códigos internos, links fora do github.com e menções, e diz só o tipo e a linha, nunca o valor.</p>';
-    if (g.ok) return '<div role="alert" class="alert alert-soft alert-success text-sm">✓ Passou no guarda de texto público.</div>';
-    return '<div role="alert" class="alert alert-soft alert-error text-sm"><span>' + e(ondeLinha(g)) + ": " + e(g.tipo) + ". Reescreva essa linha, ou peça ao agente para reescrever com a padaria demo.</span></div>";
-  }
-  function semGithub(m) {
-    if (!portaLigada(m, "sugestoes")) return '<p class="text-xs text-muted">A porta 7 (Sugestões) está desligada: você escreve e verifica aqui, mas nada sai até ligar a porta.</p>';
-    return m.conexoes.github.conectado ? "" : '<p class="text-xs text-muted">Sem conexão com o GitHub: Enviar abre o formulário de nova issue do GitHub já preenchido com o texto aprovado, e você envia lá. <a class="link" data-ir="#/cfg-conexoes?ver=github">Conectar</a></p>';
-  }
-  function sugForm(c, opts) {
-    opts = opts || {};
-    var m = M(c.estado), r = m.sugestoes.rascunho;
-    var botoes = opts.so ? opts.so : ["verificar", "reescrever", "salvar", "enviar"];
-    var B_ = { verificar: ["Verificar o texto", ""], reescrever: ["Pedir ao agente para reescrever", "btn-ghost"], salvar: ["Salvar rascunho", "btn-ghost"], enviar: ["Aprovar texto exato e enviar", "btn-primary"], ligar7: ["Ligar a porta 7", "btn-primary"] };
-    if (!portaLigada(m, "sugestoes")) botoes = botoes.map(function (b) { return b === "enviar" ? "ligar7" : b; });
-    return '<form class="flex flex-col gap-3" data-acao="c2_sug"><input type="hidden" name="passo" value="salvar">' +
-      '<div class="grid sm:grid-cols-[10rem_minmax(0,1fr)] gap-3"><label class="flex flex-col gap-1"><span class="text-sm">Tipo</span><select class="select w-full" name="tipo">' + ["Sugestão", "Bug"].map(function (t) { return "<option" + (t === r.tipo ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></label>" +
-      '<label class="flex flex-col gap-1"><span class="text-sm">Título</span><input class="input w-full" name="titulo" value="' + e(r.titulo || "") + '" placeholder="O que você quer que mude"></label></div>' +
-      '<label class="flex flex-col gap-1"><span class="text-sm">Texto</span><textarea class="textarea w-full font-mono text-sm" rows="' + (opts.linhas || 6) + '" name="texto" placeholder="O que acontece, o que você esperava e um exemplo com a padaria demo">' + e(r.texto || "") + "</textarea></label>" +
-      (opts.semGuarda ? "" : guardaHtml(m)) + '<div class="flex flex-wrap gap-2">' + botoes.map(function (b) {
-        return '<button class="btn btn-sm ' + B_[b][1] + '" onclick="this.form.passo.value=\'' + b + '\'">' + e(B_[b][0]) + "</button>";
-      }).join("") + "</div>" + semGithub(m) + "</form>";
-  }
-  function previa(m) {
-    var r = m.sugestoes.rascunho, linhas = String(r.texto || "").split("\n"), g = m.sugestoes.guarda;
-    if (!r.titulo && !r.texto) return '<p class="text-sm text-muted">Escreva ao lado: aqui aparece exatamente o que vai para o GitHub público, título e corpo.</p>';
-    return '<div class="flex flex-col gap-2"><p class="font-semibold">[' + e(r.tipo) + "] " + e(r.titulo || "") + "</p>" +
-      '<ol class="font-mono text-sm flex flex-col">' + linhas.map(function (l, i) {
-        var ruim = g && !g.ok && g.linha === i + 1;
-        return '<li class="flex gap-2' + (ruim ? " text-error" : "") + '"><span class="text-muted w-5 text-right shrink-0">' + (i + 1) + "</span><span>" + (ruim ? "[recusada pelo guarda: " + e(g.tipo) + "]" : e(l)) + "</span></li>";
-      }).join("") + '</ol><p class="text-xs text-muted">Vai para BVLCQ/Brain · digest ' + e(digest(r.tipo + r.titulo + r.texto)) + " · você aprova exatamente isto</p></div>";
-  }
-  function enviadas(c) {
-    var m = M(c.estado), l = m.sugestoes.enviadas;
-    if (!l.length) return '<p class="text-sm text-muted">Nenhuma sugestão enviada ainda. Cada uma vira uma issue pública em BVLCQ/Brain, e o estado dela volta para cá todo dia.</p>';
-    return '<ul class="flex flex-col">' + l.map(function (f) {
-      var cor = /aberta/.test(f.estado) ? "badge-info" : /concluída/.test(f.estado) ? "badge-success" : "badge-ghost";
-      return '<li class="flex flex-wrap items-center gap-2 py-2 border-t border-line-soft text-sm"><span class="badge badge-sm badge-ghost font-mono">' + e(f.id) + '</span><span class="flex-1 min-w-0">[' + e(f.tipo) + "] " + e(f.titulo) +
-        '<span class="block text-xs text-muted">' + (f.issue ? "issue " + e(f.issue) : "pelo formulário do GitHub, esperando o sync") + " · " + e(B.relativo(f.dia)) + '</span></span><span class="badge badge-sm badge-soft ' + cor + '">' + e(f.estado) + "</span>" +
-        (f.estado === "aberta" ? '<button class="btn btn-ghost btn-xs" data-acao="c2_sug_retirar" data-id="' + e(f.id) + '">Fechar a issue</button>' : "") + "</li>";
-    }).join("") + "</ul>" + (portaLigada(m, "sugestoes") ? '<div class="flex gap-2 pt-2"><button class="btn btn-ghost btn-xs" data-acao="c2_sug_sync">Sincronizar agora</button></div>' : "") + job(c.estado, "sync");
-  }
-  function novaBotao() { return '<button class="btn btn-sm" data-acao="c2_sug_nova">Nova sugestão</button>'; }
-  function sugCab(c, corpo, acoes) { return secao(c, "cfg-sugestoes", "Sugestões", "vai para o GitHub público do Brain, sem dado seu", acoes === undefined ? novaBotao() : acoes, '<div class="mb-4">' + job(c.estado, "publicar") + "</div>" + corpo); }
-
-  Proto.tela("cfg-sugestoes", {
-    titulo: "Configurações › Sugestões",
-    recomendada: "e",
-    rodada_atual: ["a", "b", "c", "d", "e"],
-    alternativas: {
-      a: { nome: "Formulário com o guarda embaixo", porque: "Escrever, ver o que o guarda recusou e aprovar, de cima para baixo; as enviadas ficam no fim.", render: function (c) {
-        return sugCab(c, '<div class="flex flex-col gap-4">' + cartao("Nova sugestão", sugForm(c)) + cartao("Enviadas", enviadas(c)) + "</div>");
-      } },
-      b: { nome: "Rascunho e enviadas lado a lado", porque: "Você escreve à esquerda vendo o que já mandou à direita: evita mandar duas vezes a mesma ideia.", render: function (c) {
-        return sugCab(c, '<div class="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 items-start">' + cartao("Rascunho", sugForm(c, { linhas: 8 })) + cartao("Enviadas", enviadas(c)) + "</div>");
-      } },
-      c: { nome: "Em três passos", porque: "Escrever, passar no guarda e aprovar o texto exato viram três passos visíveis: deixa claro que nada sobe sem o seu ok.", render: function (c) {
-        var m = M(c.estado), r = m.sugestoes.rascunho, g = m.sugestoes.guarda, escrito = !!(r.titulo && r.texto);
-        var steps = '<ul class="steps w-full"><li class="step' + (escrito ? " step-primary" : "") + '">Escrever</li><li class="step' + (g && g.ok ? " step-primary" : "") + '">Passar no guarda</li><li class="step">Aprovar e enviar</li></ul>';
-        return sugCab(c, '<div class="flex flex-col gap-4">' + steps + cartao(!escrito ? "1 · Escreva" : !(g && g.ok) ? "2 · Passe no guarda de texto público" : "3 · Aprove o texto exato",
-          sugForm(c, { so: !escrito ? ["salvar", "verificar"] : !(g && g.ok) ? ["verificar", "reescrever", "salvar"] : ["enviar", "verificar", "salvar"] })) + cartao("Enviadas", enviadas(c)) + "</div>");
-      } },
-      d: { nome: "Lista primeiro", porque: "O que você já mandou e o estado de cada issue vem no topo; escrever uma nova abre embaixo, quando precisar.", render: function (c) {
-        var r = M(c.estado).sugestoes.rascunho, aberto = !!(r.titulo || r.texto);
-        return sugCab(c, '<div class="flex flex-col gap-4">' + cartao("Enviadas", enviadas(c)) +
-          '<details class="collapse collapse-arrow bg-base-100 border border-base-300"' + (aberto ? " open" : "") + '><summary class="collapse-title font-medium">Escrever uma sugestão' + (aberto ? " · rascunho guardado" : "") + '</summary><div class="collapse-content">' + sugForm(c) + "</div></details></div>");
-      } },
-      e: { nome: "Prévia do que sobe", porque: "Ao lado do formulário, exatamente o título e o corpo que vão ficar públicos, com a linha recusada marcada: você aprova o que está vendo.", render: function (c) {
-        var m = M(c.estado);
-        return sugCab(c, '<div class="flex flex-col gap-4"><div class="grid lg:grid-cols-2 gap-4 items-start">' + cartao("Rascunho", sugForm(c, { linhas: 8 })) + cartao("O que vai para o GitHub", previa(m)) + "</div>" + cartao("Enviadas", enviadas(c)) + "</div>");
-      } }
-    }
-  });
-
-  // =====================================================================================================
   // Aparência (E-19, U1, Q-12, O-09)
   // =====================================================================================================
   var PAGINAS = [["inicio", "Início", null, "1"], ["tarefas", "Tarefas", null, "2"], ["revisao", "Revisão", null, "3"], ["planejamento", "Planejamento", null, "4"],
@@ -966,21 +824,6 @@
     if (!iniciar(s, "sondar", "Sondar as ferramentas do Google", ["Abrir o agente só com a lista de ferramentas", "Ler as entradas de cada ferramenta do Google", "Ligar cada ferramenta às fontes e às portas"], "sondar")) return { aviso: "A sondagem já está rodando", tipo: "erro" };
     return { aviso: "Sondando pelo seu agente" };
   });
-  A("github_conectar", function (s) { M(s).conexoes.github.codigo = "WDJB-MJHT"; return { aviso: "Digite o código no github.com" }; });
-  A("github_cancelar", function (s) { M(s).conexoes.github.codigo = ""; return { aviso: "Conexão cancelada" }; });
-  A("github_confirmar", function (s) {
-    iniciar(s, "github", "Conectar o GitHub", ["Código aceito no github.com", "Token limitado às issues de BVLCQ/Brain", "Guardado cifrado, como credencial"], "github");
-    return { aviso: "Esperando o GitHub confirmar" };
-  });
-  A("github_testar", function (s) {
-    if (!iniciar(s, "github_teste", "Testar a conexão com o GitHub", ["Ler a instalação do app Brain (BVLCQ)", "Conferir a permissão: issues, leitura e escrita", "Conferir o alcance: só BVLCQ/Brain"], "github_teste")) return { aviso: "O teste já está rodando", tipo: "erro" };
-    return { aviso: "Testando" };
-  });
-  A("github_desconectar", function (s) {
-    var m = M(s); m.conexoes.github = { conectado: false, conta: "", desde: 0, codigo: "" }; delete m.jobs.github_teste;
-    ativ(s, "você", "Desconectou o GitHub", "Sugestões passam a abrir o formulário do GitHub");
-    return { aviso: "GitHub desconectado; o token foi apagado" };
-  });
 
   // Portas
   A("porta", function (s, d) {
@@ -1069,49 +912,6 @@
     dl.ligada = true; dl.erro = "";
     ativ(s, "você", "Religou a extensão local " + dl.nome, "pré-checagem passou");
     return { aviso: dl.nome + " religada" };
-  });
-
-  // Sugestões
-  A("sug", function (s, d) {
-    var m = M(s), g = m.sugestoes, r = g.rascunho;
-    r.tipo = d.tipo === "Bug" ? "Bug" : "Sugestão"; r.titulo = String(d.titulo || "").trim(); r.texto = String(d.texto || "");
-    if (d.passo === "salvar") { g.guarda = null; return { aviso: "Rascunho salvo" }; }
-    if (d.passo === "ligar7") { ligarPorta(s, m, m.portas.find(function (x) { return x.id === "sugestoes"; })); return { aviso: "Porta 7 ligada · rascunho guardado · cada issue pede o texto exato" }; }
-    if (!r.titulo || !r.texto.trim()) return { aviso: "Escreva um título e o texto", tipo: "erro" };
-    if (d.passo === "reescrever") {
-      var g0 = guardar(r.titulo, r.texto);
-      if (g0.ok) { g.guarda = g0; return { aviso: "Nada a reescrever: o texto já passa no guarda" }; }
-      var ls = r.texto.split("\n");
-      if (g0.linha === 0) r.titulo = "Foco respeitar intervalos de almoço"; else ls[g0.linha - 1] = "Quem reportou: o padeiro-chefe da padaria demo.";
-      r.texto = ls.join("\n"); g.guarda = guardar(r.titulo, r.texto);
-      return { aviso: "O agente reescreveu " + (g0.linha === 0 ? "o título" : "a linha " + g0.linha) + " com a padaria demo" };
-    }
-    g.guarda = guardar(r.titulo, r.texto);
-    if (!g.guarda.ok) return { aviso: ondeLinha(g.guarda) + ": " + g.guarda.tipo + ". Corrija antes de aprovar.", tipo: "erro" };
-    if (d.passo === "verificar") return { aviso: "Passou no guarda de texto público" };
-    if (!portaLigada(m, "sugestoes")) return { aviso: "A porta 7 (Sugestões) está desligada: ligue para enviar", tipo: "erro" };
-    // enviar: aprovar o texto exato
-    g.seq += 1; var id = "FB-" + String(g.seq).padStart(4, "0"), dg = digest(r.tipo + r.titulo + r.texto);
-    if (!m.conexoes.github.conectado) {
-      g.enviadas.unshift({ id: id, tipo: r.tipo, titulo: r.titulo, issue: 0, estado: "esperando o sync", dia: 0 });
-      g.rascunho = { tipo: "Sugestão", titulo: "", texto: "" }; g.guarda = null;
-      ativ(s, "você", "Aprovou " + id, "abriu o formulário do GitHub preenchido · digest " + dg);
-      return { aviso: "Abriria o formulário de nova issue do GitHub, preenchido com o texto aprovado. Envie lá; o sync acha a issue pelo título." };
-    }
-    if (!iniciar(s, "publicar", "Publicar " + id, ["Texto exato aprovado (digest " + dg + ")", "Abrir a issue em BVLCQ/Brain", "Ler a issue de volta e comparar"], "publicar", { id: id, tipo: r.tipo, titulo: r.titulo, digest: dg })) return { aviso: "Uma publicação já está rodando", tipo: "erro" };
-    ativ(s, "você", "Aprovou " + id, "texto exato · digest " + dg);
-    return { aviso: id + " aprovado; publicando" };
-  });
-  A("sug_nova", function (s) { var g = M(s).sugestoes; g.rascunho = { tipo: "Sugestão", titulo: "", texto: "" }; g.guarda = null; return { aviso: "Rascunho em branco" }; });
-  A("sug_sync", function (s) {
-    if (!portaLigada(M(s), "sugestoes")) return { aviso: "A porta 7 (Sugestões) está desligada", tipo: "erro" };
-    if (!iniciar(s, "sync", "Sincronizar as sugestões", ["Ler o estado das issues no GitHub", "Atualizar cada FB-"], "sync")) return { aviso: "Já está sincronizando", tipo: "erro" };
-    return { aviso: "Sincronizando" };
-  });
-  A("sug_retirar", function (s, d) {
-    var f = M(s).sugestoes.enviadas.find(function (x) { return x.id === d.id; }); if (!f) return {};
-    f.estado = "fechada por você"; ativ(s, "você", "Fechou a issue " + f.issue, "com um comentário de que não vale mais");
-    return { aviso: "Issue " + f.issue + " fechada com um comentário" };
   });
 
   // Aparência

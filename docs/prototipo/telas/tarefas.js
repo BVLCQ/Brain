@@ -22,7 +22,12 @@
       "TASK-0002": { entregavel: "PROJ-2.2", notas: "Precificar já com a farinha nova (12% mais cara). As receitas entram só depois da aprovação da Marina-demo." },
       "TASK-0011": { entregavel: "PROJ-1.3", notas: "Pedir aos três o mesmo escopo: coifa, duto do forno a lenha e laudo." },
       "TASK-0004": { entregavel: "PROJ-4.1" },
-      "TASK-0010": { sinal: "repositório de processos · mudança mesclada" }
+      "TASK-0010": { sinal: "repositório de processos · mudança mesclada", entregavel: "PROJ-3.1" },
+      // De que entregável é cada tarefa (o Planejamento mostra as tarefas debaixo do entregável). TASK-0012 fica só no
+      // projeto, sem entregável, e PROJ-1.4 e PROJ-3.2 ficam sem tarefa, para o protótipo mostrar esses dois casos.
+      "TASK-0001": { entregavel: "PROJ-1.1" },
+      "TASK-0007": { entregavel: "PROJ-2.2" },
+      "TASK-0008": { entregavel: "PROJ-1.3" }
     },
     // O histórico de cada tarefa, vindo dos eventos.
     tf_historico: [
@@ -411,6 +416,16 @@
         return '<li class="flex flex-wrap items-center gap-2 py-1.5 border-t border-line-soft text-sm"><span class="text-xs text-muted w-24">' + (h.dia != null ? e(B.data(h.dia)) + " " + e(h.hora) : "na criação") + "</span>" +
           '<span class="flex-1 min-w-40"><b class="font-medium">' + e(h.quem) + "</b> " + e(h.o_que.charAt(0).toLowerCase() + h.o_que.slice(1)) + (h.prazo != null ? " para " + e(B.data(h.prazo)) : "") + " " + B.prov(h.prov) + "</span>" +
           (ultimo && pode ? '<button class="btn btn-ghost btn-xs" data-acao="tf_desfazer">Desfazer</button>' : "") + "</li>";
+      }).join("") + "</ul></div></section>";
+  }
+  // A linha do tempo da tarefa: de onde veio no topo e cada evento do histórico embaixo (a versão D; a A também usa).
+  function linhaDoTempo(s, t) {
+    return '<section class="card bg-base-100 border border-base-300"><div class="card-body gap-2"><h2 class="text-xs uppercase tracking-wider text-muted">Linha do tempo</h2><ul class="timeline timeline-vertical timeline-compact">' +
+      '<li><div class="timeline-middle text-muted">●</div><div class="timeline-end timeline-box text-sm">' + fonteHtml(s, t) + "</div><hr></li>" +
+      historicoItens(s, t).map(function (h, i, l) {
+        var topo = (s.tf_desfazer || []).slice(-1)[0], pode = i === l.length - 1 && topo && topo.id === t.id;
+        return "<li><hr>" + '<div class="timeline-middle text-muted">●</div><div class="timeline-end py-2 text-sm"><span class="text-xs text-muted">' + (h.dia != null ? e(B.data(h.dia)) + " " + e(h.hora) : "na criação") + "</span><br><b class=\"font-medium\">" + e(h.quem) + "</b> " + e(h.o_que.charAt(0).toLowerCase() + h.o_que.slice(1)) + (h.prazo != null ? " para " + e(B.data(h.prazo)) : "") + " " + B.prov(h.prov) +
+          (pode ? ' <button class="btn btn-ghost btn-xs" data-acao="tf_desfazer">Desfazer</button>' : "") + "</div>" + (i < l.length - 1 ? "<hr>" : "") + "</li>";
       }).join("") + "</ul></div></section>";
   }
   function focoCard(s, t) {
@@ -1007,10 +1022,10 @@
     recomendada: "d",
     rodada_atual: ["a", "b", "c", "d"],
     alternativas: {
-      a: { nome: "Ficha em duas colunas", porque: "Campos, bloqueio, notas e histórico à esquerda; de onde veio, foco e o que ela destrava à direita, tudo à vista sem trocar de aba.", render: function (c) {
+      a: { nome: "Ficha em duas colunas", porque: "Campos, bloqueio, notas e a linha do tempo da tarefa à esquerda; de onde veio, foco e o que ela destrava à direita, tudo à vista sem trocar de aba.", render: function (c) {
         return paginaTarefa(c, function (s, t, volta) {
           var esquerda = c.query.editar === "1" ? painel('<h2 class="text-lg font-semibold">Editar</h2>' + formEditar(c, t, volta)) :
-            painel(campos(s, t) + bloqueios(s, t) + notas(s, t)) + historico(s, t);
+            painel(campos(s, t) + bloqueios(s, t) + notas(s, t)) + linhaDoTempo(s, t);
           return cabT(c, s, t) + cartaoDescartar(c, t, volta) + '<div class="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4 items-start"><div class="flex flex-col gap-4">' + esquerda + "</div>" +
             '<div class="flex flex-col gap-4">' + proveniencia(s, t) + focoCard(s, t) + desbloqueia(s, t) + "</div></div>";
         });
@@ -1044,13 +1059,7 @@
           else if (t.lista === "aguardando") passo = "<p>" + e(B.pessoa(t.quem)) + " te deve isto; " + e(vence(t.prazo)) + '.</p><div class="flex gap-2"><button class="btn btn-primary btn-sm" data-acao="tf_chegou" data-id="' + e(t.id) + '">Chegou</button><a class="btn btn-sm" data-ir="#/pessoa/' + e(t.quem) + '">Abrir ' + e(B.pessoa(t.quem)) + "</a></div>";
           else if (t.lista === "observando") passo = '<p>Você só observa esta tarefa.</p><div><button class="btn btn-primary btn-sm" data-acao="tf_para_mim" data-id="' + e(t.id) + '">Trazer para Minhas</button></div>';
           else passo = "<p>" + e(NOME[t.coluna] || "") + " · " + prazoHtml(t).replace(/<[^>]+>/g, "") + '.</p><div class="flex gap-2"><button class="btn btn-primary btn-sm" data-acao="tf_concluir" data-id="' + e(t.id) + '">Concluir ' + B.kbd("d") + "</button>" + (t.coluna !== "fazendo" ? '<button class="btn btn-sm" data-acao="tf_mover" data-id="' + e(t.id) + '" data-coluna="fazendo">Começar agora</button>' : "") + "</div>";
-          var linha = '<section class="card bg-base-100 border border-base-300"><div class="card-body gap-2"><h2 class="text-xs uppercase tracking-wider text-muted">Linha do tempo</h2><ul class="timeline timeline-vertical timeline-compact">' +
-            '<li><div class="timeline-middle text-muted">●</div><div class="timeline-end timeline-box text-sm">' + fonteHtml(s, t) + "</div><hr></li>" +
-            historicoItens(s, t).map(function (h, i, l) {
-              var topo = (s.tf_desfazer || []).slice(-1)[0], pode = i === l.length - 1 && topo && topo.id === t.id;
-              return "<li><hr>" + '<div class="timeline-middle text-muted">●</div><div class="timeline-end py-2 text-sm"><span class="text-xs text-muted">' + (h.dia != null ? e(B.data(h.dia)) + " " + e(h.hora) : "na criação") + "</span><br><b class=\"font-medium\">" + e(h.quem) + "</b> " + e(h.o_que.charAt(0).toLowerCase() + h.o_que.slice(1)) + (h.prazo != null ? " para " + e(B.data(h.prazo)) : "") + " " + B.prov(h.prov) +
-                (pode ? ' <button class="btn btn-ghost btn-xs" data-acao="tf_desfazer">Desfazer</button>' : "") + "</div>" + (i < l.length - 1 ? "<hr>" : "") + "</li>";
-            }).join("") + "</ul></div></section>";
+          var linha = linhaDoTempo(s, t);
           var lado = c.query.editar === "1" ? painel('<h2 class="text-lg font-semibold">Editar</h2>' + formEditar(c, t, volta)) :
             painel('<div class="flex items-center"><h2 class="text-xs uppercase tracking-wider text-muted flex-1">Campos</h2><a class="btn btn-ghost btn-xs" data-ir="' + e(rota(c, "tarefa/" + t.id, { editar: "1" })) + '">Editar ' + B.kbd("e") + "</a></div>" + campos(s, t, "grid-cols-2") + notas(s, t));
           return cabT(c, s, t, "principal") + cartaoDescartar(c, t, volta) +
@@ -1109,10 +1118,129 @@
     return B.moldura(c, "planejamento", cabPlano(s, semPlano(c)) + barraDesfazer(s) + (opts.inline ? portaoInline(c) : "") + (semPlano(c) ? planoVazio(c) : corpo) + (opts.inline ? "" : portaoDialogo(c)), { largura: opts.largura || "max-w-6xl" });
   }
 
+  // ---------- planejamento, rodada 2: as colunas encadeadas da D com as tarefas de cada entregável ----------
+  // Uma tarefa é de um entregável pelo campo "entregavel" (tf_extras, ou o que "Ligar" grava). ?g= objetivo, ?p= projeto,
+  // ?e= entregável: trocar o objetivo limpa projeto e entregável; trocar o projeto limpa o entregável.
+  function tarefasDe(s, did) { return (s.tarefas || []).filter(function (t) { return t.lista !== "descartada" && extra(s, t, "entregavel") === did; }); }
+  function semEntregavel(s, pid) { return (s.tarefas || []).filter(function (t) { return t.lista !== "descartada" && t.projeto === pid && !extra(s, t, "entregavel"); }); }
+  function tarefasDoProjeto(s, pid) { return (s.tarefas || []).filter(function (t) { return t.lista !== "descartada" && t.projeto === pid; }); }
+  function ordemTarefas(l) {
+    return l.slice().sort(function (a, b) {
+      var fa = a.coluna === "feita" ? 1 : 0, fb = b.coluna === "feita" ? 1 : 0;
+      return fa - fb || (a.prazo == null ? 999 : a.prazo) - (b.prazo == null ? 999 : b.prazo);
+    });
+  }
+  function contagem(l) {
+    return { total: l.length, feitas: l.filter(function (t) { return t.coluna === "feita"; }).length, abertas: l.filter(aberta).length,
+      atrasadas: l.filter(atrasada).length, bloqueadas: l.filter(function (t) { return t.coluna === "bloqueada"; }).length };
+  }
+  function pilulaTarefas(l) {
+    if (!l.length) return '<span class="badge badge-sm badge-ghost">sem tarefas</span>';
+    var n = contagem(l);
+    return '<span class="badge badge-sm badge-ghost">' + n.feitas + "/" + n.total + (n.total === 1 ? " tarefa feita" : " tarefas feitas") + "</span>" +
+      (n.atrasadas ? '<span class="badge badge-sm badge-soft badge-error">' + n.atrasadas + (n.atrasadas === 1 ? " atrasada" : " atrasadas") + "</span>" : "") +
+      (n.bloqueadas ? '<span class="badge badge-sm badge-soft badge-warning">' + n.bloqueadas + (n.bloqueadas === 1 ? " bloqueada" : " bloqueadas") + "</span>" : "");
+  }
+  function acaoRapida(t) {
+    if (t.coluna === "feita") return "";
+    if (t.lista === "aguardando") return '<button class="btn btn-ghost btn-xs" data-acao="tf_chegou" data-id="' + e(t.id) + '">Chegou</button>';
+    if (t.lista === "observando") return '<button class="btn btn-ghost btn-xs" data-acao="tf_para_mim" data-id="' + e(t.id) + '">Para mim</button>';
+    if (t.coluna === "bloqueada") return '<a class="btn btn-ghost btn-xs" data-ir="#/tarefa/' + e(t.id) + '">Ver bloqueio</a>';
+    return '<button class="btn btn-ghost btn-xs" data-acao="tf_concluir" data-id="' + e(t.id) + '" aria-label="Concluir ' + e(t.id) + '">✓ Concluir</button>';
+  }
+  function linhaTarefaPlano(s, t, opts) {
+    opts = opts || {};
+    var ent = opts.comEntregavel ? extra(s, t, "entregavel") : null;
+    return '<li class="flex flex-wrap items-center gap-x-2 gap-y-1 py-2 border-t border-line-soft' + (t.coluna === "feita" ? " opacity-70" : "") + '">' + B.chip(t.id) +
+      '<span class="flex-1 min-w-32">' + linkTarefa(t) + "</span>" + selo(t) + (ent ? B.chip(ent) : "") + '<span class="text-xs">' + prazoHtml(t) + "</span>" + acaoRapida(t) + "</li>";
+  }
+  function listaTarefasPlano(s, l, opts) { return '<ul class="flex flex-col">' + ordemTarefas(l).map(function (t) { return linhaTarefaPlano(s, t, opts); }).join("") + "</ul>"; }
+  // Tarefas abertas sem entregável (fora do plano ou do mesmo projeto): dá para ligar uma delas aqui mesmo (usa a ação "Ligar" do Fora do plano).
+  function livres(s) { return (s.tarefas || []).filter(function (t) { return aberta(t) && ["minhas", "aguardando", "observando"].indexOf(t.lista) >= 0 && !extra(s, t, "entregavel"); }); }
+  function formLigarAqui(s, p, dl) {
+    var l = livres(s).filter(function (t) { return !t.projeto || t.projeto === p.id; }); if (!l.length || dl.situacao === "cancelado") return "";
+    return '<form class="join w-full mt-2" data-acao="tf_ligar"><input type="hidden" name="projeto" value="' + e(p.id + "|" + dl.id) + '">' +
+      '<select class="select select-sm join-item flex-1 min-w-0" name="id" required aria-label="Ligar uma tarefa a ' + e(dl.id) + '"><option value="">Ligar uma tarefa a ' + e(dl.id) + "…</option>" +
+      l.map(function (t) { return '<option value="' + e(t.id) + '">' + e(t.id + " · " + t.titulo) + "</option>"; }).join("") + '</select><button class="btn btn-sm join-item">Ligar</button></form>';
+  }
+  function tarefasDoEntregavel(s, p, dl) {
+    var l = tarefasDe(s, dl.id);
+    return (l.length ? listaTarefasPlano(s, l) : '<p class="text-sm text-muted py-2">' + (dl.situacao === "cancelado" ? "Entregável cancelado: nenhuma tarefa." : "Nenhuma tarefa neste entregável ainda.") + "</p>") +
+      formLigarAqui(s, p, dl) + (dl.situacao === "cancelado" ? "" : '<a class="link text-xs mt-1 inline-block" data-ir="#/nova-tarefa">Nova tarefa</a>');
+  }
+  function arquivosResumo(s, dl) {
+    var n = arquivosDe(s, dl).length; if (!n) return "";
+    return '<details class="mt-2"><summary class="text-xs link link-hover cursor-pointer">' + n + " arquivo" + (n > 1 ? "s" : "") + " deste entregável</summary>" + listaArquivos(s, dl) + "</details>";
+  }
+  function soltasDoProjeto(s, p) {
+    var l = semEntregavel(s, p.id); if (!l.length) return "";
+    return '<div class="px-3 pb-3"><p class="text-xs uppercase tracking-wider text-muted mt-2">Do projeto, sem entregável · ' + l.length + "</p>" + listaTarefasPlano(s, l) + "</div>";
+  }
+  function selecaoPlano(c, semPadrao) {
+    var s = c.estado, q = c.query, gs = s.objetivos || [];
+    var g = objetivo(s, q.g) || gs[0] || null, ps = g ? projetosDe(s, g.id) : [];
+    var p = ps.find(function (x) { return x.id === q.p; }) || ps[0] || null, ds = p ? p.entregaveis : [];
+    var dl = ds.find(function (x) { return x.id === q.e; }) || null;
+    if (!dl && !semPadrao) dl = ds.find(function (x) { return x.situacao !== "cancelado" && tarefasDe(s, x.id).some(aberta); }) || ds.find(function (x) { return x.situacao !== "cancelado"; }) || ds[0] || null;
+    return { s: s, gs: gs, g: g, ps: ps, p: p, ds: ds, dl: dl };
+  }
+  function rp(c, mud) { return rota(c, "planejamento", Object.assign({ novo: "", objetivo: "" }, mud)); }
+  function colPlano(titulo, html, acao, cls) {
+    return '<section class="bg-base-100 border border-base-300 rounded-box flex flex-col min-w-0 ' + (cls || "") + '"><div class="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-base-300"><h2 class="text-xs uppercase tracking-wider text-muted flex-1 min-w-0">' + e(titulo) + "</h2>" + (acao || "") + "</div>" + html + "</section>";
+  }
+  function menuObjetivos(c, x) {
+    var s = x.s;
+    return '<ul class="menu w-full">' + x.gs.map(function (g) {
+      var h = saudeObjetivo(s, g.id);
+      return '<li><a class="' + (x.g && g.id === x.g.id ? "menu-active" : "") + '" data-ir="' + e(rp(c, { g: g.id, p: "", e: "", nivel: x.comNivel ? "projetos" : "" })) + '">' + anel(contaObjetivo(s, g.id), h.k, "2rem") +
+        '<span class="flex-1 min-w-0"><span class="block truncate">' + e(g.titulo) + '</span><span class="text-xs text-muted">' + e(h.nome) + "</span></span></a></li>";
+    }).join("") + "</ul>";
+  }
+  function menuProjetos(c, x) {
+    var s = x.s;
+    if (!x.ps.length) return '<p class="p-3 text-sm text-muted">Sem projetos.</p>';
+    return '<ul class="menu w-full">' + x.ps.map(function (p) {
+      var ab = tarefasDoProjeto(s, p.id).filter(aberta).length;
+      return '<li><a class="' + (x.p && p.id === x.p.id ? "menu-active" : "") + '" data-ir="' + e(rp(c, { g: x.g.id, p: p.id, e: "", nivel: x.comNivel ? "entregaveis" : "" })) + '"><span class="flex-1 min-w-0"><span class="block truncate">' + e(p.titulo) + '</span><span class="text-xs text-muted">' +
+        e(p.id) + " · " + contaProjeto(p).pct + "% · " + e(B.pessoa(p.dono)) + " · " + ab + (ab === 1 ? " tarefa aberta" : " tarefas abertas") + "</span></span></a></li>";
+    }).join("") + "</ul>";
+  }
+  // Um entregável que se escolhe com um clique (abre as tarefas dele): ícone, título, prazo e a contagem de tarefas.
+  function menuEntregaveis(c, x, opts) {
+    opts = opts || {};
+    var s = x.s;
+    if (!x.p) return '<p class="p-3 text-sm text-muted">Escolha um projeto.</p>';
+    if (!x.ds.length) return '<p class="p-3 text-sm text-muted">Sem entregáveis.</p>';
+    return '<ul class="menu w-full">' + (opts.todos ? '<li><a class="' + (!x.dl ? "menu-active" : "") + '" data-ir="' + e(rp(c, { g: x.g.id, p: x.p.id, e: "" })) + '"><span class="flex-1">Todo o projeto</span>' + pilulaTarefas(tarefasDoProjeto(s, x.p.id)) + "</a></li>" : "") +
+      x.ds.map(function (dl) {
+        return '<li><a class="items-start ' + (x.dl && dl.id === x.dl.id ? "menu-active" : "") + '" data-ir="' + e(rp(c, { g: x.g.id, p: x.p.id, e: dl.id, nivel: x.comNivel ? "tarefas" : "" })) + '">' + iconeEntregavel(dl) +
+          '<span class="flex-1 min-w-0 flex flex-col gap-1"><span class="' + (dl.situacao === "cancelado" ? "line-through text-muted" : "") + '">' + e(dl.titulo) + '</span><span class="flex flex-wrap items-center gap-1">' + prazoEntregavel(dl) + pilulaTarefas(tarefasDe(s, dl.id)) + "</span></span></a></li>";
+      }).join("") + "</ul>";
+  }
+  function cabEntregavel(x) {
+    var dl = x.dl, p = x.p;
+    return '<div class="flex flex-wrap items-center gap-2">' + iconeEntregavel(dl) + B.chip(dl.id) + '<span class="font-semibold flex-1 min-w-40 ' + (dl.situacao === "cancelado" ? "line-through text-muted" : "") + '">' + e(dl.titulo) + "</span>" + botaoEntregavel(dl) + "</div>" +
+      '<p class="text-xs text-muted flex flex-wrap items-center gap-1">' + prazoEntregavel(dl) + " · peso " + (dl.peso || 1) + " · " + e(p.id + " " + p.titulo) + " › " + e(p.objetivo) + "</p>";
+  }
+  function rodapePlano(s) { return '<div class="grid lg:grid-cols-3 gap-4 items-start">' + caixaForaDoPlano(s) + caixaPropostas(s) + caixaOportunidades(s) + "</div>"; }
+  function acoesColProjetos(x) { return x.g ? '<a class="btn btn-ghost btn-xs" data-ir="#/planejamento?novo=projeto&objetivo=' + e(x.g.id) + '">Novo</a>' : ""; }
+  function acoesColEntregaveis(x) { return x.g ? '<a class="btn btn-ghost btn-xs" data-ir="#/goal/' + e(x.g.id) + '">Abrir objetivo</a>' : ""; }
+  var QUADRO_PLANO = [["A fazer / Depois", function (t) { return t.lista === "minhas" && (t.coluna === "a-fazer" || t.coluna === "depois"); }], ["Fazendo", function (t) { return t.lista === "minhas" && t.coluna === "fazendo"; }],
+    ["Bloqueada", function (t) { return t.lista === "minhas" && t.coluna === "bloqueada"; }], ["De outros", function (t) { return t.lista !== "minhas" && aberta(t); }], ["Feita", function (t) { return t.coluna === "feita"; }]];
+  function cartaoPlano(s, t, comEntregavel) {
+    var ent = comEntregavel ? extra(s, t, "entregavel") : null;
+    return '<div class="card card-sm bg-base-100 border border-base-300' + (t.coluna === "feita" ? " opacity-70" : "") + '"><div class="card-body gap-1 p-3"><div class="flex flex-wrap items-center gap-1">' + B.chip(t.id) + (ent ? B.chip(ent) : "") + "</div>" +
+      linkTarefa(t, "font-medium link link-hover leading-snug") + '<p class="text-xs">' + prazoHtml(t) + (t.lista === "aguardando" ? ' <span class="text-muted">· ' + e(B.pessoa(t.quem)) + "</span>" : "") + "</p>" +
+      (acaoRapida(t) ? '<div class="flex justify-end">' + acaoRapida(t) + "</div>" : "") + "</div></div>";
+  }
+
+  // Rodada 2 (2026-12-15): o dono escolheu a D e pediu "adicionar também as tasks relacionadas aos entregáveis".
+  // As versões f–j são variações da D com as tarefas de cada entregável; a–e ficam para "Ver rodadas anteriores".
   Proto.tela("planejamento", {
     titulo: "Planejamento",
-    recomendada: "a",
-    rodada_atual: ["a", "b", "c", "d", "e"],
+    recomendada: "f",
+    rodada: 2,
+    rodada_atual: ["f", "g", "h", "i", "j"],
     alternativas: {
       a: { nome: "Árvore com coluna lateral", porque: "Objetivo › projeto › entregável numa árvore só, com o calculado ao lado do declarado; à direita, o que está fora do plano e o que o agente propõe mudar.", render: function (c) {
         var s = c.estado;
@@ -1175,6 +1303,94 @@
         });
         return paginaPlano(c, '<div class="overflow-x-auto bg-base-100 border border-base-300 rounded-box mb-4"><table class="table table-sm"><thead><tr><th>Item</th><th>Calculado</th><th>Declarado</th><th>Saúde</th><th>Prazo</th><th>Arquivos</th><th>Dono</th><th></th></tr></thead><tbody>' + linhas + "</tbody></table></div>" +
           '<div class="grid md:grid-cols-3 gap-4 items-start">' + caixaForaDoPlano(s) + caixaPropostas(s) + caixaOportunidades(s) + "</div>", { largura: "max-w-7xl" });
+      } },
+      f: { nome: "Quatro colunas, até as tarefas", porque: "A D com mais um passo: escolha o entregável e a quarta coluna mostra as tarefas dele, com concluir e ligar tarefa ali mesmo.", render: function (c) {
+        var x = selecaoPlano(c), s = x.s;
+        var c4 = x.dl ? '<div class="px-3 py-2 flex flex-col gap-1 border-b border-line-soft">' + cabEntregavel(x) + "</div>" + '<div class="px-3 pb-3">' + tarefasDoEntregavel(s, x.p, x.dl) + arquivosResumo(s, x.dl) + "</div>" :
+          '<p class="p-3 text-sm text-muted">Escolha um entregável para ver as tarefas dele.</p>';
+        return paginaPlano(c, '<div class="grid lg:grid-cols-[13rem_13rem_minmax(0,1fr)] xl:grid-cols-[13rem_13rem_minmax(0,1fr)_minmax(0,1.2fr)] gap-3 mb-4 items-start">' +
+          colPlano("Objetivos", menuObjetivos(c, x)) + colPlano("Projetos", menuProjetos(c, x), acoesColProjetos(x)) +
+          colPlano(x.p ? "Entregáveis de " + x.p.id : "Entregáveis", menuEntregaveis(c, x) + (x.p ? soltasDoProjeto(s, x.p) : ""), acoesColEntregaveis(x)) +
+          colPlano(x.dl ? "Tarefas de " + x.dl.id : "Tarefas", c4, "", "lg:col-span-3 xl:col-span-1") + "</div>" + rodapePlano(s), { inline: true, largura: "max-w-7xl" });
+      } },
+      g: { nome: "Tarefas dentro do entregável", porque: "Três colunas como na D, e cada entregável abre no lugar mostrando as tarefas dele; a contagem (feitas, atrasadas, bloqueadas) aparece mesmo fechado.", render: function (c) {
+        var x = selecaoPlano(c), s = x.s, todos = c.query.abrir === "todos";
+        var c3 = !x.p ? '<p class="p-3 text-sm text-muted">Escolha um projeto.</p>' : !x.ds.length ? '<p class="p-3 text-sm text-muted">Sem entregáveis.</p>' :
+          '<div class="flex flex-col">' + x.ds.map(function (dl) {
+            var aberto = todos || (x.dl && x.dl.id === dl.id);
+            return '<details class="border-t border-line-soft first:border-t-0 px-3 py-2"' + (aberto ? " open" : "") + '><summary class="cursor-pointer flex flex-wrap items-center gap-2">' + iconeEntregavel(dl) + B.chip(dl.id) +
+              '<span class="flex-1 min-w-40 ' + (dl.situacao === "cancelado" ? "line-through text-muted" : "") + '">' + e(dl.titulo) + "</span>" + prazoEntregavel(dl) + '<span class="flex flex-wrap gap-1">' + pilulaTarefas(tarefasDe(s, dl.id)) + "</span></summary>" +
+              '<div class="ml-2 lg:ml-6 mt-1">' + (dl.situacao === "cancelado" ? "" : '<div class="flex flex-wrap items-center gap-2"><span class="text-xs text-muted flex-1">peso ' + (dl.peso || 1) + "</span>" + botaoEntregavel(dl) + "</div>") +
+              tarefasDoEntregavel(s, x.p, dl) + arquivosResumo(s, dl) + "</div></details>";
+          }).join("") + "</div>" + soltasDoProjeto(s, x.p);
+        var alternar = x.p && x.ds.length ? '<a class="btn btn-ghost btn-xs" data-ir="' + e(rp(c, { g: x.g.id, p: x.p.id, abrir: todos ? "" : "todos" })) + '">' + (todos ? "Fechar todos" : "Abrir todos") + "</a>" : "";
+        return paginaPlano(c, '<div class="grid lg:grid-cols-[13rem_13rem_minmax(0,1fr)] gap-3 mb-4 items-start">' + colPlano("Objetivos", menuObjetivos(c, x)) +
+          colPlano("Projetos", menuProjetos(c, x), acoesColProjetos(x)) + colPlano(x.p ? "Entregáveis e tarefas de " + x.p.id : "Entregáveis e tarefas", c3, alternar + acoesColEntregaveis(x)) + "</div>" + rodapePlano(s), { inline: true, largura: "max-w-7xl" });
+      } },
+      h: { nome: "Gaveta do entregável", porque: "As colunas da D ficam como estão, com a contagem de tarefas em cada entregável; um clique abre uma gaveta à direita com as tarefas, os arquivos e o Marcar feito.", render: function (c) {
+        var x = selecaoPlano(c, true), s = x.s;
+        var gaveta = "";
+        if (x.dl) {
+          var l = tarefasDe(s, x.dl.id), n = contagem(l);
+          var grupos = [["Minhas abertas", l.filter(function (t) { return t.lista === "minhas" && aberta(t); })], ["Me devem e observando", l.filter(function (t) { return t.lista !== "minhas" && aberta(t); })], ["Feitas", l.filter(function (t) { return t.coluna === "feita"; })]];
+          var corpo = '<div class="flex flex-col gap-1 mb-3">' + cabEntregavel(x) + "</div>" +
+            '<div class="stats stats-horizontal bg-base-200 w-full mb-3"><div class="stat p-3"><div class="stat-title">Abertas</div><div class="stat-value text-xl">' + n.abertas + '</div></div><div class="stat p-3"><div class="stat-title">Atrasadas</div><div class="stat-value text-xl ' + (n.atrasadas ? "text-error" : "") + '">' + n.atrasadas + '</div></div><div class="stat p-3"><div class="stat-title">Feitas</div><div class="stat-value text-xl">' + n.feitas + "</div></div></div>" +
+            (l.length ? grupos.map(function (gr) { return gr[1].length ? '<p class="text-xs uppercase tracking-wider text-muted mt-2">' + e(gr[0]) + " · " + gr[1].length + "</p>" + listaTarefasPlano(s, gr[1]) : ""; }).join("") :
+              '<p class="text-sm text-muted">' + (x.dl.situacao === "cancelado" ? "Entregável cancelado: nenhuma tarefa." : "Nenhuma tarefa neste entregável ainda.") + "</p>") +
+            formLigarAqui(s, x.p, x.dl) + (x.dl.situacao === "cancelado" ? "" : '<a class="link text-xs mt-2 inline-block" data-ir="#/nova-tarefa">Nova tarefa</a>') +
+            '<div class="mt-4"><p class="text-xs uppercase tracking-wider text-muted mb-1">Arquivos</p>' + listaArquivos(s, x.dl) + "</div>";
+          gaveta = dialogo(corpo, { titulo: "Tarefas de " + x.dl.id, voltar: rp(c, { g: x.g.id, p: x.p.id, e: "" }), classe: "modal-end", caixa: "h-full max-h-none w-full max-w-lg rounded-none" });
+        }
+        var c3 = !x.p ? '<p class="p-3 text-sm text-muted">Escolha um projeto.</p>' : !x.ds.length ? '<p class="p-3 text-sm text-muted">Sem entregáveis.</p>' :
+          '<ul class="px-3">' + x.ds.map(function (dl) {
+            var nArq = arquivosDe(s, dl).length;
+            return '<li class="py-2 border-t border-line-soft first:border-t-0 flex flex-col gap-1' + (x.dl && x.dl.id === dl.id ? " bg-base-200 -mx-3 px-3" : "") + '"><div class="flex items-center gap-2">' + iconeEntregavel(dl) + B.chip(dl.id) +
+              '<span class="flex-1 min-w-0 ' + (dl.situacao === "cancelado" ? "line-through text-muted" : "") + '">' + e(dl.titulo) + "</span>" + botaoEntregavel(dl) + "</div>" +
+              '<div class="flex flex-wrap items-center gap-2 ml-6">' + prazoEntregavel(dl) + '<span class="text-xs text-muted">peso ' + (dl.peso || 1) + (nArq ? " · " + nArq + " arquivo" + (nArq > 1 ? "s" : "") : "") + '</span><span class="flex-1"></span>' +
+              '<a class="btn btn-ghost btn-xs gap-1" data-ir="' + e(rp(c, { g: x.g.id, p: x.p.id, e: dl.id })) + '" aria-label="Ver as tarefas de ' + e(dl.id) + '">' + pilulaTarefas(tarefasDe(s, dl.id)) + " ›</a></div></li>";
+          }).join("") + "</ul>" + soltasDoProjeto(s, x.p);
+        return paginaPlano(c, '<div class="grid lg:grid-cols-[14rem_14rem_minmax(0,1fr)] gap-3 mb-4 items-start">' + colPlano("Objetivos", menuObjetivos(c, x)) +
+          colPlano("Projetos", menuProjetos(c, x), acoesColProjetos(x)) + colPlano(x.p ? "Entregáveis de " + x.p.id : "Entregáveis", c3, acoesColEntregaveis(x)) + "</div>" + rodapePlano(s) + gaveta, { inline: true, largura: "max-w-7xl" });
+      } },
+      i: { nome: "Quadro do ramo embaixo", porque: "As colunas escolhem o ramo (o projeto inteiro ou um entregável) e embaixo aparece um quadro com as tarefas dele por situação: a fazer / depois, fazendo, bloqueada, de outros (me devem e observando) e feita.", render: function (c) {
+        var x = selecaoPlano(c, true), s = x.s;
+        var l = !x.p ? [] : x.dl ? tarefasDe(s, x.dl.id) : tarefasDoProjeto(s, x.p.id);
+        var titulo = x.dl ? "Tarefas de " + x.dl.id + " · " + x.dl.titulo : x.p ? "Tarefas de todo o " + x.p.id + " · " + x.p.titulo : "Tarefas";
+        var quadroRamo = '<section class="mb-4"><div class="flex flex-wrap items-center gap-2 mb-2"><h2 class="text-lg font-semibold flex-1 min-w-0">' + e(titulo) + '</h2><span class="flex flex-wrap gap-1">' + pilulaTarefas(l) + "</span>" +
+          (x.dl ? botaoEntregavel(x.dl) + '<a class="btn btn-ghost btn-xs" data-ir="' + e(rp(c, { g: x.g.id, p: x.p.id, e: "" })) + '">Ver o projeto todo</a>' : "") + "</div>" +
+          (l.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">' + QUADRO_PLANO.map(function (k) {
+            var col = ordemTarefas(l.filter(k[1]));
+            return '<section class="flex flex-col gap-2 min-w-0 rounded-box border border-base-300 bg-base-100/50 p-2" aria-label="' + e(k[0]) + '"><h3 class="text-xs uppercase tracking-wider text-muted px-1 flex"><span class="flex-1">' + e(k[0]) + "</span><span>" + col.length + "</span></h3>" +
+              (col.length ? col.map(function (t) { return cartaoPlano(s, t, !x.dl); }).join("") : '<p class="text-xs text-muted px-1 py-4 text-center">Nada aqui.</p>') + "</section>";
+          }).join("") + "</div>" : '<div class="card bg-base-100 border border-base-300"><div class="card-body gap-2"><p class="text-sm text-muted">' + (x.p ? "Nenhuma tarefa neste ramo ainda." : "Escolha um projeto.") + "</p>" + (x.dl ? formLigarAqui(s, x.p, x.dl) : "") + "</div></div>") +
+          (l.length && x.dl ? formLigarAqui(s, x.p, x.dl) : "") + (x.dl ? arquivosResumo(s, x.dl) : "") + "</section>";
+        return paginaPlano(c, '<div class="grid lg:grid-cols-[14rem_14rem_minmax(0,1fr)] gap-3 mb-4 items-start">' + colPlano("Objetivos", menuObjetivos(c, x)) +
+          colPlano("Projetos", menuProjetos(c, x), acoesColProjetos(x)) + colPlano(x.p ? "Entregáveis de " + x.p.id : "Entregáveis", menuEntregaveis(c, x, { todos: true }), acoesColEntregaveis(x)) + "</div>" +
+          quadroRamo + rodapePlano(s), { inline: true, largura: "max-w-7xl" });
+      } },
+      j: { nome: "Um nível por vez, com migalhas", porque: "Pensada para o celular: um nível de cada vez (objetivos, projetos, entregáveis, tarefas) com o caminho no topo para voltar; no computador o nível anterior fica ao lado.", render: function (c) {
+        var x = selecaoPlano(c), s = x.s, NIVEIS = ["objetivos", "projetos", "entregaveis", "tarefas"];
+        x.comNivel = true;
+        var nivel = NIVEIS.indexOf(c.query.nivel) >= 0 ? c.query.nivel : "tarefas";
+        if (nivel === "tarefas" && !x.dl) nivel = "entregaveis";
+        if (nivel === "entregaveis" && !x.p) nivel = "projetos";
+        if (nivel === "projetos" && !x.g) nivel = "objetivos";
+        var i = NIVEIS.indexOf(nivel);
+        var passos = [["Objetivos", rp(c, { nivel: "objetivos" })], [x.g ? x.g.titulo : "", x.g ? rp(c, { g: x.g.id, p: "", e: "", nivel: "projetos" }) : ""],
+          [x.p ? x.p.titulo : "", x.p ? rp(c, { g: x.g.id, p: x.p.id, e: "", nivel: "entregaveis" }) : ""], [x.dl ? x.dl.titulo : "", ""]].slice(0, i + 1);
+        var migalhas = '<div class="breadcrumbs text-sm mb-3"><ul>' + passos.map(function (m, k) {
+          return k === i ? '<li><span class="font-semibold">' + e(m[0]) + "</span></li>" : '<li><a class="cursor-pointer" data-ir="' + e(m[1]) + '">' + e(m[0]) + "</a></li>";
+        }).join("") + "</ul></div>";
+        var voltar = i > 0 ? '<a class="btn btn-ghost btn-sm mb-3 lg:hidden" data-ir="' + e(passos[i - 1][1]) + '">← ' + e(passos[i - 1][0]) + "</a>" : "";
+        function nivelHtml(k) {
+          if (k === 0) return colPlano("Objetivos", menuObjetivos(c, x));
+          if (k === 1) return colPlano("Projetos de " + x.g.id, menuProjetos(c, x), acoesColProjetos(x));
+          if (k === 2) return colPlano("Entregáveis de " + x.p.id, menuEntregaveis(c, x) + soltasDoProjeto(s, x.p), acoesColEntregaveis(x));
+          return colPlano("Tarefas de " + x.dl.id, '<div class="px-3 py-2 flex flex-col gap-1 border-b border-line-soft">' + cabEntregavel(x) + '</div><div class="px-3 pb-3">' + tarefasDoEntregavel(s, x.p, x.dl) + arquivosResumo(s, x.dl) + "</div>");
+        }
+        var grade = i === 0 ? '<div class="max-w-xl">' + nivelHtml(0) + "</div>" :
+          '<div class="grid lg:grid-cols-[18rem_minmax(0,1fr)] gap-3 items-start"><div class="hidden lg:block">' + nivelHtml(i - 1) + "</div>" + nivelHtml(i) + "</div>";
+        return paginaPlano(c, migalhas + voltar + '<div class="mb-4">' + grade + "</div>" + rodapePlano(s), { inline: true, largura: "max-w-6xl" });
       } }
     }
   });

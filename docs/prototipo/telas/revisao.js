@@ -43,8 +43,20 @@
       "AUTO-2": { sinal: 1, fonte: "Repositórios Git", ext: "git_repos", prov: "observado", registro: "PROJ-3.1",
         como: "o PR do manual foi revisado pela Marina-demo e mesclado", resultado: "Manual de rotinas v1: 14 páginas, 6 rotinas", conquista: "WIN-0001" }
     },
-    rv_ask: ["Por que trocamos a esquina pela galeria?"]
+    rv_ask: ["Por que trocamos a esquina pela galeria?"],
+    // Perguntar ao Brain › B: as conversas antigas ficam guardadas (o dono, 2026-12-15), mais recentes primeiro.
+    // quando = dias a partir de hoje. A conversa aberta continua em rv_ask; o título dela, se você renomeou, em rv_ask_titulo.
+    rv_sessoes: [
+      { id: "S-4", titulo: "Cardápio travado", perguntas: ["Por que o cardápio está travado?"], quando: -1 },
+      { id: "S-3", titulo: "Forno a lenha ou elétrico", perguntas: ["Por que o forno vai ser a lenha?"], quando: -2 },
+      { id: "S-2", titulo: "Pendências do Caio-demo", perguntas: ["O que o Caio-demo me deve?", "E o orçamento da reforma, venceu?"], quando: -5 },
+      { id: "S-1", titulo: "Custo da farinha", perguntas: ["Quanto custou a farinha em outubro?"], quando: -9 }
+    ],
+    rv_ask_titulo: null,
+    rv_sessao_apagada: null
   });
+  // "Ver tudo vazio" também esvazia as sessões guardadas.
+  if (window.LISTAS_ESVAZIAVEIS && window.LISTAS_ESVAZIAVEIS.indexOf("rv_sessoes") < 0) window.LISTAS_ESVAZIAVEIS.push("rv_sessoes");
 
   // ---------- comuns ----------
   function vazio(c) { return c.estado.sessao.pessoa_id === "primeira-vez"; }
@@ -93,7 +105,8 @@
     var t = Proto.telas.inicio;
     if (!t) return B.moldura(c, "inicio", B.cabecalho("Início", "Hoje, " + B.data(0) + "."));
     var k = (window.ESCOLHAS || {}).inicio || t.recomendada;
-    return (t.alternativas[k] || t.alternativas[Object.keys(t.alternativas)[0]]).render(c);
+    // Recortado na largura da tela: se o fundo vazar para o lado, o painel por cima não pode ficar mais largo que o celular.
+    return '<div class="overflow-x-clip">' + (t.alternativas[k] || t.alternativas[Object.keys(t.alternativas)[0]]).render(c) + "</div>";
   }
 
   // ---------- a fila ----------
@@ -506,17 +519,235 @@
     }
   };
 
+  // ---------- pergunta, rodada 2 ----------
+  // O dono escolheu B ("Tudo como conversa") e pediu variações mais harmoniosas, no jeito de uma sessão do Claude Code:
+  // o turno do agente, os passos que ele fez recolhidos numa linha cada, a pergunta com opções em letra e a caixa de
+  // texto embaixo. As cinco mudam a densidade, onde ficam as opções, como a evidência aparece e como o passado recolhe.
+  var LETRAS = "ABCDEFGH";
+  var SUMARIO = "list-none [&::-webkit-details-marker]:hidden cursor-pointer";
+  function docDe(p) { var ev = p.base && p.base.evidencia; return ev ? (p.s.documentos || []).find(function (x) { return x.id === ev; }) || null : null; }
+  function marcar(t) { return e(t).replace(/o empreiteiro/gi, function (m) { return '<span class="bg-warning/20 rounded px-0.5 font-medium">' + m + "</span>"; }); }
+  function candidatos(s) { return (s.contatos || []).filter(function (x) { return /empreiteiro/i.test(x.papel || ""); }); }
+  function mencoes(doc) { return doc ? (String(doc.original || "").match(/o empreiteiro/gi) || []).length : 0; }
+  function ehOutra(o) { return /outra pessoa/i.test(o); }
+  function efeitoOpcao(p, o) {
+    if (ehOutra(o)) return "cria uma pessoa nova, ligada só à " + (p.base.evidencia || "fonte");
+    var c = candidatos(p.s)[0];
+    return c ? "liga a menção a " + c.nome + ", " + c.papel.charAt(0).toLowerCase() + c.papel.slice(1) : "liga a menção a essa pessoa";
+  }
+  // O que o agente fez antes de perguntar, como os passos recolhidos de uma sessão do Claude Code.
+  function ccPassos(p) {
+    var doc = docDe(p), cand = candidatos(p.s), n = mencoes(doc);
+    return [
+      { verbo: "Leu", alvo: p.base.evidencia || "", nome: doc ? doc.titulo : "",
+        resumo: !doc ? "o documento saiu da caixa de entrada" : n ? n + (n === 1 ? " trecho cita" : " trechos citam") + " “o empreiteiro”" : "nenhum trecho cita “o empreiteiro”",
+        corpo: doc ? '<blockquote class="border-l-2 border-base-300 pl-3 whitespace-pre-line">' + marcar(doc.original) + '</blockquote><a class="link link-hover text-xs" data-ir="#/leitor/' + e(doc.id) + '">Abrir no leitor</a>' : "" },
+      { verbo: "Buscou em Pessoas", alvo: "empreiteiro", nome: "",
+        resumo: cand.length ? cand.length + (cand.length === 1 ? " pessoa com esse papel: " : " pessoas com esse papel: ") + cand.map(function (x) { return x.nome; }).join(", ") : "ninguém com esse papel",
+        corpo: cand.length ? '<ul class="flex flex-col gap-1">' + cand.map(function (x) { return '<li><a class="link link-hover" data-ir="#/pessoa/' + e(x.id) + '">' + e(x.nome) + '</a> <span class="text-muted">· ' + e(x.papel) + "</span></li>"; }).join("") + "</ul>" : "" }
+    ];
+  }
+  function ccPasso(x) {
+    var l1 = '<span class="flex items-baseline gap-2 min-w-0"><span class="status status-success shrink-0" aria-hidden="true"></span><span class="min-w-0"><span class="font-medium">' + e(x.verbo) + "</span>" +
+      (x.alvo ? ' <span class="font-mono text-xs">' + e(x.alvo) + "</span>" : "") + (x.nome ? ' <span class="text-muted">· ' + e(x.nome) + "</span>" : "") + "</span></span>";
+    var l2 = '<span class="flex gap-2 pl-4 text-muted"><span class="font-mono" aria-hidden="true">⎿</span><span class="min-w-0">' + e(x.resumo) +
+      (x.corpo ? ' <span class="link link-hover text-xs group-open:hidden">ver</span><span class="link link-hover text-xs hidden group-open:inline">recolher</span>' : "") + "</span></span>";
+    if (!x.corpo) return '<div class="text-sm flex flex-col gap-0.5">' + l1 + l2 + "</div>";
+    return '<details class="group text-sm"><summary class="' + SUMARIO + ' flex flex-col gap-0.5">' + l1 + l2 + '</summary><div class="pl-8 pt-2 flex flex-col gap-2">' + x.corpo + "</div></details>";
+  }
+  function ccAgente(meta, corpo) {
+    return '<div class="flex gap-3"><span class="status status-primary mt-2 shrink-0" aria-hidden="true"></span><div class="flex-1 min-w-0 flex flex-col gap-2">' +
+      (meta ? '<p class="text-xs text-muted">' + e(meta) + "</p>" : "") + corpo + "</div></div>";
+  }
+  // Na janela de fundo base-100 a sua mensagem ganha fundo; sobre a página (bg-base-200), ganha borda.
+  function ccVoce(m, sobrePagina) {
+    return '<div class="flex gap-3 rounded-box px-3 py-2 ' + (sobrePagina ? "bg-base-100 border border-base-300" : "bg-base-200") + '"><span class="font-mono text-muted" aria-hidden="true">›</span>' +
+      '<p class="flex-1 min-w-0 leading-relaxed">' + e(m.texto) + '</p><span class="text-xs text-muted shrink-0 pt-0.5">' + e(m.hora) + "</span></div>";
+  }
+  function ccMensagens(lista, sobrePagina) {
+    return lista.map(function (m) {
+      if (m.quem === "sistema") return '<p class="text-xs text-muted pl-5"><span class="font-mono" aria-hidden="true">⎿</span> ' + e(m.texto) + "</p>";
+      if (m.quem === "voce") return ccVoce(m, sobrePagina);
+      return ccAgente("Agente · " + m.hora, '<p class="leading-relaxed">' + e(m.texto) + "</p>");
+    }).join("");
+  }
+  function ccAbertura(p) {
+    return ccAgente("Agente · Claude Code", '<div class="flex flex-col gap-2">' + ccPassos(p).map(ccPasso).join("") + '</div><p class="leading-relaxed">' + e(p.base.texto) + "</p>");
+  }
+  function ccAtributos(p, o) { return ' data-acao="rv_responder" data-id="' + e(p.id) + '" data-resposta="' + e(o) + '" data-retomar="1"'; }
+  function ccFormOutra(p, o, cls) {
+    return '<form class="' + cls + '" data-acao="rv_responder" data-id="' + e(p.id) + '"><input type="hidden" name="resposta" value="' + e(o) + '"><input type="hidden" name="retomar" value="1">' +
+      '<input name="detalhe" class="input input-sm flex-1 min-w-0" placeholder="Quem é? Ex.: empreiteiro da obra vizinha" autocomplete="off" aria-label="Quem é o empreiteiro">' +
+      '<button class="btn btn-sm btn-primary">Responder</button></form>';
+  }
+  // As opções em linhas: a letra, a resposta e o que ela faz. "Outra pessoa" abre o campo de quem é ali mesmo.
+  function ccOpcoesLinhas(p, comEscrever) {
+    var ops = p.base.opcoes || [], cls = "w-full flex items-start gap-3 rounded-field px-3 py-2 text-left cursor-pointer hover:bg-base-200";
+    var linhas = ops.map(function (o, i) {
+      var miolo = '<kbd class="kbd kbd-sm">' + LETRAS[i] + '</kbd><span class="flex-1 min-w-0 flex flex-col"><span>' + e(o) + '</span><span class="text-xs text-muted">' + e(efeitoOpcao(p, o)) + "</span></span>";
+      if (ehOutra(o)) return '<li><details class="group"><summary data-cc-op="' + i + '" class="' + SUMARIO + " " + cls + '">' + miolo + "</summary>" + ccFormOutra(p, o, "flex gap-2 pl-12 pr-3 pb-2 pt-1") + "</details></li>";
+      return '<li><button type="button" data-cc-op="' + i + '" class="' + cls + '"' + ccAtributos(p, o) + ">" + miolo + "</button></li>";
+    });
+    if (comEscrever) linhas.push('<li><label for="rv-cc-msg" data-cc-op="' + ops.length + '" class="' + cls + '"><kbd class="kbd kbd-sm">' + LETRAS[ops.length] + '</kbd><span class="flex-1 min-w-0 flex flex-col"><span>Outra coisa</span><span class="text-xs text-muted">escrever para o agente na caixa abaixo</span></span></label></li>');
+    return '<ul class="flex flex-col gap-0.5">' + linhas.join("") + "</ul>";
+  }
+  // A caixa de texto de uma sessão: › no começo, Enter envia, Shift+Enter quebra a linha.
+  function ccCaixa(p, opts) {
+    opts = opts || {};
+    return '<form class="flex items-end gap-2 ' + (opts.cls == null ? "rounded-box border border-base-300 bg-base-100 px-3 py-2 focus-within:border-primary/60" : opts.cls) + '" data-acao="rv_mensagem" data-id="' + e(p.id) + '">' +
+      '<span class="font-mono text-muted pb-2" aria-hidden="true">›</span>' +
+      '<textarea id="rv-cc-msg" name="texto" rows="1" class="flex-1 min-w-0 resize-none bg-transparent border-0 shadow-none outline-none focus:outline-none py-1.5 leading-relaxed" placeholder="' + e(opts.placeholder || "Escreva ao agente: dê contexto ou pergunte de volta") + '" aria-label="Mensagem ao agente"' +
+      " onkeydown=\"if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}\"></textarea>" +
+      '<button class="btn btn-sm' + (opts.primario ? " btn-primary" : "") + '">Enviar</button></form>';
+  }
+  function ccDica(extra) { return '<p class="text-xs text-muted hidden lg:block">Enter envia · Shift+Enter quebra a linha' + (extra ? " · " + e(extra) : "") + "</p>"; }
+  function ccNota() { return '<p class="text-xs text-muted">Ao responder, o agente retoma a sessão e aplica na hora, gravando como aplicou. Auto-sync pode perguntar, mas nunca responde (D-09).</p>'; }
+  // Depois de responder: o agente fecha o assunto, com Desfazer e o próximo da fila.
+  function ccFechamento(p) {
+    var r = p.resp, ev = p.base.evidencia || "a fonte", cand = candidatos(p.s)[0];
+    var quem = String(r.resposta).split(": ").slice(1).join(": ");
+    var feito = /caio-demo/i.test(r.resposta) ? "“o empreiteiro” em " + ev + " agora aponta para " + (cand ? cand.nome : "Caio-demo") : "pessoa nova, “" + (quem || "outra pessoa") + "”, ligada só à " + ev;
+    var passo = ccPasso({ verbo: r.retomou ? "Retomou a sessão e aplicou" : "Guardou a resposta", alvo: p.id, nome: "", resumo: r.retomou ? feito : "aplica na próxima rodada: " + feito, corpo: "" });
+    return ccAgente("Agente · agora", passo + '<p class="leading-relaxed">' + e(r.retomou ? "Pronto. Apliquei agora e gravei como apliquei em Atividade." : "Anotado. Aplico no passo 0 da próxima rodada e gravo como apliquei.") + "</p>");
+  }
+  function ccDepois(p, cls) {
+    var prox = fila(p.s)[0];
+    return '<div class="flex flex-wrap items-center gap-2 ' + (cls || "") + '"><button class="btn btn-sm" data-acao="rv_reabrir" data-id="' + e(p.id) + '">Desfazer a resposta</button>' +
+      (prox ? '<a class="btn btn-sm btn-primary" data-ir="' + e(prox.tipo === "pergunta" ? "#/pergunta/" + prox.id : "#/revisao?item=" + prox.id) + '">Próximo da fila: ' + e(prox.id) + "</a>" : "") +
+      '<a class="btn btn-ghost btn-sm" data-ir="#/revisao">Voltar à Revisão</a></div>';
+  }
+  function ccQuemBate(p) {
+    var cand = candidatos(p.s);
+    return cand.length ? cand.map(function (x) {
+      return '<a class="flex items-center gap-2 rounded-box border border-base-300 p-2 cursor-pointer hover:bg-base-200" data-ir="#/pessoa/' + e(x.id) + '"><span class="avatar avatar-placeholder"><span class="w-7 rounded-full bg-neutral text-neutral-content text-2xs">' + e(B.iniciais(x.nome)) + "</span></span>" +
+        '<span class="flex flex-col min-w-0"><span class="text-sm font-medium">' + e(x.nome) + '</span><span class="text-xs text-muted truncate">' + e(x.papel) + "</span></span></a>";
+    }).join("") : '<p class="text-sm text-muted">Ninguém com esse papel em Pessoas.</p>';
+  }
+  function ccContexto(p) {
+    var doc = docDe(p), rot = function (t) { return '<p class="text-xs uppercase tracking-wider text-muted">' + e(t) + "</p>"; };
+    var trecho = doc ? '<div class="flex flex-col gap-2">' + rot("O trecho") + '<div class="flex flex-wrap items-center gap-2">' + cod(p.s, doc.id) + '<span class="text-sm font-medium">' + e(doc.titulo) + "</span></div>" +
+      '<blockquote class="border-l-2 border-warning/60 pl-3 whitespace-pre-line text-sm">' + marcar(doc.original) + '</blockquote><p class="text-xs text-muted">' + e(doc.tipo) + " · " + e(B.data(doc.data)) + " " + B.prov("observado") + "</p></div>"
+      : '<div class="flex flex-col gap-2">' + rot("O trecho") + '<p class="text-sm text-muted">O documento de origem não está mais na caixa de entrada.</p></div>';
+    return trecho + '<div class="flex flex-col gap-2">' + rot("Quem bate") + ccQuemBate(p) + "</div>" +
+      '<div class="flex flex-col gap-1">' + rot("Como será aplicada") + '<p class="text-sm">O agente retoma a sessão e aplica na hora, gravando como aplicou. Nenhum registro muda antes da sua resposta.</p></div>';
+  }
+  // Opções em botões, para as versões mais enxutas; "outra pessoa" abre um campo flutuante.
+  function ccOpcoesBotoes(p, tam) {
+    return (p.base.opcoes || []).map(function (o, i) {
+      var rot = '<span class="font-mono opacity-70">' + LETRAS[i] + "</span> " + e(o);
+      if (ehOutra(o)) return '<details class="dropdown"><summary data-cc-op="' + i + '" class="btn ' + tam + ' btn-soft">' + rot + "</summary>" + ccFormOutra(p, o, "dropdown-content z-10 card card-sm bg-base-100 border border-base-300 shadow w-72 p-3 flex flex-col gap-2") + "</details>";
+      return '<button type="button" data-cc-op="' + i + '" class="btn ' + tam + ' btn-soft"' + ccAtributos(p, o) + ">" + rot + "</button>";
+    }).join("");
+  }
+
+  var PERG2 = {
+    // F: a janela de uma sessão, tudo na ordem em que aconteceu; a pergunta fecha a conversa e a caixa fica embaixo.
+    f: function (c) {
+      var p = dadosPergunta(c), sem = semPergunta(c, p); if (sem) return sem;
+      var pergunta = '<section class="rounded-box border border-base-300"><div class="flex flex-wrap items-center gap-2 px-4 pt-3"><span class="badge badge-sm badge-soft badge-warning">pergunta</span><span class="font-semibold">' + e(p.base.titulo) + "</span></div>" +
+        '<div class="p-2">' + ccOpcoesLinhas(p, true) + "</div></section>";
+      var janela = '<div class="rounded-box border border-base-300 bg-base-100 overflow-hidden">' +
+        '<div class="flex items-center gap-2 px-4 py-2 border-b border-base-300 text-xs text-muted"><span class="status status-success" aria-hidden="true"></span><span class="flex-1 min-w-0 truncate">Claude Code · sessão da ' + e(p.id) + '</span><span class="font-mono">' + e(p.base.evidencia || "") + "</span></div>" +
+        '<div class="flex flex-col gap-5 p-4 lg:p-6">' + ccAbertura(p) + ccMensagens(p.fio) + (p.resp ? ccFechamento(p) + ccDepois(p, "pl-5") : pergunta) + "</div>" +
+        (p.resp ? "" : '<div class="border-t border-base-300 px-3 py-2 flex flex-col gap-1">' + ccCaixa(p, { cls: "" }) + ccDica("A ou B responde · C escreve aqui") + "</div>") + "</div>";
+      return B.moldura(c, "revisao", cabPergunta(p) + '<div class="flex flex-col gap-3">' + janela + ccNota() + "</div>", { largura: "max-w-3xl" });
+    },
+    // G: calma. O que já foi dito recolhe numa linha; a última fala do agente, o trecho e as opções ganham espaço.
+    g: function (c) {
+      var p = dadosPergunta(c), sem = semPergunta(c, p); if (sem) return sem;
+      var fio = p.fio, ult = -1;
+      fio.forEach(function (m, i) { if (m.quem === "agente") ult = i; });
+      var passado = p.resp ? fio.slice(0, -1) : ult >= 0 ? fio.slice(0, ult) : [];
+      var trocas = passado.filter(function (m) { return m.quem !== "sistema"; }).length;
+      var historico = '<details class="group rounded-box border border-base-300 bg-base-100"><summary class="' + SUMARIO + ' flex items-center gap-3 px-4 py-3 text-sm"><span class="status shrink-0" aria-hidden="true"></span>' +
+        '<span class="flex-1 min-w-0 text-muted">Antes: o agente leu a ' + e(p.base.evidencia || "fonte") + (trocas ? " e vocês trocaram " + trocas + (trocas === 1 ? " mensagem" : " mensagens") : "") + '</span><span class="link link-hover text-xs group-open:hidden">mostrar</span><span class="link link-hover text-xs hidden group-open:inline">recolher</span></summary>' +
+        '<div class="flex flex-col gap-4 border-t border-base-300 px-4 py-4">' + ccAbertura(p) + ccMensagens(passado) + "</div></details>";
+      if (p.resp) {
+        return B.moldura(c, "revisao", cabPergunta(p) + '<div class="flex flex-col gap-6">' + historico + ccVoce(fio[fio.length - 1] || { texto: p.resp.resposta, hora: "agora" }, true) + ccFechamento(p) + ccDepois(p, "pl-5") + ccNota() + "</div>", { largura: "max-w-2xl" });
+      }
+      var fala = ult >= 0 ? fio[ult] : { hora: "", texto: p.base.texto }, doc = docDe(p);
+      var trecho = doc ? '<figure class="rounded-box border border-base-300 bg-base-100 p-4 flex flex-col gap-2"><blockquote class="whitespace-pre-line leading-relaxed">' + marcar(doc.original) + "</blockquote>" +
+        '<figcaption class="flex flex-wrap items-center gap-2 text-xs text-muted">' + cod(p.s, doc.id) + e(doc.titulo) + " · " + e(B.data(doc.data)) + "</figcaption></figure>" : "";
+      var cartoes = '<div class="grid gap-3 lg:grid-cols-2 items-start">' + (p.base.opcoes || []).map(function (o, i) {
+        var miolo = '<span class="flex items-center gap-3"><kbd class="kbd kbd-sm">' + LETRAS[i] + '</kbd><span class="font-semibold">' + e(o) + '</span></span><span class="text-sm text-muted">' + e(efeitoOpcao(p, o)) + "</span>";
+        if (ehOutra(o)) return '<details class="rounded-box border border-base-300 bg-base-100 hover:border-primary/60 open:border-primary/60"><summary data-cc-op="' + i + '" class="' + SUMARIO + ' p-4 flex flex-col gap-2">' + miolo + "</summary>" + ccFormOutra(p, o, "flex gap-2 px-4 pb-4") + "</details>";
+        return '<button type="button" data-cc-op="' + i + '" class="w-full rounded-box border border-base-300 bg-base-100 p-4 flex flex-col gap-2 text-left cursor-pointer hover:border-primary/60"' + ccAtributos(p, o) + ">" + miolo + "</button>";
+      }).join("") + "</div>";
+      return B.moldura(c, "revisao", cabPergunta(p) + '<div class="flex flex-col gap-8">' + historico +
+        ccAgente("Agente" + (fala.hora ? " · " + fala.hora : ""), '<p class="text-lg leading-relaxed">' + e(fala.texto) + "</p>" + trecho) + (ult >= 0 ? ccMensagens(fio.slice(ult + 1), true) : "") +
+        '<section class="flex flex-col gap-3"><p class="text-xs uppercase tracking-wider text-muted">Sua resposta · ' + e(p.base.titulo) + "</p>" + cartoes + "</section>" +
+        '<div class="flex flex-col gap-1">' + ccCaixa(p, { placeholder: "Nenhuma das duas? Escreva ao agente" }) + ccDica() + "</div>" + ccNota() + "</div>", { largura: "max-w-2xl" });
+    },
+    // H: como o Claude Code pergunta. As opções tomam o lugar da caixa de texto, presas embaixo: um só lugar para agir.
+    h: function (c) {
+      var p = dadosPergunta(c), sem = semPergunta(c, p); if (sem) return sem;
+      var doca = p.resp ? '<div class="rounded-box border border-base-300 bg-base-100 p-3">' + ccDepois(p) + "</div>" :
+        '<section class="rounded-box border border-base-300 bg-base-100 shadow-sm" aria-label="Pergunta do agente">' +
+        '<header class="flex items-start gap-2 px-4 pt-3 pb-1"><span class="status status-warning mt-1.5 shrink-0" aria-hidden="true"></span><p class="flex-1 min-w-0 font-semibold">' + e(p.base.titulo) + '</p><span class="font-mono text-xs text-muted">' + e(p.id) + "</span></header>" +
+        '<div class="px-2">' + ccOpcoesLinhas(p, false) + "</div>" +
+        '<div class="border-t border-base-300 mt-1 px-3 py-1">' + ccCaixa(p, { cls: "", placeholder: "Ou escreva outra coisa ao agente…" }) + "</div></section>";
+      return B.moldura(c, "revisao", cabPergunta(p) + '<div class="flex flex-col gap-5 pb-2">' + ccAbertura(p) + ccMensagens(p.fio, true) + (p.resp ? ccFechamento(p) : "") + "</div>" +
+        '<div class="sticky bottom-0 z-10 bg-base-200 pt-3 pb-2 flex flex-col gap-1">' + doca + (p.resp ? "" : ccDica("A ou B responde, e o agente retoma a sessão")) + "</div>", { largura: "max-w-3xl" });
+    },
+    // I: a conversa numa coluna e, ao lado, a prova: o trecho com as menções marcadas, quem bate e como será aplicada.
+    i: function (c) {
+      var p = dadosPergunta(c), sem = semPergunta(c, p); if (sem) return sem;
+      var pergunta = '<div class="flex flex-col gap-2 pl-5"><p class="font-semibold">' + e(p.base.titulo) + '</p><div class="flex flex-wrap gap-2">' + ccOpcoesBotoes(p, "btn-sm") + "</div></div>";
+      var conversa = '<div class="rounded-box border border-base-300 bg-base-100 flex flex-col min-w-0"><div class="flex flex-col gap-5 p-4 lg:p-5">' + ccAbertura(p) + ccMensagens(p.fio) +
+        (p.resp ? ccFechamento(p) + ccDepois(p, "pl-5") : pergunta) + "</div>" + (p.resp ? "" : '<div class="border-t border-base-300 px-3 py-2">' + ccCaixa(p, { cls: "" }) + "</div>") + "</div>";
+      var celular = '<details class="lg:hidden rounded-box border border-base-300 bg-base-100 mb-3 group"><summary class="' + SUMARIO + ' flex items-center gap-2 px-4 py-3 text-sm"><span class="flex-1 font-medium">Contexto · ' + e(p.base.evidencia || "") + " e quem bate</span>" +
+        '<span class="link link-hover text-xs group-open:hidden">ver</span><span class="link link-hover text-xs hidden group-open:inline">recolher</span></summary><div class="flex flex-col gap-5 px-4 pb-4">' + ccContexto(p) + "</div></details>";
+      var lado = '<aside class="hidden lg:flex flex-col gap-5 rounded-box border border-base-300 bg-base-100 p-4 sticky top-4">' + ccContexto(p) + "</aside>";
+      return B.moldura(c, "revisao", cabPergunta(p) + celular + '<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">' + conversa + lado + "</div>" + '<div class="mt-3">' + ccNota() + "</div>", { largura: "max-w-6xl" });
+    },
+    // J: compacta, uma linha por passo com a hora ao lado; as opções viram botões e a próxima da fila vem logo depois.
+    j: function (c) {
+      var p = dadosPergunta(c), sem = semPergunta(c, p); if (sem) return sem;
+      var dia = null;
+      var linha = function (hora, marca, corpo) {
+        var m = /^(\S+)\s+(\d\d:\d\d)$/.exec(hora || ""), d = m ? m[1] : hora === "agora" ? "hoje" : null, h = m ? m[2] : hora || "";
+        var sep = d && d !== dia ? '<li class="pt-2 pb-1 text-2xs uppercase tracking-wider text-muted">' + e(d) + "</li>" : "";
+        if (d) dia = d;
+        return sep + '<li class="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-2 py-1.5"><span class="font-mono text-xs text-muted pt-0.5">' + e(h) + '</span><div class="flex gap-2 min-w-0">' + marca + '<div class="min-w-0 flex-1 text-sm leading-relaxed">' + corpo + "</div></div></li>";
+      };
+      var mk = function (cls) { return '<span class="status ' + cls + ' mt-2 shrink-0" aria-hidden="true"></span>'; };
+      var eu = '<span class="font-mono text-muted shrink-0" aria-hidden="true">›</span>';
+      var linhas = ccPassos(p).map(function (x) {
+        return linha("", mk("status-success"), '<span class="font-medium">' + e(x.verbo) + "</span> " + (x.verbo === "Leu" && x.alvo ? cod(p.s, x.alvo) : '<span class="font-mono text-xs">' + e(x.alvo) + "</span>") + ' <span class="text-muted">· ' + e(x.resumo) + "</span>");
+      }).concat([linha("", mk("status-primary"), e(p.base.texto))]).concat(p.fio.map(function (m) {
+        if (m.quem === "sistema") return linha(m.hora, '<span class="w-2 shrink-0"></span>', '<span class="text-muted">' + e(m.texto) + "</span>");
+        return linha(m.hora, m.quem === "voce" ? eu : mk("status-primary"), m.quem === "voce" ? '<span class="font-medium">' + e(m.texto) + "</span>" : e(m.texto));
+      }));
+      if (p.resp) {
+        var r = p.resp;
+        linhas.push(linha("agora", mk("status-success"), (r.retomou ? "Retomou a sessão e aplicou a resposta." : "Guardou a resposta; aplica na próxima rodada.") + ' <span class="text-muted">· gravado em Atividade</span>'));
+      } else {
+        linhas.push(linha("agora", mk("status-warning"), '<span class="font-semibold">' + e(p.base.titulo) + '</span><div class="flex flex-wrap gap-1.5 mt-1.5">' + ccOpcoesBotoes(p, "btn-sm") + "</div>"));
+      }
+      var caixa = p.resp ? ccDepois(p, "mt-3") : '<form class="flex gap-2 mt-3" data-acao="rv_mensagem" data-id="' + e(p.id) + '"><input name="texto" class="input input-sm flex-1 min-w-0" placeholder="› Escrever ao agente" autocomplete="off" aria-label="Mensagem ao agente"><button class="btn btn-sm">Enviar</button></form>';
+      return B.moldura(c, "revisao", cabPergunta(p) + '<div class="rounded-box border border-base-300 bg-base-100 px-3 lg:px-4 py-2"><ol class="flex flex-col">' + linhas.join("") + "</ol></div>" + caixa +
+        '<div class="mt-3">' + ccNota() + "</div>", { largura: "max-w-2xl" });
+    }
+  };
+
   Proto.tela("pergunta", {
     titulo: "Pergunta com conversa",
     rota_exemplo: "pergunta/ASK-0001",
-    recomendada: "d",
-    rodada_atual: ["a", "b", "c", "d", "e"],
+    recomendada: "h",
+    rodada: 2,
+    rodada_atual: ["f", "g", "h", "i", "j"],
     alternativas: {
       a: { nome: "Pergunta em cima, conversa embaixo", porque: "As opções logo no topo, para responder em um clique; a conversa e o “como será aplicada” ficam à mão para quando falta contexto.", render: PERG.a },
       b: { nome: "Tudo como conversa", porque: "Lê como um chat com o agente: a pergunta é a primeira mensagem e as opções viram respostas rápidas no fim.", render: PERG.b },
       c: { nome: "Diálogo sobre a Revisão", porque: "Você responde sem sair da fila: fecha e está de volta no item seguinte.", render: PERG.c },
       d: { nome: "Evidência ao lado", porque: "Perguntas de identidade se respondem olhando o trecho: o original com as menções marcadas fica ao lado das opções.", render: PERG.d },
-      e: { nome: "Passo a passo", porque: "Entender, conversar e responder em três passos, para perguntas que pedem calma.", render: PERG.e }
+      e: { nome: "Passo a passo", porque: "Entender, conversar e responder em três passos, para perguntas que pedem calma.", render: PERG.e },
+      // Rodada 2 (2026-12-15): variações de B, "Tudo como conversa", no jeito de uma sessão do Claude Code.
+      f: { nome: "Sessão do Claude Code", porque: "Lê como uma sessão de verdade: o agente mostra o que leu em linhas recolhidas, pergunta com opções A, B e C no fim da conversa, e a caixa de texto fica embaixo.", render: PERG2.f },
+      g: { nome: "Conversa arejada", porque: "Mais calma: o que já foi dito recolhe numa linha, e a última fala do agente, o trecho da vistoria e as opções em cartões grandes ganham espaço.", render: PERG2.g },
+      h: { nome: "Opções no lugar da caixa de texto", porque: "É como o Claude Code pergunta: as opções tomam o lugar da caixa de texto, presas embaixo, então há um só lugar para agir e a conversa acima fica limpa.", render: PERG2.h },
+      i: { nome: "Conversa com a prova ao lado", porque: "A conversa à esquerda e, ao lado, o trecho com as menções marcadas e a pessoa que bate, para responder olhando a prova sem abrir nada.", render: PERG2.i },
+      j: { nome: "Conversa compacta", porque: "Para quem responde muitas perguntas: uma linha por passo com a hora ao lado, cada opção num botão e o próximo da fila logo depois de responder.", render: PERG2.j }
     }
   });
 
@@ -796,16 +1027,64 @@
       return '<div class="chat chat-end"><div class="chat-bubble chat-bubble-primary">' + e(q) + '</div></div><div class="flex flex-col gap-1"><p class="text-xs text-muted">Brain</p>' + respostaHtml(s, c, q, i === qs.length - 1, numerar) + "</div>";
     }).join("");
   }
+  // ---------- sessões guardadas (Perguntar ao Brain › B) ----------
+  function tituloAuto(q) { q = String(q || "").trim(); return !q ? "Sessão sem título" : q.length > 48 ? q.slice(0, 47).trim() + "…" : q; }
+  function tituloAtual(s) { var qs = s.rv_ask || [], t = s.rv_ask_titulo; return t && t.primeira === qs[0] ? t.texto : tituloAuto(qs[0]); }
+  function sessoesDe(c) { return vazio(c) ? [] : (c.estado.rv_sessoes || []).slice().sort(function (a, b) { return b.quando - a.quando; }); }
+  function nPerguntas(n) { return n + (n === 1 ? " pergunta" : " perguntas"); }
+  function formRenomear(id, atual, voltar) {
+    return '<form class="flex items-center gap-2" data-acao="rv_sessao_renomear" data-id="' + e(id) + '" data-voltar="' + e(voltar) + '">' +
+      '<input name="titulo" class="input input-sm flex-1 min-w-0" value="' + e(atual) + '" maxlength="80" autocomplete="off" aria-label="Título da sessão" autofocus>' +
+      '<button class="btn btn-sm btn-primary">Salvar</button><a class="btn btn-ghost btn-sm" data-ir="' + e(voltar) + '">Cancelar</a></form>';
+  }
+  // Na conversa: o título da sessão aberta, com Renomear.
+  function linhaSessao(c) {
+    var s = c.estado, qs = s.rv_ask || [];
+    if (!qs.length) return "";
+    if (c.query.renomear === "atual") return '<div class="border-b border-line-soft pb-2">' + formRenomear("atual", tituloAtual(s), "#/perguntar") + "</div>";
+    return '<div class="flex items-center gap-2 border-b border-line-soft pb-2"><span class="text-xs text-muted">Sessão</span><span class="text-sm font-medium flex-1 min-w-0 truncate">' + e(tituloAtual(s)) + "</span>" +
+      '<a class="btn btn-ghost btn-xs" data-ir="#/perguntar?renomear=atual">Renomear</a></div>';
+  }
+  // Conversa vazia: as últimas sessões, para continuar de onde parou.
+  function recentes(c) {
+    var l = sessoesDe(c); if ((c.estado.rv_ask || []).length || !l.length) return "";
+    return '<div class="flex flex-col gap-1 pt-2"><p class="text-xs uppercase tracking-wider text-muted">Continuar de onde parou</p><ul class="flex flex-col">' + l.slice(0, 3).map(function (x) {
+      return '<li><a class="flex items-baseline gap-2 rounded-box px-2 py-1.5 cursor-pointer hover:bg-base-200" data-acao="rv_sessao_abrir" data-id="' + e(x.id) + '"><span class="flex-1 min-w-0 truncate text-sm">' + e(x.titulo) + '</span><span class="text-xs text-muted shrink-0">' + e(B.relativo(x.quando)) + "</span></a></li>";
+    }).join("") + '</ul><a class="link link-hover text-xs px-2" data-ir="#/perguntar?sessoes=1">Ver todas as sessões</a></div>';
+  }
+  function listaSessoes(c) {
+    var s = c.estado, l = sessoesDe(c), qs = s.rv_ask || [], ren = c.query.renomear, volta = "#/perguntar?sessoes=1", ap = vazio(c) ? null : s.rv_sessao_apagada;
+    var desfazer = ap ? '<div role="status" class="alert alert-soft text-sm py-2 flex flex-wrap items-center gap-2"><span class="flex-1 min-w-0">Sessão “' + e(ap.sessao.titulo) + "” apagada.</span>" +
+      '<button class="btn btn-xs" data-acao="rv_sessao_desfazer">Desfazer</button><button class="btn btn-ghost btn-xs" data-acao="rv_sessao_esquecer" aria-label="Dispensar o aviso">✕</button></div>' : "";
+    var linha = function (id, titulo, meta, abrir) {
+      if (ren === id) return '<li class="py-1.5">' + formRenomear(id, titulo, volta) + "</li>";
+      return '<li class="flex items-center gap-1 rounded-box px-2 py-1 hover:bg-base-200"><a class="flex-1 min-w-0 flex flex-col py-0.5 cursor-pointer"' + abrir + ' title="Abrir e continuar">' +
+        '<span class="text-sm font-medium truncate">' + e(titulo) + '</span><span class="text-xs text-muted">' + meta + "</span></a>" +
+        '<a class="btn btn-ghost btn-xs" data-ir="' + e(volta + "&renomear=" + encodeURIComponent(id)) + '">Renomear</a>' +
+        '<button class="btn btn-ghost btn-xs" data-acao="rv_sessao_apagar" data-id="' + e(id) + '">Apagar</button></li>';
+    };
+    var itens = [];
+    if (qs.length) itens.push(linha("atual", tituloAtual(s), '<span class="badge badge-xs badge-soft badge-primary">aberta agora</span> · ' + e(nPerguntas(qs.length)), ' data-ir="#/perguntar"'));
+    l.forEach(function (x) { itens.push(linha(x.id, x.titulo, e(B.relativo(x.quando) + " · " + nPerguntas(x.perguntas.length)), ' data-acao="rv_sessao_abrir" data-id="' + e(x.id) + '"')); });
+    var corpo = itens.length ? '<ul class="flex flex-col gap-0.5">' + itens.join("") + "</ul>"
+      : '<div class="py-6 text-center flex flex-col gap-1"><p class="font-medium">Nenhuma sessão guardada</p><p class="text-sm text-muted">Quando você começar uma conversa nova, a anterior fica guardada aqui para você voltar nela.</p></div>';
+    return '<p class="text-sm text-muted">Suas conversas com o Brain ficam guardadas aqui. Abra uma para continuar de onde parou.</p>' + desfazer + corpo;
+  }
+
   function cabAsk() { return B.cabecalho("Perguntar ao Brain", "O Brain responde só com o que tem fonte. “Não consta” é uma resposta válida.", '<button class="btn btn-ghost btn-sm" data-acao="rv_nova_conversa">Nova conversa</button>'); }
 
   var ASK = {
     a: function (c) {
       return B.moldura(c, "inicio", cabAsk() + '<div class="flex flex-col gap-4">' + fio(c) + '<div class="sticky bottom-0 bg-base-200 py-3 flex flex-col gap-2">' + caixaPerguntar(c) + ((c.estado.rv_ask || []).length ? sugestoes() : "") + "</div>" + rodape() + "</div>", { largura: "max-w-3xl" });
     },
+    // B (escolhida): o painel, agora com as sessões guardadas (abrir, renomear, apagar com Desfazer).
     b: function (c) {
-      return fundoInicio(c) + '<dialog class="modal modal-end" open><div class="modal-box h-full max-h-none w-full max-w-lg rounded-none flex flex-col gap-3 p-0"><div class="flex items-center gap-2 px-4 pt-4"><h2 class="text-lg font-semibold flex-1">Perguntar ao Brain</h2>' +
-        '<button class="btn btn-ghost btn-xs" data-acao="rv_nova_conversa">Nova conversa</button><a class="btn btn-ghost btn-sm btn-circle" data-ir="#/inicio" aria-label="Fechar">✕</a></div>' +
-        '<div class="flex-1 overflow-y-auto px-4 flex flex-col gap-3">' + fio(c) + "</div>" +
+      var lista = !!c.query.sessoes, n = sessoesDe(c).length;
+      var alterna = lista ? '<a class="btn btn-ghost btn-xs" data-ir="#/perguntar">← Conversa</a>'
+        : '<a class="btn btn-ghost btn-xs" data-ir="#/perguntar?sessoes=1">Sessões' + (n ? ' <span class="badge badge-xs">' + n + "</span>" : "") + "</a>";
+      return fundoInicio(c) + '<dialog class="modal modal-end" open><div class="modal-box h-full max-h-none w-full max-w-lg rounded-none flex flex-col gap-3 p-0"><div class="flex items-center gap-1 px-4 pt-4"><h2 class="text-lg font-semibold flex-1">Perguntar ao Brain</h2>' +
+        alterna + '<button class="btn btn-ghost btn-xs" data-acao="rv_sessao_nova">Nova conversa</button><a class="btn btn-ghost btn-sm btn-circle" data-ir="#/inicio" aria-label="Fechar">✕</a></div>' +
+        '<div class="flex-1 overflow-y-auto px-4 flex flex-col gap-3">' + (lista ? listaSessoes(c) : linhaSessao(c) + fio(c) + recentes(c)) + "</div>" +
         '<div class="border-t border-base-300 p-4 flex flex-col gap-2">' + caixaPerguntar(c) + rodape() + "</div></div><a class=\"modal-backdrop\" data-ir=\"#/inicio\">fechar</a></dialog>";
     },
     c: function (c) {
@@ -866,6 +1145,60 @@
   });
   Proto.acao("rv_nova_conversa", function (s) { s.rv_ask = []; return { aviso: "Conversa nova" }; });
 
+  // Sessões guardadas (B). Abrir uma antiga guarda a aberta; apagar deixa um Desfazer na lista.
+  function novoIdSessao(s) {
+    var n = 0, ver = function (id) { var m = /^S-(\d+)$/.exec(id || ""); if (m) n = Math.max(n, Number(m[1])); };
+    (s.rv_sessoes || []).forEach(function (x) { ver(x.id); });
+    if (s.rv_sessao_apagada) ver(s.rv_sessao_apagada.sessao.id);
+    return "S-" + (n + 1);
+  }
+  function arquivarAtual(s) {
+    var qs = s.rv_ask || []; if (!qs.length) return null;
+    var x = { id: novoIdSessao(s), titulo: tituloAtual(s), perguntas: qs.slice(), quando: 0 };
+    s.rv_sessoes = [x].concat(s.rv_sessoes || []); s.rv_ask = []; s.rv_ask_titulo = null;
+    return x;
+  }
+  // Ir para a conversa só se ainda não estiver nela (o mesmo hash não redesenha a tela).
+  function irConversa(aviso) { var r = Proto.rotaSemAlt(Proto.rota()) === "perguntar" ? {} : { ir: "#/perguntar" }; r.aviso = aviso; return r; }
+  Proto.acao("rv_sessao_nova", function (s) {
+    s.rv_sessao_apagada = null;
+    return irConversa(arquivarAtual(s) ? "Conversa anterior guardada em Sessões" : "Conversa nova");
+  });
+  Proto.acao("rv_sessao_abrir", function (s, d) {
+    var l = s.rv_sessoes || [], i = l.findIndex(function (x) { return x.id === d.id; }); if (i < 0) return {};
+    var x = l.splice(i, 1)[0];
+    s.rv_sessao_apagada = null;
+    arquivarAtual(s);
+    s.rv_ask = x.perguntas.slice(); s.rv_ask_titulo = { primeira: s.rv_ask[0], texto: x.titulo };
+    return irConversa("“" + x.titulo + "” aberta: continue de onde parou");
+  });
+  Proto.acao("rv_sessao_renomear", function (s, d) {
+    var t = (d.titulo || "").trim();
+    if (!t) return { aviso: "Dê um título à sessão", tipo: "erro" };
+    if (d.id === "atual") { if (!(s.rv_ask || []).length) return {}; s.rv_ask_titulo = { primeira: s.rv_ask[0], texto: t }; }
+    else { var x = (s.rv_sessoes || []).find(function (y) { return y.id === d.id; }); if (!x) return {}; x.titulo = t; }
+    return { ir: d.voltar || "#/perguntar?sessoes=1", aviso: "Título salvo" };
+  });
+  Proto.acao("rv_sessao_apagar", function (s, d) {
+    if (d.id === "atual") {
+      var qs = s.rv_ask || []; if (!qs.length) return {};
+      s.rv_sessao_apagada = { sessao: { id: novoIdSessao(s), titulo: tituloAtual(s), perguntas: qs.slice(), quando: 0 }, era_atual: true };
+      s.rv_ask = []; s.rv_ask_titulo = null;
+    } else {
+      var l = s.rv_sessoes || [], i = l.findIndex(function (x) { return x.id === d.id; }); if (i < 0) return {};
+      s.rv_sessao_apagada = { sessao: l.splice(i, 1)[0], pos: i };
+    }
+    return { aviso: "Sessão apagada" };
+  });
+  Proto.acao("rv_sessao_desfazer", function (s) {
+    var a = s.rv_sessao_apagada; if (!a) return {};
+    s.rv_sessao_apagada = null;
+    if (a.era_atual && !(s.rv_ask || []).length) { s.rv_ask = a.sessao.perguntas.slice(); s.rv_ask_titulo = { primeira: s.rv_ask[0], texto: a.sessao.titulo }; }
+    else { s.rv_sessoes = s.rv_sessoes || []; s.rv_sessoes.splice(Math.min(a.pos || 0, s.rv_sessoes.length), 0, a.sessao); }
+    return { aviso: "Sessão de volta" };
+  });
+  Proto.acao("rv_sessao_esquecer", function (s) { s.rv_sessao_apagada = null; return {}; });
+
   // ---------- teclado (fora de campos; o motor fica com as letras a–e, que trocam a versão) ----------
   if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("keydown", function (ev) {
     var tag = ev.target && ev.target.tagName;
@@ -881,6 +1214,20 @@
       var l = Proto.estado.sozinho || [], i = Math.max(0, l.findIndex(function (a) { return a.id === r.query.item; }));
       var j = ev.key === "j" ? Math.min(i + 1, l.length - 1) : Math.max(i - 1, 0);
       if (l[j]) { ev.preventDefault(); Proto.ir("#/sozinho?item=" + l[j].id + "&manter_rolagem=1"); }
+      return;
+    }
+    // Pergunta, rodada 2: A, B… escolhem a opção (C, onde aparece, vai para a caixa de texto). Só nas versões f–j:
+    // nas antigas, abertas por ?alt=, as letras a–e continuam do motor. As letras f–j continuam trocando a versão.
+    if (r.tela === "pergunta") {
+      var tecla = ev.key.toLowerCase();
+      if (["f", "g", "h", "i", "j"].indexOf(document.documentElement.dataset.alternativa) < 0 || !/^[a-e]$/.test(tecla)) return;
+      var op = document.querySelector('[data-cc-op="' + LETRAS.indexOf(tecla.toUpperCase()) + '"]');
+      if (!op) return;
+      ev.preventDefault();
+      if (op.tagName === "LABEL") { var caixaMsg = document.getElementById("rv-cc-msg"); if (caixaMsg) caixaMsg.focus(); return; }
+      var det = op.tagName === "SUMMARY" ? op.closest("details") : null;
+      if (!det || !det.open) op.click();
+      if (det) { var campo = det.querySelector('input[name="detalhe"]'); if (campo) setTimeout(function () { campo.focus(); }, 0); }
       return;
     }
     if (r.tela !== "revisao") return;

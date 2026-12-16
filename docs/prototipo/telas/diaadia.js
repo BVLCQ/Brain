@@ -261,15 +261,21 @@
     return fundoInicio(c) + '<dialog class="modal modal-end" open><div class="modal-box h-full max-h-none w-full ' + (larg || "max-w-md") + ' rounded-none flex flex-col gap-3">' + cabAtiv() + corpo +
       '<p class="text-xs text-muted mt-auto pt-2">Até 300 entradas · <kbd class="kbd kbd-xs">`</kbd> abre e fecha · <a class="link" data-ir="#/sozinho">O que o agente fez sozinho hoje</a></p></div><a class="modal-backdrop" data-ir="#/inicio">fechar</a></dialog>';
   }
+  // O filtro por quem fez (Você, Agente, Auto-sync, Extensões, Sistema), com a contagem: usado na gaveta (B) e na tabela (D).
+  function filtroAtor(c) {
+    var todas = vazio(c) ? [] : entradas(c.estado), q = c.query.quem || "", l = q ? todas.filter(function (x) { return x.ator === q; }) : todas;
+    var html = todas.length ? '<div class="flex flex-wrap gap-1">' + ATORES.filter(function (a) { return !a[0] || todas.some(function (x) { return x.ator === a[0]; }); }).map(function (a) {
+      return '<a class="btn btn-xs ' + (a[0] === q ? "btn-neutral" : "btn-soft") + '" data-ir="#/atividade' + (a[0] ? "?quem=" + a[0] : "") + '">' + e(a[1]) + ' <span class="opacity-70">' + (a[0] ? todas.filter(function (x) { return x.ator === a[0]; }).length : todas.length) + "</span></a>";
+    }).join("") + "</div>" : "";
+    return { todas: todas, l: l, html: html };
+  }
+  var NADA_ATOR = '<p class="text-sm text-muted py-4">Nada deste ator. <a class="link" data-ir="#/atividade">Ver tudo</a></p>';
   function listaAtiv(c, l) { return l.length ? '<ul class="flex flex-col gap-3 overflow-y-auto">' + l.map(function (x) { return entradaHtml(c.estado, x); }).join("") + "</ul>" : vazioAtiv(c); }
   var ATV = {
     a: function (c) { return gaveta(c, listaAtiv(c, vazio(c) ? [] : entradas(c.estado))); },
     b: function (c) {
-      var todas = vazio(c) ? [] : entradas(c.estado), q = c.query.quem || "", l = q ? todas.filter(function (x) { return x.ator === q; }) : todas;
-      var filtros = todas.length ? '<div class="flex flex-wrap gap-1">' + ATORES.filter(function (a) { return !a[0] || todas.some(function (x) { return x.ator === a[0]; }); }).map(function (a) {
-        return '<a class="btn btn-xs ' + (a[0] === q ? "btn-neutral" : "btn-soft") + '" data-ir="#/atividade' + (a[0] ? "?quem=" + a[0] : "") + '">' + e(a[1]) + ' <span class="opacity-70">' + (a[0] ? todas.filter(function (x) { return x.ator === a[0]; }).length : todas.length) + "</span></a>";
-      }).join("") + "</div>" : "";
-      return gaveta(c, filtros + (l.length || !todas.length ? listaAtiv(c, l) : '<p class="text-sm text-muted py-4">Nada deste ator. <a class="link" data-ir="#/atividade">Ver tudo</a></p>'));
+      var f = filtroAtor(c);
+      return gaveta(c, f.html + (f.l.length || !f.todas.length ? listaAtiv(c, f.l) : NADA_ATOR));
     },
     c: function (c) {
       var l = vazio(c) ? [] : entradas(c.estado);
@@ -280,12 +286,12 @@
       }).join("") + "</ul>");
     },
     d: function (c) {
-      var l = vazio(c) ? [] : entradas(c.estado), s = c.estado;
+      var f = filtroAtor(c), l = f.l, s = c.estado;
       var tabela = l.length ? '<div class="overflow-auto max-h-96"><table class="table table-sm table-pin-rows"><thead><tr><th>Hora</th><th>Quem</th><th>O quê</th><th>Registro</th><th></th></tr></thead><tbody>' + l.map(function (x) {
         var cod = codigoDe(x.o_que);
         return '<tr><td class="font-mono text-xs">' + e(x.hora) + '</td><td class="text-xs">' + e(x.quem) + '</td><td><span class="' + (x.desfeito ? "line-through text-muted" : "") + '">' + e(x.o_que) + '</span><span class="block text-xs text-muted">' + e(x.detalhe) + "</span></td><td>" + (cod ? chip(s, cod) : "") + '</td><td class="text-right">' + botaoDesfazer(x) + "</td></tr>";
-      }).join("") + "</tbody></table></div>" : vazioAtiv(c);
-      return fundoInicio(c) + '<dialog class="modal modal-bottom" open><div class="modal-box w-full max-w-none flex flex-col gap-3">' + cabAtiv() + tabela + '</div><a class="modal-backdrop" data-ir="#/inicio">fechar</a></dialog>';
+      }).join("") + "</tbody></table></div>" : f.todas.length ? NADA_ATOR : vazioAtiv(c);
+      return fundoInicio(c) + '<dialog class="modal modal-bottom" open><div class="modal-box w-full max-w-none flex flex-col gap-3">' + cabAtiv() + f.html + tabela + '</div><a class="modal-backdrop" data-ir="#/inicio">fechar</a></dialog>';
     },
     e: function (c) {
       var l = vazio(c) ? [] : entradas(c.estado), s = c.estado;

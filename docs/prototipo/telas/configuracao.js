@@ -2,8 +2,7 @@
 // Regras: B-03 e Q-12 (instalar como app = PWA do navegador, sem Electron), B-04, B-06 (falha nunca anônima), B-09,
 // B-13, B-14 (turnos; fuso sempre o da máquina), C-03, C-10 (o agente propõe o perfil, você aplica), D-09, E-12 (job ao
 // vivo nunca trava a tela), F-09, G-03, H-06 (ok digitado para a nuvem), M-05 (segredo só escrita), N-09, N-10, Q-01 (o
-// Brain nunca entra no Google; o conector do agente entra), Q-02 (GitHub por código de dispositivo é só para sugestões),
-// Q-03 (embeddings locais pelo LM Studio com bge-m3, instalado pelo wizard), U4, U6, U7, U9, L-07 (nenhum comando na tela).
+// Brain nunca entra no Google; o conector do agente entra), Q-03 (embeddings locais pelo LM Studio com bge-m3, instalado pelo wizard), U4, U6, U7, U9, L-07 (nenhum comando na tela).
 // Spec: docs/spec/08-install-and-operations.md §4; desenho: docs/mockups/wireframe/screens_wizard.py (wz-*, inst-falha).
 // Uma moldura só (quadro) em todas as versões de todos os passos: progresso, Voltar, Continuar e "Sair e continuar depois".
 // As versões mudam só o conteúdo do passo. As escolhas ficam em wz_cfg e aparecem nos passos seguintes e no Pronto.
@@ -22,12 +21,15 @@
       extensoes: { hindsight: true, google: true, slack: true, jira: true, granola: true, git_repos: false, processes: false, opportunities: false, opportunity_drive: false, focus: false, reports: false },
       fontes: { gmail: true, gcal: true, drive: true, slack: true, jira: true, granola: true, github: true },
       alvos: {},
-      memoria: { modo: "embed", consentimento: "", llm: "Anthropic" },
-      chave_llm: null,
-      portas: { focus: false, opportunity_drive: false, backup: true },
+      // Memória: o modo e o provedor de cada slot (llm só no modo completo). As chaves são só de escrita (M-05): o
+      // protótipo guarda só que existem, para qual provedor e quando; o valor nunca fica em lugar nenhum.
+      memoria: { modo: "embed", consentimento: "", llm: "Anthropic", emb: "LM Studio", rerank: "rrf", teste: null },
+      chaves: {},
       maquina: { sync: ["07:40", "13:00"], iniciar: true },
       app: { escolha: null, ver: null },
-      plan: { texto: "", arquivos: [] },
+      // Goals e projetos: o texto, os arquivos e a árvore montada (à mão ou pela IA), como no Brain 2:
+      // goal (por quê, prazo) → projeto → entregável (prazo). "criada" é a árvore aprovada.
+      plan: { texto: "", arquivos: [], arvore: [], aprovo: false, origem: null, resumo: null, revisada: false, incluir: {}, criada: null },
       perfil_proposta: null,
       plano_proposta: null,
       ui: {},
@@ -40,12 +42,14 @@
     wz_jobs: {
       detectar: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
       conectar: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
-      google: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
       memoria: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
       maquina: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
       app: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
       perfil: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
       plano: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
+      chave_llm: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
+      chave_emb: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
+      chave_rerank: { estado: "parado", passo: 0, pct: 0, tentativas: 0 },
       falha: { estado: "erro", passo: 1, pct: 0, tentativas: 1 }
     },
     // As extensões oficiais que o wizard oferece (meta.json "order", sem brain2_import, que só vem no caminho Importar).
@@ -89,6 +93,18 @@
       ["Pessoas próximas", "Marina-demo (sócia), Heitor-demo (padeiro-chefe), Sônia-demo (contadora)"],
       ["Como prefere receber", "resumo curto de manhã; decisões em lista"]
     ],
+    // O rascunho que a IA monta a partir do texto ou do arquivo (prazos em dias a partir de hoje).
+    wz_plano_rascunho: {
+      resumo: "Li o que você mandou: 3 goals, 4 projetos e 5 entregáveis. Os prazos dos goals vieram do plano; os dos entregáveis eu deduzi, confira.",
+      goals: [
+        { titulo: "Abrir o segundo ponto da Forno & Farinha", porque: "o primeiro ponto esgotou a capacidade", prazo: 75, projetos: [
+          { titulo: "Reforma do novo ponto", entregaveis: [["Reforma da galeria", 45], ["Licença de funcionamento", 65]] },
+          { titulo: "Cardápio do novo ponto", entregaveis: [["Cardápio e precificação", 20]] }] },
+        { titulo: "Primeiro ponto sem sustos", porque: "abrir o segundo não pode desandar a operação que paga as contas", prazo: 90, projetos: [
+          { titulo: "Padronizar processos", entregaveis: [["Treinar a equipe no manual", 50]] }] },
+        { titulo: "Parceria com produtores locais", porque: "insumos frescos e história para contar no balcão", prazo: 60, projetos: [
+          { titulo: "Acordos com produtores", entregaveis: [["Contratos com 3 produtores", 30]] }] }]
+    },
     wz_plano_proposta: [
       { id: "GOAL-1", titulo: "Abrir o segundo ponto da Forno & Farinha", filhos: [["PROJ-1", "Reforma do novo ponto"], ["PROJ-2", "Cardápio do novo ponto"]] },
       { id: "GOAL-2", titulo: "Primeiro ponto sem sustos", filhos: [["PROJ-3", "Padronizar processos"]] },
@@ -104,15 +120,14 @@
     { id: "agente", tela: "wz-agente", grupo: "Conexões", nome: "Seu agente", titulo: "Seu agente", sub: "Detectar só destaca; quem escolhe é você." },
     { id: "extensoes", tela: "wz-extensoes", grupo: "Conexões", nome: "O que você quer usar", titulo: "O que você quer usar?", sub: "Dá para mudar a qualquer momento em Configurações › Extensões." },
     { id: "conectores", tela: "wz-conectores", grupo: "Conexões", nome: "Conectores e fontes", titulo: "Conectores e fontes", sub: "O que o agente pode ler. Só o que está listado é lido." },
-    { id: "memoria", tela: "wz-memoria", grupo: "Conexões", nome: "Memória", titulo: "Memória", sub: "Aparece porque você escolheu a Memória Hindsight." },
-    { id: "chaves", tela: "wz-chaves", grupo: "Conexões", nome: "Chaves e portas", titulo: "Chaves e portas", sub: "Chaves só de escrita, o conector Google do agente e as portas para fora." },
+    { id: "memoria", tela: "wz-memoria", grupo: "Conexões", nome: "Memória", titulo: "Memória", sub: "Aparece porque você escolheu a Memória Hindsight. O modo, quem processa e a chave, se precisar, ficam aqui juntos." },
     { id: "maquina", tela: "wz-maquina", grupo: "O cérebro", nome: "A máquina", titulo: "A máquina", sub: "Quando o Auto-sync roda e se o Brain liga junto com o sistema." },
     { id: "app", tela: "wz-app", grupo: "O cérebro", nome: "Instalar como app", titulo: "Instalar como app", sub: "Uma janela só do Brain, com ícone próprio. Opcional." },
-    { id: "plan", tela: "wz-plan", grupo: "Começando", nome: "Goals e projetos", titulo: "Goals e projetos", sub: "Digite seus objetivos ou solte planos. O agente propõe a árvore; você aprova." },
+    { id: "plan", tela: "wz-plan", grupo: "Começando", nome: "Goals e projetos", titulo: "Goals e projetos", sub: "Descreva, suba um arquivo para a IA ler ou monte à mão. Nada é criado antes de você aprovar." },
     { id: "pronto", tela: "wz-pronto", grupo: "Começando", nome: "Pronto", titulo: "Pronto", sub: "O que ficou ligado, o que ficou pendente e as três primeiras coisas a fazer." }
   ];
   // Pular um passo que carrega informação vira uma tarefa visível (U6).
-  var PULAR = { sobre: "Completar seu perfil", agente: "Conectar seu agente", memoria: "Configurar a memória", chaves: "Conferir chaves e portas", plan: "Cadastrar seus objetivos e projetos" };
+  var PULAR = { sobre: "Completar seu perfil", agente: "Conectar seu agente", memoria: "Configurar a memória", plan: "Cadastrar seus objetivos e projetos" };
   var DIAS = ["seg–sex", "todo dia", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
   var CAT = ["Memória", "Fontes", "Portfólio", "Agenda", "Relatórios"];
 
@@ -145,6 +160,46 @@
   function temSobre(s) { var b = cfg(s).sobre; return !!((b.texto || "").trim() || (b.faz || "").trim() || (b.com || "").trim() || (b.agora || "").trim() || b.arquivos.length); }
   function pendencia(s, passo) { return (s.wz_pendencias || []).filter(function (p) { return p.passo === passo; })[0] || null; }
 
+  // ---- memória: os provedores de cada slot, os mesmos de Configurações › Memória (cfg-memoria): [provedor, modelo, onde]
+  var PROV = {
+    llm: [["Anthropic", "claude-haiku", "nuvem"], ["OpenAI", "gpt-4.1-mini", "nuvem"], ["OpenRouter", "à escolha", "nuvem"], ["LM Studio", "qwen3-8b", "local"]],
+    emb: [["LM Studio", "bge-m3", "local"], ["OpenAI", "text-embedding-3-small", "nuvem"]],
+    rerank: [["rrf", "fusão de rankings, sem modelo", "local"], ["Cohere", "rerank-multilingual", "nuvem"]]
+  };
+  // [slot, nome, para que serve (em palavras simples)]
+  var SLOTS = [["llm", "LLM", "lê os documentos, resume e liga os fatos entre reuniões"], ["emb", "Embeddings", "faz a busca pelo significado, não só pela palavra"], ["rerank", "Reordenação", "põe o resultado mais útil primeiro"]];
+  function provDe(s, slot) { var nome = cfg(s).memoria[slot]; return (PROV[slot] || []).filter(function (p) { return p[0] === nome; })[0] || PROV[slot][0]; }
+  function slotsAtivos(s) { var m = cfg(s).memoria.modo; return m === "nenhum" ? [] : SLOTS.filter(function (x) { return x[0] !== "llm" || m === "completo"; }); }
+  function nuvens(s) { return slotsAtivos(s).filter(function (x) { return provDe(s, x[0])[2] === "nuvem"; }); }
+  // Trocar o provedor de um slot invalida a chave anterior (spec 05 §3: a chave velha nunca vai para um provedor novo).
+  function chaveDe(s, slot) { var k = (cfg(s).chaves || {})[slot]; return k && k.provedor === cfg(s).memoria[slot] ? k : null; }
+  function faltaChave(s) { return nuvens(s).filter(function (x) { return !chaveDe(s, x[0]); })[0] || null; }
+
+  // ---- goals e projetos: datas do protótipo sempre a partir de hoje (o protótipo nunca envelhece)
+  function iso(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function goalVazio() { return { titulo: "", porque: "", prazo: "", projetos: [{ titulo: "", entregaveis: [{ titulo: "", prazo: "" }] }] }; }
+  function temArvore(s) { return (cfg(s).plan.arvore || []).some(function (g) { return (g.titulo || "").trim(); }); }
+  function arvoreDoRascunho(s) {
+    return s.wz_plano_rascunho.goals.map(function (g) {
+      return { titulo: g.titulo, porque: g.porque, prazo: iso(g.prazo), ia: true, projetos: g.projetos.map(function (p) {
+        return { titulo: p.titulo, ia: true, entregaveis: p.entregaveis.map(function (d) { return { titulo: d[0], prazo: iso(d[1]), ia: true }; }) };
+      }) };
+    });
+  }
+  // Como o Brain 2 ao salvar: linhas sem título caem fora.
+  function arvoreLimpa(s) {
+    return (cfg(s).plan.arvore || []).filter(function (g) { return (g.titulo || "").trim(); }).map(function (g) {
+      return { titulo: g.titulo.trim(), porque: (g.porque || "").trim(), prazo: g.prazo || "", projetos: (g.projetos || []).filter(function (p) { return (p.titulo || "").trim(); }).map(function (p) {
+        return { titulo: p.titulo.trim(), entregaveis: (p.entregaveis || []).filter(function (d) { return (d.titulo || "").trim(); }).map(function (d) { return { titulo: d.titulo.trim(), prazo: d.prazo || "" }; }) };
+      }) };
+    });
+  }
+  function contagem(arv) {
+    var p = 0, d = 0; arv.forEach(function (g) { p += g.projetos.length; g.projetos.forEach(function (x) { d += x.entregaveis.length; }); });
+    function n(k, um, varios) { return k + " " + (k === 1 ? um : varios); }
+    return n(arv.length, "goal", "goals") + ", " + n(p, "projeto", "projetos") + " e " + n(d, "entregável", "entregáveis");
+  }
+
   // ---------------------------------------------------------------- jobs ao vivo (E-12)
   function passosJob(nome, s) {
     var c = cfg(s), A = nomeAgente(s), M = s.wz_maquina || {};
@@ -163,15 +218,24 @@
       { t: "Deixar o Brain e a skill à mão do agente", ok: "prontos" },
       { t: "Instalar o lembrete de memória", ok: "instalado" },
       { t: "Testar agora", ok: "o agente respondeu pelo Brain" }];
-    if (nome === "google") return [
-      { t: "Perguntar ao " + A + " quais ferramentas do Google ele tem", ok: "Agenda, Drive, Docs e Gmail encontrados" },
-      { t: "Guardar o resultado em Saúde", ok: "conferido agora" }];
-    if (nome === "memoria") return [
-      { t: "Detectar o runtime de containers", ok: (M.container || "OrbStack") + " encontrado e rodando" },
-      { t: "Instalar o LM Studio sem janela", ok: "instalado", aviso: "o macOS pede sua senha uma vez, numa janela do sistema" },
-      { t: "Baixar o modelo de memória bge-m3", ok: "3,5 GB baixados", baixar: "3,5 GB" },
-      { t: "Iniciar o Hindsight", ok: "porta local 8890 livre" },
-      { t: "Verificar: guardar, buscar e apagar um teste", ok: "memória pronta" }];
+    if (nome === "memoria") {
+      // Os passos seguem os provedores escolhidos: o LM Studio só entra se algum slot roda nesta máquina com ele.
+      var completo = c.memoria.modo === "completo", lmLlm = completo && c.memoria.llm === "LM Studio", lmEmb = c.memoria.emb === "LM Studio";
+      var ps = [{ t: "Detectar o runtime de containers", ok: (M.container || "OrbStack") + " encontrado e rodando" }];
+      if (lmEmb || lmLlm) ps.push({ t: "Instalar o LM Studio sem janela", ok: "instalado", aviso: "o macOS pede sua senha uma vez, numa janela do sistema" });
+      if (lmEmb) ps.push({ t: "Baixar o modelo de memória bge-m3", ok: "3,5 GB baixados", baixar: "3,5 GB" });
+      if (lmLlm) ps.push({ t: "Baixar o modelo qwen3-8b", ok: "5,2 GB baixados", baixar: "5,2 GB" });
+      ps.push({ t: "Iniciar o Hindsight", ok: "porta local 8890 livre" });
+      ps.push({ t: "Criar os bancos memória e conhecimento", ok: "2 bancos vazios, prontos" });
+      ps.push({ t: "Verificar: guardar, buscar e apagar um teste", ok: "memória pronta" });
+      return ps;
+    }
+    if (/^chave_/.test(nome)) {
+      var pv = provDe(s, nome.slice(6));
+      return [
+        { t: "Chamar o " + pv[0] + " com a sua chave", ok: "respondeu em 640 ms" },
+        { t: "Conferir o modelo " + pv[1], ok: "disponível na sua conta" }];
+    }
     if (nome === "maquina") return [
       { t: "Ler o fuso da máquina", ok: M.fuso || "" },
       { t: "Registrar o serviço de login do " + (M.so || "sistema"), ok: c.maquina.iniciar ? "o Brain liga junto com o sistema" : "desligado: o Brain só liga pelo ícone" },
@@ -219,7 +283,15 @@
   function aoTerminar(s, nome) {
     var c = cfg(s);
     if (nome === "perfil" && c.perfil_proposta !== "aplicada") c.perfil_proposta = "pronta";
-    if (nome === "plano") c.plano_proposta = "pronta";
+    if (nome === "plano") {
+      c.plano_proposta = "pronta";
+      // Como no Brain 2: o rascunho da IA cai no mesmo editor da árvore, para revisar antes de aprovar. Se você já tinha
+      // montado algo à mão, a proposta espera ao lado ("Trocar pela proposta") sem apagar o seu.
+      var arv = arvoreDoRascunho(s);
+      c.plan.resumo = s.wz_plano_rascunho.resumo; c.plan.revisada = false; c.plan.incluir = {};
+      if (c.plan.origem === "mao" && temArvore(s)) c.plan.ia = arv;
+      else { c.plan.arvore = arv; c.plan.origem = "ia"; c.plan.ia = null; c.plan.aprovo = false; c.ui = c.ui || {}; c.ui.plan = "mao"; }
+    }
     if (nome === "falha") { s.wz_jobs.memoria = { estado: "ok", passo: 5, pct: 0, tentativas: 0 }; }
   }
   // Durante o job só o bloco dele é redesenhado (a página não pula para o topo); nas viradas (erro, espera, ok) a tela toda.
@@ -229,7 +301,8 @@
     if (!cheio && el && el.dataset) { el.outerHTML = WZ.job(nome, el.dataset.estilo, !!el.dataset.sem); return; }
     var r = Proto.rota(); if (!/^(wz-|inst-)/.test(r.tela)) return;
     var y = window.scrollY || 0, ativo = document.activeElement, nomeAtivo = ativo && ativo.name, senhas = {};
-    document.querySelectorAll("#tela input[type=password]").forEach(function (i) { if (i.name) senhas[i.name] = i.value; });
+    // Uma chave sendo digitada (só no campo, nunca no estado: M-05) sobrevive ao redesenho, inclusive com "Mostrar" ligado.
+    document.querySelectorAll("#tela input[type=password], #tela [data-segredo]").forEach(function (i) { if (i.name) senhas[i.name] = i.value; });
     Proto.render();
     window.scrollTo(0, y);
     Object.keys(senhas).forEach(function (k) { var i = document.querySelector('#tela [name="' + k + '"]'); if (i) i.value = senhas[k]; });
@@ -242,8 +315,16 @@
     cfg: cfg, visiveis: visiveis, indice: indice, vizinho: vizinho, ext: ext, agente: agente, nomeAgente: nomeAgente, conectado: conectado,
     catItem: catItem, fontesDisponiveis: fontesDisponiveis, alvo: alvo, minutos: minutos, hora: hora, syncSugerido: syncSugerido,
     temSobre: temSobre, pendencia: pendencia, passosJob: passosJob, pegar: pegar,
-    // Trocar o provedor do LLM invalida a chave anterior (spec 05 §3: a chave velha nunca vai para um provedor novo).
-    chaveValida: function (s) { var k = cfg(s).chave_llm; return k && k.provedor === cfg(s).memoria.llm ? k : null; },
+    PROV: PROV, SLOTS: SLOTS, prov: provDe, slotsAtivos: slotsAtivos, nuvens: nuvens, chave: chaveDe, faltaChave: faltaChave,
+    chaveValida: function (s) { return chaveDe(s, "llm"); },
+    iso: iso, goalVazio: goalVazio, temArvore: temArvore, arvoreLimpa: arvoreLimpa, contagem: contagem,
+    // Redesenha a tela inteira sem pular para o topo (os botões do editor da árvore e as trocas de provedor usam isto).
+    redesenhar: function (foco) {
+      redesenhar(null, true);
+      if (foco && typeof document !== "undefined") { var n = document.querySelector('#tela [name="' + foco + '"]'); if (n && n.focus) n.focus(); }
+    },
+    // Caixa de seleção que guarda no estado sem redesenhar.
+    marcar: function (el) { var s = Proto.estado; if (!s || !el.name) return; por(s.wz_cfg, el.name, !!el.checked); Proto.salvar(); },
 
     // Campo de texto: guarda no estado a cada tecla, sem redesenhar (o que foi digitado não some com outra ação).
     campo: function (el) {
@@ -397,12 +478,18 @@
       if (j === "parado" || j === "erro") return "Clique em Conectar para ligar o " + nomeAgente(s) + ", ou pule este passo";
     }
     if (passo === "memoria" && ext(s, "hindsight")) {
-      if (c.memoria.modo === "completo" && (c.memoria.consentimento || "").trim() !== "ok") return "Para usar o modo completo, digite ok para concordar com o envio";
+      // A chave mora aqui, junto da memória que a usa (como em Configurações › Memória): só os slots na nuvem pedem chave e "ok".
+      var fc = faltaChave(s);
+      if (fc) return "Guarde a chave do " + provDe(s, fc[0])[0] + " (" + fc[1] + "): ele roda na nuvem e precisa dela";
+      if (nuvens(s).length && (c.memoria.consentimento || "").trim() !== "ok") return "Para mandar texto para fora da máquina, digite ok para concordar com o envio";
       if (c.memoria.modo !== "nenhum" && s.wz_jobs.memoria.estado === "parado") return "Clique em Instalar a memória (ela segue enquanto você avança) ou escolha Nenhum";
     }
-    if (passo === "chaves" && ext(s, "hindsight") && c.memoria.modo === "completo" && !WZ.chaveValida(s)) return "Guarde a chave do LLM: o modo completo precisa dela";
     if (passo === "maquina" && !c.maquina.sync.length) return "Escolha pelo menos um horário para o Auto-sync";
-    if (passo === "plan" && !(c.plan.texto || "").trim() && !c.plan.arquivos.length) return "Escreva um objetivo ou solte um plano, ou pule este passo";
+    if (passo === "plan" && c.plano_proposta !== "aprovada") {
+      // Como no Brain 2: nada é criado sem "Aprovo". Uma árvore montada e não aprovada não passa calada.
+      if (temArvore(s)) return "Marque “Aprovo” e clique em Aprovar e criar, ou pule este passo";
+      if (!(c.plan.texto || "").trim() && !c.plan.arquivos.length) return "Descreva, suba um arquivo ou monte à mão, ou pule este passo";
+    }
     return null;
   }
   WZ.falta = falta;
@@ -485,8 +572,9 @@
     var nome = d.nome, j = s.wz_jobs[nome], c = cfg(s); if (!j) return {};
     if (nome === "conectar" && !c.agente.id) return { aviso: "Escolha um agente primeiro", tipo: "erro" };
     if (nome === "conectar" && agente(s) && agente(s).achado === false) return { aviso: "O " + agente(s).nome + " não está nesta máquina. Instale e procure de novo", tipo: "erro" };
-    if ((nome === "google" || nome === "perfil" || nome === "plano") && !conectado(s)) return { aviso: "Conecte o seu agente primeiro (passo Seu agente)", tipo: "erro" };
-    if (nome === "plano" && !(c.plan.texto || "").trim() && !c.plan.arquivos.length) return { aviso: "Escreva um objetivo ou solte um plano primeiro", tipo: "erro" };
+    if ((nome === "perfil" || nome === "plano") && !conectado(s)) return { aviso: "Conecte o seu agente primeiro (passo Seu agente)", tipo: "erro" };
+    if (nome === "plano" && !(c.plan.texto || "").trim() && !c.plan.arquivos.length) return { aviso: "Descreva os seus objetivos ou suba um arquivo primeiro", tipo: "erro" };
+    if (/^chave_/.test(nome) && !chaveDe(s, nome.slice(6))) return { aviso: "Guarde a chave antes de testar", tipo: "erro" };
     if (nome === "perfil" && !temSobre(s)) return { aviso: "Escreva sobre você ou solte um arquivo primeiro", tipo: "erro" };
     if (j.estado === "rodando") return {};
     if (j.estado === "erro") { j.tentativas++; j.estado = "rodando"; }
@@ -504,7 +592,7 @@
   Proto.acao("wz_agente_escolher", function (s, d) {
     var c = cfg(s), a = (s.wz_agentes || []).filter(function (x) { return x.id === d.id; })[0]; if (!a) return {};
     if (c.agente.id === a.id) return {};
-    c.agente.id = a.id; zerarJob(s, "conectar"); zerarJob(s, "google");
+    c.agente.id = a.id; zerarJob(s, "conectar");
     // As fontes que o agente lê viram sugestão no passo seguinte (N-09): marcamos junto.
     a.le.forEach(function (x) { c.extensoes[x] = true; });
     return { aviso: a.nome + " escolhido" + (a.achado === false ? " · ele não está nesta máquina" : "") };
@@ -546,21 +634,31 @@
     c.memoria.modo = d.modo;
     if ((antes === "nenhum") !== (d.modo === "nenhum")) zerarJob(s, "memoria");
     if (d.modo !== "completo") c.memoria.consentimento = "";
+    if (s.wz_jobs.memoria.estado === "ok") zerarJob(s, "memoria");
     return {};
   });
+  // Trocar o provedor de um slot (select): a chave do provedor anterior deixa de valer e a instalação refaz a conta.
+  WZ.trocarProv = function (el) {
+    var s = Proto.estado, c = cfg(s), slot = el.dataset.slot; if (!s || !PROV[slot]) return;
+    c.memoria[slot] = el.value; zerarJob(s, "chave_" + slot);
+    if (s.wz_jobs.memoria.estado !== "rodando") zerarJob(s, "memoria");
+    if (!nuvens(s).length) c.memoria.consentimento = "";
+    Proto.salvar(); WZ.redesenhar();
+    var p = provDe(s, slot); Proto.aviso((SLOTS.filter(function (x) { return x[0] === slot; })[0] || [0, slot])[1] + ": " + p[0] + (p[2] === "nuvem" ? " · na nuvem, precisa da sua chave" : " · nesta máquina, sem chave"));
+  };
+  // A chave de um slot na nuvem (só escrita, M-05): guardar já testa. O valor não fica em lugar nenhum do protótipo;
+  // guardamos só que existe, para qual provedor e quando.
   Proto.acao("wz_chave", function (s, d) {
-    var v = (d.chave || "").trim();
-    if (!v) return { aviso: "Cole a chave antes de guardar", tipo: "erro" };
+    var slot = d.slot || "llm", v = (d["chave_" + slot] || d.chave || "").trim(), c = cfg(s), p = provDe(s, slot);
+    if (!v) return { aviso: "Cole a chave do " + p[0] + " antes de guardar", tipo: "erro" };
     if (v.length < 12) return { aviso: "Essa chave parece curta demais. Confira se colou inteira", tipo: "erro" };
-    // Só escrita (M-05): o valor não fica em lugar nenhum do protótipo; guardamos só que existe.
-    cfg(s).chave_llm = { provedor: cfg(s).memoria.llm, quando: B.data(0) };
-    return { aviso: "Chave guardada. Ela nunca volta à tela" };
+    c.chaves = c.chaves || {}; c.chaves[slot] = { provedor: c.memoria[slot], quando: B.data(0) };
+    s.wz_jobs["chave_" + slot] = { estado: "rodando", passo: 0, pct: 0, tentativas: 0 }; rodar("chave_" + slot);
+    return { aviso: "Chave do " + p[0] + " guardada. Ela nunca volta à tela · testando" };
   });
-  Proto.acao("wz_chave_trocar", function (s) { cfg(s).chave_llm = null; return { aviso: "Cole a chave nova" }; });
-  Proto.acao("wz_porta", function (s, d) {
-    var c = cfg(s); c.portas[d.id] = !c.portas[d.id];
-    var nome = { focus: "Foco na agenda", opportunity_drive: "Pastas de oportunidade", backup: "Backup" }[d.id] || d.id;
-    return { aviso: "Porta " + nome + (c.portas[d.id] ? " ligada: cada envio ainda pede a sua aprovação" : " desligada") };
+  Proto.acao("wz_chave_trocar", function (s, d) {
+    var slot = d.slot || "llm"; if (cfg(s).chaves) delete cfg(s).chaves[slot]; zerarJob(s, "chave_" + slot);
+    return { aviso: "A chave anterior foi apagada. Cole a nova" };
   });
   Proto.acao("wz_sync_add", function (s, d) {
     var c = cfg(s), h = d.hora; if (!h) return { aviso: "Escolha um horário", tipo: "erro" };
@@ -593,11 +691,16 @@
   Proto.acao("wz_perfil_descartar", function (s) { cfg(s).perfil_proposta = "descartada"; zerarJob(s, "perfil"); return { aviso: "Proposta descartada; o seu texto continua guardado" }; });
   Proto.acao("wz_plano_aprovar", function (s) {
     var c = cfg(s); if (c.plano_proposta !== "pronta") return {};
-    c.plano_proposta = "aprovada";
-    (s.atividade = s.atividade || []).push({ hora: "agora", quem: "você", o_que: "Aprovou a árvore de objetivos", detalhe: "3 objetivos, 4 projetos (portão estrutural)" });
-    return { aviso: "Árvore aprovada: 3 objetivos e 4 projetos criados" };
+    var arv = temArvore(s) ? arvoreLimpa(s) : arvoreDoRascunho(s);
+    c.plano_proposta = "aprovada"; c.plan.criada = arv;
+    (s.atividade = s.atividade || []).push({ hora: "agora", quem: "você", o_que: "Aprovou a árvore de goals", detalhe: contagem(arv) + " (portão estrutural)" });
+    return { aviso: "Árvore aprovada: " + contagem(arv) + " criados" };
   });
-  Proto.acao("wz_plano_descartar", function (s) { cfg(s).plano_proposta = "descartada"; zerarJob(s, "plano"); return { aviso: "Proposta descartada. Ajuste o texto e peça de novo" }; });
+  Proto.acao("wz_plano_descartar", function (s) {
+    var c = cfg(s); c.plano_proposta = "descartada"; zerarJob(s, "plano");
+    c.plan.arvore = []; c.plan.origem = null; c.plan.ia = null; c.plan.resumo = null; c.plan.aprovo = false;
+    return { aviso: "Proposta descartada. Ajuste o texto e peça de novo" };
+  });
   Proto.acao("wz_copiar", function (s, d) {
     return { aviso: d.oque === "diagnostico" ? "Diagnóstico copiado: sem caminhos pessoais e sem segredos" : "Detalhes copiados. Cole na configuração do seu agente" };
   });
@@ -617,7 +720,7 @@
 (function () {
   var e = Proto.esc;
   var CAMINHOS = [
-    { id: "novo", t: "Começar do zero", d: "Perfil, agente, o que usar, fontes. Uns 10 minutos; dá para sair e voltar.", depois: "Os próximos 11 passos, um de cada vez." },
+    { id: "novo", t: "Começar do zero", d: "Perfil, agente, o que usar, fontes. Uns 10 minutos; dá para sair e voltar.", depois: "Os próximos 10 passos, um de cada vez." },
     { id: "importar", t: "Importar do Brain 2", d: "Traz tudo, com relatório de conferência; o Brain 2 fica intacto.", depois: "Você escolhe a pasta do Brain 2 e confere o relatório antes de trocar." },
     { id: "demo", t: "Ver a demo", d: "A padaria Forno & Farinha, para conhecer. Só pessoas fictícias.", depois: "Abre o Brain com dados de exemplo; nada é gravado nos seus dados." }
   ];
@@ -649,7 +752,7 @@
         var k = CAMINHOS[0], on = sel(c, "novo");
         return q(c, '<div class="card card-border bg-base-100 w-full cursor-pointer hover:bg-base-200 ' + (on ? "border-primary border-2" : "") + '" data-acao="wz_caminho" data-caminho="novo"><div class="card-body gap-2 lg:p-8">' +
           '<h2 class="text-lg font-semibold">' + e(k.t) + "</h2>" +
-          '<p>' + e(k.d) + '</p><ol class="text-sm text-muted list-decimal ml-5"><li>Você: nome, rotina e o que faz</li><li>Conexões: agente, extensões, fontes, memória, chaves</li><li>O cérebro e o começo: máquina, app, objetivos</li></ol>' +
+          '<p>' + e(k.d) + '</p><ol class="text-sm text-muted list-decimal ml-5"><li>Você: nome, rotina e o que faz</li><li>Conexões: agente, extensões, fontes e memória (com a chave, se precisar)</li><li>O cérebro e o começo: máquina, app, objetivos</li></ol>' +
           '<div class="card-actions"><button class="btn btn-sm ' + (on ? "btn-active" : "btn-soft") + '" aria-pressed="' + on + '">' + (on ? "✓ Escolhido" : "Escolher este caminho") + "</button></div></div></div>" +
           WZ.rotulo("Outros caminhos") + '<div class="grid sm:grid-cols-2 gap-3">' + CAMINHOS.slice(1).map(function (o) {
             var s2 = sel(c, o.id);
@@ -1038,29 +1141,63 @@
 (function () {
   var e = Proto.esc;
   var MODOS = [
-    { id: "nenhum", t: "Nenhum", d: "sem memória; a busca usa o banco, os documentos e os originais", sai: "nada", custo: "nenhum", pergunta: "Não, só a busca nos registros e documentos" },
-    { id: "embed", t: "Embed", d: "recomendado · nada sai da máquina", sai: "nada: o LM Studio com o bge-m3 roda nesta máquina", custo: "nenhum", pergunta: "Sim, sem nada sair desta máquina" },
-    { id: "completo", t: "Completo", d: "um LLM na nuvem resume e liga os fatos · pede ok digitado", sai: "o texto dos seus documentos, para o provedor do LLM, com a sua chave", custo: "medidor mensal, sem teto", pergunta: "Sim, e pode usar um LLM na nuvem para resumir" }
+    { id: "nenhum", t: "Nenhum", d: "sem memória; a busca usa o banco, os documentos e os originais", sai: "nada", custo: "nenhum", pergunta: "Não, só a busca nos registros e documentos",
+      simples: "O Brain procura pelas palavras exatas nos seus registros e documentos. Nada a instalar; dá para ligar depois." },
+    { id: "embed", t: "Embed", d: "recomendado · nada sai da máquina", sai: "nada: o LM Studio com o bge-m3 roda nesta máquina", custo: "nenhum", pergunta: "Sim, sem nada sair desta máquina",
+      simples: "O Brain encontra pelo sentido (“forno” acha “assar”), tudo nesta máquina e de graça. Baixa uns 3,5 GB." },
+    { id: "completo", t: "Completo", d: "um LLM na nuvem resume e liga os fatos · pede ok digitado", sai: "o texto dos seus documentos, para o provedor do LLM, com a sua chave", custo: "medidor mensal, sem teto", pergunta: "Sim, e pode usar um LLM na nuvem para resumir",
+      simples: "Além de encontrar pelo sentido, um LLM lê, resume e liga os fatos entre reuniões. O texto vai ao provedor com a sua chave; paga pelo uso." }
   ];
-  var LLMS = ["Anthropic", "OpenAI", "OpenRouter", "Personalizado"];
   function modo(s) { return WZ.cfg(s).memoria.modo; }
+  function modoDe(s) { var m = modo(s); return MODOS.filter(function (x) { return x.id === m; })[0] || MODOS[1]; }
   function semHindsight(c) {
     return WZ.quadro(c, "memoria", '<div class="alert alert-soft alert-info flex flex-col items-start gap-2"><p>Este passo aparece só com a Memória Hindsight. Sem ela, a busca usa o banco, os documentos e os originais, e nada é instalado.</p>' +
       '<div class="flex flex-wrap gap-2"><button class="btn btn-sm btn-soft" data-acao="wz_ext" data-id="hindsight">Marcar a Memória Hindsight</button><a class="btn btn-sm btn-ghost" data-ir="#/wz-extensoes">Voltar a O que você quer usar</a></div></div>', { sub: "Escondido: você não marcou a Memória Hindsight." });
   }
-  function provedores(s) {
-    var c = WZ.cfg(s);
-    return '<ul class="flex flex-col text-sm">' +
-      '<li class="flex flex-wrap items-center gap-2 py-1.5 border-b border-line-soft"><span class="w-32 text-muted">Embeddings</span><span>LM Studio · bge-m3 (nesta máquina; português, inglês e espanhol)</span></li>' +
-      '<li class="flex flex-wrap items-center gap-2 py-1.5 border-b border-line-soft"><span class="w-32 text-muted">Reordenação</span><span>padrão, nesta máquina</span></li>' +
-      '<li class="flex flex-wrap items-center gap-2 py-1.5"><span class="w-32 text-muted">LLM</span>' + (modo(s) === "completo"
-        ? '<select class="select select-sm w-48" name="memoria.llm" onchange="WZ.campo(this)" aria-label="Provedor do LLM">' + LLMS.map(function (l) { return "<option" + (c.memoria.llm === l ? " selected" : "") + ">" + e(l) + "</option>"; }).join("") + '</select><span class="text-xs text-muted">a chave vem no próximo passo</span>'
-        : '<span class="text-muted">não usa (só no modo completo)</span>') + "</li></ul>";
+  // "Mostrar" só troca o tipo do campo que você está digitando; depois de guardada, a chave nunca volta à tela (M-05).
+  WZ.mostrar = function (btn) {
+    var i = btn.closest("form").querySelector("[data-segredo]"); if (!i) return;
+    var ver = i.type === "password"; i.type = ver ? "text" : "password";
+    btn.textContent = ver ? "Esconder" : "Mostrar"; btn.setAttribute("aria-pressed", String(ver)); i.focus();
+  };
+  // O campo da chave de um slot na nuvem: mostrar/esconder enquanto digita, guardar já testa, depois só •••• e Trocar.
+  function chaveCampo(s, slot, grande) {
+    var p = WZ.prov(s, slot), k = WZ.chave(s, slot), j = s.wz_jobs["chave_" + slot], antiga = (WZ.cfg(s).chaves || {})[slot];
+    if (p[2] !== "nuvem") return '<p class="text-xs text-muted">Sem chave: o ' + e(p[0]) + " roda nesta máquina.</p>";
+    if (k) return '<div class="flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2 text-sm"><span class="font-mono">••••••••</span><span class="text-muted">chave do ' + e(p[0]) + " guardada " + e(k.quando) + " · nunca volta à tela</span>" +
+      (j.estado === "ok" ? '<span class="badge badge-soft badge-success badge-sm">✓ testada</span>' : "") + "</div>" +
+      (j.estado === "rodando" || j.estado === "erro" ? WZ.job("chave_" + slot, "compacto") : "") +
+      '<div class="flex flex-wrap gap-2">' + (j.estado === "rodando" ? "" : '<button class="btn btn-xs btn-soft" data-acao="wz_job" data-nome="chave_' + e(slot) + '">' + (j.estado === "ok" ? "Testar de novo" : "Testar a chave") + "</button>") +
+      '<button class="btn btn-xs btn-ghost" data-acao="wz_chave_trocar" data-slot="' + e(slot) + '">Trocar a chave</button></div></div>';
+    return '<form class="flex flex-col gap-1" data-acao="wz_chave" data-slot="' + e(slot) + '">' +
+      (antiga && antiga.provedor !== p[0] ? '<p class="text-xs text-warning">O provedor mudou: a chave do ' + e(antiga.provedor) + " não vai para o " + e(p[0]) + ". Cole a chave nova.</p>" : "") +
+      '<div class="flex flex-wrap gap-2"><input class="input ' + (grande ? "" : "input-sm ") + 'flex-1 min-w-48" type="password" name="chave_' + e(slot) + '" data-segredo autocomplete="off" placeholder="cole a chave do ' + e(p[0]) + '" aria-label="Chave do ' + e(p[0]) + '">' +
+      '<button type="button" class="btn ' + (grande ? "" : "btn-sm ") + 'btn-ghost" onclick="WZ.mostrar(this)" aria-pressed="false">Mostrar</button><button class="btn ' + (grande ? "" : "btn-sm ") + 'btn-primary">Guardar e testar</button></div>' +
+      '<p class="text-xs text-muted">Só escrita: depois de guardada, ela nunca volta à tela, a logs ou ao chat. Fica só nesta máquina.</p></form>';
   }
+  function onde(p) { return p[2] === "nuvem" ? '<span class="badge badge-soft badge-warning badge-sm">nuvem</span>' : '<span class="badge badge-ghost badge-sm">nesta máquina</span>'; }
+  function seletor(s, slot, nome) {
+    var atual = WZ.prov(s, slot)[0];
+    return '<select class="select select-sm w-full sm:w-64" data-slot="' + e(slot) + '" onchange="WZ.trocarProv(this)" aria-label="Quem faz: ' + e(nome) + '">' + WZ.PROV[slot].map(function (p) {
+      return '<option value="' + e(p[0]) + '"' + (p[0] === atual ? " selected" : "") + ">" + e(p[0] + " · " + p[1] + (p[2] === "nuvem" ? " (nuvem)" : " (nesta máquina)")) + "</option>";
+    }).join("") + "</select>";
+  }
+  // Provedores por slot, como em Configurações › Memória, com a chave na própria linha do slot que precisa dela.
+  function slotLinhas(s, semChave) {
+    var ativos = WZ.slotsAtivos(s);
+    if (!ativos.length) return '<p class="text-sm text-muted">No modo Nenhum ninguém processa nada: a busca usa só os registros e documentos.</p>';
+    return '<ul class="flex flex-col">' + ativos.map(function (x) {
+      var p = WZ.prov(s, x[0]);
+      return '<li class="flex flex-col gap-2 py-3 border-b border-line-soft last:border-0"><div class="flex flex-wrap items-center gap-2"><span class="flex flex-col min-w-0 flex-1 basis-48"><span class="font-medium">' + e(x[1]) + '</span><span class="text-xs text-muted">' + e(x[2]) + "</span></span>" +
+        seletor(s, x[0], x[1]) + onde(p) + "</div>" + (semChave || p[2] !== "nuvem" ? "" : chaveCampo(s, x[0])) + "</li>";
+    }).join("") + '</ul><p class="text-xs text-muted">Os recomendados já vêm escolhidos. O decisor de duplicadas roda nesta máquina (MLX) e não precisa de nada.</p>';
+  }
+  function provedores(s) { return slotLinhas(s); }
   function consentimento(s) {
-    if (modo(s) !== "completo") return "";
+    var nv = WZ.nuvens(s); if (!nv.length) return "";
     var c = WZ.cfg(s), ok = (c.memoria.consentimento || "").trim() === "ok";
-    return '<div class="alert alert-soft alert-warning flex flex-col items-start gap-2"><p><span class="font-semibold">Vai sair da máquina:</span> o texto dos seus documentos, para o provedor <span data-espelho="memoria.llm">' + e(c.memoria.llm) + "</span>, com a sua chave. Custo: medidor mensal, sem teto.</p>" +
+    var para = nv.map(function (x) { return WZ.prov(s, x[0])[0] + " (" + x[1] + ")"; }).join(" e ");
+    return '<div class="alert alert-soft alert-warning flex flex-col items-start gap-2"><p><span class="font-semibold">Vai sair da máquina:</span> o texto dos seus documentos, para ' + e(para) + ", com a sua chave. Custo: medidor mensal, sem teto.</p>" +
       '<label class="flex flex-wrap items-center gap-2 text-sm">Digite <span class="font-mono font-semibold">ok</span> para concordar<input class="input input-sm w-24" name="memoria.consentimento" value="' + e(c.memoria.consentimento || "") + '" oninput="WZ.campo(this)" autocomplete="off" aria-label="Digite ok para concordar"></label>' +
       (ok ? '<span class="text-xs text-success">✓ consentimento registrado (fica em Privacidade)</span>' : "") + "</div>";
   }
@@ -1071,12 +1208,74 @@
       (j === "rodando" ? '<span class="text-xs text-muted">Pode continuar: a instalação segue enquanto você avança.</span>' : "") + "</div>" +
       '<p class="text-xs text-muted">A janela de senha do sistema é anunciada antes de aparecer. Cada passo que falha diz a causa em palavras simples e tem “Tentar de novo”. <a class="link" data-ir="#/inst-falha">Ver como fica uma falha</a></p>';
   }
+  // ---- o padrão de Configurações › Memória (versão C, "Números no topo"), adaptado à primeira vez
+  function numeros(s) {
+    var m = modoDe(s), nv = WZ.nuvens(s), j = s.wz_jobs.memoria.estado, fc = WZ.faltaChave(s);
+    var inst = m.id === "nenhum" ? ["nada a instalar", "liga depois, se quiser"] : j === "ok" ? ["pronta", "servidor no ar, nesta máquina"] : j === "rodando" ? ["instalando", "segue enquanto você avança"] :
+      j === "erro" ? ["com erro", "veja o passo que falhou abaixo"] : ["não instalada", "uns 20 minutos, sem terminal"];
+    var st = [
+      ["Modo", m.t, m.id === "embed" ? "recomendado para começar" : m.id === "completo" ? "LLM resume e liga os fatos" : "só busca por palavras"],
+      ["Sai da máquina", nv.length ? "texto" : "nada", nv.length ? "para " + nv.map(function (x) { return WZ.prov(s, x[0])[0]; }).join(" e ") + (fc ? " · falta a chave" : " · chave guardada") : "tudo roda aqui"],
+      ["Custo do mês", nv.length ? "medidor" : "R$ 0", nv.length ? "pelo uso, sem teto" : "nada é cobrado"],
+      ["Memória", inst[0], inst[1]]];
+    return '<div class="stats stats-vertical sm:stats-horizontal bg-base-100 border border-base-300 w-full">' + st.map(function (x) {
+      return '<div class="stat py-3"><div class="stat-title">' + e(x[0]) + '</div><div class="stat-value text-xl">' + e(x[1]) + '</div><div class="stat-desc whitespace-normal">' + e(x[2]) + "</div></div>";
+    }).join("") + "</div>";
+  }
+  function modoCartoes(s) {
+    return '<div class="grid sm:grid-cols-3 gap-3">' + MODOS.map(function (m) {
+      var on = modo(s) === m.id;
+      return '<button class="flex flex-col items-start gap-1 rounded-box border-2 p-3 text-left cursor-pointer hover:bg-base-200 ' + (on ? "border-primary" : "border-base-300") + '" data-acao="wz_modo" data-modo="' + e(m.id) + '" aria-pressed="' + on + '">' +
+        '<span class="flex flex-wrap items-center gap-2 font-semibold">' + e(m.t) + (m.id === "embed" ? '<span class="badge badge-soft badge-primary badge-sm">recomendado</span>' : "") + (on ? '<span class="badge badge-primary badge-sm">escolhido</span>' : "") + "</span>" +
+        '<span class="text-sm text-muted">' + e(m.simples) + "</span></button>";
+    }).join("") + "</div>";
+  }
+  function modoJunto(s) {
+    return '<div class="flex flex-col gap-2"><div class="join w-full sm:w-auto">' + MODOS.map(function (m) {
+      var on = modo(s) === m.id;
+      return '<button class="btn btn-sm join-item flex-1 sm:flex-none ' + (on ? "btn-active" : "") + '" data-acao="wz_modo" data-modo="' + e(m.id) + '" aria-pressed="' + on + '">' + e(m.t) + "</button>";
+    }).join("") + '</div><p class="text-sm text-muted">' + e(modoDe(s).simples) + (modo(s) === "embed" ? " Recomendado para começar." : "") + "</p></div>";
+  }
+  function servidor(s) {
+    var ok = s.wz_jobs.memoria.estado === "ok";
+    return '<p class="text-sm flex flex-wrap items-center gap-2"><span class="status ' + (ok ? "status-success" : "") + '"></span><span class="text-muted">Servidor:</span> Hindsight 1.3.0 em <code class="font-mono">127.0.0.1:8890</code>, só nesta máquina</p>' +
+      '<p class="text-xs text-muted">Um servidor de memória remoto não é permitido. O container roda pelo ' + e(s.wz_maquina.container) + ".</p>";
+  }
+  function bancos(s) {
+    var ok = s.wz_jobs.memoria.estado === "ok", comp = modo(s) === "completo";
+    var bs = [["memória", "conversas: reuniões, Slack, e-mails e notas; " + (comp ? "o LLM extrai os fatos" : "guardadas em pedaços, para achar pelo sentido")], ["conhecimento", "referência guardada como foi escrita: planos, manuais, contratos"]];
+    return '<ul class="flex flex-col">' + bs.map(function (b) {
+      return '<li class="flex flex-wrap items-center gap-2 py-2 border-b border-line-soft last:border-0"><span class="font-medium w-28">' + e(b[0]) + '</span><span class="text-sm text-muted flex-1 min-w-48">' + e(b[1]) + '</span><span class="badge badge-sm ' + (ok ? "badge-soft badge-success" : "badge-ghost") + '">' + (ok ? "criado · vazio" : "criado na instalação") + "</span></li>";
+    }).join("") + '</ul><p class="text-xs text-muted">Os seus documentos entram no próximo Auto-sync; nada é mandado agora.</p>';
+  }
+  function custo(s) {
+    var nv = WZ.nuvens(s);
+    return '<p class="text-sm">' + (nv.length ? "Medidor mensal, sem teto: o que o " + e(nv.map(function (x) { return WZ.prov(s, x[0])[0]; }).join(" e ")) + " cobrar aparece em Configurações › Memória." : "R$ 0: tudo roda nesta máquina.") + "</p>";
+  }
+  Proto.acao("wz_mem_testar", function (s, d) {
+    if (s.wz_jobs.memoria.estado !== "ok") return { aviso: "Instale a memória primeiro", tipo: "erro" };
+    var f = (d.frase || "").trim(); if (!f) return { aviso: "Escreva uma frase para o teste", tipo: "erro" };
+    WZ.cfg(s).memoria.teste = { frase: f };
+    return { aviso: "Teste feito: guardou, achou pelo sentido e apagou" };
+  });
+  function teste(s) {
+    if (modo(s) === "nenhum") return '<p class="text-sm text-muted">Sem memória, não há o que testar: a busca usa as palavras exatas.</p>';
+    if (s.wz_jobs.memoria.estado !== "ok") return '<p class="text-sm text-muted">O teste abre quando a instalação terminar. Você guarda uma frase e o Brain acha por outras palavras.</p>';
+    var t = WZ.cfg(s).memoria.teste;
+    return '<form class="flex flex-wrap gap-2" data-acao="wz_mem_testar"><input class="input input-sm flex-1 min-w-48" name="frase" value="' + e(t ? t.frase : "O forno a lenha é a assinatura da casa") + '" aria-label="Frase do teste"><button class="btn btn-sm btn-primary">Guardar e procurar</button></form>' +
+      (t ? '<ol class="flex flex-col gap-1 text-sm list-decimal ml-5"><li>Guardou: “' + e(t.frase) + "”</li><li>Procurou por outras palavras: “o que deixa a padaria diferente?” → <span class=\"text-success\">achou</span> (0,82 de semelhança)</li><li>Apagou o teste: o banco continua vazio</li></ol>" : "") +
+      '<p class="text-xs text-muted">Nada do teste fica guardado.</p>';
+  }
   function q(c, html) { return WZ.quadro(c, "memoria", html); }
 
   Proto.tela("wz-memoria", {
     titulo: "Configuração · Memória",
-    recomendada: "a",
-    rodada_atual: ["a", "b", "c", "d"],
+    // Rodada 2 (o dono, 2026-12-15): "pense da mesma forma que fez na configuração (pós wizard)" e "a chave precisa ficar
+    // junto à config de memória". As versões f–j seguem cfg-memoria C ("Números no topo") e trazem a chave para cá;
+    // o passo "Chaves e portas" deixou de existir. a–d são da rodada 1.
+    recomendada: "f",
+    rodada: 2,
+    rodada_atual: ["f", "g", "h", "i", "j"],
     alternativas: {
       a: { nome: "Três modos em cartões", porque: "Os três modos lado a lado com o recomendado marcado; a instalação roda embaixo, ao vivo.", render: function (c) {
         var s = c.estado; if (!WZ.ext(s, "hindsight")) return semHindsight(c);
@@ -1110,83 +1309,62 @@
         }).join("") + '</div><span class="text-xs text-muted">' + e(MODOS.filter(function (m) { return m.id === modo(s); })[0].d) + "</span></div>" + consentimento(s) +
           WZ.cartao("Instalação ao vivo", instalacao(s, "steps")) +
           '<details class="collapse collapse-arrow bg-base-100 border border-base-300"><summary class="collapse-title text-sm">Provedores e modelos</summary><div class="collapse-content">' + provedores(s) + "</div></details>");
+      } },
+      f: { nome: "Números no topo", porque: "O mesmo desenho de Configurações › Memória que você escolheu: quatro números dizem o que vai acontecer (modo, o que sai, custo, instalação) e embaixo vem cada bloco, com a chave na linha do provedor que precisa dela.", render: function (c) {
+        var s = c.estado; if (!WZ.ext(s, "hindsight")) return semHindsight(c);
+        return q(c, numeros(s) + WZ.cartao(null, WZ.rotulo("Modo") + modoCartoes(s)) + consentimento(s) +
+          WZ.cartao(null, WZ.rotulo("Quem processa e a chave") + slotLinhas(s)) +
+          '<div class="grid xl:grid-cols-2 gap-4 items-start">' + WZ.cartao(null, WZ.rotulo("Instalação") + instalacao(s, "lista") + '<div class="border-t border-line-soft pt-3">' + servidor(s) + "</div>") +
+          WZ.cartao(null, WZ.rotulo("Bancos") + bancos(s) + '<div class="border-t border-line-soft pt-3 flex flex-col gap-1">' + WZ.rotulo("Custo do mês") + custo(s) + "</div>") + "</div>");
+      } },
+      g: { nome: "Números e uma pergunta simples", porque: "Os números no topo e, logo abaixo, uma pergunta em português em vez de “embed” e “completo”. A chave só aparece, grande, se a sua resposta precisar dela; quem processa o quê fica guardado para quem quiser trocar.", render: function (c) {
+        var s = c.estado; if (!WZ.ext(s, "hindsight")) return semHindsight(c);
+        var nv = WZ.nuvens(s);
+        var pergunta = '<ul class="flex flex-col gap-2">' + MODOS.map(function (m) {
+          var on = modo(s) === m.id;
+          return '<li><label class="flex items-start gap-3 cursor-pointer rounded-box border p-3 ' + (on ? "border-primary" : "border-base-300") + '" data-acao="wz_modo" data-modo="' + e(m.id) + '"><input type="radio" class="radio radio-sm mt-0.5" name="wz-modo-g"' + (on ? " checked" : "") + '><span class="flex flex-col gap-0.5"><span class="font-medium">' + e(m.pergunta) + (m.id === "embed" ? ' <span class="badge badge-soft badge-primary badge-sm">recomendado</span>' : "") + '</span><span class="text-sm text-muted">' + e(m.simples) + "</span></span></label></li>";
+        }).join("") + "</ul>";
+        var chaves = nv.map(function (x) { var p = WZ.prov(s, x[0]); return WZ.cartao("A chave do " + p[0], '<p class="text-sm text-muted">O ' + e(p[0]) + " faz o " + e(x[1]) + " (" + e(x[2]) + ") e cobra pelo uso na sua conta. Cole a chave da sua conta " + e(p[0]) + ".</p>" + chaveCampo(s, x[0], true)); }).join("");
+        return q(c, numeros(s) + WZ.cartao("Quer que o Brain lembre das suas conversas e documentos?", pergunta) + consentimento(s) + chaves +
+          WZ.cartao("Instalação", instalacao(s, "compacto")) +
+          (modo(s) === "nenhum" ? "" : '<details class="collapse collapse-arrow bg-base-100 border border-base-300"><summary class="collapse-title text-sm">Quem processa o quê (para trocar o provedor)</summary><div class="collapse-content">' + slotLinhas(s, true) + "</div></details>") +
+          '<details class="collapse collapse-arrow bg-base-100 border border-base-300"><summary class="collapse-title text-sm">Bancos, servidor e custo</summary><div class="collapse-content flex flex-col gap-3">' + bancos(s) + servidor(s) + custo(s) + "</div></details>");
+      } },
+      h: { nome: "Escolha à esquerda, instalação à direita", porque: "Os números em cima; embaixo, o que você decide (modo, quem processa, a chave) numa coluna e a instalação ao vivo na outra, sempre à vista enquanto você mexe.", render: function (c) {
+        var s = c.estado; if (!WZ.ext(s, "hindsight")) return semHindsight(c);
+        return q(c, numeros(s) + '<div class="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-4 items-start"><div class="flex flex-col gap-4">' +
+          WZ.cartao(null, WZ.rotulo("Modo") + modoJunto(s)) + consentimento(s) + WZ.cartao(null, WZ.rotulo("Quem processa e a chave") + slotLinhas(s)) + "</div>" +
+          '<aside class="flex flex-col gap-4 lg:sticky lg:top-4">' + WZ.cartao("Instalação ao vivo", instalacao(s, "steps")) + WZ.cartao(null, servidor(s) + '<div class="border-t border-line-soft pt-3">' + bancos(s) + "</div>") + "</aside></div>");
+      } },
+      i: { nome: "Números e abas", porque: "Os números no topo e, embaixo, uma aba por assunto: a tela fica curta no celular, e a aba que precisa de você (a chave que falta) ganha um ⚠.", render: function (c) {
+        var s = c.estado; if (!WZ.ext(s, "hindsight")) return semHindsight(c);
+        var fc = WZ.faltaChave(s), j = s.wz_jobs.memoria.estado;
+        var abas = [["modo", "Modo", ""], ["provedores", "Quem processa", fc ? " ⚠" : ""], ["instalacao", "Instalação", j === "erro" ? " ⚠" : j === "ok" ? " ✓" : ""], ["bancos", "Bancos e custo", ""]];
+        var ui = WZ.cfg(s).ui || {}, aba = abas.some(function (x) { return x[0] === ui.memoria; }) ? ui.memoria : "modo";
+        var corpo = { modo: modoCartoes(s), provedores: slotLinhas(s), instalacao: instalacao(s, "lista") + servidor(s), bancos: bancos(s) + custo(s) }[aba];
+        return q(c, numeros(s) + consentimento(s) + '<div role="tablist" class="tabs tabs-box w-full sm:w-max max-w-full overflow-x-auto flex-nowrap">' + abas.map(function (x) {
+          return '<button role="tab" class="tab whitespace-nowrap' + (x[0] === aba ? " tab-active" : "") + '" aria-selected="' + (x[0] === aba) + '" data-acao="wz_aba" data-onde="memoria" data-aba="' + e(x[0]) + '">' + e(x[1] + x[2]) + "</button>";
+        }).join("") + "</div>" + WZ.cartao(null, corpo) +
+          (fc && aba !== "provedores" ? '<p class="text-sm text-warning">⚠ Falta a chave do ' + e(WZ.prov(s, fc[0])[0]) + '. <a class="link" data-acao="wz_aba" data-onde="memoria" data-aba="provedores">Abrir Quem processa</a></p>' : ""));
+      } },
+      j: { nome: "Números e o teste no fim", porque: "Os números no topo, uma tabela curta do que roda onde e, no fim, um teste de verdade: você guarda uma frase e vê o Brain achar por outras palavras antes de seguir.", render: function (c) {
+        var s = c.estado; if (!WZ.ext(s, "hindsight")) return semHindsight(c);
+        var ativos = WZ.slotsAtivos(s);
+        var tabela = !ativos.length ? '<p class="text-sm text-muted">No modo Nenhum ninguém processa nada.</p>' : '<div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>O quê</th><th>Quem faz</th><th>Onde</th><th>Chave</th></tr></thead><tbody>' + ativos.map(function (x) {
+          var p = WZ.prov(s, x[0]), k = WZ.chave(s, x[0]);
+          return '<tr><td><span class="font-medium">' + e(x[1]) + '</span><span class="block text-xs text-muted">' + e(x[2]) + "</span></td><td>" + seletor(s, x[0], x[1]) + "</td><td>" + onde(p) + "</td><td>" +
+            (p[2] !== "nuvem" ? '<span class="text-xs text-muted">não precisa</span>' : k ? '<span class="text-xs text-success">✓ guardada</span>' : '<span class="text-xs text-warning">⚠ falta</span>') + "</td></tr>";
+        }).join("") + "</tbody></table></div>" + WZ.nuvens(s).map(function (x) { return '<div class="rounded-box bg-base-200 p-3 flex flex-col gap-2"><p class="text-sm font-medium">Chave do ' + e(WZ.prov(s, x[0])[0]) + " (" + e(x[1]) + ")</p>" + chaveCampo(s, x[0]) + "</div>"; }).join("");
+        return q(c, numeros(s) + WZ.cartao(null, WZ.rotulo("Modo") + modoJunto(s)) + consentimento(s) + WZ.cartao(null, WZ.rotulo("O que roda onde") + tabela) +
+          WZ.cartao(null, WZ.rotulo("Instalação") + instalacao(s, "steps") + servidor(s)) + WZ.cartao("Veja a memória funcionar", teste(s)) +
+          '<details class="collapse collapse-arrow bg-base-100 border border-base-300"><summary class="collapse-title text-sm">Bancos e custo</summary><div class="collapse-content flex flex-col gap-3">' + bancos(s) + custo(s) + "</div></details>");
       } }
+
     }
   });
 })();
 
-// ======================================================================================= 8 · Chaves e portas
-// wz-chaves (M-05, ADR-0004, ADR-0007, Q-01, Q-02, U7): a chave do LLM só aparece no modo de memória completo e é só de
-// escrita (nunca volta à tela, a logs ou ao chat). O Brain nunca entra no Google: só confere o conector Google do agente
-// (um job). As portas das extensões escolhidas (Foco, Pastas de oportunidade) e o Backup (Core). GitHub por código de
-// dispositivo fica para a primeira sugestão enviada (Q-02), não aqui.
-(function () {
-  var e = Proto.esc;
-  function itens(s) {
-    var c = WZ.cfg(s), A = WZ.nomeAgente(s), out = [];
-    var completo = WZ.ext(s, "hindsight") && c.memoria.modo === "completo", chave = WZ.chaveValida(s);
-    if (completo) out.push({ id: "llm", titulo: "Chave do LLM (" + c.memoria.llm + ")", st: chave ? "ok" : "falta",
-      resumo: chave ? "definida em " + chave.quando : c.chave_llm ? "o provedor mudou: cole a chave da " + c.memoria.llm : "o modo completo precisa dela",
-      corpo: chave ? '<p class="text-sm"><span class="font-mono">••••••••</span> definida em ' + e(chave.quando) + ' · nunca é mostrada de volta</p><div><button class="btn btn-xs btn-ghost" data-acao="wz_chave_trocar">Trocar a chave</button></div>'
-        : '<form class="flex flex-wrap items-center gap-2" data-acao="wz_chave"><input class="input input-sm flex-1 min-w-48" type="password" name="chave" autocomplete="off" placeholder="cole a chave da ' + e(c.memoria.llm) + '" aria-label="Chave do LLM"><button class="btn btn-sm btn-soft">Guardar</button></form><p class="text-xs text-muted">Só escrita: depois de guardada, ela nunca volta à tela, a logs ou ao chat.</p>' });
-    else out.push({ id: "llm", titulo: "Chave do LLM", st: "info", resumo: "não precisa", corpo: '<p class="text-sm text-muted">' + (WZ.ext(s, "hindsight") ? "A memória está no modo " + e(c.memoria.modo === "embed" ? "Embed" : "Nenhum") + ": nada sai da máquina, nenhuma chave." : "Sem Memória Hindsight, nenhuma chave.") + "</p>" });
-    if (WZ.ext(s, "google")) {
-      var j = s.wz_jobs.google.estado;
-      out.push({ id: "google", titulo: "Conector Google do seu agente", st: j === "ok" ? "ok" : "falta", resumo: j === "ok" ? "Agenda, Drive, Docs e Gmail" : WZ.conectado(s) ? "falta conferir" : "conecte o agente antes",
-        corpo: '<p class="text-sm">O Brain nunca entra no Google: ele só confere as ferramentas do conector Google do ' + e(A) + ". Nenhuma senha, nenhuma chave, nenhum projeto no Google.</p>" +
-          (WZ.conectado(s) ? WZ.job("google", "lista") + "<div>" + WZ.botaoJob(s, "google", { comecar: "Conferir o conector do " + A, denovo: "Conferir de novo", rodando: "Perguntando ao agente…" }) + "</div>" +
-            (j === "ok" ? '<div class="flex flex-wrap gap-1">' + ["Agenda", "Drive", "Docs", "Gmail"].map(function (x) { return '<span class="badge badge-soft badge-success badge-sm">✓ ' + x + "</span>"; }).join("") + '</div><p class="text-xs text-muted">Se faltar uma ferramenta, mostramos como adicionar dentro do agente.</p>' : "")
-            : '<p class="text-sm text-muted">Conecte o agente no passo <a class="link" data-ir="#/wz-agente">Seu agente</a> para conferir.</p>') });
-    }
-    var portas = [];
-    if (WZ.ext(s, "focus")) portas.push(["focus", "Foco na agenda", "o agente grava os blocos de foco na sua agenda", "Foco"]);
-    if (WZ.ext(s, "opportunity_drive")) portas.push(["opportunity_drive", "Pastas de oportunidade", "o agente cria uma pasta e um one-pager no Drive por oportunidade", "Pastas no Drive"]);
-    portas.push(["backup", "Backup", "uma cópia por dia numa pasta desta máquina", "Core"]);
-    var ligadas = portas.filter(function (p) { return c.portas[p[0]]; }).length;
-    out.push({ id: "portas", titulo: "Portas para fora", st: "ok", resumo: ligadas + " de " + portas.length + " ligadas",
-      corpo: '<ul class="flex flex-col">' + portas.map(function (p) {
-        return '<li><label class="flex items-center gap-3 py-2 border-b border-line-soft cursor-pointer"><input type="checkbox" class="toggle toggle-sm" data-acao="wz_porta" data-id="' + e(p[0]) + '"' + (c.portas[p[0]] ? " checked" : "") + '><span class="flex-1"><span class="font-medium">' + e(p[1]) + '</span><span class="block text-xs text-muted">' + e(p[2]) + '</span></span><span class="badge badge-ghost badge-sm">' + e(p[3]) + "</span></label></li>";
-      }).join("") + '</ul><p class="text-xs text-muted">Porta ligada não envia nada sozinha: cada envio pede a sua aprovação, item por item.</p>' });
-    return out;
-  }
-  var GITHUB = '<p class="text-xs text-muted">GitHub: conecta na primeira vez que você enviar uma sugestão ao Brain, com um código de dispositivo. Não precisa agora.</p>';
-  function icone(st) { return st === "ok" ? '<span class="text-success w-5 text-center">✓</span>' : st === "falta" ? '<span class="text-warning w-5 text-center">⚠</span>' : '<span class="text-muted w-5 text-center">·</span>'; }
-  function q(c, html) { return WZ.quadro(c, "chaves", html); }
-
-  Proto.tela("wz-chaves", {
-    titulo: "Configuração · Chaves e portas",
-    recomendada: "b",
-    rodada_atual: ["a", "b", "c", "d"],
-    alternativas: {
-      a: { nome: "Seções empilhadas", porque: "Chave, Google e portas em blocos separados, na ordem do desenho; cada um com a sua explicação inteira.", render: function (c) {
-        var s = c.estado;
-        return q(c, itens(s).map(function (it) { return WZ.cartao(it.titulo, it.corpo); }).join("") + GITHUB);
-      } },
-      b: { nome: "Lista de verificação", porque: "Cada item com ✓ ou ⚠ na frente: o passo muda conforme o que você escolheu antes, e você vê de relance o que falta.", render: function (c) {
-        var s = c.estado;
-        return q(c, WZ.cartao(null, '<ul class="flex flex-col">' + itens(s).map(function (it) {
-          return '<li class="flex items-start gap-3 py-3 border-b border-line-soft last:border-0">' + icone(it.st) + '<div class="flex-1 min-w-0 flex flex-col gap-2"><div class="flex flex-wrap items-center gap-2"><span class="font-semibold">' + e(it.titulo) + '</span><span class="text-xs text-muted">' + e(it.resumo) + "</span></div>" + it.corpo + "</div></li>";
-        }).join("") + "</ul>") + GITHUB);
-      } },
-      c: { nome: "Uma aba por assunto", porque: "Chaves, Google e portas em abas: a tela fica curta no celular e a aba com ⚠ mostra onde falta algo.", render: function (c) {
-        var s = c.estado, lista = itens(s), ui = WZ.cfg(s).ui || {};
-        var primeira = lista.filter(function (x) { return x.id === ui.chaves; })[0] || lista.filter(function (x) { return x.st === "falta"; })[0] || lista[0];
-        return q(c, '<div role="tablist" class="tabs tabs-border">' + lista.map(function (it) {
-          return '<input type="radio" name="wz-chaves-aba" role="tab" class="tab" data-acao="wz_aba" data-onde="chaves" data-aba="' + e(it.id) + '" aria-label="' + e(it.titulo.replace(/ \(.*\)$/, "") + (it.st === "falta" ? " ⚠" : "")) + '"' + (it === primeira ? " checked" : "") + '><div role="tabpanel" class="tab-content pt-4"><div class="flex flex-col gap-3">' + it.corpo + "</div></div>";
-        }).join("") + "</div>" + GITHUB);
-      } },
-      d: { nome: "Primeiro o que falta", porque: "O que precisa de você vem em cima; o que já está resolvido fica recolhido, para conferir se quiser.", render: function (c) {
-        var s = c.estado, lista = itens(s), falta = lista.filter(function (x) { return x.st === "falta"; }), resto = lista.filter(function (x) { return x.st !== "falta"; });
-        return q(c, (falta.length ? WZ.rotulo("Falta você") + falta.map(function (it) { return WZ.cartao(it.titulo, it.corpo); }).join("") : '<div class="alert alert-soft alert-success text-sm">✓ Nada falta aqui. Confira abaixo, se quiser.</div>') +
-          WZ.rotulo("Resolvido") + resto.map(function (it) {
-            return '<details class="collapse collapse-arrow bg-base-100 border border-base-300"><summary class="collapse-title"><span class="font-semibold">' + e(it.titulo) + '</span> <span class="text-xs text-muted">· ' + e(it.resumo) + '</span></summary><div class="collapse-content flex flex-col gap-3">' + it.corpo + "</div></details>";
-          }).join("") + GITHUB);
-      } }
-    }
-  });
-})();
-
-// ======================================================================================= 9 · A máquina
+// ======================================================================================= 8 · A máquina
 // wz-maquina (B-09, D-09, N-10, Q-11): os horários do Auto-sync (o sugerido sai do primeiro turno do passo 2) e iniciar o
 // Brain com o sistema. Confere o serviço de login de cada SO, num job. Mesmo comportamento nos três sistemas; muda só o
 // mecanismo por baixo. Windows é sempre pelo WSL2.
@@ -1250,7 +1428,7 @@
   });
 })();
 
-// ======================================================================================= 10 · Instalar como app
+// ======================================================================================= 9 · Instalar como app
 // wz-app (B-03, Q-12, N-10): oferece instalar o Brain como app do navegador (PWA, o que o Rails 8 gera, no mesmo
 // 127.0.0.1): janela própria, sem barra de endereço, ícone no Dock / menu Iniciar / lançador. Sem Electron. O ícone Brain
 // continua ligando o serviço e aplicando atualizações. O passo detecta o navegador e mostra o caminho dele; Firefox não
@@ -1271,6 +1449,19 @@
       '<div class="flex flex-col gap-2"><p class="text-xs text-muted">No navegador (hoje)</p><div class="mockup-browser border border-base-300 bg-base-200"><div class="mockup-browser-toolbar"><div class="input text-xs">127.0.0.1:8790</div></div><div class="bg-base-100 p-4 text-sm text-muted h-24">abas, barra de endereço, o Brain entre as outras</div></div></div>' +
       '<div class="flex flex-col gap-2"><p class="text-xs">Como app</p><div class="mockup-window border border-primary bg-base-200"><div class="bg-base-100 p-4 text-sm h-24"><span class="font-semibold">Brain</span> · janela própria, sem barra de endereço, ícone no Dock</div></div></div></div>';
   }
+  // As janelas de exemplo da versão A, desenhadas mais perto do real para a versão B (pedido do dono): no navegador, a
+  // barra de endereço com 127.0.0.1:8790 e as outras abas; instalado, a mesma tela numa janela própria, sem a URL.
+  function janelasLadoALado(s) {
+    var tela = '<div class="flex flex-col gap-1 p-3"><span class="text-sm font-semibold">Bom dia</span><span class="h-2 w-3/4 rounded bg-base-300"></span><span class="h-2 w-1/2 rounded bg-base-300"></span><span class="h-2 w-2/3 rounded bg-base-300"></span></div>';
+    return '<div class="grid sm:grid-cols-2 gap-4">' +
+      '<figure class="flex flex-col gap-2"><figcaption class="text-xs text-muted">No navegador (como é hoje)</figcaption>' +
+      '<div class="mockup-browser border border-base-300 bg-base-200"><div class="mockup-browser-toolbar"><div class="input text-xs">127.0.0.1:8790</div></div>' +
+      '<div class="bg-base-100 border-t border-base-300"><div class="flex gap-1 px-2 pt-1 text-2xs text-muted"><span class="rounded-t bg-base-200 px-2 py-0.5">E-mail</span><span class="rounded-t bg-base-300 px-2 py-0.5 text-base-content">Brain</span><span class="rounded-t bg-base-200 px-2 py-0.5">Agenda</span></div>' + tela + "</div></div>" +
+      '<p class="text-xs text-muted">O Brain é uma aba entre as outras, com a barra de endereço em cima.</p></figure>' +
+      '<figure class="flex flex-col gap-2"><figcaption class="text-xs font-medium">Instalado como app</figcaption>' +
+      '<div class="mockup-window border border-primary bg-base-200"><div class="bg-base-100 border-t border-base-300"><div class="flex items-center gap-2 px-3 py-1 border-b border-dashed border-base-300 text-2xs text-muted"><span class="w-3 h-3 rounded bg-base-content"></span><span class="font-semibold text-base-content">Brain</span><span class="flex-1 text-right">sem barra de endereço</span></div>' + tela + "</div></div>" +
+      '<p class="text-xs"><span class="font-semibold">A URL some:</span> o Brain abre na janela dele, com ícone no Dock' + (s.wz_maquina.so && /mac/i.test(s.wz_maquina.so) ? "" : " ou no menu Iniciar") + ", como qualquer programa.</p></figure></div>";
+  }
   function instalar(s, estilo, fixo) {
     var n = fixo || nav(s), j = s.wz_jobs.app.estado;
     if (!CAMINHO[n]) return '<div class="alert alert-soft alert-info text-sm">O ' + e(n) + " não instala apps. Tudo bem: o ícone Brain basta, ele abre o Brain numa aba.</div>";
@@ -1290,9 +1481,9 @@
         var s = c.estado;
         return q(c, janelas() + WZ.cartao("Seu navegador: " + nav(s), instalar(s, "lista")) + '<p class="text-xs text-muted">Safari: Arquivo › Adicionar ao Dock. Edge: Apps › Instalar o Brain. Firefox não instala apps: o ícone Brain basta.</p>' + NOTA);
       } },
-      b: { nome: "O caminho do seu navegador", porque: "Vai direto ao navegador que você usa, com os passos dele ao vivo; os outros ficam guardados embaixo.", render: function (c) {
+      b: { nome: "O caminho do seu navegador", porque: "Mostra antes como fica no navegador e como fica instalado (a URL some) e vai direto ao navegador que você usa, com os passos dele ao vivo; os outros ficam guardados embaixo.", render: function (c) {
         var s = c.estado;
-        return q(c, WZ.cartao("Detectamos o " + detectado(s), instalar(s, "steps", detectado(s))) +
+        return q(c, janelasLadoALado(s) + WZ.cartao("Detectamos o " + detectado(s), instalar(s, "steps", detectado(s))) +
           '<details class="collapse collapse-arrow bg-base-100 border border-base-300"><summary class="collapse-title text-sm">Usa outro navegador?</summary><div class="collapse-content flex flex-col gap-1 text-sm">' +
           NAVS.filter(function (n) { return n !== detectado(s); }).map(function (n) { return "<p><span class=\"font-medium\">" + e(n) + ":</span> " + e(CAMINHO[n] || "não instala apps; o ícone Brain basta.") + "</p>"; }).join("") + "</div></details>" + NOTA);
       } },
@@ -1312,7 +1503,7 @@
   });
 })();
 
-// ======================================================================================= 11 · Goals e projetos
+// ======================================================================================= 10 · Goals e projetos
 // wz-plan (B-13, C-03): digite seus objetivos ou solte arquivos (one-pagers, planos); os arquivos viram originais. O agente
 // propõe a árvore e você aprova pelo mesmo portão estrutural do Planejamento. Sem agente conectado, a proposta espera e
 // chega em Revisão. Pular vira a tarefa "Cadastrar seus objetivos e projetos".
@@ -1346,11 +1537,179 @@
     return WZ.job("plano", estilo || "lista") + "<div>" + WZ.botaoJob(s, "plano", { comecar: "Pedir a proposta ao " + A, denovo: "Pedir de novo", rodando: "Montando…" }) + "</div>";
   }
   function q(c, html) { return WZ.quadro(c, "plan", html); }
+  // ---- Rodada 2: as três formas do Brain 2 (brainlib/assets/onboarding.html, passo "Goals e projetos"): descrever com as
+  // suas palavras, subir um arquivo para a IA ler, ou montar à mão no editor da árvore. O rascunho da IA cai no mesmo
+  // editor; nada é criado sem "Aprovo" + "Aprovar e criar". O editor segue o do Brain 2: goal (por quê, prazo) → projeto →
+  // entregável (prazo), com "+ entregável", "+ projeto", "+ goal" e × em cada linha; linhas sem título ficam de fora.
+  // O Brain 2 não reordena; aqui também não. Os botões do editor redesenham sem pular para o topo (WZ.redesenhar).
+  function P(s) { return WZ.cfg(s).plan; }
+  function mexer(fn) {
+    var s = Proto.estado, p = P(s), foco = fn(p);
+    if (!p.origem) p.origem = "mao";
+    p.aprovo = false; Proto.salvar(); WZ.redesenhar(foco);
+  }
+  WZ.arvAdd = function (tipo, gi, pi) {
+    mexer(function (p) {
+      var a = p.arvore;
+      if (tipo === "g") { a.push(WZ.goalVazio()); return "plan.arvore." + (a.length - 1) + ".titulo"; }
+      if (tipo === "p") { a[gi].projetos.push({ titulo: "", entregaveis: [{ titulo: "", prazo: "" }] }); return "plan.arvore." + gi + ".projetos." + (a[gi].projetos.length - 1) + ".titulo"; }
+      var ds = a[gi].projetos[pi].entregaveis; ds.push({ titulo: "", prazo: "" }); return "plan.arvore." + gi + ".projetos." + pi + ".entregaveis." + (ds.length - 1) + ".titulo";
+    });
+  };
+  WZ.arvDel = function (tipo, gi, pi, di) {
+    mexer(function (p) {
+      var a = p.arvore;
+      if (tipo === "g") a.splice(gi, 1);
+      else if (tipo === "p") a[gi].projetos.splice(pi, 1);
+      else a[gi].projetos[pi].entregaveis.splice(di, 1);
+    });
+  };
+  // Trocar o jeito de começar (aba, cartão, botão). "mao" já abre um goal em branco, como o "Montar à mão" do Brain 2.
+  WZ.planAba = function (aba) {
+    var s = Proto.estado, p = P(s), c = WZ.cfg(s), foco = null;
+    c.ui = c.ui || {}; c.ui.plan = aba;
+    if (aba === "mao" && !p.arvore.length) { p.arvore.push(WZ.goalVazio()); p.origem = p.origem || "mao"; foco = "plan.arvore.0.titulo"; }
+    Proto.salvar(); WZ.redesenhar(foco);
+  };
+  function aba(s, padrao) { var ui = WZ.cfg(s).ui || {}; return ui.plan || padrao; }
+
+  Proto.acao("wz_arv_aprovar", function (s) {
+    var c = WZ.cfg(s), arv = WZ.arvoreLimpa(s);
+    if (!arv.length) return { aviso: "Adicione pelo menos um goal com título, ou pule este passo", tipo: "erro" };
+    if (!c.plan.aprovo) return { aviso: "Marque “Aprovo” para criar os goals", tipo: "erro" };
+    c.plan.criada = arv; c.plano_proposta = "aprovada";
+    (s.atividade = s.atividade || []).push({ hora: "agora", quem: "você", o_que: "Aprovou a árvore de goals", detalhe: WZ.contagem(arv) + (c.plan.origem === "ia" ? " (rascunho da IA, revisado)" : " (montada à mão)") });
+    return { aviso: "Criados: " + WZ.contagem(arv) };
+  });
+  Proto.acao("wz_arv_refazer", function (s) {
+    var c = WZ.cfg(s); c.plano_proposta = null; c.plan.criada = null; c.plan.aprovo = false;
+    return { aviso: "A árvore voltou para o editor (só no protótipo; no app, você muda em Planejamento)" };
+  });
+  Proto.acao("wz_arv_descartar", function (s) {
+    var c = WZ.cfg(s); c.plan.arvore = []; c.plan.origem = null; c.plan.resumo = null; c.plan.revisada = false; c.plan.incluir = {}; c.plan.ia = null;
+    c.plano_proposta = "descartada"; s.wz_jobs.plano = { estado: "parado", passo: 0, pct: 0, tentativas: 0 };
+    return { aviso: "Rascunho descartado. O seu texto e os arquivos continuam guardados" };
+  });
+  Proto.acao("wz_arv_revisada", function (s) { WZ.cfg(s).plan.revisada = true; return { aviso: "O rascunho está no editor: ajuste o que quiser" }; });
+  Proto.acao("wz_arv_usar_ia", function (s) {
+    var p = WZ.cfg(s).plan; if (!p.ia) return {};
+    p.arvore = p.ia; p.ia = null; p.origem = "ia"; p.aprovo = false; p.revisada = false;
+    return { aviso: "A árvore agora é a proposta da IA" };
+  });
+  Proto.acao("wz_arv_ignorar_ia", function (s) { WZ.cfg(s).plan.ia = null; return { aviso: "Proposta ignorada: a sua árvore ficou como estava" }; });
+  // Item por item: o que você desmarca (goal ou projeto) não entra na árvore.
+  Proto.acao("wz_arv_levar", function (s) {
+    var p = WZ.cfg(s).plan, inc = p.incluir || {}, fora = 0;
+    p.arvore = p.arvore.map(function (g, gi) {
+      if (inc["g" + gi] === false) { fora++; return null; }
+      g.projetos = g.projetos.filter(function (x, pi) { if (inc["g" + gi + "p" + pi] === false) { fora++; return false; } return true; });
+      return g;
+    }).filter(Boolean);
+    p.revisada = true; p.incluir = {}; p.aprovo = false;
+    if (!p.arvore.length) p.origem = null;
+    return { aviso: fora ? fora + (fora === 1 ? " item ficou" : " itens ficaram") + " de fora; o resto está no editor" : "Tudo levado para o editor" };
+  });
+  Proto.acao("wz_plan_fingir_agente", function (s) {
+    var c = WZ.cfg(s); c.agente.id = c.agente.id || "claude-code";
+    s.wz_jobs.conectar = { estado: "ok", passo: 5, pct: 0, tentativas: 0 };
+    return { aviso: "Agente marcado como conectado (só no protótipo)" };
+  });
+
+  function hier() {
+    return '<div class="flex flex-wrap items-center gap-2 text-xs"><span class="badge badge-outline text-primary">Goal · objetivo grande</span><span class="text-muted">→</span><span class="badge badge-outline text-secondary">Projeto · como chegar lá</span><span class="text-muted">→</span><span class="badge badge-outline">Entregável · o que sai pronto</span></div>';
+  }
+  function rot(t, cls) { return '<span class="w-20 shrink-0 text-2xs font-bold uppercase tracking-wider ' + cls + '">' + e(t) + "</span>"; }
+  function inp(nome, valor, ph, rotulo) { return '<input class="input input-sm flex-1 min-w-0" name="' + e(nome) + '" value="' + e(valor || "") + '" placeholder="' + e(ph) + '" aria-label="' + e(rotulo) + '" oninput="WZ.campo(this)">'; }
+  function dia(nome, valor, rotulo) { return '<input class="input input-sm flex-1 min-w-0 ml-22 sm:ml-0 sm:flex-none sm:w-40" type="date" name="' + e(nome) + '" value="' + e(valor || "") + '" aria-label="' + e(rotulo) + '" title="' + e(rotulo) + '" oninput="WZ.campo(this)">'; }
+  function tirar(rotulo, tipo, gi, pi, di) { return '<button type="button" class="btn btn-ghost btn-xs btn-square" onclick="WZ.arvDel(\'' + tipo + "'," + gi + "," + pi + "," + di + ')" aria-label="Remover ' + e(rotulo) + '" title="Remover">×</button>'; }
+  function mais(t, chamada, extra) { return '<div' + (extra ? ' class="' + extra + '"' : "") + '><button type="button" class="btn btn-link btn-xs px-0 no-underline" onclick="' + chamada + '">+ ' + e(t) + "</button></div>"; }
+  function ia(item, marcas) { return marcas && item.ia ? '<span class="badge badge-soft badge-primary badge-xs" title="veio do rascunho da IA">✦ IA</span>' : ""; }
+  // O editor da árvore, fiel ao do Brain 2.
+  function editor(s, opts) {
+    opts = opts || {};
+    var a = P(s).arvore, b = "plan.arvore.";
+    if (!a.length) return '<div class="rounded-box border border-dashed border-base-300 p-6 flex flex-col items-center gap-2 text-center"><p class="text-sm text-muted">Nenhum goal ainda. Comece pelo que mais importa neste ano.</p>' +
+      '<button type="button" class="btn btn-sm btn-soft" onclick="WZ.arvAdd(\'g\')">+ goal</button></div>';
+    // Uma linha: rótulo, campo e × ficam juntos; a data desce para a linha de baixo no celular.
+    function lin(h, data, extra) { return '<div class="flex flex-wrap items-center gap-2' + (extra ? " " + extra : "") + '"><div class="flex items-center gap-2 flex-1 basis-full sm:basis-0 min-w-0">' + h + "</div>" + (data || "") + "</div>"; }
+    return '<div class="flex flex-col gap-3">' + a.map(function (g, gi) {
+      return '<div class="rounded-box border border-base-300 bg-base-100 p-3 flex flex-col gap-2">' +
+        lin(rot("Goal", "text-primary") + inp(b + gi + ".titulo", g.titulo, "Ex.: Abrir o segundo ponto", "Título do goal") + ia(g, opts.marcas) + tirar("o goal", "g", gi, -1, -1)) +
+        lin(rot("Por quê", "text-muted") + inp(b + gi + ".porque", g.porque, "o que isto destrava (opcional)", "Por quê"), dia(b + gi + ".prazo", g.prazo, "Prazo do goal")) +
+        g.projetos.map(function (p, pi) {
+          var bp = b + gi + ".projetos." + pi;
+          return '<div class="ml-1 sm:ml-5 pl-3 border-l-2 border-secondary/40 flex flex-col gap-2 mt-1">' +
+            lin(rot("Projeto", "text-secondary") + inp(bp + ".titulo", p.titulo, "Ex.: Reforma da galeria", "Título do projeto") + ia(p, opts.marcas) + tirar("o projeto", "p", gi, pi, -1)) +
+            p.entregaveis.map(function (d, di) {
+              var bd = bp + ".entregaveis." + di;
+              return lin(rot("Entregável", "text-muted") + inp(bd + ".titulo", d.titulo, "Ex.: Licença de funcionamento", "Título do entregável") + tirar("o entregável", "d", gi, pi, di), dia(bd + ".prazo", d.prazo, "Prazo do entregável"), "sm:ml-5");
+            }).join("") + mais("entregável", "WZ.arvAdd('d'," + gi + "," + pi + ")", "sm:ml-5") + "</div>";
+        }).join("") + mais("projeto", "WZ.arvAdd('p'," + gi + ")", "ml-2 sm:ml-5") + "</div>";
+    }).join("") + '<div><button type="button" class="btn btn-sm btn-soft" onclick="WZ.arvAdd(\'g\')">+ goal</button></div></div>';
+  }
+  // Aparece assim que há uma linha no editor (digitar não redesenha a tela; a contagem vale para o que já tinha título).
+  function aprovar(s) {
+    if (!P(s).arvore.length) return "";
+    return '<div class="flex flex-col gap-3 rounded-box bg-base-200 p-3"><label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" class="checkbox checkbox-sm mt-0.5" name="plan.aprovo" onchange="WZ.marcar(this)"' + (P(s).aprovo ? " checked" : "") + "> Aprovo: pode criar estes goals, projetos e entregáveis no meu Brain.</label>" +
+      '<div class="flex flex-wrap items-center gap-2"><button class="btn btn-sm btn-primary" data-acao="wz_arv_aprovar">Aprovar e criar</button><span class="text-xs text-muted">linhas sem título ficam de fora</span></div></div>';
+  }
+  function quando(isoData) { var p = String(isoData || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] : ""; }
+  // O resultado aprovado, no desenho da versão D ("A árvore em primeiro plano").
+  function resultado(s) {
+    var arv = P(s).criada || [], n = 0;
+    return '<div class="alert alert-soft alert-success text-sm">✓ Criados: ' + e(WZ.contagem(arv)) + ". Dá para mudar em Planejamento.</div>" +
+      '<ul class="flex flex-col gap-2 font-mono text-sm">' + arv.map(function (g, gi) {
+        return "<li>" + B.chip("GOAL-" + (gi + 1)) + " " + e(g.titulo) + (g.prazo ? ' <span class="text-xs text-muted">até ' + e(quando(g.prazo)) + "</span>" : "") + '<ul class="ml-6 mt-1 flex flex-col gap-1">' + g.projetos.map(function (p) {
+          n++; var id = "PROJ-" + n;
+          return '<li><span class="badge badge-sm badge-ghost font-mono">' + e(id) + "</span> " + e(p.titulo) + '<ul class="ml-6 flex flex-col">' + p.entregaveis.map(function (d, di) {
+            return '<li class="text-muted">' + e(id + "." + (di + 1)) + " " + e(d.titulo) + (d.prazo ? " · " + e(quando(d.prazo)) : "") + "</li>";
+          }).join("") + "</ul></li>";
+        }).join("") + "</ul></li>";
+      }).join("") + "</ul>" +
+      '<div class="flex flex-wrap gap-2"><a class="btn btn-sm btn-ghost" data-ir="#/planejamento">Ver em Planejamento</a><button class="btn btn-sm btn-ghost" data-acao="wz_arv_refazer">Voltar ao editor (protótipo)</button></div>';
+  }
+  function feito(s) { return WZ.cfg(s).plano_proposta === "aprovada" && P(s).criada; }
+  function botaoIA(s, rotulo) {
+    if (!WZ.conectado(s)) return '<div class="alert alert-soft alert-info text-sm flex flex-col items-start gap-2"><p>A proposta com IA precisa do seu agente conectado (passo Seu agente). Sem ele, o que você mandou fica guardado e a proposta chega em Revisão; ou monte à mão.</p>' +
+      '<div class="flex flex-wrap gap-2"><a class="btn btn-xs btn-soft" data-ir="#/wz-agente">Conectar o agente</a><button class="btn btn-xs btn-ghost" data-acao="wz_plan_fingir_agente">Fingir que já está conectado (protótipo)</button></div></div>';
+    var j = s.wz_jobs.plano.estado;
+    return (j === "rodando" || j === "erro" ? WZ.job("plano", "compacto") : "") + '<div class="flex flex-wrap items-center gap-2">' +
+      (j === "rodando" ? '<button class="btn btn-sm btn-soft" disabled><span class="loading loading-spinner loading-xs"></span>Lendo…</button>' : '<button class="btn btn-sm btn-primary" data-acao="wz_job" data-nome="plano">✦ ' + e(rotulo) + "</button>") +
+      '<span class="text-xs text-muted">leva de 1 a 3 minutos; o rascunho cai no editor para você revisar</span></div>';
+  }
+  function descrever(s, linhas) {
+    return WZ.campoTexto(s, "plan.texto", "Explique com as suas palavras", { area: true, linhas: linhas || 5, placeholder: "Ex.: Neste ano quero abrir o segundo ponto até março. Para isso preciso fechar a reforma da galeria e o cardápio novo. Também quero o primeiro ponto rodando sem sustos…" }) + botaoIA(s, "Gerar a proposta com IA");
+  }
+  function subir(s) { return WZ.arquivos(s, "plan", "Arraste o plano aqui ou clique para escolher (planejamento, OKRs, apresentação: PDF, Word, PowerPoint ou texto)", "plano-segundo-ponto.pdf") + botaoIA(s, "Ler o arquivo com IA"); }
+  function banner(s) {
+    var p = P(s), out = "";
+    if (p.origem === "ia" && p.resumo) out += '<div class="alert alert-soft alert-info text-sm">✦ ' + e(p.resumo) + " Revise e ajuste antes de aprovar.</div>";
+    if (p.ia) out += '<div class="alert alert-soft alert-info text-sm flex flex-wrap items-center gap-2"><span class="flex-1 min-w-48">✦ A proposta da IA chegou. A sua árvore montada à mão continua aqui.</span><button class="btn btn-xs btn-soft" data-acao="wz_arv_usar_ia">Trocar pela proposta</button><button class="btn btn-xs btn-ghost" data-acao="wz_arv_ignorar_ia">Ignorar</button></div>';
+    return out;
+  }
+  // Pré-visualização só de leitura do rascunho da IA (para revisar antes de editar).
+  function previa(s, caixas) {
+    var inc = P(s).incluir || {};
+    return '<ul class="flex flex-col gap-2 text-sm">' + P(s).arvore.map(function (g, gi) {
+      var cx = caixas ? '<input type="checkbox" class="checkbox checkbox-sm" name="plan.incluir.g' + gi + '" onchange="WZ.marcar(this)" aria-label="Incluir o goal"' + (inc["g" + gi] === false ? "" : " checked") + ">" : '<span class="text-success font-mono">+</span>';
+      return '<li class="flex flex-col gap-1"><label class="flex items-start gap-2 ' + (caixas ? "cursor-pointer" : "") + '">' + cx + '<span><span class="text-2xs font-bold uppercase tracking-wider text-primary">Goal</span> <span class="font-medium">' + e(g.titulo) + "</span>" + (g.prazo ? ' <span class="text-xs text-muted">até ' + e(quando(g.prazo)) + "</span>" : "") + (g.porque ? '<span class="block text-xs text-muted">por quê: ' + e(g.porque) + "</span>" : "") + "</span></label>" +
+        '<ul class="ml-6 pl-3 border-l-2 border-secondary/40 flex flex-col gap-1">' + g.projetos.map(function (p, pi) {
+          var cp = caixas ? '<input type="checkbox" class="checkbox checkbox-xs mr-1 align-middle" name="plan.incluir.g' + gi + "p" + pi + '" onchange="WZ.marcar(this)" aria-label="Incluir o projeto"' + (inc["g" + gi + "p" + pi] === false ? "" : " checked") + ">" : "";
+          return '<li>' + cp + '<span class="text-2xs font-bold uppercase tracking-wider text-secondary">Projeto</span> ' + e(p.titulo) + '<span class="block text-xs text-muted">' + e(p.entregaveis.map(function (d) { return d.titulo + (d.prazo ? " (" + quando(d.prazo) + ")" : ""); }).join(" · ")) + "</span></li>";
+        }).join("") + "</ul></li>";
+    }).join("") + "</ul>";
+  }
+  function revisandoIA(s) { var p = P(s); return p.origem === "ia" && !p.revisada && WZ.temArvore(s); }
+  function arvoreCartao(s, corpo) { return WZ.cartao("Sua árvore", corpo); }
 
   Proto.tela("wz-plan", {
     titulo: "Configuração · Goals e projetos",
-    recomendada: "b",
-    rodada_atual: ["a", "b", "c", "d"],
+    // Rodada 2 (o dono, 2026-12-15): "Observe como o Brain 2 faz: pode descrever, subir um arquivo com AI ou fazer à mão.
+    // Quero trazer exatamente esse formato." f–j oferecem as três formas, com o editor à mão do Brain 2; a–d são da rodada 1
+    // (a D, "A árvore em primeiro plano", foi a escolhida e o desenho dela é o resultado aprovado de todas).
+    recomendada: "f",
+    rodada: 2,
+    rodada_atual: ["f", "g", "h", "i", "j"],
     alternativas: {
       a: { nome: "Texto, arquivos e proposta empilhados", porque: "Escreve, solta os planos e vê a proposta logo abaixo, na ordem em que as coisas acontecem.", render: function (c) {
         var s = c.estado;
@@ -1374,12 +1733,75 @@
         var temAlgo = (WZ.cfg(s).plan.texto || "").trim() || WZ.cfg(s).plan.arquivos.length;
         return q(c, '<details class="collapse collapse-arrow bg-base-100 border border-base-300"' + (temAlgo ? "" : " open") + '><summary class="collapse-title font-semibold">O que você diz ' + (temAlgo ? '<span class="badge badge-ghost badge-sm">preenchido</span>' : "") + '</summary><div class="collapse-content flex flex-col gap-3">' + texto(s) + arq(s) + "</div></details>" +
           WZ.cartao("Sua árvore", pp === "pronta" || pp === "aprovada" ? proposta(s) : '<div class="rounded-box border border-dashed border-base-300 p-6 text-center text-sm text-muted">A árvore aparece aqui: objetivos, e os projetos de cada um.</div>' + proposta(s, "compacto")));
+      } },
+      f: { nome: "Três abas, como no Brain 2", porque: "As três formas do Brain 2 em abas (Descrever, Subir um arquivo, Fazer à mão). O rascunho da IA cai no mesmo editor do “à mão”, com o resumo em cima, para você ajustar e aprovar; aprovado, vira a árvore da versão D.", render: function (c) {
+        var s = c.estado; if (feito(s)) return q(c, arvoreCartao(s, resultado(s)));
+        var a = aba(s, WZ.temArvore(s) ? "mao" : "desc"), abas = [["desc", "Descrever"], ["arq", "Subir um arquivo"], ["mao", "Fazer à mão"]];
+        var corpo = a === "desc" ? descrever(s, 6) : a === "arq" ? subir(s) : banner(s) + editor(s) + aprovar(s);
+        return q(c, hier() + '<div role="tablist" class="tabs tabs-box w-full sm:w-max">' + abas.map(function (x) {
+          return '<button type="button" role="tab" class="tab flex-1 sm:flex-none' + (x[0] === a ? " tab-active" : "") + '" aria-selected="' + (x[0] === a) + '" onclick="WZ.planAba(\'' + x[0] + '\')">' + e(x[1]) + (x[0] === "mao" && WZ.temArvore(s) ? " ·" : "") + "</button>";
+        }).join("") + "</div>" + WZ.cartao(null, corpo));
+      } },
+      g: { nome: "Três cartões e a IA mostra antes", porque: "Três cartões grandes para escolher como começar. Quando a IA termina, você vê o rascunho inteiro, só para ler, e decide: aceitar e ajustar à mão, pedir de novo ou descartar.", render: function (c) {
+        var s = c.estado; if (feito(s)) return q(c, arvoreCartao(s, resultado(s)));
+        var a = aba(s, WZ.temArvore(s) ? "mao" : null);
+        var CART = [["desc", "Descrever", "Conte com as suas palavras o que quer alcançar; a IA monta a árvore."], ["arq", "Subir um arquivo", "Um plano, OKRs ou apresentação; a IA lê e monta a árvore."], ["mao", "Fazer à mão", "Você monta goal, projeto e entregável, linha por linha."]];
+        var cartoes = '<div class="grid sm:grid-cols-3 gap-3">' + CART.map(function (k) {
+          var on = a === k[0];
+          return '<button type="button" class="flex flex-col items-start gap-1 rounded-box border-2 bg-base-100 p-4 text-left cursor-pointer hover:bg-base-200 ' + (on ? "border-primary" : "border-base-300") + '" aria-pressed="' + on + '" onclick="WZ.planAba(\'' + k[0] + '\')"><span class="font-semibold">' + e(k[1]) + (on ? " ✓" : "") + '</span><span class="text-sm text-muted">' + e(k[2]) + "</span></button>";
+        }).join("") + "</div>";
+        var corpo;
+        if (revisandoIA(s)) corpo = WZ.cartao("O rascunho da IA", '<p class="text-sm">' + e(P(s).resumo || "") + "</p>" + previa(s, false) +
+          '<div class="flex flex-wrap gap-2"><button class="btn btn-sm btn-primary" data-acao="wz_arv_revisada">Aceitar e ajustar à mão</button><button class="btn btn-sm btn-soft" data-acao="wz_job" data-nome="plano">Pedir de novo</button><button class="btn btn-sm btn-ghost" data-acao="wz_arv_descartar">Descartar</button></div>');
+        else if (a === "desc") corpo = WZ.cartao("Descrever", descrever(s, 6));
+        else if (a === "arq") corpo = WZ.cartao("Subir um arquivo", subir(s));
+        else if (a === "mao") corpo = WZ.cartao("Fazer à mão", hier() + banner(s) + editor(s) + aprovar(s));
+        else corpo = '<p class="text-sm text-muted">Escolha um jeito de começar. Dá para trocar depois: o que você escreveu fica guardado.</p>';
+        return q(c, cartoes + corpo);
+      } },
+      h: { nome: "Passo a passo: começar, revisar, aprovar", porque: "Uma trilha de três etapas mostra onde você está. Na revisão, cada linha que veio da IA leva a marca ✦ IA, para você saber o que conferir; o que você digita por cima vira seu.", render: function (c) {
+        var s = c.estado; if (feito(s)) return q(c, '<ul class="steps w-full"><li class="step step-primary">Começar</li><li class="step step-primary">Revisar</li><li class="step step-primary">Aprovar</li></ul>' + arvoreCartao(s, resultado(s)));
+        var tem = WZ.temArvore(s), a = aba(s, tem ? "mao" : "desc");
+        var trilha = '<ul class="steps w-full"><li class="step step-primary">Começar</li><li class="step' + (tem ? " step-primary" : "") + '">Revisar</li><li class="step">Aprovar</li></ul>';
+        var escolha = '<div class="join w-full sm:w-auto">' + [["desc", "Descrever"], ["arq", "Subir um arquivo"], ["mao", "Fazer à mão"]].map(function (x) {
+          return '<button type="button" class="btn btn-sm join-item flex-1 sm:flex-none' + (a === x[0] ? " btn-active" : "") + '" aria-pressed="' + (a === x[0]) + '" onclick="WZ.planAba(\'' + x[0] + '\')">' + e(x[1]) + "</button>";
+        }).join("") + "</div>";
+        var comecar = escolha + (a === "desc" ? descrever(s, 5) : a === "arq" ? subir(s) : '<p class="text-sm text-muted">O editor está logo abaixo, em Revisar.</p>');
+        var etapa1 = '<details class="collapse collapse-arrow bg-base-100 border border-base-300"' + (tem ? "" : " open") + '><summary class="collapse-title font-semibold">1 · Começar <span class="text-xs text-muted font-normal">descrever, subir um arquivo ou à mão</span></summary><div class="collapse-content flex flex-col gap-3">' + comecar + "</div></details>";
+        var etapa2 = tem || a === "mao" ? WZ.cartao("2 · Revisar a árvore", hier() + banner(s) + editor(s, { marcas: true })) : "";
+        var etapa3 = P(s).arvore.length ? WZ.cartao("3 · Aprovar", aprovar(s)) : "";
+        return q(c, trilha + etapa1 + etapa2 + etapa3);
+      } },
+      i: { nome: "O que você dá e a árvore lado a lado", porque: "À esquerda, o que você deu (o texto ou o arquivo) e o resumo do que a IA entendeu; à direita, a árvore editável. Revisar é comparar os dois lados antes de aprovar.", render: function (c) {
+        var s = c.estado; if (feito(s)) return q(c, arvoreCartao(s, resultado(s)));
+        var a = aba(s, "desc"), p = P(s);
+        var escolha = '<div class="join w-full">' + [["desc", "Descrever"], ["arq", "Subir um arquivo"], ["mao", "Fazer à mão"]].map(function (x) {
+          return '<button type="button" class="btn btn-sm join-item flex-1' + (a === x[0] ? " btn-active" : "") + '" aria-pressed="' + (a === x[0]) + '" onclick="WZ.planAba(\'' + x[0] + '\')">' + e(x[1]) + "</button>";
+        }).join("") + "</div>";
+        var leu = p.origem === "ia" ? '<div class="rounded-box bg-base-200 p-3 text-sm flex flex-col gap-1">' + WZ.rotulo("O que a IA leu") + "<p>" + e(((p.texto || "").trim() ? "o seu texto (" + p.texto.trim().split(/\s+/).length + " palavras)" : "") + ((p.texto || "").trim() && p.arquivos.length ? " e " : "") + p.arquivos.map(function (x) { return x.nome; }).join(", ")) + '</p><p class="text-muted">' + e(p.resumo || "") + "</p></div>" : "";
+        var esquerda = WZ.cartao("O que você dá", escolha + (a === "desc" ? descrever(s, 8) : a === "arq" ? subir(s) : '<p class="text-sm text-muted">Monte direto na árvore: goal, projeto e entregável, linha por linha.</p>') + leu);
+        var direita = WZ.cartao("A árvore", hier() + (p.ia ? banner(s) : "") + editor(s) + aprovar(s));
+        return q(c, '<div class="grid lg:grid-cols-2 gap-4 items-start">' + esquerda + direita + "</div>");
+      } },
+      j: { nome: "A árvore primeiro, a IA item por item", porque: "Como a versão D que você escolheu: a árvore ocupa a tela e as três formas viram atalhos em cima. O rascunho da IA chega com uma caixa em cada goal e projeto: você desmarca o que não quer e leva o resto para o editor.", render: function (c) {
+        var s = c.estado; if (feito(s)) return q(c, arvoreCartao(s, resultado(s)));
+        var a = aba(s, null);
+        var atalhos = '<div class="flex flex-wrap gap-2">' + [["desc", "Descrever para a IA"], ["arq", "Subir um arquivo"], ["mao", "Montar à mão"]].map(function (x) {
+          return '<button type="button" class="btn btn-sm' + (a === x[0] ? " btn-active" : " btn-soft") + '" aria-pressed="' + (a === x[0]) + '" onclick="WZ.planAba(\'' + x[0] + '\')">' + e(x[1]) + "</button>";
+        }).join("") + "</div>";
+        var painel = a === "desc" ? WZ.cartao(null, descrever(s, 4)) : a === "arq" ? WZ.cartao(null, subir(s)) : "";
+        var corpo = revisandoIA(s)
+          ? '<p class="text-sm">' + e(P(s).resumo || "") + ' Desmarque o que não quer.</p>' + previa(s, true) + '<div class="flex flex-wrap gap-2"><button class="btn btn-sm btn-primary" data-acao="wz_arv_levar">Levar para a árvore</button><button class="btn btn-sm btn-ghost" data-acao="wz_arv_descartar">Descartar o rascunho</button></div>'
+          : WZ.temArvore(s) || a === "mao" ? hier() + banner(s) + editor(s) + aprovar(s)
+          : '<div class="rounded-box border border-dashed border-base-300 p-6 text-center text-sm text-muted">A árvore aparece aqui: goals, os projetos de cada um e o que sai pronto. Use um dos atalhos acima.</div>';
+        return q(c, atalhos + painel + arvoreCartao(s, corpo));
       } }
+
     }
   });
 })();
 
-// ======================================================================================= 12 · Pronto
+// ======================================================================================= 11 · Pronto
 // wz-pronto (B-13, U6, U9): lista exatamente o que ficou ligado e o que não; os passos pulados viraram tarefas visíveis;
 // os jobs que ainda rodam aparecem como estão. As três primeiras coisas a fazer. "Abrir o Brain" leva ao Início.
 (function () {
@@ -1389,33 +1811,39 @@
   function estadoJob(s, nome, ok) { var j = s.wz_jobs[nome].estado; return j === "ok" ? ok : j === "rodando" ? "em andamento" : j === "erro" ? "com erro" : j === "espera" ? "esperando você" : "não começou"; }
   function resumo(s) {
     var c = WZ.cfg(s), a = WZ.agente(s), p = c.perfil, fontes = WZ.fontesDisponiveis(s).filter(function (f) { return c.fontes[f.id]; });
-    var portas = Object.keys(c.portas).filter(function (k) { return c.portas[k] && (k === "backup" || WZ.ext(s, k)); }).map(function (k) { return { focus: "Foco", opportunity_drive: "Pastas de oportunidade", backup: "Backup" }[k]; });
     var linhas = [
       ["voce", "Você e sua rotina", (p.nome || "sem nome") + (p.papel ? " · " + p.papel : "") + " · " + c.turnos.length + " turno" + (c.turnos.length === 1 ? "" : "s")],
       ["sobre", "Sobre você", WZ.pendencia(s, "sobre") ? "pulado" : c.perfil_proposta === "aplicada" ? "perfil aplicado" : WZ.temSobre(s) ? "guardado; o agente propõe o perfil" : "vazio"],
       ["agente", "Seu agente", WZ.pendencia(s, "agente") ? "pulado" : a ? a.nome + " · " + estadoJob(s, "conectar", "conectado") : "nenhum"],
       ["extensoes", "O que você quer usar", ligadas(s).length + " extensões"],
       ["conectores", "Conectores e fontes", fontes.length ? fontes.map(function (f) { return f.nome; }).join(", ") : "nenhuma fonte"]];
-    if (WZ.ext(s, "hindsight")) linhas.push(["memoria", "Memória", WZ.pendencia(s, "memoria") ? "pulado" : c.memoria.modo === "nenhum" ? "nenhum" : (c.memoria.modo === "embed" ? "Embed" : "Completo") + " · " + estadoJob(s, "memoria", "pronta")]);
-    linhas.push(["chaves", "Chaves e portas", (WZ.ext(s, "google") ? "Google " + estadoJob(s, "google", "conferido") + " · " : "") + "portas: " + (portas.join(", ") || "nenhuma")]);
+    var nv = WZ.nuvens(s);
+    if (WZ.ext(s, "hindsight")) linhas.push(["memoria", "Memória", WZ.pendencia(s, "memoria") ? "pulado" : c.memoria.modo === "nenhum" ? "nenhum" : (c.memoria.modo === "embed" ? "Embed" : "Completo") + " · " + estadoJob(s, "memoria", "pronta") +
+      " · " + (nv.length ? nv.map(function (x) { return WZ.prov(s, x[0])[0] + (WZ.chave(s, x[0]) ? " com chave" : " sem chave"); }).join(", ") : "nada sai da máquina")]);
     linhas.push(["maquina", "A máquina", "Auto-sync " + (c.maquina.sync.join(", ") || "sem horário") + " · " + (c.maquina.iniciar ? "liga com o sistema" : "só pelo ícone")]);
     linhas.push(["app", "Instalar como app", s.wz_jobs.app.estado === "ok" ? "instalado" : c.app.escolha === "agora-nao" ? "agora não" : estadoJob(s, "app", "instalado")]);
-    linhas.push(["plan", "Goals e projetos", WZ.pendencia(s, "plan") ? "pulado" : c.plano_proposta === "aprovada" ? "árvore aprovada" : c.plano_proposta === "pronta" ? "proposta esperando você" : (c.plan.texto || "").trim() || c.plan.arquivos.length ? "guardado; a proposta chega em Revisão" : "vazio"]);
+    linhas.push(["plan", "Goals e projetos", WZ.pendencia(s, "plan") ? "pulado" : c.plano_proposta === "aprovada" ? (c.plan.criada ? WZ.contagem(c.plan.criada) + " criados" : "árvore aprovada") : WZ.temArvore(s) ? "árvore montada, falta aprovar" : c.plano_proposta === "pronta" ? "proposta esperando você" : (c.plan.texto || "").trim() || c.plan.arquivos.length ? "guardado; a proposta chega em Revisão" : "vazio"]);
     return linhas;
   }
   function pendencias(s) {
     var c = WZ.cfg(s), out = s.wz_pendencias.map(function (p) { return { t: p.titulo + " (tarefa criada)", chip: p.tarefa, ir: "#/" + WZ.PASSOS.filter(function (x) { return x.id === p.passo; })[0].tela }; });
     if (c.agente.id && s.wz_jobs.conectar.estado !== "ok" && !WZ.pendencia(s, "agente")) out.push({ t: "Terminar de conectar o " + WZ.nomeAgente(s), ir: "#/wz-agente" });
     if (WZ.ext(s, "hindsight") && c.memoria.modo !== "nenhum" && s.wz_jobs.memoria.estado === "rodando") out.push({ t: "Memória instalando: segue sozinha", ir: "#/wz-memoria" });
-    if (WZ.ext(s, "focus") && !c.portas.focus) out.push({ t: "Ligar a porta Foco", ir: "#/wz-chaves" });
-    if (WZ.ext(s, "opportunity_drive") && !c.portas.opportunity_drive) out.push({ t: "Ligar a porta Pastas de oportunidade", ir: "#/wz-chaves" });
-    if (c.plano_proposta === "pronta") out.push({ t: "Aprovar a árvore de objetivos", ir: "#/wz-plan" });
+    if (c.plano_proposta !== "aprovada" && (c.plano_proposta === "pronta" || WZ.temArvore(s)) && !WZ.pendencia(s, "plan")) out.push({ t: "Aprovar a árvore de goals", ir: "#/wz-plan" });
     return out;
   }
   var PRIMEIROS = [["Solte uma reunião em Documentos", "o agente lê e propõe tarefas e decisões", "#/documentos"], ["Veja a Revisão", "o que o agente propôs espera você lá", "#/revisao"], ["Segure Shift", "os atalhos de cada botão aparecem", "#/inicio"]];
+  // O que era do antigo passo "Chaves e portas" fica onde o Brain configurado guarda (Conexões e Portas, que começam
+  // desligadas): não é pendência, é uma linha neutra "para depois".
+  function paraDepois(s) {
+    var l = [];
+    if (WZ.ext(s, "google")) l.push('<a class="link link-hover" data-ir="#/cfg-conexoes">o conector Google do ' + e(WZ.nomeAgente(s)) + "</a> (Conexões)");
+    if (WZ.ext(s, "focus") || WZ.ext(s, "opportunity_drive")) l.push('<a class="link link-hover" data-ir="#/cfg-portas">as portas ' + e([WZ.ext(s, "focus") ? "Foco" : "", WZ.ext(s, "opportunity_drive") ? "Pastas de oportunidade" : ""].filter(Boolean).join(" e ")) + "</a> (começam desligadas)");
+    return l.length ? '<p class="text-xs text-muted">Para depois, em Configurações: ' + l.join(" · ") + ".</p>" : "";
+  }
   function listaPend(s) {
     var p = pendencias(s);
-    return p.length ? '<ul class="flex flex-col gap-1">' + p.map(function (x) { return '<li class="flex flex-wrap items-center gap-2 text-sm"><span class="text-warning">⚠</span>' + (x.chip ? B.chip(x.chip) : "") + '<a class="link link-hover" data-ir="' + e(x.ir) + '">' + e(x.t) + "</a></li>"; }).join("") + "</ul>" : '<p class="text-sm text-success">✓ Nada pendente.</p>';
+    return paraDepois(s) + (p.length ? '<ul class="flex flex-col gap-1">' + p.map(function (x) { return '<li class="flex flex-wrap items-center gap-2 text-sm"><span class="text-warning">⚠</span>' + (x.chip ? B.chip(x.chip) : "") + '<a class="link link-hover" data-ir="' + e(x.ir) + '">' + e(x.t) + "</a></li>"; }).join("") + "</ul>" : '<p class="text-sm text-success">✓ Nada pendente.</p>');
   }
   function listaExt(lista, on) {
     return lista.length ? '<ul class="flex flex-col gap-1">' + lista.map(function (x) { return '<li class="text-sm flex gap-2"><span class="' + (on ? "text-success" : "text-muted") + '">' + (on ? "✓" : "·") + '</span><span class="' + (on ? "" : "text-muted") + '">' + e(x.t) + "</span></li>"; }).join("") + "</ul>" : '<p class="text-sm text-muted">Nenhuma.</p>';
@@ -1464,7 +1892,8 @@
 // ======================================================================================= Falha na instalação
 // inst-falha (B-06, N-10): toda falha nomeia o passo e a mensagem, diz a causa em palavras simples, tem "Tentar de novo"
 // que retoma do passo que falhou e nunca pede para ler log. "Copiar diagnóstico" gera um texto sem caminhos pessoais
-// (troca por ~) e sem segredos. "Enviar o relatório" abre Sugestões com o diagnóstico. Nada do que já foi feito se perde.
+// (troca por ~) e sem segredos (o Brain não tem tela de sugestões, P-07: quem quiser, cola o diagnóstico onde precisar).
+// Nada do que já foi feito se perde.
 (function () {
   var e = Proto.esc;
   var CAUSAS = [
@@ -1487,7 +1916,6 @@
     if (j(s).estado === "rodando") return '<p class="text-sm text-muted flex items-center gap-2"><span class="loading loading-spinner loading-xs"></span>Retomando…</p>';
     return '<div class="flex flex-wrap gap-2"><button class="btn btn-sm ' + (primario ? "btn-primary" : "btn-soft") + '" data-acao="wz_job" data-nome="falha">Tentar de novo</button>' +
       '<button class="btn btn-sm btn-ghost" data-acao="wz_copiar" data-oque="diagnostico">Copiar diagnóstico</button>' +
-      '<a class="btn btn-sm btn-ghost" data-ir="#/cfg-sugestoes">Enviar o relatório</a>' +
       '<button class="btn btn-sm btn-ghost" data-acao="wz_pular" data-passo="memoria">Pular memória (vira tarefa)</button></div>';
   }
   function resolvido(s) {
@@ -1518,7 +1946,7 @@
         return q(c, '<div role="alert" class="alert alert-error flex flex-wrap items-center gap-3"><span class="flex-1 min-w-48"><span class="font-semibold">' + e(f.titulo) + ".</span> " + e(f.causa) + "</span>" +
           (j(s).estado === "rodando" ? '<span class="loading loading-spinner loading-sm"></span>' : '<button class="btn btn-sm btn-primary" data-acao="wz_job" data-nome="falha">Tentar de novo</button>') + "</div>" +
           WZ.cartao("Passos", WZ.job("falha", "steps", true) + '<p class="text-sm">' + e(f.conserto) + '</p><p class="text-xs text-muted">' + e(NADA) + "</p>") +
-          '<div class="flex flex-wrap gap-2"><button class="btn btn-sm btn-ghost" data-acao="wz_copiar" data-oque="diagnostico">Copiar diagnóstico</button><a class="btn btn-sm btn-ghost" data-ir="#/cfg-sugestoes">Enviar o relatório</a><button class="btn btn-sm btn-ghost" data-acao="wz_pular" data-passo="memoria">Pular memória (vira tarefa)</button></div>' + diagnostico(s));
+          '<div class="flex flex-wrap gap-2"><button class="btn btn-sm btn-ghost" data-acao="wz_copiar" data-oque="diagnostico">Copiar diagnóstico</button><button class="btn btn-sm btn-ghost" data-acao="wz_pular" data-passo="memoria">Pular memória (vira tarefa)</button></div>' + diagnostico(s));
       } },
       c: { nome: "Três perguntas em palavras simples", porque: "Responde o que aconteceu, o que fazemos agora e o que não se perdeu, antes de qualquer detalhe técnico.", render: function (c) {
         var s = c.estado, f = falhaInfo(s);

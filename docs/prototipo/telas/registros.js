@@ -503,6 +503,26 @@
     return null;
   }
   function semResultado() { return card('<p class="text-muted">Nenhum evento com esses filtros.</p><div><a class="btn btn-sm" data-ir="#/linha">Limpar filtros</a></div>'); }
+  // Filtros em cascata (versão D, pedido do dono): de cima para baixo, tipo › projeto › pessoa. Cada grupo só lista as
+  // opções com pelo menos um evento depois dos filtros de cima, com a contagem; uma escolha que ficou sem evento
+  // (porque um filtro de cima mudou, ou veio num endereço antigo) cai sozinha.
+  function facetasLinha(s) {
+    return [
+      { chave: "tipo", titulo: "Tipo", todos: "Todos", nenhum: "Nenhum tipo com esses filtros", candidatos: tiposVisiveis().map(function (t) { return [t[0], t[1]]; }) },
+      { chave: "projeto", titulo: "Projeto", todos: "Todos", nenhum: "Nenhum projeto nesses eventos", candidatos: (s.projetos || []).map(function (p) { return [p.id, p.id + " · " + p.titulo]; }) },
+      { chave: "pessoa", titulo: "Pessoa", todos: "Todas", nenhum: "Ninguém nesses eventos", candidatos: [["voce", "Você"], ["agente", "agente"], ["auto-sync", "Auto-sync"]].concat((s.contatos || []).map(function (p) { return [p.id, p.nome]; })) }
+    ];
+  }
+  function facetar(todos, pedido, grupos) {
+    var q = {}, base = todos, saida = [];
+    grupos.forEach(function (g) {
+      var opcoes = g.candidatos.map(function (o) { var x = {}; x[g.chave] = o[0]; return [o[0], o[1], filtrar(base, x).length]; }).filter(function (o) { return o[2] > 0; });
+      saida.push({ base: base, opcoes: opcoes });
+      var v = pedido[g.chave];
+      if (v && opcoes.some(function (o) { return o[0] === v; })) { q[g.chave] = v; var x = {}; x[g.chave] = v; base = filtrar(base, x); }
+    });
+    return { q: q, grupos: saida };
+  }
 
   Proto.tela("linha", {
     titulo: "Linha do tempo",
@@ -543,25 +563,28 @@
           }).join("") + "</tbody></table></div>";
         return B.moldura(c, "linha", cab + '<div class="mb-4">' + selects(s, q, true) + '</div><p class="text-xs text-muted mb-2">' + l.length + " evento" + (l.length === 1 ? "" : "s") + "</p>" + tabela, { largura: "max-w-7xl" });
       } },
-      d: { nome: "Filtros na lateral", porque: "Para investigar: tipo, projeto e pessoa ficam numa coluna fixa de menus e o resultado ao lado, sem abrir seletor nenhum.", render: function (c) {
-        var s = c.estado, q = c.query, cab = B.cabecalho("Linha do tempo", subLinha());
+      d: { nome: "Filtros na lateral", porque: "Para investigar: tipo, projeto e pessoa ficam numa coluna fixa de menus e o resultado ao lado, sem abrir seletor nenhum. Cada filtro só mostra o que tem evento com os filtros de cima, e os números acompanham.", render: function (c) {
+        var s = c.estado, cab = B.cabecalho("Linha do tempo", subLinha());
         var pre = preLinha(c, cab); if (pre) return pre;
-        var todos = eventos(s), l = filtrar(todos, q);
-        function menu(t, chave, opcoes) {
-          return '<li class="menu-title text-2xs uppercase tracking-wider">' + e(t) + "</li>" + opcoes.map(function (o) {
-            var n = filtrar(todos, Object.assign({}, q, (function () { var x = {}; x[chave] = o[0]; return x; })())).length;
-            return '<li><a class="' + ((q[chave] || "") === o[0] ? "menu-active" : "") + '" data-ir="' + e(hrefLinha(q, (function () { var x = {}; x[chave] = o[0]; return x; })())) + '"><span class="flex-1">' + e(o[1]) + '</span><span class="text-xs text-muted">' + n + "</span></a></li>";
-          }).join("");
+        var todos = eventos(s), grupos = facetasLinha(s), f = facetar(todos, c.query, grupos), q = f.q, l = filtrar(todos, q);
+        function menu(g, i) {
+          var x = f.grupos[i];
+          // O número de cada opção é o que a lista vai mostrar depois do clique (os filtros de baixo que ficarem sem evento caem).
+          return '<li class="menu-title text-2xs uppercase tracking-wider">' + e(g.titulo) + "</li>" + [["", g.todos]].concat(x.opcoes).map(function (o) {
+            var mud = {}; mud[g.chave] = o[0];
+            var destino = facetar(todos, Object.assign({}, q, mud), grupos).q, n = filtrar(todos, destino).length;
+            return '<li><a class="' + ((q[g.chave] || "") === o[0] ? "menu-active" : "") + '" data-ir="' + e(hrefLinha({}, destino)) + '"><span class="flex-1">' + e(o[1]) + '</span><span class="text-xs text-muted">' + n + "</span></a></li>";
+          }).join("") + (x.opcoes.length ? "" : '<li class="px-3 py-1 text-xs text-muted">' + e(g.nenhum) + "</li>");
         }
-        var lateral = '<aside class="card bg-base-100 border border-base-300 lg:sticky lg:top-4"><ul class="menu menu-sm w-full">' +
-          menu("Tipo", "tipo", [["", "Todos"]].concat(tiposVisiveis().map(function (t) { return [t[0], t[1]]; }))) +
-          menu("Projeto", "projeto", [["", "Todos"]].concat((s.projetos || []).map(function (p) { return [p.id, p.id + " · " + p.titulo]; }))) +
-          menu("Pessoa", "pessoa", [["", "Todas"], ["voce", "Você"], ["agente", "agente"], ["auto-sync", "Auto-sync"]].concat((s.contatos || []).map(function (p) { return [p.id, p.nome]; }))) + "</ul></aside>";
+        var lateral = '<aside class="card bg-base-100 border border-base-300 lg:sticky lg:top-4"><ul class="menu menu-sm w-full">' + grupos.map(menu).join("") + "</ul></aside>";
+        var filtrando = q.tipo || q.projeto || q.pessoa;
+        var resumo = '<div class="flex flex-wrap items-center gap-2 mb-2"><p class="text-xs text-muted flex-1">' + l.length + " evento" + (l.length === 1 ? "" : "s") + (filtrando ? " com esses filtros" : "") + "</p>" +
+          (filtrando ? '<a class="btn btn-ghost btn-xs" data-ir="#/linha">Limpar filtros</a>' : "") + "</div>";
         var feed = !l.length ? semResultado() : '<div class="card bg-base-100 border border-base-300"><ul class="list">' + l.map(function (ev) {
           return '<li class="list-row"><div class="text-xs text-muted w-20">' + e(ev.dia === 0 ? "hoje" : ev.dia === -1 ? "ontem" : B.curta(ev.dia)) + '<br><span class="font-mono">' + e(ev.hora) + "</span></div><div class=\"min-w-0\">" + eventoTexto(ev) +
             '<p class="text-xs text-muted mt-1">' + pessoaLink(ev.quem) + " · " + tipoBadge(ev) + (ev.projeto ? " · " + e(ev.projeto) : "") + "</p></div></li>";
         }).join("") + "</ul></div>";
-        return B.moldura(c, "linha", cab + '<div class="grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-4 items-start">' + lateral + feed + "</div>");
+        return B.moldura(c, "linha", cab + '<div class="grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-4 items-start">' + lateral + "<div>" + resumo + feed + "</div></div>");
       } },
       e: { nome: "Semana em colunas", porque: "Os últimos dias lado a lado, como um quadro: mostra onde a semana se concentrou e quais dias ficaram vazios.", render: function (c) {
         var s = c.estado, q = c.query, cab = B.cabecalho("Linha do tempo", subLinha());
@@ -684,6 +707,120 @@
     b.dia = dia; b.inicio = ini; b.fim = fim;
     return { aviso: "Bloco movido · novo rascunho (digest " + novoRascunho(s) + "): aprove de novo" };
   });
+  // ---------- arrastar e redimensionar (versão A) ----------
+  // O que impede um bloco de ficar em (dia, ini, fim); null se pode. As mesmas regras de rg_foco_mover.
+  function q15(h) { return Math.round(h * 4) / 4; }
+  function minuto(h) { return Math.round(h * 60) / 60; }
+  function impedimento(s, i, dia, ini, fim) {
+    var tu = turno(s);
+    if (DIAS.indexOf(dia) < 0) return "O plano vale só para esta semana (" + B.curta(0) + " a " + B.curta(4) + ")";
+    if (fim - ini < 0.25 - 1e-9) return "Um bloco tem pelo menos 15 min";
+    if (ini < tu.inicio - 1e-9 || fim > tu.fim + 1e-9) return "Fora do seu turno (" + hm(tu.inicio) + "–" + hm(tu.fim) + "): o Foco só usa os turnos da Rotina";
+    if (ocupadoEm(s, dia, ini + 1e-9, fim - 1e-9)) return "Esse horário está ocupado na sua agenda";
+    if ((foco(s).blocos || []).some(function (x, j) { return j !== i && x.dia === dia && ini < x.fim - 1e-9 && fim > x.inicio + 1e-9; })) return "Já tem um bloco de foco nesse horário";
+    return null;
+  }
+  // Grava a nova posição de um bloco (dia, início e fim absolutos, já de 15 em 15 min).
+  Proto.acao("rg_foco_ajustar", function (s, d) {
+    var f = foco(s), i = Number(d.i), b = (f.blocos || [])[i];
+    if (!b) return {};
+    // A borda que mexeu já vem de 15 em 15 min; a outra fica onde estava (só tira o ruído de vírgula).
+    var dia = Number(d.dia), ini = minuto(Number(d.inicio)), fim = minuto(Number(d.fim));
+    if (dia === b.dia && Math.abs(ini - b.inicio) < 1e-9 && Math.abs(fim - b.fim) < 1e-9) return {};
+    var erro = impedimento(s, i, dia, ini, fim);
+    if (erro) return { aviso: erro, tipo: "erro" };
+    var mudouDuracao = Math.abs((fim - ini) - (b.fim - b.inicio)) > 1e-9;
+    b.dia = dia; b.inicio = ini; b.fim = fim;
+    var dg = novoRascunho(s);
+    return { aviso: (mudouDuracao ? "Bloco ajustado: " : "Bloco movido: ") + quandoBloco(dia, ini, fim) + " · novo rascunho (digest " + dg + "): aprove de novo", ir: d.ir || null };
+  });
+  // Os ouvintes ficam no document, registrados uma vez só: a tela é redesenhada a cada ação e eles continuam valendo.
+  (function () {
+    if (window.__rgFocoArrasto || typeof document === "undefined" || !document.addEventListener) return;
+    window.__rgFocoArrasto = true;
+    var ar = null, engolirClique = false;
+    function horaEm(y) {
+      var col = ar.cols[0].getBoundingClientRect();
+      return ar.tu0 + (y - col.top) / col.height * (ar.tu1 - ar.tu0);
+    }
+    function diaEm(x) {
+      var melhor = 0, dist = Infinity;
+      ar.cols.forEach(function (c, j) {
+        var r = c.getBoundingClientRect(), d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+        if (d < dist) { dist = d; melhor = j; }
+      });
+      return DIAS[melhor];
+    }
+    function posicao(ev) {
+      var dur = ar.fim0 - ar.ini0, t = horaEm(ev.clientY), dia = ar.dia0, ini = ar.ini0, fim = ar.fim0;
+      if (ar.modo === "mover") {
+        dia = diaEm(ev.clientX);
+        ini = Math.min(Math.max(q15(t - ar.pega), ar.tu0), ar.tu1 - dur); fim = ini + dur;
+      } else if (ar.modo === "inicio") {
+        ini = Math.min(Math.max(q15(t), ar.tu0), ar.fim0 - 0.25);
+      } else {
+        fim = Math.max(Math.min(q15(t), ar.tu1), ar.ini0 + 0.25);
+      }
+      return { dia: dia, ini: minuto(ini), fim: minuto(fim) };
+    }
+    function mostrar(p) {
+      var el = ar.el, row = function (h) { return Math.round((h - ar.tu0) * 4) + 2; };
+      el.style.gridRow = row(p.ini) + " / " + row(p.fim);
+      el.style.gridColumn = String(DIAS.indexOf(p.dia) + 2);
+      var txt = el.querySelector("[data-foco-hora-txt]"); if (txt) txt.textContent = hm(p.ini) + "–" + hm(p.fim);
+      var painel = document.querySelector('[data-foco-quando="' + ar.i + '"]'); if (painel) painel.textContent = quandoBloco(p.dia, p.ini, p.fim);
+      var erro = impedimento(Proto.estado, ar.i, p.dia, p.ini, p.fim);
+      el.classList.toggle("opacity-60", !!erro); el.classList.toggle("outline-2", !!erro); el.classList.toggle("outline-error", !!erro);
+      el.title = erro || "";
+    }
+    function terminar(ev, cancelou) {
+      var x = ar, p = x.comecou && !cancelou ? posicao(ev) : null;
+      ar = null;
+      document.documentElement.classList.remove("cursor-grabbing", "cursor-ns-resize", "select-none");
+      if (!x.comecou) return;
+      engolirClique = true; setTimeout(function () { engolirClique = false; }, 400);
+      var y = window.scrollY;
+      if (!p) { Proto.render(); window.scrollTo(0, y); return; }
+      // O bloco movido fica selecionado, para o painel mostrar o horário novo. Se ele já estava selecionado, o endereço
+      // não muda (e não haveria redesenho): aí a ação só redesenha.
+      var mesmoBloco = String(Proto.rota().query.bloco) === String(x.i);
+      Proto.fazer("rg_foco_ajustar", { i: x.i, dia: p.dia, inicio: p.ini, fim: p.fim, ir: mesmoBloco ? null : "#/foco?manter_rolagem=1&bloco=" + x.i });
+      // Sem internet o motor não redesenha: a grade volta ao que está gravado. E o redesenho não pula para o topo.
+      if (Proto.offline) Proto.render();
+      window.scrollTo(0, y);
+    }
+    document.addEventListener("pointerdown", function (ev) {
+      if (ev.button !== 0 || ar) return;
+      var el = ev.target.closest && ev.target.closest("[data-foco-bloco]"), grade = el && el.closest("[data-foco-grade]");
+      if (!grade) return;
+      // Mover ou mudar a duração vem de onde o dedo/mouse pegou no bloco (não do elemento da borda): num bloco curto
+      // as bordas cobririam o bloco inteiro. A faixa da borda cresce com o bloco; abaixo de 30 min só a de baixo vale.
+      var rb = el.getBoundingClientRect(), curto = Number(el.dataset.fim) - Number(el.dataset.ini) < 0.5 - 1e-9;
+      var faixa = curto ? Math.min(5, rb.height * 0.3) : Math.min(8, rb.height * 0.25), dy = ev.clientY - rb.top;
+      var modo = dy >= rb.height - faixa ? "fim" : !curto && dy <= faixa ? "inicio" : "mover";
+      ar = { el: el, i: Number(el.dataset.focoBloco), modo: modo, x0: ev.clientX, y0: ev.clientY, comecou: false,
+        dia0: Number(el.dataset.dia), ini0: Number(el.dataset.ini), fim0: Number(el.dataset.fim), tu0: Number(grade.dataset.inicio), tu1: Number(grade.dataset.fim),
+        cols: Array.prototype.slice.call(grade.querySelectorAll("[data-foco-col]")) };
+      if (!ar.cols.length) { ar = null; return; }
+      ar.pega = horaEm(ev.clientY) - ar.ini0;
+      try { el.setPointerCapture(ev.pointerId); } catch (e2) { /* sem captura: os ouvintes do document bastam */ }
+    });
+    document.addEventListener("pointermove", function (ev) {
+      if (!ar) return;
+      if (!ar.comecou) {
+        if (Math.abs(ev.clientX - ar.x0) + Math.abs(ev.clientY - ar.y0) < 4) return;
+        ar.comecou = true;
+        document.documentElement.classList.add(ar.modo === "mover" ? "cursor-grabbing" : "cursor-ns-resize", "select-none");
+      }
+      ev.preventDefault();
+      mostrar(posicao(ev));
+    });
+    document.addEventListener("pointerup", function (ev) { if (ar) terminar(ev, false); });
+    document.addEventListener("pointercancel", function (ev) { if (ar) terminar(ev, true); });
+    // O clique que o navegador manda depois de soltar um arrasto não pode abrir o bloco (o motor ouve cliques no document).
+    window.addEventListener("click", function (ev) { if (engolirClique) { engolirClique = false; ev.preventDefault(); ev.stopPropagation(); } }, true);
+  })();
+
   Proto.acao("rg_foco_remover", function (s, d) {
     var f = foco(s), i = Number(d.i);
     if (!(f.blocos || [])[i]) return {};
@@ -724,10 +861,14 @@
     return null;
   }
   // A grade da semana (CSS grid, linhas de 15 min). hrefBloco(i) → rota que seleciona o bloco.
-  function grade(s, sel, hrefBloco) {
+  // arrastar (só a versão A, pedido do dono): o bloco se arrasta para outro dia ou horário e a borda de cima ou de baixo
+  // muda a duração, como no Google Agenda (ver "arrastar e redimensionar" mais abaixo).
+  function grade(s, sel, hrefBloco, arrastar) {
     var tu = turno(s), linhas = (tu.fim - tu.inicio) * 4, row = function (h) { return Math.round((h - tu.inicio) * 4) + 2; };
-    var html = '<div class="overflow-x-auto"><div class="grid min-w-xl gap-x-1" style="grid-template-columns: 3rem repeat(5, minmax(0, 1fr)); grid-template-rows: auto repeat(' + linhas + ', 0.8rem)">';
+    var html = '<div class="overflow-x-auto"><div class="grid min-w-xl gap-x-1"' + (arrastar ? ' data-foco-grade data-inicio="' + tu.inicio + '" data-fim="' + tu.fim + '"' : "") + ' style="grid-template-columns: 3rem repeat(5, minmax(0, 1fr)); grid-template-rows: auto repeat(' + linhas + ', 0.8rem)">';
     DIAS.forEach(function (d, j) { html += '<div class="text-xs font-semibold text-center pb-1" style="grid-row: 1; grid-column: ' + (j + 2) + '">' + e(B.data(d)) + "</div>"; });
+    // As colunas dos dias, por baixo de tudo: dão ao arrasto onde cada dia começa e termina, e as horas do turno.
+    if (arrastar) DIAS.forEach(function (d, j) { html += '<div data-foco-col="' + j + '" style="grid-row: 2 / -1; grid-column: ' + (j + 2) + '"></div>'; });
     for (var h = tu.inicio; h < tu.fim; h++) {
       html += '<div class="text-2xs text-muted text-right pr-1 font-mono" style="grid-row: ' + row(h) + " / span 4; grid-column: 1\">" + pad(h) + ":00</div>";
       html += '<div class="border-t border-line-soft" style="grid-row: ' + row(h) + ' / span 4; grid-column: 2 / -1"></div>';
@@ -742,9 +883,21 @@
     });
     blocos(s).forEach(function (b) {
       var j = DIAS.indexOf(b.dia); if (j < 0) return;
+      if (arrastar) {
+        // Bloco curto (menos de 30 min) só muda a duração pela borda de baixo, e ela é mais fina: sobra lugar para arrastar.
+        var curto = b.fim - b.inicio < 0.5 - 1e-9;
+        var borda = function (lado) {
+          if (curto && lado === "inicio") return "";
+          return '<span class="absolute inset-x-0 ' + (lado === "inicio" ? "top-0" : "bottom-0") + (curto ? " h-1" : " h-2") + ' cursor-ns-resize touch-none flex justify-center items-' + (lado === "inicio" ? "start" : "end") + '" data-foco-borda="' + lado + '" title="Arraste para ' + (lado === "inicio" ? "começar mais cedo ou mais tarde" : "terminar mais cedo ou mais tarde") + '"><span class="w-6 h-0.5 my-0.5 rounded-full bg-primary-content/60"></span></span>';
+        };
+        html += '<a class="relative rounded-field bg-primary text-primary-content text-2xs px-1 py-1.5 overflow-hidden leading-tight cursor-grab touch-none select-none' + (String(sel) === String(b.i) ? " ring-2 ring-offset-1 ring-base-content" : "") + '" data-ir="' + e(hrefBloco(b.i)) + '" data-foco-bloco="' + b.i + '" data-dia="' + b.dia + '" data-ini="' + b.inicio + '" data-fim="' + b.fim + '" style="grid-row: ' + row(b.inicio) + " / " + row(b.fim) + "; grid-column: " + (j + 2) + '" title="' + e(b.tarefa + " · " + b.t.titulo + " · arraste para mover; puxe a borda para mudar a duração") + '">' +
+          borda("inicio") + '<span class="block font-mono font-semibold" data-foco-hora-txt>' + e(hm(b.inicio) + "–" + hm(b.fim)) + '</span><span class="font-mono">' + e(b.tarefa) + "</span> " + e(b.t.titulo) + borda("fim") + "</a>";
+        return;
+      }
       html += '<a class="rounded-field bg-primary text-primary-content text-2xs px-1 overflow-hidden leading-tight cursor-pointer' + (String(sel) === String(b.i) ? " ring-2 ring-offset-1 ring-base-content" : "") + '" data-ir="' + e(hrefBloco(b.i)) + '" style="grid-row: ' + row(b.inicio) + " / " + row(b.fim) + "; grid-column: " + (j + 2) + '" title="' + e(b.tarefa + " · " + b.t.titulo) + '"><span class="font-mono">' + e(b.tarefa) + "</span> " + e(b.t.titulo) + "</a>";
     });
-    return html + '</div></div><p class="text-xs text-muted mt-2">cinza: ocupado (último retrato da agenda) · cheio: blocos de foco · tracejado: bloco antigo de tarefa fechada · fora do turno ' + e(hm(tu.inicio) + "–" + hm(tu.fim)) + " não entra nada</p>";
+    return html + '</div></div><p class="text-xs text-muted mt-2">' + (arrastar ? "Arraste um bloco para outro dia ou horário; puxe a borda de cima ou de baixo para mudar a duração (de 15 em 15 min). " : "") +
+      "cinza: ocupado (último retrato da agenda) · cheio: blocos de foco · tracejado: bloco antigo de tarefa fechada · fora do turno " + e(hm(tu.inicio) + "–" + hm(tu.fim)) + " não entra nada</p>";
   }
   function botoesMover(b, compacto) {
     var x = compacto ? "btn-xs" : "btn-sm";
@@ -753,10 +906,16 @@
       bt(compacto ? "−30" : "30 min antes", 0, -0.5, "30 min antes") + bt(compacto ? "+30" : "30 min depois", 0, 0.5, "30 min depois") +
       '<button class="btn btn-ghost ' + x + '" data-acao="rg_foco_remover" data-i="' + b.i + '">' + (compacto ? "Tirar" : "Tirar do plano") + "</button></div>";
   }
-  function blocoSelecionado(s, sel, fechar) {
+  function quandoBloco(dia, ini, fim) { return B.data(dia) + " · " + hm(ini) + "–" + hm(fim) + " · " + dur((fim - ini) * 60); }
+  // arrastar (versão A): sem botões de mover; o horário muda arrastando na grade e o texto acompanha ao vivo.
+  function blocoSelecionado(s, sel, fechar, arrastar) {
     var b = blocos(s).find(function (x) { return String(x.i) === String(sel); });
     if (!b) return "";
-    return card('<div class="flex flex-wrap items-center gap-2">' + B.chip(b.tarefa) + '<a class="link font-medium flex-1" data-ir="#/tarefa/' + e(b.tarefa) + '">' + e(b.t.titulo) + "</a>" + (fechar ? '<a class="btn btn-ghost btn-xs" data-ir="' + e(fechar) + '">Fechar</a>' : "") + "</div>" +
+    var corpo = '<div class="flex flex-wrap items-center gap-2">' + B.chip(b.tarefa) + '<a class="link font-medium flex-1" data-ir="#/tarefa/' + e(b.tarefa) + '">' + e(b.t.titulo) + "</a>" + (fechar ? '<a class="btn btn-ghost btn-xs" data-ir="' + e(fechar) + '">Fechar</a>' : "") + "</div>";
+    if (arrastar) return card(corpo + '<p class="text-sm"><span data-foco-quando="' + b.i + '">' + e(quandoBloco(b.dia, b.inicio, b.fim)) + "</span>" + (b.t.prazo != null ? ' <span class="text-muted">· prazo ' + e(B.relativo(b.t.prazo)) + "</span>" : "") + "</p>" +
+      '<p class="text-xs text-muted">Para mudar, arraste o bloco na grade; para mudar a duração, puxe a borda de cima ou de baixo.</p>' +
+      '<div><button class="btn btn-ghost btn-sm" data-acao="rg_foco_remover" data-i="' + b.i + '">Tirar do plano</button></div><p class="text-xs text-muted">Mexer cria um rascunho novo: o plano volta para a sua aprovação.</p>');
+    return card(corpo +
       '<p class="text-sm">' + e(B.data(b.dia) + " · " + hm(b.inicio) + "–" + hm(b.fim) + " · " + dur((b.fim - b.inicio) * 60)) + (b.t.prazo != null ? ' <span class="text-muted">· prazo ' + e(B.relativo(b.t.prazo)) + "</span>" : "") + "</p>" +
       botoesMover(b, false) + '<p class="text-xs text-muted">Mexer cria um rascunho novo: o plano volta para a sua aprovação.</p>');
   }
@@ -801,10 +960,11 @@
     recomendada: "a",
     rodada_atual: ["a", "b", "c", "d", "e"],
     alternativas: {
-      a: { nome: "Grade da semana com painel ao lado", porque: "Uma vez por semana você confere a grade e aprova: a semana inteira à esquerda e plano, aplicar e sincronização à direita, sem rolar.", render: function (c) {
+      a: { nome: "Grade da semana com painel ao lado", porque: "Uma vez por semana você confere a grade e aprova: a semana inteira à esquerda e plano, aplicar e sincronização à direita, sem rolar. Os blocos se arrastam para outro dia ou horário e a borda muda a duração, como no Google Agenda.", render: function (c) {
         var s = c.estado, pre = preFoco(c); if (pre) return pre;
-        return B.moldura(c, "foco", cabFoco(s) + '<div class="grid lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-4 items-start"><div class="flex flex-col gap-4">' +
-          card(grade(s, c.query.bloco, hrefFoco())) + blocoSelecionado(s, c.query.bloco, "#/foco") + "</div>" +
+        // grid-cols-1 no celular: sem ele a coluna única cresce até a largura mínima da grade e a página inteira vaza.
+        return B.moldura(c, "foco", cabFoco(s) + '<div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-4 items-start"><div class="flex flex-col gap-4 min-w-0">' +
+          card(grade(s, c.query.bloco, hrefFoco("manter_rolagem=1"), true)) + blocoSelecionado(s, c.query.bloco, "#/foco?manter_rolagem=1", true) + "</div>" +
           '<div class="flex flex-col gap-4">' + cardPlano(s) + cardAplicar(s, false) + cardSync(s) + "</div></div>", { largura: "max-w-7xl" });
       } },
       b: { nome: "Dia a dia, em lista", porque: "Lê como uma agenda no celular: cada dia com as reuniões e os blocos em ordem, e mover fica na própria linha.", render: function (c) {
@@ -1003,12 +1163,17 @@
     return { aviso: r.ativa ? "Rotina da semana ligada: " + r.quando : "Rotina da semana desligada: o relatório só sai quando você pedir" };
   });
 
+  // Rodada 2 (dono, 2026-12-15: "As opções A, C, E estão iguais"): na rodada 1, A, C e E mandavam todo endereço
+  // #/relatorios/<id> para a mesma página de detalhe (detalheRelPagina); como Gerar leva a esse endereço e trocar de
+  // versão o mantém, as três ficavam idênticas. Agora cada versão abre e exporta do seu jeito: A em página própria,
+  // B lado a lado, C numa janela por cima dos cartões, D em abas e E expandindo no próprio histórico.
   registrar("relatorios", {
     titulo: "Relatórios",
-    recomendada: "b",
+    rodada: 2,
+    recomendada: "c",
     rodada_atual: ["a", "b", "c", "d", "e"],
     alternativas: {
-      a: { nome: "Tabela e página própria", porque: "Como no desenho: a lista em tabela com a última versão e o destino; abrir leva a uma página só do relatório.", render: function (c) {
+      a: { nome: "Tabela e página própria", porque: "Como no desenho: a lista em tabela com a última versão e o destino; abrir leva a uma página só do relatório, com o texto à esquerda e exportar (formato e destino) à direita.", render: function (c) {
         var s = c.estado;
         if (c.params[0] && !primeiraVez(c)) return detalheRelPagina(c, relPorId(s, c.params[0]));
         var cab = B.cabecalho("Relatórios", subRel(), botaoGerarDialogo());
@@ -1020,7 +1185,7 @@
         return B.moldura(c, "relatorios", cab + '<div class="flex flex-col gap-4"><div class="card bg-base-100 border border-base-300 overflow-x-auto"><table class="table table-sm"><thead><tr><th>Tipo</th><th>Assunto</th><th>Última versão</th><th>Destino</th><th></th></tr></thead><tbody>' + linhas + "</tbody></table></div>" +
           '<div class="grid md:grid-cols-2 gap-4">' + cardComo() + cardRotina(s) + "</div></div>" + dlgGerar(s));
       } },
-      b: { nome: "Lista e leitor lado a lado", porque: "Na revisão da sexta você abre, lê e exporta sem sair da página: a lista à esquerda e o relatório aberto à direita.", render: function (c) {
+      b: { nome: "Lista e leitor lado a lado", porque: "Na revisão da sexta você abre, lê e exporta sem sair da página: a lista à esquerda e o relatório aberto à direita, com exportar (formato e destino) no topo dele.", render: function (c) {
         var s = c.estado, cab = B.cabecalho("Relatórios", subRel(), botaoGerarDialogo());
         if (primeiraVez(c) || !rels(s).length) return B.moldura(c, "relatorios", cab + vazioRel(c, botaoGerarDialogo()) + dlgGerar(s));
         var sel = relPorId(s, c.params[0]) || rels(s).find(function (r) { return r.ultima != null; }) || rels(s)[0];
@@ -1032,22 +1197,38 @@
           (sel.ultima != null ? '<div class="rounded-box border border-base-300 p-3">' + formExportar(s, sel) + "</div>" : "") + leitorRel(s, sel));
         return B.moldura(c, "relatorios", cab + '<div class="grid lg:grid-cols-[18rem_minmax(0,1fr)] gap-4 items-start">' + lista + leitor + "</div>" + dlgGerar(s), { largura: "max-w-7xl" });
       } },
-      c: { nome: "Cartões por tipo", porque: "Cada tipo de relatório num cartão com exportar rápido; bom quando você só quer mandar o mesmo arquivo de sempre.", render: function (c) {
+      c: { nome: "Cartões, e o relatório abre por cima", porque: "Cada tipo de relatório num cartão com exportar rápido em Markdown ou HTML. Abrir mostra o relatório numa janela por cima dos cartões (no celular, sobe de baixo), com exportar no rodapé; fechar volta para os cartões.", render: function (c) {
         var s = c.estado;
-        if (c.params[0] && !primeiraVez(c)) return detalheRelPagina(c, relPorId(s, c.params[0]));
         var cab = B.cabecalho("Relatórios", subRel(), botaoGerarDialogo());
         if (primeiraVez(c) || !rels(s).length) return B.moldura(c, "relatorios", cab + vazioRel(c, botaoGerarDialogo()) + dlgGerar(s));
         var desc = { Semana: "O que andou, o que travou e o que vem; para a revisão da sexta.", Recap: "O mês em decisões e conquistas; para a avaliação.", Projeto: "Entregáveis, decisões e tarefas de um projeto.", Pessoa: "O que vocês combinaram e o que ela deve; para preparar o 1:1.", "Retrato do painel": "Objetivos e números de hoje, num arquivo para mandar." };
+        function destinoDe(r) { return (r.destinos || []).indexOf("Drive") >= 0 && B.ligada("google") ? "local+drive" : "local"; }
+        function exportarRapido(r, cls) {
+          return '<button class="btn ' + cls + '" data-acao="rg_rel_exportar" data-id="' + e(r.id) + '" data-formato="md" data-destino="' + destinoDe(r) + '">Markdown</button><button class="btn ' + cls + '" data-acao="rg_rel_exportar" data-id="' + e(r.id) + '" data-formato="html" data-destino="' + destinoDe(r) + '">HTML</button>';
+        }
         var cartoes = rels(s).map(function (r) {
-          var ok = r.ultima != null, destino = (r.destinos || []).indexOf("Drive") >= 0 && B.ligada("google") ? "local+drive" : "local";
+          var ok = r.ultima != null;
           return '<article class="card bg-base-100 border border-base-300"><div class="card-body gap-2"><div class="flex flex-wrap items-center gap-2"><h2 class="font-semibold flex-1">' + e(nomeRel(s, r)) + "</h2>" + (ok ? "" : '<span class="badge badge-sm badge-ghost">nunca gerado</span>') + "</div>" +
             '<p class="text-sm text-muted">' + e(desc[r.tipo] || "") + '</p><p class="text-xs">' + e(ultimaRel(r)) + " · " + e(destinoRel(r)) + "</p>" +
-            '<div class="card-actions mt-auto pt-2">' + (ok ? '<a class="btn btn-sm" data-ir="#/relatorios/' + e(r.id) + '">Abrir</a><button class="btn btn-ghost btn-sm" data-acao="rg_rel_exportar" data-id="' + e(r.id) + '" data-formato="md" data-destino="' + destino + '">Markdown</button><button class="btn btn-ghost btn-sm" data-acao="rg_rel_exportar" data-id="' + e(r.id) + '" data-formato="html" data-destino="' + destino + '">HTML</button>'
+            '<div class="card-actions mt-auto pt-2">' + (ok ? '<a class="btn btn-sm" data-ir="#/relatorios/' + e(r.id) + '">Abrir</a>' + exportarRapido(r, "btn-ghost btn-sm")
               : '<button class="btn btn-sm" data-acao="rg_rel_gerar" data-id="' + e(r.id) + '">Gerar</button>') + "</div></div></article>";
         }).join("");
-        return B.moldura(c, "relatorios", cab + '<div class="flex flex-col gap-4"><div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">' + cartoes + '</div><div class="grid md:grid-cols-2 gap-4">' + cardComo() + cardRotina(s) + "</div></div>" + dlgGerar(s), { largura: "max-w-7xl" });
+        // Aberto: a janela por cima vem do endereço (#/relatorios/<id>), então voltar no navegador também fecha.
+        var janela = "";
+        if (c.params[0]) {
+          var sel = relPorId(s, c.params[0]);
+          var corpoJanela = !sel ? '<h2 class="text-lg font-semibold">Relatório não encontrado</h2><p class="text-muted">Este endereço não aponta para um relatório desta instância.</p>' :
+            '<div class="flex items-start gap-2"><div class="flex-1 min-w-0"><h2 class="text-lg font-semibold">' + e(nomeRel(s, sel)) + '</h2><p class="text-xs text-muted">última versão: ' + e(ultimaRel(sel)) + " · destino: " + e(destinoRel(sel)) + "</p></div>" +
+              '<a class="btn btn-ghost btn-sm btn-circle" data-ir="#/relatorios" aria-label="Fechar">✕</a></div>' +
+              '<div class="overflow-y-auto max-h-[60dvh] py-2">' + leitorRel(s, sel) + "</div>" +
+              (sel.ultima != null ? '<div class="modal-action flex-wrap items-center justify-start gap-2 border-t border-base-300 pt-3 mt-0"><span class="text-sm text-muted">Exportar para ' + e(destinoRel(sel)) + ":</span>" + exportarRapido(sel, "btn-primary btn-sm") +
+                '<span class="flex-1"></span><button class="btn btn-ghost btn-sm" data-acao="rg_rel_gerar" data-id="' + e(sel.id) + '" data-ficar="1">Gerar de novo</button></div>' : "");
+          janela = '<div class="modal modal-open modal-bottom sm:modal-middle" role="dialog" aria-modal="true"><div class="modal-box sm:max-w-3xl flex flex-col gap-2">' + corpoJanela + "</div>" +
+            '<a class="modal-backdrop" data-ir="#/relatorios" aria-label="Fechar">fechar</a></div>';
+        }
+        return B.moldura(c, "relatorios", cab + '<div class="flex flex-col gap-4"><div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">' + cartoes + '</div><div class="grid md:grid-cols-2 gap-4">' + cardComo() + cardRotina(s) + "</div></div>" + dlgGerar(s) + janela, { largura: "max-w-7xl" });
       } },
-      d: { nome: "O relatório da semana já aberto", porque: "Quase sempre você quer o da semana: ele abre direto, os outros ficam em abas e exportar fica no cabeçalho.", render: function (c) {
+      d: { nome: "O relatório da semana já aberto", porque: "Quase sempre você quer o da semana: ele abre direto, os outros ficam em abas no topo e exportar abre num menu no cabeçalho.", render: function (c) {
         var s = c.estado, cab0 = B.cabecalho("Relatórios", subRel(), botaoGerarDialogo());
         if (primeiraVez(c) || !rels(s).length) return B.moldura(c, "relatorios", cab0 + vazioRel(c, botaoGerarDialogo()) + dlgGerar(s));
         var sel = relPorId(s, c.params[0]) || relPorId(s, "semana") || rels(s)[0];
@@ -1058,18 +1239,31 @@
         var cab = B.cabecalho(nomeRel(s, sel), "última versão: " + ultimaRel(sel) + " · destino: " + destinoRel(sel), (sel.ultima != null ? '<button class="btn btn-ghost btn-sm" data-acao="rg_rel_gerar" data-id="' + e(sel.id) + '" data-ficar="1">Gerar de novo</button>' : "") + exportar + '<button class="btn btn-ghost btn-sm" ' + abre("rg-dlg-gerar") + ">Outro…</button>");
         return B.moldura(c, "relatorios", abas + cab + card(leitorRel(s, sel)) + '<div class="grid md:grid-cols-2 gap-4 mt-4">' + cardComo() + cardRotina(s) + "</div>" + dlgGerar(s), { largura: "max-w-4xl" });
       } },
-      e: { nome: "Gerar primeiro, histórico embaixo", porque: "Quando o relatório é para mandar a alguém: escolher e gerar fica no topo; o que já saiu vira um histórico por data.", render: function (c) {
+      e: { nome: "Gerar primeiro, histórico que abre no lugar", porque: "Quando o relatório é para mandar a alguém: escolher e gerar fica no topo; o que já saiu vira um histórico por data. Abrir expande o relatório ali mesmo, dentro do histórico, com exportar logo abaixo do título.", render: function (c) {
         var s = c.estado;
-        if (c.params[0] && !primeiraVez(c)) return detalheRelPagina(c, relPorId(s, c.params[0]));
         var cab = B.cabecalho("Relatórios", subRel());
-        var gerar = card(titulo2("Gerar relatório") + formGerar(s, ""));
+        // fieldset tem largura mínima = a da opção mais longa do select; no celular isso vazava a página.
+        var gerar = card(titulo2("Gerar relatório") + '<div class="[&_fieldset]:min-w-0 [&_fieldset]:grid-cols-1 [&_select]:min-w-0 [&_.label]:whitespace-normal">' + formGerar(s, "") + "</div>");
         if (primeiraVez(c) || !rels(s).length) return B.moldura(c, "relatorios", cab + '<div class="flex flex-col gap-4 max-w-2xl">' + gerar + vazioRel(c, "") + "</div>");
+        var aberto = c.params[0] || null, sel = aberto ? relPorId(s, aberto) : null;
         var feitos = rels(s).filter(function (r) { return r.ultima != null; }).sort(function (a, b) { return b.ultima - a.ultima; }), nunca = rels(s).filter(function (r) { return r.ultima == null; });
         var hist = '<ul class="timeline timeline-vertical timeline-compact">' + feitos.map(function (r, i) {
-          return "<li>" + (i ? "<hr>" : "") + '<div class="timeline-middle"><span class="status status-primary"></span></div><div class="timeline-end timeline-box mb-3 w-full flex flex-wrap items-center gap-2"><div class="flex-1 min-w-0"><p class="text-xs text-muted">' + e(ultimaRel(r)) + "</p>" +
-            '<a class="link link-hover font-medium" data-ir="#/relatorios/' + e(r.id) + '">' + e(nomeRel(s, r)) + '</a><p class="text-xs text-muted">' + e(destinoRel(r)) + " · " + e(r.formato === "md" ? "Markdown" : "HTML") + '</p></div><a class="btn btn-sm" data-ir="#/relatorios/' + e(r.id) + '">Abrir</a></div>' + (i < feitos.length - 1 ? "<hr>" : "") + "</li>";
-        }).join("") + "</ul>" + (nunca.length ? '<p class="text-sm text-muted">Ainda não gerados: ' + nunca.map(function (r) { return e(r.tipo); }).join(", ") + "</p>" : "");
-        return B.moldura(c, "relatorios", cab + '<div class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-4 items-start"><div class="flex flex-col gap-4">' + gerar + cardRotina(s) + cardComo() + "</div>" + card(titulo2("Já gerados") + hist) + "</div>", { largura: "max-w-7xl" });
+          var on = sel && sel.id === r.id;
+          var topo = '<div class="flex flex-wrap items-center gap-2 w-full"><div class="flex-1 min-w-0"><p class="text-xs text-muted">' + e(ultimaRel(r)) + "</p>" +
+            '<a class="link link-hover font-medium" data-ir="' + (on ? "#/relatorios" : "#/relatorios/" + e(r.id)) + '">' + e(nomeRel(s, r)) + '</a><p class="text-xs text-muted">' + e(destinoRel(r)) + " · " + e(r.formato === "md" ? "Markdown" : "HTML") + "</p></div>" +
+            (on ? '<a class="btn btn-ghost btn-sm" data-ir="#/relatorios">Fechar</a>' : '<a class="btn btn-sm" data-ir="#/relatorios/' + e(r.id) + '">Abrir</a>') + "</div>";
+          var aberto_ = on ? '<div class="w-full flex flex-col gap-3 border-t border-base-300 pt-3 mt-1"><div class="flex flex-wrap items-end gap-2">' + formExportar(s, r) + "</div>" +
+            '<button class="btn btn-ghost btn-sm self-start" data-acao="rg_rel_gerar" data-id="' + e(r.id) + '" data-ficar="1">Gerar de novo</button>' + leitorRel(s, r) + "</div>" : "";
+          return "<li>" + (i ? "<hr>" : "") + '<div class="timeline-middle"><span class="status ' + (on ? "status-success" : "status-primary") + '"></span></div><div class="timeline-end timeline-box mb-3 w-full flex flex-col gap-2' + (on ? " border-primary/40" : "") + '">' + topo + aberto_ + "</div>" + (i < feitos.length - 1 ? "<hr>" : "") + "</li>";
+        }).join("") + "</ul>";
+        var aviso = aberto && !sel ? '<div role="alert" class="alert alert-warning alert-soft mb-2"><span>Este endereço não aponta para um relatório desta instância.</span><a class="btn btn-ghost btn-xs" data-ir="#/relatorios">Fechar</a></div>' : "";
+        var pendentes = nunca.length ? '<div class="flex flex-col gap-2 mt-2">' + rotulo("Ainda não gerados") + '<ul class="flex flex-col gap-1">' + nunca.map(function (r) {
+          var on = sel && sel.id === r.id;
+          return '<li class="flex flex-wrap items-center gap-2' + (on ? " rounded-box border border-primary/40 p-2" : "") + '"><span class="flex-1">' + e(nomeRel(s, r)) + '</span><button class="btn btn-sm" data-acao="rg_rel_gerar" data-id="' + e(r.id) + '">Gerar</button></li>';
+        }).join("") + "</ul></div>" : "";
+        // Com um relatório aberto, o histórico sobe para o topo no celular (no computador ele já fica à direita).
+        return B.moldura(c, "relatorios", cab + '<div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-4 items-start"><div class="flex flex-col gap-4 min-w-0">' + gerar + cardRotina(s) + cardComo() + "</div>" +
+          card(titulo2("Já gerados") + aviso + hist + pendentes, "min-w-0" + (aberto ? " order-first lg:order-none" : "")) + "</div>", { largura: "max-w-7xl" });
       } }
     }
   }, function (c) { return B.ligada("reports") ? null : desligada(c, "relatorios", "Relatórios", "Seus relatórios estão guardados. Ligar de novo traz a página, as ações em Pessoa e Projeto e a rotina semanal. O brief diário continua."); });
