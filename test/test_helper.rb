@@ -111,11 +111,14 @@ class ActionDispatch::IntegrationTest
   # A missing translation says so in the title of its span, or in any attribute it fills. The phrase has a space, which
   # neither base64 alphabet has, so it is looked for in the whole markup.
   MISSING_TRANSLATION = /translation missing/i
-  # A value lost in JavaScript or a sum shows "undefined" or "NaN". These are looked for only where a reader meets them:
-  # the rest of the markup holds random values (a script's nonce, the CSRF token) that spell them by chance, even
-  # between word boundaries, since base64 has "+" and "/" (issue #212).
-  LOST_VALUE = /\bundefined\b|\bNaN\b/
-  SHOWN_ATTRIBUTES = %w[ title aria-label alt placeholder ].freeze
+  # A value lost in JavaScript or a sum shows "undefined" or "NaN", alone or glued to a unit ("há NaNd"), in exactly that
+  # case. They are looked for only where a reader meets them: the rest of the markup holds random values (a script's
+  # nonce, the CSRF token) that spell them by chance (issue #212).
+  LOST_VALUE = /undefined|NaN/
+  # What a page shows besides its text: names, hints and the values a meter, a progress bar or a ring reads out. Never a
+  # plain value, which the CSRF token's hidden field has.
+  SHOWN_ATTRIBUTES = %w[ //@title //@aria-label //@alt //@placeholder //@aria-valuenow //@aria-valuetext //progress/@value
+    //meter/@value ].join(" | ").freeze
 
   def create_session(app)
     super.tap { it.host! "127.0.0.1" }
@@ -128,7 +131,7 @@ class ActionDispatch::IntegrationTest
 
     page = Nokogiri::HTML5(html)
     page.css("script, style").each(&:remove)
-    shown = [ page.text, *page.xpath(SHOWN_ATTRIBUTES.map { "//@#{it}" }.join(" | ")).map(&:value) ].join("\n")
+    shown = [ page.text, *page.xpath(SHOWN_ATTRIBUTES).map(&:value) ].join("\n")
 
     assert_no_match LOST_VALUE, shown, message
   end
@@ -161,8 +164,9 @@ module MachineZone
       Current.reset
     end
 
+    # A setup that never ran leaves the zone the suite runs in (CI's TZ=Etc/GMT+3, say) as it was.
     teardown do
-      ENV["TZ"] = @machine_zone
+      ENV["TZ"] = @machine_zone if defined?(@machine_zone)
       Current.reset
     end
   end

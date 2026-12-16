@@ -25,6 +25,13 @@ goes with every PR that changes what a person sees or does.
   reads the machine's zone afresh, so `Current.zone` set in the test never reaches the page, while Capybara's server
   is a thread of the test process and shares its `ENV`. `test/system/machine_zone_test.rb` guards it half an hour
   before the fixtures' midnight; the system tests pass with `TZ=UTC`, `America/Sao_Paulo` and `Pacific/Kiritimati`.
+- **Pages read as finished.** The integration page tests end with `assert_no_broken_text` (`test/test_helper.rb`).
+  It fails on "translation missing" anywhere in the markup, and on `undefined` or `NaN` (case-sensitive, glued to a
+  word or not) in what the page shows. What the page shows is its text and these attributes: `title`, `aria-label`,
+  `alt`, `placeholder`, `aria-valuenow`, `aria-valuetext`, and the `value` of a `progress` or `meter`. It never reads
+  scripts, styles or any other attribute, and never a plain `value`: a script's nonce and the CSRF token are random
+  base64 and spell `NaN` now and then (issue #212). It reads the server's HTML, so text that JavaScript writes is not
+  covered.
 - **Names start with a verb.** `test "refuses mine for another person"`, not `test "should refuse"`.
 - **Every presence.** A command's tests cover the owner, an agent without `relay`, an agent relaying with a quote,
   and unattended, each with the result its class says ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)).
@@ -73,9 +80,11 @@ Brain 3 keeps.
 - **Motion:** drawers slide in, so a test that reads a drawer's colours or clicks inside it calls `reduce_motion`
   (CDP `prefers-reduced-motion: reduce`; Brain's CSS then drops the transition, ui-style.md §8).
 - **Themes:** a page with no `data-theme` follows the system's colour scheme, so a test picks a theme with
-  `emulate_color_scheme("dark")` (CDP `Emulation.setEmulatedMedia`; teardown clears it). The route sweep runs every page
-  of the demo in `brain` and `brain-dark`:
-  - no `undefined`, `NaN` or empty chips;
+  `emulate_color_scheme("dark")` (CDP `Emulation.setEmulatedMedia`; teardown clears it). The route sweep, which P2-15
+  adds and which is **not built yet**, will run every page of the demo in `brain` and `brain-dark`:
+  - no `undefined`, `NaN` or empty chips in the rendered page, text that JavaScript writes included. Until the sweep
+    lands, no system test checks for `undefined` or `NaN`: only the integration page tests do, on the server's HTML
+    (`assert_no_broken_text`, §1);
   - one `h1`;
   - axe-core AA with no violations (`assert_no_axe_violations`, `test/support/axe_assertions.rb`: it injects the
     `axe.min.js` bundled in the `axe-core-api` gem through the driver and runs the WCAG 2.0–2.2 A and AA rules);
