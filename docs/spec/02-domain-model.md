@@ -533,7 +533,7 @@ by their codes (spec/11 §5.4).
 - `Export` (`PUB-`): kind, formats, destinations, payload digest, status, links, and the replaced earlier version
   (kept for undo).
 - `BackupRun`.
-- `FeedbackItem` (`FB-`).
+- ~~`FeedbackItem` (`FB-`)~~: dropped by P-07; the `FB-` sequence stays only so imported Brain 2 codes keep their numbers.
 - `OpportunityFolder` holds the Drive folder and the one-pager.
 
 ### Autonomy, identity and settings

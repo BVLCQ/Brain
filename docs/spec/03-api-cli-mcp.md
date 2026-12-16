@@ -113,7 +113,7 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
 | `brain_inbox` | `list` (originals without artifact), `snapshot_save`, `archive`, `extract_text` (in slices: offset and limit), `artifact_write` |
 | `brain_sources` | `list` (what to read, windows, allowed tools), `report` (pulled or failed), `repos_fetch` |
 | `brain_memory` | `recall`, `reflect`, `dossier`, `status` |
-| `brain_doors` | `focus_plan`, `focus_apply`, `export`, `backup`, `opportunity_folder_sync`, `feedback_draft`, `team_publish` |
+| `brain_doors` | `focus_plan`, `focus_apply`, `export`, `backup`, `opportunity_folder_sync`, `team_publish` (no `feedback_draft`: P-07) |
 | `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only) |
 | `brain_health` | `checks`, `fix` (safe fixes) |
 
@@ -137,7 +137,6 @@ Messages are PT-BR and come from the locale. Brain 2's texts are kept unless the
   - `brain://contract` (the short constitution);
   - `brain://templates/extraction/{reuniao,documento,nota,conector}`;
   - `brain://rubric/ice`;
-  - `brain://feedback/template/{sugestao,bug}`.
 
 ## 6. Live updates from agents (E-13)
 

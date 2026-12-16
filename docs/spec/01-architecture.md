@@ -138,7 +138,6 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 | `Repos::Fetch` | inside Auto-sync and on demand | the `git_repos` extension; fetch only (G-04) |
 | `Focus::Sync` | inside Auto-sync | the `focus` extension; lists blocks of closed tasks for the owner to remove |
 | `Backup` | weekly, plus on demand | [`06`](06-doors.md) §6 |
-| `Feedback::Sync` | daily | reads issue states |
 | `Update::Check` | daily and whenever the app icon is clicked | [`08`](08-install-and-operations.md) §5 |
 | `Services::Watch` | every 5 minutes | each extension's services (Hindsight up?); fix what is safe; otherwise a Health warning |
 
@@ -150,7 +149,7 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 - Every call names a purpose from a closed list:
   - memory: `memory.server` (Brain's own Hindsight on loopback, local only), `memory.llm`, `memory.embeddings`,
     `memory.reranker`, `memory.decider`, `memory.models_catalog`;
-  - doors: `door.github`. There is no Google purpose: Brain never calls Google, and Google door
+  - doors: none since P-07 dropped `door.github` (the feedback door). There is no Google purpose: Brain never calls Google, and Google door
     runs go through the agent ([ADR-0007](../adr/0007-google-through-the-agents-connector.md));
   - releases: `update.check`, `update.download`;
   - installs: `install.runtime`;
@@ -166,9 +165,9 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     Plain `http` is allowed only to loopback and private local networks (`10/8`, `172.16/12`, `192.168/16`,
     link-local, `fc00::/7`, `*.local`); anything else needs `https`.
   - `Outbound::Policy` reads the settings afresh on every call. A `local` destination always goes. A `remote` one
-    goes only when its setting is on: a memory slot needs memory on and the owner's typed consent for that slot
+    goes only when its setting is on: a memory slot needs memory on and the owner's choice of that slot (the choice is the consent, P-10)
     ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` needs one slot open;
-    `door.github` needs the feedback door on. `memory.server` never goes to a remote host, in any mode and whatever
+    `door.github` is gone with the feedback door (P-07). `memory.server` never goes to a remote host, in any mode and whatever
     the consents: it is the Hindsight container on this machine, and only the slots behind it may leave, each by its
     own rule. Every other purpose stays closed until the task that builds its flow adds its rule.
   - An extension reaches a host only through `Brain::Extensions.request`, for a purpose its manifest declares in
