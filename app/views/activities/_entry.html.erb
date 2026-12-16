@@ -1,0 +1,16 @@
+<%# One entry of the activity (E-10): the drawer's list, the page's, and the live update an event sends once it commits
+    (Event::Broadcastable). In the drawer's live list each entry carries the event's id, so an entry that arrives twice
+    shows once. The agent's words in it are data, escaped like everywhere else. %>
+<%= tag.li id: (dom_id(event) if local_assigns[:live]), class: "border-b border-line-soft pb-3" do %>
+  <p class="text-xs text-muted"><%= activity_time(event) %></p>
+  <p class="font-medium" data-activity-line><%= activity_line(event) %></p>
+  <details class="text-xs">
+    <summary class="cursor-pointer text-muted"><%= t(".details") %></summary>
+    <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+      <% activity_fields(event).each do |label, value| %>
+        <dt class="text-muted"><%= label %></dt>
+        <dd class="break-words font-mono"><%= value %></dd>
+      <% end %>
+    </dl>
+  </details>
+<% end %>

@@ -1,7 +1,7 @@
 # The history of every domain change (ADR-0001). An event is written once, in the transaction of the change it
 # records, and never changed: the model refuses, and SQLite triggers refuse whatever gets past it.
 class Event < ApplicationRecord
-  include Undoable
+  include Broadcastable, Undoable
 
   PROVENANCES = %w[ doc observado declarado sem-fonte sistema ].freeze
 

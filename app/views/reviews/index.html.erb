@@ -48,13 +48,13 @@
         <% @entries.each do |entry| %>
           <% item = entry.item %>
           <% if entry == @open %>
-            <li class="rounded-box data-selected:outline-2 data-selected:outline-primary" tabindex="-1" aria-current="true"
+            <li id="review-<%= item.code %>" class="rounded-box data-selected:outline-2 data-selected:outline-primary" tabindex="-1" aria-current="true"
               data-review="<%= item.code %>" data-navigable-list-target="item">
               <% label = item.kind == "ask" ? t(".open_question") : t(".open_proposal") %>
               <%= render "reviews/item", entry:, heading: :h2, data: { open: true }, link: entry.path && [ label, entry.path ] %>
             </li>
           <% else %>
-            <li class="flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 px-3 py-2 data-selected:bg-base-200"
+            <li id="review-<%= item.code %>" class="flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 px-3 py-2 data-selected:bg-base-200"
               tabindex="-1" data-review="<%= item.code %>" data-navigable-list-target="item">
               <span class="badge badge-soft badge-sm text-xs"><%= review_kind(item) %></span>
               <span class="font-mono text-xs"><%= item.code %></span>

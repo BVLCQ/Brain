@@ -1,7 +1,7 @@
 <%# A card of the board (pick A of `tarefas`): its code and a high priority, its title in sentence case (L-09), when it is
     due (late in red, a suggested date in its own colour, U15) and how long it takes, its project, and what holds it.
     Moving it and the ✓ arrive with P3-03 and P3-07. %>
-<article class="card card-border card-sm bg-base-100 data-selected:border-primary" aria-labelledby="card-<%= card.id %>"
+<article id="task-card-<%= card.id %>" class="card card-border card-sm bg-base-100 data-selected:border-primary" aria-labelledby="card-<%= card.id %>"
   data-card="<%= card.id %>" data-navigable-list-target="item" tabindex="-1">
   <div class="card-body gap-1 p-3">
     <div class="flex flex-wrap items-center gap-1">

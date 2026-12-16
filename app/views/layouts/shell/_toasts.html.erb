@@ -1,7 +1,8 @@
-<%# The toasts (E-11): one line that confirms a write. Desfazer joins each with the undo of its event (P3). %>
+<%# The toasts (E-11): one line that confirms a write. Desfazer joins each with the undo of its event (P3). A page
+    refresh adds the next one, and never takes away one the owner has not dismissed (data-live-stay, P2-14). %>
 <div id="toasts" class="toast toast-end z-50" aria-live="polite">
   <% flash.each do |kind, message| %>
-    <div class="<%= kind.to_s == "alert" ? "alert alert-error" : "alert" %>" data-controller="toast">
+    <div class="<%= kind.to_s == "alert" ? "alert alert-error" : "alert" %>" data-controller="toast" data-live-stay>
       <span><%= message %></span>
       <button type="button" class="btn btn-ghost btn-xs" data-action="toast#dismiss"><%= t(".dismiss") %></button>
     </div>

@@ -36,7 +36,7 @@
             <h2 id="day-<%= date.iso8601 %>" class="mb-1 text-xs uppercase tracking-wider text-muted"><%= timeline_day(date) %></h2>
             <ul class="rounded-box border border-base-300 bg-base-100">
               <% items.each do |item| %>
-                <li class="flex flex-col gap-1 border-t border-line-soft px-4 py-2 first:rounded-t-box first:border-t-0 last:rounded-b-box data-selected:bg-base-200"
+                <li id="timeline-<%= date.iso8601 %>-<%= item.id %>" class="flex flex-col gap-1 border-t border-line-soft px-4 py-2 first:rounded-t-box first:border-t-0 last:rounded-b-box data-selected:bg-base-200"
                   data-item="<%= item.id %>" data-navigable-list-target="item" tabindex="-1">
                   <div class="flex flex-wrap items-center gap-2">
                     <%= record_code(item.id, item.title) if Codes.parse(item.id) %>

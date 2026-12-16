@@ -114,7 +114,9 @@ stays off, and Conexões › Google gives the reason.
 ## 6. Backup and restore (C-11, J-04)
 
 - **Content.**
-  - An online SQLite snapshot (`VACUUM INTO`) of the primary database.
+  - An online SQLite snapshot (`VACUUM INTO`) of the primary database. Not the queue, cache or cable files: they
+    hold no fact, and the cable's messages are rendered owner HTML, trimmed after a minute as later broadcasts are
+    written ([`01`](01-architecture.md) §8).
   - The Active Storage files.
   - A JSONL export of `events`.
   - The settings and preferences. J-04 and B-12 ask for the owner's setup, not only files.

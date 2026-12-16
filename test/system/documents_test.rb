@@ -56,7 +56,8 @@ class DocumentsTest < ApplicationSystemTestCase
     assert_selector "#toasts .alert", text: "A pasta abriu com SRC-0901."
 
     # The key's answer is the same page with the same toast, so the page is marked first: the answer's page replaces the
-    # marked body, and only then is the second launch sure to have run (issue #227).
+    # marked body (or morphs it, P2-14, which drops the mark too), and only then is the second launch sure to have run
+    # (issue #227).
     execute_script "document.body.dataset.answered = 'click'"
     assert_selector "body[data-answered=click]"
     find("body").send_keys("p")

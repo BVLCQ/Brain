@@ -31,7 +31,7 @@
       <tbody data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
         data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
         <% rows.each do |row| %>
-          <tr class="hover:bg-base-200 data-selected:bg-base-200" tabindex="-1" data-document="<%= row.code %>" data-navigable-list-target="item">
+          <tr id="original-<%= row.code %>" class="hover:bg-base-200 data-selected:bg-base-200" tabindex="-1" data-document="<%= row.code %>" data-navigable-list-target="item">
             <td><%= document_kind_chip(row.kind) %></td>
             <td class="min-w-56">
               <span class="flex flex-wrap items-center gap-2">

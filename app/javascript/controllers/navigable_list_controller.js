@@ -27,12 +27,14 @@ export default class extends Controller {
   // their first card, so they wait for the columns' own lists to connect, which Stimulus does after their parent's.
   connect() {
     if (this.hasNestedNavigationValue) this.element.addEventListener("keydown", this.#navigateBoard)
+    document.addEventListener("turbo:morph", this.#reselect)
 
     if (this.autoSelectValue) this.hasNestedNavigationValue ? queueMicrotask(() => this.reset()) : this.reset()
   }
 
   disconnect() {
     this.element.removeEventListener("keydown", this.#navigateBoard)
+    document.removeEventListener("turbo:morph", this.#reselect)
   }
 
   // Actions
@@ -68,6 +70,7 @@ export default class extends Controller {
     this.#clearSelection()
     item.setAttribute(this.selectionAttributeValue, "true")
     this.currentItem = item
+    this.currentIndex = this.#visibleItems.indexOf(item)
     this.#refreshActiveDescendant()
 
     if (!skipFocus && this.focusOnSelectionValue) this.currentItem.focus({ preventScroll: true })
@@ -82,6 +85,18 @@ export default class extends Controller {
   // Private
 
   #navigateBoard = (event) => this.navigate(event)
+
+  // A live refresh (E-13) keeps the selected item on its record, and may take it away (resolved from another session).
+  // Then the item now in its place, or the last one, takes the selection, and the focus it left behind, without a scroll.
+  #reselect = () => {
+    if (!this.currentItem || this.currentItem.isConnected) return
+
+    const items = this.#visibleItems
+    const item = items[Math.min(this.currentIndex, items.length - 1)]
+    const focusLost = !document.activeElement || document.activeElement === document.body
+
+    item ? this.selectItem(item, !focusLost) : this.clear()
+  }
 
   #setCurrentFrom(element) {
     const item = this.#visibleItems.find((candidate) => candidate.contains(element))

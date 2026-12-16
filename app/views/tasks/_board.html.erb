@@ -8,7 +8,7 @@
     data-navigable-list-supports-vertical-navigation-value="false"
     data-navigable-list-has-nested-navigation-value="true" data-navigable-list-selection-attribute-value="data-current-column">
     <% columns.each do |column| %>
-      <section class="flex min-w-0 flex-col gap-2 rounded-box border border-base-300 bg-base-200 p-2" aria-labelledby="column-<%= column.key %>"
+      <section id="board-column-<%= column.key %>" class="flex min-w-0 flex-col gap-2 rounded-box border border-base-300 bg-base-200 p-2" aria-labelledby="column-<%= column.key %>"
         data-column="<%= column.key %>" data-navigable-list-target="item" <%= "data-board-target=start" if column == start %> tabindex="-1">
         <h2 id="column-<%= column.key %>" class="flex px-1 text-xs uppercase tracking-wider text-muted" data-column-label>
           <span class="flex-1"><%= column.label %></span>

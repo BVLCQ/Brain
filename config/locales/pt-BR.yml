@@ -1508,8 +1508,9 @@ pt-BR:
       title: "Atividade"
       purpose: "O que aconteceu, em português: quem fez, o quê e onde."
     entries:
-      details: "detalhes"
       empty: "Nada aconteceu ainda. O que você e os agentes fizerem aparece aqui."
+    entry:
+      details: "detalhes"
     time:
       yesterday: "ontem %{time}"
     line: "%{who} %{verb} %{record}"

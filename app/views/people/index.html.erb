@@ -21,7 +21,7 @@
         </h2>
         <ul class="rounded-box border border-base-300 bg-base-100">
           <% group.rows.each do |person| %>
-            <li class="flex flex-wrap items-center gap-3 border-t border-line-soft px-3 py-2 first:rounded-t-box first:border-t-0 last:rounded-b-box data-selected:bg-base-200"
+            <li id="person-row-<%= person.id %>" class="flex flex-wrap items-center gap-3 border-t border-line-soft px-3 py-2 first:rounded-t-box first:border-t-0 last:rounded-b-box data-selected:bg-base-200"
               data-person="<%= person.id %>" data-navigable-list-target="item" tabindex="-1">
               <%= person_avatar(person.name) %>
               <%= link_to person.name, person_path(person.id), class: "link link-hover font-semibold" %>

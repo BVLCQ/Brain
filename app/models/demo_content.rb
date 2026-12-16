@@ -24,10 +24,12 @@ class DemoContent
   EXTENSIONS = %w[ processes opportunities ].freeze
 
   class << self
+    # The demo's hundreds of events keep quiet, and the open pages refresh once at the end (Event::Broadcastable).
     def reset
       refuse_owner_data
       wipe
-      create
+      Event.suppressing_turbo_broadcasts { create }
+      Event.broadcast_refresh
     end
 
     def create
@@ -44,7 +46,8 @@ class DemoContent
     # The demo, then `count` generated tasks and the decisions, wins and documents around them (DemoContent::Scale).
     def scale(count)
       reset
-      DemoContent::Scale.new(count).create
+      Event.suppressing_turbo_broadcasts { DemoContent::Scale.new(count).create }
+      Event.broadcast_refresh
     end
 
     private

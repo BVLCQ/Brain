@@ -32,7 +32,9 @@ module Brain
         end
       end
 
-      # After the extensions' records: the doc links that name them, and every Brain 2 event as history.
+      # After the extensions' records: the doc links that name them, and every Brain 2 event as history. The import's
+      # events keep quiet (Event::Broadcastable), so once the whole import commits, the owner's open pages refresh once
+      # (E-13); an import that rolls back sends nothing.
       def finish(records, by:)
         records = records.map { ImportRecord.from(it) }
 
@@ -40,6 +42,7 @@ module Brain
           ::Brain2::Writer.write_doc_links(records)
           ::Brain2::History.new(records).write
         end
+        ::ActiveRecord.after_all_transactions_commit { ::Event.broadcast_refresh }
       end
 
       # Takes back out of Active Storage the files an import copied, once its transaction has rolled back; after a commit,

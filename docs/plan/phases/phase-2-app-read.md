@@ -91,7 +91,7 @@ are the owner's picks `jump` B and `atalhos` A):
 - [ ] Left to later tasks: answering, accepting and rejecting inline (P3-08; until then each item opens in Revisão);
   "Nota rápida (n)" in the header (P3); the record pages the tags and chips open (P2-06 … P2-10) and Tarefas reading
   `filtro` (P2-06); "O que o agente fez sozinho" itself (P3-15); the Foco da semana block (P6-02, through P2-12's
-  Início-block point); the first-run state (P8-04); the JSON face of Início (B-12); live updates (P2-14).
+  Início-block point); the first-run state (P8-04); the JSON face of Início (B-12); live updates (done in P2-14).
 
 **P2-06 checklist** (the rulings are E-20, G-10 and L-09; the owner's picks are `tarefas` A and `tarefa` A, with his
 change to `tarefa`: "A, mas com a "linha do tempo" da letra D."):
@@ -133,7 +133,7 @@ change to `tarefa`: "A, mas com a "linha do tempo" da letra D."):
   Atrasadas counts tasks only; Planejamento shows late deliverables, P2-08); the prototype's line of others' late
   tasks under Atrasadas ("Passou do prazo, mas é de outra pessoa (não entra no número)"; until the owner asks for it,
   they show late in red under Aguardando de outros); Foco on a task's page (the focus extension, P6); the JSON face of
-  each page (B-12); live updates (P2-14).
+  each page (B-12); live updates (done in P2-14).
 
 **P2-07 checklist** (the rulings are D-09 and E-09; the owner's picks are `revisao` A, "Lista com o item atual aberto",
 and `pergunta` L, "Painel do Claude Code"):
@@ -169,7 +169,7 @@ and `pergunta` L, "Painel do Claude Code"):
   Responder e retomar, which resumes the agent's session (P4-10); Desfazer a resposta (P3-05, undo); the review item
   kinds extensions register (focus plans, door payloads; P2-12 and their extensions) and the note of items an extension
   turned off keeps (O-06); the pages the chips open that are not built yet (P2-06, P2-09); the JSON face of each page
-  (B-12); live updates (P2-14).
+  (B-12); live updates (done in P2-14).
 
 **P2-08 checklist** (the rulings are E-08, K-01 and L-05; the screens are the owner's picks F of `planejamento`, round 2,
 "Quatro colunas, até as tarefas", with his change "Entregável + código", and B of `goal`):
@@ -189,11 +189,11 @@ and `pergunta` L, "Painel do Claude Code"):
 - [x] Tests: `PlanningTree::Branch`, `Goal::Page`'s new parts, an integration test of both pages (escaping, not found,
   constant queries), L-05 on the demo (`test/integration/planning_demo_test.rb`), and a system test on desktop and
   phone with axe in both themes; both pages join the keyboard tests.
-- [ ] Left to later tasks: every write (P3-09: Novo objetivo, Novo projeto, Marcar feito, Ligar a tarefa, Concluir,
-  Nova tarefa, Editar, declaring progress); the agent's structural proposals in the page's footer (they stay in
-  Revisão, E-09); exporting the goal (P6-04); the project's own page (`projeto` on the board; its code opens the
-  branch until then); j/k and ←/→ over the columns (`navigable_list`); the JSON face of both pages (B-12); live
-  updates (P2-14). "Do Portfólio" came with P2-13, as a tab of the goal's page, the one point the Core offers there.
+- [ ] Left to later tasks: every write (P3-09: Novo objetivo, Novo projeto, Marcar feito, Ligar a tarefa, Concluir, Nova
+  tarefa, Editar, declaring progress); the agent's structural proposals in the page's footer (they stay in Revisão,
+  E-09); exporting the goal (P6-04); the project's own page (`projeto` on the board; its code opens the branch until
+  then); j/k and ←/→ over the columns (`navigable_list`); the JSON face of both pages (B-12); live updates (done in
+  P2-14). "Do Portfólio" came with P2-13, as a tab of the goal's page, the one point the Core offers there.
 
 **P2-09 checklist** (the rulings are E-16, E-17 and O-08, with P-05's amendment of ADR-0006; the owner's picks are
 `documentos` B and `leitor` C):
@@ -229,9 +229,9 @@ and `pergunta` L, "Painel do Claude Code"):
   visto and Novos, ainda não vistos; Descartar com motivo) and the original's origin (sent by the owner, copied or
   moved, or a snapshot) beside each inbox row, which no record keeps yet; Pedir ao agente agora (P4-11); the reader's
   memory card (P5-03); the JSON face of each page (B-12), until which both pages and the file's actions refuse an
-  agent's token; live updates (P2-14); on Linux, the file selected through the file manager's D-Bus `ShowItems` instead
-  of `xdg-open` on its folder, which opens whatever the desktop set for folders (no task yet; PR #209 says why). P3-12,
-  P4-11 and P5-03 name theirs in their rows.
+  agent's token; live updates (done in P2-14); on Linux, the file selected through the file manager's D-Bus `ShowItems`
+  instead of `xdg-open` on its folder, which opens whatever the desktop set for folders (no task yet; PR #209 says why).
+  P3-12, P4-11 and P5-03 name theirs in their rows.
 
 **P2-10 checklist** (the ruling is K-03; the owner's picks are `pessoas` C, `pessoa` D, `decisoes` C, `conquistas` D and
 `linha` D, with his change to `linha`: "O filtro de pessoas deve ocultar as pessoas com 0 itens na linha do tempo.
@@ -272,7 +272,7 @@ Conforme os filtros acima forem sendo aplicados, as opções vão surgindo."):
   Registrar conquista, each with its key); Da memória on a person's page (P5-07); Relatório da pessoa (the `reports`
   extension, P7-02); the notice of identities in doubt above Pessoas (with P3-10's people writes); the task pages the task chips open (P2-06)
   and the reader the document chips open (P2-09); what is due ahead (`Timeline#future`), which Início and Planejamento
-  show; the JSON face of each page (B-12); live updates (P2-14).
+  show; the JSON face of each page (B-12); live updates (done in P2-14).
 
 **P2-11 checklist** (the rulings are B-07, B-12 and M-05; the owner's picks are `cfg-visao` C, `cfg-perfil` B,
 `cfg-instancia` D and `cfg-aparencia` C):
@@ -380,11 +380,71 @@ Conforme os filtros acima forem sendo aplicados, as opções vão surgindo."):
   h1, blocks, filters, the pink ICE, Áreas' link, escaping, 404s, each extension off, an agent's token refused, constant
   queries), a system test on desktop and phone with axe in both themes (key 5, the funnel to the board, an opportunity,
   the matrix, Processos, Áreas' editor), and `KeyboardWithPortfolioTest`, whose sweep adds every Portfólio page.
-- [ ] Left to later tasks: every write (P3-11: Nova oportunidade, moving a card, Promover, Confirmar ICE and the
-  scores, Editar, Novo processo, maturity, doc links); the documents linked to a process or an opportunity and the
-  Docs count on Áreas (no read of doc links in the public API yet; P3-11's doc link); Pastas no Drive and the
-  opportunity's folder (P6-06, `opportunity_drive`); exporting the map (P6-03); the "Ligar" page an off extension's
-  address opens (P3-14, O-05); j/k over the board and the bars (`navigable_list`); the JSON face of each page (B-12);
-  live updates (P2-14); the portfolio's gaps (areas with no process, a process with no playbook, ideas with no ICE or a
-  suggested one, stale ideas), which need P3-11's playbook links and each record's last activity, with P4-04's
-  `portfolio_overview`, whose output matches Brain 2's.
+- [ ] Left to later tasks: every write (P3-11: Nova oportunidade, moving a card, Promover, Confirmar ICE and the scores,
+  Editar, Novo processo, maturity, doc links); the documents linked to a process or an opportunity and the Docs count on
+  Áreas (no read of doc links in the public API yet; P3-11's doc link); Pastas no Drive and the opportunity's folder
+  (P6-06, `opportunity_drive`); exporting the map (P6-03); the "Ligar" page an off extension's address opens (P3-14,
+  O-05); j/k over the board and the bars (`navigable_list`, each row then with an id from its record's code,
+  `opportunity-<code>` or `process-<code>`, for P2-14's morph); the JSON face of each page (B-12); live updates (done in
+  P2-14); the portfolio's gaps (areas with no process, a process with no playbook, ideas with no ICE or a suggested one,
+  stale ideas), which need P3-11's playbook links and each record's last activity, with P4-04's `portfolio_overview`,
+  whose output matches Brain 2's.
+
+**P2-14 checklist** (the ruling is E-13; no screen of its own, so no prototype pick: the pages keep their picks and
+change only when the data under them does):
+
+- [x] One hook: `Event::Broadcastable`. Every domain change writes its event in its transaction (ADR-0001), so once it
+  commits the event sends the owner's one stream (`owner_pages`) its drawer entry (`activities/_entry`, prepended to
+  the drawer's `activity_list`, each entry with the event's id so a repeat shows once) and a page refresh. The
+  streams go out at once, not through a job, so a write from a process that exits at once (a CLI run, a script) is
+  heard; a socket that fails is reported, never raised to the writer, whose change is already saved.
+- [x] The refresh morphs, the scroll kept (Fizzy's `turbo_refreshes_with method: :morph`): counts, cards, badges and
+  numbers follow on every page of the owner, which covers what the earlier tasks left here: Início's numbers, Seu dia
+  and Precisa de você (P2-05); Tarefas' KPI strip, board, list and a task's page (P2-06); Revisão's queue, chips and
+  item pages (P2-07); Planejamento's columns and a goal's page (P2-08); Documentos and the reader (P2-09); Pessoas,
+  Decisões, Conquistas and Linha do tempo (P2-10); Portfólio's tabs, an opportunity's and a process's pages and a goal's
+  Do Portfólio tab (P2-13, its extensions' pages, served in the same layout); and Configurações (P2-11 named none, and
+  gets it too). The sidebar's Revisão badge and the activity drawer (P2-03) follow on all of them.
+- [x] What the owner opened stays open: the activity drawer, the phone's menu, the jump menu with what he typed and the
+  keys sheet are left out of the morph (`data-live-keep`, the `live` controller); a toast stays until he dismisses it
+  (`data-live-stay`) and the next one still arrives; an open `<details>`, dialog or expanded control stays as it is, and
+  so does the item j/k selected (`navigable_list`), on its record: every row the keys walk carries an id from its record
+  (unique on the page), so the morph pairs the row with its own fresh render, not the one at its position, and ↵ opens
+  the same record after a row arrives above it; when a refresh takes the selected row away (resolved from another
+  session), the row now in its place, or the last one, takes the selection and the focus it left, without a scroll
+  (`navigable_list`). What the owner is typing, or has changed, in a field stays (its value, checked or selected),
+  unless the page is the answer to his own submit of that form.
+- [x] Solid Cable in development too, in its own file (`storage/development_cable.sqlite3`, created by `db:prepare`),
+  so a write from another process reaches the open pages; the tests keep the in-process adapter. Solid Cable writes
+  from a background thread, so every process flushes it at exit (`config/initializers/action_cable.rb`): without it a
+  rake task's or a script's last write never reached the pages.
+- [x] The socket is the owner's (spec/01 §8): `ApplicationCable::Connection` opens it on his session only, and refuses
+  an agent's valid token (in the header or the address), a session the launcher never opened and no session; only
+  his pages carry the stream's signed name (never a JSON or agent face; no channel of our own streams from a param).
+  The `Origin` rule is `ForeignOriginGuard`'s, which runs first; Action Cable's own check stays on behind it as a
+  second layer that compares the scheme too (the app's own pages pass it: http on the installed app's loopback, https
+  on the preview through `assume_ssl`). The broadcast entry renders from the event alone, whoever is present when it
+  goes out. A Solid Cable message is rendered owner HTML, so messages older than a minute are trimmed as later
+  broadcasts are written (never kept a day), and the cable file is not in the backup (spec/01 §8, spec/06 §6).
+- [x] Agent text in a broadcast is escaped: the entry is the drawer's own partial, printed with tag helpers, never
+  `raw` or `html_safe`.
+- [x] Bulk writes keep quiet: an import's events (actor `import`) send nothing and the import refreshes the pages
+  once after it commits (`Brain::Extensions::CoreImport.finish`), and `demo:reset` and `demo:scale` suppress theirs
+  and refresh once.
+- [x] Tests: `Event::Broadcastable` (the two streams after a commit, none after a rollback, escaping, quiet in bulk, a
+  failed socket), `ApplicationCable::Connection` (owner, no session, a foreign session, a valid agent token), the import
+  (one refresh after its commit, none after a rollback), an integration sweep of every owner page, Portfólio's with its
+  extensions on (the stream, the morph, the kept drawer, an id on every row the keys walk and no id twice, no stream
+  outside the session), the socket's address (a foreign, `null`, other-port or other-host `Origin` refused by the guard,
+  the same host over another scheme by Action Cable's check, and the connection behind the app's own cookie and session
+  middleware: the owner's encrypted cookie opens it, none, a forged or a plain-text one does not), and system tests: the
+  socket connects on the session cookie; an agent's task lands on Tarefas, its count and the open drawer without a
+  reload; Início's numbers and Revisão's badge follow; an agent's markup arrives as text; the jump menu keeps what was
+  typed, the person j selected stays selected; a win arriving above the selected row of Linha do tempo leaves the
+  selection and ↵ on its record; a Revisão item resolved from another session hands the selection, j/k and ↵ to its
+  neighbour; what the owner types in a form stays through a refresh and clears after his own submit; a toast stays; on a
+  phone the open menu stays open as its badge changes.
+- [ ] Left to later tasks: the HTTP faces of the writes (P3), which will make the "other session" an API, CLI or MCP
+  call instead of the model method they run; Desfazer on a drawer entry (P3-15); a live job's own stream (`live_job`,
+  P3-06).
+

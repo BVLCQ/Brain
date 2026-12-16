@@ -1,6 +1,6 @@
 <% if turbo_frame_request? %>
   <%= turbo_frame_tag "activity_entries" do %>
-    <%= render "activities/entries", events: @events %>
+    <%= render "activities/entries", events: @events, live: true %>
   <% end %>
 <% else %>
   <% content_for :title, t(".title") %>

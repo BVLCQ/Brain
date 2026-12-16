@@ -1,6 +1,6 @@
 <%# The jump menu (⌘K, E-04; the owner's pick B of `jump`): the field on top and one ranked list below it, opened from
     the sidebar's Ir para… The list loads when the dialog opens and again as the owner types. %>
-<dialog id="jump" class="modal modal-top shell:modal-middle" aria-label="<%= t(".title") %>" data-jump-target="dialog"
+<dialog id="jump" class="modal modal-top shell:modal-middle" data-live-keep aria-label="<%= t(".title") %>" data-jump-target="dialog"
   data-action="turbo:before-cache@document->jump#close">
   <div class="modal-box max-w-2xl p-0" data-controller="navigable-list"
     data-navigable-list-focus-on-selection-value="false" data-navigable-list-actionable-items-value="true"

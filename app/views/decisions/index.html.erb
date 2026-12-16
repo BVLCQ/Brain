@@ -20,7 +20,7 @@
       <% @decisions.each do |decision| %>
         <% open = decision == @decision %>
         <%= tag.li class: class_names("flex gap-3 border-t border-line-soft px-4 py-3 first:rounded-t-box first:border-t-0 last:rounded-b-box data-selected:bg-base-200", "bg-base-200": open),
-          tabindex: -1, aria: { current: ("true" if open) }, data: { decision: decision.id, navigable_list_target: "item" } do %>
+          id: "decision-row-#{decision.id}", tabindex: -1, aria: { current: ("true" if open) }, data: { decision: decision.id, navigable_list_target: "item" } do %>
           <span class="w-12 shrink-0 pt-0.5 text-xs text-muted"><%= decision.date.strftime("%d/%m") %></span>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">

@@ -24,7 +24,7 @@ Evidence compares **base** (before the change) with **head** (after), each serve
 lsof -nP -iTCP:3001 -iTCP:3002 -sTCP:LISTEN     # check first
 git worktree add .worktrees/base origin/main
 (cd .worktrees/base && bin/setup --skip-server && bin/rails demo:reset && bin/rails server -p 3001)
-(cd .worktrees/p2-07-review-queue && bin/rails demo:reset && bin/rails server -p 3002)
+(cd .worktrees/p2-07-review-queue && bin/rails db:prepare && bin/rails demo:reset && bin/rails server -p 3002)
 ```
 
 - If 3001 or 3002 is taken by something you did not start, **leave it alone** and use free adjacent ports

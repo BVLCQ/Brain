@@ -21,7 +21,7 @@
             </th>
           </tr>
           <% column.cards.each do |card| %>
-            <tr class="data-selected:bg-base-200" data-card="<%= card.id %>" data-navigable-list-target="item" tabindex="-1">
+            <tr id="task-row-<%= card.id %>" class="data-selected:bg-base-200" data-card="<%= card.id %>" data-navigable-list-target="item" tabindex="-1">
               <td><%= record_code(card.id, card.title) %></td>
               <td class="min-w-48">
                 <%= link_to card.title, task_path(card.id), class: "link link-hover font-semibold", data: { card_title: true } %>

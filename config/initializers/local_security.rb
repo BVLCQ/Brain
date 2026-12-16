@@ -42,6 +42,11 @@ Rails.application.configure do
 
   config.middleware.insert_after ActionDispatch::HostAuthorization, ForeignOriginGuard
 
+  # The live updates' socket (/cable) passes through the guard above like every request, and Action Cable's own Origin
+  # check stays on behind it, as a second layer that compares the scheme too: the app's own pages pass it, http on the
+  # installed app's loopback and https on the preview, whose TLS its proxy ends and `assume_ssl` restores. The socket
+  # itself opens on the owner's session only (ApplicationCable::Connection).
+
   # The owner's session: signed and encrypted, out of reach of scripts, and never sent on a cross-site request.
   config.session_store :cookie_store, key: "_brain_session", httponly: true, same_site: :strict
 end

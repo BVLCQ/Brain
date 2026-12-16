@@ -237,6 +237,23 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
   - **The preview** (Q-09 A). `BRAIN_PREVIEW=1` signs the demo owner in on arrival, and `BRAIN_PREVIEW_HOSTS`
     (comma-separated) adds the preview's own host names. Both are read only when that variable is set. Only the
     preview's environment sets it, never an install, and a run without it has no such switch.
+  - **The live updates' socket** (`/cable`, E-13) opens on the owner's session only (`ApplicationCable::Connection`
+    reads it as the controllers do). An agent's bearer token, a token in the address, a session the launcher's code
+    never opened or no session at all is refused before any stream is subscribed, and only the owner's pages carry
+    the stream's signed name. The socket does not pass through `ApplicationController`, so the owner-only guard
+    above does not reach it: the connection is its own guard. Its `Origin` answers to the foreign-`Origin` rule at
+    the top of this section, which runs first, and then to Action Cable's own check, left on as a second layer: it
+    accepts only the page's own origin, scheme included, which the app's own pages have (http on the installed app's
+    loopback; https on the preview, whose proxy ends TLS and `assume_ssl` restores it). There is no
+    channel of Brain's own: Turbo's streams are named and signed by the server, never taken from a param, and the
+    signed name is printed only in the owner's pages, never on a JSON or agent face.
+  - **What the socket keeps.** A Solid Cable message is rendered owner HTML (a drawer entry, with the event's
+    particulars) in `production_cable.sqlite3`, beside the primary database in the data directory. Pages read it
+    within a poll (0.1 s). Solid Cable trims the messages older than a minute (`message_retention: 1.minute`) as
+    later broadcasts are written, not on a clock, so the last few wait for the next write; none is kept a day. The
+    backup snapshots the primary database only ([`06`](06-doors.md) §6), so the cable file is never backed up; the
+    rows SQLite frees may linger in the file until it is vacuumed, which is why the data directory as a whole is the
+    owner's data (never read, never copied whole).
 - CSRF is on for every form. Every response sends `frame-ancestors 'none'`, and a strict CSP allows no inline
   script. The importmap's inline tags carry the request's nonce. The policy is written outermost, so public files,
   error pages and refusals carry it too.

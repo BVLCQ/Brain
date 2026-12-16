@@ -92,7 +92,9 @@ Brain 3 keeps.
     `axe.min.js` bundled in the `axe-core-api` gem through the driver and runs the WCAG 2.0–2.2 A and AA rules);
   - no console errors.
 - **Keyboard:** the five tests in [`../design/keyboard.md`](../design/keyboard.md) §5.
-- **Live updates:** an API write from a second session appears on the open page without a reload (E-13).
+- **Live updates:** an API write from a second session appears on the open page without a reload (E-13). Until
+  P3 adds the writes' HTTP faces, the second session is the agent's model write those faces will call, from the test
+  thread (`test/system/live_updates_test.rb`); a marker set on the page before the write proves there was no reload.
 - **Untrusted text:** agent-written fixtures containing `<script>`, `<img onerror>` and fake code chips render as
   text.
 - **Trusted Types: evaluated in P2-01, deferred to P10-01.** Fizzy's `TrustedTypesViolationsTestHelper`

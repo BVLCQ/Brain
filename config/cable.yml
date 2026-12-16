@@ -1,9 +1,15 @@
-# Async adapter only works within the same process, so for manually triggering cable updates from a console,
-# and seeing results in the browser, you must do so from the web console (running inside the dev process),
-# not a terminal started via bin/rails console! Add "console" to any action or any ERB template view
-# to make the web console appear.
+# Live updates (E-13, spec/04 §7) travel over Solid Cable, in its own SQLite database, so a write from any process
+# reaches the open pages: the server, a job, a CLI run or a console. Tests keep the in-process adapter. A message is
+# rendered owner HTML (a drawer entry), read within a poll (0.1 s). Solid Cable trims the messages older than a minute
+# as later broadcasts are written, not on a clock, so the last ones wait for the next write; never kept a day (spec/01
+# §8).
 development:
-  adapter: async
+  adapter: solid_cable
+  connects_to:
+    database:
+      writing: cable
+  polling_interval: 0.1.seconds
+  message_retention: 1.minute
 
 test:
   adapter: test
@@ -14,6 +20,6 @@ production:
     database:
       writing: cable
   polling_interval: 0.1.seconds
-  message_retention: 1.day
+  message_retention: 1.minute
   writer_batch_size: 4
   writer_batch_delay: 0.001.seconds

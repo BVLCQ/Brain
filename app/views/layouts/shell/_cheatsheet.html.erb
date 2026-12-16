@@ -1,7 +1,7 @@
 <%# The keys of this page (`?`, E-03; the owner's pick A of `atalhos`): a dialog over the page, the global keys beside
     this page's. The cheatsheet controller fills both lists from the visible controls' aria-keyshortcuts each time it
     opens, so the sheet never lists a key the page does not have. %>
-<dialog id="cheatsheet" class="modal" aria-labelledby="cheatsheet-title" data-cheatsheet-target="dialog"
+<dialog id="cheatsheet" class="modal" data-live-keep aria-labelledby="cheatsheet-title" data-cheatsheet-target="dialog"
   data-action="turbo:before-cache@document->cheatsheet#close">
   <div class="modal-box flex max-w-2xl flex-col gap-4">
     <div class="flex items-center">

@@ -14,7 +14,7 @@
         data-action="keydown->navigable-list#navigate" data-navigable-list-actionable-items-value="true"
         data-navigable-list-selection-attribute-value="data-selected">
         <% rows.each do |row| %>
-          <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 data-selected:bg-base-200" tabindex="-1"
+          <li id="inbox-<%= row.code %>" class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 data-selected:bg-base-200" tabindex="-1"
             data-document="<%= row.code %>" data-navigable-list-target="item">
             <%= document_kind_chip(row.kind) %>
             <%= record_code(row.code, row.title) %>

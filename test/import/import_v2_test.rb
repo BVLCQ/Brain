@@ -1,10 +1,12 @@
 require "test_helper"
 require_relative "import_test_helper"
+require "turbo/broadcastable/test_helper"
 
 # Import::V2 (P1-20, spec/09, C-07, N-02): a Brain 2 instance, written by hand from the bakery's ledger lines, imported
 # into a fresh database through the Core's import and the extensions' import entries, all in one transaction.
 class Brain2Import::ImportV2Test < ActiveSupport::TestCase
   include ImportTestHelper
+  include Turbo::Broadcastable::TestHelper
 
   # The import dates in the machine's zone (B-14), which Current reads from ENV["TZ"]: pinned, it dates the same way
   # wherever the suite runs (issue #226).
@@ -24,8 +26,10 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
       event(8, "doc.linked", id: "PROC-0001", data: { "target" => "PROC-0001", "kind" => "playbook", "ref" => "https://example.com/playbook" })
     ])
 
-    result = import(folder).result
+    streams = capture_turbo_stream_broadcasts(Event::Broadcastable::STREAM) { @result = import(folder).result }
+    result = @result
 
+    assert_equal [ "refresh" ], streams.map { it["action"] }, "the import's events keep quiet, and the open pages refresh once"
     assert_equal [ "voce", "marina-demo" ], Person.order(:id).pluck(:slug)
     assert Person.find_by!(slug: "voce").owner?
     assert_equal [ "PROJ-1", "PROJ-1.1" ], [ Task.sole.project.code, Task.sole.deliverable.code ]
@@ -105,7 +109,9 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
     store = Pathname(@instances).join("store")
 
     with_file_store(store) do
-      assert_raises(Brain::Error::NotFound) { import(folder) }
+      assert_no_turbo_stream_broadcasts(Event::Broadcastable::STREAM) do
+        assert_raises(Brain::Error::NotFound) { import(folder) }
+      end
     end
 
     assert_nothing_imported
