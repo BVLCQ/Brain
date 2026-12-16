@@ -38,7 +38,7 @@ class Configurations::Overview
     end
 
     def health
-      findings = Health::Checks.all
+      findings = Health::Report.current.findings
       problems = findings.reject { it.level == "ok" }
 
       if problems.any?

@@ -35,7 +35,16 @@ Rails.application.routes.draw do
   # the public-API gate reads constant names (test/static/extensions_public_api_test.rb).
   get "configuracoes" => "configurations/overviews#show", as: :settings
   scope "configuracoes", module: :configurations, as: :settings do
-    resource :health, only: :show, path: "saude", controller: "health"
+    # Saúde (B-07, spec/08 §6, P8-07): the checks, and their writes: run them again, one check's fix, every safe fix, and
+    # the support bundle (spec/08 §9), which Instância offers too.
+    resource :health, only: :show, path: "saude", controller: "health" do
+      resource :check, only: :create, path: "checagem", controller: "health_checks"
+      resources :findings, only: [], path: "checagens", param: :check do
+        resource :fix, only: :create, path: "conserto", controller: "health_fixes"
+      end
+      resource :safe_fixes, only: :create, path: "consertos-seguros", controller: "safe_health_fixes"
+      resource :support_bundle, only: :create, path: "pacote-de-suporte", controller: "support_bundles"
+    end
     resource :profile, only: :show, path: "perfil"
     resource :routine, only: :show, path: "rotina"
     resource :agents, only: :show, path: "agentes"
@@ -49,7 +58,10 @@ Rails.application.routes.draw do
     resource :update, only: :show, path: "atualizacao", controller: "update"
     resource :news, only: :show, path: "novidades", controller: "news"
     resource :appearance, only: :show, path: "aparencia", controller: "appearance"
-    resource :instance, only: :show, path: "instancia", controller: "instance"
+    resource :instance, only: :show, path: "instancia", controller: "instance" do
+      # Desinstalar (spec/08 §9): the gate on Instância's page, and the uninstall it starts.
+      resource :uninstall, only: %i[ show create ], path: "desinstalar", controller: "uninstalls"
+    end
 
     # Extensões (spec/11 §9, P3-14): the installed list; turning an extension on or off, each first showing what it does
     # in a dialog over the list when it does more than switch the one extension; and developer mode (N-06).

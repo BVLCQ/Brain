@@ -1,8 +1,11 @@
-<%# Instância, the owner's pick D of `cfg-instancia` ("Zona de perigo separada"): this installation on top; leaving
-    Brain sits below, in a marked zone far from a distracted click. The support bundle, the import from Brain 2 (O-04)
-    and Desinstalar come with P3-13; the data folder's path and the command stay off the screen (L-07). %>
+<%# Instância, the owner's pick D of `cfg-instancia` ("Zona de perigo separada"): this installation and the support bundle
+    on top; leaving Brain sits below, in a marked zone far from a distracted click, and Desinstalar opens its gate above
+    both (spec/08 §9). The data folder's path and the command stay off the screen (L-07); the gate names the folder only
+    by its name, which the owner types to delete it. The import from Brain 2 (O-04) comes with its extension (P9). %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<%= render "configurations/uninstalls/gate", uninstall: @uninstall if @uninstall %>
 
 <section class="card card-border bg-base-100" aria-labelledby="instance-this">
   <div class="card-body gap-3">
@@ -19,6 +22,10 @@
       <dt class="text-muted"><%= t(".fields.address") %></dt>
       <dd class="font-mono"><%= @instance.address %></dd>
     </dl>
+    <div class="flex flex-wrap items-center gap-2" data-support-bundle>
+      <%= render "configurations/health/support_bundle_button", key: "s", classes: "" %>
+      <span class="text-xs text-muted"><%= t(".support_note") %></span>
+    </div>
   </div>
 </section>
 
@@ -30,6 +37,7 @@
         <p class="font-medium"><%= t(".uninstall") %></p>
         <p class="text-sm text-muted"><%= t(".uninstall_note") %></p>
       </div>
+      <%= hotkey_link_to t(".uninstall_open"), settings_instance_uninstall_path, key: "u", class: "btn btn-sm btn-error btn-soft" %>
     </div>
   </div>
 </section>

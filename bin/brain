@@ -114,6 +114,7 @@ module BrainCli
       opts.on("--note TEXT", "Optional note for probe create") { |v| options[:note] = v }
       opts.on("--no-update-check", "open: skip the background update check") { options[:update_check] = false }
       opts.on("--no-focus", "open: do not ask the browsers for an open Brain tab") { options[:focus] = false }
+      opts.on("--json", "JSON output (the default)") { options[:format] = :json }
       opts.on("--version", "Print version") do
         puts "brain #{VERSION}"
         return 0
@@ -136,6 +137,8 @@ module BrainCli
       run_open(options)
     when "icon"
       rest == [ "install" ] ? run_icon_install : usage
+    when "health"
+      rest.empty? ? run_health(options) : usage
     else
       usage
     end
@@ -151,7 +154,7 @@ module BrainCli
   end
 
   def usage
-    warn "Uso: brain [--url URL] (open | probe list | probe create <titulo> [--note TEXTO] | mcp)"
+    warn "Uso: brain [--url URL] (open | health [--json | --md] | probe list | probe create <titulo> [--note TEXTO] | mcp)"
     1
   end
 
@@ -176,6 +179,27 @@ module BrainCli
     0
   rescue Brain::Launcher::Icon::Error, SystemCallError => e
     warn sanitize_terminal(e.message)
+    1
+  end
+
+  # Saúde's checks (B-07, spec/08 §6), as the page's JSON face gives them: `--json` (the default) prints the envelope,
+  # `--md` one line per check.
+  def run_health(options)
+    status, payload = Client.new(base_url: base_url(options), token: options[:token]).request("GET", "/configuracoes/saude.json")
+
+    if options[:format] == :md && payload["ok"]
+      puts sanitize_terminal(payload["summary"].to_s)
+      payload.dig("data", "checks").each do |check|
+        puts "- #{sanitize_terminal(check["level"])} · **#{sanitize_terminal(check["title"])}** — #{sanitize_terminal(check["cause"])}"
+      end
+    else
+      emit_payload(payload, options[:format])
+    end
+    return 0 if status < 400 && payload["ok"]
+
+    EXIT_CODES.fetch(payload.dig("error", "code").to_s, 1)
+  rescue StandardError => e
+    puts JSON.generate({ ok: false, error: { code: "connection", message: sanitize_terminal(e.message) } })
     1
   end
 

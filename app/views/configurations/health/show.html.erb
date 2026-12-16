@@ -1,27 +1,72 @@
-<%# Saúde (B-07): one row per check the model runs (Health::Checks), with its level and its cause in plain words.
-    The fix buttons come with P8-07, the version the owner picks for `cfg-saude`. %>
+<%# Saúde, the owner's pick D of `cfg-saude` ("Problemas em cartões, o resto recolhido"): the owner arrives from the
+    menu's warning, so what asks for a fix is a card with its button, and what is in order fits in one line that opens.
+    The header holds "Corrigir tudo o que é seguro", "Checar de novo" and the support bundle (spec/08 §6, §9). Causes are
+    plain words, never a path or a command (L-07). %>
+<% problems, in_order = @report.problems, @report.in_order %>
 <% content_for :title, t(".title") %>
-<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<% content_for :page_actions do %>
+  <%= hotkey_button_to t(".fix_safe"), settings_health_safe_fixes_path, key: "f", class: "btn btn-primary btn-sm",
+    form: { class: "contents" }, data: { command: "health-fix-safe" } %>
+  <%= hotkey_button_to t(".recheck"), settings_health_check_path, key: "r", class: "btn btn-sm", form: { class: "contents" },
+    data: { command: "health-recheck" } %>
+  <%= render "configurations/health/support_bundle_button", key: "s", classes: "btn-ghost" %>
+<% end %>
+<%= render "layouts/shell/page_header", title: t(".title"),
+  purpose: problems.any? ? t(".purpose.problems", count: problems.size) : t(".purpose.ok") %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="health-checks">
-  <div class="card-body gap-3">
-    <h2 id="health-checks" class="text-lg font-semibold"><%= t(".checks_title") %></h2>
-
-    <% if @findings.any? %>
-      <ul class="flex flex-col">
-        <% @findings.each do |finding| %>
-          <li class="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-line-soft py-3 first:border-t-0" data-check="<%= finding.check %>">
-            <span class="pt-1.5"><%= settings_level_dot(finding.level) %></span>
-            <div class="min-w-48 flex-1">
-              <p class="font-medium"><%= finding.label || t(".checks.#{finding.check}") %></p>
-              <p class="text-sm text-muted"><%= finding.cause %></p>
-            </div>
+<% if problems.any? %>
+  <div class="grid gap-3 md:grid-cols-2" data-health-problems>
+    <% problems.each do |finding| %>
+      <article class="card card-sm border bg-base-100 <%= finding.level == "erro" ? "border-error/50" : "border-warning/60" %>"
+        data-check="<%= finding.check %>" aria-labelledby="check-<%= finding.check.parameterize %>">
+        <div class="card-body gap-2">
+          <div class="flex items-center gap-2">
+            <%= settings_level_dot(finding.level) %>
+            <h2 id="check-<%= finding.check.parameterize %>" class="flex-1 font-semibold"><%= finding.title %></h2>
             <%= settings_level_badge(finding.level) %>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="text-sm text-muted"><%= t(".empty") %></p>
+          </div>
+          <%= render "configurations/health/extension_tag", finding: %>
+          <p><%= finding.cause %></p>
+          <p class="text-xs text-muted" data-checked-at><%= t(".checked", when: health_checked_at(finding.checked_at)) %></p>
+          <div class="flex flex-wrap gap-2">
+            <% if (repair = finding.repair) %>
+              <%= button_to repair.label, settings_health_finding_fix_path(finding.check), class: "btn btn-primary btn-sm",
+                form: { class: "contents" }, data: { command: "health-fix", safe: repair.safe? } %>
+            <% end %>
+            <% if (setting = health_link(finding)) %>
+              <%= link_to t(".open", section: t(setting.label)), setting.path, class: "btn btn-ghost btn-sm" %>
+            <% end %>
+          </div>
+        </div>
+      </article>
     <% end %>
   </div>
-</section>
+<% else %>
+  <div role="status" class="alert alert-success alert-soft" data-health-none><span><%= t(".none") %></span></div>
+<% end %>
+
+<%= tag.details class: "collapse collapse-arrow border border-base-300 bg-base-100", open: problems.empty?, data: { health_in_order: true } do %>
+  <summary class="collapse-title font-medium">
+    <%= t(".in_order", count: in_order.size) %>
+    <% if in_order.any? %>
+      <span class="text-sm font-normal text-muted">· <%= t(".checked", when: health_checked_at(in_order.first.checked_at)) %></span>
+    <% end %>
+  </summary>
+  <div class="collapse-content">
+    <ul class="flex flex-col">
+      <% in_order.each do |finding| %>
+        <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-1.5 first:border-t-0" data-check="<%= finding.check %>">
+          <%= settings_level_dot(finding.level) %>
+          <span class="font-medium"><%= finding.title %></span>
+          <span class="min-w-40 flex-1 text-sm text-muted"><%= finding.cause %></span>
+          <%= render "configurations/health/extension_tag", finding: %>
+          <% if (setting = health_link(finding)) %>
+            <%= link_to t(".open", section: t(setting.label)), setting.path, class: "btn btn-ghost btn-xs" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<p class="text-xs text-muted"><%= t(".extension_note") %></p>

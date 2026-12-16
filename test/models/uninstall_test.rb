@@ -1,0 +1,114 @@
+require "test_helper"
+
+# Desinstalar (spec/08 §9): the owner's choice, checked, recorded and handed to the detached uninstaller. The owner's
+# alone, in person; the data folder stays unless he ticks it and types its name. The uninstaller never runs here: a
+# fake spawner records what would have started.
+class UninstallTest < ActiveSupport::TestCase
+  include TaskTestHelper
+
+  setup do
+    @data_dir = Pathname(Dir.mktmpdir("dados-da-padaria-"))
+    @previous_data_dir, ENV["BRAIN_DATA_DIR"] = ENV["BRAIN_DATA_DIR"], @data_dir.to_s
+    @spawned = []
+    @defaults = [ Uninstall.spawner, Uninstall.availability, Uninstall.systemd, Uninstall.launcher ]
+    Uninstall.spawner = ->(argv, env:) { @spawned << [ argv.map(&:to_s), env ] }
+    Uninstall.availability = -> { true }
+    Uninstall.systemd = -> { false }
+    data_dir = @data_dir
+    Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => data_dir.to_s }, home: data_dir) }
+  end
+
+  teardown do
+    Uninstall.spawner, Uninstall.availability, Uninstall.systemd, Uninstall.launcher = @defaults
+    @previous_data_dir ? ENV["BRAIN_DATA_DIR"] = @previous_data_dir : ENV.delete("BRAIN_DATA_DIR")
+    FileUtils.rm_rf(@data_dir)
+  end
+
+  test "starts the uninstaller with what the owner ticked, keeping the data, and records it" do
+    uninstall = Uninstall.new(items: %w[ versions service icon command ])
+
+    assert acting_as(:owner) { uninstall.save }
+
+    argv, env = @spawned.sole
+    assert_equal [ RbConfig.ruby ], argv.first(1)
+    assert argv.last.end_with?("current/lib/brain/launcher/uninstaller.rb")
+    assert_equal({ "items" => %w[ service icon command versions ], "confirmation" => nil }, ticket.except("at"))
+    assert_equal 0o600, @data_dir.join("tmp/uninstall-ticket.json").stat.mode & 0o777
+    assert_equal @data_dir.to_s, env["BRAIN_DATA_DIR"]
+    assert_empty env.keys - Uninstall::ENVIRONMENT
+    event = Event.find_by!(action: "uninstall_started")
+    assert_equal [ "owner", { "items" => %w[ service icon command versions ], "delete_data" => false } ], [ event.presence, event.particulars ]
+    assert @data_dir.exist?
+  end
+
+  test "hands the typed folder name on when the owner asks to delete the data" do
+    acting_as(:owner) { Uninstall.new(items: %w[ service ], delete_data: true, confirmation: @data_dir.basename.to_s).save }
+
+    assert_equal @data_dir.basename.to_s, ticket["confirmation"]
+    assert_equal 1, @spawned.size
+  end
+
+  test "keeps the data folder unless its exact name is typed" do
+    [ "", "Brain", @data_dir.basename.to_s.upcase, "#{@data_dir.basename} ", "#{@data_dir.basename}x" ].each do |typed|
+      uninstall = Uninstall.new(items: %w[ service ], delete_data: true, confirmation: typed)
+
+      assert_not acting_as(:owner) { uninstall.save }, typed.inspect
+      assert_equal [ "Para apagar os dados, digite o nome da pasta de dados: #{@data_dir.basename}." ], uninstall.errors.full_messages
+    end
+    assert_empty @spawned
+    assert_not @data_dir.join("tmp/uninstall-ticket.json").exist?
+    assert_empty Event.where(action: "uninstall_started")
+  end
+
+  test "asks for something to remove, and for the service with the versions or the data" do
+    nothing = Uninstall.new(items: [ "", "agents" ])
+    assert_not acting_as(:owner) { nothing.save }
+    assert_equal [ "Marque pelo menos um item." ], nothing.errors.full_messages
+
+    versions = Uninstall.new(items: %w[ versions ])
+    assert_not acting_as(:owner) { versions.save }
+    assert_match(/remova também o serviço/, versions.errors.full_messages.sole)
+    assert_empty @spawned
+  end
+
+  test "refuses an agent, an agent relaying the owner and an unattended run, starting nothing" do
+    { agent: Brain::Error::GateRequired, relay: Brain::Error::GateRequired, unattended: Brain::Error::ForbiddenPresence }.each do |who, refusal|
+      assert_raises(refusal, who.to_s) { acting_as(who) { Uninstall.new(items: %w[ icon ]).save } }
+    end
+    assert_raises(Brain::Error::ForbiddenPresence) { Uninstall.new(items: %w[ icon ]).save }
+
+    assert_empty @spawned
+    assert_empty Event.where(action: "uninstall_started")
+  end
+
+  test "says there is nothing to uninstall where Brain was not installed" do
+    Uninstall.availability = -> { false }
+
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Uninstall.new(items: %w[ icon ]).save } }
+    assert_equal "Este Brain não foi instalado nesta máquina: não há serviço, ícone ou versões a remover.", error.message
+    assert_empty @spawned
+  end
+
+  test "runs the uninstaller as a unit of its own under systemd, so stopping Brain's unit does not stop it" do
+    Uninstall.systemd = -> { true }
+    data_dir = @data_dir
+    Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => data_dir.to_s }, home: data_dir, host_os: "linux-gnu", kernel_release: "6.8") }
+
+    acting_as(:owner) { Uninstall.new(items: %w[ service ]).save }
+
+    argv = @spawned.sole.first
+    assert_equal [ "systemd-run", "--user", "--collect", "--quiet" ], argv.first(4)
+    assert_includes argv, "--setenv=BRAIN_DATA_DIR=#{@data_dir}"
+    assert argv.last.end_with?("lib/brain/launcher/uninstaller.rb")
+  end
+
+  test "is irreversible, with its reason" do
+    acting_as(:owner) { Uninstall.new(items: %w[ icon ]).save }
+
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Event.find_by!(action: "uninstall_started").undo } }
+    assert_includes error.message, "deleted data come back only from a backup"
+  end
+
+  private
+    def ticket = JSON.parse(@data_dir.join("tmp/uninstall-ticket.json").read)
+end

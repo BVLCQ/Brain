@@ -94,6 +94,15 @@ back to the first column.
 | `x` | — | rejeitar | — |
 | `r` | — | responder (question) | — |
 
+Configurações' pages that act declare theirs too:
+
+| Key | Saúde | Instância |
+|---|---|---|
+| `f` | Corrigir tudo o que é seguro | — |
+| `r` | Checar de novo | — |
+| `s` | Pacote de suporte | Pacote de suporte |
+| `u` | — | Desinstalar… (opens the gate; its own submit is mouse-only) |
+
 Port the rest of Brain 2's per-page keys from:
 
 - the panel's key bar (`brainlib/assets/src/*.js`);

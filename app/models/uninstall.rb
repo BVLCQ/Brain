@@ -1,0 +1,106 @@
+# Desinstalar (spec/08 §9; the owner's pick D of `cfg-instancia`): what the owner chose to take off the machine, checked
+# here, recorded as an event and written as a one-time ticket for Brain::Launcher::Uninstaller, which runs detached once
+# the page has answered, since it stops the Brain that serves the page. The ticket is the only way in: no CLI verb or
+# MCP tool starts an uninstall.
+#
+# The data folder stays unless the owner ticked "Apagar também meus dados" and typed the folder's name. It is the
+# owner's alone, in person: an agent, even relaying him, never uninstalls Brain. Its event is irreversible (ADR-0003).
+class Uninstall
+  include ActiveModel::Model
+  include ActiveModel::Attributes
+
+  ITEMS = Brain::Launcher::Uninstaller::ITEMS
+  IRREVERSIBLE = "installing again brings back the service, icon, command and versions; deleted data come back only from a backup"
+
+  # The environment the detached uninstaller needs: where Brain is, and how to reach the system's service manager.
+  ENVIRONMENT = %w[ HOME PATH LANG BRAIN_DATA_DIR BRAIN_APP_DIR XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_RUNTIME_DIR
+    DBUS_SESSION_BUS_ADDRESS WSL_DISTRO_NAME WSLENV ].freeze
+
+  # Starts the uninstaller in its own process group, with nothing of the server's input or output.
+  class_attribute :spawner, default: ->(argv, env:) {
+    Process.detach(Process.spawn(env, *argv.map(&:to_s), unsetenv_others: true, pgroup: true, in: File::NULL, out: File::NULL, err: File::NULL))
+  }
+
+  # The installed Brain on this machine, as the launcher reads it.
+  class_attribute :launcher, default: -> { Brain::Launcher::Instance.new }
+
+  # Whether a systemd user manager answers here (Linux and WSL2 with systemd).
+  class_attribute :systemd, default: -> { system("systemctl", "--user", "show-environment", out: File::NULL, err: File::NULL) }
+
+  # A Brain script/install put on this machine; a checkout or the preview has nothing to uninstall.
+  class_attribute :availability, default: -> {
+    Health::Checks.machine.installed? && launcher.call.current_dir.join("lib/brain/launcher/uninstaller.rb").file?
+  }
+
+  attribute :items, default: -> { [] }
+  attribute :delete_data, :boolean, default: false
+  attribute :confirmation, :string
+
+  validate :something_chosen, :service_goes_with_versions_and_data, :folder_named
+
+  class << self
+    # Its event's declaration, as Eventable's act_of answers for a model, so Event#undo refuses it with the reason.
+    def act_of(action)
+      Eventable::Act.new(kind: "owner_act", undo: nil, irreversible: IRREVERSIBLE, decided: false) if action.to_s == "uninstall_started"
+    end
+
+    def available?
+      availability.call
+    end
+  end
+
+  def items=(value)
+    super(ITEMS & Array(value).map(&:to_s))
+  end
+
+  def data_folder_name
+    instance.data_dir.basename.to_s
+  end
+
+  # Records the owner's choice and starts the uninstaller; false when the choice does not hold.
+  def save
+    refuse_unless_owner
+    return false unless valid?
+    raise Brain::Error::Validation.new(I18n.t("uninstalls.unavailable"), field: "base") unless self.class.available?
+
+    Event.create! action: "uninstall_started", eventable_type: self.class.name, particulars: { items:, delete_data: },
+      prov: "declarado", source: "painel", occurred_on: Current.today, presence: Current.presence, actor_kind: Current.actor_kind,
+      actor_name: Current.actor_name
+    Brain::Launcher::Uninstaller.write_ticket(instance, items:, confirmation: (confirmation if delete_data))
+    spawner.call(command, env: ENV.to_h.slice(*ENVIRONMENT))
+    true
+  end
+
+  private
+    def instance
+      @instance ||= launcher.call
+    end
+
+    def refuse_unless_owner
+      case Current.voice
+      when "owner" then nil
+      when "unattended", nil then raise Brain::Error::ForbiddenPresence, I18n.t("uninstalls.refusals.unattended")
+      else raise Brain::Error::GateRequired, I18n.t("uninstalls.refusals.agent")
+      end
+    end
+
+    # Under systemd the uninstaller runs as a unit of its own, so stopping Brain's unit does not stop it too.
+    def command
+      brain = [ RbConfig.ruby, instance.current_dir.join("lib/brain/launcher/uninstaller.rb") ]
+      return brain if instance.macos? || !systemd.call
+
+      [ "systemd-run", "--user", "--collect", "--quiet", *ENV.to_h.slice(*ENVIRONMENT).map { "--setenv=#{it.join("=")}" }, *brain ]
+    end
+
+    def something_chosen
+      errors.add(:base, I18n.t("uninstalls.errors.nothing")) if items.empty? && !delete_data
+    end
+
+    def service_goes_with_versions_and_data
+      errors.add(:base, I18n.t("uninstalls.errors.service_needed")) if (items.include?("versions") || delete_data) && items.exclude?("service")
+    end
+
+    def folder_named
+      errors.add(:base, I18n.t("uninstalls.errors.folder_name", name: data_folder_name)) if delete_data && !Brain::Launcher::Uninstaller.confirms?(confirmation, instance.data_dir)
+    end
+end

@@ -1,0 +1,211 @@
+require "test_helper"
+
+# Saúde (the owner's pick D of `cfg-saude`, B-07, spec/08 §6), its JSON face for `brain health --json` and
+# `brain_health`, its fixes, the support bundle and Desinstalar's gate on Instância (spec/08 §9).
+class HealthPagesTest < ActionDispatch::IntegrationTest
+  include MachineZone
+
+  READ_TOKEN = "saude-read-token"
+  WRITE_TOKEN = "saude-write-token"
+
+  setup { travel_to Time.utc(2026, 12, 14, 15) }
+
+  test "shows what asks for a fix in cards with their buttons, and the rest folded in one line" do
+    @health_machine.mode = 0o755
+    @health_machine.free_bytes = 300.megabytes
+    sign_in_as_owner
+
+    get settings_health_path
+
+    assert_select "h1", text: "Saúde"
+    assert_select "header p", text: "2 checagens precisam de você. Cada uma tem o botão que conserta."
+    assert_select "[data-health-problems] article", count: 2
+    assert_select "[data-health-problems] article:first-child[data-check=disk] h2", text: "Disco"
+    assert_select "article[data-check=disk] .badge", text: "erro"
+    assert_select "article[data-check=instance] [data-checked-at]", text: "checado agora"
+    assert_select "article[data-check=instance] button[data-command=health-fix][data-safe=true]", text: "Reparar"
+    assert_select "[data-health-in-order]:not([open]) summary", text: /7 checagens em ordem/
+    assert_select "button[data-command=health-fix-safe][aria-keyshortcuts=f]", text: "Corrigir tudo o que é seguro"
+    assert_select "button[data-command=health-recheck][aria-keyshortcuts=r]", text: "Checar de novo"
+    assert_select "form[data-turbo=false] button[data-command=support-bundle][aria-keyshortcuts=s]", text: "Pacote de suporte"
+    assert_no_broken_text
+  end
+
+  test "opens the line of checks in order when nothing asks for a fix, and sends a check without a fix to its screen" do
+    sign_in_as_owner
+    get settings_health_path
+
+    assert_select "[data-health-none]", text: "✓ Nenhuma checagem pede conserto."
+    assert_select "[data-health-in-order][open]"
+    assert_select "header p", text: "Tudo em ordem. Uma linha por checagem, com o botão que conserta."
+
+    Source.create!(kind: "jira", key: "FORNO", window: "7d", consecutive_failures: 4)
+    post settings_health_check_path
+    follow_redirect!
+    assert_select "article[data-check=sources] a[href='/configuracoes/fontes']", text: "Abrir Fontes"
+    assert_select "article[data-check=sources] button", count: 0
+  end
+
+  test "fixes one check from its card, and the safe ones all at once, never one that is not safe" do
+    @health_machine.mode = 0o755
+    sign_in_as_owner
+
+    post settings_health_finding_fix_path("instance")
+    assert_redirected_to settings_health_path
+    assert_equal "Instância e pasta de dados: consertado.", flash[:notice]
+    assert_equal "owner", Event.find_by!(action: "health_instance_repaired").presence
+
+    @health_machine.mode = 0o755
+    @health_machine.data_dir.join("storage").mkpath
+    @health_machine.data_dir.join("production.sqlite3").write("antigo")
+    @health_machine.data_dir.join("storage/production.sqlite3").write("novo")
+
+    post settings_health_safe_fixes_path
+    assert_equal "Corrigido 1 item seguro: Instância e pasta de dados.", flash[:notice]
+    assert @health_machine.data_dir.join("production.sqlite3").exist?
+
+    post settings_health_safe_fixes_path
+    assert_equal "Nada seguro para corrigir agora: o que sobrou pede uma decisão sua.", flash[:notice]
+  end
+
+  test "says so when a fix is asked of a check in order" do
+    sign_in_as_owner
+
+    post settings_health_finding_fix_path("instance")
+
+    assert_equal "Instância e pasta de dados: não há o que consertar agora.", flash[:alert]
+  end
+
+  test "answers the checks as JSON to the owner and to an agent's read token, never to a request without one" do
+    with_tokens do
+      get settings_health_path(format: :json)
+      assert_response :unauthorized
+
+      get settings_health_path(format: :json), headers: bearer("um-token-que-nao-existe")
+      assert_response :unauthorized
+
+      get settings_health_path(format: :json), headers: bearer(READ_TOKEN)
+      assert_response :success
+      body = response.parsed_body
+      assert body["ok"]
+      checks = body.dig("data", "checks")
+      assert_equal Health::Checks.all.map(&:check), checks.map { it["check"] }
+      assert_equal({ "check" => "instance", "title" => "Instância e pasta de dados", "level" => "ok", "reason" => "ok", "fix" => nil, "screen" => nil },
+        checks.first.except("cause", "checked_at"))
+      assert_equal "2026-12-14T15:00:00Z", checks.first["checked_at"]
+    end
+  end
+
+  test "names the fix and whether it is safe in the JSON, and the screen of a check without one" do
+    @health_machine.mode = 0o755
+    Harness.delete_all
+    sign_in_as_owner
+
+    get settings_health_path(format: :json)
+
+    checks = response.parsed_body.dig("data", "checks").index_by { it["check"] }
+    assert_equal({ "label" => "Reparar", "safe" => true }, checks["instance"]["fix"])
+    assert_equal "/configuracoes/agentes", checks["agents"]["screen"]
+    assert_equal "2 checagens precisam de você. Cada uma tem o botão que conserta.", response.parsed_body["summary"]
+  end
+
+  test "keeps every write of Saúde from an agent's token" do
+    @health_machine.mode = 0o755
+
+    with_tokens do
+      [ settings_health_finding_fix_path("instance", format: :json), settings_health_safe_fixes_path(format: :json),
+        settings_health_check_path(format: :json), settings_health_support_bundle_path(format: :json) ].each do |path|
+        post path, headers: bearer(WRITE_TOKEN)
+        assert_response :forbidden, path
+      end
+    end
+    assert_equal 0o755, @health_machine.mode
+    assert_empty Event.where("action LIKE 'health_%'")
+  end
+
+  test "downloads the support bundle as a zip with no data" do
+    sign_in_as_owner
+
+    post settings_health_support_bundle_path
+
+    assert_response :success
+    assert_equal "application/zip", response.media_type
+    assert_match(/attachment; filename="brain-suporte-20261214-150000.zip"/, response.headers["Content-Disposition"])
+    assert response.body.start_with?("PK\x03\x04".b)
+    assert_not_includes response.body.b, tasks(:forno).title.b
+  end
+
+  test "offers the support bundle and Desinstalar on Instância, and opens the gate with every item ticked" do
+    sign_in_as_owner
+
+    get settings_instance_path
+    assert_select "[data-support-bundle] button[data-command=support-bundle]", text: "Pacote de suporte"
+    assert_select "[data-danger-zone] a[href='/configuracoes/instancia/desinstalar'][aria-keyshortcuts=u]", text: "Desinstalar…"
+    assert_select "[data-uninstall-gate]", count: 0
+
+    get settings_instance_uninstall_path
+    assert_select "[data-uninstall-gate] h2", text: "Desinstalar o Brain"
+    assert_select "[data-uninstall-gate] input[type=checkbox][name='uninstall[items][]'][checked]", count: 4
+    assert_select "[data-uninstall-gate] input[name='uninstall[delete_data]'][type=checkbox]:not([checked])"
+    assert_select "[data-uninstall-gate] span", text: /digite o nome da pasta de dados: \S+/
+    assert_select "nav[aria-label='Seções de Configurações'] a.menu-active", text: "Instância"
+    assert_no_broken_text
+  end
+
+  test "says there is nothing to uninstall in a checkout, and starts nothing" do
+    sign_in_as_owner
+
+    post settings_instance_uninstall_path, params: { uninstall: { items: %w[ icon ] } }
+
+    assert_response :unprocessable_entity
+    assert_select "#toasts .alert-error", text: /não foi instalado nesta máquina/
+    assert_empty Event.where(action: "uninstall_started")
+  end
+
+  test "shows the gate's errors and keeps the data folder when its name is not typed" do
+    sign_in_as_owner
+
+    post settings_instance_uninstall_path, params: { uninstall: { items: %w[ service ], delete_data: "1", confirmation: "outra" } }
+
+    assert_response :unprocessable_entity
+    assert_select "[data-uninstall-errors]", text: /digite o nome da pasta de dados/
+    assert_empty Event.where(action: "uninstall_started")
+  end
+
+  test "starts the uninstall for the owner and answers its last page" do
+    spawned, defaults = [], [ Uninstall.spawner, Uninstall.availability, Uninstall.systemd ]
+    Uninstall.spawner, Uninstall.availability, Uninstall.systemd = ->(argv, env:) { spawned << argv }, -> { true }, -> { false }
+    sign_in_as_owner
+
+    post settings_instance_uninstall_path, params: { uninstall: { items: %w[ service icon ] } }
+
+    assert_response :success
+    assert_select "h1", text: "Desinstalando o Brain"
+    assert_select "[data-uninstall-started]", text: /Saem: O serviço que mantém o Brain no ar e O ícone do app\./
+    assert_select "[data-uninstall-started]", text: /Seus dados ficam na pasta de dados/
+    assert_equal 1, spawned.size
+  ensure
+    Uninstall.spawner, Uninstall.availability, Uninstall.systemd = defaults
+  end
+
+  test "keeps Desinstalar from an agent's token" do
+    with_tokens do
+      post settings_instance_uninstall_path(format: :json), params: { uninstall: { items: %w[ icon ] } }, headers: bearer(WRITE_TOKEN)
+    end
+
+    assert_response :forbidden
+    assert_empty Event.where(action: "uninstall_started")
+  end
+
+  private
+    def sign_in_as_owner
+      get dev_session_path
+    end
+
+    def with_tokens(&)
+      Brain::BearerAuth.with_tokens(READ_TOKEN => { client_id: "agente-leitura", scopes: %w[ read ] },
+        WRITE_TOKEN => { client_id: "agente-escrita", scopes: %w[ read write ] }, &)
+    end
+
+    def bearer(token) = { "Authorization" => "Bearer #{token}" }
+end

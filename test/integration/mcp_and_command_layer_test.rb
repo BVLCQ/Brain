@@ -9,6 +9,21 @@ class McpAndCommandLayerTest < ActionDispatch::IntegrationTest
     BrainMcp::Endpoint.reset!
   end
 
+  # brain_health (B-07, spec/03 §5): Saúde's checks through the same controller action as the page and the CLI.
+  test "reads Saúde's checks through brain_health with a read token" do
+    with_probe_tokens do
+      mcp_rpc("tools/call", { name: "brain_health", arguments: { action: "checks" } }, id: 6, token: READ_TOKEN)
+
+      assert_response :success
+      result = JSON.parse(response.body).fetch("result")
+      assert_not result["isError"]
+      payload = JSON.parse(result.dig("content", 0, "text"))
+      assert payload["ok"]
+      assert_equal Health::Checks.all.map(&:check), payload.dig("data", "checks").map { it["check"] }
+      assert payload.dig("data", "checks").all? { it.key?("level") && it.key?("cause") && it.key?("checked_at") }
+    end
+  end
+
   def with_probe_tokens(&block)
     Brain::BearerAuth.with_tokens(
       WRITE_TOKEN => { client_id: "agent-write", scopes: %w[read write] },
@@ -105,9 +120,8 @@ class McpAndCommandLayerTest < ActionDispatch::IntegrationTest
       mcp_rpc("tools/list", {}, id: 2)
       assert_response :success
       tools = JSON.parse(response.body).dig("result", "tools")
-      assert_equal %w[brain_probe_list brain_probe_create], tools.map { |t| t["name"] }
-      assert_equal true, tools.first.dig("annotations", "readOnlyHint")
-      assert_equal false, tools.last.dig("annotations", "readOnlyHint")
+      assert_equal %w[brain_probe_list brain_probe_create brain_health], tools.map { |t| t["name"] }
+      assert_equal [ true, false, true ], tools.map { it.dig("annotations", "readOnlyHint") }
 
       mcp_rpc("tools/call", { name: "brain_probe_list", arguments: {} }, id: 3)
       assert_response :success

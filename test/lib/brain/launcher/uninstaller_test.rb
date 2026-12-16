@@ -1,0 +1,203 @@
+require "test_helper"
+require "open3"
+require_relative "../../../support/fake_launcher_runner"
+
+# Desinstalar (spec/08 §9): only what the owner ticked leaves, only what carries Brain 3's mark, and the data folder
+# stays unless he asked to delete it and typed its name. Every case runs on a temporary home with stub tools; the
+# folders the uninstaller must never delete are only ever handed to its check, never to a removal.
+class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
+  setup do
+    @home = Pathname(Dir.mktmpdir("brain-uninstall-"))
+    @data = @home.join(".local/share/brain").tap(&:mkpath)
+    @data.join("storage").mkpath
+    @data.join("master.key").write("chave-da-padaria-demo")
+    @data.join("credentials.yml.enc").write("credenciais")
+    @data.join("storage/production.sqlite3").write("as tarefas da padaria")
+    @app = @home.join(".local/share/brain-app")
+    @app.join("versions/brain-3.0.0-linux-x86_64/bin").mkpath
+    File.symlink("versions/brain-3.0.0-linux-x86_64", @app.join("current"))
+    @bin = @home.join(".local/bin").tap(&:mkpath)
+    @bin.join("brain3").write("#!/bin/sh\n# brain3-command: the installed Brain 3, written by script/install.\n")
+    @bin.join("mise").write("#!/bin/sh\n")
+    @unit = @home.join(".config/systemd/user/app.brain3.default.service").tap { it.dirname.mkpath }
+    @unit.write("[Unit]\n")
+    @desktop = @home.join(".local/share/applications/brain3.desktop").tap { it.dirname.mkpath }
+    @desktop.write("[Desktop Entry]\nX-Brain3-Launcher=true\n")
+    @runner = FakeLauncherRunner.new { true }
+  end
+
+  teardown { FileUtils.rm_rf(@home) }
+
+  test "removes the service, the icon, the commands and the versions on Linux, and keeps the data folder" do
+    @bin.join("brain").write("#!/bin/sh\n# brain3-command: the installed Brain 3, written by script/install.\n")
+
+    removed = uninstaller.call(items: %w[ service icon command versions ])
+
+    assert_equal %w[ service icon command versions ], removed
+    [ @unit, @desktop, @bin.join("brain3"), @bin.join("brain"), @app ].each { assert_not it.exist?, it.to_s }
+    assert_equal "as tarefas da padaria", @data.join("storage/production.sqlite3").read
+    assert @bin.join("mise").exist?
+    assert_equal [ "disable", "daemon-reload", "stop" ], @runner.commands("systemctl").map { it.argv[2] }
+  end
+
+  test "leaves a brain command and an icon that are not Brain 3's" do
+    @bin.join("brain").write("#!/bin/sh\nexec ~/Brain2/brain \"$@\"\n")
+    @desktop.write("[Desktop Entry]\nName=Brain\n")
+
+    uninstaller.call(items: %w[ icon command ])
+
+    assert @bin.join("brain").exist?, "Brain 2's command went"
+    assert @desktop.exist?, "an icon without Brain 3's mark went"
+    assert_not @bin.join("brain3").exist?
+  end
+
+  test "removes only what was ticked" do
+    assert_equal %w[ icon ], uninstaller.call(items: %w[ icon ])
+
+    assert @unit.exist?
+    assert @app.exist?
+    assert @bin.join("brain3").exist?
+  end
+
+  test "unregisters the launchd agent on macOS and removes Brain 3.app only when it is Brain 3's" do
+    plist = @home.join("Library/LaunchAgents/app.brain3.default.plist").tap { it.dirname.mkpath }
+    plist.write("<plist/>")
+    bundle = @home.join("Applications/Brain 3.app/Contents").tap(&:mkpath).dirname
+    runner = FakeLauncherRunner.new { |argv| argv[0] == "plutil" ? "app.brain3.launcher\n" : true }
+
+    removed = uninstaller(runner, os: "darwin24").call(items: %w[ service icon ])
+
+    assert_equal %w[ service icon ], removed
+    assert_not plist.exist?
+    assert_not bundle.exist?
+    assert_equal [ "bootout", "gui/#{Process.uid}/app.brain3.default" ], runner.commands("launchctl").last.argv.drop(1)
+
+    bundle.join("Contents").mkpath
+    other = FakeLauncherRunner.new { |argv| argv[0] == "plutil" ? "com.example.brain\n" : true }
+    assert_empty uninstaller(other, os: "darwin24").call(items: %w[ icon ])
+    assert bundle.exist?
+  end
+
+  test "deletes the data folder when its name is typed, spaces around it aside, and the service goes too" do
+    uninstaller.call(items: %w[ service ], confirmation: "  brain  ")
+
+    assert_not @data.exist?
+  end
+
+  test "never deletes a folder that has no master.key and credentials of Brain's, even when its name is typed" do
+    documents = @home.join("Documentos").tap(&:mkpath)
+    documents.join("contrato.txt").write("o contrato da padaria")
+    [ [], [ "master.key" ], [ "credentials.yml.enc" ] ].each do |files|
+      FileUtils.rm_rf(documents.children)
+      files.each { documents.join(it).write("x") }
+      instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => documents.to_s }, home: @home, host_os: "linux-gnu", kernel_release: "6.8")
+      error = assert_raises(Brain::Launcher::Uninstaller::Error) { Brain::Launcher::Uninstaller.new(instance, runner: @runner).call(items: %w[ service ], confirmation: "Documentos") }
+      assert_includes error.message, "master.key"
+    end
+
+    assert documents.exist?
+    assert @unit.exist?, "a refused uninstall removed the service"
+  end
+
+  test "never removes an app folder that is the home folder, one above it or one right under the root" do
+    [ @home, @home.dirname, Pathname("/tmp") ].each do |dir|
+      instance = Brain::Launcher::Instance.new(env: { "BRAIN_APP_DIR" => dir.to_s }, home: @home, host_os: "linux-gnu", kernel_release: "6.8")
+      check = Brain::Launcher::Uninstaller.new(instance, runner: @runner)
+
+      error = assert_raises(Brain::Launcher::Uninstaller::Error, dir.to_s) { check.check!(%w[ service versions ], false, nil) }
+      assert_includes error.message, "versões"
+    end
+    assert @app.exist?
+  end
+
+  test "keeps the data folder for any other answer" do
+    [ "", "Brain", "BRAIN", "brai", "brain ", "brain ", "brain\u0085", "../brain", "brain/", "brain-app" ].each do |typed|
+      error = assert_raises(Brain::Launcher::Uninstaller::Error, typed.inspect) { uninstaller.call(items: %w[ service ], confirmation: typed) }
+      assert_equal "o nome digitado não é o da pasta de dados", error.message
+    end
+
+    assert @data.join("storage/production.sqlite3").exist?
+    assert @unit.exist?, "a refused uninstall removed something"
+  end
+
+  test "refuses to remove the versions or delete the data while the service stays" do
+    [ { items: %w[ versions ] }, { items: %w[ icon ], confirmation: "brain" } ].each do |choice|
+      assert_raises(Brain::Launcher::Uninstaller::Error) { uninstaller.call(**choice) }
+    end
+
+    assert @app.exist?
+    assert @data.exist?
+  end
+
+  # Only the check sees these folders: a removal is never handed one.
+  test "refuses a data folder that is the home folder, one above it, or one right under the root" do
+    [ @home, @home.dirname, Pathname("/tmp"), Pathname("/") ].each do |dir|
+      instance = Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => dir.to_s }, home: @home, host_os: "linux-gnu", kernel_release: "6.8")
+      check = Brain::Launcher::Uninstaller.new(instance, runner: @runner)
+
+      assert_raises(Brain::Launcher::Uninstaller::Error, dir.to_s) { check.check!(%w[ service ], true, dir.basename.to_s) }
+    end
+  end
+
+  test "refuses an uninstall with nothing to remove" do
+    assert_raises(Brain::Launcher::Uninstaller::Error) { uninstaller.call(items: %w[ agents ]) }
+  end
+
+  # The ticket Instância's page writes is the only way in: no CLI verb, and no run without it.
+  test "runs as its own program only from a fresh ticket of the owner's, which it reads once" do
+    _out, err, status = run_program
+    assert_not status.success?
+    assert_includes err, "nenhum pedido de desinstalação vindo da tela Instância"
+    assert @bin.join("brain3").exist?
+
+    Brain::Launcher::Uninstaller.write_ticket(instance, items: %w[ command ], confirmation: nil)
+    assert_equal 0o600, @data.join("tmp/uninstall-ticket.json").stat.mode & 0o777
+    out, err, status = run_program
+    assert status.success?, err
+    assert_equal "removido: command", out.strip
+    assert_not @bin.join("brain3").exist?
+    assert_not @data.join("tmp/uninstall-ticket.json").exist?
+    assert_equal "as tarefas da padaria", @data.join("storage/production.sqlite3").read
+
+    _out, _err, status = run_program
+    assert_not status.success?, "a ticket ran twice"
+  end
+
+  test "refuses a stale ticket, or one others can read, and deletes it" do
+    Brain::Launcher::Uninstaller.write_ticket(instance, items: %w[ icon ], confirmation: nil, now: Time.now - 300)
+    assert_raises(Brain::Launcher::Uninstaller::Error) { uninstaller.take_ticket }
+    assert_not @data.join("tmp/uninstall-ticket.json").exist?
+
+    Brain::Launcher::Uninstaller.write_ticket(instance, items: %w[ icon ], confirmation: nil)
+    @data.join("tmp/uninstall-ticket.json").chmod(0o644)
+    assert_raises(Brain::Launcher::Uninstaller::Error) { uninstaller.take_ticket }
+    assert @desktop.exist?
+  end
+
+  test "has no uninstall verb in the CLI" do
+    out, err, status = Open3.capture3({ "HOME" => @home.to_s }, RbConfig.ruby, "--disable-gems", Rails.root.join("bin/brain").to_s, "uninstall", "service", unsetenv_others: true)
+
+    assert_not status.success?
+    assert_match(/\AUso: brain/, err)
+    assert_empty out
+    assert @unit.exist?
+    assert_no_match(/uninstall|delete-data/, Rails.root.join("bin/brain").read)
+  end
+
+  private
+    def uninstaller(runner = @runner, os: "linux-gnu")
+      Brain::Launcher::Uninstaller.new(instance(os:), runner:)
+    end
+
+    def instance(os: "linux-gnu")
+      Brain::Launcher::Instance.new(env: {}, home: @home, host_os: os, kernel_release: "6.8")
+    end
+
+    # The program Uninstall starts, on the temporary home, waiting no second. Only `command` and the ticket are ever
+    # asked of it here: no service of this machine's is ever named.
+    def run_program
+      env = { "HOME" => @home.to_s, "PATH" => "/usr/bin:/bin", "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_APP_DIR" => @app.to_s }
+      Open3.capture3(env, RbConfig.ruby, "--disable-gems",
+        Rails.root.join("lib/brain/launcher/uninstaller.rb").to_s, "0", unsetenv_others: true)
+    end
+end

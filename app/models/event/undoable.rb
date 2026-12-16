@@ -9,15 +9,15 @@ module Event::Undoable
     has_many :undone_by, class_name: "Event", foreign_key: :undoes_event_id, inverse_of: :undoes_event
   end
 
-  # Runs the inverse on the record as it stands now (on its class, when the record is gone), with this event and the
-  # undoer's provenance, and returns the events it recorded.
+  # Runs the inverse on the record as it stands now (on its class, when the record is gone or the event names none, as a
+  # Saúde fix's does), with this event and the undoer's provenance, and returns the events it recorded.
   def undo(reason: nil, **provenance)
     act = eventable_type&.safe_constantize.try(:act_of, action)
     refuse_undo(act)
 
     @undo_reason = reason
     transaction do
-      Current.set(undoing: self) { (reload_eventable || eventable_type.constantize).instance_exec(self, **provenance, &act.undo) }
+      Current.set(undoing: self) { ((reload_eventable if eventable_id) || eventable_type.constantize).instance_exec(self, **provenance, &act.undo) }
     end
     undone_by.order(:id).to_a
   end

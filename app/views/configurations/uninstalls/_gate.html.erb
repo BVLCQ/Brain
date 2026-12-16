@@ -1,0 +1,40 @@
+<%# Desinstalar's gate (spec/08 §9; the owner's prototype): each item is asked, all ticked to start; the data folder
+    stays unless "Apagar também meus dados" is ticked and its name typed. The owner's alone (Uninstall). %>
+<section class="card card-border border-warning bg-base-100" aria-labelledby="uninstall-gate" data-uninstall-gate>
+  <div class="card-body gap-3">
+    <h2 id="uninstall-gate" class="card-title text-base"><%= t(".title") %></h2>
+    <%= form_with model: uninstall, url: settings_instance_uninstall_path, method: :post, scope: :uninstall, class: "flex flex-col gap-3" do |form| %>
+      <p class="text-sm"><%= t(".intro") %></p>
+
+      <% if uninstall.errors.any? %>
+        <div role="alert" class="alert alert-error alert-soft text-sm" data-uninstall-errors>
+          <ul><% uninstall.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+        </div>
+      <% end %>
+
+      <%= form.hidden_field :items, multiple: true, value: "" %>
+      <% Uninstall::ITEMS.each do |item| %>
+        <label class="label text-sm">
+          <%= check_box_tag "uninstall[items][]", item, uninstall.items.include?(item), class: "checkbox checkbox-sm", id: "uninstall_item_#{item}" %>
+          <%= t(".items.#{item}") %>
+        </label>
+      <% end %>
+
+      <div class="flex flex-col gap-2 rounded-box border border-error p-3">
+        <label class="label text-sm">
+          <%= form.check_box :delete_data, class: "checkbox checkbox-sm checkbox-error" %>
+          <%= t(".delete_data") %>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-muted"><%= t(".confirmation", name: uninstall.data_folder_name) %></span>
+          <%= form.text_field :confirmation, value: "", autocomplete: "off", class: "input input-sm w-full sm:w-64" %>
+        </label>
+      </div>
+
+      <div class="flex gap-2">
+        <%= form.button t(".submit"), class: "btn btn-error btn-sm", data: { command: "uninstall" } %>
+        <%= link_to t(".cancel"), settings_instance_path, class: "btn btn-ghost btn-sm" %>
+      </div>
+    <% end %>
+  </div>
+</section>

@@ -1,4 +1,5 @@
-# Instância (the owner's pick D of `cfg-instancia`): this installation, then the danger zone.
+# Instância (the owner's pick D of `cfg-instancia`): this installation and the support bundle, then the danger zone,
+# whose Desinstalar opens its gate (Configurations::UninstallsController).
 class Configurations::InstanceController < Configurations::BaseController
   def show
     @instance = Configurations::Instance.new(address: request.base_url)

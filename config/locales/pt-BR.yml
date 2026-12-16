@@ -724,14 +724,105 @@ pt-BR:
         projects: "Projetos"
         none: "não consta"
   health:
+    labels:
+      instance: "Instância e pasta de dados"
+      database: "Banco de dados"
+      storage: "Lugar do banco de dados"
+      disk: "Disco"
+      originals: "Originais"
+      agents: "Agentes"
+      sources: "Fontes"
+      clock: "Relógio e fuso"
+      service: "Serviço de login"
+    databases:
+      primary: "principal"
+      queue: "fila de trabalhos"
+      cache: "cache"
+      cable: "atualizações ao vivo"
+    sizes:
+      gigabytes: "%{value} GB"
+      megabytes: "%{value} MB"
+    checked:
+      now: "agora"
+      minutes:
+        one: "há 1 min"
+        other: "há %{count} min"
+      today: "hoje às %{time}"
     checks:
+      instance:
+        ok: "Brain %{version} · a pasta de dados é só sua."
+        checkout: "Brain %{version} · roda de uma cópia de desenvolvimento, sem pasta de dados própria."
+        open: "Outras contas deste computador podem ler a pasta de dados. O conserto deixa a pasta só sua."
+        unwritable: "O Brain não consegue gravar na pasta de dados. O conserto cria a pasta, se ela faltar, e deixa a pasta só sua."
+      database:
+        ok:
+          one: "O banco de dados passou na checagem rápida."
+          other: "Os %{count} bancos de dados passaram na checagem rápida."
+        broken:
+          one: "O banco %{databases} falhou na checagem rápida. O conserto guarda antes uma cópia dele na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure a cópia ou um backup."
+          other: "Os bancos %{databases} falharam na checagem rápida. O conserto guarda antes uma cópia de cada um na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure as cópias ou um backup."
+      storage:
+        ok: "Os bancos de dados estão no lugar deles, a pasta storage."
+        both:
+          one: "O banco %{databases} está em dois lugares: na pasta de dados e na pasta storage. O Brain usa o de storage; o outro ficou guardado, sem nada apagado. O conserto põe o antigo numa pasta à parte."
+          other: "Os bancos %{databases} estão em dois lugares: na pasta de dados e na pasta storage. O Brain usa os de storage; os outros ficaram guardados, sem nada apagado. O conserto põe os antigos numa pasta à parte."
+      disk:
+        ok: "%{free} livres no disco da pasta de dados."
+        low: "Só %{free} livres no disco da pasta de dados. Libere espaço no computador: apague ou mova arquivos grandes que não são do Brain."
+        full: "O disco da pasta de dados está quase cheio (%{free} livres) e o Brain pode parar de gravar. Libere espaço no computador: apague ou mova arquivos grandes que não são do Brain."
+        unknown: "O sistema não disse quanto espaço há no disco da pasta de dados."
       originals:
         ok: "Todos os originais estão na pasta."
         missing:
-          one: "O arquivo de 1 original sumiu da pasta (renomeado ou movido à mão): %{originals}. Devolva-o ao lugar, com o mesmo nome."
-          other: "Os arquivos de %{count} originais sumiram da pasta (renomeados ou movidos à mão): %{originals}. Devolva-os ao lugar, com os mesmos nomes."
+          one: "O arquivo de 1 original sumiu da pasta (renomeado ou movido à mão): %{originals}. O conserto procura o arquivo na pasta e o devolve ao lugar."
+          other: "Os arquivos de %{count} originais sumiram da pasta (renomeados ou movidos à mão): %{originals}. O conserto procura os arquivos na pasta e os devolve ao lugar."
+      agents:
+        ok:
+          one: "%{agents} conectado."
+          other: "%{count} agentes conectados: %{agents}."
+        none: "Nenhum agente conectado: o Brain ainda não lê nada."
+        unregistered:
+          one: "%{agents} está conectado sem o servidor MCP do Brain registrado."
+          other: "%{agents} estão conectados sem o servidor MCP do Brain registrado."
+      sources:
+        ok:
+          zero: "Nenhuma fonte ligada."
+          one: "1 fonte ligada, sem falhas."
+          other: "%{count} fontes ligadas, sem falhas."
+        failing:
+          one: "1 fonte falhou nas últimas leituras seguidas: %{sources}."
+          other: "%{count} fontes falharam nas últimas leituras seguidas: %{sources}."
+      clock:
+        ok: "%{zone}, o fuso da máquina."
+        fallback: "O Brain não achou o fuso da máquina e usa %{zone}: as datas podem cair um dia antes ou depois. Ajuste o fuso nas configurações do sistema."
+      service:
+        checkout: "Este Brain não foi instalado: roda sem serviço de login."
+        running: "O Brain abre sozinho quando você entra no computador."
+        not_loaded: "O serviço de login não está carregado agora; ele volta quando você entrar de novo no computador."
+        disabled: "O serviço de login está desligado: o Brain não abre sozinho quando você entra. O conserto liga o serviço de novo."
+        missing: "O serviço de login sumiu: o Brain não abre sozinho quando você entra. O Brain continua abrindo pelo ícone Brain 3. Para refazer o serviço, peça ao seu agente para reinstalar o Brain; a tela Instância mostra a versão e o endereço que ele vai precisar."
+        none: "Este sistema não tem gerenciador de serviços: o Brain abre pelo ícone, não sozinho quando você entra."
       extension:
         failed: "A verificação da extensão %{extension} falhou ao rodar. Desligue-a e ligue de novo; se continuar, peça ao agente para corrigi-la."
+    fixes:
+      labels:
+        instance: "Reparar"
+        database: "Reparar"
+        storage: "Guardar o antigo à parte"
+        originals: "Procurar e devolver"
+        service: "Ligar de novo"
+      nothing: "%{check}: não há o que consertar agora."
+      service_refused: "O sistema não religou o serviço de login."
+      failed: "%{check}: o sistema recusou o conserto. Nada foi apagado; tente de novo ou gere o pacote de suporte."
+  uninstalls:
+    errors:
+      nothing: "Marque pelo menos um item."
+      service_needed: "Para remover as versões ou apagar os dados, remova também o serviço: ele abriria um Brain sem nada para rodar."
+      folder_name: "Para apagar os dados, digite o nome da pasta de dados: %{name}."
+    unavailable: "Este Brain não foi instalado nesta máquina: não há serviço, ícone ou versões a remover."
+    refusals:
+      agent: "Desinstalar é só do dono, nesta tela: um agente não desinstala o Brain, nem repassando o pedido do dono."
+      unattended: "Desinstalar é só do dono, nesta tela: nada desinstala o Brain sem ele presente."
   artifacts:
     refusals:
       already_written: "%{action}: fonte já processada: %{original} (idempotência — pulado)"
@@ -1600,15 +1691,18 @@ pt-BR:
       removed: "removeu"
       renamed: "renomeou"
       reopened: "reabriu"
+      repaired: "consertou"
       replied: "respondeu em"
       retired: "aposentou"
       returned: "devolveu à inbox"
       revised: "editou"
       revoked: "revogou"
       scored: "pontuou"
+      started: "começou a desinstalar"
       status_changed: "mudou o estágio de"
       superseded: "substituiu"
       unblocked: "desbloqueou"
+      undone: "desfez o conserto de"
       uninvolved: "tirou alguém de"
       unlinked: "desligou um documento de"
       unmerged: "desfez a unificação de"
@@ -1618,6 +1712,8 @@ pt-BR:
       written: "escreveu"
     verb_other: "mudou"
     records:
+      fix: "uma checagem de Saúde"
+      uninstall: "o Brain desta máquina"
       access_token: "um token de acesso"
       approval: "uma aprovação"
       area: "uma área"
@@ -1776,11 +1872,54 @@ pt-BR:
     health:
       show:
         title: "Saúde"
-        purpose: "Uma linha por checagem, com o nível e a causa em palavras simples."
-        checks_title: "Checagens"
-        checks:
-          originals: "Originais"
-        empty: "Nenhuma checagem registrada."
+        purpose:
+          problems:
+            one: "1 checagem precisa de você. Cada uma tem o botão que conserta."
+            other: "%{count} checagens precisam de você. Cada uma tem o botão que conserta."
+          ok: "Tudo em ordem. Uma linha por checagem, com o botão que conserta."
+        fix_safe: "Corrigir tudo o que é seguro"
+        recheck: "Checar de novo"
+        checked: "checado %{when}"
+        open: "Abrir %{section}"
+        extension: "extensão %{name}"
+        none: "✓ Nenhuma checagem pede conserto."
+        in_order:
+          zero: "Nenhuma checagem em ordem"
+          one: "1 checagem em ordem"
+          other: "%{count} checagens em ordem"
+        extension_note: "Uma checagem de extensão que falha aparece aqui como erro; o Core continua funcionando."
+      support_bundle:
+        button: "Pacote de suporte"
+      notices:
+        checked: "Checagens feitas agora."
+        fixed: "%{check}: consertado."
+        unchanged: "%{check}: o conserto não achou o que mudar. Veja a causa no cartão."
+        safe_fixed:
+          one: "Corrigido 1 item seguro: %{checks}."
+          other: "Corrigidos %{count} itens seguros: %{checks}."
+        safe_none: "Nada seguro para corrigir agora: o que sobrou pede uma decisão sua."
+    uninstalls:
+      gate:
+        title: "Desinstalar o Brain"
+        intro: "Marque o que sai. Cada item é perguntado; nada aqui apaga seus dados."
+        items:
+          service: "O serviço que mantém o Brain no ar"
+          icon: "O ícone do app"
+          command: "O comando do Brain no terminal"
+          versions: "As versões do Brain guardadas nesta máquina"
+        delete_data: "Apagar também meus dados"
+        confirmation: "Para apagar, digite o nome da pasta de dados: %{name}"
+        submit: "Desinstalar"
+        cancel: "Cancelar"
+      create:
+        title: "Desinstalando o Brain"
+        purpose: "O Brain para em instantes; esta é a última página que ele mostra."
+        items:
+          zero: "Nenhum item da instalação sai."
+          one: "Sai: %{items}."
+          other: "Saem: %{items}."
+        data_kept: "Seus dados ficam na pasta de dados (%{name}). Instalar de novo usa a mesma pasta."
+        data_deleted: "A pasta de dados também é apagada, como você pediu."
     profiles:
       show:
         title: "Perfil"
@@ -2011,6 +2150,8 @@ pt-BR:
         danger: "Zona de perigo"
         uninstall: "Desinstalar"
         uninstall_note: "Pergunta item a item. Seus dados ficam, a menos que você marque e digite o nome da pasta."
+        uninstall_open: "Desinstalar…"
+        support_note: "Logs e checagens, sem segredos nem dados pessoais."
     extensions:
       index:
         title: "Extensões"

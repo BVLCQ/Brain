@@ -1,0 +1,10 @@
+<%# What the owner sees once the uninstall started: the Brain stops in a moment, so this page is the last it serves. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card card-border bg-base-100" data-uninstall-started>
+  <div class="card-body gap-2">
+    <p><%= t(".items", count: @uninstall.items.size, items: @uninstall.items.map { t("configurations.uninstalls.gate.items.#{it}") }.to_sentence) %></p>
+    <p><%= @uninstall.delete_data ? t(".data_deleted") : t(".data_kept", name: @uninstall.data_folder_name) %></p>
+  </div>
+</section>

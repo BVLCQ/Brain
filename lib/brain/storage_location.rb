@@ -20,6 +20,8 @@ module Brain
   # app boots.
   class StorageLocation
     DIRECTORY = "storage"
+    # Where Saúde's fix puts the root's copy of a set found in both places, one folder per time it ran.
+    SET_ASIDE = "storage-set-aside"
 
     # config/database.yml's production databases, by file name (test/static/app_config_test.rb holds them equal).
     DATABASES = %w[ production production_cache production_queue production_cable ].freeze
@@ -66,6 +68,32 @@ module Brain
       names.reject { |name| SUFFIXES.any? { new_path(name, it).exist? } }
     end
 
+    # Saúde's fix for a set in both places, which the owner asks for: the root's copy moves into its own folder under
+    # storage-set-aside/, so both stay and the warning ends. Answers each move, from and to, relative to the data folder.
+    def set_aside!(stamp)
+      folder = data_dir.join(SET_ASIDE, stamp)
+
+      conflicts.flat_map do |name|
+        folder.mkpath
+        SUFFIXES.filter_map do |suffix|
+          from = old_path(name, suffix)
+          to = folder.join(from.basename)
+          next unless from.exist? && !to.exist?
+
+          File.rename(from, to)
+          [ relative(from), relative(to) ]
+        end
+      end
+    end
+
+    # The undo of set_aside!: each file goes back to the root, if its place there is still free.
+    def restore!(moves)
+      moves.each do |from, to|
+        source, target = data_dir.join(to), data_dir.join(from)
+        File.rename(source, target) if source.exist? && !target.exist?
+      end
+    end
+
     def old_path(name, suffix = "") = data_dir.join("#{name}.sqlite3#{suffix}")
     def new_path(name, suffix = "") = storage_dir.join("#{name}.sqlite3#{suffix}")
 
@@ -96,6 +124,8 @@ module Brain
           "e não sei a qual banco eles pertencem. Nada foi movido nem apagado: olhe a pasta, tire os arquivos que sobraram " \
           "dela e tente de novo."
       end
+
+      def relative(path) = path.relative_path_from(data_dir).to_s
 
       def move(name, from: :root)
         SUFFIXES.each do |suffix|

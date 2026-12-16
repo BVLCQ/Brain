@@ -91,6 +91,39 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
   updates, backups before a migration and pruning old versions (P8-05); Intel macOS (P8-11). The app icon and the CLI
   on PATH came with P8-03.
 
+**P8-07 checklist** (ruling B-07; [spec/08](../../spec/08-install-and-operations.md) §6 and §9; the owner's picks
+`cfg-saude` D and `cfg-instancia` D):
+
+- [x] Every Core check with its level, its cause in plain words, when it ran and its fix or its screen
+  (`Health::Checks`, `Health::Machine`): instance, database, storage (issue #218's database in both places), disk,
+  originals (`Original.missing_files`, P1-22), agents, sources, clock and the login service; the extensions' checks after
+  them. A failing-state test per check (`test/models/health/checks_test.rb`), each read from a fake machine.
+- [x] The fixes (`Health::Fix`), owner acts with their events and their undo or why they have none: the owner and an
+  agent relaying him fix; an agent alone and an unattended run are refused before anything changes. "Corrigir tudo o
+  que é seguro" runs only the safe ones; storage's and database's are not safe.
+- [x] Review of #248: the database fix (REINDEX on a structurally broken file can overwrite live pages) is not safe, and
+  keeps a consistent copy of each broken database in `storage-set-aside/<time>/` first (SQLite's online backup, else
+  the file as it lies under the exclusive lock), irreversibly, Saúde's text naming the folder; Desinstalar deletes a
+  data folder only when `master.key` and `credentials.yml.enc` are in it, and the versions folder passes the same
+  home/root guard; the support bundle drops the installer's `message=` and names official extensions and their checks
+  only; the login service's missing row points to the icon and the owner's agent, not to a terminal installer.
+- [x] Saúde as pick D: the problems in cards with their buttons, the rest in one line that opens; "Corrigir tudo o que
+  é seguro" (f), "Checar de novo" (r) and "Pacote de suporte" (s). The last run is kept 15 minutes (`Health::Report`),
+  and Visão geral reads it.
+- [x] `brain health --json` (and `--md`) and the MCP tool `brain_health` (`checks`), from Saúde's JSON face, which an
+  agent's read token reads.
+- [x] The support bundle (`Health::SupportBundle`, a stored zip with stdlib's CRC-32), proved by canaries to carry no
+  record, file name, credential, master key, environment value or log line.
+- [x] Desinstalar on Instância (pick D's gate, u): the owner's alone, in person; only what carries Brain 3's mark goes;
+  the data stays unless its exact name is typed (`Uninstall`, `Brain::Launcher::Uninstaller`). It runs detached from a
+  one-time ticket the page writes, with no CLI verb, so no agent starts one.
+- [ ] Left to later tasks:
+  - the Hindsight, Google-tools, update and backup-age checks, with the tasks that build those parts (P5, P4, P8-05);
+  - `brain_health`'s `fix` action, once a relayed presence reaches the command layer (P3-01);
+  - the agent registrations among Desinstalar's items (P4-08);
+  - the live-job view of a fix (E-12) and "Pedir ao agente para corrigir", with the live jobs and the agent runs;
+  - on a real Mac, that the detached uninstaller outlives `launchctl bootout` (with #239's real-machine list).
+
 **P8-03 checklist** (rulings B-03, Q-12, read with B-10; [spec/08](../../spec/08-install-and-operations.md) §3;
 [ADR-0008](../../adr/0008-packaging-and-distribution.md) and its P8-03 Amendment):
 

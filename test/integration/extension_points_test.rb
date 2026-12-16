@@ -213,9 +213,10 @@ class ExtensionPointsTest < ActionDispatch::IntegrationTest
     assert_select "[data-settings-panel=batches] [data-oven-settings]", text: /220 °C/
 
     get settings_health_path
-    assert_select "[data-check='batches.oven']" do
-      assert_select "p.font-medium", text: "Forno"
-      assert_select "p", text: "O forno está quente."
+    assert_select "[data-health-in-order] [data-check='batches.oven']" do
+      assert_select "span.font-medium", text: "Forno"
+      assert_select "span", text: "O forno está quente."
+      assert_select ".badge", text: "extensão batches"
     end
   end
 

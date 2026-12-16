@@ -1,0 +1,3 @@
+<%# The support bundle (spec/08 §9): a zip the browser downloads, so the form leaves Turbo out of it. %>
+<%= hotkey_button_to t("configurations.health.support_bundle.button"), settings_health_support_bundle_path, key:,
+  class: "btn btn-sm #{classes}", form: { class: "contents", data: { turbo: false } }, data: { command: "support-bundle" } %>

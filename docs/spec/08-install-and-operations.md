@@ -251,6 +251,42 @@ Onboarding in the sense of teaching the app is a separate feature and is not in 
 - The same checks are available as JSON: `brain health --json` and `brain_health.checks`. A fix that changes
   settings shows its effect first.
 - No screen ever shows a terminal command.
+- **As built (P8-07).** `Health::Checks` runs the Core's checks in this order, each reading the machine through
+  `Health::Machine`:
+  - instance: the data folder is there and the owner's alone (0700);
+  - database: SQLite's quick check of each database;
+  - storage: a database left both at the data folder's root and in `storage/` (issue #218, §2 step 4);
+  - disk: free space on the data folder's disk (aviso under 2 GB, erro under 500 MB);
+  - originals;
+  - agents (connected, each with Brain's MCP server registered);
+  - sources (failing reads in a row, as Visão geral counts them);
+  - clock and time zone (the machine's own, never a fallback);
+  - the login service (when its file is gone there is no fix: the row sends the owner to the icon, and to his agent to
+    reinstall).
+
+  Then come the extensions' checks. The Hindsight, Google-tools, update and backup-age rows arrive with the tasks that
+  build those parts, through the same list or an extension's `health_check`.
+- A run is kept for 15 minutes (`Health::Report`). The page, Visão geral, the CLI and MCP read that run, and each row
+  shows when it ran. "Checar de novo" runs the checks again, and so does every fix.
+- A fix (`Health::Fix`) is an owner act (ADR-0003). The owner, or an agent relaying him, runs it; an agent alone or an
+  unattended run is refused before anything changes. Each fix records its event, `health_<check>_repaired`, and
+  declares its undo or why it has none:
+  - instance, «Reparar»: makes the folder 0700;
+  - database, «Reparar»: first keeps a consistent copy of each database that failed (SQLite's online backup, else the
+    file as it lies under its exclusive lock, with its `-wal`, `-shm` and `-journal`) in
+    `storage-set-aside/<time>/`, then rebuilds its indexes. REINDEX on a structurally damaged database can overwrite
+    live pages, so this fix is not safe, and it is irreversible: a file put back under a running Brain is unsafe, so
+    the kept copy is the way back, with Brain closed, and Saúde's text says where it is;
+  - originals, «Procurar e devolver»: finds the renamed file by its bytes and puts it back; its undo moves it back;
+  - service, «Ligar de novo»: enables a systemd unit turned off;
+  - storage, «Guardar o antigo à parte»: moves the root's copy into `storage-set-aside/<time>/`; its undo brings it
+    back.
+
+  Safe means the fix deletes nothing, writes over nothing of the owner's and needs no decision of his. Every fix above
+  is safe except database's and storage's, and "Corrigir tudo o que é seguro" runs only the safe fixes of the checks that ask for one.
+  A check with no fix of its own (agents, sources) links to the screen that fixes it. The disk's and the clock's fixes
+  are the owner's system's own (free space, the zone setting), so their rows say so: a cache Brain cleared would free
+  no disk. A fix the system refuses (a folder's permissions, a rename) says so in plain words, and nothing is deleted.
 
 ## 7. Coexistence with Brain 2 (B-10)
 
@@ -292,9 +328,33 @@ install log.
 - **Logs:** `<data>/log/` (rotated); Auto-sync run logs are kept per run.
 - **Support bundle:** one button. It zips the logs and the Health results (no data, no secrets) for
   troubleshooting.
+  - It is on Saúde and on Instância, and the browser downloads it as `brain-suporte-<time>.zip`
+    (`Health::SupportBundle`).
+  - It holds only what provably carries neither data nor secrets:
+    - the version, the system, the official extensions on (never a declarative or local one, which its owner
+      named) and the environment's name;
+    - each check's level, the key of its cause and its fix, never the cause, which may name a file; an extension's
+      check only when the extension is official;
+    - an installed Brain's `last-install.txt` lines, by their keys, the step and the result of each but never the
+      `message=` (the installer's last error line, which can carry a path or a value), without the home folder (a
+      checkout never reads them);
+    - the log read down to the count of answers per status and the names of known exception classes.
+  - Never a log line, a database, an original, the environment, a key or the credentials.
 - **Uninstall** (Configurações › Instância):
   - removes the service, the icon, the CLI link, the app versions and the agent registrations, asking about each;
   - keeps the data directory, unless the owner ticks "apagar meus dados" and types the folder name.
+  - As built (P8-07), the gate lists the service, the icon, the command and the versions, all ticked to start. The
+    agent registrations come with the agents' own connect task (P4-08). Removing the versions or the data takes the
+    service too.
+  - It removes only what carries Brain 3's mark, so Brain 2's `brain` stays. The data folder goes only when its exact
+    name is typed (spaces around it aside), and never when it is the home folder, one above it, or one right under
+    the root.
+  - It is the owner's alone, in person (`Uninstall`): an agent, even relaying him, is refused. Its event,
+    `uninstall_started`, is irreversible.
+  - The page writes a one-time ticket in the data folder (0600, good for two minutes) and answers. Then
+    `lib/brain/launcher/uninstaller.rb` runs detached (as a systemd unit of its own under systemd), since it stops the
+    Brain that served the page. It reads the ticket once and refuses to run without it. There is no CLI verb or MCP tool
+    for it, so no agent starts an uninstall.
 - **A developer who also uses Brain** (A-09) runs two instances:
   - the installed Brain, for real data, on port 8790;
   - a development checkout (`bin/dev`, port 3000) with the demo data in the repository's `storage/`.

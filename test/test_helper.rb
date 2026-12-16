@@ -5,6 +5,7 @@ require "webmock/minitest"
 require "vcr"
 require_relative "support/fake_hindsight"
 require_relative "support/test_extension"
+require_relative "support/fake_health_machine"
 
 # The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
 # host outside the machine, so the whole suite does too. A request answers from a WebMock stub or a VCR cassette, or
@@ -59,11 +60,16 @@ module StoredFiles
     FileUtils.rm_rf(ActiveStorage::Blob.service.root)
   end
 
+  # A file a test stored under a random key outlives its blob, which the test's transaction rolled back; it goes too, so
+  # Saúde's fix for a missing original never finds another test's copy of its bytes.
   def restore_stored_files
     service = ActiveStorage::Blob.service
     FileUtils.rm_rf(Dir.glob(File.join(service.root, "[0-9][0-9][0-9][0-9]")))
+    blobs = ActiveStorage::Blob.pluck(:key, :filename)
+    stored = blobs.to_set { |key, _| service.path_for(key) }
+    Dir.glob(File.join(service.root, "**/*")).each { File.delete(it) if File.file?(it) && stored.exclude?(it) }
 
-    ActiveStorage::Blob.pluck(:key, :filename).each do |key, filename|
+    blobs.each do |key, filename|
       fixture = Pathname(file_fixture_path).join(filename)
       fixture.open { service.upload(key, it) } if fixture.file? && !key.include?("/") && !service.exist?(key)
     end
@@ -72,6 +78,28 @@ end
 
 StoredFiles.isolate
 Minitest.after_run { StoredFiles.remove }
+
+# Saúde's checks read a fake machine in every test (Health::Checks.machine), in order until a test breaks a part of it,
+# so no test reads this computer's disk, zone or login service. Desinstalar's installed Brain lives in the same scratch
+# folder, so no test reaches the owner's home or data folder. Capybara's server is a thread of the test process, so the
+# same fakes answer its pages.
+module HealthMachine
+  extend ActiveSupport::Concern
+
+  included do
+    setup do
+      Health::Checks.machine = @health_machine = FakeHealthMachine.new
+      scratch = @health_machine.data_dir
+      Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => scratch.to_s }, home: scratch) }
+    end
+
+    teardown do
+      @health_machine&.remove
+      Health::Checks.machine = Health::Machine.new
+      Uninstall.launcher = -> { Brain::Launcher::Instance.new }
+    end
+  end
+end
 
 module ActiveSupport
   class TestCase
@@ -83,7 +111,7 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    include ZeroEgress, StoredFiles
+    include ZeroEgress, StoredFiles, HealthMachine
 
     # The presences a domain method is tested under (AGENTS.md, Testing): the owner, an agent, an agent relaying the
     # owner's words, an unattended Auto-sync run, and the system's own steps.

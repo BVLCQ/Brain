@@ -1,27 +1,107 @@
 require "test_helper"
 
-# Saúde's checks (B-07, spec/08 §6), the port of Brain 2's `doctor`: one finding per check, with its level and its
-# cause in plain words, never a path or a command (L-07).
+# Saúde's checks (B-07, spec/08 §6), the port of Brain 2's `doctor`: one finding per check, with its level, its cause in
+# plain words, never a path or a command (L-07), when it ran and what fixes it. P8-07's "done when": a failing state
+# per check, each read from the fake machine (FakeHealthMachine) or the fixtures.
 class Health::ChecksTest < ActiveSupport::TestCase
   include TaskTestHelper
 
-  test "finds every original's file in its folder" do
-    finding = Health::Checks.originals
+  test "lists the Core's checks in the spec's order, in order on a healthy machine, with when they ran" do
+    findings = Health::Checks.all
 
-    assert_equal [ "originals", "ok" ], [ finding.check, finding.level ]
-    assert_equal "Todos os originais estão na pasta.", finding.cause
-    assert_includes Health::Checks.all, finding
+    assert_equal %w[ instance database storage disk originals agents sources clock service ], findings.first(9).map(&:check)
+    assert_equal Time.current, findings.first.checked_at
+    findings.first(9).each { assert_equal "ok", it.level, "#{it.check}: #{it.cause}" }
+    findings.each { assert_no_match %r{/Users|/home|\bbin/}, it.cause, it.check }
+  end
+
+  # --- instance -----------------------------------------------------------------------------------------------------
+
+  test "finds the data folder the owner's alone" do
+    assert_finding Health::Checks.instance, "ok", "Brain #{Brain::Constants::VERSION} · a pasta de dados é só sua."
+  end
+
+  test "warns when other accounts can read the data folder, with the fix" do
+    @health_machine.mode = 0o755
+
+    finding = assert_finding(Health::Checks.instance, "aviso", /Outras contas deste computador podem ler a pasta de dados/)
+    assert_equal "instance", finding.repair.check
+  end
+
+  test "is an error when Brain cannot write to the data folder" do
+    @health_machine.writable = false
+
+    assert_finding Health::Checks.instance, "erro", /O Brain não consegue gravar na pasta de dados/
+  end
+
+  test "says a checkout has no data folder of its own" do
+    @health_machine.data_folder = false
+    @health_machine.mode = 0o755
+
+    assert_finding Health::Checks.instance, "ok", /roda de uma cópia de desenvolvimento/
+  end
+
+  # --- database -----------------------------------------------------------------------------------------------------
+
+  test "is an error when a database fails SQLite's quick check, naming it in the owner's words" do
+    @health_machine.quick_checks["queue"] = "*** in database main *** Page 7: btreeInitPage() returns error code 11"
+
+    finding = assert_finding(Health::Checks.database, "erro",
+      "O banco fila de trabalhos falhou na checagem rápida. O conserto guarda antes uma cópia dele na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure a cópia ou um backup.")
+    assert_equal [ "database", "broken" ], [ finding.repair.check, finding.reason ]
+  end
+
+  test "counts the databases that passed" do
+    assert_finding Health::Checks.database, "ok", "Os 2 bancos de dados passaram na checagem rápida."
+  end
+
+  # --- storage (issue #218) -----------------------------------------------------------------------------------------
+
+  test "warns when a database is both at the data folder's root and in storage, with a fix that is not safe" do
+    root_and_storage("production_queue")
+
+    finding = assert_finding(Health::Checks.storage, "aviso", /\AO banco fila de trabalhos está em dois lugares/)
+    assert_not finding.repair.safe?
+  end
+
+  test "has nothing to say about storage for a checkout" do
+    root_and_storage("production")
+    @health_machine.data_folder = false
+
+    assert_finding Health::Checks.storage, "ok", "Os bancos de dados estão no lugar deles, a pasta storage."
+  end
+
+  # --- disk ---------------------------------------------------------------------------------------------------------
+
+  test "warns when the disk runs low and is an error when it is almost full" do
+    @health_machine.free_bytes = 1_600.megabytes
+    finding = assert_finding(Health::Checks.disk, "aviso", "Só 1,6 GB livres no disco da pasta de dados. Libere espaço no computador: " \
+      "apague ou mova arquivos grandes que não são do Brain.")
+    assert_nil finding.repair, "a cache Brain cleared would free no disk"
+
+    @health_machine.free_bytes = 120.megabytes
+    assert_finding Health::Checks.disk, "erro", /quase cheio \(120 MB livres\)/
+  end
+
+  test "warns when the system does not say how much space is free" do
+    @health_machine.free_bytes = nil
+
+    assert_nil assert_finding(Health::Checks.disk, "aviso", /O sistema não disse/).repair
+  end
+
+  # --- originals ------------------------------------------------------------------------------------------------------
+
+  test "finds every original's file in its folder" do
+    assert_finding Health::Checks.originals, "ok", "Todos os originais estão na pasta."
   end
 
   # P-05: the folder is for looking, not for editing, so a file renamed or moved there by hand is a broken original.
-  test "reports an original whose file is missing" do
+  test "reports an original whose file is missing, with the fix that looks for it" do
     File.delete(ActiveStorage::Blob.service.path_for(originals(:manual_forno).file.key))
 
-    finding = Health::Checks.originals
-
-    assert_equal [ "originals", "erro" ], [ finding.check, finding.level ]
-    assert_equal "O arquivo de 1 original sumiu da pasta (renomeado ou movido à mão): SRC-0905 (manual-do-forno.md). " \
-      "Devolva-o ao lugar, com o mesmo nome.", finding.cause
+    finding = assert_finding(Health::Checks.originals, "erro", "O arquivo de 1 original sumiu da pasta (renomeado ou movido à mão): " \
+      "SRC-0905 (manual-do-forno.md). O conserto procura o arquivo na pasta e o devolve ao lugar.")
+    assert_equal "originals", finding.repair.check
   end
 
   test "reports every original whose file is missing, in code order" do
@@ -29,8 +109,77 @@ class Health::ChecksTest < ActiveSupport::TestCase
 
     finding = Health::Checks.originals
 
-    assert_equal "Os arquivos de 2 originais sumiram da pasta (renomeados ou movidos à mão): SRC-0902 (planta-da-reforma.md) " \
-      "e SRC-0904 (slack-forno-e-farinha.md). Devolva-os ao lugar, com os mesmos nomes.", finding.cause
+    assert_match(/SRC-0902 \(planta-da-reforma\.md\) e SRC-0904 \(slack-forno-e-farinha\.md\)\. O conserto procura os arquivos/, finding.cause)
     assert_no_match %r{/}, finding.cause
   end
+
+  # --- agents, sources ----------------------------------------------------------------------------------------------
+
+  test "warns when no agent is connected, and sends the owner to Agentes" do
+    AccessToken.delete_all
+    Harness.delete_all
+
+    finding = assert_finding(Health::Checks.agents, "aviso", "Nenhum agente conectado: o Brain ainda não lê nada.")
+    assert_equal [ nil, "agents" ], [ finding.repair, finding.link ]
+  end
+
+  test "warns when an agent is connected without Brain's MCP server" do
+    Harness.update_all(mcp_registered: false)
+
+    assert_finding Health::Checks.agents, "aviso", /conectados? sem o servidor MCP do Brain registrado/
+  end
+
+  test "warns about the sources that failed their last reads, and sends the owner to Fontes" do
+    Source.create!(kind: "slack", key: "#forno-demo", window: "7d", consecutive_failures: 1)
+    assert_finding Health::Checks.sources, "ok", "1 fonte ligada, sem falhas."
+
+    Source.create!(kind: "jira", key: "FORNO", window: "7d", consecutive_failures: 3)
+    finding = assert_finding(Health::Checks.sources, "aviso", "1 fonte falhou nas últimas leituras seguidas: jira FORNO.")
+    assert_equal [ nil, "sources" ], [ finding.repair, finding.link ]
+  end
+
+  # --- clock, service -----------------------------------------------------------------------------------------------
+
+  test "warns when Brain had to fall back on a zone the machine did not give" do
+    @health_machine.zone_source, @health_machine.zone_name = :fallback, "UTC"
+
+    finding = assert_finding(Health::Checks.clock, "aviso", /usa UTC: as datas podem cair um dia antes ou depois/)
+    assert_nil finding.repair
+  end
+
+  test "names the machine's own zone" do
+    assert_finding Health::Checks.clock, "ok", "America/Sao_Paulo, o fuso da máquina."
+  end
+
+  test "reads each state of the login service, with a fix only for a systemd unit turned off" do
+    { checkout: "ok", running: "ok", not_loaded: "aviso", disabled: "aviso", missing: "erro", none: "aviso" }.each do |state, level|
+      @health_machine.service = state
+      finding = Health::Checks.service
+
+      assert_equal [ level, state.to_s ], [ finding.level, finding.reason ], state
+      state == :disabled ? assert_equal("service", finding.repair.check) : assert_nil(finding.repair, state)
+    end
+  end
+
+  # --- extensions ---------------------------------------------------------------------------------------------------
+
+  test "marks an extension's finding so the support bundle never carries its cause" do
+    finding = Health::Checks::Finding.new(check: "oven.temperature", level: "aviso", cause: "Forno da marina-demo frio", reason: "extension", label: "Forno")
+
+    assert_equal [ "Forno", "extension" ], [ finding.title, finding.reason ]
+    assert_nil finding.repair
+  end
+
+  private
+    def assert_finding(finding, level, cause)
+      assert_equal level, finding.level, finding.cause
+      cause.is_a?(Regexp) ? assert_match(cause, finding.cause) : assert_equal(cause, finding.cause)
+      finding
+    end
+
+    def root_and_storage(name)
+      @health_machine.data_dir.join("storage").mkpath
+      @health_machine.data_dir.join("#{name}.sqlite3").write("antigo")
+      @health_machine.data_dir.join("storage/#{name}.sqlite3").write("novo")
+    end
 end

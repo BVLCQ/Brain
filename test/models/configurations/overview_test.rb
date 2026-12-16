@@ -23,7 +23,7 @@ class Configurations::OverviewTest < ActiveSupport::TestCase
 
     File.delete(ActiveStorage::Blob.service.path_for(originals(:manual_forno).file.key))
 
-    assert_equal [ "erro", "1 checagem pede atenção · 1 ao todo" ], level_and_summary("health")
+    assert_equal [ "erro", "1 checagem pede atenção · #{Health::Checks.all.size} ao todo" ], level_and_summary("health")
     assert_includes Configurations::Overview.new.attention.map { it.setting.key }, "health"
   end
 

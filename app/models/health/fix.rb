@@ -1,0 +1,118 @@
+# A check's fix (B-07, spec/08 §6): the button on Saúde's card, what it does, whether "Corrigir tudo o que é seguro" may
+# run it, and its undo or why it has none (ADR-0003: a fix is an owner act). Each fix records its event, which Event#undo
+# routes back here (`act_of`), so the undo registry holds for fixes as it does for the Core's verbs.
+#
+# Safe means it deletes nothing, writes over nothing the owner made, and needs no decision of his: it may run alone in
+# the bulk fix. One that sets the owner's files aside, or picks between two of his, is not safe.
+class Health::Fix
+  attr_reader :check, :safe, :act
+
+  class << self
+    def [](check)
+      registry.fetch(check.to_s)
+    end
+
+    def registry
+      @registry ||= {}
+    end
+
+    # Declares the fix of a check, with its undo or why it is irreversible, exactly one of the two.
+    def define(check, safe:, undo: nil, irreversible: nil, &run)
+      unless undo.nil? ^ irreversible.blank? && (undo.nil? || undo.lambda?) && run
+        raise ArgumentError, "#{check}'s fix declares its inverse or why it is irreversible, not both (ADR-0003)"
+      end
+
+      registry[check.to_s] = new(check.to_s, safe:, run:, act: Eventable::Act.new(kind: "owner_act", undo:, irreversible: irreversible.presence, decided: false))
+    end
+
+    # The declaration behind a fix's event (`health_originals_repaired`), as Eventable's act_of answers for a model.
+    def act_of(action)
+      action.to_s.match(/\Ahealth_(\w+)_repaired\z/) { registry[it[1]]&.act }
+    end
+
+    # Records an event of the health area, an owner act: a fix's, or its undo's, which points back at the fix
+    # (Current.undoing). The undo records first, so a refusal leaves the files as they are.
+    def track(action, particulars: {})
+      Autonomy::Policy.authorize("owner_act", action:)
+      prov, source = Eventable::DEFAULT_PROVENANCE[Current.voice]
+      Event.create! action:, eventable_type: name, particulars:, prov:, source:, occurred_on: Current.today,
+        undoes_event: Current.undoing, presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name,
+        quote: Current.quote
+    end
+  end
+
+  def initialize(check, safe:, run:, act:)
+    @check, @safe, @run, @act = check, safe, run, act
+  end
+
+  def safe? = safe
+
+  def action = "health_#{check}_repaired"
+
+  def label
+    I18n.t(check, scope: "health.fixes.labels")
+  end
+
+  # Runs the fix for whoever speaks now: the owner, or an agent relaying him (ADR-0003, class 3). It answers the
+  # particulars its event keeps, or nil when there was nothing to fix.
+  def run(machine)
+    Autonomy::Policy.authorize(act.kind, action:)
+
+    Event.transaction do
+      if (particulars = @run.call(machine))
+        self.class.track(action, particulars: particulars.merge(check:))
+      end
+    end
+  rescue SystemCallError, SQLite3::Exception => error
+    Rails.error.report(error, handled: true, context: { health_fix: check })
+    raise Brain::Error::Validation.new(I18n.t("health.fixes.failed", check: I18n.t(check, scope: "health.labels")), field: "check")
+  end
+end
+
+# The fixes, one per check that has one; the checks without (agents, sources) link to the screen that fixes them, and the
+# disk's and the clock's say what only the owner's system can change: a cache Brain cleared would free no disk. Each answers the particulars its event keeps, or nil when nothing was wrong.
+Health::Fix.define :instance, safe: true,
+    irreversible: "the data folder becomes the owner's alone again; Brain never opens it to others" do |machine|
+  before = machine.data_dir_mode
+  next if before == 0o700 && machine.data_dir_writable?
+
+  machine.protect_data_dir
+  { "mode_before" => before&.to_s(8) }
+end
+
+# Not safe: a database that failed the quick check has a structural fault, and REINDEX allocates pages from the very
+# structures that may be damaged. So the owner asks for it, and a consistent copy of each broken database is kept first,
+# in storage-set-aside/<stamp>/ beside storage/. Putting the copy back means replacing a file a running Brain holds open,
+# which is unsafe, so the fix is irreversible, and the copy is the way back: Saúde's text says where it is.
+Health::Fix.define :database, safe: false,
+    irreversible: "the rebuild rewrites the database in place under the running Brain, which cannot take a file put back " \
+      "under it: the copy kept before it, in storage-set-aside/<date and time>/ beside storage/, is the owner's way back, with Brain closed" do |machine|
+  broken = machine.databases.keys.reject { machine.quick_check(it) == "ok" }
+  next if broken.empty?
+
+  folder = machine.data_dir.join(Brain::StorageLocation::SET_ASIDE, Time.current.utc.strftime("%Y%m%d-%H%M%S"))
+  kept = broken.flat_map { machine.keep_copy(it, folder) }
+  broken.each { machine.reindex(it) }
+  { "databases" => broken, "copy" => folder.relative_path_from(machine.data_dir).to_s, "files" => kept }
+end
+
+Health::Fix.define :originals, safe: true,
+    undo: ->(event, **) { track("health_originals_undone", particulars: event.particulars).then { Original.put_aside(event.particulars["moves"]) } } do |_machine|
+  moves = Original.put_back_missing_files
+  { "moves" => moves } if moves.any?
+end
+
+# Not safe: it sets aside a copy of the owner's databases, which only he decides.
+Health::Fix.define :storage, safe: false,
+    undo: ->(event, machine: Health::Checks.machine, **) { track("health_storage_undone", particulars: event.particulars).then { machine.storage_location.restore!(event.particulars["moves"]) } } do |machine|
+  moves = machine.storage_location.set_aside!(Time.current.utc.strftime("%Y%m%d-%H%M%S"))
+  { "moves" => moves } if moves.any?
+end
+
+Health::Fix.define :service, safe: true,
+    irreversible: "the login service is how Brain opens when the owner logs in; Desinstalar is what removes it" do |machine|
+  next unless machine.service == :disabled
+
+  raise Brain::Error::Validation.new(I18n.t("health.fixes.service_refused"), field: "service") unless machine.enable_service
+  {}
+end

@@ -1,0 +1,57 @@
+# The last run of Saúde's checks (spec/08 §6): every finding with the time it ran, kept in the cache so the page, the
+# Visão geral line, `brain health --json` and `brain_health` read one run, and "Checar de novo" or a fix runs them again.
+# A run older than MAX_AGE runs again on the next read.
+class Health::Report
+  CACHE_KEY = "health/report"
+  MAX_AGE = 15.minutes
+
+  attr_reader :findings
+
+  class << self
+    def current
+      if (rows = Rails.cache.read(CACHE_KEY)) && rows.first&.dig(:checked_at)&.after?(MAX_AGE.ago)
+        new(rows.map { Health::Checks::Finding.new(**it) })
+      else
+        run
+      end
+    end
+
+    def run
+      new(Health::Checks.all).tap { Rails.cache.write(CACHE_KEY, it.findings.map(&:to_h)) }
+    end
+  end
+
+  def initialize(findings)
+    @findings = findings
+  end
+
+  def [](check)
+    findings.find { it.check == check.to_s }
+  end
+
+  def problems
+    findings.select(&:problem?).sort_by { Health::Checks::LEVELS.index(it.level) }
+  end
+
+  def in_order
+    findings.reject(&:problem?)
+  end
+
+  # Runs one check's fix for whoever speaks now (Health::Fix#run), then the checks again. Answers the new report and the
+  # fix's event, or nil when the fix found nothing to change.
+  def fix(check)
+    finding = self[check]
+    repair = finding&.repair or raise Brain::Error::Validation.new(I18n.t("health.fixes.nothing", check: finding&.title || check), field: "check")
+
+    event = repair.run(Health::Checks.machine)
+    [ self.class.run, event ]
+  end
+
+  # "Corrigir tudo o que é seguro": the fixes marked safe of the checks that ask for one, never another. Answers the new
+  # report and the checks it fixed.
+  def fix_safe
+    fixed = problems.filter_map { it.check if it.repair&.safe? }
+    fixed.each { self[it].repair.run(Health::Checks.machine) }
+    [ self.class.run, fixed ]
+  end
+end

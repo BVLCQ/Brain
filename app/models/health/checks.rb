@@ -1,31 +1,157 @@
-# Saúde's checks (B-07, spec/08 §6), the port of Brain 2's `doctor`: one finding per check, with its level (ok, aviso or
-# erro) and its cause in plain words, never a path or a command (L-07). Configurações › Saúde lists them (P2-11), and
-# P8-07 brings the rest of the checks and their fixes.
+# Saúde's checks (B-07, spec/08 §6), the port of Brain 2's `doctor`: one finding per check, with its level (ok, aviso
+# or erro), its cause in plain words, never a path or a command (L-07), when it ran, and what fixes it: a fix of its own
+# (Health::Fix), or the screen where the owner fixes it. Configurações › Saúde shows them (the owner's pick D of
+# `cfg-saude`), and `brain health --json` and `brain_health` read them (Health::Report).
+#
+# What they read of the machine goes through `machine` (Health::Machine), which tests replace with a fake.
 module Health::Checks
-  # `label` names an extension's check, from its own locale; the Core's are named in Saúde's own.
-  Finding = Data.define(:check, :level, :cause, :label) do
-    def initialize(label: nil, **)
-      super
+  # `reason` names the cause's key, which the support bundle carries instead of the cause: a cause may name a file.
+  # `label` names an extension's check, from its own locale; the Core's are named in Saúde's own. `fix` is the check
+  # whose Health::Fix the card offers, and `link` the Configurações section that fixes it (spec/08 §6: "Abrir Fontes").
+  Finding = Data.define(:check, :level, :cause, :reason, :label, :checked_at, :fix, :link) do
+    def initialize(check:, level:, cause:, reason: level, label: nil, checked_at: Time.current, fix: nil, link: nil)
+      super(check: check.to_s, level: level.to_s, cause:, reason: reason.to_s, label:, checked_at:, fix:, link:)
+    end
+
+    def title
+      label || I18n.t(check, scope: "health.labels")
+    end
+
+    def problem?
+      level != "ok"
+    end
+
+    # The fix, while the check asks for one.
+    def repair
+      Health::Fix[fix] if problem? && fix
     end
   end
+
+  # Worst first.
+  LEVELS = Brain::Extensions::HealthFinding::LEVELS.reverse.freeze
+
+  # Free space on the data folder's disk below which a check warns, and below which it is an error.
+  LOW_DISK = 2.gigabytes
+  FULL_DISK = 500.megabytes
+
+  # The production SQLite files by the names Rails gives their databases.
+  DATABASE_NAMES = { "production" => "primary", "production_cache" => "cache", "production_queue" => "queue", "production_cable" => "cable" }.freeze
+
+  mattr_accessor :machine, default: Health::Machine.new
 
   extend self
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
   def all
-    [ originals, *extensions ]
+    [ instance, database, storage, disk, originals, agents, sources, clock, service, *extensions ]
+  end
+
+  # The data folder: there, and the owner's alone (0700, spec/08 §2 step 4). A checkout has none of its own.
+  def instance
+    if !machine.data_folder?
+      finding :instance, "ok", :checkout, version: Brain::Constants::VERSION
+    elsif !machine.data_dir_writable?
+      finding :instance, "erro", :unwritable, fix: "instance"
+    elsif machine.data_dir_mode != 0o700
+      finding :instance, "aviso", :open, fix: "instance"
+    else
+      finding :instance, "ok", :ok, version: Brain::Constants::VERSION
+    end
+  end
+
+  # SQLite's quick check of each database.
+  def database
+    databases = machine.databases.keys
+    broken = databases.reject { machine.quick_check(it) == "ok" }
+
+    if broken.any?
+      finding :database, "erro", :broken, count: broken.size, databases: broken.map { database_name(it) }.to_sentence, fix: "database"
+    else
+      finding :database, "ok", :ok, count: databases.size
+    end
+  end
+
+  # Issue #218: a database left both at the data folder's root and in storage/ (Brain::StorageLocation).
+  def storage
+    conflicts = machine.data_folder? ? machine.storage_location.conflicts : []
+
+    if conflicts.any?
+      finding :storage, "aviso", :both, count: conflicts.size, fix: "storage",
+        databases: conflicts.map { database_name(DATABASE_NAMES.fetch(it, it)) }.to_sentence
+    else
+      finding :storage, "ok", :ok
+    end
+  end
+
+  def disk
+    free = machine.free_bytes
+
+    if free.nil?
+      finding :disk, "aviso", :unknown
+    elsif free < FULL_DISK
+      finding :disk, "erro", :full, free: size(free)
+    elsif free < LOW_DISK
+      finding :disk, "aviso", :low, free: size(free)
+    else
+      finding :disk, "ok", :ok, free: size(free)
+    end
   end
 
   # P-05: the originals' folder is for looking, not for editing, so a file renamed or moved there by hand is a broken
-  # original.
+  # original. Its fix finds the file by its bytes and puts it back.
   def originals
     missing = Original.with_missing_file
 
     if missing.empty?
       finding :originals, "ok"
     else
-      finding :originals, "erro", :missing, count: missing.size,
+      finding :originals, "erro", :missing, count: missing.size, fix: "originals",
         originals: missing.map { "#{it.code} (#{it.file.filename})" }.to_sentence
+    end
+  end
+
+  # The agents connected on Configurações › Agentes, each registered as an MCP server (F-09).
+  def agents
+    harnesses = Harness.order(:name).to_a
+    unregistered = harnesses.reject(&:mcp_registered)
+
+    if harnesses.empty?
+      finding :agents, "aviso", :none, link: "agents"
+    elsif unregistered.any?
+      finding :agents, "aviso", :unregistered, count: unregistered.size, agents: unregistered.map(&:name).to_sentence, link: "agents"
+    else
+      finding :agents, "ok", :ok, count: harnesses.size, agents: harnesses.map(&:name).to_sentence
+    end
+  end
+
+  # Sources that failed their last reads in a row, as Visão geral counts them.
+  def sources
+    sources = Source.where(enabled: true)
+    failing = sources.where(consecutive_failures: Configurations::Overview::FAILING_READS..).order(:kind, :key).to_a
+
+    if failing.any?
+      finding :sources, "aviso", :failing, count: failing.size, sources: failing.map { "#{it.kind} #{it.key}" }.to_sentence, link: "sources"
+    else
+      finding :sources, "ok", :ok, count: sources.count
+    end
+  end
+
+  # The zone Brain reads its dates in (B-14): the system's own, never one it had to fall back on.
+  def clock
+    if machine.zone_source == :fallback
+      finding :clock, "aviso", :fallback, zone: machine.zone_name
+    else
+      finding :clock, "ok", :ok, zone: machine.zone_name
+    end
+  end
+
+  # The login service that opens Brain when the owner logs in (spec/08 §2 step 5).
+  def service
+    case state = machine.service
+    when :checkout, :running then finding :service, "ok", state
+    when :disabled then finding :service, "aviso", state, fix: "service"
+    when :missing then finding :service, "erro", state
+    else finding :service, "aviso", state
     end
   end
 
@@ -36,16 +162,28 @@ module Health::Checks
 
       begin
         answer = entry.attributes[:with].constantize.call
-        Finding.new(check:, level: answer.level, cause: answer.cause, label:)
+        Finding.new(check:, level: answer.level, cause: answer.cause, reason: "extension", label:)
       rescue StandardError => error
         Rails.error.report(error, handled: true, context: { extension: entry.extension, health_check: entry.key })
-        Finding.new(check:, level: "erro", cause: I18n.t("health.checks.extension.failed", extension: entry.extension), label:)
+        Finding.new(check:, level: "erro", cause: I18n.t("health.checks.extension.failed", extension: entry.extension), reason: "extension", label:)
       end
     end
   end
 
   private
-    def finding(check, level, cause = level, **details)
-      Finding.new(check: check.to_s, level:, cause: I18n.t(cause, scope: "health.checks.#{check}", **details))
+    def finding(check, level, reason = level, fix: nil, link: nil, **details)
+      Finding.new(check:, level:, cause: I18n.t(reason, scope: "health.checks.#{check}", **details), reason:, fix:, link:)
+    end
+
+    def database_name(name)
+      I18n.t(name, scope: "health.databases", default: name.to_s)
+    end
+
+    def size(bytes)
+      if bytes >= 1.gigabyte
+        I18n.t("health.sizes.gigabytes", value: format("%.1f", bytes.fdiv(1.gigabyte)).tr(".", ","))
+      else
+        I18n.t("health.sizes.megabytes", value: bytes / 1.megabyte)
+      end
     end
 end

@@ -70,6 +70,40 @@ module Original::Browsable
     end
     alias_method :missing_files, :with_missing_file
 
+    # Saúde's fix for a missing file (P-05): a file in the originals' folder with a missing original's bytes, renamed or
+    # moved there by hand, goes back to where Brain stored it. A file another original is stored at is never taken, and
+    # nothing is written over. Answers each move, from where and to where, relative to the folder.
+    def put_back_missing_files
+      wanted = with_missing_file.index_by(&:sha256)
+      return [] if wanted.empty?
+
+      service = ActiveStorage::Blob.service
+      stored = ActiveStorage::Blob.pluck(:key).to_set { Pathname(service.path_for(it)) }
+
+      originals_folder.glob("**/*").filter_map do |path|
+        next if wanted.empty? || !path.file? || path.symlink? || stored.include?(path)
+        next unless (original = wanted.delete(Digest::SHA256.file(path).hexdigest))
+
+        target = Pathname(service.path_for(original.file.key))
+        next if target.exist?
+
+        target.dirname.mkpath
+        File.rename(path, target)
+        { "code" => original.code, "from" => relative(path), "to" => relative(target) }
+      end
+    end
+
+    # The undo of put_back_missing_files: each file goes back where it was found, if that place is still free.
+    def put_aside(moves)
+      moves.each do |move|
+        from, to = originals_folder.join(move["to"]), originals_folder.join(move["from"])
+        next unless from.file? && !to.exist?
+
+        to.dirname.mkpath
+        File.rename(from, to)
+      end
+    end
+
     def stored_sha256(key)
       digest = Digest::SHA256.new
       ActiveStorage::Blob.service.download(key) { digest << it }
@@ -77,6 +111,14 @@ module Original::Browsable
     end
 
     private
+      def originals_folder
+        Pathname(ActiveStorage::Blob.service.root)
+      end
+
+      def relative(path)
+        path.relative_path_from(originals_folder).to_s
+      end
+
       def free?(key, taken, sha256)
         taken.exclude?(folded(key)) && (!ActiveStorage::Blob.service.exist?(key) || stored_sha256(key) == sha256)
       end

@@ -12,7 +12,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   setup :turn_on_test_extension
 
   # The command layer's JSON face (ADR-0002): the CLI's and /mcp's routes, which check the token's scopes themselves.
-  AGENT_FACES = %w[ command_probes#index command_probes#create ].freeze
+  # Saúde's checks are `brain health --json` and `brain_health` (B-07); its fixes stay the owner's.
+  AGENT_FACES = %w[ command_probes#index command_probes#create configurations/health#show ].freeze
 
   # The routes that open the owner's session, so they run before there is one.
   SIGN_IN = %w[ sessions#create dev/sessions#create ].freeze
@@ -39,7 +40,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "new_settings_extension_activation" => { extension_name: "processes" },
     "settings_extension_activation" => { extension_name: "processes" },
     "new_settings_extension_deactivation" => { extension_name: "processes" },
-    "settings_extension_deactivation" => { extension_name: "processes" }
+    "settings_extension_deactivation" => { extension_name: "processes" },
+    "settings_health_finding_fix" => { finding_check: "instance" }
   }.freeze
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,

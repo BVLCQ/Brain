@@ -46,9 +46,9 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get settings_health_path
 
-    assert_select "li[data-check]", count: Health::Checks.all.size
-    assert_select "li[data-check=originals]", text: /Todos os originais estão na pasta/
-    assert_select "li[data-check=originals] .badge", text: "em ordem"
+    assert_select "[data-check]", count: Health::Checks.all.size
+    assert_select "[data-health-in-order] li[data-check=originals]", text: /Todos os originais estão na pasta/
+    assert_select "[data-health-in-order] li[data-check=originals] .sr-only", text: "em ordem"
   end
 
   test "Memória says a key is definida or ausente and never shows its value" do

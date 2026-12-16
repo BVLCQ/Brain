@@ -60,7 +60,7 @@ class BrainCliTest < ActiveSupport::TestCase
         lines = out.lines.map { |l| JSON.parse(l) }
         assert_equal 3, lines.size
         assert_equal Brain::Constants::MCP_SERVER_NAME, lines[0].dig("result", "serverInfo", "name")
-        assert_equal %w[brain_probe_list brain_probe_create], lines[1].dig("result", "tools").map { |t| t["name"] }
+        assert_equal %w[brain_probe_list brain_probe_create brain_health], lines[1].dig("result", "tools").map { |t| t["name"] }
         mcp_list = JSON.parse(lines[2].dig("result", "content", 0, "text"))
         assert_equal 3, mcp_list.dig("data", "count")
 
@@ -70,6 +70,26 @@ class BrainCliTest < ActiveSupport::TestCase
         assert status.success?, "stderr: #{err}"
         refute_includes out, "\e"
         assert_includes out, "Alerta de forno"
+      end
+    end
+  end
+
+  # `brain health --json` (B-07, spec/03 §4): the checks Saúde shows, from its JSON face; `--md` one line per check.
+  test "prints Saúde's checks as JSON and as one line per check" do
+    Brain::BearerAuth.with_tokens(TEST_TOKEN => { client_id: "cli-test", scopes: %w[read] }) do
+      with_local_server do |base_url|
+        env = { "BRAIN_URL" => base_url, "BRAIN_TOKEN" => TEST_TOKEN, "RUBYOPT" => "" }
+
+        out, err, status = Open3.capture3(env, RbConfig.ruby, "--disable-gems", CLI_PATH, "health", "--json")
+        assert status.success?, "stderr: #{err}"
+        assert_equal Health::Checks.all.map(&:check), JSON.parse(out).dig("data", "checks").map { it["check"] }
+
+        out, err, status = Open3.capture3(env, RbConfig.ruby, "--disable-gems", CLI_PATH, "health", "--md")
+        assert status.success?, "stderr: #{err}"
+        assert_includes out, "- ok · **Originais** — Todos os originais estão na pasta."
+
+        _out, _err, status = Open3.capture3(env.merge("BRAIN_TOKEN" => "sem-acesso"), RbConfig.ruby, "--disable-gems", CLI_PATH, "health")
+        assert_not status.success?
       end
     end
   end

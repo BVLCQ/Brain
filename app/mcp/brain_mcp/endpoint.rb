@@ -31,7 +31,7 @@ module BrainMcp
           name: Brain::Constants::MCP_SERVER_NAME,
           version: "0.1.0",
           instructions: INSTRUCTIONS,
-          tools: [ ProbeListTool, ProbeCreateTool ]
+          tools: [ ProbeListTool, ProbeCreateTool, HealthTool ]
         )
 
         MCP::Server::Transports::StreamableHTTPTransport.new(
