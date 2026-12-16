@@ -479,6 +479,103 @@ pt-BR:
       key_required: "%{action}: chave obrigatória"
       extension_invalid: "%{action}: extensão inválida: '%{value}' (só letras e números, ex.: md, json, txt)"
       content_empty: "%{action}: conteúdo vazio (o MCP não devolveu nada)"
+    in_folder:
+      missing: "O arquivo de %{code} não está mais na pasta: foi renomeado ou movido à mão. Devolva-o ao lugar, com o mesmo nome."
+      executable: "%{code} é um arquivo que roda (programa, script ou instalador): o Brain não o entrega ao sistema. Use Baixar para ter uma cópia."
+      unavailable: "Não deu para abrir a pasta de %{code} neste computador."
+  documents:
+    kinds:
+      meetings: "reunião"
+      documents: "documento"
+      slack: "Slack"
+      notes: "nota"
+      connectors: "conector"
+      github: "GitHub"
+      images: "imagem"
+      videos: "áudio ou vídeo"
+      artifacts: "página"
+      misc: "outro"
+    statuses:
+      inbox: "na caixa de entrada"
+      processed: "processado"
+      descartado: "descartado"
+    states:
+      awaiting: "esperando o agente"
+      extracted: "texto extraído · esperando o agente"
+      transcription: "esperando a transcrição do agente"
+      summarized: "resumo escrito · falta marcar como processado"
+    reveal:
+      label: "Mostrar na pasta"
+      missing: "o arquivo não está na pasta"
+      executable: "arquivo que roda: use Baixar"
+      shown: "A pasta abriu com %{code}. O Brain só mostra o arquivo; nunca o abre nem o executa."
+    index:
+      title: "Documentos"
+      purpose: "%{inbox} na caixa de entrada · %{originals}. Cada original tem um código SRC e abre no leitor."
+      originals:
+        one: "1 original"
+        other: "%{count} originais"
+      tabs: "Caixa de entrada ou todos os originais"
+      inbox_tab: "Caixa de entrada"
+      all_tab: "Todos os originais"
+      empty:
+        title: "Nenhum original ainda"
+        text: "Os originais chegam quando o agente guarda uma reunião, um documento ou um snapshot, ou quando você importa o Brain 2. Cada um ganha um código SRC e abre no leitor, com o original e o resumo."
+      media: "Áudio e vídeo: o agente transcreve com as ferramentas dele e devolve o texto; o Brain guarda o original e o texto."
+    inbox:
+      title: "Caixa de entrada"
+      text: "Originais que chegaram e ainda não viraram resumo. O Auto-sync processa sozinho."
+      list: "Caixa de entrada, os mais novos primeiro"
+      empty: "✓ Caixa vazia: tudo o que chegou já foi lido pelo agente."
+    originals:
+      filter: "Filtrar por tipo"
+      every_kind: "Todos"
+      empty: "Nenhum original deste tipo."
+      caption: "Todos os originais, os mais novos primeiro"
+      limited: "Mostrando os %{shown} mais novos de %{total}. Para os outros, filtre por tipo ou abra o código em Ir para."
+      columns:
+        kind: "Tipo"
+        original: "Original"
+        date: "Data"
+        people: "Pessoas"
+        projects: "Projetos"
+        facts: "Fatos"
+        folder: "Pasta"
+    show:
+      back: "← Documentos"
+      download: "Baixar"
+      in_inbox: "na caixa de entrada"
+      discarded: "descartado: %{reason}"
+      people:
+        one: "1 pessoa"
+        other: "%{count} pessoas"
+      reader: "Leitura"
+      tabs:
+        label: "Original ou resumo"
+        original: "Original"
+        resumo: "Resumo"
+      untrusted: "Escrito pelo agente · tratado como texto não confiável"
+      no_summary: "Ainda sem resumo. O agente escreve o resumo e os fatos na próxima rodada do Auto-sync."
+      no_text:
+        missing: "O arquivo deste original não está mais na pasta: foi renomeado ou movido à mão. Devolva-o ao lugar, com o mesmo nome."
+        transcription: "O Brain guardou o arquivo de áudio ou vídeo. O texto chega quando o agente transcrever com as ferramentas dele."
+        too_large: "Este original é grande demais para o leitor. Use Baixar para ter o arquivo inteiro."
+        executable: "Este original é um arquivo que roda (programa, script ou instalador) e não tem texto extraído. Use Baixar para ter uma cópia."
+        not_text: "Este original não tem texto extraído. Use Mostrar na pasta ou Baixar para vê-lo."
+      facts:
+        title: "O que saiu daqui"
+        kinds:
+          decisions: "Decisões"
+          tasks: "Tarefas"
+          questions: "Perguntas"
+        point_back: "Cada um aponta para %{code}."
+        none: "Nenhum fato saiu deste original."
+        not_yet: "Nada extraído ainda: o agente ainda não leu este original."
+      links:
+        title: "Ligações"
+        people: "Pessoas"
+        projects: "Projetos"
+        none: "não consta"
   health:
     checks:
       originals:

@@ -1,0 +1,32 @@
+<%# The inbox (spec/07 §2): the originals that arrived and still wait for the agent's summary, the newest first, each
+    with where it stands. j/k walk them and ↵ opens one in the reader. %>
+<section class="card card-border bg-base-100" aria-labelledby="inbox-title" data-inbox>
+  <div class="card-body gap-1">
+    <h2 id="inbox-title" class="flex items-center gap-2 text-lg font-semibold">
+      <%= t(".title") %> <span class="badge badge-ghost badge-sm text-xs"><%= rows.size %></span>
+    </h2>
+    <p class="text-xs text-muted"><%= t(".text") %></p>
+
+    <% if rows.empty? %>
+      <p class="text-sm" data-inbox-empty><%= t(".empty") %></p>
+    <% else %>
+      <ul class="flex flex-col" aria-label="<%= t(".list") %>" data-controller="navigable-list"
+        data-action="keydown->navigable-list#navigate" data-navigable-list-actionable-items-value="true"
+        data-navigable-list-selection-attribute-value="data-selected">
+        <% rows.each do |row| %>
+          <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2 data-selected:bg-base-200" tabindex="-1"
+            data-document="<%= row.code %>" data-navigable-list-target="item">
+            <%= document_kind_chip(row.kind) %>
+            <%= record_code(row.code, row.title) %>
+            <%= link_to row.title, document_path(row.code), class: "link link-hover min-w-40 flex-1 break-all" %>
+            <span class="text-xs text-muted"><%= document_state(row.state) %></span>
+            <% if row.missing? %>
+              <span class="badge badge-soft badge-error badge-sm text-xs"><%= t("documents.reveal.missing") %></span>
+            <% end %>
+            <span class="text-xs text-muted"><%= relative_day(row.date) %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

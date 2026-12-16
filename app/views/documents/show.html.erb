@@ -1,0 +1,99 @@
+<%# The reader, the owner's pick C of `leitor` ("O que saiu daqui, primeiro"): the owner opens it to check where a fact
+    came from, so what came out of the original is on the left, with what it is linked to, and the text on the right
+    under the Original and Resumo tabs (E-17), to hold one against the other. Mostrar na pasta (p) only shows the file;
+    Baixar (b) gives a copy. Marcar como visto, Descartar com motivo and Pedir ao agente agora arrive with P3's writes;
+    the memory card with P5. %>
+<% reading = @reading %>
+<% content_for :title, "#{reading.code} · #{reading.title}" %>
+<% content_for :page_actions do %>
+  <%= render "documents/reveal", code: reading.code, refusal: reading.in_folder.refusal, size: "btn-sm", key: "p" %>
+  <% if reading.in_folder.missing? %>
+    <button type="button" class="btn btn-ghost btn-sm" disabled><%= t(".download") %></button>
+  <% else %>
+    <%= hotkey_link_to t(".download"), document_download_path(reading.code), key: "b", class: "btn btn-ghost btn-sm", download: "",
+      data: { turbo: false, command: "download" } %>
+  <% end %>
+<% end %>
+
+<%= link_to t(".back"), documents_path, class: "link link-hover mb-2 inline-block text-sm text-muted" %>
+<%= render "layouts/shell/page_header", title: "#{reading.code} · #{reading.title}", purpose: document_reader_line(reading) %>
+
+<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+  <div class="flex min-w-0 flex-col gap-4">
+    <section class="card card-border bg-base-100" aria-labelledby="facts-title" data-facts>
+      <div class="card-body gap-3">
+        <h2 id="facts-title" class="text-lg font-semibold"><%= t(".facts.title") %></h2>
+        <% if reading.facts.any? %>
+          <% reading.facts.each do |kind, facts| %>
+            <div data-facts-kind="<%= kind %>">
+              <p class="text-xs uppercase tracking-wider text-muted"><%= t(kind, scope: "documents.show.facts.kinds") %></p>
+              <ul class="flex flex-col">
+                <% facts.each do |fact| %>
+                  <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2" data-fact="<%= fact.code %>">
+                    <%= record_code(fact.code, fact.title) %>
+                    <span class="min-w-40 flex-1"><%= fact.title %></span>
+                    <%= provenance_chip(fact.prov) %>
+                  </li>
+                <% end %>
+              </ul>
+            </div>
+          <% end %>
+          <p class="text-xs text-muted"><%= t(".facts.point_back", code: reading.code) %></p>
+        <% else %>
+          <p class="text-sm text-muted"><%= reading.summary ? t(".facts.none") : t(".facts.not_yet") %></p>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100" aria-labelledby="links-title" data-links>
+      <div class="card-body gap-2">
+        <h2 id="links-title" class="text-xs uppercase tracking-wider text-muted"><%= t(".links.title") %></h2>
+        <p class="flex flex-wrap items-center gap-1 text-sm">
+          <span class="w-16 text-muted"><%= t(".links.people") %></span>
+          <% if reading.people.any? %>
+            <% reading.people.each do |person| %>
+              <%= link_to person.name, person_path(person.slug), class: "badge badge-ghost badge-sm text-xs" %>
+            <% end %>
+          <% else %>
+            <span class="text-muted"><%= t(".links.none") %></span>
+          <% end %>
+        </p>
+        <p class="flex flex-wrap items-center gap-1 text-sm">
+          <span class="w-16 text-muted"><%= t(".links.projects") %></span>
+          <% if reading.projects.any? %>
+            <% reading.projects.each do |project| %>
+              <%= record_code(project.code, project.title) %>
+            <% end %>
+          <% else %>
+            <span class="text-muted"><%= t(".links.none") %></span>
+          <% end %>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <section class="card card-border min-w-0 bg-base-100 lg:sticky lg:top-4" aria-label="<%= t(".reader") %>" data-reader>
+    <div class="card-body gap-4">
+      <nav class="tabs tabs-border" aria-label="<%= t(".tabs.label") %>">
+        <% Original::Reading::TABS.each do |tab| %>
+          <%= documents_tab_link t(tab, scope: "documents.show.tabs"), document_path(reading.code, aba: tab), active: reading.tab == tab %>
+        <% end %>
+      </nav>
+
+      <div data-reader-tab="<%= reading.tab %>">
+        <% if reading.tab == "original" %>
+          <% if reading.text %>
+            <pre class="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed" data-original-text><%= reading.text %></pre>
+          <% else %>
+            <p class="rounded-box bg-base-200 p-4" data-original-empty><%= t(reading.no_text_reason, scope: "documents.show.no_text") %></p>
+          <% end %>
+        <% elsif (summary = reading.summary) %>
+          <p class="mb-2 text-xs text-muted"><%= t(".untrusted") %></p>
+          <div class="leading-relaxed" data-summary><%= agent_text(summary) %></div>
+        <% else %>
+          <p class="rounded-box bg-base-200 p-4" data-summary-empty><%= t(".no_summary") %></p>
+        <% end %>
+      </div>
+    </div>
+  </section>
+</div>

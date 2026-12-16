@@ -4,4 +4,4 @@
 #
 # A destructive action in a menu may stay mouse-only only when the menu itself has a key. The shell (P2-04) runs no
 # command, so the list starts empty; each page task adds its own entries, with the reason.
-{}
+reveal-row: "Mostrar na pasta on each row of Documentos › Todos os originais: one per row, so no one key; j/k walk the rows, ↵ opens the row's original in the reader, and the reader's Mostrar na pasta has p."

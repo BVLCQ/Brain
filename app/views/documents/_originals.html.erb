@@ -1,0 +1,58 @@
+<%# Every original, the newest first, of one kind or all (the kinds there are originals of): its kind, its code and
+    title, the date, how many people and which projects it concerns, how many facts came out of it, and Mostrar na pasta.
+    Only the newest Original::Listing::LIMIT are listed, and the page says so. j/k walk the rows and ↵ opens one in the
+    reader. %>
+<div class="mb-2 flex flex-wrap gap-1" role="group" aria-label="<%= t(".filter") %>">
+  <%= link_to t(".every_kind"), documents_path(aba: "todos"), class: class_names("btn btn-xs", kind.nil? ? "btn-active" : "btn-ghost"),
+    aria: { current: ("true" if kind.nil?) } %>
+  <% kinds.each do |each_kind| %>
+    <%= link_to t(each_kind, scope: "documents.kinds"), documents_path(aba: "todos", tipo: (each_kind unless each_kind == kind)),
+      class: class_names("btn btn-xs", each_kind == kind ? "btn-active" : "btn-ghost"), aria: { current: ("true" if each_kind == kind) } %>
+  <% end %>
+</div>
+
+<% if rows.empty? %>
+  <p class="p-4 text-sm text-muted" data-originals-empty><%= t(".empty") %></p>
+<% else %>
+  <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+    <table class="table table-sm" data-originals>
+      <caption class="sr-only"><%= t(".caption") %></caption>
+      <thead>
+        <tr>
+          <th scope="col"><%= t(".columns.kind") %></th>
+          <th scope="col"><%= t(".columns.original") %></th>
+          <th scope="col"><%= t(".columns.date") %></th>
+          <th scope="col"><%= t(".columns.people") %></th>
+          <th scope="col"><%= t(".columns.projects") %></th>
+          <th scope="col"><%= t(".columns.facts") %></th>
+          <th scope="col"><span class="sr-only"><%= t(".columns.folder") %></span></th>
+        </tr>
+      </thead>
+      <tbody data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+        data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+        <% rows.each do |row| %>
+          <tr class="hover:bg-base-200 data-selected:bg-base-200" tabindex="-1" data-document="<%= row.code %>" data-navigable-list-target="item">
+            <td><%= document_kind_chip(row.kind) %></td>
+            <td class="min-w-56">
+              <span class="flex flex-wrap items-center gap-2">
+                <%= record_code(row.code, row.title) %>
+                <%= link_to row.title, document_path(row.code), class: "link link-hover break-all" %>
+                <% if row.status != "processed" %>
+                  <span class="badge badge-ghost badge-sm text-xs"><%= t(row.status, scope: "documents.statuses") %></span>
+                <% end %>
+              </span>
+            </td>
+            <td class="whitespace-nowrap text-sm"><%= day_label(row.date) %></td>
+            <td class="text-sm"><%= row.people %></td>
+            <td><span class="flex flex-wrap gap-1"><%= safe_join(row.projects.map { record_code(it) }, " ") %></span></td>
+            <td class="text-sm"><%= row.facts %></td>
+            <td><%= render "documents/reveal", code: row.code, refusal: row.refusal, size: "btn-xs", key: nil %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <% if total > rows.size %>
+    <p class="mt-2 text-xs text-muted" data-originals-limited><%= t(".limited", shown: rows.size, total:) %></p>
+  <% end %>
+<% end %>

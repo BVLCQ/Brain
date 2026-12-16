@@ -6,7 +6,7 @@ require "application_system_test_case"
 class KeyboardTest < ApplicationSystemTestCase
   # Every page of the demo the app serves so far; each page task adds its own.
   PAGES = %w[ / /atividade /ir-para /revisao /revisao/PROP-0901 /revisao/ASK-0901 /planejamento /planejamento/GOAL-91
-    /pessoas /pessoas/marina-demo /decisoes /conquistas /linha-do-tempo ].freeze
+    /pessoas /pessoas/marina-demo /decisoes /conquistas /linha-do-tempo /documentos /documentos/SRC-0901 ].freeze
   ALLOWLIST = Rails.root.join("test/system/keyboard_allowlist.yml")
 
   setup do
@@ -123,6 +123,7 @@ class KeyboardTest < ApplicationSystemTestCase
       visit path
       focus_page
       shortcuts = keyed_controls.map { it["keys"] }.sort
+      own = page.evaluate_script(%([...document.querySelectorAll("[aria-keyshortcuts]")].filter((e) => !e.closest("dialog, [data-hotkeys=global]")).length))
       title = find("main h1").text
 
       press "?"
@@ -136,7 +137,11 @@ class KeyboardTest < ApplicationSystemTestCase
           assert_selector "li", text: "Início"
           assert_selector "li", text: "Atividade"
         end
-        assert_text "Esta página não tem teclas próprias."
+        if own.zero?
+          assert_text "Esta página não tem teclas próprias."
+        else
+          assert_no_text "Esta página não tem teclas próprias."
+        end
       end
       send_keys :escape
       assert_no_selector "dialog#cheatsheet[open]"

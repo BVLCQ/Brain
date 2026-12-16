@@ -1,0 +1,117 @@
+# The reader (E-17; the owner's pick C of `leitor`): one document, its original and the agent's summary under the
+# Original and Resumo tabs, beside what came out of it (the decisions, tasks and questions that name it as their
+# source, so the owner can check one against the other) and what it is linked to (people, projects).
+#
+# The Original tab shows the text extracted from the file, or the file's own text when it is plain text; anything else
+# (a PDF with no text yet, audio, an image, a web page) is never rendered, only shown in its folder or downloaded. Both
+# texts are untrusted: the summary goes through AgentText, and the original's text loses the terminal escapes and
+# controls AgentText strips, and is printed escaped, as text.
+class Original::Reading
+  TABS = %w[ original resumo ].freeze
+
+  # Plain text, by its type or its name, read up to a megabyte (Brain 2's reader cap, /api/file).
+  TEXT_TYPES = %w[ text/plain text/markdown text/x-markdown text/csv text/tab-separated-values text/vtt ].freeze
+  TEXT_EXTENSIONS = %w[ .md .markdown .txt .csv .tsv .vtt .srt .log ].freeze
+  TEXT_BYTES = 1.megabyte
+
+  Fact = Data.define(:code, :title, :prov)
+  PersonLink = Data.define(:slug, :name)
+  ProjectLink = Data.define(:code, :title)
+
+  attr_reader :original
+
+  def initialize(code, tab: nil)
+    @original = Original.includes(file_attachment: :blob, artifact: :people).find_by!(code: Codes.parse(code))
+    @tab = tab
+  end
+
+  def code
+    original.code
+  end
+
+  def artifact
+    original.artifact
+  end
+
+  def in_folder
+    @in_folder ||= Original::InFolder.new(original)
+  end
+
+  # The tab asked for, or the one worth reading first: an original in the inbox has no summary yet.
+  def tab
+    @tab.presence_in(TABS) || (original.inbox? ? "original" : "resumo")
+  end
+
+  def title
+    artifact&.title || filename
+  end
+
+  def filename
+    original.file.filename.to_s
+  end
+
+  def date
+    artifact&.occurred_on || original.captured_at.in_time_zone(Current.zone).to_date
+  end
+
+  # The agent's summary, read as agent text, or nil before the agent writes one.
+  def summary
+    AgentText.new(artifact.summary) if artifact&.summary.present?
+  end
+
+  # The original's text: what was extracted from it, or the file itself when it is plain text and still in its folder.
+  def text
+    @text = (original.extracted_text.presence || file_text)&.then { clean(it) } unless defined?(@text)
+    @text
+  end
+
+  # Why there is no text to read: the file left its folder, it is one that runs (so only Baixar gives it), audio or video
+  # waits for the agent's transcription (N-11), the file is too large for the reader, or it is not plain text.
+  def no_text_reason
+    if in_folder.missing?
+      :missing
+    elsif in_folder.executable?
+      :executable
+    elsif original.kind == "videos"
+      :transcription
+    elsif plain_text? && original.file.blob.byte_size > TEXT_BYTES
+      :too_large
+    else
+      :not_text
+    end
+  end
+
+  # What came out of this original, by kind, in code order: decisions, tasks, questions.
+  def facts
+    @facts ||= {
+      decisions: Decision.where(source: code).order(:code).map { Fact.new(code: it.code, title: it.title, prov: it.prov) },
+      tasks: Task.where(source: code).order(:code).map { Fact.new(code: it.code, title: it.title, prov: it.prov) },
+      questions: Question.where(source: code).order(:code).map { Fact.new(code: it.code, title: it.text, prov: it.prov) }
+    }.reject { _2.empty? }
+  end
+
+  def people
+    artifact ? artifact.people.sort_by(&:name).map { PersonLink.new(slug: it.slug, name: it.name) } : []
+  end
+
+  def projects
+    codes = artifact&.project_codes || []
+    titles = Project.where(code: codes).pluck(:code, :title).to_h
+    codes.map { ProjectLink.new(code: it, title: titles[it]) }
+  end
+
+  private
+    def file_text
+      if plain_text? && original.file.blob.byte_size <= TEXT_BYTES && !in_folder.missing?
+        File.open(in_folder.path, "rb") { it.read(TEXT_BYTES) }.to_s.force_encoding(Encoding::UTF_8).scrub("\u{FFFD}")
+      end
+    end
+
+    def plain_text?
+      TEXT_TYPES.include?(original.file.blob.content_type.to_s) || TEXT_EXTENSIONS.include?(File.extname(filename).downcase)
+    end
+
+    def clean(text)
+      text.gsub(AgentText::ESCAPES, "").gsub(AgentText::LINE_BREAKS, "\n").gsub("\u2029", "\n\n").gsub(AgentText::CONTROLS, "")
+    end
+end

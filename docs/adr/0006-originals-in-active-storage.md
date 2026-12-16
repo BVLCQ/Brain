@@ -99,4 +99,5 @@ Not done yet:
 - **The move runs only from the rake task.** The installer and the update (Phase 8) are to call it, so an owner never
   needs a terminal.
 - **No screen shows the Saúde finding yet.** Configurações › Saúde lists the checks in P2-11, and P8-07 adds the fix.
-  "Mostrar na pasta" saying the file is missing comes with the reader (P2-09).
+  "Mostrar na pasta" saying the file is missing came with the reader (P2-09, `Original::InFolder`), which also counts a
+  link left in the file's place as missing.

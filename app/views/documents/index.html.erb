@@ -1,0 +1,29 @@
+<%# Documentos, the owner's pick B of `documentos` ("Abas: Caixa de entrada · Todos"): the page opens on the inbox,
+    where what is new is; every original, the newest first, sits on the other tab with a filter by kind. Each row is one
+    document (L-05) and opens in the reader. The drop zone, Pedir ao agente agora, the duplicate notice and Novos, ainda
+    não vistos arrive with P3's writes. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"),
+  purpose: t(".purpose", inbox: @counts[:inbox], originals: t(".originals", count: @counts[:all])) %>
+
+<% if @counts[:all].zero? %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="documents-empty-title" data-documents-empty>
+    <div class="card-body gap-2">
+      <h2 id="documents-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
+      <p><%= t(".empty.text") %></p>
+    </div>
+  </section>
+<% else %>
+  <nav class="tabs tabs-border mb-4" aria-label="<%= t(".tabs") %>">
+    <%= documents_tab_link t(".inbox_tab"), documents_path, active: @tab == "caixa", count: @counts[:inbox] %>
+    <%= documents_tab_link t(".all_tab"), documents_path(aba: "todos"), active: @tab == "todos", count: @counts[:all] %>
+  </nav>
+
+  <% if @tab == "todos" %>
+    <%= render "documents/originals", rows: @rows, kind: @kind, kinds: @kinds, total: @total %>
+  <% else %>
+    <%= render "documents/inbox", rows: @rows %>
+  <% end %>
+<% end %>
+
+<p class="mt-3 text-xs text-muted"><%= t(".media") %></p>

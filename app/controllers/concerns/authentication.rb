@@ -11,6 +11,12 @@ module Authentication
     def allow_unauthenticated_access(**options)
       skip_before_action :require_authentication, **options
     end
+
+    # For pages and acts that are the owner's alone until their command declares its presences (P3-01): an agent's token
+    # passes authentication on the JSON face, whatever its scopes, and is refused here before anything is read or run.
+    def require_owner(**options)
+      before_action :require_owner_presence, **options
+    end
   end
 
   private
@@ -38,6 +44,17 @@ module Authentication
     def start_preview_session
       if Rails.configuration.x.preview
         start_owner_session
+      end
+    end
+
+    def require_owner_presence
+      unless Current.presence == "owner"
+        error = Brain::Error::ForbiddenPresence.new
+
+        respond_to do |format|
+          format.json { render json: { ok: false, error: error.to_h }, status: error.status }
+          format.any { head error.status }
+        end
       end
     end
 

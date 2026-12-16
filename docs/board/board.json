@@ -1410,15 +1410,25 @@
       "title": "Documentos",
       "route": "/documentos",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner drops files or folders in, sees the inbox waiting for processing, and browses every original by kind and date.",
+      "status": "live",
+      "purpose": "The owner sees the inbox, what arrived and still waits for the agent, and browses every original, the newest first, by kind; each one opens in the reader.",
       "states": [
-        "inbox vazia",
-        "arrastando",
-        "duplicata encontrada (sha256)",
-        "pasta com links simbólicos (ignorados)"
+        "dia normal: abre na Caixa de entrada, os mais novos primeiro, cada um com onde está (esperando o agente, texto extraído, esperando a transcrição, resumo escrito)",
+        "caixa vazia: \"✓ Caixa vazia: tudo o que chegou já foi lido pelo agente.\"",
+        "nenhum original: \"Nenhum original ainda\" · \"Os originais chegam quando o agente guarda uma reunião, um documento ou um snapshot, ou quando você importa o Brain 2.\"",
+        "arquivo fora da pasta: a linha diz \"o arquivo não está na pasta\" ao lado de Mostrar na pasta, desligado",
+        "< 900 px: a tabela rola de lado dentro do cartão, sem atalhos",
+        "arrastando (P3)",
+        "duplicata encontrada (sha256) (P3)",
+        "pasta com links simbólicos (ignorados) (P3)"
       ],
       "rules": [
+        "The owner's pick B of documentos (\"Abas: Caixa de entrada · Todos\"): the page opens on the inbox; every original sits on the other tab, the newest first, with a filter by the kinds there are (Original::Listing).",
+        "One row per document: the original and the agent's summary together, titled by the summary (L-05); each row with its kind, code, date, people, projects and how many decisions, tasks and questions name it as their source.",
+        "Mostrar na pasta (the label on every system, O-08) only reveals: one fixed command, no shell, never the file opened and never a file that runs (Original::InFolder).",
+        "When the file left its folder (Original.missing_files), Mostrar na pasta says the file is missing.",
+        "j/k walk the inbox and the rows and ↵ opens one in the reader; keys are off below 900 px.",
+        "Read-only (P2-09): the drop zone, Pedir ao agente agora, Novos ainda não vistos and Descartar com motivo arrive with P3.",
         "Move never deletes a path the owner did not confirm.",
         "Discard needs a reason.",
         "Bytes Brain already has open the original that has them (sha256, E-16); no second copy is stored.",
@@ -1430,29 +1440,45 @@
           "kind": "header",
           "text": "Documentos",
           "items": [
-            "Nota  n"
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
-          "kind": "image",
-          "text": "Solte arquivos ou pastas aqui · copiar / mover"
+          "kind": "text",
+          "text": "2 na caixa de entrada · 5 originais. Cada original tem um código SRC e abre no leitor."
         },
         {
           "kind": "tabs",
           "items": [
-            "Inbox 3",
-            "Todos"
+            "Caixa de entrada 2",
+            "Todos os originais 5"
+          ]
+        },
+        {
+          "kind": "filters",
+          "items": [
+            "Todos",
+            "Slack",
+            "reunião",
+            "documento"
           ]
         },
         {
           "kind": "table",
           "items": [
-            "Original",
             "Tipo",
+            "Original",
             "Data",
-            "Resumo",
-            "Ligado a"
+            "Pessoas",
+            "Projetos",
+            "Fatos",
+            "Mostrar na pasta"
           ]
+        },
+        {
+          "kind": "text",
+          "text": "Áudio e vídeo: o agente transcreve com as ferramentas dele e devolve o texto; o Brain guarda o original e o texto."
         }
       ]
     },
@@ -1461,25 +1487,54 @@
       "title": "Leitor (Original · Resumo)",
       "route": "/documentos/[codigo]",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner reads a source two ways, the original and the agent's summary, and sees what came out of it.",
-      "visit": "/documentos/SRC-0042",
+      "status": "live",
+      "purpose": "The owner checks where a fact came from: what came out of the original beside its text, read two ways, the original and the agent's summary.",
+      "visit": "/documentos/SRC-0901",
       "rules": [
-        "Mostrar na pasta (the label on every system, O-08) only reveals; it never runs a file.",
-        "Summary is agent text: escaped.",
+        "The owner's pick C of leitor (\"O que saiu daqui, primeiro\"): the decisions, tasks and questions that name the original as their source, by kind, and its people and projects on the left; the text on the right under Original · Resumo (E-17; Original::Reading).",
+        "Mostrar na pasta (the label on every system, O-08) only reveals: Finder and Explorer select the file, Linux opens its folder; one fixed command with no shell; a file that runs is refused (Original::InFolder). p presses it.",
+        "When the file left its folder (Original.missing_files), Mostrar na pasta says the file is missing.",
+        "Baixar (b) sends a copy as an attachment of no type a browser would render or run.",
+        "Summary is agent text: escaped. The Original tab shows extracted text or a plain-text file only, escaped, without terminal escapes or controls; a web page, an SVG or a script is never rendered.",
+        "Read-only (P2-09): Marcar como visto, Descartar com motivo and Pedir ao agente agora arrive with P3; the memory card with P5.",
         "The original's file is never replaced; only its kind and the reference flag (memória or conhecimento, H-04) change."
       ],
       "layout": [
         {
+          "kind": "text",
+          "text": "← Documentos"
+        },
+        {
           "kind": "header",
-          "text": "SRC-0042",
+          "text": "SRC-0901 · Reunião da obra",
           "items": [
-            "Mostrar na pasta"
+            "Mostrar na pasta  p",
+            "Baixar  b",
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
+          "kind": "text",
+          "text": "reunião · qui 10/12 · 2 pessoas"
+        },
+        {
           "kind": "heading",
-          "text": "Reunião dos números"
+          "text": "O que saiu daqui"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "Decisões: DEC-0902 Usar um forno misto, a lenha e a gás [observado]",
+            "Tarefas: TASK-0903 Receber o orçamento do forno novo [observado]",
+            "Cada um aponta para SRC-0901."
+          ]
+        },
+        {
+          "kind": "cards",
+          "items": [
+            "Ligações · Pessoas Caio-demo, Marina-demo · Projetos PROJ-91"
+          ]
         },
         {
           "kind": "tabs",
@@ -1489,21 +1544,19 @@
           ]
         },
         {
-          "kind": "image",
-          "text": "documento"
-        },
-        {
-          "kind": "heading",
-          "text": "Gerou"
-        },
-        {
-          "kind": "list",
-          "items": [
-            "TASK-0011",
-            "DEC-0005",
-            "PROP-0001"
-          ]
+          "kind": "text",
+          "text": "Escrito pelo agente · tratado como texto não confiável"
         }
+      ],
+      "states": [
+        "processado: abre em Resumo; na caixa de entrada: abre em Original (aba=original|resumo escolhe)",
+        "sem resumo: \"Ainda sem resumo. O agente escreve o resumo e os fatos na próxima rodada do Auto-sync.\"",
+        "sem texto (PDF sem texto, imagem, página): \"Este original não tem texto extraído. Use Mostrar na pasta ou Baixar para vê-lo.\"",
+        "áudio ou vídeo: \"O texto chega quando o agente transcrever com as ferramentas dele.\"",
+        "arquivo fora da pasta: Mostrar na pasta e Baixar desligados, \"o arquivo não está na pasta\"",
+        "arquivo que roda (script, app, instalador): Mostrar na pasta desligado, \"arquivo que roda: use Baixar\"",
+        "código que não existe: 404",
+        "< 900 px: o que saiu daqui em cima, o texto embaixo, sem atalhos"
       ]
     },
     {

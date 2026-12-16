@@ -65,6 +65,16 @@ Rails.application.routes.draw do
   resources :wins, only: %i[ index show ], path: "conquistas", constraints: { id: Codes.pattern("WIN") }
   resource :timeline, only: :show, path: "linha-do-tempo"
 
+  # Documentos and the reader (spec/04 §4, E-17), read-only until P3 adds sending and discarding: an original opens at
+  # its code (Nav.record_path), on its Original or Resumo tab (`aba`). "Mostrar na pasta" (O-08) and Baixar act on its
+  # file only.
+  resources :documents, only: %i[ index show ], path: "documentos", constraints: { id: Codes.pattern("SRC") } do
+    scope module: :documents, constraints: { document_id: Codes.pattern("SRC") } do
+      resource :reveal, only: :create, path: "mostrar-na-pasta"
+      resource :download, only: :show, path: "baixar"
+    end
+  end
+
   # The jump menu's results (⌘K, E-04), which the dialog asks for as the owner types.
   resource :jump, only: :show, path: "ir-para"
 
