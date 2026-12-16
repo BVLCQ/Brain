@@ -9,9 +9,10 @@ class Preference < ApplicationRecord
   TYPED_CONSENT = "ok"
 
   # Turning developer mode on suspends the hard rules for native extensions, so it is the owner's alone, in person or
-  # relayed with his typed "ok". Turning it off gives the guarantees back, and anyone present may.
+  # relayed with his typed "ok". Turning it off gives the guarantees back, and anyone present may; no undo turns it on
+  # again for him, so that has no inverse (ADR-0003).
   acts :developer_mode_enabled, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { turn_off_developer_mode(prov:, source:) }
-  acts :developer_mode_disabled, as: :fact
+  acts :developer_mode_disabled, as: :fact, irreversible: "turning it on again takes the owner's typed ok"
 
   validates :theme, inclusion: { in: THEMES }
   validate :export_defaults_are_a_hash

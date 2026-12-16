@@ -14,6 +14,13 @@ module Brain
       # one that names none is filed under the last, `other`.
       CATEGORIES = %w[ memory sources portfolio calendar reports operations install other ].freeze
 
+      # Every run of an extension's door is approved item by item on its exact payload (O-07, R7, ADR-0003).
+      APPROVAL = "per_item_exact_payload"
+
+      # The standing approvals a ruling names, by extension and door, each action with its mode (R7): J-05 and spec/06
+      # door 6 approve the Drive folders' sync once, when the door is switched on. No other door may declare one.
+      STANDING_APPROVALS = { [ "opportunity_drive", "opportunity_drive" ] => { "sync" => "on_enable" } }.freeze
+
       FIELDS = %w[ name version requires_brain title summary category requires enhances requires_capability capabilities
         exports reads records doors routines egress outbound ].freeze
 
@@ -56,7 +63,7 @@ module Brain
         @exports = read("exports", {}) { it.is_a?(Hash) }
         @reads = read("reads", []) { it.is_a?(Array) && it.all?(String) }
         @records = read("records", []) { list_of?(it, KEY) && it.uniq.size == it.size }
-        @doors = read("doors", {}) { it.is_a?(Hash) && it.keys.all? { KEY.match?(it.to_s) } }
+        @doors = read("doors", {}) { doors?(it) }
         @routines = read("routines", []) { it.is_a?(Array) && it.all? { |routine| routine.is_a?(Hash) && KEY.match?(routine["name"].to_s) } }
         @egress = read("egress", []) { list_of?(it, HOST) }
         @outbound = read("outbound", []) { outbound_purposes?(it) }
@@ -86,6 +93,21 @@ module Brain
 
         def list_of?(value, pattern)
           value.is_a?(Array) && value.all? { it.is_a?(String) && pattern.match?(it) }
+        end
+
+        # Each door a mapping with its approval: every action it runs, each approved item by item on its exact payload,
+        # or by the standing approval a ruling names for it.
+        def doors?(value)
+          value.is_a?(Hash) && value.all? do |door, fields|
+            KEY.match?(door.to_s) && fields.is_a?(Hash) && approval?(door.to_s, fields["approval"])
+          end
+        end
+
+        def approval?(door, approval)
+          standing = STANDING_APPROVALS.fetch([ @document["name"], door ], {})
+
+          approval.is_a?(Hash) && approval.any? &&
+            approval.all? { |action, mode| KEY.match?(action.to_s) && [ APPROVAL, standing[action.to_s] ].compact.include?(mode) }
         end
 
         # The Outbound purposes the extension may call through Brain::Extensions.request, each on Outbound's closed list.

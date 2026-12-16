@@ -39,15 +39,15 @@ class ExtensionPage
     Brain::Extensions.on?(extension)
   end
 
-  # Whether one of the extension's records has the code the address names, read from its table without running the
-  # extension, so the page can say so while it is off.
+  # Whether one of the extension's records has the code the address names, read from its table by name without
+  # running the extension, so the page can say so while it is off.
   def holds?(code)
-    (code = Codes.parse(code)) && record_types.any? { it.exists?(code:) }
+    (code = Codes.parse(code)).present? && record_tables.any? { it.holds?(code) }
   end
 
-  # How many records the extension keeps, which wait for it while it is off (R14).
+  # How many records the extension keeps, which wait for it while it is off (R14), counted the same way.
   def stored
-    record_types.sum(&:count)
+    record_tables.sum(&:count)
   end
 
   def title
@@ -67,7 +67,7 @@ class ExtensionPage
   end
 
   private
-    def record_types
-      Brain::Extensions.registry.entries(:record_type).select { it.extension == extension }.map { it.attributes[:model].constantize }
+    def record_tables
+      Extension::RecordTable.of(extension)
     end
 end

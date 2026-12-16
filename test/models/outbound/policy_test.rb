@@ -117,6 +117,18 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
     assert policy.allows?("door.github")
   end
 
+  test "closes a door's purpose while the door's extension is off, with the owner's consent kept (O-07)" do
+    DoorSetting.singleton_class.alias_method :declared_before_test, :declared
+    DoorSetting.define_singleton_method(:declared) { { "feedback" => "batches" } }
+    DoorSetting.create!(door: "feedback", enabled: true)
+
+    assert_not policy.allows?("door.github"), "consented, but its extension is off"
+    assert_equal :purpose_off, policy.refusal_for("door.github", REMOTE)
+  ensure
+    DoorSetting.singleton_class.alias_method :declared, :declared_before_test
+    DoorSetting.singleton_class.remove_method :declared_before_test
+  end
+
   test "keeps the purposes with no setting yet closed, every setting on" do
     open_every_setting
 

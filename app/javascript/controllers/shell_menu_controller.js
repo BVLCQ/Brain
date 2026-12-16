@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { openModal } from "helpers/keyboard_helpers"
 
 // The sidebar as a drawer below 900 px (E-21, the owner's pick A of `mobile`): a real button opens it, its own button or
 // a tap outside closes it, and Esc does too. daisyUI's drawer reads the checkbox; this keeps aria-expanded and the
@@ -16,8 +17,13 @@ export default class extends Controller {
     if (this.hasOpenerTarget && this.openerTarget.checkVisibility()) this.openerTarget.focus()
   }
 
-  closeOnEscape() {
-    if (this.checkboxTarget.checked) this.close()
+  // The Esc that closes it does nothing else: the page's own Esc (Voltar) waits for the next one. A dialog open over
+  // it takes Esc first (keyboard.md §4).
+  closeOnEscape(event) {
+    if (this.checkboxTarget.checked && !openModal()) {
+      event.preventDefault()
+      this.close()
+    }
   }
 
   sync() {

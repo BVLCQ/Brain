@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { openModal } from "helpers/keyboard_helpers"
 
 // The activity drawer (E-10): the page header's button opens it on the right, its close button, a tap outside or Esc
 // closes it. daisyUI's drawer reads the checkbox; this keeps aria-expanded and the focus in step with it.
@@ -15,8 +16,13 @@ export default class extends Controller {
     this.openerTargets.find((opener) => opener.checkVisibility())?.focus()
   }
 
-  closeOnEscape() {
-    if (this.checkboxTarget.checked) this.close()
+  // The Esc that closes it does nothing else: the page's own Esc (Voltar) waits for the next one. A dialog open over
+  // it takes Esc first (keyboard.md §4).
+  closeOnEscape(event) {
+    if (this.checkboxTarget.checked && !openModal()) {
+      event.preventDefault()
+      this.close()
+    }
   }
 
   sync() {

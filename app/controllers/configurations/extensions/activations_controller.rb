@@ -1,7 +1,8 @@
 # Turning an extension on (spec/11 §5.6; the owner's pick A of `ext-cadeia`). `new` shows, over the list, its chain in
-# the order it turns on, the permissions of what turns on summed, and each door: asked the first time, its earlier
-# consent restored after (O-07). `create` turns the chain on with the doors the owner consents to, and says what came
-# back with it: the doors' consent and the Revisão items (O-06). Every door run is still approved on its exact payload.
+# the order it turns on, after the memory provider it replaces and its Revisão items (spec/11 §3, O-06), the
+# permissions of what turns on summed, and each door: asked the first time, its earlier consent restored after (O-07).
+# `create` turns the chain on with the doors the owner consents to, and says what went off and what came back with it:
+# the doors' consent and the Revisão items (O-06). Every door run is still approved on its exact payload.
 class Configurations::Extensions::ActivationsController < Configurations::BaseController
   before_action :set_activation
 
@@ -10,13 +11,14 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
     @officials, @others = @list.officials_by_category, @list.others
     @developer_mode = Preference.current.developer_mode
     @steps, @permissions, @asked_doors, @restored_doors = @activation.steps, @activation.permissions, @activation.asked_doors, @activation.restored_doors
+    @waiting = @activation.waiting
     @refusal = @activation.refusal
   end
 
   def create
-    restored = @activation.restored_doors
+    restored, displaced, left = @activation.restored_doors, @activation.turning_off, @activation.waiting.size
     turned_on = Extension.turn_on(@activation.name, consent: Array(params[:consent]).compact_blank)
-    summary = summary_of(turned_on, restored, ReviewQueue.new.items_of(turned_on).size)
+    summary = summary_of(turned_on, restored, ReviewQueue.new.items_of(turned_on).size, displaced:, left:)
 
     respond_to do |format|
       format.html { redirect_to return_path, status: :see_other, notice: summary }
@@ -40,10 +42,12 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
       url_from(params[:return_to]).presence || settings_extensions_path
     end
 
-    def summary_of(turned_on, restored, back)
+    def summary_of(turned_on, restored, back, displaced:, left:)
       if turned_on.any?
-        titles = turned_on.map { Brain::Extensions.registry.manifest(it)&.title || it }
+        titles = turned_on.map { @activation.title_of(it) }
         parts = [ turned_on.many? ? t("configurations.extensions.activations.create.chain", titles: titles.join(" → ")) : t("configurations.extensions.activations.create.one", title: titles.first) ]
+        parts << t("configurations.extensions.activations.create.turned_off", titles: displaced.map { @activation.title_of(it) }.to_sentence, count: displaced.size) if displaced.any?
+        parts << t("configurations.extensions.activations.create.left", count: left) if left.positive?
         parts << t("configurations.extensions.activations.create.restored", doors: restored.map(&:title).to_sentence, count: restored.size) if restored.any?
         parts << t("configurations.extensions.activations.create.back", count: back) if back.positive?
         parts.join(" · ")

@@ -28,6 +28,12 @@ export function openModal() {
   return document.querySelector("dialog:modal")
 }
 
+// Whether a drawer is open (the activity drawer, or the sidebar below 900 px): Esc closes it, and only that
+// (keyboard.md §1: "close the dialog, menu or drawer; otherwise go back").
+export function openDrawer() {
+  return !!document.querySelector(".drawer-toggle:checked")
+}
+
 // Whether a key goes to a field the owner is typing in. A field of a closed dialog is not one: closing a dialog the
 // owner opened by its key (⌘K from the page) leaves the focus in its field until the browser moves it (daisyUI's modal
 // hides with visibility and a fade, not display: none), and a key pressed in that moment must press its control.

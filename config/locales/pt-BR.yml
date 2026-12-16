@@ -2067,6 +2067,11 @@ pt-BR:
           intro_chain: "Ela precisa de outras. Vamos ligar nesta ordem:"
           intro_door: "Só ela, e a porta pede o seu consentimento:"
           intro_one: "Só ela, sem nada mais para ligar:"
+          intro_swap: "Ela substitui o provedor de memória ligado, que será desligado:"
+          waiting:
+            one: "1 item espera você"
+            other: "%{count} itens esperam você"
+          waiting_note: "Saem da fila da Revisão agora e voltam quando você ligar de novo o que foi desligado."
           permissions: "Permissões somadas"
           consent: "Dar o meu consentimento: %{door}"
           consent_note: "Sem marcar, ela liga com a porta fechada até você consentir. Cada envio pela porta ainda pede a sua aprovação, no conteúdo exato."
@@ -2076,6 +2081,7 @@ pt-BR:
           submit_many: "Ligar as %{count}"
         steps:
           "on": "já ligada"
+          "off": "será desligada"
           next: "será ligada"
           last: "será ligada por último"
         create:
@@ -2087,6 +2093,12 @@ pt-BR:
           back:
             one: "1 item voltou para a Revisão"
             other: "%{count} itens voltaram para a Revisão"
+          turned_off:
+            one: "Desligada: %{titles}"
+            other: "Desligadas: %{titles}"
+          left:
+            one: "1 item saiu da Revisão e volta quando você ligar de novo o que foi desligado."
+            other: "%{count} itens saíram da Revisão e voltam quando você ligar de novo o que foi desligado."
           already_on: "%{title} já estava ligada"
       deactivations:
         new:

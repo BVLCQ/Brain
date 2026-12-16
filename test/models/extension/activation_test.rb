@@ -49,6 +49,37 @@ class Extension::ActivationTest < ActiveSupport::TestCase
     end
   end
 
+  test "shows a second memory provider's swap first: the outgoing one goes off, what requires it by name with it" do
+    acting_as(:owner) { extensions(:hindsight).turn_on }
+    acting_as(:owner) { extensions(:reports).turn_on }
+    activation = Extension::Activation.new("recall_lite")
+
+    assert_equal %w[ recall_lite ], activation.turning_on
+    assert_equal %w[ hindsight ], activation.turning_off, "reports stays on: recall_lite meets memory.recall"
+    assert_equal [ [ "hindsight", true, true ], [ "recall_lite", false, false ] ], activation.steps.map { [ it.name, it.on, it.off ] }
+    assert_not activation.immediate?, "a swap of memory providers opens the dialog"
+
+    before = Event.maximum(:id)
+    acting_as(:owner) { Extension.turn_on("recall_lite") }
+    assert_equal activation.turning_off, Event.where(id: (before + 1).., action: "extension_disabled").order(:id).map { it.particulars["extension"] },
+      "the dialog lists what the switch turns off"
+  end
+
+  test "counts the Revisão items of what goes off with the swap (O-06)" do
+    acting_as(:owner) { extensions(:hindsight).turn_on }
+    queue = Object.new.tap { it.define_singleton_method(:items_of) { |names| names == %w[ hindsight ] ? %i[ ask_a ask_b ] : [] } }
+
+    assert_equal %i[ ask_a ask_b ], Extension::Activation.new("recall_lite", queue:).waiting
+    assert_empty Extension::Activation.new("processes", queue:).waiting, "nothing goes off, nothing leaves the queue"
+  end
+
+  test "turns the first memory provider on at once, with no swap" do
+    activation = Extension::Activation.new("hindsight")
+
+    assert_empty activation.turning_off
+    assert activation.immediate?
+  end
+
   test "says that an extension that is on needs nothing more" do
     acting_as(:owner) { extensions(:processes).turn_on }
     activation = Extension::Activation.new("processes")

@@ -41,6 +41,21 @@ module Extension::Switchable
     def routines
       resolver.routines(on: on.pluck(:name))
     end
+
+    # What turning on the names in `chain` turns off (spec/11 §3): when they bring a memory provider, each one that is
+    # on now, with whatever is on and requires it by name, dependents first. What only needs the `memory.recall`
+    # capability stays on, as the new provider meets it. Each outgoing provider with what goes off with it.
+    def displaced_by(chain, on:)
+      if memory_providers_among(chain).any?
+        memory_providers_among(on).to_h { [ it, resolver.shutdown(it, on: on | chain) & on ] }
+      else
+        {}
+      end
+    end
+
+    def memory_providers_among(names)
+      names.select { Brain::Extensions.registry.manifest(it)&.capabilities&.include?(Brain::Extensions::MemoryProvider::CAPABILITY) }
+    end
   end
 
   # Returns the names turned on, in order, so the screen can show the chain. `consent` names the doors of the chain the
@@ -87,14 +102,12 @@ module Extension::Switchable
 
   private
     # When the chain brings a memory provider, the one that is on goes off first, with whatever requires it by name.
-    # What only needs the `memory.recall` capability stays on: the new provider meets it.
     def replace_memory_provider(on, chain, prov:, source:)
-      if (incoming = memory_providers_among(chain).first)
-        memory_providers_among(on).each do |outgoing|
-          shutdown = self.class.resolver.shutdown(outgoing, on: on | chain) & on
-          installed(shutdown).each do |extension|
-            extension.switch_off(dependency: outgoing, replaced_by: (incoming if extension.name == outgoing), prov:, source:)
-          end
+      incoming = self.class.memory_providers_among(chain).first
+
+      self.class.displaced_by(chain, on:).each do |outgoing, shutdown|
+        installed(shutdown).each do |extension|
+          extension.switch_off(dependency: outgoing, replaced_by: (incoming if extension.name == outgoing), prov:, source:)
         end
       end
     end
@@ -108,10 +121,6 @@ module Extension::Switchable
       end
 
       DoorSetting.of(doors.uniq).reject(&:enabled).each { it.turn_on(prov:, source:) }
-    end
-
-    def memory_providers_among(names)
-      names.select { Brain::Extensions.registry.manifest(it)&.capabilities&.include?(Brain::Extensions::MemoryProvider::CAPABILITY) }
     end
 
     # The rows for these names, in their order, with this very record among them.

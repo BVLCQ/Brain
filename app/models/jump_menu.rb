@@ -3,15 +3,21 @@
 # screens whose title has what was typed; then the records that have it only in their text. Each result says why it is
 # there. With nothing typed, the screens, in the sidebar's order. The actions extensions register come last (P2-12).
 #
-# An extension's records are found while it is on, by code and by title, at its page's address. While it is off they
-# leave the list (O-05): only an exact code still answers, with a result that opens the page saying the area is off,
-# with Ligar.
+# An extension's records are found while it is on, by code and by title, at its page's address: by title after the
+# screens, at most EXTENSION_RECORDS of each record type. While it is off they leave the list (O-05): only an exact
+# code still answers, read from its table by name, with a result that opens the page saying the area is off, with Ligar.
 #
 #   JumpMenu.new("a-901").results.first   # => #<data Result kind: :task, code: "TASK-0901", path: "/tarefas/TASK-0901", reason: :exact_code …>
 class JumpMenu
   Result = Data.define(:kind, :code, :title, :path, :reason)
 
   LIMIT = 20
+
+  # The most title matches of one extension record type, so no extension fills the list.
+  EXTENSION_RECORDS = 5
+
+  # The rows read at a time while looking for them.
+  EXTENSION_BATCH = 50
 
   # Each record's kind and the nav entry (lib/nav.rb) whose area it lives in: a record's page is /<area>/<code>
   # (spec/04 §4).
@@ -32,7 +38,7 @@ class JumpMenu
     @results ||= if Folding.fold(@query).empty?
       [ *pages.map { page_result(it) }, *actions ]
     else
-      [ *exact_code, *by_title, *extension_records_by_title, *pages_by_title, *by_text ].uniq(&:path).first([ LIMIT - actions.size, 0 ].max) + actions
+      [ *exact_code, *by_title, *pages_by_title, *extension_records_by_title, *by_text ].uniq(&:path).first([ LIMIT - actions.size, 0 ].max) + actions
     end
   end
 
@@ -68,12 +74,15 @@ class JumpMenu
       end
     end
 
-    # An extension's record by its exact code, on or off: off, it says only that its area is off (O-05).
+    # An extension's record by its exact code, on or off: off, it says only that its area is off (O-05), read from its
+    # table by name, as nothing of the extension runs then (spec/11 §3).
     def extension_record(code)
-      if (type = extension_record_type(Codes.split(code).first)) && (path = record_path(type, code)) && (model = type.attributes[:model].constantize).exists?(code:)
+      if (type = extension_record_type(Codes.split(code).first)) && (path = record_path(type, code))
         if Brain::Extensions.on?(type.extension)
-          Result.new(kind: :record, code:, title: model.find_by(code:).try(:title).to_s, path:, reason: :exact_code)
-        else
+          if (record = type.attributes[:model].constantize.find_by(code:))
+            Result.new(kind: :record, code:, title: record.try(:title).to_s, path:, reason: :exact_code)
+          end
+        elsif Extension::RecordTable.new(type).holds?(code)
           Result.new(kind: :area_off, code:, title: Brain::Extensions.registry.manifest(type.extension).title || type.extension, path:, reason: :area_off)
         end
       end
@@ -90,7 +99,8 @@ class JumpMenu
       end
     end
 
-    # The records of the extensions that are on whose title has every term, at their page's address.
+    # The records of the extensions that are on whose title has every term, at their page's address: the first
+    # EXTENSION_RECORDS of each record type, in code order.
     def extension_records_by_title
       return [] if @search.terms.empty?
 
@@ -98,11 +108,28 @@ class JumpMenu
         model = type.attributes[:model].constantize
         next [] unless model.column_names.include?("title") && record_path(type, "")
 
-        model.order(:code).pluck(:code, :title).filter_map do |code, title|
-          folded = Folding.fold(title)
-          Result.new(kind: :record, code:, title:, path: record_path(type, code), reason: :title) if @search.terms.all? { folded.include?(it.downcase) }
-        end
+        titled(model).map { |code, title| Result.new(kind: :record, code:, title:, path: record_path(type, code), reason: :title) }
       end
+    end
+
+    # The codes and titles with every term, a batch at a time until there are enough. SQL keeps the candidates: a title
+    # in printable ASCII only when it has every term (LIKE ignores ASCII case, as the fold does), any other title
+    # always, since its accents fold away (`Pão` has "pao"); the fold then decides, as for the Core's records.
+    def titled(model)
+      column = model.arel_table[:title]
+      with_terms = @search.terms.map { column.matches("%#{model.sanitize_sql_like(it)}%", "\\") }.reduce(:and)
+      scope = model.where("title GLOB ?", "*[^ -~]*").or(model.where(with_terms)).order(:code)
+      found, after = [], nil
+
+      loop do
+        rows = (after ? scope.where(model.arel_table[:code].gt(after)) : scope).limit(EXTENSION_BATCH).pluck(:code, :title)
+        found.concat(rows.select { |_code, title| has_terms?(title) })
+        break if rows.size < EXTENSION_BATCH || found.size >= EXTENSION_RECORDS
+
+        after = rows.last.first
+      end
+
+      found.first(EXTENSION_RECORDS)
     end
 
     def coded(code)
@@ -132,8 +159,12 @@ class JumpMenu
     end
 
     def in_title?(record)
-      title = Folding.fold(title_of(record))
-      @search.terms.all? { title.include?(it.downcase) }
+      has_terms?(title_of(record))
+    end
+
+    def has_terms?(title)
+      folded = Folding.fold(title)
+      @search.terms.all? { folded.include?(it.downcase) }
     end
 
     def pages_by_title

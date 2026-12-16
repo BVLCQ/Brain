@@ -1,15 +1,19 @@
 # What turning an extension on does, shown before it happens (spec/11 §5.6; the owner's pick A of `ext-cadeia`): its
-# chain in the order it turns on, with what is already on; the permissions of what turns on, summed (R3); and each
-# door of the chain, asked the first time and restored after (O-07). A chain of one with no door to ask turns on at
-# once, from its switch.
+# chain in the order it turns on, with what is already on; the memory provider it replaces, which goes off first with
+# whatever requires it by name, and their pending Revisão items, counted (spec/11 §3, O-06); the permissions of what
+# turns on, summed (R3); and each door of the chain, asked the first time and restored after (O-07). A chain of one
+# that replaces nothing and asks no door turns on at once, from its switch.
 class Extension::Activation
-  Step = Data.define(:name, :title, :on)
+  # `off` marks a step that goes off before the chain turns on: the memory provider it replaces, and its dependents.
+  Step = Data.define(:name, :title, :on, :off)
 
   attr_reader :name
 
-  def initialize(name)
+  # `queue` is the Revisão queue when the caller has it already.
+  def initialize(name, queue: nil)
     @name = name.to_s
     @on = Extension.on.pluck(:name)
+    @queue = queue
   end
 
   def manifest
@@ -24,9 +28,10 @@ class Extension::Activation
     @on.include?(name)
   end
 
-  # Every extension of the chain, dependencies first and this one last, each with whether it is on already.
+  # What goes off first, dependents before the provider they require, then every extension of the chain,
+  # dependencies first and this one last, each with whether it is on already.
   def steps
-    @steps ||= chain.map { Step.new(name: it, title: registry.manifest(it).title || it, on: @on.include?(it)) }
+    @steps ||= turning_off.map { step(it, on: true, off: true) } + chain.map { step(it, on: @on.include?(it), off: false) }
   end
 
   # Why it cannot turn on, in the owner's words: not in this version, or a chain the resolver refuses (spec/11 §5).
@@ -36,7 +41,18 @@ class Extension::Activation
   end
 
   def turning_on
-    steps.reject(&:on).map(&:name)
+    @turning_on ||= chain - @on
+  end
+
+  # The memory providers that are on and go off because the chain brings another, with what requires them by name, as
+  # Extension#turn_on switches them off (spec/11 §3).
+  def turning_off
+    @turning_off ||= Extension.displaced_by(turning_on, on: @on).values.flatten.uniq
+  end
+
+  # The Revisão items of what goes off, which leave the queue and come back when it is turned on again (O-06).
+  def waiting
+    @waiting ||= turning_off.any? ? (@queue || ReviewQueue.new).items_of(turning_off) : []
   end
 
   def permissions
@@ -58,10 +74,18 @@ class Extension::Activation
   end
 
   def immediate?
-    refusal.nil? && turning_on.one? && asked_doors.none?
+    refusal.nil? && turning_on.one? && turning_off.none? && asked_doors.none?
+  end
+
+  def title_of(other)
+    registry.manifest(other)&.title || other
   end
 
   private
+    def step(name, on:, off:)
+      Step.new(name:, title: title_of(name), on:, off:)
+    end
+
     # What it needs that is on already, and what turns on now, in the order they turn on.
     def chain
       @chain ||= if manifest

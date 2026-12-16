@@ -80,6 +80,32 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     end
   end
 
+  test "refuses a door approved any other way than item by item, on the exact payload (O-07, R7)" do
+    [
+      { "batch_board" => { "via" => "local" } },
+      { "batch_board" => { "via" => "local", "approval" => {} } },
+      { "batch_board" => { "via" => "local", "approval" => "per_item_exact_payload" } },
+      { "batch_board" => { "via" => "local", "approval" => { "post" => "on_enable" } } },
+      { "batch_board" => { "via" => "local", "approval" => { "post" => "per_item_exact_payload", "delete" => "batch" } } },
+      { "batch_board" => { "via" => "local", "approval" => { "post" => nil } } },
+      { "batch_board" => "per_item_exact_payload" },
+      { "batch_board" => nil }
+    ].each { |doors| assert_refused("doors") { parse(MINIMAL.merge("doors" => doors)) } }
+
+    doors = { "batch_board" => { "via" => "local", "approval" => { "post" => "per_item_exact_payload", "delete" => "per_item_exact_payload" } } }
+    assert_equal doors, parse(MINIMAL.merge("doors" => doors)).doors
+  end
+
+  test "lets only the door a ruling names keep a standing approval, as J-05 does for the Drive folders' sync" do
+    doors = { "opportunity_drive" => { "via" => "agent", "approval" => { "sync" => "on_enable", "close" => "per_item_exact_payload" } } }
+    assert_equal doors, parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => doors)).doors
+
+    assert_refused("doors") { parse(MINIMAL.merge("doors" => doors)) }
+    assert_refused("doors") do
+      parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => { "opportunity_drive" => { "approval" => { "close" => "on_enable" } } }))
+    end
+  end
+
   test "files the extension in one of the closed categories" do
     Brain::Extensions::Manifest::CATEGORIES.each { |category| assert_equal category, parse(MINIMAL.merge("category" => category)).category }
   end

@@ -83,6 +83,43 @@ class ExtensionsTest < ApplicationSystemTestCase
     assert_current_path "/"
   end
 
+  test "closes the activity drawer with Esc on the off page and stays there; the next Esc goes back (keyboard.md)" do
+    visit "/fornadas"
+    assert_selector "[data-extension-off=batches] h2", text: "Esta área vem da extensão Fornadas, que está desligada."
+
+    press "`"
+    assert_selector "#activity-toggle:checked", visible: :all
+    execute_script "window.leftBy = null; addEventListener('turbo:visit', (event) => window.leftBy ||= event.detail.url)"
+    press :escape
+    assert_no_selector "#activity-toggle:checked", visible: :all
+    assert_nil evaluate_script("window.leftBy"), "one Esc closes the drawer only"
+    assert_current_path "/fornadas"
+    assert_selector "[data-extension-off=batches]"
+
+    press :escape
+    assert_current_path "/"
+  end
+
+  test "closes the jump menu opened over the activity drawer first, then the drawer, then goes back, one Esc each" do
+    visit "/fornadas"
+    assert_selector "[data-extension-off=batches]"
+    press "`"
+    assert_selector "#activity-toggle:checked", visible: :all
+    press :control, "k"
+    assert_selector "dialog#jump[open]"
+    execute_script "window.leftBy = null; addEventListener('turbo:visit', (event) => window.leftBy ||= event.detail.url)"
+
+    press :escape
+    assert_no_selector "dialog#jump[open]"
+    assert_selector "#activity-toggle:checked", visible: :all
+    press :escape
+    assert_no_selector "#activity-toggle:checked", visible: :all
+    assert_nil evaluate_script("window.leftBy"), "two Esc close the menu and the drawer, and nothing else"
+
+    press :escape
+    assert_current_path "/"
+  end
+
   # Live updates (P2-14): an agent's write elsewhere refreshes the open page by morphing; the dialog the owner opened
   # stays open with what he ticked, the "ok" he is typing stays, and the card j selected stays selected.
   test "keeps an open dialog, its ticked consent, the typed ok and the selected card through a live refresh" do

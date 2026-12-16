@@ -15,7 +15,10 @@ class DoorSetting < ApplicationRecord
   acts :enabled, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
   acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_on(prov:, source:) }
 
-  validates :door, inclusion: { in: ->(_) { doors } }, uniqueness: true
+  # A door is checked against the doors loaded now when its setting is first saved. A saved one stays valid when its
+  # extension is no longer loaded, so turning it off, and undoing that, still work.
+  validates :door, inclusion: { in: ->(_) { doors } }, on: :create
+  validates :door, uniqueness: true
   validate :destinations_are_a_list
 
   class << self
@@ -65,9 +68,10 @@ class DoorSetting < ApplicationRecord
     end
   end
 
-  # Whether a run may pass: the owner's consent, and the door's extension on.
+  # Whether a run may pass: the owner's consent, and the door's extension on. A door neither the Core's nor a loaded
+  # extension's is closed.
   def open?
-    enabled && (extension.nil? || Brain::Extensions.on?(extension))
+    enabled && (extension ? Brain::Extensions.on?(extension) : DOORS.include?(door))
   end
 
   def turn_on(prov: nil, source: nil)

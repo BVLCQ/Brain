@@ -108,6 +108,40 @@ class JumpMenuWithExtensionTest < ActiveSupport::TestCase
     assert_equal [ :area_off, "BATCH-0002", "Fornadas", "/fornadas/BATCH-0002", :area_off ], [ off.kind, off.code, off.title, off.path, off.reason ]
   end
 
+  test "finds a record by title with its accents folded, as the Core's are" do
+    turn_on_test_extension
+
+    assert_equal "Pão de queijo", JumpMenu.new("pao").results.find { it.code == "BATCH-0001" }&.title
+    assert_equal "Pão de queijo", JumpMenu.new("QUEIJO").results.find { it.code == "BATCH-0001" }&.title
+  end
+
+  test "caps each record type's title matches, ranked after the pages whose title has what was typed" do
+    turn_on_test_extension
+    Batches::Batch.insert_all((10..39).map { { code: "BATCH-00#{it}", title: "Fornada #{it} de broa" } }, record_timestamps: true)
+
+    results = JumpMenu.new("fornada").results
+    batches = results.select { it.code&.start_with?("BATCH-") }
+    assert_equal JumpMenu::EXTENSION_RECORDS, batches.size
+    assert_equal %w[ BATCH-0010 BATCH-0011 BATCH-0012 ], batches.first(3).map(&:code), "in code order"
+    page = results.index { it.kind == :page && it.path == "/fornadas" }
+    assert page, "the page stays in the list"
+    assert_operator page, :<, results.index(batches.first)
+  end
+
+  test "reads an off extension's records from its table by name, never through its own class (spec/11 §3)" do
+    turn_on_test_extension
+    turn_off_test_extension
+    page = ExtensionPage.find("/fornadas/BATCH-0002")
+    batch = Batches.send(:remove_const, :Batch)
+
+    assert page.holds?("BATCH-0002")
+    assert_not page.holds?("BATCH-0404")
+    assert_equal 2, page.stored
+    assert_equal [ :area_off, "BATCH-0002" ], JumpMenu.new("BATCH-0002").results.first&.then { [ it.kind, it.code ] }
+  ensure
+    Batches.const_set(:Batch, batch) if batch
+  end
+
   test "answers nothing for a code of its prefix that no record has" do
     assert_empty JumpMenu.new("BATCH-0404").results.select { it.code }
   end

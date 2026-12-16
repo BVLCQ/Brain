@@ -66,4 +66,15 @@ class PreferenceTest < ActiveSupport::TestCase
 
     assert_not Preference.current.developer_mode
   end
+
+  test "marks turning it off irreversible, with the reason: turning it on again takes the owner's typed ok (ADR-0003)" do
+    acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }
+    acting_as(:owner) { Preference.current.turn_off_developer_mode }
+
+    refusal = assert_raises(Brain::Error::Validation) do
+      acting_as(:owner) { Event.where(action: "preference_developer_mode_disabled").sole.undo }
+    end
+    assert_equal "preference_developer_mode_disabled: não se desfaz — turning it on again takes the owner's typed ok", refusal.message
+    assert_not Preference.current.developer_mode
+  end
 end

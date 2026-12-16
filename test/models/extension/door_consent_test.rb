@@ -99,4 +99,17 @@ class Extension::DoorConsentTest < ActiveSupport::TestCase
     assert_not DoorSetting.new(door: "padaria_board").valid?
     assert_nil DoorSetting.new(door: "backup").extension
   end
+
+  test "turns off, and undoes, a door saved by an extension that is no longer loaded" do
+    acting_as(:owner) { Extension.turn_on("batches", consent: [ "batch_board" ]) }
+    door = DoorSetting.find_by!(door: "batch_board")
+    Brain::Extensions.registry = @official_registry
+
+    acting_as(:owner) { door.reload.turn_off }
+    assert_not door.reload.enabled
+    acting_as(:owner) { Event.where(action: "door_setting_disabled").sole.undo }
+    assert door.reload.enabled
+    assert_not door.open?, "an unloaded extension's door stays closed"
+    assert_not DoorSetting.new(door: "padaria_board").valid?, "a new door is still checked against the loaded ones"
+  end
 end

@@ -41,18 +41,25 @@ presence table and the keyboard tests are green.
   chain (precisa de, melhora com, dependem dela), its doors' consent, its pending Revisão items and its errors, each
   with the control that fixes it (Tentar de novo, Abrir Saúde, Abrir Atualização).
 - [x] Turning on (`Extension.turn_on`, which writes an official's row and those its chain needs the first time): at
-  once from the switch when only it turns on and no door is asked; otherwise the dialog over the list with the chain
-  as steps, the permissions summed from the manifests (R3) and each door asked the first time (`consent`, an owner
-  act, `DoorSetting#turn_on`) or restored (O-07). The toast says what came back: the doors' consent and the items.
+  once from the switch when only it turns on, nothing goes off and no door is asked; otherwise the dialog over the
+  list with the chain as steps, the permissions summed from the manifests (R3) and each door asked the first time
+  (`consent`, an owner act, `DoorSetting#turn_on`) or restored (O-07). A second memory provider lists the one that goes
+  off first, with what requires it, and counts their Revisão items (O-06, #246). The toast says what went off and what
+  came back: the doors' consent and the items.
 - [x] Turning off: at once when nothing depends on it and nothing waits; otherwise the before-and-after dialog, which
   counts its pending Revisão items ("1 item espera você", O-06) and names the doors whose consent waits for it.
 - [x] O-05: while an extension is off, its records leave the jump menu (by title), an exact code answers "a área está
-  desligada", and its page and its records' addresses say the area is off, with Ligar (l) and Voltar ao Início (Esc).
-  While it is on, the jump menu finds its records by code and by title at its page's address.
-- [x] Doors: an extension declares its door in its manifest, Portas lists it while the extension is on, and it is open
-  only while its extension is on and the owner consented; turning the extension off writes nothing on it.
+  desligada", and its page and its records' addresses say the area is off, with Ligar (l) and Voltar ao Início (Esc);
+  its table is read by name, never through its class (#246). With a drawer open and no dialog over it, Esc closes it and nothing else. While
+  it is on, the jump menu finds its records by code and by title at its page's address, after the screens, at most
+  five per record type.
+- [x] Doors: an extension declares its door in its manifest, approved per item on the exact payload (the manifest
+  refuses any other mode but a ruling's standing one), Portas lists it while the extension is on, and it is open
+  (`DoorSetting#open?`, which `Outbound::Policy` reads) only while its extension is on and the owner consented;
+  turning the extension off writes nothing on it, and a saved door of an unloaded extension still turns off (#246).
 - [x] Developer mode's switch (N-06) with a typed "ok" (`Preference#turn_on_developer_mode`, migration
-  `preferences.developer_mode`); its screen and the native extensions are P8-06's.
+  `preferences.developer_mode`); turning it off is irreversible by undo, as turning it on again takes the typed "ok"
+  (ADR-0003, #246); its screen and the native extensions are P8-06's.
 - [x] Keyboard: j/k walk the cards and ↵ presses the focused card's switch; Esc cancels a dialog and ⌘↵ confirms it
   (`dialog_controller`, new `mod+enter` and `esc` keys); the off page's Ligar is `l`. `/configuracoes/extensoes` joins
   the keyboard sweep.

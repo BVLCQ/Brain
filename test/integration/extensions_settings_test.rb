@@ -103,6 +103,25 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "shows the memory provider that goes off before a second one turns on, and says so after" do
+    acting_as(:owner) { Extension.turn_on("hindsight") }
+    get settings_extensions_path
+    assert_select "article[data-extension=caderno] a[role=switch][aria-checked=false][href=?]", new_settings_extension_activation_path("caderno")
+
+    get new_settings_extension_activation_path("caderno")
+    assert_select "dialog#extension-activation" do
+      assert_select "p", text: "Ela substitui o provedor de memória ligado, que será desligado:"
+      assert_select "[data-extension-step=hindsight]", text: /Hindsight\s+será desligada/
+      assert_select "[data-extension-step=caderno]", text: /Caderno de receitas\s+será ligada por último/
+      assert_select "[data-extension-waiting]", 0
+    end
+
+    post settings_extension_activation_path("caderno")
+    follow_redirect!
+    assert_select "#toasts", text: /Caderno de receitas ligada · Desligada: Hindsight/
+    assert_equal %w[ caderno ], Extension.on.pluck(:name) & %w[ caderno hindsight ]
+  end
+
   test "says when nothing more turns on and no door is asked" do
     get new_settings_extension_activation_path("processes")
 

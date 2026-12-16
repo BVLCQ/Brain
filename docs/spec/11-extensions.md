@@ -99,6 +99,10 @@ complete it: `capabilities` (what this extension provides, such as `memory.recal
 there, one of `memory`, `sources`, `portfolio`, `calendar`, `reports`, `operations`, `install` and `other` (the
 default). The permissions the turn-on dialog sums (R3) are generated from `reads`, `records`, `doors`, `routines`,
 `egress` and `outbound`, never written by hand.
+Each door in `doors` is a mapping whose `approval` names every action the door runs, each `per_item_exact_payload`
+(O-07, R7): any other mode, a door without one, or an empty one refuses the manifest. The one standing approval a
+ruling names is `opportunity_drive`'s `sync: on_enable` (J-05, [`06`](06-doors.md) door 6), allowed on that
+extension's door alone.
 `outbound` lists the `Outbound` purposes the extension calls ([`01`](01-architecture.md) §7); each must be on
 `Outbound`'s closed list, with no repeats, or the manifest is refused.
 Version ranges are checked for their syntax at load; the resolver judges whether they can be met (P1-06).
@@ -151,7 +155,7 @@ rules of its point:
 
   | Point | What it takes | Where the Core shows it |
   |---|---|---|
-  | page | `path` (no Core address, no other extension's), `title`, `template`, `with` | in the shell at `path`, and a record at `path/<code>` when `with` answers it (a code it does not know is a 404); a turned-off extension's pages are no page. A page may sit under another one's path (`/portfolio/processos` under `/portfolio`): the longest path that holds an address serves it, whatever order the extensions registered in. The route matches the registry in memory without a query, so the owner guard runs first, and the page answers 404 after it while the extension is off: in its place, and in that of a record whose code its record types hold, a page says the area is off, with Ligar (O-05, the owner's pick A of `ext-off`); nothing of the extension runs to say so. An extension's records live at its first page's `path/<code>`, where the jump menu finds them by code and by title while it is on, and only by exact code while it is off, with a result that opens that page |
+  | page | `path` (no Core address, no other extension's), `title`, `template`, `with` | in the shell at `path`, and a record at `path/<code>` when `with` answers it (a code it does not know is a 404); a turned-off extension's pages are no page. A page may sit under another one's path (`/portfolio/processos` under `/portfolio`): the longest path that holds an address serves it, whatever order the extensions registered in. The route matches the registry in memory without a query, so the owner guard runs first, and the page answers 404 after it while the extension is off: in its place, and in that of a record whose code its record types hold, a page says the area is off, with Ligar (O-05, the owner's pick A of `ext-off`); nothing of the extension runs to say so: its records' table is read by name (`Extension::RecordTable`, the table an isolated engine gives the record type's model), never through the extension's class. An extension's records live at its first page's `path/<code>`, where the jump menu finds them by code and by title while it is on (by title after the screens, at most five per record type, prefiltered in SQL), and only by exact code while it is off, with a result that opens that page |
   | record tab | `on` (a Core record page with tabs: `GOAL`), `label`, `template`, `with` | after the record page's own tabs; a Core tab's name is never taken |
   | Início block | `label`, `template`, `with` | Início's right column, after the goals (pick A of `inicio`); a `with` that answers nil, a `with` that fails and a template that fails each leave it out, the failures reported |
   | ⌘K action | `label`, `path` | last in the jump menu's list (pick B of `jump`) |
@@ -247,14 +251,17 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
 - **Turning on** (`Extension#turn_on`) turns on, in order, what is still off in the chain: what it requires, and for
   a capability nothing on provides, its one installed provider. With several providers the owner turns one on first.
   What it enhances stays as it is. Each switch records `extension_enabled`, naming the extension that asked for it.
-  A chain that brings a memory provider first turns off the provider that is on (§4). Unattended runs cannot turn
-  extensions on.
+  A chain that brings a memory provider first turns off the provider that is on, with whatever requires it by name
+  (§4). Turning on then never acts from the switch alone: the dialog lists the provider that goes off, and what goes
+  with it, before the chain, and counts their pending Revisão items, which leave the queue (O-06). Unattended runs
+  cannot turn extensions on.
 - **Turning off** (`Extension#turn_off`) first turns off whatever is on and would lose something it requires: a
   requirement, or the last provider of its capability. What only enhanced it stays on. Each switch records
   `extension_disabled`, naming the dependency that caused it. Every presence can turn extensions off, so the kill
   switch can run unattended (R15). Nothing is deleted (R14).
 - **Doors** (O-07). A door an extension declares is open only while its extension is on and the owner has consented
-  to it, which is turning its switch on (`DoorSetting#turn_on`, an owner act: the owner in person or relayed, never an
+  to it (`DoorSetting#open?`, which `Outbound::Policy` reads for a door's purpose; a saved door whose extension is no
+  longer loaded is closed, and still turns off and back), which is turning its switch on (`DoorSetting#turn_on`, an owner act: the owner in person or relayed, never an
   agent alone nor an unattended run). `Extension#turn_on(consent:)` takes the consent of the doors of its chain in the
   same transaction, and refuses a door outside the chain (`door_foreign`); one left unconsented stays closed. Turning
   the extension off writes nothing on its doors, so the consent is kept and comes back with it, whoever turns it back
