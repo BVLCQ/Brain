@@ -160,6 +160,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | 2026-12-15 | `cfg-memoria` | C | "Não precisamos da confirmação 'ok' para full." — ruling P-10, applied to C | #89, #88, #83 |
 | 2026-12-15 | `wz-plan` | G (round 2) | "'Goal · objetivo grande → Projeto · como chegar lá → Entregável · o que sai pronto' deve ficar visível em todos os cards." — exact change applied to G | #110 |
 | 2026-12-15 | `pergunta` | (J, round 2) | "A versão J é a que mais se parece com uma conversa no Claude Code. Mas ainda não está como eu quero. Veja outras soluções como Claude Code, Antigravity," (the note was cut there) — round 3: k–n, recommended L | #40, #56, #74 |
+| 2026-12-15 | `portoes` | D | After the builder explained the five gates in chat (confirm, exact text, plan change, reason, typed "ok"), the owner: "Sim, vale a D" | #52 |
 
 A version in brackets was the owner's provisional letter on a screen that got a new round (or, for `portoes`, an
 explanation first); the screen's pick comes from the new round.
