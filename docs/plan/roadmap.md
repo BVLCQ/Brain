@@ -16,12 +16,12 @@ screen in Phase 3, its agent and service points and the extension matrix in Phas
 | Phase | Goal | Exit (summary) | Tasks | Depends on |
 |---|---|---|---:|---|
 | [0 Foundations and proofs](phases/phase-0-foundations.md) | guardrails on day one; the risky unknowns measured | `bin/ci` green; gates live; install, memory, agents and Google proven; oracle ready; Brain on the local pipeline (P0-09) | 9 | — |
-| [1 Domain core](phases/phase-1-domain.md) | every kept rule as models with history, on the extension core; import parity | parity green on the demo + 10 seeds; the owner looked at his own import check | 21 | 0 |
+| [1 Domain core](phases/phase-1-domain.md) | every kept rule as models with history, on the extension core; import parity | parity green on the demo + 10 seeds; the owner looked at his own import check | 22 | 0 |
 | [2 App, read-only](phases/phase-2-app-read.md) | every page in the browser, read-only; the UI extension point | the route sweep is clean in both themes, with a test extension on and off; render targets set | 15 | 1 |
 | [3 App, writing](phases/phase-3-app-write.md) | the whole day in the browser; the command catalog and its extension point; Configurações › Extensões | catalog parity, presence and keyboard suites green | 16 | 2 |
 | [4 Agents](phases/phase-4-agents.md) | CLI, MCP, pipeline, Auto-sync; the agent and service extension points; the extension matrix | a real agent processes the demo inbox; Auto-sync runs restricted and without an agent; the matrix is green on macOS, Linux and Windows | 15 | 3 |
 | [5 Memory](phases/phase-5-memory.md) | Hindsight (the `hindsight` extension) installed, fed and recalled from the app; the decider | "memória pronta" with no terminal; eval green | 11 | 4 |
-| [6 Doors](phases/phase-6-doors.md) | Foco, exports, backup, one-pagers, feedback | every door works on fakes and in a manual run; the privacy suite is complete | 9 | 5, P0-07 |
+| [6 Doors](phases/phase-6-doors.md) | Foco, exports, backup, one-pagers (feedback dropped by P-07) | every door works on fakes and in a manual run; the privacy suite is complete | 8 | 5, P0-07 |
 | [7 Declarative extensions, kit, store and catalog](phases/phase-7-store-and-catalog.md) | anyone extends Brain with their agent, with no approval step | the P7-07 end to end on the three platforms | 7 | 6 |
 | [8 Install and operations](phases/phase-8-install.md) | one-command install, the installable app, wizard, updates, developer mode, Health | user 2's acceptance run | 10 | 7 |
 | [9 Import and switch](phases/phase-9-import-switch.md) | user 1 on Brain 3, with a way back | the owner switched | 5 | 8 |
