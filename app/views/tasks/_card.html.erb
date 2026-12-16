@@ -1,0 +1,28 @@
+<%# A card of the board (pick A of `tarefas`): its code and a high priority, its title in sentence case (L-09), when it is
+    due (late in red, a suggested date in its own colour, U15) and how long it takes, its project, and what holds it.
+    Moving it and the ✓ arrive with P3-03 and P3-07. %>
+<article class="card card-border card-sm bg-base-100 data-selected:border-primary" aria-labelledby="card-<%= card.id %>"
+  data-card="<%= card.id %>" data-navigable-list-target="item" tabindex="-1">
+  <div class="card-body gap-1 p-3">
+    <div class="flex flex-wrap items-center gap-1">
+      <%= record_code(card.id, card.title) %>
+      <% if card.priority == "alta" %>
+        <span class="badge badge-soft badge-error badge-sm text-xs"><%= t("tasks.priorities.alta") %></span>
+      <% end %>
+    </div>
+    <h3 id="card-<%= card.id %>" class="text-base font-semibold leading-snug" data-card-title>
+      <%= link_to card.title, task_path(card.id), class: "link link-hover" %>
+    </h3>
+    <p class="text-xs">
+      <%= tasks_card_due(card) %><% if card.effort %><span class="text-muted"> · <%= tasks_effort(card.effort) %></span><% end %>
+    </p>
+    <% if card.project %>
+      <p><%= record_code(card.project) %></p>
+    <% end %>
+    <% if card.blocked %>
+      <p class="flex flex-wrap items-center gap-1 text-xs text-muted" data-blocked-by>
+        <%= t("tasks.card.blocked_by") %> <% card.blocked_by.each do |code| %><%= record_code(code) %><% end %>
+      </p>
+    <% end %>
+  </div>
+</article>

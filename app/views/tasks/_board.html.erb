@@ -1,0 +1,27 @@
+<%# The board (pick A of `tarefas`): Brain 2's five columns, left to right, each a section label with its count over its
+    cards. Below 900 px it scrolls sideways inside itself (E-21). ←/→ walk the columns, j/k the cards of one, and ↵ opens
+    the card (navigable_list, off on a phone). %>
+<div class="mb-4 overflow-x-auto" data-board>
+  <div class="grid min-w-[62rem] grid-cols-5 gap-3 xl:min-w-0" data-controller="navigable-list"
+    data-navigable-list-supports-vertical-navigation-value="false"
+    data-navigable-list-has-nested-navigation-value="true" data-navigable-list-selection-attribute-value="data-current-column">
+    <% columns.each do |column| %>
+      <section class="flex min-w-0 flex-col gap-2 rounded-box border border-base-300 bg-base-200 p-2" aria-labelledby="column-<%= column.key %>"
+        data-column="<%= column.key %>" data-navigable-list-target="item" tabindex="-1">
+        <h2 id="column-<%= column.key %>" class="flex px-1 text-xs uppercase tracking-wider text-muted" data-column-label>
+          <span class="flex-1"><%= column.label %></span>
+          <span><%= column.cards.size %></span>
+        </h2>
+        <div class="flex flex-col gap-2" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+          data-navigable-list-supports-horizontal-navigation-value="false" data-navigable-list-actionable-items-value="true"
+          data-navigable-list-auto-select-value="false" data-navigable-list-selection-attribute-value="data-selected">
+          <% if column.cards.any? %>
+            <%= render partial: "tasks/card", collection: column.cards %>
+          <% else %>
+            <p class="px-1 py-6 text-center text-xs text-muted"><%= t(column.key, scope: "tasks.index.columns_empty") %></p>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+</div>

@@ -339,6 +339,115 @@ pt-BR:
         feitas: "Feitas 14d"
       waiting: "Aguardando de outros"
       watching: "Observando — contexto, não cobra"
+    index:
+      purpose: "O que você deve, o que te devem e o que você observa."
+      kpis: "Filtros"
+      views:
+        label: "Vista"
+        quadro: "Quadro"
+        lista: "Lista"
+      filtered: "Mostrando só:"
+      clear: "Limpar filtro"
+      nothing: "Nada neste filtro."
+      see_all: "Ver todas as tarefas"
+      waiting:
+        purpose: "o que outros te devem, com a idade"
+        empty: "Ninguém te deve nada agora."
+      watching:
+        empty: "Nada em observação."
+      empty:
+        title: "Nenhuma tarefa ainda"
+        text: "O agente cria tarefas quando lê reuniões e documentos, sempre com a fonte."
+      columns_empty:
+        depois: "Nada estacionado."
+        aberta: "Nada a fazer agora."
+        fazendo: "Nada em andamento."
+        aguardando: "Nada travado."
+        fechada: "Nada concluído nos últimos 14 dias."
+      list:
+        code: "Código"
+        title: "Tarefa"
+        due: "Prazo"
+        project: "Projeto"
+        effort: "Esforço"
+        no_project: "fora do plano"
+        empty: "Nenhuma tarefa sua aberta ou feita nos últimos 14 dias."
+    card:
+      blocked_by: "bloqueada por"
+    lists:
+      mine: "Minhas"
+      waiting: "Aguardando de outros"
+      watching: "Observando"
+    statuses:
+      depois: "Depois"
+      aberta: "A fazer"
+      fazendo: "Fazendo"
+      aguardando: "Bloqueada / aguardando"
+      fechada: "Feita"
+      descartada: "Descartada"
+    priorities:
+      alta: "alta"
+      normal: "normal"
+      baixa: "baixa"
+    due:
+      late:
+        one: "venceu há 1 dia"
+        other: "venceu há %{count} dias"
+      none: "sem prazo"
+      suggested: "%{day} · sugerido"
+      closed: "feita %{day}"
+    age:
+      today: "mexida hoje"
+      days:
+        one: "parada há 1 dia"
+        other: "parada há %{count} dias"
+    effort:
+      none: "sem estimativa"
+      hours: "%{hours}h"
+      hours_minutes: "%{hours}h%{minutes}"
+      minutes: "%{minutes} min"
+    show:
+      blocked_by: "bloqueada por %{codes}"
+      blocked_by_title: "Bloqueada por"
+      in_project: "projeto %{code}"
+      dropped: "Descartada. Motivo: %{reason}."
+      not_recorded: "não consta"
+      duplicate_of: "Duplicada de"
+      link_closed: "feita"
+      fields:
+        label: "Campos"
+        list: "Lista"
+        column: "Coluna"
+        owes: "Quem deve"
+        owner: "De quem é"
+        age: "Sem novidade"
+        due: "Prazo"
+        effort: "Esforço"
+        priority: "Prioridade"
+        plan: "Projeto / entregável"
+        outside_plan: "fora do plano"
+        people: "Pessoas"
+        closed: "Feita"
+        origin: "Origem"
+        link: "Link"
+      notes:
+        title: "Notas"
+        none: "Sem notas."
+      history:
+        title: "Linha do tempo"
+        opened: "Aberta"
+        no_events: "nenhum evento registrado depois"
+        due: "prazo %{day}"
+        blocked_by: "por %{code}"
+        person: "%{person}"
+      provenance: "Proveniência"
+      unblocks:
+        title: "Desbloqueia"
+        none: "Nenhuma tarefa espera por esta."
+      source:
+        from: "de"
+        opened: "aberta %{day}"
+        none: "Não consta de onde esta tarefa veio."
     closure:
       default_how: "concluída"
     notes:

@@ -18,12 +18,7 @@ class LocalesTest < ActiveSupport::TestCase
   ].freeze
 
   # Keys a task still to come will ask for; each names its task, and the entry goes once the code asks.
-  PENDING = {
-    "tasks.board.title" => "P2-06, the Tarefas page (pinned by tarefas_naming_test)",
-    "tasks.board.back" => "P2-06, the task page (pinned by tarefas_naming_test)",
-    "tasks.board.waiting" => "P2-06, Aguardando",
-    "tasks.board.watching" => "P2-06, Observando"
-  }.freeze
+  PENDING = {}.freeze
 
   # Rails reads `support.array` itself (to_sentence), and Active Record's messages by the symbol a model adds.
   FRAMEWORK = /\Asupport\./

@@ -58,6 +58,10 @@ Rails.application.routes.draw do
   resources :proposals, only: :show, path: "revisao", constraints: { id: Codes.pattern("PROP") }
   resources :questions, only: :show, path: "revisao", constraints: { id: Codes.pattern("ASK") }
 
+  # Tarefas and a task's page (spec/04 §4, E-20), read-only until P3-03 and P3-07 add the writes. A task opens at its
+  # code, in any accepted form (Nav.record_path).
+  resources :tasks, only: %i[ index show ], path: "tarefas", constraints: { id: Codes.pattern("TASK") }
+
   # Pessoas, Decisões, Conquistas and Linha do tempo (spec/04 §4, K-03), read-only until P3-10 adds the writes. A person
   # opens at their slug; a decision or a win at its code, in any accepted form, on its area's page (Nav.record_path).
   resources :people, only: %i[ index show ], path: "pessoas", constraints: { id: /[a-z0-9]+(?:-[a-z0-9]+)*/ }

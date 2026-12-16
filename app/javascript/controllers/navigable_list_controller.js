@@ -22,8 +22,17 @@ export default class extends Controller {
     return !keyboardOff()
   }
 
+  // A board (a list of lists) listens for its keys itself: Stimulus hands a controller no event from inside a nested
+  // controller of the same name, and the keys come from the focused card, inside its column's list. Its columns select
+  // their first card, so they wait for the columns' own lists to connect, which Stimulus does after their parent's.
   connect() {
-    if (this.autoSelectValue) this.reset()
+    if (this.hasNestedNavigationValue) this.element.addEventListener("keydown", this.#navigateBoard)
+
+    if (this.autoSelectValue) this.hasNestedNavigationValue ? queueMicrotask(() => this.reset()) : this.reset()
+  }
+
+  disconnect() {
+    this.element.removeEventListener("keydown", this.#navigateBoard)
   }
 
   // Actions
@@ -51,17 +60,26 @@ export default class extends Controller {
     this.#setCurrentFrom(this.#visibleItems[0])
   }
 
+  // On a board, leaving a column clears its card, and the column's first card then takes the focus from the column.
   selectItem(item, skipFocus = false) {
+    if (this.hasNestedNavigationValue && item !== this.currentItem) this.#nestedController?.clear()
     this.#clearSelection()
     item.setAttribute(this.selectionAttributeValue, "true")
     this.currentItem = item
     this.#refreshActiveDescendant()
 
-    if (this.hasNestedNavigationValue) this.#nestedController?.selectFirst()
     if (!skipFocus && this.focusOnSelectionValue) this.currentItem.focus({ preventScroll: true })
+    if (this.hasNestedNavigationValue) this.#nestedController?.selectFirst()
+  }
+
+  clear() {
+    this.#clearSelection()
+    this.currentItem = null
   }
 
   // Private
+
+  #navigateBoard = (event) => this.navigate(event)
 
   #setCurrentFrom(element) {
     const item = this.#visibleItems.find((candidate) => candidate.contains(element))

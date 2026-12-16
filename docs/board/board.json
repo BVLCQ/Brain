@@ -462,62 +462,80 @@
       "title": "Tarefas",
       "route": "/tarefas",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner sees his work as a board or a list, filters by the KPI strip, moves cards between columns, and keeps an eye on what others owe him and what he only watches.",
+      "status": "live",
+      "purpose": "The owner sees his work as a board or a list, filters it by the KPI strip, and keeps an eye on what others owe him, with its age, and what he only watches.",
       "states": [
-        "quadro",
-        "lista",
-        "filtro por KPI",
-        "vazio"
+        "quadro: as cinco colunas lado a lado, sob a faixa de oito números",
+        "lista: as mesmas tarefas, uma linha cada, agrupadas pela coluna",
+        "filtro por KPI: \"Mostrando só: Atrasadas\" · Limpar filtro; o número clicado de novo desliga o filtro",
+        "filtro vazio: \"Nada neste filtro.\" · Ver todas as tarefas",
+        "vazio: \"Nenhuma tarefa ainda\" · \"O agente cria tarefas quando lê reuniões e documentos, sempre com a fonte.\"",
+        "< 900 px: o quadro rola para o lado dentro dele mesmo, sem atalhos"
       ],
       "rules": [
-        "A refused move snaps back with the model's reason (blocked tasks stay blocked).",
-        "Card titles in sentence case (L-09).",
-        "Suggested dates purple until confirmed; parked shows no urgency.",
-        "Keys: j/k/←/→ walk, Enter opens, d conclui, e edita, m para mim.",
-        "The KPI strip is Brain 2's eight cards; each counts with the same predicate its filter shows cards by (todoKpiHit), so a number never disagrees with the cards under it.",
-        "Columns Depois · A fazer · Fazendo · Bloqueada / aguardando · Feita (14 dias); a card is held while one of its blockers is open or while it waits on someone.",
+        "The owner's pick A of tarefas (\"Quadro com a faixa de filtros\"): the KPI strip on top, the board under it, then Aguardando de outros and Observando side by side.",
+        "Card titles in sentence case (L-09); the column headers are the only uppercase, as section labels.",
+        "Suggested dates in their own colour with \"sugerido\" until confirmed (U15); late in red; parked shows no urgency.",
+        "The KPI strip is Brain 2's eight cards; each counts with the same predicate its filter shows cards by (todoKpiHit), so a number never disagrees with the cards under it. Each card is a link: ?filtro=<kpi> turns it on, the same card turns it off; Aguardando outros keeps only what others owe, the other KPIs only the board.",
+        "Columns Depois · A fazer · Fazendo · Bloqueada / aguardando · Feita (14 dias); a card is held while one of its blockers is open or while it waits on someone, and names its open blockers.",
         "Cards sort by due date, the high priority first on the same day, the undated last.",
-        "Aguardando outros lists the open waiting list with each task's age in days, oldest first; the owner's own waiting task shows there too (L-21)."
+        "Aguardando de outros lists the open waiting list with each task's age in days (since anything last happened to it), oldest first; the owner's own waiting task shows there too (L-21).",
+        "The list view (?vista=lista) shows the same cards as pick B's rows (code, title, due, project, effort), grouped under their column; the filter is kept across views.",
+        "Keys: ←/→ walk the columns, j/k the cards, Enter opens (navigable_list; j/k and Enter on the list); off below 900 px.",
+        "Read-only (P2-06): Nova tarefa (n), moving cards and the card actions (d, e, m, Chegou, Para mim) arrive with P3-03 and P3-07."
       ],
       "layout": [
         {
           "kind": "header",
           "text": "Tarefas",
           "items": [
-            "Nova  n",
-            "Lista"
+            "Quadro",
+            "Lista",
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
           "kind": "cards",
           "items": [
-            "Abertas 6",
+            "Abertas 3",
             "Atrasadas 1",
-            "Vencem em 7 dias 2",
+            "Vencem em 7 dias 1",
             "Fazendo 1",
             "Bloqueadas / aguardando 1",
             "Depois 1",
-            "Aguardando outros 3",
+            "Aguardando outros 1",
             "Feitas 14d 1"
           ]
         },
         {
-          "kind": "tabs",
+          "kind": "cards",
           "items": [
-            "Minhas",
-            "Aguardando outros",
-            "Observando"
+            "DEPOIS 1: TASK-0905 Testar fermentação natural de centeio · ter 01/12",
+            "A FAZER 1: TASK-0901 alta Conferir o forno a lenha · sex 18/12 · em 4 dias · 1h30",
+            "FAZENDO 1: TASK-0908 alta Fechar o cardápio de Natal · venceu há 2 dias · 2h · PROJ-92",
+            "BLOQUEADA / AGUARDANDO 1: TASK-0902 Encomendar o forno novo · sem prazo · PROJ-91 · bloqueada por TASK-0903",
+            "FEITA (14 DIAS) 1: TASK-0906 Comprar farinha de trigo · feita qua 09/12"
           ]
         },
         {
-          "kind": "cards",
+          "kind": "heading",
+          "text": "Aguardando de outros 1"
+        },
+        {
+          "kind": "list",
           "items": [
-            "Depois: TASK-0012",
-            "A fazer: TASK-0003 · TASK-0004",
-            "Fazendo: TASK-0011",
-            "Bloqueada: TASK-0002 (espera TASK-0007)",
-            "Feita (14 dias): TASK-0001"
+            "TASK-0903 Receber o orçamento do forno novo · Caio-demo · qua 16/12 · sugerido · parada há 4 dias"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Observando — contexto, não cobra 1"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "TASK-0904 Conferir o DAS de novembro · Sônia-demo · sem prazo"
           ]
         }
       ]
@@ -527,75 +545,97 @@
       "title": "Tarefa",
       "route": "/tarefas/[codigo]",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "The owner reads one task in full (fields, people, blockers, history, source) and acts on it.",
-      "visit": "/tarefas/TASK-0011",
+      "status": "live",
+      "purpose": "The owner reads one task in full: its fields, what holds it and what it unblocks, its notes, where it came from and its history from the events.",
+      "visit": "/tarefas/TASK-0902",
       "states": [
-        "aberta",
-        "fazendo",
-        "bloqueada",
-        "aguardando",
-        "feita",
-        "descartada",
-        "estacionada",
-        "descartada · unificada em TASK-…"
+        "aberta, fazendo, estacionada (Depois)",
+        "bloqueada: \"Bloqueada por\" com cada bloqueio, de quem é e quando vence",
+        "aguardando de outros: Quem deve, Sem novidade (idade) e o prazo sugerido com o motivo",
+        "feita: o dia, como e o resultado",
+        "descartada: \"Descartada. Motivo: …\" e, quando unificada, Duplicada de TASK-…",
+        "sem eventos: \"Aberta · nenhum evento registrado depois\"",
+        "< 900 px: uma coluna, os campos primeiro"
       ],
       "rules": [
-        "Close asks how and the outcome; drop and reopen need a reason (no prefill).",
-        "Edits send only the fields that changed (U11)."
+        "The owner's pick A of tarefa (\"Ficha em duas colunas\") with the timeline of D, as he asked: fields, Bloqueada por and Notas over the Linha do tempo on the left; Proveniência and Desbloqueia on the right.",
+        "The header says where the task sits: its list, its column (off the owner's list, only whether it closed), what holds it and its project.",
+        "The Linha do tempo starts with where the task came from (provenance chip and source, an original Brain holds opening in the reader), then every event of the task, oldest first, in the activity drawer's words, with the note, reason, outcome, due or person it carries and its provenance (C-05).",
+        "A task opens at its code in any accepted form; an unknown code answers 404.",
+        "Read-only (P2-06): Concluir (d), Editar (e), Adiar and Descartar arrive with P3-03 and P3-07; Foco with the focus extension."
       ],
       "layout": [
         {
+          "kind": "text",
+          "text": "← Tarefas"
+        },
+        {
           "kind": "header",
-          "text": "TASK-0011",
+          "text": "TASK-0902 · Encomendar o forno novo",
           "items": [
-            "Concluir  d",
-            "Editar  e"
-          ]
-        },
-        {
-          "kind": "heading",
-          "text": "Pedir três orçamentos de exaustão"
-        },
-        {
-          "kind": "table",
-          "items": [
-            "Prazo",
-            "Esforço",
-            "Prioridade",
-            "Pessoas",
-            "Projeto"
+            "Atividade",
+            "Atalhos desta página"
           ]
         },
         {
           "kind": "text",
-          "text": "Fonte: SRC-0042 reunião dos números [observado] → abre no leitor"
+          "text": "Minhas · Bloqueada / aguardando · bloqueada por TASK-0903 · projeto PROJ-91"
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Lista Minhas",
+            "Coluna Bloqueada / aguardando",
+            "Prazo sem prazo",
+            "Esforço sem estimativa",
+            "Prioridade normal",
+            "Projeto / entregável PROJ-91 PROJ-91.3"
+          ]
         },
         {
           "kind": "heading",
-          "text": "Histórico"
+          "text": "BLOQUEADA POR"
         },
         {
           "kind": "list",
           "items": [
-            "criada pelo agente (fonte: reunião)",
-            "prazo sugerido → confirmado por você"
+            "TASK-0903 Receber o orçamento do forno novo · Caio-demo · qua 16/12"
           ]
         },
         {
-          "kind": "button",
-          "text": "Adiar (park)",
-          "primary": false
+          "kind": "heading",
+          "text": "NOTAS"
         },
         {
-          "kind": "button",
-          "text": "Descartar…",
-          "primary": false
+          "kind": "text",
+          "text": "Sem notas."
         },
         {
-          "kind": "button",
-          "text": "Reabrir…",
-          "primary": false
+          "kind": "heading",
+          "text": "LINHA DO TEMPO"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "[declarado] de painel · aberta qua 02/12",
+            "qua 02/12 Aberta · nenhum evento registrado depois"
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "PROVENIÊNCIA"
+        },
+        {
+          "kind": "text",
+          "text": "[declarado] de painel · aberta qua 02/12"
+        },
+        {
+          "kind": "heading",
+          "text": "DESBLOQUEIA"
+        },
+        {
+          "kind": "text",
+          "text": "Nenhuma tarefa espera por esta."
         }
       ]
     },

@@ -1,0 +1,161 @@
+<%# A task's page, the owner's pick A of `tarefa` ("Ficha em duas colunas") with the timeline of D, as he asked: its
+    fields, what holds it and its notes on the left over its timeline (where it came from, then every event, oldest
+    first); its provenance and what it unblocks on the right. One column below `lg`. Concluir (d), Editar (e), Adiar and
+    Descartar arrive with P3-03 and P3-07; Foco with the focus extension (P6). %>
+<% heading = "#{@task.code} · #{@task.title}" %>
+<% content_for :title, heading %>
+<%= link_to t("tasks.board.back"), tasks_path, class: "link link-hover mb-2 inline-block text-sm text-muted" %>
+<%= render "layouts/shell/page_header", title: heading, purpose: tasks_where(@page) %>
+
+<% if @task.status == "descartada" %>
+  <div class="alert alert-soft alert-warning mb-4" data-dropped>
+    <span>
+      <%= t(".dropped", reason: @task.drop_reason.presence || t(".not_recorded")) %>
+      <% if @task.duplicate_of %>
+        <%= t(".duplicate_of") %> <%= record_code(@task.duplicate_of.code, @task.duplicate_of.title) %>
+      <% end %>
+    </span>
+  </div>
+<% end %>
+
+<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+  <div class="flex min-w-0 flex-col gap-4">
+    <section class="card card-border bg-base-100" aria-label="<%= t(".fields.label") %>" data-fields>
+      <div class="card-body gap-4">
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+          <%= render "tasks/field", label: t(".fields.list") do %><%= t(@task.list, scope: "tasks.lists") %><% end %>
+          <% if @task.list == "mine" %>
+            <%= render "tasks/field", label: t(".fields.column") do %><%= tasks_status(@page.status) %><% end %>
+          <% else %>
+            <%= render "tasks/field", label: @task.list == "waiting" ? t(".fields.owes") : t(".fields.owner") do %>
+              <%= link_to @task.owner.name, person_path(@task.owner.slug), class: "link" %>
+            <% end %>
+            <% if @task.list == "waiting" && @page.age %>
+              <%= render "tasks/field", label: t(".fields.age") do %><%= tasks_age(@page.age) %><% end %>
+            <% end %>
+          <% end %>
+          <%= render "tasks/field", label: t(".fields.due") do %>
+            <%= tasks_due(due: @task.due_on, overdue_days: @task.days_late, suggested: @task.open? && @task.due_on.present? && @task.due_suggested?, parked: @task.parked?) %>
+            <% if @task.due_suggested? && @task.due_reason.present? %>
+              <span class="block text-xs text-muted"><%= @task.due_reason %></span>
+            <% end %>
+          <% end %>
+          <% if @task.list == "mine" %>
+            <%= render "tasks/field", label: t(".fields.effort") do %><%= tasks_effort(@task.effort_minutes) %><% end %>
+            <%= render "tasks/field", label: t(".fields.priority") do %><%= t(@task.priority, scope: "tasks.priorities") %><% end %>
+          <% end %>
+          <%= render "tasks/field", label: t(".fields.plan") do %>
+            <% if @task.project %>
+              <span class="flex flex-wrap gap-1">
+                <%= record_code(@task.project.code, @task.project.title) %>
+                <%= record_code(@task.deliverable.code, @task.deliverable.title) if @task.deliverable %>
+              </span>
+            <% else %>
+              <span class="text-muted"><%= t("tasks.show.fields.outside_plan") %></span>
+            <% end %>
+          <% end %>
+          <% if @task.people.any? %>
+            <%= render "tasks/field", label: t(".fields.people") do %>
+              <span class="flex flex-wrap gap-x-2">
+                <% @task.people.sort_by(&:name).each do |person| %>
+                  <%= link_to person.name, person_path(person.slug), class: "link" %>
+                <% end %>
+              </span>
+            <% end %>
+          <% end %>
+          <% if @task.closure %>
+            <%= render "tasks/field", label: t(".fields.closed") do %>
+              <%= day_label(@task.closure.closed_on) %>
+              <span class="block text-xs text-muted"><%= [ @task.closure.how, @task.closure.outcome ].compact_blank.join(" · ") %></span>
+            <% end %>
+          <% end %>
+          <% if @task.origin.present? %>
+            <%= render "tasks/field", label: t(".fields.origin") do %><%= @task.origin %><% end %>
+          <% end %>
+          <% if @task.link.present? %>
+            <%= render "tasks/field", label: t(".fields.link") do %><span class="break-all"><%= @task.link %></span><% end %>
+          <% end %>
+        </dl>
+
+        <% if @page.blocked_by.any? %>
+          <section class="<%= class_names("flex flex-col gap-2 rounded-box border p-3", @page.blocked? ? "border-warning bg-base-200" : "border-base-300") %>"
+            aria-labelledby="blocked-by-title" data-blocked-by>
+            <h2 id="blocked-by-title" class="text-xs uppercase tracking-wider text-muted"><%= t(".blocked_by_title") %></h2>
+            <%= render partial: "tasks/link", collection: @page.blocked_by %>
+          </section>
+        <% end %>
+
+        <section aria-labelledby="notes-title" data-notes>
+          <h2 id="notes-title" class="mb-1 text-xs uppercase tracking-wider text-muted"><%= t(".notes.title") %></h2>
+          <% if @page.notes.any? %>
+            <ul class="flex flex-col gap-1 text-sm">
+              <% @page.notes.each do |note| %>
+                <li><%= note.body %></li>
+              <% end %>
+            </ul>
+          <% else %>
+            <p class="text-sm text-muted"><%= t(".notes.none") %></p>
+          <% end %>
+        </section>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100" aria-labelledby="history-title" data-history>
+      <div class="card-body gap-2">
+        <h2 id="history-title" class="text-xs uppercase tracking-wider text-muted"><%= t(".history.title") %></h2>
+        <ul class="timeline timeline-vertical timeline-compact">
+          <li data-history-source>
+            <div class="timeline-middle"><span class="block size-2 rounded-full bg-base-content" aria-hidden="true"></span></div>
+            <div class="timeline-end timeline-box text-sm"><%= render "tasks/source", task: @task, held: @page.held_sources %></div>
+            <hr>
+          </li>
+          <% if @page.history.any? %>
+            <% @page.history.each_with_index do |event, index| %>
+              <li data-history-entry="<%= event.action %>">
+                <hr>
+                <div class="timeline-middle"><span class="block size-2 rounded-full bg-base-content" aria-hidden="true"></span></div>
+                <div class="timeline-end py-2 text-sm">
+                  <span class="block text-xs text-muted"><%= tasks_history_time(event) %></span>
+                  <span class="font-semibold"><%= activity_line(event) %></span>
+                  <% if (detail = tasks_history_detail(event)) %><span>· <%= detail %></span><% end %>
+                  <%= provenance_chip(event.prov) %>
+                </div>
+                <% unless index == @page.history.size - 1 %><hr><% end %>
+              </li>
+            <% end %>
+          <% else %>
+            <li data-history-entry="opened">
+              <hr>
+              <div class="timeline-middle"><span class="block size-2 rounded-full bg-base-content" aria-hidden="true"></span></div>
+              <div class="timeline-end py-2 text-sm">
+                <span class="block text-xs text-muted"><%= day_label(@task.opened_on) %></span>
+                <span class="font-semibold"><%= t(".history.opened") %></span>
+                <span class="text-muted">· <%= t(".history.no_events") %></span>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <div class="flex min-w-0 flex-col gap-4">
+    <section class="card card-border bg-base-100" aria-labelledby="origin-title" data-origin>
+      <div class="card-body gap-2">
+        <h2 id="origin-title" class="text-xs uppercase tracking-wider text-muted"><%= t(".provenance") %></h2>
+        <%= render "tasks/source", task: @task, held: @page.held_sources %>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100" aria-labelledby="unblocks-title" data-unblocks>
+      <div class="card-body gap-2">
+        <h2 id="unblocks-title" class="text-xs uppercase tracking-wider text-muted"><%= t(".unblocks.title") %></h2>
+        <% if @page.unblocks.any? %>
+          <%= render partial: "tasks/link", collection: @page.unblocks %>
+        <% else %>
+          <p class="text-sm text-muted"><%= t(".unblocks.none") %></p>
+        <% end %>
+      </div>
+    </section>
+  </div>
+</div>

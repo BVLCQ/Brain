@@ -1,7 +1,7 @@
 # Tarefas (E-20; Brain 2's core.js V.todo, todoKpiHit and todoOverview): the owner's list as five columns, the strip
 # of eight KPIs that also filter it, what others owe him with its age, and what he only watches. A KPI counts with the
 # same predicate its filter shows cards by (`hit?`), so a number never disagrees with the cards under it. It reads one
-# project, or all of them, and materialises everything it returns: the view never queries.
+# project, or all of them, filtered by one KPI or not, and materialises everything it returns: the view never queries.
 class Task::Board
   KPIS = %w[ abertas atrasadas vencem fazendo bloqueadas depois outros feitas ].freeze
   # The columns by Brain 2's `data-col` keys, left to right.
@@ -12,26 +12,42 @@ class Task::Board
   # Brain 2's sortA: by due date, the undated last.
   UNDATED = "9999"
 
-  # A card, keyed by Brain 2's action names. `status` is the effective one: `bloqueada` while a blocker is open.
-  Card = Data.define(:id, :title, :owner, :list, :status, :open, :parked, :blocked, :due, :due_in, :overdue_days, :aging_days,
-    :priority, :project, :closed)
+  # A card, keyed by Brain 2's action names. `status` is the effective one: `bloqueada` while a blocker is open, and
+  # `blocked_by` names those open blockers. A suggested due (`due_suggested`) shows in its own colour until the owner
+  # confirms it (U15); `effort` is in minutes.
+  Card = Data.define(:id, :title, :owner, :owner_name, :list, :status, :open, :parked, :blocked, :blocked_by, :due, :due_suggested,
+    :due_in, :overdue_days, :aging_days, :priority, :effort, :project, :closed)
   Column = Data.define(:key, :label, :cards)
 
-  attr_reader :project
+  attr_reader :project, :filter
 
-  def initialize(project: nil)
+  # `filter` is one of the KPIS, the strip's card the owner picked; any other value shows everything.
+  def initialize(project: nil, filter: nil)
     @project = project && Project.find_node(project)
+    @filter = filter.to_s.presence_in(KPIS)
   end
 
+  # The owner's cards by column, only those the filter's KPI counts when there is one.
   def columns
     COLUMNS.map do |key|
-      Column.new(key:, label: I18n.t(key, scope: "tasks.board.columns"), cards: sorted(mine.select { column_of(it) == key }))
+      Column.new(key:, label: I18n.t(key, scope: "tasks.board.columns"), cards: sorted(mine.select { column_of(it) == key && shown?(it) }))
     end
   end
 
-  # Each KPI's count: `outros` counts what others owe, the rest the owner's own list.
+  # Each KPI's count, over everything whatever the filter: `outros` counts what others owe, the rest the owner's own list.
   def kpis
     KPIS.index_with { |key| key == "outros" ? waiting.size : mine.count { hit?(it, key) } }
+  end
+
+  # Which parts of the page the filter keeps: the board (`columns`), what others owe (`waiting`) and what the owner
+  # watches (`watching`). `outros` keeps only what others owe, the other KPIs only the board, and no filter keeps all.
+  def shows?(part)
+    case part
+    when :columns then filter != "outros"
+    when :waiting then filter.nil? || filter == "outros"
+    when :watching then filter.nil?
+    else false
+    end
   end
 
   def kpi_label(key)
@@ -65,12 +81,16 @@ class Task::Board
   end
 
   def to_h
-    { project: project&.code, columns: columns.map(&:to_h), kpis:, waiting: waiting.map(&:to_h), watching: watching.map(&:to_h) }
+    { project: project&.code, filter:, columns: columns.map(&:to_h), kpis:, waiting: waiting.map(&:to_h), watching: watching.map(&:to_h) }
   end
 
   private
     def mine
       @mine ||= cards.select { it.list == "mine" }
+    end
+
+    def shown?(card)
+      filter.nil? || hit?(card, filter)
     end
 
     # Brain 2's column predicates, in its order: put off, held, to do or doing, and done these 14 days.
@@ -104,10 +124,11 @@ class Task::Board
       @cards ||= begin
         done = Task.where(status: "fechada").closed_since(Current.today - RECENT_DAYS)
         tasks = scoped(Task.active).includes(:owner, :project).to_a + scoped(done).includes(:owner, :project, :closure).to_a
-        blocked = TaskBlock.where(blocked_id: tasks.map(&:id), blocker_id: Task.active.select(:id)).distinct.pluck(:blocked_id).to_set
+        blockers = TaskBlock.joins(:blocker).merge(Task.active).where(blocked_id: tasks.map(&:id)).order("tasks.code")
+          .pluck(:blocked_id, "tasks.code").group_by(&:first).transform_values { it.map(&:last) }
         moved = Event.where(eventable_type: "Task", eventable_id: tasks.map(&:id)).group(:eventable_id).maximum(:occurred_on)
 
-        tasks.map { card_of(it, blocked: it.open? && blocked.include?(it.id), last: moved[it.id] || it.opened_on) }
+        tasks.map { card_of(it, blocked_by: it.open? ? blockers.fetch(it.id, []) : [], last: moved[it.id] || it.opened_on) }
       end
     end
 
@@ -115,12 +136,13 @@ class Task::Board
       project ? tasks.where(project:) : tasks
     end
 
-    def card_of(task, blocked:, last:)
-      open, today = task.open?, Current.today
+    def card_of(task, blocked_by:, last:)
+      open, today, blocked = task.open?, Current.today, blocked_by.any?
 
-      Card.new(id: task.code, title: task.title, owner: task.owner.slug, list: task.list, status: blocked ? "bloqueada" : task.status,
-        open:, parked: task.parked?, blocked:, due: task.due_on, due_in: (open && task.due_on) ? (task.due_on - today).to_i : nil,
-        overdue_days: task.days_late, aging_days: open ? (today - last).to_i : nil, priority: task.priority, project: task.project&.code,
-        closed: task.closed? ? task.closure&.closed_on : nil)
+      Card.new(id: task.code, title: task.title, owner: task.owner.slug, owner_name: task.owner.name, list: task.list,
+        status: blocked ? "bloqueada" : task.status, open:, parked: task.parked?, blocked:, blocked_by:, due: task.due_on,
+        due_suggested: open && task.due_on.present? && task.due_suggested?, due_in: (open && task.due_on) ? (task.due_on - today).to_i : nil,
+        overdue_days: task.days_late, aging_days: open ? (today - last).to_i : nil, priority: task.priority, effort: task.effort_minutes,
+        project: task.project&.code, closed: task.closed? ? task.closure&.closed_on : nil)
     end
 end

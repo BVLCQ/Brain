@@ -1,0 +1,61 @@
+<%# Tarefas, the owner's pick A of `tarefas` ("Quadro com a faixa de filtros", E-20): Brain 2's eight KPI cards on top,
+    each a filter of what is under it; the board's five columns (or the list, which the Do of P2-06 adds as a view of
+    the same cards); below them, what others owe the owner with how long each has waited, and what he only watches. On
+    the board ←/→ walk the columns, j/k the cards and ↵ opens one. Nova tarefa (n), moving cards and the actions on a
+    card arrive with P3-03 and P3-07. %>
+<% content_for :title, t("tasks.board.title") %>
+<% content_for :page_actions do %>
+  <nav class="join" aria-label="<%= t(".views.label") %>" data-views>
+    <% TasksController::VIEWS.each do |view| %>
+      <%= link_to t(".views.#{view}"), tasks_page_path(view:), class: class_names("join-item btn btn-sm text-sm", "btn-active": @view == view),
+        aria: { current: ("page" if @view == view) }, data: { view: } %>
+    <% end %>
+  </nav>
+<% end %>
+<%= render "layouts/shell/page_header", title: t("tasks.board.title"), purpose: t(".purpose") %>
+
+<% if @any %>
+  <%= render "tasks/kpis", board: @board, kpis: @kpis %>
+
+  <% if @board.filter %>
+    <div class="alert alert-soft alert-info mb-4 py-2" data-filtered="<%= @board.filter %>">
+      <span class="flex-1"><%= t(".filtered") %> <b class="font-semibold"><%= @board.kpi_label(@board.filter) %></b></span>
+      <%= link_to t(".clear"), tasks_page_path(filter: nil), class: "btn btn-ghost btn-sm text-sm" %>
+    </div>
+  <% end %>
+
+  <% shown = [ (@columns.sum { it.cards.size } if @board.shows?(:columns)), (@waiting.size if @board.shows?(:waiting)),
+    (@watching.size if @board.shows?(:watching)) ].compact.sum %>
+  <% if shown.zero? %>
+    <section class="card card-border mb-4 bg-base-100" data-filter-empty>
+      <div class="card-body gap-1">
+        <p><%= t(".nothing") %></p>
+        <%= link_to t(".see_all"), tasks_page_path(filter: nil), class: "link text-sm" %>
+      </div>
+    </section>
+  <% else %>
+    <% if @board.shows?(:columns) && @columns.any? { it.cards.any? } || @board.filter.nil? %>
+      <%= render (@view == "lista" ? "tasks/list" : "tasks/board"), columns: @columns %>
+    <% end %>
+
+    <% if @board.shows?(:waiting) || @board.shows?(:watching) %>
+      <div class="grid items-start gap-4 md:grid-cols-2">
+        <% if @board.shows?(:waiting) %>
+          <%= render "tasks/others", id: "waiting", title: t("tasks.board.waiting"), purpose: t(".waiting.purpose"), cards: @waiting,
+            empty: t(".waiting.empty") %>
+        <% end %>
+        <% if @board.shows?(:watching) %>
+          <%= render "tasks/others", id: "watching", title: t("tasks.board.watching"), purpose: nil, cards: @watching,
+            empty: t(".watching.empty") %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+<% else %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="tasks-empty-title" data-tasks-empty>
+    <div class="card-body gap-2">
+      <h2 id="tasks-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
+      <p><%= t(".empty.text") %></p>
+    </div>
+  </section>
+<% end %>

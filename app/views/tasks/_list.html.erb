@@ -1,0 +1,48 @@
+<%# The list view (P2-06's Do; pick A has no list, so it takes the rows of pick B of `tarefas`, "Lista em tabela"): the
+    same cards as the board, one row each, grouped under their column's label. j/k walk the rows and ↵ opens one. %>
+<% if columns.any? { it.cards.any? } %>
+  <div class="mb-4 overflow-x-auto rounded-box border border-base-300 bg-base-100" data-list>
+    <table class="table table-sm" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+      data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+      <thead>
+        <tr>
+          <th scope="col"><%= t("tasks.index.list.code") %></th>
+          <th scope="col"><%= t("tasks.index.list.title") %></th>
+          <th scope="col"><%= t("tasks.index.list.due") %></th>
+          <th scope="col"><%= t("tasks.index.list.project") %></th>
+          <th scope="col"><%= t("tasks.index.list.effort") %></th>
+        </tr>
+      </thead>
+      <% columns.select { it.cards.any? }.each do |column| %>
+        <tbody data-column="<%= column.key %>">
+          <tr>
+            <th colspan="5" scope="colgroup" class="bg-base-200 text-xs uppercase tracking-wider text-muted" data-column-label>
+              <%= column.label %> · <%= column.cards.size %>
+            </th>
+          </tr>
+          <% column.cards.each do |card| %>
+            <tr class="data-selected:bg-base-200" data-card="<%= card.id %>" data-navigable-list-target="item" tabindex="-1">
+              <td><%= record_code(card.id, card.title) %></td>
+              <td class="min-w-48">
+                <%= link_to card.title, task_path(card.id), class: "link link-hover font-semibold", data: { card_title: true } %>
+                <% if card.priority == "alta" %>
+                  <span class="badge badge-soft badge-error badge-sm text-xs"><%= t("tasks.priorities.alta") %></span>
+                <% end %>
+                <% if card.blocked %>
+                  <span class="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted" data-blocked-by><%= t("tasks.card.blocked_by") %> <%= safe_join(card.blocked_by.map { record_code(it) }, ", ") %></span>
+                <% end %>
+              </td>
+              <td class="whitespace-nowrap text-sm"><%= tasks_card_due(card) %></td>
+              <td><%= card.project ? record_code(card.project) : tag.span(t("tasks.index.list.no_project"), class: "text-xs text-muted") %></td>
+              <td class="whitespace-nowrap text-sm text-muted"><%= tasks_effort(card.effort) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      <% end %>
+    </table>
+  </div>
+<% else %>
+  <section class="card card-border mb-4 bg-base-100" data-list-empty>
+    <div class="card-body"><p><%= t("tasks.index.list.empty") %></p></div>
+  </section>
+<% end %>

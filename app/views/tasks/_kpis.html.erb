@@ -1,0 +1,13 @@
+<%# The KPI strip (E-20), pick A of `tarefas`: Brain 2's eight cards, each counted with the predicate its filter shows
+    cards by (Task::Board#hit?), so the number never disagrees with what is under it. A card turns its filter on, or off
+    when it is the one on; Atrasadas is red while it is above zero. %>
+<nav class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8" aria-label="<%= t("tasks.index.kpis") %>" data-kpis>
+  <% Task::Board::KPIS.each do |key| %>
+    <% on = board.filter == key %>
+    <%= link_to tasks_kpi_path(key), class: class_names("card card-border flex flex-col gap-1 bg-base-100 p-3 hover:bg-base-200", "border-primary": on),
+      aria: { current: ("true" if on) }, data: { kpi: key } do %>
+      <span class="text-xs text-muted"><%= board.kpi_label(key) %></span>
+      <span class="<%= class_names("text-2xl font-bold", "text-error": key == "atrasadas" && kpis[key].positive?) %>"><%= kpis[key] %></span>
+    <% end %>
+  <% end %>
+</nav>

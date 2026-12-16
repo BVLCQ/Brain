@@ -1,0 +1,13 @@
+<%# A task on the other side of a block (Task::Page::Link): what this one waits on, or what waits on it. An open one says
+    whose it is and when it is due; a closed one, that it is done. %>
+<p class="flex flex-wrap items-center gap-2 text-sm" data-link="<%= link.id %>">
+  <%= record_code(link.id, link.title) %>
+  <%= link_to link.title, task_path(link.id), class: "link link-hover min-w-32 flex-1" %>
+  <% if link.open %>
+    <span class="text-xs text-muted">
+      <%= link.owner_name %> · <%= link.due ? day_label(link.due) : t("tasks.due.none") %>
+    </span>
+  <% else %>
+    <span class="text-xs text-muted"><%= t("tasks.show.link_closed") %></span>
+  <% end %>
+</p>

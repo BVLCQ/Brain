@@ -1,0 +1,11 @@
+<%# Where a task came from (C-05): its provenance chip and its source, an original Brain holds opening in the reader; a
+    task with no source says so ("Não consta" is a valid answer). %>
+<p class="flex flex-wrap items-center gap-1 text-sm" data-source>
+  <%= provenance_chip(task.prov.presence || "sem-fonte") %>
+  <% if task.source.present? %>
+    <span><%= t("tasks.show.source.from") %></span> <%= record_source(task.source, held:) %>
+    <span class="text-muted">· <%= t("tasks.show.source.opened", day: day_label(task.opened_on)) %></span>
+  <% else %>
+    <span><%= t("tasks.show.source.none") %></span>
+  <% end %>
+</p>

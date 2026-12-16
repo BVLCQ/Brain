@@ -1,0 +1,30 @@
+<%# What others owe the owner, with how long each has gone with nothing happening (`waiting`), or what he only watches
+    (`watching`): one row per task with its code, its title, whose it is and when it is due. Chegou, Para mim and Parar
+    de observar arrive with P3-03. %>
+<section class="card card-border bg-base-100" aria-labelledby="<%= id %>-title" data-<%= id %>>
+  <div class="card-body gap-1">
+    <div class="flex flex-wrap items-baseline gap-2">
+      <h2 id="<%= id %>-title" class="flex flex-1 items-center gap-2 text-lg font-semibold">
+        <%= title %> <span class="badge badge-ghost badge-sm text-xs"><%= cards.size %></span>
+      </h2>
+      <% if purpose %><span class="text-xs text-muted"><%= purpose %></span><% end %>
+    </div>
+    <% if cards.empty? %>
+      <p class="text-sm text-muted"><%= empty %></p>
+    <% else %>
+      <ul class="flex flex-col">
+        <% cards.each do |card| %>
+          <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2" data-card="<%= card.id %>">
+            <%= record_code(card.id, card.title) %>
+            <%= link_to card.title, task_path(card.id), class: "link link-hover min-w-40 flex-1", data: { card_title: true } %>
+            <%= link_to card.owner_name, person_path(card.owner), class: "link link-hover text-sm" %>
+            <span class="text-xs"><%= tasks_card_due(card) %></span>
+            <% if id == "waiting" %>
+              <span class="text-xs text-muted" data-age><%= tasks_age(card.aging_days) %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

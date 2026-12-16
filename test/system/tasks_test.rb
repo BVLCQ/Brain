@@ -1,0 +1,163 @@
+require "application_system_test_case"
+
+# Tarefas and a task's page in a real browser on the bakery (spec/04 §4, E-20, G-10; the owner's picks A of `tarefas`
+# and A of `tarefa`, with the timeline of D): the KPI strip as filters, the five columns side by side, the list view,
+# the keys that walk the board, a task's fields beside its provenance, sentence-case card titles (L-09) and axe in both
+# themes.
+class TasksTest < ApplicationSystemTestCase
+  setup do
+    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
+    travel_to Time.utc(2026, 12, 14, 15)
+    reduce_motion
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "opens from the sidebar with the five columns side by side, under the KPI strip" do
+    within("aside") { click_link "Tarefas" }
+
+    assert_selector "h1", text: "Tarefas"
+    kpis, *columns = [ "[data-kpis]", *%w[ depois aberta fazendo aguardando fechada ].map { "[data-column=#{it}]" } ].map { find(it).rect }
+    columns.each_cons(2) { |left, right| assert_operator left.x + left.width, :<=, right.x, "the columns sit side by side" }
+    assert_operator kpis.y + kpis.height, :<=, columns.first.y
+    assert_equal 1, columns.map(&:y).uniq.size
+    within("[data-waiting]") { assert_text "Receber o orçamento do forno novo" }
+  end
+
+  # L-09: a card's title reads as written, in sentence case; uppercase is only for section labels (the column headers).
+  test "writes card titles in sentence case and only the column labels in uppercase" do
+    visit tasks_path
+
+    titles = page.evaluate_script(<<~JS)
+      [...document.querySelectorAll("[data-board] [data-card-title]")].map((title) => {
+        const style = getComputedStyle(title)
+        return { text: title.innerText, transform: style.textTransform, weight: style.fontWeight, size: style.fontSize }
+      })
+    JS
+    assert_equal 5, titles.size
+    titles.each do |title|
+      assert_equal "none", title["transform"], "#{title["text"]} keeps its case"
+      assert_equal [ "600", "14px" ], title.values_at("weight", "size"), "#{title["text"]} is a card title (ui-style.md §4)"
+      assert_equal title["text"].upcase_first, title["text"]
+      assert_not_equal title["text"].upcase, title["text"]
+    end
+    assert_includes titles.pluck("text"), "Conferir o forno a lenha"
+
+    labels = page.evaluate_script(%([...document.querySelectorAll("[data-column-label]")].map((label) => getComputedStyle(label).textTransform)))
+    assert_equal [ "uppercase" ] * 5, labels
+    assert_equal "DEPOIS", find("[data-column=depois] [data-column-label] span", match: :first).text
+  end
+
+  test "filters by a KPI card and turns the filter off from the same card" do
+    visit tasks_path
+
+    find("[data-kpi=atrasadas]").click
+    assert_selector "[data-filtered=atrasadas]", text: "Mostrando só: Atrasadas"
+    assert_selector "[data-board] [data-card]", count: 1
+    assert_selector "[data-card=TASK-0908]"
+    assert_current_path "/tarefas?filtro=atrasadas"
+
+    find("[data-kpi=atrasadas]").click
+    assert_no_selector "[data-filtered]"
+    assert_selector "[data-board] [data-card]", count: 5
+  end
+
+  test "walks the columns with the arrows and the cards with j and k, and opens one with Enter" do
+    acting_as_owner { Task.open(title: "Untar as assadeiras", due_on: "2026-12-20") }
+    visit tasks_path
+
+    assert_selector "[data-card=TASK-0905][data-selected]"
+    send_keys :arrow_right
+    assert_selector "[data-card=TASK-0901][data-selected]"
+    assert_no_selector "[data-card=TASK-0905][data-selected]"
+    send_keys "j"
+    assert_selector "[data-card=TASK-0001][data-selected]"
+    send_keys "k"
+    assert_selector "[data-card=TASK-0901][data-selected]"
+    send_keys :arrow_right, :arrow_right
+    assert_selector "[data-card=TASK-0902][data-selected]"
+    send_keys :enter
+
+    assert_selector "h1", text: "TASK-0902 · Encomendar o forno novo"
+  end
+
+  test "shows the same cards as a list, and the board again" do
+    visit tasks_path
+
+    within("[data-views]") { click_link "Lista" }
+    assert_selector "[data-list] tr[data-card]", count: 5
+    assert_no_selector "[data-board]"
+    assert_current_path "/tarefas?vista=lista"
+    send_keys "j"
+    assert_selector "tr[data-card=TASK-0901][data-selected]"
+
+    within("[data-views]") { click_link "Quadro" }
+    assert_selector "[data-board] [data-card]", count: 5
+  end
+
+  test "keeps a task's fields and timeline on the left of its provenance and what it unblocks" do
+    visit task_path("TASK-0903")
+
+    fields, history, origin, unblocks = %w[ [data-fields] [data-history] [data-origin] [data-unblocks] ].map { find(it).rect }
+    assert_operator fields.x + fields.width, :<=, origin.x, "the provenance sits right of the fields"
+    assert_operator fields.y + fields.height, :<=, history.y
+    assert_operator origin.y + origin.height, :<=, unblocks.y
+    within("[data-fields]") { assert_selector ".text-sug-date", text: "qua 16/12 · sugerido" }
+
+    find("[data-unblocks] [data-link=TASK-0902] a.link").click
+    assert_selector "h1", text: "TASK-0902 · Encomendar o forno novo"
+    click_link "← Tarefas"
+    assert_selector "h1", text: "Tarefas"
+  end
+
+  %w[light dark].each do |scheme|
+    test "passes axe-core WCAG 2.2 AA on the board, the list and a task's page in the #{scheme} theme" do
+      emulate_color_scheme(scheme)
+
+      visit tasks_path
+      assert_selector "[data-board] [data-card]", count: 5
+      assert_no_axe_violations
+
+      visit tasks_path(vista: "lista", filtro: "abertas")
+      assert_selector "[data-list] tr[data-card]", count: 3
+      assert_no_axe_violations
+
+      visit task_path("TASK-0902")
+      assert_selector "[data-blocked-by]"
+      assert_no_axe_violations
+    end
+  end
+
+  private
+    def acting_as_owner(&)
+      Current.set(presence: "owner", &)
+    end
+end
+
+# Tarefas at a phone's width (E-21): the board scrolls sideways inside itself, nothing runs off the page, no keys; a
+# task's page in one column.
+class TasksMobileTest < MobileSystemTestCase
+  setup do
+    Current.zone = ActiveSupport::TimeZone["America/Sao_Paulo"]
+    travel_to Time.utc(2026, 12, 14, 15)
+    reduce_motion
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "scrolls the board inside itself and stacks a task's page" do
+    visit tasks_path
+
+    board = find("[data-board]")
+    assert_operator board.evaluate_script("this.scrollWidth"), :>, board.evaluate_script("this.clientWidth"), "the board scrolls sideways"
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, "nothing runs off the side"
+    assert_no_selector "[data-selected]"
+    assert_no_axe_violations
+
+    visit task_path("TASK-0902")
+    fields, origin = %w[ [data-fields] [data-origin] ].map { find(it).rect }
+    assert_operator fields.y + fields.height, :<=, origin.y
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
+    assert_no_axe_violations
+  end
+end

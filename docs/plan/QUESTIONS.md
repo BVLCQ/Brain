@@ -22,7 +22,8 @@ the builder decides how. Q-27, Q-29, Q-30 and
 Q-31 are technical, so the builder closed them on the default that P5-02 already built (under "Answered"). Q-28 and
 Q-32 decide what can leave the machine, so they were put to the owner in plain words that day; the owner confirmed
 both (A) on 2026-12-15, in the prototype's "Minhas escolhas" (P-03). Q-33 came up building its banks and sync (P5-03)
-and is technical; work continues on its default. Q-34 (the clickable prototype) was answered the same day. Nothing else
+and is technical; work continues on its default. Q-34 (the clickable prototype) was answered the same day. Q-35 came
+up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what a number on Início means. Nothing else
 is open here now.
 
 ### Q-33 Where does memory sync live? (2026-12-15)
@@ -38,6 +39,22 @@ may not name a Core model ([spec/11](../spec/11-extensions.md) §4), and sync mu
 | **D** The Core calls `Hindsight::Client` directly | the smallest change; the Core names a vendor, against N-02 |
 
 **Default until the owner answers:** A. Work continues on the default.
+
+### Q-35 Does Início's "Minhas abertas" count parked tasks? (2026-12-16)
+
+Início's number "Minhas abertas" counts the owner's open tasks with the parked ones (Depois) included, as Brain 2's
+Início does (`Cockpit#numbers`). It links to Tarefas filtered by Abertas (`?filtro=abertas`), whose KPI card counts and
+shows them without the parked ones, as Brain 2's Tarefas strip does (`Task::Board#hit?`). With a task in Depois, the
+number on Início is higher than the cards it opens. The other two numbers (Atrasadas, Me devem) match their filters.
+
+| Option | Trade-off |
+|---|---|
+| **A** Keep both counts as Brain 2 has them | nothing changes; the number and the page it opens can disagree by the tasks in Depois |
+| **B** Início's number leaves parked tasks out, like the Abertas card | the number always equals what it opens; Início no longer counts what Brain 2's Início counts ← **recommended** |
+| **C** The Abertas filter keeps parked tasks, and its card counts them | they agree; the Abertas card counts what Brain 2's strip does not, and the filter shows the Depois column |
+| **D** Início's number opens Tarefas with no filter | no count changes; the number lands on everything, not on what it counts |
+
+**Default until the owner answers:** A, as built (P2-05 and P2-06): neither count changes.
 
 ## Interpretations waiting for the owner's nod
 

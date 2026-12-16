@@ -120,6 +120,42 @@ class Task::BoardTest < ActiveSupport::TestCase
     assert_equal Task::Board::KPIS.index_with(0), board.kpis
   end
 
+  test "keeps to the cards one KPI counts when filtered by it, and counts every KPI over everything" do
+    board = Task::Board.new(filter: "atrasadas")
+
+    assert_equal "atrasadas", board.filter
+    assert_equal [ [], [], %w[ TASK-0908 ], [], [] ], board.columns.map { it.cards.map(&:id) }
+    assert_equal Task::Board.new.kpis, board.kpis
+  end
+
+  test "ignores a filter that is not one of the KPIs" do
+    [ nil, "", "todas", "<script>" ].each do |filter|
+      board = Task::Board.new(filter:)
+
+      assert_nil board.filter
+      assert_equal 5, board.columns.sum { it.cards.size }
+    end
+  end
+
+  test "keeps the board, what others owe and what the owner watches by the filter" do
+    parts = %i[ columns waiting watching ]
+
+    assert_equal [ true, true, true ], parts.map { Task::Board.new.shows?(it) }
+    assert_equal [ false, true, false ], parts.map { Task::Board.new(filter: "outros").shows?(it) }
+    assert_equal [ true, false, false ], parts.map { Task::Board.new(filter: "fazendo").shows?(it) }
+    assert_not Task::Board.new.shows?(:anything)
+  end
+
+  test "names a held card's open blockers, its owner and its suggested due" do
+    cards = Task::Board.new.columns.flat_map(&:cards).index_by(&:id)
+    waiting = Task::Board.new.waiting.first
+
+    assert_equal %w[ TASK-0903 ], cards["TASK-0902"].blocked_by
+    assert_empty cards["TASK-0901"].blocked_by
+    assert_equal [ "caio-demo", "Caio-demo", true ], [ waiting.owner, waiting.owner_name, waiting.due_suggested ]
+    assert_equal 90, cards["TASK-0901"].effort
+  end
+
   test "reads the same board for every presence" do
     boards = PRESENCE_CASES.keys.map { |who| acting_as(who) { Task::Board.new.to_h } }
 
@@ -139,8 +175,9 @@ class Task::BoardTest < ActiveSupport::TestCase
 
   private
     def card(**attributes)
-      Task::Board::Card.new(id: "TASK-0001", title: "Cartão", owner: "voce", list: "mine", status: "aberta", open: true, parked: false,
-        blocked: false, due: nil, due_in: nil, overdue_days: 0, aging_days: 0, priority: "normal", project: nil, closed: nil, **attributes)
+      Task::Board::Card.new(id: "TASK-0001", title: "Cartão", owner: "voce", owner_name: "Você (demo)", list: "mine", status: "aberta",
+        open: true, parked: false, blocked: false, blocked_by: [], due: nil, due_suggested: false, due_in: nil, overdue_days: 0, aging_days: 0,
+        priority: "normal", effort: nil, project: nil, closed: nil, **attributes)
     end
 
     def hits(cards, key)
