@@ -50,6 +50,17 @@ class Brain::Extensions::RegistryTest < ActiveSupport::TestCase
     assert_equal({ "BATCH" => 4 }, @registry.code_widths)
   end
 
+  test "keeps the table a record type declares, and refuses one that is not a table name" do
+    points = points_for("batches", records: %w[ batch ])
+
+    [ "", "Batches", "batches batches", "batches;drop", "batches_\u2028", 7, "tasks", "batchesx", "loaves_rows" ].each do |table|
+      assert_refused(:point_invalid) { points.record_type :batch, model: "Batches::Batch", prefix: "BATCH", table: }
+    end
+
+    points.record_type :batch, model: "Batches::Batch", prefix: "BATCH", table: "batches_loaf_rows"
+    assert_equal [ [ "batches", "batch", { model: "Batches::Batch", prefix: "BATCH", table: "batches_loaf_rows" } ] ], listed(:record_type)
+  end
+
   test "refuses a malformed code prefix" do
     points = points_for("batches", records: %w[ batch ])
 

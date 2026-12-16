@@ -98,12 +98,29 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
 
   test "lets only the door a ruling names keep a standing approval, as J-05 does for the Drive folders' sync" do
     doors = { "opportunity_drive" => { "via" => "agent", "approval" => { "sync" => "on_enable", "close" => "per_item_exact_payload" } } }
-    assert_equal doors, parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => doors)).doors
+    assert_equal doors, parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => doors), true).doors
 
-    assert_refused("doors") { parse(MINIMAL.merge("doors" => doors)) }
+    assert_refused("doors") { parse(MINIMAL.merge("doors" => doors), true) }
     assert_refused("doors") do
-      parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => { "opportunity_drive" => { "approval" => { "close" => "on_enable" } } }))
+      parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => { "opportunity_drive" => { "approval" => { "close" => "on_enable" } } }), true)
     end
+  end
+
+  test "grants no standing approval to a manifest that is not an official extension's, whatever its name (R7)" do
+    doors = { "opportunity_drive" => { "via" => "agent", "approval" => { "sync" => "on_enable" } } }
+
+    assert_refused("doors") { parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => doors)) }
+    assert_refused("doors") { parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => doors), false) }
+  end
+
+  test "fails closed on anything that is not true, even a keyword the positional argument swallows" do
+    doors = { "opportunity_drive" => { "via" => "agent", "approval" => { "sync" => "on_enable" } } }
+    document = MINIMAL.merge("name" => "opportunity_drive", "doors" => doors)
+
+    assert_refused("doors") { Brain::Extensions::Manifest.parse(document, official: false) }
+    assert_refused("doors") { Brain::Extensions::Manifest.parse(document, {}) }
+    assert_refused("doors") { Brain::Extensions::Manifest.parse(document, "yes") }
+    assert_equal doors, Brain::Extensions::Manifest.parse(document, true).doors
   end
 
   test "files the extension in one of the closed categories" do
@@ -125,8 +142,8 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
   end
 
   private
-    def parse(hash)
-      Brain::Extensions::Manifest.parse(hash)
+    def parse(hash, official = false)
+      Brain::Extensions::Manifest.parse(hash, official)
     end
 
     def assert_refused(field, &)

@@ -94,6 +94,19 @@ class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
     FileUtils.rm_rf root
   end
 
+  test "reads a standing approval only from an official extension: a folder elsewhere named opportunity_drive is refused" do
+    root = Pathname(Dir.mktmpdir)
+    root.join("opportunity_drive").mkpath
+    root.join("opportunity_drive/extension.yml").write({ "name" => "opportunity_drive", "version" => "1.0.0", "requires_brain" => ">=3.0 <4",
+      "doors" => { "opportunity_drive" => { "approval" => { "sync" => "on_enable" } } } }.to_yaml)
+
+    error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Loader.new(@registry).load(root) }
+    assert_equal :manifest_invalid, error.reason
+    assert_equal "doors", error.details[:field]
+  ensure
+    FileUtils.rm_rf root
+  end
+
   test "refuses an extension without its engine" do
     root = Pathname(Dir.mktmpdir)
     root.join("rolls").mkpath

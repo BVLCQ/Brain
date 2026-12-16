@@ -4,6 +4,7 @@ module Brain
     # points the engine registers. An official extension that breaks a rule stops the boot, so CI catches it.
     class Loader
       MANIFEST = "extension.yml"
+      OFFICIAL_ROOT = Brain::Extensions::OFFICIAL
 
       def initialize(registry)
         @registry = registry
@@ -12,13 +13,20 @@ module Brain
       # Once every extension is in, their dependencies must resolve (spec/11 §5.2): a cycle, a missing requirement or a
       # range that cannot be met stops the boot too.
       def load(root)
-        Pathname(root).glob("*/#{MANIFEST}").sort.each { load_extension(it.dirname) }
+        official = official?(root)
+        Pathname(root).glob("*/#{MANIFEST}").sort.each { load_extension(it.dirname, official:) }
         Resolver.new(@registry.manifests).check
       end
 
       private
-        def load_extension(dir)
-          manifest = Manifest.load(dir.join(MANIFEST))
+        # Only the folder `extensions/` of this repository holds official extensions (R7): what a manifest may claim only
+        # an official one is granted, so a root anywhere else (an installed or a test one) never is.
+        def official?(root)
+          Pathname(root).exist? && Pathname(root).realpath == Rails.root.join(OFFICIAL_ROOT).realpath
+        end
+
+        def load_extension(dir, official:)
+          manifest = Manifest.load(dir.join(MANIFEST), official)
           refuse :folder_mismatch, manifest unless manifest.name == dir.basename.to_s
 
           engine = engine_of(manifest, dir)

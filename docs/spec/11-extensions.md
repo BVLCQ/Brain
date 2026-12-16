@@ -99,10 +99,13 @@ complete it: `capabilities` (what this extension provides, such as `memory.recal
 there, one of `memory`, `sources`, `portfolio`, `calendar`, `reports`, `operations`, `install` and `other` (the
 default). The permissions the turn-on dialog sums (R3) are generated from `reads`, `records`, `doors`, `routines`,
 `egress` and `outbound`, never written by hand.
-Each door in `doors` is a mapping whose `approval` names every action the door runs, each `per_item_exact_payload`
-(O-07, R7): any other mode, a door without one, or an empty one refuses the manifest. The one standing approval a
-ruling names is `opportunity_drive`'s `sync: on_enable` (J-05, [`06`](06-doors.md) door 6), allowed on that
-extension's door alone.
+Each door in `doors` is a mapping whose `approval` lists the actions that need one, each `per_item_exact_payload`
+(O-07, R7): any other mode, a door without one, or an empty one refuses the manifest. An action the door runs that is
+not listed has no gate of its own and follows its ruling: an interactive-only one (the §4 example's `rename`, J-08) or
+one declared under `unattended:` ([`ADR-0003`](../adr/0003-autonomy-approvals-and-undo.md) Amendment, Foco's
+`remove_closed`, P-11). The one standing approval a ruling names is `opportunity_drive`'s `sync: on_enable` (J-05,
+[`06`](06-doors.md) door 6), allowed on that extension's door alone and only when the extension is official, loaded
+from `extensions/`: a manifest of that name from anywhere else is refused.
 `outbound` lists the `Outbound` purposes the extension calls ([`01`](01-architecture.md) §7); each must be on
 `Outbound`'s closed list, with no repeats, or the manifest is refused.
 Version ranges are checked for their syntax at load; the resolver judges whether they can be met (P1-06).
@@ -137,7 +140,12 @@ extension's own locale scope (`opportunities.refusals`). Each registration keeps
 rules of its point:
 
 - a record type is declared in `records`, and its code prefix (2 to 10 capital letters) is refused when the Core or
-  another extension holds it (R13);
+  another extension holds it (R13). Its table is the one Active Record builds for an isolated engine's model (the
+  engine's prefix, then the class name demodulized and pluralized: `Batches::Equipment` is `batches_equipment`),
+  found without loading the model, which matches Active Record for `Ext::Model` only: a model nested in another model, or
+  under a module with its own `table_name_prefix`, declares `table:`, as does one that keeps another table (an explicit
+  `self.table_name`, an STI subclass). A declared table starts with the extension's name and `_`, so it is the
+  extension's own;
 - a command has a `<area>.<verb>` name, a locale key for its summary, a kind (`read`, or one of ADR-0003's classes)
   and a gate kind; a command that writes declares its `inverse`, or why it is `irreversible` (R11);
 - a nav item has a locale key for its label, a path inside the app that the Core does not hold, and its section: Mais

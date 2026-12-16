@@ -28,10 +28,17 @@ export function openModal() {
   return document.querySelector("dialog:modal")
 }
 
+// Whether the sidebar is open as a drawer over the page: its checkbox is checked and the window is below the shell's
+// own breakpoint. Past 900 px the sidebar sits beside the page and a checkbox left checked (the window grew after the
+// menu was opened) overlays nothing, so it must not take an Esc.
+export function shellMenuOverlays(checkbox) {
+  return checkbox.checked && window.matchMedia("(width < 56.25rem)").matches
+}
+
 // Whether a drawer is open (the activity drawer, or the sidebar below 900 px): Esc closes it, and only that
 // (keyboard.md §1: "close the dialog, menu or drawer; otherwise go back").
 export function openDrawer() {
-  return !!document.querySelector(".drawer-toggle:checked")
+  return [ ...document.querySelectorAll(".drawer-toggle:checked") ].some((checkbox) => checkbox.id !== "shell-menu" || shellMenuOverlays(checkbox))
 }
 
 // Whether a key goes to a field the owner is typing in. A field of a closed dialog is not one: closing a dialog the

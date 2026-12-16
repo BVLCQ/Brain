@@ -10,6 +10,7 @@ module Brain
     # block's card and title, a tab's link) from its own components, so an extension adds only what goes inside (R10).
     class Points
       PREFIX = /\A[A-Z]{2,10}\z/
+      TABLE = /\A[a-z][a-z0-9_]{0,62}\z/
       COMMAND = /\A[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+\z/
       # A key ending in `html` would print its value unescaped, so none is taken (R10).
       LOCALE_KEY = /\A[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+(?<![._]html)\z/
@@ -42,8 +43,12 @@ module Brain
         @manifest = manifest
       end
 
-      # A model and its code prefix (R13): declared in the manifest's records, and never a prefix already taken.
-      def record_type(name, model:, prefix:)
+      # A model and its code prefix (R13): declared in the manifest's records, and never a prefix already taken. Its table
+      # is the one an isolated engine gives the model, found without loading it, which matches Active Record for
+      # `Ext::Model` only; a model nested in another model, or under a module with its own `table_name_prefix`, or one that
+      # keeps another table (an explicit `self.table_name`, or an STI subclass, whose rows live in its base class's)
+      # declares it as `table:`. A declared table belongs to the extension: it starts with `<extension>_`.
+      def record_type(name, model:, prefix:, table: nil)
         name = name.to_s
         refuse :record_undeclared, field: "records", record: name unless manifest.records.include?(name)
         refuse :prefix_invalid, field: "prefix", prefix: prefix.to_s unless prefix.is_a?(String) && PREFIX.match?(prefix)
@@ -51,7 +56,11 @@ module Brain
           refuse :prefix_taken, field: "prefix", prefix:, owner:
         end
 
-        register :record_type, name, model: model.to_s, prefix:
+        unless table.nil? || (table.is_a?(String) && TABLE.match?(table) && table.start_with?("#{manifest.name}_"))
+          refuse :point_invalid, field: "record_type", key: name, point: point_name(:record_type)
+        end
+
+        register :record_type, name, **{ model: model.to_s, prefix:, table: }.compact
       end
 
       # An action in the catalog (spec/03 §1). A command that writes declares its undo, or why it has none (R11). It is

@@ -122,6 +122,22 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_equal %w[ caderno ], Extension.on.pluck(:name) & %w[ caderno hindsight ]
   end
 
+  # Hindsight registers no Revisão kind, so the queue is told to answer for it, as a provider's own kind would.
+  test "lists, in the memory swap dialog, the Revisão items of the provider that goes off" do
+    acting_as(:owner) { Extension.turn_on("hindsight") }
+
+    with_waiting_items_of("hindsight", [ Struct.new(:code, :title).new("BATCH-0003", "Conferir a fornada de broa") ]) do
+      get new_settings_extension_activation_path("caderno")
+    end
+
+    assert_select "dialog#extension-activation" do
+      assert_select "p", text: "Ela substitui o provedor de memória ligado, que será desligado:"
+      assert_select "[data-extension-waiting='1'] p.font-medium", text: "1 item espera você"
+      assert_select "[data-extension-waiting] li", count: 1, text: /BATCH-0003\s+Conferir a fornada de broa/
+      assert_select "[data-extension-waiting] li .b-code", text: "BATCH-0003"
+    end
+  end
+
   test "says when nothing more turns on and no door is asked" do
     get new_settings_extension_activation_path("processes")
 
@@ -223,4 +239,18 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_select "turbo-cable-stream-source[signed-stream-name=?]", stream, count: 1
     assert_select "meta[name='turbo-refresh-method'][content='morph']", count: 1
   end
+
+  private
+    def with_waiting_items_of(extension, items)
+      ReviewQueue.singleton_class.alias_method :new_before_test, :new
+      ReviewQueue.define_singleton_method(:new) do |*args, **options|
+        new_before_test(*args, **options).tap do |queue|
+          queue.define_singleton_method(:items_of) { |names| names == [ extension ] ? items : [] }
+        end
+      end
+      yield
+    ensure
+      ReviewQueue.singleton_class.remove_method :new
+      ReviewQueue.singleton_class.remove_method :new_before_test
+    end
 end

@@ -63,6 +63,10 @@ presence table and the keyboard tests are green.
 - [x] Keyboard: j/k walk the cards and ↵ presses the focused card's switch; Esc cancels a dialog and ⌘↵ confirms it
   (`dialog_controller`, new `mod+enter` and `esc` keys); the off page's Ligar is `l`. `/configuracoes/extensoes` joins
   the keyboard sweep.
+- [x] Review follow-ups (#250): a record type's table is built as Active Record builds it, without loading the model
+  (uncountable names, nested namespaces), or declared as `table:`; a standing approval is granted only to an official
+  extension, loaded from `extensions/`; spec/11 §4 says each action listed in `approval`; a shell menu left checked
+  past 900 px takes no Esc; the memory swap dialog's waiting list has its test.
 - [x] Tests: the round trip with the test extension (request and system, both themes with axe, mouse and keyboard),
   door consent per presence, developer mode per presence, the list, the dialogs' models, the jump menu, the owner
   guard's samples.

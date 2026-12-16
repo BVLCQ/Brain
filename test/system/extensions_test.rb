@@ -120,6 +120,20 @@ class ExtensionsTest < ApplicationSystemTestCase
     assert_current_path "/"
   end
 
+  test "lets Esc act as on the page when the shell menu was left checked and the window grew past 900 px (keyboard.md §4)" do
+    visit "/fornadas"
+    assert_selector "[data-extension-off=batches]"
+    page.driver.browser.manage.window.resize_to(600, 800)
+    click_button "Abrir o menu"
+    assert_selector "#shell-menu:checked", visible: :all
+
+    page.driver.browser.manage.window.resize_to(*self.class::DESKTOP)
+    assert_selector "#shell-menu:checked", visible: :all, wait: 0
+    press :escape
+
+    assert_current_path "/"
+  end
+
   # Live updates (P2-14): an agent's write elsewhere refreshes the open page by morphing; the dialog the owner opened
   # stays open with what he ticked, the "ok" he is typing stays, and the card j selected stays selected.
   test "keeps an open dialog, its ticked consent, the typed ok and the selected card through a live refresh" do

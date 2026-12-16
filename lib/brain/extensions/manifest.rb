@@ -18,7 +18,8 @@ module Brain
       APPROVAL = "per_item_exact_payload"
 
       # The standing approvals a ruling names, by extension and door, each action with its mode (R7): J-05 and spec/06
-      # door 6 approve the Drive folders' sync once, when the door is switched on. No other door may declare one.
+      # door 6 approve the Drive folders' sync once, when the door is switched on. No other door may declare one, and no
+      # manifest that does not come from `extensions/` (an `official` one) is granted one, whatever its name.
       STANDING_APPROVALS = { [ "opportunity_drive", "opportunity_drive" ] => { "sync" => "on_enable" } }.freeze
 
       FIELDS = %w[ name version requires_brain title summary category requires enhances requires_capability capabilities
@@ -27,25 +28,28 @@ module Brain
       attr_reader(*FIELDS)
 
       class << self
-        def load(path)
-          parse_yaml(File.read(path))
+        def load(path, official = false)
+          parse_yaml(File.read(path), official)
         end
 
-        def parse_yaml(text)
-          parse(YAML.safe_load(text, aliases: false))
+        def parse_yaml(text, official = false)
+          parse(YAML.safe_load(text, aliases: false), official)
         rescue Psych::Exception => error
           raise Refused.new(:manifest_unreadable, reason: error.class.name.demodulize)
         end
 
-        def parse(document)
-          new(document)
+        # `official` is positional: callers hand the document as bare `"name" => …` pairs, which a keyword would swallow.
+        def parse(document, official = false)
+          new(document, official:)
         end
       end
 
-      def initialize(document)
+      def initialize(document, official: false)
         raise Refused.new(:manifest_not_mapping) unless document.is_a?(Hash)
 
         @document = document
+        # Only `true` is official: a hash a caller meant as a keyword (`official: false`) must not grant the approval.
+        @official = official == true
         if (unknown = (document.keys - FIELDS).first)
           refuse(unknown.to_s)
         end
@@ -104,7 +108,7 @@ module Brain
         end
 
         def approval?(door, approval)
-          standing = STANDING_APPROVALS.fetch([ @document["name"], door ], {})
+          standing = @official ? STANDING_APPROVALS.fetch([ @document["name"], door ], {}) : {}
 
           approval.is_a?(Hash) && approval.any? &&
             approval.all? { |action, mode| KEY.match?(action.to_s) && [ APPROVAL, standing[action.to_s] ].compact.include?(mode) }
