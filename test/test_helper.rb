@@ -167,11 +167,14 @@ class ActionDispatch::IntegrationTest
 end
 
 # How many queries a block asks of the database, the schema's and the transactions' own left out: the bound a query
-# object (Cockpit, Task::Board, PlanningTree) keeps however many rows there are.
+# object (Cockpit, Task::Board, PlanningTree) keeps however many rows there are. A read the query cache answers counts
+# too (#240): the cache lives on the test's one connection and carries over from one request to the next, so a request
+# that repeats an earlier one's reads would otherwise count none of them, and "0 queries" would not mean that it asked
+# nothing.
 module QueryCounting
   def queries_in(&block)
     count = 0
-    counter = ->(*, payload) { count += 1 unless payload[:cached] || payload[:name].in?(%w[ SCHEMA TRANSACTION ]) }
+    counter = ->(*, payload) { count += 1 unless payload[:name].in?(%w[ SCHEMA TRANSACTION ]) }
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
     count
   end

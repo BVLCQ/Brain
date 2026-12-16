@@ -34,6 +34,12 @@ goes with every PR that changes what a person sees or does.
   scripts, styles or any other attribute, and never a plain `value`: a script's nonce and the CSRF token are random
   base64 and spell `NaN` now and then (issue #212). It reads the server's HTML, so text that JavaScript writes is not
   covered.
+- **Query counts count every read** (`QueryCounting#queries_in`, #240). A page or a query object keeps a fixed number
+  of queries however many rows there are, and the owner guard refuses an agent's token before any query. The counter
+  counts a read the query cache answers like any other (it leaves out only the schema's and the transactions' own
+  statements), because the cache lives on the test's one connection and carries over from one request to the next:
+  a request that repeats an earlier one's reads would otherwise count none, and a zero would not mean zero.
+  `test/integration/query_counting_test.rb` proves a cached read counts.
 - **Names start with a verb.** `test "refuses mine for another person"`, not `test "should refuse"`.
 - **Every presence.** A command's tests cover the owner, an agent without `relay`, an agent relaying with a quote,
   and unattended, each with the result its class says ([ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)).

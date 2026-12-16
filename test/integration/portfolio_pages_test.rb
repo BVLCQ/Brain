@@ -332,11 +332,7 @@ class PortfolioPagesTest < ActionDispatch::IntegrationTest
       assert_no_match(/v2_|\b[a-z]+_[a-z_]+\b/, text)
     end
 
-    # Each page from an empty query cache, which the test's one connection would otherwise carry from page to page.
     def page_queries
-      [ *TABS, "/portfolio/OPP-0092", "/portfolio/processos/PROC-0091" ].index_with do |path|
-        ActiveRecord::Base.connection.clear_query_cache
-        queries_in { get path }
-      end
+      [ *TABS, "/portfolio/OPP-0092", "/portfolio/processos/PROC-0091" ].index_with { |path| queries_in { get path } }
     end
 end
