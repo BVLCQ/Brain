@@ -100,6 +100,9 @@ class UndoTest < ApplicationSystemTestCase
       visit settings_extensions_path
       within("article[data-extension=batches]") { click_on "Ligar Fornadas" }
       within("dialog#extension-activation[open]") { click_on "Ligar" }
+      # The switch answers with a new page, whose stream subscribes anew; the drawer hears the undo through it (#303).
+      assert_selector "#toasts .alert", text: "Fornadas ligada"
+      assert_selector "turbo-cable-stream-source[connected]", visible: :all
     end
 
     def state_of_extension

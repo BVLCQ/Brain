@@ -178,7 +178,47 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     Original::InFolder.launcher = launcher
   end
 
+  # A visit that replaces the page unsubscribes the owner's stream and subscribes it again. Under load the socket ran the
+  # two side by side, the subscribe while the unsubscribe was still under way, and left the stream unsubscribed: a change
+  # that landed next never reached the page (#303). Here the unsubscribe is held until the subscribe has arrived.
+  test "a task an agent opens right after a visit lands, though the visit's unsubscribe was slow" do
+    assert_selector "turbo-cable-stream-source[connected]", visible: :all
+    socket = hold_the_next_unsubscribe
+
+    within("aside") { click_on "Tarefas" }
+    assert socket[:received].pop(timeout: 10), "the page subscribed again"
+    socket[:release] << true
+    assert_equal %i[ subscribed unsubscribed ], Array.new(2) { socket[:ran].pop(timeout: 10) }.sort
+
+    task = Current.set(**AGENT) { Task.open(title: "Trocar a borracha da porta da câmara fria", **SOURCE) }
+
+    assert_selector "[data-column=aberta] [data-card=#{task.code}]", text: "Trocar a borracha da porta da câmara fria"
+  end
+
   private
+    # The owner's socket on the server, its next unsubscribe held until the test releases it. The queues say when the
+    # page's subscribe has arrived and when each command has run.
+    def hold_the_next_unsubscribe
+      connection = ActionCable.server.connections.select { it.send(:websocket).alive? }.last
+      queues = { received: Thread::Queue.new, release: Thread::Queue.new, ran: Thread::Queue.new }
+      held = false
+
+      connection.send(:subscriptions).singleton_class.prepend(Module.new do
+        define_method(:remove) do |data|
+          first, held = !held, true
+          queues[:release].pop(timeout: 10) if first
+          super(data).tap { queues[:ran] << :unsubscribed }
+        end
+
+        define_method(:add) { |data| super(data).tap { queues[:ran] << :subscribed } }
+      end)
+      connection.singleton_class.prepend(Module.new do
+        define_method(:receive) { |message| super(message).tap { queues[:received] << true if message.include?('"subscribe"') } }
+      end)
+
+      queues
+    end
+
     def kpi(key)
       find("[data-kpi=#{key}] .text-2xl").text.to_i
     end

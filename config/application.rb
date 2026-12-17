@@ -57,5 +57,13 @@ module Brain
     # The bakery-demo preview signs its demo owner in on arrival (Q-09 A). Only the preview's environment sets
     # BRAIN_PREVIEW=1; without it, a run of any environment has no such switch.
     config.x.preview = ENV["BRAIN_PREVIEW"] == "1"
+
+    # The owner's socket takes its commands in the order the page sent them (E-13, #303). A visit that replaces the
+    # body unsubscribes the owner's stream and subscribes it again, and Action Cable runs each command on its worker
+    # pool: with more than one worker, a busy moment ran the subscribe while the unsubscribe was still under way, so the
+    # subscribe found the stream held and did nothing, the unsubscribe then dropped it, and every change sent until the
+    # page asked again (half a second on) never reached it. One worker keeps them in order, and the streams too; one
+    # owner's few tabs need no more.
+    config.action_cable.worker_pool_size = 1
   end
 end
