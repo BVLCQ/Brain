@@ -10,7 +10,7 @@ matches those files.
 |---|---|---|
 | Ruby | **the latest stable**: 4.0.10 on 2026-11-30 (ruby-lang.org), pinned in `mise.toml` and `.ruby-version` | the owner's ruling (A-10); Fizzy and Once Campfire run 4.0.10 too; one runtime for every platform through mise |
 | Rails | **the latest stable**: 8.1.4.1 on 2026-11-30 (rubygems.org), omakase | the owner's rulings (A-01, A-10). Fizzy tracks edge (8.2.0.alpha); Brain stays on stable, because end users install it |
-| Web server | Puma, with **Solid Queue as a Puma plugin** (`plugin :solid_queue`) | one process (B-09); no separate worker unit |
+| Web server | Puma, with **Solid Queue as a Puma plugin** (`plugin :solid_queue`), in development too: `bin/dev` sets `SOLID_QUEUE_IN_PUMA=1`, and development has its own queue database (issue #280) | one process (B-09); no separate worker unit |
 | Database | SQLite through `sqlite3` ≥ 2.x, WAL mode; four files: primary, queue, cache, cable | the truth is in the database (C-01); zero services to install |
 | Jobs, cache, pub/sub | Solid Queue, Solid Cache, Solid Cable | Rails 8 defaults; no Redis |
 | Recurring work | `config/recurring.yml` (Solid Queue) | one schedule, no OS units (G-05) |

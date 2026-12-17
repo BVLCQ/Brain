@@ -23,8 +23,8 @@ Evidence compares **base** (before the change) with **head** (after), each serve
 ```bash
 lsof -nP -iTCP:3001 -iTCP:3002 -sTCP:LISTEN     # check first
 git worktree add .worktrees/base origin/main
-(cd .worktrees/base && bin/setup --skip-server && bin/rails demo:reset && bin/rails server -p 3001)
-(cd .worktrees/p2-07-review-queue && bin/rails db:prepare && bin/rails demo:reset && bin/rails server -p 3002)
+(cd .worktrees/base && bin/setup --skip-server && bin/rails demo:reset && SOLID_QUEUE_IN_PUMA=1 bin/rails server -p 3001)
+(cd .worktrees/p2-07-review-queue && bin/rails db:prepare && bin/rails demo:reset && SOLID_QUEUE_IN_PUMA=1 bin/rails server -p 3002)
 ```
 
 - If 3001 or 3002 is taken by something you did not start, **leave it alone** and use free adjacent ports
@@ -33,6 +33,9 @@ git worktree add .worktrees/base origin/main
 - Never serve a second server from the main checkout. Always serve from worktrees, so the pid files and databases
   stay separate.
 - Stop exactly the servers you started when you are done.
+- Development's jobs go to Solid Queue, in the checkout's own `storage/development_queue.sqlite3` (issue #280). A
+  plain `bin/rails server` only enqueues them. When the flow needs its jobs to run, start the server with
+  `SOLID_QUEUE_IN_PUMA=1`, as `bin/dev` does.
 
 ## 3. Signing in
 
@@ -103,7 +106,7 @@ at each of those viewports, in the first theme.
 | any UI change | before and after, desktop and mobile; light and dark at desktop |
 | a new or changed flow | the flow's video at desktop, plus screenshots of each state: empty, filled, error, done |
 | keyboard behaviour | a `hold: Shift` screenshot, and the same flow driven by keys only |
-| a live job | the job running, failed (with "tentar de novo"), and done |
+| a live job | the job running, failed (with "tentar de novo"), and done (servers started with `SOLID_QUEUE_IN_PUMA=1`, or the run stays queued) |
 | agent-facing changes (API, CLI, MCP) | the activity drawer entry the agent's action produced, plus the real CLI or MCP output in Verification |
 | doors | the gate screen with the exact payload, against the fake servers; never a real Google or GitHub account in evidence |
 

@@ -9,11 +9,16 @@ default: &default
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   timeout: 5000
 
-# Development keeps Solid Cable's messages in their own file, as production does, so live updates cross processes.
+# Development keeps Solid Queue's jobs and Solid Cable's messages in their own files, as production does: bin/dev runs
+# Solid Queue inside Puma (issue #280), and live updates cross processes.
 development:
   primary:
     <<: *default
     database: storage/development.sqlite3
+  queue:
+    <<: *default
+    database: storage/development_queue.sqlite3
+    migrations_paths: db/queue_migrate
   cable:
     <<: *default
     database: storage/development_cable.sqlite3
