@@ -19,6 +19,10 @@ module Brain
       ACTION_PATH = %r{\A(?:/[A-Za-z0-9_-]+(?:\.[0-9]+)*)+\z}
       TEMPLATE = %r{\A[a-z][a-z0-9_]*(?:/[a-z0-9_]+)+\z}
       FILTER = /\A[a-z][a-z0-9-]*\z/
+      VERBS = %w[ get post patch put delete ].freeze
+      # The areas of the Core's own commands (`health.checks`): an extension is never named like one, or its commands would
+      # take a Core command's names. The parity test keeps this list equal to the Core's areas.
+      CORE_COMMAND_AREAS = %w[ commands health probes ].freeze
 
       # Where a nav item sits: the numbered areas, or Mais (spec/04 §3). Both get a number key by default (O-09).
       SECTIONS = %w[ main more ].freeze
@@ -66,16 +70,28 @@ module Brain
       # An action in the catalog (spec/03 §1). A command that writes declares its undo, or why it has none (R11). It is
       # named under the extension, so it never stands in for a Core command or another extension's; and a door shows
       # the owner its exact payload (R7): the catalog lets no extension lower a Core gate.
-      def command(name, summary:, kind:, gate: "none", inverse: nil, irreversible: nil)
+      #
+      # With `with:` it is also served (P3-02): the Core answers `verb` at `path` (inside `/<extension>/`, a GET for a
+      # read and a write otherwise), checks the token's scope, the voice, the params against `params:` and their
+      # `example:` exactly as it does for its own commands, and, while the extension is on, calls the extension's class
+      # with the checked params (`Handler.call(params)`, a Hash of text keys) and answers what it returns as `data`.
+      # `ui:` is true when the extension's own pages have a control for it, or the locale key of the reason they have
+      # none. Without `with:` the command is only registered, which is what R5 needs; it is not in the catalog.
+      def command(name, summary:, kind:, gate: "none", inverse: nil, irreversible: nil, with: nil, path: nil, verb: nil, params: {}, example: nil, ui: nil)
         unless COMMAND.match?(name.to_s) && LOCALE_KEY.match?(summary.to_s) && KINDS.include?(kind) && GATES.include?(gate) &&
             (inverse.nil? || COMMAND.match?(inverse.to_s))
           refuse :command_invalid, field: "command", command: name.to_s
         end
         refuse :command_foreign, field: "command", command: name.to_s unless name.to_s.start_with?("#{manifest.name}.")
+        refuse :command_area, field: "command", area: manifest.name if CORE_COMMAND_AREAS.include?(manifest.name)
         refuse :door_gate, field: "gate", command: name.to_s if kind == "door" && gate != "exact_payload"
         refuse :command_undo, field: "inverse", command: name if kind != "read" && inverse.present? == irreversible.present?
 
-        register :command, name, summary:, kind:, gate:, inverse:, irreversible:
+        # What only a served command has is refused on one that is not: it would never be answered.
+        refuse :command_invalid, field: "command", command: name.to_s unless with || ([ path, verb, example, ui ].all?(&:nil?) && params.blank?)
+        served = with.nil? ? {} : served_command(name, kind:, gate:, inverse:, irreversible:, summary:, with:, path:, verb:, params:, example:, ui:)
+
+        register :command, name, summary:, kind:, gate:, inverse:, irreversible:, **served
       end
 
       # An entry in the nav registry (lib/nav.rb): a locale key for its label, a path inside the app the Core does not
@@ -101,6 +117,7 @@ module Brain
         end
         refuse_core_path path
         refuse :path_taken, field: "page", path: path.to_s if @registry.entries(:page).any? { it.attributes[:path] == path }
+        refuse :path_taken, field: "page", path: path.to_s if @registry.entries(:command).any? { it.attributes[:path] == path && it.attributes[:verb] == "get" }
 
         register :page, key.to_s, path:, title:, template:, with: with&.to_s
       end
@@ -222,6 +239,37 @@ module Brain
       end
 
       private
+        # What serving a command takes (P3-02), judged by the same Declaration the catalog builds, so a bad type, an
+        # example its schema refuses or a path that is not the extension's own never registers.
+        def served_command(name, with:, path:, verb:, example:, ui:, params:, **declared)
+          verb = (verb || (declared[:kind] == "read" ? "get" : "post")).to_s
+          refuse :command_invalid, field: "command", command: name.to_s unless own_class?(with) && VERBS.include?(verb) &&
+            (verb == "get") == (declared[:kind] == "read") && own_path?(path) && (ui == true || LOCALE_KEY.match?(ui.to_s))
+          refuse_core_path path
+          if @registry.entries(:command).any? { it.attributes[:path] == path && it.attributes[:verb] == verb } ||
+              @registry.entries(:page).any? { it.attributes[:path] == path }
+            refuse :path_taken, field: "command", path: path.to_s
+          end
+
+          declaration = declaration_of(name, **declared, params:, example:, ui:)
+          refuse :command_invalid, field: "example", command: name.to_s unless JSONSchemer.schema(declaration.schema).valid?(declaration.example)
+
+          { with: with.to_s, path:, verb:, params:, example:, ui: }
+        end
+
+        def declaration_of(name, kind:, gate:, inverse:, irreversible:, summary:, params:, example:, ui:)
+          Commands::Declaration.build(name, controller_path: "extension_commands", action: "call", kind:, gate:, inverse:, params:, example:,
+            ui: ui == true, irreversible: irreversible.present?, owner: manifest.name, summary_key: summary, irreversible_key: irreversible.presence,
+            no_ui_key: (ui unless ui == true))
+        rescue ArgumentError
+          refuse :command_invalid, field: "command", command: name.to_s
+        end
+
+        # A served command's address is one of the extension's own: `/<extension>/…`, lowercase words.
+        def own_path?(path)
+          PATH.match?(path.to_s) && path.to_s.start_with?("/#{manifest.name}/")
+        end
+
         # A class name inside the extension's own namespace, never the Core's or another extension's.
         def own_class?(name)
           CONSTANT.match?(name.to_s) && name.to_s.start_with?("#{namespace}::")

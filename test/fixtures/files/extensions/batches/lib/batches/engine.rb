@@ -1,5 +1,5 @@
 module Batches
-  # A test-only extension (P1-05, P1-07, P2-12): it registers a record type, two commands, an event subscription and an
+  # A test-only extension (P1-05, P1-07, P2-12): it registers a record type, three commands (served), an event subscription and an
   # import entry, and a mark on every point of the interface (a nav item and its page, a goal tab, an Início block, a ⌘K
   # action, a Revisão kind, a settings panel, a health check and a wizard step), through the public extension API only.
   class Engine < ::Rails::Engine
@@ -7,8 +7,15 @@ module Batches
 
     def self.register_points(ext)
       ext.record_type :batch, model: "Batches::Batch", prefix: "BATCH"
-      ext.command "batches.bake", summary: "batches.commands.bake", kind: "fact", inverse: "batches.discard"
-      ext.command "batches.discard", summary: "batches.commands.discard", kind: "owner_act", inverse: "batches.bake"
+      ext.command "batches.bake", summary: "batches.commands.bake", kind: "fact", inverse: "batches.discard",
+        with: "Batches::Bake", path: "/batches/bake", params: { title: { type: :string, required: true, max: 80 }, prov: { type: :string, enum: %w[ doc observado declarado sem-fonte ] }, source: :string },
+        example: { title: "Pão de queijo" }, ui: "batches.commands.no_ui.bake"
+      ext.command "batches.discard", summary: "batches.commands.discard", kind: "owner_act", inverse: "batches.bake",
+        with: "Batches::Discard", path: "/batches/discard", params: { code: { type: :string, required: true }, prov: { type: :string, enum: %w[ doc observado declarado sem-fonte ] }, source: :string },
+        example: { code: "BATCH-0001" }, ui: "batches.commands.no_ui.discard"
+      ext.command "batches.list", summary: "batches.commands.list", kind: "read",
+        with: "Batches::Listing", path: "/batches/list", params: { limit: :integer }, example: { limit: 2 },
+        ui: "batches.commands.no_ui.list"
       ext.nav_item :batches, label: "batches.nav.label", path: "/fornadas"
       ext.page :batches, path: "/fornadas", title: "batches.nav.label", template: "batches/pages/shelf", with: "Batches::Shelf"
       ext.record_tab :fornadas, on: "GOAL", label: "batches.tab.label", template: "batches/tabs/goal", with: "Batches::Shelf"

@@ -9,7 +9,11 @@ module Brain
     # `irreversible` is true for a write with no inverse, and its reason is `commands.irreversible.<name>` in the locale;
     # `ui` is true when the HTML face has a control for it, or false, and the reason is `commands.no_ui.<name>`.
     # A text param takes `max:` to change its default length.
-    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner)
+    #
+    # An extension's command (P3-02) is `owner:` its extension and words itself from the extension's own locale: the
+    # keys of its summary, its irreversible reason and its no-control reason are `summary_key`, `irreversible_key` and
+    # `no_ui_key`; a Core command has none, and its words are under `commands.*.<name>`.
+    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key)
       NAME = /\A[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z/
       # A text param is as long as this unless it says `max:`: no param takes a body of megabytes (spec/03 §1).
       MAX_LENGTH = 10_000
@@ -19,7 +23,8 @@ module Brain
         strings: { "type" => "array", "items" => { "type" => "string", "maxLength" => MAX_LENGTH } }, object: { "type" => "object" }
       }.freeze
 
-      def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core")
+      def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core",
+        summary_key: nil, irreversible_key: nil, no_ui_key: nil)
         kind, gate = kind.to_s, gate.to_s
         raise ArgumentError, "#{name}: a name is <area>.<verb>" unless NAME.match?(name.to_s)
         raise ArgumentError, "#{name}: kind is one of #{KINDS.join(", ")}" unless KINDS.include?(kind)
@@ -30,7 +35,8 @@ module Brain
         raise ArgumentError, "#{name}: the example is the params of a valid call" unless example.is_a?(Hash)
 
         new(name: name.to_s, controller_path:, action: action.to_s, kind:, gate:, inverse: inverse&.to_s, irreversible:,
-          params: normalize(name, params), scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s)
+          params: normalize(name, params), scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s,
+          summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s)
       end
 
       def self.normalize(name, params)
@@ -47,13 +53,18 @@ module Brain
       # The scope a token needs: reading is `read`, every change `write` (F-03).
       def required_scope = read? ? "read" : "write"
 
-      def summary = I18n.t("commands.summaries.#{name}")
+      def summary = I18n.t(summary_locale)
 
       # Why it has no inverse, from the locale; nil for a command that has one.
-      def irreversible_reason = (I18n.t("commands.irreversible.#{name}") if irreversible)
+      def irreversible_reason = (I18n.t(irreversible_locale) if irreversible)
 
       # True, or the reason the HTML face has no control, from the locale.
-      def ui_note = ui || I18n.t("commands.no_ui.#{name}")
+      def ui_note = ui || I18n.t(no_ui_locale)
+
+      # Where its words are in the locale: the Core's scope, or the extension's own keys.
+      def summary_locale = summary_key || "commands.summaries.#{name}"
+      def irreversible_locale = irreversible_key || "commands.irreversible.#{name}"
+      def no_ui_locale = no_ui_key || "commands.no_ui.#{name}"
 
       # The params' JSON Schema (draft 2020-12), from the type map. Strict: a name it does not list is refused as
       # `usage`, which is how a derived field sent as input (progress, health, a code) is caught.

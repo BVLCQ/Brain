@@ -3,7 +3,7 @@ namespace :commands do
   task snapshot: :environment do
     Rails.root.join(Brain::Commands::Catalog::SNAPSHOT).tap do |path|
       path.dirname.mkpath
-      path.write("#{JSON.pretty_generate(Brain::Commands::Catalog.as_json)}\n")
+      path.write("#{JSON.pretty_generate(Brain::Commands::Catalog.snapshot)}\n")
     end
   end
 end

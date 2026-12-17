@@ -10,7 +10,9 @@ class Current < ActiveSupport::CurrentAttributes
   # `undoing` is the event Event#undo is undoing: each event its inverse records points back at it (ADR-0001 §5).
   # `command` is the extension command running now (Brain::Extensions.run): an extension writes only inside one (R5).
   # `scopes` are the verified token's, for a request an agent makes (F-03): the command layer reads them, nothing else.
-  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes
+  # `caller_voice` is who called the served extension command running now ({ voice:, quote: }), and `lent_voice` is that voice
+  # lent to the command's own records alone (Brain::Extensions.speaking_for, P3-02).
+  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes, :caller_voice, :lent_voice
 
   def actor_kind
     super || ACTOR_KIND_OF_PRESENCE[presence]
@@ -30,7 +32,9 @@ class Current < ActiveSupport::CurrentAttributes
   # extension speaks for itself under whatever presence drove it, never with the owner's or the system's voice (R7);
   # while nobody is present it is the unattended run it belongs to (D-10).
   def voice
-    if acting_extension && presence.in?(%w[ owner agent system ])
+    if lent_voice
+      lent_voice
+    elsif acting_extension && presence.in?(%w[ owner agent system ])
       "extension"
     elsif relaying?
       "relay"

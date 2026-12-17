@@ -40,6 +40,7 @@ module RoutePages
     "offline#show" => "the service worker's page while the service is down: no session, no shell, no keys; installable_app_test covers it",
     "configurations/extensions/activations#new" => "the dialog that turns an extension on, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
     "configurations/extensions/deactivations#new" => "the dialog that turns an extension off, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
+    "extension_commands#call" => "the extensions' commands (P3-02): JSON for agents at the addresses they declared, which answer an HTML request 406",
     "extension_pages#show" => "the extensions' pages, read from the registry (below): an extension's while it is on, and the page that says its area is off while it is not",
     "configurations/panels#show" => "the extensions' settings panels, read from the registry of the extensions that are on (below)"
   }.freeze

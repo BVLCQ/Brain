@@ -100,7 +100,8 @@ module Commandable
       given = given_params
       given = unwrapped(declaration, given) unless query_only?
 
-      error = JSONSchemer.schema(declaration.schema).validate(coerce(declaration, given)).first
+      @checked_params = coerce(declaration, given).to_h
+      error = JSONSchemer.schema(declaration.schema).validate(@checked_params).first
       raise Brain::Error::Usage.new(params_message(error), field: params_field(error)) if error
 
       # What Rails' parameter wrapper would add for a flat body, under the scope key the action reads (see _wrapper_enabled?).

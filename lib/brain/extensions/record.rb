@@ -37,6 +37,11 @@ module Brain
         end
       end
 
+      # The command's caller speaks for the command's own records (Brain::Extensions.speaking_for); the Core's are the extension's.
+      def track_event(verb, **options)
+        Brain::Extensions.speaking_for(self.class) { super(verb, **options) }
+      end
+
       delegate :agent_voice?, :owner_voice?, to: :class
     end
   end

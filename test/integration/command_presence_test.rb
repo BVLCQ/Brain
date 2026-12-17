@@ -5,7 +5,7 @@ require "test_helper"
 # this one. The concern refuses only what nothing in the request could lift; a cell that waits on evidence or a decider's
 # yes (`hard_signal`, `verdict`) passes it, and the model's `track_event` judges (test/models/autonomy/policy_test.rb).
 class CommandPresenceTest < ActionDispatch::IntegrationTest
-  include CommandFixtures
+  include CommandFixtures, TestExtension
 
   QUOTE = "pode fechar, sim"
 
@@ -83,6 +83,49 @@ class CommandPresenceTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # An extension's commands (P3-02) are in the same table while it is on: the real route of each kind, no second path.
+  EXTENSION_COMMANDS = {
+    "read" => [ :get, "/batches/list.json", {} ], "fact" => [ :post, "/batches/bake.json", { title: "Broa", prov: "declarado" } ],
+    "owner_act" => [ :post, "/batches/discard.json", { code: "BATCH-0001", prov: "declarado" } ]
+  }.freeze
+
+  EXTENSION_COMMANDS.each do |kind, (verb, path, body)|
+    ROWS.fetch(kind).each do |caller_name, expected|
+      test "answers #{expected} to #{caller_name} calling an extension's #{kind} command, while it is on" do
+        turn_on_test_extension
+        caller = CALLERS.fetch(caller_name)
+        caller = caller.merge(quote: nil) if verb == :get
+        before = Batches::Batch.count
+
+        extension_call verb, path, body.merge(caller[:quote] ? { quote: QUOTE } : {}), caller
+
+        if %w[ owner agent relay unattended ].include?(expected)
+          assert_response :success
+        else
+          assert_response Brain::Error.for(expected).status
+          assert_equal expected, response.parsed_body.dig("error", "code")
+          assert_equal before, Batches::Batch.count
+        end
+      end
+    end
+  end
+
+  test "lists the presence rows of an extension's commands in the catalog only while it is on" do
+    rows = ->(entries) { entries.select { it.owner == "batches" }.to_h { [ it.name, it.presence ] } }
+
+    assert_empty rows.(Brain::Commands::Catalog.entries)
+
+    turn_on_test_extension
+    listed = rows.(Brain::Commands::Catalog.entries)
+    assert_equal %w[ batches.bake batches.discard batches.list ], listed.keys
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "allowed", "unattended" => "allowed" }, listed["batches.list"])
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "allowed", "unattended" => "allowed" }, listed["batches.bake"])
+    assert_equal({ "owner" => "allowed", "relay" => "allowed", "agent" => "verdict", "unattended" => "forbidden_presence" }, listed["batches.discard"])
+
+    turn_off_test_extension
+    assert_empty rows.(Brain::Commands::Catalog.entries)
+  end
+
   test "keeps the owner's words only for a token that may relay them (D-06)" do
     draw_command_fixtures do
       call "fact", CALLERS.fetch("an agent relaying the owner")
@@ -153,6 +196,18 @@ class CommandPresenceTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def extension_call(verb, path, body, caller)
+      if caller[:owner]
+        get "/dev/session"
+        process verb, path, **(verb == :get ? {} : { params: body.to_json, headers: { "Content-Type" => "application/json" } })
+      else
+        Brain::BearerAuth.with_tokens("t" => { scopes: caller[:scopes], presence: caller[:presence] || "agent" }) do
+          process verb, path, params: (body.to_json unless verb == :get),
+            headers: { "Authorization" => "Bearer t", "Content-Type" => "application/json" }
+        end
+      end
+    end
+
     def call(kind, caller)
       verb, action = ACTIONS.fetch(kind)
       body = caller[:quote] ? { name: "x", quote: QUOTE } : { name: "x" }

@@ -80,3 +80,26 @@ Interpretations of F-01, F-02, F-06, D-06 and D-07 made while building the catal
    sent as input is caught.
 7. **Writes that are not commands yet are counted, not hidden.** The parity test lists the owner's existing writes with
    no JSON face; each Phase 3 task that declares one takes it off the list, and a new write that is neither fails.
+
+## Amendment: how P3-02 built the extension point (2026-12-16)
+
+1. **One door, no second path.** An extension's served command goes through `ExtensionCommandsController`, which
+   includes `Commandable` and answers its `declared_command` from the registry, built as the same `Declaration` a Core
+   command has (`owner:` the extension, its words from the extension's own locale keys). The scope, the voice, the
+   schema with its `maxLength`, the one param source and the bearer's precedence are therefore the concern's, not
+   copies of them.
+2. **Off is absent.** The catalog lists an extension's commands only while it is on, and the door answers `not_found`
+   (F-06's "não consta") for one that is off, whoever asks and before the scope is read: the code table stays closed,
+   and the answer matches an off extension's pages (O-05, 404).
+3. **The handler acts as its extension, and lends the caller's voice to its own records only.** The extension's class
+   runs inside `acting_as(extension)` and `run(command)` in one transaction (`Brain::Extensions.serving`), so N-07's and
+   R7's runtime guards judge it (`record_not_owned`, `write_outside_command`, `command_not_exported`), and a Core
+   record's `track_event` inside it is judged with the voice `extension`, never the owner's or a relay's: a relayed call
+   cannot do an owner act through a handler. Only the command's own records' presence rules see the caller's voice and
+   words (`speaking_for`), so the presence table holds for the command itself. Its events name `actor_kind: extension`.
+   A `read` command's handler runs with writes prevented: one that writes is refused as `forbidden_presence`.
+4. **The snapshot is the Core's.** `commands:snapshot` and its test cover the Core's commands only, so the file does not
+   depend on which extensions a machine has on; extensions are tested on the live catalog with the test extension.
+5. **Registered is not served.** An official extension's command registered without `with:` stays in the registry for R5
+   and out of the catalog; the parity test names each one (`NOT_YET_SERVED`) until its task serves it (P3-11).
+

@@ -14,7 +14,9 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   # The command layer's JSON face (ADR-0002): every declared command, whose controller opens its action to agents and
   # checks the token's scope and voice (Commandable). The catalog is the one list; Saúde's checks are `brain health
   # --json` and `brain_health` (B-07), and its fixes, not yet commands, stay the owner's.
-  AGENT_FACES = Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" }.freeze
+  # The commands extensions register (P3-02) go through one door, which answers each by the catalog's entry for it and
+  # is the owner's alone for any path the catalog does not list (`not_found`, test/integration/extension_commands_test.rb).
+  AGENT_FACES = (Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" } + %w[ extension_commands#call ]).freeze
 
   # The routes that open the owner's session, so they run before there is one.
   SIGN_IN = %w[ sessions#create dev/sessions#create ].freeze
@@ -37,6 +39,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "document_reveal" => { document_id: "SRC-0901" },
     "document_download" => { document_id: "SRC-0901" },
     "extension_page" => { path: "fornadas" },
+    "extension_command" => { path: "batches/bake" },
     "settings_panel" => { panel: "fornadas" },
     "new_settings_extension_activation" => { extension_name: "processes" },
     "settings_extension_activation" => { extension_name: "processes" },

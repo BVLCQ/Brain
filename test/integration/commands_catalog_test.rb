@@ -4,13 +4,24 @@ require "test_helper"
 # snapshot is the catalog as a file, so any change to a command (its path, params, presence, gate, inverse, summary or
 # example) shows up in the diff of the change that made it.
 class CommandsCatalogTest < ActionDispatch::IntegrationTest
+  include TestExtension
+
   READ = "token-leitura"
 
   test "matches the contract snapshot" do
     expected = Rails.root.join(Brain::Commands::Catalog::SNAPSHOT).read
-    actual = "#{JSON.pretty_generate(Brain::Commands::Catalog.as_json)}\n"
+    actual = "#{JSON.pretty_generate(Brain::Commands::Catalog.snapshot)}\n"
 
     assert_equal expected, actual, "the catalog changed: run `bin/rails commands:snapshot` and commit the snapshot with the change"
+  end
+
+  test "keeps the snapshot to the Core's commands, whichever extension is on, and lists the extension's on the catalog itself" do
+    snapshot = "#{JSON.pretty_generate(Brain::Commands::Catalog.snapshot)}\n"
+    turn_on_test_extension
+
+    assert_equal snapshot, "#{JSON.pretty_generate(Brain::Commands::Catalog.snapshot)}\n"
+    assert_equal %w[ core ], Brain::Commands::Catalog.snapshot["commands"].pluck("owner").uniq
+    assert_includes Brain::Commands::Catalog.as_json["commands"].pluck("owner"), "batches"
   end
 
   test "lists every command to an agent's read token, in the envelope" do

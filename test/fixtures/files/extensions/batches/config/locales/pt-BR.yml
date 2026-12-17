@@ -9,6 +9,11 @@ pt-BR:
     commands:
       bake: "Registra uma fornada."
       discard: "Descarta uma fornada."
+      list: "Lista as fornadas da prateleira."
+      no_ui:
+        bake: "a fornada se registra pela prateleira, não por um botão"
+        discard: "descartar é pelo agente do dono"
+        list: "a prateleira já mostra a lista"
     page:
       batch: "%{title}, no %{oven}."
     tab:

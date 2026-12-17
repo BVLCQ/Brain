@@ -3,7 +3,8 @@ module Brain
     # The command catalog (spec/03 §1, ADR-0002): every declared command, joined with the route that serves it. It is
     # built from the controllers and the routes each time, never kept by hand, so it cannot drift from either. Only the
     # Core's own controllers are read: a controller defined by a test declares commands that work, and stays out of the
-    # catalog. An extension's commands enter through its registry, with their owner (P3-02).
+    # catalog. An extension's commands enter through its registry (`ExtensionCommand`), with their owner, while the
+    # extension is on (P3-02).
     module Catalog
       class DuplicateName < StandardError; end
 
@@ -26,9 +27,22 @@ module Brain
       ROOT = Rails.root.join("app/controllers").to_s.freeze
 
       class << self
-        # The commands a route serves, by name.
+        # The commands a route serves, by name: the Core's, and those of the extensions that are on.
         def entries
-          declarations.filter_map { |declaration| entry(declaration) }.sort_by(&:name)
+          extension = extension_entries
+          declarations(extension).filter_map { |declaration| extension.find { it.declaration == declaration } || entry(declaration) }.sort_by(&:name)
+        end
+
+        # What `bin/rails commands:snapshot` writes: the Core's commands alone, so the contract the diff shows does not
+        # depend on which extensions the machine has on.
+        def snapshot
+          { "commands" => entries.select { it.owner == "core" }.map(&:as_json) }
+        end
+
+        # Extension commands registered with no class to call: they are no route yet, so they stay out of the catalog.
+        # Each extension task that serves one takes it off the list the parity test keeps.
+        def unserved
+          Brain::Extensions.registry.entries(:command).reject { it.attributes[:with] }.map(&:key).sort
         end
 
         def find(name)
@@ -37,19 +51,18 @@ module Brain
 
         # Declared commands no route serves: a bug the parity test names.
         def orphans
-          declarations.reject { entry(it) }
+          core_declarations.reject { entry(it) }
         end
 
-        def declarations
-          load_controllers
-          unique controllers.flat_map { it.command_declarations.values }
+        def declarations(extension = extension_entries)
+          unique core_declarations + extension.map(&:declaration)
         end
 
         # A subclass inherits its parent's declarations, so the same one is dedupped; two that share a name are not the
-        # same command, and the catalog cannot say which one a caller means.
+        # same command (a Core one and an extension's included), and the catalog cannot say which one a caller means.
         def unique(declarations)
           declarations.uniq(&:itself).group_by(&:name).map do |name, same|
-            raise DuplicateName, "#{name} is declared by #{same.map { "#{it.controller_path}##{it.action}" }.join(" and ")}" if same.many?
+            raise DuplicateName, "#{name} is declared by #{same.map { "#{it.controller_path}##{it.action} (#{it.owner})" }.join(" and ")}" if same.many?
 
             same.first
           end
@@ -60,6 +73,15 @@ module Brain
         end
 
         private
+          def core_declarations
+            load_controllers
+            controllers.flat_map { it.command_declarations.values }
+          end
+
+          def extension_entries
+            ExtensionCommand.served.map { Entry.new(declaration: it.declaration, verb: it.verb.upcase, path: it.path) }
+          end
+
           def controllers
             ApplicationController.descendants.select do |controller|
               location = controller.name && Object.const_source_location(controller.name)&.first.to_s

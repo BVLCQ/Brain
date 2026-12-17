@@ -26,7 +26,7 @@ class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
     assert_equal %w[ batches caderno intruder ], @registry.manifests.map(&:name)
     assert_equal "Batches::Engine", @registry.engine("batches").name
     assert_equal [ [ "batch", "BATCH" ] ], @registry.entries(:record_type).map { [ it.key, it.attributes[:prefix] ] }
-    assert_equal %w[ batches.bake batches.discard ], @registry.entries(:command).map(&:key)
+    assert_equal %w[ batches.bake batches.discard batches.list ], @registry.entries(:command).map(&:key)
     assert_equal [ [ "batches", "/fornadas" ] ], @registry.entries(:nav_item).map { [ it.key, it.attributes[:path] ] }
     assert_equal [ [ "task_closed", "Batches::ClosedTaskWatcher" ] ],
       @registry.entries(:subscription).map { [ it.attributes[:action], it.attributes[:to] ] }

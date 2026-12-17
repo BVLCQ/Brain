@@ -108,6 +108,28 @@ module Brain
         ::Current.set(command: command.key, &)
       end
 
+      # Runs the block as the extension that owns the command running now (P3-02): a served command's class acts with its
+      # own identity, so every rule of §5.4 judges it, whoever called. The caller's voice and words are kept for
+      # `speaking_for`, which lends them to the command's own records only.
+      def serving(command, &)
+        caller = { voice: ::Current.voice, quote: ::Current.quote }
+        ::Current.set(caller_voice: caller) { acting_as(command.extension) { run(command.key, &) } }
+      end
+
+      # Runs the block (a record's `track_event`) in the voice of the caller of the served command running now, when the
+      # record is of the command's own extension: its presence rules judge the owner or the agent who asked. Any other
+      # record, the Core's included, is judged with the voice `extension` (R7). Outside a served command it changes nothing.
+      def speaking_for(model, &)
+        command = registry.command(::Current.command) if ::Current.command
+        caller = ::Current.caller_voice
+
+        if caller && command && registry.record_type_of(model.name)&.extension == command.extension
+          ::Current.set(lent_voice: caller[:voice], quote: caller[:quote], &)
+        else
+          yield
+        end
+      end
+
       # Refuses a write of `model`'s rows or events by the extension acting now (R5, spec/11 §5.4): outside a command,
       # or of another extension's record type inside a command that is not that extension's. The Core's records go
       # through the Core's own methods, whose gates apply. Nothing is checked when no extension acts.

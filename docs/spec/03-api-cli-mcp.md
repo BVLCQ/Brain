@@ -26,7 +26,10 @@ One command layer with three faces (F-01). The design and its reasons are in
   - the gate kind (`none`, `confirm`, `exact_payload`, `structural`, `reason`, `typed_consent`);
   - the inverse command (for undo), or `irreversible: true` with its reason in the locale (`commands.irreversible.<name>`); a command that writes declares exactly one (R11),
     and one that only reads, neither;
-  - its owner: `core`, or the extension that registered it ([`11`](11-extensions.md) §3);
+  - its owner: `core`, or the extension that registered it ([`11`](11-extensions.md) §3). An extension's commands are in
+    the catalog, at the addresses they declared, only while the extension is on, with the same fields and the same checks
+    as the Core's; while it is off they are no commands (`not_found`, O-05). From Phase 4 the CLI and the MCP tool groups
+    read the same entries, so they list them only while it is on;
   - an example: the params of a valid call;
   - `ui`: `true` when the HTML face has a control for it, else `false` with the reason in the locale
     (`commands.no_ui.<name>`); the catalog shows the reason.
@@ -187,10 +190,13 @@ the owner's open pages through Turbo Streams, and the activity drawer shows "age
 - **Catalog parity.** Every command has a route, an HTML control (or a `ui` reason), a JSON success on
   demo fixtures, a CLI resolution (`--dry-run`) and an MCP `describe` entry with the same schema. The writes the owner's
   pages make before they are commands are listed (`CatalogParityTest::NOT_YET_COMMANDS`), so a write that is neither
-  fails the test; each Phase 3 task takes its own off.
+  fails the test; each Phase 3 task takes its own off. The parity test runs with the test extension on, so its
+  commands take every check the Core's do, and a test lists them only while it is on. The extension commands that are
+  registered and not served yet (`CatalogParityTest::NOT_YET_SERVED`) are named, and the list only shrinks.
 - **Undo declared.** Every command that writes names an inverse that is a command, or why it has none
   (`test/static/undo_declared_test.rb`, with the model's verbs).
-- **Contract snapshots.** The catalog is snapshotted whole (`test/snapshots/command_catalog.json`), so a change to a
+- **Contract snapshots.** The Core's catalog is snapshotted whole (`test/snapshots/command_catalog.json`; the
+  extensions' commands are not in it, so the diff does not depend on which are on), so a change to a
   command's path, schema, presence, gate, inverse, summary or example shows up in the diff.
   `bin/rails commands:snapshot` rewrites it.
 - **Presence table.** Every command × presence (`owner`, `agent` without `relay`, `agent` with `relay` and `quote`,

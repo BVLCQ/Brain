@@ -126,6 +126,11 @@ Rails.application.routes.draw do
   # The page the service worker shows when the service is down, open without a session for the same reasons.
   resource :offline, only: :show, path: "parado", controller: "offline"
 
+  # The commands extensions register with a class to call (spec/11 §3, P3-02), at the addresses they declared (`/<extension>/…`).
+  # The constraint reads the registry in memory, never the database; the controller answers `not_found`, after
+  # authentication, while the extension is off. Drawn before the pages' catch-all, so a command is never taken for a page.
+  match "*path", to: "extension_commands#call", via: %i[ get post patch put delete ], as: :extension_command, constraints: ExtensionCommand
+
   # The pages extensions register (spec/11 §3, P2-12), and their records at `<path>/<code>`. The constraint reads the
   # registry in memory, never the database; the controller answers 404, after the owner guard, while the extension is
   # off. Drawn last, so no Core route is ever shadowed.

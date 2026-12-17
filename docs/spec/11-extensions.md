@@ -147,7 +147,22 @@ rules of its point:
   `self.table_name`, an STI subclass). A declared table starts with the extension's name and `_`, so it is the
   extension's own;
 - a command has a `<area>.<verb>` name, a locale key for its summary, a kind (`read`, or one of ADR-0003's classes)
-  and a gate kind; a command that writes declares its `inverse`, or why it is `irreversible` (R11);
+  and a gate kind; a command that writes declares its `inverse`, or why it is `irreversible` (R11). It is **served**
+  when it also names `with:` (a class of the extension's own), `path:` (`/<extension>/…`, lowercase words, never a
+  Core address, a page's or another command's of the same verb), `params:` (the Core's type map, `spec/03` §1),
+  `example:` (the params of a valid call, which its schema must accept) and `ui:` (`true`, or the locale key of the
+  reason the extension's pages have no control for it); `verb:` is `get` for a read and `post` for a write unless it
+  says `patch`, `put` or `delete`. A served command is in the catalog (`owner: <extension>`) and on the JSON face only
+  while the extension is on; the Core checks its scope, its voice and its params exactly as it does a Core command's
+  (`Commandable`, no second path), then calls `With.call(params)` as the extension (`acting_as` and `run` in one
+  transaction, §5.4), with the checked params as a Hash of text keys. The extension's own records are judged by the
+  caller's presence (so the presence table holds for the command), and every other record, the Core's included, with the
+  voice `extension` (R7). A `read` command's handler cannot write (`forbidden_presence`), and a result that is not a Hash
+  is refused. What it returns is the envelope's `data`. While the extension is off the address is no command: `not_found`, for a token of any scope and for
+  the owner. A command registered without `with:` is only in the registry (R5 runs it) and not in the catalog until its
+  task serves it. An extension is never named like an area of the Core's commands (`health`, `commands`, `probes`:
+  `command_area`); a name that is held anyway raises when the catalog is built (`DuplicateName`); a path is held once per
+  verb, and a page never takes a path a GET command holds;
 - a nav item has a locale key for its label, a path inside the app that the Core does not hold, and its section: Mais
   by default, or the numbered areas. It never declares a number key. `lib/nav.rb` gives each extension page the next
   free key of `8`, `9` and `0` in the order the extensions were turned on, read from their switches; a page keeps its

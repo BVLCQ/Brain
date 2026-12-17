@@ -3,8 +3,11 @@ require "test_helper"
 # Catalog parity (F-01, M-02, spec/03 §7), as a skeleton Phase 3 grows: every command has a route, a summary, an HTML
 # control (or the reason it has none) and a JSON success on the demo fixtures, and every write the owner's pages make is
 # either a command or on the list of those still to become one, so a new write cannot slip in uncounted. P3-16 completes
-# it; the CLI's `--dry-run` and MCP's `describe` entries join it with Phase 4.
+# it; the CLI's `--dry-run` and MCP's `describe` entries join it with Phase 4. The test-only extension is on, so its
+# commands (P3-02) take every check the Core's do.
 class CatalogParityTest < ActionDispatch::IntegrationTest
+  include TestExtension
+
   # The writes behind ApplicationController that are not commands yet: the owner's pages make them, with no JSON face.
   # Each Phase 3 task that declares one removes it here (the test below fails while it is on both), so the list only
   # shrinks.
@@ -17,6 +20,19 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     documents/reveals#create
   ].freeze
 
+  # The one action every served extension command goes through (ExtensionCommandsController): a write route the catalog
+  # lists as many commands, one per extension command that is on (P3-02), so it stands for them below.
+  EXTENSION_DOOR = "extension_commands#call".freeze
+
+  # The commands official extensions register and do not serve yet: they are in the registry for R5, with no route, so
+  # they are not in the catalog. The phase task that serves each one takes it off this list (P3-11 for the portfolio's),
+  # and the list only shrinks.
+  NOT_YET_SERVED = %w[
+    opportunities.add opportunities.evidence opportunities.promote opportunities.rename opportunities.rubric
+    opportunities.score opportunities.status opportunities.update
+    processes.add processes.reinstate processes.retire processes.update
+  ].freeze
+
   # Opens the owner's session: its routes are not commands, whatever their verb.
   SIGN_IN = %w[ sessions#create dev/sessions#create ].freeze
 
@@ -26,7 +42,10 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Where the HTML face has the control that sends a command that writes: the page, and the form it posts.
   CONTROLS = { "probes.create" => "/command_probes" }.freeze
 
-  setup { CommandProbeStore.reset! }
+  setup do
+    CommandProbeStore.reset!
+    turn_on_test_extension
+  end
 
   test "serves every declared command with a route, under a unique name of the form area.verb" do
     assert_empty Brain::Commands::Catalog.orphans.map(&:name), "declared on an action no route serves"
@@ -34,6 +53,12 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     names = Brain::Commands::Catalog.entries.map(&:name)
     assert_equal names.uniq, names
     assert_operator names.size, :>=, 4
+  end
+
+  test "keeps the areas an extension may not be named after equal to the areas of the Core's commands" do
+    core = Brain::Commands::Catalog.entries.select { it.owner == "core" }.map { it.name.split(".").first }.uniq.sort
+
+    assert_equal core, Brain::Extensions::Points::CORE_COMMAND_AREAS.sort
   end
 
   test "refuses two controllers that declare the same command name, and counts an inherited declaration once" do
@@ -47,19 +72,57 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
 
   test "words every entry's reasons and summary from the locale" do
     Brain::Commands::Catalog.entries.each do |entry|
-      assert I18n.exists?("commands.summaries.#{entry.name}"), "#{entry.name}: no summary"
-      assert I18n.exists?("commands.irreversible.#{entry.name}"), "#{entry.name}: no reason it is irreversible" if entry.declaration.irreversible
-      assert I18n.exists?("commands.no_ui.#{entry.name}"), "#{entry.name}: no reason it has no control" unless entry.declaration.ui
+      declaration = entry.declaration
+
+      assert I18n.exists?(declaration.summary_locale), "#{entry.name}: no summary"
+      assert I18n.exists?(declaration.irreversible_locale), "#{entry.name}: no reason it is irreversible" if declaration.irreversible
+      assert I18n.exists?(declaration.no_ui_locale), "#{entry.name}: no reason it has no control" unless declaration.ui
     end
   end
 
   test "counts every write behind the owner's pages as a command or as one still to be" do
     commands = Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" }
-    writes = app_routes.reject { it.verb.in?(%w[ GET HEAD ]) }.map { endpoint(it) }.uniq - SIGN_IN
+    writes = app_routes.reject { it.verb.in?(%w[ GET HEAD ]) }.map { endpoint(it) }.uniq - SIGN_IN - [ EXTENSION_DOOR ]
 
     assert_empty writes - commands - NOT_YET_COMMANDS, "a write that is neither a command nor listed in NOT_YET_COMMANDS"
     assert_empty NOT_YET_COMMANDS - writes, "listed in NOT_YET_COMMANDS but not a route any more"
     assert_empty NOT_YET_COMMANDS & commands, "a command still listed in NOT_YET_COMMANDS: take it off"
+  end
+
+  test "lists an extension's commands, with their owner, only while it is on" do
+    mine = ->(entries) { entries.select { it.name.start_with?("batches.") } }
+
+    assert_equal %w[ batches.bake batches.discard batches.list ], mine.(Brain::Commands::Catalog.entries).map(&:name)
+    assert_equal %w[ batches ], mine.(Brain::Commands::Catalog.entries).map(&:owner).uniq
+    assert_equal %w[ batches ], Brain::Commands::Catalog.as_json["commands"].select { it["name"].start_with?("batches.") }.map { it["owner"] }.uniq
+
+    turn_off_test_extension
+    assert_empty mine.(Brain::Commands::Catalog.entries)
+    assert_nil Brain::Commands::Catalog.find("batches.bake")
+
+    turn_on_test_extension
+    assert_equal %w[ batches.bake batches.discard batches.list ], mine.(Brain::Commands::Catalog.entries).map(&:name)
+  end
+
+  test "draws an extension's commands at their own addresses, with the verb its kind says, and no other catalog entry" do
+    entries = Brain::Commands::Catalog.entries.select { it.owner == "batches" }.to_h { [ it.name, [ it.verb, it.path ] ] }
+
+    assert_equal({ "batches.bake" => [ "POST", "/batches/bake" ], "batches.discard" => [ "POST", "/batches/discard" ], "batches.list" => [ "GET", "/batches/list" ] }, entries)
+    assert_empty Brain::Commands::Catalog.orphans
+  end
+
+  test "serves every extension command that is in the catalog, and keeps the ones it cannot serve yet out of it" do
+    assert_equal NOT_YET_SERVED, Brain::Commands::Catalog.unserved, "an extension command with no class to call: serve it, or list it in NOT_YET_SERVED"
+    assert_empty Brain::Commands::Catalog.entries.map(&:name) & NOT_YET_SERVED
+  end
+
+  test "refuses a command name that a Core command and an extension's command both take" do
+    core = Brain::Commands::Catalog.entries.find { it.owner == "core" }.declaration
+    extension = Brain::Commands::Catalog.entries.find { it.owner == "batches" }.declaration.with(name: core.name)
+
+    error = assert_raises(Brain::Commands::Catalog::DuplicateName) { Brain::Commands::Catalog.unique([ core, extension ]) }
+    assert_includes error.message, core.name
+    assert_includes error.message, "(batches)"
   end
 
   test "gives every command an HTML control, or the reason it has none" do
