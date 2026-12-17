@@ -5,6 +5,10 @@ module BrainMcp
   # Dispatches an MCP tool call as an internal Rack request through the Rails
   # router to the same controller action served to HTML and JSON clients (ADR-0002).
   module InternalDispatch
+    # Marks the requests /mcp dispatches, so the command layer records `via: mcp` (D-06). A Rack env key, not a header:
+    # an HTTP client can name any header it likes, but nothing it sends lands on a key without the HTTP_ prefix.
+    VIA_KEY = "brain.via"
+
     module_function
 
     def call(method:, path:, token:, params: nil, host: "127.0.0.1")
@@ -17,7 +21,7 @@ module BrainMcp
         "HTTP_ACCEPT" => "application/json",
         "HTTP_AUTHORIZATION" => "Bearer #{token}",
         "HTTP_HOST" => host,
-        "HTTP_X_BRAIN_VIA" => "mcp"
+        VIA_KEY => "mcp"
       )
 
       status, headers, response_body = Rails.application.routes.call(env)

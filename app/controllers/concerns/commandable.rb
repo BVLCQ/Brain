@@ -26,6 +26,7 @@ module Commandable
     class_attribute :command_declarations, instance_accessor: false, default: {}.freeze
 
     before_action :authorize_command, if: :command?
+    around_action :preventing_writes_on_reads, if: :command?
 
     rescue_from Brain::Error, with: :render_error
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
@@ -79,6 +80,17 @@ module Commandable
 
       Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name) unless declaration.read?
       check_params declaration if request.format.json? || !query_only?
+    end
+
+    # A token's read writes nothing (F-03): whatever a read command's action would change, the database refuses, so a read
+    # scope can never reach a write through a command that reads (Brain::Extensions runs its read commands the same way).
+    # The token's own `last_used_at` is written before, by authentication.
+    def preventing_writes_on_reads(&)
+      if declared_command.read? && Current.presence != "owner"
+        ActiveRecord::Base.while_preventing_writes(&)
+      else
+        yield
+      end
     end
 
     # A command that writes answers its two faces, JSON and the page (a Turbo submit's stream type is a page's). Any other
@@ -207,11 +219,9 @@ module Commandable
       request.get? || request.head?
     end
 
-    # The bearer token of the request, when it is one Brain issued.
+    # The credential of the request's bearer token, when it is a live one Brain issued.
     def bearer_token
-      Brain::BearerAuth.verify(Brain::BearerAuth.extract_bearer(request.authorization))
-    rescue MCP::Server::OAuth::InvalidTokenError
-      nil
+      Brain::BearerAuth.authenticate(Brain::BearerAuth.extract_bearer(request.authorization))
     end
 
     # What Rails raises, in F-06's terms on the JSON face; the HTML face keeps what Rails does with it (a 404 page).

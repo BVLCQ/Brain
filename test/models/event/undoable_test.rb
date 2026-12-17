@@ -90,7 +90,7 @@ class Event::UndoableTest < ActiveSupport::TestCase
   end
 
   test "refuses what is irreversible, with its reason" do
-    token = acting_as(:owner) { AccessToken.issue(scopes: %w[ read ]) }
+    token = acting_as(:owner) { AccessToken.issue(name: "Claude Code", scopes: %w[ read ]) }
     acting_as(:owner) { token.revoke }
 
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { token.events.order(:id).last.undo } }
@@ -134,7 +134,7 @@ class Event::UndoableTest < ActiveSupport::TestCase
   test "rolls the whole change back when one of its events is refused" do
     acting_as(:owner) { tasks(:forno).park }
     parked = tasks(:forno).events.sole
-    token = acting_as(:owner) { AccessToken.issue(scopes: %w[ read ]) }
+    token = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read ]) }
     acting_as(:owner) { token.revoke }
     revoked = token.events.order(:id).last
 
@@ -309,7 +309,7 @@ class Event::UndoableTest < ActiveSupport::TestCase
     acting_as(:owner) { tasks(:centeio).unpark }
     acting_as(:owner) { tasks(:centeio).events.order(:id).last.undo }
     acting_as(:owner) { tasks(:cardapio).add_note("Trocar o pão de centeio.") }
-    token = acting_as(:owner) { AccessToken.issue(scopes: %w[ read ]) }
+    token = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read ]) }
     acting_as(:owner) { token.revoke }
     acting_as(:owner) { decisions(:vespera_natal).supersede(reason: "mudou o plano") }
     2.times { Event.create!(action: "health_originals_repaired", eventable_type: "Health::Fix", presence: "owner", actor_kind: "owner", occurred_on: Current.today) }

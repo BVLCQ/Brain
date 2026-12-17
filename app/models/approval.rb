@@ -33,7 +33,8 @@ class Approval < ApplicationRecord
   class << self
     # `payload` is what the owner saw, for a door: its exact content (a String, digested as it is) or its structure
     # (digested as canonical JSON). A gate with nothing to bind gives none.
-    def grant(approvable, via:, payload: nil, prov: nil, source: nil)
+    # `via` is how the owner's yes came in, which the request's transport says (Current.via, set by authentication).
+    def grant(approvable, via: Current.via, payload: nil, prov: nil, source: nil)
       Autonomy::Policy.authorize("approval", action: "approval_granted")
       refuse_via(via.to_s)
       refuse_unless_literal if Current.relaying?

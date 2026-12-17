@@ -18,8 +18,7 @@ class CommandProbesController < ApplicationController
   end
 
   def create
-    via = request.format.json? ? request.headers["X-Brain-Via"].presence || "api" : "html"
-    ok, @item, error_message = CommandProbeStore.create(title: probe_params[:title], note: probe_params[:note], via: via)
+    ok, @item, error_message = CommandProbeStore.create(title: probe_params[:title], note: probe_params[:note], via: Current.via)
     response.set_header("X-Brain-Controller", "CommandProbesController#create")
 
     respond_to do |format|

@@ -11,3 +11,6 @@ developer-mode: "Ligar o modo desenvolvedor submits the typed ok: ↵ in its fie
 health-fix: "Each problem card of Saúde has its own fix, one per card, so no one key; f runs every safe fix at once, and a card's fix is a button Tab reaches."
 uninstall: "Desinstalar's own submit stays mouse-only: it removes Brain from the machine. Its gate opens with u from Instância, and Tab reaches the button."
 undo-entry: "Desfazer on each entry of the activity drawer: one per entry, so no one key; Tab reaches each, and ⌘Z presses the Desfazer of the newest toast, which is the same undo for the change just made."
+token-create: "Criar token on Configurações › Agentes submits its form: ↵ in the name field submits it, and the scopes are switches Tab reaches."
+token-revoke: "Revogar on each row of Configurações › Agentes' tokens: one per row, so no one key; it is irreversible, so it stays a button Tab reaches, behind its confirmation."
+agent-authorize: "Autorizar gives a terminal a token, the owner's deliberate act after checking the code against his terminal's: it stays mouse-only, and Tab reaches it."

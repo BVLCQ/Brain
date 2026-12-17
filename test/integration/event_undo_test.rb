@@ -83,7 +83,7 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     edit = tasks(:forno).events.order(:id).last
     acting_as(:owner) { tasks(:forno).park }
     parked = tasks(:forno).events.order(:id).last
-    token = acting_as(:owner) { AccessToken.issue(scopes: %w[ read ]) }
+    token = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read ]) }
     acting_as(:owner) { token.revoke }
     revoked = token.events.order(:id).last
 

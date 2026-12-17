@@ -1,0 +1,50 @@
+<%# Autorizar (spec/03 §3, P4-01): a terminal asks for a token. The owner checks the code against the one his terminal
+    printed, picks the scopes (reading always; relaying on and writing off until he flips them, spec/03 §3, F-03), and clicks. The
+    terminal keeps its token; this page and its address hold only the token's digest. %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="authorization-title" data-authorization>
+  <div class="card-body gap-4">
+    <h2 id="authorization-title" class="text-lg font-semibold">
+      <%= @authorization.label ? t(".asks_named", name: @authorization.label) : t(".asks") %>
+    </h2>
+
+    <div class="flex flex-col gap-1">
+      <span class="text-sm text-muted"><%= t(".code") %></span>
+      <span class="font-mono text-2xl font-semibold tracking-wider" data-match-code><%= @authorization.match_code %></span>
+      <span class="text-xs text-muted"><%= t(".code_note") %></span>
+    </div>
+
+    <%= form_with url: settings_agents_authorization_path, method: :post, class: "flex flex-col gap-4", data: { turbo: false } do |form| %>
+      <% %i[ digest state callback_port name ].each do |field| %>
+        <%= hidden_field_tag field, @authorization.public_send(field), id: nil %>
+      <% end %>
+
+      <fieldset class="flex flex-col gap-1">
+        <legend class="text-sm"><%= t("configurations.access_tokens.form.scopes") %></legend>
+        <div class="flex flex-wrap gap-x-4 gap-y-2">
+          <label class="label gap-2">
+            <input type="checkbox" class="toggle" checked disabled>
+            <span class="text-sm text-base-content"><%= t("configurations.access_tokens.form.read") %></span>
+          </label>
+          <% %w[ relay write ].each do |scope| %>
+            <label class="label gap-2">
+              <%= hidden_field_tag "scopes[#{scope}]", "0", id: nil %>
+              <%= check_box_tag "scopes[#{scope}]", "1", AccessToken::DRAFT_SCOPES.include?(scope), class: "toggle", id: "scopes_#{scope}" %>
+              <span class="text-sm text-base-content"><%= t("configurations.access_tokens.form.#{scope}") %></span>
+            </label>
+          <% end %>
+        </div>
+        <p class="text-xs text-muted"><%= t("configurations.access_tokens.form.scopes_note") %></p>
+      </fieldset>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <%= form.button t(".authorize"), class: "btn btn-sm btn-primary", data: { command: "agent-authorize" } %>
+        <%= link_to t(".deny"), @authorization.callback_url(error: AgentAuthorization::DENIED), class: "btn btn-sm btn-ghost" %>
+      </div>
+    <% end %>
+
+    <p class="text-xs text-muted"><%= t(".unknown") %></p>
+  </div>
+</section>

@@ -33,13 +33,16 @@
     {
       "id": "autorizar",
       "title": "Autorizar agente",
-      "route": "/autorizar",
+      "route": "/configuracoes/agentes/autorizar/confirmar",
       "access": "signed-in",
-      "status": "planned",
-      "purpose": "When an agent runs the CLI login, the owner sees which agent asks and which scopes, and clicks Autorizar; the token goes back to the agent over a loopback redirect.",
+      "status": "live",
+      "purpose": "When an agent runs `brain auth login`, the owner checks the code his terminal printed, picks the scopes and clicks Autorizar; the terminal made its own token and sent only its digest, so the token never reaches the page, and the browser goes back to the terminal's loopback listener with a one-time state alone (ADR-0011).",
       "rules": [
         "Default scopes read + relay; write is opt-in (F-03).",
-        "The token is never shown on screen."
+        "The token is never shown on screen: the page and its address hold only the token's digest.",
+        "A code the terminal also prints is shown, so a forged link is never approved blind.",
+        "The owner's session only, with CSRF; no token, relaying or not, can authorize a terminal.",
+        "The way back is always http://127.0.0.1:<port>/callback, from the checked port and state only."
       ],
       "layout": [
         {
@@ -49,7 +52,11 @@
         },
         {
           "kind": "text",
-          "text": "Claude Code quer acessar o seu Brain"
+          "text": "Codex pede um token"
+        },
+        {
+          "kind": "text",
+          "text": "Código de conferência"
         },
         {
           "kind": "list",
@@ -2313,8 +2320,9 @@
       "rules": [
         "Detection highlights, never decides (U4).",
         "An agent that cannot run restricted is refused for Auto-sync, with the reason.",
-        "Read-only (P2-11): the page shows the settings; the writes it describes arrive with P3-13 and the tasks that own each section.",
-        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS."
+        "The agents' rows are read-only (P2-11) until Conectar, Testar agora and Desconectar arrive with P4-08; the tokens card writes (P4-01).",
+        "Configurações' sections share one menu beside the page (a row of tabs on a phone), from Nav::SETTINGS.",
+        "Tokens (P4-01): the owner names a token and picks its scopes (read always, relay on, write off), sees it once, masked, with Copiar, and revokes it; a revoked token is refused on its next request."
       ],
       "layout": [
         {
@@ -2345,6 +2353,25 @@
         {
           "kind": "button",
           "text": "Desconectar",
+          "primary": false
+        },
+        {
+          "kind": "table",
+          "items": [
+            "Nome",
+            "Escopos",
+            "Criado",
+            "Último uso"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Criar token",
+          "primary": false
+        },
+        {
+          "kind": "button",
+          "text": "Revogar",
           "primary": false
         },
         {
@@ -3708,15 +3735,15 @@
         },
         {
           "screen": "autorizar",
-          "action": "Read the scopes; Autorizar"
+          "action": "Check the code against the terminal's; read the scopes; Autorizar"
         },
         {
           "screen": "atividade",
-          "action": "Entry: agent connected"
+          "action": "Entry: token issued"
         },
         {
           "screen": "cfg-agentes",
-          "action": "Revoke any time: Desconectar"
+          "action": "Revoke any time: Revogar"
         }
       ]
     },

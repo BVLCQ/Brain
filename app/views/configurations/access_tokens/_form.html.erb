@@ -1,0 +1,41 @@
+<%# A new token: its name and its scopes, the owner's pick C switches (reading always on; relaying on and writing off
+    until he flips them, spec/03 §3, F-03). %>
+<%= form_with model: draft, url: settings_agents_access_tokens_path, id: "access_token_form",
+  class: "flex flex-col gap-3 border-t border-base-300 pt-3" do |form| %>
+  <h3 class="font-semibold"><%= t(".title") %></h3>
+
+  <label class="flex max-w-md flex-col gap-1">
+    <span class="text-sm"><%= t(".name") %></span>
+    <%= form.text_field :name, value: draft.name, class: class_names("input input-sm w-full", "input-error": draft.errors[:name].any?),
+      maxlength: AccessToken::NAME_MAX, required: true, autocomplete: "off", placeholder: t(".name_placeholder"),
+      aria: { invalid: draft.errors[:name].any?, describedby: ("access_token_name_error" if draft.errors[:name].any?) } %>
+    <% if draft.errors[:name].any? %>
+      <span id="access_token_name_error" class="text-xs text-error"><%= draft.errors.full_messages_for(:name).to_sentence %></span>
+    <% end %>
+  </label>
+
+  <fieldset class="flex flex-col gap-1">
+    <legend class="text-sm"><%= t(".scopes") %></legend>
+    <div class="flex flex-wrap gap-x-4 gap-y-2">
+      <label class="label gap-2">
+        <input type="checkbox" class="toggle" checked disabled>
+        <span class="text-sm text-base-content"><%= t(".read") %></span>
+      </label>
+      <label class="label gap-2">
+        <%= hidden_field_tag "access_token[relay]", "0", id: nil %>
+        <%= check_box_tag "access_token[relay]", "1", draft.allows?(:relay), class: "toggle", id: "access_token_relay" %>
+        <span class="text-sm text-base-content"><%= t(".relay") %></span>
+      </label>
+      <label class="label gap-2">
+        <%= hidden_field_tag "access_token[write]", "0", id: nil %>
+        <%= check_box_tag "access_token[write]", "1", draft.allows?(:write), class: "toggle", id: "access_token_write" %>
+        <span class="text-sm text-base-content"><%= t(".write") %></span>
+      </label>
+    </div>
+    <p class="text-xs text-muted"><%= t(".scopes_note") %></p>
+  </fieldset>
+
+  <div>
+    <%= form.button t(".submit"), class: "btn btn-sm btn-primary", data: { command: "token-create" } %>
+  </div>
+<% end %>

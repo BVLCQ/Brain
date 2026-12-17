@@ -27,3 +27,4 @@ page: Context · Decision · Consequences · Status.
 | [0008](0008-packaging-and-distribution.md) | Packaging and distribution | accepted (interpretation of B-03, B-05, B-06, L-03) |
 | [0009](0009-delivery-through-the-local-pipeline.md) | Delivery through the local Forgejo pipeline | accepted (owner rulings A-11–A-15, Q-07; points 2, 3, 4, 5, 7 and 10 are interpretations) |
 | [0010](0010-extensions.md) | Extensions: a Core, official extensions and declarative extensions | accepted (owner rulings N-01–N-12, Q-10; the extension points, manifest shape, slugs and code name are interpretations) |
+| [0011](0011-the-terminal-makes-its-own-token.md) | `brain auth login`: the terminal makes its own token | accepted (interpretation of spec/03 §3, P4-01: the login, the 4-hour run token, `via: cli`, relay on by default) |

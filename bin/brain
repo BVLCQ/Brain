@@ -15,6 +15,7 @@ require_relative "../lib/brain/launcher/handoff"
 require_relative "../lib/brain/launcher/mac_browsers"
 require_relative "../lib/brain/launcher/opener"
 require_relative "../lib/brain/launcher/icon"
+require_relative "../lib/brain/auth_login"
 
 module BrainCli
   VERSION = "0.1.0-p0"
@@ -56,7 +57,6 @@ module BrainCli
       req = req_class.new(uri.request_uri)
       req["Accept"] = "application/json"
       req["Content-Type"] = "application/json"
-      req["X-Brain-Via"] = "cli"
       req["Authorization"] = "Bearer #{@token}" unless @token.empty?
       req.body = JSON.generate(body) if body
 
@@ -115,6 +115,8 @@ module BrainCli
       opts.on("--no-update-check", "open: skip the background update check") { options[:update_check] = false }
       opts.on("--no-focus", "open: do not ask the browsers for an open Brain tab") { options[:focus] = false }
       opts.on("--json", "JSON output (the default)") { options[:format] = :json }
+      opts.on("--name NAME", "auth login: what to call this terminal's token on Agentes") { |v| options[:name] = v }
+      opts.on("--[no-]browser", "auth login: open the browser (the default), or only print the address") { |v| options[:browser] = v }
       opts.on("--version", "Print version") do
         puts "brain #{VERSION}"
         return 0
@@ -139,6 +141,8 @@ module BrainCli
       rest == [ "install" ] ? run_icon_install : usage
     when "health"
       rest.empty? ? run_health(options) : usage
+    when "auth"
+      rest == [ "login" ] ? run_auth_login(options) : usage
     else
       usage
     end
@@ -154,7 +158,8 @@ module BrainCli
   end
 
   def usage
-    warn "Uso: brain [--url URL] (open | health [--json | --md] | probe list | probe create <titulo> [--note TEXTO] | mcp)"
+    warn "Uso: brain [--url URL] (open | health [--json | --md] | auth login [--name NOME] [--no-browser] | probe list | " \
+      "probe create <titulo> [--note TEXTO] | mcp)"
     1
   end
 
@@ -166,6 +171,26 @@ module BrainCli
     service = Brain::Launcher::Service.new(instance, runner:, up: -> { up?(instance.base_url) })
     Brain::Launcher::Opener.new(instance, runner:, service:, update_check: options.fetch(:update_check, true), focus: options.fetch(:focus, true),
       up_timeout: seconds("BRAIN_OPEN_UP_TIMEOUT", 120), code_wait: seconds("BRAIN_OPEN_CODE_WAIT", 120)).call
+  end
+
+  # `brain auth login` (spec/03 §3, P4-01): a token for this terminal, by the owner's click on Autorizar. The address
+  # it opens holds no secret, so it may go on the opener's command line; the token itself is never printed.
+  def run_auth_login(options)
+    instance = Brain::Launcher::Instance.new
+    opener = lambda do |url|
+      tool = instance.macos? ? "open" : instance.wsl? ? "wslview" : "xdg-open"
+      Brain::Launcher::Runner.new.run(tool, url, timeout: 30, output: false).ok? ||
+        warn("Não consegui abrir o navegador: abra o endereço acima nele.")
+    end
+
+    url = base_url(options)
+    verify = ->(token) { Client.new(base_url: url, token:).request("GET", "/commands.json").first }
+
+    Brain::AuthLogin.new(base_url: url, config_path: CONFIG_PATH, verify:, name: options[:name],
+      timeout: seconds("BRAIN_AUTH_TIMEOUT", 300), open: (opener if options.fetch(:browser, true))).call
+  rescue SystemCallError => e
+    warn sanitize_terminal(e.message)
+    1
   end
 
   # The installer's step "Instalar o ícone" (spec/08 §2 step 6).

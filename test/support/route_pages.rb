@@ -26,7 +26,9 @@ module RoutePages
     "reviews#index" => %w[ /revisao?tipo=propostas /revisao?tipo=perguntas /revisao?tipo=duplicadas ],
     "documents#index" => %w[ /documentos?aba=todos /documentos?aba=todos&tipo=reuniao ],
     "configurations/profiles#show" => %w[ /configuracoes/perfil?aba=areas ],
-    "configurations/appearance#show" => %w[ /configuracoes/aparencia?aba=teclas /configuracoes/aparencia?aba=app ]
+    "configurations/appearance#show" => %w[ /configuracoes/aparencia?aba=teclas /configuracoes/aparencia?aba=app ],
+    "configurations/agent_authorizations#new" =>
+      [ "/configuracoes/agentes/autorizar/confirmar?digest=#{"ab" * 32}&state=#{"s" * 43}&callback_port=49152&name=Codex" ]
   }.freeze
 
   # The GET routes that are not a page of the shell, each with its reason.

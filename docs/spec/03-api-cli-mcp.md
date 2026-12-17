@@ -114,19 +114,36 @@ it says who to be. Phase 4 decides the CLI's exit code for it.
   (`{"status":422,"error":"Unprocessable Content"}` on the JSON face in production, where detailed exceptions are
   off; development shows its debug page), outside the `{ok:false,error}` envelope: it has no `ok` and no
   `error.code`. `validation` answers 422 too, so a client tells them apart by the envelope, never by the status.
-  - Tokens are minted per harness on Configurações › Agentes › Conectar, or with `brain auth login`. That command
-    opens the browser, the owner clicks "Autorizar", and the token comes back over a loopback redirect.
+  - Tokens are issued by the owner in person, never by a token (relaying him or not): on Configurações › Agentes
+    (a name and the scopes; the token shows once, masked, with Copiar, and the answer is `no-store`), per harness by
+    P4-08's Conectar, or with `brain auth login`. That command makes the token itself and opens the browser on
+    Autorizar with only the token's SHA-256 digest, a one-time `state`, its loopback port and a name. The page shows a
+    code the terminal also prints, the owner clicks "Autorizar", Brain issues the token by its digest, and the browser
+    goes back to `http://127.0.0.1:<port>/callback` with the `state` alone, so no token is ever in an address or a page
+    ([ADR-0011](../adr/0011-the-terminal-makes-its-own-token.md)). The terminal tries the token once and saves it in
+    its config (0600).
+  - Brain keeps only a token's digest, looked up by its unique index and compared in constant time, on every request:
+    a token revoked or expired a moment ago is refused on its next call (`401`, or the CSRF check's 422 on a write), an
+    open MCP session's included. A token signs its events with its harness's slug, else its own name (F-04). A token is
+    never taken from the address.
   - The scopes are `read` (default), `write` (opt-in per connection, F-03) and `relay` (may relay owner acts and
-    approvals with `quote`, D-06; on by default for the owner's own harnesses, and the owner can turn it off). A scope
-    is never implied by another: a command that reads needs `read`, one that changes anything needs `write`, and a
-    call is a relay only when its token has `relay`; the `quote` of any other token is dropped. Without the scope the
-    answer is `forbidden_presence`. A `quote` travels in the body of a write.
-- **Auto-sync** gets a token per run, with presence `unattended`, which expires when the run ends. The token, never
-  the request, gives the presence (L-02); until P4-01 mints them, the only tokens are the environment's, which speak as
-  `agent`.
+    approvals with `quote`, D-06; on by default for every token the owner issues, and he can turn it off: a reading of
+    "for the owner's own harnesses", [ADR-0011](../adr/0011-the-terminal-makes-its-own-token.md) item 8). A scope is never implied by
+    another: a command that reads needs `read`, one that changes anything needs `write`, and a call is a relay only when
+    its token has `relay`; the `quote` of any other token is dropped. Without the scope the answer is
+    `forbidden_presence`. A `quote` travels in the body of a write. A command that reads runs with the primary database
+    refusing writes for any token, so a read scope never reaches a write to the domain (the cache, Solid Cache's own
+    database, may still be written).
+- **Auto-sync** gets a token per run from the system (`AccessToken.issue_run`), with presence `unattended`, scopes
+  `read` and `write` and never `relay`, which expires within 4 hours
+  ([ADR-0011](../adr/0011-the-terminal-makes-its-own-token.md) item 6) and is revoked when the run ends. The token, never the request or
+  an environment variable, gives the presence (L-02); every other token speaks as `agent`.
 - **Relaying the owner** (D-06, D-07). A class-3 or class-4 command called with a `relay` token must carry
-  `quote` (the owner's words, verbatim). The approval records `via: cli | mcp` and the quote. Without a quote it
-  answers `gate_required`. An `unattended` token always gets `forbidden_presence`.
+  `quote` (the owner's words, verbatim). The approval and the relayed act's event record `via: cli | mcp` and the
+  quote. Without a quote it answers `gate_required`. An `unattended` token always gets `forbidden_presence`. `via` comes
+  from the transport, never from a header: `mcp` for a call `/mcp` dispatched (a Rack env key no HTTP client can set),
+  `cli` for any other token on the JSON face ([ADR-0011](../adr/0011-the-terminal-makes-its-own-token.md) item 7), and `ui` for the
+  owner's session.
 
 ## 4. The CLI (`brain`)
 

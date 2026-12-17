@@ -154,6 +154,10 @@ pt-BR:
       deliverable:
         title: "Título"
         weight: "Peso"
+      access_token:
+        name: "Nome"
+        scopes: "Escopos"
+        expires_at: "Validade"
     errors:
       messages:
         blank: "não pode ficar em branco"
@@ -175,6 +179,12 @@ pt-BR:
           attributes:
             window:
               too_long: "A janela vai até 14 dias."
+        access_token:
+          attributes:
+            scopes:
+              relay_unattended: "Um token do Auto-sync nunca retransmite o que você aprova."
+            expires_at:
+              run_lifetime: "Um token do Auto-sync vale no máximo %{hours} horas."
         task:
           attributes:
             list:
@@ -216,6 +226,9 @@ pt-BR:
               custom_only: "Só o provedor personalizado de %{slot} leva endereço próprio."
             slot_models:
               custom_required: "O provedor personalizado de %{slot} precisa de um modelo."
+  access_tokens:
+    refusals:
+      voice: "Só você, na sua sessão, cria ou revoga um token: um agente não cria nem amplia o próprio acesso."
   events:
     refusals:
       unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
@@ -2283,7 +2296,64 @@ pt-BR:
         missing: "não instalado"
         empty: "Nenhum agente conectado ainda."
         empty_next: "Cada agente em que o Brain se instalar aparece aqui, com o que foi instalado para ele."
-        tokens_note: "Um token nunca aparece aqui: o Brain guarda só uma impressão dele."
+    access_tokens:
+      tokens:
+        title: "Tokens"
+        purpose: "Cada agente fala com o Brain com o próprio token: ele lê, escreve ou repassa o que você aprova só se o token deixar."
+        terminal: "Um agente no terminal também pode pedir o próprio token: o Brain abre neste navegador uma página para você autorizar, e esse token nunca passa por aqui."
+        digest_only: "Um token só aparece uma vez, quando é criado: o Brain guarda só uma impressão dele, que não devolve o token."
+      list:
+        columns:
+          name: "Nome"
+          scopes: "Escopos"
+          issued: "Criado"
+          used: "Último uso"
+          actions: "Ações"
+        scopes:
+          read: "leitura"
+          write: "escrita"
+          relay: "retransmissão"
+        run_until: "Auto-sync, vale até %{time}"
+        revoke: "Revogar"
+        revoke_label: "Revogar o token %{name}"
+        revoke_confirm: "Revogar o token %{name}? O agente que o usa para na próxima chamada e precisa de um token novo."
+        empty: "Nenhum token ativo."
+        empty_next: "Crie um abaixo para o agente que você quer conectar, ou autorize o que ele pedir pelo terminal."
+      form:
+        title: "Novo token"
+        name: "Nome do agente"
+        name_placeholder: "Por exemplo, Claude Code no notebook"
+        scopes: "Escopos"
+        read: "Leitura (sempre)"
+        relay: "Retransmitir o que você aprova"
+        write: "Escrita"
+        scopes_note: "Leitura vem sempre. Retransmitir deixa o agente passar adiante um ok seu, com as suas palavras; escrita deixa ele criar e mudar registros, sempre com Desfazer."
+        submit: "Criar token"
+      issued:
+        created: "Token de %{name} criado. Copie agora: ele não aparece de novo."
+        label: "Token novo"
+        copy: "Copiar"
+        copied: "Copiado"
+        once: "Cole na configuração do agente. Se perder, revogue este e crie outro."
+      destroy:
+        revoked: "Token %{name} revogado: a próxima chamada dele é recusada."
+    agent_authorizations:
+      new:
+        title: "Autorizar um agente"
+        purpose: "Um agente no terminal pediu um token para falar com o Brain."
+        asks: "Um terminal pede um token"
+        asks_named: "%{name} pede um token"
+        code: "Código de conferência"
+        code_note: "Confira se é o mesmo código que apareceu no terminal. Se não for, recuse."
+        authorize: "Autorizar"
+        deny: "Recusar"
+        unknown: "Se você não pediu isto agora, recuse: um token deixa quem o tem agir no Brain com os escopos que você marcar."
+      create:
+        default_name: "Terminal"
+      invalid:
+        invalid: "Este pedido de autorização não é válido. Peça de novo pelo terminal."
+        already: "Este pedido já foi autorizado: o terminal já tem o token dele."
+        back: "Voltar para Agentes"
     sources:
       show:
         title: "Fontes"

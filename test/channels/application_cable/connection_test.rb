@@ -20,7 +20,7 @@ class ApplicationCable::ConnectionTest < ActionCable::Connection::TestCase
   end
 
   test "refuses an agent's valid token, in the header or in the address" do
-    token = acting_as(:owner) { AccessToken.issue(scopes: %w[ read write relay ]) }.token
+    token = acting_as(:owner) { AccessToken.issue(name: "Claude Code", scopes: %w[ read write relay ]) }.token
     assert AccessToken.authenticate(token), "the token is valid for the command layer"
 
     assert_reject_connection { connect headers: { "Authorization" => "Bearer #{token}" } }

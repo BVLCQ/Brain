@@ -44,20 +44,21 @@ module Authentication
     def resume_owner_session
       if session[:owner]
         Current.presence = "owner"
+        Current.via = "ui"
       end
     end
 
-    # The command layer's JSON face answers agents (ADR-0002). The token gives the request its presence and its scopes
-    # (L-02); a declared command checks them (Commandable), and any other action refuses the presence below.
+    # The command layer's JSON face answers agents (ADR-0002). The token gives the request its presence, its scopes and
+    # the name its events carry (F-04, L-02), all from one lookup; a declared command checks them (Commandable), and any
+    # other action refuses the presence below. How the call came in is the transport's to say: /mcp marks the requests it
+    # dispatches in the Rack env (BrainMcp::InternalDispatch), which no HTTP header can reach, and every other is the CLI's.
     def authenticate_by_token
-      raw = Brain::BearerAuth.extract_bearer(request.authorization)
-
-      Brain::BearerAuth.verify(raw).tap do |token|
-        Current.presence = Brain::BearerAuth.presence_of(raw)
-        Current.scopes = token.scopes
+      if (credential = Brain::BearerAuth.authenticate(Brain::BearerAuth.extract_bearer(request.authorization)))
+        Current.presence = credential.presence
+        Current.scopes = credential.scopes
+        Current.actor_name = credential.signer
+        Current.via = request.env[BrainMcp::InternalDispatch::VIA_KEY] == "mcp" ? "mcp" : "cli"
       end
-    rescue MCP::Server::OAuth::InvalidTokenError
-      nil
     end
 
     # The bakery-demo preview signs its demo owner in on arrival (Q-09 A). The switch is BRAIN_PREVIEW=1, which only
@@ -92,5 +93,6 @@ module Authentication
       reset_session
       session[:owner] = true
       Current.presence = "owner"
+      Current.via = "ui"
     end
 end

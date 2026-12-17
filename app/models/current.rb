@@ -13,7 +13,10 @@ class Current < ActiveSupport::CurrentAttributes
   # `scopes` are the verified token's, for a request an agent makes (F-03): the command layer reads them, nothing else.
   # `caller_voice` is who called the served extension command running now ({ voice:, quote: }), and `lent_voice` is that voice
   # lent to the command's own records alone (Brain::Extensions.speaking_for, P3-02).
-  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes, :caller_voice, :lent_voice, :recorded_event_ids
+  # `via` is how the request came in (`ui`, `cli` or `mcp`, D-06): the owner's session, a token on the JSON face, or a
+  # token on the JSON face that /mcp dispatched; the transport says it, never a header.
+  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes, :caller_voice, :lent_voice, :via,
+    :recorded_event_ids
 
   # The events this request or job recorded, in order, so the owner's page can offer to take them back (E-11).
   def recorded_event_ids

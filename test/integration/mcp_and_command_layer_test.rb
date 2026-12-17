@@ -65,7 +65,7 @@ class McpAndCommandLayerTest < ActionDispatch::IntegrationTest
       body = JSON.parse(response.body)
       assert body["ok"]
       assert_equal 3, body.dig("data", "count")
-      assert_equal "html", body.dig("data", "items").last["via"]
+      assert_equal "ui", body.dig("data", "items").last["via"]
     end
   end
 

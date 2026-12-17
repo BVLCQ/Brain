@@ -1,0 +1,18 @@
+<%# The tokens the owner issued (P4-01): each live one with its scopes, a new one's form, and the one just made, shown
+    once. A terminal asks for its own on the Autorizar page, and its token never passes through here. %>
+<section id="access-tokens" class="card border border-base-300 bg-base-100" aria-labelledby="access-tokens-title">
+  <div class="card-body gap-3">
+    <h2 id="access-tokens-title" class="text-lg font-semibold"><%= t(".title") %></h2>
+    <p class="text-sm text-muted"><%= t(".purpose") %></p>
+
+    <div id="issued_token">
+      <%= render "configurations/access_tokens/issued", access_token: issued if issued %>
+    </div>
+
+    <%= render "configurations/access_tokens/list", access_tokens: %>
+    <%= render "configurations/access_tokens/form", draft: %>
+
+    <p class="text-xs text-muted"><%= t(".terminal") %></p>
+    <p class="text-xs text-muted"><%= t(".digest_only") %></p>
+  </div>
+</section>

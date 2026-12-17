@@ -56,7 +56,13 @@ Rails.application.routes.draw do
     end
     resource :profile, only: :show, path: "perfil"
     resource :routine, only: :show, path: "rotina"
-    resource :agents, only: :show, path: "agentes"
+    # Agentes (F-09) and its tokens (P4-01): the owner issues and revokes them in person, never a token (no command), and
+    # the Autorizar page `brain auth login` opens issues a terminal's by its digest and sends the browser back to it.
+    resource :agents, only: :show, path: "agentes" do
+      resources :access_tokens, only: %i[ create destroy ], path: "tokens", constraints: { id: /\d+/ }
+      resource :authorization, only: %i[ new create ], path: "autorizar", path_names: { new: "confirmar" },
+        controller: "agent_authorizations"
+    end
     resource :memory, only: :show, path: "memoria", controller: "memory"
     resource :sources, only: :show, path: "fontes"
     resource :repositories, only: :show, path: "repositorios"

@@ -1,4 +1,6 @@
-<%# Agentes (F-09): the connected agents, what Brain installed for each and its live tokens. A token never shows. %>
+<%# Agentes (F-09): the connected agents and what Brain installed for each, then the tokens the owner issued, built after
+    the owner's pick C of `cfg-agentes` (the detail card's Escopos switches; P4-08 builds the rest of pick C). A token
+    shows once, in the answer that made it, and never again. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
@@ -40,7 +42,7 @@
     <% else %>
       <%= empty_state t(".empty"), t(".empty_next") %>
     <% end %>
-
-    <p class="text-xs text-muted"><%= t(".tokens_note") %></p>
   </div>
 </section>
+
+<%= render "configurations/access_tokens/tokens", access_tokens: @access_tokens, draft: @draft, issued: @issued %>

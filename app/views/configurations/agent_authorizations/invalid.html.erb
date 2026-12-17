@@ -1,0 +1,10 @@
+<%# A request the page cannot trust (a field out of shape), or one already authorized: nothing to click, and nothing
+    issued. %>
+<% content_for :title, t("configurations.agent_authorizations.new.title") %>
+<%= render "layouts/shell/page_header", title: t("configurations.agent_authorizations.new.title"),
+  purpose: t("configurations.agent_authorizations.new.purpose") %>
+
+<div role="alert" class="alert alert-soft alert-warning text-sm" data-authorization-invalid>
+  <span><%= @already ? t(".already") : t(".invalid") %></span>
+</div>
+<p class="text-sm"><%= link_to t(".back"), settings_agents_path, class: "link" %></p>

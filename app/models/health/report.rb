@@ -16,6 +16,10 @@ class Health::Report
       end
     end
 
+    # A read command runs under `while_preventing_writes` for a token (Commandable), and this write still goes through:
+    # in production Solid Cache writes its own database, as a shard it connects to with `prevent_writes: false` (memory
+    # in development, nothing in test). That is intended: the cache is not the domain, and a token's `brain_health`
+    # keeps the run fresh for the next reader.
     def run
       new(Health::Checks.all).tap { Rails.cache.write(CACHE_KEY, it.findings.map(&:to_h)) }
     end

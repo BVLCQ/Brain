@@ -37,6 +37,13 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Opens the owner's session: its routes are not commands, whatever their verb.
   SIGN_IN = %w[ sessions#create dev/sessions#create ].freeze
 
+  # The writes that never become commands, because they are the owner's in his own session by rule: issuing and revoking
+  # a token, and authorizing the one a terminal asks for (spec/03 §3, P4-01). A command would open them to a token, and
+  # no token may mint or widen one, not even one relaying the owner. Each is listed with that reason and stays a page's.
+  OWNER_IN_PERSON = %w[
+    configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
+  ].freeze
+
   # A path's params, for the commands whose route names a record: the params, or a call that makes the record, run as
   # the owner.
   SAMPLES = {
@@ -98,7 +105,9 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     commands = Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" }
     writes = app_routes.reject { it.verb.in?(%w[ GET HEAD ]) }.map { endpoint(it) }.uniq - SIGN_IN - [ EXTENSION_DOOR ]
 
-    assert_empty writes - commands - NOT_YET_COMMANDS, "a write that is neither a command nor listed in NOT_YET_COMMANDS"
+    assert_empty writes - commands - NOT_YET_COMMANDS - OWNER_IN_PERSON, "a write that is neither a command nor listed in NOT_YET_COMMANDS"
+    assert_empty OWNER_IN_PERSON - writes, "listed in OWNER_IN_PERSON but not a route any more"
+    assert_empty OWNER_IN_PERSON & commands, "a write the owner makes in person only became a command"
     assert_empty NOT_YET_COMMANDS - writes, "listed in NOT_YET_COMMANDS but not a route any more"
     assert_empty NOT_YET_COMMANDS & commands, "a command still listed in NOT_YET_COMMANDS: take it off"
   end

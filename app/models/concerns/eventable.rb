@@ -78,6 +78,8 @@ module Eventable
     refuse_unsourced(verb, action, prov, source)
     authorize(verb, action, evidence, verdict)
 
+    # A relayed act records how the owner's words came in (ADR-0003's `approved_via`, D-06): the CLI or MCP.
+    particulars = particulars.merge(via: Current.via) if Current.voice == "relay" && Current.via
     particulars = particulars.merge(evidence_id: evidence.id) if evidence
     particulars = particulars.merge(verdict: verdict.to_h) if verdict
     events.create! action:, code: (code if respond_to?(:code)), particulars:, prov:, source:,

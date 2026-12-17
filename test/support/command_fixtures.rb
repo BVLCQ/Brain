@@ -12,12 +12,22 @@ class CommandFixturesController < ApplicationController
   command "fixtures.door", on: :door, kind: :door, gate: :exact_payload, irreversible: true, ui: false, example: {}
   command "fixtures.approval", on: :approval, kind: :approval, gate: :typed_consent, irreversible: true, ui: false, example: {}
   command "fixtures.refuse", on: :refuse, kind: :read, example: {}, ui: false
+  command "fixtures.read_writes", on: :read_writes, kind: :read, example: {}, ui: false
 
   # Who the request spoke as, to the caller.
   %i[ read_it fact autonomous owner_act door approval ].each do |action|
     define_method(action) do
-      render json: { ok: true, data: { voice: Current.voice, presence: Current.presence, quote: Current.quote } }
+      render json: { ok: true, data: { voice: Current.voice, presence: Current.presence, quote: Current.quote, via: Current.via,
+        signer: Current.actor_name } }
     end
+  end
+
+  # A read whose action writes anyway: whether the write went through.
+  def read_writes
+    Harness.update_all(updated_at: Time.current)
+    render json: { ok: true, data: { wrote: true } }
+  rescue ActiveRecord::ReadOnlyError
+    render json: { ok: true, data: { wrote: false } }
   end
 
   DETAILS = {
@@ -51,6 +61,7 @@ module CommandFixtures
         post "fixtures/door" => "command_fixtures#door"
         post "fixtures/approval" => "command_fixtures#approval"
         get "fixtures/refuse/:code" => "command_fixtures#refuse"
+        get "fixtures/read_writes" => "command_fixtures#read_writes"
       end
       block.call
     end
