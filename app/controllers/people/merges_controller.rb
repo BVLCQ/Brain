@@ -25,7 +25,7 @@ class People::MergesController < ApplicationController
 
     respond_to do |format|
       format.html { redirect_to person_path(@survivor), status: :see_other, notice: t("forms.people.merge.done", from: @record.name, into: @survivor.name) }
-      format.json { render :create, layout: "command" }
+      format.json { @survivor.reload; render :create, layout: "command" }
     end
   end
 

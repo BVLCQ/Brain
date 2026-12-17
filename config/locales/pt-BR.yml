@@ -57,6 +57,7 @@ pt-BR:
       already_merged: "%{action}: esta pessoa já foi unificada em %{into}"
       merge_self: "%{action}: escolha outra pessoa; não dá para unificar alguém com ela mesma"
       not_merged: "%{action}: %{from} não está unificada nesta pessoa"
+      merged_since: "%{action}: %{person} foi unificada em %{into} depois; desfaça antes a unificação de %{person} em %{into}"
     resolve:
       not_found: "pessoa '%{value}' não encontrada — registre a pessoa primeiro"
       ambiguous: "'%{value}' é ambíguo: %{candidates} — pergunte ao dono"
@@ -1771,6 +1772,7 @@ pt-BR:
         done: "%{name}: salvo."
         unchanged: "Nada mudou em %{name}."
         in_profile: "O seu nome, papel e e-mail ficam aqui, no Perfil."
+        shared: "«%{name}» também é de %{people}: quem o citar precisa dizer de quem se trata."
         fields:
           name:
             label: "Nome"
@@ -1791,7 +1793,7 @@ pt-BR:
         fields:
           add:
             label: "Acrescentar"
-            placeholder: "Mari, Mari C."
+            placeholder: "Mari-demo, Mari-demo C."
             hint: "Outros nomes pelos quais a chamam, separados por vírgula."
           remove:
             label: "Tirar"
@@ -1844,6 +1846,7 @@ pt-BR:
         done: "%{code} foi substituída por %{by}. O histórico fica."
         retired: "%{code} deixou de valer. O histórico fica."
         title_or_by: "Substitua por uma decisão nova (title) ou por uma já registrada (by), não pelas duas."
+        title_by_owner: "A decisão nova (title) aqui é só do dono. Um agente registra a nova com decisions.add, dizendo quem decidiu, e substitui por ela (by)."
         fields:
           title:
             label: "Nova decisão"

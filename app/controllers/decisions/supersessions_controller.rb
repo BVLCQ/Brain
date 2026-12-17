@@ -34,7 +34,7 @@ class Decisions::SupersessionsController < ApplicationController
 
     respond_to do |format|
       format.html { redirect_to decision_path(successor || @record), status: :see_other, notice: notice_for(successor) }
-      format.json { @successor = successor; render :create, layout: "command" }
+      format.json { @successor = successor; @record.reload; render :create, layout: "command" }
     end
   end
 
@@ -47,8 +47,9 @@ class Decisions::SupersessionsController < ApplicationController
       reason = given[:reason].to_s.squish
 
       if given[:title].present?
-        @record.supersede_with(title: given[:title], reason:, decided_by: Current.owner_voice? ? [ Person::Resolvable::OWNER_WORD ] : [],
-          rationale: given[:rationale].presence, **provenance)
+        raise Brain::Error::Validation.new(t("forms.decisions.supersede.title_by_owner"), field: "title") unless Current.owner_voice?
+
+        @record.supersede_with(title: given[:title], reason:, decided_by: [ Person::Resolvable::OWNER_WORD ], rationale: given[:rationale].presence, **provenance)
       else
         @record.supersede(reason:, by: given[:by].presence, **provenance)
         @record.superseded_by

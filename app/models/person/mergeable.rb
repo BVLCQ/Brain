@@ -7,7 +7,7 @@
 # Merging is the owner's act, in person or relayed with his words (spec/02 §4, ADR-0003 class 3): an agent alone and
 # nobody present are refused. It is undoable: `person_merged` is recorded on the survivor with exactly what moved, and
 # `unmerge` puts back what still points where the merge left it. A later change of the survivor supersedes the merge
-# (the stack rule), so an undo never writes over a newer edit.
+# (the stack rule), and so does the survivor's own merge into someone else, so an undo never writes over a newer edit.
 #
 # The owner is never the duplicate: his tasks are `mine`, which only he may own (D-10). A duplicate of the owner merges
 # into him, and then his profile's fields (C-10) are not filled. An extension's own references to a person
@@ -47,16 +47,22 @@ module Person::Mergeable
 
     { tasks: Task.where(owner_id: id).count, involvements: Involvement.where(person_id: id).count, decisions: Decider.where(person_id: id).count,
       documents: ArtifactPerson.where(person_id: id).count, projects: Project.where(owner_id: id).count,
-      aliases: names.reject { |name| name.length > Person::NAME_LIMIT || survivor.names.any? { Folding.fold(it) == Folding.fold(name) } }.uniq { Folding.fold(it) } }
+      aliases: names.reject { |name| name.length > Person::NAME_LIMIT || name == filling_email(survivor) || survivor.names.any? { Folding.fold(it) == Folding.fold(name) } }
+        .uniq { Folding.fold(it) } }
   end
 
   # On the survivor: takes the merge of `from` back. What moved comes back while it still points at the survivor; what
   # has moved again since stays where it went.
+  #
+  # A survivor merged away since (Y into X, then X into S) holds nothing of the first merge any more: X's references,
+  # aliases and fields went on to S, with no event on X for the stack rule to see. Its undo is refused until X's own
+  # merge is undone, the later change first, as the stack rule asks of any other.
   def unmerge(from, reason: nil, prov: nil, source: nil, occurred_on: nil)
     self.class.require_owner_gate(:unmerged, :merge_owner_only)
     duplicate = self.class.find_by(slug: from.to_s)
     merging = duplicate && duplicate.merged_into_id == id && events.where(action: "person_merged").order(id: :desc).find { it.particulars["from"] == duplicate.slug }
     refuse_to(:unmerged, :not_merged, from: from.to_s) unless merging
+    refuse_unmerge_merged_since if merged_into
 
     transaction do
       restored = move_back(duplicate, merging.particulars)
@@ -71,6 +77,12 @@ module Person::Mergeable
       refuse_to(:merged, :merge_owner) if owner?
       refuse_to(:merged, :already_merged, into: merged_into.slug) if merged_into
       refuse_to(:merged, :merge_self) if survivor == self
+    end
+
+    # The stack rule's own refusal, so every face words it as one: the owner's toast says to undo what came after first.
+    def refuse_unmerge_merged_since
+      message = I18n.t(:merged_since, scope: self.class.refusal_scope, action: "person_unmerged", person: slug, into: merged_into.slug)
+      raise Event::Undoable::Refused.new(:superseded, message)
     end
 
     def move_everything_to(survivor)
@@ -88,17 +100,24 @@ module Person::Mergeable
     # The duplicate's aliases move to the survivor, but one the survivor already answers to, which stays behind with the
     # merged row; then its name, slug and e-mail become aliases of the survivor, unless the survivor answers to them or
     # they are longer than an alias may be (an e-mail can be): the merged row, which resolves to the survivor, keeps those.
+    # An e-mail that fills the survivor's blank e-mail is not an alias too: Apelidos would drop it as the person's own.
     def move_aliases_to(survivor)
       known = survivor.names.map { Folding.fold(it) }.to_set
       moving = aliases.reject { known.include?(it.folded_name) }
       moving.each { it.update!(person: survivor) }
       known.merge(moving.map(&:folded_name))
 
-      added = [ name, slug, email ].compact_blank.uniq { Folding.fold(it) }.reject { known.include?(Folding.fold(it)) || it.length > Person::NAME_LIMIT }
+      added = [ name, slug, (email unless filling_email(survivor)) ].compact_blank.uniq { Folding.fold(it) }
+        .reject { known.include?(Folding.fold(it)) || it.length > Person::NAME_LIMIT }
         .map { survivor.aliases.create!(name: it).id }
       aliases.reset
       survivor.aliases.reset
       [ moving.map(&:id), added ]
+    end
+
+    # The duplicate's e-mail, when the merge writes it into the survivor's blank one.
+    def filling_email(survivor)
+      email.presence unless survivor.owner? || survivor.email.present?
     end
 
     def fill_blanks_of(survivor)

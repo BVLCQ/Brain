@@ -153,7 +153,8 @@ class RecordsWritesMobileTest < MobileSystemTestCase
     visit person_path("caio-demo")
     click_link "Unificar com…"
     assert_selector "dialog[open] h2", text: "Unificar Caio-demo com…"
-    assert_no_horizontal_overflow if respond_to?(:assert_no_horizontal_overflow, true)
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, "nothing runs off the side"
+    assert_operator page.evaluate_script("document.querySelector('dialog[open]').getBoundingClientRect().right"), :<=, 390, "the sheet fits the screen"
     assert find_button("Unificar").visible?
 
     visit decision_path("DEC-0903")

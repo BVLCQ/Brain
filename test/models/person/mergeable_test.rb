@@ -20,10 +20,29 @@ class Person::MergeableTest < ActiveSupport::TestCase
     assert_equal 2, ArtifactPerson.where(person: @heitor_demo).count
     assert_equal 0, [ Involvement, Decider, ArtifactPerson ].sum { it.where(person: @marina_demo).count }
 
-    assert_equal %w[ Chef-demo Marina-demo marina-demo@example.com Mari-demo ].sort, @heitor_demo.reload.aliases.map(&:name).sort
+    assert_equal %w[ Chef-demo Marina-demo Mari-demo ].sort, @heitor_demo.reload.aliases.map(&:name).sort, "the e-mail fills the blank one, and is no alias too"
     assert_equal [ "Chef-demo" ], @marina_demo.reload.aliases.map(&:name), "an alias the survivor already had stays behind with the merged row"
     assert_equal "marina-demo@example.com", @heitor_demo.email
     assert_equal "equipe", @heitor_demo.relation, "a field the survivor has is kept"
+  end
+
+  test "keeps the duplicate's e-mail as an alias when the survivor has an e-mail of its own, and Apelidos keeps it" do
+    acting_as(:owner) { @marina_demo.merge(into: people(:sonia_demo)) }
+    sonia = people(:sonia_demo).reload
+
+    assert_equal "sonia-demo@example.com", sonia.email
+    assert_includes sonia.aliases.map(&:name), "marina-demo@example.com"
+    acting_as(:owner) { sonia.revise(aliases: sonia.aliases.map(&:name) + [ "Sô-demo" ]) }
+    assert_includes sonia.reload.aliases.map(&:name), "marina-demo@example.com"
+  end
+
+  test "leaves no alias for Apelidos to drop silently when the e-mail filled the survivor's blank one" do
+    acting_as(:owner) { @marina_demo.merge(into: @heitor_demo) }
+    acting_as(:owner) { @heitor_demo.reload.revise(aliases: @heitor_demo.aliases.map(&:name) + [ "Mestre-demo" ]) }
+
+    before, after = @heitor_demo.events.last.particulars.values_at("before", "after").map { it["aliases"] }
+    assert_equal [ [ "Mestre-demo" ], [] ], [ after - before, before - after ], "the edit only adds what the owner typed"
+    assert_equal %w[ Chef-demo Marina-demo Mari-demo Mestre-demo ].sort, @heitor_demo.reload.aliases.map(&:name).sort
   end
 
   test "keeps a name past the alias limit off the survivor's aliases, still resolving it, so Apelidos keeps working" do
@@ -149,10 +168,60 @@ class Person::MergeableTest < ActiveSupport::TestCase
     preview = @marina_demo.merge_preview("heitor-demo")
 
     assert_equal [ 1, 1, 1, 2, 1 ], preview.values_at(:tasks, :involvements, :decisions, :documents, :projects)
-    assert_equal [ "Marina-demo", "Mari-demo", "marina-demo@example.com" ], preview[:aliases]
+    assert_equal [ "Marina-demo", "Mari-demo" ], preview[:aliases], "the e-mail fills Heitor-demo's blank one instead"
+    assert_includes @marina_demo.merge_preview("sonia-demo")[:aliases], "marina-demo@example.com"
+  end
+
+  # -- a chain: Caio-demo merges into Sônia-demo, then Sônia-demo into Heitor-demo -------------------------------------------
+
+  test "refuses to undo a merge whose survivor was merged away since, and changes nothing" do
+    first, = merge_chain
+    before = world
+
+    assert_equal :undoable, first.reload.undo_state, "the drawer still offers it: the survivor's own merge is recorded on Heitor-demo"
+    error = assert_raises(Event::Undoable::Refused) { acting_as(:owner) { first.undo } }
+
+    assert_equal :superseded, error.key
+    assert_match "sonia-demo foi unificada em heitor-demo depois; desfaça antes a unificação de sonia-demo em heitor-demo", error.message
+    assert_equal before, world
+    assert_equal people(:sonia_demo), people(:caio_demo).reload.merged_into
+    assert_equal people(:heitor_demo), Task.find_by_code!("TASK-0903").owner
+    assert_equal people(:heitor_demo), Person.resolve("Caio-demo"), "no second person answers to the name"
+  end
+
+  test "takes the chain back to equality when the later merge is undone first" do
+    before = world
+    first, second = merge_chain
+
+    acting_as(:owner) { second.undo }
+    assert_equal :undoable, first.reload.undo_state
+    acting_as(:owner) { first.undo }
+
+    assert_equal before, world
+    assert_equal people(:caio_demo), Task.find_by_code!("TASK-0903").owner
+    assert_equal people(:caio_demo), Person.resolve("Caio-demo")
+  end
+
+  test "refuses the older undo again once the later merge is redone" do
+    first, second = merge_chain
+    unmerge = acting_as(:owner) { second.undo }.sole
+    acting_as(:owner) { unmerge.undo }
+
+    assert_raises(Event::Undoable::Refused) { acting_as(:owner) { first.undo } }
+    assert_equal people(:sonia_demo), people(:caio_demo).reload.merged_into
   end
 
   private
+    # The merge of Caio-demo into Sônia-demo, then of Sônia-demo into Heitor-demo: each merge's event, in that order.
+    def merge_chain
+      acting_as(:owner) do
+        people(:caio_demo).merge(into: people(:sonia_demo))
+        people(:sonia_demo).reload.merge(into: people(:heitor_demo))
+      end
+
+      [ people(:sonia_demo).events.where(action: "person_merged").sole, people(:heitor_demo).events.where(action: "person_merged").sole ]
+    end
+
     def world
       { people: Person.order(:id).map { [ it.slug, it.name, it.role, it.relation, it.email.presence, it.merged_into_id ] },
         aliases: PersonAlias.order(:id).pluck(:id, :person_id, :name),

@@ -68,11 +68,12 @@ class PeopleController < ApplicationController
     @person = find_person
     before = @person.revision_state
     @person.revise(**submitted(:update).symbolize_keys.except(:prov, :source), **provenance)
+    @warnings = before[:name] == @person.name ? [] : name_warnings
 
     respond_to do |format|
       format.html do
         redirect_to person_path(@person), status: :see_other,
-          notice: t(before == @person.revision_state ? "forms.people.update.unchanged" : "forms.people.update.done", name: @person.name)
+          notice: [ t(before == @person.revision_state ? "forms.people.update.unchanged" : "forms.people.update.done", name: @person.name), *@warnings ].join(" ")
       end
       format.json { render :update, layout: "command" }
     end
@@ -81,6 +82,12 @@ class PeopleController < ApplicationController
   private
     def find_person
       Person.find_by!(slug: params[:id])
+    end
+
+    # A new name someone else already answers to is kept, with a warning, as Apelidos warns of a shared alias.
+    def name_warnings
+      slugs = @person.name_shared_with
+      slugs.any? ? [ t("forms.people.update.shared", name: @person.name, people: slugs.join(", ")) ] : []
     end
 
     def edit_form(person, values: {})

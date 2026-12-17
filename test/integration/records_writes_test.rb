@@ -98,6 +98,15 @@ class RecordsWritesTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
+  test "sends an agent alone that writes the new decision here to decisions.add, then by" do
+    as_token("agente") { post_json decision_supersession_path("DEC-0903"), { title: "Fechar às 13h", reason: "a equipe pediu", **PROV } }
+
+    assert_response :unprocessable_content
+    assert_equal "title", response.parsed_body.dig("error", "field")
+    assert_match "decisions.add", response.parsed_body.dig("error", "message")
+    assert_not decisions(:vespera_natal).reload.superseded?
+  end
+
   # -- wins ---------------------------------------------------------------------------------------------------------------
 
   test "edits the win the address names: Editar on it, a form that sends only what changed, and an undo" do
@@ -162,6 +171,21 @@ class RecordsWritesTest < ActionDispatch::IntegrationTest
     assert_equal "sócio-padeiro", people(:voce).reload.role
   end
 
+  test "renames a person to a name another answers to with a warning, on both faces" do
+    sign_in
+    patch person_path("heitor-demo"), params: { person: { name: "Marina-demo" } }
+    follow_redirect!
+    assert_match "«Marina-demo» também é de marina-demo", response.body
+    assert_equal "Marina-demo", people(:heitor_demo).reload.name
+
+    as_token("agente") { patch_json person_path("sonia-demo"), { name: "Caio-demo", prov: "observado" } }
+    assert_response :success
+    assert_equal [ "«Caio-demo» também é de caio-demo: quem o citar precisa dizer de quem se trata." ], response.parsed_body["warnings"]
+
+    as_token("agente") { patch_json person_path("sonia-demo"), { role: "contadora", prov: "observado" } }
+    assert_nil response.parsed_body["warnings"], "only a new name is checked"
+  end
+
   test "adds and removes aliases, folded, and warns of one another person answers to" do
     sign_in
     get edit_person_aliases_path("caio-demo")
@@ -191,6 +215,25 @@ class RecordsWritesTest < ActionDispatch::IntegrationTest
 
     as_token("leitura") { patch_json person_aliases_path("caio-demo"), { add: [ "Leitura" ] } }
     assert_response :forbidden
+  end
+
+  test "edits a merged person's aliases on the person who absorbed them, as Editar does" do
+    acting_as(:owner) { people(:caio_demo).merge(into: people(:heitor_demo)) }
+    sign_in
+
+    get edit_person_path("caio-demo")
+    assert_redirected_to edit_person_path("heitor-demo")
+    get edit_person_aliases_path("caio-demo")
+    assert_redirected_to edit_person_aliases_path("heitor-demo")
+
+    patch person_aliases_path("caio-demo"), params: { aliases: { add: "Caio-demo Obras" } }
+    assert_response :unprocessable_content
+    as_token("agente") { patch_json person_aliases_path("caio-demo"), { add: [ "Caio-demo Obras" ], prov: "observado" } }
+    assert_response :unprocessable_content
+    assert_match "foi unificada em heitor-demo", response.parsed_body.dig("error", "message")
+    as_token("agente") { patch_json person_path("caio-demo"), { role: "empreiteiro", prov: "observado" } }
+    assert_response :unprocessable_content
+    assert_not_includes people(:heitor_demo).reload.aliases.map(&:name), "Caio-demo Obras"
   end
 
   test "lists the identities in doubt above Pessoas, each with the people a name points to" do
@@ -227,6 +270,25 @@ class RecordsWritesTest < ActionDispatch::IntegrationTest
     assert_redirected_to person_path("heitor-demo")
 
     post event_undo_path(people(:heitor_demo).events.sole)
+    assert_nil people(:caio_demo).reload.merged_into
+  end
+
+  test "refuses, in the owner's words, to undo a merge whose survivor was merged away since" do
+    acting_as(:owner) do
+      people(:caio_demo).merge(into: people(:sonia_demo))
+      people(:sonia_demo).reload.merge(into: people(:heitor_demo))
+    end
+    first = people(:sonia_demo).events.where(action: "person_merged").sole
+    sign_in
+
+    post event_undo_path(first), headers: PAGE
+    assert_response :see_other
+    assert_equal "Isto mudou depois: desfaça primeiro o que veio depois.", flash[:alert]
+    assert_equal people(:sonia_demo), people(:caio_demo).reload.merged_into
+
+    post event_undo_path(people(:heitor_demo).events.where(action: "person_merged").sole), headers: PAGE
+    post event_undo_path(first), headers: PAGE
+    assert_nil flash[:alert]
     assert_nil people(:caio_demo).reload.merged_into
   end
 

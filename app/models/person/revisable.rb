@@ -67,6 +67,12 @@ module Person::Revisable
     end.to_h
   end
 
+  # The other people who answer to this person's name ([ slugs ]), for the warning a rename returns: the name is kept, as
+  # a shared alias is, and resolving it then asks which one.
+  def name_shared_with
+    self.class.candidates_for(name).excluding(self).map(&:slug)
+  end
+
   private
     def assign_revision(changes)
       if changes.key?(:name)

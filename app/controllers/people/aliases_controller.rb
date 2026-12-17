@@ -14,8 +14,11 @@ class People::AliasesController < ApplicationController
 
   before_action :set_person
 
-  # Apelidos (a), the dialog over the person's page.
+  # Apelidos (a), the dialog over the person's page. A merged person's aliases are edited on the person who absorbed
+  # them, as Editar does: the dialog opens there, and an edit sent to the merged slug is refused (`merged_person`).
   def edit
+    return redirect_to(edit_person_aliases_path(@record.survivor)) if @record.merged_into
+
     show_form aliases_form
   end
 
@@ -34,8 +37,7 @@ class People::AliasesController < ApplicationController
 
   private
     def set_person
-      person = Person.find_by!(slug: params[:person_id])
-      @record = person.survivor
+      @record = Person.find_by!(slug: params[:person_id])
     end
 
     # The list the person answers to after the edit: what they had, without what is removed, with what is added.
@@ -55,7 +57,7 @@ class People::AliasesController < ApplicationController
     end
 
     def render_page(status)
-      load_person_page(@record)
+      load_person_page(@record.survivor)
       render "people/show", status:
     end
 

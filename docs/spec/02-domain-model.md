@@ -155,15 +155,20 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   revision back. Aliases are squished, one per folded form, never one of the person's own names, never `eu`, at most 200
   characters. An alias another person answers to is kept, as Brain 2 kept it: resolving it raises `ambiguous`, the edit
   warns, and Pessoas lists the identities in doubt (`People#in_doubt`, Brain 2's `alias_collisions`). The owner's name,
-  role and e-mail are his profile's (C-10), never edited here; a merged person is edited as its survivor.
+  role and e-mail are his profile's (C-10), never edited here. A merged person is edited on its survivor: Editar and
+  Apelidos open there, and an edit sent to the merged slug is refused (`merged_person`). A new name another person
+  answers to is kept with the same warning as a shared alias.
 - **Merging people is an owner act, and it is undoable** (`Person::Mergeable`, Brain 2's `state._merge_person`):
   `dup.merge(into:, reason:)` turns the duplicate's name, slug, e-mail and aliases into the survivor's aliases (one the
-  survivor already answers to stays behind with the merged row), fills the survivor's blank role, relation and e-mail
-  (not the owner's), and moves the duplicate's tasks, involvements, deciders, artifact people and led projects to the
-  survivor (a row on a record the survivor already sits on goes). The owner is never the duplicate. `person_merged` is
-  recorded on the survivor with exactly what moved; `unmerge` (`person_unmerged`) puts back what still points at the
-  survivor and recreates the rows that went, and each is the other's inverse. An extension's own references to a person
-  are not written by the Core (N-02); they reach the survivor through the merged row.
+  survivor already answers to stays behind with the merged row, and an e-mail that fills the survivor's blank e-mail is
+  not an alias too), fills the survivor's blank role, relation and e-mail (not the owner's), and moves the duplicate's
+  tasks, involvements, deciders, artifact people and led projects to the survivor (a row on a record the survivor
+  already sits on goes). The owner is never the duplicate. `person_merged` is recorded on the survivor with exactly
+  what moved; `unmerge` (`person_unmerged`) puts back what still points at the survivor and recreates the rows that
+  went, and each is the other's inverse. A survivor merged into someone else since (Y into X, then X into S) holds
+  nothing of the older merge any more, so its undo is refused (`superseded`) until X's own merge is undone first. An
+  extension's own references to a person are not written by the Core (N-02); they reach the survivor through the
+  merged row.
 
 ### Tasks
 
