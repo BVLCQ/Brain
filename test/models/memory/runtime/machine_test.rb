@@ -1,0 +1,157 @@
+require "test_helper"
+
+# The memory runtime's commands (P5-01, review pitfalls 20 and 31): real processes, the machine's own small programs
+# only (`/usr/bin/env`, `/bin/sh`, Ruby), so what is proven is what the kernel does: the child gets exactly the
+# environment passed and none of Brain's descriptors, its arguments never reach a shell, a child left holding the pipe
+# does not hold the caller, and a command past its deadline is stopped with its group.
+class Memory::Runtime::MachineTest < ActiveSupport::TestCase
+  setup { @machine = Memory::Runtime::Machine.new }
+
+  test "gives the program exactly the environment passed, none of Brain's own" do
+    ENV["HINDSIGHT_API_LLM_API_KEY"] = "chave-vazada-demo"
+    ENV["SECRET_KEY_BASE_DEMO"] = "segredo-demo"
+
+    result = @machine.run([ "/usr/bin/env" ], env: { "PATH" => "/usr/bin:/bin", "HINDSIGHT_API_EMBEDDINGS_PROVIDER" => "openai" }, timeout: 10)
+
+    assert result.ok?
+    assert_equal [ "HINDSIGHT_API_EMBEDDINGS_PROVIDER=openai", "PATH=/usr/bin:/bin" ], result.out.lines(chomp: true).sort
+  ensure
+    ENV.delete("HINDSIGHT_API_LLM_API_KEY")
+    ENV.delete("SECRET_KEY_BASE_DEMO")
+  end
+
+  test "hands the child none of Brain's descriptors, only its input, output and errors" do
+    File.open(Rails.root.join("Gemfile")) do |held|
+      held.close_on_exec = false # even one Ruby would have let through stays out (close_others)
+      listed = @machine.run([ RbConfig.ruby, "-e", "puts Dir.children('/dev/fd').map(&:to_i).sort" ], env: {}, timeout: 30)
+
+      assert listed.ok?
+      assert_not_includes listed.out.lines.map(&:to_i), held.fileno
+    end
+  end
+
+  test "never hands its arguments to a shell" do
+    Dir.mktmpdir do |dir|
+      planted = File.join(dir, "planted")
+      result = @machine.run([ "/bin/echo", "x; touch #{planted}", "$(touch #{planted})", "`touch #{planted}`" ], env: {}, timeout: 10)
+
+      assert result.ok?
+      assert_equal "x; touch #{planted} $(touch #{planted}) `touch #{planted}`\n", result.out
+      assert_not File.exist?(planted)
+    end
+  end
+
+  test "runs a program alone in its argument list as itself, never through a shell" do
+    result = @machine.run([ "/bin/echo" ], env: {}, timeout: 10)
+
+    assert result.ok?
+    assert_equal "\n", result.out
+  end
+
+  test "refuses a program not named by its absolute path, and a command with no deadline" do
+    assert_raises(ArgumentError) { @machine.run([ "echo", "oi" ], env: {}, timeout: 10) }
+    assert_raises(ArgumentError) { @machine.run([ "/bin/echo", "oi" ], env: {}, timeout: nil) }
+    assert_raises(ArgumentError) { @machine.run([ "/bin/echo", "oi" ], env: {}, timeout: 0) }
+  end
+
+  test "answers a failure, never raises, for a program that is not there" do
+    result = @machine.run([ "/nonexistent/docker", "info" ], env: {}, timeout: 10)
+
+    assert_not result.ok?
+    assert_not result.timed_out?
+  end
+
+  test "feeds the program its input from memory" do
+    result = @machine.run([ "/bin/sh", "-s", "--", "forno" ], env: { "PATH" => "/usr/bin:/bin" }, stdin: "echo \"$1 e farinha\"\n", timeout: 10)
+
+    assert result.ok?
+    assert_equal "forno e farinha\n", result.out
+  end
+
+  test "keeps the output and errors of a failed command, for its cause" do
+    result = @machine.run([ "/bin/sh", "-c", "echo 'no space left on device' >&2; exit 3" ], env: {}, timeout: 10)
+
+    assert_not result.ok?
+    assert_equal 3, result.code
+    assert_match "no space left on device", result.out
+  end
+
+  # Pitfall 20: a daemon a command starts keeps its output open; the command that exited is judged by its status.
+  test "returns once the command exits, though a child it left running still holds the output" do
+    result = @machine.run([ "/bin/sh", "-c", "sleep 20 & echo $!" ], env: { "PATH" => "/usr/bin:/bin" }, timeout: 60)
+    child = result.out.to_i
+
+    assert result.ok?
+    assert child.positive?
+    assert Process.kill(0, child), "the child still runs: the call did not wait for it"
+  ensure
+    Process.kill("KILL", child) if child&.positive?
+  end
+
+  test "stops a command past its deadline, with every process of its group" do
+    child = stopped_child("sleep 60 & echo $! > PID; wait")
+
+    assert gone?(child), "the group's child is dead (a zombie waiting to be reaped counts as dead)"
+  end
+
+  # The review's case: KILL went out only when the leader outlived TERM, so a grandchild that ignores TERM survived.
+  test "kills a grandchild that ignores TERM, after the grace, though the leader died at once" do
+    child = stopped_child("sh -c 'trap \"\" TERM; exec sleep 60' & echo $! > PID; wait")
+
+    assert gone?(child), "a child ignoring TERM still goes, by the KILL after the grace"
+  end
+
+  test "keeps at most the output limit of a command that writes without end" do
+    result = @machine.run([ RbConfig.ruby, "-e", "STDOUT.write('a' * 300_000)" ], env: {}, timeout: 30)
+
+    assert result.ok?
+    assert_equal Memory::Runtime::Machine::OUTPUT_LIMIT, result.out.bytesize
+  end
+
+  test "says whether a loopback port is free by binding it, and leaves it free" do
+    server = TCPServer.new("0.0.0.0", 0)
+    taken = server.addr[1]
+
+    assert_not @machine.port_free?(taken)
+    server.close
+    assert @machine.port_free?(taken)
+  end
+
+  private
+    # Runs the script (PID in it names the file the child's pid goes to) past a short deadline, with a short grace, and
+    # answers the pid of the child it left. The deadline leaves a loaded machine time to start the shell (pitfall 30).
+    def stopped_child(script)
+      Dir.mktmpdir do |dir|
+        pid_file = File.join(dir, "child")
+        result = Memory::Runtime::Machine.new(term_grace: 1).run([ "/bin/sh", "-c", script.gsub("PID", pid_file) ],
+          env: { "PATH" => "/usr/bin:/bin" }, timeout: 5)
+
+        assert result.timed_out?
+        assert_not result.ok?
+        File.read(pid_file).to_i.tap { assert it.positive? }
+      end
+    end
+
+    # Dead, or a zombie its new parent has not reaped yet (a container's PID 1 may never reap it), polled for a while.
+    def gone?(pid)
+      100.times do
+        return true if dead_or_zombie?(pid)
+        sleep 0.05
+      end
+      false
+    ensure
+      Process.kill("KILL", pid) rescue nil # rubocop:disable Style/RescueModifier
+    end
+
+    def dead_or_zombie?(pid)
+      if File.directory?("/proc/self")
+        stat = File.read("/proc/#{pid}/stat")
+        stat[stat.rindex(")") + 2] == "Z"
+      else
+        state = IO.popen([ "/bin/ps", "-o", "stat=", "-p", pid.to_s ], &:read).strip
+        state.empty? || state.start_with?("Z")
+      end
+    rescue Errno::ENOENT, Errno::ESRCH
+      true
+    end
+end

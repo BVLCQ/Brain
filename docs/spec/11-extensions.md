@@ -27,7 +27,7 @@ The owner confirmed every row on 2026-12-11. **C** = Core · **E** = official ex
 | Daily work | tasks; duplicates; people; areas (used by `processes` and `opportunities`); decisions; wins and rich auto-close; planning; local exports (Markdown and interactive HTML, goal export included); profile; shifts; the daily brief; /ask | `reports`: week, recap, person and project reports, the dashboard snapshot |
 | Intake | inbox, originals and artifacts; the pipeline; snapshot before use; the Fontes framework; watchers and the autonomy engine; doc links; PDF text | `slack`, `jira` (with the "card in Done" signal), `google` (Gmail, Calendar, Drive and Docs reads through the agent, plus the Drive export destination), `granola`, `git_repos` |
 | Agents | connecting agents; skills; Auto-sync; the recall hook; user routines | — |
-| Memory | the memory contract (routed recall, labels, "não consta", memory and knowledge banks, the `none` mode); the dossier, in every mode (records only with memory off); /ask and its sessions; `MemorySetup` | `hindsight` (runtime, LM Studio and `bge-m3`, banks, sync, rebuild, repair, providers per slot, reflect and mental models in full mode, the decider: MLX on Apple Silicon, hosted elsewhere; the cost meter) |
+| Memory | the memory contract (routed recall, labels, "não consta", memory and knowledge banks, the `none` mode); the dossier, in every mode (records only with memory off); /ask and its sessions; `MemorySetup`; the memory runtime's code (`Memory::Runtime`, `Services::Watch`, [ADR-0012](../adr/0012-the-memory-runtime-in-the-core.md)) | `hindsight` (runtime behaviour through the contract: its container's variables and verify checks; LM Studio and `bge-m3`, banks, sync, rebuild, repair, providers per slot, reflect and mental models in full mode, the decider: MLX on Apple Silicon, hosted elsewhere; the cost meter) |
 | Portfolio | — | `processes` (PROC-, hours per month, executors); `opportunities` (OPP-, stages, ICE and rubric, matrix, funnel, the opportunity map, promotion); `opportunity_drive` (folders and one-pagers) |
 | Doors | the door contract; local backup and restore | `focus` (Google Calendar through the agent, and ICS) |
 | Install | installer, icon, login service; the wizard; updates; support bundle and uninstall | `brain2_import` (import, check report, switch and the way back) |
@@ -193,7 +193,10 @@ rules of its point:
   Core's `Memory::Sync` feeds it through three more verbs ([`05`](05-memory.md) §2, Q-33): `store(documents, bank:)`
   keeps each `Document` (`id`, `bank`, `title`, `content`, `tags`, and its `signature`) and answers each id's queued
   operation, or nil once stored; `status(ids, bank:)` answers `done`, `pending` or `failed` for queued ones;
-  `forget(id, bank:)` counts a document the bank lacks as forgotten. A provider whose server does not answer raises
+  `forget(id, bank:)` counts a document the bank lacks as forgotten. A provider whose server runs on this machine also
+  answers `check(name, server:)` for the runtime's verify sequence (`MemoryProvider::CHECKS`: `health`, `bank`,
+  `store`, `recall`, `forget`, [`05`](05-memory.md) §1, P5-01) against the loopback address the Core's runtime picked,
+  and `Brain::Extensions.memory_server_url` gives its client that address. A provider whose server does not answer raises
   `MemoryProvider::Unavailable`. An extension registers at most one, and its manifest must provide `memory.recall`, or the loader refuses it. Exactly one
   provider is on: turning a provider on turns the one that is on off in the same transaction, both switches recorded
   (the old one's `extension_disabled` names its `replaced_by`); what only requires `memory.recall` stays on, and

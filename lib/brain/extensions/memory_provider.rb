@@ -17,7 +17,11 @@ module Brain
     # - `decide(question)`, from a provider whose manifest also provides DECIDE_CAPABILITY (P5-08, G-08), asks the
     #   decider the owner chose (the Question's Slot) and answers a Verdict. It reaches the decider only through
     #   `Brain::Extensions.request` as `memory.decider`, naming the `decider` slot as its `secret`: the Core puts the key
-    #   in (R8). A decider that does not answer, or answers no yes or no, raises Unavailable.
+    #   in (R8). A decider that does not answer, or answers no yes or no, raises Unavailable;
+    # - `check(name, server:)`, when its server runs on this machine (P5-01), runs one check of the runtime's verify
+    #   sequence against the server at `server` (the loopback address the Core's runtime picked), in CHECKS' order: the
+    #   server answers, the memory bank exists (created when missing), a test document is stored synchronously, recalled
+    #   and deleted. It raises Unavailable with a PT-BR cause the owner reads on the live job's card.
     #
     # A provider whose server does not answer raises Unavailable, and Memory::Sync stops and tries again later; any other
     # error fails only the documents at hand, which wait longer after each try.
@@ -29,6 +33,9 @@ module Brain
 
       # The provider legs, in the order the router runs them: what was observed, then the knowledge documents.
       BANKS = %w[ memory knowledge ].freeze
+
+      # The runtime's verify sequence (spec/05 §1), in order.
+      CHECKS = %w[ health bank store recall forget ].freeze
 
       # Where a queued store stands.
       STATES = %w[ done pending failed ].freeze

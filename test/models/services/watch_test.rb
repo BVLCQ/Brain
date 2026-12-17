@@ -1,0 +1,159 @@
+require "test_helper"
+
+# Brain's watch over its services (P5-01, spec/01 §6): silent when all is well, the one safe repair started by itself
+# once per stop, everything else left for Saúde, and out of the way of a memory job or a worker holding the lock.
+class Services::WatchTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
+  HEALTHY = %({"Service":"hindsight","State":"running","Health":"healthy"})
+  STOPPED = %({"Service":"hindsight","State":"exited","Health":""})
+
+  setup do
+    @machine = FakeRuntimeMachine.new.installed!.answer(/ compose .* ps /, HEALTHY)
+    Memory::Runtime.machine = @machine
+    extensions(:hindsight).update!(enabled: true)
+    stub_request(:get, Memory::Runtime::LmStudio::MODELS_URL).to_return(body: { data: [ { id: Memory::Runtime::LmStudio::MODEL } ] }.to_json)
+  end
+
+  teardown do
+    Memory::Runtime.machine = RefusingRuntimeMachine.new
+    FileUtils.rm_rf(@machine.data_dir)
+  end
+
+  test "notes that it looked and nothing else when all is well: no job, no event" do
+    assert_no_difference -> { Run.count + Event.count } do
+      watch
+    end
+
+    assert_nil state.watch["problem"]
+    assert state.watch["checked_at"].present?
+    assert_equal "ok", Health::Checks.memory.reason
+    assert_requested :get, Memory::Runtime::LmStudio::MODELS_URL, times: 1
+    assert_equal 1, EgressEntry.where(purpose: "memory.embeddings", classification: "local").count, "one local line per look"
+  end
+
+  test "starts Brain's own stopped server again, as the system, once per stop" do
+    @machine.answer(/ compose .* ps /, STOPPED)
+
+    assert_difference -> { Run.where(kind: "memory_repair_start_server").count }, 1 do
+      watch
+    end
+    run = Run.last
+    assert_equal [ "system", "server_stopped" ], [ run.presence, state.watch["problem"] ]
+    assert_enqueued_with job: Run::ExecutionJob, args: [ run ]
+
+    acting_as(:system) { run.execute_now }
+    assert_no_difference -> { Run.count } do
+      watch
+    end
+    assert_equal run.id, state.watch["run"], "a server still stopped after its repair is the owner's to look at"
+  end
+
+  test "starts nothing by itself for any other problem, and leaves it for Saúde with its repair" do
+    {
+      [ / info --format /, false ] => [ "runtime_stopped", "start_runtime" ],
+      [ / compose .* ps /, %({"Service":"hindsight","State":"running","Health":"unhealthy"}) ] => [ "server_unhealthy", "recreate" ],
+      [ / compose .* ps /, "" ] => [ "server_missing", "install" ]
+    }.each do |(pattern, answer), (problem, repair)|
+      @machine.answer(pattern, answer)
+
+      assert_no_difference -> { Run.count } do
+        watch
+      end
+      assert_equal [ problem, repair ], state.watch.values_at("problem", "repair")
+      finding = Health::Checks.memory
+      assert_equal [ "aviso", "memory" ], [ finding.level, finding.fix ]
+      assert_includes finding.cause, I18n.t(problem, scope: "memory.runtime.problems")
+      @machine.answers.shift
+    end
+
+    stub_request(:get, Memory::Runtime::LmStudio::MODELS_URL).to_return(status: 503)
+    assert_no_difference -> { Run.count } do
+      watch
+    end
+    assert_equal "lm_studio_stopped", state.watch["problem"]
+    assert_empty @machine.commands_matching(/lms|up |pull|start/), "the watch never touches LM Studio, never pulls, never prompts"
+  end
+
+  test "stays out of the way of a memory job that runs, and of a worker holding the server's lock" do
+    @machine.answer(/ compose .* ps /, STOPPED)
+    verify = acting_as(:owner) { Run.start(:memory_verify) }
+    assert_no_difference -> { Run.count } do
+      watch
+    end
+    assert_empty state.watch
+
+    acting_as(:owner) { verify.cancel }
+    Memory::Runtime.new.lock.hold do
+      assert_no_difference -> { Run.count } do
+        watch
+      end
+    end
+    assert_empty @machine.calls
+  end
+
+  # The review's nit: a job a restart interrupted waits for the owner's Continuar, and must not keep the watch out forever.
+  test "looks again past a memory job a restart interrupted" do
+    @machine.answer(/ compose .* ps /, STOPPED)
+    @machine.answer(/ compose .* up /, ->(_) { raise RunKinds::Crash, "the process died during the start" })
+    interrupted = acting_as(:owner) { Run.start(:memory_repair_start_server) }
+    assert_raises(RunKinds::Crash) { acting_as(:owner) { interrupted.execute_now } }
+    assert interrupted.reload.interrupted?
+
+    assert_difference -> { Run.where(kind: "memory_repair_start_server").count }, 1 do
+      watch
+    end
+    assert_equal "server_stopped", state.watch["problem"]
+  end
+
+  test "reads memory as off on Saúde when the mode is none, whatever an older look found" do
+    state.update(watch: { "problem" => "server_stopped", "repair" => "start_server" })
+    MemorySetup.create!(mode: "none")
+
+    assert_equal "off", Health::Checks.memory.reason
+  end
+
+  test "reads memory as off on Saúde when the last look found it off" do
+    state.update(watch: { "checked_at" => Time.current.iso8601, "off" => true })
+
+    assert_equal "off", Health::Checks.memory.reason
+  end
+
+  test "looks at nothing while memory is off" do
+    MemorySetup.create!(mode: "none")
+
+    watch
+
+    assert_empty @machine.calls
+    assert state.watch["off"]
+    assert_equal "off", Health::Checks.memory.reason
+  end
+
+  test "says memory is off on Saúde while no memory extension is on, whatever an older look found" do
+    state.update(watch: { "problem" => "server_stopped", "repair" => "start_server" })
+    extensions(:hindsight).update!(enabled: false)
+
+    assert_equal [ "ok", "off", I18n.t("health.checks.memory.off") ], Health::Checks.memory.then { [ it.level, it.reason, it.cause ] }
+    assert_no_match(/translation missing/i, Health::Checks.memory.cause)
+    watch
+    assert_empty @machine.calls
+  end
+
+  test "runs every 5 minutes from the schedule, as the system" do
+    schedule = YAML.load_file(Rails.root.join("config/recurring.yml")).dig("production", "services_watch")
+    assert_equal({ "class" => "Services::WatchJob", "schedule" => "every 5 minutes" }, schedule)
+
+    @machine.answer(/ compose .* ps /, STOPPED)
+    Services::WatchJob.perform_now
+    assert_equal "system", Run.last.presence
+  end
+
+  private
+    def watch
+      acting_as(:system) { Services::Watch.run }
+    end
+
+    def state
+      Memory::Runtime::State.new(@machine.data_dir)
+    end
+end

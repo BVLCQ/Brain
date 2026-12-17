@@ -4,6 +4,7 @@ require "yaml"
 class HindsightComposeTest < ActiveSupport::TestCase
   COMPOSE_PATH = Rails.root.join("config/brain/hindsight/compose.yaml")
   FULL_COMPOSE_PATH = Rails.root.join("config/brain/hindsight/compose.full.yaml")
+  DEV_COMPOSE_PATH = Rails.root.join("config/brain/hindsight/compose.dev.yaml")
 
   test "pins Hindsight by OCI digest and isolates Brain 3 from Brain 2" do
     compose = YAML.safe_load_file(COMPOSE_PATH)
@@ -28,6 +29,18 @@ class HindsightComposeTest < ActiveSupport::TestCase
     assert_includes volumes, "brain3-hindsight-data"
     assert_includes volumes, "brain3-hindsight-auth"
     refute_includes volumes, "hindsight-data"
+  end
+
+  # P5-01: bin/memory-dev's Hindsight sits beside the installed Brain's: Compose prefixes volumes with the project, not
+  # `container_name`, so the development override gives the container a name of its own.
+  test "gives development's container a name of its own, never the installed Brain's or Brain 2's" do
+    dev = YAML.safe_load_file(DEV_COMPOSE_PATH).dig("services", "hindsight")
+
+    assert_equal "brain-dev-hindsight", dev["container_name"]
+    assert_not_includes [ "brain3-hindsight", "hindsight" ], dev["container_name"]
+    assert_equal "no", dev["restart"]
+    assert_equal "brain-dev-hindsight", dev.dig("environment", "HINDSIGHT_API_WORKER_ID")
+    assert_nil YAML.safe_load_file(DEV_COMPOSE_PATH)["volumes"], "the volumes stay the project's own, prefixed by its name"
   end
 
   test "keeps full-mode override free of literal credentials" do

@@ -6,7 +6,7 @@ class Health::FixTest < ActiveSupport::TestCase
   include TaskTestHelper
 
   test "declares the undo, or why there is none, of every fix, never both" do
-    assert_equal %w[ database instance originals service storage ], Health::Fix.registry.keys.sort
+    assert_equal %w[ database instance memory originals service storage ], Health::Fix.registry.keys.sort
 
     Health::Fix.registry.each_value do |fix|
       assert_equal "owner_act", fix.act.kind, fix.check
@@ -53,9 +53,29 @@ class Health::FixTest < ActiveSupport::TestCase
     assert_empty Event.where("action LIKE 'health_%'")
   end
 
+  # P5-01: the memory card's Reparar starts the live job of the repair Brain's watch named; never alone in the bulk fix.
+  test "starts the job of the repair the watch named for the memory, once, as the owner's act" do
+    state = Memory::Runtime::State.new(@health_machine.data_dir)
+    state.update(watch: { "problem" => "server_unhealthy", "repair" => "recreate" })
+
+    event = acting_as(:owner) { Health::Fix[:memory].run(@health_machine) }
+
+    run = Run.find(event.particulars["run"])
+    assert_equal [ "memory_repair_recreate", "owner" ], [ run.kind, run.presence ]
+    assert_equal({ "repair" => "recreate", "run" => run.id, "check" => "memory" }, event.particulars)
+    assert_not Health::Fix[:memory].safe?
+    assert_nil acting_as(:owner) { Health::Fix[:memory].run(@health_machine) }, "a memory job already runs"
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Health::Fix[:memory].run(@health_machine) } }
+
+    state.update(watch: { "problem" => "server_missing", "repair" => "install" })
+    acting_as(:owner) { run.cancel }
+    assert_equal "memory_install", Run.find(acting_as(:owner) { Health::Fix[:memory].run(@health_machine) }.particulars["run"]).kind
+  end
+
   test "records nothing when there was nothing to fix" do
     assert_nil acting_as(:owner) { Health::Fix[:instance].run(@health_machine) }
     assert_nil acting_as(:owner) { Health::Fix[:database].run(@health_machine) }
+    assert_nil acting_as(:owner) { Health::Fix[:memory].run(@health_machine) }
     assert_empty Event.where("action LIKE 'health_%'")
   end
 

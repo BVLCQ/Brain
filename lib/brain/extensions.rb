@@ -182,6 +182,12 @@ module Brain
         end
       end
 
+      # Where the memory server answers on this machine: the loopback address the Core's runtime picked for it (P5-01,
+      # spec/05 §1), the default port until it picked one. The memory provider's client talks to it.
+      def memory_server_url
+        ::Memory::Runtime.server_url
+      end
+
       # The one way an extension reaches a host (spec/11 §4, J-07): Outbound.request, for a purpose the extension's
       # manifest declares in `outbound`, and only while the extension is on. A purpose it did not declare, an extension
       # that is not loaded, off or not installed is refused here, before Outbound is asked: nothing is sent or listed.

@@ -25,8 +25,9 @@ Rails.application.configure do
     config.action_controller.perform_caching = false
   end
 
-  # Change to :null_store to avoid any caching.
-  config.cache_store = :memory_store
+  # Change to :null_store to avoid any caching. A file store, not memory: Memory::Sync's debounce token lives in the cache,
+  # and the job that reads it may run in another process (Solid Queue's workers), which a memory store would not share.
+  config.cache_store = :file_store, Rails.root.join("tmp/cache/store")
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local

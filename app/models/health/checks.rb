@@ -43,7 +43,7 @@ module Health::Checks
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
   def all
-    [ instance, database, storage, disk, originals, agents, sources, clock, service, update, *extensions ]
+    [ instance, database, storage, disk, originals, agents, sources, clock, service, update, memory, *extensions ]
   end
 
   # The data folder: there, and the owner's alone (0700, spec/08 §2 step 4). A checkout has none of its own.
@@ -171,6 +171,22 @@ module Health::Checks
       finding :update, "aviso", :available, link: "update", version: available["version"], installed: Update.installed_version
     else
       finding :update, "ok", :ok, version: Update.installed_version
+    end
+  end
+
+  # The memory runtime (B-04, spec/05 §1): what Brain's watch found the last time it looked (Services::Watch), read from
+  # the runtime's state file, never the machine asked again. The fix starts the job that repairs what it found.
+  def memory
+    watch = Memory::Runtime::State.new(Memory::Runtime.machine.data_dir).watch
+
+    if Memory.mode == "none" || Memory.provider.nil? || watch["off"]
+      finding :memory, "ok", :off
+    elsif (problem = watch["problem"]).present?
+      finding :memory, "aviso", :problem, problem: I18n.t(problem, scope: "memory.runtime.problems", default: ""), fix: "memory"
+    elsif watch["checked_at"].blank?
+      finding :memory, "ok", :unchecked
+    else
+      finding :memory, "ok", :ok
     end
   end
 

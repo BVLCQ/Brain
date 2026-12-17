@@ -8,7 +8,9 @@ the owner's imported data (H-02).
 the two bank kinds, the dossier (every mode; with memory off it uses the records only), the recall hook, the /ask
 sessions and the `none` mode. Hindsight is the official `hindsight` extension,
 the one memory provider in 3.0. It brings the runtime (§1), the banks and sync (§2), the setups and providers (§3),
-reflect and mental models, the decider, the cost meter and the Memória screen. Any other memory provider is a
+reflect and mental models, the decider, the cost meter and the Memória screen. The runtime's code lives in the Core
+([ADR-0012](../adr/0012-the-memory-runtime-in-the-core.md)): processes, live jobs and the secrets bridge are the
+Core's, and `hindsight` supplies its container's variables and its verify checks through the memory contract. Any other memory provider is a
 community extension on the same contract, outside the plan (N-11).
 
 Memory is **derived** data. Brain feeds it one way (Brain → Hindsight), and a rebuild must always be possible. The
@@ -34,6 +36,66 @@ ever appears.
 | start | Brain's own Compose project (`config/brain/hindsight/compose.yaml`, project `brain3-memory`, container `brain3-hindsight`). The image is pinned by digest (`1.3.0-slim`, verified in P0-05). Bound to loopback (`127.0.0.1:8890` by default, so Brain 2's `:8888` is never disturbed; `HINDSIGHT_ENABLE_CP=false`). Only the exact `HINDSIGHT_API_*` slot variables are passed (never unrelated secrets). Container/volume ops hold an atomic `File#flock` lock. The port is the default, or the next free one when busy. |
 | verify | health → bank exists (create if missing) → store a test document → recall it → delete it. Full mode also checks the LLM call. Only then is memory "pronta". |
 | repair | start the runtime; re-pull the image; recreate with the current settings; roll back to the previous image; pick a free port. The same repairs are offered on the Health screen (B-07). |
+
+**How it runs** (P5-01). The runtime is the Core's `Memory::Runtime`, because its pieces are the Core's (`Run`, the
+lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify checks through the memory contract
+([`11`](11-extensions.md) §3).
+
+- **Live jobs** (`Memory::Runtime::Kinds`, owner acts): `memory_install` (runtime, its start, LM Studio, the model, its
+  server, the image, the server, then the five checks), `memory_verify`, and one `memory_repair_<name>` per repair
+  (`start_runtime`, `start_server`, `pull`, `recreate`, `rollback`, `port`, `start_lm_studio`, `model`), each the fix
+  and then the checks. Every step detects first and finds its own work done, so each is idempotent and a run a
+  restart interrupted is taken up where it was. A step that makes the system ask the owner something says so in its
+  label, which the card shows once the step is journaled as running, before the command runs.
+- **Commands** (`Memory::Runtime::Machine`): an argument list with no shell, the program by its absolute path, an
+  environment built for it and none of Brain's (`unsetenv_others`), `/dev/null` for its input or a script fed from
+  memory, none of Brain's descriptors (`close_others`), a deadline on every command, and the whole process group
+  stopped past it: TERM, a grace while any of it is left, then KILL, always, so a child that ignores TERM goes too; one
+  `pkexec` runs as root cannot be signalled, so a pkexec step past its deadline says it may still finish. pkexec's 126 and 127 (the prompt
+  dismissed or refused) read as "pedido recusado". Its output is read only to name the cause; the owner reads the
+  cause, never the output.
+- **Installers** (`Memory::Runtime::Installer`) come through `Outbound` as `install.runtime`, from their own hosts
+  over `https` only, every hop in the egress register, counted while they stream: Docker's and LM Studio's scripts
+  pinned by the SHA-256 P0-05 measured and handed to the shell from memory, so the bytes checked are the bytes run;
+  OrbStack 2.2.5's disk image pinned by its address and exact size, its app then checked by Apple's signature, the
+  OrbStack team (`HUAQ24HBR6`) and Gatekeeper before it is copied. A file that differs from its pin is deleted and
+  refused, and the disk image has an hour in all (`Outbound`'s `deadline:`). OrbStack is copied under a staging name
+  and renamed into place, so a copy cut short is never taken for the app. A Mac with Docker Desktop keeps it: Brain
+  starts the app that is there and names it when it does not come up; a `docker` alone counts only while it answers.
+  On Linux and WSL2 the password is asked through polkit (`pkexec`); a system with no polkit agent is told so.
+- **The Compose project** (`Memory::Runtime::Compose`): every call names `-p brain3-memory`, its project folder (the
+  data folder) and its files by absolute path, so no other project's container is ever named, stopped or removed.
+  Compose's environment is PATH, HOME, the port, the image and a local Docker socket when one is set; the container's
+  `HINDSIGHT_API_*` variables come only from the env file, written (0600) just before `up` and removed after, whatever
+  `up` answered. The image is the digest compose.yaml pins (a state that names an older one is the rollback's way
+  back); a floating tag is refused. The port is the state's, while free or held by Brain's own container, else the
+  next free one from 8890; Brain 2's 8888, LM Studio's 1234, 8790, 8787, 8105, 9999 and 3000–3002 are never taken.
+  "Free port" picks another port; it never stops whoever holds one. A port is taken when a bind on 127.0.0.1 or ::1
+  without `SO_REUSEADDR` fails (`Outbound::Loopback`), so a program listening on any address counts. Before `up` and
+  `pull`, Docker's current context must be a local socket (`unix://`); a remote one is refused. After a rollback the
+  server stays on the image it went back to while Brain still pins the one it left (`rolled_back_from`).
+- **The lock** (`Memory::Runtime::Lock`): `File#flock(LOCK_EX | LOCK_NB)` on `tmp/memory/<project>.lock` in the data
+  folder, around every change to the container or its volumes; a second worker is told the server is busy, and the
+  watch leaves it alone.
+- **The state** (`Memory::Runtime::State`): `memory-runtime.json` in the data folder (0600, written whole and synced):
+  the port, the image and the one before it, and what the watch found. `Brain::Extensions.memory_server_url` gives the
+  provider's client the port.
+- **LM Studio** runs only when the embeddings slot is local. One that already serves `bge-m3` is used as it is: Brain
+  never stops its server, unloads a model or restarts it.
+- **Full mode** adds `compose.full.yaml`, where Hindsight checks the LLM's key as it starts: a refused key leaves it
+  unhealthy, and the `server` step says so.
+- **Watch** (`Services::Watch`, every 5 minutes, as the system): silent when all is well (no job, no event); Brain's
+  own stopped server is started again by `memory_repair_start_server`, once per stop; anything else (the runtime or
+  LM Studio off, the server unhealthy or missing) is a warning on Saúde, whose **Reparar** starts the repair it named
+  (`Health::Fix` `memory`, not safe, so never in "Corrigir tudo o que é seguro"). It never installs, pulls, prompts or
+  touches LM Studio by itself, and stays out of the way of a running memory job or a held lock.
+- **Development** (`bin/memory-dev`): the same start under the development profile, the project `brain-dev` with
+  `compose.dev.yaml` (a container of its own name, no restart policy), from port 18890 up, with the checkout's
+  settings; it only reads LM Studio (`lms ps`), refuses to start unless `bge-m3` is loaded, never loads, starts or
+  stops anything there, and prints the port. `bin/memory-dev down` removes only that project's container, keeping its
+  volumes. A checkout's Brain uses the same profile, so it never names or talks to the installed Brain's server.
+  Compose's names are machine-wide, so every checkout shares the one `brain-dev`, while each keeps its own lock and
+  state file: run it from one checkout at a time.
 
 **The client** (P5-02). `Hindsight::Client`, in the `hindsight` extension, speaks the endpoints P0-05 verified
 (health, version, bank upsert and config, retain, stats, recall, document read and delete, the knowledge banks'

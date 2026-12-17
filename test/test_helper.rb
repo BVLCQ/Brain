@@ -14,6 +14,7 @@ require_relative "support/run_kinds"
 require_relative "support/event_actions"
 require_relative "support/catalog_samples"
 require_relative "support/mcp_calls"
+require_relative "support/fake_runtime_machine"
 
 # The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
 # host outside the machine, so the whole suite does too. A request answers from a WebMock stub or a VCR cassette, or
@@ -88,7 +89,8 @@ StoredFiles.isolate
 Minitest.after_run { StoredFiles.remove }
 
 # Saúde's checks read a fake machine in every test (Health::Checks.machine), in order until a test breaks a part of it,
-# so no test reads this computer's disk, zone or login service. Desinstalar's installed Brain lives in the same scratch
+# so no test reads this computer's disk, zone or login service. The memory runtime's machine refuses every command
+# unless a test hands it a FakeRuntimeMachine (RefusingRuntimeMachine). Desinstalar's installed Brain lives in the same scratch
 # folder, so no test reaches the owner's home or data folder. Capybara's server is a thread of the test process, so the
 # same fakes answer its pages.
 module HealthMachine
@@ -97,6 +99,7 @@ module HealthMachine
   included do
     setup do
       Health::Checks.machine = @health_machine = FakeHealthMachine.new
+      Memory::Runtime.machine = RefusingRuntimeMachine.new
       scratch = @health_machine.data_dir
       Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => scratch.to_s }, home: scratch) }
     end
@@ -104,6 +107,7 @@ module HealthMachine
     teardown do
       @health_machine&.remove
       Health::Checks.machine = Health::Machine.new
+      Memory::Runtime.machine = RefusingRuntimeMachine.new
       Uninstall.launcher = -> { Brain::Launcher::Instance.new }
     end
   end

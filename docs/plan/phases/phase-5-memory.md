@@ -28,6 +28,55 @@ mode.
 | P5-10 | The Memória screen and the eval | Modo, Provedores, Bancos, Custo do mês, Servidor (update with export first and rollback); the three L-14 cases as tests; the gold-set eval on the demo, run in CI on recorded responses | system tests in both themes; eval green | L-14 | P5-01 … P5-09 |
 | P5-11 | Report | `docs/reports/phase-5.md`: verified versions, recall numbers on the eval, the runtime install timings | merged | — | P5-10 |
 
+**P5-01 checklist** (the rulings are B-04, B-10 and H-03; Q-03 for LM Studio; [spec/05](../../spec/05-memory.md) §1
+"How it runs"):
+
+- [x] The runtime in the Core (`Memory::Runtime`), as its pieces are the Core's (`Run`, the lock, `Memory::EnvFile`,
+  `Outbound`); `hindsight` answers the verify checks through the memory contract (`check(name, server:)`,
+  `MemoryProvider::CHECKS`) and talks to the port the runtime picked (`Brain::Extensions.memory_server_url`).
+- [x] Live jobs on P3-06's `Run`, owner acts, every step idempotent: `memory_install`, `memory_verify`, and
+  `memory_repair_<name>` for `start_runtime`, `start_server`, `pull`, `recreate`, `rollback`, `port`,
+  `start_lm_studio` and `model`; defined when the app is prepared (`config/initializers/memory_runtime.rb`); `Run`
+  itself unchanged.
+- [x] OrbStack 2.2.5 on a Mac (address and exact size, then Apple's signature, OrbStack's team and Gatekeeper), Docker
+  Engine on Linux and WSL2 (the script pinned by SHA-256, fed from memory, through polkit's prompt); each prompt
+  announced in the step's label, journaled before the command runs.
+- [x] Brain's own Compose project (`brain3-memory`): every call names its project, folder and files; Compose's
+  environment built from nothing of Brain's; only `HINDSIGHT_API_*` variables reach the container, from the env file
+  written just before `up` and removed after; the image the digest compose.yaml pins; the port the default or the next
+  free one, never the owner's services'; an atomic `File#flock` (`LOCK_EX | LOCK_NB`) around every container or volume
+  change.
+- [x] LM Studio's `llmster` with `bge-m3`, installed (pinned script), downloaded (`lms get`) and started (`lms server
+  start`) only when the embeddings slot is local; an LM Studio already serving the model is used read only; never
+  stopped, unloaded or restarted.
+- [x] The verify sequence (health → bank → store → recall → delete) at the picked port; the repairs; the failure causes
+  (port busy, runtime stopped, disk full, download interrupted, installer changed or unsigned, no password prompt,
+  server unhealthy, LM Studio or the model missing), each a PT-BR sentence, never a command's output.
+- [x] `install.runtime` opened in `Outbound::Policy`: the pinned installers' hosts only, `https` only, never loopback.
+- [x] `Services::Watch` every 5 minutes (`config/recurring.yml`), as the system: silent when well; restarts Brain's own
+  stopped server once per stop; otherwise Saúde's `memory` check, whose fix (not safe) starts the repair it named.
+- [x] `bin/memory-dev`: the development profile (`brain-dev`, `compose.dev.yaml`, from port 18890), printing the port;
+  reads LM Studio, never starts or stops it; `down` removes only that project's container. A checkout's Brain uses the
+  same profile, so it never talks to the installed Brain's server.
+- [x] Tests on a fake machine (`FakeRuntimeMachine`): the install on a clean Mac and on Linux, the prompts announced
+  first, nothing installed where everything is, lock contention (a real second process), env isolation (planted keys,
+  a floating image, a remote Docker socket), the env file's life, ports, rollback, causes, the watch, Saúde's fix, and
+  a sweep of every command for another project, a stop, a removal or LM Studio touched; the command runner on real
+  processes (exact environment, no inherited descriptor, no shell, a child holding the pipe, the group stopped past
+  its deadline).
+- [x] Fix round of the review (PR #293): the group's KILL always follows the grace, a port is taken when a bind without
+  `SO_REUSEADDR` fails on 127.0.0.1 or ::1, Docker Desktop is started and named, OrbStack copied under a staging name,
+  pkexec's refusal and an unstoppable root step named, a remote Docker context refused, the disk image's whole
+  deadline, the rollback kept (`rolled_back_from`), an interrupted job no longer keeps the watch out, memory `none` or
+  off reads as off on Saúde, `bin/memory-dev` requires `bge-m3` loaded, every test's runtime machine refuses commands
+  unless it has a fake, and [ADR-0012](../../adr/0012-the-memory-runtime-in-the-core.md) records why the runtime is the
+  Core's.
+- [ ] Left to the owner's real-machine checks, issue #295 (P5-01
+  real-machine checks): the manual run on a clean macOS VM and a clean Ubuntu or WSL2, recorded, which also confirms
+  OrbStack's first-start prompts, `pkexec` from a login service, and whether get.docker.com's and LM Studio's scripts
+  still match P0-05's checksums (a mismatch is refused, by design); `bin/memory-dev` live with `bge-m3` loaded. The
+  Reparar buttons on the Memória screen (P5-10) and the setup wizard's step (P8-04) start these same jobs.
+
 **P5-02 checklist** (the decisions are Q-27 … Q-32, on their recommended defaults):
 
 - [x] `memory.server` on `Outbound`'s closed list, local only: refused to any remote host in every memory mode.

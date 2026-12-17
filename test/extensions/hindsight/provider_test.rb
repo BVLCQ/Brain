@@ -32,6 +32,49 @@ class Hindsight::ProviderTest < ActiveSupport::TestCase
     assert_requested :put, "http://127.0.0.1:8890/v1/default/banks/brain", times: 1
   end
 
+  # P5-01: the runtime's verify sequence, at the server the Core started, the probe stored at once and gone after.
+  test "runs each check of the verify sequence against the server it is told, storing the probe at once and deleting it" do
+    server = "http://127.0.0.1:8893"
+
+    Brain::Extensions::MemoryProvider::CHECKS.each do |check|
+      assert Hindsight::Provider.check(check, server:), check
+      assert @fake.banks.dig("brain", :documents, Hindsight::Provider::PROBE_ID), "stored, then recalled" if check == "recall"
+    end
+
+    assert_nil @fake.banks.dig("brain", :documents, Hindsight::Provider::PROBE_ID)
+    assert_requested :post, "#{server}/v1/default/banks/brain/memories", body: /"async":false\}\z/
+    assert_not_requested :any, /127\.0\.0\.1:8890/
+    assert_raises(ArgumentError) { Hindsight::Provider.check("reflect", server:) }
+  end
+
+  test "says why a check failed, in words, and treats a server that does not answer as unavailable" do
+    stub_request(:get, "http://127.0.0.1:8890/health").to_return(body: { status: "healthy", database: "disconnected" }.to_json)
+    error = assert_raises(Brain::Extensions::MemoryProvider::Unavailable) { Hindsight::Provider.check("health", server: "http://127.0.0.1:8890") }
+    assert_equal I18n.t("hindsight.checks.unhealthy"), error.message
+
+    @fake.banks["brain"] = { config: {}, documents: {} }
+    stub_request(:post, "http://127.0.0.1:8890/v1/default/banks/brain/memories/recall").to_return(body: { results: [] }.to_json)
+    error = assert_raises(Brain::Extensions::MemoryProvider::Unavailable) { Hindsight::Provider.check("recall", server: "http://127.0.0.1:8890") }
+    assert_equal I18n.t("hindsight.checks.not_recalled"), error.message
+
+    stub_request(:post, "http://127.0.0.1:8890/v1/default/banks/brain/memories").to_return(status: 500, body: { detail: "falhou" }.to_json)
+    error = assert_raises(Brain::Extensions::MemoryProvider::Unavailable) { Hindsight::Provider.check("store", server: "http://127.0.0.1:8890") }
+    assert_equal I18n.t("hindsight.checks.failed", status: 500), error.message
+
+    stub_request(:get, "http://127.0.0.1:8890/health").to_raise(Errno::ECONNREFUSED)
+    error = assert_raises(Brain::Extensions::MemoryProvider::Unavailable) { Hindsight::Provider.check("health", server: "http://127.0.0.1:8890") }
+    assert_equal I18n.t("hindsight.checks.unreachable"), error.message, "the owner reads words, never an exception's name"
+    assert_no_match(/Errno|::/, error.message)
+  end
+
+  test "talks to the server where the Core's runtime started it" do
+    Memory::Runtime::State.new(@health_machine.data_dir).update(port: 8894)
+
+    Hindsight::Provider.store([ decision ], bank: "memory")
+
+    assert_requested :post, "http://127.0.0.1:8894/v1/default/banks/brain/memories"
+  end
+
   test "creates the knowledge bank on first use and ingests the reference as written" do
     assert_equal({ "SRC-0905" => nil }, Hindsight::Provider.store([ manual ], bank: "knowledge"))
 

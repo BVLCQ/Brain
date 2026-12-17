@@ -1,0 +1,59 @@
+# Brain's watch over the services its extensions need (spec/01 §6, B-04, B-07), every 5 minutes (config/recurring.yml):
+# today the memory runtime (Memory::Runtime), when memory is on with its provider. It looks, and changes nothing, unless
+# what it finds is safe to fix alone:
+#
+# - all well: it notes when it looked, in the runtime's state file, and nothing else: no job, no event, no line in the
+#   drawer;
+# - Brain's own server stopped while the container runtime runs: it starts the repair that starts it again, a live job
+#   the drawer lists, once per stop. Starting Brain's own container installs, downloads and asks nothing;
+# - anything else (the runtime or LM Studio off, the server unhealthy, something missing): it leaves the problem for
+#   Saúde, whose card offers the repair to the owner. It never installs, pulls, prompts or touches LM Studio by itself.
+#
+# It stays out of the way of a memory job that is running and of a worker holding the server's lock: it looks again in
+# 5 minutes. A job a restart interrupted is no longer running: it waits for the owner, and the watch looks. It speaks as the system (Services::WatchJob).
+class Services::Watch
+  # The one repair the watch starts by itself.
+  SAFE_REPAIR = "start_server"
+
+  def self.run(runtime: Memory::Runtime.new)
+    new(runtime).run
+  end
+
+  def initialize(runtime)
+    @runtime = runtime
+  end
+
+  def run
+    if !memory_on?
+      note(problem: nil, repair: nil, off: true)
+    elsif !busy?
+      diagnosis = @runtime.diagnose
+      note(problem: diagnosis.problem, repair: diagnosis.repair, run: start_safe_repair(diagnosis))
+    end
+  end
+
+  private
+    def memory_on?
+      Memory.mode != "none" && Memory.provider.present?
+    end
+
+    def busy?
+      Memory::Runtime::Kinds.running? || @runtime.lock.held?
+    end
+
+    # Once per stop: a server still stopped after the watch's own repair failed is the owner's to look at.
+    def start_safe_repair(diagnosis)
+      if diagnosis.repair == SAFE_REPAIR
+        earlier = @runtime.state.watch
+        if earlier["problem"] == diagnosis.problem && earlier["run"].present?
+          earlier["run"]
+        else
+          Run.start(Memory::Runtime::Kinds.for_repair(SAFE_REPAIR), prov: "sistema").id
+        end
+      end
+    end
+
+    def note(problem:, repair:, run: nil, off: false)
+      @runtime.state.update(watch: { "checked_at" => Time.current.iso8601, "problem" => problem, "repair" => repair, "run" => run, "off" => (true if off) }.compact)
+    end
+end

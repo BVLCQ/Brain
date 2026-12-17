@@ -116,3 +116,14 @@ Health::Fix.define :service, safe: true,
   raise Brain::Error::Validation.new(I18n.t("health.fixes.service_refused"), field: "service") unless machine.enable_service
   {}
 end
+
+# Not safe: a repair may download an image, recreate the memory server or make the system ask for the owner's password,
+# so the owner asks for it. It starts the live job of the repair Brain's watch named (Memory::Runtime::Kinds), unless a
+# memory job is already running.
+Health::Fix.define :memory, safe: false,
+    irreversible: "a repair is a live job: Cancelar o job stops it before its next step, and what each step did stays done" do |_machine|
+  repair = Memory::Runtime::State.new(Memory::Runtime.machine.data_dir).watch["repair"]
+  next if repair.blank? || Memory::Runtime::Kinds.running?
+
+  { "repair" => repair, "run" => Run.start(Memory::Runtime::Kinds.for_repair(repair)).id }
+end

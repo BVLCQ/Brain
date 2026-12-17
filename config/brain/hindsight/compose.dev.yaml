@@ -1,0 +1,10 @@
+# Development's override (P5-01, bin/memory-dev): a checkout's Hindsight, under its own Compose project (`brain-dev`),
+# beside Brain 2's and the installed Brain's, never in their place. Compose prefixes the volumes with the project's
+# name, but not `container_name`, so the container gets a name of its own here; it does not come back by itself after a
+# restart of the runtime, as a developer's server should not.
+services:
+  hindsight:
+    container_name: brain-dev-hindsight
+    restart: "no"
+    environment:
+      HINDSIGHT_API_WORKER_ID: brain-dev-hindsight

@@ -4,6 +4,12 @@ pt-BR:
       unavailable: "O servidor de memória não respondeu (%{reason})."
       failed: "O servidor de memória recusou o pedido (HTTP %{status}): %{detail}"
       malformed: "O servidor de memória respondeu algo que não é JSON (HTTP %{status})."
+    checks:
+      unreachable: "O servidor de memória não respondeu: ele está desligado ou ainda ligando."
+      unhealthy: "O servidor de memória respondeu, mas diz que não está saudável (o banco de dados dele não conectou)."
+      not_recalled: "O servidor guardou o documento de teste, mas não o encontrou de volta: a busca por vetores não respondeu. Confira se o LM Studio está ligado com o modelo bge-m3."
+      failed: "O servidor de memória recusou a verificação (HTTP %{status})."
+      probe: "Documento de teste do Brain (%{word}): o Brain guarda, encontra e apaga este texto para verificar a memória."
     decider:
       questions:
         same_task: "As duas tarefas abaixo são a mesma tarefa, uma duplicada da outra? Diga sim ou não, e o motivo em uma frase."

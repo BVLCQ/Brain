@@ -17,3 +17,8 @@ production:
   update_check:
     class: Update::CheckJob
     schedule: every day at 7am
+  # Looks at the services the extensions need (the memory runtime) and starts again Brain's own stopped memory server;
+  # anything else it leaves for Saúde (spec/01 §6, Services::Watch).
+  services_watch:
+    class: Services::WatchJob
+    schedule: every 5 minutes

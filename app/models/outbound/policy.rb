@@ -18,8 +18,12 @@
 #   (Update::Source.hosts), over `https`; loopback only when the feed itself is there, host and port (a fixture server). There is no setting: the daily check is part of Brain (B-08), it
 #   sends nothing of the owner's, and applying what it found is the owner's act (Update::Apply);
 #
-# Every other purpose (`install.runtime`, `extensions.catalog`, `extension.<name>`) has no setting yet,
-# so it stays closed until the task that builds its flow adds its rule here.
+# - `install.runtime` (P5-01): the memory runtime's pinned installers (Memory::Runtime::Installer), their own hosts only,
+#   over `https` only. There is no setting: the owner starts the install, an owner act (B-04), and each file is checked
+#   against its pin before anything runs it; no redirect reaches any other host;
+#
+# Every other purpose (`extensions.catalog`, `extension.<name>`) has no setting yet, so it stays closed until the task
+# that builds its flow adds its rule here.
 class Outbound::Policy
   MEMORY_SLOTS = {
     "memory.llm" => "llm", "memory.embeddings" => "embeddings", "memory.reranker" => "reranker",
@@ -30,15 +34,20 @@ class Outbound::Policy
 
   UPDATES = %w[ update.check update.download ].freeze
 
+  INSTALLS = %w[ install.runtime ].freeze
+
   # Purposes that only ever reach this machine.
   LOCAL_ONLY = %w[ memory.server ].freeze
 
   # Purposes that leave the machine over `https` only, even to a private local network.
-  HTTPS_ONLY = ([ "memory.decider" ] + UPDATES).freeze
+  HTTPS_ONLY = ([ "memory.decider" ] + UPDATES + INSTALLS).freeze
 
   # Nil when the call may go; otherwise the reason it may not (a key of outbound.refusals).
   def refusal_for(purpose, destination)
-    if destination.local? && UPDATES.include?(purpose)
+    if destination.local? && INSTALLS.include?(purpose)
+      # An installer never comes from this machine: a redirect to loopback is refused.
+      :purpose_off
+    elsif destination.local? && UPDATES.include?(purpose)
       # Loopback is not a way round the feed: only the feed itself may be there, so a redirect cannot reach Brain's other services.
       Update::Source.feed_on_loopback?(destination.uri) ? nil : :purpose_off
     elsif destination.local?
@@ -58,7 +67,7 @@ class Outbound::Policy
     when *MEMORY_SLOTS.keys then slot_open?(MEMORY_SLOTS.fetch(purpose))
     when "memory.models_catalog" then MEMORY_SLOTS.values.any? { slot_open?(it) }
     when *DOORS.keys then DoorSetting.find_by(door: DOORS.fetch(purpose))&.open? || false
-    when *UPDATES then true
+    when *UPDATES, *INSTALLS then true
     else false
     end
   end
@@ -74,6 +83,8 @@ class Outbound::Policy
         memory_setup.hosts_of(slot).include?(destination.host)
       elsif UPDATES.include?(purpose)
         Update::Source.hosts.include?(destination.host)
+      elsif INSTALLS.include?(purpose)
+        Memory::Runtime::Installer.hosts.include?(destination.host)
       else
         true
       end

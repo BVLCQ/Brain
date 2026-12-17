@@ -1,0 +1,67 @@
+#!/usr/bin/env ruby
+# A Hindsight for development (P5-01, AGENTS.md "Memory in development"): the memory runtime's own start
+# (Memory::Runtime#start_server) under the development profile, the Compose project `brain-dev`, on a free loopback
+# port far from Brain 2's (8888) and the installed Brain's (8890 and up), with the checkout's memory settings. Its
+# embeddings come from the machine's LM Studio server, which it only reads: it never starts, stops or loads anything
+# there, and it refuses to start unless `lms ps` shows bge-m3 loaded. It prints the port; the checkout's Brain talks to it
+# there.
+#
+# One `brain-dev` per machine: Compose names projects, containers and volumes machine-wide, so every checkout's
+# bin/memory-dev (and every checkout's development Brain) shares the same project. The lock and the state file are each
+# checkout's own, so two checkouts starting it at once may recreate each other's container on their own port and
+# settings: run it from one checkout at a time, and `bin/memory-dev down` from the one that started it.
+#
+#   bin/memory-dev          start it (or find it running) and print its port
+#   bin/memory-dev port     print the port it was given
+#   bin/memory-dev down     stop and remove the `brain-dev` container, keeping its volumes
+ENV["RAILS_ENV"] ||= "development"
+abort "bin/memory-dev is for development only" unless ENV["RAILS_ENV"] == "development"
+
+require_relative "../config/environment"
+
+runtime = Memory::Runtime.new
+abort "bin/memory-dev runs only the development profile" unless runtime.profile == Memory::Runtime::DEVELOPMENT
+
+case ARGV.first || "up"
+when "up"
+  abort "No container runtime is running (OrbStack or Docker): start it first." unless runtime.container_runtime.running?
+
+  # Hindsight embeds as it starts and on every store: with bge-m3 not loaded, LM Studio would load it just in time.
+  # Loading models is the developer's own act, in LM Studio, never this script's: it only reads `lms ps`.
+  lms = runtime.lm_studio
+  loaded = lms.installed? && runtime.run(lms.lms, "ps", timeout: 30)
+  unless loaded&.ok? && loaded.out.include?(Memory::Runtime::LmStudio::MODEL)
+    abort "LM Studio does not have #{Memory::Runtime::LmStudio::MODEL} loaded (lms ps). Load it in LM Studio yourself, " \
+      "then run bin/memory-dev again: it never loads, unloads, starts or stops anything in LM Studio."
+  end
+
+  begin
+    runtime.start_server
+  rescue Run::Failure => failure
+    abort failure.message
+  end
+
+  port = runtime.state.port
+  puts "Hindsight (#{runtime.profile.project}) is up at http://127.0.0.1:#{port}"
+  puts "BRAIN_HINDSIGHT_PORT=#{port}"
+when "port"
+  puts runtime.state.port || abort("bin/memory-dev has not started a Hindsight yet")
+when "down"
+  compose = Memory::Runtime::Compose.new(project: runtime.profile.project, directory: runtime.machine.data_dir,
+    files: runtime.profile.files, port: runtime.state.port || runtime.profile.default_port, home: runtime.machine.home, path: runtime.path)
+  docker = runtime.container_runtime.docker || abort("No docker command found.")
+  result = begin
+    runtime.lock.hold do
+      runtime.local_docker!(compose)
+      runtime.run(docker, *compose.arguments("down", "--remove-orphans"), timeout: 300, env: compose.environment)
+    end
+  rescue Memory::Runtime::Lock::Busy
+    abort "Another worker is changing the brain-dev server; try again when it is done."
+  rescue Run::Failure => failure
+    abort failure.message
+  end
+  print result.out
+  exit(result.ok? ? 0 : 1)
+else
+  abort "usage: bin/memory-dev [up|port|down]"
+end

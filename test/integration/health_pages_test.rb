@@ -24,11 +24,24 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     assert_select "article[data-check=disk] .badge", text: "erro"
     assert_select "article[data-check=instance] [data-checked-at]", text: "checado agora"
     assert_select "article[data-check=instance] button[data-command=health-fix][data-safe=true]", text: "Reparar"
-    assert_select "[data-health-in-order]:not([open]) summary", text: /8 checagens em ordem/
+    assert_select "[data-health-in-order]:not([open]) summary", text: /9 checagens em ordem/
     assert_select "button[data-command=health-fix-safe][aria-keyshortcuts=f]", text: "Corrigir tudo o que é seguro"
     assert_select "button[data-command=health-recheck][aria-keyshortcuts=r]", text: "Checar de novo"
     assert_select "form[data-turbo=false] button[data-command=support-bundle][aria-keyshortcuts=s]", text: "Pacote de suporte"
     assert_no_broken_text
+  end
+
+  # P5-01: what Brain's watch found about the memory runtime, with the Reparar that starts its repair's live job.
+  test "shows the memory runtime's problem in a card whose Reparar is never one of the safe fixes" do
+    extensions(:hindsight).update!(enabled: true)
+    Memory::Runtime::State.new(@health_machine.data_dir).update(watch: { "problem" => "server_stopped", "repair" => "start_server" })
+    sign_in_as_owner
+
+    get settings_health_path
+
+    assert_select "[data-health-problems] article[data-check=memory] h2", text: "Memória local"
+    assert_select "article[data-check=memory] p", text: /O servidor de memória está parado\./
+    assert_select "article[data-check=memory] button[data-command=health-fix][data-safe=false]", text: "Reparar"
   end
 
   test "opens the line of checks in order when nothing asks for a fix, and sends a check without a fix to its screen" do

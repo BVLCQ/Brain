@@ -257,6 +257,7 @@ pt-BR:
         health_instance_repaired: "a pasta de dados volta a ser só sua; o Brain nunca a abre para outros"
         health_database_repaired: "a reconstrução reescreve o banco sob o Brain em uso, que não aceita um arquivo posto de volta: a cópia guardada antes dela, na pasta storage-set-aside, ao lado de storage, é o caminho de volta, com o Brain fechado"
         health_service_repaired: "o serviço de login é como o Brain abre quando você entra; Desinstalar é o que o remove"
+        health_memory_repaired: "o conserto é um job ao vivo: Cancelar o job o para antes do próximo passo, e o que cada passo fez fica feito"
         uninstall_started: "instalar de novo traz de volta o serviço, o ícone, o comando e as versões; os dados apagados só voltam de um backup"
         update_started: "voltar à versão anterior perderia o que foi escrito depois da atualização; a versão anterior e uma cópia dos dados de antes dela ficam guardadas até a próxima atualização dar certo, e Configurações › Atualização e Novidades conta o que houve"
     undos:
@@ -277,6 +278,42 @@ pt-BR:
       malformed: "o decisor respondeu algo que não é um veredito"
     sync:
       operation_failed: "O servidor de memória não concluiu o envio (operação %{operation}); nova tentativa em breve."
+    runtime:
+      failures:
+        busy: "Outro job está mexendo no servidor de memória agora. Espere ele terminar e tente de novo."
+        timed_out: "O passo passou do tempo que tinha e foi parado. Tente de novo; com a internet lenta, ele pode levar mais tempo."
+        timed_out_unstopped: "O passo passou do tempo que tinha, e o Brain não conseguiu pará-lo, porque ele roda como administrador. Ele pode terminar sozinho: espere alguns minutos antes de tentar de novo."
+        admin_refused: "O pedido da senha de administrador foi recusado ou fechado, e nada foi feito como administrador. Tente de novo e confirme o pedido."
+        docker_desktop_stopped: "O Docker Desktop deste Mac não ligou a tempo. Abra o Docker Desktop, espere ele dizer que está rodando e tente de novo."
+        remote_runtime: "O Docker deste computador aponta para outra máquina (um contexto remoto), e o Brain só roda a memória neste computador. Volte o Docker para o contexto local e tente de novo."
+        download_interrupted: "O download parou no meio (a internet caiu ou ficou lenta demais). Tente de novo quando a conexão voltar."
+        installer_refused: "O instalador tentou vir de um endereço que o Brain não conhece, e o Brain não o baixou."
+        installer_changed: "O instalador mudou desde a versão que o Brain verificou, e o Brain não vai rodá-lo. Atualize o Brain para pegar a versão verificada."
+        installer_broken: "O instalador não terminou o trabalho. Tente de novo."
+        installer_unsigned: "O OrbStack baixado não tem a assinatura da Apple da equipe do OrbStack, e o Brain não o instalou."
+        no_admin_prompt: "Este sistema não tem como mostrar o pedido da senha de administrador (falta o polkit), então o Brain não pode instalar nem ligar o Docker por você."
+        no_service_manager: "Este sistema não tem o gerenciador de serviços que liga o Docker (systemd)."
+        runtime_missing: "O ambiente de contêineres (OrbStack no Mac, Docker no Linux) não está instalado."
+        runtime_stopped: "O ambiente de contêineres está instalado, mas desligado, e não ligou a tempo."
+        runtime_permission: "O Docker recusou o Brain. Saia da sua sessão e entre de novo, para o Brain entrar no grupo do Docker, e tente de novo."
+        disk_full: "Falta espaço em disco para a imagem do servidor de memória (cerca de 2 GB). Libere espaço e tente de novo."
+        port_busy: "Nenhuma porta livre para o servidor de memória: outros programas ocupam todas as que o Brain usa."
+        server_unhealthy: "O servidor de memória não ficou saudável a tempo. No modo completo, ele testa a chave do provedor ao ligar, e uma chave recusada o deixa assim."
+        no_previous_image: "Não há imagem anterior para voltar: o servidor sempre rodou esta versão."
+        lm_studio_missing: "O LM Studio, que calcula os vetores neste computador, não está instalado."
+        lm_studio_stopped: "O servidor do LM Studio não ligou a tempo."
+        model_missing: "O modelo de vetores bge-m3 não terminou de baixar."
+        memory_off: "A memória está desligada, ou a extensão Hindsight está desligada: não há servidor para verificar."
+        provider_cannot_check: "O provedor de memória ligado não sabe verificar um servidor neste computador."
+      problems:
+        runtime_missing: "O ambiente de contêineres não está instalado: a memória local não roda."
+        runtime_stopped: "O ambiente de contêineres está desligado: a memória local não responde."
+        server_missing: "O servidor de memória ainda não foi instalado."
+        server_stopped: "O servidor de memória está parado."
+        server_unhealthy: "O servidor de memória está ligado, mas não está saudável."
+        lm_studio_missing: "O LM Studio não está instalado: a memória não calcula vetores neste computador."
+        lm_studio_stopped: "O servidor do LM Studio está desligado: a memória não calcula vetores."
+        model_missing: "O LM Studio está ligado, mas sem o modelo de vetores bge-m3."
     rebuild:
       no_cost: "sem custo de LLM neste modo"
       cost: "custo estimado: US$ %{cost}"
@@ -897,6 +934,7 @@ pt-BR:
       clock: "Relógio e fuso"
       service: "Serviço de login"
       update: "Atualização"
+      memory: "Memória local"
     databases:
       primary: "principal"
       queue: "fila de trabalhos"
@@ -971,6 +1009,11 @@ pt-BR:
         rolled_back: "A versão %{version} falhou e o Brain voltou sozinho para a %{from}, com seus dados como estavam. A tela Atualização e Novidades conta o que houve."
         interrupted: "A última atualização foi interrompida no meio (o computador desligou ou a sessão foi encerrada). Na volta, o Brain desfez a troca de pastas e ficou na versão %{from}, com os dados de antes da atualização; o que foi escrito nesse meio tempo ficou guardado à parte. A tela Atualização e Novidades conta o que houve."
         incomplete: "A última atualização não conseguiu voltar sozinha. Seus dados estão guardados nas pastas da atualização, ao lado da pasta storage, e nada foi apagado; peça ajuda ao seu agente."
+      memory:
+        ok: "A memória local respondeu na última olhada do Brain (a cada 5 minutos)."
+        "off": "A memória está desligada, ou nenhuma extensão de memória está ligada: não há servidor para olhar."
+        unchecked: "O Brain ainda não olhou a memória local; ele olha a cada 5 minutos."
+        problem: "%{problem} O conserto inicia um job ao vivo, com cada passo à vista."
       extension:
         failed: "A verificação da extensão %{extension} falhou ao rodar. Desligue-a e ligue de novo; se continuar, peça ao agente para corrigi-la."
     fixes:
@@ -980,6 +1023,7 @@ pt-BR:
         storage: "Guardar o antigo à parte"
         originals: "Procurar e devolver"
         service: "Ligar de novo"
+        memory: "Reparar"
       nothing: "%{check}: não há o que consertar agora."
       service_refused: "O sistema não religou o serviço de login."
       failed: "%{check}: o sistema recusou o conserto. Nada foi apagado; tente de novo ou gere o pacote de suporte."
@@ -2124,6 +2168,7 @@ pt-BR:
       health_originals_repaired: "devolveu ao lugar os arquivos de originais que faltavam"
       health_originals_undone: "tirou de novo os arquivos de originais devolvidos"
       health_service_repaired: "ligou de novo o serviço de login"
+      health_memory_repaired: "iniciou o conserto da memória local"
       health_storage_repaired: "guardou à parte o banco de dados antigo"
       health_storage_undone: "trouxe de volta o banco de dados guardado à parte"
       memory_setup_changed: "mudou a configuração da memória"
@@ -2406,6 +2451,101 @@ pt-BR:
           record: "Registrar o resultado"
         failures:
           source: "A fonte de demonstração não respondeu."
+      memory_install:
+        title: "Instalar a memória local"
+        steps:
+          runtime: "Instalar o ambiente de contêineres (OrbStack no Mac, Docker no Linux; o sistema pode pedir a sua senha)"
+          runtime_start: "Ligar o ambiente de contêineres (no primeiro uso, o sistema pede a sua senha e aprovações)"
+          lm_studio: "Instalar o LM Studio, que calcula os vetores neste computador"
+          model: "Baixar o modelo de vetores bge-m3 (cerca de 635 MB)"
+          lm_studio_start: "Ligar o servidor do LM Studio"
+          image: "Baixar o Hindsight 1.3 (cerca de 540 MB)"
+          server: "Ligar o servidor de memória"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_verify:
+        title: "Verificar a memória local"
+        steps:
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_repair_start_runtime:
+        title: "Reparar a memória: ligar o ambiente de contêineres"
+        steps:
+          repair: "Ligar o ambiente de contêineres (o sistema pode pedir a sua senha)"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_repair_start_server:
+        title: "Reparar a memória: ligar o servidor"
+        steps:
+          repair: "Ligar o servidor de memória"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_repair_pull:
+        title: "Reparar a memória: baixar a imagem de novo"
+        steps:
+          repair: "Baixar de novo a imagem do Hindsight e recriar o servidor"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_repair_recreate:
+        title: "Reparar a memória: recriar o servidor"
+        steps:
+          repair: "Recriar o servidor com a configuração atual"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_repair_rollback:
+        title: "Reparar a memória: voltar à imagem anterior"
+        steps:
+          repair: "Voltar à imagem anterior do servidor"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_repair_port:
+        title: "Reparar a memória: escolher outra porta"
+        steps:
+          repair: "Escolher outra porta livre e recriar o servidor"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_repair_start_lm_studio:
+        title: "Reparar a memória: ligar o LM Studio"
+        steps:
+          repair: "Ligar o servidor do LM Studio"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
+      memory_repair_model:
+        title: "Reparar a memória: baixar o modelo de vetores de novo"
+        steps:
+          repair: "Baixar de novo o modelo de vetores bge-m3"
+          health: "Ver se o servidor de memória responde"
+          bank: "Ver o banco de memória (cria se faltar)"
+          store: "Guardar um documento de teste"
+          recall: "Encontrar o documento de teste"
+          forget: "Apagar o documento de teste"
   settings:
     levels:
       erro: "erro"

@@ -10,7 +10,7 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
   test "lets every purpose reach loopback, whatever the settings" do
     MemorySetup.create!(mode: "none")
 
-    (Outbound::PURPOSES - Outbound::Policy::UPDATES).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
+    (Outbound::PURPOSES - Outbound::Policy::UPDATES - Outbound::Policy::INSTALLS).each { assert_nil policy.refusal_for(it, LOOPBACK), it }
   end
 
   test "refuses every purpose to a remote host with no settings saved" do
@@ -132,9 +132,22 @@ class Outbound::PolicyTest < ActiveSupport::TestCase
   test "keeps the purposes with no setting yet closed, every setting on" do
     open_every_setting
 
-    %w[ update.check update.download install.runtime extensions.catalog extension.caderno ].each do |purpose|
+    %w[ update.check update.download extensions.catalog extension.caderno ].each do |purpose|
       assert_equal :purpose_off, policy.refusal_for(purpose, REMOTE), purpose
     end
+  end
+
+  # P5-01: the memory runtime's pinned installers, from their own hosts, over https, whatever the memory settings.
+  test "lets install.runtime reach only the pinned installers' hosts, over https" do
+    MemorySetup.create!(mode: "none")
+
+    %w[ https://cdn-updates.orbstack.dev/arm64/OrbStack_v2.2.5_21124_arm64.dmg https://get.docker.com/ https://lmstudio.ai/install.sh ].each do |url|
+      assert_nil policy.refusal_for("install.runtime", Outbound::Destination.new(URI(url))), url
+    end
+    assert_equal :https_required, policy.refusal_for("install.runtime", Outbound::Destination.new(URI("http://get.docker.com/")))
+    assert_equal :purpose_off, policy.refusal_for("install.runtime", Outbound::Destination.new(URI("https://download.docker.com/linux")))
+    assert_equal :purpose_off, policy.refusal_for("install.runtime", LOOPBACK), "an installer never comes from this machine"
+    assert_equal :purpose_off, policy.refusal_for("install.runtime", Outbound::Destination.new(URI("https://localhost/install.sh")))
   end
 
   test "reads the settings afresh for each policy" do

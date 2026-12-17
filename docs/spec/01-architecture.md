@@ -142,7 +142,7 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 | `Backup` | weekly, plus on demand | [`06`](06-doors.md) §6 |
 | `Run::ExecutionJob` | when a command starts a live job, and on Tentar de novo or Continuar | runs a `Run`'s unfinished steps in order, holding the run's lock ([`04`](04-ui.md) §6, P3-06) |
 | `Update::Check` | daily and whenever the app icon is clicked | [`08`](08-install-and-operations.md) §5 |
-| `Services::Watch` | every 5 minutes | each extension's services (Hindsight up?); fix what is safe; otherwise a Health warning |
+| `Services::Watch` | every 5 minutes | each extension's services (the memory runtime, [`05`](05-memory.md) §1); starts Brain's own stopped memory server again; otherwise a Health warning |
 
 ## 7. Everything that leaves the machine
 
@@ -172,7 +172,10 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     ([`05`](05-memory.md) §3), the LLM slot only in `full` mode; `memory.models_catalog` needs one slot open;
     `door.github` is gone with the feedback door (P-07). `memory.server` never goes to a remote host, in any mode and whatever
     the consents: it is the Hindsight container on this machine, and only the slots behind it may leave, each by its
-    own rule. Every other purpose stays closed until the task that builds its flow adds its rule.
+    own rule. `install.runtime` (P5-01) reaches only the memory runtime's pinned installers' hosts
+    (`Memory::Runtime::Installer`), over `https`, never loopback, with no setting: the owner starts the install, and
+    each file is checked against its pin before anything runs it. Every other purpose stays closed until the task that
+    builds its flow adds its rule.
   - An extension reaches a host only through `Brain::Extensions.request`, for a purpose its manifest declares in
     `outbound` and only while it is on ([`11`](11-extensions.md) §4); the bridge hands the call to `Outbound.request`,
     which judges and lists it like any other.

@@ -14,6 +14,13 @@ module Hindsight
     Recollection = Brain::Extensions::MemoryProvider::Recollection
     Unavailable = Brain::Extensions::MemoryProvider::Unavailable
 
+    # The server did not answer at all: still the contract's Unavailable, told apart only so a check can say it in words.
+    class Unreachable < Unavailable; end
+
+    # The test document of the runtime's verify sequence (spec/05 §1): stored, recalled by its word, and deleted.
+    PROBE_ID = "BRAIN-VERIFY"
+    PROBE_WORD = "verificacao-do-brain"
+
     # The label each bank's results carry (spec/05 §4); P5-05 refines them per result.
     LABELS = { "memory" => "[observado]", "knowledge" => "[doc]" }.freeze
 
@@ -39,14 +46,19 @@ module Hindsight
         Environment.new(setup).variables
       end
 
+      # One check of the runtime's verify sequence, against the server the Core's runtime started at `server`.
+      def check(name, server:)
+        new(client: Client.new(base_url: server)).check(name)
+      end
+
       # The hosted decider's verdict on the question (Decider, P5-08).
       def decide(question)
         Hindsight::Decider.new.decide(question)
       end
     end
 
-    # P5-01 passes the port its runtime picked; until then, the Compose default.
-    def initialize(client: Client.new)
+    # The server is where the Core's runtime started it (P5-01).
+    def initialize(client: Client.new(base_url: Brain::Extensions.memory_server_url))
       @client = client
     end
 
@@ -81,7 +93,38 @@ module Hindsight
       missing?(error) ? true : raise
     end
 
+    # Raises Unavailable with the cause when the check fails (MemoryProvider::CHECKS): the server is healthy, the memory
+    # bank is there (created when missing), the test document is stored at once, recalled by its word, and deleted.
+    def check(name)
+      case name.to_s
+      when "health" then healthy? || raise(Unavailable, I18n.t("hindsight.checks.unhealthy"))
+      when "bank" then prepare_memory_bank(BANKS.fetch("memory"))
+      when "store" then reachable { @client.retain(BANKS.fetch("memory"), [ probe ], async: false) }
+      when "recall" then recalled_probe? || raise(Unavailable, I18n.t("hindsight.checks.not_recalled"))
+      when "forget" then forget(PROBE_ID, bank: "memory")
+      else raise ArgumentError, "no check #{name.inspect}"
+      end
+      true
+    rescue Unreachable
+      raise Unavailable, I18n.t("hindsight.checks.unreachable")
+    rescue Client::Failed => error
+      raise Unavailable, I18n.t("hindsight.checks.failed", status: error.status)
+    end
+
     private
+      def healthy?
+        answer = reachable { @client.health }
+        answer["status"] == "healthy" && answer["database"] == "connected"
+      end
+
+      def probe
+        { content: I18n.t("hindsight.checks.probe", word: PROBE_WORD), document_id: PROBE_ID, tags: [ "tipo:verificacao" ] }
+      end
+
+      def recalled_probe?
+        results_of(PROBE_WORD, "memory").any? { it["document_id"] == PROBE_ID }
+      end
+
       # A bank that does not exist yet holds nothing to recall.
       def results_of(question, bank)
         answer = reachable do
@@ -137,7 +180,7 @@ module Hindsight
       def reachable
         yield
       rescue Client::Unavailable => error
-        raise Unavailable, error.message
+        raise Unreachable, error.message
       end
 
       def missing?(error)
