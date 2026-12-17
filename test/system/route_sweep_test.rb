@@ -71,6 +71,7 @@ module RouteSweep
     def findings_on(path)
       visit path
       assert_selector "main h1", visible: true
+      assert_page_settled
 
       h1s = all("h1", visible: :all).size
       [ ("#{h1s} h1" unless h1s == 1),

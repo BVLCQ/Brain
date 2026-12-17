@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { Turbo } from "@hotwired/turbo-rails"
+import { formSubmissionUnderWay } from "helpers/turbo_helpers"
 
 // A live job's card (E-12, U3). The run's stream refreshes the page as each step resolves (Run#broadcast_progress), but
 // a broadcast sent before the stream first confirms, while the socket was down, or while the tab slept, is lost, and the
@@ -61,7 +62,8 @@ export default class extends Controller {
     }
   }
 
+  // Never while the owner's own submit is on its way: a visit would stop it, and its answer is fresh anyway.
   #refresh() {
-    if (this.followingValue) Turbo.visit(window.location.href, { action: "replace" })
+    if (this.followingValue && !formSubmissionUnderWay()) Turbo.visit(window.location.href, { action: "replace" })
   }
 }

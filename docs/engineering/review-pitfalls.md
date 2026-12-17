@@ -126,7 +126,6 @@ governs the updater; the rules below are what the reviews demanded of any code t
     Plant a mutant and watch each new test go red.
 33. **Time zones.** CI runs in UTC. Pin the zone with MachineZone, and run date tests in the zones testing.md names
     (UTC, `America/Sao_Paulo`, `Pacific/Kiritimati`).
-
 ## Delivery
 
 34. **One commit per item, linear history.**
@@ -161,10 +160,14 @@ Entries keep their numbers, so a new one in an earlier section goes here.
       (P4-03).
     - Force UTF-8 on what a protocol says is UTF-8 (JSON-RPC on stdio), and refuse a line that is not.
     - Test a reader with a non-UTF-8 input encoding.
+40. **Let the page settle before you read it whole.** The run page asks for a refresh once its stream first
+    confirms; under load that morph was still under way when axe looked, and axe read Turbo's `aria-busy` on `<html>`
+    (#292). Wait on the DOM before a whole-page check: the live streams connected, then `html[aria-busy]` gone
+    (`assert_page_settled`, which `axe_violations` calls).
 
 ## Delivery and tests (continued, 2026-12-17)
 
-Entries 41 to 47 come from the night of 2026-12-16 (entry 40 is in an open PR).
+Entries 41 to 48 come from the night of 2026-12-16.
 
 41. **A process that's gone may still answer `kill(0)`.** In a container whose PID 1 does not reap, a killed child stays
     a zombie (#277, P5-01's `machine_test`, P8-06's `check_test`).
@@ -183,3 +186,7 @@ Entries 41 to 47 come from the night of 2026-12-16 (entry 40 is in an open PR).
     "Part of #N" (#52 was closed by its migration PR).
 47. **Parallel lanes pick the same migration timestamp.** Take one later than every one on `origin/main` and check it is
     unique (P4-01 and P3-06 both had `20261216130000`).
+48. **A visit stops the form on its way.** Turbo's `Navigator#startVisit` stops the Drive form submission in flight,
+    and `Session#refresh` starts a visit whenever none is under way, so a live refresh (another writer's, or a card's
+    catch-up) landing while the owner's Tentar de novo travelled dropped the press (#292). Nothing that starts a visit
+    by itself may do so while `formSubmissionUnderWay()` (`helpers/turbo_helpers.js`).

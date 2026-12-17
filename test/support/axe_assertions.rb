@@ -29,9 +29,18 @@ module AxeAssertions
     assert_empty violations, "axe-core #{tags.join(', ')} on #{page.current_path}:\n#{violations.join("\n")}"
   end
 
-  # The page's violations, each with its rule, impact and the elements that break it.
+  # The page's violations, each with its rule, impact and the elements that break it, once the page has settled.
   def axe_violations(tags: WCAG_AA)
+    assert_page_settled
     page.execute_script(AxeAssertions.script) unless page.evaluate_script("typeof window.axe === 'object'")
     page.evaluate_async_script(RUN, tags)
+  end
+
+  # The page as it stays, waited for on the DOM (#292). A live job's card asks for the page again once its stream first
+  # confirms (live_job), so a card still following waits for its stream; that refresh starts in the same task that marks
+  # the stream connected, and Turbo marks <html> aria-busy until the morph renders, which axe would read.
+  def assert_page_settled
+    assert_no_selector "[data-controller~=live-job][data-live-job-following-value=true] turbo-cable-stream-source:not([connected])", visible: :all
+    assert_no_selector "html[aria-busy]", visible: :all
   end
 end

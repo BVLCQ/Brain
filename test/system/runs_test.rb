@@ -90,6 +90,7 @@ class RunsTest < ApplicationSystemTestCase
 
     page.go_back
     assert_current_path run_path(run)
+    assert_following run
     assert_state run, "parado num erro"
     assert_selector "li.step-error[data-step=source]"
 
@@ -136,6 +137,7 @@ class RunsTest < ApplicationSystemTestCase
     end
 
     visit run_path(run)
+    assert_following run
     assert_state run, "interrompido"
     click_button "Continuar"
     assert_state run, "na fila"
@@ -191,6 +193,58 @@ class RunsTest < ApplicationSystemTestCase
     assert_same_page
   end
 
+  # Under load, the refresh the card asks for when its stream first confirms can still be under way when axe looks, and
+  # axe then reads Turbo's aria-busy on <html> (#292). The page renders that refresh in its own time, as a slow one does.
+  test "checks axe only once the page's refresh under way has rendered" do
+    run = runs(:failed_demo)
+    visit run_path(run)
+    assert_following run
+
+    page.execute_script(<<~JS)
+      addEventListener("turbo:before-render", (event) => {
+        event.preventDefault()
+        setTimeout(event.detail.resume, 300)
+      }, { once: true })
+      Turbo.visit(location.href, { action: "replace" })
+    JS
+    assert_selector "html[aria-busy]", visible: :all
+
+    assert_no_axe_violations
+  end
+
+  # A visit that starts stops the form submission on its way (Navigator#startVisit), so a refresh while the owner's press
+  # travels would lose it: the run stayed parado num erro under load (#292). Neither another writer's refresh nor the
+  # card's own catch-up starts one then.
+  {
+    "another writer's refresh lands" => -> { Turbo::StreamsChannel.broadcast_refresh_to Event::Broadcastable::STREAM },
+    "the tab is shown again" => -> { page.execute_script("document.dispatchEvent(new Event('visibilitychange'))") }
+  }.each do |moment, refresh|
+    test "keeps the owner's Tentar de novo when #{moment} while it is on its way" do
+      run = runs(:failed_demo)
+      visit run_path(run)
+      assert_following run
+
+      # The press, held before it leaves.
+      page.execute_script(<<~JS)
+        addEventListener("turbo:before-fetch-request", (event) => {
+          if (event.detail.fetchOptions.method?.toUpperCase() !== "POST") return
+          event.preventDefault()
+          window.sendHeld = event.detail.resume
+          document.documentElement.dataset.sendHeld = ""
+        }, { once: true })
+      JS
+      click_button "Tentar de novo"
+      assert_selector "html[data-send-held]", visible: :all
+      mark_refresh_asked
+      instance_exec(&refresh)
+      assert_selector "html[data-refresh-asked]", visible: :all
+      page.execute_script("window.sendHeld()")
+
+      assert_state run, "na fila"
+      assert_equal 2, run.reload.attempts
+    end
+  end
+
   test "follows a failed run too, and keeps its streams connected through the page it asked for" do
     run = runs(:failed_demo)
     visit run_path(run)
@@ -240,6 +294,17 @@ class RunsTest < ApplicationSystemTestCase
 
     def assert_state(run, words)
       assert_selector "#run_#{run.id} [role=status]", text: words
+    end
+
+    # Marks the page once a refresh was asked for: Turbo's debounced one (Session#refresh), or a visit live_job starts.
+    def mark_refresh_asked
+      page.execute_script(<<~JS)
+        const session = Turbo.session, refresh = session.debouncedRefresh
+        const mark = () => { document.documentElement.dataset.refreshAsked = "" }
+        session.debouncedRefresh = function (...args) { mark(); return refresh.apply(this, args) }
+        session.pageRefreshDebouncePeriod = session.pageRefreshDebouncePeriod
+        document.addEventListener("visibilitychange", mark)
+      JS
     end
 
     # A reload would wipe this; a morph keeps it.
