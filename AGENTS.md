@@ -139,7 +139,9 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
   - a UI task builds the version the owner picked for its screen in the clickable prototype
     ([`docs/prototipo/`](docs/prototipo/README.md), P-01); until that screen has a pick, the task waits and you work on
     tasks that do not;
-  - at most two PRs are in flight;
+  - at most three PRs are in flight (A-16), and at most two `bin/ci` run at a time on a machine;
+  - before opening its PR, a lane runs a pre-review of its own diff against
+    [`docs/engineering/review-pitfalls.md`](docs/engineering/review-pitfalls.md);
   - you own git, and your children never commit or push.
 - **Pull requests and merging (M-04).** Every change ships as a PR with its testing evidence attached.
   1. The Hermes reviewer reviews each new head, and its fixer applies the clear findings. Answer the rest in the

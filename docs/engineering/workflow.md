@@ -18,7 +18,9 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    scope.
    - A task with a migration or a data-model change is a scope of its own.
    - Split a scope that would take hours into two or three sub-scopes.
-   - At most two PRs are in flight: one in review, one being built.
+   - At most three PRs are in flight (A-16).
+   - `bin/ci` takes one of two machine-wide slots (A-16): a third run on the same machine waits for a slot, so
+     parallel lanes don't drive the load past what the machine runs and flake each other's tests.
    - Never build a task that already has an open PR.
 3. **Settle the options.** Every task issue carries a table: `# | Question | Options (A–D) | Recommended | Why`.
    - A choice a ruling or the spec already makes cites it, as the recommended option.
@@ -191,7 +193,8 @@ Passing the gate does not replace reading your own diff.
    - `RAILS_ENV=test bin/rails db:seed:replant` (the demo seeds still load).
 2. **Review your own diff**, as a reviewer would. Findings are `file:line`, the harm and the minimal fix. Fix the
    blockers and review again. Walk [`review-pitfalls.md`](review-pitfalls.md) first: it lists the bugs reviews keep
-   finding. Check especially:
+   finding. This is the pre-review (A-16): it happens in the lane, before the PR opens, so the PR's review finds
+   nothing the lane could have. Check especially:
    - one writer;
    - presence and gates;
    - undo;

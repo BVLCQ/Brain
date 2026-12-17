@@ -1,6 +1,41 @@
 #!/usr/bin/env ruby
 require_relative "../config/boot"
 require "active_support/continuous_integration"
+require "fileutils"
+
+# At most two bin/ci at a time on a machine (A-16): parallel lanes still build, but their gates queue, so the load
+# stays near what the machine can run (bin/ci leaves cores idle in its serial steps, so two fill each other's gaps;
+# three or more only time-slice and flake timing-sensitive tests). Each slot is a lock file in the user's own cache
+# folder, the same for every checkout and every agent's shell, released when this process exits, however it exits. A
+# held slot names its holder, so a waiting run says whom it waits for. BRAIN_CI_SLOTS sets how many (default 2),
+# BRAIN_CI_LOCK the folder, or "off" to skip it. A lock that cannot be taken is skipped with a warning rather than
+# stopping the gate.
+lock_dir = ENV.fetch("BRAIN_CI_LOCK", File.join(Dir.home, ".cache", "brain"))
+unless lock_dir == "off"
+  begin
+    FileUtils.mkdir_p(lock_dir, mode: 0o700)
+    slots = Array.new([ ENV.fetch("BRAIN_CI_SLOTS", "2").to_i, 1 ].max) { |n| File.join(lock_dir, "bin-ci-#{n}.lock") }
+    files = slots.map { File.open(it, File::RDWR | File::CREAT, 0o600) }
+    taken = nil
+    told = false
+    until (taken = files.find { it.flock(File::LOCK_EX | File::LOCK_NB) })
+      unless told
+        holders = slots.map { File.read(it).strip }.reject(&:empty?)
+        warn "bin/ci: #{slots.size} bin/ci already running on this machine (A-16); waiting for a slot: #{holders.join('; ')}"
+        told = true
+      end
+      sleep 2
+    end
+    (files - [ taken ]).each(&:close)
+    BIN_CI_LOCK = taken
+    BIN_CI_LOCK.truncate(0)
+    BIN_CI_LOCK.rewind
+    BIN_CI_LOCK.write("pid #{Process.pid} in #{Dir.pwd}, since #{Time.now.strftime('%H:%M:%S')}")
+    BIN_CI_LOCK.flush
+  rescue SystemCallError => error
+    warn "bin/ci: running without the machine-wide lock (#{error.message})"
+  end
+end
 
 CI = ActiveSupport::ContinuousIntegration
 require_relative "../config/ci.rb"

@@ -1,7 +1,7 @@
 # Owner decisions
 
 The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. Rulings he added later carry
-the next free ID in their area (A-10 … A-15, B-16, B-17, J-08, J-09), section N (extensions) was added on 2026-12-11, and section P (the clickable prototype) on 2026-12-15. **These rulings win every
+the next free ID in their area (A-10 … A-16, B-16, B-17, J-08, J-09), section N (extensions) was added on 2026-12-11, and section P (the clickable prototype) on 2026-12-15. **These rulings win every
 conflict.** If a spec, plan, ADR, mockup or habit disagrees with a ruling, the ruling is right. Fix the other text
 in the same PR.
 
@@ -49,6 +49,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | A-13 | Each merge deploys a bakery-demo preview to Dokku, on the tailnet only, so the owner can check changes from his phone. `DEPLOY` stays off until his `go`. The preview is not a server mode (B-01); the owner's real Brain stays the installed app. |
 | A-14 | The pipeline's rules apply in full to the plan: every task is an issue with four options and a recommendation, every UI change gets four variations before code, and tasks are **batched by scope**, one PR per scope and one commit per task. |
 | A-15 | GitHub Issues stay the public intake (the feedback door, user 2). A scheduled sweep copies each new one into a Forgejo issue with a link back, and comments on GitHub when its fix reaches the mirror. |
+| A-16 | **Delivery pace** (2026-12-16, the owner: "aplique todas as recomendações"). Up to **three** PRs are in flight (was two). On a machine, **at most two `bin/ci` run at a time** (a two-slot machine-wide lock; lanes still build in parallel; the owner chose two over one the same evening, since `bin/ci` leaves cores idle in its serial steps and two fill each other's gaps). Before a lane opens its PR, it runs a **pre-review**: a reviewer's pass over its own diff, against [`review-pitfalls.md`](../engineering/review-pitfalls.md), fixing the blockers in the lane. Security-, data- and command-layer work gets the most careful agents; UI and docs work may use lighter effort. |
 
 ## B. Product shape, install and operations
 
