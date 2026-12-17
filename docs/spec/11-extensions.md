@@ -344,9 +344,10 @@ declarative extension is `reports`.
 
 ## 8. Native local extensions (developer mode)
 
-- Configurações › Extensões › Modo desenvolvedor, after a typed "ok". Off by default. The switch is
-  `Preference#turn_on_developer_mode(typed:)`, an owner act (the owner in person, or an agent relaying his own "ok" as
-  the quote); anyone present turns it off. P3-14 puts the switch on Extensões; P8-06 brings its screen and the native
+- Configurações › Extensões › Modo desenvolvedor, after a typed "ok". Off by default. Turning it on is the command
+  `settings.developer_mode_on` behind the `typed_consent` gate (P3-04): Ligar (`m`) opens the gate's dialog, where the
+  owner types "ok", or an agent relays his own "ok" as the quote. It runs `Preference#turn_on_developer_mode(typed:)`,
+  an owner act; anyone present turns it off (`settings.developer_mode_off`). P3-14 puts the switch on Extensões; P8-06 brings its screen and the native
   extensions it lets run.
 - They load only from `<data>/extensions-dev/`. They are never installed from a URL, a zip or the store.
 - While one is on, Privacidade and Saúde say "garantias suspensas: a extensão X tem acesso total".

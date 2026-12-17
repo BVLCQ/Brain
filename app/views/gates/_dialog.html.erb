@@ -1,0 +1,61 @@
+<%# A gate's dialog over the page the owner acted on (spec/04 §5; the owner's pick D of `portoes`, "Tabela e diálogo":
+    "cada portão abre como diálogo por cima da tela onde você está"). Its name and when it asks, the act in words, what
+    the act carries, the field the gate asks for and the command's params carried with a one-time ticket (Gate). Esc
+    presses Cancelar, which writes nothing; ⌘↵ (Ctrl+↵) its submit button, from a field too, and Confirmar's Aceitar
+    has `a` as well, as the pick shows it. A light dim, never a blur
+    (U14). %>
+<%# In the styleguide (`catalogue`), the browser's invoker opens it and no controller does. %>
+<%= render layout: "application/dialog", locals: { id: dialog.id, title: dialog.title, back: dialog.back,
+  data: { gate: dialog.kind, gate_command: dialog.name, live_fresh_on_submit: true,
+    **(local_assigns[:catalogue] ? { controller: nil, action: nil, live_keep: nil } : {}) } } do %>
+  <p class="text-xs text-muted" data-gate-when><%= dialog.when_text %></p>
+  <p class="font-medium" data-gate-act><%= dialog.act %></p>
+
+  <% if dialog.exact_payload? %>
+    <p class="text-xs text-muted" data-gate-destination>
+      <%= t("gates.dialog.destination", destination: dialog.destination) %> ·
+      <%= t("gates.dialog.digest") %> <span class="font-mono" data-gate-digest><%= dialog.short_digest %></span>
+    </p>
+    <pre class="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" data-gate-payload><%= dialog.payload_text %></pre>
+    <p class="text-xs text-muted"><%= t("gates.dialog.editing_cancels") %></p>
+  <% elsif dialog.preview.any? %>
+    <pre class="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" data-gate-preview><%= dialog.preview.join("\n") %></pre>
+  <% end %>
+
+  <%= form_with url: dialog.url, method: dialog.method.downcase.to_sym, class: "flex flex-col gap-3" do |form| %>
+    <% if (error = dialog.form_error) %>
+      <div role="alert" class="alert alert-soft alert-error text-sm" data-gate-error><span><%= error %></span></div>
+    <% end %>
+
+    <% dialog.hidden_fields.each do |name, value| %>
+      <%= hidden_field_tag name, value, id: nil %>
+    <% end %>
+    <%= hidden_field_tag "gate[ticket]", dialog.ticket, id: nil %>
+
+    <% if dialog.reasoned? %>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm"><%= t("gates.dialog.reason") %></span>
+        <%= text_area_tag dialog.reason_field, nil, rows: 2, maxlength: dialog.reason_max, required: true, autocomplete: "off",
+          class: class_names("textarea w-full", "textarea-error": dialog.error_for("reason")), id: "#{dialog.id}-reason",
+          aria: { invalid: dialog.error_for("reason").present?, describedby: ("#{dialog.id}-reason-error" if dialog.error_for("reason")) } %>
+        <% if (error = dialog.error_for("reason")) %>
+          <span id="<%= dialog.id %>-reason-error" class="text-xs text-error" data-gate-error="reason"><%= error %></span>
+        <% end %>
+      </label>
+    <% end %>
+
+    <% if dialog.typed_consent? %>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm"><%= t("gates.dialog.typed") %></span>
+        <%= text_field_tag "gate[typed]", nil, required: true, autocomplete: "off", autocapitalize: "none", autocorrect: "off",
+          spellcheck: false, maxlength: 20, class: class_names("input w-40 font-mono", "input-error": dialog.error_for("typed")), id: "#{dialog.id}-typed",
+          aria: { invalid: dialog.error_for("typed").present?, describedby: ("#{dialog.id}-typed-error" if dialog.error_for("typed")) } %>
+        <% if (error = dialog.error_for("typed")) %>
+          <span id="<%= dialog.id %>-typed-error" class="text-xs text-error" data-gate-error="typed"><%= error %></span>
+        <% end %>
+      </label>
+    <% end %>
+
+    <%= render "application/dialog_actions", back: dialog.back, submit: dialog.submit, command: "gate-submit", key: dialog.key, key_label: dialog.key_label %>
+  <% end %>
+<% end %>

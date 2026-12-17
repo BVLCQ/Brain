@@ -41,6 +41,8 @@
     <%= render "layouts/shell/activity" %>
     <%# A command's form over the page, when the owner opens one or a save was refused (forms/_dialog, E-15). %>
     <%= render "forms/dialog", form: @form if @form %>
+    <%# A gate's dialog over the page, when a command asks for the owner's yes (gates/_dialog, P3-04). %>
+    <div id="gate"><%= render "gates/dialog", dialog: @gate if @gate %></div>
     <%= render "layouts/shell/toasts" %>
 
     <% if @shell %>

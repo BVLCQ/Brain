@@ -1,0 +1,19 @@
+<%# A dialog over the page (the prototype's): its title, a ✕ back to the page underneath, and its body. It opens modal as
+    the page loads (dialog_controller): Esc presses its Cancelar and ⌘↵ (Ctrl+↵) its submit button, from a field too. A
+    live refresh leaves it as the owner has it, open, with what he ticked or typed (data-live-keep, P2-14). Its backdrop
+    is the light dim of `.modal-backdrop`, never a blur (U14). Configurações › Extensões' dialogs, a command's form
+    (forms/_dialog) and a gate's (gates/_dialog) are each one. %>
+<%= tag.dialog id:, class: "modal modal-bottom sm:modal-middle", aria: { labelledby: "#{id}-title" },
+  data: { controller: "dialog", live_keep: true,
+    action: "cancel->dialog#cancel keydown.meta+enter->dialog#submit keydown.ctrl+enter->dialog#submit turbo:before-cache@document->dialog#close",
+    **local_assigns.fetch(:data, {}) } do %>
+  <div class="modal-box flex flex-col gap-3 <%= local_assigns[:width] || "sm:max-w-2xl" %>">
+    <div class="flex items-start gap-2">
+      <h2 id="<%= id %>-title" class="flex-1 text-lg font-semibold"><%= title %></h2>
+      <%= link_to back, class: "btn btn-ghost btn-sm btn-circle", aria: { label: t("dialogs.close") } do %>
+        <%= icon "x-mark", class: "size-5" %>
+      <% end %>
+    </div>
+    <%= yield %>
+  </div>
+<% end %>

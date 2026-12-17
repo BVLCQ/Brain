@@ -4,14 +4,14 @@
     its earlier consent restored after (O-07). %>
 <%= render template: "configurations/extensions/index" %>
 
-<%= render layout: "configurations/extensions/dialog", locals: { id: "extension-activation", title: t("configurations.extensions.activations.new.title", title: @activation.title), back: @return_path } do %>
+<%= render layout: "application/dialog", locals: { id: "extension-activation", title: t("configurations.extensions.activations.new.title", title: @activation.title), back: @return_path } do %>
   <% if @refusal %>
     <div role="alert" class="alert alert-soft alert-error text-sm"><span><%= @refusal %></span></div>
-    <%= render "configurations/extensions/dialog_actions", back: @return_path %>
+    <%= render "application/dialog_actions", back: @return_path %>
   <% elsif @activation.turning_on.none? %>
     <div role="status" class="alert alert-soft alert-success text-sm"><span><%= t("configurations.extensions.activations.new.already_on", title: @activation.title) %></span></div>
     <%= render "configurations/extensions/activations/steps", steps: @steps, name: @activation.name %>
-    <%= render "configurations/extensions/dialog_actions", back: @return_path %>
+    <%= render "application/dialog_actions", back: @return_path %>
   <% else %>
     <%= form_with url: settings_extension_activation_path(@activation.name), method: :post, class: "flex flex-col gap-3",
       data: { extension_activation: @activation.name } do |form| %>
@@ -70,7 +70,7 @@
         </div>
       <% end %>
 
-      <%= render "configurations/extensions/dialog_actions", back: @return_path,
+      <%= render "application/dialog_actions", back: @return_path, command: "extension-confirm",
         submit: @activation.turning_on.many? ? t("configurations.extensions.activations.new.submit_many", count: @activation.turning_on.size) : t("configurations.extensions.activations.new.submit") %>
     <% end %>
   <% end %>

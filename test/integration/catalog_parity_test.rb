@@ -12,7 +12,6 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Each Phase 3 task that declares one removes it here (the test below fails while it is on both), so the list only
   # shrinks.
   NOT_YET_COMMANDS = %w[
-    configurations/developer_modes#create configurations/developer_modes#destroy
     configurations/extensions/activations#create configurations/extensions/deactivations#create
     configurations/uninstalls#create
     configurations/update_checks#create configurations/update_installations#create
@@ -66,7 +65,9 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "plan.add_deliverable" => "/planejamento/PROJ-91/entregaveis/novo",
     "deliveries.record" => "/conquistas/nova",
     "events.undo" => "/atividade",
-    "runs.retry" => "/execucoes/9101", "runs.resume" => "/execucoes/9103", "runs.cancel" => "/execucoes/9104"
+    "runs.retry" => "/execucoes/9101", "runs.resume" => "/execucoes/9103", "runs.cancel" => "/execucoes/9104",
+    "settings.developer_mode_on" => "/configuracoes/extensoes",
+    "settings.developer_mode_off" => -> { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }; "/configuracoes/extensoes" }
   }.freeze
 
   setup do
@@ -165,6 +166,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
         assert_response :success, "#{entry.name} promises an HTML face"
       else
         page = CONTROLS.fetch(entry.name) { flunk "#{entry.name} promises a control: say where in CONTROLS" }
+        page = instance_exec(&page) if page.respond_to?(:call)
         action = path_for(entry)
         get page
         assert_select "form[action=?][method=post]", action
@@ -182,7 +184,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       if entry.verb == "GET"
         get path, params: entry.example
       else
-        process entry.verb.downcase.to_sym, path, params: entry.example.to_json, headers: { "Content-Type" => "application/json" }
+        body = entry.gate == "none" ? entry.example : entry.example.merge(gate_answer(entry))
+        process entry.verb.downcase.to_sym, path, params: body.to_json, headers: { "Content-Type" => "application/json" }
       end
 
       assert_response :success, "#{entry.name}: #{response.body}"
@@ -192,6 +195,17 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # What the owner answers a gated command's gate with (P3-04): the ticket of the dialog his page gets for the same
+    # call, the typed "ok" and a reason. Every gated command takes them; test/integration/gates_test.rb tries each
+    # refused without them.
+    def gate_answer(entry)
+      process entry.verb.downcase.to_sym, path_for(entry), params: entry.example, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+      assert_response :unprocessable_content, "#{entry.name}: the gate's dialog"
+      ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
+
+      { gate: { ticket:, typed: Gate::TYPED_CONSENT } }.tap { it[:reason] = "conferido com o dono" if Gate::REASONED.include?(entry.gate) }
+    end
+
     def path_for(entry)
       entry.path.gsub(/:(\w+)/) { sample(entry, $1) }
     end

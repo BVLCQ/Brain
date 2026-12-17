@@ -26,7 +26,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_select "article[data-extension=processes] form[action=?] button[role=switch][aria-checked=false]", settings_extension_activation_path("processes")
     assert_select "article[data-extension=google] button[role=switch][disabled]"
     assert_select "article[data-extension=google] [data-extension-error=update] a[href=?]", settings_update_path
-    assert_select "[data-developer-mode=off] input[name=typed]"
+    assert_select "[data-developer-mode=off] form[action=?] button[aria-keyshortcuts=m]", settings_developer_mode_path, text: "Ligar o modo desenvolvedor"
   end
 
   test "turns the extension off and on again: its item, its records and its door's consent leave and come back" do
@@ -189,14 +189,23 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_equal [ "processes" ], response.parsed_body.dig("data", "turned_off")
   end
 
-  test "turns developer mode on with a typed ok, refuses anything else, and turns it off" do
-    post settings_developer_mode_path, params: { typed: "talvez" }
-    assert_redirected_to settings_extensions_path(anchor: "developer-mode")
-    follow_redirect!
-    assert_select "#toasts .alert-error", text: /digite ok/
-    assert_select "[data-developer-mode=off]"
+  test "turns developer mode on through its typed consent gate, refuses anything but ok, and turns it off" do
+    post settings_developer_mode_path
+    assert_response :unprocessable_content
+    assert_select "dialog#gate-dialog[data-gate=typed_consent]" do
+      assert_select "h2", text: "Consentimento digitado"
+      assert_select "[data-gate-act]", text: "Ligar o modo desenvolvedor"
+      assert_select "input[name='gate[typed]']:not([value])"
+    end
+    ticket = css_select("input[name='gate[ticket]']").first["value"]
 
-    post settings_developer_mode_path, params: { typed: "ok" }
+    post settings_developer_mode_path, params: { gate: { ticket:, typed: "talvez" } }
+    assert_response :unprocessable_content
+    assert_select "[data-gate-error=typed]", text: /digite ok/
+    assert_not Preference.current.developer_mode
+
+    post settings_developer_mode_path, params: { gate: { ticket: css_select("input[name='gate[ticket]']").first["value"], typed: "ok" } }
+    assert_redirected_to settings_extensions_path(anchor: "developer-mode")
     follow_redirect!
     assert_select "#toasts", text: /Modo desenvolvedor ligado/
     assert_select "[data-developer-mode=on] button[aria-keyshortcuts=m]", text: "Desligar o modo desenvolvedor"

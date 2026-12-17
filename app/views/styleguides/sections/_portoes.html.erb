@@ -1,0 +1,29 @@
+<%# The five gates (P3-04), as the owner's pick D of `portoes` shows them: a table that compares them at a glance, and
+    Experimentar opens each one's dialog, the real gates/_dialog, as it comes over a page in the app. The browser's
+    invoker commands open them, so the page runs no script of its own (CSP). %>
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+  <table class="table">
+    <thead>
+      <tr>
+        <th><%= t(".gate") %></th><th><%= t(".when") %></th><th><%= t(".shows") %></th><th><%= t(".records") %></th><th><%= t(".key") %></th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @gate_dialogs.each do |dialog| %>
+        <tr data-gate-row="<%= dialog.kind %>">
+          <td class="font-medium"><%= dialog.title %><div class="font-mono text-xs text-muted"><%= dialog.kind %></div></td>
+          <td class="text-sm"><%= dialog.when_text %></td>
+          <td class="text-sm"><%= t("gates.kinds.#{dialog.kind}.shows") %></td>
+          <td class="text-sm"><%= t("gates.kinds.#{dialog.kind}.records") %></td>
+          <td><kbd class="kbd kbd-sm text-xs"><%= dialog.key_label || t("dialogs.submit_key") %></kbd></td>
+          <td><button type="button" class="btn btn-sm text-sm" commandfor="<%= dialog.id %>" command="show-modal"><%= t(".try") %></button></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<p class="mt-2 text-xs text-muted"><%= t(".note") %></p>
+
+<% @gate_dialogs.each do |dialog| %>
+  <%= render "gates/dialog", dialog:, catalogue: true %>
+<% end %>

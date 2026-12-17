@@ -629,7 +629,7 @@
       "path": "/execucoes/:run_id/cancelamento",
       "summary": "Cancela um job antes do próximo passo; o passo que está rodando termina antes.",
       "kind": "owner_act",
-      "gate": "none",
+      "gate": "confirm",
       "requires": "write",
       "presence": {
         "owner": "allowed",
@@ -767,6 +767,58 @@
         "additionalProperties": false
       },
       "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.developer_mode_off",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/configuracoes/extensoes/modo-desenvolvedor",
+      "summary": "Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "para ligar de novo, o dono digita o ok outra vez: desligar não se desfaz sem o consentimento dele",
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.developer_mode_on",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/extensoes/modo-desenvolvedor",
+      "summary": "Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.",
+      "kind": "owner_act",
+      "gate": "typed_consent",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "settings.developer_mode_off",
       "irreversible": null,
       "example": {},
       "ui": true

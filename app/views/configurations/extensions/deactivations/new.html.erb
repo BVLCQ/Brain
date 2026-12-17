@@ -3,11 +3,11 @@
     and come back when it is turned on (O-06), and the doors whose consent waits for it (O-07). Nothing is deleted. %>
 <%= render template: "configurations/extensions/index" %>
 
-<%= render layout: "configurations/extensions/dialog", locals: { id: "extension-deactivation", title: t("configurations.extensions.deactivations.new.title", title: @deactivation.title),
+<%= render layout: "application/dialog", locals: { id: "extension-deactivation", title: t("configurations.extensions.deactivations.new.title", title: @deactivation.title),
   back: settings_extensions_path, width: "sm:max-w-3xl" } do %>
   <% if @turning_off.none? %>
     <p class="text-sm"><%= t("configurations.extensions.deactivations.new.already_off", title: @deactivation.title) %></p>
-    <%= render "configurations/extensions/dialog_actions", back: settings_extensions_path %>
+    <%= render "application/dialog_actions", back: settings_extensions_path %>
   <% else %>
     <%= form_with url: settings_extension_deactivation_path(@deactivation.name), method: :post, class: "flex flex-col gap-3",
       data: { extension_deactivation: @deactivation.name } do %>
@@ -62,7 +62,7 @@
 
       <div role="status" class="alert alert-soft alert-info text-sm"><span><%= t("configurations.extensions.deactivations.new.nothing_deleted") %></span></div>
 
-      <%= render "configurations/extensions/dialog_actions", back: settings_extensions_path,
+      <%= render "application/dialog_actions", back: settings_extensions_path, command: "extension-confirm",
         submit: @turning_off.many? ? t("configurations.extensions.deactivations.new.submit_many", count: @turning_off.size) : t("configurations.extensions.deactivations.new.submit") %>
     <% end %>
   <% end %>

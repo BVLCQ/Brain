@@ -8,6 +8,7 @@ require_relative "support/test_extension"
 require_relative "support/fake_health_machine"
 require_relative "support/route_pages"
 require_relative "support/command_fixtures"
+require_relative "support/gate_fixtures"
 require_relative "support/fake_release"
 require_relative "support/run_kinds"
 

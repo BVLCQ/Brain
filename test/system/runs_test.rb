@@ -178,6 +178,28 @@ class RunsTest < ApplicationSystemTestCase
     assert_equal "true", find("#run_#{run.id} button[aria-controls=activity]")["aria-expanded"]
   end
 
+  test "asks before Cancelar o job: x opens the confirm gate, Esc keeps the job, a cancels it" do
+    run = runs(:queued_demo)
+    visit run_path(run)
+    assert_following run
+
+    send_keys "x"
+    within("dialog#gate-dialog[open][data-gate=confirm]") do
+      assert_selector "h2", text: "Confirmar"
+      assert_selector "[data-gate-act]", text: "Cancelar o job"
+    end
+    send_keys :escape
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert_state run, "na fila"
+
+    send_keys "x"
+    assert_selector "dialog#gate-dialog[open]"
+    send_keys "a"
+
+    assert_state run, "cancelado"
+    assert run.reload.canceled?
+  end
+
   private
     def start_the_demo
       Current.set(presence: "owner") { Run.start(:demo) }

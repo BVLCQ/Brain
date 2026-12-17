@@ -16,8 +16,9 @@
 module Commandable
   extend ActiveSupport::Concern
 
-  # Not a param of any command: the owner's words an agent relays, read before the schema sees the rest.
-  RESERVED = %w[ quote ].freeze
+  # Not params of any command, read before the schema sees the rest: the owner's words an agent relays, and the answer
+  # the owner's session gives a command's gate (Gateable).
+  RESERVED = %w[ quote gate ].freeze
 
   # What a browser adds to a form that is no param of any command.
   FORM_KEYS = %w[ authenticity_token commit _method utf8 ].freeze

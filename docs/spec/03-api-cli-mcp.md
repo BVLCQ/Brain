@@ -30,7 +30,11 @@ One command layer with three faces (F-01). The design and its reasons are in
   - its kind: `read`, or the class of [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) (`fact`, `autonomous`,
     `owner_act`, `door`, `approval`). **Who may call it is not declared: it is `Autonomy::Policy`'s row for the kind**,
     which the catalog shows as `presence`;
-  - the gate kind (`none`, `confirm`, `exact_payload`, `structural`, `reason`, `typed_consent`);
+  - the gate kind (`none`, `confirm`, `exact_payload`, `structural`, `reason`, `typed_consent`), which the command layer
+    asks for before the action runs ([`04`](04-ui.md) §5, P3-04): the owner's page answers it in the gate's dialog, with a
+    one-time ticket under the body's `gate` key, beside the params and never judged by the schema; an agent relaying him
+    answers with the quote (his literal yes) and, for `structural` and `reason`, the `reason` param the command declares,
+    which the gate requires;
   - the inverse command (for undo), or `irreversible: true` with its reason in the locale (`commands.irreversible.<name>`); a command that writes declares exactly one (R11),
     and one that only reads, neither;
   - its owner: `core`, or the extension that registered it ([`11`](11-extensions.md) §3). An extension's commands are in

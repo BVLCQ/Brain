@@ -344,6 +344,70 @@ pt-BR:
       required: "%{approvable}: precisa da aprovação do dono"
       payload_changed: "%{approvable}: a aprovação vale para outro conteúdo — mostre o novo ao dono e aprove de novo"
       already_withdrawn: "%{action}: esta aprovação já foi retirada"
+  dialogs:
+    close: "Fechar"
+    cancel: "Cancelar"
+    esc: "Esc"
+    submit_key: "⌘↵"
+  gates:
+    kinds:
+      confirm:
+        name: "Confirmar"
+        when: "O efeito fica dentro do Brain: confira o que muda e aceite."
+        submit: "Aceitar"
+        key: "a"
+        shows: "o ato e o efeito, Aceitar"
+        records: "a aprovação (via: ui)"
+      exact_payload:
+        name: "Payload exato"
+        when: "Sai da máquina exatamente o que está aqui, para o destino abaixo. A aprovação fica presa ao digest."
+        submit: "Aprovar este payload"
+        shows: "o payload exato, o destino e o digest"
+        records: "a aprovação presa ao digest"
+      structural:
+        name: "Mudança estrutural"
+        when: "Muda o plano: criar, mudar ou fechar objetivo e projeto, e promover. O plano guarda a mudança e o motivo."
+        submit: "Aplicar mudança"
+        shows: "a diferença no plano e o motivo"
+        records: "a mudança no plano com o motivo, e a aprovação"
+      reason:
+        name: "Motivo"
+        when: "O motivo fica no histórico, com as suas palavras."
+        submit: "Confirmar"
+        shows: "o que muda e um campo de motivo sem preenchimento automático"
+        records: "o motivo no evento, e a aprovação"
+      typed_consent:
+        name: "Consentimento digitado"
+        when: "Nada é gravado antes de você digitar ok."
+        submit: "Confirmar"
+        shows: "o que muda ou o que sai, e para onde; você digita ok"
+        records: "o consentimento no ajuste e no evento, e a aprovação"
+    dialog:
+      destination: "destino: %{destination}"
+      digest: "digest"
+      editing_cancels: "Se este conteúdo mudar, esta aprovação deixa de valer e o portão abre de novo com o novo."
+      reason: "Motivo (obrigatório)"
+      typed: "Digite ok para confirmar"
+    show:
+      title: "Aprovação"
+    acts:
+      runs:
+        cancel: "Cancelar o job"
+      settings:
+        developer_mode_on: "Ligar o modo desenvolvedor"
+    submits:
+      runs:
+        cancel: "Sim, cancelar o job"
+      settings:
+        developer_mode_on: "Ligar"
+    refusals:
+      required: "%{action}: precisa da aprovação do dono — o portão desta ação abre na página dele"
+      ticket: "%{action}: esta aprovação expirou ou não é deste pedido — confira de novo e aprove"
+      payload_changed: "%{action}: o conteúdo mudou depois que o portão abriu — confira o novo e aprove de novo"
+      used: "%{action}: esta aprovação já foi usada — cada aprovação vale uma vez"
+      reason: "%{action}: diga o motivo — o campo não se preenche sozinho. Nada mudou."
+      typed: "%{action}: digite ok para confirmar. Nada mudou."
+      typed_relayed: "%{action}: o consentimento digitado exige que o dono diga 'ok'"
   extensions:
     core: "o Core"
     points:
@@ -1313,11 +1377,6 @@ pt-BR:
   forms:
     errors:
       record_not_found: "Um dos registros citados não existe."
-    dialog:
-      close: "Fechar"
-      cancel: "Cancelar"
-      esc: "Esc"
-      submit_key: "⌘↵"
     combobox:
       remove: "Remover %{label}"
       creating: "Criando a pessoa…"
@@ -1466,6 +1525,7 @@ pt-BR:
         lista: "Lista"
         abas: "Abas"
         dialogo: "Diálogo"
+        portoes: "Portões"
         alertas: "Alertas"
         cartoes: "Cartões"
         numeros: "Números"
@@ -1553,6 +1613,34 @@ pt-BR:
         summary: "Resumo"
         summary_body: "Trocar o fornecedor de farinha; heitor-demo fecha a escala até quinta."
         hint: "Clique em Resumo."
+      portoes:
+        gate: "Portão"
+        when: "Quando"
+        shows: "O que mostra"
+        records: "Registra"
+        key: "Tecla"
+        try: "Experimentar"
+        note: "No app, cada portão abre como diálogo por cima da tela onde você está. Esc fecha sem gravar nada."
+        examples:
+          confirm:
+            act: "Dar prazo à compra da bancada fria"
+            preview:
+              - "Se aceitar: TASK-0003 ganha prazo sugerido, antes de PROJ-1.3."
+          exact_payload:
+            act: "Porta 1 · Foco: dois blocos na sua agenda"
+          structural:
+            act: "Fechar PROJ-1.2 · Alvenaria da esquina"
+            preview:
+              - "− PROJ-1.2 Alvenaria da esquina (peso 1)"
+              - "  PROJ-1 progresso: 25% → 29%"
+          reason:
+            act: "Descartar OPP-0004 · Cardápio digital no balcão"
+            preview:
+              - "OPP-0004 passa para descartada."
+          typed_consent:
+            act: "Ligar o modo desenvolvedor"
+            preview:
+              - "Extensões nativas locais rodam código seu nesta máquina, com acesso total. Nada sai da máquina."
       dialogo:
         open: "Abrir diálogo"
         title: "Fechar a tarefa?"
@@ -2037,6 +2125,8 @@ pt-BR:
         add: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta depois (P3-10), não se apaga"
       plan:
         add_deliverable: "o desfazer do entregável é cancelá-lo; vira comando com o estado do entregável (P3-09) e o Desfazer (P3-05)"
+      settings:
+        developer_mode_off: "para ligar de novo, o dono digita o ok outra vez: desligar não se desfaz sem o consentimento dele"
       probes:
         create: "a sonda só vive na memória do servidor: não há o que desfazer"
       runs:
@@ -2066,6 +2156,9 @@ pt-BR:
         undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz."
       health:
         checks: "Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma."
+      settings:
+        developer_mode_on: "Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele."
+        developer_mode_off: "Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar."
       probes:
         list: "Lista os itens da sonda de comandos."
         create: "Registra um item na sonda de comandos."
@@ -2090,6 +2183,8 @@ pt-BR:
     errors:
       blank_title: "O título é obrigatório."
   runs:
+    gate:
+      cancel: "«%{title}» para antes do próximo passo. Cancelar não se desfaz."
     unknown_kind: "Job que esta versão do Brain não conhece"
     interrupted_step: "O Brain parou no meio deste passo, e nenhum processo está rodando este job."
     states:
@@ -2687,17 +2782,11 @@ pt-BR:
         turn_on: "Tentar de novo"
         health: "Abrir Saúde"
         update: "Abrir Atualização"
-      dialog:
-        close: "Fechar"
-        cancel: "Cancelar"
-        esc: "Esc"
-        submit_key: "⌘↵"
       developer_mode:
         title: "Modo desenvolvedor"
         "on": "ligado"
         "off": "desligado"
         risk: "Extensões nativas rodam dentro do Brain com acesso total e não passam pelas regras duras. Use só código seu."
-        typed_label: "Para ligar, digite ok"
         turn_on: "Ligar o modo desenvolvedor"
         default_off: "Desligado por padrão. As extensões nativas chegam numa próxima versão."
         turn_off: "Desligar o modo desenvolvedor"
@@ -2772,6 +2861,8 @@ pt-BR:
             other: "%{count} itens saíram da Revisão e voltam quando você ligar."
           already_off: "%{title} já estava desligada."
     developer_modes:
+      gate:
+        preview: "Extensões nativas locais rodam código seu nesta máquina, com acesso total, e as garantias das extensões declarativas ficam suspensas enquanto uma delas estiver ligada. Nada sai da máquina."
       create:
         turned_on: "Modo desenvolvedor ligado. As garantias ficam suspensas para as extensões nativas."
       destroy:

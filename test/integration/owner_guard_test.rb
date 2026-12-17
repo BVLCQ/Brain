@@ -148,8 +148,10 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
         reset!
         process route.verb.downcase.to_sym, path_for(route, format: :json), headers: { "Authorization" => "Bearer agente-escrita" }
 
-        assert_not_equal "forbidden_presence", response.parsed_body.try(:dig, "error", "code"), endpoint(route)
-        assert_not_equal 403, response.status, endpoint(route)
+        # A gated command's gate may still refuse the agent alone (`gate_required`, P3-04): that is the gate, not the guard.
+        code = response.parsed_body.try(:dig, "error", "code")
+        assert_not_equal "forbidden_presence", code, endpoint(route)
+        assert_not_equal 403, response.status, endpoint(route) unless code == "gate_required"
       end
     end
   end

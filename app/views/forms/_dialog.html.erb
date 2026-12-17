@@ -3,39 +3,22 @@
     ask for the same things. It opens modal as the page loads (dialog_controller): Esc presses its visible Cancelar and ⌘↵
     (Ctrl+↵) its visible submit button, from a field too. An edit sends only what changed (U11, form_controller). %>
 <% back = form.back %>
-<dialog id="form-dialog" class="modal modal-bottom sm:modal-middle" aria-labelledby="form-dialog-title" data-controller="dialog" data-live-keep data-live-fresh-on-submit
-  data-form-dialog="<%= form.name %>"
-  data-action="cancel->dialog#cancel keydown.meta+enter->dialog#submit keydown.ctrl+enter->dialog#submit turbo:before-cache@document->dialog#close">
-  <div class="modal-box flex scroll-pb-20 flex-col gap-3 sm:max-w-2xl">
-    <div class="flex items-start gap-2">
-      <h2 id="form-dialog-title" class="flex-1 text-lg font-semibold"><%= form.title %></h2>
-      <%= link_to back, class: "btn btn-ghost btn-sm btn-circle", aria: { label: t("forms.dialog.close") } do %>
-        <%= icon "x-mark", class: "size-5" %>
+<%= render layout: "application/dialog", locals: { id: "form-dialog", title: form.title, back:, width: "scroll-pb-20 sm:max-w-2xl",
+  data: { live_fresh_on_submit: true, form_dialog: form.name } } do %>
+  <%= form_with url: form.url, method: form.method, scope: form.scope, class: "flex flex-col gap-3",
+    data: { controller: "form", form_changed_only_value: form.changed_only, form_preview_url_value: form_preview_path(format: :json),
+      action: "submit->form#send" } do |builder| %>
+    <% if form.error %>
+      <div role="alert" class="alert alert-soft alert-error text-sm" data-form-error><span><%= form.error %></span></div>
+    <% end %>
+
+    <div class="grid gap-x-3 gap-y-2 p-1 sm:grid-cols-2">
+      <% form.fields.each do |field| %>
+        <%= render "forms/field", form:, field:, builder: %>
       <% end %>
     </div>
 
-    <%= form_with url: form.url, method: form.method, scope: form.scope, class: "flex flex-col gap-3",
-      data: { controller: "form", form_changed_only_value: form.changed_only, form_preview_url_value: form_preview_path(format: :json),
-        action: "submit->form#send" } do |builder| %>
-      <% if form.error %>
-        <div role="alert" class="alert alert-soft alert-error text-sm" data-form-error><span><%= form.error %></span></div>
-      <% end %>
-
-      <div class="grid gap-x-3 gap-y-2 p-1 sm:grid-cols-2">
-        <% form.fields.each do |field| %>
-          <%= render "forms/field", form:, field:, builder: %>
-        <% end %>
-      </div>
-
-      <div class="modal-action sticky bottom-0 z-10 mt-0 flex-wrap items-center bg-base-100 py-2">
-        <%= link_to back, class: "btn btn-ghost", data: { dialog_target: "dismiss" }, aria: { keyshortcuts: "Escape" } do %>
-          <%= t("forms.dialog.cancel") %> <kbd class="kbd kbd-xs max-shell:hidden"><%= t("forms.dialog.esc") %></kbd>
-        <% end %>
-        <%= tag.button type: "submit", class: "btn btn-primary",
-          **hotkey_options("mod+enter", data: { command: "form-submit", dialog_target: "submit", form_target: "submit" }) do %>
-          <%= form.submit %> <kbd class="kbd kbd-xs max-shell:hidden"><%= t("forms.dialog.submit_key") %></kbd>
-        <% end %>
-      </div>
-    <% end %>
-  </div>
-</dialog>
+    <%= render "application/dialog_actions", back:, submit: form.submit, command: "form-submit", data: { form_target: "submit" },
+      class: "sticky bottom-0 z-10 mt-0 bg-base-100 py-2" %>
+  <% end %>
+<% end %>

@@ -1,0 +1,13 @@
+<%# Cancelar (Esc) and the dialog's one action (⌘↵, or the key the owner's pick shows for it: `key` and its `key_label`),
+    as the prototype's dialogs end. `command` names the action for the keyboard sweep (data-command). %>
+<div class="modal-action flex-wrap items-center <%= local_assigns[:class] %>">
+  <%= link_to back, class: "btn btn-ghost", data: { dialog_target: "dismiss" }, aria: { keyshortcuts: "Escape" } do %>
+    <%= t("dialogs.cancel") %> <kbd class="kbd kbd-xs text-2xs max-shell:hidden"><%= t("dialogs.esc") %></kbd>
+  <% end %>
+  <% if local_assigns[:submit] %>
+    <%= tag.button type: "submit", class: "btn btn-primary",
+      **hotkey_options(local_assigns[:key] || "mod+enter", data: { command:, dialog_target: "submit", **local_assigns.fetch(:data, {}) }) do %>
+      <%= submit %> <kbd class="kbd kbd-xs text-2xs max-shell:hidden"><%= local_assigns[:key_label] || t("dialogs.submit_key") %></kbd>
+    <% end %>
+  <% end %>
+</div>

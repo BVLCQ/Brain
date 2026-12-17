@@ -1,5 +1,6 @@
-<%# Developer mode (N-06, spec/11 §8): off by default, turned on with a typed "ok"; native local extensions, which it
-    lets run, and its own screen (the owner's pick D of `ext-dev`) come with P8-06. %>
+<%# Developer mode (N-06, spec/11 §8): off by default; Ligar (m) opens the typed consent gate (gates/_dialog, P3-04),
+    where the owner types "ok". Native local extensions, which it lets run, and its own screen (the owner's pick D of
+    `ext-dev`) come with P8-06. %>
 <section id="developer-mode" class="card mt-5 border bg-base-100 <%= on ? "border-error/50" : "border-base-300" %>" aria-labelledby="developer-mode-title"
   data-developer-mode="<%= on ? "on" : "off" %>">
   <div class="card-body gap-3">
@@ -20,14 +21,8 @@
         <span class="text-xs text-muted"><%= t(".turn_off_note") %></span>
       </div>
     <% else %>
-      <%= form_with url: settings_developer_mode_path, method: :post, class: "flex flex-wrap items-end gap-2" do |form| %>
-        <label class="flex flex-col gap-1">
-          <span class="text-sm"><%= t(".typed_label") %></span>
-          <%= form.text_field :typed, class: "input input-sm w-32", autocomplete: "off", spellcheck: false, required: true,
-            aria: { describedby: "developer-mode-default" } %>
-        </label>
-        <%= form.button t(".turn_on"), class: "btn btn-sm", data: { command: "developer-mode" } %>
-      <% end %>
+      <%= hotkey_button_to t(".turn_on"), settings_developer_mode_path, key: "m", method: :post, class: "btn btn-sm",
+        form_class: "contents", data: { command: "developer-mode" } %>
       <p id="developer-mode-default" class="text-xs text-muted"><%= t(".default_off") %></p>
     <% end %>
   </div>

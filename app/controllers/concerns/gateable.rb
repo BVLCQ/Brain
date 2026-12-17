@@ -1,0 +1,132 @@
+# The gate of a command (spec/04 §5, P3-04), the command layer's last check: Commandable has judged the token, the voice
+# and the params, and this asks for the owner's yes the command declares (`gate:`) before the action runs.
+#
+# The owner's page posts the command as it always does. Without the gate's answer, or with one that no longer holds (a
+# ticket expired, already used, or for a payload that changed since), it answers with the gate's dialog over the page:
+# a fresh ticket, and the command's params carried along, which the dialog posts back with the answer. The action then
+# runs in one transaction with the approval it took (`via: ui`), bound to what ran and keeping the ticket's nonce, so a
+# ticket approves once: a replay, or a second submit racing the first, writes nothing. An agent relaying the owner
+# answers in the body (his quote, the reason) and records the same approval `via: cli | mcp`; anyone else never
+# approves (Gate).
+#
+# The approval approves the act's event, the first one the action recorded: every change records one (one writer), so
+# an action that recorded nothing changed nothing, and nothing was approved.
+#
+# A controller may say what the dialog binds and shows, for a command whose payload is not its params (a door's):
+#   gate_payload      what will run (default: the checked params, but the reason)
+#   gate_destination  where it goes (default: the method and the path, which names the record)
+#   gate_preview      the lines the dialog shows of it (default: one per param, named as its form names it)
+module Gateable
+  # The gate's answer, beside the command's params and never judged by its schema: the owner's ticket and typed word.
+  KEY = "gate"
+
+  private
+    # The gate stands between the callbacks and the action itself, so it asks after everything the page needs is set
+    # (the shell, the record a path names), and the act it lets through is the action alone.
+    def send_action(method_name, *args)
+      if gated_command?
+        through_gate { super(method_name, *args) }
+      else
+        super
+      end
+    end
+
+    def gated_command?
+      command? && declared_command.gate != "none" && !query_only?
+    end
+
+    def through_gate(&action)
+      gate = Gate.new(declared_command, payload: gate_payload, destination: gate_destination)
+
+      ApplicationRecord.transaction do
+        nonce = admit(gate)
+        @gate_admitted = true
+        act_through(gate, nonce, &action)
+      end
+    rescue Brain::Error::GateRequired => refusal
+      raise if @gate_admitted || !gate_page?
+
+      show_gate gate, refusal: (refusal if gate_answer[:ticket])
+    end
+
+    # Inside the transaction that will hold the act, so a ticket whose first submit has just committed is seen as used:
+    # SQLite runs one writing transaction at a time (IMMEDIATE), and the unique index stands behind this.
+    def admit(gate)
+      gate.admit(**gate_answer).tap do |nonce|
+        raise Brain::Error::GateRequired, I18n.t("gates.refusals.used", action: gate.name) if nonce && Approval.exists?(nonce:)
+      end
+    end
+
+    def act_through(gate, nonce)
+      first = Current.recorded_event_ids.size
+      yield
+
+      if Current.owner_voice? && (event_id = Current.recorded_event_ids[first])
+        approve gate, Event.find(event_id), nonce
+      end
+    end
+
+    # A ticket another submit has just used is refused by the grant (the unique nonce), after the action had answered: the
+    # act rolls back with it, and the gate opens again in place of that answer.
+    def approve(gate, event, nonce)
+      Approval.grant(event, payload: gate.bound, command: gate.name, nonce:)
+    rescue Brain::Error::GateRequired
+      discard_response
+      @gate_admitted = false
+      raise
+    end
+
+    # What the request answers the gate with: the owner's ticket and typed word, and the reason, a param of the command.
+    # Only the owner's session carries a ticket; a token's `gate` is dropped, as a quote without `relay` is.
+    def gate_answer
+      answer = Current.presence == "owner" ? request.request_parameters[KEY] : nil
+      answer = {} unless answer.is_a?(Hash)
+
+      { ticket: answer["ticket"].presence, typed: answer["typed"], reason: @checked_params["reason"] }
+    end
+
+    def gate_payload
+      @checked_params.except("reason")
+    end
+
+    # The method and the path, whichever face asks: `/x.json` and `/x` are one destination.
+    def gate_destination
+      "#{request.request_method} #{request.path.delete_suffix(".#{params[:format]}")}"
+    end
+
+    # None by default: the dialog shows one line per param, each named as the command's form names it.
+    def gate_preview
+      nil
+    end
+
+    # The owner's page answers the gate with its dialog; his JSON face, and anyone else's call, with the refusal.
+    def gate_page?
+      Current.presence == "owner" && form_post?
+    end
+
+    def show_gate(gate, refusal: nil)
+      @gate = Gate::Dialog.new(gate, ticket: gate.ticket, params: @checked_params.except("reason"), scope: declared_command.scope,
+        url: request.path, method: request.request_method, back: gate_back, preview: gate_preview, refusal:)
+
+      respond_to do |format|
+        format.turbo_stream { render turbo_stream: turbo_stream.update("gate", partial: "gates/dialog", locals: { dialog: @gate }), status: :unprocessable_entity }
+        format.html { render "gates/show", status: :unprocessable_entity }
+      end
+    end
+
+    # Back where the owner acted: the page underneath, when it is one of Brain's.
+    def gate_back
+      url_from(request.referer).presence || root_path
+    end
+
+    # The action had answered, but its act rolled back with the approval it could not take: that answer is not the
+    # answer any more. Assigning a nil body leaves the one already set (ActionController::Metal), so it is cleared here.
+    def discard_response
+      @_response_body = nil
+      response.reset_body!
+      response.status = 200
+      response.delete_header("Content-Type")
+      response.delete_header("Location")
+      flash.clear
+    end
+end

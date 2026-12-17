@@ -118,9 +118,19 @@ class RunsPageTest < ActionDispatch::IntegrationTest
     assert_redirected_to run_path(runs(:interrupted_demo))
     assert runs(:interrupted_demo).reload.queued?
 
+    # Cancelar o job is for good, so it asks first (the confirm gate, P3-04); Tentar de novo and Continuar do not.
     post run_cancellation_path(runs(:queued_demo))
+    assert_response :unprocessable_content
+    assert_select "dialog#gate-dialog[data-gate=confirm]" do
+      assert_select "[data-gate-act]", text: "Cancelar o job"
+      assert_select "[data-gate-preview]", text: /«Job de demonstração» para antes do próximo passo/
+    end
+    assert_not runs(:queued_demo).reload.canceled?
+
+    post run_cancellation_path(runs(:queued_demo)), params: { gate: { ticket: css_select("input[name='gate[ticket]']").first["value"] } }
     assert_redirected_to run_path(runs(:queued_demo))
     assert runs(:queued_demo).reload.canceled?
+    assert_equal [ "runs.cancel", "ui" ], Approval.last.then { [ it.command, it.via ] }
   end
 
   test "a second press of Tentar de novo changes nothing" do

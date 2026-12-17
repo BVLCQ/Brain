@@ -1,0 +1,368 @@
+require "test_helper"
+
+# The gates in the UI (P3-04; spec/04 §5, D-04, D-06, ADR-0003): every gated command is refused without its gate and
+# accepted with it, for every presence. The four gates that act on the demo's records are tried on the test's own
+# commands (GateFixtures); typed consent on the real command that asks it. A gated command of the catalog has its row in
+# CATALOG below, which a test keeps equal to the catalog, so a Phase 3 task that adds one adds its request test here.
+class GatesTest < ActionDispatch::IntegrationTest
+  include GateFixtures
+
+  # A Turbo form submit from a page of Brain's, as the owner's browser sends one.
+  PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/tarefas" }.freeze
+
+  # The owner's literal yes an agent relays (Approval::WORDS), and words that are not one.
+  YES = "ok"
+  NOT_A_YES = "pode fazer, sim"
+  REASON = "o forno novo chega antes"
+
+  # A row => its call and whether it happened: one row per gate on the test's own commands, and one per gated command
+  # of the catalog on its real route (`real`), with the gate it declares (`gate`; a row named for its gate has that one).
+  GATES = {
+    "confirm" => { path: "/fixtures/gates/confirm/TASK-0901", body: {}, done: -> { Task.find_by_code!("TASK-0901").parked? } },
+    "exact_payload" => { path: "/fixtures/gates/door/TASK-0901", body: { title: "Conferir o forno a lenha amanhã cedo" },
+      done: -> { Task.find_by_code!("TASK-0901").title == "Conferir o forno a lenha amanhã cedo" } },
+    "structural" => { path: "/fixtures/gates/structural/GOAL-91", body: { title: "Primeiro ponto sem sustos nem atrasos" },
+      done: -> { Goal.find_by_code!("GOAL-91").title == "Primeiro ponto sem sustos nem atrasos" } },
+    "reason" => { path: "/fixtures/gates/reason/TASK-0901", body: {}, done: -> { Task.find_by_code!("TASK-0901").dropped? } },
+    "typed_consent" => { path: "/configuracoes/extensoes/modo-desenvolvedor", body: {}, done: -> { Preference.current.developer_mode }, real: true },
+    "runs.cancel" => { gate: "confirm", path: "/execucoes/9104/cancelamento", body: {}, done: -> { Run.find(9104).canceled? }, real: true }
+  }.freeze
+
+  # The catalog's gated commands, each with the gate it declares; each has its rows above.
+  CATALOG = { "runs.cancel" => "confirm", "settings.developer_mode_on" => "typed_consent" }.freeze
+
+  test "keeps a request test here for every gated command of the catalog" do
+    gated = Brain::Commands::Catalog.entries.reject { it.gate == "none" }.to_h { [ it.name, it.gate ] }
+
+    assert_equal CATALOG, gated, "a gated command without its rows here: add it to CATALOG and GATES"
+  end
+
+  GATES.each do |gate, call|
+    test "refuses the owner's #{gate} call that has no answer to its gate, and writes nothing" do
+      as_owner(gate) do
+        assert_no_difference -> { Approval.count } do
+          post "#{call[:path]}.json", params: call[:body].merge(reasoned(gate)).to_json, headers: { "Content-Type" => "application/json" }
+        end
+
+        assert_response :forbidden
+        assert_equal "gate_required", response.parsed_body.dig("error", "code")
+        assert_not call[:done].()
+      end
+    end
+
+    test "opens the #{gate} gate's dialog over the owner's page, then acts once with his answer and records his approval via ui" do
+      as_owner(gate) do
+        assert_no_difference -> { Approval.count } do
+          post call[:path], params: scoped(gate, call[:body]), headers: PAGE
+        end
+
+        assert_response :unprocessable_content
+        assert_equal "text/vnd.turbo-stream.html", response.media_type
+        assert_match %r{<turbo-stream action="update" target="gate">}, response.body
+        assert_match %r{<dialog id="gate-dialog"[^>]+data-gate="#{gate_of(gate)}"}, response.body
+        assert_no_match %r{data-gate-error}, response.body, "the first dialog shows no refusal"
+        key = gate_of(gate) == "confirm" ? "a" : "Meta+Enter Control+Enter"
+        assert_match %r{<button type="submit"[^>]+data-command="gate-submit"[^>]+aria-keyshortcuts="#{Regexp.escape(key)}"}, response.body, "Aceitar is a, as pick D shows"
+        assert_not call[:done].()
+
+        assert_difference -> { Approval.count }, +1 do
+          post call[:path], params: scoped(gate, call[:body]).merge(answer(gate)), headers: PAGE
+        end
+
+        assert_response :redirect
+        assert call[:done].()
+
+        approval = Approval.last
+        assert_equal [ "owner", "ui", nil ], [ approval.presence, approval.via, approval.quote ]
+        assert approval.nonce.present?
+        assert_equal Event.where(id: approval.approvable_id).sole, approval.approvable
+        assert_equal approval.command, approval.events.sole.particulars["command"]
+      end
+    end
+
+    test "lets an agent relaying the owner's literal yes through the #{gate} gate, recorded via cli with his words" do
+      relay_call call, gate, quote: YES
+
+      assert_equal 200, @answer.status, @answer.body
+      assert call[:done].()
+      approval = Approval.last
+      assert_equal [ "agent", "cli", YES, nil ], [ approval.presence, approval.via, approval.quote, approval.nonce ]
+    end
+
+    test "refuses an agent relaying words that are not the owner's yes through the #{gate} gate" do
+      relay_call call, gate, quote: NOT_A_YES
+
+      assert_refused "gate_required", call
+    end
+
+    # An agent alone takes no approval: the owner's ticket it carries is dropped, and its command's class refuses it (the
+    # layer's policy, or the model's own owner check, each with its own code), so nothing happens and nothing is approved.
+    test "refuses an agent alone at the #{gate} gate, and an owner's ticket it carries does not help" do
+      ticket = as_owner(gate) { open_gate(gate, call) }
+      reset!
+
+      assert_no_difference -> { Approval.count } do
+        token_call call, gate, scopes: %w[ read write ], extra: { gate: { ticket:, typed: "ok" }, prov: "observado", source: "SRC-0001" }.slice(*agent_keys(gate))
+      end
+
+      assert_includes [ 403, 422 ], @answer.status, @answer.body
+      assert_includes %w[ gate_required validation ], @answer.parsed_body.dig("error", "code")
+      assert_not call[:done].()
+    end
+
+    test "refuses an unattended run at the #{gate} gate (D-10)" do
+      token_call call, gate, scopes: %w[ read write ], presence: "unattended"
+
+      assert_refused "forbidden_presence", call
+    end
+  end
+
+  %w[ structural reason ].each do |gate|
+    test "asks the #{gate} gate's reason again, with no prefill, while it is missing or blank, unicode spaces included" do
+      call = GATES.fetch(gate)
+
+      as_owner do
+        post call[:path], params: scoped(gate, call[:body].merge(reason: "veio no primeiro envio")), headers: PAGE
+        assert_match %r{<textarea[^>]+name="item\[reason\]"[^>]*>\s*</textarea>}, response.body, "the reason field is empty"
+
+        [ nil, "", "   ", " ", " ", "\u0085", " \t\n " ].each do |blank|
+          post call[:path], params: scoped(gate, call[:body].merge(reason: blank)).merge(gate: { ticket: ticket_in }), headers: PAGE
+
+          assert_response :unprocessable_content, blank.inspect
+          assert_match %r{data-gate-error="reason"}, response.body, blank.inspect
+          assert_not call[:done].(), blank.inspect
+        end
+      end
+    end
+
+    test "refuses an agent relaying the owner at the #{gate} gate without a reason" do
+      call = GATES.fetch(gate)
+      token_call call, gate, scopes: %w[ read write relay ], extra: { quote: YES }, reason: false
+
+      assert_refused "gate_required", call
+      assert_equal "reason", @answer.parsed_body.dig("error", "field")
+    end
+  end
+
+  test "keeps the owner's reason in the act's history" do
+    as_owner do
+      open_gate("reason", GATES["reason"])
+      post GATES["reason"][:path], params: scoped("reason", {}).merge(answer("reason")), headers: PAGE
+    end
+
+    assert_equal REASON, Task.find_by_code!("TASK-0901").events.where(action: "task_dropped").sole.particulars["reason"]
+  end
+
+  test "compares the typed consent exactly: anything but ok is refused and nothing changes" do
+    as_owner("typed_consent") do
+      [ "", "OK", "Ok", " ok", "ok ", "o k", "ok.", "okk", "ок", "ok ", "​ok", "sim", "aprovo" ].each do |typed|
+        post GATES["typed_consent"][:path], headers: PAGE
+        post GATES["typed_consent"][:path], params: { gate: { ticket: ticket_in, typed: } }, headers: PAGE
+
+        assert_response :unprocessable_content, typed.inspect
+        assert_match %r{data-gate-error="typed"}, response.body, typed.inspect
+        assert_not Preference.current.developer_mode, typed.inspect
+      end
+    end
+  end
+
+  test "takes only the owner's literal ok as a relayed typed consent" do
+    call = GATES.fetch("typed_consent")
+
+    [ "aprovo", "pode ligar", "okay" ].each do |quote|
+      relay_call call, "typed_consent", quote: quote
+      assert_refused "gate_required", call
+    end
+
+    relay_call call, "typed_consent", quote: " OK "
+    assert_equal 200, @answer.status, @answer.body
+  end
+
+  test "approves once: a replayed ticket opens the gate again and writes nothing" do
+    as_owner do
+      ticket = open_gate("exact_payload", GATES["exact_payload"])
+      post GATES["exact_payload"][:path], params: scoped("exact_payload", GATES["exact_payload"][:body]).merge(gate: { ticket: }), headers: PAGE
+      assert_response :see_other
+
+      assert_no_difference [ -> { Approval.count }, -> { Event.count } ] do
+        post GATES["exact_payload"][:path], params: scoped("exact_payload", GATES["exact_payload"][:body]).merge(gate: { ticket: }), headers: PAGE
+      end
+
+      assert_response :unprocessable_content
+      assert_match %r{data-gate-error[^>]*>.*já foi usada}m, response.body
+      assert_not_equal ticket, ticket_in, "the dialog carries a fresh ticket"
+    end
+  end
+
+  test "approves once when two submits race: the second one's act rolls back at the unique nonce, with a refusal, not an error" do
+    as_owner do
+      post "/fixtures/gates/race/TASK-0901", headers: PAGE
+
+      assert_no_difference [ -> { Event.where(action: "task_parked").count }, -> { Approval.where(command: "fixtures.gate_race").count } ] do
+        post "/fixtures/gates/race/TASK-0901", params: { gate: { ticket: ticket_in } }, headers: PAGE
+      end
+
+      assert_response :unprocessable_content
+      assert_match %r{já foi usada}, response.body
+      assert_not Task.find_by_code!("TASK-0901").parked?
+    end
+  end
+
+  test "cancels the approval when the payload changes after the dialog opened, and shows the new one" do
+    call = GATES["exact_payload"]
+
+    as_owner do
+      ticket = open_gate("exact_payload", call)
+      first_digest = response.body[/data-gate-digest>(\h+)</, 1]
+
+      post call[:path], params: scoped("exact_payload", title: "Outro título que ninguém viu").merge(gate: { ticket: }), headers: PAGE
+
+      assert_response :unprocessable_content
+      assert_match %r{o conteúdo mudou}, response.body
+      assert_match %r{Outro título que ninguém viu}, response.body, "the dialog shows the new payload"
+      assert_not_equal first_digest, response.body[/data-gate-digest>(\h+)</, 1]
+      assert_equal "Conferir o forno a lenha", Task.find_by_code!("TASK-0901").title
+    end
+  end
+
+  test "binds the destination too: the same payload bound elsewhere is refused" do
+    call = GATES["exact_payload"]
+
+    as_owner do
+      ticket = open_gate("exact_payload", call)
+      GateFixturesController.destination = "Google Drive, pelo agente"
+
+      post call[:path], params: scoped("exact_payload", call[:body]).merge(gate: { ticket: }), headers: PAGE
+
+      assert_response :unprocessable_content
+      assert_match %r{o conteúdo mudou}, response.body
+      assert_not call[:done].()
+    end
+  ensure
+    GateFixturesController.destination = "Google Agenda, pelo agente"
+  end
+
+  test "shows the exact payload with its destination and short digest, and binds the whole digest of both" do
+    call = GATES["exact_payload"]
+
+    as_owner do
+      post call[:path], params: scoped("exact_payload", call[:body].merge(tags: %w[ forno lenha ], count: 2)), headers: PAGE
+
+      bound = { command: "fixtures.gate_door", destination: "Google Agenda, pelo agente",
+        payload: { "title" => call[:body][:title], "tags" => %w[ forno lenha ], "count" => 2 } }
+      assert_match %r{destino: Google Agenda, pelo agente}, response.body
+      assert_match %r{data-gate-digest>#{Approval.digest(bound).first(8)}<}, response.body
+      assert_match %r{name="item\[tags\]\[\]" value="lenha"}, response.body
+
+      post call[:path], params: scoped("exact_payload", call[:body].merge(tags: %w[ forno lenha ], count: 2)).merge(gate: { ticket: ticket_in }), headers: PAGE
+      assert_equal Approval.digest(bound), Approval.last.payload_digest
+    end
+  end
+
+  test "refuses a ticket that expired, was forged, belongs to another command, or is no ticket at all" do
+    as_owner do
+      door = GATES["exact_payload"]
+      expired = open_gate("exact_payload", door)
+      other = open_gate("confirm", GATES["confirm"])
+      forged = Gate.new(Brain::Commands::Declaration.build("fixtures.gate_door", controller_path: "x", action: :x, kind: :door, gate: :exact_payload,
+        irreversible: true, ui: false, example: {}), payload: {}, destination: "x").ticket
+
+      travel Gate::TICKET_TTL + 1.minute do
+        post door[:path], params: scoped("exact_payload", door[:body]).merge(gate: { ticket: expired }), headers: PAGE
+        assert_match %r{expirou}, response.body
+      end
+
+      [ other, forged, "nada", "x" * 5_000, expired.sub(/.\z/) { it == "a" ? "b" : "a" } ].each do |ticket|
+        post door[:path], params: scoped("exact_payload", door[:body]).merge(gate: { ticket: }), headers: PAGE
+
+        assert_response :unprocessable_content, ticket.first(40)
+        assert_not door[:done].(), ticket.first(40)
+      end
+      assert_equal 0, Approval.count
+    end
+  end
+
+  test "renders the dialog on a page of its own for a submit that is not Turbo's, with Cancelar back where the owner was" do
+    get "/dev/session"
+    post "/configuracoes/extensoes/modo-desenvolvedor", headers: { "Referer" => "http://127.0.0.1/configuracoes/extensoes" }
+
+    assert_response :unprocessable_content
+    assert_select "dialog#gate-dialog[data-gate=typed_consent]" do
+      assert_select "a[data-dialog-target=dismiss][href=?]", "http://127.0.0.1/configuracoes/extensoes"
+      assert_select "button[type=submit][aria-keyshortcuts='Meta+Enter Control+Enter'], button[type=submit][data-command=gate-submit]"
+      assert_select "[data-gate-preview]", text: /Nada sai da máquina/
+    end
+    assert_no_broken_text
+  end
+
+  private
+    # As the owner, on the test's routes, or the app's own for a real command.
+    def as_owner(gate = nil, &block)
+      on_routes_of(gate) do
+        get "/dev/session"
+        block.call
+      end
+    end
+
+    # What an agent alone sends: the owner's ticket, and a provenance where its command takes one (C-05).
+    def agent_keys(row)
+      row.in?(%w[ reason runs.cancel ]) ? %i[ gate prov source ] : %i[ gate ]
+    end
+
+    # The gate a row's command declares.
+    def gate_of(row)
+      GATES.dig(row, :gate) || row
+    end
+
+    def on_routes_of(row, &block)
+      GATES.dig(row, :real) ? block.call : draw_gate_fixtures(&block)
+    end
+
+    def reasoned(row)
+      Gate::REASONED.include?(gate_of(row)) ? { reason: REASON } : {}
+    end
+
+    # The params as the owner's form sends them: nested under the command's scope key, when it has one (the test's own
+    # commands but confirm's are scoped `item`; the real ones here send none).
+    def scoped(row, params)
+      GATES.dig(row, :real) || row == "confirm" ? params : { item: params }
+    end
+
+    def answer(row)
+      params = { gate: { ticket: ticket_in, typed: ("ok" if gate_of(row) == "typed_consent") }.compact }
+      Gate::REASONED.include?(gate_of(row)) ? params.merge(item: GATES.fetch(row)[:body].merge(reason: REASON)) : params
+    end
+
+    # Opens the gate's dialog as the owner's page does, and answers its ticket.
+    def open_gate(gate, call)
+      post call[:path], params: scoped(gate, call[:body]), headers: PAGE
+      ticket_in
+    end
+
+    def ticket_in
+      response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1].tap { assert it, "the dialog carries a ticket" }
+    end
+
+    def relay_call(call, gate, quote:)
+      token_call call, gate, scopes: %w[ read write relay ], extra: { quote: }
+    end
+
+    def token_call(call, gate, scopes:, presence: "agent", extra: {}, reason: true)
+      body = call[:body].merge(extra)
+      body = body.merge(reasoned(gate)) if reason
+
+      on_routes_of(gate) do
+        Brain::BearerAuth.with_tokens("t" => { scopes:, presence: }) do
+          post "#{call[:path]}.json", params: body.to_json, headers: { "Authorization" => "Bearer t", "Content-Type" => "application/json" }
+          @answer = response
+        end
+      end
+    end
+
+    # What a token's call was answered (the test's routes are gone once it returns, and the session with them).
+    def assert_refused(code, call)
+      assert_equal Brain::Error.for(code).status, @answer.status, @answer.body
+      assert_equal code, @answer.parsed_body.dig("error", "code")
+      assert_not call[:done].()
+    end
+end

@@ -6,6 +6,9 @@
 # A door's approval is bound to the digest of the exact payload the owner saw (Brain 2's focus plan sha, share content
 # hash and feedback text sha): a payload that changed afterwards needs a new approval. Approvals go one item at a
 # time; there is no batch for doors (D-08).
+#
+# A command's gate (P3-04, Gate) approves the act's event, names the command and binds what ran; the owner's dialog
+# gives it the nonce of its one-time ticket, which the unique index lets approve once.
 class Approval < ApplicationRecord
   include Eventable, Refusable
 
@@ -23,7 +26,7 @@ class Approval < ApplicationRecord
 
   belongs_to :approvable, polymorphic: true
 
-  attr_readonly :approvable_type, :approvable_id, :presence, :via, :quote, :payload_digest
+  attr_readonly :approvable_type, :approvable_id, :presence, :via, :quote, :payload_digest, :command, :nonce
 
   validates :presence, inclusion: { in: Current::PRESENCES }
   validates :via, inclusion: { in: VIAS }
@@ -34,16 +37,21 @@ class Approval < ApplicationRecord
     # `payload` is what the owner saw, for a door: its exact content (a String, digested as it is) or its structure
     # (digested as canonical JSON). A gate with nothing to bind gives none.
     # `via` is how the owner's yes came in, which the request's transport says (Current.via, set by authentication).
-    def grant(approvable, via: Current.via, payload: nil, prov: nil, source: nil)
+    # `command` and `nonce` are a gate's: the command approved and the owner's one-time ticket (Gate).
+    def grant(approvable, via: Current.via, payload: nil, command: nil, nonce: nil, prov: nil, source: nil)
       Autonomy::Policy.authorize("approval", action: "approval_granted")
       refuse_via(via.to_s)
       refuse_unless_literal if Current.relaying?
 
       transaction do
-        approval = create!(approvable:, presence: Current.presence, via:, quote: Current.quote, payload_digest: digest(payload))
+        approval = create!(approvable:, presence: Current.presence, via:, quote: Current.quote, payload_digest: digest(payload), command:, nonce:)
         approval.track_event :granted, prov:, source:, particulars: approval.state
         approval
       end
+    rescue ActiveRecord::RecordNotUnique
+      # Only the nonce is unique: a gate's ticket that another submit has just used (P3-04). The caller's transaction,
+      # which holds the act, rolls back with this refusal.
+      raise Brain::Error::GateRequired, I18n.t("gates.refusals.used", action: command || "approval_granted")
     end
 
     # The approval in force for this exact payload, or `gate_required`: an approval of another payload does not count.
@@ -66,28 +74,30 @@ class Approval < ApplicationRecord
       approvable.try(:code) || "#{approvable.class.name}##{approvable.id}"
     end
 
+    # The relayed answer is the owner's literal yes, or `gate_required`: a gate asks it before the act, as granting does.
+    def refuse_unless_literal
+      answer = Current.quote.to_s.squish.downcase
+
+      if WORDS.exclude?(answer)
+        received = answer.length <= ECHO_LIMIT ? I18n.t("approvals.refusals.received", value: answer) : I18n.t("approvals.refusals.received_other")
+        raise Brain::Error::GateRequired, I18n.t("approvals.refusals.literal", action: "approval_granted", received:)
+      end
+    end
+
+    # Keys sorted at every depth (Brain 2's json.dumps(sort_keys=True)), so the same structure has one digest, and a
+    # gate's dialog shows a payload in the order its digest reads it.
+    def canonical(value)
+      case value
+      when Hash then value.to_h { |key, item| [ key.to_s, canonical(item) ] }.sort.to_h
+      when Array then value.map { canonical(it) }
+      else value
+      end
+    end
+
     private
       def refuse_via(via)
         unless VIAS_OF_VOICE.fetch(Current.voice).include?(via)
           raise refusal(:granted, :via_invalid, field: :via, value: via, vias: VIAS_OF_VOICE.fetch(Current.voice).join(", "))
-        end
-      end
-
-      def refuse_unless_literal
-        answer = Current.quote.to_s.squish.downcase
-
-        if WORDS.exclude?(answer)
-          received = answer.length <= ECHO_LIMIT ? I18n.t("approvals.refusals.received", value: answer) : I18n.t("approvals.refusals.received_other")
-          raise Brain::Error::GateRequired, I18n.t("approvals.refusals.literal", action: "approval_granted", received:)
-        end
-      end
-
-      # Keys sorted at every depth (Brain 2's json.dumps(sort_keys=True)), so the same structure has one digest.
-      def canonical(value)
-        case value
-        when Hash then value.to_h { |key, item| [ key.to_s, canonical(item) ] }.sort.to_h
-        when Array then value.map { canonical(it) }
-        else value
         end
       end
   end
@@ -111,6 +121,6 @@ class Approval < ApplicationRecord
 
   # What the events record of the approval.
   def state
-    { approvable: self.class.label_of(approvable), via:, payload_digest: }.compact
+    { approvable: self.class.label_of(approvable), command:, via:, payload_digest: }.compact
   end
 end

@@ -22,7 +22,7 @@ module Brain
       VERBS = %w[ get post patch put delete ].freeze
       # The areas of the Core's own commands (`health.checks`): an extension is never named like one, or its commands would
       # take a Core command's names. The parity test keeps this list equal to the Core's areas.
-      CORE_COMMAND_AREAS = %w[ actions commands deliveries events forms health people plan probes runs ].freeze
+      CORE_COMMAND_AREAS = %w[ actions commands deliveries events forms health people plan probes runs settings ].freeze
 
       # Where a nav item sits: the numbered areas, or Mais (spec/04 §3). Both get a number key by default (O-09).
       SECTIONS = %w[ main more ].freeze

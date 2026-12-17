@@ -135,7 +135,8 @@ class ExtensionsTest < ApplicationSystemTestCase
   end
 
   # Live updates (P2-14): an agent's write elsewhere refreshes the open page by morphing; the dialog the owner opened
-  # stays open with what he ticked, the "ok" he is typing stays, and the card j selected stays selected.
+  # stays open with what he ticked, the "ok" he is typing in the typed consent gate stays, and the card j selected stays
+  # selected.
   test "keeps an open dialog, its ticked consent, the typed ok and the selected card through a live refresh" do
     visit new_settings_extension_activation_path("batches")
     assert_selector "turbo-cable-stream-source[connected]", visible: :all
@@ -154,13 +155,15 @@ class ExtensionsTest < ApplicationSystemTestCase
     assert_selector "turbo-cable-stream-source[connected]", visible: :all
     press "j"
     selected = find("article[data-extension][data-selected]")["data-extension"]
-    fill_in "typed", with: "o"
+    press "m"
+    within("dialog#gate-dialog[open]") { fill_in "Digite ok para confirmar", with: "o" }
     mark_the_page
 
     Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "O forno 2 esquenta hoje?", prov: "observado", source: "SRC-0007") }
 
     within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 2).to_s, visible: :all }
-    assert_equal "o", find_field("typed").value
+    assert_selector "dialog#gate-dialog[open]"
+    assert_equal "o", find_field("Digite ok para confirmar").value
     assert_equal selected, find("article[data-extension][data-selected]")["data-extension"]
     assert_same_page
   end

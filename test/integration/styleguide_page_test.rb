@@ -3,7 +3,7 @@ require "test_helper"
 # The development-only styleguide (P2-01, ui-style.md): every component in one catalogue with an index, the owner's
 # pick C. Production has no route to it (test/static/dev_routes_test.rb).
 class StyleguidePageTest < ActionDispatch::IntegrationTest
-  SECTIONS = %w[cores tipografia botoes chips campos tabela lista abas dialogo alertas cartoes numeros progresso teclas
+  SECTIONS = %w[cores tipografia botoes chips campos tabela lista abas dialogo portoes alertas cartoes numeros progresso teclas
     icones avisos vazio job].freeze
 
   test "asks for the owner's session" do
@@ -40,6 +40,8 @@ class StyleguidePageTest < ActionDispatch::IntegrationTest
     I18n.t("styleguides.show.sections").each_value { assert_select "section > h2", text: it }
     assert_select "#avisos button[popovertarget]:not([popovertargetaction=hide])", count: 2
     assert_select "#dialogo button[commandfor][command=show-modal]", count: 1
+    assert_select "#portoes tr[data-gate-row] button[commandfor][command=show-modal]", count: 5
+    Gate::KINDS.each { assert_select "dialog#portao-#{it.dasherize}[data-gate=#{it}]:not([data-controller])", count: 1 }
   end
 
   test "renders the code chip and the vendored icons" do

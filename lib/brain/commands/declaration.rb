@@ -6,6 +6,8 @@ module Brain
     #
     # `params` is a hash of name => type (`:string`) or name => { type:, required:, enum: }, the small type map the
     # JSON Schema is generated from; `scope` is the key an HTML form nests them under (`command_probe[title]`).
+    # `gate` is how the owner's yes is gathered (Gate, P3-04); a `structural` or `reason` gate declares a `reason` text
+    # param, which the gate, not the schema, requires: the owner's first submit has none, and his dialog asks it.
     # `irreversible` is true for a write with no inverse, and its reason is `commands.irreversible.<name>` in the locale;
     # `ui` is true when the HTML face has a control for it, or false, and the reason is `commands.no_ui.<name>`.
     # A text param takes `max:` to change its default length, and a list (`strings`) `max_items:` to cap how many it holds.
@@ -41,9 +43,13 @@ module Brain
         raise ArgumentError, "#{name}: a command that writes declares its inverse, or why it is irreversible (R11, irreversible: true, the reason in the locale)" if kind != "read" && inverse.present? == (irreversible == true)
         raise ArgumentError, "#{name}: ui is true, or false and the reason there is no control is in the locale" unless ui == true || ui == false
         raise ArgumentError, "#{name}: the example is the params of a valid call" unless example.is_a?(Hash)
+        params = normalize(name, params)
+        if Gate::REASONED.include?(gate) && !(params.dig("reason", :type) == :string && !params.dig("reason", :required))
+          raise ArgumentError, "#{name}: a #{gate} gate asks for a reason: declare reason: { type: :string } (the gate requires it, so the owner's dialog can ask it)"
+        end
 
         new(name: name.to_s, controller_path:, action: action.to_s, kind:, gate:, inverse: inverse&.to_s, irreversible:,
-          params: normalize(name, params), scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s,
+          params:, scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s,
           summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s)
       end
 
