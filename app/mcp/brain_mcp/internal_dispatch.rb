@@ -31,6 +31,10 @@ module BrainMcp
         VIA_KEY => "mcp"
       )
 
+      # The app's own env (the log's parameter filter among it), which the router alone would not add: without it, the
+      # log wrote a dispatched call's params in the clear, a question to Brain or a credential's value included.
+      env = Rails.application.env_config.merge(env)
+
       isolated do
         status, headers, response_body = Rails.application.routes.call(env)
         begin

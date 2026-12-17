@@ -1,0 +1,17 @@
+<%# The /ask panel's content (the prototype's `perguntar` B): inside the panel ⌘K opens over the page it is a Turbo frame,
+    and on its own address the same content is the page. A write's toast rides along as a stream, since the frame has
+    no toasts of its own. %>
+<% if turbo_frame_request? %>
+  <%= turbo_frame_tag "ask_panel", class: "flex h-full min-h-0 flex-col" do %>
+    <%= render "conversations/panel", **panel %>
+    <% if flash[:notice] || flash[:alert] %>
+      <%= turbo_stream.append "toasts", partial: "layouts/shell/toast_items" %>
+    <% end %>
+  <% end %>
+<% else %>
+  <% content_for :title, t("conversations.panel.title") %>
+  <%= render "layouts/shell/page_header", title: t("conversations.panel.title"), purpose: t("conversations.panel.purpose") %>
+  <div class="flex flex-col rounded-box border border-base-300 bg-base-100">
+    <%= render "conversations/panel", **panel %>
+  </div>
+<% end %>

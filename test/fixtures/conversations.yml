@@ -1,0 +1,16 @@
+# The bakery's conversations with Brain (/ask, P-08; "Forno & Farinha", AGENTS.md). Fictional, reused forever: one the
+# owner opened, with a question and a follow-up, and one an agent opened over MCP, with its mark (P-15).
+forno:
+  id: 9101
+  title: Quando o forno a lenha foi conferido?
+  presence: owner
+  actor_kind: owner
+  last_asked_at: 2026-12-14 09:30:00 -03:00
+
+agente:
+  id: 9102
+  title: O que está atrasado na reforma?
+  presence: agent
+  actor_kind: agent
+  actor_name: claude-code
+  last_asked_at: 2026-12-13 17:00:00 -03:00

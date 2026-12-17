@@ -6,7 +6,7 @@
   <%= tag.li role: ("none" if listbox) do %>
     <%= link_to result.path, id: ("jump-result-#{index}" if listbox), role: ("option" if listbox),
       class: "group flex items-center gap-2 rounded-field px-3 py-2 text-sm hover:bg-base-200 aria-selected:bg-neutral aria-selected:text-neutral-content",
-      data: ({ navigable_list_target: "item", action: "mouseenter->navigable-list#hoverSelect" } if listbox) do %>
+      data: jump_result_data(result, query:, listbox:) do %>
       <span class="badge badge-sm badge-ghost shrink-0"><%= t(".kinds.#{result.kind}") %></span>
       <% if result.code %>
         <span class="shrink-0 font-mono text-xs"><%= result.code %></span>
@@ -19,6 +19,6 @@
   <% end %>
 <% end %></ul>
 
-<% if results.none? %>
+<% if results.none? { it.kind != :ask } %>
   <p class="px-4 py-6 text-sm text-muted"><%= t(".nothing", query:) %></p>
 <% end %>

@@ -1090,6 +1090,131 @@
       "ui": true
     },
     {
+      "name": "memory.ask",
+      "owner": "core",
+      "method": "POST",
+      "path": "/perguntas",
+      "summary": "Pergunta ao Brain numa conversa: sem o id de uma conversa, começa uma nova (com a marca do agente); com o id de uma, continua o fio. A resposta traz cada parte com a perna, a proveniência e o código da fonte, ou «Não consta».",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "conversation": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira",
+      "example": {
+        "question": "o que está atrasado?"
+      },
+      "ui": true
+    },
+    {
+      "name": "memory.conversation_delete",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/perguntas/:id",
+      "summary": "Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15).",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "memory.conversation_rename",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/perguntas/:id",
+      "summary": "Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas (P-15).",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "title": "O forno da reforma"
+      },
+      "ui": true
+    },
+    {
+      "name": "memory.conversations_list",
+      "owner": "core",
+      "method": "GET",
+      "path": "/perguntas",
+      "summary": "Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, quem abriu e quantas perguntas tem.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "memory.dossier",
       "owner": "core",
       "method": "GET",

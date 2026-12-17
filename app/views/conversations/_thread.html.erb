@@ -1,0 +1,57 @@
+<%# The open conversation: its title with Renomear and Apagar, then each question and the answer Brain gave, part by part
+    with its leg and source. With no question yet, a word on how Brain answers and the last sessions to continue. %>
+<% if conversation %>
+  <% if renaming %>
+    <%= form_with url: conversation_path(conversation), method: :patch, class: "flex items-center gap-2 border-b border-base-300 pb-2" do |form| %>
+      <%= text_field_tag :title, conversation.title, class: "input input-sm min-w-0 flex-1", maxlength: Conversation::TITLE_MAX,
+        required: true, autocomplete: "off", autofocus: true, aria: { label: t("conversations.thread.title_label") } %>
+      <%= form.button t("conversations.thread.save"), type: "submit", name: nil, class: "btn btn-sm btn-primary", data: { command: "conversation-rename-save" } %>
+      <%= link_to t("conversations.thread.cancel"), conversation_path(conversation), class: "btn btn-ghost btn-sm" %>
+    <% end %>
+  <% else %>
+    <div class="flex flex-wrap items-center gap-2 border-b border-base-300 pb-2">
+      <span class="text-xs text-muted"><%= t("conversations.thread.session") %></span>
+      <span class="min-w-0 flex-1 break-words text-sm font-medium" data-conversation-title><%= conversation.title %></span>
+      <% if (mark = conversation.agent_mark) %>
+        <span class="badge badge-sm badge-soft"><%= t("conversations.mark", name: mark) %></span>
+      <% end %>
+      <%= hotkey_link_to t("conversations.thread.rename"), edit_conversation_path(conversation), key: "r", class: "btn btn-ghost btn-xs",
+        data: { command: "conversation-rename" } %>
+      <%= hotkey_button_to t("conversations.thread.delete"), conversation_path(conversation), key: "x", method: :delete,
+        class: "btn btn-ghost btn-xs", form: { class: "contents" }, data: { command: "conversation-delete" } %>
+    </div>
+  <% end %>
+
+  <% turns.each do |turn| %>
+    <article id="<%= dom_id(turn) %>" class="flex flex-col gap-2" data-turn="<%= turn.position %>">
+      <div class="chat chat-end">
+        <% if (mark = turn.agent_mark) %>
+          <div class="chat-header text-xs text-muted"><%= t("conversations.mark", name: mark) %></div>
+        <% end %>
+        <div class="chat-bubble chat-bubble-primary"><%= turn.question %></div>
+      </div>
+      <p class="text-xs text-muted"><%= t("conversations.thread.brain") %></p>
+      <%= render "conversations/answer", turn: %>
+    </article>
+  <% end %>
+<% else %>
+  <div class="flex flex-col gap-2 text-sm">
+    <p><%= t("conversations.thread.intro") %></p>
+  </div>
+  <% if recent.any? %>
+    <div class="flex flex-col gap-1 pt-2">
+      <p class="text-xs uppercase tracking-wider text-muted"><%= t("conversations.thread.continue") %></p>
+      <ul class="flex flex-col">
+        <% recent.each do |session| %>
+          <li id="<%= dom_id(session, :recent) %>">
+            <%= link_to conversation_path(session), class: "flex items-baseline gap-2 rounded-box px-2 py-1.5 hover:bg-base-200" do %>
+              <span class="min-w-0 flex-1 truncate text-sm"><%= session.title %></span>
+              <span class="shrink-0 text-xs text-muted"><%= relative_day(session.last_asked_at.in_time_zone(Current.zone).to_date) %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <%= link_to t("conversations.thread.all"), conversations_path, class: "link link-hover px-2 text-xs" %>
+    </div>
+  <% end %>
+<% end %>

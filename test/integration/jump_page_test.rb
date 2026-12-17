@@ -34,7 +34,8 @@ class JumpPageTest < ActionDispatch::IntegrationTest
     get dev_session_path
     get jump_path(q: "<b>xyzzy</b>"), headers: { "Turbo-Frame" => "jump_results" }
 
-    assert_select "a[role=option]", count: 0
+    assert_select "a[role=option]", count: 1
+    assert_select "a[role=option][href='/perguntas/nova'][data-turbo-frame=ask_panel][data-ask-question='<b>xyzzy</b>']", text: /Perguntar ao Brain: “<b>xyzzy<\/b>”/
     assert_select "p", text: /Nada com “<b>xyzzy<\/b>”/
     assert_select "b", count: 0
   end
@@ -44,7 +45,8 @@ class JumpPageTest < ActionDispatch::IntegrationTest
     get jump_path
 
     assert_select "h1", count: 1, text: "Ir para"
-    assert_select "main ul a[href]", count: Nav.entries.size
+    assert_select "main ul a[href]", count: Nav.entries.size + 1
+    assert_select "main ul a[href='/perguntas/nova']", text: /Perguntar ao Brain…/
     assert_select "main [role=option]", count: 0
     assert_select "turbo-frame#jump_results", count: 1, message: "only the dialog's frame"
   end

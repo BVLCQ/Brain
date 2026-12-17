@@ -1,0 +1,41 @@
+<%# One answer (spec/05 §4): the three legs in order, each part with its source code, its provenance and, for the banks,
+    the day it is as of and whether a newer fact superseded it. A leg with nothing says why; with nothing anywhere, the
+    answer is "Não consta". The excerpts are the banks' text: data, escaped like all agent text. %>
+<% if turn.none? %>
+  <div class="rounded-box border border-base-300 bg-base-100 p-3" data-answer="none">
+    <p class="font-semibold"><%= t("conversations.answer.none") %></p>
+    <p class="text-sm text-muted"><%= t("conversations.answer.none_detail") %></p>
+  </div>
+<% else %>
+  <div class="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-3" data-answer="parts">
+    <% Memory::Recall::LEGS.each do |leg| %>
+      <section data-leg="<%= leg %>">
+        <p class="text-xs uppercase tracking-wider text-muted">
+          <%= t("conversations.answer.legs.#{leg}") %>
+          <span class="normal-case tracking-normal">· <%= t("conversations.answer.notes.#{leg}") %></span>
+        </p>
+        <% if (parts = turn.parts_of(leg)).any? %>
+          <ul class="flex flex-col">
+            <% parts.each do |part| %>
+              <li class="flex flex-col gap-1 py-1" data-part="<%= part["code"] %>">
+                <div class="flex flex-wrap items-center gap-2">
+                  <%= record_code(part["code"]) %>
+                  <%= provenance_chip(part["label"].to_s.delete_prefix("[").delete_suffix("]")) %>
+                  <% if part["on"] %>
+                    <span class="text-xs text-muted"><%= t("conversations.answer.as_of", on: part["on"]) %></span>
+                  <% end %>
+                  <% if part["status"] %>
+                    <span class="badge badge-sm <%= part["status"] == "vale" ? "badge-soft badge-success" : "badge-ghost" %>"><%= t("conversations.answer.status.#{part["status"]}", code: part["superseded_by"]) %></span>
+                  <% end %>
+                </div>
+                <p class="break-words text-sm"><%= part["excerpt"] %></p>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-sm text-muted"><%= t("conversations.answer.states.#{turn.leg_state(leg).presence || "empty"}") %></p>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+<% end %>

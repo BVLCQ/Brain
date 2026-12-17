@@ -239,6 +239,10 @@ Rails.application.routes.draw do
     resource :dossier, only: :show, path: "dossie"
   end
 
+  # /ask as a conversation (O-02, P-08, spec/04 §4): the panel ⌘K › Perguntar ao Brain opens, the kept sessions, and
+  # one reopened to keep asking; a question is a new conversation or the next turn of one.
+  resources :conversations, path: "perguntas", path_names: { new: "nova", edit: "renomear" }, constraints: { id: /\d+/ }
+
   # The command catalog (spec/03 §1): what the CLI, MCP and the agent skill read to know every command.
   resources :commands, only: :index
 

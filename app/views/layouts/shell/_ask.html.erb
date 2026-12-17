@@ -1,0 +1,9 @@
+<%# The /ask panel (O-02, P-08; the owner's pick B of `perguntar`): a dialog at the page's side, opened by what loads its
+    frame (⌘K › Perguntar ao Brain), so the page under it stays where it was. It keeps its state through a live refresh. %>
+<dialog id="ask" class="modal modal-end" data-controller="ask" data-live-keep aria-label="<%= t("conversations.panel.title") %>"
+  data-action="turbo:frame-load->ask#open close->ask#clear click@document->ask#remember turbo:before-cache@document->ask#close">
+  <div class="modal-box flex h-full max-h-none w-full max-w-lg flex-col rounded-none p-0">
+    <%= turbo_frame_tag "ask_panel", class: "flex h-full min-h-0 flex-col", data: { ask_target: "frame" } %>
+  </div>
+  <form method="dialog" class="modal-backdrop"><button><%= t("conversations.panel.close") %></button></form>
+</dialog>

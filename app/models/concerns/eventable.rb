@@ -32,6 +32,10 @@ module Eventable
 
     class_attribute :fact_verbs, :owner_act_verbs, instance_accessor: false, default: [].freeze
     class_attribute :declared_acts, instance_accessor: false, default: {}.freeze
+
+    # Whether its events keep the owner's words an agent relayed (`quote`). A record whose text must not outlive it
+    # (an /ask conversation, P-14) keeps none: the relay still decides the voice, and its events say only `via`.
+    class_attribute :keeps_quotes, instance_accessor: false, default: true
   end
 
   class_methods do
@@ -84,7 +88,7 @@ module Eventable
     particulars = particulars.merge(verdict: verdict.to_h) if verdict
     events.create! action:, code: (code if respond_to?(:code)), particulars:, prov:, source:,
       occurred_on: occurred_on || Current.today, undoes_event: Current.undoing,
-      presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, quote: Current.quote
+      presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, quote: (Current.quote if self.class.keeps_quotes)
   end
 
   private

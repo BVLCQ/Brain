@@ -33,7 +33,8 @@ module CatalogSamples
     "actions.close" => -> { { task_id: Task.open(title: "Pagar a conta de luz da padaria").code } }, "actions.reopen" => { task_id: "TASK-0906" },
     "actions.drop" => { task_id: "TASK-0904" }, "actions.unpark" => { task_id: "TASK-0905" },
     "actions.park" => -> { { task_id: Task.open(title: "Afiar as facas de pão").code } }, # Revisão's merge takes TASK-0908
-    "actions.confirm_due" => { task_id: "TASK-0903" }, "actions.move" => -> { { task_id: Task.open(title: "Lavar as assadeiras grandes").code } }
+    "actions.confirm_due" => { task_id: "TASK-0903" }, "actions.move" => -> { { task_id: Task.open(title: "Lavar as assadeiras grandes").code } },
+    "memory.conversation_rename" => { id: 9101 }, "memory.conversation_delete" => { id: 9102 }
   }.freeze
 
   private

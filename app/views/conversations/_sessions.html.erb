@@ -1,0 +1,32 @@
+<%# The kept sessions (P-08), the newest question first: each opens to keep asking; an agent's carries its mark (P-15).
+    Renomear and Apagar on each row are the row's own; the open session's have r and x. %>
+<p class="text-sm text-muted"><%= t("conversations.sessions.intro") %></p>
+<% if conversations.any? %>
+  <ul class="flex flex-col gap-0.5" data-controller="navigable-list" data-navigable-list-actionable-items-value="true"
+    data-navigable-list-selection-attribute-value="data-selected">
+    <% conversations.each do |session| %>
+      <li id="<%= dom_id(session) %>" class="flex items-center gap-1 rounded-box px-2 py-1 hover:bg-base-200 data-selected:bg-base-200"
+        data-navigable-list-target="item">
+        <%= link_to conversation_path(session), class: "flex min-w-0 flex-1 flex-col py-0.5" do %>
+          <span class="truncate text-sm font-medium"><%= session.title %></span>
+          <span class="text-xs text-muted">
+            <%= relative_day(session.last_asked_at.in_time_zone(Current.zone).to_date) %> ·
+            <%= t("conversations.sessions.count", count: session.turns_count) %>
+            <% if (mark = session.agent_mark) %>
+              · <span class="badge badge-xs badge-soft"><%= t("conversations.mark", name: mark) %></span>
+            <% end %>
+          </span>
+        <% end %>
+        <%= link_to t("conversations.thread.rename"), edit_conversation_path(session), class: "btn btn-ghost btn-xs",
+          data: { command: "conversation-row-rename" } %>
+        <%= button_to t("conversations.thread.delete"), conversation_path(session), method: :delete, class: "btn btn-ghost btn-xs",
+          form: { class: "contents" }, data: { command: "conversation-row-delete" } %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <div class="flex flex-col gap-1 py-6 text-center">
+    <p class="font-medium"><%= t("conversations.sessions.empty") %></p>
+    <p class="text-sm text-muted"><%= t("conversations.sessions.empty_detail") %></p>
+  </div>
+<% end %>

@@ -1,0 +1,44 @@
+<%# The panel: its header (Sessões or ← Conversa, Nova conversa, and Fechar inside the dialog), then the open conversation
+    or the list of sessions, then the question box. Every key presses its visible control (keyboard.md §1); inside the
+    dialog the keys are the dialog's alone. %>
+<% framed = turbo_frame_request? %>
+<div class="flex items-center gap-1 px-4 pt-4">
+  <h2 class="flex-1 text-lg font-semibold"><%= t("conversations.panel.title") %></h2>
+  <% if view == :list %>
+    <%= hotkey_link_to t("conversations.panel.back"), new_conversation_path, key: "s", class: "btn btn-ghost btn-xs",
+      data: { command: "conversation-sessions" } %>
+  <% else %>
+    <%= hotkey_link_to conversations_path, key: "s", class: "btn btn-ghost btn-xs", data: { command: "conversation-sessions" } do %>
+      <%= t("conversations.panel.sessions") %>
+    <% end %>
+  <% end %>
+  <%= hotkey_link_to t("conversations.panel.new"), new_conversation_path, key: "n", class: "btn btn-ghost btn-xs",
+    data: { command: "conversation-new" } %>
+  <% if framed %>
+    <button type="button" class="btn btn-ghost btn-sm btn-circle" data-action="ask#close" aria-label="<%= t("conversations.panel.close") %>">
+      <%= icon "x-mark", class: "size-4" %>
+    </button>
+  <% end %>
+</div>
+
+<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3">
+  <% if view == :list %>
+    <%= render "conversations/sessions", conversations: %>
+  <% else %>
+    <%= render "conversations/thread", conversation:, turns:, renaming:, recent: %>
+  <% end %>
+</div>
+
+<% unless view == :list %>
+  <div class="flex flex-col gap-2 border-t border-base-300 p-4">
+    <%= form_with url: conversations_path, method: :post, class: "flex gap-2" do |form| %>
+      <%= hidden_field_tag :conversation, conversation&.id, id: nil if conversation %>
+      <%= text_field_tag :question, nil, class: "input w-full", autocomplete: "off", required: true, maxlength: Memory::QUESTION_MAX,
+        placeholder: t("conversations.panel.placeholder"), aria: { label: t("conversations.panel.question") },
+        data: { ask_target: "input" } %>
+      <%= form.button t("conversations.panel.ask"), type: "submit", name: nil, class: "btn btn-primary", data: { command: "conversation-ask" },
+        **hotkey_options("mod+enter") %>
+    <% end %>
+    <p class="text-xs text-muted"><%= t(memory_on ? "conversations.panel.footer_memory_on" : "conversations.panel.footer_memory_off") %></p>
+  </div>
+<% end %>

@@ -9,11 +9,20 @@ default: &default
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   timeout: 5000
 
+# The primary database holds the owner's records, /ask's conversations among them. SQLite's secure delete overwrites
+# with zeros what every delete and update frees, so a purged conversation leaves no copy in the file: neither its last
+# row nor the images a rename or a discard replaced (P-14, ADR-0015). The queue, cache and cable databases hold no text
+# of the owner's that must vanish, and their constant deletes would pay the extra writes for nothing.
+default_primary: &primary
+  <<: *default
+  pragmas:
+    secure_delete: true
+
 # Development keeps Solid Queue's jobs and Solid Cable's messages in their own files, as production does: bin/dev runs
 # Solid Queue inside Puma (issue #280), and live updates cross processes.
 development:
   primary:
-    <<: *default
+    <<: *primary
     database: storage/development.sqlite3
   queue:
     <<: *default
@@ -28,7 +37,7 @@ development:
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 test:
-  <<: *default
+  <<: *primary
   database: storage/test.sqlite3
 
 # SQLite3 write its data on the local filesystem, as such it requires
@@ -44,7 +53,7 @@ test:
 <% storage = ENV["BRAIN_DATA_DIR"].to_s.empty? ? "storage" : File.join(ENV["BRAIN_DATA_DIR"], "storage") %>
 production:
   primary:
-    <<: *default
+    <<: *primary
     database: <%= storage %>/production.sqlite3
   cache:
     <<: *default

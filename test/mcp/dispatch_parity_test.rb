@@ -32,6 +32,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "people.update" => { "id" => "sonia-demo" }, "people.alias" => { "person_id" => "caio-demo" },
     "people.merge" => -> { { "person_id" => acting_as(:owner) { Person.add(name: "Heitor-demo", slug: "heitor-demo-2") }.slug } },
     "decisions.supersede" => { "decision_id" => "DEC-0903" }, "deliveries.revise" => { "id" => "WIN-0901" },
+    "memory.conversation_rename" => { "id" => 9102 }, "memory.conversation_delete" => { "id" => 9101 },
     "runs.show" => { "id" => 9102 }, "runs.retry" => { "run_id" => 9101 }, "runs.resume" => { "run_id" => 9103 }, "runs.cancel" => { "run_id" => 9104 },
     "events.undo" => -> { acting_as(:agent) { tasks(:forno).add_note("Pedir lenha.", prov: "observado", source: "SRC-0001") }.then { { "event_id" => Event.order(:id).last.id } } },
     # Revisão's writes (P3-08), each on a record no other example takes: the relay test runs them one after another.
@@ -75,8 +76,11 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
 
       assert_equal true, body["ok"], "#{entry.name}: #{body}"
       assert_not error, entry.name
-      relayed = Event.where("id > ?", last).select { it.presence == "agent" && it.quote.present? }
-      assert relayed.all? { it.quote == QUOTE && it.particulars["via"] == "mcp" }, entry.name
+      # A relayed event says how the owner's words came in; it keeps them, except where the record's text must not
+      # outlive it (an /ask conversation, P-14), whose events keep no quote at all.
+      relayed = Event.where("id > ?", last).select { it.presence == "agent" && (it.quote.present? || it.particulars["via"] == "mcp") }
+      assert relayed.all? { it.quote.in?([ QUOTE, nil ]) && it.particulars["via"] == "mcp" }, entry.name
+      assert relayed.none? { it.quote.present? && it.eventable_type == "Conversation" }, entry.name
       assert relayed.any?, "#{entry.name} recorded no relayed event" if entry.kind == "owner_act"
     end
   end

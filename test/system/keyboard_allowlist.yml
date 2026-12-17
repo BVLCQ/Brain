@@ -23,3 +23,6 @@ progress-retract: "Retirar, beside the declared value inside Declarar progresso'
 card-move: "← and → on each card of Tarefas' board: one pair per card, so no one key; j/k and ←/→ select a card, and the selected card's own ← and → take [ and ] (card_keys), so each key still presses one control."
 card-close: "Concluir (✓) on each card of Tarefas' board: one per card, so no one key; the selected card's takes d (card_keys), and the task's page has Concluir on d too."
 card-reopen: "Reabrir on each done card of Tarefas' board: one per card, so no one key; the selected card's takes o (card_keys), and the task's page has Reabrir on o too."
+conversation-row-rename: "Renomear on each row of Perguntar ao Brain's sessions: one per row, so no one key; j/k walk the rows, ↵ opens the session, and the open session's Renomear has r."
+conversation-row-delete: "Apagar on each row of Perguntar ao Brain's sessions: one per row, so no one key; j/k walk the rows, ↵ opens the session, and the open session's Apagar has x."
+conversation-rename-save: "Salvar in a session's rename box: ↵ in the title field submits it, and the box opens with r."

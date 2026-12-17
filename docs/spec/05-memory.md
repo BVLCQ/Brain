@@ -256,7 +256,25 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   labelled.
 - **/ask sessions** (O-02, P-08). A conversation with Brain is kept on the machine in `conversations` and
   `conversation_turns`. The owner reopens it to keep asking, renames it and deletes it. Events about a conversation
-  carry no question or answer text, because events are immutable and go into every backup.
+  carry no question or answer text, because events are immutable and go into every backup (P5-05):
+  - `Conversation.ask` runs the router before anything is written, then keeps the turn with the answer part by part;
+    a follow-up taken twice at once gets the next position each.
+  - Its events (`conversation_opened`, `asked`, `renamed`, `discarded`, `restored`, `purged`) carry positions and counts
+    only, and no relayed `quote` (the model keeps none, `Eventable.keeps_quotes`): the owner's words would repeat the
+    question. A rename keeps the old title in the row (`previous_title`), so its undo never needs the event.
+  - Rename and delete are owner acts: the owner in person or relayed; an agent alone is sent to the gate and an
+    unattended run refused (P-15). An agent asks, continues any conversation by id, and lists them; the conversation it
+    opens carries its name, the mark the owner's list shows.
+  - Delete holds the conversation for 10 s, the toast's "Conversa apagada · Desfazer", and Desfazer is refused after
+    it; then `Conversation::PurgeJob` (the id only) deletes the rows and truncates the write-ahead log (a reader that
+    holds it leaves that to `Conversation::TruncateLogJob`, which tries again). The primary database runs with SQLite's
+    `secure_delete` always on (`config/database.yml`), so the deleted rows and every older image a rename, a follow-up or
+    the discard freed are overwritten: no byte of the text stays in the database file or its log (a test reads both,
+    with neighbours on the same pages). Backups made before keep it until they rotate out.
+  - No copy elsewhere: the log filters `question`, `answer`, `title` and ⌘K's `q` (request lines, params, /mcp's
+    dispatched calls, SQL binds);
+    the activity drawer names "uma conversa com o Brain", never its title; the answer is rendered in the response, not
+    broadcast; no conversation is searchable, and none of its text is indexed.
 
 ## 5. Recall hook for coding agents (H-05)
 

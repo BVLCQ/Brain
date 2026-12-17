@@ -265,6 +265,7 @@ pt-BR:
         proposal_accepted: "uma proposta aceita continua aceita: o efeito dela se desfaz na tarefa"
         preference_developer_mode_disabled: "para ligar de novo, você digita o ok outra vez"
         memory_setup_consented: "o que foi enviado não volta; escolher um provedor local faz o envio parar"
+        conversation_purged: "o texto da conversa foi apagado de vez, sem cópia"
         memory_setup_changed: "a chave do provedor anterior foi apagada; para voltar, a chave é informada de novo"
         extension_removed: "a linha instalada sai; a extensão se instala de novo pelo catálogo, e os registros dela ficaram"
         area_added: "uma área nunca é removida: o apelido dela é o código que os outros guardam"
@@ -362,6 +363,74 @@ pt-BR:
       grounded: "[memória · em %{on} · %{prov}%{status}] %{text}"
       undated: "sem data"
       clue: "[pista · sem âncora] %{text}"
+  conversations:
+    agent: "agente"
+    mark: "aberta por %{name}"
+    refusals:
+      gone: "essa conversa não existe mais: foi apagada"
+      question_blank: "%{action}: escreva a pergunta"
+      rename_not_last: "só o último título volta: houve outra renomeação depois desta"
+      owner_only: "%{action}: renomear e apagar uma conversa é do dono; um agente só faz perguntas e continua conversas (P-15)"
+    index:
+      summary:
+        one: "1 conversa guardada"
+        other: "%{count} conversas guardadas"
+    update:
+      done: "Conversa renomeada"
+    destroy:
+      done: "Conversa apagada"
+      summary: "Conversa apagada: por %{seconds} segundos o desfazer a traz de volta; depois o texto some de vez, sem cópia."
+    panel:
+      title: "Perguntar ao Brain"
+      purpose: "O Brain responde só com o que tem fonte. «Não consta» é uma resposta válida."
+      sessions: "Sessões"
+      back: "← Conversa"
+      new: "Nova conversa"
+      close: "Fechar"
+      question: "Pergunta"
+      placeholder: "Pergunte sobre o seu trabalho…"
+      ask: "Perguntar"
+      footer_memory_on: "registros: sempre · memória: ligada · cada parte traz a fonte e a proveniência"
+      footer_memory_off: "registros: sempre · memória: desligada · cada parte traz a fonte e a proveniência"
+    thread:
+      session: "Sessão"
+      rename: "Renomear"
+      delete: "Apagar"
+      save: "Salvar"
+      cancel: "Cancelar"
+      title_label: "Título da sessão"
+      brain: "Brain"
+      intro: "Pergunte do seu jeito. O Brain responde só com o que tem fonte, e diz quando não sabe."
+      continue: "Continuar de onde parou"
+      all: "Ver todas as sessões"
+    answer:
+      none: "Não consta."
+      none_detail: "Nenhum registro, documento ou memória com fonte responde isso. O Brain não completa com suposição."
+      as_of: "em %{on}"
+      legs:
+        record: "Registros"
+        memory: "Memória"
+        knowledge: "Conhecimento"
+      notes:
+        record: "sempre roda"
+        memory: "o que foi observado"
+        knowledge: "documentos de referência"
+      status:
+        vale: "vale"
+        supercedado: "substituído por %{code}"
+      states:
+        answered: "Não consta nesta perna."
+        empty: "Não consta nesta perna."
+        "off": "Memória desligada: esta perna não roda."
+        unavailable: "Fora do ar agora: a resposta veio das outras pernas."
+        skipped: "Não consultada: os registros respondem a esta pergunta."
+    sessions:
+      intro: "Suas conversas com o Brain ficam guardadas aqui. Abra uma para continuar de onde parou."
+      count:
+        one: "1 pergunta"
+        other: "%{count} perguntas"
+      empty: "Nenhuma sessão guardada"
+      empty_detail: "Quando você fizer uma pergunta, a conversa fica guardada aqui para você voltar nela."
   memory_setup:
     slots:
       llm: "LLM"
@@ -2476,6 +2545,9 @@ pt-BR:
       aplicada: "aplicada"
       ativa: "em vigor"
       substituida: "substituída"
+  jump_menu:
+    ask: "Perguntar ao Brain…"
+    ask_with: "Perguntar ao Brain: “%{question}”"
   jumps:
     show:
       title: "Ir para"
@@ -2496,6 +2568,7 @@ pt-BR:
         decision: "decisão"
         win: "conquista"
         action: "ação"
+        ask: "perguntar"
         record: "registro"
         area_off: "desligada"
       reasons:
@@ -2672,6 +2745,12 @@ pt-BR:
       run_succeeded: "concluiu %{record}"
       task_blocked: "bloqueou %{record} por %{blocked_by}"
       task_closed: "fechou %{record}"
+      conversation_opened: "começou uma conversa com o Brain"
+      conversation_asked: "perguntou de novo numa conversa com o Brain"
+      conversation_renamed: "renomeou uma conversa com o Brain"
+      conversation_discarded: "apagou uma conversa com o Brain"
+      conversation_restored: "trouxe de volta uma conversa com o Brain"
+      conversation_purged: "apagou de vez uma conversa com o Brain"
       task_dropped: "descartou %{record}"
       task_due_cleared: "tirou o prazo de %{record}"
       task_due_confirmed: "confirmou o prazo de %{record}"
@@ -2773,6 +2852,7 @@ pt-BR:
       narrative: "um resumo"
       run: "«%{title}»"
       person: "uma pessoa"
+      conversation: "uma conversa com o Brain"
       other: "um registro"
   commands:
     index:
@@ -2797,6 +2877,8 @@ pt-BR:
         developer_mode_off: "para ligar de novo, o dono digita o ok outra vez: desligar não se desfaz sem o consentimento dele"
       probes:
         create: "a sonda só vive na memória do servidor: não há o que desfazer"
+      memory:
+        ask: "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira"
       runs:
         retry: "a nova tentativa roda de novo o passo que parou; o que ele fizer tem o seu próprio desfazer"
         resume: "retomar roda o job do passo em que parou; o que cada passo fizer tem o seu próprio desfazer"
@@ -2876,6 +2958,10 @@ pt-BR:
         list: "Lista os itens da sonda de comandos."
         create: "Registra um item na sonda de comandos."
       memory:
+        ask: "Pergunta ao Brain numa conversa: sem o id de uma conversa, começa uma nova (com a marca do agente); com o id de uma, continua o fio. A resposta traz cada parte com a perna, a proveniência e o código da fonte, ou «Não consta»."
+        conversations_list: "Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, quem abriu e quantas perguntas tem."
+        conversation_rename: "Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas (P-15)."
+        conversation_delete: "Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15)."
         recall: "Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição."
         dossier: "Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte."
       runs:

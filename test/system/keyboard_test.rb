@@ -266,9 +266,10 @@ class KeyboardTest < ApplicationSystemTestCase
       page.driver.browser.action
     end
 
-    # What the jump menu lists with nothing typed: the screens, then the extensions' actions (P2-12).
+    # What the jump menu lists with nothing typed: the screens, then the extensions' actions (P2-12), then Perguntar ao
+    # Brain (P5-05).
     def jump_results_size
-      Nav.entries.size + Brain::Extensions.slots(:jump_action).size
+      Nav.entries.size + Brain::Extensions.slots(:jump_action).size + 1
     end
 
     # Keys go to the page the owner is in: a click on its title gives the window the focus, as a person's first click

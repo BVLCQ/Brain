@@ -41,7 +41,6 @@ class PromptsTest < ActiveSupport::TestCase
     "brain_inbox.list" => "P4-06", "brain_inbox.extract_text" => "P4-06", "brain_inbox.snapshot_save" => "P4-06",
     "brain_inbox.artifact_write" => "P4-06",
     "brain_sources.list" => "P4-07", "brain_sources.report" => "P4-07", "brain_sources.repos_fetch" => "P4-07",
-    "brain_memory.ask" => "P5-05",
     "brain_doors.focus_plan" => "P6-02", "brain_doors.focus_apply" => "P6-02", "brain_doors.export" => "P6-03",
     "brain_doors.opportunity_folder_sync" => "P6-06"
   }.freeze

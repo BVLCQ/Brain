@@ -12,8 +12,9 @@ class JumpMenuTest < ActiveSupport::TestCase
     [ nil, "", "   ", "\u2028" ].each do |query|
       results = JumpMenu.new(query).results
 
-      assert_equal Nav.entries.map(&:path), results.map(&:path), query.inspect
-      assert results.all? { it.kind == :page && it.reason.nil? }
+      assert_equal [ *Nav.entries.map(&:path), "/perguntas/nova" ], results.map(&:path), query.inspect
+      assert results[...-1].all? { it.kind == :page && it.reason.nil? }
+      assert_equal [ :ask, "Perguntar ao Brain…" ], [ results.last.kind, results.last.title ]
     end
   end
 
@@ -47,7 +48,7 @@ class JumpMenuTest < ActiveSupport::TestCase
   end
 
   test "ranks records with the words in their title above screens, and text-only matches last" do
-    results = JumpMenu.new("forno").results
+    results = JumpMenu.new("forno").results.reject { it.kind == :ask }
     reasons = results.map(&:reason)
 
     assert_includes results.map(&:code), "TASK-0901"
@@ -78,8 +79,15 @@ class JumpMenuTest < ActiveSupport::TestCase
 
   test "finds nothing for a code no record has, or words no record holds" do
     [ "TASK-9999", "xyzzy plugh", "--", "<script>" ].each do |query|
-      assert_empty JumpMenu.new(query).results, query
+      assert_equal [ :ask ], JumpMenu.new(query).results.map(&:kind), query
     end
+  end
+
+  test "offers Perguntar ao Brain after the records and screens, with what was typed as the question, never in the address" do
+    ask = JumpMenu.new("  quando o forno\u2028foi conferido?  ").results.last
+
+    assert_equal [ :ask, "Perguntar ao Brain: “quando o forno foi conferido?”", "/perguntas/nova", nil ], [ ask.kind, ask.title, ask.path, ask.code ]
+    assert_equal "Perguntar ao Brain: “#{"a" * 79}…”", JumpMenu.new("a" * 200).results.last.title
   end
 
   test "keeps to the limit" do

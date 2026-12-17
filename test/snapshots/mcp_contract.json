@@ -94,7 +94,7 @@
       },
       {
         "name": "brain_memory",
-        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nconversations_list: Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, quem abriu e quantas perguntas tem.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -102,6 +102,7 @@
               "type": "string",
               "enum": [
                 "describe",
+                "conversations_list",
                 "dossier",
                 "recall"
               ],
@@ -300,7 +301,7 @@
       },
       {
         "name": "brain_memory",
-        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nask: Pergunta ao Brain numa conversa: sem o id de uma conversa, começa uma nova (com a marca do agente); com o id de uma, continua o fio. A resposta traz cada parte com a perna, a proveniência e o código da fonte, ou «Não consta».\nconversation_delete: Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15).\nconversation_rename: Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas (P-15).\nconversations_list: Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, quem abriu e quantas perguntas tem.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -308,6 +309,10 @@
               "type": "string",
               "enum": [
                 "describe",
+                "ask",
+                "conversation_delete",
+                "conversation_rename",
+                "conversations_list",
                 "dossier",
                 "recall"
               ],
@@ -322,10 +327,10 @@
           "type": "object"
         },
         "annotations": {
-          "destructiveHint": false,
-          "idempotentHint": true,
+          "destructiveHint": true,
+          "idempotentHint": false,
           "openWorldHint": false,
-          "readOnlyHint": true
+          "readOnlyHint": false
         }
       },
       {
@@ -725,7 +730,7 @@
       },
       {
         "name": "brain_memory",
-        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nask: Pergunta ao Brain numa conversa: sem o id de uma conversa, começa uma nova (com a marca do agente); com o id de uma, continua o fio. A resposta traz cada parte com a perna, a proveniência e o código da fonte, ou «Não consta».\nconversation_delete: Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15).\nconversation_rename: Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas (P-15).\nconversations_list: Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, quem abriu e quantas perguntas tem.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -733,6 +738,10 @@
               "type": "string",
               "enum": [
                 "describe",
+                "ask",
+                "conversation_delete",
+                "conversation_rename",
+                "conversations_list",
                 "dossier",
                 "recall"
               ],
@@ -741,16 +750,21 @@
             "params": {
               "type": "object",
               "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
             }
           },
           "additionalProperties": false,
           "type": "object"
         },
         "annotations": {
-          "destructiveHint": false,
-          "idempotentHint": true,
+          "destructiveHint": true,
+          "idempotentHint": false,
           "openWorldHint": false,
-          "readOnlyHint": true
+          "readOnlyHint": false
         }
       },
       {
@@ -1185,7 +1199,7 @@
       },
       {
         "name": "brain_memory",
-        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nask: Pergunta ao Brain numa conversa: sem o id de uma conversa, começa uma nova (com a marca do agente); com o id de uma, continua o fio. A resposta traz cada parte com a perna, a proveniência e o código da fonte, ou «Não consta».\nconversations_list: Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, quem abriu e quantas perguntas tem.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1193,6 +1207,8 @@
               "type": "string",
               "enum": [
                 "describe",
+                "ask",
+                "conversations_list",
                 "dossier",
                 "recall"
               ],
@@ -1207,10 +1223,10 @@
           "type": "object"
         },
         "annotations": {
-          "destructiveHint": false,
-          "idempotentHint": true,
+          "destructiveHint": true,
+          "idempotentHint": false,
           "openWorldHint": false,
-          "readOnlyHint": true
+          "readOnlyHint": false
         }
       },
       {

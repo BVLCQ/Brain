@@ -48,6 +48,38 @@ Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de 
 
 ## brain_memory
 
+### `brain_memory.ask`
+
+Pergunta ao Brain numa conversa: sem o id de uma conversa, começa uma nova (com a marca do agente); com o id de uma, continua o fio. A resposta traz cada parte com a perna, a proveniência e o código da fonte, ou «Não consta».
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `question` (texto, obrigatório), `conversation` (inteiro)
+
+### `brain_memory.conversation_delete`
+
+Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15).
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho)
+
+### `brain_memory.conversation_rename`
+
+Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas (P-15).
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho), `title` (texto, obrigatório)
+
+### `brain_memory.conversations_list`
+
+Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, quem abriu e quantas perguntas tem.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: nenhum
+
 ### `brain_memory.dossier`
 
 Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.

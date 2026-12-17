@@ -135,6 +135,11 @@ press the previous and next one (Todos, Você, Agente, Auto-sync, Extensões, Si
 the rows' links and Desfazer. The arrows are the tabs' own (WAI-ARIA), so the drawer takes no letter: it sits over every
 page, and a letter of its own would take one from every page under it. Esc closes it.
 
+The /ask panel (`perguntar` B, P5-05), a dialog over the page that owns the keys while it is open, and the same content
+on `/perguntas` and `/perguntas/:id`, has `s` (Sessões, or ← Conversa from the list), `n` (Nova conversa), `r` and `x`
+(Renomear and Apagar the open session) and ⌘↵ (Perguntar; ↵ in the box sends too). The rows of the sessions list keep
+their own Renomear and Apagar without a key: j/k walk the rows and ↵ opens one.
+
 Configurações' pages that act declare theirs too:
 
 | Key | Saúde | Instância | Atualização e Novidades |

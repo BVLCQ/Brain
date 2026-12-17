@@ -36,9 +36,9 @@ class JumpMenu
 
   def results
     @results ||= if Folding.fold(@query).empty?
-      [ *pages.map { page_result(it) }, *actions ]
+      [ *pages.map { page_result(it) }, ask, *actions ]
     else
-      [ *exact_code, *by_title, *pages_by_title, *extension_records_by_title, *by_text ].uniq(&:path).first([ LIMIT - actions.size, 0 ].max) + actions
+      [ *exact_code, *by_title, *pages_by_title, *extension_records_by_title, *by_text ].uniq(&:path).first([ LIMIT - actions.size - 1, 0 ].max) + [ ask ] + actions
     end
   end
 
@@ -62,6 +62,14 @@ class JumpMenu
           Result.new(kind: :action, code: nil, title:, path: action.attributes[:path], reason: (:title unless typed.empty?))
         end
       end
+    end
+
+    # Perguntar ao Brain (O-02): the Core's own action, after the records and screens and before the extensions' actions, which opens the /ask panel over the page with
+    # what was typed as the question. The text stays in the page: the address carries none of it.
+    def ask
+      typed = @query.squish
+      title = typed.empty? ? I18n.t("jump_menu.ask") : I18n.t("jump_menu.ask_with", question: typed.truncate(80, omission: "…"))
+      Result.new(kind: :ask, code: nil, title:, path: Rails.application.routes.url_helpers.new_conversation_path, reason: nil)
     end
 
     def exact_code

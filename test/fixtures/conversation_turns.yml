@@ -1,0 +1,30 @@
+# The turns of the bakery's conversations (test/fixtures/conversations.yml), each answer part by part with its leg,
+# label and source (Memory::Recall#as_json).
+forno_1:
+  conversation_id: 9101
+  position: 1
+  question: Quando o forno a lenha foi conferido?
+  presence: owner
+  actor_kind: owner
+  answer: <%= { parts: [ { leg: "memory", code: "SRC-0901", label: "[doc]", excerpt: "heitor-demo conferiu o forno a lenha às 5h", on: "2026-12-10", status: nil, superseded_by: nil } ],
+    legs: { record: "empty", memory: "answered", knowledge: "empty" }, none: false, route: { record: false, literal: false, why: nil, codes: [], people: [] } }.to_json %>
+
+forno_2:
+  conversation_id: 9101
+  position: 2
+  question: E a decisão sobre o forno?
+  presence: owner
+  actor_kind: owner
+  answer: <%= { parts: [ { leg: "memory", code: "DEC-0902", label: "[observado]", excerpt: "Usar um forno misto, a lenha e a gás", on: "2026-12-10", status: "vale", superseded_by: nil },
+    { leg: "memory", code: "DEC-0901", label: "[declarado]", excerpt: "Manter o forno a lenha na reforma", on: "2026-11-30", status: "supercedado", superseded_by: "DEC-0902" } ],
+    legs: { record: "empty", memory: "answered", knowledge: "empty" }, none: false, route: { record: false, literal: false, why: nil, codes: [], people: [] } }.to_json %>
+
+agente_1:
+  conversation_id: 9102
+  position: 1
+  question: O que está atrasado na reforma?
+  presence: agent
+  actor_kind: agent
+  actor_name: claude-code
+  answer: <%= { parts: [ { leg: "record", code: "TASK-0908", label: "[declarado]", excerpt: "Fechar o cardápio de Natal · atrasada (vence 2026-12-12)", on: nil, status: nil, superseded_by: nil } ],
+    legs: { record: "answered", memory: "skipped", knowledge: "skipped" }, none: false, route: { record: true, literal: false, why: "state", codes: [], people: [] } }.to_json %>

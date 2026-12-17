@@ -8,5 +8,10 @@ Rails.application.config.filter_parameters += [
   # A Credential's value is write-only (ADR-0004). Listed here, it is filtered before the model is ever loaded.
   "credential.value",
   # The launcher's one-time sign-in code (spec/01 §8), matched whole so other codes (TASK-0146) stay in the log.
-  /\Acode\z/
+  /\Acode\z/,
+  # An /ask conversation's text (P-14: a deleted conversation leaves no copy, the log included): the question in a
+  # request, an MCP call's nested params and an SQL bind, the answer and the titles, and ⌘K's typed text (`q`), which
+  # Perguntar ao Brain carries; a GET's query is filtered in its "Started" line too. Matched whole, so `question_id`
+  # stays; a task's `title` and any search's `q` are filtered too, which costs the log nothing it needs (ADR-0015).
+  /\Aquestion\z/, /\Aanswer\z/, /\A(?:previous_)?title\z/, /\Aq\z/
 ]

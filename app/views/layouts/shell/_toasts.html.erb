@@ -1,16 +1,7 @@
 <%# The toasts (E-11): one line that confirms a write, with Desfazer when the write takes an undo (the events of the request
     ride the flash as `undo`, and are not a toast of their own). ⌘Z presses the newest toast's Desfazer. A page refresh
-    adds the next one, and never takes away one the owner has not dismissed (data-live-stay, P2-14). %>
+    adds the next one, and never takes away one the owner has not dismissed (data-live-stay, P2-14). A page inside a
+    Turbo frame (the /ask panel) appends its own toasts here with a stream. %>
 <div id="toasts" class="toast toast-end z-50" aria-live="polite">
-  <% flash.each do |kind, message| %>
-    <% next if kind.to_s == "undo" %>
-    <div class="<%= kind.to_s == "alert" ? "alert alert-error" : "alert" %>" data-controller="toast" data-live-stay>
-      <span><%= message %></span>
-      <% if kind.to_s == "notice" && (undo = Array(flash[:undo])).any? %>
-        <%= hotkey_button_to t(".undo"), event_undo_path(undo.last), key: "mod+z", params: { together: undo[0...-1] },
-          class: "btn btn-ghost btn-xs", form: { class: "contents" }, data: { command: "undo" } %>
-      <% end %>
-      <button type="button" class="btn btn-ghost btn-xs" data-action="toast#dismiss"><%= t(".dismiss") %></button>
-    </div>
-  <% end %>
+  <%= render "layouts/shell/toast_items" %>
 </div>

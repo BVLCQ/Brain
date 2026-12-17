@@ -175,7 +175,7 @@ class ExtensionPointsTest < ActionDispatch::IntegrationTest
     assert_equal "ação Ver a fornada de hoje", last.text.squish
 
     assert_equal [ *Nav.section(:main).map(&:path), "/decisoes", "/conquistas", "/linha-do-tempo", "/fornadas", "/configuracoes",
-      "/fornadas/BATCH-0002" ], css_select("ul[aria-label=Resultados] li a").map { it["href"] }
+      "/perguntas/nova", "/fornadas/BATCH-0002" ], css_select("ul[aria-label=Resultados] li a").map { it["href"] }
 
     get jump_path(q: "fornada de hoje")
     assert_select "ul[aria-label=Resultados] a[href='/fornadas/BATCH-0002']", count: 1
