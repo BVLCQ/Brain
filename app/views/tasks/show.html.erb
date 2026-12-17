@@ -1,9 +1,17 @@
 <%# A task's page, the owner's pick A of `tarefa` ("Ficha em duas colunas") with the timeline of D, as he asked: its
     fields, what holds it and its notes on the left over its timeline (where it came from, then every event, oldest
-    first); its provenance and what it unblocks on the right. One column below `lg`. Concluir (d), Editar (e), Adiar and
-    Descartar arrive with P3-03 and P3-07; Foco with the focus extension (P6). %>
+    first); its provenance and what it unblocks on the right. One column below `lg`. Editar (e) and Prazo (t) are P3-03's forms; Concluir (d, the
+    pick's key), Adiar and Descartar arrive with P3-07; Foco with the focus extension (P6). %>
 <% heading = "#{@task.code} · #{@task.title}" %>
 <% content_for :title, heading %>
+<% content_for :page_actions do %>
+  <%= hotkey_link_to edit_task_path(@task), key: "e", class: "btn btn-sm", data: { command: "task-edit" } do %>
+    <%= t("forms.actions.update.open") %>
+  <% end %>
+  <%= hotkey_link_to due_task_path(@task), key: "t", class: "btn btn-sm", data: { command: "task-due" } do %>
+    <%= t("forms.actions.update.open_due") %>
+  <% end %>
+<% end %>
 <%= link_to t("tasks.board.back"), tasks_path, class: "link link-hover mb-2 inline-block text-sm text-muted" %>
 <%= render "layouts/shell/page_header", title: heading, purpose: tasks_where(@page) %>
 

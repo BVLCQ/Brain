@@ -38,10 +38,20 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   SIGN_IN = %w[ sessions#create dev/sessions#create ].freeze
 
   # A path's params, for the commands whose route names a record.
-  SAMPLES = {}.freeze
+  SAMPLES = {
+    "actions.update" => { id: "TASK-0902" },
+    "plan.add_deliverable" => { project_id: "PROJ-91" }
+  }.freeze
 
   # Where the HTML face has the control that sends a command that writes: the page, and the form it posts.
-  CONTROLS = { "probes.create" => "/command_probes" }.freeze
+  CONTROLS = {
+    "probes.create" => "/command_probes",
+    "actions.open" => "/tarefas/nova",
+    "actions.update" => "/tarefas/TASK-0902/editar",
+    "people.add" => "/pessoas/nova",
+    "plan.add_deliverable" => "/planejamento/PROJ-91/entregaveis/novo",
+    "deliveries.record" => "/conquistas/nova"
+  }.freeze
 
   setup do
     CommandProbeStore.reset!
@@ -138,8 +148,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       else
         page = CONTROLS.fetch(entry.name) { flunk "#{entry.name} promises a control: say where in CONTROLS" }
         get page
-        assert_select "form[action=?][method=post]", entry.path
-        assert_select "form[action=?] input[type=submit]", entry.path
+        assert_select "form[action=?][method=post]", path_for(entry)
+        assert_select "form[action=?] [type=submit]", path_for(entry)
       end
     end
   end

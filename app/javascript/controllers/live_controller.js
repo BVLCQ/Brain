@@ -2,7 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 
 // Live updates (E-13): a committed change refreshes the open page, which Turbo morphs into its fresh render (as it does
 // when an action sends the owner back to the page he was on). What the owner opened on it stays as he left it:
-// - a part marked data-live-keep (the activity drawer, the phone's menu, the dialogs) is left alone;
+// - a part marked data-live-keep (the activity drawer, the phone's menu, the dialogs) is left alone, unless it is marked
+//   data-live-fresh-on-submit and the page is the answer to the owner's own submit of a form inside it (a form refused over
+//   its dialog shows its refusal; the jump menu's search form, which submits as he types, is not one of these);
 // - a toast (data-live-stay) may turn into the next one, but only the owner takes it away;
 // - nothing opened on the page (a <details>, a dialog, an expanded control) closes, and the item j/k selected stays on
 //   its record: every navigable row has an id, so the morph pairs it with its own fresh render, not its position;
@@ -15,7 +17,7 @@ export default class extends Controller {
     const { target, detail } = event
     if (!(target instanceof Element)) return
 
-    if (target.hasAttribute("data-live-keep") || (target.hasAttribute("data-live-stay") && !detail.newElement)) {
+    if ((target.hasAttribute("data-live-keep") && !this.#answersSubmitIn(target)) || (target.hasAttribute("data-live-stay") && !detail.newElement)) {
       event.preventDefault()
     }
   }
@@ -28,16 +30,33 @@ export default class extends Controller {
     }
   }
 
-  // The owner's own submit sends him back to the page, morphed, and the form he sent takes its fresh render.
+  // The owner's own submit sends him back to the page, morphed, and the form he sent takes its fresh render: the page a
+  // save redirects to (turbo:load), or the same page with the refusal over it (a 422 renders without a load). The first
+  // render after the answer is that page; from then on a live refresh leaves the dialog, the refusal and what he types
+  // next alone. A refresh that lands while the save is still on its way is not the answer, and does not end it.
   submitted({ target }) {
     this.sentForm = target
+    this.answered = false
+  }
+
+  answer() {
+    if (this.sentForm) this.answered = true
+  }
+
+  rendered() {
+    if (this.answered) this.loaded()
   }
 
   loaded() {
     this.sentForm = null
+    this.answered = false
   }
 
   // Private
+
+  #answersSubmitIn(element) {
+    return element.hasAttribute("data-live-fresh-on-submit") && Boolean(this.sentForm && element.contains(this.sentForm))
+  }
 
   #edited(control) {
     const field = control instanceof HTMLOptionElement ? control.closest("select") : control

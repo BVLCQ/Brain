@@ -1,0 +1,47 @@
+<%# One field of a form (Form::Field), drawn by its input: the label, the control, the hint and, beside it, the server's
+    own reading of a date or a duration, or the refusal of the save. daisyUI's `fieldset` (ui-style.md §6). %>
+<% id = field.dom_id(form.scope) %>
+<% described = [ ("#{id}_hint" if field.hint), ("#{id}_preview" if field.preview?), ("#{id}_error" if field.error) ].compact.join(" ").presence %>
+<% wide = field.input.in?(%i[ textarea ]) || field.name.in?(%w[ title ]) %>
+<fieldset class="fieldset min-w-0 <%= "sm:col-span-2" if wide %>" data-field="<%= field.name %>" data-form-original="<%= field.original.to_json %>">
+  <%= label_tag id, class: "fieldset-legend" do %>
+    <%= field.label %><% if field.required %> <span class="text-error" aria-hidden="true">*</span><% end %>
+  <% end %>
+
+  <% case field.input %>
+  <% when :select %>
+    <%= select_tag field.param(form.scope), options_for_select(field.choices, field.value), id:, class: "select w-full",
+      data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
+  <% when :textarea %>
+    <%= text_area_tag field.param(form.scope), field.value, id:, rows: 3, maxlength: field.max, placeholder: field.placeholder,
+      class: "textarea w-full", required: field.required, data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
+  <% when :combobox %>
+    <%= render "forms/combobox", form:, field:, id:, described: %>
+  <% when :list %>
+    <%= text_field_tag field.param(form.scope), field.value, id:, maxlength: field.max, placeholder: field.placeholder, autocomplete: "off", class: "input w-full",
+      data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
+  <% when :due, :effort %>
+    <%= text_field_tag field.param(form.scope), field.value, id:, maxlength: field.max, placeholder: field.placeholder, autocomplete: "off",
+      class: "input w-full", required: field.required,
+      data: { form_field: field.name, form_target: "previewed", form_preview_kind: (field.input == :due ? "due" : "effort"), action: "input->form#preview" },
+      aria: { describedby: described, invalid: field.error.present? || nil } %>
+    <%# A refused save says why once, beside the field: the preview of the same unreadable text stays empty until he types. %>
+    <% silent = field.error.present? && field.preview.error? %>
+    <p id="<%= id %>_preview" class="min-h-5 text-xs <%= field.preview.error? ? "text-error" : "text-muted" %>" aria-live="polite" data-form-preview="<%= field.name %>">
+      <%= field.preview.ok? ? "→ #{field.preview.label}" : (field.preview.label unless silent) %>
+    </p>
+  <% when :number %>
+    <%= number_field_tag field.param(form.scope), field.value, id:, min: 1, step: 1, class: "input w-full", required: field.required,
+      data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
+  <% else %>
+    <%= text_field_tag field.param(form.scope), field.value, id:, maxlength: field.max, placeholder: field.placeholder, autocomplete: "off",
+      class: "input w-full", required: field.required, data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
+  <% end %>
+
+  <% if field.hint %>
+    <p id="<%= id %>_hint" class="text-xs text-muted"><%= field.hint %></p>
+  <% end %>
+  <% if field.error %>
+    <p id="<%= id %>_error" class="text-xs text-error" role="alert" data-field-error><%= field.error %></p>
+  <% end %>
+</fieldset>

@@ -17,10 +17,18 @@ module Brain
       NAME = /\A[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z/
       # A text param is as long as this unless it says `max:`: no param takes a body of megabytes (spec/03 §1).
       MAX_LENGTH = 10_000
+      # A list param holds at most this many items, so no body carries a list of millions (review-pitfalls 3).
+      MAX_ITEMS = 200
+      # What an agent says about where a fact it writes came from (C-05): not a field of a form, which the owner's own page
+      # never says (the server sets it), so a command that writes facts takes it with `**PROVENANCE` in its params.
+      PROVENANCE = {
+        prov: { type: :string, enum: %w[ doc observado declarado sem-fonte sistema ], input: :none },
+        source: { type: :string, max: 500, input: :none }
+      }.freeze
       TYPES = {
         string: { "type" => "string", "maxLength" => MAX_LENGTH }, integer: { "type" => "integer" }, number: { "type" => "number" },
         boolean: { "type" => "boolean" }, date: { "type" => "string", "format" => "date" },
-        strings: { "type" => "array", "items" => { "type" => "string", "maxLength" => MAX_LENGTH } }, object: { "type" => "object" }
+        strings: { "type" => "array", "maxItems" => MAX_ITEMS, "items" => { "type" => "string", "maxLength" => MAX_LENGTH } }, object: { "type" => "object" }
       }.freeze
 
       def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core",

@@ -1,0 +1,17 @@
+<%# The options of a combobox (forms/_combobox), one `li` each; the controller numbers them and highlights as the owner
+    moves. The last of the people's is "Nova pessoa" when the text is nobody yet. %>
+<% @options.each do |option| %>
+  <li role="option" aria-selected="false" data-value="<%= option.value %>" data-label="<%= option.label %>"
+    class="group flex cursor-pointer flex-col items-start gap-0 rounded-field px-3 py-1.5 aria-selected:bg-base-300">
+    <span class="text-sm"><%= option.label %></span>
+    <% if option.hint.present? %><span class="text-xs text-muted group-aria-selected:text-base-content"><%= option.hint %></span><% end %>
+  </li>
+<% end %>
+<% if @new_person %>
+  <li role="option" aria-selected="false" data-create="<%= @query %>" class="flex cursor-pointer flex-row items-center gap-2 rounded-field px-3 py-1.5 aria-selected:bg-base-300">
+    <span aria-hidden="true">+</span>
+    <span class="text-sm"><%= t(".new_person", name: @query) %></span>
+  </li>
+<% elsif @options.empty? %>
+  <li class="px-3 py-1.5 text-sm text-muted" role="presentation"><%= t(".none") %></li>
+<% end %>

@@ -83,6 +83,21 @@ class Task < ApplicationRecord
     end
   end
 
+  # `edit` with the due date, as the form that edits both sends it (spec/04, U11): only what is given changes, a key that
+  # is absent stays and one that is blank clears (the effort, the project, the due date). The due date goes through its own
+  # verbs (G-09), so it is one `task_due_set` or `task_due_cleared` event beside the `task_updated` of the rest, all in one
+  # transaction, and a date that is the one the task has records nothing.
+  def revise(changes, **provenance)
+    changes = changes.to_h.symbolize_keys
+    due_given = changes.key?(:due)
+    due = changes.delete(:due)
+
+    transaction do
+      edit(**changes, **provenance) if changes.any?
+      due_given ? revise_due(due, **provenance) : self
+    end
+  end
+
   def open?
     status.in?(OPEN_STATUSES)
   end
@@ -112,6 +127,17 @@ class Task < ApplicationRecord
   end
 
   private
+    def revise_due(text, **provenance)
+      date = DueDate.parse(text)
+
+      if date.nil?
+        clear_due(**provenance) unless due_on.nil?
+      elsif date != due_on || due_suggested?
+        set_due(date, **provenance)
+      end
+      self
+    end
+
     def assign_edit(changes)
       self.owner, self.list = owner_and_list_after(changes.key?(:owner) ? Person.resolve(changes[:owner]) : nil, changes[:list])
       self.status = settable_status(changes[:status]) if changes.key?(:status)

@@ -26,6 +26,7 @@ pt-BR:
       param_enum: "O parâmetro %{field} precisa ser um destes: %{values}."
       param_date: "O parâmetro %{field} precisa ser uma data no formato AAAA-MM-DD."
       param_too_long: "O parâmetro %{field} passa de %{max} caracteres."
+      param_too_many: "O parâmetro %{field} passa de %{max} itens."
       params_in_query: "Este comando recebe os parâmetros no corpo do pedido, não na URL (%{field})."
       params_in_body: "Este comando lê os parâmetros da URL e não aceita corpo."
   pwa:
@@ -40,6 +41,11 @@ pt-BR:
       title: "Entre pelo ícone do Brain"
       body: "Para usar o Brain, abra-o pelo ícone do app. Cada entrada vale uma vez; se esta já foi usada, abra o Brain de novo."
   people:
+    refusals:
+      name_blank: "%{action}: dê um nome à pessoa"
+      slug_invalid: "%{action}: id curto inválido '%{slug}' (letras minúsculas, números e hífens, até 48; 'eu' e 'nova' não valem)"
+      slug_taken: "%{action}: já existe uma pessoa com o id curto '%{slug}'"
+      name_taken: "%{action}: '%{name}' já é %{slug}; se for outra pessoa, adicione-a com um id curto próprio, diferente de %{slug}"
     resolve:
       not_found: "pessoa '%{value}' não encontrada — registre a pessoa primeiro"
       ambiguous: "'%{value}' é ambíguo: %{candidates} — pergunte ao dono"
@@ -130,7 +136,32 @@ pt-BR:
       watch_kind: "%{action}: só %{kinds} são acompanhados"
       watch_drive: "%{action}: acompanhar pede um documento do Drive (link ou id); recebi '%{value}'"
   activerecord:
+    attributes:
+      task:
+        title: "Título"
+        list: "Lista"
+        owner: "Dono"
+        priority: "Prioridade"
+        link: "Link"
+        effort_minutes: "Esforço"
+        due_on: "Prazo"
+      person:
+        name: "Nome"
+        slug: "Id curto"
+        email: "E-mail"
+      win:
+        title: "Título"
+      deliverable:
+        title: "Título"
+        weight: "Peso"
     errors:
+      messages:
+        blank: "não pode ficar em branco"
+        too_long: "é longo demais (no máximo %{count} caracteres)"
+        invalid: "não é válido"
+        taken: "já está em uso"
+        inclusion: "não está na lista"
+        greater_than_or_equal_to: "precisa ser maior ou igual a %{count}"
       models:
         person:
           attributes:
@@ -1236,8 +1267,148 @@ pt-BR:
       state_invalid: "%{action}: status de entregável inválido: '%{value}'"
   due_dates:
     unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
+    no_such_day: "data inexistente: '%{value}' não existe no calendário de %{year}"
   effort:
     unreadable: "duração inválida: '%{value}' (ex.: 90m, 2h, 1h30, 1d)"
+  forms:
+    errors:
+      record_not_found: "Um dos registros citados não existe."
+    dialog:
+      close: "Fechar"
+      cancel: "Cancelar"
+      esc: "Esc"
+      submit_key: "⌘↵"
+    combobox:
+      remove: "Remover %{label}"
+      creating: "Criando a pessoa…"
+      created: "%{name} entrou nas pessoas."
+    preview:
+      blank:
+        due: "sem prazo"
+        effort: "sem estimativa"
+      due:
+        today: "hoje"
+        tomorrow: "amanhã"
+        yesterday: "ontem, já passou"
+        ahead: "em %{days} dias"
+        past: "há %{days} dias, já passou"
+    actions:
+      fields:
+        title:
+          label: "Título"
+          placeholder: "O que precisa acontecer"
+        list:
+          label: "Lista"
+          options:
+            mine: "Minhas · eu devo"
+            waiting: "Aguardando · outra pessoa me deve"
+            watching: "Observando · só contexto"
+        owner:
+          label: "Dono"
+          placeholder: "Eu, ou o nome da pessoa"
+          hint: "Em branco é você. Em Aguardando, quem te deve."
+        due:
+          label: "Prazo"
+          placeholder: "hoje · amanhã · sex · +3d · 20/10 · 2026-10-20"
+        effort:
+          label: "Esforço"
+          placeholder: "90m · 2h · 1h30 · 1d"
+        project:
+          label: "Projeto"
+          placeholder: "Digite para buscar"
+        priority:
+          label: "Prioridade"
+          options:
+            normal: "normal"
+            alta: "alta"
+            baixa: "baixa"
+        deliverable:
+          label: "Entregável"
+          placeholder: "Digite para buscar (do projeto escolhido)"
+        people:
+          label: "Pessoas"
+          placeholder: "Digite um nome"
+        link:
+          label: "Link"
+          placeholder: "URL ou arquivo de origem (opcional)"
+      open:
+        open: "Nova tarefa"
+        title: "Nova tarefa"
+        submit: "Criar tarefa"
+        done: "Tarefa %{code} criada."
+      update:
+        open: "Editar"
+        open_due: "Prazo"
+        title: "Editar %{code}"
+        submit: "Salvar"
+        only:
+          due:
+            title: "Prazo de %{code}"
+            submit: "Salvar prazo"
+        done: "Tarefa %{code} atualizada."
+        unchanged: "Nada mudou em %{code}."
+    people:
+      add:
+        open: "Nova pessoa"
+        title: "Nova pessoa"
+        submit: "Adicionar pessoa"
+        done: "%{name} entrou nas pessoas."
+        fields:
+          name:
+            label: "Nome"
+            placeholder: "Nome Sobrenome"
+          slug:
+            label: "Id curto"
+            placeholder: "derivado do nome"
+            hint: "É o código da pessoa nas outras telas. Só letras minúsculas, números e hífens."
+          aliases:
+            label: "Aliases"
+            placeholder: "Lu, Lu M."
+            hint: "Outros nomes pelos quais a chamam, separados por vírgula."
+          role:
+            label: "Papel"
+          relation:
+            label: "Relação"
+          email:
+            label: "E-mail"
+    plan:
+      add_deliverable:
+        open: "Novo entregável"
+        title: "Novo entregável"
+        submit: "Adicionar entregável"
+        done: "Entregável %{code} adicionado."
+        fields:
+          title:
+            label: "Título"
+          due:
+            label: "Prazo"
+            placeholder: "hoje · amanhã · sex · +3d · 20/10 · 2026-10-20"
+          weight:
+            label: "Peso"
+            hint: "Quanto pesa no progresso do projeto: um inteiro a partir de 1."
+    deliveries:
+      record:
+        open: "Registrar conquista"
+        title: "Registrar conquista"
+        submit: "Registrar"
+        done: "Conquista %{code} registrada."
+        fields:
+          title:
+            label: "Título"
+          ref:
+            label: "Referência"
+            placeholder: "TASK-0140 ou PROJ-1.2"
+            hint: "A tarefa, o entregável ou o projeto de onde ela veio (opcional)."
+          result:
+            label: "Resultado"
+          impact:
+            label: "Impacto"
+          evidence:
+            label: "Evidência"
+  form_options:
+    show:
+      new_person: "Nova pessoa: %{name}"
+      none: "Nada encontrado."
   styleguides:
     show:
       title: "Estilos (só para desenvolvimento)"
@@ -1798,12 +1969,34 @@ pt-BR:
         one: "1 comando no catálogo."
         other: "%{count} comandos no catálogo."
     irreversible:
+      actions:
+        open: "o desfazer desta tarefa (descartá-la) passa a ser um comando com o Desfazer da Fase 3 (P3-05): hoje o modelo sabe desfazer, a API ainda não"
+        update: "o desfazer é a mesma edição de volta ao valor de antes; vira comando com o Desfazer da Fase 3 (P3-05)"
+      deliveries:
+        record: "o desfazer da conquista é revisá-la de volta; vira comando com as conquistas de P3-10 e o Desfazer de P3-05"
+      people:
+        add: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta depois (P3-10), não se apaga"
+      plan:
+        add_deliverable: "o desfazer do entregável é cancelá-lo; vira comando com o estado do entregável (P3-09) e o Desfazer (P3-05)"
       probes:
         create: "a sonda só vive na memória do servidor: não há o que desfazer"
     no_ui:
       commands:
         list: "o catálogo é para agentes: não tem página"
+      forms:
+        preview: "é a nota ao lado de um campo de data ou de duração nos formulários: não tem página própria"
     summaries:
+      actions:
+        open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada."
+        update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro."
+      deliveries:
+        record: "Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência."
+      forms:
+        preview: "Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada."
+      people:
+        add: "Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados."
+      plan:
+        add_deliverable: "Adiciona um entregável a um projeto: título, prazo e peso no progresso."
       commands:
         list: "Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer."
       health:

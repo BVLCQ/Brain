@@ -4,19 +4,10 @@
 # deliverable's code in the path (`/planejamento/PROJ-1.3`) chooses that branch. Read-only until P3-09 adds the writes:
 # the branch materialises every part here, so the page asks no query of its own.
 class PlanningController < ApplicationController
-  def show
-    branch = PlanningTree::Branch.new(goal: params[:objetivo], **chosen_node)
+  include PlanningPage
 
-    @goals = branch.goals
-    @goal, @project, @deliverable = branch.goal, branch.project, branch.deliverable
-    @totals = branch.totals
-    @project_counts = @goal ? @goal.projects.to_h { [ it.id, branch.project_count(it.id) ] } : {}
-    @owners = PlanningTree.owner_names(@goal ? @goal.projects : [])
-    @deliverable_counts = @project ? @project.deliverables.to_h { [ it.id, branch.deliverable_count(it.id) ] } : {}
-    @loose_tasks = branch.loose_tasks
-    @tasks = branch.deliverable_tasks
-    @files = branch.files
-    @outside_plan = branch.tree.outside_plan
+  def show
+    load_planning(chosen_node)
   end
 
   private

@@ -32,6 +32,11 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "proposal" => { id: "PROP-0901" },
     "question" => { id: "ASK-0901" },
     "task" => { id: "TASK-0901" },
+    "edit_task" => { id: "TASK-0901" },
+    "due_task" => { id: "TASK-0901" },
+    "new_project_deliverable" => { project_id: "PROJ-91" },
+    "project_deliverables" => { project_id: "PROJ-91" },
+    "form_options" => { source: "people" },
     "person" => { id: "marina-demo" },
     "decision" => { id: "DEC-0901" },
     "win" => { id: "WIN-0901" },
@@ -223,9 +228,15 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
       route.defaults.values_at(:controller, :action).join("#")
     end
 
+    # A route's name, or the one its path is named by (PATCH /tarefas/:id is the route `task`, and POST of a nested resource the
+    # one of its GET).
+    def name_of(route)
+      route.name || Rails.application.routes.routes.find { it.name && it.path.spec.to_s == route.path.spec.to_s }&.name
+    end
+
     # The route's path with its sample filled in. A format the path has no segment for (the root's) goes in the query.
     def path_for(route, format: nil)
-      parts = route.required_parts.any? ? SAMPLES.fetch(route.name) { flunk "no sample for #{route.name}: add one to SAMPLES" } : {}
+      parts = route.required_parts.any? ? SAMPLES.fetch(name_of(route)) { flunk "no sample for #{name_of(route)}: add one to SAMPLES" } : {}
 
       if format.nil? || route.parts.include?(:format)
         route.format(parts.merge(format:).compact)

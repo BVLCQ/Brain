@@ -27,6 +27,10 @@ Rails.application.routes.draw do
   resources :goals, only: :show, path: "planejamento", constraints: { id: Codes.pattern("GOAL") }
   resources :projects, only: :show, path: "planejamento", controller: "planning", constraints: { id: Codes.pattern("PROJ") }
 
+  # A project's new deliverable (P3-03): the form that opens over the project's branch.
+  resources :deliverables, only: %i[ new create ], path: "planejamento/:project_id/entregaveis", path_names: { new: "novo" },
+    as: :project_deliverables, constraints: { project_id: /PROJ-[0-9]+/ }
+
   # The activity drawer's entries (E-10), which the drawer loads when it opens.
   resource :activity, only: :show, path: "atividade"
 
@@ -90,15 +94,22 @@ Rails.application.routes.draw do
   resources :proposals, only: :show, path: "revisao", constraints: { id: Codes.pattern("PROP") }
   resources :questions, only: :show, path: "revisao", constraints: { id: Codes.pattern("ASK") }
 
-  # Tarefas and a task's page (spec/04 §4, E-20), read-only until P3-03 and P3-07 add the writes. A task opens at its
+  # Tarefas and a task's page (spec/04 §4, E-20), with the forms that open and edit one (P3-03; the rest of the writes are P3-07's). A task opens at its
   # code, in any accepted form (Nav.record_path).
-  resources :tasks, only: %i[ index show ], path: "tarefas", constraints: { id: Codes.pattern("TASK") }
+  resources :tasks, only: %i[ index show new create edit update ], path: "tarefas", path_names: { new: "nova", edit: "editar" },
+    constraints: { id: Codes.pattern("TASK") }
+  # Prazo, the due date alone: Editar narrowed to one field, at an address of its own so a refused save comes back as the
+  # same dialog. Drawn after the task's own routes, so the catalog's `actions.update` stays PATCH /tarefas/:id.
+  scope "tarefas/:id", constraints: { id: Codes.pattern("TASK") }, defaults: { so: "due" } do
+    get "prazo", to: "tasks#edit", as: :due_task
+    patch "prazo", to: "tasks#update", as: nil
+  end
 
   # Pessoas, Decisões, Conquistas and Linha do tempo (spec/04 §4, K-03), read-only until P3-10 adds the writes. A person
   # opens at their slug; a decision or a win at its code, in any accepted form, on its area's page (Nav.record_path).
-  resources :people, only: %i[ index show ], path: "pessoas", constraints: { id: /[a-z0-9]+(?:-[a-z0-9]+)*/ }
+  resources :people, only: %i[ index show new create ], path: "pessoas", path_names: { new: "nova" }, constraints: { id: /[a-z0-9]+(?:-[a-z0-9]+)*/ }
   resources :decisions, only: %i[ index show ], path: "decisoes", constraints: { id: Codes.pattern("DEC") }
-  resources :wins, only: %i[ index show ], path: "conquistas", constraints: { id: Codes.pattern("WIN") }
+  resources :wins, only: %i[ index show new create ], path: "conquistas", path_names: { new: "nova" }, constraints: { id: Codes.pattern("WIN") }
   resource :timeline, only: :show, path: "linha-do-tempo"
 
   # Documentos and the reader (spec/04 §4, E-17), read-only until P3 adds sending and discarding: an original opens at
@@ -113,6 +124,13 @@ Rails.application.routes.draw do
 
   # The jump menu's results (⌘K, E-04), which the dialog asks for as the owner types.
   resource :jump, only: :show, path: "ir-para"
+
+  # What forms ask of the server as the owner types (E-15, L-06): what a date or a duration means, and the options of a
+  # combobox. Both only read.
+  scope "formularios" do
+    get "previa", to: "form_previews#show", as: :form_preview
+    get "opcoes/:source", to: "form_options#show", as: :form_options, constraints: { source: /people|projects|deliverables|areas/ }
+  end
 
   # The command catalog (spec/03 §1): what the CLI, MCP and the agent skill read to know every command.
   resources :commands, only: :index

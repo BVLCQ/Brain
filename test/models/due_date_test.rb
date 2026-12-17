@@ -33,12 +33,87 @@ class DueDateTest < ActiveSupport::TestCase
   end
 
   test "refuses what it cannot read" do
-    [ "depois de amanhã", "31/02", "2026-02-30", "+1000", "sexta-feira-feira", "12/2026" ].each do |text|
+    [ "depois de amanhã", "+1000", "sexta-feira-feira", "12/2026", "1/2/26", "10", "-1", "em 3 dias", "0x1F", "２０/１０/２０２７x", "hoje amanhã" ].each do |text|
       error = assert_raises(Brain::Error::Validation, text) { DueDate.parse(text, today: TODAY) }
 
       assert_equal "data não reconhecida: '#{text}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)", error.message
       assert_equal "due_on", error.details[:field]
     end
+  end
+
+  test "says which day the calendar lacks, and never moves it to another" do
+    {
+      "31/02" => [ "31/02", 2026 ], "2026-02-30" => [ "2026-02-30", 2026 ], "29/02" => [ "29/02", 2026 ], "31/04/2027" => [ "31/04/2027", 2027 ],
+      "0/10" => [ "0/10", 2026 ], "10/13" => [ "10/13", 2026 ], "29/02/2027" => [ "29/02/2027", 2027 ]
+    }.each do |text, (shown, year)|
+      error = assert_raises(Brain::Error::Validation, text) { DueDate.parse(text, today: TODAY) }
+
+      assert_equal "data inexistente: '#{shown}' não existe no calendário de #{year}", error.message
+      assert_equal "due_on", error.details[:field]
+    end
+  end
+
+  test "reads 29/02 in a leap year, and the day after it" do
+    leap = Date.new(2028, 1, 10)
+
+    assert_equal Date.new(2028, 2, 29), DueDate.parse("29/02", today: leap)
+    assert_equal Date.new(2028, 3, 1), DueDate.parse("29/02", today: leap) + 1
+    assert_equal Date.new(2028, 2, 29), DueDate.parse("2028-02-29", today: TODAY)
+    assert_equal Date.new(2028, 2, 29), DueDate.parse("+50", today: Date.new(2028, 1, 10))
+    assert_equal Date.new(2028, 3, 1), DueDate.parse("amanhã", today: Date.new(2028, 2, 29))
+  end
+
+  test "accepts a date in the past, as Brain 2 did, for a task that is late the day it is written" do
+    assert_equal Date.new(2026, 10, 20), DueDate.parse("20/10", today: TODAY)
+    assert_equal Date.new(2020, 1, 1), DueDate.parse("2020-01-01", today: TODAY)
+  end
+
+  test "trims every kind of space the browser may send, U+0085, U+2028 and U+2029 included" do
+    [ "\u0085", "\u2028", "\u2029", "\u00a0", "\u3000", "\t", "\n", " " ].each do |space|
+      assert_equal Date.new(2026, 12, 15), DueDate.parse("#{space}amanhã#{space}", today: TODAY), space.inspect
+      assert_equal Date.new(2026, 12, 18), DueDate.parse("#{space}sex#{space}", today: TODAY), space.inspect
+      assert_nil DueDate.parse(space * 3, today: TODAY), space.inspect
+    end
+  end
+
+  test "refuses a space inside the text, an invisible character and an emoji, with the same words, and never raises another error" do
+    [ "20 /10", "20/ 10", "+ 3d", "se\u200bx", "20\u2028/10", "📅", "\u202e", "a" * 5000, "9" * 400 ].each do |text|
+      error = assert_raises(Brain::Error::Validation, text.inspect[0, 30]) { DueDate.parse(text, today: TODAY) }
+
+      assert_equal "due_on", error.details[:field]
+    end
+  end
+
+  test "reads each weekday as the next one, over a whole week" do
+    (0..13).each do |offset|
+      today = TODAY + offset
+      DueDate::WEEKDAYS.each do |name, cwday|
+        found = DueDate.parse(name, today:)
+
+        assert_equal cwday, found.cwday, name
+        assert_operator found, :>, today, "#{name} from #{today}"
+        assert_operator found, :<=, today + 7, "#{name} from #{today}"
+      end
+    end
+  end
+
+  test "counts days on the calendar, so a daylight-saving change never moves the date" do
+    [ "America/New_York", "Europe/Lisbon", "Australia/Sydney", "America/Sao_Paulo", "UTC" ].each do |zone|
+      Current.zone = ActiveSupport::TimeZone[zone]
+
+      # The night the clocks go back or forward in that zone (or an ordinary one), at the hour the day is ambiguous.
+      [ Time.utc(2026, 11, 1, 5, 30), Time.utc(2026, 3, 8, 7, 30), Time.utc(2026, 10, 24, 15, 30), Time.utc(2026, 4, 4, 15, 30) ].each do |instant|
+        travel_to instant do
+          today = Current.today
+
+          assert_equal today + 1, DueDate.parse("amanhã"), "#{zone} #{instant}"
+          assert_equal today + 7, DueDate.parse("+7"), "#{zone} #{instant}"
+          assert_equal today, DueDate.parse("hoje"), "#{zone} #{instant}"
+        end
+      end
+    end
+  ensure
+    Current.reset
   end
 
   test "reads today in the machine's zone by default" do

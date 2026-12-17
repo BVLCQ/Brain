@@ -1,7 +1,11 @@
 <%# Pessoas, the owner's pick C of `pessoas` ("Agrupado por relação"): everyone but the owner by relation (sócios,
     equipe, fornecedores, outros), whoever owes the owner something first in each group, with what they owe and when
-    they last met. j/k walk the people and ↵ opens one. Nova pessoa arrives with P3-10. %>
+    they last met. j/k walk the people and ↵ opens one. Nova pessoa (n) is P3-03's form; edit, alias and merge arrive
+    with P3-10. %>
 <% content_for :title, t(".title") %>
+<% content_for :page_actions do %>
+  <%= hotkey_link_to new_person_path, key: "n", class: "btn btn-primary btn-sm" do %><%= t("forms.people.add.open") %><% end %>
+<% end %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: @groups.any? ? t(".purpose", count: @count) : t(".alone") %>
 
 <% if @groups.empty? %>

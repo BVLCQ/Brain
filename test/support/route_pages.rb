@@ -41,6 +41,13 @@ module RoutePages
     "configurations/extensions/activations#new" => "the dialog that turns an extension on, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
     "configurations/extensions/deactivations#new" => "the dialog that turns an extension off, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
     "extension_commands#call" => "the extensions' commands (P3-02): JSON for agents at the addresses they declared, which answer an HTML request 406",
+    "tasks#new" => "the form that opens a task, open over Tarefas, which takes the keys while it is open; forms_test checks it with axe in both themes",
+    "tasks#edit" => "the form that edits a task or its due date, open over the task's page, which takes the keys while it is open; forms_test checks it with axe in both themes",
+    "people#new" => "the form that adds a person, open over Pessoas, which takes the keys while it is open; forms_test checks it with axe in both themes",
+    "wins#new" => "the form that records a win, open over Conquistas, which takes the keys while it is open; forms_test checks it with axe in both themes",
+    "deliverables#new" => "the form that adds a deliverable, open over Planejamento's branch, which takes the keys while it is open; forms_test checks it with axe in both themes",
+    "form_options#show" => "the options of a combobox as the owner types: a list of `li` for the form that asks, not a page",
+    "form_previews#show" => "what a typed date or duration means: JSON for the form that asks, and for agents, not a page",
     "extension_pages#show" => "the extensions' pages, read from the registry (below): an extension's while it is on, and the page that says its area is off while it is not",
     "configurations/panels#show" => "the extensions' settings panels, read from the registry of the extensions that are on (below)"
   }.freeze

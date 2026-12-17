@@ -19,6 +19,9 @@ module Commandable
   # Not a param of any command: the owner's words an agent relays, read before the schema sees the rest.
   RESERVED = %w[ quote ].freeze
 
+  # What a browser adds to a form that is no param of any command.
+  FORM_KEYS = %w[ authenticity_token commit _method utf8 ].freeze
+
   included do
     class_attribute :command_declarations, instance_accessor: false, default: {}.freeze
 
@@ -67,6 +70,7 @@ module Commandable
 
     def authorize_command
       declaration = declared_command
+      refuse_unknown_format unless query_only?
 
       unless Current.presence == "owner"
         require_scope declaration
@@ -74,7 +78,19 @@ module Commandable
       end
 
       Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name) unless declaration.read?
-      check_params declaration if request.format.json?
+      check_params declaration if request.format.json? || !query_only?
+    end
+
+    # A command that writes answers its two faces, JSON and the page (a Turbo submit's stream type is a page's). Any other
+    # format (`/tarefas.xml`, `Accept: text/plain`) is refused before anything is read or written, where Rails would
+    # otherwise write first and find no answer to give after (406).
+    def refuse_unknown_format
+      raise ActionController::UnknownFormat unless request.format.json? || request.format.html?
+    end
+
+    # The owner's form (E-15): judged by the same schema as the JSON face, so a form can send nothing an agent could not.
+    def form_post?
+      request.format.html? && !query_only?
     end
 
     def require_scope(declaration)
@@ -99,6 +115,7 @@ module Commandable
       refuse_second_source
       given = given_params
       given = unwrapped(declaration, given) unless query_only?
+      given = as_typed(declaration, given) if form_post?
 
       @checked_params = coerce(declaration, given).to_h
       error = JSONSchemer.schema(declaration.schema).validate(@checked_params).first
@@ -111,6 +128,7 @@ module Commandable
     # What the action reads of `params`: the request's own, without Rails' routing keys and the path's.
     def given_params
       given = params.to_unsafe_h.except("controller", "action", "format", *request.path_parameters.keys.map(&:to_s))
+      given = given.except(*FORM_KEYS) if form_post?
       raise Brain::Error::Usage.new(I18n.t("brain.errors.params_object")) if given.key?("_json")
 
       query_only? ? given : given.except(*RESERVED)
@@ -135,6 +153,19 @@ module Commandable
       raise Brain::Error::Usage.new(I18n.t("brain.errors.params_object"), field: scope) unless given[scope].is_a?(Hash)
 
       given[scope]
+    end
+
+    # A form carries text only: a field left empty that is not text (a number, a choice) is a field not sent, and a number
+    # is read as one before the schema judges it. An empty text stays, for an edit reads it as "clear this".
+    def as_typed(declaration, given)
+      given.to_h do |key, value|
+        spec = declaration.params[key]
+        typed = spec && (spec[:enum] || spec[:type].in?(%i[ integer number boolean date ])) ? value.presence : value
+        typed = typed.split(",").map(&:strip).compact_blank if spec&.dig(:input) == :list && typed.is_a?(String)
+        typed = typed.compact_blank if typed.is_a?(Array)
+
+        [ key, typed.nil? ? nil : coerced(spec&.dig(:type), typed) ]
+      end.compact
     end
 
     # A query string carries text only, so a GET's integers and booleans are read from it before the schema judges them.
@@ -166,6 +197,7 @@ module Commandable
       when "enum" then I18n.t("brain.errors.param_enum", field:, values: error["schema"]["enum"].to_sentence(two_words_connector: " ou ", last_word_connector: " ou "))
       when "format" then I18n.t("brain.errors.param_date", field:)
       when "maxLength" then I18n.t("brain.errors.param_too_long", field:, max: error["schema"]["maxLength"])
+      when "maxItems" then I18n.t("brain.errors.param_too_many", field:, max: error["schema"]["maxItems"])
       else I18n.t("brain.errors.param_type", field:, type: error["schema"]["type"])
       end
     end

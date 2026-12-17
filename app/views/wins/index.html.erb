@@ -1,7 +1,10 @@
 <%# Conquistas, the owner's pick D of `conquistas` ("Uma semana por vez"): the owner walks week by week with the pager,
     each win a card with its result and impact; beside them, what else the week brought (deliverables done, his closed
-    tasks, decisions), where Registrar conquista goes with P3-10. %>
+    tasks, decisions), where Registrar conquista (n) is P3-03's form; revising a win is P3-10's. %>
 <% content_for :title, t(".title") %>
+<% content_for :page_actions do %>
+  <%= hotkey_link_to new_win_path, key: "n", class: "btn btn-primary btn-sm" do %><%= t("forms.deliveries.record.open") %><% end %>
+<% end %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
 <% if @week.any? %>

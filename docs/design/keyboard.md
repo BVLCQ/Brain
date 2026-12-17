@@ -87,12 +87,19 @@ back to the first column.
 
 | Key | Tarefas | Revisão | Planejamento |
 |---|---|---|---|
-| `d` | concluir | — | marcar entregável feito |
+| `d` | concluir (P3-07) | — | marcar entregável feito |
 | `e` | editar | — | editar (gate when structural) |
+| `t` | prazo (Prazo, the due date alone) | — | — |
+| `n` | nova tarefa | — | novo entregável (on a project's branch) |
 | `m` | para mim (list `mine`) | — | — |
 | `a` | — | aceitar | — |
 | `x` | — | rejeitar | — |
 | `r` | — | responder (question) | — |
+
+A task's page (P3-03) has `e` (Editar) and `t` (Prazo); `d` stays Concluir's, which P3-07 builds, because the owner's
+pick of `tarefa` (A) shows "Concluir d" (P-01). `E-forms-map` gives Concluir `x` and Prazo `d` (rows 14 and 15), but a
+pick wins over the map, so Prazo takes `t`, Brain 2's own key for it (the TUI's `t` prazo). Pessoas and Conquistas have
+`n` (Nova pessoa, Registrar conquista).
 
 Configurações' pages that act declare theirs too:
 
@@ -110,12 +117,20 @@ Port the rest of Brain 2's per-page keys from:
 - the panel's key bar (`brainlib/assets/src/*.js`);
 - the TUI key maps ([`reference/v2/v2-inventory/10-tui-changelog.md`](../reference/v2/v2-inventory/10-tui-changelog.md)).
 
-If a Brain 2 key conflicts with this table, this table wins. A page may not reuse a global key for something else.
+If a Brain 2 key conflicts with this table, this table wins, and so does the key the owner's prototype pick shows for a
+control (P-01), over this table and over `E-forms-map`. A page may not reuse a global key for something else.
 
 ## 4. Rules the code enforces
 
 - **Ignore typing.** Keys never fire inside inputs, textareas, selects, contenteditable or IME composition. The
   exceptions are Esc and ⌘↵, which have meaning in forms.
+- **A form's dialog** (`forms/_dialog`) is the extensions' dialog with fields: Esc presses its visible Cancelar and
+  ⌘↵ (Ctrl+↵) its submit button, from a field too. A combobox in it keeps its own keys while its box has the focus
+  (the second exception to "ignore typing", with Esc and ⌘↵): **↓ ↑** move through the options and open the list,
+  **↵** picks the highlighted one (and does not submit the form), **Esc** closes the list and only the list (a second
+  Esc cancels the dialog), **Backspace** in an empty box takes the last chip back. "Nova pessoa" is the people list's
+  last option, so ↓ and ↵ reach it; it has no key of its own because it is an option of a list, and each option is
+  also a click.
 - **Order of handling:** jump menu open → open dialog (Esc closes it) → focused field → page keys → global keys.
 - **One owner per key per page.** Two visible controls with the same key on the same page are a test failure.
 - **Mobile is mouse and touch only** (E-21). `navigable_list` and `keycaps` do not load on mobile (Fizzy's

@@ -15,7 +15,8 @@
     data-action="keydown.esc@document->activity#closeOnEscape keydown.esc@document->shell-menu#closeOnEscape
       keydown@document->keycaps#show keyup@document->keycaps#hide blur@window->keycaps#hide
       turbo:before-morph-element@document->live#keep turbo:before-morph-attribute@document->live#keepOpen
-      turbo:submit-start@document->live#submitted turbo:load@document->live#loaded">
+      turbo:submit-start@document->live#submitted turbo:submit-end@document->live#answer
+      turbo:render@document->live#rendered turbo:load@document->live#loaded">
     <div class="drawer shell:drawer-open">
       <input id="shell-menu" type="checkbox" class="drawer-toggle" tabindex="-1" aria-hidden="true"
         data-shell-menu-target="checkbox" data-action="shell-menu#sync" data-live-keep>
@@ -38,6 +39,8 @@
     </div>
 
     <%= render "layouts/shell/activity" %>
+    <%# A command's form over the page, when the owner opens one or a save was refused (forms/_dialog, E-15). %>
+    <%= render "forms/dialog", form: @form if @form %>
     <%= render "layouts/shell/toasts" %>
 
     <% if @shell %>

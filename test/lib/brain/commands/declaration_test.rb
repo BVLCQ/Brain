@@ -7,7 +7,7 @@ class Brain::Commands::DeclarationTest < ActiveSupport::TestCase
     assert_equal(
       { "type" => "object", "required" => %w[ title ], "additionalProperties" => false, "properties" => {
         "title" => { "type" => "string", "maxLength" => 10_000 }, "count" => { "type" => "integer" }, "on" => { "type" => "string", "format" => "date" },
-        "tags" => { "type" => "array", "items" => { "type" => "string", "maxLength" => 10_000 } }, "level" => { "type" => "string", "maxLength" => 10_000, "enum" => %w[ a b ] }
+        "tags" => { "type" => "array", "maxItems" => 200, "items" => { "type" => "string", "maxLength" => 10_000 } }, "level" => { "type" => "string", "maxLength" => 10_000, "enum" => %w[ a b ] }
       } }, declaration.schema)
     assert JSONSchemer.valid_schema?(declaration.schema)
   end

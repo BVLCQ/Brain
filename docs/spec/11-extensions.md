@@ -160,8 +160,8 @@ rules of its point:
   voice `extension` (R7). A `read` command's handler cannot write (`forbidden_presence`), and a result that is not a Hash
   is refused. What it returns is the envelope's `data`. While the extension is off the address is no command: `not_found`, for a token of any scope and for
   the owner. A command registered without `with:` is only in the registry (R5 runs it) and not in the catalog until its
-  task serves it. An extension is never named like an area of the Core's commands (`health`, `commands`, `probes`:
-  `command_area`); a name that is held anyway raises when the catalog is built (`DuplicateName`); a path is held once per
+  task serves it. An extension is never named like an area of the Core's commands (`Points::CORE_COMMAND_AREAS`, kept equal to
+  the catalog's areas by the parity test: `command_area`); a name that is held anyway raises when the catalog is built (`DuplicateName`); a path is held once per
   verb, and a page never takes a path a GET command holds;
 - a nav item has a locale key for its label, a path inside the app that the Core does not hold, and its section: Mais
   by default, or the numbered areas. It never declares a number key. `lib/nav.rb` gives each extension page the next

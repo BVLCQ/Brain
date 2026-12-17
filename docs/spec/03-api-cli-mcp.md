@@ -20,6 +20,12 @@ One command layer with three faces (F-01). The design and its reasons are in
     says `max:`, so a megabyte title is `usage` too. The call is judged as the action will read it: the params come from
     one place (a GET's query, else the body), a GET with a body or any other command with a query string (but
     `format`) is `usage`, and a body is flat or nested under the command's scope key with nothing beside it;
+  - what a form needs, as extra keys of the same spec (the schema ignores them, so the HTML form and the JSON face take
+    the same params): `input:` (`due`, `effort`, `combobox`, `select`, `list`, `textarea`, `number`, `none` for what a
+    form never shows, as `prov` and `source`), `source:` (`people`, `projects`, `deliverables`, `areas`) and `default:`
+    ([`04`](04-ui.md) §6, Forms). A fact an agent writes takes `**Declaration::PROVENANCE` (`prov`, `source`; C-05).
+    A natural date or duration is a `string` param, read by the server (`DueDate`, `Effort`), and `forms.preview` says
+    what a text means without writing anything;
   - its kind: `read`, or the class of [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) (`fact`, `autonomous`,
     `owner_act`, `door`, `approval`). **Who may call it is not declared: it is `Autonomy::Policy`'s row for the kind**,
     which the catalog shows as `presence`;
@@ -33,7 +39,8 @@ One command layer with three faces (F-01). The design and its reasons are in
   - an example: the params of a valid call;
   - `ui`: `true` when the HTML face has a control for it, else `false` with the reason in the locale
     (`commands.no_ui.<name>`); the catalog shows the reason.
-  The declaration opens its action to agents (§3); an action without one stays the owner's.
+  The declaration opens its action to agents (§3); an action without one stays the owner's. The owner's HTML form of a
+  command is judged by the same schema (`Commandable#form_post?`), with the params nested under its scope key.
 - `GET /commands.json` returns the full catalog, built from the controllers and the routes each time, so it cannot drift
   from either. Each entry is `name`, `owner`, `method`, `path` (the JSON face is the path with `.json`, or `Accept`),
   `summary`, `kind`, `gate`, `requires` (the token scope: `read` or `write`), `presence` (by voice, below), `schema`,

@@ -1,6 +1,203 @@
 {
   "commands": [
     {
+      "name": "actions.open",
+      "owner": "core",
+      "method": "POST",
+      "path": "/tarefas",
+      "summary": "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "list": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "mine",
+              "waiting",
+              "watching"
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "due": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "effort": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "priority": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "normal",
+              "alta",
+              "baixa"
+            ]
+          },
+          "deliverable": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "people": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "link": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "o desfazer desta tarefa (descartá-la) passa a ser um comando com o Desfazer da Fase 3 (P3-05): hoje o modelo sabe desfazer, a API ainda não",
+      "example": {
+        "title": "Ligar para a farinheira",
+        "list": "mine",
+        "due": "sex",
+        "effort": "30m",
+        "project": "PROJ-91",
+        "priority": "alta",
+        "source": "conversa de 14/12"
+      },
+      "ui": true
+    },
+    {
+      "name": "actions.update",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/tarefas/:id",
+      "summary": "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "list": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "mine",
+              "waiting",
+              "watching"
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "due": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "effort": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "priority": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "normal",
+              "alta",
+              "baixa"
+            ]
+          },
+          "deliverable": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "link": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "o desfazer é a mesma edição de volta ao valor de antes; vira comando com o Desfazer da Fase 3 (P3-05)",
+      "example": {
+        "due": "20/12",
+        "effort": "1h30"
+      },
+      "ui": true
+    },
+    {
       "name": "commands.list",
       "owner": "core",
       "method": "GET",
@@ -27,6 +224,119 @@
       "ui": "o catálogo é para agentes: não tem página"
     },
     {
+      "name": "deliveries.record",
+      "owner": "core",
+      "method": "POST",
+      "path": "/conquistas",
+      "summary": "Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "result": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "impact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "o desfazer da conquista é revisá-la de volta; vira comando com as conquistas de P3-10 e o Desfazer de P3-05",
+      "example": {
+        "title": "Primeira fornada de pão de queijo vendida",
+        "ref": "TASK-0901",
+        "result": "42 unidades em duas horas",
+        "source": "conversa de 14/12"
+      },
+      "ui": true
+    },
+    {
+      "name": "forms.preview",
+      "owner": "core",
+      "method": "GET",
+      "path": "/formularios/previa",
+      "summary": "Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "due",
+              "effort"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {
+        "kind": "due",
+        "text": "sex"
+      },
+      "ui": "é a nota ao lado de um campo de data ou de duração nos formulários: não tem página própria"
+    },
+    {
       "name": "health.checks",
       "owner": "core",
       "method": "GET",
@@ -50,6 +360,146 @@
       "inverse": null,
       "irreversible": null,
       "example": {},
+      "ui": true
+    },
+    {
+      "name": "people.add",
+      "owner": "core",
+      "method": "POST",
+      "path": "/pessoas",
+      "summary": "Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "aliases": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "relation": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta depois (P3-10), não se apaga",
+      "example": {
+        "name": "Fulana de Tal",
+        "aliases": [
+          "Fu"
+        ],
+        "role": "contadora",
+        "relation": "fornecedora",
+        "source": "reunião de 14/12"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.add_deliverable",
+      "owner": "core",
+      "method": "POST",
+      "path": "/planejamento/:project_id/entregaveis",
+      "summary": "Adiciona um entregável a um projeto: título, prazo e peso no progresso.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "due": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "weight": {
+            "type": "integer"
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "o desfazer do entregável é cancelá-lo; vira comando com o estado do entregável (P3-09) e o Desfazer (P3-05)",
+      "example": {
+        "title": "Contrato do fornecedor assinado",
+        "due": "20/12",
+        "weight": 2,
+        "source": "conversa de 14/12"
+      },
       "ui": true
     },
     {
