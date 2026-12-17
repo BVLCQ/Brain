@@ -67,7 +67,8 @@ Brain differs from the platform's other apps in four ways:
    - **Limits.** At most two PRs are in flight: one in review, one being built. The builder owns git: children write
      code, tests and docs in their own worktrees, and never commit, push, open PRs or run suites.
      *(2026-12-16, A-16: up to three PRs are in flight, at most two `bin/ci` run at a time on a machine, and a lane
-     pre-reviews its own diff before its PR opens.)*
+     pre-reviews its own diff before its PR opens. A lane is not a PR: up to five lanes build at night, and those past
+     the third open their PR only when a PR slot frees.)*
    - **UI tasks.** Before any code, the issue gets four variations, built from the app's compiled CSS, with
      screenshots at 1440×900 and 390×844 and a recommendation. Direction A of the mockups is the baseline. The copy is
      identical across variants.

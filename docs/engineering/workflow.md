@@ -22,6 +22,17 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    - `bin/ci` takes one of two machine-wide slots (A-16): a third run on the same machine waits for a slot, so
      parallel lanes don't drive the load past what the machine runs and flake each other's tests.
    - Never build a task that already has an open PR.
+   - **Order by unblocking** (A-16): start lanes, and merge PRs, in the order of how many open plan tasks depend on
+     each item, counted transitively through the issues' `plan-depends` markers, rather than whatever is ready first.
+   - **Fold follow-ups** (A-16): a review follow-up goes into the next lane that already touches its files and is not a
+     migration or data-model scope, as its own commit (`Trivial:`, or `Task:` if it is a plan task) in that lane's PR, and
+     the issue says where it went. With no such lane by the end of the phase, it takes its own lane.
+   - **Lanes** (A-16): up to three at a time by day, up to five between 22:00 and 08:00 when there is ready work (the two
+     `bin/ci` slots keep the load in check). A lane is not a PR: lanes past the third build and pre-review, and open
+     their PR only when one of the three PR slots frees.
+   - **Agents** (A-16): builders, fixers and reviewers run on the most capable model; effort high for security, the owner's
+     data on disk, the command layer and extensions' runtime, lighter for UI-only and docs-only work. Every builder and
+     fixer brief points to [`review-pitfalls.md`](review-pitfalls.md) and asks for a pre-review in the lane.
 3. **Settle the options.** Every task issue carries a table: `# | Question | Options (A–D) | Recommended | Why`.
    - A choice a ruling or the spec already makes cites it, as the recommended option.
    - A choice nothing covers gets four options, a one-line trade-off each, and a recommendation. The lane proceeds on
