@@ -21,4 +21,8 @@
     <%= render "application/dialog_actions", back:, submit: form.submit, command: "form-submit", data: { form_target: "submit" },
       class: "sticky bottom-0 z-10 mt-0 bg-base-100 py-2" %>
   <% end %>
+
+  <% if form.aside %>
+    <%= render form.aside[:partial], **form.aside[:locals] %>
+  <% end %>
 <% end %>

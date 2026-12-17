@@ -1,9 +1,14 @@
 <%# Entregáveis de PROJ-1: the chosen project's deliverables, each with its state, its title, when it is due (the late in
     red) and how its tasks stand; then the project's tasks that sit on no deliverable. Choosing one opens its tasks.
-    "Abrir objetivo" opens the goal's page; Novo entregável (n) is the form that adds one (P3-03). %>
+    "Abrir objetivo" opens the goal's page; Novo entregável (n) is the form that adds one (P3-03). Above the list, the
+    chosen project's own writes (P3-09). %>
 <%= render layout: "planning/column", locals: { id: "deliverables", title: project ? t("planning.deliverables.title", code: project.id) : t("planning.deliverables.title_none"),
   action: safe_join([ (hotkey_link_to(t("forms.plan.add_deliverable.open"), new_project_deliverable_path(project.id), key: "n", class: "btn btn-primary btn-xs text-xs") if project),
     link_to(t("planning.deliverables.goal"), goal_path(goal.id), class: "btn btn-ghost btn-xs text-xs") ].compact) } do %>
+  <% if project %>
+    <%= render "planning/project_actions", project: %>
+  <% end %>
+
   <% if project.nil? %>
     <p class="p-3 text-sm text-muted"><%= t("planning.deliverables.no_project") %></p>
   <% elsif project.deliverables.empty? %>

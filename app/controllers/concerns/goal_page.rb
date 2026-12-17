@@ -1,0 +1,25 @@
+# What a goal's page needs (spec/04 §4, the owner's pick B of `goal`), for the controllers that draw it: its own, and
+# those whose dialog opens over it (Editar, Declarar progresso). Goal::Page materialises every part, so the page asks
+# no query of its own.
+module GoalPage
+  private
+    def load_goal_page(code, tab: params[:aba])
+      page = Goal::Page.new(code)
+
+      @goal = page.goal
+      @extension_tabs = Brain::Extensions.slots(:record_tab).select { it.attributes[:on] == "GOAL" }.reject { GoalsController::TABS.include?(it.key) }
+      @tab = [ *GoalsController::TABS, *@extension_tabs.map(&:key) ].include?(tab) ? tab : GoalsController::TABS.first
+      @progress, @declared, @health = page.progress, page.declared, page.health
+      @projects = page.projects
+
+      case @tab
+      when "visao" then @plan_history = page.plan_history
+      when "projetos" then @files, @owners = page.files_by_deliverable, PlanningTree.owner_names(@projects)
+      when "registros" then @decisions, @wins = page.decisions, page.wins
+      else
+        if (@extension_tab = @extension_tabs.find { it.key == @tab })
+          @extension_model = @extension_tab.attributes[:with]&.constantize&.call(@goal.code)
+        end
+      end
+    end
+end

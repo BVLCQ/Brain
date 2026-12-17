@@ -81,8 +81,104 @@ Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já exi
 Adiciona um entregável a um projeto: título, prazo e peso no progresso.
 
 - escopo write · fato, com fonte · sem portão
-- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: não pode
 - Parâmetros: `project_id` (o código do registro, no caminho), `title` (texto, obrigatório), `due` (texto), `weight` (inteiro), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_planning.add_goal`
+
+Cria um objetivo no plano. Mudança estrutural: o dono aprova, na sessão dele ou repassado com a fala dele, com um motivo.
+
+- escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `title` (texto, obrigatório), `horizon` (texto), `why` (texto), `reason` (texto), `evidence` (texto)
+
+### `brain_planning.add_project`
+
+Cria um projeto sob um objetivo, com um dono opcional. Mudança estrutural, com motivo.
+
+- escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `goal_id` (o código do registro, no caminho), `title` (texto, obrigatório), `owner` (texto), `reason` (texto), `evidence` (texto)
+
+### `brain_planning.close_goal`
+
+Fecha um objetivo (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes.
+
+- escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `goal_id` (o código do registro, no caminho), `reason` (texto), `evidence` (texto)
+
+### `brain_planning.close_project`
+
+Fecha um projeto (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes.
+
+- escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `project_id` (o código do registro, no caminho), `reason` (texto), `evidence` (texto)
+
+### `brain_planning.declare_progress`
+
+Declara o progresso de um objetivo ou projeto, de 0 a 100, com nota: fica ao lado do calculado, nunca no lugar dele. Só o dono, ou repassado.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `node_id` (o código do registro, no caminho), `pct` (inteiro, obrigatório), `note` (texto)
+
+### `brain_planning.remove_goal`
+
+Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta.
+
+- escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho), `reason` (texto), `evidence` (texto)
+
+### `brain_planning.remove_project`
+
+Remove um projeto, com os entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta.
+
+- escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho), `reason` (texto), `evidence` (texto)
+
+### `brain_planning.retract_progress`
+
+Retira o progresso declarado que vale hoje de um objetivo ou projeto; o anterior volta a valer.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `node_id` (o código do registro, no caminho)
+
+### `brain_planning.revise_deliverable`
+
+Muda título, prazo ou peso de um entregável: só o que vem no pedido muda; um prazo vazio limpa.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `due` (texto), `weight` (inteiro), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_planning.revise_goal`
+
+Muda título, status, horizonte ou porquê de um objetivo. Mudança estrutural, com motivo; o que não muda não grava nada.
+
+- escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `horizon` (texto), `why` (texto), `status` (ativo | congelado | depois | finalizado), `reason` (texto), `evidence` (texto)
+
+### `brain_planning.revise_project`
+
+Muda título, status ou dono de um projeto. Mudança estrutural, com motivo; o que não muda não grava nada.
+
+- escopo write · ato do dono · portão: o dono aprova a mudança na estrutura, com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `owner` (texto), `status` (ativo | congelado | depois | finalizado), `reason` (texto), `evidence` (texto)
+
+### `brain_planning.set_deliverable`
+
+Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `deliverable_id` (o código do registro, no caminho), `state` (nao-iniciado | em-andamento | feito | cancelado, obrigatório), `on` (texto), `evidence` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ## brain_probes
 

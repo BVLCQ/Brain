@@ -44,14 +44,32 @@ class GatesTest < ActionDispatch::IntegrationTest
     "actions.merge" => { gate: "confirm", path: "/tarefas/TASK-0904/unificacao", body: { into: "TASK-0902" }, real: true, provenance: true,
       alone: :proposes, done: -> { Task.find_by_code!("TASK-0904").merged? } },
     "actions.not_dup" => { gate: "reason", path: "/tarefas/TASK-0904/nao-duplicada", body: { other: "TASK-0901" }, real: true, provenance: true,
-      alone: :acts, unattended: :acts, done: -> { Task.find_by_code!("TASK-0904").duplicate_pairs.exists? } }
+      alone: :acts, unattended: :acts, done: -> { Task.find_by_code!("TASK-0904").duplicate_pairs.exists? } },
+    # The structural gate's real commands (P3-09), each with the scope its form nests the params under and its verb.
+    "plan.add_goal" => { gate: "structural", scope: :goal, path: "/planejamento", body: { title: "Encomendas para festas" },
+      done: -> { Goal.exists?(title: "Encomendas para festas") }, real: true },
+    "plan.revise_goal" => { gate: "structural", scope: :goal, method: :patch, path: "/planejamento/GOAL-92", body: { title: "Produtores da região" },
+      done: -> { Goal.find_by_code!("GOAL-92").title == "Produtores da região" }, real: true },
+    "plan.close_goal" => { gate: "structural", scope: :goal, path: "/planejamento/GOAL-92/fechamento", body: {},
+      done: -> { Goal.find_by_code!("GOAL-92").status == "finalizado" }, real: true },
+    "plan.remove_goal" => { gate: "structural", scope: :goal, method: :delete, path: "/planejamento/GOAL-93", body: {},
+      done: -> { !Goal.exists?(code: "GOAL-93") }, real: true },
+    "plan.add_project" => { gate: "structural", scope: :project, path: "/planejamento/GOAL-92/projetos", body: { title: "Feira de produtores" },
+      done: -> { Project.exists?(title: "Feira de produtores") }, real: true },
+    "plan.revise_project" => { gate: "structural", scope: :project, method: :patch, path: "/planejamento/PROJ-93", body: { title: "Acordos com três produtores" },
+      done: -> { Project.find_by_code!("PROJ-93").title == "Acordos com três produtores" }, real: true },
+    "plan.close_project" => { gate: "structural", scope: :project, path: "/planejamento/PROJ-93/fechamento", body: {},
+      done: -> { Project.find_by_code!("PROJ-93").status == "finalizado" }, real: true },
+    "plan.remove_project" => { gate: "structural", scope: :project, method: :delete, path: "/planejamento/PROJ-94", body: {},
+      done: -> { !Project.exists?(code: "PROJ-94") }, real: true }
   }.freeze
 
   # The catalog's gated commands, each with the gate it declares; each has its rows above.
   CATALOG = { "runs.cancel" => "confirm", "settings.developer_mode_on" => "typed_consent",
     "actions.merge" => "confirm", "actions.not_dup" => "reason", "proposals.accept" => "confirm", "proposals.reject" => "reason",
     "questions.answer" => "confirm", "questions.drop" => "reason", "questions.retract_answer" => "reason",
-    "review.accept_batch" => "confirm" }.freeze
+    "review.accept_batch" => "confirm",
+    **%w[ add_goal revise_goal close_goal remove_goal add_project revise_project close_project remove_project ].to_h { [ "plan.#{it}", "structural" ] } }.freeze
 
   test "keeps a request test here for every gated command of the catalog" do
     gated = Brain::Commands::Catalog.entries.reject { it.gate == "none" }.to_h { [ it.name, it.gate ] }
@@ -105,7 +123,7 @@ class GatesTest < ActionDispatch::IntegrationTest
     test "lets an agent relaying the owner's literal yes through the #{gate} gate, recorded via cli with his words" do
       relay_call call, gate, quote: YES
 
-      assert_equal 200, @answer.status, @answer.body
+      assert_predicate @answer, :successful?, @answer.body
       assert call[:done].()
       approval = Approval.last
       assert_equal [ "agent", "cli", YES, nil ], [ approval.presence, approval.via, approval.quote, approval.nonce ]
@@ -365,16 +383,22 @@ class GatesTest < ActionDispatch::IntegrationTest
     end
 
     # The params as the owner's form sends them: nested under the command's scope key, when it has one (the test's own
-    # commands but confirm's are scoped `item`; the real ones here send none).
+    # commands but confirm's are scoped `item`; a real one's row names its own, or sends none).
     def scoped(row, params)
-      GATES.dig(row, :real) || row == "confirm" ? params : { item: params }
+      scope_of(row) ? { scope_of(row) => params } : params
+    end
+
+    # The key a row's form nests its params under: its own (a real command's), `item` for the test's own but confirm's.
+    def scope_of(row)
+      GATES.dig(row, :scope) || (:item unless GATES.dig(row, :real) || row == "confirm")
     end
 
     def answer(row)
       params = { gate: { **tickets_in, typed: ("ok" if gate_of(row) == "typed_consent") }.compact }
       return params unless Gate::REASONED.include?(gate_of(row))
 
-      GATES.dig(row, :real) ? params.merge(GATES.fetch(row)[:body]).merge(reason: REASON) : params.merge(item: GATES.fetch(row)[:body].merge(reason: REASON))
+      reasoned = GATES.fetch(row)[:body].merge(reason: REASON)
+      scope_of(row) ? params.merge(scope_of(row) => reasoned) : params.merge(reasoned)
     end
 
     # Opens the gate's dialog as the owner's page does, and answers its ticket (a batch's first).

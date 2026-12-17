@@ -16,6 +16,13 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   SAMPLES = {
     "actions.update" => { "id" => "TASK-0902" },
     "plan.add_deliverable" => { "project_id" => "PROJ-91" },
+    "plan.revise_deliverable" => { "id" => "PROJ-91.2" }, "plan.set_deliverable" => { "deliverable_id" => "PROJ-92.1" },
+    "plan.revise_goal" => { "id" => "GOAL-92" }, "plan.close_goal" => { "goal_id" => "GOAL-91" }, "plan.add_project" => { "goal_id" => "GOAL-92" },
+    "plan.revise_project" => { "id" => "PROJ-92" }, "plan.close_project" => { "project_id" => "PROJ-93" },
+    "plan.declare_progress" => { "node_id" => "GOAL-92" }, "plan.retract_progress" => { "node_id" => "GOAL-91" },
+    # A removal takes a node nothing refers to: the frozen goal (with its project), and a project made by the owner.
+    "plan.remove_goal" => { "id" => "GOAL-93" },
+    "plan.remove_project" => -> { { "id" => acting_as(:owner) { goals(:produtores).add_project(title: "Feira de produtores em janeiro") }.code } },
     "runs.show" => { "id" => 9102 }, "runs.retry" => { "run_id" => 9101 }, "runs.resume" => { "run_id" => 9103 }, "runs.cancel" => { "run_id" => 9104 },
     "events.undo" => -> { acting_as(:agent) { tasks(:forno).add_note("Pedir lenha.", prov: "observado", source: "SRC-0001") }.then { { "event_id" => Event.order(:id).last.id } } },
     # Revisão's writes (P3-08), each on a record no other example takes: the relay test runs them one after another.

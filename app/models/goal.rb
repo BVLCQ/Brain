@@ -25,6 +25,21 @@ class Goal < ApplicationRecord
       end
     end
 
+    # What adding a goal would record, written nowhere: the structural gate's dialog shows its fields before the owner
+    # approves, and refuses what `add` would refuse. Its code is given only when it is made.
+    def addition(title:, horizon: nil, why: nil)
+      title = planned_title(:added, title)
+      horizon_on = DueDate.parse(horizon)
+      fields = { horizon: horizon_on&.iso8601, why: why.to_s.strip.presence }.compact
+
+      PlanChange::Draft.new(diff: nil, lines: [ I18n.t("planning.preview.goal_added", title:), *preview_lines(fields) ])
+    end
+
+    # One line per field the new node is given: `horizonte: 2027-03-31`.
+    def preview_lines(fields)
+      fields.map { |field, value| I18n.t("planning.preview.field", field: I18n.t(field, scope: "planning.diff.fields"), value:) }
+    end
+
     # The inverse of a removal (PlanNode#remove): the goal as the event kept it, under a new code, with its status.
     def add_again(before, reason:)
       transaction do
@@ -44,6 +59,15 @@ class Goal < ApplicationRecord
         reason: reason.presence || I18n.t("planning.reasons.project_added", goal: code), evidence:, particulars: { after: project.state.compact }
       project
     end
+  end
+
+  # What adding a project under this goal would record, written nowhere (Goal.addition).
+  def project_addition(title:, owner: nil)
+    title = Project.planned_title(:added, title)
+    owner = owner.presence && Person.resolve(owner)
+
+    PlanChange::Draft.new(diff: nil, lines: [ I18n.t("planning.preview.project_added", goal: code, title:),
+      *self.class.preview_lines({ owner: owner&.slug }.compact) ])
   end
 
   def projects_in_order

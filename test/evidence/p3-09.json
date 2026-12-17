@@ -1,0 +1,202 @@
+{
+  "name": "p3-09",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/planejamento/PROJ-1"
+    },
+    {
+      "expect_text": "Fora do plano"
+    },
+    {
+      "wait_for": "[data-project-actions='PROJ-1']"
+    },
+    {
+      "wait_for": "[data-plan-history]"
+    },
+    {
+      "screenshot": "p309-planejamento"
+    },
+    {
+      "goto": "/planejamento/PROJ-1.3"
+    },
+    {
+      "wait_for": "[data-deliverable-actions='PROJ-1.3']"
+    },
+    {
+      "expect_text": "Marcar feito"
+    },
+    {
+      "screenshot": "p309-entregavel-escolhido"
+    },
+    {
+      "goto": "/planejamento/GOAL-1"
+    },
+    {
+      "expect_text": "Histórico do plano"
+    },
+    {
+      "wait_for": "[data-command=goal-edit]"
+    },
+    {
+      "screenshot": "p309-objetivo"
+    },
+    {
+      "goto": "/planejamento/GOAL-1?aba=projetos"
+    },
+    {
+      "expect_text": "Projetos e entregáveis"
+    },
+    {
+      "wait_for": "[data-command=project-new]"
+    },
+    {
+      "screenshot": "p309-objetivo-projetos"
+    },
+    {
+      "goto": "/planejamento/novo-objetivo"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] #goal_title"
+    },
+    {
+      "fill": "#goal_title",
+      "value": "Encomendas para festas"
+    },
+    {
+      "fill": "#goal_horizon",
+      "value": "2027-06-30"
+    },
+    {
+      "click": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Novo objetivo"
+    },
+    {
+      "screenshot": "p309-novo-objetivo"
+    },
+    {
+      "click": "dialog#form-dialog button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "novo objetivo: Encomendas para festas"
+    },
+    {
+      "screenshot": "p309-portao-novo-objetivo"
+    },
+    {
+      "goto": "/planejamento/GOAL-2/editar"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] #goal_title"
+    },
+    {
+      "fill": "#goal_title",
+      "value": "Primeiro ponto sem sustos nem atrasos"
+    },
+    {
+      "click": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Editar GOAL-2"
+    },
+    {
+      "screenshot": "p309-editar-objetivo"
+    },
+    {
+      "click": "dialog#form-dialog button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "GOAL-2 editado · título: Primeiro ponto sem sustos → Primeiro ponto sem sustos nem atrasos"
+    },
+    {
+      "screenshot": "p309-portao-estrutural"
+    },
+    {
+      "goto": "/planejamento/PROJ-4/editar"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] #project_title"
+    },
+    {
+      "fill": "#project_title",
+      "value": ""
+    },
+    {
+      "click": "dialog#form-dialog button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] [data-field-error]"
+    },
+    {
+      "expect_text": "título: use uma linha só"
+    },
+    {
+      "screenshot": "p309-editar-projeto-recusado"
+    },
+    {
+      "goto": "/planejamento/GOAL-1"
+    },
+    {
+      "click": "[data-command=goal-remove]"
+    },
+    {
+      "expect_text": "GOAL-1 tem histórico"
+    },
+    {
+      "screenshot": "p309-remover-recusado"
+    },
+    {
+      "goto": "/planejamento/GOAL-2/progresso/declarar"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] #progress_pct"
+    },
+    {
+      "click": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "calculado"
+    },
+    {
+      "screenshot": "p309-declarar-progresso"
+    },
+    {
+      "goto": "/planejamento/PROJ-1.3/estado/mudar"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] #deliverable_state"
+    },
+    {
+      "click": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Estado de PROJ-1.3"
+    },
+    {
+      "screenshot": "p309-estado-entregavel"
+    }
+  ]
+}

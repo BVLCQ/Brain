@@ -10,6 +10,9 @@ class PlanChange < ApplicationRecord
   validates :approval_presence, inclusion: { in: %w[ owner agent ] }
   validates :approval_quote, presence: true, if: -> { approval_presence == "agent" }
 
+  # How many of the latest changes Planejamento's history shows.
+  LATEST = 8
+
   scope :chronologically, -> { order(:changed_on, :id) }
 
   class << self
@@ -20,6 +23,16 @@ class PlanChange < ApplicationRecord
       elsif !Current.owner_voice?
         raise Brain::Error::GateRequired, I18n.t("planning.refusals.structural", action:)
       end
+    end
+
+    # The plan's latest changes, the newest first, removed nodes' included (K-01): what Planejamento's history shows.
+    def latest(limit = LATEST)
+      order(changed_on: :desc, id: :desc).limit(limit).to_a
+    end
+
+    # The changes the given events recorded (each structural event names its PlanChange), in order.
+    def made_by(event_ids)
+      where(id: Event.where(id: event_ids).filter_map { it.particulars["plan_change_id"] }).chronologically
     end
 
     # Approved by whoever Current says is speaking: the gate has already let only the owner's voice through.

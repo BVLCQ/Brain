@@ -19,3 +19,4 @@ review-row-accept: "Aceitar or Unir on each one-line row of Revisão and Início
 answer-free: "Responder under a question's Outra coisa sends the owner's own words: its letter key opens the field, ⌘↵ submits the form from it, and the button is a Tab away."
 answer-option-more: "A question's options past the eighth: the letters A to H are keys, and the rest stay a click and a Tab away, so no key of the page is taken."
 question-reply: "Enviar on a question's composer: ↵ in the box sends (Shift+↵ breaks the line), and the button is a Tab away."
+progress-retract: "Retirar, beside the declared value inside Declarar progresso's dialog (g opens it): one per dialog, over a page whose keys it would shadow, so Tab reaches it, and Desfazer in its toast (⌘Z) brings the declaration back."

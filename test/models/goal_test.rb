@@ -236,4 +236,40 @@ class GoalTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { goal.events.sole.undo } }
     assert Goal.exists?(goal.id)
   end
+
+  # P3-09: the structural gate's dialog shows a draft the model works out without writing, and records the same.
+  test "works out a revision without writing anything, and records exactly that diff when it is made" do
+    goal = goals(:produtores)
+    draft = goal.revision(title: "Produtores da região", status: "fechado")
+
+    assert_equal "GOAL-92 editado · título: Parceria com produtores locais → Produtores da região; status: ativo → finalizado", draft.diff
+    assert_equal [ { "title" => "Parceria com produtores locais", "status" => "ativo" }, { "title" => "Produtores da região", "status" => "finalizado" } ],
+      [ draft.before.stringify_keys, draft.after.stringify_keys ]
+    assert_equal [ "Parceria com produtores locais", "ativo" ], goal.reload.values_at(:title, :status)
+    assert_empty Event.all
+    assert_not goal.revision(title: "Parceria com produtores locais").changed?
+
+    acting_as(:owner) { goal.revise(title: "Produtores da região", status: "fechado") }
+    assert_equal draft.diff, PlanChange.sole.diff
+  end
+
+  test "refuses a draft the revision would refuse, and a removal of a node with history, writing nothing" do
+    assert_raises(Brain::Error::Validation) { goals(:produtores).revision(title: "linha\u2028outra") }
+    assert_raises(Brain::Error::Validation) { goals(:produtores).revision(status: "arquivado") }
+    error = assert_raises(Brain::Error::Validation) { goals(:sem_sustos).removal }
+    assert_match %r{goal_removed: GOAL-91 tem histórico}, error.message
+
+    assert_equal "GOAL-93 goal removido: Abrir o segundo ponto da Forno & Farinha (com 1 item dentro: PROJ-94)", goals(:segundo_ponto).removal.diff
+    assert_equal [ "novo objetivo: Feira", "horizonte: 2027-01-31" ], Goal.addition(title: "Feira", horizon: "2027-01-31").lines
+    assert_empty Event.all
+  end
+
+  test "counts no approval of the gate as history: a goal just added and approved is still removed" do
+    goal = acting_as(:owner) { Goal.add(title: "Vender para cafés", reason: "teste") }
+    acting_as(:owner) { Approval.grant(goal.events.sole, via: "ui", command: "plan.add_goal") }
+
+    assert_not goal.history?
+    acting_as(:owner) { goal.remove(reason: "criado por engano") }
+    assert_not Goal.exists?(goal.id)
+  end
 end

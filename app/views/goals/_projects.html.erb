@@ -1,9 +1,13 @@
 <%# Projetos: each project with its code, owner and computed progress (the declared value beside it), and its
     deliverables with their state, weight and due date; a deliverable with documents opens only its own, one row per
-    document (L-05). %>
+    document (L-05). Novo projeto (p) opens its form, behind the structural gate. %>
 <section class="card card-border bg-base-100" aria-labelledby="goal-projects-title" data-goal-projects>
   <div class="card-body gap-2">
-    <h2 id="goal-projects-title" class="text-lg font-semibold"><%= t("planning.goal.projects.title") %></h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 id="goal-projects-title" class="flex-1 text-lg font-semibold"><%= t("planning.goal.projects.title") %></h2>
+      <%= hotkey_link_to t("planning.writes.open.project"), new_goal_project_path(goal.code), key: "p", class: "btn btn-ghost btn-xs text-xs",
+        data: { command: "project-new" } %>
+    </div>
 
     <% if projects.empty? %>
       <%= empty_state t("planning.goal.projects.empty"), t("planning.goal.projects.empty_next") %>

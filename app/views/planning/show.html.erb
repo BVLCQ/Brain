@@ -1,8 +1,12 @@
 <%# Planejamento, the owner's pick F of `planejamento` ("Quatro colunas, até as tarefas"): Objetivos, the chosen goal's
     Projetos, the chosen project's Entregáveis and, fourth, the chosen deliverable titled by its name and code, with its
     tasks and its own files (L-05). Each click opens the next column, as in the Finder; below lg the columns stack,
-    and below xl the fourth spans the row. Fora do plano closes the page (E-08). Read-only until P3-09. %>
+    and below xl the fourth spans the row. Fora do plano and the plan's history close the page (E-08, K-01). Novo objetivo
+    (o) opens its form here; each column carries the writes of what it shows (P3-09). %>
 <% content_for :title, t(".title") %>
+<% content_for :page_actions do %>
+  <%= hotkey_link_to t("planning.writes.open.goal"), new_goal_path, key: "o", class: "btn btn-primary btn-sm", data: { command: "goal-new" } %>
+<% end %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: planning_purpose(@totals) %>
 
 <% if @goals.empty? %>
@@ -24,4 +28,5 @@
 
 <div class="grid items-start gap-4 lg:grid-cols-3">
   <%= render "planning/outside_plan", tasks: @outside_plan %>
+  <%= render "planning/history", changes: @plan_history %>
 </div>

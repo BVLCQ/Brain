@@ -45,11 +45,7 @@
       <% else %>
         <ul class="flex flex-col">
           <% history.each do |change| %>
-            <li class="flex flex-wrap items-baseline gap-2 border-t border-line-soft py-1.5 text-sm first:border-t-0" data-change="<%= change.node_code %>">
-              <span class="w-12 shrink-0 text-xs text-muted"><%= change.date.strftime("%d/%m") %></span>
-              <span class="min-w-40 flex-1"><%= change.diff %></span>
-              <span class="text-xs text-muted"><%= t("planning.goal.history.reason", reason: change.reason) %></span>
-            </li>
+            <%= render "planning/history_line", change: %>
           <% end %>
         </ul>
       <% end %>

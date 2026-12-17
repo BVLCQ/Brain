@@ -1,0 +1,12 @@
+<%# One structural change (PlanChange, or Goal::Page's copy of it): the day, the diff, the reason and the approval. %>
+<% date = change.respond_to?(:changed_on) ? change.changed_on : change.date %>
+<li class="flex flex-col gap-0.5 border-t border-line-soft py-1.5 text-sm first:border-t-0" data-change="<%= change.node_code %>">
+  <div class="flex flex-wrap items-baseline gap-2">
+    <span class="w-12 shrink-0 text-xs text-muted"><%= date.strftime("%d/%m") %></span>
+    <span class="min-w-40 flex-1" data-change-diff><%= change.diff %></span>
+  </div>
+  <p class="flex flex-wrap gap-x-1 pl-14 text-xs text-muted">
+    <span data-change-reason><%= t("planning.history.reason", reason: change.reason) %></span>
+    <span data-change-approval>· <%= planning_approval(change.approval) %></span>
+  </p>
+</li>

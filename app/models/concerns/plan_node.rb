@@ -11,6 +11,9 @@ module PlanNode
   # Shaping the tree is not history: as Brain 2's `plan remove` ignores `plan.changed`, these never keep a node.
   STRUCTURAL_ACTIONS = %w[ goal_added goal_revised goal_removed project_added project_revised project_removed
     deliverable_added deliverable_revised ].freeze
+  # Nor is the owner's approval of a change (the gate's, P3-04, which names the event it approves, and so the node's code):
+  # what it approves is history, or shaping the tree, on its own.
+  APPROVAL_ACTIONS = %w[ approval_granted approval_withdrawn ].freeze
   LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
 
   included do
@@ -68,38 +71,56 @@ module PlanNode
     PlanChange.gate(plan_action(:revised))
 
     transaction do
-      before = state
-      assign_revision(changes)
+      draft = revision(**changes)
 
-      if changed?
+      if draft.changed?
+        assign_revision(changes)
         save!
-        after = state
-        changed = before.keys.reject { before[it] == after[it] }
-        lines = changed.map { I18n.t("planning.diff.change", field: I18n.t(it, scope: "planning.diff.fields"), before: shown(before[it]), after: shown(after[it])) }
-
-        record_structure :revised, diff: I18n.t("planning.diff.revised", code:, changes: lines.join("; ")),
-          reason: reason.presence || I18n.t("planning.reasons.revised", code:), evidence:,
-          particulars: { before: before.slice(*changed), after: after.slice(*changed) }
+        record_structure :revised, diff: draft.diff, reason: reason.presence || I18n.t("planning.reasons.revised", code:), evidence:,
+          particulars: { before: draft.before, after: draft.after }
       end
     end
+  end
+
+  # What a revision would change, worked out on a copy and written nowhere: the structural gate's dialog shows it before
+  # the owner approves, and `revise` records the same diff. Refuses what `revise` would refuse (a title, a status, an
+  # owner), so a change that cannot be made never asks for a reason.
+  def revision(**changes)
+    changes.assert_valid_keys(*self.class::EDITABLE)
+
+    revised = dup.tap { it.send(:assign_revision, changes) }
+    before, after = state, revised.state
+    changed = before.keys.reject { before[it] == after[it] }
+    lines = changed.map { I18n.t("planning.diff.change", field: I18n.t(it, scope: "planning.diff.fields"), before: shown(before[it]), after: shown(after[it])) }
+
+    PlanChange::Draft.new(diff: (I18n.t("planning.diff.revised", code:, changes: lines.join("; ")) if changed.any?),
+      before: before.slice(*changed), after: after.slice(*changed))
   end
 
   # Brain 2's `plan remove`: the node goes with what lives inside it, only while none of it has history. With history,
   # the way out of sight is a status (finalizado, congelado, depois). The codes stay taken. Its inverse is adding the
   # node again, under a new code, from what the event kept (`add_again`); what was inside, which had no history, is not.
   def remove(reason: nil, evidence: nil)
-    refuse_plan(:removed, :has_history) if history?
+    draft = removal
     PlanChange.gate(plan_action(:removed))
 
     transaction do
-      inside = subtree_codes - [ code ]
-      diff = I18n.t("planning.diff.removed", code:, kind: I18n.t(model_name.element, scope: "planning.kinds"), title:)
-      diff += I18n.t("planning.diff.removed_inside", count: inside.size, codes: inside.join(", ")) if inside.any?
-
-      record_structure :removed, diff:, reason: reason.presence || I18n.t("planning.reasons.removed", code:), evidence:,
-        particulars: { before: state, removed: inside }.compact_blank
+      record_structure :removed, diff: draft.diff, reason: reason.presence || I18n.t("planning.reasons.removed", code:), evidence:,
+        particulars: { before: draft.before, removed: subtree_codes - [ code ] }.compact_blank
       destroy!
     end
+  end
+
+  # What removing the node would record, written nowhere, or the refusal when it has history: the structural gate's
+  # dialog shows it, so a removal that cannot be made never asks for a reason.
+  def removal
+    refuse_plan(:removed, :has_history) if history?
+
+    inside = subtree_codes - [ code ]
+    diff = I18n.t("planning.diff.removed", code:, kind: I18n.t(model_name.element, scope: "planning.kinds"), title:)
+    diff += I18n.t("planning.diff.removed_inside", count: inside.size, codes: inside.join(", ")) if inside.any?
+
+    PlanChange::Draft.new(diff:, before: state)
   end
 
   # What happened to the node or to what lives inside it, or cites them: a task, a decision, a win, a document, a
@@ -174,7 +195,7 @@ module PlanNode
     def cited_by_events?(codes)
       cited = Event.where(code: codes)
       codes.each { cited = cited.or(Event.where("particulars LIKE ?", "%#{it.to_json}%")) }
-      cited.where.not(action: STRUCTURAL_ACTIONS).exists?
+      cited.where.not(action: STRUCTURAL_ACTIONS + APPROVAL_ACTIONS).exists?
     end
 
     def declared_pct(value)

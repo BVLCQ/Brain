@@ -7,6 +7,14 @@ module CatalogSamples
   SAMPLES = {
     "actions.update" => { id: "TASK-0902" },
     "plan.add_deliverable" => { project_id: "PROJ-91" },
+    "plan.revise_deliverable" => { id: "PROJ-91.2" }, "plan.set_deliverable" => { deliverable_id: "PROJ-92.1" },
+    "plan.revise_goal" => { id: "GOAL-92" }, "plan.close_goal" => { goal_id: "GOAL-91" }, "plan.add_project" => { goal_id: "GOAL-92" },
+    "plan.revise_project" => { id: "PROJ-92" }, "plan.close_project" => { project_id: "PROJ-93" },
+    "plan.declare_progress" => { node_id: "GOAL-92" }, "plan.retract_progress" => { node_id: "GOAL-91" },
+    # A removal takes a node that nothing refers to: the frozen goal (which takes its project with it), and a project made
+    # for the test, as the owner.
+    "plan.remove_goal" => { id: "GOAL-93" },
+    "plan.remove_project" => -> { { id: goals(:produtores).add_project(title: "Feira de produtores em janeiro").code } },
     "events.undo" => -> { tasks(:forno).park.then { { event_id: tasks(:forno).events.sole.id } } },
     "runs.show" => { id: 9102 }, "runs.retry" => { run_id: 9101 }, "runs.resume" => { run_id: 9103 }, "runs.cancel" => { run_id: 9104 },
     # Revisão's writes (P3-08), each on a record no other example takes: the examples run one after another.

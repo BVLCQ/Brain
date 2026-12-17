@@ -1,6 +1,9 @@
 <%# Projetos: the chosen goal's projects, each with its code, computed progress, the declared value when there is one,
-    its owner and its open tasks. Choosing one opens its deliverables. %>
-<%= render layout: "planning/column", locals: { id: "projects", title: t("planning.projects.title") } do %>
+    its owner and its open tasks. Choosing one opens its deliverables. Novo (p) opens the form of a project under the
+    chosen goal, behind the structural gate. %>
+<%= render layout: "planning/column", locals: { id: "projects", title: t("planning.projects.title"),
+  action: (hotkey_link_to(t("planning.writes.open.project_short"), new_goal_project_path(goal.id), key: "p", class: "btn btn-ghost btn-xs text-xs",
+    aria: { label: t("planning.writes.open.project") }, data: { command: "project-new" }) if goal) } do %>
   <% if goal.projects.empty? %>
     <%= empty_state t("planning.projects.empty"), t("planning.projects.empty_next"), class: "p-3 text-sm text-muted" %>
   <% else %>

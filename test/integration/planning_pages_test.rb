@@ -21,7 +21,7 @@ class PlanningPagesTest < ActionDispatch::IntegrationTest
     assert_select "h1", count: 1, text: "Planejamento"
     assert_select "header p", text: "3 objetivos · 4 projetos · 8 entregáveis. 1 entregável atrasado. " \
       "O progresso é calculado dos pesos; mudar a estrutura passa pelo portão."
-    assert_equal [ "Objetivos", "Projetos", "Entregáveis de PROJ-91", "Forno misto instalado · PROJ-91.3", "Fora do plano" ],
+    assert_equal [ "Objetivos", "Projetos", "Entregáveis de PROJ-91", "Forno misto instalado · PROJ-91.3", "Fora do plano", "Histórico do plano" ],
       css_select("main h2").map { it.text.squish }
     assert_select "[data-column=goals] li[data-goal]", count: 3
     assert_select "[data-column=goals] a[aria-current=true]", text: /Primeiro ponto sem sustos/

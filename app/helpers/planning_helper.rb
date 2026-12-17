@@ -34,6 +34,18 @@ module PlanningHelper
     declared ? t("planning.declared.value", pct: declared[:pct]) : t("planning.declared.none")
   end
 
+  # How a structural change was approved (D-06): in the owner's own session, or relayed by an agent with his words.
+  def planning_approval(approval)
+    approval = approval.to_h.symbolize_keys
+
+    if approval[:presence] == "agent"
+      approval[:actor].present? ? t("planning.history.approved_relayed", actor: approval[:actor], quote: approval[:quote]) :
+        t("planning.history.approved_relayed_unnamed", quote: approval[:quote])
+    else
+      t("planning.history.approved_in_session")
+    end
+  end
+
   # A deliverable's state as a mark with its name for screen readers: done, cancelled, in progress or not started.
   def planning_deliverable_mark(deliverable)
     label = t(deliverable.status, scope: "agent_text.statuses")

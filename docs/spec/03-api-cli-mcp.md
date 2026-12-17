@@ -266,7 +266,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_tasks` | `list`, `show`, `open`, `update`, `close`, `reopen`, `drop`, `park`, `confirm_due`, `dupes`, `merge`, `not_dup` |
 | `brain_records` | decisions (`add`, `supersede`), wins (`record`), narratives (`write_brief`, `write_week`) |
 | `brain_people` | `resolve`, `add`, `update`, `alias`, `merge` |
-| `brain_planning` | `tree`, `goal_*`, `project_*`, `deliverable_set`, `progress_declare`, `export_goal` |
+| `brain_planning` | `add_goal`, `revise_goal`, `close_goal`, `remove_goal`, the same four for a project (`*_project`), `add_deliverable`, `revise_deliverable`, `set_deliverable`, `declare_progress`, `retract_progress` (P3-09, [ADR-0014](../adr/0014-the-readings-of-planejamento-writes.md) item 2); `tree` (follow-up #318), `export_goal` |
 | `brain_portfolio` | `areas_*`, `processes_*`, `opportunities_*`, `score`, `promote`, `rubric`, `doc_link` |
 | `brain_review` (the `proposals`, `questions` and `review` areas, P3-08) | `queue`, `ask`, `reply`, `applied`, `propose`, `accept` (relay), `reject` (relay), `answer` (relay), `retract_answer` (relay), `drop`, `accept_batch` (relay) |
 | `brain_inbox` | `list` (originals without artifact), `snapshot_save`, `archive`, `extract_text` (in slices: offset and limit), `artifact_write` |

@@ -26,13 +26,15 @@ class DeliverableTest < ActiveSupport::TestCase
     assert_equal %w[ PROJ-91.1 PROJ-91.2 PROJ-91.3 PROJ-91.4 PROJ-91.5 PROJ-91.8 ], projects(:reforma).plan_deliverables.map(&:code)
   end
 
-  test "refuses a weight under 1 or not whole, and an empty title" do
-    [ 0, -1, "0", "1.5", 1.5, "peso", nil ].each do |weight|
+  test "refuses a weight under 1, over 1000 or not whole, and an empty title" do
+    [ 0, -1, "0", "1.5", 1.5, "peso", nil, 1001, "1001", 2**63, (2**63).to_s ].each do |weight|
       error = assert_raises(Brain::Error::Validation, weight.inspect) { acting_as(:owner) { projects(:reforma).add_deliverable(title: "Algo", weight:) } }
-      assert_equal "deliverable_added: peso: use um inteiro a partir de 1", error.message
+      assert_equal "deliverable_added: peso: use um inteiro de 1 a 1000", error.message
     end
     assert_raises(Brain::Error::Validation) { acting_as(:owner) { projects(:reforma).add_deliverable(title: "a\nb") } }
     assert_empty Event.all
+
+    assert_equal 1000, acting_as(:owner) { projects(:reforma).add_deliverable(title: "O mais pesado", weight: "1000") }.weight
   end
 
   # test_brain.py::PlanningTests::test_parse_and_progress: marking it done moves the progress.

@@ -9,6 +9,7 @@ class Deliverable < ApplicationRecord
   STATES = %w[ nao-iniciado em-andamento feito cancelado ].freeze
   PENDING_STATES = %w[ nao-iniciado em-andamento ].freeze
   EDITABLE = %i[ title due weight ].freeze
+  MAX_WEIGHT = 1000
 
   facts :marked
   owner_acts :added, :revised
@@ -44,10 +45,11 @@ class Deliverable < ApplicationRecord
       title.present? && !title.match?(PlanNode::LINE_BREAK) ? title : raise(refusal(verb, :title_invalid, field: :title))
     end
 
-    # A whole number from 1 (Brain 2's `peso: use um inteiro a partir de 1`).
+    # A whole number from 1 (Brain 2's `peso: use um inteiro a partir de 1`) up to MAX_WEIGHT, so a weight never
+    # overflows the column and a typo of zeros never swamps a project's progress.
     def planned_weight(verb, value)
       weight = value.is_a?(Integer) ? value : (Integer(value, 10) if value.is_a?(String) && value.strip.match?(/\A[0-9]+\z/))
-      weight && weight >= 1 ? weight : raise(refusal(verb, :weight_invalid, field: :weight))
+      weight&.between?(1, MAX_WEIGHT) ? weight : raise(refusal(verb, :weight_invalid, field: :weight, max: MAX_WEIGHT))
     end
   end
 

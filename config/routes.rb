@@ -22,13 +22,38 @@ Rails.application.routes.draw do
   root "home#show"
 
   # Planejamento (spec/04 §4, K-01): the tree, one branch open at a time; a goal's page; and a project's or a
-  # deliverable's code (`/planejamento/PROJ-1.3`, Nav.record_path), which opens the tree on that branch. Read-only until
-  # P3-09 adds the writes.
+  # deliverable's code (`/planejamento/PROJ-1.3`, Nav.record_path), which opens the tree on that branch. The writes
+  # (P3-09): a goal and a project are added, edited, closed (`fechamento`) and removed behind the structural gate, their
+  # progress declared and retracted; a deliverable is added, edited and its state set. Each form opens over the page it
+  # changes.
   resource :planning, only: :show, path: "planejamento", controller: "planning"
-  resources :goals, only: :show, path: "planejamento", constraints: { id: Codes.pattern("GOAL") }
+  resources :goals, only: %i[ show new create edit update destroy ], path: "planejamento", path_names: { new: "novo-objetivo", edit: "editar" },
+    constraints: { id: Codes.pattern("GOAL") }
   resources :projects, only: :show, path: "planejamento", controller: "planning", constraints: { id: Codes.pattern("PROJ") }
+  # A deliverable's code ends in a number after a dot, which the router would otherwise read as a project's code and a
+  # format (`PROJ-3` and `.2`): the deliverable's routes go first, and a project's take a known format only.
+  resources :deliverables, only: %i[ edit update ], path: "planejamento", path_names: { edit: "editar" },
+    constraints: { id: Codes.pattern("PROJ", deliverable: true) }
+  resources :projects, only: %i[ edit update destroy ], path: "planejamento", path_names: { edit: "editar" }, as: :plan_projects,
+    constraints: { id: Codes.pattern("PROJ", deliverable: false), format: /json|html/ }
 
-  # A project's new deliverable (P3-03): the form that opens over the project's branch.
+  scope "planejamento/:goal_id", module: :goals, as: :goal, constraints: { goal_id: Codes.pattern("GOAL") } do
+    resource :closure, only: :create, path: "fechamento"
+  end
+  scope "planejamento/:project_id", module: :projects, as: :project, constraints: { project_id: Codes.pattern("PROJ", deliverable: false) } do
+    resource :closure, only: :create, path: "fechamento"
+  end
+  scope "planejamento/:deliverable_id", module: :deliverables, as: :deliverable, constraints: { deliverable_id: Codes.pattern("PROJ", deliverable: true) } do
+    resource :state, only: %i[ edit update ], path: "estado", path_names: { edit: "mudar" }
+  end
+  # A goal's or a project's declared progress: the form that declares it, and retracting the one that stands.
+  scope "planejamento/:node_id", constraints: { node_id: Regexp.union(Codes.pattern("GOAL"), Codes.pattern("PROJ", deliverable: false)) } do
+    resource :progress_declaration, only: %i[ new create destroy ], path: "progresso", path_names: { new: "declarar" }
+  end
+
+  # A goal's new project, and a project's new deliverable (P3-03): the forms that open over the branch they add to.
+  resources :projects, only: %i[ new create ], path: "planejamento/:goal_id/projetos", path_names: { new: "novo" },
+    as: :goal_projects, constraints: { goal_id: Codes.pattern("GOAL") }
   resources :deliverables, only: %i[ new create ], path: "planejamento/:project_id/entregaveis", path_names: { new: "novo" },
     as: :project_deliverables, constraints: { project_id: /PROJ-[0-9]+/ }
 

@@ -1,0 +1,21 @@
+<%# Histórico do plano (K-01): the plan's latest structural changes, the newest first, each with the day, the diff the
+    owner approved, its reason and how the approval came in (his session, or an agent relaying his words). A removed
+    node's change stays here, as its code never comes back. %>
+<section class="card card-border bg-base-100 lg:col-span-2" aria-labelledby="plan-history-title" data-plan-history>
+  <div class="card-body gap-2">
+    <div class="flex flex-wrap items-baseline gap-2">
+      <h2 id="plan-history-title" class="flex-1 text-lg font-semibold"><%= t("planning.history.title") %></h2>
+      <span class="text-xs text-muted"><%= t("planning.history.note") %></span>
+    </div>
+
+    <% if changes.empty? %>
+      <%= empty_state t("planning.history.empty"), t("planning.history.empty_next") %>
+    <% else %>
+      <ul class="flex flex-col">
+        <% changes.each do |change| %>
+          <%= render "planning/history_line", change: %>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</section>

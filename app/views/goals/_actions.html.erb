@@ -1,0 +1,12 @@
+<%# A goal's writes (P3-09): Editar (e, the pick's), Declarar progresso (g), Fechar (f, while it is not finalizado) and
+    Remover (x). Editar, Fechar and Remover open the structural gate, which shows the diff and asks a reason; Remover is
+    refused, before any reason is asked, while anything refers to the goal. %>
+<%= hotkey_link_to t("planning.writes.open.edit"), edit_goal_path(goal), key: "e", class: "btn btn-sm", data: { command: "goal-edit" } %>
+<%= hotkey_link_to t("planning.writes.open.progress"), new_progress_declaration_path(goal.code), key: "g", class: "btn btn-ghost btn-sm",
+  data: { command: "goal-progress" } %>
+<% unless goal.status == "finalizado" %>
+  <%= hotkey_button_to t("planning.writes.open.close"), goal_closure_path(goal.code), key: "f", class: "btn btn-ghost btn-sm",
+    form: { class: "contents" }, data: { command: "goal-close" } %>
+<% end %>
+<%= hotkey_button_to t("planning.writes.open.remove"), goal_path(goal), method: :delete, key: "x", class: "btn btn-ghost btn-sm text-error",
+  form: { class: "contents" }, data: { command: "goal-remove" } %>

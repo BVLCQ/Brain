@@ -12,9 +12,9 @@ misture.
 
 ## O estado de um entregável
 
-Com evidência (um documento, uma declaração), marque o entregável com `brain_planning.deliverable_set`, com a evidência,
+Com evidência (um documento, uma declaração), marque o entregável com `brain_planning.set_deliverable`, com a evidência,
 a proveniência e a fonte. Isto não é o portão: é o estado, a data e uma linha na história. O progresso que o dono
-declara entra com `brain_planning.progress_declare`, com as palavras dele.
+declara entra com `brain_planning.declare_progress`, com as palavras dele.
 
 ## A estrutura (o portão)
 

@@ -11,20 +11,23 @@
 #
 # `changed_only` is an edit: it shows the record's values, and the browser sends only the fields the owner changed (U11),
 # which the server reads as "the rest stays" (an absent key is untouched, a blank one clears). `only` narrows the form
-# to some params (the due date alone, Tarefa › Prazo).
+# to some params (the due date alone, Tarefa › Prazo). `aside` is a partial the dialog draws under the form, outside it,
+# for what stands beside the command (the progress declared now, with Retirar, beside Declarar progresso).
 class Form::Definition
   # What the models name a field in a refusal, where the command's param is called another thing.
   ERROR_FIELDS = { "due_on" => "due", "effort_minutes" => "effort", "blocked_by" => "blocked" }.freeze
   # The event a domain refusal is named for (Refusable): `person_added: `, `task_opened: `.
   EVENT_PREFIX = /\A[a-z]+(?:_[a-z]+)+: /
 
-  attr_reader :declaration, :url, :method, :values, :originals, :changed_only, :error, :back, :title_values
+  attr_reader :declaration, :url, :method, :values, :originals, :changed_only, :error, :back, :title_values, :aside
 
-  def initialize(declaration, url:, method:, back:, values: {}, originals: nil, changed_only: false, only: nil, error: nil, field_errors: {}, title_values: {})
+  def initialize(declaration, url:, method:, back:, values: {}, originals: nil, changed_only: false, only: nil, error: nil, field_errors: {}, title_values: {},
+    aside: nil)
     @declaration = declaration
     @url = url
     @back = back
     @title_values = title_values
+    @aside = aside
     @method = method
     @values = values.to_h.stringify_keys
     @originals = (originals || values).to_h.stringify_keys
@@ -57,7 +60,7 @@ class Form::Definition
     message = self.class.owner_words(refusal.message)
     placed = fields.any? { it.name == field } ? { field_errors: { field => message } } : { error: message }
 
-    self.class.new(declaration, url:, method:, back:, values:, originals:, changed_only:, only: @only, title_values:, **placed)
+    self.class.new(declaration, url:, method:, back:, values:, originals:, changed_only:, only: @only, title_values:, aside:, **placed)
   end
 
   private

@@ -514,7 +514,7 @@ class FormsTest < ActionDispatch::IntegrationTest
       -> { post tasks_path, params: { task: { title: "Fechar", project: "PROJ-91", deliverable: "PROJ-92.1" } } } =>
         [ "deliverable", "o entregável PROJ-92.1 não é do projeto PROJ-91" ],
       -> { post project_deliverables_path("PROJ-91"), params: { deliverable: { title: "Contrato", weight: "0" } } } =>
-        [ "weight", "peso: use um inteiro a partir de 1" ],
+        [ "weight", "peso: use um inteiro de 1 a 1000" ],
       -> { post project_deliverables_path("PROJ-91"), params: { deliverable: { title: " " } } } =>
         [ "title", "título: use uma linha só, não vazia" ]
     }.each do |request, (field, words)|

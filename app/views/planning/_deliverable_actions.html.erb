@@ -1,0 +1,16 @@
+<%# The chosen deliverable's writes (P3-09), none of them structural: Marcar feito (d, the prototype's), or Reabrir (d)
+    once it is done, back in progress; Editar (e) its title, due date and weight; Estado (s) every state, the day it was
+    done and its evidence. A cancelled one has no Marcar feito: Estado is the way back into the count. %>
+<div class="flex flex-wrap items-center gap-1" data-deliverable-actions="<%= deliverable.id %>">
+  <% unless deliverable.status == "cancelado" %>
+    <% done = deliverable.status == "feito" %>
+    <%= hotkey_button_to t(done ? "planning.writes.open.deliverable_reopen" : "planning.writes.open.deliverable_done"),
+      deliverable_state_path(deliverable.id), method: :patch, key: "d", params: { "deliverable[state]" => done ? "em-andamento" : "feito" },
+      class: class_names("btn btn-xs text-xs", "btn-primary": !done, "btn-ghost": done), form: { class: "contents" },
+      data: { command: "deliverable-mark" } %>
+  <% end %>
+  <%= hotkey_link_to t("planning.writes.open.edit"), edit_deliverable_path(deliverable.id), key: "e", class: "btn btn-ghost btn-xs text-xs",
+    data: { command: "deliverable-edit" } %>
+  <%= hotkey_link_to t("planning.writes.open.deliverable_state"), edit_deliverable_state_path(deliverable.id), key: "s", class: "btn btn-ghost btn-xs text-xs",
+    data: { command: "deliverable-state" } %>
+</div>

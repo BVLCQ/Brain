@@ -1,0 +1,18 @@
+<%# The chosen project's writes (P3-09): Editar projeto (r), Declarar progresso (g), Fechar (f, while it is not
+    finalizado) and Remover (x). Editar, Fechar and Remover open the structural gate, which shows the diff and asks a
+    reason; Remover is refused, before any reason is asked, while anything refers to the project. %>
+<div class="flex flex-wrap items-center gap-1 border-b border-line-soft px-3 py-2" data-project-actions="<%= project.id %>">
+  <span class="min-w-24 flex-1 text-xs text-muted">
+    <%= t("planning.project_bar.label", code: project.id, status: t(project.status, scope: "agent_text.statuses")) %>
+  </span>
+  <%= hotkey_link_to t("planning.writes.open.project_edit"), edit_plan_project_path(project.id), key: "r", class: "btn btn-ghost btn-xs text-xs",
+    data: { command: "project-edit" } %>
+  <%= hotkey_link_to t("planning.writes.open.progress"), new_progress_declaration_path(project.id), key: "g", class: "btn btn-ghost btn-xs text-xs",
+    data: { command: "project-progress" } %>
+  <% unless project.status == "finalizado" %>
+    <%= hotkey_button_to t("planning.writes.open.close"), project_closure_path(project.id), key: "f", class: "btn btn-ghost btn-xs text-xs",
+      form: { class: "contents" }, data: { command: "project-close" } %>
+  <% end %>
+  <%= hotkey_button_to t("planning.writes.open.remove"), plan_project_path(project.id), method: :delete, key: "x",
+    class: "btn btn-ghost btn-xs text-xs text-error", form: { class: "contents" }, data: { command: "project-remove" } %>
+</div>

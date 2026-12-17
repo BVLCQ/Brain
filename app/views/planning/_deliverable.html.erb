@@ -1,6 +1,7 @@
 <%# The fourth column, titled by the chosen deliverable's name and code (the owner's change to pick F: "Entregável +
     código"): its state, due date, weight and place in the plan, its tasks, and only its own files, one row per document
-    with its Original and Resumo (L-05). Below xl it spans the row under the other three. %>
+    with its Original and Resumo (L-05). Below xl it spans the row under the other three. Its writes (P3-09): Marcar
+    feito or Reabrir (d), Editar (e) and Estado (s). %>
 <%= render layout: "planning/column",
   locals: { id: "tasks", title: deliverable ? t("planning.deliverable.title", title: deliverable.title, code: deliverable.id) : t("planning.deliverable.title_none"),
     classes: "lg:col-span-3 xl:col-span-1" } do %>
@@ -11,6 +12,7 @@
         <%= record_code(deliverable.id, deliverable.title) %>
         <span class="<%= class_names("min-w-40 flex-1 font-semibold", "text-muted line-through": deliverable.status == "cancelado") %>"><%= deliverable.title %></span>
       </div>
+      <%= render "planning/deliverable_actions", deliverable: %>
       <p class="flex flex-wrap items-center gap-1 text-xs text-muted">
         <%= planning_deliverable_due(deliverable) %>
         <span>· <%= t("planning.deliverable.weight", weight: deliverable.weight) %> · <%= t("planning.deliverable.path", project: project.id, title: project.title, goal: goal.id) %></span>

@@ -456,6 +456,15 @@ pt-BR:
       actions:
         merge: "Unir as duas tarefas"
         not_dup: "Manter as duas tarefas, julgadas diferentes"
+      plan:
+        add_goal: "Criar um objetivo no plano"
+        revise_goal: "Mudar um objetivo do plano"
+        close_goal: "Fechar o objetivo (status finalizado)"
+        remove_goal: "Remover o objetivo do plano, com o que há dentro dele"
+        add_project: "Criar um projeto no plano"
+        revise_project: "Mudar um projeto do plano"
+        close_project: "Fechar o projeto (status finalizado)"
+        remove_project: "Remover o projeto do plano, com os entregáveis dele"
       proposals:
         accept: "Aceitar a proposta"
         reject: "Rejeitar a proposta"
@@ -473,6 +482,11 @@ pt-BR:
       actions:
         merge: "Unir"
         not_dup: "Manter as duas"
+      plan:
+        close_goal: "Fechar"
+        close_project: "Fechar"
+        remove_goal: "Remover"
+        remove_project: "Remover"
       proposals:
         reject: "Rejeitar"
       questions:
@@ -1383,6 +1397,10 @@ pt-BR:
         why: "por quê"
         export_folder: "pasta da exportação"
         owner: "dono"
+    preview:
+      goal_added: "novo objetivo: %{title}"
+      project_added: "novo projeto sob %{goal}: %{title}"
+      field: "%{field}: %{value}"
     reasons:
       goal_added: "novo goal"
       project_added: "novo projeto sob %{goal}"
@@ -1396,6 +1414,42 @@ pt-BR:
       has_history: "%{action}: %{code} tem histórico (tarefas, decisões, entregas, documentos ou eventos o citam) — apagar perderia esse histórico. Para tirá-lo de vista, mude o status para finalizado, congelado ou depois"
       pct_invalid: "%{action}: pct deve ser inteiro 0–100"
       nothing_declared: "%{action}: %{code} não tem esse progresso declarado"
+    writes:
+      goal_added: "Objetivo %{code} criado."
+      project_added: "Projeto %{code} criado."
+      revised: "%{code} atualizado."
+      closed: "%{code} finalizado."
+      removed: "%{code} removido do plano."
+      unchanged: "%{code}: nada mudou, já estava assim."
+      marked: "%{code} agora está %{state}."
+      progress_declared: "Progresso de %{code} declarado: %{pct}%."
+      progress_retracted: "O progresso declarado de %{code} foi retirado."
+      open:
+        goal: "Novo objetivo"
+        project: "Novo projeto"
+        project_short: "Novo"
+        edit: "Editar"
+        project_edit: "Editar projeto"
+        progress: "Declarar progresso"
+        close: "Fechar"
+        remove: "Remover"
+        deliverable_done: "Marcar feito"
+        deliverable_reopen: "Reabrir"
+        deliverable_state: "Estado"
+    project_bar:
+      label: "%{code} · %{status}"
+    progress_form:
+      declared_now: "Declarado agora: %{pct}%, em %{date}"
+      retract: "Retirar"
+    history:
+      title: "Histórico do plano"
+      note: "as últimas mudanças de estrutura, com o motivo"
+      empty: "Nenhuma mudança no plano ainda."
+      empty_next: "Cada mudança de estrutura aprovada fica registrada aqui, com o motivo e quem aprovou."
+      reason: "motivo: %{reason}"
+      approved_in_session: "aprovado na sua sessão"
+      approved_relayed: "repassado por %{actor}: “%{quote}”"
+      approved_relayed_unnamed: "repassado: “%{quote}”"
     show:
       title: "Planejamento"
       purpose:
@@ -1499,7 +1553,6 @@ pt-BR:
         title: "Histórico do plano"
         empty: "Nenhuma mudança no plano deste objetivo ainda."
         empty_next: "Cada mudança de estrutura aprovada fica registrada aqui."
-        reason: "motivo: %{reason}"
       projects:
         title: "Projetos e entregáveis"
         empty: "Sem projetos neste objetivo ainda."
@@ -1525,7 +1578,7 @@ pt-BR:
   deliverables:
     refusals:
       title_invalid: "%{action}: título: use uma linha só, não vazia"
-      weight_invalid: "%{action}: peso: use um inteiro a partir de 1"
+      weight_invalid: "%{action}: peso: use um inteiro de 1 a %{max}"
       state_invalid: "%{action}: status de entregável inválido: '%{value}'"
   due_dates:
     unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
@@ -1643,6 +1696,76 @@ pt-BR:
           weight:
             label: "Peso"
             hint: "Quanto pesa no progresso do projeto: um inteiro a partir de 1."
+      fields:
+        title:
+          label: "Título"
+        horizon:
+          label: "Horizonte"
+          placeholder: "31/03 · 2027-06-30 · +90d"
+          hint: "Até quando o objetivo vale."
+        why:
+          label: "Por quê"
+        status:
+          label: "Status"
+          hint: "Finalizado tira de vista sem apagar o histórico."
+          options:
+            ativo: "ativo"
+            congelado: "congelado"
+            depois: "depois"
+            finalizado: "finalizado"
+        owner:
+          label: "Dono"
+          placeholder: "quem cuida do projeto"
+      add_goal:
+        title: "Novo objetivo"
+        submit: "Criar objetivo"
+      revise_goal:
+        title: "Editar %{code}"
+        submit: "Salvar"
+      add_project:
+        title: "Novo projeto em %{code}"
+        submit: "Criar projeto"
+      revise_project:
+        title: "Editar %{code}"
+        submit: "Salvar"
+      revise_deliverable:
+        title: "Editar %{code}"
+        submit: "Salvar"
+        fields:
+          due:
+            label: "Prazo"
+            placeholder: "hoje · amanhã · sex · +3d · 20/10 · 2026-10-20"
+          weight:
+            label: "Peso"
+            hint: "Quanto pesa no progresso do projeto: um inteiro a partir de 1."
+      set_deliverable:
+        title: "Estado de %{code}"
+        submit: "Salvar"
+        fields:
+          state:
+            label: "Estado"
+            hint: "Cancelado tira o entregável da conta do progresso."
+            options:
+              nao-iniciado: "não iniciado"
+              em-andamento: "em andamento"
+              feito: "feito"
+              cancelado: "cancelado"
+          "on":
+            label: "Feito em"
+            placeholder: "hoje · ontem · 14/12"
+            hint: "Só vale para feito; vazio é hoje."
+          evidence:
+            label: "Evidência"
+            placeholder: "SRC-0042, ou de onde veio"
+      declare_progress:
+        title: "Declarar progresso de %{code} · calculado %{computed}"
+        submit: "Declarar"
+        fields:
+          pct:
+            label: "Progresso declarado (%)"
+            hint: "De 0 a 100. Fica ao lado do progresso calculado, nunca no lugar dele."
+          note:
+            label: "Nota"
     deliveries:
       record:
         open: "Registrar conquista"
@@ -2484,8 +2607,6 @@ pt-BR:
         record: "o desfazer da conquista é revisá-la de volta; vira comando com as conquistas de P3-10 e o Desfazer de P3-05"
       people:
         add: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta depois (P3-10), não se apaga"
-      plan:
-        add_deliverable: "o desfazer do entregável é cancelá-lo; vira comando com o estado do entregável (P3-09) e o Desfazer (P3-05)"
       settings:
         developer_mode_off: "para ligar de novo, o dono digita o ok outra vez: desligar não se desfaz sem o consentimento dele"
       probes:
@@ -2526,6 +2647,18 @@ pt-BR:
         add: "Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados."
       plan:
         add_deliverable: "Adiciona um entregável a um projeto: título, prazo e peso no progresso."
+        revise_deliverable: "Muda título, prazo ou peso de um entregável: só o que vem no pedido muda; um prazo vazio limpa."
+        set_deliverable: "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte."
+        add_goal: "Cria um objetivo no plano. Mudança estrutural: o dono aprova, na sessão dele ou repassado com a fala dele, com um motivo."
+        revise_goal: "Muda título, status, horizonte ou porquê de um objetivo. Mudança estrutural, com motivo; o que não muda não grava nada."
+        close_goal: "Fecha um objetivo (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes."
+        remove_goal: "Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta."
+        add_project: "Cria um projeto sob um objetivo, com um dono opcional. Mudança estrutural, com motivo."
+        revise_project: "Muda título, status ou dono de um projeto. Mudança estrutural, com motivo; o que não muda não grava nada."
+        close_project: "Fecha um projeto (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes."
+        remove_project: "Remove um projeto, com os entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta."
+        declare_progress: "Declara o progresso de um objetivo ou projeto, de 0 a 100, com nota: fica ao lado do calculado, nunca no lugar dele. Só o dono, ou repassado."
+        retract_progress: "Retira o progresso declarado que vale hoje de um objetivo ou projeto; o anterior volta a valer."
       commands:
         list: "Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer."
       events:

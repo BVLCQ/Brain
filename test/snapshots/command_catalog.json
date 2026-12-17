@@ -692,7 +692,7 @@
         "owner": "allowed",
         "relay": "allowed",
         "agent": "allowed",
-        "unattended": "allowed"
+        "unattended": "forbidden_presence"
       },
       "schema": {
         "type": "object",
@@ -729,13 +729,571 @@
         ],
         "additionalProperties": false
       },
-      "inverse": null,
-      "irreversible": "o desfazer do entregável é cancelá-lo; vira comando com o estado do entregável (P3-09) e o Desfazer (P3-05)",
+      "inverse": "plan.set_deliverable",
+      "irreversible": null,
       "example": {
         "title": "Contrato do fornecedor assinado",
         "due": "20/12",
         "weight": 2,
         "source": "conversa de 14/12"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.add_goal",
+      "owner": "core",
+      "method": "POST",
+      "path": "/planejamento",
+      "summary": "Cria um objetivo no plano. Mudança estrutural: o dono aprova, na sessão dele ou repassado com a fala dele, com um motivo.",
+      "kind": "owner_act",
+      "gate": "structural",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "horizon": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "plan.remove_goal",
+      "irreversible": null,
+      "example": {
+        "title": "Encomendas para festas",
+        "horizon": "30/06/2027",
+        "why": "as festas pagam o forno novo",
+        "reason": "conversa com a sócia"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.add_project",
+      "owner": "core",
+      "method": "POST",
+      "path": "/planejamento/:goal_id/projetos",
+      "summary": "Cria um projeto sob um objetivo, com um dono opcional. Mudança estrutural, com motivo.",
+      "kind": "owner_act",
+      "gate": "structural",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "owner": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "plan.remove_project",
+      "irreversible": null,
+      "example": {
+        "title": "Feira de produtores em janeiro",
+        "owner": "marina-demo",
+        "reason": "a sócia vai cuidar das feiras"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.close_goal",
+      "owner": "core",
+      "method": "POST",
+      "path": "/planejamento/:goal_id/fechamento",
+      "summary": "Fecha um objetivo (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes.",
+      "kind": "owner_act",
+      "gate": "structural",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "reason": "a reforma acabou e a loja reabriu"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.close_project",
+      "owner": "core",
+      "method": "POST",
+      "path": "/planejamento/:project_id/fechamento",
+      "summary": "Fecha um projeto (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes.",
+      "kind": "owner_act",
+      "gate": "structural",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "reason": "o cardápio de Natal saiu"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.declare_progress",
+      "owner": "core",
+      "method": "POST",
+      "path": "/planejamento/:node_id/progresso",
+      "summary": "Declara o progresso de um objetivo ou projeto, de 0 a 100, com nota: fica ao lado do calculado, nunca no lugar dele. Só o dono, ou repassado.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "pct": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "pct"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "plan.retract_progress",
+      "irreversible": null,
+      "example": {
+        "pct": 40,
+        "note": "a obra da cozinha andou mais rápido que o previsto"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.remove_goal",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/planejamento/:id",
+      "summary": "Remove um objetivo, com os projetos e entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta.",
+      "kind": "owner_act",
+      "gate": "structural",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "reason": "criado por engano"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.remove_project",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/planejamento/:id",
+      "summary": "Remove um projeto, com os entregáveis dele, só enquanto nada o cita. Mudança estrutural, com motivo; o código nunca volta.",
+      "kind": "owner_act",
+      "gate": "structural",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "reason": "fica para o ano que vem"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.retract_progress",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/planejamento/:node_id/progresso",
+      "summary": "Retira o progresso declarado que vale hoje de um objetivo ou projeto; o anterior volta a valer.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "plan.declare_progress",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "plan.revise_deliverable",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/planejamento/:id",
+      "summary": "Muda título, prazo ou peso de um entregável: só o que vem no pedido muda; um prazo vazio limpa.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "due": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "weight": {
+            "type": "integer"
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "due": "22/12",
+        "weight": 3,
+        "source": "conversa de 15/12"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.revise_goal",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/planejamento/:id",
+      "summary": "Muda título, status, horizonte ou porquê de um objetivo. Mudança estrutural, com motivo; o que não muda não grava nada.",
+      "kind": "owner_act",
+      "gate": "structural",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "horizon": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "ativo",
+              "congelado",
+              "depois",
+              "finalizado"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "title": "Parceria com três produtores locais",
+        "status": "congelado",
+        "reason": "o dono pediu uma pausa até março"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.revise_project",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/planejamento/:id",
+      "summary": "Muda título, status ou dono de um projeto. Mudança estrutural, com motivo; o que não muda não grava nada.",
+      "kind": "owner_act",
+      "gate": "structural",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "owner": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "ativo",
+              "congelado",
+              "depois",
+              "finalizado"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "title": "Cardápio de Natal e Ano-Novo",
+        "owner": "heitor-demo",
+        "reason": "o padeiro-chefe assume as encomendas"
+      },
+      "ui": true
+    },
+    {
+      "name": "plan.set_deliverable",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/planejamento/:deliverable_id/estado",
+      "summary": "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "nao-iniciado",
+              "em-andamento",
+              "feito",
+              "cancelado"
+            ]
+          },
+          "on": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "state": "feito",
+        "evidence": "SRC-0901",
+        "source": "SRC-0901",
+        "prov": "doc"
       },
       "ui": true
     },

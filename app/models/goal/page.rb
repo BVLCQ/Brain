@@ -22,8 +22,13 @@ class Goal::Page
     projects.filter_map(&:last_activity).max
   end
 
+  # The changes to the goal, to every project it has had (a removed one's too, which its events name) and to their
+  # deliverables added behind the gate, oldest first.
   def plan_history
-    PlanChange.where(node_code: [ goal.code, *goal.projects.map(&:code) ]).chronologically.map do |change|
+    codes = [ goal.code, *project_codes ]
+    changes = codes.drop(1).reduce(PlanChange.where(node_code: codes)) { |scope, code| scope.or(PlanChange.where("node_code LIKE ?", "#{code}.%")) }
+
+    changes.chronologically.map do |change|
       Change.new(node_code: change.node_code, date: change.changed_on, kind: change.kind, diff: change.diff, reason: change.reason,
         evidence: change.evidence, approval: change.approval)
     end
@@ -60,4 +65,13 @@ class Goal::Page
     { id: goal.code, title: goal.title, status: goal.status, horizon: goal.horizon_on, why: goal.why, progress:, declared:, projects:,
       health: health.level, health_label: health.label, health_from: health.from, health_reason: health.reason, last_activity:, plan_history: }
   end
+
+  private
+    # The projects it has now, and those it had: each project's addition and removal name the goal it was under.
+    def project_codes
+      named = Event.where(action: %w[ project_added project_removed ])
+        .where("json_extract(particulars, '$.after.goal') = :goal OR json_extract(particulars, '$.before.goal') = :goal", goal: goal.code)
+
+      (goal.projects.map(&:code) + named.distinct.pluck(:code).compact).uniq
+    end
 end

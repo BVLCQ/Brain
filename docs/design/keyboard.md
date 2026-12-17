@@ -110,6 +110,12 @@ pick of `tarefa` (A) shows "Concluir d" (P-01). `E-forms-map` gives Concluir `x`
 pick wins over the map, so Prazo takes `t`, Brain 2's own key for it (the TUI's `t` prazo). Pessoas and Conquistas have
 `n` (Nova pessoa, Registrar conquista).
 
+Planejamento (P3-09) keeps `n` for Novo entregável on a project's branch (P3-03, the table above), so Novo objetivo,
+which the owner's pick F shows with `n`, takes `o`: one key, one control per page. The chosen project's writes are
+Novo projeto `p`, Editar projeto `r`, Declarar progresso `g`, Fechar `f` and Remover `x`; the chosen deliverable's are
+Marcar feito or Reabrir `d`, Editar `e` and Estado `s`. A goal's page has Editar `e` (its pick), Declarar progresso
+`g`, Fechar `f`, Remover `x`, and Novo projeto `p` on its Projetos tab.
+
 A live job's card (P3-06, spec/04 §6), on the run's page (`/execucoes/:id`), has `t` (Tentar de novo, on a failed
 step), `c` (Continuar, on an interrupted run) and `x` (Cancelar o job, while the run is unfinished). The tasks that embed
 the card on another page declare its keys there with that page's own, so none clashes (a task's page already has `t`,

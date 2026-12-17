@@ -57,12 +57,14 @@ module Codes
     WIDTHS.merge(Brain::Extensions.registry.code_widths)
   end
 
-  # Every accepted form of a prefix's codes, unanchored, for route constraints.
-  def pattern(prefix)
+  # Every accepted form of a prefix's codes, unanchored, for route constraints. A project's address takes its
+  # deliverables' too (`PROJ-3.2`), unless `deliverable:` says only one of them: false a project's, true a deliverable's
+  # (the writes, whose controllers differ).
+  def pattern(prefix, deliverable: nil)
     forms = [ "#{prefix}-", LEGACY.key(prefix) ].compact
-    deliverable = "(?:\\.[0-9]+)?" if prefix == "PROJ"
+    sequence = { nil => "(?:\\.[0-9]+)?", true => "\\.[0-9]+", false => "" }.fetch(deliverable) if prefix == "PROJ"
 
-    /(?:#{Regexp.union(forms).source})[0-9]+#{deliverable}/i
+    /(?:#{Regexp.union(forms).source})[0-9]+#{sequence}/i
   end
 
   private

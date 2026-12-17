@@ -1,9 +1,13 @@
 <%# A goal's page, the owner's pick B of `goal` ("Abas: Visão · Projetos · Decisões · Exportar"): the header says its
     health, computed progress, declared value and horizon; Visão opens short, and the projects, the decisions and wins,
-    and the export each sit in a tab of their own, so nothing needs scrolling. Read-only: editing arrives with P3-09 and
-    the export itself with P6-04. %>
+    and the export each sit in a tab of their own, so nothing needs scrolling. Editar (e), Declarar
+    progresso (g), Fechar (f) and Remover (x) are its writes (P3-09), the structural ones behind the gate; the export
+    itself is P6-04's. %>
 <% title = t("planning.goal.title", code: @goal.code, title: @goal.title) %>
 <% content_for :title, title %>
+<% content_for :page_actions do %>
+  <%= render "goals/actions", goal: @goal %>
+<% end %>
 <%= link_to t("planning.goal.back"), planning_path, class: "link link-hover text-sm text-muted" %>
 <%= render "layouts/shell/page_header", title:,
   purpose: t("planning.goal.purpose", health: @health.label, pct: planning_pct(@progress.pct), declared: planning_declared(@declared),

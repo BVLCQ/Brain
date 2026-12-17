@@ -197,3 +197,12 @@ Entries 41 to 48 come from the night of 2026-12-16.
     handler the params alone for both `tools/list` and `tools/call`, and a list whose params carried a `name` was taken
     for a call, so a read token saw every group (#297). Take the method from the transport or the gem's request hook,
     and treat anything not marked as the riskier kind as the safer one (fail closed).
+
+## Routes and controllers
+
+50. **A code with a dot is a format to the router.** `PATCH /planejamento/PROJ-3.2` matched a project's route as
+    `PROJ-3` with the format `2`, and answered 406 (P3-09). Draw the dotted code's routes first, and give the others a
+    known format only (`format: /json|html/`).
+51. **`include A, B` runs B's `included` first.** Ruby inserts the modules right to left, so a concern listed after
+    Formable on one line registered its `rescue_from` first, and Formable's handler won (P3-09). Include a concern whose
+    handlers must win on a line of its own, after the others.

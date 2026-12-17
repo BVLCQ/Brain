@@ -61,6 +61,12 @@
     background-color: var(--brain-backdrop);
   }
 
+  /* A gate opened over a command's form (a structural change, P3-09): the form waits under it, out of sight, so the
+     owner reads one dialog, the change and its reason. The gate carries the form's params, and Cancelar leaves both. */
+  #form-dialog:has(~ #gate dialog[open]) {
+    visibility: hidden;
+  }
+
   /* Reduced motion turns transitions and animations off (E-19, ui-style.md §8). */
   @media (prefers-reduced-motion: reduce) {
     *,

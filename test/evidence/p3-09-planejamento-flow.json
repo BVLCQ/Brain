@@ -1,0 +1,143 @@
+{
+  "name": "p3-09-planejamento-flow",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": true,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/planejamento/PROJ-4"
+    },
+    {
+      "expect_text": "Entregáveis de PROJ-4"
+    },
+    {
+      "press": "r"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] #project_title"
+    },
+    {
+      "click": "dialog#form-dialog[open] h2"
+    },
+    {
+      "fill": "#project_title",
+      "value": "Acordos com três produtores locais"
+    },
+    {
+      "click": "dialog#form-dialog button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "expect_text": "PROJ-4 editado · título: Acordos com produtores → Acordos com três produtores locais"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "screenshot": "p309-fluxo-diff"
+    },
+    {
+      "fill": "#gate-dialog-reason",
+      "value": "os produtores confirmaram na feira de sábado"
+    },
+    {
+      "click": "dialog#gate-dialog button[type=submit]"
+    },
+    {
+      "expect_text": "PROJ-4 atualizado."
+    },
+    {
+      "expect_url": "/planejamento/PROJ-4"
+    },
+    {
+      "screenshot": "p309-fluxo-editado"
+    },
+    {
+      "press": "p"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] #project_title"
+    },
+    {
+      "click": "dialog#form-dialog[open] h2"
+    },
+    {
+      "fill": "#project_title",
+      "value": "Feira de produtores em janeiro"
+    },
+    {
+      "click": "dialog#form-dialog button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "expect_text": "novo projeto sob GOAL-3: Feira de produtores em janeiro"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "screenshot": "p309-fluxo-novo-projeto"
+    },
+    {
+      "fill": "#gate-dialog-reason",
+      "value": "a sócia vai cuidar das feiras"
+    },
+    {
+      "click": "dialog#gate-dialog button[type=submit]"
+    },
+    {
+      "expect_text": "Projeto PROJ-6 criado."
+    },
+    {
+      "press": "x"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "expect_text": "PROJ-6 project removido: Feira de produtores em janeiro"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "screenshot": "p309-fluxo-remover"
+    },
+    {
+      "fill": "#gate-dialog-reason",
+      "value": "criado no lugar errado"
+    },
+    {
+      "click": "dialog#gate-dialog button[type=submit]"
+    },
+    {
+      "expect_text": "PROJ-6 removido do plano."
+    },
+    {
+      "screenshot": "p309-fluxo-historico"
+    },
+    {
+      "goto": "/planejamento/GOAL-1"
+    },
+    {
+      "press": "x"
+    },
+    {
+      "expect_text": "GOAL-1 tem histórico"
+    },
+    {
+      "screenshot": "p309-fluxo-remover-recusado"
+    }
+  ]
+}
