@@ -192,11 +192,25 @@ Rails.application.routes.draw do
     resource :move, only: :create, path: "coluna"
   end
 
-  # Pessoas, Decisões, Conquistas and Linha do tempo (spec/04 §4, K-03), read-only until P3-10 adds the writes. A person
-  # opens at their slug; a decision or a win at its code, in any accepted form, on its area's page (Nav.record_path).
-  resources :people, only: %i[ index show new create ], path: "pessoas", path_names: { new: "nova" }, constraints: { id: /[a-z0-9]+(?:-[a-z0-9]+)*/ }
-  resources :decisions, only: %i[ index show ], path: "decisoes", constraints: { id: Codes.pattern("DEC") }
-  resources :wins, only: %i[ index show new create ], path: "conquistas", path_names: { new: "nova" }, constraints: { id: Codes.pattern("WIN") }
+  # Pessoas, Decisões, Conquistas and Linha do tempo (spec/04 §4, K-03), with their writes (P3-10). A person opens at their
+  # slug; a decision or a win at its code, in any accepted form, on its area's page (Nav.record_path). A person is edited
+  # (Editar), given other names (Apelidos) and merged into another (Unificar com…); a decision is added and superseded
+  # (Substituir); a win is revised (Editar).
+  slug = /[a-z0-9]+(?:-[a-z0-9]+)*/
+  resources :people, only: %i[ index show new create edit update ], path: "pessoas", path_names: { new: "nova", edit: "editar" }, constraints: { id: slug } do
+    scope module: :people, constraints: { person_id: slug } do
+      resource :aliases, only: %i[ edit update ], path: "apelidos", path_names: { edit: "editar" }
+      resource :merge, only: %i[ new create ], path: "unificacao", path_names: { new: "nova" }
+    end
+  end
+  resources :decisions, only: %i[ index show new create ], path: "decisoes", path_names: { new: "nova" }, constraints: { id: Codes.pattern("DEC") } do
+    scope module: :decisions, constraints: { decision_id: Codes.pattern("DEC") } do
+      resource :supersession, only: %i[ new create ], path: "substituicao", path_names: { new: "nova" }
+    end
+  end
+  resources :wins, only: %i[ index show new create edit update ], path: "conquistas", path_names: { new: "nova", edit: "editar" }, constraints: { id: Codes.pattern("WIN") }
+  # The agents' texts (the brief, the week, the recap; Brain 2's `note write`): written by the agent, shown on Início.
+  resources :narratives, only: :create, path: "resumos"
   resource :timeline, only: :show, path: "linha-do-tempo"
 
   # Documentos and the reader (spec/04 §4, E-17), read-only until P3 adds sending and discarding: an original opens at

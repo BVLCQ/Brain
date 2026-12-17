@@ -1,8 +1,10 @@
 <%# A person's page, the owner's pick D of `pessoa` ("Ficha fixa e o resto ao lado"): the person's card (relation, last
     interaction, e-mail, aliases) stays on the left while the owner scrolls, beside where things stand, what they owe him
     and what he owes them, the decisions made together, their projects and the documents that cite them. The owner's
-    own page keeps to his decisions, projects and documents. Editar, Apelido and Juntar com… arrive with P3-10; Da
-    memória with P5-07; Relatório da pessoa with the reports extension. %>
+    own page keeps to his decisions, projects and documents. The card holds the person's writes (P3-10): Editar (e),
+    Apelidos (a) and Unificar com… (u); the owner's own card only Apelidos, since his name, role and e-mail are his
+    profile's (C-10) and he is never the duplicate. Da memória arrives with P5-07; Relatório da pessoa with the reports
+    extension. %>
 <% content_for :title, @person.name %>
 <%= link_to t(".back"), people_path, class: "link link-hover mb-2 inline-block text-sm text-muted" %>
 <%= render "layouts/shell/page_header", title: @person.name, purpose: @person.role %>
@@ -31,6 +33,15 @@
           <span class="text-muted"><%= t(".no_aliases") %></span>
         <% end %>
       </p>
+      <div class="flex flex-wrap gap-2" data-person-actions>
+        <% unless @person.is_owner %>
+          <%= hotkey_link_to edit_person_path(@person.id), key: "e", class: "btn btn-sm" do %><%= t("forms.people.update.open") %><% end %>
+        <% end %>
+        <%= hotkey_link_to edit_person_aliases_path(@person.id), key: "a", class: "btn btn-sm" do %><%= t("forms.people.alias.open") %><% end %>
+        <% unless @person.is_owner %>
+          <%= hotkey_link_to new_person_merge_path(@person.id), key: "u", class: "btn btn-sm" do %><%= t("forms.people.merge.open") %><% end %>
+        <% end %>
+      </div>
     </div>
   </section>
 

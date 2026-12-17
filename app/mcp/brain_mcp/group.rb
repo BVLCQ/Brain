@@ -15,7 +15,8 @@ module BrainMcp
     # The Core's command areas, by the tool that serves them. The spec's table names `brain_tasks`, `brain_planning` and
     # `brain_records`; an area of its own keeps its name. A new Core area is added here, or /mcp refuses to start.
     TOOLS = {
-      "actions" => "brain_tasks", "plan" => "brain_planning", "deliveries" => "brain_records", "people" => "brain_people",
+      "actions" => "brain_tasks", "plan" => "brain_planning", "deliveries" => "brain_records", "decisions" => "brain_records",
+      "notes" => "brain_records", "people" => "brain_people",
       "health" => "brain_health", "events" => "brain_events", "forms" => "brain_forms", "commands" => "brain_commands",
       "probes" => "brain_probes", "runs" => "brain_runs", "settings" => "brain_settings", "memory" => "brain_memory",
       # Revisão's (P3-08): the spec's `brain_review` takes the proposals', the questions' and the batch's commands.

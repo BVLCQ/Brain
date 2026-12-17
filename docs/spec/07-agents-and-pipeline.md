@@ -15,7 +15,7 @@ command layer ([`03`](03-api-cli-mcp.md)). The agent needs no shell inside Brain
 | Classify (`reunião` · `documento` · `nota` · `conector`), extract with the template, resolve people | the agent | **yes** |
 | Write facts, artifacts, questions, proposals | the agent, through the API (atomic per original) | — |
 | Duplicates (G-08) | the app scores; the agent judges and merges, using the decision model when available, or proposes | yes |
-| Narratives (brief, week) | the agent writes them (`brain_records.write_brief`) | yes |
+| Narratives (brief, week) | the agent writes them (`brain_records.write`, by `kind`) | yes |
 | Memory sync, focus sync, backup, feedback sync, update check | the app's jobs | no |
 
 ## 2. The pipeline ("dump")

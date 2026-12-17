@@ -2,6 +2,7 @@
 # is set when the owner's record is created and never moves (spec/02 §4).
 class Person < ApplicationRecord
   include Eventable, Refusable, Resolvable
+  include Mergeable, Revisable
 
   SLUG = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
   SLUG_LIMIT = 48
@@ -9,7 +10,7 @@ class Person < ApplicationRecord
   RESERVED_SLUGS = %w[ nova ].freeze
 
   facts :added
-  acts :added, as: :fact, irreversible: "a person's slug is the code others keep; merging a duplicate is the owner's act (P3-10)"
+  acts :added, as: :fact, irreversible: "a person's slug is the code others keep; a duplicate merges into another, the owner's act"
 
   belongs_to :merged_into, class_name: "Person", optional: true
   has_many :aliases, class_name: "PersonAlias", dependent: :destroy
@@ -45,11 +46,13 @@ class Person < ApplicationRecord
     if !own_slug && (same = candidates_for(name).find { |person| person.names.any? { Folding.fold(it) == Folding.fold(name) } })
       raise refusal(:added, :name_taken, field: :name, name:, slug: same.slug)
     end
+    raise refusal(:added, :name_too_long, field: :name, limit: NAME_LIMIT) if name.length > NAME_LIMIT
     raise refusal(:added, :slug_taken, field: :slug, slug:) if exists?(slug:)
+    aliases = clean_aliases(:added, aliases, names: [ name, slug, email ].compact_blank)
 
     transaction do
       person = create!(slug:, name:, role: role.presence&.squish, relation: relation.presence&.squish, email: email.to_s)
-      Array(aliases).filter_map { it.to_s.squish.presence }.uniq { Folding.fold(it) }.each { person.aliases.create!(name: it) }
+      aliases.each { person.aliases.create!(name: it) }
       person.track_event :added, prov:, source:, occurred_on:, particulars: { after: person.state }
       person
     end

@@ -23,9 +23,11 @@ export function controlLabel(element) {
   return label.replace(/\s+/g, " ").trim()
 }
 
-// The modal dialog open on the page, if any: while it is open, only its own controls take keys (keyboard.md §4).
+// The modal dialog open on the page, if any: while it is open, only its own controls take keys (keyboard.md §4). A gate's
+// dialog opens over the form that asked for it (#gate comes after the form in the layout), so the last one open is the
+// one on top, which takes the keys.
 export function openModal() {
-  return document.querySelector("dialog:modal")
+  return [ ...document.querySelectorAll("dialog:modal") ].at(-1) || null
 }
 
 // Whether the sidebar is open as a drawer over the page: its checkbox is checked and the window is below the shell's

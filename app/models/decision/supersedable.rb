@@ -60,6 +60,21 @@ module Decision::Supersedable
     end
   end
 
+  # Substituir (the owner's pick C of `decisoes`): a new decision takes this one's place, in the same project, for the
+  # reason given. The supersede is recorded first, so it is the act the owner's gate approves; the new decision's making
+  # follows in the same transaction, and it says what it superseded.
+  def supersede_with(title:, reason:, decided_by:, context: nil, rationale: nil, prov: nil, source: nil, occurred_on: nil)
+    refuse_to(:superseded, :reason_required, field: :reason) if reason.blank?
+
+    transaction do
+      people = self.class.deciders_for(decided_by)
+      successor = self.class.draft(title:, context:, rationale:, project:, people:, occurred_on:)
+      supersede(by: successor, reason:, prov:, source:, occurred_on:)
+      successor.record_making(people, supersedes: [ self ], prov:, source:, occurred_on:)
+      successor
+    end
+  end
+
   # The inverse of supersede: the decision is in force again. The event keeps what superseded it.
   def reinstate(reason:, prov: nil, source: nil, occurred_on: nil)
     refuse_to(:reinstated, :reason_required, field: :reason) if reason.blank?

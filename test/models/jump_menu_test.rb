@@ -69,6 +69,13 @@ class JumpMenuTest < ActiveSupport::TestCase
     assert_equal [ "/pessoas/sonia-demo", nil, "Sônia-demo" ], [ person.path, person.code, person.title ]
   end
 
+  test "finds a merged person as the person who absorbed them, never as the merged row" do
+    acting_as(:owner) { people(:sonia_demo).merge(into: people(:caio_demo)) }
+
+    found = JumpMenu.new("sonia").results.select { it.kind == :person }
+    assert_equal [ "/pessoas/caio-demo" ], found.map(&:path)
+  end
+
   test "finds nothing for a code no record has, or words no record holds" do
     [ "TASK-9999", "xyzzy plugh", "--", "<script>" ].each do |query|
       assert_empty JumpMenu.new(query).results, query

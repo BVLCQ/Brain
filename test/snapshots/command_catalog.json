@@ -696,6 +696,143 @@
       "ui": "o catálogo é para agentes: não tem página"
     },
     {
+      "name": "decisions.add",
+      "owner": "core",
+      "method": "POST",
+      "path": "/decisoes",
+      "summary": "Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "decided_by": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "context": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "decisions.supersede",
+      "irreversible": null,
+      "example": {
+        "title": "Abrir aos domingos só até o meio-dia",
+        "decided_by": [
+          "marina-demo"
+        ],
+        "project": "PROJ-91",
+        "rationale": "O movimento cai depois do almoço",
+        "source": "reunião de 14/12"
+      },
+      "ui": true
+    },
+    {
+      "name": "decisions.supersede",
+      "owner": "core",
+      "method": "POST",
+      "path": "/decisoes/:decision_id/substituicao",
+      "summary": "Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.",
+      "kind": "fact",
+      "gate": "reason",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "reason": "a véspera de Natal passou a fechar às 13h",
+        "source": "reunião de 14/12"
+      },
+      "ui": true
+    },
+    {
       "name": "deliveries.record",
       "owner": "core",
       "method": "POST",
@@ -755,12 +892,76 @@
         "additionalProperties": false
       },
       "inverse": null,
-      "irreversible": "o desfazer da conquista é revisá-la de volta; vira comando com as conquistas de P3-10 e o Desfazer de P3-05",
+      "irreversible": "uma conquista registrada é um fato: não se apaga; ela se corrige editando (deliveries.revise), e a edição se desfaz",
       "example": {
         "title": "Primeira fornada de pão de queijo vendida",
         "ref": "TASK-0901",
         "result": "42 unidades em duas horas",
         "source": "conversa de 14/12"
+      },
+      "ui": true
+    },
+    {
+      "name": "deliveries.revise",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/conquistas/:id",
+      "summary": "Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "result": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "impact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "impact": "Virou o carro-chefe do café da manhã"
       },
       "ui": true
     },
@@ -959,6 +1160,72 @@
       "ui": "é a busca que os agentes fazem: o dono pergunta pelo painel Perguntar ao Brain"
     },
     {
+      "name": "notes.write",
+      "owner": "core",
+      "method": "POST",
+      "path": "/resumos",
+      "summary": "Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "brief",
+              "week",
+              "recap"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 200000
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "kind",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "um resumo novo do mesmo tipo toma o lugar do anterior onde ele é lido; os dois ficam no histórico",
+      "example": {
+        "kind": "brief",
+        "body": "## Hoje\n- Conferir a entrega da farinha com a Sônia-demo",
+        "prov": "observado"
+      },
+      "ui": "o resumo é escrito pelo agente; o dono o lê no Início"
+    },
+    {
       "name": "people.add",
       "owner": "core",
       "method": "POST",
@@ -1026,7 +1293,7 @@
         "additionalProperties": false
       },
       "inverse": null,
-      "irreversible": "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta depois (P3-10), não se apaga",
+      "irreversible": "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se unifica em outra (people.merge), não se apaga",
       "example": {
         "name": "Fulana de Tal",
         "aliases": [
@@ -1035,6 +1302,168 @@
         "role": "contadora",
         "relation": "fornecedora",
         "source": "reunião de 14/12"
+      },
+      "ui": true
+    },
+    {
+      "name": "people.alias",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/pessoas/:person_id/apelidos",
+      "summary": "Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "add": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "remove": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "add": [
+          "Mari-demo Confeiteira"
+        ]
+      },
+      "ui": true
+    },
+    {
+      "name": "people.merge",
+      "owner": "core",
+      "method": "POST",
+      "path": "/pessoas/:person_id/unificacao",
+      "summary": "Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo.",
+      "kind": "owner_act",
+      "gate": "confirm",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "into": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "into"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "into": "heitor-demo",
+        "why": "é a mesma pessoa, registrada duas vezes"
+      },
+      "ui": true
+    },
+    {
+      "name": "people.update",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/pessoas/:id",
+      "summary": "Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "relation": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "role": "sócia, chef de confeitaria e compras"
       },
       "ui": true
     },

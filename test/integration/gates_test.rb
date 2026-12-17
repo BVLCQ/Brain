@@ -16,7 +16,8 @@ class GatesTest < ActionDispatch::IntegrationTest
   REASON = "o forno novo chega antes"
 
   # A row => its call and whether it happened: one row per gate on the test's own commands, and one per gated command
-  # of the catalog on its real route (`real`), with the gate it declares (`gate`; a row named for its gate has that one).
+  # of the catalog on its real route (`real`), with the gate it declares (`gate`; a row named for its gate has that one)
+  # and the key its form nests the params under (`scope`, none when flat).
   # `command` names the row's command, and `alone` is the exact refusal an agent alone meets: its command's class at the
   # layer (Autonomy::Policy: a door is `gate_required` there), or the model's own check behind it (an owner act's verb).
   GATES = {
@@ -73,12 +74,23 @@ class GatesTest < ActionDispatch::IntegrationTest
     "plan.close_project" => { command: "plan.close_project", gate: "structural", alone: "gate_required", scope: :project,
       path: "/planejamento/PROJ-93/fechamento", body: {}, done: -> { Project.find_by_code!("PROJ-93").status == "finalizado" }, real: true },
     "plan.remove_project" => { command: "plan.remove_project", gate: "structural", alone: "gate_required", scope: :project, method: :delete,
-      path: "/planejamento/PROJ-94", body: {}, done: -> { !Project.exists?(code: "PROJ-94") }, real: true }
+      path: "/planejamento/PROJ-94", body: {}, done: -> { !Project.exists?(code: "PROJ-94") }, real: true },
+    # Records' writes (P3-10). Substituir is a fact behind a
+    # reason gate: anyone may act once it has its reason, stating its provenance, and only the owner's voice approves.
+    "decisions.supersede" => { command: "decisions.supersede", gate: "reason", path: "/decisoes/DEC-0903/substituicao", body: {}, scope: "supersession",
+      real: true, provenance: true, alone: :acts, unattended: :acts, done: -> { Decision.find_by_code!("DEC-0903").superseded? } },
+    "people.merge" => { command: "people.merge", gate: "confirm", alone: "gate_required", path: "/pessoas/heitor-demo-2/unificacao",
+      body: { into: "heitor-demo" }, scope: "merge", real: true, done: -> { Person.find_by!(slug: "heitor-demo-2").merged_into&.slug == "heitor-demo" } }
   }.freeze
 
   # The catalog's gated commands, each with the gate it declares, read from the rows above: a gated command with no row
   # fails the test below, so every one has its request test here.
   CATALOG = GATES.values.select { it[:real] }.to_h { [ it[:command], it[:gate] || GATES.key(it) ] }.freeze
+
+  # A second record of Heitor-demo, for the merge's rows.
+  setup do
+    acting_as(:owner) { Person.add(name: "Heitor-demo", slug: "heitor-demo-2") }
+  end
 
   test "keeps a request test here for every gated command of the catalog" do
     gated = Brain::Commands::Catalog.entries.reject { it.gate == "none" }.to_h { [ it.name, it.gate ] }

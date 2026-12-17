@@ -44,7 +44,7 @@ module Nav
   # The Core's addresses outside the nav registry, which no extension's page may take (spec/11 §3), the installable
   # app's manifest, service worker and offline page among them (Q-12).
   # test/lib/nav_test.rb checks that every route the app draws sits under one of these or under an area.
-  CORE_ROOTS = %w[ atividade eventos execucoes ir-para memoria perguntas configuracoes dev session up release mcp commands command_probes formularios styleguide rails
+  CORE_ROOTS = %w[ atividade eventos execucoes ir-para memoria perguntas resumos configuracoes dev session up release mcp commands command_probes formularios styleguide rails
     manifest service-worker parado
     assets cable recede_historical_location resume_historical_location refresh_historical_location ].freeze
 

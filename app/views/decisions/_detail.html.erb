@@ -1,4 +1,5 @@
-<%# The open decision (pick C of `decisoes`): every field, and the chain of supersession both ways. %>
+<%# The open decision (pick C of `decisoes`): every field, the chain of supersession both ways, and Substituir (s) while it
+    is in force. %>
 <% superseded = decision.status == "substituida" %>
 <% by_code = decisions.index_by(&:id) %>
 <section class="card card-border bg-base-100 lg:sticky lg:top-4" aria-labelledby="decision-title" data-decision-detail="<%= decision.id %>">
@@ -57,5 +58,11 @@
         </dd>
       <% end %>
     </dl>
+
+    <% unless superseded %>
+      <div class="flex gap-2">
+        <%= hotkey_link_to new_decision_supersession_path(decision.id), key: "s", class: "btn btn-sm" do %><%= t("forms.decisions.supersede.open") %><% end %>
+      </div>
+    <% end %>
   </div>
 </section>

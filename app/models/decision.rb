@@ -8,7 +8,8 @@ class Decision < ApplicationRecord
   self.code_prefix = "DEC"
 
   facts :made
-  acts :made, as: :fact
+  # Undoing a decision just made retires it: a decision is never deleted (its code is kept), it stops being in force.
+  acts :made, as: :fact, undo: ->(event, **provenance) { supersede(reason: event.undo_reason, **provenance) }
 
   belongs_to :project, optional: true
   has_many :deciders, dependent: :destroy
@@ -23,18 +24,11 @@ class Decision < ApplicationRecord
     # form of their code. The decision keeps the provenance its making was recorded with.
     def make(title:, decided_by:, context: nil, rationale: nil, project: nil, supersedes: [], prov: nil, source: nil, occurred_on: nil)
       transaction do
-        people = Array(decided_by).compact_blank.map { Person.resolve(it) }.uniq
-        raise refusal(:made, :deciders_required, field: :decided_by) if people.empty?
-
+        people = deciders_for(decided_by)
         superseded = Array(supersedes).map { find_decision(it) }
         project = project.presence && Project.find_node(project)
-        decision = create!(title:, context:, rationale:, project:, decided_on: occurred_on || Current.today)
-        people.each { decision.deciders.create!(person: it) }
-
-        event = decision.track_event :made, prov:, source:, occurred_on:, particulars: {
-          after: decision.state, decided_by: people.map(&:slug), supersedes: superseded.map(&:code)
-        }.compact_blank
-        decision.update!(prov: event.prov, source: event.source)
+        decision = draft(title:, context:, rationale:, project:, people:, occurred_on:)
+        decision.record_making(people, supersedes: superseded, prov:, source:, occurred_on:)
 
         reason = I18n.t("decisions.superseded_by", code: decision.code)
         superseded.each { it.supersede(by: decision, reason:, prov:, source:, occurred_on:) }
@@ -42,9 +36,29 @@ class Decision < ApplicationRecord
       end
     end
 
+    # The deciders, by any name the resolver takes; at least one.
+    def deciders_for(decided_by)
+      Array(decided_by).compact_blank.map { Person.resolve(it) }.uniq.presence || raise(refusal(:made, :deciders_required, field: :decided_by))
+    end
+
+    # The decision's row and its deciders, before the event that records its making (#record_making).
+    def draft(title:, context:, rationale:, project:, people:, occurred_on:)
+      create!(title:, context: context.presence, rationale: rationale.presence, project:, decided_on: occurred_on || Current.today).tap do |decision|
+        people.each { decision.deciders.create!(person: it) }
+      end
+    end
+
     def find_decision(value)
       value.is_a?(Decision) ? value : find_by_code!(value)
     end
+  end
+
+  # Records the making of a drafted decision, which keeps the provenance its event was recorded with.
+  def record_making(people, supersedes: [], prov: nil, source: nil, occurred_on: nil)
+    event = track_event :made, prov:, source:, occurred_on:, particulars: {
+      after: state, decided_by: people.map(&:slug), supersedes: supersedes.map(&:code)
+    }.compact_blank
+    update!(prov: event.prov, source: event.source)
   end
 
   # What the events record as the decision's state.

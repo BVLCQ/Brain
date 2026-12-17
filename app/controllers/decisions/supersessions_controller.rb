@@ -1,0 +1,76 @@
+# Substituir (the owner's pick C of `decisoes`, spec/04 §5): a decision stops being in force, for a reason the `reason`
+# gate asks, replaced by a new decision written here (`title`), by one already recorded (`by`, its code), or by none,
+# when it is only retired. It stays in the log, struck through, pointing to what replaced it: a decision is never
+# deleted (spec/02 §4). Every presence may supersede (Brain 2 lets the night record decisions); the owner's voice
+# answers the gate and records its approval, anyone else gives the reason and its provenance.
+#
+# The new decision is the owner's when his voice writes it. An agent alone records the new one with `decisions.add`,
+# naming who decided, and supersedes `by` it. No list param, so the gate's dialog carries every param back as it bound
+# it (#290).
+class Decisions::SupersessionsController < ApplicationController
+  include Formable
+
+  command "decisions.supersede", on: :create, kind: :fact, gate: :reason, scope: :supersession, ui: true, inverse: "events.undo",
+    params: {
+      title: { type: :string, max: 300 },
+      rationale: { type: :string, max: 2_000, input: :textarea },
+      by: { type: :string, max: 100, input: :none },
+      reason: { type: :string, max: 2_000, input: :none }
+    }.merge(Brain::Commands::Declaration::PROVENANCE),
+    example: { reason: "a véspera de Natal passou a fechar às 13h", source: "reunião de 14/12" }
+
+  before_action :set_decision
+
+  # Substituir (s), the dialog over the open decision.
+  def new
+    show_form supersede_form
+  end
+
+  def create
+    given = submitted(:create)
+    raise Brain::Error::Usage.new(t("forms.decisions.supersede.title_or_by"), field: "by") if given[:title].present? && given[:by].present?
+
+    successor = supersede(given)
+
+    respond_to do |format|
+      format.html { redirect_to decision_path(successor || @record), status: :see_other, notice: notice_for(successor) }
+      format.json { @successor = successor; render :create, layout: "command" }
+    end
+  end
+
+  private
+    def set_decision
+      @record = Decision.find_by_code!(params[:decision_id])
+    end
+
+    def supersede(given)
+      reason = given[:reason].to_s.squish
+
+      if given[:title].present?
+        @record.supersede_with(title: given[:title], reason:, decided_by: Current.owner_voice? ? [ Person::Resolvable::OWNER_WORD ] : [],
+          rationale: given[:rationale].presence, **provenance)
+      else
+        @record.supersede(reason:, by: given[:by].presence, **provenance)
+        @record.superseded_by
+      end
+    end
+
+    def notice_for(successor)
+      successor ? t("forms.decisions.supersede.done", code: @record.code, by: successor.code) : t("forms.decisions.supersede.retired", code: @record.code)
+    end
+
+    def supersede_form(values: {})
+      form_for(:create, url: decision_supersession_path(@record), back: decision_path(@record), values:, title_values: { code: @record.code })
+    end
+
+    def render_page(status)
+      @decisions = Decision::Log.new.rows
+      @held_sources = Original.where(code: @decisions.filter_map { Codes.parse(it.source) }).pluck(:code).to_set
+      @decision = @decisions.find { it.id == @record.code }
+      render "decisions/index", status:
+    end
+
+    def refused_form(error)
+      supersede_form(values: submitted(:create)).refused(error)
+    end
+end

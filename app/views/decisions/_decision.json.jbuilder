@@ -1,0 +1,12 @@
+json.code decision.code
+json.title decision.title
+json.status decision.status
+json.decided_on decision.decided_on
+json.decided_by decision.decided_by.map(&:slug)
+json.project decision.project&.code
+json.context decision.context
+json.rationale decision.rationale
+json.superseded_by decision.superseded_by&.code
+json.supersede_reason decision.supersede_reason
+json.prov decision.prov
+json.source decision.source

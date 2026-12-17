@@ -239,7 +239,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
   controller action, using the caller's token ([ADR-0002](../adr/0002-the-json-api-is-the-command-layer.md)).
   How P4-03 built it (`app/mcp/brain_mcp/`):
   - **The groups come from the catalog**, on every request. Each Core command area maps to one tool in
-    `BrainMcp::Group::TOOLS`: `actions` → `brain_tasks`, `plan` → `brain_planning`, `deliveries` → `brain_records`, and
+    `BrainMcp::Group::TOOLS`: `actions` → `brain_tasks`, `plan` → `brain_planning`, `deliveries`, `decisions` and `notes` → `brain_records` (P3-10), and
     `people`, `health`, `events`, `forms`, `commands`, `probes`, `runs` and `settings` keep their names (`brain_people` …). A Core area with
     no group stops `/mcp` from starting, a test keeps the map equal to the Core's areas, and no group takes one of
     Brain 2's read tool names (F-05). An action is the rest of the command's name (`actions.open` → `open`,
@@ -264,7 +264,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | Tool | Actions (examples) |
 |---|---|
 | `brain_tasks` | `list`, `show`, `open`, `update`, `close`, `reopen`, `drop`, `park`, `confirm_due`, `dupes`, `merge`, `not_dup` |
-| `brain_records` | decisions (`add`, `supersede`), wins (`record`), narratives (`write_brief`, `write_week`) |
+| `brain_records` | decisions (`add`, `supersede`), wins (`record`, `revise`), narratives (`write`, with `kind` `brief`, `week` or `recap`; P3-10) |
 | `brain_people` | `resolve`, `add`, `update`, `alias`, `merge` |
 | `brain_planning` | `add_goal`, `revise_goal`, `close_goal`, `remove_goal`, the same four for a project (`*_project`), `add_deliverable`, `revise_deliverable`, `set_deliverable`, `declare_progress`, `retract_progress` (P3-09, [ADR-0014](../adr/0014-the-readings-of-planejamento-writes.md) item 2); `tree` (follow-up #318), `export_goal` |
 | `brain_portfolio` | `areas_*`, `processes_*`, `opportunities_*`, `score`, `promote`, `rubric`, `doc_link` |

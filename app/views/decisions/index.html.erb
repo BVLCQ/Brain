@@ -1,8 +1,11 @@
 <%# Decisões, the owner's pick C of `decisoes` ("Lista e detalhe lado a lado"): the decisions, newest first, on the
     left, a superseded one struck through and pointing to what replaced it; the open one on the right with who decided,
     the project, the source, the context, the reason and the chain of supersession. j/k walk the list and ↵ opens one.
-    Nova decisão and Substituir arrive with P3-10. %>
+    Nova decisão (n) opens its form over the list, and the open decision, while in force, has Substituir (s) (P3-10). %>
 <% content_for :title, t(".title") %>
+<% content_for :page_actions do %>
+  <%= hotkey_link_to new_decision_path, key: "n", class: "btn btn-primary btn-sm" do %><%= t("forms.decisions.add.open") %><% end %>
+<% end %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: decisions_purpose(@decisions) %>
 
 <% if @decisions.empty? %>

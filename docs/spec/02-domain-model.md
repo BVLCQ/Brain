@@ -150,7 +150,20 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - A merged person resolves to the one who absorbed them (`merged_into`, followed to the end).
   - The owner flag is read-only once created, a unique partial index backs "exactly one", and the owner cannot be
     deleted. The slug `eu` is the owner's word, so no other person may take it.
-- Merging people is an owner act, and it is undoable.
+- **Editing someone** (`Person#revise`, Brain 2's `person update` and `person alias`): name, role, relation, e-mail and
+  the alias list; `person_revised` records before and after, and nothing when nothing changed; its inverse is the
+  revision back. Aliases are squished, one per folded form, never one of the person's own names, never `eu`, at most 200
+  characters. An alias another person answers to is kept, as Brain 2 kept it: resolving it raises `ambiguous`, the edit
+  warns, and Pessoas lists the identities in doubt (`People#in_doubt`, Brain 2's `alias_collisions`). The owner's name,
+  role and e-mail are his profile's (C-10), never edited here; a merged person is edited as its survivor.
+- **Merging people is an owner act, and it is undoable** (`Person::Mergeable`, Brain 2's `state._merge_person`):
+  `dup.merge(into:, reason:)` turns the duplicate's name, slug, e-mail and aliases into the survivor's aliases (one the
+  survivor already answers to stays behind with the merged row), fills the survivor's blank role, relation and e-mail
+  (not the owner's), and moves the duplicate's tasks, involvements, deciders, artifact people and led projects to the
+  survivor (a row on a record the survivor already sits on goes). The owner is never the duplicate. `person_merged` is
+  recorded on the survivor with exactly what moved; `unmerge` (`person_unmerged`) puts back what still points at the
+  survivor and recreates the rows that went, and each is the other's inverse. An extension's own references to a person
+  are not written by the Core (N-02); they reach the survivor through the merged row.
 
 ### Tasks
 
@@ -300,12 +313,13 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 
   | Method | Event | Inverse |
   |---|---|---|
-  | `Decision.make` (deciders required; `supersedes:` other decisions) | `decision_made` (a fact), plus `decision_superseded` on each decision it supersedes | `supersede` |
+  | `Decision.make` (deciders required; `supersedes:` other decisions) | `decision_made` (a fact), plus `decision_superseded` on each decision it supersedes | `supersede` (its undo retires it: a decision is never deleted) |
   | `supersede` (reason required; `by:` optional) | `decision_superseded`, with `by` and the reason | `reinstate` |
   | `reinstate` (reason required) | `decision_reinstated`, with what superseded it before | `supersede` |
   | `Win.record` | `win_recorded` (a fact) | — (a fact; `revise` corrects it) |
   | `revise` (title, ref, result, evidence, impact) | `win_revised`, with the before and after of what changed; a revision that changes nothing records nothing | `revise` back to the `before` |
   | `Narrative.write` | `narrative_written` (not a fact: no source needed) | — (a newer text replaces it) |
+  | `supersede_with` (Substituir: a new decision, in the old one's project, takes its place; reason required) | `decision_superseded`, then `decision_made` on the new one | each its own (`reinstate`, retire) |
 
   Every presence may call each one (Brain 2 lets the night record decisions, deliveries and notes); an agent alone
   states its provenance, and a source for `make` and `record`, Brain 2's `decision.made` and `delivery.recorded`.

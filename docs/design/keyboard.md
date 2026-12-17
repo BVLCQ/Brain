@@ -119,6 +119,12 @@ Novo projeto `p`, Editar projeto `r`, Declarar progresso `g`, Fechar `f` and Rem
 Marcar feito or Reabrir `d`, Editar `e` and Estado `s`. A goal's page has Editar `e` (its pick), Declarar progresso
 `g`, Fechar `f`, Remover `x`, and Novo projeto `p` on its Projetos tab.
 
+The records' writes (P3-10) take Brain 2's TUI keys where it had them (Pessoas: `e` editar, `a` alias): a person's card
+has `e` (Editar), `a` (Apelidos) and `u` (Unificar com…; the owner's own card only `a`); Decisões has `n` (Nova decisão)
+and the open decision, while in force, `s` (Substituir); the win the address names has `e` (Editar). A gate's dialog that
+opens over a form's dialog (Substituir's reason, Unificar's confirm) is the one on top, so it takes the keys: `a` there
+is Aceitar, never Apelidos behind it.
+
 A live job's card (P3-06, spec/04 §6), on the run's page (`/execucoes/:id`), has `t` (Tentar de novo, on a failed
 step), `c` (Continuar, on an interrupted run) and `x` (Cancelar o job, while the run is unfinished). The tasks that embed
 the card on another page declare its keys there with that page's own, so none clashes (a task's page already has `t`,

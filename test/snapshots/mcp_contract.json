@@ -330,7 +330,7 @@
       },
       {
         "name": "brain_people",
-        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.\nalias: Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.\nmerge: Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo.\nupdate: Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -338,7 +338,10 @@
               "type": "string",
               "enum": [
                 "describe",
-                "add"
+                "add",
+                "alias",
+                "merge",
+                "update"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -430,7 +433,7 @@
       },
       {
         "name": "brain_records",
-        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.",
+        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.\nsupersede: Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.\nrevise: Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.\nwrite: Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -438,7 +441,11 @@
               "type": "string",
               "enum": [
                 "describe",
-                "record"
+                "add",
+                "supersede",
+                "record",
+                "revise",
+                "write"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -748,7 +755,7 @@
       },
       {
         "name": "brain_people",
-        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.\nalias: Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.\nmerge: Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo.\nupdate: Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -756,7 +763,10 @@
               "type": "string",
               "enum": [
                 "describe",
-                "add"
+                "add",
+                "alias",
+                "merge",
+                "update"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -863,7 +873,7 @@
       },
       {
         "name": "brain_records",
-        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.",
+        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.\nsupersede: Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.\nrevise: Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.\nwrite: Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -871,7 +881,11 @@
               "type": "string",
               "enum": [
                 "describe",
-                "record"
+                "add",
+                "supersede",
+                "record",
+                "revise",
+                "write"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -1201,7 +1215,7 @@
       },
       {
         "name": "brain_people",
-        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.\nalias: Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.\nupdate: Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1209,7 +1223,9 @@
               "type": "string",
               "enum": [
                 "describe",
-                "add"
+                "add",
+                "alias",
+                "update"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -1289,7 +1305,7 @@
       },
       {
         "name": "brain_records",
-        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.",
+        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.\nsupersede: Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.\nrevise: Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.\nwrite: Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1297,7 +1313,11 @@
               "type": "string",
               "enum": [
                 "describe",
-                "record"
+                "add",
+                "supersede",
+                "record",
+                "revise",
+                "write"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },

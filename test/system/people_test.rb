@@ -18,7 +18,7 @@ class PeopleTest < ApplicationSystemTestCase
     assert_equal [ "SÓCIOS · 1", "EQUIPE · 1", "OUTROS · 2" ], all("main h2").map(&:text)
     within("[data-person=caio-demo]") { assert_link "TASK-0903", href: "/tarefas/TASK-0903" }
 
-    click_link "Marina-demo"
+    within("[data-person=marina-demo]") { click_link "Marina-demo" }
     assert_selector "h1", text: "Marina-demo"
     assert_current_path "/pessoas/marina-demo"
   end

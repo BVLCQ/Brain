@@ -15,6 +15,12 @@ module CatalogSamples
     # for the test, as the owner.
     "plan.remove_goal" => { id: "GOAL-93" },
     "plan.remove_project" => -> { { id: goals(:produtores).add_project(title: "Feira de produtores em janeiro").code } },
+    "people.update" => { id: "sonia-demo" },
+    "people.alias" => { person_id: "caio-demo" },
+    # A second record of Heitor-demo, which the example merges into the first.
+    "people.merge" => -> { { person_id: Person.add(name: "Heitor-demo", slug: "heitor-demo-2").slug } },
+    "decisions.supersede" => { decision_id: "DEC-0903" },
+    "deliveries.revise" => { id: "WIN-0901" },
     "events.undo" => -> { tasks(:forno).park.then { { event_id: tasks(:forno).events.sole.id } } },
     "runs.show" => { id: 9102 }, "runs.retry" => { run_id: 9101 }, "runs.resume" => { run_id: 9103 }, "runs.cancel" => { run_id: 9104 },
     # Revisão's writes (P3-08), each on a record no other example takes: the examples run one after another.

@@ -7,7 +7,7 @@ description: "A revisão da semana: os próximos 14 dias, o radar dos goals, as 
 
 1. Leia `brain_overview`, a árvore (`brain_planning.tree`), as conquistas (`brain_wins`) e as tarefas (`brain_actions`).
 2. Escreva a nota da semana no mesmo Markdown mínimo do brief (o prompt `brief`: `##` por seção, `-` por item, códigos
-   soltos que viram etiquetas) e grave com `brain_records.write_week`:
+   soltos que viram etiquetas) e grave com `brain_records.write` (`kind` `week`):
    - os próximos 14 dias (do dono e o que devem a ele);
    - o radar por goal (o progresso calculado e o declarado, a saúde, o próximo marco);
    - as tarefas envelhecendo (abertas, sem movimento há mais tempo do que o Brain considera);

@@ -35,7 +35,7 @@ sem mudar o plano.
    A mesma fonte falhando duas vezes seguidas aparece na Saúde; diga isso no recibo.
 3. **Processar** o que chegou: siga o prompt `dump`.
 4. **O brief do dia:** depois de tudo, escreva o brief no formato do prompt `brief` e grave com
-   `brain_records.write_brief`. Sem nada novo desde a última atualização, grave um brief que diz só isso.
+   `brain_records.write` (`kind` `brief`). Sem nada novo desde a última atualização, grave um brief que diz só isso.
 5. **Recibo:** fontes lidas, sem novidade e com falha; originais processados; o que a Saúde aponta (`brain_health.checks`).
 
 Proibido numa rodada automática: ferramentas que escrevem fora do Brain, aprovar ou aplicar uma porta, publicar, mudar a

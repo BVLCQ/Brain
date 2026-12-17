@@ -31,6 +31,22 @@ class Brain::Cli::ResolverTest < ActiveSupport::TestCase
     assert_equal "/eventos/7/desfazer", resolve("events", "undo", "7").path
   end
 
+  test "resolves the records' writes: a person by slug, a decision and a win by code, the narrative by its kind" do
+    merge = resolve("people", "merge", "heitor-demo-2", "--into", "heitor-demo")
+    assert_equal [ "people.merge", "POST", "/pessoas/heitor-demo-2/unificacao" ], [ merge.name, merge.method, merge.path ]
+    assert_equal({ "into" => "heitor-demo" }, merge.body)
+
+    aliases = resolve("people", "alias", "caio-demo", "--add", "Caio-demo Obras", "--add", "Caio-demo Reforma")
+    assert_equal [ "PATCH", "/pessoas/caio-demo/apelidos" ], [ aliases.method, aliases.path ]
+    assert_equal [ "Caio-demo Obras", "Caio-demo Reforma" ], aliases.params["add"]
+
+    assert_equal "/decisoes/DEC-0903/substituicao", resolve("decisions", "supersede", "DEC-0903", "--reason", "mudou").path
+    assert_equal [ "decisions.add", "/decisoes" ], resolve("decisions", "add", "Abrir aos domingos").then { [ it.name, it.path ] }
+    assert_equal [ "PATCH", "/conquistas/WIN-0901" ], resolve("deliveries", "revise", "WIN-0901", "--impact", "x").then { [ it.method, it.path ] }
+    assert_equal({ "kind" => "brief", "body" => "## Hoje" }, resolve("notes", "write", "brief", "## Hoje").params)
+    assert_equal %w[ people.add people.alias people.merge people.update ], @resolver.matching(%w[ people ]).map { it["name"] }.sort
+  end
+
   test "refuses a path param that is empty, a dot or two" do
     [ "", ".", ".." ].each do |value|
       assert_usage(/parâmetro id/) { resolve("actions", "update", value, "--title", "x") }

@@ -1,12 +1,29 @@
 <%# Pessoas, the owner's pick C of `pessoas` ("Agrupado por relação"): everyone but the owner by relation (sócios,
     equipe, fornecedores, outros), whoever owes the owner something first in each group, with what they owe and when
-    they last met. j/k walk the people and ↵ opens one. Nova pessoa (n) is P3-03's form; edit, alias and merge arrive
-    with P3-10. %>
+    they last met. j/k walk the people and ↵ opens one. Nova pessoa (n) is P3-03's form. Above the groups, the identities
+    in doubt (P3-10): a name two people answer to, which the agent asks about instead of guessing; a person's page has
+    Apelidos and Unificar com… to settle it. %>
 <% content_for :title, t(".title") %>
 <% content_for :page_actions do %>
   <%= hotkey_link_to new_person_path, key: "n", class: "btn btn-primary btn-sm" do %><%= t("forms.people.add.open") %><% end %>
 <% end %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: @groups.any? ? t(".purpose", count: @count) : t(".alone") %>
+
+<% if @in_doubt.any? %>
+  <section role="note" class="alert alert-soft alert-warning mb-4 max-w-4xl items-start text-sm" aria-labelledby="people-doubt-title" data-in-doubt>
+    <div class="flex flex-col gap-1">
+      <p id="people-doubt-title" class="font-semibold"><%= t(".in_doubt.title", count: @in_doubt.size) %></p>
+      <p><%= t(".in_doubt.text") %></p>
+      <ul class="flex flex-col gap-1">
+        <% @in_doubt.each do |doubt| %>
+          <li data-doubt="<%= doubt.name %>">
+            «<%= doubt.name %>»: <%= safe_join(doubt.people.map { link_to it.name, person_path(it.id), class: "link" }, ", ") %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+<% end %>
 
 <% if @groups.empty? %>
   <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="people-empty-title" data-people-empty data-empty>

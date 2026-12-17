@@ -74,6 +74,30 @@ Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já exi
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `name` (texto, obrigatório), `slug` (texto), `aliases` (lista), `role` (texto), `relation` (texto), `email` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+### `brain_people.alias`
+
+Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `person_id` (o código do registro, no caminho), `add` (lista), `remove` (lista), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_people.merge`
+
+Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo.
+
+- escopo write · ato do dono · portão: confirmar
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `person_id` (o código do registro, no caminho), `into` (texto, obrigatório), `why` (texto)
+
+### `brain_people.update`
+
+Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `id` (o código do registro, no caminho), `name` (texto), `role` (texto), `relation` (texto), `email` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ## brain_planning
 
 ### `brain_planning.add_deliverable`
@@ -200,6 +224,22 @@ Lista os itens da sonda de comandos.
 
 ## brain_records
 
+### `brain_records.add`
+
+Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `title` (texto, obrigatório), `decided_by` (lista), `project` (texto), `context` (texto), `rationale` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_records.supersede`
+
+Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada.
+
+- escopo write · fato, com fonte · portão: com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `decision_id` (o código do registro, no caminho), `title` (texto), `rationale` (texto), `by` (texto), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ### `brain_records.record`
 
 Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.
@@ -207,6 +247,22 @@ Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidênci
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `title` (texto, obrigatório), `ref` (texto), `result` (texto), `impact` (texto), `evidence` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_records.revise`
+
+Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `ref` (texto), `result` (texto), `impact` (texto), `evidence` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_records.write`
+
+Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `kind` (brief | week | recap, obrigatório), `body` (texto, obrigatório), `date` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ## brain_review
 

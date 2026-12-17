@@ -47,6 +47,16 @@ pt-BR:
       slug_invalid: "%{action}: id curto inválido '%{slug}' (letras minúsculas, números e hífens, até 48; 'eu' e 'nova' não valem)"
       slug_taken: "%{action}: já existe uma pessoa com o id curto '%{slug}'"
       name_taken: "%{action}: '%{name}' já é %{slug}; se for outra pessoa, adicione-a com um id curto próprio, diferente de %{slug}"
+      name_too_long: "%{action}: o nome passa de %{limit} caracteres"
+      alias_too_long: "%{action}: o apelido '%{name}…' passa de %{limit} caracteres"
+      alias_owner_word: "%{action}: 'eu' é a palavra do dono do Brain e não é apelido de ninguém"
+      owner_in_profile: "%{action}: o nome, o papel e o e-mail do dono ficam em Configurações › Perfil"
+      merged_person: "%{action}: esta pessoa foi unificada em %{into}; edite %{into}"
+      merge_owner_only: "%{action}: unificar pessoas é do dono (ele, ou um agente com o ok dele); o agente pergunta antes"
+      merge_owner: "%{action}: o dono do Brain não se unifica em ninguém; unifique a outra pessoa nele"
+      already_merged: "%{action}: esta pessoa já foi unificada em %{into}"
+      merge_self: "%{action}: escolha outra pessoa; não dá para unificar alguém com ela mesma"
+      not_merged: "%{action}: %{from} não está unificada nesta pessoa"
     resolve:
       not_found: "pessoa '%{value}' não encontrada — registre a pessoa primeiro"
       ambiguous: "'%{value}' é ambíguo: %{candidates} — pergunte ao dono"
@@ -80,6 +90,11 @@ pt-BR:
         team: "Equipe"
         suppliers: "Fornecedores"
         others: "Outros"
+      in_doubt:
+        title:
+          one: "1 nome em dúvida"
+          other: "%{count} nomes em dúvida"
+        text: "Mais de uma pessoa atende por estes nomes, então o Brain não adivinha: quem citar um deles precisa dizer de quem se trata. Se forem a mesma pessoa, abra uma delas e use Unificar com…; se não, tire o apelido em Apelidos."
       empty:
         title: "Só você por enquanto"
         text: "O agente cria pessoas quando lê reuniões e documentos. Se alguém aparecer com um nome ambíguo, ele pergunta antes de ligar."
@@ -458,6 +473,10 @@ pt-BR:
         not_dup: "Manter as duas tarefas, julgadas diferentes"
         drop: "Descartar a tarefa"
         reopen: "Reabrir a tarefa"
+      decisions:
+        supersede: "Substituir uma decisão: ela deixa de valer e fica no histórico, riscada"
+      people:
+        merge: "Unificar duas pessoas: a duplicada vira apelido de quem fica, e tudo dela vai junto"
       plan:
         add_goal: "Criar um objetivo no plano"
         revise_goal: "Mudar um objetivo do plano"
@@ -486,6 +505,10 @@ pt-BR:
         not_dup: "Manter as duas"
         drop: "Descartar"
         reopen: "Reabrir"
+      decisions:
+        supersede: "Substituir"
+      people:
+        merge: "Unificar"
       plan:
         close_goal: "Fechar"
         close_project: "Fechar"
@@ -885,6 +908,15 @@ pt-BR:
       already_superseded_by: "%{action}: %{code} já foi substituída (por %{by})"
       cycle: "%{action}: %{by} já leva a %{code} na cadeia de substituições — seria um ciclo"
       not_superseded: "%{action}: %{code} não foi substituída"
+  narratives:
+    kinds:
+      brief: "o resumo do dia"
+      week: "a semana"
+      recap: "o recap"
+    create:
+      done: "Escrito: %{kind}."
+    refusals:
+      body_blank: "%{action}: o resumo está vazio"
   wins:
     no_result: "resultado não declarado"
     index:
@@ -924,6 +956,7 @@ pt-BR:
       label: "semana %{week} · %{from}–%{to}"
     refusals:
       ref_invalid: "%{action}: ref '%{value}' não é tarefa, entregável nem projeto"
+      title_blank: "%{action}: a conquista precisa de um título"
   originals:
     refusals:
       kind_invalid: "%{action}: tipo inválido: %{value} (use %{kinds})"
@@ -1731,6 +1764,93 @@ pt-BR:
             label: "Relação"
           email:
             label: "E-mail"
+      update:
+        open: "Editar"
+        title: "Editar %{name}"
+        submit: "Salvar"
+        done: "%{name}: salvo."
+        unchanged: "Nada mudou em %{name}."
+        in_profile: "O seu nome, papel e e-mail ficam aqui, no Perfil."
+        fields:
+          name:
+            label: "Nome"
+          role:
+            label: "Papel"
+          relation:
+            label: "Relação"
+            placeholder: "sócia, equipe, fornecedor…"
+          email:
+            label: "E-mail"
+      alias:
+        open: "Apelidos"
+        title: "Apelidos de %{name}"
+        submit: "Salvar apelidos"
+        done: "Apelidos de %{name} salvos."
+        unchanged: "Nada mudou nos apelidos de %{name}."
+        shared: "«%{alias}» também é de %{people}: quem o citar precisa dizer de quem se trata."
+        fields:
+          add:
+            label: "Acrescentar"
+            placeholder: "Mari, Mari C."
+            hint: "Outros nomes pelos quais a chamam, separados por vírgula."
+          remove:
+            label: "Tirar"
+            placeholder: "Um apelido que não vale mais"
+            hint: "Apelidos que saem, separados por vírgula. Os de hoje estão na ficha, ao lado."
+      merge:
+        open: "Unificar com…"
+        title: "Unificar %{name} com…"
+        submit: "Unificar"
+        done: "%{from} foi unificada em %{into}. Tarefas, decisões e documentos foram junto."
+        fields:
+          into:
+            label: "Quem fica"
+            placeholder: "Digite o nome da pessoa que fica"
+            hint: "Esta pessoa vira apelido de quem fica; tarefas, decisões, documentos e projetos vão junto. Dá para desfazer."
+          why:
+            label: "Por que são a mesma pessoa"
+            placeholder: "Opcional"
+        preview:
+          into: "Fica: %{name} (%{slug})"
+          moves: "Vão junto: %{tasks} tarefa(s), %{decisions} decisão(ões), %{documents} documento(s), %{projects} projeto(s)"
+          aliases: "Viram apelidos: %{names}"
+          why: "Por quê: %{why}"
+    decisions:
+      add:
+        open: "Nova decisão"
+        title: "Nova decisão"
+        submit: "Registrar decisão"
+        done: "Decisão %{code} registrada."
+        fields:
+          title:
+            label: "Decisão"
+            placeholder: "O que ficou decidido, numa frase"
+          decided_by:
+            label: "Quem decidiu"
+            placeholder: "Digite um nome"
+            hint: "Em branco é você."
+          project:
+            label: "Projeto"
+            placeholder: "Digite para buscar (opcional)"
+          context:
+            label: "Contexto"
+          rationale:
+            label: "Por quê"
+            placeholder: "O motivo, para lembrar daqui a seis meses"
+      supersede:
+        open: "Substituir"
+        title: "Substituir %{code}"
+        submit: "Substituir"
+        done: "%{code} foi substituída por %{by}. O histórico fica."
+        retired: "%{code} deixou de valer. O histórico fica."
+        title_or_by: "Substitua por uma decisão nova (title) ou por uma já registrada (by), não pelas duas."
+        fields:
+          title:
+            label: "Nova decisão"
+            placeholder: "O que vale a partir de agora"
+            hint: "Em branco, ela só deixa de valer. O motivo é pedido em seguida."
+          rationale:
+            label: "Por quê"
     plan:
       add_deliverable:
         open: "Novo entregável"
@@ -1817,24 +1937,30 @@ pt-BR:
           note:
             label: "Nota"
     deliveries:
+      fields:
+        title:
+          label: "Título"
+        ref:
+          label: "Referência"
+          placeholder: "TASK-0140 ou PROJ-1.2"
+          hint: "A tarefa, o entregável ou o projeto de onde ela veio (opcional)."
+        result:
+          label: "Resultado"
+        impact:
+          label: "Impacto"
+        evidence:
+          label: "Evidência"
       record:
         open: "Registrar conquista"
         title: "Registrar conquista"
         submit: "Registrar"
         done: "Conquista %{code} registrada."
-        fields:
-          title:
-            label: "Título"
-          ref:
-            label: "Referência"
-            placeholder: "TASK-0140 ou PROJ-1.2"
-            hint: "A tarefa, o entregável ou o projeto de onde ela veio (opcional)."
-          result:
-            label: "Resultado"
-          impact:
-            label: "Impacto"
-          evidence:
-            label: "Evidência"
+      revise:
+        open: "Editar"
+        title: "Editar %{code}"
+        submit: "Salvar"
+        done: "Conquista %{code} salva."
+        unchanged: "Nada mudou em %{code}."
   form_options:
     show:
       new_person: "Nova pessoa: %{name}"
@@ -2510,6 +2636,9 @@ pt-BR:
       original_reclassified: "reclassificou %{record}"
       original_returned: "devolveu %{record} à inbox"
       person_added: "adicionou %{record}"
+      person_merged: "unificou %{from} em %{into}"
+      person_revised: "editou %{record}"
+      person_unmerged: "desfez a unificação de %{from} em %{into}"
       preference_developer_mode_disabled: "desligou o modo desenvolvedor"
       preference_developer_mode_enabled: "ligou o modo desenvolvedor"
       project_added: "adicionou o projeto %{record}"
@@ -2584,6 +2713,7 @@ pt-BR:
     missing:
       blocked_by: "outra tarefa"
       from: "versão anterior"
+      into: "outra pessoa"
       other: "outra tarefa"
       person: "alguém"
       to: "versão nova"
@@ -2593,6 +2723,10 @@ pt-BR:
         from: "outra tarefa"
       task_unmerged:
         from: "outra tarefa"
+      person_merged:
+        from: "outra pessoa"
+      person_unmerged:
+        from: "outra pessoa"
     # A line for an action nobody declared (a Brain 2 event, kept as history): a generic verb by the action's last
     # word, or "mudou". No declared action reads from here: each has its own line above.
     line_other: "%{verb} %{record}"
@@ -2651,9 +2785,11 @@ pt-BR:
       review:
         accept_batch: "cada proposta aceita fica aceita: o efeito de cada uma se desfaz na própria tarefa"
       deliveries:
-        record: "o desfazer da conquista é revisá-la de volta; vira comando com as conquistas de P3-10 e o Desfazer de P3-05"
+        record: "uma conquista registrada é um fato: não se apaga; ela se corrige editando (deliveries.revise), e a edição se desfaz"
+      notes:
+        write: "um resumo novo do mesmo tipo toma o lugar do anterior onde ele é lido; os dois ficam no histórico"
       people:
-        add: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta depois (P3-10), não se apaga"
+        add: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se unifica em outra (people.merge), não se apaga"
       settings:
         developer_mode_off: "para ligar de novo, o dono digita o ok outra vez: desligar não se desfaz sem o consentimento dele"
       probes:
@@ -2665,6 +2801,8 @@ pt-BR:
     no_ui:
       commands:
         list: "o catálogo é para agentes: não tem página"
+      notes:
+        write: "o resumo é escrito pelo agente; o dono o lê no Início"
       forms:
         preview: "é a nota ao lado de um campo de data ou de duração nos formulários: não tem página própria"
       memory:
@@ -2695,10 +2833,19 @@ pt-BR:
         move: "Move uma tarefa sua para uma coluna do quadro (depois, aberta, fazendo, aguardando), como arrastar o cartão: o modelo grava o que a coluna quer dizer e recusa o que não pode, com o motivo."
       deliveries:
         record: "Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência."
+        revise: "Edita uma conquista: só o que vem no pedido muda; um campo vazio limpa (o título não). Desfaz-se pelo events.undo."
+      decisions:
+        add: "Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor."
+        supersede: "Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada."
+      notes:
+        write: "Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê."
       forms:
         preview: "Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada."
       people:
         add: "Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados."
+        update: "Edita nome, papel, relação e e-mail de uma pessoa; só o que vem muda. Os do dono ficam no Perfil."
+        alias: "Acrescenta (add) e tira (remove) apelidos de uma pessoa. Um apelido de outra pessoa também fica, com um aviso: resolvê-lo passa a perguntar."
+        merge: "Unifica esta pessoa (a duplicada) em outra (into), que fica: apelidos, tarefas, decisões, documentos e projetos vão junto. Ato do dono, com confirmação; desfaz-se pelo events.undo."
       plan:
         add_deliverable: "Adiciona um entregável a um projeto: título, prazo e peso no progresso."
         revise_deliverable: "Muda título, prazo ou peso de um entregável: só o que vem no pedido muda; um prazo vazio limpa."

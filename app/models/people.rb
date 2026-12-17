@@ -13,6 +13,7 @@ class People
   Row = Data.define(:id, :name, :aliases, :role, :relation, :email, :is_owner, :last_interaction, :owes_me, :i_owe, :decisions, :artifacts,
     :projects, :mentions)
   Group = Data.define(:key, :rows)
+  Doubt = Data.define(:name, :people)
 
   def rows
     @rows ||= people.map { row_of(it) }.each_with_index
@@ -33,6 +34,19 @@ class People
         Group.new(key:, rows: members.each_with_index.sort_by { |row, index| [ -row.owes_me.size, index ] }.map(&:first))
       end
     end
+  end
+
+  # The identities in doubt (Brain 2's people.alias_collisions): a name, slug, alias or e-mail that folds the same for
+  # more than one person, so resolving it asks which one instead of guessing. Each with the people it names, by name.
+  def in_doubt
+    named = rows.each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |row, names|
+      [ row.name, row.id, *row.aliases, row.email ].compact_blank.each { names[Folding.fold(it)] << [ it, row ] }
+    end
+
+    named.filter_map do |_, uses|
+      people = uses.map(&:last).uniq(&:id)
+      Doubt.new(name: uses.first.first, people:) if people.size > 1
+    end.sort_by { Folding.fold(it.name) }
   end
 
   private

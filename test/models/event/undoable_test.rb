@@ -98,10 +98,10 @@ class Event::UndoableTest < ActiveSupport::TestCase
   end
 
   test "refuses a fact with no inverse, and an event no model declared" do
-    decision = acting_as(:owner) { Decision.make(title: "Abrir aos domingos", decided_by: "eu") }
+    brief = acting_as(:owner) { Narrative.write(kind: "brief", body: "## Hoje\n- Conferir o forno") }
     loose = Event.create!(action: "oven_checked", presence: "owner", actor_kind: "owner", occurred_on: Current.today)
 
-    assert_raises(Brain::Error::Validation) { acting_as(:owner) { decision.events.sole.undo } }
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { brief.events.sole.undo } }
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { loose.undo } }
     assert_equal "oven_checked: não há como desfazer isto", error.message
   end

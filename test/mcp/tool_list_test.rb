@@ -33,7 +33,7 @@ class McpToolListTest < ActionDispatch::IntegrationTest
   end
 
   test "keeps every name a group or Brain 2's read tools take out of an extension's reach" do
-    taken = (BrainMcp::Group::TOOLS.values + BrainMcp::Group::READ_TOOLS).filter_map { it.delete_prefix("brain_") if it.start_with?("brain_") }
+    taken = (BrainMcp::Group::TOOLS.values + BrainMcp::Group::READ_TOOLS).uniq.filter_map { it.delete_prefix("brain_") if it.start_with?("brain_") }
 
     assert_equal (taken - Brain::Extensions::Points::CORE_COMMAND_AREAS).sort, Brain::Extensions::Points::CORE_TOOL_AREAS.sort
   end

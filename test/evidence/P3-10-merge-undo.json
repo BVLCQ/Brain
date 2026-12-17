@@ -1,0 +1,117 @@
+{
+  "name": "P3-10-merge-undo",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": true,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/pessoas/nova"
+    },
+    {
+      "wait_for": "dialog[open] #person_name"
+    },
+    {
+      "fill": "#person_name",
+      "value": "Marina-demo"
+    },
+    {
+      "fill": "#person_slug",
+      "value": "marina-demo-2"
+    },
+    {
+      "fill": "#person_role",
+      "value": "confeitaria"
+    },
+    {
+      "click": "dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "h1:has-text('Marina-demo')"
+    },
+    {
+      "expect_text": "confeitaria"
+    },
+    {
+      "screenshot": "p3-10-merge-1-duplicada"
+    },
+    {
+      "click": "main h1"
+    },
+    {
+      "press": "u"
+    },
+    {
+      "wait_for": "dialog[open] #merge_into"
+    },
+    {
+      "fill": "#merge_into",
+      "value": "marina-demo@example.com"
+    },
+    {
+      "wait_for": "#merge_into_listbox [role=option]"
+    },
+    {
+      "screenshot": "p3-10-merge-2-escolher"
+    },
+    {
+      "press": "Enter"
+    },
+    {
+      "fill": "#merge_why",
+      "value": "registrada duas vezes"
+    },
+    {
+      "click": "dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]"
+    },
+    {
+      "expect_text": "Fica: Marina-demo (marina-demo)"
+    },
+    {
+      "screenshot": "p3-10-merge-3-confirmar"
+    },
+    {
+      "press": "a"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "foi unificada em Marina-demo"
+    },
+    {
+      "screenshot": "p3-10-merge-4-unificada"
+    },
+    {
+      "click": "#toasts button:has-text('Desfazer')"
+    },
+    {
+      "wait_for": "#toasts .alert:has-text('Desfeito')"
+    },
+    {
+      "screenshot": "p3-10-merge-5-desfeita"
+    },
+    {
+      "goto": "/pessoas/marina-demo-2"
+    },
+    {
+      "wait_for": "h1:has-text('Marina-demo')"
+    },
+    {
+      "expect_text": "confeitaria"
+    },
+    {
+      "screenshot": "p3-10-merge-6-de-volta"
+    }
+  ],
+  "description": "P3-10's recording, head only, once per demo reset (it adds marina-demo-2, a second record of Marina-demo): the duplicate merged into Marina-demo through Unificar com… (u) and the confirm gate (a), then Desfazer from the toast, and the duplicate back on its own page."
+}

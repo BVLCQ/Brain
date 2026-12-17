@@ -117,4 +117,41 @@ class DecisionTest < ActiveSupport::TestCase
     assert_equal decisions(:forno_misto), Decision.find_by_code!("d-0902")
     assert_equal "DEC-0902", decisions(:forno_misto).to_param
   end
+
+  # Desfazer on a decision just made: it is retired (never deleted, its code is kept), and the redo puts it back.
+  test "retires a decision just made when its making is undone, and brings it back on a redo" do
+    decision = acting_as(:owner) { Decision.make(title: "Abrir aos domingos só de manhã", decided_by: "eu") }
+
+    retired = acting_as(:owner) { decision.events.sole.undo }.sole
+    assert_equal [ "substituida", nil ], [ decision.reload.status, decision.superseded_by ]
+    assert_match(/desfeito/, decision.supersede_reason)
+
+    acting_as(:owner) { retired.undo }
+    assert_equal "ativa", decision.reload.status
+  end
+
+  # Substituir (pick C of `decisoes`): a new decision in the old one's project, the supersede recorded first, so it is
+  # the act the owner's gate approves.
+  test "supersedes with a new decision written there, recording the supersede first, in the old one's project" do
+    old = decisions(:vespera_natal)
+    old.update!(project: projects(:reforma))
+
+    successor = acting_as(:owner) { old.supersede_with(title: "Fechar às 13h na véspera de Natal", reason: "a equipe pediu", decided_by: [ "eu" ]) }
+
+    assert_equal [ successor, "a equipe pediu" ], [ old.reload.superseded_by, old.supersede_reason ]
+    assert_equal [ projects(:reforma), [ people(:voce) ] ], [ successor.project, successor.decided_by.to_a ]
+    assert_equal %w[ decision_superseded decision_made ], Event.order(:id).map(&:action)
+    assert_equal [ "DEC-0903" ], successor.events.sole.particulars["supersedes"]
+  end
+
+  test "supersedes with nothing written when the reason is blank or the decision is no longer in force" do
+    acting_as(:owner) do
+      [ nil, "", " " ].each { |reason| assert_raises(Brain::Error::Validation) { decisions(:vespera_natal).supersede_with(title: "x", reason:, decided_by: [ "eu" ]) } }
+      assert_raises(Brain::Error::Validation) { decisions(:forno_lenha).supersede_with(title: "x", reason: "de novo", decided_by: [ "eu" ]) }
+      assert_raises(Brain::Error::Validation) { decisions(:vespera_natal).supersede_with(title: "x", reason: "sem quem", decided_by: []) }
+    end
+
+    assert_empty Event.all
+    assert_equal 3, Decision.count
+  end
 end

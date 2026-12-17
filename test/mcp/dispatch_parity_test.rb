@@ -29,6 +29,9 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     # A removal takes a node nothing refers to: the frozen goal (with its project), and a project made by the owner.
     "plan.remove_goal" => { "id" => "GOAL-93" },
     "plan.remove_project" => -> { { "id" => acting_as(:owner) { goals(:produtores).add_project(title: "Feira de produtores em janeiro") }.code } },
+    "people.update" => { "id" => "sonia-demo" }, "people.alias" => { "person_id" => "caio-demo" },
+    "people.merge" => -> { { "person_id" => acting_as(:owner) { Person.add(name: "Heitor-demo", slug: "heitor-demo-2") }.slug } },
+    "decisions.supersede" => { "decision_id" => "DEC-0903" }, "deliveries.revise" => { "id" => "WIN-0901" },
     "runs.show" => { "id" => 9102 }, "runs.retry" => { "run_id" => 9101 }, "runs.resume" => { "run_id" => 9103 }, "runs.cancel" => { "run_id" => 9104 },
     "events.undo" => -> { acting_as(:agent) { tasks(:forno).add_note("Pedir lenha.", prov: "observado", source: "SRC-0001") }.then { { "event_id" => Event.order(:id).last.id } } },
     # Revisão's writes (P3-08), each on a record no other example takes: the relay test runs them one after another.

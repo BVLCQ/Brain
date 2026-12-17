@@ -1,8 +1,9 @@
 # Pessoas and a person's page (spec/04 §4, K-03; the owners' picks C of `pessoas` and D of `pessoa`), and the form that
-# adds a person (P3-03; "Nova pessoa" is also what a combobox creates inline). People and Person::Page compute every
-# part, so the pages ask no query of their own and the same number for anyone. Edit, alias and merge are P3-10's.
+# adds a person (P3-03; "Nova pessoa" is also what a combobox creates inline) and the one that edits them (Editar, P3-10).
+# People and Person::Page compute every part, so the pages ask no query of their own and the same number for anyone.
+# Apelidos and Unificar com… are People::AliasesController's and People::MergesController's.
 class PeopleController < ApplicationController
-  include Formable
+  include Formable, PersonPage
 
   command "people.add", on: :create, kind: :fact, scope: :person, ui: true, irreversible: true,
     params: {
@@ -14,6 +15,16 @@ class PeopleController < ApplicationController
       email: { type: :string, max: 320 }
     }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { name: "Fulana de Tal", aliases: [ "Fu" ], role: "contadora", relation: "fornecedora", source: "reunião de 14/12" }
+  # Editar: who they are. The other names they answer to are Apelidos' (one editor per fact), and the owner's own name,
+  # role and e-mail are his profile's (C-10).
+  command "people.update", on: :update, kind: :fact, scope: :person, ui: true, inverse: "events.undo",
+    params: {
+      name: { type: :string, max: 200 },
+      role: { type: :string, max: 200 },
+      relation: { type: :string, max: 200 },
+      email: { type: :string, max: 320 }
+    }.merge(Brain::Commands::Declaration::PROVENANCE),
+    example: { role: "sócia, chef de confeitaria e compras" }
 
   def index
     load_people
@@ -24,14 +35,7 @@ class PeopleController < ApplicationController
     person = Person.find_by!(slug: params[:id])
     return redirect_to(person_path(person.survivor)) if person.merged_into
 
-    page = Person::Page.new(person)
-
-    @person = page.row
-    @owes_me = page.owes_me
-    @i_owe = page.i_owe
-    @decisions = page.decisions
-    @projects = page.projects
-    @documents = page.documents
+    load_person_page(person)
   end
 
   # Nova pessoa (n), the dialog over the list.
@@ -50,20 +54,65 @@ class PeopleController < ApplicationController
     end
   end
 
+  # Editar (e), the dialog over the person's page with their fields as they are. A merged person is edited as the person
+  # who absorbed them, and the owner in his profile, the one editor of his name, role and e-mail (C-10).
+  def edit
+    person = find_person
+    return redirect_to(edit_person_path(person.survivor)) if person.merged_into
+    return redirect_to(settings_profile_path, notice: t("forms.people.update.in_profile")) if person.owner?
+
+    show_form edit_form(person)
+  end
+
+  def update
+    @person = find_person
+    before = @person.revision_state
+    @person.revise(**submitted(:update).symbolize_keys.except(:prov, :source), **provenance)
+
+    respond_to do |format|
+      format.html do
+        redirect_to person_path(@person), status: :see_other,
+          notice: t(before == @person.revision_state ? "forms.people.update.unchanged" : "forms.people.update.done", name: @person.name)
+      end
+      format.json { render :update, layout: "command" }
+    end
+  end
+
   private
+    def find_person
+      Person.find_by!(slug: params[:id])
+    end
+
+    def edit_form(person, values: {})
+      original = { "name" => person.name, "role" => person.role, "relation" => person.relation, "email" => person.email.presence }
+
+      form_for(:update, url: person_path(person), method: :patch, values: original.merge(values.stringify_keys), originals: original, changed_only: true,
+        back: person_path(person), title_values: { name: person.name })
+    end
+
     def load_people
       people = People.new
 
       @count = people.rows.size
       @groups = people.groups
+      @in_doubt = people.in_doubt
     end
 
     def render_page(status)
-      load_people
-      render :index, status:
+      if action_name.in?(%w[ edit update ])
+        load_person_page(find_person.survivor)
+        render :show, status:
+      else
+        load_people
+        render :index, status:
+      end
     end
 
     def refused_form(error)
-      form_for(:create, url: people_path, back: people_path, values: submitted(:create)).refused(error)
+      if action_name.in?(%w[ edit update ])
+        edit_form(find_person, values: submitted(:update)).refused(error)
+      else
+        form_for(:create, url: people_path, back: people_path, values: submitted(:create)).refused(error)
+      end
     end
 end

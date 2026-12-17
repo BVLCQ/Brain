@@ -154,8 +154,9 @@ class JumpMenu
       found.reject { in_title?(it) }.map { record_result(it, :text) }
     end
 
+    # A merged person is found as the person who absorbed them, whose aliases now carry their names (P3-10).
     def found
-      @found ||= @search.records.select { KINDS.key?(it.class.name) }
+      @found ||= @search.records.select { KINDS.key?(it.class.name) && !(it.is_a?(Person) && it.merged_into_id) }
     end
 
     def in_title?(record)

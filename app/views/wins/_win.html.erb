@@ -1,5 +1,6 @@
 <%# A win (pick D of `conquistas`): its code, title and project, its result and impact side by side, the evidence, and
-    when and from where it was recorded. The win the address names is marked. %>
+    when and from where it was recorded. The win the address names is marked, with Editar (e); another opens marked from
+    its code. %>
 <% is_marked = marked == win.code %>
 <%= tag.article id: win.code, class: class_names("card card-border bg-base-100", "border-primary": is_marked),
   aria: { labelledby: "#{win.code}-title", current: ("true" if is_marked) }, data: { win: win.code } do %>
@@ -28,6 +29,9 @@
       <span><%= day_label(win.delivered_on) %></span>
       <%= provenance_chip(win.prov) %>
       <%= record_source(win.source, held:) if win.source.present? %>
+      <% if is_marked %>
+        <%= hotkey_link_to edit_win_path(win.code), key: "e", class: "btn btn-sm ms-auto" do %><%= t("forms.deliveries.revise.open") %><% end %>
+      <% end %>
     </div>
   </div>
 <% end %>

@@ -6,8 +6,8 @@ description: "O dia do dono numa olhada: o que vence hoje, o que está atrasado,
 # brief — o dia
 
 1. Leia o dia em `brain_overview` e as tarefas em `brain_actions`. Não recalcule atraso nem progresso: o Brain já fez.
-2. Escreva o brief (é narrativa, não fato novo) e grave com `brain_records.write_brief`. É **Markdown mínimo**, e a tela
-   Início faz o resto:
+2. Escreva o brief (é narrativa, não fato novo) e grave com `brain_records.write` (`kind` `brief`). É **Markdown
+   mínimo**, e a tela Início faz o resto:
    - **Sem título.** O cartão já mostra a data e a hora; não diga que rotina o gerou.
    - **Sem saúde.** A Saúde tem a sua tela; um erro dela vai na conversa, não no brief.
    - **Seção** com `##`, **item** com `-`, subitem com dois espaços, passo numerado com `1.`. Seção vazia não aparece:
