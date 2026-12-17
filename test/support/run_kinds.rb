@@ -6,7 +6,7 @@
 # - "crash" names a step that dies halfway the first time, as a killed process does: Crash is no StandardError, so
 #   nothing in Run rescues it, and the step stays journaled as running;
 # - "error" names a step that raises an unexpected error whose message is markup;
-# - "cancel" names a step whose work cancels its own run.
+# - "cancel" names a step whose work cancels its own run, before anything else it does (so a step may cancel, then fail).
 #
 # Each call is counted, with the voice it ran under, so a test can tell a step that ran twice from one that did not.
 module RunKinds
@@ -19,6 +19,7 @@ module RunKinds
   def work(run, key)
     CALLS << [ run.id, key, Current.voice ]
     arguments = run.arguments
+    run.cancel if arguments["cancel"] == key
 
     if arguments["crash"] == key && calls(run, key) == 1
       raise Crash, "the process died during #{key}"
@@ -26,8 +27,6 @@ module RunKinds
       raise ArgumentError, "<b>interno</b> #{key}"
     elsif arguments["fail"] == key && run.attempts <= arguments.fetch("fail_attempts", 1)
       raise Run::Failure, arguments.fetch("message", "A fonte de teste não respondeu.")
-    elsif arguments["cancel"] == key
-      run.cancel
     end
   end
 

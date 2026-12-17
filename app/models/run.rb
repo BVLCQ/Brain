@@ -38,6 +38,7 @@ class Run < ApplicationRecord
 
   after_commit :enqueue_execution, if: -> { @execute_after_commit }
   after_commit :broadcast_progress
+  after_commit :remove_lock, if: :finished?
 
   class << self
     def kinds
@@ -45,11 +46,18 @@ class Run < ApplicationRecord
     end
 
     # Enqueues the job of every run still waiting in the queue. A run's job is enqueued after its commit, in the queue's
-    # own database, so a crash between the two leaves a queued run that no job will take; Solid Queue calls this when it
-    # starts (config/initializers/runs.rb). A run whose job is still there gets a second one, which waits for the first
-    # to let go of the run's lock and then finds nothing left to do (execute_now).
+    # own database, so a crash between the two leaves a queued run that no job will take; every Solid Queue worker calls
+    # this when it starts (config/initializers/runs.rb). A run whose job is still there gets a second one, which waits
+    # for the first to let go of the run's lock and then finds nothing left to do (execute_now).
     def requeue_waiting
       where(status: STATUSES[:queued]).find_each(&:execute_later)
+    end
+
+    # Removes the lock files of the runs that finished and that nobody holds (Run::Lock.remove). A run's job removes its
+    # own once it ends the run; this sweeps the rest: a run canceled while no job held it, or a job that died before it
+    # could.
+    def remove_finished_locks
+      where(id: Run::Lock.ids, status: STATUSES.values_at(:succeeded, :canceled)).find_each { Run::Lock.remove(it) }
     end
 
     def define(name, as:, &steps)
@@ -171,13 +179,15 @@ class Run < ApplicationRecord
   end
 
   # The job's work (Run::ExecutionJob): holding the run's lock, each unfinished step in turn, journaled before and after,
-  # until one fails, the run is canceled, or none is left.
+  # until one fails, the run is canceled, or none is left. A run it leaves finished no longer needs its lock file.
   def execute_now
     Run::Lock.hold(self) do
       while (step = begin_next_step)
         finish step, failure: perform(step)
       end
     end
+
+    Run::Lock.remove(self) if reload.finished?
   end
 
   def execute_later
@@ -241,9 +251,15 @@ class Run < ApplicationRecord
         transaction do
           reload
 
-          if failure
+          if failure && canceled?
+            # The cancel stopped the run already: the step that was running ended in an error, and the run stays canceled.
+            # The drawer words it apart, by run_failed's `canceled` variant (activities.variants).
             step.fail_with failure
-            canceled? ? touch : update!(status: STATUSES[:failed])
+            touch
+            track_event :failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts, canceled: true }
+          elsif failure
+            step.fail_with failure
+            update!(status: STATUSES[:failed])
             track_event :failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
           elsif step == steps.last && !canceled?
             step.finish
@@ -260,6 +276,11 @@ class Run < ApplicationRecord
 
     def as_the_system(&)
       Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil, lent_voice: nil, caller_voice: nil, &)
+    end
+
+    # A finished run's lock file goes once committed, unless its job still holds it; that job removes it as it ends.
+    def remove_lock
+      Run::Lock.remove(self)
     end
 
     def enqueue_execution

@@ -1,0 +1,20 @@
+{
+  "name": "runs-followups-282",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light", "dark"],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/execucoes/1" },
+    { "expect_text": "Consultar a fonte de demonstração" },
+    { "wait_for": "li[data-step=source][data-state=falhou]", "timeout": 10000 },
+    { "screenshot": "282-job-cancelado-com-erro" },
+    { "click": "role=button[name='Atividade']" },
+    { "wait_for": "#activity tbody tr", "timeout": 10000 },
+    { "expect_text": "Cancelou «Job de demonstração»" },
+    { "click": "#activity-title" },
+    { "screenshot": "282-gaveta-cancelado-com-erro" },
+    { "click": "#activity tbody tr:first-child summary" },
+    { "screenshot": "282-gaveta-detalhes" }
+  ]
+}

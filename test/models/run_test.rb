@@ -157,9 +157,11 @@ class RunTest < ActiveSupport::TestCase
     assert_enqueued_with job: Run::ExecutionJob, args: [ runs(:queued_demo) ]
   end
 
-  test "requeues the waiting runs when Solid Queue starts" do
+  # A worker starts when Solid Queue does, and again when the supervisor replaces one that died: the jobs that worker had
+  # claimed are failed, never run again, so a run whose job died before its first step began would wait forever.
+  test "requeues the waiting runs whenever a Solid Queue worker starts" do
     assert_enqueued_with job: Run::ExecutionJob, args: [ runs(:queued_demo) ] do
-      SolidQueue::Supervisor.lifecycle_hooks[:start].each { it.call(nil) }
+      SolidQueue::Worker.lifecycle_hooks[:start].each { it.call(nil) }
     end
   end
 
@@ -184,6 +186,63 @@ class RunTest < ActiveSupport::TestCase
     end
   end
 
+  test "removes a run's lock once its job ends it, and keeps a failed run's for its retry" do
+    with_data_folder do |locks|
+      succeeded = start(:test_fact).tap(&:execute_now)
+      canceled = start(:test_fact, arguments: { cancel: "one" }).tap(&:execute_now)
+      failed = start(:test_fact, arguments: { fail: "two" }).tap(&:execute_now)
+
+      assert succeeded.reload.succeeded?
+      assert canceled.reload.canceled?
+      assert failed.reload.failed?
+      assert_equal [ lock_name(failed) ], locks.call
+    end
+  end
+
+  test "removes a canceled run's lock once the cancel commits, unless its job still holds it" do
+    with_data_folder do |locks|
+      failed, held = runs(:failed_demo), runs(:interrupted_demo)
+      [ failed, held ].each { Run::Lock.hold(it) { } }
+
+      acting_as(:owner) { failed.cancel }
+      Run::Lock.hold(held) do
+        acting_as(:owner) { held.cancel }
+        assert_equal [ lock_name(held) ], locks.call
+      end
+    end
+  end
+
+  test "never removes a lock another process holds" do
+    with_data_folder do |locks|
+      run = runs(:succeeded_demo)
+
+      Run::Lock.hold(run) do
+        assert_not Run::Lock.remove(run)
+        Run.remove_finished_locks
+        assert_equal [ lock_name(run) ], locks.call
+      end
+
+      assert Run::Lock.remove(run)
+      assert_empty locks.call
+      assert_not Run::Lock.remove(run)
+    end
+  end
+
+  test "sweeps the locks of finished runs when a Solid Queue worker starts, and no other" do
+    with_data_folder do |locks|
+      finished = [ runs(:succeeded_demo), runs(:canceled_demo) ]
+      kept = [ runs(:failed_demo), runs(:queued_demo), runs(:interrupted_demo) ]
+      (finished + kept).each { Run::Lock.hold(it) { } }
+      other_database = File.join(ENV["BRAIN_DATA_DIR"], "tmp/runs/other.sqlite3-#{runs(:succeeded_demo).id}.lock")
+      FileUtils.touch(other_database)
+
+      SolidQueue::Worker.lifecycle_hooks[:start].each { it.call(nil) }
+
+      assert_equal kept.map { lock_name(it) }.sort, locks.call
+      assert File.exist?(other_database)
+    end
+  end
+
   test "a second job of a run finds nothing left to do" do
     run = start(:test_fact)
     run.execute_now
@@ -203,6 +262,26 @@ class RunTest < ActiveSupport::TestCase
     assert_equal %w[ feito a-fazer a-fazer ], run.steps.map(&:state)
     assert_equal 1, RunKinds.calls(run)
     assert_not run.events.exists?(action: "run_succeeded")
+  end
+
+  test "records a step that fails after a cancel as canceled, never as a run that stopped on an error" do
+    run = start(:test_fact, arguments: { cancel: "two", fail: "two" })
+    run.execute_now
+
+    run.reload
+    assert run.canceled?
+    assert_equal %w[ feito falhou a-fazer ], run.steps.map(&:state)
+    assert_equal %w[ run_launched run_step_started run_step_done run_step_started run_canceled run_failed ], run.events.order(:id).pluck(:action)
+    assert_equal({ "kind" => "test_fact", "step" => "two", "attempt" => 1, "canceled" => true }, run.events.find_by(action: "run_failed").particulars)
+    assert_not run.events.find_by(action: "run_canceled").particulars.key?("canceled")
+  end
+
+  test "keeps a plain failure unmarked" do
+    run = start(:test_fact, arguments: { fail: "two" })
+    run.execute_now
+
+    assert run.reload.failed?
+    assert_not run.events.find_by(action: "run_failed").particulars.key?("canceled")
   end
 
   test "cancels a failed or queued run, and leaves an ended one alone" do
@@ -304,6 +383,21 @@ class RunTest < ActiveSupport::TestCase
   end
 
   private
+    # Run locks in a folder of their own; the block gets what this database's locks are, by file name.
+    def with_data_folder
+      Dir.mktmpdir do |data|
+        previous, ENV["BRAIN_DATA_DIR"] = ENV["BRAIN_DATA_DIR"], data
+        database = File.basename(ActiveRecord::Base.connection_db_config.database.to_s)
+        yield -> { Dir.children(File.join(data, "tmp/runs")).select { it.start_with?("#{database}-") }.sort }
+      ensure
+        ENV["BRAIN_DATA_DIR"] = previous
+      end
+    end
+
+    def lock_name(run)
+      "#{File.basename(ActiveRecord::Base.connection_db_config.database.to_s)}-#{run.id}.lock"
+    end
+
     def start(kind, arguments: {})
       acting_as(:owner) { Run.start(kind, arguments:) }
     end

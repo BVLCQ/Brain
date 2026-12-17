@@ -2260,8 +2260,12 @@ pt-BR:
       win_revised: "editou %{record}"
     # The line of an action whose words depend on how it went, by the value of one of its particulars; the action's own
     # line above says only what is always true, so an older event without the particular claims nothing. A failed update
-    # either changed nothing or could not get back by itself (`rollback`, as Atualização says it).
+    # either changed nothing or could not get back by itself (`rollback`, as Atualização says it). A live job's step that
+    # failed after the job was canceled stopped nothing, as the cancel had (`canceled`, Run#finish).
     variants:
+      run_failed:
+        canceled:
+          "true": "registrou um erro depois do cancelamento de %{record}"
       update_failed:
         rollback:
           none: "não conseguiu atualizar o Brain para a %{to}; nada mudou"

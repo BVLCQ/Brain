@@ -1,14 +1,15 @@
 <%# A live job's card (E-12, U3; the owner's pick A of `estados`): its steps resolving in place, ✓ or ✗ with the message
     the owner can act on beside the control that acts on it. Never a dialog: the owner may leave while it runs. The
     run's stream refreshes whatever page shows it (Run#broadcast_progress), and while the run is unfinished `live_job`
-    asks for the page again when its stream confirms or the tab is shown, so a broadcast missed meanwhile leaves no
-    stale card. A step's message is data, escaped like any other. %>
+    asks for the page again when its stream confirms, the tab is shown, or a visit under way when a step ended loads, so a
+    broadcast missed meanwhile leaves no stale card. A step's message is data, escaped like any other. %>
 <% interrupted = run.interrupted? %>
 <% state = interrupted ? Run::INTERRUPTED : run.status %>
 <% resume_at = run.current_step if interrupted %>
 <%= tag.section id: dom_id(run), class: "card border border-base-300 bg-base-100", aria: { labelledby: dom_id(run, :heading) },
   data: { controller: "live-job", live_job_following_value: !run.finished?,
-    action: "visibilitychange@document->live-job#shown turbo:before-morph-attribute@document->live-job#keepConnected" } do %>
+    action: "visibilitychange@document->live-job#shown turbo:before-morph-attribute@document->live-job#keepConnected " \
+      "turbo:visit@document->live-job#visited turbo:load@document->live-job#loaded" } do %>
   <%= turbo_stream_from run %>
 
   <div class="card-body gap-3 p-4">

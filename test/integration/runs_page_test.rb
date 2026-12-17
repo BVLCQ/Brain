@@ -206,6 +206,20 @@ class RunsPageTest < ActionDispatch::IntegrationTest
     assert_not lines.any? { it.include?("passo") }
   end
 
+  test "tells the drawer apart a step that failed after the job was canceled" do
+    run = acting_as(:owner) { Run.start(:test_fact, arguments: { cancel: "two", fail: "two" }) }
+    run.execute_now
+
+    get dev_session_path
+    get activity_path
+
+    lines = css_select("main tbody tr").map { |row| row.css("[data-activity-who], [data-activity-what]").map { it.text.strip }.join(" · ") }
+    job = Run.title_of(run.kind)
+    assert_equal [ "Sistema · Registrou um erro depois do cancelamento de «#{job}»", "Você · Cancelou «#{job}»", "Você · Iniciou «#{job}»" ],
+      lines.first(3)
+    assert_not lines.any? { it.include?("arou num erro") }
+  end
+
   test "starts the demo from the styleguide, in development and tests only" do
     get dev_session_path
     get styleguide_path

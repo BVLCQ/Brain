@@ -1,4 +1,14 @@
-# Live jobs (P3-06): when Solid Queue starts, it enqueues again the job of every run still waiting in the queue, since a
-# crash between a run's commit and its job's enqueue, which goes to the queue's own database, leaves a run no job will
-# take (Run.requeue_waiting). A run a crash stopped halfway is the owner's to take up (Continuar), never restarted here.
-SolidQueue.on_start { Rails.application.reloader.wrap { Run.requeue_waiting } }
+# Live jobs (P3-06): whenever a Solid Queue worker starts, it enqueues again the job of every run still waiting in the
+# queue (Run.requeue_waiting). A worker starts with Solid Queue, and again when the supervisor replaces one that died.
+# Both leave runs no job will take: a crash between a run's commit and its job's enqueue, which goes to the queue's own
+# database, and a worker that died after it claimed a run's job and before the first step began, as Solid Queue fails a
+# dead worker's claimed jobs and never runs them again. A run's second job waits for its lock and finds nothing to do.
+# A run a crash stopped halfway is the owner's to take up (Continuar), never restarted here.
+#
+# It also sweeps the lock files of finished runs that no job removed (Run.remove_finished_locks).
+SolidQueue.on_worker_start do
+  Rails.application.reloader.wrap do
+    Run.requeue_waiting
+    Run.remove_finished_locks
+  end
+end

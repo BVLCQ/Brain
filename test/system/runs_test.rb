@@ -159,6 +159,38 @@ class RunsTest < ApplicationSystemTestCase
     assert_same_page
   end
 
+  test "asks for the page again after a visit that was under way when a step ended" do
+    run = start_the_demo
+    visit run_path(run)
+    assert_following run
+    mark_the_page
+
+    # A visit of the page fetched before the steps end, held before it renders: Turbo drops a refresh asked meanwhile.
+    page.execute_script(<<~JS)
+      const session = Turbo.session, refresh = session.debouncedRefresh
+      session.debouncedRefresh = function (...args) { refresh.apply(this, args); document.documentElement.dataset.refreshAsked = "" }
+      session.pageRefreshDebouncePeriod = session.pageRefreshDebouncePeriod
+      addEventListener("turbo:before-render", (event) => {
+        event.preventDefault()
+        window.renderHeld = event.detail.resume
+        document.documentElement.dataset.renderHeld = ""
+      }, { once: true })
+      Turbo.visit(location.href, { action: "replace" })
+    JS
+    assert_selector "html[data-render-held]", visible: :all
+
+    # The steps end with their broadcasts held back, then the run's stream sends the last step's one refresh.
+    Event.suppressing_turbo_broadcasts { Run.suppressing_turbo_broadcasts { perform_enqueued_jobs } }
+    run.broadcast_refresh_to run
+    assert_selector "html[data-refresh-asked]", visible: :all
+
+    page.execute_script("window.renderHeld()")
+
+    assert_state run, "parado num erro"
+    assert_selector "li.step-error[data-step=source]"
+    assert_same_page
+  end
+
   test "follows a failed run too, and keeps its streams connected through the page it asked for" do
     run = runs(:failed_demo)
     visit run_path(run)

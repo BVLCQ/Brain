@@ -3307,10 +3307,10 @@
         "The owner's pick A of estados: the job is a card on the page, never a dialog that locks the screen.",
         "Each step is journaled before its work and after it; a done step never runs again, so Tentar de novo and Continuar take the job up at the step it stopped on.",
         "Interrupted is judged by a lock the job's process holds, never by a pid: a job no process runs shows Continuar on the step it was on (or the next to do); an interrupted step runs again only when its kind says it may, otherwise it stops as failed. Cancelling an interrupted job puts its step back to do.",
-        "When Solid Queue starts, every job still na fila is enqueued again, since a crash between the job's commit and its enqueue would leave it with no worker; a second worker of the same job finds nothing left to do.",
+        "Whenever a Solid Queue worker starts (with Solid Queue, or replacing one that died), every job still na fila is enqueued again, since a crash between the job's commit and its enqueue, or a worker that died before the first step began, would leave it with no worker; a second worker of the same job finds nothing left to do. A finished job's lock file is removed, never while a process holds it.",
         "Who may retry, resume or cancel is the class of the command that started the job (ADR-0003); an agent follows a job through runs.show.",
-        "Leaving and coming back asks for the job as it is now (never Turbo's cached copy), and the card asks again when its socket comes back.",
-        "The drawer says that a job started, stopped on an error, was retried, resumed, canceled or ended; its steps' journal stays out.",
+        "Leaving and coming back asks for the job as it is now (never Turbo's cached copy), and the card asks again when its socket comes back, or once a visit under way when a step ended loads.",
+        "The drawer says that a job started, stopped on an error, was retried, resumed, canceled or ended, and words apart a step that failed after the cancel; its steps' journal stays out.",
         "Until a task starts a real job (imports, doors, updates, Saúde's fixes), the styleguide starts the fake three-step job, in development only."
       ],
       "layout": [
