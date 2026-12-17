@@ -84,7 +84,7 @@
       "route": "/",
       "access": "signed-in",
       "status": "live",
-      "purpose": "Every page sits in the same frame: numbered areas on the left, the page title and its actions on top, one banner slot, and the activity drawer on the right.",
+      "purpose": "Every page sits in the same frame: numbered areas on the left, the page title and its actions on top, one banner slot, and the activity drawer, a panel that rises from the bottom.",
       "states": [
         "desktop: a barra lateral fica aberta ao lado da página",
         "< 900 px: barra no topo com ☰ e o título da página; o menu abre como gaveta pela esquerda, com ✕ (escolha A de `mobile`); sem atalhos (as teclas não carregam, os botões ficam)",
@@ -227,13 +227,18 @@
       "title": "Atividade (gaveta)",
       "route": "/",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner sees what happened, in plain Portuguese, who did it, and can undo it or open the record.",
       "rules": [
-        "Last 300 entries, arriving live over Turbo Streams.",
+        "The owner's pick D of `atividade`: a wide panel that rises from the bottom, the page in view above it, one table row per entry (Hora, Quem, O quê, Registro, Desfazer).",
+        "Above the table, B's filter by who acted, which the owner asked D to take: Todos, Você, Agente, Auto-sync, Extensões, Sistema, each with its count among the loaded entries, only the actors with one; a click, or ← and → from the filter, shows one actor's entries.",
+        "Last 300 entries, arriving live over Turbo Streams: a new one is counted at once and takes the picked filter.",
         "Every entry links to its record.",
         "A merge undoes in one step: the duplicate reopens, and the task that stays gets back what the merge wrote, unless it was edited since.",
-        "Until P3-15 the drawer only reads: time, who and what in plain words, and a \"detalhes\" disclosure with the event fields."
+        "Each action Brain records reads in its own words (activities.actions, one line per action, a test holds the set); only a Brain 2 event falls back to a generic verb.",
+        "Each entry shows its record's code, which opens it, and an autonomous change says the hard signal it rested on (\"evidência: card movido para Concluído\").",
+        "Desfazer on an entry that takes one; \"desfeito\" on an undone one; an irreversible one says why (P3-05).",
+        "The foot links to \"O que o agente fez sozinho hoje\"."
       ],
       "layout": [
         {
@@ -242,11 +247,20 @@
           "items": []
         },
         {
+          "kind": "tabs",
+          "items": [
+            "Todos 3",
+            "Você 1",
+            "Agente 1",
+            "Auto-sync 1"
+          ]
+        },
+        {
           "kind": "list",
           "items": [
-            "09:12 · agente Claude fechou TASK-0012 · evidência: card movido",
-            "08:00 · Auto-sync: 4 passos ok, 1 pergunta",
-            "ontem · você aceitou PROP-0001"
+            "09:12 · Agente claude-code · Fechou TASK-0012 · evidência: card movido para Concluído · TASK-0012",
+            "08:00 · Auto-sync · Fechou TASK-0905 · evidência: reunião que aconteceu · TASK-0905",
+            "ontem · Você · Aceitou PROP-0001 · PROP-0001"
           ]
         },
         {
@@ -431,11 +445,13 @@
       "title": "O que o agente fez sozinho",
       "route": "/atividade/hoje",
       "access": "signed-in",
-      "status": "planned",
+      "status": "live",
       "purpose": "The owner reviews everything the agent did without him today, with the evidence, and undoes any of it in one click.",
       "rules": [
-        "Autonomous actions only (D-03).",
-        "Each row: evidence, provenance, Desfazer."
+        "The owner's pick A of sozinho (\"Tabela do dia\"): Hora, Ação, Evidência (with the provenance and where the signal is), Desfazer; the picked row's closure (how, outcome, record, win) below.",
+        "Autonomous changes only (D-03): an agent's or an Auto-sync run's alone on a hard signal, today in the machine's zone, undone or not (Event.done_alone).",
+        "Desfazer answers as the drawer's does (Event.undo_states): Desfazer, desfeito, or nothing once the record changed since; the header and Início count what still holds.",
+        "j/k walk the rows and Enter picks one; keys are off below 900 px. ⌘Z stays the toast's."
       ],
       "layout": [
         {
@@ -449,7 +465,6 @@
             "Hora",
             "Ação",
             "Evidência",
-            "Fonte",
             "Desfazer"
           ]
         },
@@ -460,8 +475,14 @@
         },
         {
           "kind": "empty",
-          "text": "Nada hoje. Quando o agente agir sozinho, aparece aqui com a evidência."
+          "text": "O agente ainda não agiu sozinho hoje. Ele só age sozinho com um sinal forte, quando a mudança fica dentro do Brain e dá para desfazer."
         }
+      ],
+      "states": [
+        "com ações: a tabela do dia, a primeira escolhida, com o fechamento abaixo",
+        "tudo desfeito: \"Você desfez tudo o que o agente fez sozinho hoje. Cada desfazer está em Atividade.\"",
+        "vazia: \"O agente ainda não agiu sozinho hoje\" · Ver a Revisão",
+        "< 900 px: a tabela rola para o lado, sem teclas"
       ]
     },
     {

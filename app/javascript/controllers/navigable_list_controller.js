@@ -5,7 +5,7 @@ import { keyboardOff, isTyping } from "helpers/keyboard_helpers"
 // ←/→ to the previous and next column of a board (a list of lists), ↵ opens the item and Space selects it. From
 // a text field (the jump menu's), only the arrows and ↵ move it, so letters still type. Not on mobile (E-21).
 export default class extends Controller {
-  static targets = [ "item", "input" ]
+  static targets = [ "item", "input", "start" ]
   static values = {
     selectionAttribute: { type: String, default: "aria-selected" },
     focusOnSelection: { type: Boolean, default: true },
@@ -40,7 +40,8 @@ export default class extends Controller {
   // Actions
 
   // A list starts on its first item, or on the one its page marks as the start: a filtered board's first column with
-  // cards (the board controller's start target), which the board has already scrolled to.
+  // cards (the board controller's start target), which the board has already scrolled to, or the item the page shows as
+  // picked (a start target of the list's own).
   reset() {
     this.#setCurrentFrom(this.#startItem ?? this.#visibleItems[0])
   }
@@ -163,7 +164,7 @@ export default class extends Controller {
   }
 
   get #startItem() {
-    return this.#visibleItems.find((item) => item.matches("[data-board-target~=start]"))
+    return this.#visibleItems.find((item) => item.matches("[data-board-target~=start]") || this.startTargets.includes(item))
   }
 
   get #visibleItems() {

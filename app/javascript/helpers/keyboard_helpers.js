@@ -35,10 +35,10 @@ export function shellMenuOverlays(checkbox) {
   return checkbox.checked && window.matchMedia("(width < 56.25rem)").matches
 }
 
-// Whether a drawer is open (the activity drawer, or the sidebar below 900 px): Esc closes it, and only that
-// (keyboard.md §1: "close the dialog, menu or drawer; otherwise go back").
+// Whether a drawer is open (the activity drawer, a panel from the bottom held by its checkbox, or the sidebar below
+// 900 px): Esc closes it, and only that (keyboard.md §1: "close the dialog, menu or drawer; otherwise go back").
 export function openDrawer() {
-  return [ ...document.querySelectorAll(".drawer-toggle:checked") ].some((checkbox) => checkbox.id !== "shell-menu" || shellMenuOverlays(checkbox))
+  return [ ...document.querySelectorAll(".drawer-toggle:checked, .modal-toggle:checked") ].some((checkbox) => checkbox.id !== "shell-menu" || shellMenuOverlays(checkbox))
 }
 
 // Whether a key goes to a field the owner is typing in. A field of a closed dialog is not one: closing a dialog the

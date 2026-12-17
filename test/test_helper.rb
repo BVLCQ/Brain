@@ -12,6 +12,7 @@ require_relative "support/gate_fixtures"
 require_relative "support/fake_release"
 require_relative "support/run_kinds"
 require_relative "support/event_actions"
+require_relative "support/catalog_samples"
 
 # The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
 # host outside the machine, so the whole suite does too. A request answers from a WebMock stub or a VCR cassette, or

@@ -161,8 +161,8 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     acting_as(:owner) { Health::Fix.track("health_service_repaired") }
     get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
 
-    assert_select "li [data-irreversible]", text: /Não se desfaz: o serviço de login é como o Brain abre/
-    assert_select "li form[action^='/eventos/']", count: 0
+    assert_select "tbody tr [data-irreversible]", text: /Não se desfaz: o serviço de login é como o Brain abre/
+    assert_select "tbody tr form[action^='/eventos/']", count: 0
   end
 
   test "refuses a reason, a source or a list past the cap on the page's face too, before anything is undone" do
@@ -194,8 +194,9 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     assert_not tasks(:forno).reload.parked?
 
     get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
-    assert_select "li##{ActionView::RecordIdentifier.dom_id(reparking)}" do
-      assert_select "[data-activity-line]", text: "Você desfez: trouxe de volta TASK-0901"
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(reparking)}" do
+      assert_select "[data-activity-who]", text: "Você"
+      assert_select "[data-activity-what]", text: "Desfez: trouxe de volta TASK-0901"
       assert_select "form", count: 0
     end
 
@@ -278,13 +279,13 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     acting_as(:owner) { tasks(:forno).events.sole.undo.sole.undo }
     acting_as(:owner) { 2.times { |n| tasks(:cardapio).add_note("Nota #{n}") } }
     few = queries_in { get activity_path, headers: { "Turbo-Frame" => "activity_entries" } }
-    few_entries = css_select("li[id^='event_']").size
+    few_entries = css_select("tbody tr[id^='event_']").size
 
     acting_as(:owner) { 40.times { |n| [ tasks(:cardapio), tasks(:centeio), tasks(:das) ][n % 3].add_note("Mais #{n}") } }
     many = queries_in { get activity_path, headers: { "Turbo-Frame" => "activity_entries" } }
 
-    assert_operator css_select("li[id^='event_']").size, :>=, few_entries + 40
-    assert_operator css_select("li form[action^='/eventos/']").size, :>, 3
+    assert_operator css_select("tbody tr[id^='event_']").size, :>=, few_entries + 40
+    assert_operator css_select("tbody tr form[action^='/eventos/']").size, :>, 3
     assert_equal few, many
   end
 
@@ -295,8 +296,8 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     end
     get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
 
-    assert_select "li form[action^='/eventos/']", count: 0
-    assert_select "li [data-irreversible]", count: 1, text: /Não se desfaz: voltar à versão anterior perderia o que foi escrito depois da atualização; .* Atualização e Novidades/
+    assert_select "tbody tr form[action^='/eventos/']", count: 0
+    assert_select "tbody tr [data-irreversible]", count: 1, text: /Não se desfaz: voltar à versão anterior perderia o que foi escrito depois da atualização; .* Atualização e Novidades/
     assert_equal [ :irreversible, nil, nil, nil ], events.map(&:undo_state)
 
     assert_no_difference("Event.count") { post event_undo_path(events.first) }
@@ -313,13 +314,15 @@ class EventUndoTest < ActionDispatch::IntegrationTest
 
     get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
 
-    assert_select "li##{ActionView::RecordIdentifier.dom_id(parked)}" do
-      assert_select "[data-activity-line]", text: "Você adiou TASK-0901"
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(parked)}" do
+      assert_select "[data-activity-who]", text: "Você"
+      assert_select "[data-activity-what]", text: "Adiou TASK-0901"
       assert_select "[data-undone]", text: "desfeito"
       assert_select "form", count: 0
     end
-    assert_select "li##{ActionView::RecordIdentifier.dom_id(unparking)}" do
-      assert_select "[data-activity-line]", text: "Você desfez: adiou TASK-0901"
+    assert_select "tr##{ActionView::RecordIdentifier.dom_id(unparking)}" do
+      assert_select "[data-activity-who]", text: "Você"
+      assert_select "[data-activity-what]", text: "Desfez: adiou TASK-0901"
       assert_select "form[action=?] button", event_undo_path(unparking), text: "Desfazer"
     end
   end

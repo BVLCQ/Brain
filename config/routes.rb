@@ -42,8 +42,11 @@ Rails.application.routes.draw do
     end
   end
 
-  # The activity drawer's entries (E-10), which the drawer loads when it opens.
-  resource :activity, only: :show, path: "atividade"
+  # The activity drawer's entries (E-10), which the drawer loads when it opens, and "O que o agente fez sozinho" (D-03),
+  # the day's autonomous changes, which Início links to (Nav::DONE_ALONE_PATH).
+  resource :activity, only: :show, path: "atividade" do
+    resource :done_alone, only: :show, path: "hoje", module: :activities, controller: :done_alone
+  end
 
   # Desfazer (E-11, D-07): an event's undo, from the toast, the drawer's entry and ⌘Z, and the command `events.undo`.
   resources :events, only: [], path: "eventos" do

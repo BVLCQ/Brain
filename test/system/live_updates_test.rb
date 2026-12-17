@@ -28,7 +28,8 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_selector "[data-column=aberta] [data-card=#{task.code}]", text: "Renovar o alvará da vigilância sanitária"
     assert_selector "[data-kpi=abertas]", text: (open_count + 1).to_s
     within "#activity" do
-      assert_selector "li:first-child", text: "Agente claude-code abriu #{task.code}"
+      assert_selector "tbody tr:first-child [data-activity-who]", text: "Agente claude-code"
+      assert_selector "tbody tr:first-child [data-activity-what]", text: "Abriu #{task.code}"
       assert_no_text "Nada aconteceu ainda"
     end
     assert_selector "#activity h2", text: "Atividade", visible: true
@@ -61,7 +62,7 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     end
 
     assert_selector "[data-card=#{task.code}] [data-card-title]", text: "<script>window.pwned=2</script> Calibrar as balanças"
-    within("#activity") { assert_selector "li", text: %(Agente <img src=x onerror="window.pwned=1"> abriu #{task.code}) }
+    within("#activity tbody tr", text: "Abriu #{task.code}") { assert_selector "[data-activity-who]", text: %(Agente <img src=x onerror="window.pwned=1">) }
     assert_no_selector "#activity img, [data-board] script", visible: :all
     assert_nil page.evaluate_script("window.pwned")
   end

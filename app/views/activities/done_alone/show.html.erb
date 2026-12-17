@@ -1,0 +1,100 @@
+<%# "O que o agente fez sozinho" (D-03), the owner's pick A of `sozinho` ("Tabela do dia"): today's autonomous changes,
+    one row each (the time, what was done, its evidence and provenance, and Desfazer), and the rich closure of the row
+    picked below the table. j/k walk the rows and ↵ picks one (navigable_list, off on a phone): the keys start on the
+    picked row, whose background marks it, and the row they are on has an outline of its own. Each Desfazer is a button
+    Tab reaches, as in the drawer. The agent's words in it (a quote, how and with what outcome) are data, escaped. %>
+<% content_for :title, t(".title") %>
+<% standing = @events.count { @undo_states[it.id] != :undone } %>
+<% content_for :page_actions do %>
+  <%= link_to t(".all"), activity_path, class: "btn btn-ghost btn-sm" %>
+<% end %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose", count: @events.size, standing:) %>
+
+<% if @events.empty? %>
+  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="done-alone-empty-title" data-done-alone-empty data-empty>
+    <div class="card-body gap-2">
+      <h2 id="done-alone-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
+      <p data-next-step><%= t(".empty.text") %></p>
+      <div><%= link_to t(".empty.review"), reviews_path, class: "btn btn-sm" %></div>
+    </div>
+  </section>
+<% else %>
+  <div class="flex max-w-5xl flex-col gap-4">
+    <% if standing.zero? %>
+      <div role="status" class="alert alert-soft alert-success text-sm" data-all-undone><span><%= t(".all_undone") %></span></div>
+    <% end %>
+
+    <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+      <table class="table" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+        data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+        <thead>
+          <tr>
+            <th scope="col"><%= t(".columns.time") %></th>
+            <th scope="col"><%= t(".columns.action") %></th>
+            <th scope="col"><%= t(".columns.evidence") %></th>
+            <th scope="col"><span class="sr-only"><%= t(".columns.undo") %></span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @events.each do |event| %>
+            <% state = @undo_states[event.id] %>
+            <% evidence = @evidences[event.particulars["evidence_id"]] %>
+            <%= tag.tr id: dom_id(event, :done_alone), tabindex: -1,
+              class: class_names("data-selected:outline-2 data-selected:-outline-offset-2 data-selected:outline-primary", "bg-base-200": event == @event),
+              aria: { current: ("true" if event == @event) }, data: { navigable_list_target: (event == @event ? "item start" : "item"), done_alone: event.id } do %>
+              <td class="whitespace-nowrap font-mono text-sm text-muted"><%= activity_time(event) %></td>
+              <td class="min-w-48">
+                <%= link_to activity_line(event), activity_done_alone_path(evento: event.id),
+                  class: class_names("link link-hover inline-flex min-h-6 items-center", "line-through text-muted": state == :undone, "font-medium": state != :undone),
+                  data: { activity_line: true } %>
+              </td>
+              <td class="min-w-48 text-sm">
+                <span class="flex flex-col gap-0.5">
+                  <span class="flex flex-wrap items-center gap-1">
+                    <span data-evidence><%= activity_evidence_kind(evidence) %></span>
+                    <%= provenance_chip(event.prov) %>
+                  </span>
+                  <span class="text-xs text-muted"><%= activity_evidence_source(evidence) %></span>
+                </span>
+              </td>
+              <td class="text-right">
+                <% case state %>
+                <% when :undoable %>
+                  <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-sm", form: { class: "contents" }, data: { command: "undo-entry" } %>
+                <% when :undone %>
+                  <span class="badge badge-sm badge-ghost" data-undone><%= t(".undone") %></span>
+                <% when :irreversible %>
+                  <span class="text-xs text-muted" data-irreversible><%= t(".irreversible", why: event.irreversible_reason) %></span>
+                <% end %>
+              </td>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if @event.action.task_closed? %>
+      <section class="card card-border bg-base-100" aria-labelledby="done-alone-closure-title" data-closure>
+        <div class="card-body gap-2 p-4">
+          <h2 id="done-alone-closure-title" class="font-semibold"><%= t(".closure.title", code: @event.code) %></h2>
+          <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+            <dt class="text-muted"><%= t(".closure.how") %></dt>
+            <dd class="break-words"><%= @event.particulars["how"] %></dd>
+            <% if @event.particulars["outcome"].present? %>
+              <dt class="text-muted"><%= t(".closure.outcome") %></dt>
+              <dd class="break-words"><%= @event.particulars["outcome"] %></dd>
+            <% end %>
+            <dt class="text-muted"><%= t(".closure.record") %></dt>
+            <dd><%= record_code(@event.code) %></dd>
+            <% if @win %>
+              <dt class="text-muted"><%= t(".closure.win") %></dt>
+              <dd class="flex flex-wrap items-center gap-2"><%= record_code(@win.code, @win.title) %> <span class="break-words"><%= @win.title %></span></dd>
+            <% end %>
+          </dl>
+        </div>
+      </section>
+    <% end %>
+
+    <p class="text-xs text-muted"><%= t(".rule") %></p>
+  </div>
+<% end %>

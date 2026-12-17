@@ -200,9 +200,9 @@ class RunsPageTest < ActionDispatch::IntegrationTest
     get dev_session_path
     get activity_path
 
-    lines = css_select("[data-activity-line]").map { it.text.strip }
-    assert_equal [ "Sistema concluiu «Job de demonstração»", "Você tentou de novo «Job de demonstração»",
-      "Sistema parou num erro em «Job de demonstração»", "Você iniciou «Job de demonstração»" ], lines.first(4)
+    lines = css_select("main tbody tr").map { |row| row.css("[data-activity-who], [data-activity-what]").map { it.text.strip }.join(" · ") }
+    assert_equal [ "Sistema · Concluiu «Job de demonstração»", "Você · Tentou de novo «Job de demonstração»",
+      "Sistema · Parou num erro em «Job de demonstração»", "Você · Iniciou «Job de demonstração»" ], lines.first(4)
     assert_not lines.any? { it.include?("passo") }
   end
 

@@ -109,12 +109,13 @@ class RunsTest < ApplicationSystemTestCase
     visit run_path(run)
     assert_following run
     click_button "Atividade"
-    within("#activity") { assert_selector "li", text: "Você iniciou «Job de demonstração»" }
+    within("#activity tbody tr", text: "Iniciou «Job de demonstração»") { assert_selector "[data-activity-who]", text: "Você" }
 
     perform_enqueued_jobs
 
     within "#activity" do
-      assert_selector "li:first-child", text: "Sistema parou num erro em «Job de demonstração»"
+      assert_selector "tbody tr:first-child [data-activity-who]", text: "Sistema"
+      assert_selector "tbody tr:first-child [data-activity-what]", text: "Parou num erro em «Job de demonstração»"
       assert_no_text "passo"
     end
     assert_state run, "parado num erro"

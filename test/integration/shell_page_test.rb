@@ -100,9 +100,9 @@ class ShellPageTest < ActionDispatch::IntegrationTest
     get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
 
     assert_response :success
-    assert_select "turbo-frame#activity_entries li", minimum: 1
-    assert_select "turbo-frame#activity_entries li:first-child", text: /Você.*adiou.*TASK-0901/m
-    assert_select "turbo-frame#activity_entries li:first-child form[action=?][data-turbo-frame=_top] button", event_undo_path(tasks(:forno).events.sole), text: "Desfazer"
+    assert_select "turbo-frame#activity_entries tbody tr", minimum: 1
+    assert_select "turbo-frame#activity_entries tbody tr:first-child", text: /Você.*Adiou.*TASK-0901/m
+    assert_select "turbo-frame#activity_entries tbody tr:first-child form[action=?][data-turbo-frame=_top] button", event_undo_path(tasks(:forno).events.sole), text: "Desfazer"
     assert_select "turbo-frame#activity_entries details summary", text: "detalhes"
   end
 
@@ -111,7 +111,7 @@ class ShellPageTest < ActionDispatch::IntegrationTest
 
     get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
 
-    assert_select "turbo-frame#activity_entries li", count: 0
+    assert_select "turbo-frame#activity_entries tbody tr", count: 0
     assert_select "turbo-frame#activity_entries [data-empty]", text: "#{I18n.t("activities.entries.empty")} #{I18n.t("activities.entries.empty_next")}"
   end
 

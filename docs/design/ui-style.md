@@ -145,11 +145,11 @@ Weights: 400 body, 500 nav, 600 card titles and chips, 700 page titles and numbe
 | card or panel | `card card-border bg-base-100` (`card-body`, `card-title`) | the card title is sentence case, 14px, weight 600 (L-09) |
 | KPI numbers | `stats` / `stat` (`stat-title`, `stat-value`) | three on Início, the full strip on Tarefas as filters (E-20) |
 | table | `table table-sm` (`table-pin-rows` for long lists) | decisions, processes, aguardando |
-| list rows | `list` / `list-row` | review items, activity entries, search results |
+| list rows | `list` / `list-row` | review items, search results |
 | tabs | `tabs tabs-border` | the reader (Original · Resumo), Configurações sections |
 | dialog | `<dialog class="modal">` + `modal-box` + `modal-backdrop` | light dim, never blur (U14); never a modal for a running job (E-12) |
 | sidebar, off-canvas | `drawer lg:drawer-open` | `lib/nav.rb` renders it; below 900 px the toggle is a real button |
-| activity drawer | `drawer drawer-end` | overlay, internal scroll |
+| activity drawer | `modal modal-bottom` + `modal-box`, held by a `modal-toggle` checkbox (not a `<dialog>`), its entries a `table table-sm table-pin-rows` | the owner's pick D of `atividade`: a panel from the bottom, the page in view above; overlay, internal scroll |
 | menus and dropdowns | `dropdown` + `menu` | `aria-expanded` kept in sync (L-19) |
 | toast with undo | `toast toast-end` + `alert` | one line plus **Desfazer** (E-11) |
 | banners | `alert alert-soft alert-<color>` | one slot, the highest priority wins |

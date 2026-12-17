@@ -48,12 +48,12 @@ class LiveUpdatesTest < ActionDispatch::IntegrationTest
     get dev_session_path
 
     get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
-    assert_select "turbo-frame#activity_entries ul#activity_list li[id^=event_]", minimum: 1
+    assert_select "turbo-frame#activity_entries tbody#activity_list tr[id^=event_]", minimum: 1
 
     get activity_path
-    assert_select "main ul#activity_list", count: 0
-    assert_select "main li[id]", count: 0
-    assert_select "main li", text: /adiou.*TASK-0901/m
+    assert_select "main tbody#activity_list", count: 0
+    assert_select "main tr[id]", count: 0
+    assert_select "main tbody tr", text: /Adiou.*TASK-0901/m
   end
 
   test "gives the stream to no one outside the owner's session" do

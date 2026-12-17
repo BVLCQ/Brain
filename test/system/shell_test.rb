@@ -43,7 +43,7 @@ class ShellTest < ApplicationSystemTestCase
 
     within "#activity" do
       assert_selector "h2", text: "Atividade"
-      assert_selector "li", text: /adiou.*TASK-0901/
+      assert_selector "tbody tr", text: /Adiou.*TASK-0901/
       click_button "Fechar a atividade"
     end
     assert_no_selector "#activity h2", visible: true

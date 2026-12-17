@@ -111,10 +111,10 @@ class Cockpit
     Narrative.where(kind: "brief", written_on: Current.today).order(:id).last
   end
 
-  # How many changes an agent or Auto-sync made alone today and nobody undid yet (D-03): the count on the link to "O
-  # que o agente fez sozinho".
+  # How many changes an agent or Auto-sync made alone today that still hold (D-03): the count on the link to "O que o
+  # agente fez sozinho", which is the page's "em vigor". An undo that was itself undone gives the change back.
   def done_alone
-    Event.done_alone.where.not(id: Event.where.not(undoes_event_id: nil).select(:undoes_event_id)).count
+    Event.standing(Event.done_alone.ids).size
   end
 
   def to_h

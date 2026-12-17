@@ -2,6 +2,8 @@ require "test_helper"
 
 # The activity drawer's lines (E-10, #273): each action in its own words, from the event's own fields, escaped.
 class ActivityDrawerTest < ActionDispatch::IntegrationTest
+  include QueryCounting
+
   setup { get dev_session_path }
 
   test "words each of the updater's events in its own line" do
@@ -11,10 +13,10 @@ class ActivityDrawerTest < ActionDispatch::IntegrationTest
     update_event "update_failed", particulars: { from: "3.0.1", to: "3.0.4", reason: "download", rollback: "none" }
 
     assert_equal [
-      "Sistema não conseguiu atualizar o Brain para a 3.0.4; nada mudou",
-      "Sistema viu a 3.0.3 não passar e voltou o Brain para a 3.0.1",
-      "Sistema atualizou o Brain para a 3.0.2",
-      "Você começou a atualizar o Brain para a 3.0.2"
+      "Sistema · Não conseguiu atualizar o Brain para a 3.0.4; nada mudou",
+      "Sistema · Viu a 3.0.3 não passar e voltou o Brain para a 3.0.1",
+      "Sistema · Atualizou o Brain para a 3.0.2",
+      "Você · Começou a atualizar o Brain para a 3.0.2"
     ], drawer_lines.first(4)
   end
 
@@ -29,10 +31,10 @@ class ActivityDrawerTest < ActionDispatch::IntegrationTest
     update_event "update_failed", particulars: { to: "3.0.7", rollback: "something new" }
 
     assert_equal [
-      "Sistema não conseguiu atualizar o Brain para a 3.0.7",
-      "Sistema não conseguiu atualizar o Brain para a 3.0.6",
-      "Sistema não conseguiu atualizar o Brain para a 3.0.5; nada mudou",
-      "Sistema não conseguiu atualizar o Brain para a 3.0.4 nem voltar sozinho; seus dados estão guardados nas pastas da atualização"
+      "Sistema · Não conseguiu atualizar o Brain para a 3.0.7",
+      "Sistema · Não conseguiu atualizar o Brain para a 3.0.6",
+      "Sistema · Não conseguiu atualizar o Brain para a 3.0.5; nada mudou",
+      "Sistema · Não conseguiu atualizar o Brain para a 3.0.4 nem voltar sozinho; seus dados estão guardados nas pastas da atualização"
     ], drawer_lines.first(4)
   end
 
@@ -42,21 +44,21 @@ class ActivityDrawerTest < ActionDispatch::IntegrationTest
     Update::Outcome.settle
 
     assert_equal "none", Event.where(action: "update_failed").sole.particulars["rollback"]
-    assert_equal "Sistema não conseguiu atualizar o Brain para a 3.0.4; nada mudou", drawer_lines.first
+    assert_equal "Sistema · Não conseguiu atualizar o Brain para a 3.0.4; nada mudou", drawer_lines.first
   end
 
   test "words a particular an older event lacks by what it means in that action" do
     Event.create!(action: "task_unmerged", eventable: tasks(:forno), code: tasks(:forno).code, presence: "owner", actor_kind: "owner",
       occurred_on: Current.today, prov: "declarado", particulars: {})
 
-    assert_equal "Você desfez a unificação de outra tarefa em TASK-0901", drawer_lines.first
+    assert_equal "Você · Desfez a unificação de outra tarefa em TASK-0901", drawer_lines.first
   end
 
   test "words an older event that lacks a particular its line names, with no blank and no raw key" do
     update_event "update_rolled_back", particulars: {}
     update_event "update_started", presence: "owner", actor_kind: "owner", particulars: { to: { "nested" => "x" } }
 
-    assert_equal [ "Você começou a atualizar o Brain para a versão nova", "Sistema viu a versão nova não passar e voltou o Brain para a versão anterior" ],
+    assert_equal [ "Você · Começou a atualizar o Brain para a versão nova", "Sistema · Viu a versão nova não passar e voltou o Brain para a versão anterior" ],
       drawer_lines.first(2)
   end
 
@@ -66,11 +68,39 @@ class ActivityDrawerTest < ActionDispatch::IntegrationTest
 
     get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
 
-    line = css_select("li [data-activity-line]").first
-    assert_empty line.css("img, b")
-    assert_match "Agente <b>claude</b> envolveu <img src=x onerror=alert(1)> aaa", line.text
-    assert_operator line.text.size, :<, 150
-    assert_no_match(/ /, line.text)
+    row = css_select("tbody tr").first
+    what = row.at_css("[data-activity-what]").text
+    assert_empty row.css("img, b")
+    assert_equal "Agente <b>claude</b>", row.at_css("[data-activity-who]").text
+    assert_match "Envolveu <img src=x onerror=alert(1)> aaa", what
+    assert_operator what.size, :<, 150
+    assert_no_match(/ /, what)
+  end
+
+  test "links each entry to its record and says the signal an autonomous change rested on, reading every signal at once" do
+    acting_as(:agent) { tasks(:forno).close(evidence: evidences(:forno_conferido), prov: "doc", source: "SRC-0904") }
+    get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
+
+    assert_select "tbody tr:first-child" do
+      assert_select "td:nth-child(4) a.b-code[href=?]", "/tarefas/TASK-0901", text: "TASK-0901"
+      assert_select "[data-activity-who]", "Agente claude-code"
+      assert_select "[data-activity-what]", "Fechou TASK-0901"
+      assert_select "[data-activity-evidence]", "evidência: card movido para Concluído"
+    end
+    few = queries_in { get activity_path, headers: { "Turbo-Frame" => "activity_entries" } }
+
+    acting_as(:unattended) { [ tasks(:centeio), tasks(:das) ].each { it.close(evidence: evidences(:reuniao_obra), prov: "observado", source: "SRC-0901") } }
+    many = queries_in { get activity_path, headers: { "Turbo-Frame" => "activity_entries" } }
+
+    assert_select "[data-activity-evidence]", 3
+    assert_equal few, many
+  end
+
+  test "opens the frame's links on the page, and links the day's autonomous changes at its foot" do
+    get root_path
+
+    assert_select "#activity turbo-frame#activity_entries[target=_top]"
+    assert_select "#activity a[href=?]", activity_done_alone_path, text: "O que o agente fez sozinho hoje"
   end
 
   private
@@ -78,8 +108,9 @@ class ActivityDrawerTest < ActionDispatch::IntegrationTest
       Event.create!(action:, eventable_type: "Update::Apply", presence:, actor_kind:, occurred_on: Current.today, prov: "sistema", particulars:)
     end
 
+    # Each row's who and what, "Sistema · Atualizou o Brain para a 3.0.2".
     def drawer_lines
       get activity_path, headers: { "Turbo-Frame" => "activity_entries" }
-      css_select("li [data-activity-line]").map { it.text.squish }
+      css_select("tbody tr").map { |row| row.css("[data-activity-who], [data-activity-what]").map { it.text.squish }.join(" · ") }
     end
 end

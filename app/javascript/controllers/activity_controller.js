@@ -1,14 +1,17 @@
 import { Controller } from "@hotwired/stimulus"
 import { openModal } from "helpers/keyboard_helpers"
 
-// The activity drawer (E-10): the page header's button opens it on the right, its close button, a tap outside or Esc
-// closes it. daisyUI's drawer reads the checkbox; this keeps aria-expanded and the focus in step with it.
+// The activity drawer (E-10): the page header's button opens it, a panel from the bottom (the owner's pick D of
+// `atividade`); its close button, a tap outside or Esc closes it. daisyUI's modal reads the checkbox; this keeps
+// aria-expanded and the focus in step with it. Opened, the focus goes to the filter's picked tab, where ← and → walk
+// the filter, or to the close button while the list is still empty.
 export default class extends Controller {
-  static targets = [ "checkbox", "opener" ]
+  static targets = [ "checkbox", "opener", "close" ]
 
   open() {
     this.#toggle(true)
-    document.getElementById("activity")?.querySelector(".drawer-side button")?.focus()
+    const filter = document.querySelector("#activity [role=tab][aria-selected=true]")
+    filter?.checkVisibility() ? filter.focus() : this.closeTarget.focus()
   }
 
   close() {

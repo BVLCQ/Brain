@@ -54,7 +54,7 @@ module Nav
   # The version at the foot of the sidebar opens Novidades (B-15), in Configurações.
   NEWS_PATH = "/configuracoes/novidades"
 
-  # "O que o agente fez sozinho" (D-03), the day's autonomous changes; Início links to it (P3-15 builds the page).
+  # "O que o agente fez sozinho" (D-03), the day's autonomous changes (Activities::DoneAloneController); Início links to it.
   DONE_ALONE_PATH = "/atividade/hoje"
 
   # The area each code prefix's records live in (spec/04 §4), for Nav.record_path.

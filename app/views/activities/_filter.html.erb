@@ -1,0 +1,15 @@
+<%# The filter by who acted (the owner's pick D of `atividade`, with B's filter): Todos and each actor with entries
+    among those loaded, with how many are theirs, counted in the browser as entries load and arrive live
+    (activity_filter_controller). A row of tabs: a click, or ← and → from the filter, shows only one actor's entries.
+    Hidden until the list holds an entry. %>
+<div role="tablist" aria-label="<%= t(".label") %>" class="flex flex-wrap gap-1" hidden
+  data-activity-filter-target="bar" data-action="keydown->activity-filter#move">
+  <% ActivitiesHelper::ACTOR_FILTERS.each do |actor| %>
+    <%= tag.button type: "button", role: "tab", class: class_names("btn btn-xs", actor.empty? ? "btn-neutral" : "btn-ghost"),
+      hidden: actor.present?, tabindex: (actor.empty? ? 0 : -1), aria: { selected: actor.empty? },
+      data: { activity_filter_target: "filter", actor:, action: "activity-filter#pick" } do %>
+      <%= t(actor.presence || "all", scope: "activities.filter.actors") %>
+      <span class="opacity-70" data-activity-filter-target="count"></span>
+    <% end %>
+  <% end %>
+</div>

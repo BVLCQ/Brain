@@ -1,25 +1,36 @@
-<%# The activity drawer (E-10, spec/04 §3): what happened, in plain words, on the right over the page. Its entries load
-    when it opens (a lazy Turbo Frame) and each entry offers Desfazer when its event takes one (P3-05). A committed change prepends its
-    entry live (P2-14), and a page refresh leaves the drawer as it is (data-live-keep). %>
-<div id="activity" class="drawer drawer-end" data-live-keep>
-  <input id="activity-toggle" type="checkbox" class="drawer-toggle" tabindex="-1" aria-hidden="true"
+<%# The activity drawer (E-10, spec/04 §3; the owner's pick D of `atividade`): what happened, in plain words, in a wide
+    panel that rises from the bottom with the page still in view above it, one table row per entry (Hora, Quem, O quê,
+    Registro, Desfazer) under the filter by who acted (B's, which the owner asked D to take). Its entries load when it
+    opens (a lazy Turbo Frame, whose links open on the page); each offers Desfazer when its event takes one (P3-05), links
+    to its record and says the evidence of an autonomous change; the foot links to "O que o agente fez sozinho" (P3-15).
+    A committed change prepends its entry live (P2-14), and a page refresh leaves the drawer as it is (data-live-keep).
+    The checkbox holds it open: not a modal dialog, so ⌘K and the page's keys still work over it, as they do over a
+    drawer. %>
+<div id="activity" data-live-keep>
+  <input id="activity-toggle" type="checkbox" class="modal-toggle" tabindex="-1" aria-hidden="true"
     data-activity-target="checkbox" data-action="activity#sync">
-  <div class="drawer-content"></div>
-
-  <div class="drawer-side z-50">
-    <label for="activity-toggle" class="drawer-overlay" aria-hidden="true"></label>
-    <section class="flex min-h-full w-full max-w-md flex-col bg-base-100 p-4" aria-labelledby="activity-title">
-      <div class="mb-1 flex items-center">
+  <div class="modal modal-bottom z-40">
+    <section class="modal-box flex flex-col gap-3 p-4" aria-labelledby="activity-title"
+      data-controller="activity-filter">
+      <div class="flex items-center">
         <h2 id="activity-title" class="flex-1 text-lg font-semibold"><%= t(".title") %></h2>
-        <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t(".close") %>" data-action="activity#close">
+        <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="<%= t(".close") %>"
+          data-activity-target="close" data-action="activity#close">
           <%= icon "x-mark", class: "size-5" %>
         </button>
       </div>
-      <p class="mb-4 text-sm text-muted"><%= t(".purpose") %></p>
+      <p class="text-sm text-muted"><%= t(".purpose") %></p>
 
-      <%= turbo_frame_tag "activity_entries", src: activity_path, loading: :lazy do %>
+      <%= render "activities/filter" %>
+
+      <%= turbo_frame_tag "activity_entries", src: activity_path, loading: :lazy, target: "_top", class: "min-h-0" do %>
         <span class="loading loading-spinner loading-sm" role="status" aria-label="<%= t(".loading") %>"></span>
       <% end %>
+
+      <p class="text-xs text-muted">
+        <%= link_to t(".done_alone"), activity_done_alone_path, class: "link" %>
+      </p>
     </section>
+    <label for="activity-toggle" class="modal-backdrop" aria-hidden="true"></label>
   </div>
 </div>

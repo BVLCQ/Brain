@@ -1,0 +1,102 @@
+require "application_system_test_case"
+
+# The activity drawer's line for every command family (E-10, P3-15's Done-when), in a real browser. The families are the
+# areas of the command catalog's writes, read from the catalog as served, so a new command that writes takes this test
+# with no edit here: its example runs through the JSON face, and every event it records must show in the drawer in its
+# own words, never in the generic verb an undeclared action falls back to. An undo reads as what it took back.
+class ActivityLinesSystemTest < ApplicationSystemTestCase
+  include CatalogSamples
+
+  # The writes that record no event, each with its reason. The list only shrinks: a command on it that records one fails.
+  NO_EVENT = {
+    "probes.create" => "the command layer's probe keeps its items in memory, outside the domain, and records no event"
+  }.freeze
+
+  setup do
+    reduce_motion
+    CommandProbeStore.reset!
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "gives each command family a line in the drawer, in its own words" do
+    families = writes.group_by { it.name.split(".").first }
+    assert_operator families.size, :>=, 5
+
+    lines = families.to_h do |family, entries|
+      [ family, entries.flat_map { |entry| run_command(entry).map { [ entry.name, it ] } } ]
+    end
+
+    visit root_path
+    open_activity
+    within("#activity") do
+      lines.each_value do |recorded|
+        recorded.each do |name, event|
+          assert worded?(event), "#{name}: #{event.action} has no line of its own in activities.actions"
+          within("tbody tr#event_#{event.id}") do
+            assert_selector "[data-activity-who]", text: helpers.activity_actor(event), exact_text: true
+            assert_selector "[data-activity-what]", text: helpers.activity_summary(event), exact_text: true
+          end
+        end
+      end
+    end
+  end
+
+  private
+    # Every write the catalog serves, whoever owns it. The official extensions are installed and off in the fixtures, so
+    # the catalog serves none of theirs here; their events' lines are held by test/static/activity_lines_test.rb, which
+    # reads each manifest's exported events. The test-only extension (`batches`) is the loader's fixture, never shipped.
+    def writes
+      Brain::Commands::Catalog.entries.reject { it.declaration.read? }
+    end
+
+    def helpers
+      ApplicationController.helpers
+    end
+
+    # Runs the command's own example as the owner, by the JSON face, a gated one with the answer to its gate (P3-04), and
+    # answers the events it recorded.
+    def run_command(entry)
+      path = path_for(entry)
+      body = entry.gate == "none" ? entry.example : entry.example.merge(gate_answer(entry, path))
+      before = Event.maximum(:id).to_i
+      session.process entry.verb.downcase.to_sym, "#{path}.json", params: body.to_json, headers: { "Content-Type" => "application/json" }
+      assert_includes 200..299, session.response.status, "#{entry.name}: #{session.response.body}"
+
+      recorded = Event.where(id: (before + 1)..).order(:id).to_a
+      if NO_EVENT.key?(entry.name)
+        assert_empty recorded, "#{entry.name} records events now: take it off NO_EVENT"
+        []
+      else
+        assert_not_empty recorded, "#{entry.name} wrote and recorded no event: none of its lines can reach the drawer"
+        recorded
+      end
+    end
+
+    # What the owner answers a gated command's gate with, as catalog_parity_test does: the ticket of the dialog his page
+    # gets for the same call, the typed "ok" and a reason.
+    def gate_answer(entry, path)
+      session.process entry.verb.downcase.to_sym, path, params: entry.example, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+      ticket = session.response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
+      assert ticket, "#{entry.name}: the gate's dialog carries no ticket"
+
+      { gate: { ticket:, typed: Gate::TYPED_CONSENT } }.tap { it[:reason] = "conferido com o dono" if Gate::REASONED.include?(entry.gate) }
+    end
+
+    def worded?(event)
+      I18n.exists?("activities.actions.#{(event.undoes_event || event).action}")
+    end
+
+    # The owner's session outside the browser, in the test's own process and database, signed in the way the browser is.
+    def session
+      @session ||= ActionDispatch::Integration::Session.new(Rails.application).tap do
+        it.host! "127.0.0.1"
+        it.get "/dev/session"
+      end
+    end
+
+    def open_activity
+      click_button "Atividade"
+      assert_selector "#activity h2", text: "Atividade", visible: true
+    end
+end

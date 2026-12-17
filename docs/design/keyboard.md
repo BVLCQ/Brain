@@ -79,7 +79,9 @@ Consequences:
 | `↵` | open the item |
 | `Space` | select or unselect (batch accept in Revisão, proposals only; D-08) |
 
-A list starts on its first item. A filtered board starts on its first column with cards, the one it opens scrolled to,
+A list starts on its first item, or on the item its page shows as picked ("O que o agente fez sozinho" starts on the
+row whose closure it shows, after ↵ too); the item the keys are on has an outline of its own, apart from the picked
+one's background. A filtered board starts on its first column with cards, the one it opens scrolled to,
 so between 900 and 1279 px, where the keys are on and the board still scrolls sideways, the selection never scrolls it
 back to the first column.
 
@@ -105,6 +107,11 @@ A live job's card (P3-06, spec/04 §6), on the run's page (`/execucoes/:id`), ha
 step), `c` (Continuar, on an interrupted run) and `x` (Cancelar o job, while the run is unfinished). The tasks that embed
 the card on another page declare its keys there with that page's own, so none clashes (a task's page already has `t`,
 Prazo).
+
+The activity drawer (`` ` ``, the owner's pick D of `atividade`) opens on its filter by who acted, a row of tabs: ← and →
+press the previous and next one (Todos, Você, Agente, Auto-sync, Extensões, Sistema), from the filter, and Tab goes on to
+the rows' links and Desfazer. The arrows are the tabs' own (WAI-ARIA), so the drawer takes no letter: it sits over every
+page, and a letter of its own would take one from every page under it. Esc closes it.
 
 Configurações' pages that act declare theirs too:
 

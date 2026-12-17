@@ -1,0 +1,24 @@
+# "O que o agente fez sozinho" (D-03, spec/04 §4; the owner's pick A of `sozinho`): today's autonomous changes, those an
+# agent or an Auto-sync run made alone on a hard signal (Event.done_alone, in the machine's zone), each with its evidence,
+# its provenance and Desfazer, and the rich closure (D-02) of the one the owner picked below the table. Read-only: its
+# Desfazer is the drawer's (`events.undo`), with the same answer for each entry (Event.undo_states).
+class Activities::DoneAloneController < ApplicationController
+  def show
+    @events = Event.done_alone.to_a
+    @undo_states = Event.undo_states(@events)
+    @evidences = Evidence.includes(:original).where(id: @events.filter_map { it.particulars["evidence_id"] }).index_by(&:id)
+    @event = @events.find { it.id.to_s == params[:evento] } || @events.first
+    @win = closure_win if @event&.eventable_type == "Task" && @event.action.task_closed?
+  end
+
+  private
+    # The win the closure came to: the task's first recorded at or after this close, and before the task was closed or
+    # reopened again; a win from an earlier close is not this one's.
+    def closure_win
+      next_change = Event.where(eventable_type: "Task", eventable_id: @event.eventable_id, action: %w[ task_closed task_reopened ])
+        .where(id: (@event.id + 1)..).minimum(:created_at)
+
+      span = next_change ? (@event.created_at...next_change) : (@event.created_at..)
+      Win.where(ref_type: "Task", ref_id: @event.eventable_id, created_at: span).order(:created_at, :id).first
+    end
+end

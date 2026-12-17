@@ -32,12 +32,13 @@ class UndoTest < ApplicationSystemTestCase
 
       open_activity
       within("#activity") do
-        assert_selector "li", count: 2
-        assert_selector "li:first-child [data-activity-line]", text: "Você desfez: ligou uma extensão"
-        assert_selector "li:last-child [data-activity-line]", text: "Você ligou uma extensão"
-        assert_selector "li:last-child [data-undone]", text: "desfeito"
-        assert_no_selector "li:last-child button", text: "Desfazer"
-        assert_selector "li:first-child button", text: "Desfazer"
+        assert_selector "tbody tr", count: 2
+        assert_selector "tbody tr:first-child [data-activity-who]", text: "Você"
+        assert_selector "tbody tr:first-child [data-activity-what]", text: "Desfez: ligou uma extensão"
+        assert_selector "tbody tr:last-child [data-activity-what].line-through", text: "Ligou uma extensão"
+        assert_selector "tbody tr:last-child [data-undone]", text: "desfeito"
+        assert_no_selector "tbody tr:last-child button", text: "Desfazer"
+        assert_selector "tbody tr:first-child button", text: "Desfazer"
       end
       assert_no_axe_violations
     end
@@ -83,12 +84,12 @@ class UndoTest < ApplicationSystemTestCase
     within("#toasts") { click_button "Fechar" }
     open_activity
 
-    within("#activity li", text: "Você ligou uma extensão") { click_button "Desfazer" }
+    within("#activity tbody tr", text: /Você\s+Ligou uma extensão/) { click_button "Desfazer" }
     assert_selector "#toasts .alert", text: "Desfeito: ligou uma extensão."
     assert_not Brain::Extensions.on?("batches")
-    assert_selector "#activity li [data-undone]", text: "desfeito"
+    assert_selector "#activity tbody tr [data-undone]", text: "desfeito"
 
-    within("#activity li", text: "Você desfez: ligou uma extensão") { click_button "Desfazer" }
+    within("#activity tbody tr", text: /Você\s+Desfez: ligou uma extensão/) { click_button "Desfazer" }
     assert_selector "#toasts .alert", text: "Desfeito: desligou uma extensão."
     assert Brain::Extensions.on?("batches")
     assert_equal %w[ extension_enabled extension_disabled extension_enabled ], Extension.find_by!(name: "batches").events.order(:id).map(&:action)

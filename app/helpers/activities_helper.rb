@@ -4,6 +4,10 @@ module ActivitiesHelper
   # The longest a particular reads in a line: a line is one line, whatever an agent wrote in the event.
   LINE_VALUE_MAX = 80
 
+  # The drawer's filter by who acted (the owner's pick D of `atividade`): everyone (""), then the owner, an agent, an
+  # Auto-sync run, an extension and the system.
+  ACTOR_FILTERS = [ "", *%w[ owner agent autosync extension system ] ].freeze
+
   def activity_time(event)
     at = event.created_at.in_time_zone(Current.zone)
 
@@ -26,6 +30,26 @@ module ActivitiesHelper
     end.strip.upcase_first
   end
 
+  # The drawer's columns (the owner's pick D of `atividade`): who acted, "Você", "Agente claude-code", and what was done,
+  # "Fechou TASK-0012"; an undo reads as what it took back, "Desfez: fechou TASK-0012".
+  def activity_actor(event)
+    activity_who(event).upcase_first
+  end
+
+  def activity_summary(event)
+    if event.undoes_event
+      t("activities.summary_undo", what: activity_what(event.undoes_event))
+    else
+      activity_what(event)
+    end.strip.upcase_first
+  end
+
+  # Whose an entry is, for the filter by who acted: an agent's whether or not it relayed the owner (the agent wrote
+  # it), and the system's for Brain's own and for a Brain 2 import, which Brain ran.
+  def activity_filter(event)
+    event.actor_kind.in?(ACTOR_FILTERS) ? event.actor_kind : "system"
+  end
+
   # What the event did, without who: "fechou TASK-0012". Every action the Core and its extensions record has its own
   # line (`activities.actions.<action>`), or, when its words depend on how it went, a line per value of one of its
   # particulars (`activities.variants.<action>.<particular>.<value>`, a failed update by how far it got back), the base
@@ -40,6 +64,25 @@ module ActivitiesHelper
     else
       t("activities.line_other", verb: activity_other_verb(event), record: activity_record(event))
     end.squish
+  end
+
+  # The hard signal an autonomous change rested on (D-01), in words: "card movido para Concluído".
+  def activity_evidence_kind(evidence)
+    t(evidence.kind, scope: "activities.evidence.kinds") if evidence
+  end
+
+  # Where the signal is: the original that holds it, the merged PR or commit, or the owner's own words, a quote kept to
+  # one short line (an agent relays it, so it is data).
+  def activity_evidence_source(evidence)
+    return unless evidence
+
+    if evidence.original
+      record_code(evidence.original.code)
+    elsif evidence.quote.present?
+      t("activities.evidence.quote", quote: evidence.quote.squish.truncate(LINE_VALUE_MAX, omission: "…"))
+    elsif (ref = evidence.details.values_at(*Evidence::GIT_DETAILS).compact_blank.first)
+      ref.to_s.squish.truncate(LINE_VALUE_MAX, omission: "…")
+    end
   end
 
   def activity_fields(event)
@@ -72,7 +115,7 @@ module ActivitiesHelper
 
       value = event.particulars[name]
       if value.is_a?(String) || value.is_a?(Numeric)
-        value.to_s.squish.truncate(LINE_VALUE_MAX).presence
+        value.to_s.squish.truncate(LINE_VALUE_MAX, omission: "…").presence
       end || t(name, scope: [ :activities, :missing_in, event.action.to_sym ], default: t(name, scope: "activities.missing"))
     end
 

@@ -17,8 +17,10 @@ class Event::BroadcastableTest < ActiveSupport::TestCase
     assert_equal [ "prepend", "refresh" ], streams.map { it["action"] }
     assert_equal "activity_list", entry["target"]
     event = @task.events.sole
-    assert_equal ActionView::RecordIdentifier.dom_id(event), entry.at_css("template li")["id"]
-    assert_equal "Agente claude-code abriu #{@task.code}", entry.at_css("template li [data-activity-line]").text.squish
+    assert_equal ActionView::RecordIdentifier.dom_id(event), entry.at_css("template tr")["id"]
+    assert_equal "Agente claude-code", entry.at_css("template tr [data-activity-who]").text.squish
+    assert_equal "Abriu #{@task.code}", entry.at_css("template tr [data-activity-what]").text.squish
+    assert_equal "agent", entry.at_css("template tr")["data-actor"]
     assert_nil refresh["target"]
   end
 
@@ -73,7 +75,8 @@ class Event::BroadcastableTest < ActiveSupport::TestCase
     end
 
     assert_equal 1, entries.uniq.size
-    assert_includes entries.first, "Agente claude-code abriu #{task.code}"
+    assert_includes entries.first, ">Agente claude-code</td>"
+    assert_includes entries.first, ">Abriu #{task.code}</span>"
   end
 
   test "keeps quiet inside a bulk write and refreshes once after it" do

@@ -1,28 +1,42 @@
-<%# One entry of the activity (E-10): the drawer's list, the page's, and the live update an event sends once it commits
-    (Event::Broadcastable). In the drawer's live list each entry carries the event's id, so an entry that arrives twice
-    shows once, and one that was undone is replaced in place. It offers Desfazer when its event takes one (E-11), says
-    when it was undone, and says why when it never is: the list answers that for all its entries at once (`undo_states`),
-    a live entry for itself. The agent's words in it are data, escaped like everywhere else. %>
+<%# One entry of the activity (E-10), a row of the owner's pick D of `atividade`: the drawer's table, the page's, and
+    the live update an event sends once it commits (Event::Broadcastable). In the drawer's live list each row carries
+    the event's id, so an entry that arrives twice shows once, and one that was undone is replaced in place. Its columns
+    are the time, who acted, what was done, the record's code, which opens it, and Desfazer when its event takes one
+    (E-11), "desfeito" once undone, or why it never is: the list answers that for all its entries at once
+    (`undo_states`), a live entry for itself. An autonomous change says, under what was done, the hard signal it rested
+    on (spec/04 §3): the list preloads the signals (`evidences`), a live entry reads its own. The row says whose it is
+    for the filter by who acted. The agent's words in it are data, escaped like everywhere else. %>
 <% undo = local_assigns[:undo_states] ? undo_states.fetch(event.id) { event.undo_state } : event.undo_state %>
-<%= tag.li id: (dom_id(event) if local_assigns[:live]), class: "border-b border-line-soft pb-3" do %>
-  <p class="text-xs text-muted"><%= activity_time(event) %></p>
-  <p class="font-medium" data-activity-line><%= activity_line(event) %></p>
-  <% case undo %>
-  <% when :undoable %>
-    <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-ghost btn-xs mt-1", form: { class: "contents", data: { turbo_frame: "_top" } },
-      data: { command: "undo-entry" } %>
-  <% when :undone %>
-    <span class="badge badge-sm badge-ghost mt-1" data-undone><%= t(".undone") %></span>
-  <% when :irreversible %>
-    <p class="mt-1 text-xs text-muted" data-irreversible><%= t(".irreversible", why: event.irreversible_reason) %></p>
-  <% end %>
-  <details class="text-xs">
-    <summary class="cursor-pointer text-muted"><%= t(".details") %></summary>
-    <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-      <% activity_fields(event).each do |label, value| %>
-        <dt class="text-muted"><%= label %></dt>
-        <dd class="break-words font-mono"><%= value %></dd>
-      <% end %>
-    </dl>
-  </details>
+<% evidence = local_assigns[:evidences] ? evidences[event.particulars["evidence_id"]] : event.evidence %>
+<%= tag.tr id: (dom_id(event) if local_assigns[:live]), class: "align-top",
+  data: { activity_filter_target: "entry", actor: activity_filter(event) } do %>
+  <td class="whitespace-nowrap font-mono text-xs text-muted"><%= activity_time(event) %></td>
+  <td class="min-w-28 text-xs" data-activity-who><%= activity_actor(event) %></td>
+  <td class="min-w-64">
+    <span class="<%= class_names("block", "line-through text-muted": undo == :undone, "font-medium": undo != :undone) %>" data-activity-what><%= activity_summary(event) %></span>
+    <% if evidence %>
+      <span class="block text-xs text-muted" data-activity-evidence><%= t(".evidence", kind: activity_evidence_kind(evidence)) %></span>
+    <% end %>
+    <details class="text-xs">
+      <summary class="cursor-pointer text-muted"><%= t(".details") %></summary>
+      <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+        <% activity_fields(event).each do |label, value| %>
+          <dt class="text-muted"><%= label %></dt>
+          <dd class="break-words font-mono"><%= value %></dd>
+        <% end %>
+      </dl>
+    </details>
+  </td>
+  <td class="whitespace-nowrap"><%= record_code(event.code) if event.code.present? %></td>
+  <td class="text-right">
+    <% case undo %>
+    <% when :undoable %>
+      <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-xs", form: { class: "contents", data: { turbo_frame: "_top" } },
+        data: { command: "undo-entry" } %>
+    <% when :undone %>
+      <span class="badge badge-sm badge-ghost" data-undone><%= t(".undone") %></span>
+    <% when :irreversible %>
+      <span class="block min-w-40 text-left text-xs text-muted" data-irreversible><%= t(".irreversible", why: event.irreversible_reason) %></span>
+    <% end %>
+  </td>
 <% end %>

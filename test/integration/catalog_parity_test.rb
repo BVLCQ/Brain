@@ -6,7 +6,7 @@ require "test_helper"
 # it; the CLI's `--dry-run` and MCP's `describe` entries join it with Phase 4. The test-only extension is on, so its
 # commands (P3-02) take every check the Core's do.
 class CatalogParityTest < ActionDispatch::IntegrationTest
-  include TestExtension
+  include TestExtension, CatalogSamples
 
   # The writes behind ApplicationController that are not commands yet: the owner's pages make them, with no JSON face.
   # Each Phase 3 task that declares one removes it here (the test below fails while it is on both), so the list only
@@ -46,15 +46,6 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.
   # The styleguide starts the fake live job (P3-06) through one.
   DEVELOPMENT = %w[ dev/runs#create ].freeze
-
-  # A path's params, for the commands whose route names a record: the params, or a call that makes the record, run as
-  # the owner. The runs are those of test/fixtures/runs.yml, one per command, as each example changes its run.
-  SAMPLES = {
-    "actions.update" => { id: "TASK-0902" },
-    "plan.add_deliverable" => { project_id: "PROJ-91" },
-    "events.undo" => -> { tasks(:forno).park.then { { event_id: tasks(:forno).events.sole.id } } },
-    "runs.show" => { id: 9102 }, "runs.retry" => { run_id: 9101 }, "runs.resume" => { run_id: 9103 }, "runs.cancel" => { run_id: 9104 }
-  }.freeze
 
   # Where the HTML face has the control that sends a command that writes: the page, and the form it posts.
   CONTROLS = {
@@ -204,17 +195,6 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
 
       { gate: { ticket:, typed: Gate::TYPED_CONSENT } }.tap { it[:reason] = "conferido com o dono" if Gate::REASONED.include?(entry.gate) }
-    end
-
-    def path_for(entry)
-      entry.path.gsub(/:(\w+)/) { sample(entry, $1) }
-    end
-
-    # The record's param, made once for the test that asks for it.
-    def sample(entry, param)
-      made = SAMPLES.fetch(entry.name) { flunk "#{entry.name}'s path names :#{param}: add a sample to SAMPLES" }
-      (@samples ||= {})[entry.name] ||= made.respond_to?(:call) ? acting_as(:owner) { instance_exec(&made) } : made
-      @samples[entry.name].fetch(param.to_sym)
     end
 
     def app_routes

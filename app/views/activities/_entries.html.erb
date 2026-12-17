@@ -1,8 +1,22 @@
-<%# The entries, newest first. In the drawer the list is `activity_list`, where a live entry lands (P2-14); the empty
-    line hides itself as soon as the list holds one. %>
-<div class="group">
-  <%= tag.ul id: (local_assigns[:live] ? "activity_list" : nil), class: "flex flex-col gap-3" do %>
-    <%= render partial: "activities/entry", collection: events, as: :event, locals: { live: local_assigns[:live], undo_states: local_assigns[:undo_states] } %>
+<%# The entries, newest first, one table row each (the owner's pick D of `atividade`). In the drawer the rows are
+    `activity_list`, where a live entry lands (P2-14), and the table scrolls under its pinned header; the table shows
+    as soon as it holds a row, and the empty line hides. %>
+<div class="group min-h-0">
+  <%= tag.div class: class_names("hidden overflow-auto group-has-[tbody>tr]:block", "max-h-96": local_assigns[:live]) do %>
+    <table class="table table-sm table-pin-rows">
+      <thead>
+        <tr>
+          <th scope="col"><%= t(".columns.time") %></th>
+          <th scope="col"><%= t(".columns.who") %></th>
+          <th scope="col"><%= t(".columns.what") %></th>
+          <th scope="col"><%= t(".columns.record") %></th>
+          <th scope="col"><span class="sr-only"><%= t(".columns.undo") %></span></th>
+        </tr>
+      </thead>
+      <%= tag.tbody id: (local_assigns[:live] ? "activity_list" : nil) do %>
+        <%= render partial: "activities/entry", collection: events, as: :event, locals: { live: local_assigns[:live], undo_states: local_assigns[:undo_states], evidences: local_assigns[:evidences] } %>
+      <% end %>
+    </table>
   <% end %>
-  <%= empty_state t(".empty"), t(".empty_next"), class: "text-sm text-muted group-has-[li]:hidden" %>
+  <%= empty_state t(".empty"), t(".empty_next"), class: "text-sm text-muted group-has-[tbody>tr]:hidden" %>
 </div>

@@ -106,6 +106,8 @@ governs the updater; the rules below are what the reviews demanded of any code t
 
 26. **Rows the keys walk need ids from their record.** Morph paired rows by position, so ↵ opened a different record
     (#234). Use `id: dom_id(record)`, unique per page.
+    - Unique against the live streams too. A table row of events took `dom_id(event)`, the id of the drawer's live entry,
+      so an undo's stream replaced the row with a drawer entry (P3-15). Prefix it: `dom_id(event, :done_alone)`.
 27. **No promises in copy.** Empty states said the agent "lê" (reads) a profile that no agent surface returns (#262).
     Describe what exists now: PT-BR, no command strings, no control that is not built.
 28. **Esc order:** a dialog first, then the drawer, then back. A stale checked menu must not swallow an Esc (#249,
@@ -142,3 +144,10 @@ governs the updater; the rules below are what the reviews demanded of any code t
     old value through its reader after assigning the keys before it, and `Current.actor_kind` falls back to the
     presence; so after `set(presence: "system", actor_kind: nil) { … }` the owner's next event said `system` (P3-06).
     `Current#set` saves and restores the stored attributes; a new reader with a fallback keeps that in mind.
+
+## Picks
+
+38. **The owner's pick is the layout; a reading cannot keep another.** The drawer stayed on the right, with the pick's
+    filter left out, under a reading that cited the spec's "on the right" (#284). P-01 makes the pick the UI decision:
+    build its layout and its controls, and change the spec to match. Only content, keys, classes and tokens come from
+    the rulings, the spec, keyboard.md and ui-style ("Reading a pick", `docs/prototipo/README.md`).
