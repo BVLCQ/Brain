@@ -66,6 +66,35 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     turn_on_test_extension
   end
 
+  # The CLI's resolution (spec/03 §7, P4-02): the example `--help --agent` prints for each command, read back by the CLI
+  # as a shell hands it the words, is the same call, with the same params, as the catalog declares.
+  test "resolves every command's example on the CLI back to its method, path and params" do
+    resolver = Brain::Cli::Resolver.new(JSON.parse(Brain::Commands::Catalog.as_json.to_json)["commands"])
+
+    resolver.entries.each do |entry|
+      values = resolver.path_params(entry).map { "x-#{it}" }
+      call = resolver.resolve(Brain::Cli::Help.example_argv(entry, values))
+
+      assert_equal [ entry["name"], entry["method"] ], [ call.name, call.method ]
+      assert_equal entry["path"].gsub(/:(\w+)/) { "x-#{$1}" }, call.path, entry["name"]
+      assert_equal entry["example"], call.params, entry["name"]
+    end
+    assert_includes resolver.entries.map { it["owner"] }, TestExtension::NAME, "the test extension's commands are resolved too"
+  end
+
+  # The CLI takes its own options (--url, --quote, --md…) and refuses secret ones (--token, --key…) wherever they stand,
+  # so a param with one of those names could never be given on the CLI, and a `url` one would point the CLI elsewhere.
+  test "names no command param like one of the CLI's own options or a secret it refuses as a flag" do
+    clashes = Brain::Commands::Catalog.entries.flat_map do |entry|
+      (entry.schema["properties"] || {}).keys.filter_map do |param|
+        flag = "--#{param.tr("_", "-")}"
+        "#{entry.name} #{param}" if Brain::Cli::Arguments::OWN.include?(param.tr("-", "_")) || flag.match?(Brain::Cli::Arguments::SECRET)
+      end
+    end
+
+    assert_empty clashes, "params the CLI cannot pass: rename them (spec/03 §4)"
+  end
+
   test "serves every declared command with a route, under a unique name of the form area.verb" do
     assert_empty Brain::Commands::Catalog.orphans.map(&:name), "declared on an action no route serves"
 

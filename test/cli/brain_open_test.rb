@@ -64,10 +64,10 @@ class BrainOpenTest < ActiveSupport::TestCase
   end
 
   test "talks to the Brain on the port the installer recorded when no address is given" do
-    _stdout, _stderr, _status = Open3.capture3({ "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s },
+    _stdout, _stderr, _status = Open3.capture3({ "PATH" => @bin.to_s, "HOME" => @home.to_s, "BRAIN_DATA_DIR" => @data.to_s, "BRAIN_TOKEN" => "um-token" },
       RbConfig.ruby, CLI, "probe", "list", unsetenv_others: true, chdir: @root.to_s)
 
-    assert_includes Array.new(@requests.size) { @requests.pop }, "GET /command_probes.json"
+    assert_includes Array.new(@requests.size) { @requests.pop }, "GET /commands.json"
   end
 
   private

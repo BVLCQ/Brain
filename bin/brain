@@ -1,12 +1,20 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Stdlib-only Brain 3 CLI (Phase 0 spike: ADR-0002 + stdio MCP bridge).
-# Must never load Rails or Bundler so startup stays fast and dependency-free.
+# The `brain` CLI (spec/03 §4, F-02, P4-02): agents and power users call Brain's command layer with a token. Standard
+# library only: it never loads Rails or Bundler, so it starts fast and needs nothing installed beside Ruby.
+#
+# Every command comes from the catalog Brain serves (`GET /commands.json`); the CLI adds only its own subcommands
+# (commands, health, auth login, open, icon install, mcp). Output is the JSON envelope by default, `--md` for a person
+# and `--quiet` for `data` alone, and the exit code follows `error.code` (Brain::Cli::Failure::EXIT_CODES). The token is
+# read from the config, BRAIN_TOKEN or a file only its owner reads, never from the command line, and never printed.
+#
+# All of the CLI's connections are opened here, never under lib/ (outbound only, J-07): plain http only to this
+# computer, https anywhere else (Brain::Cli::Address).
 
 require "json"
 require "net/http"
-require "optparse"
+require "openssl"
 require "uri"
 require_relative "../lib/brain/launcher/instance"
 require_relative "../lib/brain/launcher/runner"
@@ -16,58 +24,81 @@ require_relative "../lib/brain/launcher/mac_browsers"
 require_relative "../lib/brain/launcher/opener"
 require_relative "../lib/brain/launcher/icon"
 require_relative "../lib/brain/auth_login"
+require_relative "../lib/brain/cli/failure"
+require_relative "../lib/brain/cli/terminal"
+require_relative "../lib/brain/cli/credentials"
+require_relative "../lib/brain/cli/address"
+require_relative "../lib/brain/cli/arguments"
+require_relative "../lib/brain/cli/resolver"
+require_relative "../lib/brain/cli/help"
+require_relative "../lib/brain/cli/markdown"
 
 module BrainCli
-  VERSION = "0.1.0-p0"
   CONFIG_PATH = File.expand_path("~/.config/brain/cli.json")
 
-  EXIT_CODES = {
-    "usage" => 1,
-    "ambiguous" => 2,
-    "duplicate_suspected" => 2,
-    "not_found" => 3,
-    "validation" => 4,
-    "forbidden_presence" => 4,
-    "gate_required" => 4,
-    "door_closed" => 4,
-    "unauthorized" => 4
-  }.freeze
+  # The stdio MCP bridge P4-03 builds (`Brain::McpBridge.new(base_url:, token:, post:).run`, answering the exit code).
+  # Until it is there, `brain mcp` runs the Phase 0 bridge below.
+  MCP_BRIDGE = File.expand_path("../lib/brain/mcp_bridge.rb", __dir__)
 
-  ANSI_ESCAPE = /\e\[[0-?]*[ -\/]*[@-~]|\e\][^\a\e]*(?:\a|\e\\)|[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/
+  # Subcommands of the CLI's own, which no catalog lists. `probe` is the Phase 0 spike's name for `probes`.
+  BUILT_IN = %w[ commands health auth open icon mcp ].freeze
+  ALIASES = { "probe" => "probes" }.freeze
 
+  Failure = Brain::Cli::Failure
+  Terminal = Brain::Cli::Terminal
+
+  NO_TOKEN = "Este terminal ainda não tem um token do Brain: autorize-o pelo login da CLI, ou dê o token por BRAIN_TOKEN " \
+    "ou --token-file. Nada foi enviado."
+  UNAUTHORIZED = "O Brain não aceitou o token desta CLI (nenhum, revogado, expirado ou de outro Brain). Autorize este " \
+    "terminal de novo pelo login da CLI, ou crie um token em Configurações › Agentes."
+
+  # Brain's command layer over HTTP: one call, its envelope back. It follows no redirect, sends the token only in the
+  # Authorization header, to an address Brain::Cli::Address allowed, and never prints what it could not read as the
+  # envelope (a debug page may echo the request's headers).
   class Client
+    OPEN_TIMEOUT = 5
+    READ_TIMEOUT = 30
+    NETWORK_ERRORS = [ Timeout::Error, SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError, Net::HTTPBadResponse, Net::ProtocolError ].freeze
+
     def initialize(base_url:, token:)
-      @base_url = base_url.to_s.sub(%r{/+$}, "")
+      @base_url = Brain::Cli::Address.check(base_url)
       @token = token.to_s
     end
 
-    def request(method, path, body: nil)
-      uri = URI.parse("#{@base_url}#{path}")
-      http = Net::HTTP.new(uri.host, uri.port)
-      http.use_ssl = uri.scheme == "https"
-      http.open_timeout = 5
-      http.read_timeout = 30
+    # [HTTP status, envelope], or a Failure.
+    def call(method, path, query: nil, body: nil)
+      response = perform(method, path, query:, body:)
+      [ response.code.to_i, envelope(response) ]
+    end
 
-      req_class = case method.to_s.upcase
-      when "GET" then Net::HTTP::Get
-      when "POST" then Net::HTTP::Post
-      else raise ArgumentError, "Unsupported method: #{method}"
+    # One message to /mcp for P4-03's bridge, with the headers it sends (its own Authorization included): [status,
+    # content type, body], the body read as it arrives and given up past the bridge's limit.
+    def mcp_exchange(body, headers)
+      uri = URI.parse("#{@base_url}/mcp")
+      limit = defined?(Brain::McpBridge::RESPONSE_LIMIT) ? Brain::McpBridge::RESPONSE_LIMIT : 16 * 1024 * 1024
+
+      Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", open_timeout: OPEN_TIMEOUT, read_timeout: 60, write_timeout: 30) do |http|
+        request = Net::HTTP::Post.new(uri.request_uri, headers)
+        request.body = body
+        http.request(request) do |response|
+          received = +""
+          response.read_body do |chunk|
+            received << chunk
+            raise Brain::McpBridge::TooLarge if received.bytesize > limit
+          end
+          return [ response.code.to_i, response["content-type"].to_s, received ]
+        end
       end
+    end
 
-      req = req_class.new(uri.request_uri)
-      req["Accept"] = "application/json"
-      req["Content-Type"] = "application/json"
-      req["Authorization"] = "Bearer #{@token}" unless @token.empty?
-      req.body = JSON.generate(body) if body
-
-      resp = http.request(req)
-      parsed = resp.body.to_s.empty? ? {} : JSON.parse(resp.body)
-      [ resp.code.to_i, parsed ]
+    # The status Brain gives the token on a read (what `brain auth login` tries before it saves one).
+    def status(path)
+      perform("GET", path).code.to_i
     end
 
     def mcp_post(json_line, protocol_version: nil)
       uri = URI.parse("#{@base_url}/mcp")
-      http = Net::HTTP.new(uri.host, uri.port)
+      http = Net::HTTP.new(uri.hostname, uri.port)
       http.use_ssl = uri.scheme == "https"
       http.open_timeout = 5
       http.read_timeout = 60
@@ -81,91 +112,205 @@ module BrainCli
 
       http.request(req)
     end
+
+    private
+      def perform(method, path, query: nil, body: nil)
+        uri = URI.parse("#{@base_url}#{path}.json")
+        uri.query = URI.encode_www_form(pairs(query)) if query && !query.empty?
+
+        request = request_class(method).new(uri.request_uri)
+        request["Accept"] = "application/json"
+        request["Authorization"] = "Bearer #{@token}" unless @token.empty?
+        if body
+          request["Content-Type"] = "application/json"
+          request.body = JSON.generate(body)
+        end
+
+        Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT) do |http|
+          http.request(request)
+        end
+      rescue *NETWORK_ERRORS => e
+        raise Failure.new("unreachable", "Não consegui falar com o Brain em #{Brain::Cli::Address.origin(URI.parse(@base_url))} (#{e.class.name}): ele está aberto?")
+      end
+
+      def request_class(method)
+        { "GET" => Net::HTTP::Get, "POST" => Net::HTTP::Post, "PATCH" => Net::HTTP::Patch, "PUT" => Net::HTTP::Put,
+          "DELETE" => Net::HTTP::Delete }.fetch(method.to_s.upcase) { raise Failure.new("usage", "O catálogo pede o método #{Terminal.clean(method)}, que a CLI não conhece.") }
+      end
+
+      # A list repeats its key with brackets (`people[]=a&people[]=b`), as Rails reads a query.
+      def pairs(query)
+        query.flat_map { |key, value| value.is_a?(Array) ? value.map { [ "#{key}[]", it.to_s ] } : [ [ key, value.to_s ] ] }
+      end
+
+      # Brain's envelope, or a Failure that names the status alone: a body that is not the envelope (Rails' CSRF 422, a
+      # 500 page, a development debug page) is never printed, for it may echo the request and its token.
+      def envelope(response)
+        status = response.code.to_i
+        parsed = begin
+          JSON.parse(response.body.to_s)
+        rescue JSON::ParserError
+          nil
+        end
+
+        if parsed.is_a?(Hash) && (parsed["ok"] == true || (parsed["ok"] == false && parsed["error"].is_a?(Hash)))
+          parsed["error"]["message"] = UNAUTHORIZED if parsed["ok"] == false && parsed["error"]["code"] == "unauthorized"
+          parsed
+        elsif status == 401 || status == 422
+          # A write whose token Brain refused meets the CSRF check, whose 422 is Rails' own body (spec/03 §3).
+          raise Failure.new("unauthorized", UNAUTHORIZED)
+        else
+          raise Failure.new("unexpected", "O Brain respondeu HTTP #{status} sem o envelope de resposta; nada foi mostrado dessa resposta.")
+        end
+      end
   end
 
   module_function
 
-  def sanitize_terminal(text)
-    text.to_s.gsub(ANSI_ESCAPE, "")
-  end
-
-  def load_config
-    return {} unless File.file?(CONFIG_PATH)
-
-    JSON.parse(File.read(CONFIG_PATH))
-  rescue JSON::ParserError, Errno::EACCES
-    {}
-  end
-
   def run(argv)
-    config = load_config
-    options = {
-      url: ENV.fetch("BRAIN_URL", config["url"]),
-      token: ENV.fetch("BRAIN_TOKEN", config["token"] || ""),
-      format: :json,
-      note: nil
-    }
+    args = Brain::Cli::Arguments.parse(argv)
+    words = args.words
+    words[0] = ALIASES.fetch(words[0], words[0]) if words.any?
+    rest = args.rest.dup
+    rest[0] = ALIASES.fetch(rest[0], rest[0]) if rest.any?
 
-    global = OptionParser.new do |opts|
-      opts.banner = "Usage: brain [options] <command> [args]"
-      opts.on("--url URL", "Server base URL") { |v| options[:url] = v }
-      opts.on("--md", "Human-readable Markdown output") { options[:format] = :md }
-      opts.on("--quiet", "Print data payload only") { options[:format] = :quiet }
-      opts.on("--note TEXT", "Optional note for probe create") { |v| options[:note] = v }
-      opts.on("--no-update-check", "open: skip the background update check") { options[:update_check] = false }
-      opts.on("--no-focus", "open: do not ask the browsers for an open Brain tab") { options[:focus] = false }
-      opts.on("--json", "JSON output (the default)") { options[:format] = :json }
-      opts.on("--name NAME", "auth login: what to call this terminal's token on Agentes") { |v| options[:name] = v }
-      opts.on("--[no-]browser", "auth login: open the browser (the default), or only print the address") { |v| options[:browser] = v }
-      opts.on("--version", "Print version") do
-        puts "brain #{VERSION}"
-        return 0
-      end
-      opts.on("-h", "--help", "Show help") do
-        puts opts
-        return 0
-      end
-    end
-
-    rest = global.permute(argv)
-    cmd = rest.shift
-
-    case cmd
-    when "mcp"
-      run_mcp_bridge(options)
-    when "probe"
-      run_probe(rest, options)
-    when "open"
-      run_open(options)
-    when "icon"
-      rest == [ "install" ] ? run_icon_install : usage
-    when "health"
-      rest.empty? ? run_health(options) : usage
-    when "auth"
-      rest == [ "login" ] ? run_auth_login(options) : usage
+    if args.version?
+      puts "brain #{Brain::Constants::VERSION}"
+      0
+    elsif args.help?
+      run_help(args, words)
     else
-      usage
+      case words.first
+      when nil then usage
+      when "commands" then words == [ "commands" ] ? run_commands(args) : usage
+      when "health" then words == [ "health" ] ? run_call(args, [ "health", "checks", *rest.drop(1) ]) : run_call(args, rest)
+      when "auth" then words == [ "auth", "login" ] ? run_auth_login(args, rest.drop(2)) : usage
+      when "open" then words == [ "open" ] ? run_open(rest.drop(1)) : usage
+      when "icon" then words == [ "icon", "install" ] && rest.size == 2 ? run_icon_install : usage
+      when "mcp" then words == [ "mcp" ] && rest.size == 1 ? run_mcp(args) : usage
+      else run_call(args, rest)
+      end
     end
-  rescue OptionParser::InvalidOption => e
-    warn sanitize_terminal(e.message)
-    1
-  end
-
-  # The installed Brain's address: --url, then BRAIN_URL, then cli.json, then the port the installer recorded in
-  # <data>/port (it may have picked one other than 8790, B-10). Read only when a command talks to Brain.
-  def base_url(options)
-    options[:url] || Brain::Launcher::Instance.new.base_url
+  rescue Failure => e
+    fail_with(e, args&.format || :json)
+  rescue StandardError => e
+    # A bug of the CLI's own: its class alone, for Ruby's message and backtrace could hold a param or the token.
+    fail_with(Failure.new("unexpected", "Erro interno da CLI (#{e.class.name}); nada mais foi mostrado."), args&.format || :json)
   end
 
   def usage
-    warn "Uso: brain [--url URL] (open | health [--json | --md] | auth login [--name NOME] [--no-browser] | probe list | " \
-      "probe create <titulo> [--note TEXTO] | mcp)"
+    warn Brain::Cli::Help::USAGE
     1
+  end
+
+  # `brain [<area> [<verb>]] --help [--agent]`: the CLI's own usage, or the catalog's commands under those words.
+  def run_help(args, words)
+    if words.empty? && !args.agent?
+      puts Brain::Cli::Help::USAGE
+    elsif BUILT_IN.include?(words.first)
+      puts Brain::Cli::Help::USAGE
+    else
+      resolver = Brain::Cli::Resolver.new(catalog(client(args)))
+      raise Failure.new("usage", "Não conheço o comando #{Terminal.clean(words.first(3).join(" "))}.") if resolver.matching(words.first(1)).empty?
+
+      # The longest run of the words that names commands: `actions open "Conferir o forno" --help` is actions.open's.
+      entries = words.length.downto(0).lazy.map { resolver.matching(words.first(it)) }.find(&:any?)
+
+      puts Brain::Cli::Help::USAGE if words.empty?
+      puts args.agent? ? Brain::Cli::Help.agent(entries, resolver) : Brain::Cli::Help.human(entries, resolver)
+    end
+    0
+  end
+
+  # `brain commands --json`: the catalog as Brain serves it.
+  def run_commands(args)
+    raise Failure.new("usage", "Este subcomando só lê o catálogo; não há o que simular.") if args.dry_run?
+
+    status, payload = client(args).call("GET", "/commands")
+    emit(payload, args.format)
+    exit_code(status, payload)
+  end
+
+  # A command of the catalog: resolved from its words, flags and positionals, then called (or, with --dry-run, shown).
+  def run_call(args, tokens)
+    client = client(args)
+    call = Brain::Cli::Resolver.new(catalog(client)).resolve(tokens, quote: args.quote)
+
+    if args.dry_run?
+      emit(dry_run(call), args.format)
+      0
+    else
+      status, payload = client.call(call.method, call.path, query: call.query, body: call.body)
+      emit(payload, args.format, call.name)
+      exit_code(status, payload)
+    end
+  end
+
+  # What the call would send, sent nowhere: the method, the address and the params (spec/03 §7, the CLI's resolution).
+  # The token is not part of it.
+  def dry_run(call)
+    data = { "command" => call.name, "method" => call.method, "path" => call.path, "params" => call.params }
+    data["quote"] = call.quote if call.quote
+    { "ok" => true, "data" => data, "summary" => "Simulação de #{call.name}: #{call.method} #{call.path}. Nada foi enviado." }
+  end
+
+  def catalog(client)
+    status, payload = client.call("GET", "/commands")
+    raise Failure.new(payload.dig("error", "code") || "unexpected", payload.dig("error", "message").to_s) unless status < 400 && payload["ok"]
+
+    Array(payload.dig("data", "commands"))
+  end
+
+  # Every command needs a token (the catalog's read included), so with none the CLI asks Brain nothing.
+  def client(args)
+    settings = credentials.settings(url: args.url, token_file: args.token_file, fallback_url: -> { Brain::Launcher::Instance.new.base_url })
+    raise Failure.new("unauthorized", NO_TOKEN) unless settings.token
+
+    Client.new(base_url: settings.url, token: settings.token)
+  end
+
+  def credentials
+    Brain::Cli::Credentials.new(config_path: CONFIG_PATH)
+  end
+
+  def emit(payload, format, command = nil)
+    if payload["ok"] == true
+      case format
+      when :quiet then puts Terminal.json(payload["data"])
+      when :md then puts command == "health.checks" ? health_markdown(payload) : Brain::Cli::Markdown.success(payload)
+      else puts Terminal.json(payload)
+      end
+    else
+      case format
+      when :quiet then warn Terminal.clean(payload.dig("error", "message"))
+      when :md then warn Brain::Cli::Markdown.failure(payload["error"])
+      else puts Terminal.json(payload)
+      end
+    end
+  end
+
+  def exit_code(status, payload)
+    status < 400 && payload["ok"] == true ? 0 : Failure.exit_code_for(payload.dig("error", "code"))
+  end
+
+  def fail_with(failure, format)
+    emit(failure.to_envelope, format)
+    failure.exit_code
+  end
+
+  # Saúde's checks (B-07, spec/08 §6), one line each.
+  def health_markdown(payload)
+    lines = [ Terminal.clean(payload["summary"]) ]
+    Array(payload.dig("data", "checks")).each do |check|
+      lines << "- #{Brain::Cli::Markdown.inline(check["level"])} · **#{Brain::Cli::Markdown.inline(check["title"])}** — #{Brain::Cli::Markdown.inline(check["cause"])}"
+    end
+    lines.join("\n")
   end
 
   # What the icon runs (spec/08 §3): start the service, ask for an update check in the background, then focus the open
   # Brain or open a one-time session link. The port is the one the installer recorded.
-  def run_open(options)
+  def run_open(flags)
+    options = own_flags("open", flags, "--no-update-check" => [ :update_check, false ], "--no-focus" => [ :focus, false ])
     instance = Brain::Launcher::Instance.new
     runner = Brain::Launcher::Runner.new
     service = Brain::Launcher::Service.new(instance, runner:, up: -> { up?(instance.base_url) })
@@ -175,7 +320,8 @@ module BrainCli
 
   # `brain auth login` (spec/03 §3, P4-01): a token for this terminal, by the owner's click on Autorizar. The address
   # it opens holds no secret, so it may go on the opener's command line; the token itself is never printed.
-  def run_auth_login(options)
+  def run_auth_login(args, flags)
+    options = own_flags("auth login", flags, "--name" => [ :name, :value ], "--browser" => [ :browser, true ], "--no-browser" => [ :browser, false ])
     instance = Brain::Launcher::Instance.new
     opener = lambda do |url|
       tool = instance.macos? ? "open" : instance.wsl? ? "wslview" : "xdg-open"
@@ -183,14 +329,31 @@ module BrainCli
         warn("Não consegui abrir o navegador: abra o endereço acima nele.")
     end
 
-    url = base_url(options)
-    verify = ->(token) { Client.new(base_url: url, token:).request("GET", "/commands.json").first }
+    url = Brain::Cli::Address.check(args.url || ENV["BRAIN_URL"].then { it.to_s.empty? ? nil : it } || instance.base_url)
+    verify = ->(token) { Client.new(base_url: url, token:).status("/commands") }
 
     Brain::AuthLogin.new(base_url: url, config_path: CONFIG_PATH, verify:, name: options[:name],
       timeout: seconds("BRAIN_AUTH_TIMEOUT", 300), open: (opener if options.fetch(:browser, true))).call
   rescue SystemCallError => e
-    warn sanitize_terminal(e.message)
+    warn "Não consegui concluir o login (#{e.class.name})."
     1
+  end
+
+  # A built-in subcommand's own flags: each known one sets its option (`:value` takes the next word); any other is
+  # refused, named without the value it may carry.
+  def own_flags(subcommand, flags, known)
+    options = {}
+    flags = flags.dup
+
+    while (flag = flags.shift)
+      name, inline = flag.split("=", 2)
+      raise Failure.new("usage", "#{name} não é uma opção de #{subcommand}.") unless known.key?(name)
+
+      key, value = known[name]
+      value = inline || flags.shift || raise(Failure.new("usage", "A opção #{name} precisa de um valor.")) if value == :value
+      options[key] = value
+    end
+    options
   end
 
   # The installer's step "Instalar o ícone" (spec/08 §2 step 6).
@@ -203,34 +366,38 @@ module BrainCli
     end
     0
   rescue Brain::Launcher::Icon::Error, SystemCallError => e
-    warn sanitize_terminal(e.message)
+    warn Terminal.clean(e.message)
     1
   end
 
-  # Saúde's checks (B-07, spec/08 §6), as the page's JSON face gives them: `--json` (the default) prints the envelope,
-  # `--md` one line per check.
-  def run_health(options)
-    status, payload = Client.new(base_url: base_url(options), token: options[:token]).request("GET", "/configuracoes/saude.json")
+  # `brain mcp`: P4-03's bridge when lib/brain/mcp_bridge.rb is there (`Brain::McpBridge.new(base_url:, token:,
+  # post:).run`), else the Phase 0 bridge below. The bridge gets the token Credentials already checked and filtered by
+  # address (the config's goes only to the Brain it was saved for), never the config's path: it reads no credential of
+  # its own. Stdout is the JSON-RPC channel, so a refusal goes to stderr.
+  def run_mcp(args)
+    settings = credentials.settings(url: args.url, token_file: args.token_file, fallback_url: -> { Brain::Launcher::Instance.new.base_url })
+    url = Brain::Cli::Address.check(settings.url)
+    return run_mcp_bridge({ url:, token: settings.token }) unless File.exist?(MCP_BRIDGE)
 
-    if options[:format] == :md && payload["ok"]
-      puts sanitize_terminal(payload["summary"].to_s)
-      payload.dig("data", "checks").each do |check|
-        puts "- #{sanitize_terminal(check["level"])} · **#{sanitize_terminal(check["title"])}** — #{sanitize_terminal(check["cause"])}"
-      end
-    else
-      emit_payload(payload, options[:format])
+    require MCP_BRIDGE
+    unless defined?(Brain::McpBridge) && Brain::McpBridge.method_defined?(:run)
+      raise Failure.new("unavailable", "A ponte MCP desta instalação está incompleta; reinstale o Brain.")
     end
-    return 0 if status < 400 && payload["ok"]
 
-    EXIT_CODES.fetch(payload.dig("error", "code").to_s, 1)
-  rescue StandardError => e
-    puts JSON.generate({ ok: false, error: { code: "connection", message: sanitize_terminal(e.message) } })
-    1
+    Brain::McpBridge.new(base_url: url, token: settings.token, post: Client.new(base_url: url, token: nil).method(:mcp_exchange)).run
+  rescue Failure => e
+    warn Terminal.clean(e.message)
+    e.exit_code
+  end
+
+  # The address of the Phase 0 bridge's client.
+  def base_url(options)
+    options[:url]
   end
 
   def up?(base_url)
     uri = URI.parse("#{base_url}/up")
-    Net::HTTP.start(uri.host, uri.port, open_timeout: 2, read_timeout: 5) { |http| http.get(uri.request_uri).is_a?(Net::HTTPSuccess) }
+    Net::HTTP.start(uri.hostname, uri.port, open_timeout: 2, read_timeout: 5) { |http| http.get(uri.request_uri).is_a?(Net::HTTPSuccess) }
   rescue StandardError
     false
   end
@@ -238,55 +405,6 @@ module BrainCli
   def seconds(name, default)
     value = ENV[name].to_s
     value.match?(/\A\d+\z/) ? value.to_i : default
-  end
-
-  def run_probe(args, options)
-    action = args.shift
-    client = Client.new(base_url: base_url(options), token: options[:token])
-
-    status, payload = case action
-    when "list"
-      client.request("GET", "/command_probes.json")
-    when "create"
-      title = args.join(" ").strip
-      client.request("POST", "/command_probes.json", body: {
-        command_probe: { title: title, note: options[:note] }.compact
-      })
-    else
-      warn "Subcomando desconhecido: #{sanitize_terminal(action)}"
-      return 1
-    end
-
-    emit_payload(payload, options[:format])
-    return 0 if status < 400 && payload["ok"]
-
-    EXIT_CODES.fetch(payload.dig("error", "code").to_s, 1)
-  rescue StandardError => e
-    puts JSON.generate({ ok: false, error: { code: "connection", message: sanitize_terminal(e.message) } })
-    1
-  end
-
-  def emit_payload(payload, format)
-    case format
-    when :quiet
-      puts JSON.generate(payload["data"])
-    when :md
-      if payload["ok"]
-        puts sanitize_terminal(payload["summary"].to_s)
-        items = payload.dig("data", "items")
-        if items.is_a?(Array)
-          items.each do |item|
-            line = "- **#{sanitize_terminal(item["code"])}** #{sanitize_terminal(item["title"])}"
-            line += " — #{sanitize_terminal(item["note"])}" if item["note"]
-            puts line
-          end
-        end
-      else
-        puts "Erro (#{sanitize_terminal(payload.dig("error", "code"))}): #{sanitize_terminal(payload.dig("error", "message"))}"
-      end
-    else
-      puts JSON.generate(payload)
-    end
   end
 
   def run_mcp_bridge(options)

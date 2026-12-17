@@ -20,7 +20,7 @@ class BrainCliTest < ActiveSupport::TestCase
       RbConfig.ruby, "--disable-gems", CLI_PATH, "--version"
     )
     assert status.success?, "stderr: #{err}"
-    assert_match(/\Abrain 0\.1\.0-p0\n\z/, out)
+    assert_equal "brain #{Brain::Constants::VERSION}\n", out
   end
 
   test "calls the shared controller action and bridges stdio MCP over HTTP" do

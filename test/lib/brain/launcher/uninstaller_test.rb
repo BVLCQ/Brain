@@ -174,17 +174,45 @@ class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
     assert @desktop.exist?
   end
 
+  # With a token and a catalog to read, `uninstall` is no command: the CLI refuses it as usage, having asked only for
+  # the catalog.
   test "has no uninstall verb in the CLI" do
-    out, err, status = Open3.capture3({ "HOME" => @home.to_s }, RbConfig.ruby, "--disable-gems", Rails.root.join("bin/brain").to_s, "uninstall", "service", unsetenv_others: true)
+    with_fake_catalog do |url, requests|
+      env = { "HOME" => @home.to_s, "BRAIN_URL" => url, "BRAIN_TOKEN" => "tok-de-teste-da-padaria" }
+      out, err, status = Open3.capture3(env, RbConfig.ruby, "--disable-gems", Rails.root.join("bin/brain").to_s, "uninstall", "service", unsetenv_others: true)
 
-    assert_not status.success?
-    assert_match(/\AUso: brain/, err)
-    assert_empty out
+      assert_equal 1, status.exitstatus, out + err
+      assert_equal "usage", JSON.parse(out).dig("error", "code"), err
+      assert_equal [ "GET /commands.json" ], requests
+    end
     assert @unit.exist?
     assert_no_match(/uninstall|delete-data/, Rails.root.join("bin/brain").read)
   end
 
   private
+    # A Brain that serves only a catalog of one read, and records each request's line.
+    def with_fake_catalog
+      requests = []
+      body = JSON.generate({ ok: true, data: { commands: [ { name: "probes.list", method: "GET", path: "/probes", kind: "read", gate: "none",
+        requires: "read", schema: { type: "object", properties: {} } } ] }, summary: "1 comando." })
+      server = TCPServer.new("127.0.0.1", 0)
+      thread = Thread.new do
+        loop do
+          client = server.accept
+          line = client.gets.to_s
+          requests << line.split[0, 2].join(" ").sub(/\?.*\z/, "")
+          nil while (header = client.gets) && header != "\r\n"
+          client.write "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}"
+          client.close
+        end
+      rescue IOError
+      end
+      yield "http://127.0.0.1:#{server.addr[1]}", requests
+    ensure
+      server&.close
+      thread&.join(1)
+    end
+
     def uninstaller(runner = @runner, os: "linux-gnu")
       Brain::Launcher::Uninstaller.new(instance(os:), runner:)
     end

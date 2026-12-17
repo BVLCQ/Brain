@@ -1,0 +1,120 @@
+require "test_helper"
+
+# `brain <area> <verb> [args] [--flags]` → one call of the catalog Brain serves (spec/03 §4, F-02, P4-02), read from the
+# real catalog: the command by its words, the path's params and the required ones from positionals, every flag typed
+# by the schema, and anything the schema does not take refused before a byte is sent.
+class Brain::Cli::ResolverTest < ActiveSupport::TestCase
+  Failure = Brain::Cli::Failure
+
+  setup do
+    @resolver = Brain::Cli::Resolver.new(JSON.parse(Brain::Commands::Catalog.as_json.to_json)["commands"])
+  end
+
+  test "resolves a command by its words, its required param from a positional and the rest from flags" do
+    call = resolve("actions", "open", "Conferir o forno", "--due", "sex", "--priority=alta")
+
+    assert_equal [ "actions.open", "POST", "/tarefas" ], [ call.name, call.method, call.path ]
+    assert_equal({ "title" => "Conferir o forno", "due" => "sex", "priority" => "alta" }, call.body)
+    assert_nil call.query
+  end
+
+  test "takes a hyphen for an underscore, in the words and in the flags" do
+    call = resolve("plan", "add-deliverable", "PROJ-91", "Forno novo", "--weight", "3")
+
+    assert_equal [ "plan.add_deliverable", "/planejamento/PROJ-91/entregaveis" ], [ call.name, call.path ]
+    assert_equal({ "title" => "Forno novo", "weight" => 3 }, call.params)
+  end
+
+  test "fills the path's params first, each one a single escaped segment" do
+    assert_equal "/tarefas/TASK-0902", resolve("actions", "update", "TASK-0902", "--title", "x").path
+    assert_equal "/tarefas/TASK%201%2F..%3Fa%3D1", resolve("actions", "update", "TASK 1/..?a=1", "--title", "x").path
+    assert_equal "/eventos/7/desfazer", resolve("events", "undo", "7").path
+  end
+
+  test "refuses a path param that is empty, a dot or two" do
+    [ "", ".", ".." ].each do |value|
+      assert_usage(/parâmetro id/) { resolve("actions", "update", value, "--title", "x") }
+    end
+    assert_usage(/Falta o parâmetro id/) { resolve("actions", "update") }
+  end
+
+  test "types each flag by the schema: integers, repeated lists, and text kept as typed" do
+    call = resolve("actions", "open", "Pão", "--people", "marina-demo", "--people", "heitor-demo", "--effort", "1h30")
+    assert_equal %w[ marina-demo heitor-demo ], call.params["people"]
+    assert_equal "1h30", call.params["effort"]
+
+    assert_usage(/weight precisa ser do tipo integer/) { resolve("plan", "add-deliverable", "PROJ-91", "Forno", "--weight", "três") }
+    assert_usage(/weight precisa ser do tipo integer/) { resolve("plan", "add-deliverable", "PROJ-91", "Forno", "--weight", "1.5") }
+  end
+
+  test "carries a GET's params in the query, typed as the schema says" do
+    call = resolve("forms", "preview", "due", "--text", "sexta")
+
+    assert_equal [ "GET", "/formularios/previa" ], [ call.method, call.path ]
+    assert_equal({ "kind" => "due", "text" => "sexta" }, call.query)
+    assert_nil call.body
+  end
+
+  test "puts the relayed quote beside the params of a write, and refuses one on a read" do
+    assert_equal "pode abrir", resolve_quoted("pode abrir", "actions", "open", "Pão").body["quote"]
+    assert_usage(/só num comando que grava/) { resolve_quoted("ok", "forms", "preview", "due") }
+  end
+
+  test "keeps unicode and line separators in a param as they were typed" do
+    title = "Fermento ☕ a\u2028b\u2029c\u0085d"
+
+    assert_equal title, resolve("actions", "open", title).params["title"]
+  end
+
+  test "takes everything after -- as positionals, even what looks like a flag" do
+    assert_equal "--não-é-flag", resolve("actions", "open", "--", "--não-é-flag").params["title"]
+  end
+
+  test "refuses a flag the schema does not take, a missing value, a repeat and too many positionals" do
+    assert_usage(/progress não existe/) { resolve("actions", "open", "Pão", "--progress", "1") }
+    assert_usage(/due precisa de um valor/) { resolve("actions", "open", "Pão", "--due") }
+    assert_usage(/due foi dado mais de uma vez/) { resolve("actions", "open", "Pão", "--due", "sex", "--due", "seg") }
+    assert_usage(/argumentos demais para actions.open \(ele recebe: title\)/) { resolve("actions", "open", "Pão", "de", "queijo") }
+    assert_usage(/Falta o parâmetro title/) { resolve("actions", "open", "--due", "sex") }
+  end
+
+  test "refuses a command the catalog does not list, and names it" do
+    assert_usage(/Não conheço o comando tarefas abrir/) { resolve("tarefas", "abrir", "x") }
+    assert_usage(/Falta o comando/) { resolve("--due", "sex") }
+  end
+
+  test "lists the commands under the words help asks about" do
+    assert_equal %w[ actions.open actions.update ], @resolver.matching(%w[ actions ]).map { it["name"] }
+    assert_equal %w[ actions.open ], @resolver.matching(%w[ actions open ]).map { it["name"] }
+    assert_empty @resolver.matching(%w[ act ])
+  end
+
+  test "reads a boolean as --flag, --no-flag or an explicit true or false" do
+    resolver = Brain::Cli::Resolver.new([ { "name" => "demo.toggle", "method" => "POST", "path" => "/demo",
+      "schema" => { "properties" => { "done" => { "type" => "boolean" }, "data" => { "type" => "object" }, "size" => { "type" => "number" } } } } ])
+
+    assert_equal({ "done" => true }, resolver.resolve(%w[ demo toggle --done ]).params)
+    assert_equal({ "done" => false }, resolver.resolve(%w[ demo toggle --no-done ]).params)
+    assert_equal({ "done" => false }, resolver.resolve(%w[ demo toggle --done false ]).params)
+    assert_equal({ "data" => { "a" => 1 } }, resolver.resolve([ "demo", "toggle", "--data", '{"a":1}' ]).params)
+    assert_equal({ "size" => 2.5 }, resolver.resolve(%w[ demo toggle --size 2.5 ]).params)
+    assert_raises(Failure) { resolver.resolve(%w[ demo toggle --done=talvez ]) }
+    assert_raises(Failure) { resolver.resolve([ "demo", "toggle", "--data", "[1]" ]) }
+    assert_raises(Failure) { resolver.resolve(%w[ demo toggle --size 1e400 ]) }
+  end
+
+  private
+    def resolve(*tokens)
+      @resolver.resolve(tokens)
+    end
+
+    def resolve_quoted(quote, *tokens)
+      @resolver.resolve(tokens, quote:)
+    end
+
+    def assert_usage(message)
+      failure = assert_raises(Failure) { yield }
+      assert_equal "usage", failure.code
+      assert_match message, failure.message
+    end
+end

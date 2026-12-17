@@ -105,7 +105,18 @@ The controller concern maps the errors Rails raises to the same codes on the JSO
 `not_found`, a missing param `usage` (with the `field`), a record that fails validation `validation` (with the first
 `field`), and a body that is not JSON `usage`. The HTML face keeps what Rails does with each. A request with no session
 and no valid token answers 401 `unauthorized`, which is outside F-06's table because it is not a refusal of a command:
-it says who to be. Phase 4 decides the CLI's exit code for it.
+it says who to be. The CLI exits 5 for it (P4-02), and has a few codes of its own beyond F-06's table, which no command
+sends:
+
+| CLI code | CLI exit | When |
+|---|---|---|
+| `unauthorized` | 5 | the CLI has no token (then it asks Brain nothing), or Brain did not take it (revoked, expired, another Brain's), by 401 or by the CSRF check's 422 on a write |
+| `insecure_credentials` | 5 | the config or the token file is not the user's own regular file, or a group or others may read or write it: its token is not used |
+| `unreachable` | 6 | Brain did not answer at the address |
+| `unexpected` | 7 | the answer was not the envelope (a 500, a debug page); none of it is printed, for it may echo the request |
+| `unavailable` | 8 | a part of the CLI that ships with a later task is not there |
+
+A code the CLI does not know (a newer Brain's) exits 1.
 
 ## 3. Authentication and presence
 
@@ -153,23 +164,57 @@ it says who to be. Phase 4 decides the CLI's exit code for it.
 
 - It is a Ruby script that ships with the app (`bin/brain`, linked onto `PATH` by the installer). It uses only the
   standard library, so it starts fast without loading Rails.
-- It reads the server URL and token from `~/.config/brain/cli.json` (0600). `--url` and `--token` override them for
-  development.
-- `brain <area> <verb> [args] [--flags]` maps one to one to the catalog. For example
+- It reads the server URL and token from `~/.config/brain/cli.json`, which `brain auth login` writes 0600. A config that
+  is not the user's own regular file, or that a group or others may read or write, is refused (`insecure_credentials`)
+  and its token is not used, as ssh refuses a private key others can read. `--url` (or `BRAIN_URL`) points the CLI at
+  another Brain; the config's token goes only to the address it was saved with. The token can also come from
+  `BRAIN_TOKEN` or `--token-file <file>` (the same checks as the config; `-` reads it from stdin). There is no `--token`:
+  `--token`, `--key`, `--secret`, `--password` and their kin are refused before anything is read or sent, and the
+  refusal never repeats the value.
+- It sends the token in plain `http` only to this computer (any 127.x.y.z address, `::1`, `localhost`), and needs `https` for any
+  other address (§7 of [`01`](01-architecture.md)). It follows no redirect, and an answer that is not the envelope is
+  never printed.
+- `brain <area> <verb> [args] [--flags]` maps one to one to the catalog, which the CLI reads from `GET /commands.json`
+  on every call and never keeps a copy of. For example
   `brain tasks open "Conferir o forno" --due amanhã`, `brain tasks close TASK-0147 --how "orçamento enviado"`,
   `brain planning goals create … --quote "ok"`.
-- Output is JSON by default, in the envelope of §2. `--md` prints a human view. `--quiet` prints `data` only.
+  - The command is the longest run of leading words that names a catalog entry; a hyphen stands for an underscore
+    (`brain plan add-deliverable` is `plan.add_deliverable`).
+  - The positionals after it fill the path's params first (`/tarefas/:id`, each one a single escaped segment, never
+    `.` or `..`), then the schema's required params in order.
+  - Each `--flag` is a property of the schema, typed by it: a boolean is `--flag` or `--no-flag`, a list repeats the
+    flag, an integer or a number is parsed, an object is JSON. A flag the schema does not list is `usage` before
+    anything is sent; `--` ends the flags.
+  - A GET carries the params in its query, any other method in a JSON body; `--quote` puts the owner's words beside them
+    (§3), and is refused on a GET.
+  - `--dry-run` prints the call it would make (command, method, path, params, quote) and sends nothing but the
+    catalog's read. The token is never part of it.
+- Output is JSON by default, in the envelope of §2. `--md` prints a human view. `--quiet` prints `data` only. A refusal
+  is the envelope on stdout by default, and goes to stderr with `--md` (code and message) and `--quiet` (the message).
+  The JSON it prints writes C1 controls, U+2028/U+2029 and the bidirectional marks as `\uXXXX` escapes, so the data is intact and a terminal
+  acts on none of it.
 - Discovery:
   - `brain commands --json` prints the catalog;
-  - `brain <area> --help --agent` prints a compact, agent-oriented description with examples;
+  - `brain <area> --help` lists an area's commands with their summaries, and `brain [<area>] --help --agent` prints a
+    compact, agent-oriented description: every flag with its type or choices, who may call it, what an agent relaying
+    the owner sends through the command's gate (his literal yes as `--quote`, and `--reason` for the `structural` and
+    `reason` gates) and an example that works, its words hyphenated as one types them (the catalog parity test resolves
+    each example back to its call);
+  - `brain --help` prints the CLI's own usage without asking Brain anything;
+  - the CLI's own options (`--json`, `--md`, `--quiet`, `--dry-run`, `--help`, `--version`, `--url`, `--token-file`,
+    `--quote`) are taken wherever they stand, so no command param may share their names, nor a secret's that the CLI
+    refuses as a flag (`CatalogParityTest`); `--agent` is the help's only beside `--help`, and a command's own flag
+    otherwise (`brain skill install --agent claude`);
   - `brain --version`.
 - Extras:
-  - `brain mcp` is a stdio MCP bridge, for agents that do not speak HTTP;
+  - `brain mcp` is a stdio MCP bridge, for agents that do not speak HTTP (P4-03 builds it as `lib/brain/mcp_bridge.rb`,
+    which `bin/brain` hands the one connection it makes and the token it already checked, never the config's path;
+    until then the Phase 0 bridge answers);
   - `brain skill install [--agent claude|codex|cursor|hermes]` writes the agent skill (F-07);
   - `brain open` is what the app icon runs ([`08`](08-install-and-operations.md) §3);
   - `brain health --json` returns the Health checks (B-07).
 - The CLI never prints a secret and never accepts secrets as CLI flags (`--key`, etc.). `brain settings credentials set <name>` reads the value from stdin or a 0600 file.
-- Before printing untrusted text (briefs, notes, logs, file snippets) in `--md` or terminal views, the CLI strips ANSI/ESC control sequences while keeping tabs, newlines and UTF-8 text.
+- Before printing untrusted text (briefs, notes, logs, file snippets) in `--md` or terminal views, the CLI strips ANSI/ESC control sequences while keeping tabs, newlines and UTF-8 text: whole CSI, OSC, DCS, SOS, PM and APC sequences and two-character escapes, a lone ESC, C0 controls but tab and newline (carriage return included), DEL, C1 controls (U+0085 among them), U+2028, U+2029 and the bidirectional marks, embeddings, overrides and isolates (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069). A field's value is folded onto its line in `--md`, so no text can pass for a line of its own.
 
 ## 5. MCP
 
