@@ -133,6 +133,33 @@ class Brain::Launcher::ServiceTest < ActiveSupport::TestCase
     Process.wait(other) if other
   end
 
+  # Issue #277: with no service manager, the Brain started detached outlives its starter, and where nothing reaps it (a
+  # container with no init) it stays a zombie once TERM stops it, which kill(0) still answers for. Here the test process
+  # is that parent: it spawns the Brain and does not reap it until the restart is over. The process state comes from the
+  # real system (/proc, or the real ps through the real runner); only the command line is faked as Puma's.
+  test "restarts with no manager once the recorded Brain exits, even while it waits as a zombie for a parent that never reaps it" do
+    write_service_env("PORT=8790\n")
+    child = Process.spawn("sleep", "30")
+    @data.join("tmp").mkpath
+    @data.join("tmp/server.pid").write(child.to_s)
+    real = Brain::Launcher::Runner.new
+    runner = FakeLauncherRunner.new do |argv|
+      if argv.first == "ps"
+        argv.include?("stat=") ? real.run(*argv, timeout: 3) : "puma 7.0 (tcp://127.0.0.1:8790) [brain]"
+      end
+    end
+    instance = Brain::Launcher::Instance.new(env: {}, home: @home, host_os: "linux-gnu", kernel_release: "6.8.0")
+    service = Brain::Launcher::Service.new(instance, runner:, up: -> { true })
+
+    assert service.restart, "the restart took the stopped Brain for a running one"
+    assert_equal 1, runner.spawned.size
+  ensure
+    if child
+      Process.kill("KILL", child) rescue Errno::ESRCH
+      Process.wait(child)
+    end
+  end
+
   private
     def service(runner, up:, os: "linux-gnu", clock: -> { 0 })
       probe = up.respond_to?(:call) ? up : -> { up }

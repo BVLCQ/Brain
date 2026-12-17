@@ -140,7 +140,9 @@ and does four things, in order:
 
 1. **Start the service** if `/up` does not answer: `launchctl kickstart` (or `bootstrap`, if the agent was booted out),
    `systemctl --user start`, or, with no service manager, Brain started detached with the environment the installer
-   recorded in `<data>/service.env` and nothing of the caller's.
+   recorded in `<data>/service.env` and nothing of the caller's. A restart there first stops the Brain its pid file
+   names; as in the installer, one that exited but is still a zombie, which nothing reaps in a container with no init
+   (issue #277), counts as stopped.
 2. **Ask for an update check in the background** (§5): the release's `bin/rails brain:update:check`, detached, when the
    release has it (P8-05 adds it). Opening never waits for it, and its failure changes nothing. The installer's own
    `brain3 open` skips it (`--no-update-check`), and skips asking the browsers for their tabs too (`--no-focus`):

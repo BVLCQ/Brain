@@ -157,13 +157,25 @@ module Brain
           nil
         end
 
+        # Signalable and not a zombie, as script/install's process_running. kill(0) also answers for a process that exited
+        # and that its parent has not reaped: a Brain started detached where nothing reaps it (a container with no init,
+        # issue #277) stays a zombie after TERM. A zombie holds no file, lock or port, so it has stopped.
         def alive?(pid)
           Process.kill(0, pid)
-          true
+          !zombie?(pid)
         rescue Errno::ESRCH
           false
         rescue Errno::EPERM
           true
+        end
+
+        # /proc first, read as a file; else ps, as an argument list through the runner, bounded by its deadline.
+        def zombie?(pid)
+          status = "/proc/#{pid}/status"
+          state = File.readable?(status) ? File.read(status)[/^State:\s*(\S)/, 1] : @runner.run("ps", "-o", "stat=", "-p", pid.to_s, timeout: 3).out.strip[0]
+          state == "Z"
+        rescue SystemCallError
+          false
         end
 
         # Only a Puma or Rails process is Brain's: a stale pid file may name another program now.
