@@ -1,0 +1,153 @@
+require "test_helper"
+
+# The tool list per scope (F-03, spec/03 §5, P4-03): the catalog's commands grouped by area, each group one tool taking
+# `{action, params}`, shown to a token with only the actions it may call. Read-only by default: a read token sees reads,
+# a write token the writes its voice is not refused, a relay token the owner's acts and doors too, and an Auto-sync run
+# never the acts nobody can lift for it. The contract is a snapshot, like the catalog's.
+class McpToolListTest < ActionDispatch::IntegrationTest
+  include McpCalls, TestExtension
+
+  setup do
+    BrainMcp::Endpoint.reset!
+  end
+
+  test "matches the contract snapshot" do
+    expected = Rails.root.join(BrainMcp::Endpoint::SNAPSHOT).read
+
+    assert_equal expected, "#{JSON.pretty_generate(BrainMcp::Endpoint.snapshot)}\n",
+      "the MCP contract changed: run `bin/rails mcp:snapshot` and commit the snapshot with the change"
+  end
+
+  test "groups every Core command in exactly one tool, under the area's name, with no read tool's name and no describe" do
+    groups = BrainMcp::Group.all
+    grouped = groups.flat_map { |group| group.actions.values.map(&:name) }
+    core = Brain::Commands::Catalog.entries.select { it.owner == "core" }.map(&:name)
+
+    assert_equal core.sort, grouped.sort
+    assert_equal grouped.uniq, grouped
+    assert_empty groups.map(&:name) & BrainMcp::Group::READ_TOOLS
+    assert groups.none? { it.actions.key?(BrainMcp::Group::DESCRIBE) }
+    assert_equal({ "actions" => "brain_tasks", "plan" => "brain_planning", "deliveries" => "brain_records" },
+      BrainMcp::Group::TOOLS.slice("actions", "plan", "deliveries"))
+    assert_equal Brain::Extensions::Points::CORE_COMMAND_AREAS.sort, BrainMcp::Group::TOOLS.keys.sort
+  end
+
+  test "keeps every name a group or Brain 2's read tools take out of an extension's reach" do
+    taken = (BrainMcp::Group::TOOLS.values + BrainMcp::Group::READ_TOOLS).filter_map { it.delete_prefix("brain_") if it.start_with?("brain_") }
+
+    assert_equal (taken - Brain::Extensions::Points::CORE_COMMAND_AREAS).sort, Brain::Extensions::Points::CORE_TOOL_AREAS.sort
+  end
+
+  test "refuses an area with no group, an action two commands take, and a group named like a read tool" do
+    entry = Brain::Commands::Catalog.find("probes.list")
+    stranger = entry.with(declaration: entry.declaration.with(name: "fornadas.list"))
+
+    assert_raises(BrainMcp::Group::Unmapped) { BrainMcp::Group.send(:tool_for, stranger) }
+    assert_raises(BrainMcp::Group::Collision) { BrainMcp::Group.new("brain_probes", [ entry, entry ]) }
+    assert_raises(BrainMcp::Group::Collision) { BrainMcp::Group.new("brain_actions", [ entry ]) }
+    assert_raises(BrainMcp::Group::Collision) do
+      BrainMcp::Group.new("brain_probes", [ entry.with(declaration: entry.declaration.with(name: "probes.describe")) ])
+    end
+  end
+
+  test "shows a read token the reads only, read-only by its hints" do
+    tools = mcp_tools(token: mcp_token(:read))
+
+    assert_equal %w[ brain_commands brain_forms brain_health brain_probes brain_runs ], tools.pluck("name")
+    assert_equal({ "brain_commands" => %w[ describe list ], "brain_forms" => %w[ describe preview ], "brain_health" => %w[ describe checks ],
+      "brain_probes" => %w[ describe list ], "brain_runs" => %w[ describe show ] }, actions_of(tools))
+    assert tools.all? { it.dig("annotations", "readOnlyHint") == true && it.dig("annotations", "destructiveHint") == false }
+    assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }
+  end
+
+  test "shows a write token its writes beside the reads, and no quote" do
+    tools = mcp_tools(token: mcp_token(:write))
+
+    assert_equal %w[ brain_commands brain_events brain_forms brain_health brain_people brain_planning brain_probes brain_records brain_runs brain_settings
+      brain_tasks ], tools.pluck("name")
+    assert_equal %w[ describe open update ], actions_of(tools)["brain_tasks"]
+    assert_equal %w[ describe cancel resume retry show ], actions_of(tools)["brain_runs"], "an agent's owner act waits on a yes, so it is shown"
+    assert_equal %w[ describe create list ], actions_of(tools)["brain_probes"]
+    assert_equal false, tools.find { it["name"] == "brain_tasks" }.dig("annotations", "readOnlyHint")
+    assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }
+  end
+
+  test "offers a relay token the quote on the groups that write" do
+    tools = mcp_tools(token: mcp_token(:relay)).index_by { it["name"] }
+
+    assert tools["brain_tasks"].dig("inputSchema", "properties").key?("quote")
+    assert_not tools["brain_health"].dig("inputSchema", "properties").key?("quote")
+  end
+
+  test "hides from each token the actions its voice is refused outright, and shows what evidence or a yes could lift" do
+    door = Brain::Commands::Catalog.find("probes.create").then { it.with(declaration: it.declaration.with(kind: "door", gate: "exact_payload")) }
+    owner_act = Brain::Commands::Catalog.find("probes.create").then { it.with(declaration: it.declaration.with(kind: "owner_act")) }
+    access = ->(scopes, presence = "agent") { BrainMcp::Access.new(token: "", scopes:, presence:) }
+
+    assert_not access.(%w[ read write ]).sees?(door), "an agent's door is gate_required whatever it sends"
+    assert access.(%w[ read write relay ]).sees?(door), "a relay's door goes through with the owner's words"
+    assert access.(%w[ read write ]).sees?(owner_act), "an agent's owner act waits on a decider's yes (verdict)"
+    assert_not access.(%w[ read write ], "unattended").sees?(owner_act), "an Auto-sync run never does an owner act"
+    assert_not access.(%w[ write ]).sees?(Brain::Commands::Catalog.find("probes.list")), "write does not imply read"
+    assert_not access.(%w[ read write relay ], "system").sees?(Brain::Commands::Catalog.find("probes.create"))
+  end
+
+  test "shows an Auto-sync run's token what its scopes allow and its voice is not refused" do
+    tools = mcp_tools(token: mcp_token(:unattended))
+
+    assert_equal %w[ describe open update ], actions_of(tools)["brain_tasks"]
+    assert_equal %w[ describe show ], actions_of(tools)["brain_runs"], "an Auto-sync run never does an owner act"
+    assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }
+  end
+
+  test "describes the actions a token may call with the catalog's own entries" do
+    token = mcp_token(:write)
+
+    BrainMcp::Group.all.each do |group|
+      body, error = mcp_call(group.name, { action: "describe" }, token:)
+
+      assert_not error, group.name
+      assert body["ok"]
+      body.dig("data", "actions").each do |described|
+        entry = Brain::Commands::Catalog.find(described["name"])
+        assert_equal entry.as_json, described.except("action", "path_params"), described["name"]
+        assert_equal entry.path.scan(/:(\w+)/).flatten, described["path_params"]
+      end
+    end
+
+    body, = mcp_call("brain_tasks", { action: "describe" }, token: mcp_token(:read))
+    assert_empty body.dig("data", "actions")
+    assert_equal "Nenhuma ação em brain_tasks para esta conexão.", body["summary"]
+  end
+
+  test "keeps extension commands out of the groups until their own task (P4-12)" do
+    turn_on_test_extension
+
+    assert_not_includes mcp_tools(token: mcp_token(:write)).pluck("name"), "brain_batches"
+    assert BrainMcp::Group.all.flat_map { it.actions.values }.all? { it.owner == "core" }
+  end
+
+  test "answers the server's name, version and instructions on initialize, with no session" do
+    mcp_initialize(token: mcp_token(:read))
+
+    assert_response :success
+    assert_nil response.headers["Mcp-Session-Id"]
+    assert_equal Brain::Constants::MCP_SERVER_NAME, response.parsed_body.dig("result", "serverInfo", "name")
+    assert_equal Brain::Constants::VERSION, response.parsed_body.dig("result", "serverInfo", "version")
+    instructions = response.parsed_body.dig("result", "instructions")
+    assert_equal I18n.t("mcp.instructions"), instructions
+    [ "describe", "Não consta", "nunca invente", "prov e source", "quote", "somente leitura" ].each { assert_includes instructions, it }
+  end
+
+  test "lists nothing for the owner's session alone: /mcp speaks only to a bearer" do
+    get "/dev/session"
+    mcp_rpc "tools/list", {}, token: nil
+
+    assert_response :unauthorized
+  end
+
+  private
+    def actions_of(tools)
+      tools.to_h { [ it["name"], it.dig("inputSchema", "properties", "action", "enum") ] }
+    end
+end

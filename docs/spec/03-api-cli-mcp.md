@@ -226,6 +226,26 @@ A code the CLI does not know (a newer Brain's) exits 1.
 - **Tools are grouped by area** (F-03). Each tool takes `{action, params}`, and `action: "describe"` returns the
   actions with their schemas from the catalog. A tool call is dispatched as an internal Rack request to the same
   controller action, using the caller's token ([ADR-0002](../adr/0002-the-json-api-is-the-command-layer.md)).
+  How P4-03 built it (`app/mcp/brain_mcp/`):
+  - **The groups come from the catalog**, on every request. Each Core command area maps to one tool in
+    `BrainMcp::Group::TOOLS`: `actions` → `brain_tasks`, `plan` → `brain_planning`, `deliveries` → `brain_records`, and
+    `people`, `health`, `events`, `forms`, `commands`, `probes`, `runs` and `settings` keep their names (`brain_people` …). A Core area with
+    no group stops `/mcp` from starting, a test keeps the map equal to the Core's areas, and no group takes one of
+    Brain 2's read tool names (F-05). An action is the rest of the command's name (`actions.open` → `open`,
+    `plan.add_deliverable` → `add_deliverable`). Extensions' groups arrive with P4-12; until then they are not listed.
+    An extension is never named like a group or a read tool (`Points::CORE_TOOL_AREAS`), so `brain_<extension>` never
+    takes one.
+  - **The call** is `{action, params, quote?}`. The params are the command's, flat, with the record its path names
+    (`{action: "update", params: {id: "TASK-0902", due: "sex"}}`); the record must be a code or an id, and the filled path
+    must route to the command's own controller action, or the call is `not_found` and nothing is dispatched. A GET's
+    params go in the query and any other command's in a JSON body, as the JSON face takes them, so the schema, the
+    scope, the voice, the gate, the events and every refusal are the JSON face's own. `quote` (the owner's words) goes
+    in the body beside them; inside `params` it does the same.
+  - **`describe`** answers, in the envelope, each action the caller may call with its catalog entry as
+    `/commands.json` gives it (the same schema), its `action` and its `path_params`.
+  - **The answer** is the command layer's envelope as the tool's text: JSON with every control character escaped
+    (`Brain::SafeJson`: C0, DEL, C1, U+2028, U+2029), so agent text never drives a terminal. A refusal is a tool error
+    (`isError`).
 
 | Tool | Actions (examples) |
 |---|---|
@@ -251,7 +271,24 @@ A code the CLI does not know (a newer Brain's) exits 1.
   tools over the same query endpoints. `brain_query` runs over a read-only SQLite connection (`readonly: true` / `PRAGMA query_only = ON`) with a row cap,
   a memory limit and a short statement execution deadline (so a runaway or recursive `SELECT` fails cleanly instead of
   hanging `/mcp` or the CLI), over views that keep Brain 2's table names where they can.
-- **Read-only by default.** A connection without the `write` scope sees read actions only.
+- **Read-only by default.** A connection without the `write` scope sees read actions only. The tool list shows each
+  token the actions it holds the scope for (`read` for a read, `write` for a change, never implied), minus those its
+  voice is refused outright by the catalog's `presence` row: an agent without `relay` sees no door or approval, an
+  Auto-sync run no owner act. A write that waits on evidence or a decider's yes is shown, and the model judges it.
+  `quote` is in the schema only for a `relay` token, on a group that writes. A group with nothing to show is not
+  listed. A call to an action the token does not see is still dispatched, so the command layer refuses it exactly as
+  the JSON face does (`forbidden_presence`, `gate_required`).
+- **The doors of `/mcp`.** The app's own loopback Host and Origin checks run first (spec/01 §8), and the transport checks
+  both again (`127.0.0.1`, `::1`, `localhost`; an Origin only when same-origin). The bearer is verified on every
+  request (stateless), so a token revoked or expired between two calls is refused on the second. The owner's session
+  cookie alone is `401`: `/mcp` speaks only to a token.
+- **The stdio bridge** (`brain mcp`, `Brain::McpBridge`, stdlib only): one JSON-RPC message per line, POSTed to `/mcp`.
+  The token is the one the CLI resolved and checked (§4: its config's mode and owner, a token file, its address rule);
+  the bridge never reads the config itself, and stdin is the JSON-RPC channel. The token goes only in the
+  Authorization header, by plain `http` only to this computer and by `https` elsewhere, as the CLI's rule says. Every
+  request Brain does not answer (a refused token, a failed connection, an answer past 16 MB) gets a JSON-RPC error
+  with its own id. Every line written is `Brain::SafeJson`. The bridge starts no process, and its one connection is
+  `bin/brain`'s (Brain's own code opens none outside Outbound, J-07).
 - **Prompts** are the skills (F-07). Each Brain 2 skill (`dump`, `update`, `brief`, `week`, `ask`, `recap`,
   `person`, `project`, `goal`, `todo`, `done`, `process`, `opportunity`, `map`, `timeline`, `slack`, `gmail`,
   `drive`, `calendar`, `connect`, `focus`, `share`, `publish`, …; no `feedback` since P-07) is one Markdown file in
@@ -291,7 +328,14 @@ and an unattended run or the system never acts on a door's.
 - **Contract snapshots.** The Core's catalog is snapshotted whole (`test/snapshots/command_catalog.json`; the
   extensions' commands are not in it, so the diff does not depend on which are on), so a change to a
   command's path, schema, presence, gate, inverse, summary or example shows up in the diff.
-  `bin/rails commands:snapshot` rewrites it.
+  `bin/rails commands:snapshot` rewrites it. The MCP contract is snapshotted the same way
+  (`test/snapshots/mcp_contract.json`): the server's name and `instructions`, and the tool list a `read`, a `write`, a
+  `relay` and an Auto-sync run's token see. `bin/rails mcp:snapshot` rewrites it.
+- **MCP parity** (`test/mcp/*`). Every Core command's example answers the same by MCP as by the JSON face: the same
+  envelope and the same events. The refusals are byte for byte the same (scope, an unknown or derived param, a string
+  past its length, a value outside its enum, a read's unknown param, a record not found, a validation, a quote on a
+  read). Every tool's
+  `describe` gives each entry exactly as the catalog does.
 - **Presence table.** Every command × presence (`owner`, `agent` without `relay`, `agent` with `relay` and `quote`,
   `unattended`) gives the allowed or refused result its class says. Its rows for the extension actor (an extension
   acting for itself under each presence, [`11`](11-extensions.md) §5.4) are in

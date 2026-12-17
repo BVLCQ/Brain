@@ -160,14 +160,14 @@ class TokenPresenceTest < ActionDispatch::IntegrationTest
 
     mcp_rpc "initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "codex", version: "1" } }, access_token.token
     assert_response :success
-    mcp_rpc "tools/call", { name: "brain_probe_create", arguments: { title: "Separar o fermento" } }, access_token.token
+    mcp_rpc "tools/call", { name: "brain_probes", arguments: { action: "create", params: { title: "Separar o fermento" } } }, access_token.token
     assert_response :success
     created = JSON.parse(response.parsed_body.dig("result", "content", 0, "text"))
     assert_equal "mcp", created.dig("data", "via")
 
     acting_as(:owner) { access_token.revoke }
 
-    mcp_rpc "tools/call", { name: "brain_probe_create", arguments: { title: "Depois de revogado" } }, access_token.token
+    mcp_rpc "tools/call", { name: "brain_probes", arguments: { action: "create", params: { title: "Depois de revogado" } } }, access_token.token
     assert_response :unauthorized
     assert_not CommandProbeStore.list.any? { it[:title] == "Depois de revogado" }
   end

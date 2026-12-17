@@ -151,3 +151,13 @@ governs the updater; the rules below are what the reviews demanded of any code t
     filter left out, under a reading that cited the spec's "on the right" (#284). P-01 makes the pick the UI decision:
     build its layout and its controls, and change the spec to match. Only content, keys, classes and tokens come from
     the rulings, the spec, keyboard.md and ui-style ("Reading a pick", `docs/prototipo/README.md`).
+
+## Processes, files and the network (continued)
+
+Entries keep their numbers, so a new one in an earlier section goes here.
+
+39. **A child's locale is not yours.**
+    - An agent started `brain mcp` with no `LANG`, so stdin was read as US-ASCII and `String#strip` raised on "às"
+      (P4-03).
+    - Force UTF-8 on what a protocol says is UTF-8 (JSON-RPC on stdio), and refuse a line that is not.
+    - Test a reader with a non-UTF-8 input encoding.

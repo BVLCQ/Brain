@@ -1,0 +1,1164 @@
+{
+  "server": {
+    "name": "brain3",
+    "instructions": "Brain é o segundo cérebro do dono, neste computador. As ferramentas são agrupadas por área: cada uma recebe action e params, e a action describe lista as ações que esta conexão pode chamar, com os parâmetros de cada uma. Cite sempre a fonte e a proveniência de cada fato ([doc], [observado], [declarado] ou [sem-fonte]). «Não consta» é uma resposta válida; nunca invente. Um fato que você grava leva prov e source. Portas (o que sai do Brain para fora) e a estrutura do plano precisam do dono: repasse-as só com quote, as palavras dele, literais. A conexão é somente leitura até o dono liberar a escrita."
+  },
+  "tools": {
+    "read": [
+      {
+        "name": "brain_commands",
+        "description": "Comandos do Brain em brain_commands. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nlist: Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "list"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_forms",
+        "description": "Comandos do Brain em brain_forms. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\npreview: Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "preview"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_health",
+        "description": "Comandos do Brain em brain_health. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nchecks: Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "checks"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_probes",
+        "description": "Comandos do Brain em brain_probes. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nlist: Lista os itens da sonda de comandos.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "list"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_runs",
+        "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "show"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      }
+    ],
+    "write": [
+      {
+        "name": "brain_commands",
+        "description": "Comandos do Brain em brain_commands. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nlist: Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "list"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_events",
+        "description": "Comandos do Brain em brain_events. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nundo: Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "undo"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_forms",
+        "description": "Comandos do Brain em brain_forms. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\npreview: Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "preview"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_health",
+        "description": "Comandos do Brain em brain_health. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nchecks: Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "checks"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_people",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "add"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_planning",
+        "description": "Comandos do Brain em brain_planning. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd_deliverable: Adiciona um entregável a um projeto: título, prazo e peso no progresso.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "add_deliverable"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_probes",
+        "description": "Comandos do Brain em brain_probes. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncreate: Registra um item na sonda de comandos.\nlist: Lista os itens da sonda de comandos.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "create",
+                "list"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_records",
+        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "record"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_runs",
+        "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncancel: Cancela um job antes do próximo passo; o passo que está rodando termina antes.\nresume: Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava.\nretry: Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "cancel",
+                "resume",
+                "retry",
+                "show"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_settings",
+        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndeveloper_mode_off: Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.\ndeveloper_mode_on: Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "developer_mode_off",
+                "developer_mode_on"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_tasks",
+        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "open",
+                "update"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      }
+    ],
+    "relay": [
+      {
+        "name": "brain_commands",
+        "description": "Comandos do Brain em brain_commands. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nlist: Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "list"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_events",
+        "description": "Comandos do Brain em brain_events. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nundo: Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "undo"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_forms",
+        "description": "Comandos do Brain em brain_forms. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\npreview: Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "preview"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_health",
+        "description": "Comandos do Brain em brain_health. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nchecks: Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "checks"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_people",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "add"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_planning",
+        "description": "Comandos do Brain em brain_planning. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd_deliverable: Adiciona um entregável a um projeto: título, prazo e peso no progresso.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "add_deliverable"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_probes",
+        "description": "Comandos do Brain em brain_probes. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncreate: Registra um item na sonda de comandos.\nlist: Lista os itens da sonda de comandos.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "create",
+                "list"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_records",
+        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "record"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_runs",
+        "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncancel: Cancela um job antes do próximo passo; o passo que está rodando termina antes.\nresume: Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava.\nretry: Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "cancel",
+                "resume",
+                "retry",
+                "show"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_settings",
+        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndeveloper_mode_off: Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.\ndeveloper_mode_on: Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "developer_mode_off",
+                "developer_mode_on"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_tasks",
+        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "open",
+                "update"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      }
+    ],
+    "unattended": [
+      {
+        "name": "brain_commands",
+        "description": "Comandos do Brain em brain_commands. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nlist: Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "list"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_events",
+        "description": "Comandos do Brain em brain_events. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nundo: Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "undo"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_forms",
+        "description": "Comandos do Brain em brain_forms. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\npreview: Diz o que um prazo ou uma duração digitados significam, como o servidor os lê, sem gravar nada.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "preview"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_health",
+        "description": "Comandos do Brain em brain_health. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nchecks: Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "checks"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_people",
+        "description": "Comandos do Brain em brain_people. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd: Adiciona uma pessoa. O id curto sai do nome se não vier; nome ou id que já existem são recusados.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "add"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_planning",
+        "description": "Comandos do Brain em brain_planning. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nadd_deliverable: Adiciona um entregável a um projeto: título, prazo e peso no progresso.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "add_deliverable"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_probes",
+        "description": "Comandos do Brain em brain_probes. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncreate: Registra um item na sonda de comandos.\nlist: Lista os itens da sonda de comandos.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "create",
+                "list"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_records",
+        "description": "Comandos do Brain em brain_records. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nrecord: Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "record"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_runs",
+        "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "show"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_settings",
+        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndeveloper_mode_off: Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "developer_mode_off"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_tasks",
+        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "open",
+                "update"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      }
+    ]
+  }
+}

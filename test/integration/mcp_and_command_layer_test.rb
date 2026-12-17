@@ -119,18 +119,18 @@ class McpAndCommandLayerTest < ActionDispatch::IntegrationTest
 
       mcp_rpc("tools/list", {}, id: 2)
       assert_response :success
-      tools = JSON.parse(response.body).dig("result", "tools")
-      assert_equal %w[brain_probe_list brain_probe_create brain_health], tools.map { |t| t["name"] }
-      assert_equal [ true, false, true ], tools.map { it.dig("annotations", "readOnlyHint") }
+      tools = JSON.parse(response.body).dig("result", "tools").index_by { it["name"] }
+      assert_equal %w[ describe create list ], tools["brain_probes"].dig("inputSchema", "properties", "action", "enum")
+      assert_equal [ false, true ], tools.values_at("brain_probes", "brain_health").map { it.dig("annotations", "readOnlyHint") }
 
-      mcp_rpc("tools/call", { name: "brain_probe_list", arguments: {} }, id: 3)
+      mcp_rpc("tools/call", { name: "brain_probes", arguments: { action: "list" } }, id: 3)
       assert_response :success
       list_payload = JSON.parse(JSON.parse(response.body).dig("result", "content", 0, "text"))
       assert_equal 2, list_payload.dig("data", "count")
 
       mcp_rpc("tools/call", {
-        name: "brain_probe_create",
-        arguments: { title: "Separar fermento natural", note: "Confirmado com marina-demo" }
+        name: "brain_probes",
+        arguments: { action: "create", params: { title: "Separar fermento natural", note: "Confirmado com marina-demo" } }
       }, id: 4)
       assert_response :success
       create_result = JSON.parse(response.body).fetch("result")
@@ -142,8 +142,8 @@ class McpAndCommandLayerTest < ActionDispatch::IntegrationTest
 
       # Read-only token is rejected by the same controller before_action
       mcp_rpc("tools/call", {
-        name: "brain_probe_create",
-        arguments: { title: "Sem permissão" }
+        name: "brain_probes",
+        arguments: { action: "create", params: { title: "Sem permissão" } }
       }, id: 5, token: READ_TOKEN)
       assert_response :success
       denied_result = JSON.parse(response.body).fetch("result")

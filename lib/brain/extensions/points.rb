@@ -23,6 +23,10 @@ module Brain
       # The areas of the Core's own commands (`health.checks`): an extension is never named like one, or its commands would
       # take a Core command's names. The parity test keeps this list equal to the Core's areas.
       CORE_COMMAND_AREAS = %w[ actions commands deliveries events forms health people plan probes runs settings ].freeze
+      # The names the Core's MCP tools take beyond those areas (BrainMcp::Group, spec/03 §5): its groups (`brain_tasks`)
+      # and Brain 2's read tools (`brain_query`, F-05). An extension's group is `brain_<extension>`, so none is named like
+      # one. The MCP tests keep this list equal to the tools'.
+      CORE_TOOL_AREAS = %w[ decisions overview person planning project query read records search tasks timeline wins ].freeze
 
       # Where a nav item sits: the numbered areas, or Mais (spec/04 §3). Both get a number key by default (O-09).
       SECTIONS = %w[ main more ].freeze
@@ -83,7 +87,7 @@ module Brain
           refuse :command_invalid, field: "command", command: name.to_s
         end
         refuse :command_foreign, field: "command", command: name.to_s unless name.to_s.start_with?("#{manifest.name}.")
-        refuse :command_area, field: "command", area: manifest.name if CORE_COMMAND_AREAS.include?(manifest.name)
+        refuse :command_area, field: "command", area: manifest.name if CORE_COMMAND_AREAS.include?(manifest.name) || CORE_TOOL_AREAS.include?(manifest.name)
         refuse :door_gate, field: "gate", command: name.to_s if kind == "door" && gate != "exact_payload"
         refuse :command_undo, field: "inverse", command: name if kind != "read" && inverse.present? == irreversible.present?
 

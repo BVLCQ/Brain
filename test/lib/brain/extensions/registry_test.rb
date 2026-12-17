@@ -113,8 +113,8 @@ class Brain::Extensions::RegistryTest < ActiveSupport::TestCase
     assert_empty @registry.entries(:command)
   end
 
-  test "refuses an extension named like a Core command area, whose commands would take the Core's names" do
-    Brain::Extensions::Points::CORE_COMMAND_AREAS.each do |area|
+  test "refuses an extension named like a Core command area or MCP tool, whose commands would take the Core's names" do
+    (Brain::Extensions::Points::CORE_COMMAND_AREAS + Brain::Extensions::Points::CORE_TOOL_AREAS).each do |area|
       assert_refused(:command_area) { points_for(area).command "#{area}.list", summary: "batches.commands.list", kind: "read" }
     end
   end

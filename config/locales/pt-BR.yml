@@ -2316,6 +2316,31 @@ pt-BR:
         retry: "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo."
         resume: "Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava."
         cancel: "Cancela um job antes do próximo passo; o passo que está rodando termina antes."
+  mcp:
+    instructions: >-
+      Brain é o segundo cérebro do dono, neste computador. As ferramentas são agrupadas por área: cada uma recebe action e
+      params, e a action describe lista as ações que esta conexão pode chamar, com os parâmetros de cada uma. Cite sempre a
+      fonte e a proveniência de cada fato ([doc], [observado], [declarado] ou [sem-fonte]). «Não consta» é uma resposta
+      válida; nunca invente. Um fato que você grava leva prov e source. Portas (o que sai do Brain para fora) e a estrutura
+      do plano precisam do dono: repasse-as só com quote, as palavras dele, literais. A conexão é somente leitura até o
+      dono liberar a escrita.
+    group:
+      description: "Comandos do Brain em %{tool}. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma."
+      action: "%{action}: %{summary}"
+      schema:
+        action: "A ação: describe, ou uma das ações listadas."
+        params: "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+        quote: "As palavras do dono, literais, quando você repassa uma ordem dele."
+    describe:
+      summary:
+        zero: "Nenhuma ação em %{tool} para esta conexão."
+        one: "1 ação em %{tool} para esta conexão."
+        other: "%{count} ações em %{tool} para esta conexão."
+    errors:
+      action_text: "Diga a ação como texto."
+      action_unknown: "A ação %{action} não consta em %{tool}."
+      path_param: "O parâmetro %{field} precisa ser o código do registro."
+      quote_twice: "A citação (quote) veio duas vezes, com textos diferentes."
   command_probes:
     title: "Sonda de comandos"
     subtitle: "Mesma ação do controlador respondendo HTML, JSON, CLI e MCP."

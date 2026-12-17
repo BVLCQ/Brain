@@ -49,7 +49,7 @@ class BrainCliTest < ActiveSupport::TestCase
           { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "cli-bridge-test", version: "1" } } },
           { jsonrpc: "2.0", method: "notifications/initialized" },
           { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
-          { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "brain_probe_list", arguments: {} } }
+          { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "brain_probes", arguments: { action: "list" } } }
         ].map { |r| JSON.generate(r) }.join("\n") + "\n"
 
         out, err, status = Open3.capture3(
@@ -60,7 +60,7 @@ class BrainCliTest < ActiveSupport::TestCase
         lines = out.lines.map { |l| JSON.parse(l) }
         assert_equal 3, lines.size
         assert_equal Brain::Constants::MCP_SERVER_NAME, lines[0].dig("result", "serverInfo", "name")
-        assert_equal %w[brain_probe_list brain_probe_create brain_health], lines[1].dig("result", "tools").map { |t| t["name"] }
+        assert_includes lines[1].dig("result", "tools").map { |t| t["name"] }, "brain_probes"
         mcp_list = JSON.parse(lines[2].dig("result", "content", 0, "text"))
         assert_equal 3, mcp_list.dig("data", "count")
 

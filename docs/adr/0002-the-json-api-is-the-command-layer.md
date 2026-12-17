@@ -103,3 +103,34 @@ Interpretations of F-01, F-02, F-06, D-06 and D-07 made while building the catal
 5. **Registered is not served.** An official extension's command registered without `with:` stays in the registry for R5
    and out of the catalog; the parity test names each one (`NOT_YET_SERVED`) until its task serves it (P3-11).
 
+
+## Amendment: how P4-03 built the MCP server (2026-12-17)
+
+Interpretations of F-01, F-03 and F-05 made while building `/mcp`. The owner may overrule any of them.
+
+1. **A group per Core area, named by a map.** The catalog's command names use their own areas (`actions.open`,
+   `plan.add_deliverable`, `deliveries.record`). The spec's table names the tools `brain_tasks`, `brain_planning` and
+   `brain_records`, and `brain_actions` is one of Brain 2's read tools (F-05). So `BrainMcp::Group::TOOLS` maps each Core
+   area to its tool, and an area with no row stops `/mcp` from starting. The areas the spec's table does not name keep
+   their own: `brain_events` (`undo`), `brain_forms` (`preview`), `brain_commands` (`list`), `brain_probes`,
+   `brain_runs` (`show`, `retry`, `resume`, `cancel`).
+2. **The tool list is the token's.** A token sees the actions it holds the scope for, minus those the catalog's
+   `presence` row refuses its voice outright. A `relay` token is judged as a relay, because with the owner's words it
+   is one. "Read-only by default" is the list a `read` token sees. A call to an action the list hides is still
+   dispatched, so the controller refuses it in the JSON face's own words. Hiding is for the agent's clarity, never the
+   guard.
+3. **The gem checks the call's shape, never its params.** `validate_tool_call_arguments` is off: an enum of the visible
+   actions would have answered a hidden one with the gem's English schema error, not the command layer's
+   `forbidden_presence`. The params are judged once, by the command's schema, in PT-BR, as on the JSON face.
+4. **The internal request is checked before it is sent.** A record in the path must be a code or an id, and the filled
+   path must route to the command's own controller action. Each dispatch runs with a fresh `Current`, and the caller's
+   is restored after it. The internal request goes through the router alone, not the middleware: no cookie or session
+   rides with it, and the bearer decides who speaks.
+5. **Extension groups wait for P4-12.** The groups cover the Core's commands. An extension's commands reach agents
+   through the JSON face until P4-12 adds their groups. The names those groups would take (`brain_<extension>`) are
+   reserved against the Core's groups and the read tools now.
+6. **The CLI holds the token and the connection; the bridge frames JSON-RPC.** `Brain::McpBridge` (stdlib) takes the
+   token the CLI already resolved and checked (P4-02: file mode and owner, `--token-file`, the address rule), so the
+   bridge never reads the config and no check is skipped. `bin/brain` gives it the one HTTP POST it makes
+   (`mcp_exchange`), as `brain auth login`'s `verify` does, so `lib/` opens no connection (J-07). The bridge holds the
+   address rule again where the token leaves: plain `http` only to this computer.

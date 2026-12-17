@@ -41,12 +41,14 @@ module Brain
         end
       end
 
-      # The mcp gem's verifier: its AccessToken, or InvalidTokenError (401).
+      # The mcp gem's verifier: its AccessToken, or InvalidTokenError (401). The presence rides in its claims, so /mcp lists
+      # the tools for the voice the token speaks with (BrainMcp::Access) from the same lookup.
       def verify(raw_token)
         raise MCP::Server::OAuth::InvalidTokenError, "Token ausente" if raw_token.blank?
 
         credential = authenticate(raw_token) or raise MCP::Server::OAuth::InvalidTokenError, "Token inválido"
-        MCP::Server::OAuth::AccessToken.new(token: raw_token.to_s, client_id: credential.client_id, scopes: credential.scopes)
+        MCP::Server::OAuth::AccessToken.new(token: raw_token.to_s, client_id: credential.client_id, scopes: credential.scopes,
+          claims: { "presence" => credential.presence })
       end
 
       def extract_bearer(authorization_header)
