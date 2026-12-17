@@ -1,5 +1,7 @@
 <%# Memória (spec/05 §3): the mode, each slot's provider, model and place, and whether its key is set. A key's value is
-    never read for this page: it says "definida" or "ausente" (M-05). %>
+    never read for this page: it says "definida" or "ausente" (M-05). A slot whose provider takes a key has a field to
+    paste a new one (P3-13), write-only: it is never filled back, and the page says only "definida" after. P5-10 builds
+    the rest of the screen. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
@@ -40,6 +42,13 @@
               <td>
                 <% if vendor.nil? || vendor.key %>
                   <%= settings_secret(@keys_set.include?(MemorySetup.credential_key(slot))) %>
+                  <% if vendor&.key %>
+                    <%= form_with url: settings_memory_key_path(slot), method: :patch, scope: :credential, class: "join mt-1", data: { memory_key: slot } do |form| %>
+                      <%= form.password_field :secret, value: nil, autocomplete: "off", required: true, maxlength: 4_000, class: "input input-xs join-item w-36",
+                        aria: { label: t(".key_field", slot: t(slot, scope: "memory_setup.slots")) } %>
+                      <%= form.button t(".key_save"), name: nil, class: "btn btn-xs join-item", data: { command: "memory-key" } %>
+                    <% end %>
+                  <% end %>
                 <% else %>
                   <span class="text-muted"><%= t(".no_key") %></span>
                 <% end %>

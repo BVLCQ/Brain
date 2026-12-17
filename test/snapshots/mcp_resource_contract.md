@@ -390,6 +390,30 @@ Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.
 
 ## brain_settings
 
+### `brain_settings.area_add`
+
+Adiciona uma área (O-01). O id curto sai do nome se não vier; um nome que outra área já tem é recusado.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `name` (texto, obrigatório), `slug` (texto), `aliases` (lista), `note` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_settings.area_update`
+
+Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem no pedido muda.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `slug` (o código do registro, no caminho), `name` (texto), `aliases` (lista), `note` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_settings.credential_set`
+
+Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `slot` (o código do registro, no caminho), `secret` (texto, obrigatório)
+
 ### `brain_settings.developer_mode_off`
 
 Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.
@@ -404,6 +428,62 @@ Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Por
 
 - escopo write · ato do dono · portão: o dono digita o ok
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: nenhum
+
+### `brain_settings.number_key_reset`
+
+Devolve a uma página a tecla que o Brain dá a ela.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `page` (o código do registro, no caminho)
+
+### `brain_settings.number_key_set`
+
+Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem (O-09). Quem tinha a tecla fica sem.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `page` (o código do registro, no caminho), `number` (1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0)
+
+### `brain_settings.profile_apply`
+
+Aplica a mudança proposta no perfil. Ato do dono.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: nenhum
+
+### `brain_settings.profile_discard`
+
+Descarta a mudança proposta no perfil; o perfil fica como está. Ato do dono.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: nenhum
+
+### `brain_settings.profile_propose`
+
+Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil até o dono aplicar ou descartar (C-10). Uma nova substitui a que espera.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `name` (texto), `role` (texto), `email` (texto), `about` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_settings.profile_update`
+
+Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose).
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `name` (texto), `role` (texto), `email` (texto), `about` (texto)
+
+### `brain_settings.show`
+
+Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: nenhum
 
 ## brain_tasks

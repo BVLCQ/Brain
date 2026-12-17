@@ -145,6 +145,8 @@ pt-BR:
       slug_invalid: "%{action}: '%{value}' não serve de identificador — use letras minúsculas sem acento, números e hífens (ex.: producao)"
       slug_taken: "%{action}: a área '%{slug}' já existe — mude a que existe"
       name_blank: "%{action}: o nome da área não pode ficar vazio"
+      slug_needed: "%{action}: não dá para tirar um id curto deste nome — escreva um (ex.: producao)"
+      name_taken: "%{action}: '%{value}' já é um nome da área '%{slug}' — use outro, ou mude a que existe"
   doc_links:
     refusals:
       kind_invalid: "%{action}: tipo de documento '%{value}' não existe — use %{kinds}"
@@ -1925,6 +1927,44 @@ pt-BR:
             hint: "Em branco, ela só deixa de valer. O motivo é pedido em seguida."
           rationale:
             label: "Por quê"
+    settings:
+      fields:
+        name:
+          label: "Nome"
+        aliases:
+          label: "Também chamada de"
+          placeholder: "cozinha, forno"
+          hint: "Outros nomes pelos quais a área é chamada, separados por vírgula."
+        note:
+          label: "Nota"
+      profile_update:
+        title: "Editar o perfil"
+        submit: "Salvar o perfil"
+        fields:
+          name:
+            label: "Nome"
+            placeholder: "Como você assina"
+          role:
+            label: "Papel"
+            placeholder: "O que você faz no trabalho"
+          email:
+            label: "E-mail"
+          about:
+            label: "Sobre você"
+            hint: "O agente lê isto no começo de cada conversa para entender você. O e-mail não vai."
+      area_add:
+        title: "Nova área"
+        submit: "Adicionar área"
+        fields:
+          name:
+            placeholder: "Produção, Atendimento…"
+          slug:
+            label: "Id curto"
+            placeholder: "derivado do nome"
+            hint: "É o código da área nos processos e oportunidades, e não muda depois. Só letras minúsculas, números e hífens."
+      area_update:
+        title: "Editar %{name}"
+        submit: "Salvar a área"
     plan:
       add_deliverable:
         open: "Novo entregável"
@@ -2260,6 +2300,7 @@ pt-BR:
       update: "Atualização e Novidades"
       news: "Novidades"
       appearance: "Aparência"
+      shortcuts: "Atalhos"
       instance: "Instância"
       extensions: "Extensões"
   layouts:
@@ -2719,6 +2760,12 @@ pt-BR:
       person_unmerged: "desfez a unificação de %{from} em %{into}"
       preference_developer_mode_disabled: "desligou o modo desenvolvedor"
       preference_developer_mode_enabled: "ligou o modo desenvolvedor"
+      preference_number_keys_changed: "mudou as teclas de número das páginas"
+      profile_proposal_applied: "aplicou a mudança proposta no perfil"
+      profile_proposal_discarded: "descartou a mudança proposta no perfil"
+      profile_proposal_restored: "trouxe de volta a mudança proposta no perfil"
+      profile_proposed: "propôs uma mudança no perfil"
+      profile_revised: "editou o perfil"
       project_added: "adicionou o projeto %{record}"
       project_progress_declared: "declarou o progresso de %{record}"
       project_progress_retracted: "retirou o progresso declarado de %{record}"
@@ -2877,6 +2924,9 @@ pt-BR:
         add: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se unifica em outra (people.merge), não se apaga"
       settings:
         developer_mode_off: "para ligar de novo, o dono digita o ok outra vez: desligar não se desfaz sem o consentimento dele"
+        area_add: "uma área nunca é removida: o id curto dela é o código que os processos e as oportunidades guardam"
+        profile_propose: "uma proposta não muda o perfil: ela espera o dono, que a aplica ou a descarta no Perfil"
+        credential_set: "a chave anterior não fica guardada em lugar nenhum: para voltar, cole-a de novo"
       probes:
         create: "a sonda só vive na memória do servidor: não há o que desfazer"
       memory:
@@ -2890,6 +2940,8 @@ pt-BR:
         list: "o catálogo é para agentes: não tem página"
       notes:
         write: "o resumo é escrito pelo agente; o dono o lê no Início"
+      settings:
+        profile_propose: "quem propõe é o agente; o dono vê a proposta no Perfil e a aplica ou descarta lá"
       forms:
         preview: "é a nota ao lado de um campo de data ou de duração nos formulários: não tem página própria"
       memory:
@@ -2956,6 +3008,16 @@ pt-BR:
       settings:
         developer_mode_on: "Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele."
         developer_mode_off: "Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar."
+        show: "Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente."
+        profile_update: "Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose)."
+        profile_propose: "Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil até o dono aplicar ou descartar (C-10). Uma nova substitui a que espera."
+        profile_apply: "Aplica a mudança proposta no perfil. Ato do dono."
+        profile_discard: "Descarta a mudança proposta no perfil; o perfil fica como está. Ato do dono."
+        area_add: "Adiciona uma área (O-01). O id curto sai do nome se não vier; um nome que outra área já tem é recusado."
+        area_update: "Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem no pedido muda."
+        number_key_set: "Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem (O-09). Quem tinha a tecla fica sem."
+        number_key_reset: "Devolve a uma página a tecla que o Brain dá a ela."
+        credential_set: "Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar."
       probes:
         list: "Lista os itens da sonda de comandos."
         create: "Registra um item na sonda de comandos."
@@ -3289,6 +3351,11 @@ pt-BR:
           latest: "o que mudou na versão %{version}"
         appearance:
           themes: "claro, escuro ou automático"
+        shortcuts:
+          defaults: "as teclas de número que o Brain dá a cada página"
+          owner:
+            one: "1 tecla de número escolhida por você"
+            other: "%{count} teclas de número escolhidas por você"
         instance:
           version: "versão %{version} · um processo só"
         extensions:
@@ -3328,6 +3395,8 @@ pt-BR:
         not_chosen: "nenhum provedor escolhido"
         no_key: "não usa chave"
         keys_note: "Uma chave nunca aparece aqui: a tela só diz se ela está definida ou ausente."
+        key_field: "Nova chave de %{slot}"
+        key_save: "Trocar"
         egress: "O que sai da máquina"
         egress_line: "%{slot}: %{what}, para %{hosts}"
         egress_none: "Nada da memória sai desta máquina."
@@ -3338,6 +3407,7 @@ pt-BR:
         open: "Abrir"
         open_section: "Abrir %{section}"
         nothing: "Nada pede atenção. Tudo o que está configurado está em ordem."
+        summary: "As configurações do Brain. Uma chave só aparece como definida ou ausente."
         in_order: "Em ordem"
         groups:
           you: "Você e o Brain"
@@ -3417,6 +3487,65 @@ pt-BR:
         aliases: "também chamada de"
         areas_empty: "Nenhuma área ainda."
         areas_empty_next: "Por exemplo, Produção e Atendimento. Os processos e as oportunidades das extensões leem esta lista."
+        edit: "Editar"
+        new_area: "Nova área"
+        edit_area: "Editar"
+        edit_area_named: "Editar %{name}"
+        proposal:
+          title: "O agente propôs uma mudança no perfil"
+          from: "Proposta por %{by}, a partir de %{source}. Nada muda até você aplicar."
+          someone: "um agente"
+          no_source: "uma fonte sem nome"
+          cleared: "(vazio)"
+          apply: "Aplicar"
+          discard: "Descartar"
+      update:
+        done: "Perfil salvo."
+        unchanged: "Nada mudou no perfil."
+    profile_proposals:
+      create:
+        done: "Mudança no perfil proposta: ela espera o dono no Perfil."
+      destroy:
+        done: "Proposta descartada; o perfil ficou como estava."
+    profile_proposal_applications:
+      create:
+        done: "Proposta aplicada ao perfil."
+    areas:
+      create:
+        done: "Área %{name} adicionada."
+      update:
+        done: "Área %{name} salva."
+        unchanged: "Nada mudou em %{name}."
+    number_keys:
+      index:
+        title: "Atalhos"
+        purpose: "A tecla de número de cada página. O Brain dá uma a cada página e você muda qualquer uma."
+        board: "Teclado"
+        pages: "Páginas"
+        free: "livre"
+        kept: "guardada"
+        default: "padrão do Brain: %{number}"
+        no_default: "sem tecla no padrão"
+        owner_set: "escolha sua"
+        none: "sem tecla"
+        choose: "Tecla de %{page}"
+        save: "Salvar"
+        save_named: "Salvar a tecla de %{page}"
+        reset: "Voltar ao padrão"
+        reset_named: "Voltar ao padrão a tecla de %{page}"
+        other_page: "uma página de extensão"
+        kept_note: "Guardadas enquanto a extensão está desligada: %{keys}. Quando ela voltar, a página volta com a mesma tecla."
+        kept_line: "%{number} para %{page}"
+        note: "Uma tecla que você escolhe nunca muda quando extensões ligam ou desligam. Dar a uma página a tecla de outra deixa a outra sem tecla."
+      summaries:
+        set: "%{page} abre com %{number}."
+        cleared: "%{page} ficou sem tecla."
+        reset: "%{page} voltou à tecla do Brain: %{number}."
+        reset_none: "%{page} voltou ao padrão do Brain, sem tecla."
+        lost: "%{pages} ficou sem tecla."
+    memory_keys:
+      done: "Chave de %{slot} definida."
+      blank: "Cole a chave antes de salvar."
     routines:
       show:
         title: "Rotina"
@@ -3713,6 +3842,7 @@ pt-BR:
           default: "Padrão"
         no_key: "—"
         keys_note: "As páginas do Core ficam com 1 a 7; uma extensão pega a próxima livre entre 8, 9 e 0."
+        keys_edit: "Mudar as teclas em Atalhos"
         app: "O Brain pode abrir numa janela própria, fora das abas do navegador. A instalação como app ainda não está disponível nesta versão."
     instance:
       show:
@@ -3950,3 +4080,13 @@ pt-BR:
   preferences:
     refusals:
       developer_mode_typed: "%{action}: para ligar o modo desenvolvedor, digite ok. Nada mudou."
+      page_unknown: "%{action}: não há página '%{value}' no menu"
+      number_keys_owner_only: "%{action}: as teclas de número são do dono; mude com ele presente, ou cite as palavras dele"
+      number_invalid: "%{action}: '%{value}' não é uma tecla de número — use de 0 a 9, ou nenhuma"
+  profiles:
+    refusals:
+      name_blank: "%{action}: o nome no perfil não pode ficar vazio"
+      no_profile: "%{action}: o dono ainda não escreveu o perfil; a proposta espera o perfil existir"
+      nothing_proposed: "%{action}: a proposta não muda nada no perfil"
+      no_proposal: "%{action}: nenhuma mudança proposta espera no perfil"
+      owner_only: "%{action}: o perfil é do dono; um agente propõe a mudança, e ele a aplica ou descarta"

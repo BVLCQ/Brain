@@ -85,7 +85,15 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "questions.answer" => "/revisao/ASK-0901", "questions.drop" => "/revisao/ASK-0902", "questions.reply" => "/revisao/ASK-0901",
     "questions.retract_answer" => -> { acting_as(:owner) { questions(:empreiteiro).respond(answer: "caio-demo") }; "/revisao/ASK-0901" },
     "review.accept_batch" => "/revisao",
-    "memory.ask" => "/perguntas/nova", "memory.conversation_rename" => "/perguntas/9101/renomear", "memory.conversation_delete" => "/perguntas/9102"
+    "memory.ask" => "/perguntas/nova", "memory.conversation_rename" => "/perguntas/9101/renomear", "memory.conversation_delete" => "/perguntas/9102",
+    "settings.profile_update" => "/configuracoes/perfil/editar",
+    "settings.profile_apply" => "/configuracoes/perfil",
+    "settings.profile_discard" => "/configuracoes/perfil",
+    "settings.area_add" => "/configuracoes/perfil/areas/nova",
+    "settings.area_update" => "/configuracoes/perfil/areas/producao/editar",
+    "settings.number_key_set" => "/configuracoes/atalhos",
+    "settings.number_key_reset" => "/configuracoes/atalhos",
+    "settings.credential_set" => "/configuracoes/memoria"
   }.freeze
 
   setup do
@@ -100,7 +108,9 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
 
     resolver.entries.each do |entry|
       values = resolver.path_params(entry).map { "x-#{it}" }
-      call = resolver.resolve(Brain::Cli::Help.example_argv(entry, values))
+      # A secret comes through the standard input, never on the line (M-05).
+      stdin = StringIO.new(resolver.secrets(entry).map { entry["example"][it] }.join("\n")) if resolver.secrets(entry).any?
+      call = resolver.resolve(Brain::Cli::Help.example_argv(entry, values), stdin:)
 
       assert_equal [ entry["name"], entry["method"] ], [ call.name, call.method ]
       assert_equal entry["path"].gsub(/:(\w+)/) { "x-#{$1}" }, call.path, entry["name"]
@@ -111,9 +121,10 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
 
   # The CLI takes its own options (--url, --quote, --md…) and refuses secret ones (--token, --key…) wherever they stand,
   # so a param with one of those names could never be given on the CLI, and a `url` one would point the CLI elsewhere.
+  # A secret param (`writeOnly`) is never a flag: the CLI reads it from the standard input, so its name may be one.
   test "names no command param like one of the CLI's own options or a secret it refuses as a flag" do
     clashes = Brain::Commands::Catalog.entries.flat_map do |entry|
-      (entry.schema["properties"] || {}).keys.filter_map do |param|
+      (entry.schema["properties"] || {}).reject { |_, spec| spec["writeOnly"] }.keys.filter_map do |param|
         flag = "--#{param.tr("_", "-")}"
         "#{entry.name} #{param}" if Brain::Cli::Arguments::OWN.include?(param.tr("-", "_")) || flag.match?(Brain::Cli::Arguments::SECRET)
       end

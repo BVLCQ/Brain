@@ -1,6 +1,15 @@
 <%# Perfil, the owner's pick B of `cfg-perfil` ("Abas: Você, Áreas"): each tab short, so Portfólio can open Áreas
-    directly. The editing and the agent's proposals (C-10) come with P3-13. %>
+    directly. Você has Editar (e) and, when an agent proposed a change (C-10), the change field by field with Aplicar (a)
+    and Descartar (x). Áreas is the one editor for areas (O-01): Nova área (n), and each area's Editar. The pick's
+    Palavras tab and the areas' Remover and ↑↓ are not built: the spec has no vocabulary, and an area is never removed. %>
 <% content_for :title, t(".title") %>
+<% content_for :page_actions do %>
+  <% if @tab == "voce" %>
+    <%= hotkey_link_to t(".edit"), edit_settings_profile_path, key: "e", class: "btn btn-sm", data: { command: "profile-edit" } %>
+  <% else %>
+    <%= hotkey_link_to t(".new_area"), new_settings_profile_area_path, key: "n", class: "btn btn-sm btn-primary", data: { command: "area-new" } %>
+  <% end %>
+<% end %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
 <div class="tabs tabs-box w-max">
@@ -8,20 +17,40 @@
   <%= settings_tab_link t(".tabs.areas", count: @areas.size), settings_profile_path(aba: "areas"), active: @tab == "areas" %>
 </div>
 
+<% if @tab == "voce" && @profile&.proposal %>
+  <section class="card border border-info/50 bg-base-100" aria-labelledby="profile-proposal" data-profile-proposal>
+    <div class="card-body gap-3">
+      <h2 id="profile-proposal" class="font-semibold"><%= t(".proposal.title") %></h2>
+      <p class="text-xs text-muted"><%= t(".proposal.from", by: @profile.proposal["by"].presence || t(".proposal.someone"), source: @profile.proposal["source"].presence || t(".proposal.no_source")) %></p>
+      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+        <% @profile.proposed_changes.each do |field, (now, proposed)| %>
+          <dt class="text-muted"><%= t(".fields.#{field}") %></dt>
+          <dd data-proposed="<%= field %>">
+            <% if now.present? %><del class="text-muted whitespace-pre-line"><%= now %></del> → <% end %>
+            <span class="whitespace-pre-line"><%= proposed.presence || t(".proposal.cleared") %></span>
+          </dd>
+        <% end %>
+      </dl>
+      <div class="flex flex-wrap gap-2">
+        <%= hotkey_button_to t(".proposal.apply"), settings_profile_proposal_application_path, key: "a", class: "btn btn-primary btn-sm",
+          form: { class: "contents" }, data: { command: "profile-apply" } %>
+        <%= hotkey_button_to t(".proposal.discard"), settings_profile_proposal_path, method: :delete, key: "x", class: "btn btn-ghost btn-sm",
+          form: { class: "contents" }, data: { command: "profile-discard" } %>
+      </div>
+    </div>
+  </section>
+<% end %>
+
 <section class="card border border-base-300 bg-base-100" data-profile-tab="<%= @tab %>">
   <div class="card-body gap-3">
     <% if @tab == "voce" %>
       <h2 class="sr-only"><%= t(".tabs.voce") %></h2>
       <% if @profile %>
         <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-          <dt class="text-muted"><%= t(".fields.name") %></dt>
-          <dd class="font-medium"><%= @profile.name %></dd>
-          <dt class="text-muted"><%= t(".fields.role") %></dt>
-          <dd><%= @profile.role.presence || t(".blank") %></dd>
-          <dt class="text-muted"><%= t(".fields.email") %></dt>
-          <dd><%= @profile.email.presence || t(".blank") %></dd>
-          <dt class="text-muted"><%= t(".fields.about") %></dt>
-          <dd class="whitespace-pre-line"><%= @profile.about.presence || t(".blank") %></dd>
+          <% Profile::FIELDS.each do |field| %>
+            <dt class="text-muted"><%= t(".fields.#{field}") %></dt>
+            <dd class="<%= class_names("whitespace-pre-line": field == "about", "font-medium": field == "name") %>" data-profile-field="<%= field %>"><%= @profile[field].presence || t(".blank") %></dd>
+          <% end %>
         </dl>
       <% else %>
         <%= empty_state t(".empty"), t(".empty_next") %>
@@ -40,6 +69,8 @@
                   <span class="badge badge-sm badge-ghost"><%= name %></span>
                 <% end %>
               <% end %>
+              <%= link_to t(".edit_area"), edit_settings_profile_area_path(area.slug), class: "btn btn-ghost btn-xs",
+                aria: { label: t(".edit_area_named", name: area.name) }, data: { command: "area-edit" } %>
             </li>
           <% end %>
         </ul>

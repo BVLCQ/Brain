@@ -11,7 +11,7 @@ module Brain
     # `irreversible` is true for a write with no inverse, and its reason is `commands.irreversible.<name>` in the locale;
     # `ui` is true when the HTML face has a control for it, or false, and the reason is `commands.no_ui.<name>`.
     # A text param takes `max:` to change its default length, and a list (`strings`) `max_items:` to cap how many it holds
-    # and `max:` to cap each item's length.
+    # and `max:` to cap each item's length. A `secret` is a text param that is written and never read back (M-05).
     #
     # An extension's command (P3-02) is `owner:` its extension and words itself from the extension's own locale: the
     # keys of its summary, its irreversible reason and its no-control reason are `summary_key`, `irreversible_key` and
@@ -34,7 +34,10 @@ module Brain
       TYPES = {
         string: { "type" => "string", "maxLength" => MAX_LENGTH }, integer: { "type" => "integer" }, number: { "type" => "number" },
         boolean: { "type" => "boolean" }, date: { "type" => "string", "format" => "date" },
-        strings: { "type" => "array", "maxItems" => MAX_ITEMS, "items" => { "type" => "string", "maxLength" => MAX_LENGTH } }, object: { "type" => "object" }
+        strings: { "type" => "array", "maxItems" => MAX_ITEMS, "items" => { "type" => "string", "maxLength" => MAX_LENGTH } }, object: { "type" => "object" },
+        # A secret the owner pastes (M-05): text no answer gives back (JSON Schema's `writeOnly`), which the CLI reads
+        # from its standard input and never from a flag or an argument (spec/03 §4).
+        secret: { "type" => "string", "maxLength" => MAX_LENGTH, "writeOnly" => true }
       }.freeze
 
       def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core",

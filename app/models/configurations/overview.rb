@@ -133,6 +133,15 @@ class Configurations::Overview
       [ "ok", summary(:appearance, :themes) ]
     end
 
+    # Atalhos (O-09): Brain's keys, or how many the owner set or cleared himself.
+    def shortcuts
+      if (count = Preference.current.number_keys.size).positive?
+        [ "ok", summary(:shortcuts, :owner, count:) ]
+      else
+        [ "ok", summary(:shortcuts, :defaults) ]
+      end
+    end
+
     def instance
       [ "ok", summary(:instance, :version, version: Brain::Constants::VERSION) ]
     end

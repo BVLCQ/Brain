@@ -85,7 +85,12 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     # Revisão's writes (P3-08).
     "proposal_acceptance" => { proposal_id: "PROP-0901" }, "proposal_rejection" => { proposal_id: "PROP-0901" },
     "question_answer" => { question_id: "ASK-0901" }, "question_messages" => { question_id: "ASK-0901" }, "question_drop" => { question_id: "ASK-0901" },
-    "task_merge" => { task_id: "TASK-0904" }, "task_not_duplicate" => { task_id: "TASK-0904" }
+    "task_merge" => { task_id: "TASK-0904" }, "task_not_duplicate" => { task_id: "TASK-0904" },
+    # Configurações' writes (P3-13).
+    "edit_settings_profile_area" => { slug: "producao" },
+    "settings_profile_area" => { slug: "producao" },
+    "settings_number_key" => { page: "pessoas" },
+    "settings_memory_key" => { slot: "llm" }
   }.freeze
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,

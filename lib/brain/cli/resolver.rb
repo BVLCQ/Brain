@@ -17,10 +17,16 @@ module Brain
     # - Each `--flag` is a property of the schema, typed by it: a boolean is `--flag` or `--no-flag`, a list repeats the
     #   flag, an object is JSON. A flag the schema does not list is refused here, as Brain would.
     # - A GET carries its params in the query; any other method in a JSON body, beside the relayed `quote`.
+    # - A secret param (the schema's `writeOnly`, M-05) is never a flag nor an argument, where the shell's history and
+    #   any `ps` would see it: it is read from the standard input, one line (spec/03 §4).
     #
     # Plain Ruby, no Rails: bin/brain loads it with the standard library alone.
     class Resolver
-      Call = Data.define(:name, :method, :path, :params, :quote) do
+      Call = Data.define(:name, :method, :path, :params, :quote, :secrets) do
+        def initialize(name:, method:, path:, params:, quote:, secrets: [])
+          super
+        end
+
         def query? = method == "GET"
 
         # What travels: the query's params, or the body with the owner's words beside them.
@@ -31,9 +37,16 @@ module Brain
         def query
           query? ? params : nil
         end
+
+        # The params as a simulation shows them: a secret only as that, never its value (M-05).
+        def shown_params
+          params.to_h { |field, value| [ field, secrets.include?(field) ? "(segredo)" : value ] }
+        end
       end
 
       PATH_PARAM = /:(\w+)/
+      # The most a secret read from the standard input may be.
+      SECRET_LIMIT = 10_000
       BOOLEANS = { "true" => true, "false" => false }.freeze
 
       attr_reader :entries
@@ -42,17 +55,18 @@ module Brain
         @entries = entries.select { it.is_a?(Hash) && it["name"].is_a?(String) }
       end
 
-      def resolve(tokens, quote: nil)
+      def resolve(tokens, quote: nil, stdin: nil)
         entry, rest = command_for(tokens)
         positionals, params = read_flags(entry, rest)
         path = fill_path(entry, positionals)
         fill_required(entry, params, positionals)
+        read_secrets(entry, params, stdin)
         refuse_missing(entry, params)
 
         method = entry["method"].to_s.upcase
         raise Failure.new("usage", "A citação (--quote) vai só num comando que grava; #{entry["name"]} só lê.") if quote && method == "GET"
 
-        Call.new(name: entry["name"], method:, path:, params:, quote:)
+        Call.new(name: entry["name"], method:, path:, params:, quote:, secrets: secrets(entry))
       end
 
       # The entries whose name starts with these words (`actions` → every `actions.*`), for help.
@@ -71,6 +85,11 @@ module Brain
 
       def name_of(words)
         words.map { it.tr("-", "_") }.join(".")
+      end
+
+      # The params the command takes as secrets, from the standard input only.
+      def secrets(entry)
+        (entry.dig("schema", "properties") || {}).select { |_, spec| spec["writeOnly"] == true }.keys
       end
 
       private
@@ -112,6 +131,7 @@ module Brain
           negated = inline.nil? && !properties.key?(field) && field.start_with?("no_") && properties.dig(field.delete_prefix("no_"), "type") == "boolean"
           field = field.delete_prefix("no_") if negated
           spec = properties[field] or raise Failure.new("usage", "O parâmetro #{field} não existe neste comando, ou o Brain o calcula sozinho.")
+          refuse_secret_flag(field) if spec["writeOnly"] == true
 
           if spec["type"] == "boolean"
             value = negated ? false : boolean(field, inline || (BOOLEANS.key?(tokens.first) ? tokens.shift : "true"))
@@ -163,7 +183,7 @@ module Brain
         def fill_required(entry, params, positionals)
           properties = entry.dig("schema", "properties") || {}
 
-          Array(entry.dig("schema", "required")).each do |field|
+          (Array(entry.dig("schema", "required")) - secrets(entry)).each do |field|
             break if positionals.empty?
             next if params.key?(field)
 
@@ -177,6 +197,21 @@ module Brain
             raise Failure.new("usage", "Há argumentos demais para #{entry["name"]}#{" (ele recebe: #{takes})" unless takes.empty?}; " \
               "um texto com espaços vai entre aspas, e o resto como --parametro.")
           end
+        end
+
+        def refuse_secret_flag(field)
+          raise Failure.new("usage", "O parâmetro #{field} é segredo: ele vem pela entrada padrão, nunca na linha de comando.")
+        end
+
+        # Each secret, one line of the standard input, without its line break; none when nothing comes in.
+        def read_secrets(entry, params, stdin)
+          names = secrets(entry)
+          return if names.empty? || stdin.nil?
+
+          text = stdin.read(SECRET_LIMIT + 1).to_s
+          raise Failure.new("usage", "O segredo da entrada padrão passa de #{SECRET_LIMIT} caracteres.") if text.length > SECRET_LIMIT
+
+          names.zip(text.split(/\r?\n/)).each { |field, value| params[field] = value if value.to_s.strip != "" }
         end
 
         def refuse_missing(entry, params)

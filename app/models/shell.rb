@@ -8,7 +8,7 @@ class Shell
   attr_reader :review_queue, :owner, :statuses
 
   def initialize(path:)
-    @entries = Nav.entries
+    @entries = Nav.entries(owner_keys: Preference.current.number_keys)
     @current = Nav.current(path, entries: @entries)
     @review_queue = ReviewQueue.new.tap(&:total)
     @owner = Person.find_by(owner: true) # nil before the owner's record exists (a fresh install); the foot omits it

@@ -2,6 +2,7 @@
 
 require "json"
 require_relative "terminal"
+require_relative "resolver"
 
 module Brain
   module Cli
@@ -125,8 +126,9 @@ module Brain
       end
 
       # The example as the words a shell hands the CLI, after `brain` (the catalog parity test resolves them back).
+      # A secret is never on the line (it comes through the standard input), so the example leaves it out.
       def example_argv(entry, path_values)
-        given = entry["example"].dup
+        given = entry["example"].except(*Resolver.new([]).secrets(entry))
         positional = Array(entry.dig("schema", "required")).take_while { given[it].is_a?(String) }.map { given.delete(it) }
         flags = given.flat_map do |field, value|
           flag = "--#{field.tr("_", "-")}"

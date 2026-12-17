@@ -1,0 +1,57 @@
+<%# Atalhos (O-09): every page's number key, in Aparência › Teclas' style (the owner's pick C of `cfg-aparencia`): the
+    keyboard's row of numbers with the page each one opens, then one line per page with its key now, Brain's default, a
+    choice of key with Salvar, and Voltar ao padrão once the owner set it. A key he set for an extension's page stays while
+    the extension is off, listed under the table, so it never moves. %>
+<% numbered = @entries.select(&:number).index_by(&:number) %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="number-keys-board">
+  <div class="card-body gap-3">
+    <h2 id="number-keys-board" class="text-lg font-semibold"><%= t(".board") %></h2>
+    <div class="grid grid-cols-5 gap-2 sm:grid-cols-10" data-keyboard>
+      <% Nav::KEY_ORDER.each do |key| %>
+        <div class="flex flex-col items-center gap-1" data-key="<%= key %>">
+          <kbd class="kbd"><%= key %></kbd>
+          <span class="<%= class_names("text-center text-2xs", "text-muted": !numbered[key]) %>">
+            <%= numbered[key] ? t(numbered[key].label) : (@kept[key] ? t(".kept") : t(".free")) %>
+          </span>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="number-keys-pages">
+  <div class="card-body gap-3">
+    <h2 id="number-keys-pages" class="text-lg font-semibold"><%= t(".pages") %></h2>
+    <ul class="flex flex-col">
+      <% @entries.each do |entry| %>
+        <li class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line-soft py-2 first:border-t-0" data-number-key="<%= entry.key %>">
+          <span class="min-w-36 flex-1">
+            <span class="font-medium"><%= t(entry.label) %></span>
+            <span class="block text-xs text-muted">
+              <%= entry.default ? t(".default", number: entry.default) : t(".no_default") %>
+              <% if @owner_keys.key?(entry.key) %> · <%= t(".owner_set") %><% end %>
+            </span>
+          </span>
+          <span class="w-14" data-current-number><%= entry.number ? tag.kbd(entry.number, class: "kbd kbd-sm") : tag.span(t(".none"), class: "text-xs text-muted") %></span>
+          <%= form_with url: settings_number_key_path(entry.key), method: :patch, scope: :number_key, class: "join" do |form| %>
+            <%= form.select :number, options_for_select([ [ t(".none"), "" ], *Nav::KEY_ORDER.map { [ it, it ] } ], entry.number.to_s),
+              {}, id: "number-key-#{entry.key}", class: "select select-sm join-item w-28", aria: { label: t(".choose", page: t(entry.label)) } %>
+            <%= form.button t(".save"), name: nil, class: "btn btn-sm join-item", data: { command: "number-key-save" },
+              aria: { label: t(".save_named", page: t(entry.label)) } %>
+          <% end %>
+          <% if @owner_keys.key?(entry.key) %>
+            <%= button_to t(".reset"), settings_number_key_path(entry.key), method: :delete, class: "btn btn-ghost btn-sm",
+              form: { class: "contents" }, aria: { label: t(".reset_named", page: t(entry.label)) }, data: { command: "number-key-reset" } %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if @kept.any? %>
+      <p class="text-sm text-muted" data-kept-keys><%= t(".kept_note", keys: @kept.map { |number, page| t(".kept_line", page:, number:) }.to_sentence) %></p>
+    <% end %>
+    <p class="text-xs text-muted"><%= t(".note") %></p>
+  </div>
+</section>

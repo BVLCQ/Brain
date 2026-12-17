@@ -5,6 +5,7 @@ class Area < ApplicationRecord
   include Eventable, Refusable
 
   SLUG = /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/
+  SLUG_LIMIT = 64
   EDITABLE = %i[ name aliases note ].freeze
 
   acts :added, as: :fact, irreversible: "an area is never removed: its slug is the code others keep"
@@ -17,14 +18,20 @@ class Area < ApplicationRecord
   validate :aliases_are_names
 
   class << self
-    # Brain 2's `area add`: named after its slug unless a name is given.
-    def add(slug:, name: nil, aliases: [], note: nil, prov: nil, source: nil, occurred_on: nil)
-      slug = slug.to_s.strip
-      raise refusal(:added, :slug_invalid, field: :slug, value: slug) unless SLUG.match?(slug)
+    # Brain 2's `area add`: named after its slug unless a name is given, and, from Perfil › Áreas, its slug taken from
+    # the name unless one is given ("Pós-venda" is `pos-venda`). A name or alias another area already answers to is
+    # refused with which area it is, so finding an area by its name never turns ambiguous.
+    def add(slug: nil, name: nil, aliases: [], note: nil, prov: nil, source: nil, occurred_on: nil)
+      name = name.to_s.squish
+      slug = slug.to_s.squish.presence || slug_from(name)
+      raise refusal(:added, name.present? ? :slug_needed : :name_blank, field: name.present? ? :slug : :name) if slug.blank?
+      raise refusal(:added, :slug_invalid, field: :slug, value: slug.first(80)) unless SLUG.match?(slug) && slug.length <= SLUG_LIMIT
       raise refusal(:added, :slug_taken, field: :slug, slug:) if exists?(slug:)
+      aliases = clean_aliases(aliases)
+      refuse_names_taken(:added, [ name.presence || slug, *aliases ])
 
       transaction do
-        area = create!(slug:, name: name.to_s.strip.presence || slug, aliases: clean_aliases(aliases), note: note.to_s.strip.presence)
+        area = create!(slug:, name: name.presence || slug, aliases:, note: clean_note(note))
         area.track_event :added, prov:, source:, occurred_on:, particulars: { after: area.state }
         area
       end
@@ -43,7 +50,27 @@ class Area < ApplicationRecord
     end
 
     def clean_aliases(aliases)
-      Array(aliases).map { it.to_s.strip }.compact_blank.uniq
+      Array(aliases).map { it.to_s.squish }.compact_blank.uniq { Folding.fold(it) }
+    end
+
+    # A note keeps its lines, trimmed of every kind of space at its ends (U+0085, U+2028 and U+2029 included).
+    def clean_note(note)
+      note.to_s.gsub(/\A[[:space:]]+|[[:space:]]+\z/, "").presence
+    end
+
+    # The name without accents, spaces or punctuation, as a slug ("Pós-venda" is `pos-venda`).
+    def slug_from(name)
+      Folding.fold(name).gsub(/[^a-z0-9]+/, "-").delete_prefix("-").first(SLUG_LIMIT).delete_suffix("-")
+    end
+
+    # Refuses a name another area answers to (`except`, the area being revised, never counts).
+    def refuse_names_taken(verb, names, except: nil)
+      names.each do |name|
+        key = Folding.fold(name)
+        if (other = where.not(id: except&.id).order(:slug).find { |area| area.names.any? { Folding.fold(it) == key } })
+          raise refusal(verb, :name_taken, field: name.equal?(names.first) ? :name : :aliases, value: name, slug: other.slug)
+        end
+      end
     end
 
     private
@@ -77,9 +104,10 @@ class Area < ApplicationRecord
 
     transaction do
       before = state
-      self.name = changes[:name].to_s.strip.presence || refuse_to(:revised, :name_blank, field: :name) if changes.key?(:name)
+      self.name = changes[:name].to_s.squish.presence || refuse_to(:revised, :name_blank, field: :name) if changes.key?(:name)
       self.aliases = self.class.clean_aliases(changes[:aliases]) if changes.key?(:aliases)
-      self.note = changes[:note].to_s.strip.presence if changes.key?(:note)
+      self.note = self.class.clean_note(changes[:note]) if changes.key?(:note)
+      self.class.refuse_names_taken(:revised, [ name, *aliases ], except: self) if name_changed? || aliases_changed?
 
       if changed?
         save!

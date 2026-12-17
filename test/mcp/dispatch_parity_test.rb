@@ -40,7 +40,23 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "proposals.accept" => { "proposal_id" => "PROP-0901" },
     "proposals.reject" => -> { { "proposal_id" => acting_as(:agent) { Proposal.propose(kind: "outro", summary: "Trocar a lenha de fornecedor", prov: "observado", source: "SRC-0001") }.code } },
     "questions.answer" => { "question_id" => "ASK-0901" }, "questions.drop" => { "question_id" => "ASK-0902" },
-    "questions.reply" => { "question_id" => "ASK-0901" }, "questions.retract_answer" => { "question_id" => "ASK-0901" }
+    "questions.reply" => { "question_id" => "ASK-0901" }, "questions.retract_answer" => { "question_id" => "ASK-0901" },
+    # Configurações' writes (P3-13): a page whose key the owner set, so a reset gives it back, and a memory slot whose
+    # vendor takes a key (the demo's memory runs locally).
+    "settings.area_update" => { "slug" => "producao" }, "settings.number_key_set" => { "page" => "decisoes" },
+    "settings.number_key_reset" => -> { acting_as(:owner) { Preference.current.set_number_key("pessoas", "9") }; { "page" => "pessoas" } },
+    "settings.credential_set" => -> {
+      acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => "openai", "key" => "chave-demo-antes" } }) }
+      { "slot" => "llm" }
+    }
+  }.freeze
+
+  # What a command acts on that its path does not name: the profile, which the demo's fixtures leave out, and the change
+  # an agent proposed to it (C-10), made again before each command that takes it, as the relay test applies one and
+  # discards the next.
+  SETUPS = {
+    "settings.profile_update" => -> { profile }, "settings.profile_propose" => -> { profile },
+    "settings.profile_apply" => -> { proposed_profile }, "settings.profile_discard" => -> { proposed_profile }
   }.freeze
 
   setup do
@@ -304,6 +320,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
 
     # The command's own example, with the record its path names and the provenance an agent's fact states (C-05).
     def example_of(entry)
+      SETUPS[entry.name]&.then { instance_exec(&it) }
       params = entry.example.dup
       params["prov"] = "observado" if entry.schema["properties"].key?("prov")
       params["source"] ||= "SRC-0001" if entry.schema["properties"].key?("source")
@@ -315,6 +332,18 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
 
       made = SAMPLES.fetch(entry.name) { flunk "#{entry.name}'s path names a record: add a sample to SAMPLES" }
       (@samples ||= {})[entry.name] ||= made.respond_to?(:call) ? instance_exec(&made) : made
+    end
+
+    def profile
+      Profile.current.tap { |profile| acting_as(:owner) { profile.revise(name: "Você (demo)", role: "sócio-padeiro") } if profile.new_record? }
+    end
+
+    # Each proposal says something new: the one before may have been applied already.
+    def proposed_profile
+      profile.then do |profile|
+        about = "Respondo pela abertura do segundo ponto (#{@proposals = @proposals.to_i + 1})."
+        profile.proposal || acting_as(:agent) { profile.propose(about:, prov: "doc", source: "SRC-0001") }
+      end
     end
 
     # The JSON face's answer, and the events it recorded, rolled back after, so MCP meets the same state.

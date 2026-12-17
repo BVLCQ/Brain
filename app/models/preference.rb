@@ -1,6 +1,7 @@
-# The owner's preferences: the theme, export defaults and similar, and developer mode (N-06, spec/11 §8). One row.
+# The owner's preferences: the theme, export defaults and similar, developer mode (N-06, spec/11 §8) and the number
+# keys he set on Atalhos (O-09). One row.
 class Preference < ApplicationRecord
-  include Eventable
+  include Eventable, Refusable
 
   # `auto` follows the operating system until the owner picks one of the two daisyUI themes.
   THEMES = %w[ auto brain brain-dark ].freeze
@@ -14,8 +15,13 @@ class Preference < ApplicationRecord
   acts :developer_mode_enabled, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { turn_off_developer_mode(prov:, source:) }
   acts :developer_mode_disabled, as: :fact, irreversible: "turning it on again takes the owner's typed ok"
 
+  # Which page opens with which number is the owner's own arrangement (O-09): he changes it in person, or an agent
+  # relays his words; its inverse puts the keys back as they were.
+  acts :number_keys_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { arrange_number_keys(event.particulars["before"], prov:, source:) }
+
   validates :theme, inclusion: { in: THEMES }
   validate :export_defaults_are_a_hash
+  validate :number_keys_are_pages_to_numbers
 
   def self.current
     order(:id).first || new
@@ -45,9 +51,58 @@ class Preference < ApplicationRecord
     end
   end
 
+  # Gives a page a number key (Atalhos, O-09), or none when `number` is nil. A page the owner had given that number
+  # loses it, so no two pages share a key; a page that only had it by default loses it too (Nav.entries). The page is
+  # one the nav lists now, by its key; a key set for an extension's page stays while the extension is off, so it never
+  # moves.
+  def set_number_key(page, number, prov: nil, source: nil)
+    require_owner_gate(:number_keys_changed, :number_keys_owner_only)
+    page = refuse_unknown_page(page)
+    number = number.to_s.presence
+    refuse_to(:number_keys_changed, :number_invalid, field: :number, value: number) unless number.nil? || Nav::KEY_ORDER.include?(number)
+
+    keys = number_keys.to_h { |other, held| [ other, (held unless number && held == number) ] }
+    arrange_number_keys(keys.merge(page => number), prov:, source:)
+  end
+
+  # Gives a page back the key Brain gives it (its default), forgetting the one the owner set or cleared.
+  def reset_number_key(page, prov: nil, source: nil)
+    require_owner_gate(:number_keys_changed, :number_keys_owner_only)
+    arrange_number_keys(number_keys.except(refuse_unknown_page(page)), prov:, source:)
+  end
+
+  # Every page's key the owner set, at once: what a change and its undo write. A change that changes nothing records
+  # nothing.
+  def arrange_number_keys(keys, prov: nil, source: nil)
+    require_owner_gate(:number_keys_changed, :number_keys_owner_only)
+    keys = keys.to_h.transform_keys(&:to_s)
+
+    transaction do
+      before = number_keys.to_h
+
+      if keys != before
+        save! if new_record?
+        update!(number_keys: keys)
+        track_event :number_keys_changed, prov:, source:, particulars: { before:, after: keys }
+      end
+    end
+  end
+
   private
     def relayed_consent?(quote)
       quote.to_s.squish.downcase == TYPED_CONSENT
+    end
+
+    def refuse_unknown_page(page)
+      page = page.to_s
+      refuse_to(:number_keys_changed, :page_unknown, field: :page, value: page.first(60)) unless Nav.entries.any? { it.key == page } || number_keys.key?(page)
+      page
+    end
+
+    def number_keys_are_pages_to_numbers
+      valid = number_keys.is_a?(Hash) && number_keys.all? { |page, number| page.is_a?(String) && (number.nil? || Nav::KEY_ORDER.include?(number)) }
+      valid &&= number_keys.values.compact.then { it.uniq.size == it.size }
+      errors.add(:number_keys, :invalid) unless valid
     end
 
     def export_defaults_are_a_hash

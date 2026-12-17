@@ -236,7 +236,7 @@ module BrainCli
   # A command of the catalog: resolved from its words, flags and positionals, then called (or, with --dry-run, shown).
   def run_call(args, tokens)
     client = client(args)
-    call = Brain::Cli::Resolver.new(catalog(client)).resolve(tokens, quote: args.quote)
+    call = Brain::Cli::Resolver.new(catalog(client)).resolve(tokens, quote: args.quote, stdin: ($stdin unless $stdin.tty?))
 
     if args.dry_run?
       emit(dry_run(call), args.format)
@@ -251,7 +251,7 @@ module BrainCli
   # What the call would send, sent nowhere: the method, the address and the params (spec/03 §7, the CLI's resolution).
   # The token is not part of it.
   def dry_run(call)
-    data = { "command" => call.name, "method" => call.method, "path" => call.path, "params" => call.params }
+    data = { "command" => call.name, "method" => call.method, "path" => call.path, "params" => call.shown_params }
     data["quote"] = call.quote if call.quote
     { "ok" => true, "data" => data, "summary" => "Simulação de #{call.name}: #{call.method} #{call.path}. Nada foi enviado." }
   end

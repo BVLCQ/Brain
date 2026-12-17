@@ -32,6 +32,10 @@ Each entry names the trap, where it bit (PR), and the rule.
    - Reserve the Core's names.
 7. **Standing approvals are official-only, and fail closed.** `official: false` as a keyword bound a truthy hash
    (#252). Normalise with `== true`.
+7a. **A form's button is a param too.** Rails' `form.button` sends `name="button"`, which a command's strict schema
+   refuses ("O parâmetro button não existe"), and a request test that posts the params by hand never sees it (P3-13).
+   - Give a hand-drawn form's button `name: nil`, or use `submit` (its `commit` is one of the browser's keys).
+   - Test a hand-drawn form by submitting it in a browser, not only by posting.
 
 ## One writer and history
 

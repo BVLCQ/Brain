@@ -34,12 +34,39 @@ module CatalogSamples
     "actions.drop" => { task_id: "TASK-0904" }, "actions.unpark" => { task_id: "TASK-0905" },
     "actions.park" => -> { { task_id: Task.open(title: "Afiar as facas de pão").code } }, # Revisão's merge takes TASK-0908
     "actions.confirm_due" => { task_id: "TASK-0903" }, "actions.move" => -> { { task_id: Task.open(title: "Lavar as assadeiras grandes").code } },
-    "memory.conversation_rename" => { id: 9101 }, "memory.conversation_delete" => { id: 9102 }
+    "memory.conversation_rename" => { id: 9101 }, "memory.conversation_delete" => { id: 9102 },
+    # Configurações' writes (P3-13).
+    "settings.area_update" => { slug: "producao" },
+    "settings.number_key_set" => { page: "decisoes" }, "settings.number_key_reset" => -> { Preference.current.set_number_key("pessoas", "9"); { page: "pessoas" } },
+    # The LLM slot of a hosted vendor takes a key; the demo's memory runs locally, so its example sets one first.
+    "settings.credential_set" => -> { MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => "openai", "key" => "chave-demo-antes" } }); { slot: "llm" } }
+  }.freeze
+
+  # What a command acts on that its path does not name, made once per test as the owner: the profile, and the change an
+  # agent proposed to it (C-10), which the demo's fixtures leave out (a fresh install has no profile).
+  SETUPS = {
+    "settings.profile_apply" => -> { proposed_profile },
+    "settings.profile_discard" => -> { proposed_profile },
+    "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") }
   }.freeze
 
   private
     def path_for(entry)
+      prepare(entry)
       entry.path.gsub(/:(\w+)/) { sample(entry, $1) }
+    end
+
+    def prepare(entry)
+      if (setup = SETUPS[entry.name]) && !(@prepared ||= Set.new).include?(entry.name)
+        @prepared << entry.name
+        acting_as(:owner) { instance_exec(&setup) }
+      end
+    end
+
+    def proposed_profile
+      profile = Profile.current
+      profile.revise(name: "Você (demo)", role: "sócio-padeiro") if profile.new_record?
+      profile.proposal ? profile : profile.propose(about: "Respondo pela abertura do segundo ponto (#{@prepared.size}).", prov: "doc", source: "SRC-0901")
     end
 
     # The record's param, made once for the test that asks for it.

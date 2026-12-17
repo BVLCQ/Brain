@@ -180,6 +180,35 @@
           "openWorldHint": false,
           "readOnlyHint": true
         }
+      },
+      {
+        "name": "brain_settings",
+        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nshow: Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "show"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
       }
     ],
     "write": [
@@ -538,7 +567,7 @@
       },
       {
         "name": "brain_settings",
-        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndeveloper_mode_off: Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.\ndeveloper_mode_on: Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.",
+        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\narea_add: Adiciona uma área (O-01). O id curto sai do nome se não vier; um nome que outra área já tem é recusado.\narea_update: Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem no pedido muda.\ncredential_set: Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar.\ndeveloper_mode_off: Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.\ndeveloper_mode_on: Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.\nnumber_key_reset: Devolve a uma página a tecla que o Brain dá a ela.\nnumber_key_set: Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem (O-09). Quem tinha a tecla fica sem.\nprofile_apply: Aplica a mudança proposta no perfil. Ato do dono.\nprofile_discard: Descarta a mudança proposta no perfil; o perfil fica como está. Ato do dono.\nprofile_propose: Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil até o dono aplicar ou descartar (C-10). Uma nova substitui a que espera.\nprofile_update: Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose).\nshow: Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -546,8 +575,18 @@
               "type": "string",
               "enum": [
                 "describe",
+                "area_add",
+                "area_update",
+                "credential_set",
                 "developer_mode_off",
-                "developer_mode_on"
+                "developer_mode_on",
+                "number_key_reset",
+                "number_key_set",
+                "profile_apply",
+                "profile_discard",
+                "profile_propose",
+                "profile_update",
+                "show"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -1002,7 +1041,7 @@
       },
       {
         "name": "brain_settings",
-        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndeveloper_mode_off: Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.\ndeveloper_mode_on: Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.",
+        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\narea_add: Adiciona uma área (O-01). O id curto sai do nome se não vier; um nome que outra área já tem é recusado.\narea_update: Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem no pedido muda.\ncredential_set: Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar.\ndeveloper_mode_off: Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.\ndeveloper_mode_on: Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Portão de consentimento digitado: o dono digita ok; um agente que o retransmite cita o ok dele.\nnumber_key_reset: Devolve a uma página a tecla que o Brain dá a ela.\nnumber_key_set: Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem (O-09). Quem tinha a tecla fica sem.\nprofile_apply: Aplica a mudança proposta no perfil. Ato do dono.\nprofile_discard: Descarta a mudança proposta no perfil; o perfil fica como está. Ato do dono.\nprofile_propose: Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil até o dono aplicar ou descartar (C-10). Uma nova substitui a que espera.\nprofile_update: Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose).\nshow: Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1010,8 +1049,18 @@
               "type": "string",
               "enum": [
                 "describe",
+                "area_add",
+                "area_update",
+                "credential_set",
                 "developer_mode_off",
-                "developer_mode_on"
+                "developer_mode_on",
+                "number_key_reset",
+                "number_key_set",
+                "profile_apply",
+                "profile_discard",
+                "profile_propose",
+                "profile_update",
+                "show"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -1412,7 +1461,7 @@
       },
       {
         "name": "brain_settings",
-        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndeveloper_mode_off: Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.",
+        "description": "Comandos do Brain em brain_settings. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\narea_add: Adiciona uma área (O-01). O id curto sai do nome se não vier; um nome que outra área já tem é recusado.\narea_update: Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem no pedido muda.\ndeveloper_mode_off: Desliga o modo desenvolvedor: as garantias das extensões declarativas voltam. Qualquer presença pode desligar.\nprofile_propose: Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil até o dono aplicar ou descartar (C-10). Uma nova substitui a que espera.\nshow: Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1420,7 +1469,11 @@
               "type": "string",
               "enum": [
                 "describe",
-                "developer_mode_off"
+                "area_add",
+                "area_update",
+                "developer_mode_off",
+                "profile_propose",
+                "show"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },

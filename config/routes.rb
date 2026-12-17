@@ -78,8 +78,8 @@ Rails.application.routes.draw do
     resource :undo, only: :create, path: "desfazer", module: :events, constraints: { event_id: /\d+/ }
   end
 
-  # Configurações (spec/04 §4, B-12): one page per section, in Nav::SETTINGS' order. Read-only until P3-13 adds the
-  # writes. The controllers live under Configurations, not Settings: an extension may have a Settings of its own, and
+  # Configurações (spec/04 §4, B-12): one page per section, in Nav::SETTINGS' order; Visão geral's JSON face is
+  # `settings.show`, the settings an agent reads (P3-13). The controllers live under Configurations, not Settings: an extension may have a Settings of its own, and
   # the public-API gate reads constant names (test/static/extensions_public_api_test.rb).
   get "configuracoes" => "configurations/overviews#show", as: :settings
   scope "configuracoes", module: :configurations, as: :settings do
@@ -93,7 +93,15 @@ Rails.application.routes.draw do
       resource :safe_fixes, only: :create, path: "consertos-seguros", controller: "safe_health_fixes"
       resource :support_bundle, only: :create, path: "pacote-de-suporte", controller: "support_bundles"
     end
-    resource :profile, only: :show, path: "perfil"
+    # Perfil (C-10, O-01, P3-13): the owner's edit, the change an agent proposes and the owner applies or discards, and
+    # Áreas, the one place areas are added and edited.
+    resource :profile, only: %i[ show edit update ], path: "perfil", path_names: { edit: "editar" } do
+      resource :proposal, only: %i[ create destroy ], path: "proposta", controller: "profile_proposals" do
+        resource :application, only: :create, path: "aplicacao", controller: "profile_proposal_applications"
+      end
+      resources :areas, only: %i[ new create edit update ], path: "areas", path_names: { new: "nova", edit: "editar" }, param: :slug,
+        constraints: { slug: /[a-z0-9]+(?:-[a-z0-9]+)*/ }
+    end
     resource :routine, only: :show, path: "rotina"
     # Agentes (F-09) and its tokens (P4-01): the owner issues and revokes them in person, never a token (no command), and
     # the Autorizar page `brain auth login` opens issues a terminal's by its digest and sends the browser back to it.
@@ -102,7 +110,10 @@ Rails.application.routes.draw do
       resource :authorization, only: %i[ new create ], path: "autorizar", path_names: { new: "confirmar" },
         controller: "agent_authorizations"
     end
-    resource :memory, only: :show, path: "memoria", controller: "memory"
+    # Memória, and each slot's key, write-only (M-05, P3-13): pasted, never shown back.
+    resource :memory, only: :show, path: "memoria", controller: "memory" do
+      resources :keys, only: :update, path: "chaves", param: :slot, controller: "memory_keys", constraints: { slot: /[a-z]+/ }
+    end
     resource :sources, only: :show, path: "fontes"
     resource :repositories, only: :show, path: "repositorios"
     resource :connections, only: :show, path: "conexoes"
@@ -116,6 +127,8 @@ Rails.application.routes.draw do
     end
     resource :news, only: :show, path: "novidades", controller: "news"
     resource :appearance, only: :show, path: "aparencia", controller: "appearance"
+    # Atalhos (O-09, P3-13): every page's number key, which the owner sets, clears or gives back to Brain's default.
+    resources :number_keys, only: %i[ index update destroy ], path: "atalhos", param: :page, constraints: { page: /[a-z0-9_-]{1,60}/ }
     resource :instance, only: :show, path: "instancia", controller: "instance" do
       # Desinstalar (spec/08 §9): the gate on Instância's page, and the uninstall it starts.
       resource :uninstall, only: %i[ show create ], path: "desinstalar", controller: "uninstalls"

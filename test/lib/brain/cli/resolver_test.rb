@@ -122,6 +122,29 @@ class Brain::Cli::ResolverTest < ActiveSupport::TestCase
     assert_raises(Failure) { resolver.resolve(%w[ demo toggle --size 1e400 ]) }
   end
 
+  # A secret never goes on the command line (M-05, spec/03 §4): the CLI reads it from the standard input, one line, and a
+  # simulation shows only that there is one.
+  test "reads a secret param from the standard input, never from a flag or an argument" do
+    call = @resolver.resolve(%w[ settings credential-set llm ], stdin: StringIO.new("chave-demo-da-entrada\n"))
+
+    assert_equal [ "settings.credential_set", "PATCH", "/configuracoes/memoria/chaves/llm" ], [ call.name, call.method, call.path ]
+    assert_equal({ "secret" => "chave-demo-da-entrada" }, call.params)
+    assert_equal({ "secret" => "(segredo)" }, call.shown_params)
+
+    assert_usage(/secret é segredo: ele vem pela entrada padrão/) { resolve("settings", "credential-set", "llm", "--secret", "chave-demo-na-linha") }
+    assert_usage(/secret é segredo/) { resolve("settings", "credential-set", "llm", "--secret=chave-demo-na-linha") }
+    assert_usage(/Há argumentos demais/) { resolve("settings", "credential-set", "llm", "chave-demo-na-linha") }
+    assert_usage(/Falta o parâmetro secret/) { resolve("settings", "credential-set", "llm") }
+    assert_usage(/Falta o parâmetro secret/) { @resolver.resolve(%w[ settings credential-set llm ], stdin: StringIO.new(" \n")) }
+    assert_usage(/passa de/) { @resolver.resolve(%w[ settings credential-set llm ], stdin: StringIO.new("x" * 10_001)) }
+  end
+
+  test "leaves a secret out of the example the help prints" do
+    entry = @resolver.find("settings.credential_set")
+
+    assert_equal %w[ settings credential-set llm ], Brain::Cli::Help.example_argv(entry, %w[ llm ])
+  end
+
   private
     def resolve(*tokens)
       @resolver.resolve(tokens)

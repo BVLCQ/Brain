@@ -224,7 +224,10 @@ A code the CLI does not know (a newer Brain's) exits 1.
     temporary file, a rename, then the folder synced), 0644. It needs no token and opens no connection;
   - `brain open` is what the app icon runs ([`08`](08-install-and-operations.md) §3);
   - `brain health --json` returns the Health checks (B-07).
-- The CLI never prints a secret and never accepts secrets as CLI flags (`--key`, etc.). `brain settings credentials set <name>` reads the value from stdin or a 0600 file.
+- The CLI never prints a secret and never accepts secrets as CLI flags (`--key`, etc.). A param the catalog declares a
+  secret (the schema's `writeOnly`, type `secret` in a declaration) is never a flag nor an argument: the CLI reads it
+  from its standard input, one line, and `--dry-run` shows it only as "(segredo)". `brain settings credential-set llm`
+  sets the LLM slot's key that way (P3-13).
 - Before printing untrusted text (briefs, notes, logs, file snippets) in `--md` or terminal views, the CLI strips ANSI/ESC control sequences while keeping tabs, newlines and UTF-8 text: whole CSI, OSC, DCS, SOS, PM and APC sequences and two-character escapes, a lone ESC, C0 controls but tab and newline (carriage return included), DEL, C1 controls (U+0085 among them), U+2028, U+2029 and the bidirectional marks, embeddings, overrides and isolates (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069). A field's value is folded onto its line in `--md`, so no text can pass for a line of its own.
 
 ## 5. MCP
@@ -273,7 +276,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_sources` | `list` (what to read, windows, allowed tools), `report` (pulled or failed), `repos_fetch` |
 | `brain_memory` | `recall`, `reflect`, `dossier`, `status`; /ask sessions (P-08): `ask` (a new question, or one that continues a conversation by its id), `conversations_list`, `conversation_rename`, `conversation_delete`. Rename and delete are the owner's: an agent may only continue a conversation (P-15) |
 | `brain_doors` | `focus_plan`, `focus_apply`, `export`, `backup`, `opportunity_folder_sync` |
-| `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only) |
+| `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only). P3-13's commands: `settings.show`, `profile_update`, `profile_propose`, `profile_apply`, `profile_discard`, `area_add`, `area_update`, `number_key_set`, `number_key_reset`, `credential_set` |
 | `brain_health` | `checks`, `fix` (safe fixes) |
 
 - **Extensions add tool groups** (`brain_<extension>`), prompts and resources through their extension points. A group

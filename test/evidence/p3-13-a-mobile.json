@@ -1,0 +1,28 @@
+{
+  "name": "p3-13-a-mobile",
+  "seed": "None: it only opens pages and changes nothing (below 900 px there are no keys, E-21). Run it after p3-13-a.json or on a fresh demo; every text it expects holds in either state.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/configuracoes/perfil" },
+    { "expect_text": "Quem é você no trabalho." },
+    { "screenshot": "perfil" },
+    { "goto": "/configuracoes/perfil?aba=areas" },
+    { "wait_for": "[data-area=producao]" },
+    { "expect_text": "Produção" },
+    { "screenshot": "areas" },
+    { "goto": "/configuracoes/perfil/areas/nova" },
+    { "wait_for": "dialog[open] #area_name" },
+    { "expect_text": "Nova área" },
+    { "screenshot": "area-nova" },
+    { "goto": "/configuracoes/perfil/editar" },
+    { "wait_for": "dialog[open] #profile_name" },
+    { "expect_text": "Editar o perfil" },
+    { "screenshot": "perfil-editar" },
+    { "goto": "/configuracoes/atalhos" },
+    { "wait_for": "[data-number-key=pessoas] select" },
+    { "expect_text": "A tecla de número de cada página" },
+    { "screenshot": "atalhos" }
+  ]
+}

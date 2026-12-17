@@ -53,9 +53,10 @@ class McpToolListTest < ActionDispatch::IntegrationTest
   test "shows a read token the reads only, read-only by its hints" do
     tools = mcp_tools(token: mcp_token(:read))
 
-    assert_equal %w[ brain_commands brain_forms brain_health brain_memory brain_probes brain_runs ], tools.pluck("name")
+    assert_equal %w[ brain_commands brain_forms brain_health brain_memory brain_probes brain_runs brain_settings ], tools.pluck("name")
     assert_equal({ "brain_commands" => %w[ describe list ], "brain_forms" => %w[ describe preview ], "brain_health" => %w[ describe checks ],
-      "brain_memory" => %w[ describe conversations_list dossier recall ], "brain_probes" => %w[ describe list ], "brain_runs" => %w[ describe show ] }, actions_of(tools))
+      "brain_memory" => %w[ describe conversations_list dossier recall ], "brain_probes" => %w[ describe list ], "brain_runs" => %w[ describe show ],
+      "brain_settings" => %w[ describe show ] }, actions_of(tools))
     assert tools.all? { it.dig("annotations", "readOnlyHint") == true && it.dig("annotations", "destructiveHint") == false }
     assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }
   end

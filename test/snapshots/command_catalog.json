@@ -2701,6 +2701,175 @@
       "ui": true
     },
     {
+      "name": "settings.area_add",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/perfil/areas",
+      "summary": "Adiciona uma área (O-01). O id curto sai do nome se não vier; um nome que outra área já tem é recusado.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "aliases": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "uma área nunca é removida: o id curto dela é o código que os processos e as oportunidades guardam",
+      "example": {
+        "name": "Pós-venda",
+        "aliases": [
+          "encomendas"
+        ]
+      },
+      "ui": true
+    },
+    {
+      "name": "settings.area_update",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/perfil/areas/:slug",
+      "summary": "Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem no pedido muda.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "aliases": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "aliases": [
+          "cozinha",
+          "forno",
+          "fornada"
+        ]
+      },
+      "ui": true
+    },
+    {
+      "name": "settings.credential_set",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/memoria/chaves/:slot",
+      "summary": "Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "maxLength": 4000,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "secret"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a chave anterior não fica guardada em lugar nenhum: para voltar, cole-a de novo",
+      "example": {
+        "secret": "a chave colada pelo dono"
+      },
+      "ui": true
+    },
+    {
       "name": "settings.developer_mode_off",
       "owner": "core",
       "method": "DELETE",
@@ -2748,6 +2917,261 @@
         "additionalProperties": false
       },
       "inverse": "settings.developer_mode_off",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.number_key_reset",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/configuracoes/atalhos/:page",
+      "summary": "Devolve a uma página a tecla que o Brain dá a ela.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.number_key_set",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/atalhos/:page",
+      "summary": "Dá a uma página uma tecla de número (0 a 9), ou nenhuma quando number não vem (O-09). Quem tinha a tecla fica sem.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "0"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "number": "8"
+      },
+      "ui": true
+    },
+    {
+      "name": "settings.profile_apply",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/perfil/proposta/aplicacao",
+      "summary": "Aplica a mudança proposta no perfil. Ato do dono.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.profile_discard",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/configuracoes/perfil/proposta",
+      "summary": "Descarta a mudança proposta no perfil; o perfil fica como está. Ato do dono.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.profile_propose",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/perfil/proposta",
+      "summary": "Propõe uma mudança no perfil, com a fonte de onde veio: ela espera no Perfil até o dono aplicar ou descartar (C-10). Uma nova substitui a que espera.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "uma proposta não muda o perfil: ela espera o dono, que a aplica ou a descarta no Perfil",
+      "example": {
+        "role": "sócio-padeiro e responsável pela expansão",
+        "source": "SRC-0001"
+      },
+      "ui": "quem propõe é o agente; o dono vê a proposta no Perfil e a aplica ou descarta lá"
+    },
+    {
+      "name": "settings.profile_update",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/perfil",
+      "summary": "Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o nome nunca). É do dono: um agente sozinho propõe (settings.profile_propose).",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "role": "sócio-padeiro e responsável pela expansão"
+      },
+      "ui": true
+    },
+    {
+      "name": "settings.show",
+      "owner": "core",
+      "method": "GET",
+      "path": "/configuracoes",
+      "summary": "Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
       "irreversible": null,
       "example": {},
       "ui": true

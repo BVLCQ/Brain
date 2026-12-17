@@ -1,6 +1,6 @@
 <%# Aparência, the owner's pick C of `cfg-aparencia` ("Abas: Tema · Teclas · App"): one thing at a time, so each tab
-    fits a phone without scrolling. The theme is picked with the sidebar's switch; the keys become editable with P3-13
-    (O-09). %>
+    fits a phone without scrolling. The theme is picked with the sidebar's switch; Teclas shows the number keys, which the
+    owner changes on Atalhos, their one editor (O-09). %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
@@ -72,7 +72,7 @@
           </tbody>
         </table>
       </div>
-      <p class="text-xs text-muted"><%= t(".keys_note") %></p>
+      <p class="text-xs text-muted"><%= t(".keys_note") %> <%= link_to t(".keys_edit"), settings_number_keys_path, class: "link", data: { keys_editor: true } %></p>
     <% else %>
       <p class="text-sm"><%= t(".app") %></p>
     <% end %>

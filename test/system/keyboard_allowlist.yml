@@ -26,3 +26,7 @@ card-reopen: "Reabrir on each done card of Tarefas' board: one per card, so no o
 conversation-row-rename: "Renomear on each row of Perguntar ao Brain's sessions: one per row, so no one key; j/k walk the rows, ↵ opens the session, and the open session's Renomear has r."
 conversation-row-delete: "Apagar on each row of Perguntar ao Brain's sessions: one per row, so no one key; j/k walk the rows, ↵ opens the session, and the open session's Apagar has x."
 conversation-rename-save: "Salvar in a session's rename box: ↵ in the title field submits it, and the box opens with r."
+area-edit: "Editar on each area of Perfil › Áreas: one per area, so no one key; Tab reaches each, and the dialog it opens has Esc and ⌘↵."
+number-key-save: "Salvar on each page's line of Configurações › Atalhos: one per line, so no one key, and a number key would collide with the keys it sets; Tab reaches the choice of key and its Salvar."
+number-key-reset: "Voltar ao padrão on a page's line of Configurações › Atalhos, shown once the owner set its key: one per line, so no one key; Tab reaches it."
+memory-key: "Trocar on each memory part's key field of Configurações › Memória: one per part, so no one key; ↵ in the field submits it."

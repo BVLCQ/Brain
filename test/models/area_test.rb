@@ -35,7 +35,8 @@ class AreaTest < ActiveSupport::TestCase
   end
 
   test "never guesses an area: several matches are ambiguous, none is not found" do
-    acting_as(:owner) { Area.add(slug: "fornos", aliases: [ "forno" ]) }
+    # Perfil › Áreas refuses a name another area answers to, but an imported Brain 2 may hold two that share one.
+    Area.create!(slug: "fornos", name: "fornos", aliases: [ "forno" ])
 
     error = assert_raises(Brain::Error::Ambiguous) { Area.resolve("Forno") }
     assert_equal %w[ fornos producao ], error.details[:candidates]
@@ -58,5 +59,39 @@ class AreaTest < ActiveSupport::TestCase
     assert_no_difference(-> { Event.count }) { acting_as(:owner) { area.revise(name: "Atendimento e encomendas") } }
     assert_raises(Brain::Error::Validation) { acting_as(:owner) { area.revise(name: " ") } }
     assert_raises(ArgumentError) { acting_as(:owner) { area.revise(slug: "outro") } }
+  end
+
+  test "takes the slug from the name when none is given, accents and every kind of space folded (Perfil › Áreas)" do
+    area = acting_as(:owner) { Area.add(name: "\u2028Pós-venda\u0085 e  Encomendas\u2029", aliases: [ " encomenda\u2028grande ", "", "ENCOMENDA grande" ]) }
+
+    assert_equal [ "pos-venda-e-encomendas", "Pós-venda e Encomendas", [ "encomenda grande" ] ], [ area.slug, area.name, area.aliases ]
+  end
+
+  test "refuses a name that gives no slug, a blank one, and a name or alias another area answers to" do
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Area.add(name: "🥖🥐") } }
+    assert_equal [ "slug", true ], [ error.details[:field], error.message.include?("id curto") ]
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Area.add(name: "\u2028 \u0085") } }
+    assert_equal "name", error.details[:field]
+
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Area.add(name: "Balcão") } }
+    assert_equal [ "name", true ], [ error.details[:field], error.message.include?("atendimento") ]
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Area.add(name: "Confeitaria", aliases: [ "Forno" ]) } }
+    assert_equal "aliases", error.details[:field]
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { areas(:financeiro).revise(aliases: [ "contas", "COZINHA" ]) } }
+    assert_match "producao", error.message
+    assert_equal [ "contas" ], areas(:financeiro).reload.aliases
+  end
+
+  test "renames an area to its own name in another case, and keeps its own aliases" do
+    acting_as(:owner) { areas(:producao).revise(name: "PRODUÇÃO", aliases: [ "cozinha", "forno", "fornada" ]) }
+
+    assert_equal [ "PRODUÇÃO", %w[ cozinha forno fornada ] ], [ areas(:producao).name, areas(:producao).aliases ]
+  end
+
+  test "undoes a revision back to the name and aliases it had" do
+    acting_as(:owner) { areas(:atendimento).revise(name: "Balcão e encomendas") }
+    acting_as(:owner) { areas(:atendimento).events.sole.undo }
+
+    assert_equal "Atendimento", areas(:atendimento).reload.name
   end
 end

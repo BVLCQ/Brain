@@ -6,7 +6,8 @@
 # under the key `portfolio` (keyboard.md). The pages of other extensions join from the entries they register at the
 # `nav_item` point (spec/11 §3, P2-12), while they are on, each with the next free key of 8, 9 and 0 in the order the
 # extensions were turned on, and none when all three are taken (O-09). A key the owner set wins and never moves; the
-# Atalhos editor that sets one is P3-13's.
+# owner sets his on Configurações › Atalhos (P3-13), kept in `Preference#number_keys`; the callers pass them in, so the
+# registry itself never asks the database for them.
 module Nav
   # `section` is where the entry sits: the numbered areas (`main`), the other pages under Mais (`more`), and
   # Configurações (`settings`). `badge` names a count the shell shows beside the label. `number` is the key that opens
@@ -38,7 +39,8 @@ module Nav
   # The defaults E-05 names for pages an extension brings: Portfólio's 5 (spec/04 §4).
   RESERVED_NUMBERS = { "portfolio" => "5" }.freeze
 
-  # The sidebar's order of the numbered areas, by their default key: 0 comes after 9, as on the keyboard.
+  # The number keys a page may take (E-05, O-09), in the keyboard's order: 0 comes after 9. The sidebar lists the
+  # numbered areas in it, by their default key.
   KEY_ORDER = %w[ 1 2 3 4 5 6 7 8 9 0 ].freeze
 
   # The Core's addresses outside the nav registry, which no extension's page may take (spec/11 §3), the installable
@@ -48,8 +50,8 @@ module Nav
     manifest service-worker parado
     assets cable recede_historical_location resume_historical_location refresh_historical_location ].freeze
 
-  # Configurações' sections still to come, which no extension's panel may take: Atalhos (P3-13).
-  PLANNED_SETTINGS = %w[ /configuracoes/atalhos ].freeze
+  # Configurações' sections still to come, which no extension's panel may take: none now that Atalhos (P3-13) is built.
+  PLANNED_SETTINGS = [].freeze
 
   # The version at the foot of the sidebar opens Novidades (B-15), in Configurações.
   NEWS_PATH = "/configuracoes/novidades"
@@ -82,6 +84,7 @@ module Nav
     Setting.new(key: "update", label: "nav.settings.update", path: "/configuracoes/atualizacao", group: :instance),
     Setting.new(key: "news", label: "nav.settings.news", path: NEWS_PATH, group: :instance),
     Setting.new(key: "appearance", label: "nav.settings.appearance", path: "/configuracoes/aparencia", group: :instance),
+    Setting.new(key: "shortcuts", label: "nav.settings.shortcuts", path: "/configuracoes/atalhos", group: :instance),
     Setting.new(key: "instance", label: "nav.settings.instance", path: "/configuracoes/instancia", group: :instance),
     Setting.new(key: "extensions", label: "nav.settings.extensions", path: "/configuracoes/extensoes", group: :extensions)
   ].freeze
@@ -89,7 +92,7 @@ module Nav
   extend self
 
   # The Core's entries, then those of the extensions that are on, with their number keys (O-09). `owner_keys` maps a
-  # page's key to the number the owner set, or to nil for a key he cleared (P3-13 stores them). Listed section by
+  # page's key to the number the owner set, or to nil for a key he cleared (Preference#number_keys). Listed section by
   # section, as the sidebar shows them; the numbered areas keep the keyboard's order by their default key, so Portfólio
   # sits between Planejamento and Documentos.
   def entries(owner_keys: {})
