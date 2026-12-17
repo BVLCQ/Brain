@@ -21,7 +21,8 @@ module Hindsight
     PROBE_ID = "BRAIN-VERIFY"
     PROBE_WORD = "verificacao-do-brain"
 
-    # The label each bank's results carry (spec/05 §4); P5-05 refines them per result.
+    # The label each bank's results carry (spec/05 §4); the Core's router labels each result again from the record its
+    # code names, when it has one.
     LABELS = { "memory" => "[observado]", "knowledge" => "[doc]" }.freeze
 
     class << self
@@ -62,9 +63,12 @@ module Hindsight
       @client = client
     end
 
+    # In the server's order. The score is the semantic similarity the memory bank gives each result (the Core's
+    # abstention threshold reads it, spec/05 §4); the knowledge bank's search gives none, so its results carry nil and
+    # keep the server's order.
     def recall(question, bank:, limit:)
-      results_of(question, bank).first(limit).each_with_index.map do |result, index|
-        Recollection.new(bank:, code: result["document_id"], label: LABELS.fetch(bank), excerpt: result["text"], score: 1.0 / (index + 1))
+      results_of(question, bank).first(limit).map do |result|
+        Recollection.new(bank:, code: result["document_id"], label: LABELS.fetch(bank), excerpt: result["text"], score: semantic_score(result))
       end
     end
 
@@ -134,6 +138,11 @@ module Hindsight
         answer.fetch("results", [])
       rescue Client::Failed => error
         missing?(error) ? [] : raise
+      end
+
+      def semantic_score(result)
+        score = result.dig("scores", "semantic") if result["scores"].is_a?(Hash)
+        score.to_f if score.is_a?(Numeric)
       end
 
       def retain(documents)

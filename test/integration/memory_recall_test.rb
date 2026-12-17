@@ -1,0 +1,125 @@
+require "test_helper"
+
+# Routed recall and the dossier as commands (P5-05, spec/03 `brain_memory`): the owner and every token that may read get
+# the same labelled parts, or "Não consta"; an agent's read through /mcp reaches the memory server and lists the call in
+# the egress register, though a token's read writes nothing else; the params are judged like any command's.
+class MemoryRecallTest < ActionDispatch::IntegrationTest
+  include McpCalls, MachineZone, TaskTestHelper
+
+  setup { BrainMcp::Endpoint.reset! }
+
+  test "answers the owner a question of state from the records, each part with its leg, label and code" do
+    get dev_session_path
+    get memory_recall_path(format: :json), params: { question: "o que está atrasado?" }
+
+    assert_response :success
+    data = response.parsed_body.fetch("data")
+    assert_equal({ "leg" => "record", "code" => "TASK-0908", "label" => "[declarado]", "excerpt" => "Fechar o cardápio de Natal · atrasada (vence 2026-12-12) · dono voce",
+      "on" => nil, "status" => nil, "superseded_by" => nil }, data["parts"].first)
+    assert_equal "answered", data.dig("legs", "record")
+    assert_equal [ false, true ], [ data["none"], data.dig("route", "record") ]
+  end
+
+  test "says Não consta when nothing with a source answers" do
+    get dev_session_path
+    get memory_recall_path(format: :json), params: { question: "qual a cor preferida do gato do vizinho?" }
+
+    assert_response :success
+    assert response.parsed_body.dig("data", "none")
+    assert_empty response.parsed_body.dig("data", "parts")
+    assert_match(/\ANão consta/, response.parsed_body["summary"])
+  end
+
+  test "reaches the memory server for an agent's read through MCP, and lists the call though the read writes nothing else" do
+    memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h", "SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
+    token = mcp_token(:read)
+
+    body, error = nil
+    assert_difference -> { EgressEntry.where(purpose: "memory.server").count }, 2 do
+      assert_no_difference -> { Event.count } do
+        body, error = mcp_call("brain_memory", { action: "recall", params: { question: "forno a lenha conferido às 5h?" } }, token:)
+      end
+    end
+
+    assert_not error
+    assert_equal [ [ "memory", "SRC-0901", "[doc]" ], [ "knowledge", "SRC-0905", "[doc]" ] ],
+      body.dig("data", "parts").map { it.values_at("leg", "code", "label") }
+    assert_equal [ true ], EgressEntry.where(purpose: "memory.server").order(:id).last(2).map(&:allowed).uniq
+  end
+
+  test "sends nothing and lists nothing for a recall or a dossier asked outside the JSON face" do
+    memory_server_with("SRC-0901" => "heitor-demo conferiu o forno a lenha às 5h", "SRC-0905" => "forno a lenha: varrer as brasas antes de assar")
+    get dev_session_path
+
+    [ [ memory_recall_path, { question: "forno a lenha conferido às 5h?" } ], [ memory_recall_path, { question: "forno a lenha " * 200 } ],
+      [ memory_dossier_path, { ref: "heitor-demo" } ] ].each do |path, params|
+      [ {}, { "Accept" => "*/*" } ].each do |headers|
+        assert_no_difference -> { EgressEntry.count }, headers.inspect do
+          get path, params:, headers:
+        end
+        assert_response :not_acceptable, "#{path} #{headers.inspect}"
+      end
+    end
+    assert_not_requested :post, %r{/banks/brain/memories/recall\z}
+    assert_not_requested :post, %r{/knowledge-banks/brain-knowledge/search\z}
+  end
+
+  test "answers every presence the same" do
+    question = { question: "como está a DEC-0902?" }
+    get dev_session_path
+    get memory_recall_path(format: :json), params: question
+    owner = response.parsed_body["data"]
+    reset!
+
+    %i[ read write relay unattended ].each do |kind|
+      get memory_recall_path(format: :json), params: question, headers: { "Authorization" => "Bearer #{mcp_token(kind)}" }
+      assert_response :success, kind
+      assert_equal owner, response.parsed_body["data"], kind
+    end
+    assert_equal [ "DEC-0902" ], owner["parts"].map { it["code"] }
+  end
+
+  test "judges the question like any param: required, text, at most two thousand characters" do
+    token = mcp_token(:read)
+
+    [ {}, { question: "x" * (Memory::QUESTION_MAX + 1) }, { question: "forno", extra: "1" } ].each do |params|
+      body, error = mcp_call("brain_memory", { action: "recall", params: }, token:)
+      assert error, params.keys.inspect
+      assert_equal "usage", body.dig("error", "code"), params.keys.inspect
+    end
+  end
+
+  test "answers a dossier from the records alone with memory off, and says the memory is off" do
+    MemorySetup.create!(mode: "none")
+    get dev_session_path
+    get memory_dossier_path(format: :json), params: { ref: "PROJ-91" }
+
+    assert_response :success
+    data = response.parsed_body["data"]
+    assert_equal [ "project", "PROJ-91", "Reforma da loja", "off" ], [ data["kind"], data["code"], data.dig("card", "title"), data["memory"] ]
+    assert_empty data["excerpts"]
+  end
+
+  test "refuses a dossier of what is no record and no person as not found" do
+    body, error = mcp_call("brain_memory", { action: "dossier", params: { ref: "PROJ-9999" } }, token: mcp_token(:read))
+
+    assert error
+    assert_equal "not_found", body.dig("error", "code")
+    assert_match(/não consta/, body.dig("error", "message"))
+  end
+
+  test "lists recall and dossier in brain_memory for a read token" do
+    tool = mcp_tools(token: mcp_token(:read)).find { it["name"] == "brain_memory" }
+    assert_equal %w[ describe dossier recall ], tool.dig("inputSchema", "properties", "action", "enum").sort
+  end
+
+  private
+    def memory_server_with(documents)
+      extensions(:hindsight).update!(enabled: true)
+      stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new)
+      documents.each do |code, content|
+        bank = code == "SRC-0905" ? "knowledge" : "memory"
+        Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: code, bank:, title: code, content:) ], bank:)
+      end
+    end
+end

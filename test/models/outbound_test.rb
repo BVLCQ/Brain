@@ -3,6 +3,8 @@ require "test_helper"
 # The outbound gateway (P1-16, J-07, spec/01 §7): every call names a purpose from the closed list, the policy decides
 # before any byte leaves, and every call, allowed or refused, writes its EgressEntry, never its content.
 class OutboundTest < ActiveSupport::TestCase
+  include HttpTimeouts
+
   CONSENT = "2026-12-14T10:00:00-03:00"
   EMBEDDINGS = "https://api.forno-demo.com/v1/vetores?modelo=bge-m3"
 
@@ -134,6 +136,43 @@ class OutboundTest < ActiveSupport::TestCase
 
     assert_requested sent, times: PRESENCE_CASES.size
     assert_equal [ [ false, "remote" ], [ true, "local" ] ] * PRESENCE_CASES.size, EgressEntry.order(:id).pluck(:allowed, :classification)
+  end
+
+  test "bounds a call by its timeout, connecting and reading, and by thirty seconds when it names none" do
+    stub_request(:get, "http://127.0.0.1:8890/health")
+
+    timeouts = capturing_http_timeouts do
+      Outbound.request("memory.server", "http://127.0.0.1:8890/health", payload_class: "none")
+      Outbound.request("memory.server", "http://127.0.0.1:8890/health", payload_class: "none", timeout: 0.7)
+      Outbound.request("memory.server", "http://127.0.0.1:8890/health", payload_class: "none", timeout: 12)
+      Outbound.get("memory.server", "http://127.0.0.1:8890/health", payload_class: "none", timeout: 1.5)
+    end
+
+    assert_equal [ { open_timeout: 5, read_timeout: 30, write_timeout: 30 }, { open_timeout: 0.7, read_timeout: 0.7, write_timeout: 0.7 },
+      { open_timeout: 5, read_timeout: 12, write_timeout: 12 }, { open_timeout: 1.5, read_timeout: 1.5, write_timeout: 1.5 } ], timeouts
+  end
+
+  test "refuses a timeout that is not a positive number of seconds, sending and listing nothing" do
+    stub_request(:any, /.*/)
+
+    [ 0, -1, Float::INFINITY, Float::NAN, "2", nil ].each do |timeout|
+      assert_raises(ArgumentError, timeout.inspect) { Outbound.request("memory.server", "http://127.0.0.1:8890/health", payload_class: "none", timeout:) }
+    end
+
+    assert_not_requested :any, /.*/
+    assert_equal 0, EgressEntry.count
+  end
+
+  test "lists a call made inside a read that writes nothing else" do
+    stub_request(:get, "http://127.0.0.1:8890/health")
+
+    ActiveRecord::Base.while_preventing_writes do
+      Outbound.request("memory.server", "http://127.0.0.1:8890/health", payload_class: "none")
+      assert_raises(ActiveRecord::ReadOnlyError) { Credential.create!(key: "memory.llm", value: "chave-demo") }
+    end
+
+    assert_equal [ [ "memory.server", "127.0.0.1", "local", true, 0, "none" ] ], register
+    assert_not Credential.exists?(key: "memory.llm")
   end
 
   private

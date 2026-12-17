@@ -93,6 +93,36 @@
         }
       },
       {
+        "name": "brain_memory",
+        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "dossier",
+                "recall"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
         "name": "brain_probes",
         "description": "Comandos do Brain em brain_probes. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nlist: Lista os itens da sonda de comandos.",
         "inputSchema": {
@@ -250,6 +280,36 @@
               "enum": [
                 "describe",
                 "checks"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_memory",
+        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "dossier",
+                "recall"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -582,6 +642,36 @@
               "enum": [
                 "describe",
                 "checks"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_memory",
+        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "dossier",
+                "recall"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },
@@ -944,6 +1034,36 @@
               "enum": [
                 "describe",
                 "checks"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_memory",
+        "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "dossier",
+                "recall"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },

@@ -160,6 +160,12 @@ Rails.application.routes.draw do
     get "opcoes/:source", to: "form_options#show", as: :form_options, constraints: { source: /people|projects|deliverables|areas/ }
   end
 
+  # Routed recall and the dossier (spec/05 §4, §6): what an agent asks Brain, read from the records and the memory banks.
+  scope "memoria", module: :memory, as: :memory do
+    resource :recall, only: :show, path: "recordar"
+    resource :dossier, only: :show, path: "dossie"
+  end
+
   # The command catalog (spec/03 §1): what the CLI, MCP and the agent skill read to know every command.
   resources :commands, only: :index
 

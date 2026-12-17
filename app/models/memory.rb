@@ -4,6 +4,9 @@ module Memory
   # With no setup saved, memory runs in its default mode.
   DEFAULT_MODE = "embed"
 
+  # The longest question Brain is asked, in characters: a question, not a document.
+  QUESTION_MAX = 2_000
+
   class << self
     def table_name_prefix
       "memory_"

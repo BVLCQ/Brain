@@ -29,3 +29,4 @@ page: Context · Decision · Consequences · Status.
 | [0010](0010-extensions.md) | Extensions: a Core, official extensions and declarative extensions | accepted (owner rulings N-01–N-12, Q-10; the extension points, manifest shape, slugs and code name are interpretations) |
 | [0011](0011-the-terminal-makes-its-own-token.md) | `brain auth login`: the terminal makes its own token | accepted (interpretation of spec/03 §3, P4-01: the login, the 4-hour run token, `via: cli`, relay on by default) |
 | [0012](0012-the-memory-runtime-in-the-core.md) | The memory runtime lives in the Core | accepted (interpretation of B-04, N-02, spec/05 §1, P5-01) |
+| [0013](0013-the-readings-of-routed-recall.md) | The readings of routed recall | accepted (interpretation of K-04, I-07, spec/05 §4 and §6, P5-05: the 0.40 threshold, the deadlines, labels from the records, no `memory supersede`, the abstention gap, the dossier's cut) |

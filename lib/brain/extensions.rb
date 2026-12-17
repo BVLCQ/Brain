@@ -24,6 +24,10 @@ module Brain
     # The actor kind of every write an extension makes for itself (P1-17, spec/11 §5.4), named with its own name.
     EXTENSION_ACTOR_KIND = "extension"
 
+    # A call made once its `deadline` passed: nothing was sent. It is a Timeout::Error, as a call that runs out of time on
+    # the way is, so a caller handles both alike.
+    class DeadlinePassed < Timeout::Error; end
+
     class << self
       # The points every loaded extension registered. The Core reads it: Codes for prefixes, Event for subscribers.
       attr_accessor :registry
@@ -199,17 +203,50 @@ module Brain
       # value (R8) and it never rides in a URL. Only the slot the purpose is for (`memory.decider` takes `decider`), only
       # over `https` to a host of the provider the owner chose for that slot (never to this machine, where any listener
       # would read it), and only a key the owner gave; anything else is refused before Outbound is asked.
-      def request(extension, purpose, url, payload_class:, method: :get, body: nil, headers: {}, secret: nil)
+      #
+      # `timeout:` is the most seconds the call waits to connect, and then for each read or write (Outbound's default
+      # when nil). Inside `deadline`, the time left before it bounds each of those waits too, whichever is shorter, and a
+      # call made once it has passed raises DeadlinePassed before anything is sent or listed. Each wait is bounded, not
+      # the whole call: a server that drips its answer can keep one call past the deadline, by up to the time left per
+      # read.
+      def request(extension, purpose, url, payload_class:, method: :get, body: nil, headers: {}, secret: nil, timeout: nil)
         manifest = registry.manifest(extension)
         raise Refused.new(:not_loaded, field: "name", extension: extension.to_s) unless manifest
         refuse_undeclared_purpose(manifest, purpose)
         refuse_off(manifest)
         headers = headers.reject { |name, _| name.to_s.casecmp?("authorization") }.merge(authorization(manifest, purpose, url, secret)) if secret
 
-        ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:)
+        ::Outbound.request(purpose.to_s, url, payload_class:, method:, body:, headers:, timeout: bounded(timeout))
+      end
+
+      # Runs the block with a deadline `seconds` from now for every `request` made inside it (a recall leg's, spec/05
+      # §4): each call's connect, read and write waits at most the time left, and a call made after it is refused. An
+      # inner deadline never outlasts an outer one.
+      def deadline(seconds)
+        raise ArgumentError, "a deadline is a positive number of seconds" unless seconds.is_a?(Numeric) && seconds.positive? && seconds.finite?
+
+        outer = ActiveSupport::IsolatedExecutionState[:brain_extensions_deadline]
+        ActiveSupport::IsolatedExecutionState[:brain_extensions_deadline] = [ outer, monotonic + seconds ].compact.min
+        begin
+          yield
+        ensure
+          ActiveSupport::IsolatedExecutionState[:brain_extensions_deadline] = outer
+        end
       end
 
       private
+        # The seconds a call may wait: the caller's, the time left before the deadline, or Outbound's default.
+        def bounded(timeout)
+          left = ActiveSupport::IsolatedExecutionState[:brain_extensions_deadline]&.then { it - monotonic }
+          raise DeadlinePassed, "the deadline passed before the call" if left && left <= 0
+
+          [ timeout, left ].compact.min || ::Outbound::READ_TIMEOUT
+        end
+
+        def monotonic
+          Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        end
+
         # A frozen hash of the fields the record type's manifest exports.
         def exported(entry, record)
           fields = registry.manifest(entry.extension).exports.dig("records", entry.key).to_a

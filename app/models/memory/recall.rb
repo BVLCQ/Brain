@@ -1,0 +1,44 @@
+# What routed recall answers (spec/05 §4): the parts, in the legs' order (record, memory, knowledge), each with its leg,
+# the code it cites, its provenance label and its excerpt, and how each leg went. No part is "Não consta" (`none?`),
+# a first-class answer: Brain says so rather than complete it with a guess.
+class Memory::Recall
+  LEGS = %w[ record memory knowledge ].freeze
+
+  # How a leg went: it gave parts (`answered`); it ran and nothing in it grounds an answer (`empty`); memory is off or no
+  # provider is on (`off`); its provider failed or ran out of time (`unavailable`); or it was not asked, as the question
+  # was about a record the record leg answered, or the cap was full (`skipped`).
+  STATES = %w[ answered empty off unavailable skipped ].freeze
+
+  # One part. `on` is the date its fact is as of, when Brain knows it; `status` marks a contradiction the ranking found
+  # (`vale`, the standing value, or `supercedado`, with the code of what superseded it).
+  Part = Data.define(:leg, :code, :label, :excerpt, :score, :on, :status, :superseded_by) do
+    def initialize(leg:, code:, label:, excerpt:, score: nil, on: nil, status: nil, superseded_by: nil)
+      super
+    end
+
+    def as_json(*)
+      { "leg" => leg, "code" => code, "label" => label, "excerpt" => excerpt, "on" => on&.iso8601, "status" => status,
+        "superseded_by" => superseded_by }
+    end
+  end
+
+  attr_reader :parts, :legs, :question
+
+  def initialize(parts:, legs:, question:)
+    @parts, @legs, @question = parts.freeze, legs.freeze, question
+  end
+
+  def none?
+    parts.empty?
+  end
+
+  def parts_of(leg)
+    parts.select { it.leg == leg }
+  end
+
+  def as_json(*)
+    { "parts" => parts.map(&:as_json), "legs" => legs, "none" => none?,
+      "route" => { "record" => question.record?, "literal" => question.literal?, "why" => question.why&.to_s, "codes" => question.codes,
+        "people" => question.people.map(&:slug) } }
+  end
+end

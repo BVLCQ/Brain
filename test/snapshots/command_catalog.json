@@ -417,6 +417,76 @@
       "ui": true
     },
     {
+      "name": "memory.dossier",
+      "owner": "core",
+      "method": "GET",
+      "path": "/memoria/dossie",
+      "summary": "Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {
+        "ref": "marina-demo"
+      },
+      "ui": "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
+    },
+    {
+      "name": "memory.recall",
+      "owner": "core",
+      "method": "GET",
+      "path": "/memoria/recordar",
+      "summary": "Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {
+        "question": "o que está atrasado com a marina-demo?"
+      },
+      "ui": "é a busca que os agentes fazem: o dono pergunta pelo painel Perguntar ao Brain"
+    },
+    {
       "name": "people.add",
       "owner": "core",
       "method": "POST",

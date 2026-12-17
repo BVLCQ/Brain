@@ -322,6 +322,30 @@ pt-BR:
       stale: "Os documentos mudaram desde a prévia: veja a prévia de novo antes de reconstruir."
       owner_required: "Reconstruir a memória exige você presente: confirme pela tela Memória."
       memory_off: "A memória está desligada: não há bancos para reconstruir."
+    record:
+      task: "%{title} · %{status}%{due} · dono %{owner}"
+      due: " · vence %{on}"
+      overdue: "%{title} · atrasada (vence %{on}) · dono %{owner}"
+      decision: "%{title} · %{status} · %{on}"
+      plan_node: "%{title} · %{status} · %{progress}"
+      progress: "progresso %{pct}%"
+      no_progress: "sem progresso calculado"
+      deliverable: "%{title} · %{state}%{due}"
+      win: "%{title} · entregue em %{on}"
+      proposal: "%{summary} · %{status}"
+      question: "%{text} · %{status}"
+    recall:
+      none: "Não consta: nenhum registro, documento ou memória com fonte responde a isso."
+      summary:
+        one: "1 parte com fonte"
+        other: "%{count} partes com fonte"
+    dossier:
+      not_found: "não consta: «%{reference}» não é registro nem pessoa"
+      summary: "Dossiê de %{code}: %{decisions} decisões, %{wins} conquistas, %{excerpts} trechos da memória"
+    line:
+      grounded: "[memória · em %{on} · %{prov}%{status}] %{text}"
+      undated: "sem data"
+      clue: "[pista · sem âncora] %{text}"
   memory_setup:
     slots:
       llm: "LLM"
@@ -2358,6 +2382,9 @@ pt-BR:
         list: "o catálogo é para agentes: não tem página"
       forms:
         preview: "é a nota ao lado de um campo de data ou de duração nos formulários: não tem página própria"
+      memory:
+        recall: "é a busca que os agentes fazem: o dono pergunta pelo painel Perguntar ao Brain"
+        dossier: "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
     summaries:
       actions:
         open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada."
@@ -2382,6 +2409,9 @@ pt-BR:
       probes:
         list: "Lista os itens da sonda de comandos."
         create: "Registra um item na sonda de comandos."
+      memory:
+        recall: "Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição."
+        dossier: "Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte."
       runs:
         show: "Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro."
         retry: "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo."

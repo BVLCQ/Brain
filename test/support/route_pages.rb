@@ -39,6 +39,8 @@ module RoutePages
     "styleguides#show" => "the development-only styleguide, outside the owner's pages; styleguide_test checks it in both themes",
     "commands#index" => "the command catalog (ADR-0002): JSON for agents, which answers an HTML request 406",
     "command_probes#index" => "the command layer's JSON face for agents (ADR-0002), not a page",
+    "memory/recalls#show" => "routed recall as a command (spec/05 §4): JSON for agents, which answers an HTML request 406; the owner asks in the /ask panel",
+    "memory/dossiers#show" => "the dossier as a command (spec/05 §6): JSON for agents, which answers an HTML request 406",
     "documents/downloads#show" => "sends an original's file as an attachment, not a page",
     "offline#show" => "the service worker's page while the service is down: no session, no shell, no keys; installable_app_test covers it",
     "configurations/extensions/activations#new" => "the dialog that turns an extension on, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",

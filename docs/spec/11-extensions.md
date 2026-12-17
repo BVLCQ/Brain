@@ -189,7 +189,10 @@ rules of its point:
 - an event subscription names a class of the extension's own, called with the event once its change commits; a
   failing subscriber is reported and never undoes the Core's write.
 - a memory provider names a class of the extension's own that answers `recall(question, bank:, limit:)` with
-  `Recollection`s (`bank`, `code`, `label`, `excerpt`, `score`) from the bank asked, `memory` or `knowledge`. The
+  `Recollection`s (`bank`, `code`, `label`, `excerpt`, `score`) from the bank asked, `memory` or `knowledge`, in its
+  own order: `code` is the Brain code of the document it comes from, and `score` the result's semantic similarity in
+  its bank (0 to 1), or nil when the bank gives none (the router keeps a scoreless leg's order and cuts the others at
+  its abstention threshold, [`05`](05-memory.md) §4). The
   Core's `Memory::Sync` feeds it through three more verbs ([`05`](05-memory.md) §2, Q-33): `store(documents, bank:)`
   keeps each `Document` (`id`, `bank`, `title`, `content`, `tags`, and its `signature`) and answers each id's queued
   operation, or nil once stored; `status(ids, bank:)` answers `done`, `pending` or `failed` for queued ones;
@@ -212,12 +215,18 @@ rules of its point:
 
 **Reaching a host.** An official extension never names `Outbound`, and `test/static/outbound_only_test.rb` keeps
 `Net::HTTP` and its kind out of `extensions/`. It calls `Brain::Extensions.request(extension, purpose, url,
-payload_class:, method:, body:, headers:)`, which refuses (`Refused`, nothing sent or listed) a purpose the manifest's
+payload_class:, method:, body:, headers:, timeout:)`, which refuses (`Refused`, nothing sent or listed) a purpose the manifest's
 `outbound` does not declare (`outbound_undeclared`), an extension that is not loaded (`not_loaded`), and one that is
 off or not installed (`extension_off`). Otherwise it hands the call to `Outbound.request`, whose policy, egress row,
 refusal (`Outbound::Refused`) and network errors reach the caller unchanged; the extension reads the answer's `code`
 and `body`. The first user is the `hindsight` extension's client, with `outbound: [memory.server]`
-([`05`](05-memory.md) §1).
+([`05`](05-memory.md) §1). `timeout:` bounds each wait of the call, in seconds: the connection, then each read and
+write (Outbound's 30 when nil). The Core runs a recall leg inside `Brain::Extensions.deadline(seconds) { … }`: each
+wait of every call made inside it is bounded by the time left, the shorter of the two, and a call made once it has
+passed raises `Brain::Extensions::DeadlinePassed` (a `Timeout::Error`) before anything is sent or listed, so a
+provider needs no change to honour the Core's deadlines. The waits are bounded, not the whole call: a server that
+answers in a slow drip can keep one call past the deadline, by up to the time left per read
+([ADR-0013](../adr/0013-the-readings-of-routed-recall.md) item 2).
 
 A key is taken once per point, by whoever registered it first. `test/static/extensions_public_api_test.rb` refuses any
 reference from an official extension's code (its `test/` aside) to a Core constant, to another extension's

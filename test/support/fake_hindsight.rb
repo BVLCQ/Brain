@@ -13,15 +13,23 @@ class FakeHindsight
   ROOT = %r{\Ahttp://127\.0\.0\.1:\d+/}
   API = %w[ v1 default ].freeze
 
+  # With `nearest:`, the fake searches as the real server's embeddings do: every document is a nearest neighbour of any
+  # question, so a question sharing no word with the bank still gets them all, the most shared first. Such a document
+  # scores no less than NEAREST_FLOOR, the highest a wrong document scored in bank_lifecycle.yml (SRC-0008 for
+  # "scheduling deliveries", whose right one scored 0.648): how close an unrelated question lands is not recorded, so
+  # the fake takes the worst case it has. The knowledge search gives no score at all, as the real one.
+  NEAREST_FLOOR = 0.557
+
   attr_reader :banks, :knowledge_banks, :archives
   attr_accessor :holding
 
-  def initialize
+  def initialize(nearest: false)
     @banks = {}
     @knowledge_banks = {}
     @archives = {}
     @held = []
     @holding = false
+    @nearest = nearest
   end
 
   def settle
@@ -100,11 +108,15 @@ class FakeHindsight
       answer 200, success: true, bank_id: id, items_count: body["items"].size, async: body["async"] == true, operation_id:
     end
 
+    # Each result with its scores, in the shape the real server gives them (bank_lifecycle.yml): the semantic one is the
+    # share of the query's words the text holds, so a text with every word scores 1.0 and the abstention threshold has a
+    # real number to judge.
     def recall(id, body)
       if (bank = @banks[id])
-        answer 200, results: ranked(bank[:documents], body.fetch("query")).map { |document_id, document|
+        query = body.fetch("query")
+        answer 200, results: ranked(bank[:documents], query).map { |document_id, document|
           { id: SecureRandom.uuid, text: document[:text], type: "world", document_id:, tags: document[:tags], metadata: {},
-            chunk_id: "#{id}_#{document_id}_0" }
+            chunk_id: "#{id}_#{document_id}_0", scores: { final: 1.0, reranker: nil, semantic: semantic(document[:text], query), keyword: nil } }
         }
       else
         missing "Bank"
@@ -212,12 +224,19 @@ class FakeHindsight
       end
     end
 
-    # Documents sharing a word with the query, the most shared first; accents and case are ignored.
+    # Documents sharing a word with the query (every document, when `nearest`), the most shared first; accents and case
+    # are ignored.
     def ranked(documents, query)
       words = words_of(query)
 
       documents.map { |id, document| [ id, document, (words_of(document[:text]) & words).size ] }
-        .select { it.last.positive? }.sort_by { -it.last }.map { it.first(2) }
+        .select { @nearest || it.last.positive? }.sort_by { -it.last }.map { it.first(2) }
+    end
+
+    def semantic(text, query)
+      words = words_of(query)
+      share = words.empty? ? 0.0 : (words_of(text) & words).size.fdiv(words.size)
+      @nearest ? [ share, NEAREST_FLOOR ].max : share
     end
 
     def words_of(text)

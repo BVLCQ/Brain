@@ -4,6 +4,8 @@ require "test_helper"
 # declares in `outbound`, and only while it is on. Anything else is refused before Outbound is asked, so nothing is
 # sent and nothing is listed; what the bridge lets through, Outbound judges and lists as for the Core.
 class Brain::Extensions::RequestTest < ActiveSupport::TestCase
+  include HttpTimeouts
+
   HEALTH = "http://127.0.0.1:8890/health"
   DECIDE = "https://inference.hindsight.vectorize.io/v1/systemone"
   DECIDER_KEY = "chave-decisor-demo-0003"
@@ -128,6 +130,46 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
 
     assert_not_requested :any, /.*/
     assert_equal 0, EgressEntry.count
+  end
+
+  test "bounds a call by its timeout, and inside a deadline by the time left, whichever is shorter" do
+    stub_request(:get, HEALTH)
+
+    timeouts = capturing_http_timeouts do
+      Brain::Extensions.request("caderno", "memory.server", HEALTH, payload_class: "none")
+      Brain::Extensions.request("caderno", "memory.server", HEALTH, payload_class: "none", timeout: 3)
+      Brain::Extensions.deadline(0.8) do
+        Brain::Extensions.request("caderno", "memory.server", HEALTH, payload_class: "none")
+        Brain::Extensions.request("caderno", "memory.server", HEALTH, payload_class: "none", timeout: 0.2)
+        Brain::Extensions.deadline(5) { Brain::Extensions.request("caderno", "memory.server", HEALTH, payload_class: "none") }
+      end
+    end
+
+    assert_equal [ 30, 3 ], timeouts.first(2).map { it[:read_timeout] }
+    assert_operator timeouts[2][:read_timeout], :<=, 0.8
+    assert_equal 0.2, timeouts[3][:read_timeout]
+    assert_operator timeouts[4][:read_timeout], :<=, 0.8, "an inner deadline never outlasts the outer one"
+  end
+
+  test "refuses a call once its deadline passed, sending and listing nothing, and puts the outer deadline back" do
+    stub_request(:get, HEALTH)
+
+    Brain::Extensions.deadline(10) do
+      travel_monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      ActiveSupport::IsolatedExecutionState[:brain_extensions_deadline] = travel_monotonic - 1
+      assert_raises(Brain::Extensions::DeadlinePassed) { Brain::Extensions.request("caderno", "memory.server", HEALTH, payload_class: "none") }
+    end
+    assert_nil ActiveSupport::IsolatedExecutionState[:brain_extensions_deadline]
+    assert_kind_of Timeout::Error, Brain::Extensions::DeadlinePassed.new
+
+    assert_not_requested :get, HEALTH
+    assert_equal 0, EgressEntry.count
+
+    [ 0, -1, Float::INFINITY, "1" ].each { |seconds| assert_raises(ArgumentError) { Brain::Extensions.deadline(seconds) { } } }
+    Brain::Extensions.deadline(3) do
+      assert_raises(ArgumentError) { Brain::Extensions.deadline(-1) { } }
+      assert_not_nil ActiveSupport::IsolatedExecutionState[:brain_extensions_deadline], "a refused inner deadline leaves the outer one"
+    end
   end
 
   private

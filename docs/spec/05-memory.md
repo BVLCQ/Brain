@@ -216,7 +216,42 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   listed in the egress register, as every call is. P5-05 adds the record leg, the ranking, the abstention, the cap
   and the deadlines to this router.
 - The router, the ranking, the abstention threshold and the deadlines port Brain 2's `route.py` and
-  `recall_rank.py` behaviour. Measure the deadlines again in Phase 5 before you depend on them.
+  `recall_rank.py` behaviour (P5-05):
+  - **The record leg** (`Memory::Question`, `Memory::RecordLeg`): a question is about the records when it names a code
+    that exists (current or legacy; a bare one-letter code only in a short question or with the words of state), uses
+    the words of state and time (PT and ES), names a person by any of their names (a name two people share names
+    neither), or carries a project's or goal's title. It answers up to 3 lines: the records named, then the people's
+    overdue tasks, then, naming no record, anyone's; each line cites its code with its record's provenance, and a
+    task's line names its owner. Any other question gets nothing from this leg.
+  - **Routing.** A question about a record the record leg answered, naming no person and not asking for the exact
+    words, is not sent to the banks; neither is one under 12 characters naming nobody. A question naming people asks
+    each bank twice: as typed, and with their other names.
+  - **Caps.** 3 record lines; 2 memory excerpts for a literal question ("o que foi dito", quotes), 3 for any other; 5
+    parts in all, in leg order.
+  - **Abstention.** A memory result under 0.40 semantic similarity grounds nothing. Brain 2 cut at 0.62; measured again
+    on Hindsight 1.3 with `bge-m3` over the P0-05 corpus, the right first result scores 0.411, 0.578 and 0.648, so
+    0.62 would abstain on two of three. A leg whose results carry no score (the knowledge bank's search) keeps the
+    server's order, its only measure of relevance: the ranking marks its results but never sorts them by date. Such a
+    leg cannot abstain yet, and a wrong memory result has scored 0.557 on the same recordings, so on a real server
+    recall may cite the nearest documents for a question nothing answers until the live re-measure
+    ([ADR-0013](../adr/0013-the-readings-of-routed-recall.md) items 1 and 5). A result whose code names no standing
+    record (a stale document, a discarded original) is never cited.
+  - **Labels from the truth** (`Memory::Source`): a bank result's label, date and supersession come from the record
+    its code names (an original's artifact, a decision, a win), not from the bank, whose date is when Brain sent it.
+    `Memory::Ranking` ports `recall_rank` (selective decay with a 45-day half-life, contradictions without an LLM,
+    explicit supersession, where a decision another replaced is `supercedado`).
+  - **Deadlines.** 2 s for each provider leg, through `Brain::Extensions.deadline` (spec/11 §4): each wait of a call
+    (connect, write, each read) is a socket timeout of at most the time left, and no call starts after it; a server
+    dripping its answer can stretch one call past it. The legs run in sequence, so a question waits at most about 4 s
+    on the banks. P0-05 measured a recall at 20–38 ms and a knowledge search at 23 ms on a warm server; the margin
+    covers a cold embedding model within the ~2 s Brain 2's hook took. The recall hook (§5) passes shorter ones. A leg
+    out of time is reported and skipped.
+  - Each leg says how it went: `answered`, `empty`, `off` (memory off or no provider), `unavailable` (failed or out
+    of time) or `skipped` (not asked).
+- **Commands** (spec/03 `brain_memory`): `memory.recall` (`GET /memoria/recordar?question=`) and `memory.dossier`
+  (`GET /memoria/dossie?ref=`), reads for every presence. A token's read writes nothing, except the egress register's
+  row for each call to the memory server, which `Outbound` writes even inside a read. They have a JSON face only: any
+  other (a page, a top-level link, `Accept: */*`) is refused (406) before anything is sent or listed.
 - **Three legs win.** The picked panel (`perguntar` B) draws two legs; an answer shows the three legs above, each
   labelled.
 - **/ask sessions** (O-02, P-08). A conversation with Brain is kept on the machine in `conversations` and
@@ -238,8 +273,12 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 
 ## 6. Dossier, reflect, mental models, decider, eval
 
-- **Dossier** ("onde estamos com X"): the record, its linked decisions and wins, and the best excerpts tagged with
-  that entity. It is Core and works in every mode; with memory off it uses the records only (P5-05).
+- **Dossier** ("onde estamos com X", `Memory::Dossier`): for a person, a goal, a project or a decision, the record
+  (a person's open tasks with the overdue first), its linked decisions and wins, and the memory bank's best excerpts of
+  the documents the records tie to it (the originals whose artifact names the person or the project, its decisions
+  and wins), cut at recall's abstention threshold and labelled from those records. It is Core and works in every
+  mode; with memory off, or its server down, it
+  uses the records only and says so (P5-05). A reference that names nothing is "não consta".
 - **Reflect and mental models** run in full mode only, as in Brain 2.
 - **Decider** (P5-08, N-11): local on MLX on a Mac with Apple Silicon; hosted on Linux, Windows (WSL2) and Intel Macs,
   through `Outbound` with `https` and the owner's typed consent (a Mac may pick hosted too). With no decider, duplicate

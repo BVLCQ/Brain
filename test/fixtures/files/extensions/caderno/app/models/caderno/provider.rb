@@ -2,8 +2,8 @@ module Caderno
   # Answers every question with the same recollections, one bank at a time, as the memory contract asks.
   class Provider
     RECOLLECTIONS = {
-      "memory" => [ [ "TASK-0901", "[observado]", "heitor-demo conferiu o forno às 5h", 0.92 ] ],
-      "knowledge" => [ [ "DOC-0003", "[doc]", "Fermentação natural: 18 horas a 24 °C", 0.81 ] ]
+      "memory" => [ [ "SRC-0901", "[observado]", "heitor-demo conferiu o forno às 5h", 0.92 ] ],
+      "knowledge" => [ [ "SRC-0905", "[doc]", "Fermentação natural: 18 horas a 24 °C", nil ] ]
     }.freeze
 
     def self.recall(_question, bank:, limit:)

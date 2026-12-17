@@ -53,9 +53,9 @@ class McpToolListTest < ActionDispatch::IntegrationTest
   test "shows a read token the reads only, read-only by its hints" do
     tools = mcp_tools(token: mcp_token(:read))
 
-    assert_equal %w[ brain_commands brain_forms brain_health brain_probes brain_runs ], tools.pluck("name")
+    assert_equal %w[ brain_commands brain_forms brain_health brain_memory brain_probes brain_runs ], tools.pluck("name")
     assert_equal({ "brain_commands" => %w[ describe list ], "brain_forms" => %w[ describe preview ], "brain_health" => %w[ describe checks ],
-      "brain_probes" => %w[ describe list ], "brain_runs" => %w[ describe show ] }, actions_of(tools))
+      "brain_memory" => %w[ describe dossier recall ], "brain_probes" => %w[ describe list ], "brain_runs" => %w[ describe show ] }, actions_of(tools))
     assert tools.all? { it.dig("annotations", "readOnlyHint") == true && it.dig("annotations", "destructiveHint") == false }
     assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }
   end
@@ -83,8 +83,8 @@ class McpToolListTest < ActionDispatch::IntegrationTest
   test "shows a write token its writes beside the reads, and no quote" do
     tools = mcp_tools(token: mcp_token(:write))
 
-    assert_equal %w[ brain_commands brain_events brain_forms brain_health brain_people brain_planning brain_probes brain_records brain_runs brain_settings
-      brain_tasks ], tools.pluck("name")
+    assert_equal %w[ brain_commands brain_events brain_forms brain_health brain_memory brain_people brain_planning brain_probes brain_records brain_runs
+      brain_settings brain_tasks ], tools.pluck("name")
     assert_equal %w[ describe open update ], actions_of(tools)["brain_tasks"]
     assert_equal %w[ describe cancel resume retry show ], actions_of(tools)["brain_runs"], "an agent's owner act waits on a yes, so it is shown"
     assert_equal %w[ describe create list ], actions_of(tools)["brain_probes"]
