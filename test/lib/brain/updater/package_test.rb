@@ -127,6 +127,15 @@ class Brain::Updater::PackageTest < ActiveSupport::TestCase
     assert_equal "../bin/rails", File.readlink(release.join("lib/link"))
   end
 
+  test "builds the same fake tarball, byte for byte, on either side of a second (#279)" do
+    first = @release.tarball
+    second = Time.now.to_i
+    sleep 0.05 while Time.now.to_i == second
+
+    assert_equal first, @release.tarball
+    assert_equal FakeRelease::GZIP_MTIME.to_i, first.byteslice(4, 4).unpack1("V"), "gzip's header carries the fixed time"
+  end
+
   private
     def write(bytes)
       @dir.join("package.tar.gz").tap { it.binwrite(bytes) }

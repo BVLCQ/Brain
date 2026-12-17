@@ -28,10 +28,15 @@ class FakeRelease
     }
   end
 
+  # gzip stamps its header with a time; a fixed one keeps the bytes, and so the checksum, the same however often the
+  # tarball is built, on either side of a second (#279).
+  GZIP_MTIME = Time.utc(2026, 1, 1)
+
   # The tarball's bytes. `extra` are more entries, [path, content, :directory or { link: target }], to exercise what a package may carry.
   def tarball(extra: [], drop: [])
     io = StringIO.new
     Zlib::GzipWriter.wrap(io) do |gz|
+      gz.mtime = GZIP_MTIME
       Gem::Package::TarWriter.new(gz) do |tar|
         tar.mkdir(name, 0o755)
         files.except(*drop).each { |path, (content, mode)| tar.add_file_simple("#{name}/#{path}", mode, content.bytesize) { it.write(content) } }
