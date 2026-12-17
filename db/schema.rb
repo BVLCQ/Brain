@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -65,7 +65,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
     t.datetime "withdrawn_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "command"
+    t.string "nonce"
     t.index ["approvable_type", "approvable_id"], name: "index_approvals_on_approvable"
+    t.index ["nonce"], name: "index_approvals_on_nonce", unique: true
   end
 
   create_table "areas", force: :cascade do |t|

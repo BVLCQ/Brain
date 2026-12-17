@@ -587,7 +587,11 @@ by their codes (spec/11 §5.4).
     need their original (the snapshot, the transcript or notes); `pr_merged` an original, or `pr` or `commit` in the
     details (local git); `owner_said` the owner's voice (an agent alone gets `gate_required`, an unattended run
     `forbidden_presence`) and his words, defaulting to the relayed quote. A recorded signal never changes.
-- `Approval` has: approvable (polymorphic), presence, via (`ui`, `cli`, `mcp`), quote and payload digest.
+- `Approval` has: approvable (polymorphic), presence, via (`ui`, `cli`, `mcp`), quote, payload digest, the command it
+  was given through (P3-04: the catalog command's name, relayed approvals included; none for an approval given outside
+  a command, and none on approvals recorded before P3-04) and the nonce of the one-time ticket the owner's gate dialog
+  carried (unique, so a ticket approves once, two submits racing included; none when relayed). A ticket approves one
+  approvable: a batch accept issues one ticket per item, so each item's Approval has its own nonce.
   - `Approval.grant(approvable, via:, payload:)` records `approval_granted`. The owner approves through his session
     (`via: ui`, no words needed); an agent relaying him through the CLI or MCP (`via: cli | mcp`) carries his literal
     answer, `ok` or `aprovo` in any case and spacing (Brain 2's `gates.ACCEPTED_WORDS`). Any other relayed answer is
