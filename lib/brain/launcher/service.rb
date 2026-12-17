@@ -50,7 +50,25 @@ module Brain
         when :launchd then @runner.run("launchctl", "bootout", "#{domain}/#{Instance::LABEL}", timeout: 30) if @runner.run("launchctl", "print", "#{domain}/#{Instance::LABEL}").ok?
         when :systemd then @runner.run("systemctl", "--user", "stop", "#{Instance::LABEL}.service", timeout: 30) if @instance.systemd_unit.file?
         end
-        stop_pid(timeout)
+        stop_recorded(timeout:)
+      end
+
+      # Stops the Brain the pid file names, Puma's own (PIDFILE in service.env): one running with no service manager, or
+      # one still shutting down. Only a pid that is Brain's Puma or Rails is signalled (a stale file may name another
+      # program now), and the stop waits until it has stopped, a zombie counting as stopped (Updater::Liveness). true once
+      # nothing of it is left, or when nothing was running; false when it still runs after `timeout` seconds.
+      def stop_recorded(timeout: 20)
+        pid = recorded_pid or return true
+        Process.kill("TERM", pid)
+        deadline = @clock.call + timeout
+        while alive?(pid)
+          return false if @clock.call >= deadline
+
+          @sleeper.call(0.5)
+        end
+        true
+      rescue Errno::ESRCH
+        true
       end
 
       def start
@@ -67,7 +85,7 @@ module Brain
         case manager
         when :launchd then restart_launchd
         when :systemd then restart_systemd
-        else stop_pid(20) && start_detached
+        else stop_recorded && start_detached
         end
       end
 
@@ -116,7 +134,7 @@ module Brain
           if @instance.systemd_unit.file?
             @runner.run("systemctl", "--user", "restart", "#{Instance::LABEL}.service", timeout: 30).ok?
           else
-            stop_pid(20) && start_detached
+            stop_recorded && start_detached
           end
         end
 
@@ -138,21 +156,6 @@ module Brain
           end
         end
 
-        # The pid Puma wrote (PIDFILE in service.env): a Brain running with no service manager, or one still shutting down.
-        def stop_pid(timeout)
-          pid = recorded_pid or return true
-          Process.kill("TERM", pid)
-          deadline = @clock.call + timeout
-          while alive?(pid)
-            return false if @clock.call >= deadline
-
-            @sleeper.call(0.5)
-          end
-          true
-        rescue Errno::ESRCH
-          true
-        end
-
         def recorded_pid
           pid = Integer(@instance.data_dir.join("tmp/server.pid").read.strip, 10)
           pid if pid.positive? && alive?(pid) && brain_process?(pid)
@@ -160,26 +163,8 @@ module Brain
           nil
         end
 
-        # Signalable and not a zombie, as script/install's process_running. kill(0) also answers for a process that exited
-        # and that its parent has not reaped: a Brain started detached where nothing reaps it (a container with no init,
-        # issue #277) stays a zombie after TERM. A zombie holds no file, lock or port, so it has stopped.
-        def alive?(pid)
-          Process.kill(0, pid)
-          !zombie?(pid)
-        rescue Errno::ESRCH
-          false
-        rescue Errno::EPERM
-          true
-        end
-
-        # /proc first, read as a file; else ps, as an argument list through the runner, bounded by its deadline.
-        def zombie?(pid)
-          status = "/proc/#{pid}/status"
-          state = File.readable?(status) ? File.read(status)[/^State:\s*(\S)/, 1] : @runner.run("ps", "-o", "stat=", "-p", pid.to_s, timeout: 3).out.strip[0]
-          state == "Z"
-        rescue SystemCallError
-          false
-        end
+        # Signalable and not a zombie, as script/install's process_running (issue #277): a zombie has stopped.
+        def alive?(pid) = Updater::Liveness.alive?(pid, ps: ->(id) { @runner.run("ps", "-o", "stat=", "-p", id.to_s, timeout: 3).out })
 
         # Only a Puma or Rails process is Brain's: a stale pid file may name another program now.
         def brain_process?(pid)

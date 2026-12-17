@@ -276,8 +276,9 @@ them, the live job's steps, how the last update ended, and Novidades.
         relocation and before any database opens). A journal between `staged` and `done`, whose updater is gone, is settled.
         Once the updater has taken the job over, gone means it no longer holds `<data>/update/updater.lock`: the system
         drops the lock when the process dies, and with a reboot. Before that (the app downloads and unpacks), gone means
-        another boot (macOS `sysctl -n kern.boottime`, Linux `/proc/sys/kernel/random/boot_id`), or a pid that is gone or
-        is this very process: a pid alone never says an updater lives. From `current_swapped` on, with the folders as the
+        another boot (macOS `sysctl -n kern.boottime`, Linux `/proc/sys/kernel/random/boot_id`), or a pid that is gone, is
+        a zombie (a dead Puma that nothing reaps in a container with no init, issue #286), or is this very process: a pid
+        alone never says an updater lives. From `current_swapped` on, with the folders as the
         forward renames left them (`previous-<job>/storage` there, `failed-<job>/storage` not), it **goes forward**: the new
         code and the migrated storage agree, nothing moves; any other shape is not forward, and is refused (rule 6). At
         `storage_swapped` (or at `staged` with something moved) it **goes back by renames**: it journals `rolling_back`
@@ -486,7 +487,9 @@ install log.
     `uninstall_started`, is irreversible.
   - The page writes a one-time ticket in the data folder (0600, good for two minutes) and answers. Then
     `lib/brain/launcher/uninstaller.rb` runs detached (as a systemd unit of its own under systemd), since it stops the
-    Brain that served the page. It reads the ticket once and refuses to run without it. There is no CLI verb or MCP tool
+    Brain that served the page. It reads the ticket once and refuses to run without it. A Brain started with no service
+    manager is stopped as the launcher stops it (issue #286): only a pid file that names Brain's Puma is signalled, and
+    it waits up to 20 seconds for that Brain to stop (a zombie counts as stopped) before it goes on. There is no CLI verb or MCP tool
     for it, so no agent starts an uninstall.
 - **A developer who also uses Brain** (A-09) runs two instances:
   - the installed Brain, for real data, on port 8790;

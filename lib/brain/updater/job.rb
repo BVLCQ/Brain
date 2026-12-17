@@ -7,6 +7,7 @@ require "securerandom"
 require "time"
 require_relative "boot"
 require_relative "durable"
+require_relative "liveness"
 
 module Brain
   module Updater
@@ -85,7 +86,8 @@ module Brain
 
       # Whether the process that wrote the job still goes on with it. Once the updater has taken it over, its lock alone
       # answers: the system drops it when the process dies, whatever the boot. Before that, the app that started the job is
-      # its pid, on the same boot only, and for a Puma starting up (`from_boot`) its own pid can only be a recycled one.
+      # its pid, on the same boot only and not a zombie (a dead Puma nothing reaps, #286), and for a Puma starting up
+      # (`from_boot`) its own pid can only be a recycled one.
       def alive?(job = read, from_boot: false)
         return false unless job && job["status"] == "running"
         return lock_held? if job["updater"]
@@ -224,16 +226,7 @@ module Brain
           false
         end
 
-        def pid_alive?(pid)
-          return false unless pid.is_a?(Integer) && pid.positive?
-
-          Process.kill(0, pid)
-          true
-        rescue Errno::ESRCH
-          false
-        rescue Errno::EPERM
-          true
-        end
+        def pid_alive?(pid) = Liveness.alive?(pid)
     end
   end
 end

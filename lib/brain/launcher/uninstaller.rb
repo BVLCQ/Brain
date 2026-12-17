@@ -6,6 +6,7 @@ require "pathname"
 require "securerandom"
 require_relative "instance"
 require_relative "icon"
+require_relative "service"
 
 module Brain
   module Launcher
@@ -136,12 +137,11 @@ module Brain
           true
         end
 
-        # A Brain started without a service manager (or by the icon there) is stopped through its pidfile.
+        # A Brain started without a service manager (or by the icon there) is stopped through its pid file, as the
+        # launcher's own stop does (#286): only Brain's Puma is signalled, and the files go only once it has stopped or
+        # the bounded wait is over. The service file is gone by now, so nothing starts it again.
         def stop_detached
-          pid = @instance.data_dir.join("tmp/server.pid").read.strip
-          Process.kill("TERM", Integer(pid, 10)) if pid.match?(/\A\d+\z/)
-        rescue SystemCallError, ArgumentError
-          nil
+          Service.new(@instance, runner: @runner, up: -> { false }).stop_recorded
         end
 
         def remove_icon

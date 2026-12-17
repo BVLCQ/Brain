@@ -189,6 +189,36 @@ class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
     assert_no_match(/uninstall|delete-data/, Rails.root.join("bin/brain").read)
   end
 
+  # #286: a Brain started without a service manager is stopped through its pid file, as Service#stop does: only a pid
+  # that is Brain's Puma is signalled (a stale file may name another program now), and the stop waits for it. The process
+  # state comes from the real system; only the command line is faked.
+  test "never signals a pid that is not Brain's Puma" do
+    other = Process.spawn("sleep", "30")
+    @data.join("tmp").mkpath
+    @data.join("tmp/server.pid").write(other.to_s)
+    runner = with_real_state { |argv| argv.include?("command=") ? "sleep 30" : true }
+
+    assert_equal %w[ service ], uninstaller(runner).call(items: %w[ service ])
+
+    assert_nil exit_of(other), "another program was signalled"
+  ensure
+    reap(other)
+  end
+
+  test "stops Brain's own Puma by its pid file, and waits until it has stopped" do
+    puma = Process.spawn("sleep", "30")
+    @data.join("tmp").mkpath
+    @data.join("tmp/server.pid").write(puma.to_s)
+    runner = with_real_state { |argv| argv.include?("command=") ? "puma 7.0 (tcp://127.0.0.1:8790) [brain]" : true }
+
+    uninstaller(runner).call(items: %w[ service ])
+
+    status = exit_of(puma)
+    assert_equal Signal.list["TERM"], status&.termsig, "stopped, and waited for: it is gone, or waits as a zombie"
+  ensure
+    reap(puma)
+  end
+
   private
     # A Brain that serves only a catalog of one read, and records each request's line.
     def with_fake_catalog
@@ -211,6 +241,29 @@ class Brain::Launcher::UninstallerTest < ActiveSupport::TestCase
     ensure
       server&.close
       thread&.join(1)
+    end
+
+    def with_real_state(&answer)
+      real = Brain::Launcher::Runner.new
+      FakeLauncherRunner.new { |argv| argv.first == "ps" && argv.include?("stat=") ? real.run(*argv, timeout: 3) : answer.call(argv) }
+    end
+
+    # How the process ended, or nil while it still runs; it is given a moment, since TERM arrives on its own time.
+    def exit_of(pid)
+      20.times do
+        _, status = Process.wait2(pid, Process::WNOHANG)
+        return status if status
+
+        sleep 0.05
+      end
+      nil
+    end
+
+    def reap(pid)
+      return unless pid
+
+      Process.kill("KILL", pid) rescue Errno::ESRCH
+      Process.wait(pid) rescue Errno::ECHILD
     end
 
     def uninstaller(runner = @runner, os: "linux-gnu")
