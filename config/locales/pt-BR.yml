@@ -1474,7 +1474,11 @@ pt-BR:
         icones: "Ícones"
         avisos: "Avisos"
         vazio: "Vazio"
+        job: "Job ao vivo"
     sections:
+      job:
+        explain: "Um job mostra cada passo no lugar, nunca num diálogo que trava a tela (E-12). Este começa o job de demonstração: três passos, o segundo para num erro na primeira tentativa."
+        start: "Iniciar o job de demonstração"
       tipografia:
         numbers: "26 · Números grandes"
         page_title: "20 · Título da página"
@@ -1946,6 +1950,7 @@ pt-BR:
       applied: "aplicou a resposta de"
       asked: "perguntou"
       blocked: "bloqueou"
+      canceled: "cancelou"
       captured: "registrou"
       closed: "fechou"
       discarded: "descartou"
@@ -1953,9 +1958,11 @@ pt-BR:
       dropped: "descartou"
       enabled: "ligou"
       evidenced: "reforçou com uma fonte"
+      failed: "parou num erro em"
       granted: "aprovou"
       involved: "envolveu alguém em"
       issued: "emitiu"
+      launched: "iniciou"
       linked: "ligou um documento a"
       made: "criou"
       marked: "marcou"
@@ -1979,6 +1986,8 @@ pt-BR:
       reopened: "reabriu"
       repaired: "consertou"
       replied: "respondeu em"
+      resumed: "retomou"
+      retried: "tentou de novo"
       retired: "aposentou"
       returned: "devolveu à inbox"
       revised: "editou"
@@ -1986,6 +1995,9 @@ pt-BR:
       scored: "pontuou"
       started: "começou a desinstalar"
       status_changed: "mudou o estágio de"
+      step_done: "terminou um passo de"
+      step_started: "começou um passo de"
+      succeeded: "concluiu"
       superseded: "substituiu"
       unblocked: "desbloqueou"
       undone: "desfez o conserto de"
@@ -2007,6 +2019,7 @@ pt-BR:
       evidence: "uma evidência"
       extension: "uma extensão"
       narrative: "um resumo"
+      run: "«%{title}»"
       other: "um registro"
   commands:
     index:
@@ -2026,6 +2039,10 @@ pt-BR:
         add_deliverable: "o desfazer do entregável é cancelá-lo; vira comando com o estado do entregável (P3-09) e o Desfazer (P3-05)"
       probes:
         create: "a sonda só vive na memória do servidor: não há o que desfazer"
+      runs:
+        retry: "a nova tentativa roda de novo o passo que parou; o que ele fizer tem o seu próprio desfazer"
+        resume: "retomar roda o job do passo em que parou; o que cada passo fizer tem o seu próprio desfazer"
+        cancel: "um job cancelado fica cancelado: os passos feitos ficam feitos, e outro job começa do início"
     no_ui:
       commands:
         list: "o catálogo é para agentes: não tem página"
@@ -2052,6 +2069,11 @@ pt-BR:
       probes:
         list: "Lista os itens da sonda de comandos."
         create: "Registra um item na sonda de comandos."
+      runs:
+        show: "Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro."
+        retry: "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo."
+        resume: "Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava."
+        cancel: "Cancela um job antes do próximo passo; o passo que está rodando termina antes."
   command_probes:
     title: "Sonda de comandos"
     subtitle: "Mesma ação do controlador respondendo HTML, JSON, CLI e MCP."
@@ -2067,6 +2089,54 @@ pt-BR:
       created: "Item %{code} registrado: %{title}."
     errors:
       blank_title: "O título é obrigatório."
+  runs:
+    unknown_kind: "Job que esta versão do Brain não conhece"
+    interrupted_step: "O Brain parou no meio deste passo, e nenhum processo está rodando este job."
+    states:
+      na-fila: "na fila"
+      rodando: "rodando"
+      falhou: "parado num erro"
+      interrompido: "interrompido"
+      concluido: "concluído"
+      cancelado: "cancelado"
+    notes:
+      na-fila: "Na fila. Você pode sair desta tela: o job continua e o resultado chega em Atividade."
+      rodando: "Você pode sair desta tela: o job continua e o resultado chega em Atividade."
+      falhou: "Os passos com ✓ não rodam de novo: Tentar de novo retoma do passo que parou."
+      interrompido: "Continuar retoma do passo em que o job estava. Os passos com ✓ não rodam de novo."
+      concluido: "Concluído. Está em Atividade."
+      cancelado: "Cancelado. Os passos com ✓ ficaram feitos."
+    actions:
+      retry: "Tentar de novo"
+      resume: "Continuar"
+      cancel: "Cancelar o job"
+      activity: "Ver em Atividade"
+    failures:
+      unexpected: "Este passo deu um erro inesperado. Tente de novo."
+      interrupted: "O Brain parou no meio deste passo. Confira o que ele já fez e tente de novo."
+      unknown_step: "Esta versão do Brain não sabe fazer este passo."
+    refusals:
+      unknown_kind: "%{action}: esta versão do Brain não conhece este job."
+    summaries:
+      shown: "%{title}: %{state}."
+      retried: "%{title}: tentando de novo."
+      not_retried: "%{title}: não está parado num erro, nada a tentar de novo."
+      resumed: "%{title}: retomado."
+      not_resumed: "%{title}: não está interrompido, nada a retomar."
+      canceled: "%{title}: cancelado."
+      not_canceled: "%{title}: já tinha terminado, nada a cancelar."
+    show:
+      purpose: "Cada passo no lugar, ao vivo. Você pode sair e voltar: o job não depende desta tela."
+      steps: "Passos"
+    kinds:
+      demo:
+        title: "Job de demonstração"
+        steps:
+          request: "Ler o pedido"
+          source: "Consultar a fonte de demonstração"
+          record: "Registrar o resultado"
+        failures:
+          source: "A fonte de demonstração não respondeu."
   settings:
     levels:
       erro: "erro"

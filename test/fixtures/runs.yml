@@ -1,0 +1,87 @@
+# Live jobs (P3-06) of the fake demo kind, started by the owner, one in each state the card shows. Their ids are fixed,
+# above anything a test creates, so the sweeps open each at its address (RoutePages, CatalogParityTest).
+failed_demo:
+  id: 9101
+  kind: demo
+  status: falhou
+  attempts: 1
+  presence: owner
+  actor_kind: owner
+  created_at: 2026-12-14 15:00:00
+  updated_at: 2026-12-14 15:00:00
+
+succeeded_demo:
+  id: 9102
+  kind: demo
+  status: concluido
+  attempts: 2
+  presence: owner
+  actor_kind: owner
+  finished_at: 2026-12-14 15:03:00
+  created_at: 2026-12-14 15:00:00
+  updated_at: 2026-12-14 15:00:00
+
+interrupted_demo:
+  id: 9103
+  kind: demo
+  status: rodando
+  attempts: 1
+  presence: owner
+  actor_kind: owner
+  created_at: 2026-12-14 15:00:00
+  updated_at: 2026-12-14 15:00:00
+
+queued_demo:
+  id: 9104
+  kind: demo
+  status: na-fila
+  attempts: 1
+  presence: owner
+  actor_kind: owner
+  created_at: 2026-12-14 15:00:00
+  updated_at: 2026-12-14 15:00:00
+
+canceled_demo:
+  id: 9105
+  kind: demo
+  status: cancelado
+  attempts: 1
+  presence: owner
+  actor_kind: owner
+  finished_at: 2026-12-14 15:05:00
+  created_at: 2026-12-14 15:00:00
+  updated_at: 2026-12-14 15:00:00
+
+# Running, between two steps, with no process holding it: a crash after a step ended and before the next began.
+between_steps_demo:
+  id: 9106
+  kind: demo
+  status: rodando
+  attempts: 1
+  presence: owner
+  actor_kind: owner
+  created_at: 2026-12-14 15:00:00
+  updated_at: 2026-12-14 15:00:00
+
+# A fact's runs (test/support/run_kinds.rb), which an agent alone may retry, resume and cancel: the owner guard's samples.
+failed_fact:
+  id: 9111
+  kind: test_fact
+  status: falhou
+  attempts: 1
+  presence: agent
+  actor_kind: agent
+  actor_name: claude-code
+  created_at: 2026-12-14 15:00:00
+  updated_at: 2026-12-14 15:00:00
+
+interrupted_fact:
+  id: 9112
+  kind: test_fact
+  status: rodando
+  attempts: 1
+  presence: agent
+  actor_kind: agent
+  actor_name: claude-code
+  created_at: 2026-12-14 15:00:00
+  updated_at: 2026-12-14 15:00:00

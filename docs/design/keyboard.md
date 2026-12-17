@@ -101,6 +101,11 @@ pick of `tarefa` (A) shows "Concluir d" (P-01). `E-forms-map` gives Concluir `x`
 pick wins over the map, so Prazo takes `t`, Brain 2's own key for it (the TUI's `t` prazo). Pessoas and Conquistas have
 `n` (Nova pessoa, Registrar conquista).
 
+A live job's card (P3-06, spec/04 §6), on the run's page (`/execucoes/:id`), has `t` (Tentar de novo, on a failed
+step), `c` (Continuar, on an interrupted run) and `x` (Cancelar o job, while the run is unfinished). The tasks that embed
+the card on another page declare its keys there with that page's own, so none clashes (a task's page already has `t`,
+Prazo).
+
 Configurações' pages that act declare theirs too:
 
 | Key | Saúde | Instância | Atualização e Novidades |

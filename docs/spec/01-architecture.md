@@ -140,6 +140,7 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 | `Repos::Fetch` | inside Auto-sync and on demand | the `git_repos` extension; fetch only (G-04) |
 | `Focus::RemoveClosed` | inside Auto-sync (step 4) | the `focus` extension; removes by itself the future, marked blocks of closed tasks, each in the activity drawer with an undo (P-11) |
 | `Backup` | weekly, plus on demand | [`06`](06-doors.md) §6 |
+| `Run::ExecutionJob` | when a command starts a live job, and on Tentar de novo or Continuar | runs a `Run`'s unfinished steps in order, holding the run's lock ([`04`](04-ui.md) §6, P3-06) |
 | `Update::Check` | daily and whenever the app icon is clicked | [`08`](08-install-and-operations.md) §5 |
 | `Services::Watch` | every 5 minutes | each extension's services (Hindsight up?); fix what is safe; otherwise a Health warning |
 

@@ -219,6 +219,16 @@ it says who to be. Phase 4 decides the CLI's exit code for it.
 A write through the API, the CLI or MCP runs the same model method as the UI. The `after_commit` broadcasts update
 the owner's open pages through Turbo Streams, and the activity drawer shows "agente abriu TASK-0147" as it happens.
 
+**Live jobs** (E-12, U3, P3-06). A command whose work takes steps (an import, a door run, an update, a Saúde fix) starts
+a `Run` of its kind (spec/04 §6) and answers at once; its work goes on in a job. Four commands follow and act on a run:
+`runs.show` (`GET /execucoes/:id`: the steps, their states and a failure's message), `runs.retry` (the failed step and
+the rest after it; a done step never runs again), `runs.resume` (an interrupted run, at the step it was on) and
+`runs.cancel` (before the next step). The three writes are declared owner acts and irreversible (a retry runs a step
+again, whose effect has its own undo), and a second call that finds nothing to do changes nothing. **Who may act on a
+run is the class of the command that started it**: the model judges each call by the run's kind (`Run.define … as:`,
+ADR-0003), so an agent alone retries a fact's run with its provenance, asks the owner for an owner act's or a door's,
+and an unattended run or the system never acts on a door's.
+
 ## 7. Tests (M-02)
 
 - **Catalog parity.** Every command has a route, an HTML control (or a `ui` reason), a JSON success on

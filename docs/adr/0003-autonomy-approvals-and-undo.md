@@ -69,3 +69,18 @@ datas futuras. Nunca os blocos que já passaram." So class 4 has one more except
    owner-triggered door run.
 
 D-10 holds for every other unattended calendar write.
+
+## Amendment (P3-06, interpretation, 2026-12-16)
+
+A live job (`Run`, E-12) acts in steps after the command that started it has answered. The interpretation, which the
+owner can overrule:
+
+1. **A run speaks with its starter's voice.** The run keeps the presence, actor and quote of whoever started it, and
+   its job runs each step with them, so a step's writes answer to this table as the starting command did; the steps'
+   journal itself is the system's facts.
+2. **Who may act on a run is the class of the command that started it** (`Run.define … as:`): starting, retrying,
+   resuming and cancelling are each judged by that class for whoever speaks now. The catalog declares `runs.retry`,
+   `runs.resume` and `runs.cancel` as owner acts, and the model narrows each call to the run's own class (a door's run
+   refuses the system as well).
+3. **Undo.** Undoing a start cancels the run; a retry, a resume and a cancel are irreversible, and each step's effect
+   keeps its own undo.

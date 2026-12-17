@@ -1,0 +1,6 @@
+<%# A live job's page (E-12, U3). Never taken from Turbo's cache: going back to it asks for the run as it is now, since
+    a run that ended while the owner was away sends nothing more. %>
+<% content_for :title, @run.title %>
+<% turbo_exempts_page_from_cache %>
+<%= render "layouts/shell/page_header", title: @run.title, purpose: t(".purpose") %>
+<%= render "runs/run", run: @run, heading: t(".steps") %>

@@ -52,7 +52,12 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "settings_extension_deactivation" => { extension_name: "processes" },
     "settings_health_finding_fix" => { finding_check: "instance" },
     "event_undo" => { event_id: 1 },
-    "settings_agents_access_token" => { id: 1 }
+    "settings_agents_access_token" => { id: 1 },
+    # A fact's runs for the acts on a run: an agent alone may retry a fact's run, never the demo's, an owner act (P3-06).
+    "run" => { id: 9101 },
+    "run_retry" => { run_id: 9111 },
+    "run_resumption" => { run_id: 9112 },
+    "run_cancellation" => { run_id: 9111 }
   }.freeze
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,

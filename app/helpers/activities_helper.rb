@@ -48,8 +48,10 @@ module ActivitiesHelper
       verb ? verbs[verb.to_sym] : t("activities.verb_other")
     end
 
+    # A live job's run has no code: its line names the job (Run.title_of).
     def activity_record(event)
       event.code.presence ||
-        t(event.eventable_type.to_s.demodulize.underscore.presence || "other", scope: "activities.records", default: t("activities.records.other"))
+        t(event.eventable_type.to_s.demodulize.underscore.presence || "other", scope: "activities.records", default: t("activities.records.other"),
+          title: (Run.title_of(event.particulars["kind"]) if event.eventable_type == "Run"))
     end
 end

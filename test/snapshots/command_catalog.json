@@ -621,6 +621,155 @@
       "irreversible": null,
       "example": {},
       "ui": true
+    },
+    {
+      "name": "runs.cancel",
+      "owner": "core",
+      "method": "POST",
+      "path": "/execucoes/:run_id/cancelamento",
+      "summary": "Cancela um job antes do próximo passo; o passo que está rodando termina antes.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "um job cancelado fica cancelado: os passos feitos ficam feitos, e outro job começa do início",
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "runs.resume",
+      "owner": "core",
+      "method": "POST",
+      "path": "/execucoes/:run_id/retomada",
+      "summary": "Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "retomar roda o job do passo em que parou; o que cada passo fizer tem o seu próprio desfazer",
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "runs.retry",
+      "owner": "core",
+      "method": "POST",
+      "path": "/execucoes/:run_id/nova-tentativa",
+      "summary": "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a nova tentativa roda de novo o passo que parou; o que ele fizer tem o seu próprio desfazer",
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "runs.show",
+      "owner": "core",
+      "method": "GET",
+      "path": "/execucoes/:id",
+      "summary": "Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": true
     }
   ]
 }

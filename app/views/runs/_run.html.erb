@@ -1,0 +1,63 @@
+<%# A live job's card (E-12, U3; the owner's pick A of `estados`): its steps resolving in place, ✓ or ✗ with the message
+    the owner can act on beside the control that acts on it. Never a dialog: the owner may leave while it runs. The
+    run's stream refreshes whatever page shows it (Run#broadcast_progress), and while the run is unfinished `live_job`
+    asks for the page again when its stream confirms or the tab is shown, so a broadcast missed meanwhile leaves no
+    stale card. A step's message is data, escaped like any other. %>
+<% interrupted = run.interrupted? %>
+<% state = interrupted ? Run::INTERRUPTED : run.status %>
+<% resume_at = run.current_step if interrupted %>
+<%= tag.section id: dom_id(run), class: "card border border-base-300 bg-base-100", aria: { labelledby: dom_id(run, :heading) },
+  data: { controller: "live-job", live_job_following_value: !run.finished?,
+    action: "visibilitychange@document->live-job#shown turbo:before-morph-attribute@document->live-job#keepConnected" } do %>
+  <%= turbo_stream_from run %>
+
+  <div class="card-body gap-3 p-4">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 id="<%= dom_id(run, :heading) %>" class="flex-1 font-semibold"><%= local_assigns.fetch(:heading, run.title) %></h2>
+      <%= run_state_badge(state) %>
+    </div>
+
+    <ol class="steps steps-vertical text-sm">
+      <% run.steps.each do |step| %>
+        <%= tag.li id: dom_id(step), class: [ "step", run_step_class(step, run:, interrupted:) ],
+          data: { content: run_step_mark(step, run:, interrupted:), step: step.key, state: step.state } do %>
+          <span class="flex flex-col items-start gap-1 py-1 text-left">
+            <span class="flex items-center gap-2">
+              <%= step.label %>
+              <% if step.running? && run.running? && !interrupted %>
+                <span class="loading loading-dots loading-xs" aria-hidden="true"></span>
+              <% end %>
+            </span>
+
+            <% if step.failed? && step.message.present? %>
+              <span class="text-xs text-muted" data-step-message><%= step.message %></span>
+            <% end %>
+
+            <% if step.failed? && run.failed? %>
+              <%= hotkey_button_to t("runs.actions.retry"), run_retry_path(run), key: "t", class: "btn btn-sm btn-primary text-sm",
+                form: { class: "contents" }, data: { command: "run-retry" } %>
+            <% elsif step == resume_at %>
+              <% if step.running? %>
+                <span class="text-xs text-muted" data-step-message><%= t("runs.interrupted_step") %></span>
+              <% end %>
+              <%= hotkey_button_to t("runs.actions.resume"), run_resumption_path(run), key: "c", class: "btn btn-sm btn-primary text-sm",
+                form: { class: "contents" }, data: { command: "run-resume" } %>
+            <% end %>
+          </span>
+        <% end %>
+      <% end %>
+    </ol>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <p class="flex-1 text-sm text-muted" data-run-note><%= t(state, scope: "runs.notes") %></p>
+      <% if run.succeeded? %>
+        <%= tag.button t("runs.actions.activity"), type: "button", class: "btn btn-sm btn-ghost text-sm",
+          aria: { controls: "activity", expanded: "false" }, data: { activity_target: "opener", action: "activity#open" } %>
+      <% end %>
+      <% unless run.finished? %>
+        <%= hotkey_button_to t("runs.actions.cancel"), run_cancellation_path(run), key: "x", class: "btn btn-sm btn-ghost text-sm",
+          form: { class: "contents" }, data: { command: "run-cancel" } %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

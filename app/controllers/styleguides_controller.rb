@@ -2,7 +2,7 @@
 # route exists only in development and test; test/static/dev_routes_test.rb proves production has none.
 class StyleguidesController < ApplicationController
   SECTIONS = %w[ cores tipografia botoes chips campos tabela lista abas dialogo alertas cartoes numeros progresso teclas
-    icones avisos vazio ].freeze
+    icones avisos vazio job ].freeze
 
   layout "styleguide"
   skip_before_action :set_shell

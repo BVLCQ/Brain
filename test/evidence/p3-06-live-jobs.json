@@ -1,0 +1,25 @@
+{
+  "name": "p3-06-live-jobs",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light", "dark"],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/styleguide#job" },
+    { "expect_text": "Iniciar o job de demonstração" },
+    { "click": "role=button[name='Iniciar o job de demonstração']" },
+    { "wait_for": "[data-run-state=rodando]", "timeout": 10000 },
+    { "expect_text": "Você pode sair desta tela" },
+    { "screenshot": "p3-06-job-rodando" },
+    { "wait_for": "[data-run-state=falhou]", "timeout": 15000 },
+    { "expect_text": "A fonte de demonstração não respondeu." },
+    { "screenshot": "p3-06-job-parado-num-erro" },
+    { "click": "role=button[name='Tentar de novo']" },
+    { "wait_for": "[data-run-state=concluido]", "timeout": 15000 },
+    { "expect_text": "Concluído. Está em Atividade." },
+    { "screenshot": "p3-06-job-concluido" },
+    { "click": "role=button[name='Ver em Atividade']" },
+    { "wait_for": "#activity_list li", "timeout": 10000 },
+    { "expect_text": "Sistema concluiu «Job de demonstração»" }
+  ]
+}

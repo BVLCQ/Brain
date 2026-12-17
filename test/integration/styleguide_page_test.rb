@@ -4,7 +4,7 @@ require "test_helper"
 # pick C. Production has no route to it (test/static/dev_routes_test.rb).
 class StyleguidePageTest < ActionDispatch::IntegrationTest
   SECTIONS = %w[cores tipografia botoes chips campos tabela lista abas dialogo alertas cartoes numeros progresso teclas
-    icones avisos vazio].freeze
+    icones avisos vazio job].freeze
 
   test "asks for the owner's session" do
     get styleguide_path

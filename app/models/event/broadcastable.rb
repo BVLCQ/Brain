@@ -12,14 +12,22 @@
 # writes keep quiet: an import's events (actor `import`, one per Brain 2 ledger line) send nothing, and the import
 # refreshes once after its commit (Brain::Extensions::CoreImport.finish); the demo wraps itself in
 # `Event.suppressing_turbo_broadcasts`, then refreshes once.
+# A live job's steps keep quiet too (QUIET): each step's journal is machinery, which the run's page follows on the run's
+# own stream (Run, live_job), and the drawer tells only that a job started, stopped on an error, was retried, resumed,
+# canceled or ended (spec/04 §6).
 # The stream is the owner's alone: only his session opens the socket (ApplicationCable::Connection).
 module Event::Broadcastable
   extend ActiveSupport::Concern
 
   STREAM = :owner_pages
 
+  # The actions the activity drawer leaves out, as it lists and as it hears.
+  QUIET = %w[ run_step_started run_step_done ].freeze
+
   included do
-    after_create_commit :broadcast_live, unless: :imported?
+    scope :audible, -> { where.not(action: QUIET) }
+
+    after_create_commit :broadcast_live, unless: :quiet?
   end
 
   class_methods do
@@ -30,8 +38,8 @@ module Event::Broadcastable
   end
 
   private
-    def imported?
-      actor_kind == "import"
+    def quiet?
+      actor_kind == "import" || QUIET.include?(action.to_s)
     end
 
     # The entries this one changes in the drawer, which stays open as it is (data-live-keep): the event it undoes, which

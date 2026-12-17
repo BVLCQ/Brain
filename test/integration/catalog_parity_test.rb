@@ -44,12 +44,17 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
   ].freeze
 
+  # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.
+  # The styleguide starts the fake live job (P3-06) through one.
+  DEVELOPMENT = %w[ dev/runs#create ].freeze
+
   # A path's params, for the commands whose route names a record: the params, or a call that makes the record, run as
-  # the owner.
+  # the owner. The runs are those of test/fixtures/runs.yml, one per command, as each example changes its run.
   SAMPLES = {
     "actions.update" => { id: "TASK-0902" },
     "plan.add_deliverable" => { project_id: "PROJ-91" },
-    "events.undo" => -> { tasks(:forno).park.then { { event_id: tasks(:forno).events.sole.id } } }
+    "events.undo" => -> { tasks(:forno).park.then { { event_id: tasks(:forno).events.sole.id } } },
+    "runs.show" => { id: 9102 }, "runs.retry" => { run_id: 9101 }, "runs.resume" => { run_id: 9103 }, "runs.cancel" => { run_id: 9104 }
   }.freeze
 
   # Where the HTML face has the control that sends a command that writes: the page, and the form it posts.
@@ -60,7 +65,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "people.add" => "/pessoas/nova",
     "plan.add_deliverable" => "/planejamento/PROJ-91/entregaveis/novo",
     "deliveries.record" => "/conquistas/nova",
-    "events.undo" => "/atividade"
+    "events.undo" => "/atividade",
+    "runs.retry" => "/execucoes/9101", "runs.resume" => "/execucoes/9103", "runs.cancel" => "/execucoes/9104"
   }.freeze
 
   setup do
@@ -103,7 +109,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
 
   test "counts every write behind the owner's pages as a command or as one still to be" do
     commands = Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" }
-    writes = app_routes.reject { it.verb.in?(%w[ GET HEAD ]) }.map { endpoint(it) }.uniq - SIGN_IN - [ EXTENSION_DOOR ]
+    writes = app_routes.reject { it.verb.in?(%w[ GET HEAD ]) }.map { endpoint(it) }.uniq - SIGN_IN - DEVELOPMENT - [ EXTENSION_DOOR ]
 
     assert_empty writes - commands - NOT_YET_COMMANDS - OWNER_IN_PERSON, "a write that is neither a command nor listed in NOT_YET_COMMANDS"
     assert_empty OWNER_IN_PERSON - writes, "listed in OWNER_IN_PERSON but not a route any more"

@@ -27,6 +27,18 @@ class Current < ActiveSupport::CurrentAttributes
     super || ACTOR_KIND_OF_PRESENCE[presence]
   end
 
+  # Sets the attributes for the block, then puts back exactly what was stored before it. Rails' `set` reads each old
+  # value through its reader after assigning the ones before it, so `actor_kind`, which falls back to the presence, came
+  # back as the new presence's: after `set(presence: "system", actor_kind: nil) { … }`, the owner's next event said
+  # `system` (P3-06).
+  def set(changes)
+    stored = changes.keys.index_with { attributes[it] }
+    changes.each { |key, value| public_send(:"#{key}=", value) }
+    yield
+  ensure
+    stored&.each { |key, value| public_send(:"#{key}=", value) }
+  end
+
   # The extension acting now, with its own scoped identity (P1-17, spec/11 §5.4), or nil when none is.
   def acting_extension
     actor_name if actor_kind == "extension"

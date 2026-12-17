@@ -1,0 +1,190 @@
+# The steps of the runs in runs.yml, three each, in the demo kind's order (Run.define :demo).
+_fixture:
+  model_class: Run::Step
+
+failed_demo_request:
+  run_id: 9101
+  position: 0
+  key: request
+  label: Ler o pedido
+  state: feito
+  started_at: 2026-12-14 15:00:00
+  finished_at: 2026-12-14 15:00:30
+
+failed_demo_source:
+  run_id: 9101
+  position: 1
+  key: source
+  label: Consultar a fonte de demonstração
+  state: falhou
+  started_at: 2026-12-14 15:01:00
+  finished_at: 2026-12-14 15:01:30
+  message: A fonte de demonstração não respondeu.
+
+failed_demo_record:
+  run_id: 9101
+  position: 2
+  key: record
+  label: Registrar o resultado
+  state: a-fazer
+
+succeeded_demo_request:
+  run_id: 9102
+  position: 0
+  key: request
+  label: Ler o pedido
+  state: feito
+  started_at: 2026-12-14 15:00:00
+  finished_at: 2026-12-14 15:00:30
+
+succeeded_demo_source:
+  run_id: 9102
+  position: 1
+  key: source
+  label: Consultar a fonte de demonstração
+  state: feito
+  started_at: 2026-12-14 15:01:00
+  finished_at: 2026-12-14 15:01:30
+
+succeeded_demo_record:
+  run_id: 9102
+  position: 2
+  key: record
+  label: Registrar o resultado
+  state: feito
+  started_at: 2026-12-14 15:02:00
+  finished_at: 2026-12-14 15:02:30
+
+interrupted_demo_request:
+  run_id: 9103
+  position: 0
+  key: request
+  label: Ler o pedido
+  state: feito
+  started_at: 2026-12-14 15:00:00
+  finished_at: 2026-12-14 15:00:30
+
+interrupted_demo_source:
+  run_id: 9103
+  position: 1
+  key: source
+  label: Consultar a fonte de demonstração
+  state: rodando
+  started_at: 2026-12-14 15:01:00
+
+interrupted_demo_record:
+  run_id: 9103
+  position: 2
+  key: record
+  label: Registrar o resultado
+  state: a-fazer
+
+between_steps_demo_request:
+  run_id: 9106
+  position: 0
+  key: request
+  label: Ler o pedido
+  state: feito
+  started_at: 2026-12-14 15:00:00
+  finished_at: 2026-12-14 15:00:30
+
+between_steps_demo_source:
+  run_id: 9106
+  position: 1
+  key: source
+  label: Consultar a fonte de demonstração
+  state: a-fazer
+
+between_steps_demo_record:
+  run_id: 9106
+  position: 2
+  key: record
+  label: Registrar o resultado
+  state: a-fazer
+
+queued_demo_request:
+  run_id: 9104
+  position: 0
+  key: request
+  label: Ler o pedido
+  state: a-fazer
+
+queued_demo_source:
+  run_id: 9104
+  position: 1
+  key: source
+  label: Consultar a fonte de demonstração
+  state: a-fazer
+
+queued_demo_record:
+  run_id: 9104
+  position: 2
+  key: record
+  label: Registrar o resultado
+  state: a-fazer
+
+canceled_demo_request:
+  run_id: 9105
+  position: 0
+  key: request
+  label: Ler o pedido
+  state: feito
+  started_at: 2026-12-14 15:00:00
+  finished_at: 2026-12-14 15:00:30
+
+canceled_demo_source:
+  run_id: 9105
+  position: 1
+  key: source
+  label: Consultar a fonte de demonstração
+  state: a-fazer
+
+canceled_demo_record:
+  run_id: 9105
+  position: 2
+  key: record
+  label: Registrar o resultado
+  state: a-fazer
+
+failed_fact_one:
+  run_id: 9111
+  position: 0
+  key: one
+  label: Primeiro passo
+  state: feito
+
+failed_fact_two:
+  run_id: 9111
+  position: 1
+  key: two
+  label: Segundo passo
+  state: falhou
+  message: A fonte de teste não respondeu.
+
+failed_fact_three:
+  run_id: 9111
+  position: 2
+  key: three
+  label: Terceiro passo
+  state: a-fazer
+
+interrupted_fact_one:
+  run_id: 9112
+  position: 0
+  key: one
+  label: Primeiro passo
+  state: feito
+
+interrupted_fact_two:
+  run_id: 9112
+  position: 1
+  key: two
+  label: Segundo passo
+  state: rodando
+
+interrupted_fact_three:
+  run_id: 9112
+  position: 2
+  key: three
+  label: Terceiro passo
+  state: a-fazer

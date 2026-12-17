@@ -16,6 +16,24 @@ class CurrentTest < ActiveSupport::TestCase
     Current.set(presence: "system", actor_kind: "import") { assert_equal "import", Current.actor_kind }
   end
 
+  test "puts back what was stored after a block, never what the readers computed inside it" do
+    Current.set(presence: "owner") do
+      Current.set(presence: "system", actor_kind: nil, actor_name: nil) do
+        assert_equal "system", Current.actor_kind
+        Current.set(presence: "agent", actor_kind: "agent", actor_name: "claude-code") { assert_equal "agent", Current.actor_kind }
+        assert_equal [ "system", "system", nil ], [ Current.presence, Current.actor_kind, Current.actor_name ]
+      end
+
+      assert_equal [ "owner", "owner" ], [ Current.presence, Current.actor_kind ]
+      assert_nil Current.attributes[:actor_kind]
+    end
+    assert_nil Current.attributes[:actor_kind]
+
+    assert_raises(RuntimeError) { Current.set(presence: "agent") { raise "stop" } }
+    assert_nil Current.presence
+    assert_equal 42, Current.set(presence: "owner") { 42 }
+  end
+
   test "has no presence and no actor until authentication sets them" do
     assert_nil Current.presence
     assert_nil Current.actor_kind

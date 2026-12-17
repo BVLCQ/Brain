@@ -1,0 +1,6 @@
+<%# A live job (E-12, U3, P3-06): its card is a run's, so the styleguide starts the fake three-step job, whose page shows
+    the card live. Development only, like this page. %>
+<div class="flex flex-col items-start gap-3">
+  <p class="text-sm"><%= t(".explain") %></p>
+  <%= button_to t(".start"), dev_runs_path, class: "btn btn-primary btn-sm text-sm", form: { class: "contents" } %>
+</div>

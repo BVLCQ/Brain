@@ -17,7 +17,8 @@ module RoutePages
     "people#show" => %w[ /pessoas/marina-demo ],
     "decisions#show" => %w[ /decisoes/DEC-0901 ],
     "wins#show" => %w[ /conquistas/WIN-0901 ],
-    "documents#show" => %w[ /documentos/SRC-0901?aba=original /documentos/SRC-0901?aba=resumo ]
+    "documents#show" => %w[ /documentos/SRC-0901?aba=original /documentos/SRC-0901?aba=resumo ],
+    "runs#show" => %w[ /execucoes/9101 /execucoes/9102 /execucoes/9103 /execucoes/9104 /execucoes/9105 ]
   }.freeze
 
   # The same route rendering other markup, opened too: each tab, and one filter of each filtered page.

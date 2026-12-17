@@ -3266,6 +3266,69 @@
       ]
     },
     {
+      "id": "job",
+      "title": "Job ao vivo",
+      "route": "/execucoes/[id]",
+      "access": "signed-in",
+      "status": "live",
+      "purpose": "The owner watches a job's steps resolve to ✓, or to an error he can act on, and may leave at any moment: the job goes on and the page shows where it is whenever he comes back (E-12, U3).",
+      "visit": "/execucoes/9101",
+      "states": [
+        "na fila: os passos por fazer, numerados",
+        "rodando: o passo em curso com ●, os feitos com ✓",
+        "parado num erro: o passo com ✗, a mensagem e Tentar de novo (t)",
+        "interrompido: o passo em que o Brain parou, com Continuar (c)",
+        "concluído: todos com ✓, e Ver em Atividade",
+        "cancelado: os passos feitos com ✓, os outros por fazer",
+        "< 900 px: os mesmos passos, sem teclas"
+      ],
+      "rules": [
+        "The owner's pick A of estados: the job is a card on the page, never a dialog that locks the screen.",
+        "Each step is journaled before its work and after it; a done step never runs again, so Tentar de novo and Continuar take the job up at the step it stopped on.",
+        "Interrupted is judged by a lock the job's process holds, never by a pid: a job no process runs shows Continuar on the step it was on (or the next to do); an interrupted step runs again only when its kind says it may, otherwise it stops as failed. Cancelling an interrupted job puts its step back to do.",
+        "When Solid Queue starts, every job still na fila is enqueued again, since a crash between the job's commit and its enqueue would leave it with no worker; a second worker of the same job finds nothing left to do.",
+        "Who may retry, resume or cancel is the class of the command that started the job (ADR-0003); an agent follows a job through runs.show.",
+        "Leaving and coming back asks for the job as it is now (never Turbo's cached copy), and the card asks again when its socket comes back.",
+        "The drawer says that a job started, stopped on an error, was retried, resumed, canceled or ended; its steps' journal stays out.",
+        "Until a task starts a real job (imports, doors, updates, Saúde's fixes), the styleguide starts the fake three-step job, in development only."
+      ],
+      "layout": [
+        {
+          "kind": "header",
+          "text": "Job de demonstração",
+          "items": [
+            "Cada passo no lugar, ao vivo. Você pode sair e voltar: o job não depende desta tela."
+          ]
+        },
+        {
+          "kind": "heading",
+          "text": "Passos"
+        },
+        {
+          "kind": "list",
+          "items": [
+            "✓ Ler o pedido",
+            "✗ Consultar a fonte de demonstração · A fonte de demonstração não respondeu.",
+            "3 Registrar o resultado"
+          ]
+        },
+        {
+          "kind": "button",
+          "text": "Tentar de novo",
+          "primary": true
+        },
+        {
+          "kind": "text",
+          "text": "Os passos com ✓ não rodam de novo: Tentar de novo retoma do passo que parou."
+        },
+        {
+          "kind": "button",
+          "text": "Cancelar o job",
+          "primary": false
+        }
+      ]
+    },
+    {
       "id": "styleguide",
       "title": "Estilos (dev)",
       "route": "/styleguide",
@@ -3308,7 +3371,8 @@
             "Teclas",
             "Ícones",
             "Avisos",
-            "Vazio"
+            "Vazio",
+            "Job ao vivo"
           ]
         },
         {
@@ -3378,6 +3442,15 @@
         {
           "kind": "heading",
           "text": "Vazio"
+        },
+        {
+          "kind": "heading",
+          "text": "Job ao vivo"
+        },
+        {
+          "kind": "button",
+          "text": "Iniciar o job de demonstração",
+          "primary": true
         },
         {
           "kind": "button",
@@ -3948,6 +4021,32 @@
         {
           "screen": "atividade",
           "action": "Desfazer brings the duplicate back in one step"
+        }
+      ]
+    },
+    {
+      "id": "job-ao-vivo",
+      "title": "Um job ao vivo: erro, nova tentativa e ✓",
+      "steps": [
+        {
+          "screen": "styleguide",
+          "action": "Start the fake three-step job (development only)"
+        },
+        {
+          "screen": "job",
+          "action": "Watch the first step resolve to ✓ and the second stop on its error"
+        },
+        {
+          "screen": "tarefas",
+          "action": "Leave while it runs"
+        },
+        {
+          "screen": "job",
+          "action": "Come back: the card shows where the job is now"
+        },
+        {
+          "screen": "job",
+          "action": "Tentar de novo (t): the failed step runs again and every step ends with ✓"
         }
       ]
     }

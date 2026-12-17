@@ -15,6 +15,7 @@ Rails.application.routes.draw do
   # has no such route (test/static/dev_routes_test.rb).
   if Rails.env.local?
     get "dev/session" => "dev/sessions#create", as: :dev_session
+    post "dev/execucoes" => "dev/runs#create", as: :dev_runs
     resource :styleguide, only: :show
   end
 
@@ -30,6 +31,16 @@ Rails.application.routes.draw do
   # A project's new deliverable (P3-03): the form that opens over the project's branch.
   resources :deliverables, only: %i[ new create ], path: "planejamento/:project_id/entregaveis", path_names: { new: "novo" },
     as: :project_deliverables, constraints: { project_id: /PROJ-[0-9]+/ }
+
+  # Live jobs (E-12, U3, P3-06): a run's page, which follows it live, and what the owner may do to it: try a failed step
+  # again, take up an interrupted run, or cancel it.
+  resources :runs, only: :show, path: "execucoes", constraints: { id: /\d+/ } do
+    scope module: :runs, constraints: { run_id: /\d+/ } do
+      resource :retry, only: :create, path: "nova-tentativa"
+      resource :resumption, only: :create, path: "retomada"
+      resource :cancellation, only: :create, path: "cancelamento"
+    end
+  end
 
   # The activity drawer's entries (E-10), which the drawer loads when it opens.
   resource :activity, only: :show, path: "atividade"

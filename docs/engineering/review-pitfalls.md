@@ -127,3 +127,10 @@ governs the updater; the rules below are what the reviews demanded of any code t
 35. **The PR body closes its issues** with a `Closes #N` line per issue (#262 left #258 open).
 36. **Evidence file names are unique across flows.** Two folders with the same file names overwrote each other when the
     driver uploaded #260's evidence (`script/evidence/upload` replaces an attachment of the same name).
+
+## Voices
+
+37. **`Current.set` puts back what was stored, not what a reader computes.** Rails' `set` (`Object#with`) reads each
+    old value through its reader after assigning the keys before it, and `Current.actor_kind` falls back to the
+    presence; so after `set(presence: "system", actor_kind: nil) { … }` the owner's next event said `system` (P3-06).
+    `Current#set` saves and restores the stored attributes; a new reader with a fallback keeps that in mind.
