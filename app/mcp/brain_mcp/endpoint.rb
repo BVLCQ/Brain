@@ -46,16 +46,34 @@ module BrainMcp
       end
 
       private
+        # The gem's hook around each request's handler, with the method it serves (`instrumentation_data[:method]`): kept
+        # for the request's own thread or fiber, and put back after, so a nested or a concurrent request never reads
+        # another's. Anything not marked a call is listed as the token's (fail closed).
+        def handling(data, &handler)
+          state = ActiveSupport::IsolatedExecutionState
+          previous = state[:brain_mcp_method]
+          state[:brain_mcp_method] = data[:method]
+          handler.call
+        ensure
+          state[:brain_mcp_method] = previous
+        end
+
+        def handling?(method)
+          ActiveSupport::IsolatedExecutionState[:brain_mcp_method] == method
+        end
+
         def build_transport
           server = MCP::Server.new(
             name: Brain::Constants::MCP_SERVER_NAME,
             version: Brain::Constants::VERSION,
             instructions: instructions,
             # The command layer judges every param, in PT-BR, as the JSON face does; the gem checks only the call's shape.
-            configuration: MCP::Configuration.new(validate_tool_call_arguments: false)
+            configuration: MCP::Configuration.new(validate_tool_call_arguments: false, around_request: method(:handling).to_proc)
           )
-          server.tools_list_handler do |params, server_context:|
-            Group.tools_for(Access.from(server_context&.auth_info), calling: params.is_a?(Hash) && params.key?(:name))
+          # The gem asks this list for `tools/list` and to resolve a `tools/call`, handing over the params alone; the method
+          # comes from `handling`, so a list whose params name a tool is still the token's list.
+          server.tools_list_handler do |_params, server_context:|
+            Group.tools_for(Access.from(server_context&.auth_info), calling: handling?(MCP::Methods::TOOLS_CALL))
           end
 
           MCP::Server::Transports::StreamableHTTPTransport.new(

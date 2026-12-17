@@ -54,7 +54,7 @@ module Brain
       end
       token = @given_token
       unless address_allowed?(@base_url)
-        refuse_start("o token só viaja por http até este computador, e por https para outro endereço; recusei #{printable(@base_url)}.")
+        refuse_start("o token só viaja por http até este computador, e por https para outro endereço; recusei #{origin(@base_url)}.")
         return 1
       end
       @headers = { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream" }
@@ -211,8 +211,13 @@ module Brain
         text.gsub(/[\u0000-\u001f\u007f-\u009f  ]/, "")[0, 500]
       end
 
-      def printable(text)
-        scrub(text)
+      # What a refusal names of an address: the scheme, the host and the port, never a user, a password, a path or a query
+      # that may hold a secret; an address that does not parse is named by none of its text.
+      def origin(url)
+        uri = URI.parse(url)
+        uri.host && uri.scheme ? scrub("#{uri.scheme}://#{uri.host}#{":#{uri.port}" if uri.port}") : "um endereço que não se lê"
+      rescue URI::InvalidURIError
+        "um endereço que não se lê"
       end
   end
 end

@@ -118,7 +118,10 @@ Interpretations of F-01, F-03 and F-05 made while building `/mcp`. The owner may
    `presence` row refuses its voice outright. A `relay` token is judged as a relay, because with the owner's words it
    is one. "Read-only by default" is the list a `read` token sees. A call to an action the list hides is still
    dispatched, so the controller refuses it in the JSON face's own words. Hiding is for the agent's clarity, never the
-   guard.
+   guard. The gem asks the same list handler for `tools/list` and to resolve a `tools/call`, and hands it the params
+   alone, so `/mcp` tells them apart by the request's method, which the gem's `around_request` hook gives
+   (`instrumentation_data[:method]`), kept per thread for the request (issue #297). Anything not marked a call gets the
+   token's list: a list whose params carry a `name` is still a list.
 3. **The gem checks the call's shape, never its params.** `validate_tool_call_arguments` is off: an enum of the visible
    actions would have answered a hidden one with the gem's English schema error, not the command layer's
    `forbidden_presence`. The params are judged once, by the command's schema, in PT-BR, as on the JSON face.

@@ -137,6 +137,24 @@ class Brain::McpBridgeTest < ActiveSupport::TestCase
     end
   end
 
+  test "names only the scheme, the host and the port of an address it refuses, never a password, a path or a query" do
+    out, err, status = bridge([ LIST ], answers: [], url: "https://voce-demo:s3cret@brain.example.test:8443/caminho?token=abc#frag")
+
+    assert_equal 1, status
+    assert_includes err, "https://brain.example.test:8443"
+    [ "s3cret", "voce-demo", "caminho", "token=abc", "frag" ].each { assert_not_includes err, it }
+    assert_empty out
+
+    _out, err, = bridge([ LIST ], answers: [], url: "http://voce-demo:s3cret@brain.example.test/p")
+    assert_includes err, "http://brain.example.test:80"
+    assert_not_includes err, "s3cret"
+
+    _out, err, = bridge([ LIST ], answers: [], url: "http://voce-demo:se cret@brain.example.test/p q")
+    assert_includes err, "o token só viaja"
+    [ "se cret", "voce-demo", "brain.example.test" ].each { assert_not_includes err, it }
+    assert_empty @posted
+  end
+
   test "loads with the standard library alone, as bin/brain does" do
     out, err, status = Open3.capture3({ "RUBYOPT" => "" }, RbConfig.ruby, "--disable-gems", "-e",
       "require #{Rails.root.join("lib/brain/mcp_bridge.rb").to_s.dump}; print Brain::McpBridge::LINE_LIMIT, Brain::SafeJson.generate(\"\\u2028\")")

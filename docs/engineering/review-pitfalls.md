@@ -190,3 +190,10 @@ Entries 41 to 48 come from the night of 2026-12-16.
     and `Session#refresh` starts a visit whenever none is under way, so a live refresh (another writer's, or a card's
     catch-up) landing while the owner's Tentar de novo travelled dropped the press (#292). Nothing that starts a visit
     by itself may do so while `formSubmissionUnderWay()` (`helpers/turbo_helpers.js`).
+
+## Commands, params and presence (continued)
+
+49. **Tell a protocol's requests apart by their method, never by the params' shape.** The mcp gem hands the tool list
+    handler the params alone for both `tools/list` and `tools/call`, and a list whose params carried a `name` was taken
+    for a call, so a read token saw every group (#297). Take the method from the transport or the gem's request hook,
+    and treat anything not marked as the riskier kind as the safer one (fail closed).

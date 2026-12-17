@@ -528,7 +528,8 @@
             },
             "quote": {
               "type": "string",
-              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
             }
           },
           "additionalProperties": false,
@@ -619,7 +620,8 @@
             },
             "quote": {
               "type": "string",
-              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
             }
           },
           "additionalProperties": false,
@@ -652,7 +654,8 @@
             },
             "quote": {
               "type": "string",
-              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
             }
           },
           "additionalProperties": false,
@@ -686,7 +689,8 @@
             },
             "quote": {
               "type": "string",
-              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
             }
           },
           "additionalProperties": false,
@@ -719,7 +723,8 @@
             },
             "quote": {
               "type": "string",
-              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
             }
           },
           "additionalProperties": false,
@@ -755,7 +760,8 @@
             },
             "quote": {
               "type": "string",
-              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
             }
           },
           "additionalProperties": false,
@@ -789,7 +795,8 @@
             },
             "quote": {
               "type": "string",
-              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
             }
           },
           "additionalProperties": false,
@@ -823,7 +830,8 @@
             },
             "quote": {
               "type": "string",
-              "description": "As palavras do dono, literais, quando você repassa uma ordem dele."
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
             }
           },
           "additionalProperties": false,

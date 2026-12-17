@@ -60,6 +60,26 @@ class McpToolListTest < ActionDispatch::IntegrationTest
     assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }
   end
 
+  test "tells tools/list from tools/call by the request's method, so a list whose params name a tool still lists the token's" do
+    token = mcp_token(:read)
+    plain = mcp_tools(token:)
+
+    mcp_rpc "tools/list", { name: "brain_tasks" }, token:, id: 4
+    assert_response :success
+    named = response.parsed_body.dig("result", "tools")
+
+    assert_equal plain.pluck("name"), named.pluck("name")
+    assert_equal actions_of(plain), actions_of(named)
+    assert_not_includes named.pluck("name"), "brain_tasks", "a read token has no task action to see"
+  end
+
+  test "offers a relay token's quote with the command layer's length cap" do
+    quote = mcp_tools(token: mcp_token(:relay)).find { it["name"] == "brain_tasks" }.dig("inputSchema", "properties", "quote")
+
+    assert_equal Brain::Commands::Declaration::MAX_LENGTH, quote["maxLength"]
+    assert_includes quote["description"], "grava", "the schema says a quote goes only with an action that writes"
+  end
+
   test "shows a write token its writes beside the reads, and no quote" do
     tools = mcp_tools(token: mcp_token(:write))
 

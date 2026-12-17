@@ -112,9 +112,14 @@ module Commandable
       end
     end
 
+    # The owner's words, capped as every string a command takes is (spec/03: 10 000 characters), so a relay cannot store
+    # megabytes on the Event and the Approval that keep them.
     def relayed_quote
       quote = request.request_parameters["quote"]
       raise Brain::Error::Usage.new(I18n.t("brain.errors.quote_text"), field: "quote") unless quote.nil? || quote.is_a?(String)
+
+      max = Brain::Commands::Declaration::MAX_LENGTH
+      raise Brain::Error::Usage.new(I18n.t("brain.errors.param_too_long", field: "quote", max:), field: "quote") if quote && quote.length > max
 
       quote.presence
     end
@@ -143,6 +148,10 @@ module Commandable
       given = params.to_unsafe_h.except("controller", "action", "format", *request.path_parameters.keys.map(&:to_s))
       given = given.except(*FORM_KEYS) if form_post?
       raise Brain::Error::Usage.new(I18n.t("brain.errors.params_object")) if given.key?("_json")
+
+      if query_only? && given.key?("quote")
+        raise Brain::Error::Usage.new(I18n.t("brain.errors.quote_on_read", command: declared_command.name), field: "quote")
+      end
 
       query_only? ? given : given.except(*RESERVED)
     end

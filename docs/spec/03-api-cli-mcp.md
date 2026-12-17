@@ -240,7 +240,10 @@ A code the CLI does not know (a newer Brain's) exits 1.
     must route to the command's own controller action, or the call is `not_found` and nothing is dispatched. A GET's
     params go in the query and any other command's in a JSON body, as the JSON face takes them, so the schema, the
     scope, the voice, the gate, the events and every refusal are the JSON face's own. `quote` (the owner's words) goes
-    in the body beside them; inside `params` it does the same.
+    in the body beside them, on an action that writes; inside `params` it does the same. On a read, a `quote` in either
+    place is refused (`usage`, field `quote`, "só lê"), as the JSON face refuses `?quote=` and the CLI `--quote` on a GET,
+    so the owner's words are never dropped in silence. A relayed `quote` is capped at 10 000 characters on both faces, as
+    every string a command takes.
   - **`describe`** answers, in the envelope, each action the caller may call with its catalog entry as
     `/commands.json` gives it (the same schema), its `action` and its `path_params`.
   - **The answer** is the command layer's envelope as the tool's text: JSON with every control character escaped
@@ -287,7 +290,8 @@ A code the CLI does not know (a newer Brain's) exits 1.
   the bridge never reads the config itself, and stdin is the JSON-RPC channel. The token goes only in the
   Authorization header, by plain `http` only to this computer and by `https` elsewhere, as the CLI's rule says. Every
   request Brain does not answer (a refused token, a failed connection, an answer past 16 MB) gets a JSON-RPC error
-  with its own id. Every line written is `Brain::SafeJson`. The bridge starts no process, and its one connection is
+  with its own id. Every line written is `Brain::SafeJson`. An address it refuses is named by its scheme, host and port
+  alone, never a user, a password, a path or a query. The bridge starts no process, and its one connection is
   `bin/brain`'s (Brain's own code opens none outside Outbound, J-07).
 - **Prompts** are the skills (F-07). Each Brain 2 skill (`dump`, `update`, `brief`, `week`, `ask`, `recap`,
   `person`, `project`, `goal`, `todo`, `done`, `process`, `opportunity`, `map`, `timeline`, `slack`, `gmail`,

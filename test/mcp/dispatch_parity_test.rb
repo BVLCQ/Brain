@@ -198,6 +198,72 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     Current.reset
   end
 
+  test "starts each dispatch with a fresh Current, so a voice the caller held never reaches the call's events" do
+    token = mcp_token(:write)
+    Current.actor_kind, Current.lent_voice, Current.command = "extension", "owner", "batches.bake"
+
+    result = BrainMcp::InternalDispatch.call(method: :post, path: "/tarefas.json", token:,
+      params: { title: "Assar a broa", prov: "declarado", source: "conversa" })
+
+    assert_equal 201, result[:status], result[:body].inspect
+    assert_equal [ "agent", "agent", nil ], Event.order(:id).last.then { [ it.presence, it.actor_kind, it.quote ] }
+    assert_equal [ "extension", "owner", "batches.bake" ], [ Current.actor_kind, Current.lent_voice, Current.command ]
+  ensure
+    Current.reset
+  end
+
+  test "puts the caller's Current back when the dispatched action raises" do
+    Current.presence, Current.quote = "owner", "não repasse"
+    token = mcp_token(:read)
+    routes = Rails.application.routes
+    routes.define_singleton_method(:call) { |_env| Current.presence, Current.quote, Current.actor_kind = "agent", "vazou", "extension"; raise "o roteador caiu" }
+
+    error = assert_raises(RuntimeError) { BrainMcp::InternalDispatch.call(method: :get, path: "/command_probes.json", token:) }
+    assert_equal "o roteador caiu", error.message
+    assert_equal [ "owner", "não repasse", "owner" ], [ Current.presence, Current.quote, Current.actor_kind ]
+  ensure
+    routes&.singleton_class&.send(:remove_method, :call) if routes&.singleton_methods&.include?(:call)
+    Current.reset
+  end
+
+  test "refuses a quote on a read with the same words by MCP, at the top level or in the params, as on the JSON face" do
+    token = mcp_token(:relay)
+    get "/formularios/previa.json", params: { kind: "due", text: "sex", quote: QUOTE }, headers: { "Authorization" => "Bearer #{token}" }
+    json = response.parsed_body
+
+    assert_equal [ "usage", "quote" ], json["error"].values_at("code", "field")
+    assert_equal I18n.t("brain.errors.quote_on_read", command: "forms.preview"), json.dig("error", "message")
+
+    top, top_error = mcp_call("brain_forms", { action: "preview", params: { kind: "due", text: "sex" }, quote: QUOTE }, token:)
+    inside, inside_error = mcp_call("brain_forms", { action: "preview", params: { kind: "due", text: "sex", quote: QUOTE } }, token:)
+
+    assert_equal [ json, json ], [ top, inside ]
+    assert top_error && inside_error
+  end
+
+  test "refuses a relayed quote past the length cap on both faces, and records nothing" do
+    token = mcp_token(:relay)
+    max = Brain::Commands::Declaration::MAX_LENGTH
+    task = { title: "Conferir o forno", prov: "declarado", source: "conversa" }
+    headers = { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json" }
+
+    assert_no_difference -> { Event.count } do
+      post "/tarefas.json", params: task.merge(quote: "ç" * (max + 1)).to_json, headers: headers
+      assert_response :bad_request
+      json = response.parsed_body
+      assert_equal [ "usage", "quote" ], json["error"].values_at("code", "field")
+      assert_equal I18n.t("brain.errors.param_too_long", field: "quote", max:), json.dig("error", "message")
+
+      body, error = mcp_call("brain_tasks", { action: "open", params: task, quote: "ç" * (max + 1) }, token:)
+      assert error
+      assert_equal json, body
+    end
+
+    body, = mcp_call("brain_tasks", { action: "open", params: task, quote: "ç" * max }, token:)
+    assert body["ok"], body.inspect
+    assert_equal max, Event.order(:id).last.quote.length
+  end
+
   private
     def each_core_entry
       BrainMcp::Group.all.each do |group|

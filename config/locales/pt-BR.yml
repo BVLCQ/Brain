@@ -19,6 +19,7 @@ pt-BR:
       scope_required: "Esta conexão não tem o escopo %{needed}."
       read_command_wrote: "O comando %{command} é de leitura e não pode gravar. Nada foi gravado."
       quote_text: "A citação (quote) é o texto das palavras do dono."
+      quote_on_read: "A citação (quote) vai só num comando que grava; %{command} só lê."
       params_object: "Os parâmetros precisam ser um objeto."
       param_missing: "Falta o parâmetro %{field}."
       param_unknown: "O parâmetro %{field} não existe neste comando, ou o Brain o calcula sozinho."
@@ -2400,7 +2401,7 @@ pt-BR:
       schema:
         action: "A ação: describe, ou uma das ações listadas."
         params: "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
-        quote: "As palavras do dono, literais, quando você repassa uma ordem dele."
+        quote: "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
     describe:
       summary:
         zero: "Nenhuma ação em %{tool} para esta conexão."

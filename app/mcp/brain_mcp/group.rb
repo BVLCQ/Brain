@@ -116,7 +116,9 @@ module BrainMcp
           action: { type: "string", enum: [ DESCRIBE, *shown.keys ], description: I18n.t("mcp.group.schema.action") },
           params: { type: "object", description: I18n.t("mcp.group.schema.params") }
         }
-        properties[:quote] = { type: "string", description: I18n.t("mcp.group.schema.quote") } if access.relay? && !read_only
+        if access.relay? && !read_only
+          properties[:quote] = { type: "string", maxLength: Brain::Commands::Declaration::MAX_LENGTH, description: I18n.t("mcp.group.schema.quote") }
+        end
 
         # No `required`: a call without an action is refused by `parse`, in the command layer's words, not the gem's.
         { properties:, additionalProperties: false }
