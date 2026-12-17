@@ -61,7 +61,10 @@ class Update::Apply
     job = Update.job
     plan = job.read.fetch("plan")
     package = fetch_package(job, plan)
-    unpack(job, plan, package)
+    release = unpack(job, plan, package)
+    # Native local extensions (spec/11 §8): their state saved, each pre-checked on the new release, and the next start
+    # left to the Core alone. Nothing of it stops the update.
+    Extension::Natives.prepare_update(job, release)
     spawner.call(command, env: environment)
   rescue Brain::Updater::Package::Refused => error
     refuse(job, error.reason, error.message)

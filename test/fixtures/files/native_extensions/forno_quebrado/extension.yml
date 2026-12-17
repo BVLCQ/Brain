@@ -1,0 +1,6 @@
+# A test-only native local extension (N-06, spec/11 §8) of the bakery: um forno que não acende: falha ao carregar.
+name: forno_quebrado
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Forno quebrado"
+summary: "um forno que não acende: falha ao carregar."

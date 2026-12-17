@@ -16,7 +16,7 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
 | P8-03 | App icon and `brain open` | macOS `Brain.app` with Brain 2's icon; Linux `.desktop`; a WSL2 Windows shortcut (`wslview`); `brain open` starts the service, checks for an update in the background, focuses the open Brain (reusing the tab where the platform allows: on macOS, each browser instance by process ID, headless ones skipped; Brain 2 2.65.1) or opens a one-time session link; the installable app (Q-12): Rails' PWA manifest and service worker with only an offline page, `brain open` focusing the installed window where it exists, and the installed window's session proved per browser (Safari, Chrome, Edge; Firefox says it cannot install) | Brain 2's launcher and opener cases, including two instances of one browser with the tab in the second and a headless one skipped; the manifest and offline-page tests; a manual install per browser and platform | B-03, Q-12 | P8-02 |
 | P8-04 | Setup wizard | the 10 steps (Brain 2's `WEB_STEPS` minus "A conversa") plus "O que você quer usar" (N-09: the official extensions, Hindsight and the agent's sources checked; later steps show only what the choice needs) and "Instalar como app" (Q-12), each with live jobs; the memory step holds the provider keys and there is no separate "Chaves e portas" step (P-09), so the wizard has 11 steps; "Goals e projetos" offers describe, upload or by hand, as in Brain 2; the demo path from Boas-vindas, and its import option only once `brain2_import` registers it through its wizard-step entry (P9-01), never as a placeholder (N-13); "Sobre você" and "Goals e projetos" accept files; skipping a step that carries information creates a task; every step reachable later; "Pronto" shows the backup recovery key once with "Copiar" and "Guardei", and the setup ends only after "Guardei" (P-16); "olhar o demo" opens a separate, throwaway instance (P-17) | a system test per step; skip → task test | B-13, N-09, Q-12, U6, U9, P-09, P-10 | P8-02, P8-03, P5-01, P4-08, P3-14, P5-04, P5-10 |
 | P8-05 | Updates and Novidades | daily check plus check on icon click; apply as a live job (download, verify SHA-256 checksum and signature when configured, unpack beside the current version, back up, migrate, switch, restart, health; **automatic switch-back on failure**, judged on the Core alone; official extensions update with the release, and native local ones are handled by P8-06); Novidades (one sentence per version, the full changelog behind a toggle); the `CHANGELOG.md` convention | a test with two fake releases (bad checksum/signature refused, broken release switched back) | B-08, B-15 | P8-03 |
-| P8-06 | Native local extensions (developer mode) | developer mode with typed consent; loading from `<data>/extensions-dev/` only; the "garantias suspensas" notice on Privacidade and Saúde; the no-new-gems check; safe-mode boot; across updates: saved state, the pre-check in a throwaway process of the new version, Core-only health for the switch-back, re-enable one by one with smoke checks, failure isolation, extension migrations after the Core's ([`spec/11`](../../spec/11-extensions.md) §8) | tests with two fake releases and three local extensions (one fine, one that fails to load, one whose migration fails): the update lands, two come back on, the failing one stays off with its error | N-06, B-08 | P1-06, P8-05 |
+| P8-06 | Native local extensions (developer mode) | developer mode with typed consent; loading from `<data>/extensions-dev/` only; the "garantias suspensas" notice on Privacidade and Saúde; the no-new-gems check; safe-mode boot; across updates: saved state, the pre-check in a throwaway process of the new version, Core-only health for the switch-back, re-enable one by one with smoke checks, failure isolation, extension migrations after the Core's ([`spec/11`](../../spec/11-extensions.md) §8) | tests with two fake releases and three local extensions (one fine, one that fails to load, one whose migration fails): the update lands, the fine one comes back on, and both failing ones stay off, each with its own error (spec/11 §8 read as: an extension that fails to load and one whose migration fails are both failures, each isolated; P8-06 recorded this reading) | N-06, B-08 | P1-06, P8-05 |
 | P8-07 | Health that fixes, support and uninstall | every check with level, cause, last check and a fix button; "Corrigir tudo o que é seguro"; `brain health --json` and `brain_health`; the support bundle (no data, no secrets); uninstall that keeps the data unless the owner types the folder name; Saúde shows missing originals (`Original.missing_files` and `bin/rails originals:check`, P1-22) | a failing-state test per check | B-07 | P8-02, P1-22 |
 | P8-08 | Clean-install CI | `install.yml`: a clean `ubuntu:24.04` container, a macOS runner and a Windows runner with WSL2 (N-10) → `script/install` → `/up` → Playwright opens the wizard → install log and video as artifacts | the three jobs green | B-06 | P8-04 |
 | P8-09 | **OWNER**: user 2 acceptance | the owner installs on the second, clean machine as a newcomer would: no Homebrew, no agent help; timings, video and the step log in `docs/reports/install-macos-<date>.md` (demo data only) | the report merged; gaps turned into tasks | A-06, L-03 | P8-08 |
@@ -172,9 +172,54 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
     sign` is there and the app verifies when a key is configured, but `release.yml` does not call it;
   - a release that pins another Ruby than the running one is refused plainly; installing that Ruby through mise
     (`install.runtime`) is not built;
-  - native local extensions across an update (P8-06);
+  - native local extensions across an update: built by P8-06 (its checklist below);
   - on a real Mac and Linux, that the detached updater outlives the service it stops (launchd's `bootout`, systemd's unit
     stop), the update run end to end against a real release, with #239's real-machine list.
+
+**P8-06 checklist** (rulings N-06, B-08; [spec/11](../../spec/11-extensions.md) §8; the owner's picks D of `ext-dev`,
+B of `cfg-privacidade`, D of `cfg-saude`):
+
+- [x] Developer mode's screen, Configurações › Extensões › Modo desenvolvedor (pick D): the switch first (P3-04's typed
+  consent gate to turn on, Ligar `m` opening its dialog; anyone present to turn off, which turns every native extension off and drops a pending restore), then the
+  native extensions with their switches, problems and errors, then the folder's rules and what an update does, folded.
+  The switch lives here only; Extensões' card opens it (m).
+- [x] Native code loads only from `<data>/extensions-dev/<name>/`, judged by lstat first (`Brain::NativeExtensions::Folder`):
+  no link anywhere (the folder itself included), no name that walks out, nothing owned by another user or writable by
+  the world or a shared group (the user's own private group may write), no device, pipe or socket, a bounded tree, its manifest and engine.
+- [x] No new gems: no Gemfile, gems.rb or gemspec, no Ruby that inlines or installs one, and no gem activated by its
+  `require`.
+- [x] "Garantias suspensas" on Privacidade, Saúde (a warning naming each one), Extensões and Modo desenvolvedor while the
+  code of a native extension runs in Brain.
+- [x] Safe-mode boot: native code is required only at a server's start, before Rails initializes
+  (`config/environment.rb`), from the boot file `<data>/extensions-dev.json` (atomic, flushed, under a lock). An error
+  or an exit at `require`, a rule broken at registration (taken out whole, `Registry#forget`), or the process dying while
+  it loads (the `loading` and `booting` crash marks) leaves that one out, and Brain starts without it; the rows follow
+  what loaded after the start, and the boot file follows the rows (`Extension::NativesJob`). The boot writes the file
+  only when there is a crash mark to clear or code to load, and a disk that refuses it (ENOSPC, EIO, EACCES) starts
+  Brain on the Core alone, never a failed start. An engine whose `require` failed after its class was defined (Rails
+  still sets that Railtie up) counts as running for "garantias suspensas", and Brain starts again once without it.
+- [x] Turning one on: a throwaway process of the running release (`bin/brain-native-check enable`, `Check`) loads it, runs
+  its migrations in one transaction (rolled back whole on a failure; a version another migration uses is refused) and
+  its declared `smoke_check` (rolled back after), with no network, its own process group, no inherited descriptor or
+  pipe, and a deadline that kills the group; then the row, then the boot file, then Brain starts again to load it. One
+  name is checked by one move at a time (a lock beside the boot file). Turning one off, or developer mode off, writes
+  the boot file first and the rows after.
+- [x] Across an update: each one's state saved in the job (on, settings, API); a pre-check of each in a throwaway process
+  of the new release with an empty data folder and no network, named on Atualização and never blocking; the boot file
+  emptied so the new version starts on the Core alone (and the updater's migration and health check run with
+  `BRAIN_CORE_ONLY`), so the switch-back judges the Core only; once the update ended and the Core is sound, each turned
+  back on one by one through the same check (migrations after the Core's), one check per job, one that fails off by
+  itself with its state, data and error; one restart loads those that passed. The pre-check counts only for that update,
+  on the version it checked: after a switch back, the old version checks each one itself.
+- [x] Saúde: an error per native extension that failed, with Tentar de novo and "Pedir ao agente para corrigir" (the
+  request written out for the owner's agent, which reads the same error on Saúde).
+- [x] Tests: two fake releases (one lands, one is switched back) with the bakery's three native extensions (one fine,
+  one that fails to load, one whose migration fails), the real throwaway process on the fixtures (including a hang, a
+  network call, a grandchild left running and an Engine that raises inside its own body), the folder's refusals, the
+  crash marks, a disk that refuses the boot file, and the kill-point rows of every move (row then file on, file then
+  row off).
+- [ ] Left to later tasks: `brain extensions validate`'s warnings on private API use or monkeypatching (spec/11 §8, §10;
+  the agent kit), and a real machine's run of an update with a native extension (#239's list).
 
 **P8-03 checklist** (rulings B-03, Q-12, read with B-10; [spec/08](../../spec/08-install-and-operations.md) §3;
 [ADR-0008](../../adr/0008-packaging-and-distribution.md) and its P8-03 Amendment):

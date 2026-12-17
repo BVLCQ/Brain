@@ -36,6 +36,9 @@
             <% if (setting = health_link(finding)) %>
               <%= link_to t(".open", section: t(setting.label)), setting.path, class: "btn btn-ghost btn-sm" %>
             <% end %>
+            <% if finding.reason == "native" || finding.check == "natives" %>
+              <%= render "configurations/health/native_actions", finding: %>
+            <% end %>
           </div>
         </div>
       </article>

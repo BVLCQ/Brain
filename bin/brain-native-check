@@ -1,0 +1,72 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# A native local extension's check, in a throwaway process of this release (spec/11 §8): Brain runs it, never a person,
+# through Brain::NativeExtensions::Check, which gives it a group of its own, no network (lib/brain/native_extensions/
+# offline.rb, loaded first), a deadline, and only the environment it names.
+#
+#   brain-native-check <load|enable> <extensions-dev folder> <name> <result file>
+#
+# `load` requires the extension's engine and registers it, as a start of this release would; Brain runs it on the
+# release an update unpacked, with an empty data folder. `enable` also runs the extension's migrations, in one
+# transaction rolled back whole when one fails, and its smoke check (the engine's `smoke_check`, in a transaction rolled
+# back after), on the owner's data. The answer is a JSON file: `ok`, or the reason and a detail.
+
+require "json"
+require "pathname"
+
+mode, root, name, result = ARGV
+answer = lambda do |reason = nil, detail = nil|
+  File.write(result, JSON.generate({ "ok" => reason.nil?, "reason" => reason, "detail" => detail }.compact), perm: 0o600)
+  exit(reason.nil? ? 0 : 1)
+end
+answer.call("usage") unless %w[ load enable ].include?(mode) && root && name && result
+
+ENV["BRAIN_CORE_ONLY"] = "1"
+require_relative "../config/application"
+require_relative "../lib/brain/native_extensions"
+
+natives = Brain::NativeExtensions
+root = Pathname(root)
+answer.call("refused", "root") unless root.basename.to_s == natives::FOLDER && root.absolute?
+natives.data_dir = root.dirname
+found = natives::Folder.new(root).find(name)
+answer.call("refused", found&.problem || "missing") unless found&.ok?
+
+stage = "load_failed"
+failure = nil
+begin
+  natives.require_engine(found)
+  Rails.application.initialize!
+  Brain::Extensions::Loader.new(Brain::Extensions.registry).load_native(found.dir)
+
+  if mode == "enable"
+    stage = "migration_failed"
+    migrations = found.dir.join("db/migrate")
+    if migrations.directory?
+      # Versions share one schema_migrations table: one the Core or another native extension already uses would be taken
+      # as run, so it is refused instead of skipped.
+      version = ->(paths) { paths.flat_map { Dir[File.join(it, "*.rb")] }.filter_map { File.basename(it)[/\A(\d+)_/, 1] } }
+      others = Rails.application.config.paths["db/migrate"].existent + root.children.reject { it == found.dir }.map { it.join("db/migrate").to_s }
+      taken = version.call([ migrations.to_s ]) & version.call(others)
+      raise ActiveRecord::ActiveRecordError, "versions already used: #{taken.join(", ")}" if taken.any?
+
+      ActiveRecord::Base.transaction { ActiveRecord::MigrationContext.new([ migrations.to_s ]).migrate }
+    end
+
+    stage = "smoke_failed"
+    engine = Brain::Extensions.registry.engine(name)
+    if engine.respond_to?(:smoke_check)
+      passed = nil
+      ActiveRecord::Base.transaction do
+        passed = engine.smoke_check
+        raise ActiveRecord::Rollback
+      end
+      failure = [ stage, "smoke_check answered #{passed.inspect}" ] unless passed
+    end
+  end
+rescue ScriptError, StandardError, SystemExit => error
+  failure = [ stage, natives.describe(error) ]
+end
+
+answer.call(*failure)

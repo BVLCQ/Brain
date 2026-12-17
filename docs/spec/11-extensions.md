@@ -350,12 +350,39 @@ declarative extension is `reports`.
 - Configurações › Extensões › Modo desenvolvedor, after a typed "ok". Off by default. Turning it on is the command
   `settings.developer_mode_on` behind the `typed_consent` gate (P3-04): Ligar (`m`) opens the gate's dialog, where the
   owner types "ok", or an agent relays his own "ok" as the quote. It runs `Preference#turn_on_developer_mode(typed:)`,
-  an owner act; anyone present turns it off (`settings.developer_mode_off`). P3-14 puts the switch on Extensões; P8-06 brings its screen and the native
-  extensions it lets run.
+  an owner act; anyone present turns it off (`settings.developer_mode_off`). P3-14 put the switch on Extensões; P8-06
+  moves it to its own screen, Modo desenvolvedor (one editor per fact), where Ligar (`m`) opens the same gate, and
+  Extensões' card links there (`m`). The native extensions it lets run are on that screen too.
 - They load only from `<data>/extensions-dev/`. They are never installed from a URL, a zip or the store.
 - While one is on, Privacidade and Saúde say "garantias suspensas: a extensão X tem acesso total".
 - No new gems: only the gems in Brain's own bundle, so the install stays compiler-free (ADR-0008).
 - A boot error starts Brain in safe mode without it, with a notice.
+- **How it is built (P8-06).** Native code is required only at a start of the server, before Rails initializes, so Rails
+  sets each engine up as it does an official one; which ones comes from the boot file `<data>/extensions-dev.json`
+  (`Brain::NativeExtensions::State`: written whole, flushed and renamed, under a lock), not from the database, which
+  is not open yet. Each extension's folder is judged first by lstat (`Folder`): no link anywhere, no name that walks
+  out, nothing another user can change (the group may write only when it is the user's own private group, as Linux's
+  umask 002 leaves it), no device, no Gemfile, gemspec or inline gem. An error or an exit at `require`,
+  a rule broken at registration (the extension is taken out of the registry whole), or the process dying while it
+  loads (the crash marks `loading` and `booting`) leaves that extension out, records why, and Brain starts without it.
+  After each start the rows follow what really loaded, and the file follows the rows (`Extension::Natives.sync_now`). A
+  move that puts code in writes the row first and the file after it; a move that takes code out (turning one off,
+  developer mode off) writes the file first and the row after it; so a crash between them leaves a row on whose code
+  will not load, never a file that loads code the rows say is off. The boot writes the file only when it has a crash
+  mark to clear or code to load, and a disk that refuses the file (ENOSPC, EIO, EACCES) starts Brain on the Core alone
+  rather than failing the start, which the service manager would repeat. A `require` that fails after the extension's
+  `Engine` class was defined leaves a Railtie Rails still sets up: that extension counts as running (the guarantees
+  stay suspended) and Brain starts again once, without it.
+- **Turning one on** (the owner, in person or relayed; the system after an update) runs a throwaway process of the
+  running release (`bin/brain-native-check`, `Brain::NativeExtensions::Check`): it loads the extension, runs its
+  migrations (`<name>/db/migrate/`) in one transaction rolled back whole when one fails (a version another migration
+  already uses is refused), and runs the smoke check its engine declares (`def self.smoke_check`, truthy to pass, in a
+  transaction rolled back after). The process has its own process group, stdin from /dev/null, its output in a file, no
+  inherited descriptor, only the environment Brain names, no network (Ruby's sockets refuse to connect), and a deadline
+  at which the whole group is killed, with the `RAILS_ENV` of the Brain that runs it. Then Brain starts again to load
+  it. One name is checked by one move at a time (a lock per name beside the boot file): another move turning the same
+  one on is refused while it runs. Turning one off takes its points out of the registry at once, and Brain starts again
+  so its code leaves memory. Developer mode turned off turns every native extension off.
 - `brain extensions validate` warns, without blocking, on private API use or monkeypatching.
 - **Updates** (B-08):
   1. Before the update, Brain saves each native extension's state: whether it is on, its settings and the extension
@@ -370,6 +397,16 @@ declarative extension is `reports`.
      and "pedir ao agente para corrigir".
   6. Extension migrations run after the Core's, inside the same pre-update backup. One that fails is rolled back and
      turns only that extension off.
+
+  The state is saved in the update's job (`native.saved`), the pre-check's answers beside it (`native.precheck`, named on
+  Atualização), and the boot file's `on` is emptied into `restore` before the updater starts, so whichever version
+  starts next (the new one, or the old one after a switch-back) comes up on the Core alone; the updater's own migration
+  and health check run with `BRAIN_CORE_ONLY`. `Extension::NativesJob`, after each start, turns the saved ones back on
+  once the update has ended and the Core is sound, one check per job, then starts Brain again once. It skips one that
+  failed its pre-check only when that pre-check belongs to this update and checked the version now running: after a
+  switch-back the old version checks each one itself. The boot file's `on` is emptied by every update, whether or not
+  a native extension was on. Read with step 5: an extension that fails to load and one whose migration fails are each a
+  failure isolated to itself, so of the three in P8-06's test only the fine one comes back on.
 
 Official extensions ship in the release and update with it.
 

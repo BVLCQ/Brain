@@ -8,6 +8,9 @@ class OutboundOnlyTest < ActiveSupport::TestCase
   ROOTS = %w[ app lib config extensions db ]
   EXTENSIONS = %w[ .rb .rake .erb .jbuilder ]
   GATEWAY = %w[ app/models/outbound.rb app/models/outbound/ ]
+  # Code that names the socket classes only to refuse every connection: the throwaway check of a native local extension
+  # runs with no network (spec/11 §8 step 2).
+  REFUSING = %w[ lib/brain/native_extensions/offline.rb ]
 
   CONNECTIONS = /
     \bNet::(?:HTTP|HTTPS|FTP|SMTP|IMAP|POP3|Telnet)\b | \brequire\s+["']net\/(?:http|https|ftp|smtp|imap|pop)["'] |
@@ -55,7 +58,7 @@ class OutboundOnlyTest < ActiveSupport::TestCase
   private
     def files
       ROOTS.flat_map { |root| expand(Rails.root.join(root)) }
-        .reject { |path| GATEWAY.any? { path.relative_path_from(Rails.root).to_s.start_with?(it) } }
+        .reject { |path| (GATEWAY + REFUSING).any? { path.relative_path_from(Rails.root).to_s.start_with?(it) } }
     end
 
     def expand(path)

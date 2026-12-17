@@ -1,7 +1,8 @@
 # Configurações › Extensões, the installed list (spec/11 §9; the owner's pick B of `ext-instaladas`, cards by
 # category): every official extension the release brings and every extension installed, each with its state, its
 # chain, its doors' consent and its errors, every error with the control that fixes it. The officials are filed by
-# their manifest's category; the community's and the local ones come after them (the store that installs them is P7).
+# their manifest's category; the community's and the local declarative ones come after them (the store that installs
+# them is P7). Native local extensions are listed on Modo desenvolvedor instead.
 class Extension::InstalledList
   # `immediate` says whether its switch acts at once, or opens the dialog that shows first what turning it on or off
   # does (`ext-cadeia`, `ext-desligar`).
@@ -25,8 +26,10 @@ class Extension::InstalledList
   # `review_queue` is the shell's, when the page has one: the queue is scanned once a page.
   def initialize(review_queue: nil)
     @queue = review_queue
-    @rows = Extension.all.index_by(&:name)
-    @manifests = Brain::Extensions.registry.manifests.index_by(&:name)
+    # Native local extensions have Modo desenvolvedor's screen of their own (spec/11 §8), and no card here.
+    @rows = Extension.where.not(kind: Extension::Native::KIND).index_by(&:name)
+    natives = Extension.native.pluck(:name) | Brain::NativeExtensions.required
+    @manifests = Brain::Extensions.registry.manifests.reject { natives.include?(it.name) }.index_by(&:name)
     @on = @rows.values.select(&:enabled).map(&:name)
   end
 

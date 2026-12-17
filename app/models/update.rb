@@ -13,13 +13,15 @@ module Update
     versions = Rails.root.realpath.dirname
     versions.dirname if versions.basename.to_s == "versions" && versions.dirname.join("current").symlink?
   }
+  # The version this very Brain runs; a test stands in the version an update landed.
+  mattr_accessor :version_source, default: -> { Brain::Constants::VERSION }
 
   class << self
     def directory = directory_source.call
 
     def app_dir = app_dir_source.call
 
-    def installed_version = Brain::Constants::VERSION
+    def installed_version = version_source.call
 
     # The Core judged sound by this very Brain: its instance folder and its databases, as `brain:update:health` reads them.
     def sound?

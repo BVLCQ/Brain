@@ -1,0 +1,6 @@
+# A test-only native local extension (N-06, spec/11 §8) of the bakery: um forno que trava ao carregar.
+name: forno_trava
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Forno travado"
+summary: "um forno que trava ao carregar."

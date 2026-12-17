@@ -1,4 +1,4 @@
 <%# The mark of a check an extension registered (spec/11 §3), by the extension's name. %>
-<% if finding.label %>
+<% if finding.label && finding.reason == "extension" %>
   <span class="badge badge-sm badge-outline whitespace-nowrap"><%= t("configurations.health.show.extension", name: finding.check.split(".").first) %></span>
 <% end %>

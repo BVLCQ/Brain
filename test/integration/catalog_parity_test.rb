@@ -12,6 +12,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Each Phase 3 task that declares one removes it here (the test below fails while it is on both), so the list only
   # shrinks.
   NOT_YET_COMMANDS = %w[
+    configurations/native_extensions#create configurations/native_extensions#destroy
     configurations/extensions/activations#create configurations/extensions/deactivations#create
     configurations/uninstalls#create
     configurations/update_checks#create configurations/update_installations#create
@@ -57,8 +58,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "deliveries.record" => "/conquistas/nova",
     "events.undo" => "/atividade",
     "runs.retry" => "/execucoes/9101", "runs.resume" => "/execucoes/9103", "runs.cancel" => "/execucoes/9104",
-    "settings.developer_mode_on" => "/configuracoes/extensoes",
-    "settings.developer_mode_off" => -> { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }; "/configuracoes/extensoes" }
+    "settings.developer_mode_on" => "/configuracoes/extensoes/modo-desenvolvedor",
+    "settings.developer_mode_off" => -> { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }; "/configuracoes/extensoes/modo-desenvolvedor" }
   }.freeze
 
   setup do

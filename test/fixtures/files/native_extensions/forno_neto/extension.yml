@@ -1,0 +1,6 @@
+# A test-only native local extension (N-06, spec/11 §8) of the bakery: um forno que deixa um processo rodando ao carregar.
+name: forno_neto
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Forno com ajudante"
+summary: "um forno que deixa um processo rodando ao carregar."

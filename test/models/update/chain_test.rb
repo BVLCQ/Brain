@@ -5,7 +5,7 @@ require "test_helper"
 # switched back, the databases as they were. The feed and the assets are WebMock stubs of the public mirror's; the
 # detached updater runs in this process on a scratch installation.
 class Update::ChainTest < ActiveSupport::TestCase
-  include TaskTestHelper, ActiveJob::TestHelper
+  include TaskTestHelper, ActiveJob::TestHelper, NativeFixtures
 
   FEED = "https://api.github.com/repos/BVLCQ/Brain/releases"
   ASSETS = "https://github.com/BVLCQ/Brain/releases/download"
@@ -13,8 +13,9 @@ class Update::ChainTest < ActiveSupport::TestCase
   setup do
     @installation = FakeInstallation.new
     @health_machine.data_dir = @installation.data_dir
+    Brain::NativeExtensions.data_dir = @installation.data_dir
     @health_machine.installed = true
-    @defaults = [ Update.app_dir_source, Update::Apply.spawner, Update::Apply.availability ]
+    @defaults = [ Update.app_dir_source, Update::Apply.spawner, Update::Apply.availability, Update.version_source ]
     Update.app_dir_source = -> { @installation.app_dir }
     Update::Apply.availability = -> { true }
     @spawned = []
@@ -24,7 +25,7 @@ class Update::ChainTest < ActiveSupport::TestCase
   end
 
   teardown do
-    Update.app_dir_source, Update::Apply.spawner, Update::Apply.availability = @defaults
+    Update.app_dir_source, Update::Apply.spawner, Update::Apply.availability, Update.version_source = @defaults
     ENV.delete("BRAIN_DATA_DIR")
     ENV["BRAIN_UPDATE_PUBLIC_KEY"] = @public_key if @public_key
     @installation.remove
@@ -245,6 +246,80 @@ class Update::ChainTest < ActiveSupport::TestCase
     assert_equal "update_started", Event.where(action: %w[ update_started ]).sole.action
   end
 
+  # P8-06's proof (spec/11 §8): three native local extensions across an update, one fine, one that fails to load, one whose
+  # migration fails. The update lands, judged on the Core alone; the fine one comes back on; each failing one stays off by
+  # itself with its error, its state and its data, which Saúde and Modo desenvolvedor show.
+  test "an update with three native extensions lands; the fine one comes back on, and each failing one stays off with its error" do
+    good = FakeRelease.new("3.0.1")
+    stub_feed(release("3.0.1"))
+    serve(good)
+    Update::Check.run
+    natives_on_before_the_update
+    core_alone = nil
+    Update::Apply.spawner = ->(argv, env:) { core_alone = native_state.read["on"]; @spawned << [ argv, env ]; run_updater }
+
+    apply_as_owner
+
+    state = Update.job.read
+    assert_equal "succeeded", state["status"], "a native extension never stops nor switches back the update"
+    assert_empty core_alone, "the new version came up on the Core alone"
+    assert_equal %w[ forno_migra forno_painel forno_quebrado ], state.dig("native", "saved").map { it["name"] }
+    assert_equal [ true, ">=3.0 <4" ], state.dig("native", "saved", 0).values_at("on", "api")
+    assert_equal({ "forno_migra" => true, "forno_painel" => true, "forno_quebrado" => false }, state.dig("native", "precheck").transform_values { it["ok"] })
+    release_folder = @installation.app_dir.join("versions", good.name).to_s
+    assert @checks.select { it.first == "load" }.all? { it.last == release_folder }, "the pre-check runs the new release"
+    assert_equal({ "id" => state["id"], "names" => %w[ forno_migra forno_painel forno_quebrado ], "passed" => [] }, native_state.read["restore"])
+
+    restarts = @restarts
+    Update.version_source = -> { "3.0.1" } # the Brain that turns them back on is the version the update landed
+    perform_enqueued_jobs(only: Extension::NativesJob) { Extension::NativesJob.perform_now }
+
+    assert_equal [ "forno_painel" ], native_state.read["on"], "the fine one loads at the next start"
+    assert_nil native_state.read["restore"]
+    assert_equal restarts + 1, @restarts, "one restart, to load it"
+    assert_equal [ "enable", "forno_migra" ], @checks.find { it.first == "enable" && it[1] == "forno_migra" }&.first(2), "migrations run after the Core's"
+    assert_not @checks.any? { it.first(2) == [ "enable", "forno_quebrado" ] }, "one that failed its pre-check is not loaded again"
+    assert Extension.find_by!(name: "forno_painel").enabled
+    broken, migrating = Extension.find_by!(name: "forno_quebrado"), Extension.find_by!(name: "forno_migra")
+    assert_equal [ false, "Não carregou. Erro: ArgumentError: o forno não acende" ], [ broken.enabled, broken.last_error ]
+    assert_equal [ false, "Uma migração dela falhou e foi desfeita. Erro: RuntimeError: a estufa esquentou demais" ], [ migrating.enabled, migrating.last_error ]
+    assert_equal({ "stage_labels" => [ "fermento" ] }, migrating.saved_state["settings"], "its state is kept")
+    assert_equal %w[ native.forno_migra native.forno_quebrado ], Health::Checks.natives.map(&:check)
+    assert native_root.join("forno_migra").directory?, "its folder is never touched"
+  end
+
+  test "a broken release is switched back on the Core alone, and the native extensions come back on the old version" do
+    broken = FakeRelease.new("3.0.1", breaks: :health)
+    stub_feed(release("3.0.1"))
+    serve(broken)
+    Update::Check.run
+    natives_on_before_the_update
+    write_native("forno_velho")
+    acting_as(:owner) { Extension::Natives.turn_on("forno_velho") }
+    fail_check("forno_velho", "load_failed", "NameError: uninitialized constant Brain::SoNaNova", mode: "load")
+
+    apply_as_owner
+
+    assert_equal [ "rolled_back", "health" ], Update.job.read.values_at("status", "reason")
+    assert_equal false, Update.job.read.dig("native", "precheck", "forno_velho", "ok"), "it fails on the new version only"
+    perform_enqueued_jobs(only: Extension::NativesJob) { Extension::NativesJob.perform_now }
+    assert_equal %w[ forno_painel forno_velho ], native_state.read["on"], "back on the old version, the new version's pre-check is not its judge"
+    velho = Extension.find_by!(name: "forno_velho")
+    assert_equal [ true, nil ], [ velho.enabled, velho.last_error ]
+  end
+
+  test "waits to turn them back on while the update still runs, and looks again later" do
+    natives_on_before_the_update
+    Update.job.start({ "version" => "3.0.1", "name" => "x", "from" => "3.0.0" })
+    native_state.update { it.merge!("on" => [], "restore" => { "id" => Update.job.read["id"], "names" => [ "forno_painel" ] }) }
+    clear_enqueued_jobs
+
+    Extension::NativesJob.perform_now
+
+    assert_equal [ "forno_painel" ], native_state.read.dig("restore", "names")
+    assert_enqueued_jobs 1, only: Extension::NativesJob
+  end
+
   private
     def release(version, platform: Update.platform, draft: false, prerelease: false, signed: false, changelog: nil)
       base = "#{ASSETS}/v#{version}"
@@ -307,6 +382,18 @@ class Update::ChainTest < ActiveSupport::TestCase
       installation = @installation
       Brain::Updater::Applier.new(instance: installation.launcher, job: Update.job, service: installation.service, rails: installation.rails,
         up: -> { installation.up? }, served_version: -> { installation.served_version }, sleeper: ->(_) { }, up_timeout: 1).call
+    end
+
+    # Developer mode on and the bakery's three native extensions on, as their checks passed before the update; then the
+    # checker answers as the throwaway process does on these fixtures (test/lib/brain/native_extensions/check_test.rb).
+    def natives_on_before_the_update
+      %w[ forno_painel forno_quebrado forno_migra ].each { place_native(it) }
+      developer_mode_on
+      acting_as(:owner) { %w[ forno_migra forno_painel forno_quebrado ].each { Extension::Natives.turn_on(it) } }
+      Extension.find_by!(name: "forno_migra").update!(saved_state: { "api" => ">=3.0 <4", "settings" => { "stage_labels" => [ "fermento" ] } })
+      @checks.clear
+      fail_check("forno_quebrado", "load_failed", "ArgumentError: o forno não acende")
+      fail_check("forno_migra", "migration_failed", "RuntimeError: a estufa esquentou demais", mode: "enable")
     end
 
     def assert_nothing_changed

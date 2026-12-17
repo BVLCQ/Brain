@@ -15,6 +15,7 @@ require_relative "support/event_actions"
 require_relative "support/catalog_samples"
 require_relative "support/mcp_calls"
 require_relative "support/fake_runtime_machine"
+require_relative "support/native_fixtures"
 
 # The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
 # host outside the machine, so the whole suite does too. A request answers from a WebMock stub or a VCR cassette, or
@@ -89,8 +90,8 @@ StoredFiles.isolate
 Minitest.after_run { StoredFiles.remove }
 
 # Saúde's checks read a fake machine in every test (Health::Checks.machine), in order until a test breaks a part of it,
-# so no test reads this computer's disk, zone or login service. The memory runtime's machine refuses every command
-# unless a test hands it a FakeRuntimeMachine (RefusingRuntimeMachine). Desinstalar's installed Brain lives in the same scratch
+# so no test reads this computer's disk, zone or login service, nor its native extensions' folder. The memory runtime's
+# machine refuses every command unless a test hands it a FakeRuntimeMachine (RefusingRuntimeMachine). Desinstalar's installed Brain lives in the same scratch
 # folder, so no test reaches the owner's home or data folder. Capybara's server is a thread of the test process, so the
 # same fakes answer its pages.
 module HealthMachine
@@ -102,6 +103,10 @@ module HealthMachine
       Memory::Runtime.machine = RefusingRuntimeMachine.new
       scratch = @health_machine.data_dir
       Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => scratch.to_s }, home: scratch) }
+      # Native local extensions (spec/11 §8) live in the same scratch folder, and a restart Brain asks for is counted.
+      Brain::NativeExtensions.data_dir = scratch
+      @restarts = 0
+      Brain::NativeExtensions.restarter = -> { @restarts += 1 }
     end
 
     teardown do
@@ -109,6 +114,7 @@ module HealthMachine
       Health::Checks.machine = Health::Machine.new
       Memory::Runtime.machine = RefusingRuntimeMachine.new
       Uninstall.launcher = -> { Brain::Launcher::Instance.new }
+      Brain::NativeExtensions.data_dir = Brain::NativeExtensions.restarter = nil
     end
   end
 end

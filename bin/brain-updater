@@ -40,9 +40,10 @@ rescue SystemCallError, IOError, Timeout::Error
 end
 
 service = Brain::Launcher::Service.new(instance, runner:, up:)
+# The new release's migration and health check run on the Core alone: no native local extension loads in them (spec/11 §8).
 rails = lambda do |release, *args, timeout: 120, env: {}|
   environment = ENV.to_h.slice("PATH", "LANG").merge(service.environment || {}).merge("RAILS_ENV" => "production", "BRAIN_DATA_DIR" => instance.data_dir.to_s,
-    "HOME" => instance.home.to_s).merge(env)
+    "HOME" => instance.home.to_s, "BRAIN_CORE_ONLY" => "1").merge(env)
   runner.run(RbConfig.ruby, "bin/rails", *args, env: environment, chdir: release, unsetenv_others: true, timeout:)
 end
 

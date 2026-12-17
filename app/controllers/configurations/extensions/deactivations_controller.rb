@@ -9,6 +9,7 @@ class Configurations::Extensions::DeactivationsController < Configurations::Base
     @list = Extension::InstalledList.new
     @officials, @others = @list.officials_by_category, @list.others
     @developer_mode = Preference.current.developer_mode
+    @running = Extension::Natives.running
     @turning_off, @with_less, @waiting, @kept_doors = @deactivation.turning_off, @deactivation.with_less, @deactivation.waiting, @deactivation.kept_doors
   end
 

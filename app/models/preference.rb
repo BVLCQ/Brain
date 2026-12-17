@@ -31,13 +31,16 @@ class Preference < ApplicationRecord
     transaction do
       update!(developer_mode: true)
       track_event :developer_mode_enabled, prov:, source:
+      Extension::Natives.developer_mode_on
     end
   end
 
+  # Every native extension goes off with it, and nothing native loads at the next start (Extension::Natives).
   def turn_off_developer_mode(prov: nil, source: nil)
     transaction do
       update!(developer_mode: false)
       track_event :developer_mode_disabled, prov:, source:
+      Extension::Natives.turn_off_all(prov:, source:)
     end
   end
 

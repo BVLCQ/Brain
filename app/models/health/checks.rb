@@ -43,7 +43,7 @@ module Health::Checks
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
   def all
-    [ instance, database, storage, disk, originals, agents, sources, clock, service, update, memory, *extensions ]
+    [ instance, database, storage, disk, originals, agents, sources, clock, service, update, memory, *natives, *extensions ]
   end
 
   # The data folder: there, and the owner's alone (0700, spec/08 §2 step 4). A checkout has none of its own.
@@ -194,6 +194,19 @@ module Health::Checks
     else
       finding :memory, "ok", :ok
     end
+  end
+
+  # Native local extensions (N-06, spec/11 §8): a warning that the guarantees are suspended while the code of one runs in
+  # Brain, and an error for each one that failed to load or to come back after an update, with its reason, which the card
+  # pairs with Tentar de novo and the request for the owner's agent (`native.<name>`). Nothing when there is neither.
+  def natives
+    running = Extension::Natives.running
+    suspended = (finding(:natives, "aviso", :suspended, count: running.size, names: running.to_sentence) if running.any?)
+    failed = Extension::Natives.failures.map do |row|
+      Finding.new(check: "native.#{row.name}", level: "erro", reason: "native",
+        label: I18n.t("health.labels.native", name: row.name), cause: I18n.t("health.checks.natives.failed", name: row.name, error: row.last_error))
+    end
+    [ suspended, *failed ].compact
   end
 
   # Each extension's check answers a HealthFinding; one that fails is itself an error on Saúde, never a broken page.

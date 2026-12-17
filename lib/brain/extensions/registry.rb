@@ -30,6 +30,16 @@ module Brain
         @manifests.values
       end
 
+      # Takes an extension out again, with everything it registered: a native one that failed after it began registering
+      # (spec/11 §8) leaves nothing behind.
+      def forget(name)
+        name = name.to_s
+        @manifests.delete(name)
+        @engines.delete(name)
+        @entries.each_value { |entries| entries.reject! { it.extension == name } }
+        @view_resolvers = nil
+      end
+
       def manifest(name)
         @manifests[name.to_s]
       end

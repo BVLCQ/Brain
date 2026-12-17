@@ -16,5 +16,6 @@ class Configurations::ExtensionsController < Configurations::BaseController
       @list = Extension::InstalledList.new(review_queue: @shell&.review_queue)
       @officials, @others = @list.officials_by_category, @list.others
       @developer_mode = Preference.current.developer_mode
+      @running = Extension::Natives.running
     end
 end

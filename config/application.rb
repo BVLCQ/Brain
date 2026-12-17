@@ -33,10 +33,11 @@ module Brain
     # installed, not an older one that was already up (spec/08 §5).
     config.action_dispatch.default_headers = config.action_dispatch.default_headers.merge("X-Brain-Version" => Brain::Constants::VERSION)
 
+    # Brain::NativeExtensions runs before Rails initializes (config/environment.rb), so it is required, not autoloaded.
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks active_storage brain/launcher/icons])
+    config.autoload_lib(ignore: %w[assets tasks active_storage brain/launcher/icons brain/native_extensions brain/native_extensions.rb])
 
     # Configuration for the application, engines, and railties goes here.
     #

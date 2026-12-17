@@ -547,6 +547,13 @@ pt-BR:
       identity_taken: "Extensão %{extension}: age só com a própria identidade, nunca como %{other}. Nada foi feito."
       record_not_owned: "Extensão %{extension}: os registros de %{owner} só mudam por um comando que %{owner} exporta, não por '%{command}'. Nada foi gravado."
       memory_variable_invalid: "Extensão %{extension}: a variável %{name} não pode ir ao servidor de memória — só variáveis HINDSIGHT_API_ com valor de uma linha. Nada foi gravado."
+      native_unchecked: "Extensão %{extension}: é nativa e liga só pela tela Modo desenvolvedor, depois da checagem. Nada foi ligado."
+      native_requires: "Extensão %{extension}: precisa de %{other}, que está desligada. Ligue %{other} antes. Nada foi ligado."
+      native_developer_mode: "Extensão %{extension}: ligue o modo desenvolvedor antes de ligar uma extensão nativa. Nada foi ligado."
+      native_missing: "Extensão %{extension}: não está na pasta extensions-dev. Nada foi ligado."
+      native_refused: "Extensão %{extension}: %{why} Nada foi ligado."
+      native_check_failed: "Extensão %{extension}: não passou na checagem e ficou desligada. %{why}"
+      native_busy: "Extensão %{extension}: ela já está sendo checada agora. Espere essa checagem terminar e tente de novo; nada foi ligado."
   tasks:
     board:
       title: "Tarefas"
@@ -935,6 +942,8 @@ pt-BR:
       service: "Serviço de login"
       update: "Atualização"
       memory: "Memória local"
+      natives: "Extensões nativas"
+      native: "Extensão nativa %{name}"
     databases:
       primary: "principal"
       queue: "fila de trabalhos"
@@ -1016,6 +1025,11 @@ pt-BR:
         "off": "A memória está desligada, ou nenhuma extensão de memória está ligada: não há servidor para olhar."
         unchecked: "O Brain ainda não olhou a memória local; ele olha a cada 5 minutos."
         problem: "%{problem} O conserto inicia um job ao vivo, com cada passo à vista."
+      natives:
+        suspended:
+          one: "Garantias suspensas: a extensão nativa %{names} tem acesso total ao Brain, fora das regras duras, enquanto o modo desenvolvedor a deixa ligada."
+          other: "Garantias suspensas: as extensões nativas %{names} têm acesso total ao Brain, fora das regras duras, enquanto o modo desenvolvedor as deixa ligadas."
+        failed: "A extensão nativa %{name} ficou desligada, com o estado e os dados guardados. %{error}"
       extension:
         failed: "A verificação da extensão %{extension} falhou ao rodar. Desligue-a e ligue de novo; se continuar, peça ao agente para corrigi-la."
     fixes:
@@ -3007,6 +3021,9 @@ pt-BR:
         unchanged: "Nada mudou no seu Brain."
         start_failed: "Depois disso, o Brain não ligou sozinho: ele só abriu quando você clicou no ícone."
         judged_failed: "Durante a atualização a checagem tinha falhado (%{why}) e a versão nova não parou para voltar; ela seguiu ligada e passou na checagem depois, com seus dados."
+        native_precheck:
+          one: "Na versão %{version}, a extensão nativa %{names} não carregou na checagem antes da troca: ela fica desligada, com o estado e os dados guardados, e a atualização seguiu sem ela. O Modo desenvolvedor mostra o erro."
+          other: "Na versão %{version}, as extensões nativas %{names} não carregaram na checagem antes da troca: elas ficam desligadas, com o estado e os dados guardados, e a atualização seguiu sem elas. O Modo desenvolvedor mostra os erros."
         incomplete: "O Brain não conseguiu voltar sozinho: seus dados estão guardados nas pastas da atualização, ao lado da pasta storage, e nada foi apagado. Peça ajuda ao seu agente."
     news:
       show:
@@ -3110,10 +3127,12 @@ pt-BR:
         "on": "ligado"
         "off": "desligado"
         risk: "Extensões nativas rodam dentro do Brain com acesso total e não passam pelas regras duras. Use só código seu."
-        turn_on: "Ligar o modo desenvolvedor"
-        default_off: "Desligado por padrão. As extensões nativas chegam numa próxima versão."
-        turn_off: "Desligar o modo desenvolvedor"
-        turn_off_note: "Desligar devolve as garantias."
+        open: "Abrir o modo desenvolvedor"
+      suspended:
+        text:
+          one: "Garantias suspensas: a extensão nativa %{names} tem acesso total ao Brain."
+          other: "Garantias suspensas: as extensões nativas %{names} têm acesso total ao Brain."
+        open: "Modo desenvolvedor"
       activations:
         new:
           title: "Ligar %{title}"
@@ -3186,10 +3205,55 @@ pt-BR:
     developer_modes:
       gate:
         preview: "Extensões nativas locais rodam código seu nesta máquina, com acesso total, e as garantias das extensões declarativas ficam suspensas enquanto uma delas estiver ligada. Nada sai da máquina."
+      show:
+        title: "Modo desenvolvedor"
+        purpose: "Extensões nativas: código seu, rodando dentro do Brain."
+        on_title: "Modo desenvolvedor ligado"
+        off_title: "Modo desenvolvedor desligado"
+        risk: "Extensões nativas rodam dentro do Brain com acesso total e não passam pelas regras duras. Use só código seu."
+        turn_on: "Ligar o modo desenvolvedor"
+        default_off: "Desligado por padrão."
+        turn_off: "Desligar o modo desenvolvedor"
+        turn_off_note: "Desligar devolve as garantias e desliga todas as nativas."
+        natives: "Nativas"
+        empty: "Nenhuma extensão nativa na pasta extensions-dev. Peça ao seu agente para criar uma ali e procure de novo."
+        needs_developer_mode: "Ligue o modo desenvolvedor para ligar uma nativa."
+        rescan: "Procurar de novo"
+        folder: "Pasta"
+        folder_where: "Cada extensão nativa fica numa pasta própria, com o nome dela, dentro da pasta extensions-dev, na pasta de dados do Brain."
+        folder_rules:
+          - "O Brain carrega extensões nativas só dessa pasta: nunca da loja, de um link ou de um arquivo compactado."
+          - "Uma extensão nativa usa só as gems que o Brain já tem, e não instala nenhuma."
+          - "A pasta precisa ser só sua: atalhos para outros lugares e arquivos que outros usuários podem alterar recusam a extensão."
+          - "Ligar uma extensão a checa antes num processo à parte; ela carrega quando o Brain reinicia, sozinho, em seguida."
+          - "Se ela der erro quando o Brain inicia, ele sobe sem ela e avisa aqui e em Saúde."
+        updates: "Nas atualizações"
+        update_steps:
+          - "Antes de atualizar, o Brain guarda o estado de cada nativa: se está ligada, os ajustes e a versão da API que ela usa."
+          - "A versão nova carrega cada nativa num processo à parte, sem banco e sem rede; a que falhar aparece no aviso da atualização."
+          - "A versão nova sobe só com o Core, e a volta automática julga só o Core: uma nativa nunca faz a atualização voltar."
+          - "Com o Core saudável, as nativas religam uma a uma, cada uma com a checagem e as migrações dela."
+          - "A que falhar fica desligada sozinha, com o estado, os dados e o erro, e com Tentar de novo."
+      native:
+        turn_on: "Ligar %{title}"
+        turn_off: "Desligar %{title}"
+        api: "versão %{version} · pede o Brain %{range}"
+        running: "rodando agora"
+        next_start: "carrega quando o Brain reiniciar"
+        retry: "Tentar de novo"
+      ask_agent:
+        summary: "Pedir ao agente para corrigir"
+        label: "Pedido para o seu agente"
+        request: "A extensão nativa %{name}, na pasta extensions-dev do Brain, ficou desligada com este erro: %{error} Corrija a extensão para que ela passe na checagem do Brain; depois eu ligo de novo no modo desenvolvedor."
       create:
-        turned_on: "Modo desenvolvedor ligado. As garantias ficam suspensas para as extensões nativas."
+        turned_on: "Modo desenvolvedor ligado. As garantias ficam suspensas para as extensões nativas que você ligar."
       destroy:
-        turned_off: "Modo desenvolvedor desligado. As garantias voltaram."
+        turned_off: "Modo desenvolvedor desligado. As garantias voltaram e as extensões nativas foram desligadas."
+    native_extensions:
+      create:
+        turned_on: "%{title} passou na checagem e foi ligada. O Brain reinicia para carregá-la."
+      destroy:
+        turned_off: "%{title} desligada. Os dados dela continuam guardados."
   extension_pages:
     "off":
       title: "%{title} desligada"
@@ -3201,6 +3265,39 @@ pt-BR:
         other: "Seus dados estão guardados (%{count} registros). Ligar de novo traz tudo de volta."
       turn_on: "Ligar %{title}"
       home: "Voltar ao Início"
+  native_extensions:
+    problems:
+      root_link: "A pasta extensions-dev é um atalho para outro lugar, e o Brain não segue atalhos."
+      root_not_folder: "Existe um arquivo com o nome extensions-dev, e não uma pasta."
+      root_foreign: "A pasta extensions-dev é de outro usuário ou outros usuários podem alterá-la."
+      name: "O nome da pasta não serve para uma extensão: use de 2 a 40 letras minúsculas, números e _, começando por uma letra."
+      link: "A pasta tem um atalho para fora dela, e o Brain não segue atalhos."
+      special: "A pasta tem um arquivo especial (um dispositivo, um pipe ou um socket)."
+      foreign: "A pasta tem arquivos de outro usuário, ou que outros usuários podem alterar."
+      too_large: "A pasta é grande demais para uma extensão."
+      gems: "A extensão traz gems novas, e uma extensão nativa usa só as gems que o Brain já tem."
+      manifest_missing: "Falta o manifesto da extensão."
+      manifest_invalid: "O manifesto da extensão está ilegível ou inválido."
+      engine_missing: "Falta o engine da extensão, na pasta lib com o nome dela."
+      missing: "A pasta dela não está mais em extensions-dev."
+    reasons:
+      load_failed: "Não carregou."
+      register_failed: "Carregou, mas quebrou uma regra ao se registrar."
+      migration_failed: "Uma migração dela falhou e foi desfeita."
+      smoke_failed: "Não passou na checagem que ela mesma declara."
+      timeout: "Não terminou de carregar a tempo."
+      crashed: "O processo da checagem parou sem responder."
+      crashed_loading: "O Brain parou enquanto carregava o código dela e iniciou sem ela."
+      crashed_booting: "O Brain não terminou de iniciar da última vez com ela ligada, e iniciou sem ela."
+      not_loaded: "Estava ligada, mas o código dela não carregou na última vez que o Brain iniciou."
+      developer_mode_off: "O modo desenvolvedor foi desligado."
+      refused: "A pasta dela foi recusada."
+      usage: "A checagem não recebeu o que precisava."
+      unknown: "Algo inesperado aconteceu."
+      with_detail: "%{why} Erro: %{detail}"
+    refusals:
+      agent: "%{action}: ligar uma extensão nativa é do dono, na tela Modo desenvolvedor; um agente sozinho não liga."
+      unattended: "%{action}: nada liga uma extensão nativa sem alguém presente."
   preferences:
     refusals:
       developer_mode_typed: "%{action}: para ligar o modo desenvolvedor, digite ok. Nada mudou."

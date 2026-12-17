@@ -18,6 +18,14 @@ module Brain
         Resolver.new(@registry.manifests).check
       end
 
+      # One native local extension (spec/11 §8), never official, judged alone: its rules, then the whole graph with it in.
+      # What it breaks raises, and the caller takes it out again (Brain::NativeExtensions.register), so one native that
+      # fails never stops the boot nor takes another with it.
+      def load_native(dir)
+        load_extension(Pathname(dir), official: false)
+        Resolver.new(@registry.manifests).check
+      end
+
       private
         # Only the folder `extensions/` of this repository holds official extensions (R7): what a manifest may claim only
         # an official one is granted, so a root anywhere else (an installed or a test one) never is.

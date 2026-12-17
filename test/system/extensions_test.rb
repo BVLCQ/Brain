@@ -155,16 +155,27 @@ class ExtensionsTest < ApplicationSystemTestCase
     assert_selector "turbo-cable-stream-source[connected]", visible: :all
     press "j"
     selected = find("article[data-extension][data-selected]")["data-extension"]
-    press "m"
-    within("dialog#gate-dialog[open]") { fill_in "Digite ok para confirmar", with: "o" }
     mark_the_page
 
     Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "O forno 2 esquenta hoje?", prov: "observado", source: "SRC-0007") }
 
     within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 2).to_s, visible: :all }
+    assert_equal selected, find("article[data-extension][data-selected]")["data-extension"]
+    assert_same_page
+
+    # Developer mode's switch lives on its own screen (P8-06): m opens the typed consent gate (P3-04), whose typed ok
+    # stays as the owner has it through a refresh too.
+    visit settings_developer_mode_path
+    assert_selector "turbo-cable-stream-source[connected]", visible: :all
+    press "m"
+    within("dialog#gate-dialog[open]") { fill_in "Digite ok para confirmar", with: "o" }
+    mark_the_page
+
+    Current.set(presence: "agent", actor_name: "claude-code") { Question.ask(text: "O forno 3 esquenta amanhã?", prov: "observado", source: "SRC-0007") }
+
+    within("aside") { assert_selector "a[href='/revisao'] .badge", text: (badge + 3).to_s, visible: :all }
     assert_selector "dialog#gate-dialog[open]"
     assert_equal "o", find_field("Digite ok para confirmar").value
-    assert_equal selected, find("article[data-extension][data-selected]")["data-extension"]
     assert_same_page
   end
 

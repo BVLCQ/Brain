@@ -1,0 +1,6 @@
+# A test-only native local extension (N-06, spec/11 §8) of the bakery: uma estufa cuja migração falha no meio.
+name: forno_migra
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Estufa"
+summary: "uma estufa cuja migração falha no meio."

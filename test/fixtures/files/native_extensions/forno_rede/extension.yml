@@ -1,0 +1,6 @@
+# A test-only native local extension (N-06, spec/11 §8) of the bakery: um forno que chama a rede ao carregar.
+name: forno_rede
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Forno na rede"
+summary: "um forno que chama a rede ao carregar."

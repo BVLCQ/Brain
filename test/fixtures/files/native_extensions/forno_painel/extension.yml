@@ -1,0 +1,6 @@
+# A test-only native local extension (N-06, spec/11 §8) of the bakery: o painel do forno: carrega, migra e passa na checagem.
+name: forno_painel
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Painel do forno"
+summary: "o painel do forno: carrega, migra e passa na checagem."

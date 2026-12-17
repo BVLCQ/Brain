@@ -1,9 +1,10 @@
 <%# Extensões (spec/11 §9; the owner's pick B of `ext-instaladas`, "Cartões por categoria"): the officials in groups of
     cards by category, then the community's and the local ones, then developer mode (N-06). j/k walk the cards and ↵
-    presses the focused card's switch (navigable_list). The store, Criar com seu agente and the developer-mode screen
-    come with P7-06, P7-04 and P8-06. %>
+    presses the focused card's switch (navigable_list). Native local extensions are on Modo desenvolvedor's own screen
+    (P8-06), which developer mode's card opens. The store and Criar com seu agente come with P7-06 and P7-04. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<%= render "configurations/extensions/suspended", names: @running, link: true %>
 
 <div class="flex flex-col gap-5" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
   data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">

@@ -1,0 +1,10 @@
+<%# "Garantias suspensas" (N-06, spec/11 §8): while the code of a native local extension runs in Brain, Privacidade,
+    Saúde, Extensões and Modo desenvolvedor say so, naming each one. `names` are those whose code this process loaded. %>
+<% if names.any? %>
+  <div role="alert" class="alert alert-soft alert-error text-sm" data-guarantees-suspended>
+    <span class="flex-1"><%= t("configurations.extensions.suspended.text", count: names.size, names: names.to_sentence) %></span>
+    <% if local_assigns[:link] %>
+      <%= link_to t("configurations.extensions.suspended.open"), settings_developer_mode_path, class: "btn btn-ghost btn-sm" %>
+    <% end %>
+  </div>
+<% end %>

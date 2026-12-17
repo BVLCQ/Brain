@@ -62,6 +62,7 @@ module Extension::Switchable
   # owner consents to now, the first time each is asked (spec/11 §5.6); a door he consented to before comes back with
   # its extension and is not asked again (O-07). Consenting is his act alone, so nothing turns on when it is refused.
   def turn_on(prov: nil, source: nil, consent: [])
+    raise Brain::Extensions::Refused.new(:native_unchecked, field: "name", extension: name) if native?
     raise Brain::Extensions::Refused.new(:not_loaded, field: "name", extension: name) unless manifest
 
     transaction do

@@ -1,0 +1,71 @@
+<%# Modo desenvolvedor (N-06, spec/11 §8; the owner's pick D of `ext-dev`, "Interruptor primeiro, resto recolhido"): the
+    switch in a card of its own, the native extensions under it, and the folder's rules and what an update does folded
+    away. The switch lives here only (one editor per fact); Extensões links to it. j/k walk the native extensions and ↵
+    presses the focused one's switch (navigable_list). No folder of the machine is named on screen (L-07). %>
+<% content_for :title, t(".title") %>
+<%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+
+<div class="mx-auto flex max-w-xl flex-col gap-4">
+  <%= render "configurations/extensions/suspended", names: @running %>
+
+  <section id="developer-mode" class="card border bg-base-100 <%= @developer_mode ? "border-error/50" : "border-base-300" %>"
+    aria-labelledby="developer-mode-title" data-developer-mode="<%= @developer_mode ? "on" : "off" %>">
+    <div class="card-body items-center gap-3 text-center">
+      <h2 id="developer-mode-title" class="text-xl font-semibold"><%= @developer_mode ? t(".on_title") : t(".off_title") %></h2>
+      <p class="text-sm"><%= t(".risk") %></p>
+
+      <% if @developer_mode %>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <%= hotkey_button_to t(".turn_off"), settings_developer_mode_path, key: "m", method: :delete, class: "btn btn-sm",
+            form_class: "contents", data: { command: "developer-mode-off" } %>
+          <span class="text-xs text-muted"><%= t(".turn_off_note") %></span>
+        </div>
+      <% else %>
+        <%= hotkey_button_to t(".turn_on"), settings_developer_mode_path, key: "m", method: :post, class: "btn btn-sm",
+          form_class: "contents", data: { command: "developer-mode" } %>
+        <p id="developer-mode-default" class="text-xs text-muted"><%= t(".default_off") %></p>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="natives" class="card border border-base-300 bg-base-100" aria-labelledby="natives-title">
+    <div class="card-body gap-3">
+      <h2 id="natives-title" class="font-semibold"><%= t(".natives") %></h2>
+      <% if @natives.any? %>
+        <ul class="list" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+          data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
+          <%= render partial: "configurations/developer_modes/native", collection: @natives, locals: { developer_mode: @developer_mode } %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-muted" data-natives-empty><%= t(".empty") %></p>
+      <% end %>
+      <% unless @developer_mode %>
+        <p class="text-xs text-muted"><%= t(".needs_developer_mode") %></p>
+      <% end %>
+      <div><%= link_to t(".rescan"), settings_developer_mode_path(anchor: "natives"), class: "btn btn-ghost btn-xs" %></div>
+    </div>
+  </section>
+
+  <details class="collapse collapse-arrow border border-base-300 bg-base-100" data-natives-folder>
+    <summary class="collapse-title font-medium"><%= t(".folder") %></summary>
+    <div class="collapse-content flex flex-col gap-2 text-sm">
+      <p><%= t(".folder_where") %></p>
+      <ul class="ml-5 list-disc text-muted">
+        <% t(".folder_rules").each do |rule| %>
+          <li><%= rule %></li>
+        <% end %>
+      </ul>
+    </div>
+  </details>
+
+  <details class="collapse collapse-arrow border border-base-300 bg-base-100" data-natives-updates>
+    <summary class="collapse-title font-medium"><%= t(".updates") %></summary>
+    <div class="collapse-content">
+      <ol class="ml-5 list-decimal text-sm">
+        <% t(".update_steps").each do |step| %>
+          <li><%= step %></li>
+        <% end %>
+      </ol>
+    </div>
+  </details>
+</div>

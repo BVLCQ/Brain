@@ -3,7 +3,7 @@
 # and what survives an update; what the extension is and registers comes from its manifest, read at every boot.
 class Extension < ApplicationRecord
   include Eventable
-  include Switchable, Removable
+  include Switchable, Removable, Native
 
   KINDS = %w[ official declarative native_local ].freeze
 

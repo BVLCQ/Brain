@@ -1,0 +1,9 @@
+<%# A native local extension's card on Saúde (spec/11 §8 step 5): one that failed gets Tentar de novo, which checks it
+    again and turns it on, and the request for the owner's agent; the suspended guarantees open Modo desenvolvedor. %>
+<% name = finding.check.delete_prefix("native.") %>
+<% if finding.reason == "native" %>
+  <%= button_to t("configurations.developer_modes.native.retry"), settings_native_extensions_path, params: { name: }, class: "btn btn-primary btn-sm",
+    form_class: "contents", data: { command: "native-retry" } %>
+  <%= render "configurations/developer_modes/ask_agent", name:, error: finding.cause %>
+<% end %>
+<%= link_to t("configurations.extensions.suspended.open"), settings_developer_mode_path, class: "btn btn-ghost btn-sm" %>

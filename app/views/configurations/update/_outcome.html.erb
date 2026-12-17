@@ -30,3 +30,10 @@
     </span>
   </div>
 <% end %>
+<%# Native local extensions the new release could not load in its pre-check (spec/11 §8 step 2): named, never blocking. %>
+<% failed = job.dig("native", "precheck").to_h.select { |_name, result| result.is_a?(Hash) && result["ok"] == false }.keys %>
+<% if failed.any? %>
+  <div role="status" class="alert alert-soft alert-warning text-sm" data-native-precheck>
+    <span><%= t("configurations.update.outcomes.native_precheck", count: failed.size, names: failed.to_sentence, version:) %></span>
+  </div>
+<% end %>

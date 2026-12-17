@@ -1,7 +1,9 @@
-<%# Privacidade (H-06): what memory sends out as it is set, then the egress register, newest first. The register keeps
+<%# Privacidade (H-06): "garantias suspensas" while a native local extension's code runs (N-06), what memory sends out as
+    it is set, then the egress register, newest first. The register keeps
     no content: when, the purpose, the host, whether it left the machine, the size and the kind of data. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
+<%= render "configurations/extensions/suspended", names: @running, link: true %>
 
 <p class="text-sm" data-privacy-summary><%= t(".left", count: @remote_count) %></p>
 

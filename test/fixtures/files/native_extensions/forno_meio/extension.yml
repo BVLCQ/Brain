@@ -1,0 +1,6 @@
+# A test-only native local extension (N-06, spec/11 §8) of the bakery: uma estufa que quebra no meio da Engine.
+name: forno_meio
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Forno do meio"
+summary: "uma estufa que quebra no meio da Engine: falha depois de a Engine existir."

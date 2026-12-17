@@ -1,0 +1,6 @@
+<%# "Pedir ao agente para corrigir" (spec/11 §8 step 5): the request, written out, for the owner to hand his agent, which
+    reads the same error on Saúde through its read tools. It opens in place and sends nothing. %>
+<details class="text-xs" data-ask-agent>
+  <summary class="link"><%= t("configurations.developer_modes.ask_agent.summary") %></summary>
+  <textarea readonly rows="3" class="textarea textarea-sm mt-1 w-full font-mono" aria-label="<%= t("configurations.developer_modes.ask_agent.label") %>"><%= t("configurations.developer_modes.ask_agent.request", name:, error:) %></textarea>
+</details>

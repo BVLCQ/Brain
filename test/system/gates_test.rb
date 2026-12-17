@@ -3,7 +3,7 @@ require "application_system_test_case"
 # The gates in a real browser (P3-04; spec/04 §5, the owner's pick D of `portoes`): a gate opens as a dialog over the
 # page the owner acted on, with a light dim; Esc cancels it and writes nothing, ⌘↵ submits it from its field, a wrong
 # answer comes back beside its field, and the right one acts once. Typed consent is tried on developer mode, the real
-# command that asks it.
+# command that asks it, from its own screen (P8-06 moved the switch there from Extensões).
 class GatesTest < ApplicationSystemTestCase
   setup do
     reduce_motion
@@ -11,8 +11,8 @@ class GatesTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Início"
   end
 
-  test "opens the typed consent gate with m over Extensões, cancels it with Esc, then turns developer mode on with ok and ⌘↵" do
-    visit settings_extensions_path
+  test "opens the typed consent gate with m over Modo desenvolvedor, cancels it with Esc, then turns developer mode on with ok and ⌘↵" do
+    visit settings_developer_mode_path
     focus_page
     press "m"
 
@@ -21,7 +21,7 @@ class GatesTest < ApplicationSystemTestCase
       assert_selector "[data-gate-act]", text: "Ligar o modo desenvolvedor"
       assert_selector "[data-gate-preview]", text: /Nada sai da máquina/
     end
-    assert_selector "h1", text: "Extensões"
+    assert_selector "h1", text: "Modo desenvolvedor"
 
     find_field("Digite ok para confirmar").send_keys :escape
     assert_no_selector "dialog#gate-dialog[open]"
@@ -49,7 +49,7 @@ class GatesTest < ApplicationSystemTestCase
   end
 
   test "opens the gate by mouse and submits it with its button" do
-    visit settings_extensions_path
+    visit settings_developer_mode_path
     click_on "Ligar o modo desenvolvedor"
 
     within("dialog#gate-dialog[open]") do
@@ -63,7 +63,7 @@ class GatesTest < ApplicationSystemTestCase
   %w[light dark].each do |scheme|
     test "passes axe-core WCAG 2.2 AA with the gate's dialog open in the #{scheme} theme, its refusal included" do
       emulate_color_scheme(scheme)
-      visit settings_extensions_path
+      visit settings_developer_mode_path
       click_on "Ligar o modo desenvolvedor"
       assert_selector "dialog#gate-dialog[open]"
       assert_no_axe_violations

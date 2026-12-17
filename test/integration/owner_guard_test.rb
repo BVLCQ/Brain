@@ -50,6 +50,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "settings_extension_activation" => { extension_name: "processes" },
     "new_settings_extension_deactivation" => { extension_name: "processes" },
     "settings_extension_deactivation" => { extension_name: "processes" },
+    "settings_native_extension" => { name: "forno_painel" },
     "settings_health_finding_fix" => { finding_check: "instance" },
     "event_undo" => { event_id: 1 },
     "settings_agents_access_token" => { id: 1 },

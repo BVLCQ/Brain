@@ -1,0 +1,36 @@
+<%# One native local extension: its switch (one per row, so no key of its own: ↵ presses the focused row's), its name and
+    the extension API it asks for, and what refuses it or why it failed, with Tentar de novo and the request to hand the
+    owner's agent. %>
+<% label = native.on ? t(".turn_off", title: native.title) : t(".turn_on", title: native.title) %>
+<% switch = { class: "toggle toggle-error toggle-sm shrink-0", role: "switch", title: label, aria: { checked: native.on, label: },
+  data: { command: "native-switch" } } %>
+<%= tag.li id: "native-#{native.name}", class: "list-row items-start", data: { native: native.name, state: native.on ? "on" : "off" } do %>
+  <% if native.on %>
+    <%= button_to settings_native_extension_path(native.name), method: :delete, form_class: "contents", **switch do %><% end %>
+  <% elsif developer_mode && !native.refused? %>
+    <%= button_to settings_native_extensions_path, params: { name: native.name }, form_class: "contents", **switch do %><% end %>
+  <% else %>
+    <%= tag.button type: "button", disabled: true, **switch %>
+  <% end %>
+
+  <div class="list-col-grow flex min-w-0 flex-col gap-1">
+    <p class="font-medium"><%= native.title %> <span class="font-mono text-xs text-muted"><%= native.name %></span></p>
+    <p class="text-xs text-muted">
+      <%= t(".api", version: native.version || "?", range: native.requires_brain || "?") %>
+      <% if native.running %> · <%= t(".running") %><% elsif native.on %> · <%= t(".next_start") %><% end %>
+    </p>
+    <% if native.refused? %>
+      <p class="text-xs text-warning" data-native-problem><%= t(native.problem, scope: "native_extensions.problems") %></p>
+    <% end %>
+    <% if native.error.present? && !native.on %>
+      <p class="text-xs text-error break-words" data-native-error><%= native.error %></p>
+      <div class="flex flex-wrap items-center gap-2">
+        <% if developer_mode && !native.refused? %>
+          <%= button_to t(".retry"), settings_native_extensions_path, params: { name: native.name }, class: "btn btn-xs",
+            form_class: "contents", data: { command: "native-retry" } %>
+        <% end %>
+        <%= render "configurations/developer_modes/ask_agent", name: native.name, error: native.error %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

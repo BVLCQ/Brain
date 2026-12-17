@@ -10,6 +10,7 @@ class Configurations::Extensions::ActivationsController < Configurations::BaseCo
     @list = Extension::InstalledList.new
     @officials, @others = @list.officials_by_category, @list.others
     @developer_mode = Preference.current.developer_mode
+    @running = Extension::Natives.running
     @steps, @permissions, @asked_doors, @restored_doors = @activation.steps, @activation.permissions, @activation.asked_doors, @activation.restored_doors
     @waiting = @activation.waiting
     @refusal = @activation.refusal
