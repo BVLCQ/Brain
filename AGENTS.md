@@ -38,6 +38,7 @@ Reference material:
 | `docs/plan/` | roadmap, phases, questions and answers, suggested Jira cards |
 | `docs/engineering/` | stack, reference apps, workflow, testing, live testing |
 | `docs/engineering/agent-briefs/` | the briefs the driver hands to builder, reviewer and evidence subagents (A-17) |
+| `docs/engineering/driver-runs.md` | the hourly scheduled driver, its lock, and how to recreate it under any Claude account (A-18) |
 | `docs/reference/v2/` | maps of Brain 2: events, commands, forms, modules, tests, defects |
 | `docs/mockups/` | navigable layout mockups (direction A is the chosen one) |
 

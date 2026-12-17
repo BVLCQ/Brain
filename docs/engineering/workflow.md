@@ -53,6 +53,19 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    - **Pre-flight sizing** (A-17): a task too big for one reviewable PR is split before its lane starts.
    - **Shared registries** (A-17): the test registries every lane appends to (catalog parity, `owner_guard` samples,
      the gates `CATALOG`, `route_pages`) become one file per area, in a follow-up after the Phase 3 write lanes merge.
+   - **Short, fresh driver runs** (A-18): the driver is an hourly scheduled run that starts from zero, reads the repo and
+     Forgejo, finishes in-flight work, starts lanes, and ends ([`driver-runs.md`](driver-runs.md)). It starts no new
+     builder after 90 minutes, never ends while its subagents run, and leaves every lane pushed and every verdict
+     recorded. `~/.cache/brain/driver.lock` (stale after 3 hours) allows one driver at a time.
+   - **Migration-only PRs** (A-18) do not count toward the three PRs in flight; every other PR keeps A-16's cap.
+   - **Hot shared files** (A-18, issue #300): `config/locales/pt-BR.yml` becomes `config/locales/pt-BR/<area>.yml`,
+     `test/test_helper.rb` loads `test/support/*.rb` by glob, and the shared test registries split per area, after the
+     in-flight Phase 3 write PRs merge.
+   - **Flaky tests first** (A-18): a lane fixing a flake that hits other lanes' gates goes ahead of new feature lanes.
+   - **Driver rebases and merges** (A-18): the driver may push a rebase it resolved itself after
+     `bin/rails test test/static` plus the touched area's tests (`LANG=en_US.UTF-8`); Forgejo CI runs the full suite.
+     Conflicts are resolved one block at a time, never with one replacement over a whole file. It confirms a PR is
+     mergeable in its own step before `fj merge`, and never chains a merge and a PR opening in one command.
 3. **Settle the options.** Every task issue carries a table: `# | Question | Options (A–D) | Recommended | Why`.
    - A choice a ruling or the spec already makes cites it, as the recommended option.
    - A choice nothing covers gets four options, a one-line trade-off each, and a recommendation. The lane proceeds on

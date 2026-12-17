@@ -71,6 +71,8 @@ Brain differs from the platform's other apps in four ways:
      the third open their PR only when a PR slot frees.)*
      *(2026-12-17, A-17: at most about five Opus agents at once in total, since the 5-hour usage window is the bound;
      lighter models review small PRs; evidence is captured once, after the review approves, by a lighter agent.)*
+     *(2026-12-17, A-18: the driver runs as short, fresh hourly scheduled runs behind a machine-wide lock; migration-only PRs
+     do not count toward the three PRs in flight; see [`driver-runs.md`](../engineering/driver-runs.md).)*
    - **UI tasks.** Before any code, the issue gets four variations, built from the app's compiled CSS, with
      screenshots at 1440×900 and 390×844 and a recommendation. Direction A of the mockups is the baseline. The copy is
      identical across variants.
