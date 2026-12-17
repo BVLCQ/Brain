@@ -1,0 +1,44 @@
+# Concluir (d) and Chegou (spec/04 §4, E-forms-map row 14; Brain 2's `action close`): the dialog over the task's page that
+# asks how it went and with what outcome, and the close itself (Task::Closeable). It is an autonomous change (ADR-0003,
+# class 2): the owner and an agent relaying him close; an agent alone or an unattended run only on a hard signal, the
+# Evidence P4-09's watchers bring, so here it meets the gate. Its inverse is reopening, which asks why.
+class Tasks::ClosuresController < ApplicationController
+  include TaskScoped
+  include Formable
+
+  command "actions.close", on: :create, kind: :autonomous, inverse: "actions.reopen", scope: :task, ui: true,
+    params: { how: { type: :string, max: 500, input: :text }, outcome: { type: :string, max: 2_000, input: :textarea } }
+      .merge(Brain::Commands::Declaration::PROVENANCE),
+    example: { how: "conferido com o Heitor-demo", outcome: "forno pronto para o Natal" }
+
+  def new
+    show_form close_form
+  end
+
+  def create
+    given = submitted(:create)
+    @task.close(how: given[:how].to_s.strip.presence, outcome: given[:outcome].to_s.strip.presence, **provenance)
+
+    respond_to do |format|
+      format.html { redirect_to task_path(@task), status: :see_other, notice: t("tasks.acts.closed", code: @task.code) }
+      format.json do
+        @summary = t("tasks.acts.closed", code: @task.code)
+        render "tasks/act", layout: "command"
+      end
+    end
+  end
+
+  private
+    def close_form(values: {})
+      form_for(:create, url: task_closure_path(@task), values:, back: task_path(@task), title_values: { code: @task.code })
+    end
+
+    def render_page(status)
+      @page = Task::Page.new(@task.code)
+      render "tasks/show", status:
+    end
+
+    def refused_form(error)
+      close_form(values: submitted(:create)).refused(error)
+    end
+end

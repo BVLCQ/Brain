@@ -1,29 +1,37 @@
 <%# The board (pick A of `tarefas`): Brain 2's five columns, left to right, each a section label with its count over its
     cards. Below 1280 px it scrolls sideways inside itself (E-21), and a filtered board opens on its first column with
     cards, which may sit off to the right (the board controller); with the keys on, navigable_list starts there too.
-    ←/→ walk the columns, j/k the cards of one, and ↵ opens the card (navigable_list, off on a phone). %>
+    ←/→ walk the columns, j/k the cards of one, and ↵ opens the card (navigable_list, off on a phone). A card dragged to
+    another column posts the move the model judges (drag_and_drop, Fizzy's): a refused move comes back to where it was,
+    with the model's reason in a toast; onto Feita it opens Concluir, and a done card dropped elsewhere opens Reabrir. The
+    selected card's controls take `[`, `]`, d and o (card_keys), so a key still has one control on the page. %>
 <% start = columns.find { it.cards.any? } if local_assigns[:filtered] %>
 <div class="mb-4 overflow-x-auto" data-controller="board" data-board>
-  <div class="grid min-w-[62rem] grid-cols-5 gap-3 xl:min-w-0" data-controller="navigable-list"
+  <div class="grid min-w-[62rem] grid-cols-5 gap-3 xl:min-w-0" data-controller="navigable-list drag-and-drop card-keys"
     data-navigable-list-supports-vertical-navigation-value="false"
-    data-navigable-list-has-nested-navigation-value="true" data-navigable-list-selection-attribute-value="data-current-column">
+    data-navigable-list-has-nested-navigation-value="true" data-navigable-list-selection-attribute-value="data-current-column"
+    data-drag-and-drop-hover-class="outline-2 outline-primary"
+    data-action="dragstart->drag-and-drop#dragStart dragover->drag-and-drop#dragOver drop->drag-and-drop#drop dragend->drag-and-drop#dragEnd">
     <% columns.each do |column| %>
       <section id="board-column-<%= column.key %>" class="flex min-w-0 flex-col gap-2 rounded-box border border-base-300 bg-base-200 p-2" aria-labelledby="column-<%= column.key %>"
-        data-column="<%= column.key %>" data-navigable-list-target="item" <%= "data-board-target=start" if column == start %> tabindex="-1">
+        data-column="<%= column.key %>" data-navigable-list-target="item" data-drag-and-drop-target="container" <%= "data-board-target=start" if column == start %> tabindex="-1">
         <h2 id="column-<%= column.key %>" class="flex px-1 text-xs uppercase tracking-wider text-muted" data-column-label>
           <span class="flex-1"><%= column.label %></span>
           <span><%= column.cards.size %></span>
         </h2>
         <div class="flex flex-col gap-2" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
           data-navigable-list-supports-horizontal-navigation-value="false" data-navigable-list-actionable-items-value="true"
-          data-navigable-list-auto-select-value="false" data-navigable-list-selection-attribute-value="data-selected">
+          data-navigable-list-auto-select-value="false" data-navigable-list-selection-attribute-value="data-selected" data-drag-and-drop-cards>
           <% if column.cards.any? %>
-            <%= render partial: "tasks/card", collection: column.cards %>
+            <%= render partial: "tasks/card", collection: column.cards, locals: { column: column.key } %>
           <% else %>
-            <p class="px-1 py-6 text-center text-xs text-muted"><%= t(column.key, scope: "tasks.index.columns_empty") %></p>
+            <p class="px-1 py-6 text-center text-xs text-muted" data-column-empty><%= t(column.key, scope: "tasks.index.columns_empty") %></p>
           <% end %>
         </div>
       </section>
+    <% end %>
+    <%= form_with url: "", method: :post, scope: :task, hidden: true, data: { drag_and_drop_target: "form", action: "turbo:submit-end->drag-and-drop#submitEnd" } do |form| %>
+      <%= form.hidden_field :column, id: nil %>
     <% end %>
   </div>
 </div>

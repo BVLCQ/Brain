@@ -1,8 +1,13 @@
 <%# A card of the board (pick A of `tarefas`): its code and a high priority, its title in sentence case (L-09), when it is
     due (late in red, a suggested date in its own colour, U15) and how long it takes, its project, and what holds it.
-    Moving it and the ✓ arrive with P3-03 and P3-07. %>
-<article id="task-card-<%= card.id %>" class="card card-border card-sm bg-base-100 data-selected:border-primary" aria-labelledby="card-<%= card.id %>"
-  data-card="<%= card.id %>" data-navigable-list-target="item" tabindex="-1">
+    An open card is dragged to another column (drag_and_drop), and its controls do the same with the mouse, a finger or
+    the keys: ← and → move it a column (`[` and `]` on the selected card), ✓ opens Concluir (d); a done card has
+    Reabrir (o), which asks why. Every one posts the command the model judges (P3-07). %>
+<% left, right = Task::Board.neighbours(column) %>
+<article id="task-card-<%= card.id %>" class="card card-border card-sm bg-base-100 data-selected:border-primary data-moving:opacity-60"
+  aria-labelledby="card-<%= card.id %>" data-card="<%= card.id %>" data-navigable-list-target="item" tabindex="-1"
+  data-drag-and-drop-target="item" draggable="true" data-move-url="<%= task_move_path(card.id) %>"
+  data-open="<%= card.open %>">
   <div class="card-body gap-1 p-3">
     <div class="flex flex-wrap items-center gap-1">
       <%= record_code(card.id, card.title) %>
@@ -11,7 +16,7 @@
       <% end %>
     </div>
     <h3 id="card-<%= card.id %>" class="text-base font-semibold leading-snug" data-card-title>
-      <%= link_to card.title, task_path(card.id), class: "link link-hover" %>
+      <%= link_to card.title, task_path(card.id), class: "link link-hover", draggable: false %>
     </h3>
     <p class="text-xs">
       <%= tasks_card_due(card) %><% if card.effort %><span class="text-muted"> · <%= tasks_effort(card.effort) %></span><% end %>
@@ -24,5 +29,33 @@
         <%= t("tasks.card.blocked_by") %> <% card.blocked_by.each do |code| %><%= record_code(code) %><% end %>
       </p>
     <% end %>
+    <div class="flex justify-end gap-0.5" data-card-controls>
+      <% if card.open %>
+        <% if left %>
+          <%= button_to task_move_path(card.id), params: { task: { column: left } }, class: "btn btn-ghost btn-xs btn-square",
+            title: t("tasks.card.move", column: t(left, scope: "tasks.board.columns")), form: { class: "contents" },
+            aria: { label: t("tasks.card.move", column: t(left, scope: "tasks.board.columns")) },
+            data: { command: "card-move", card_move: left, **row_hotkey_data("[") } do %>
+            <%= icon("chevron-left", class: "size-4") %>
+          <% end %>
+        <% end %>
+        <%= link_to new_task_closure_path(card.id), class: "btn btn-ghost btn-xs btn-square", title: t("tasks.card.close"),
+          aria: { label: t("tasks.card.close_code", code: card.id) }, draggable: false,
+          data: { command: "card-close", card_close: true, **row_hotkey_data("d") } do %>
+          <%= icon("check", class: "size-4") %>
+        <% end %>
+        <% if right %>
+          <%= button_to task_move_path(card.id), params: { task: { column: right } }, class: "btn btn-ghost btn-xs btn-square",
+            title: t("tasks.card.move", column: t(right, scope: "tasks.board.columns")), form: { class: "contents" },
+            aria: { label: t("tasks.card.move", column: t(right, scope: "tasks.board.columns")) },
+            data: { command: "card-move", card_move: right, **row_hotkey_data("]") } do %>
+            <%= icon("chevron-right", class: "size-4") %>
+          <% end %>
+        <% end %>
+      <% else %>
+        <%= button_to t("tasks.card.reopen"), task_reopening_path(card.id), class: "btn btn-ghost btn-xs", form: { class: "contents" },
+          aria: { label: t("tasks.card.reopen_code", code: card.id) }, data: { command: "card-reopen", card_reopen: true, **row_hotkey_data("o") } %>
+      <% end %>
+    </div>
   </div>
 </article>

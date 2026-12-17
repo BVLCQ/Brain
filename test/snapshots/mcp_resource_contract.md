@@ -320,6 +320,30 @@ Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Por
 
 ## brain_tasks
 
+### `brain_tasks.close`
+
+Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte.
+
+- escopo write · autônoma, com desfazer · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com a evidência de um sinal forte; uma rodada automática: pode, com a evidência de um sinal forte
+- Parâmetros: `task_id` (o código do registro, no caminho), `how` (texto), `outcome` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_tasks.confirm_due`
+
+Confirma o prazo que o agente sugeriu: deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `task_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_tasks.drop`
+
+Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele.
+
+- escopo write · ato do dono · portão: com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `task_id` (o código do registro, no caminho), `reason` (texto), `duplicate_of` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ### `brain_tasks.merge`
 
 Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.
@@ -327,6 +351,14 @@ Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono;
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `task_id` (o código do registro, no caminho), `into` (texto, obrigatório), `title` (texto), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_tasks.move`
+
+Move uma tarefa sua para uma coluna do quadro (depois, aberta, fazendo, aguardando), como arrastar o cartão: o modelo grava o que a coluna quer dizer e recusa o que não pode, com o motivo.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `task_id` (o código do registro, no caminho), `column` (depois | aberta | fazendo | aguardando, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.not_dup`
 
@@ -342,12 +374,36 @@ Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `title` (texto, obrigatório), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `people` (lista), `link` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `title` (texto, obrigatório), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `people` (lista), `blocked` (lista), `link` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_tasks.park`
+
+Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `task_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_tasks.reopen`
+
+Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele.
+
+- escopo write · ato do dono · portão: com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `task_id` (o código do registro, no caminho), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_tasks.unpark`
+
+Tira uma tarefa de Depois. Só o dono, ou o agente repassando as palavras dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `task_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.update`
 
-Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.
+Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `link` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `id` (o código do registro, no caminho), `title` (texto), `list` (mine | waiting | watching), `owner` (texto), `due` (texto), `effort` (texto), `project` (texto), `priority` (normal | alta | baixa), `deliverable` (texto), `people` (lista), `blocked` (lista), `link` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)

@@ -331,8 +331,10 @@ class FormsTest < ApplicationSystemTestCase
   test "keeps a key for every control the form draws, and shows them under Shift" do
     visit new_task_path
 
-    assert_equal "Meta+Enter Control+Enter", find("button[type=submit]")["aria-keyshortcuts"]
-    assert_equal "Escape", find("a[data-dialog-target=dismiss]")["aria-keyshortcuts"]
+    within("dialog#form-dialog") do
+      assert_equal "Meta+Enter Control+Enter", find("button[type=submit]")["aria-keyshortcuts"]
+      assert_equal "Escape", find("a[data-dialog-target=dismiss]")["aria-keyshortcuts"]
+    end
   end
 
   private

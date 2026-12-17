@@ -15,6 +15,12 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   # fact, which an agent may undo).
   SAMPLES = {
     "actions.update" => { "id" => "TASK-0902" },
+    # A task's writes (P3-07), each on its own fixture task; both faces run rolled back, so they meet the same state.
+    "actions.close" => { "task_id" => "TASK-0901" }, "actions.move" => -> { acting_as(:owner) { Task.open(title: "Lavar as assadeiras grandes") }.then { { "task_id" => it.code } } }, "actions.reopen" => { "task_id" => "TASK-0906" },
+    "actions.drop" => { "task_id" => "TASK-0904" }, "actions.unpark" => { "task_id" => "TASK-0905" },
+    # Its own task: Revisão's merge below takes TASK-0908 out of the open tasks.
+    "actions.park" => -> { acting_as(:owner) { Task.open(title: "Afiar as facas de pão") }.then { { "task_id" => it.code } } },
+    "actions.confirm_due" => { "task_id" => "TASK-0903" },
     "plan.add_deliverable" => { "project_id" => "PROJ-91" },
     "plan.revise_deliverable" => { "id" => "PROJ-91.2" }, "plan.set_deliverable" => { "deliverable_id" => "PROJ-92.1" },
     "plan.revise_goal" => { "id" => "GOAL-92" }, "plan.close_goal" => { "goal_id" => "GOAL-91" }, "plan.add_project" => { "goal_id" => "GOAL-92" },

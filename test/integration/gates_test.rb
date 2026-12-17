@@ -51,6 +51,11 @@ class GatesTest < ActionDispatch::IntegrationTest
       provenance: true, alone: :proposes, done: -> { Task.find_by_code!("TASK-0904").merged? } },
     "actions.not_dup" => { command: "actions.not_dup", gate: "reason", path: "/tarefas/TASK-0904/nao-duplicada", body: { other: "TASK-0901" },
       real: true, provenance: true, alone: :acts, unattended: :acts, done: -> { Task.find_by_code!("TASK-0904").duplicate_pairs.exists? } },
+    # Tarefas (P3-07): Descartar and Reabrir ask the reason gate; each is an owner act an agent alone meets in the model.
+    "actions.drop" => { command: "actions.drop", gate: "reason", alone: "gate_required", scope: :task, path: "/tarefas/TASK-0901/descarte",
+      body: {}, provenance: true, done: -> { Task.find_by_code!("TASK-0901").dropped? }, real: true },
+    "actions.reopen" => { command: "actions.reopen", gate: "reason", alone: "gate_required", scope: :task, path: "/tarefas/TASK-0906/reabertura",
+      body: {}, provenance: true, done: -> { Task.find_by_code!("TASK-0906").open? }, real: true },
     # The structural gate's real commands (P3-09), each with the scope its form nests the params under and its verb.
     "plan.add_goal" => { command: "plan.add_goal", gate: "structural", alone: "gate_required", scope: :goal, path: "/planejamento",
       body: { title: "Encomendas para festas" }, done: -> { Goal.exists?(title: "Encomendas para festas") }, real: true },

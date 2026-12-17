@@ -85,7 +85,8 @@ class McpToolListTest < ActionDispatch::IntegrationTest
 
     assert_equal %w[ brain_commands brain_events brain_forms brain_health brain_memory brain_people brain_planning brain_probes brain_records brain_review
       brain_runs brain_settings brain_tasks ], tools.pluck("name")
-    assert_equal %w[ describe merge not_dup open update ], actions_of(tools)["brain_tasks"], "an agent's merge waits on the decider's yes (G-08)"
+    assert_equal %w[ describe close confirm_due drop merge move not_dup open park reopen unpark update ], actions_of(tools)["brain_tasks"],
+      "an agent's merge waits on the decider's yes (G-08)"
     assert_equal %w[ describe accept reject answer drop reply retract_answer accept_batch ], actions_of(tools)["brain_review"],
       "an agent's owner acts wait on the owner's words, so they are shown"
     assert_equal %w[ describe cancel resume retry show ], actions_of(tools)["brain_runs"], "an agent's owner act waits on a yes, so it is shown"
@@ -117,7 +118,7 @@ class McpToolListTest < ActionDispatch::IntegrationTest
   test "shows an Auto-sync run's token what its scopes allow and its voice is not refused" do
     tools = mcp_tools(token: mcp_token(:unattended))
 
-    assert_equal %w[ describe not_dup open update ], actions_of(tools)["brain_tasks"], "Auto-sync judges a pair, never merges one"
+    assert_equal %w[ describe close move not_dup open update ], actions_of(tools)["brain_tasks"], "Auto-sync judges a pair, never merges one"
     assert_equal %w[ describe reply ], actions_of(tools)["brain_review"], "Auto-sync replies, and never answers, discards, accepts or rejects"
     assert_equal %w[ describe show ], actions_of(tools)["brain_runs"], "an Auto-sync run never does an owner act"
     assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }

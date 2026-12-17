@@ -9,14 +9,16 @@ module HotkeysHelper
   # Keys beyond one letter or digit: the Stimulus key filters that press the control (the names `question` and
   # `backtick` are mapped in controllers/application.js) and the aria-keyshortcuts value. `mod+k` is ⌘K on a Mac and
   # Ctrl+K elsewhere (E-04), `mod+z` ⌘Z and Ctrl+Z (Desfazer, E-11), and `mod+enter` ⌘↵ and Ctrl+↵ (save or submit); both are bound, and the cheat sheet shows
-  # the one of the owner's system.
+  # the one of the owner's system. `[` and `]` move the board's selected card a column left or right (Tarefas, P3-07).
   KEYS = {
     "mod+k" => [ %w[ meta+k ctrl+k ], "Meta+K Control+K" ],
     "?" => [ %w[ shift+question question ], "?" ],
     "`" => [ %w[ backtick ], "`" ],
     "mod+z" => [ %w[ meta+z ctrl+z ], "Meta+Z Control+Z" ],
     "mod+enter" => [ %w[ meta+enter ctrl+enter ], "Meta+Enter Control+Enter" ],
-    "esc" => [ %w[ esc ], "Escape" ]
+    "esc" => [ %w[ esc ], "Escape" ],
+    "[" => [ %w[ bracketleft ], "[" ],
+    "]" => [ %w[ bracketright ], "]" ]
   }.freeze
 
   SINGLE_KEY = /\A[a-z0-9]\z/
@@ -49,6 +51,13 @@ module HotkeysHelper
     options.merge(
       data: data.merge(controller: token_list(data[:controller], "hotkey"), action: [ *keydowns, data[:action] ].compact.join(" ")),
       aria: aria.merge(keyshortcuts: shortcuts))
+  end
+
+  # The key of a control that one of many rows carries (a board's card): the binding rides in data attributes, and the
+  # card_keys controller puts it on the selected row's control only, so a key still has one control per page.
+  def row_hotkey_data(key)
+    filters, shortcuts = hotkey_binding(key)
+    { row_key: shortcuts, row_key_action: filters.map { "keydown.#{it}@document->hotkey#click" }.join(" ") }
   end
 
   # How the owner reads a key outside the keycaps (the sidebar's Ir para…): ⌘K on a Mac, Ctrl+K elsewhere.

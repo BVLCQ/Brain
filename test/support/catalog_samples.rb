@@ -22,7 +22,12 @@ module CatalogSamples
     "proposals.accept" => { proposal_id: "PROP-0901" },
     "proposals.reject" => -> { { proposal_id: Proposal.propose(kind: "outro", summary: "Trocar a lenha de fornecedor", source: "SRC-0001", prov: "observado").code } },
     "questions.answer" => { question_id: "ASK-0901" }, "questions.drop" => { question_id: "ASK-0902" },
-    "questions.reply" => { question_id: "ASK-0901" }, "questions.retract_answer" => { question_id: "ASK-0901" }
+    "questions.reply" => { question_id: "ASK-0901" }, "questions.retract_answer" => { question_id: "ASK-0901" },
+    # A task's writes (P3-07), each on a task of its own, as the examples run one after another on the same fixtures.
+    "actions.close" => -> { { task_id: Task.open(title: "Pagar a conta de luz da padaria").code } }, "actions.reopen" => { task_id: "TASK-0906" },
+    "actions.drop" => { task_id: "TASK-0904" }, "actions.unpark" => { task_id: "TASK-0905" },
+    "actions.park" => -> { { task_id: Task.open(title: "Afiar as facas de pão").code } }, # Revisão's merge takes TASK-0908
+    "actions.confirm_due" => { task_id: "TASK-0903" }, "actions.move" => -> { { task_id: Task.open(title: "Lavar as assadeiras grandes").code } }
   }.freeze
 
   private

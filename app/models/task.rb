@@ -3,7 +3,7 @@
 # it (E-11, D-07). The effective status, blocked, late and age are derived, never input (spec/02 §6).
 class Task < ApplicationRecord
   include Codeable, Eventable, Refusable
-  include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Notable, Parkable, Planned, Proposable, Reopenable
+  include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Movable, Notable, Parkable, Planned, Proposable, Reopenable
 
   self.code_prefix = "TASK"
 
@@ -83,18 +83,21 @@ class Task < ApplicationRecord
     end
   end
 
-  # `edit` with the due date, as the form that edits both sends it (spec/04, U11): only what is given changes, a key that
-  # is absent stays and one that is blank clears (the effort, the project, the due date). The due date goes through its own
-  # verbs (G-09), so it is one `task_due_set` or `task_due_cleared` event beside the `task_updated` of the rest, all in one
-  # transaction, and a date that is the one the task has records nothing.
+  # `edit` with the due date, the people and the blockers, as the form that edits them all sends it (spec/04, U11): only
+  # what is given changes, a key that is absent stays and one that is blank clears (the effort, the project, the due date;
+  # an empty list of people or of blockers takes them all off). The due date goes through its own verbs (G-09), so it is
+  # one `task_due_set` or `task_due_cleared` event beside the `task_updated` of the rest; each person and each blocker that
+  # comes or goes is its own `task_involved` or `task_blocked` and their inverses (G-10). All in one transaction, and what
+  # is already as given records nothing.
   def revise(changes, **provenance)
     changes = changes.to_h.symbolize_keys
-    due_given = changes.key?(:due)
-    due = changes.delete(:due)
+    lists = changes.extract!(:due, :people, :blocked)
 
     transaction do
       edit(**changes, **provenance) if changes.any?
-      due_given ? revise_due(due, **provenance) : self
+      revise_people(lists[:people], **provenance) if lists.key?(:people)
+      revise_blockers(lists[:blocked], **provenance) if lists.key?(:blocked)
+      lists.key?(:due) ? revise_due(lists[:due], **provenance) : self
     end
   end
 
@@ -127,6 +130,22 @@ class Task < ApplicationRecord
   end
 
   private
+    def revise_people(given, **provenance)
+      wanted = Array(given).compact_blank.map { Person.resolve(it) }.uniq
+      current = people.to_a
+
+      (current - wanted).each { uninvolve(it, **provenance) }
+      (wanted - current).each { involve(it, **provenance) }
+    end
+
+    def revise_blockers(given, **provenance)
+      wanted = Array(given).compact_blank.map { self.class.find_task(it) }.uniq
+      current = blocked_by.to_a
+
+      (current - wanted).each { remove_blocker(it, **provenance) }
+      (wanted - current).each { add_blocker(it, **provenance) }
+    end
+
     def revise_due(text, **provenance)
       date = DueDate.parse(text)
 

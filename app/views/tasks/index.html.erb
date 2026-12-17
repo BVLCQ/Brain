@@ -1,8 +1,8 @@
 <%# Tarefas, the owner's pick A of `tarefas` ("Quadro com a faixa de filtros", E-20): Brain 2's eight KPI cards on top,
     each a filter of what is under it; the board's five columns (or the list, which the Do of P2-06 adds as a view of
     the same cards); below them, what others owe the owner with how long each has waited, and what he only watches. On
-    the board ←/→ walk the columns, j/k the cards and ↵ opens one. Nova tarefa (n) opens the form (P3-03); moving cards and
-    the actions on a card arrive with P3-07. %>
+    the board ←/→ walk the columns, j/k the cards and ↵ opens one. Nova tarefa (n) opens the form (P3-03); a card is dragged to
+    another column or moved with its own buttons (P3-07, tasks/_board). %>
 <% content_for :title, t("tasks.board.title") %>
 <% content_for :page_actions do %>
   <%= hotkey_link_to new_task_path, key: "n", class: "btn btn-primary btn-sm" do %>

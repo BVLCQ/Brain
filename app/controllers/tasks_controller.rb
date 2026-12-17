@@ -1,7 +1,8 @@
 # Tarefas and a task's page (spec/04 §4, E-20, G-10; the owner's picks A of `tarefas` and A of `tarefa`, the latter with
 # the timeline of D), and the forms that open and edit a task (P3-03; E-15, the pick A of `nova-tarefa`, "Diálogo com
 # todos os campos"). Task::Board and Task::Page compute every part, so the pages ask no query of their own and the same
-# number for any number of tasks. The other writes (close, drop, reopen, park, drag) are P3-07's.
+# number for any number of tasks. Its other writes (close, reopen, drop, park, confirm a due date, the board's move) each
+# have a controller of their own under Tasks:: (P3-07).
 class TasksController < ApplicationController
   include Formable
 
@@ -18,15 +19,16 @@ class TasksController < ApplicationController
     priority: { type: :string, enum: %w[ normal alta baixa ], input: :select, default: "normal" },
     deliverable: { type: :string, input: :combobox, source: :deliverables },
     people: { type: :strings, input: :combobox, source: :people },
+    blocked: { type: :strings, input: :combobox, source: :tasks, max_items: 50 },
     link: { type: :string, max: 2_000, input: :text }
   }.freeze
 
-  command "actions.open", on: :create, kind: :fact, scope: :task, ui: true, irreversible: true,
+  command "actions.open", on: :create, kind: :fact, scope: :task, ui: true, inverse: "events.undo",
     params: FIELDS.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { title: "Ligar para a farinheira", list: "mine", due: "sex", effort: "30m", project: "PROJ-91", priority: "alta",
       source: "conversa de 14/12" }
-  command "actions.update", on: :update, kind: :fact, scope: :task, ui: true, irreversible: true,
-    params: FIELDS.except(:people).transform_values { it.except(:required, :default) }.merge(Brain::Commands::Declaration::PROVENANCE),
+  command "actions.update", on: :update, kind: :fact, scope: :task, ui: true, inverse: "events.undo",
+    params: FIELDS.transform_values { it.except(:required, :default) }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { due: "20/12", effort: "1h30" }
 
   # The board or the list (`?vista=lista`), filtered by one card of the KPI strip (`?filtro=atrasadas`).
@@ -47,7 +49,7 @@ class TasksController < ApplicationController
     task = Task.open(**open_arguments, **provenance)
 
     respond_to do |format|
-      format.html { redirect_to task_path(task), status: :see_other, notice: t("forms.actions.open.done", code: task.code) }
+      format.html { redirect_to task_path(task), status: :see_other, notice: with_list_warning(t("forms.actions.open.done", code: task.code), task) }
       format.json { @task = task; render :create, layout: "command", status: :created }
     end
   end
@@ -62,13 +64,13 @@ class TasksController < ApplicationController
 
   def update
     task = Task.find_by_code!(params[:id])
-    before = task.state.merge(task.due_state)
+    before = revised_state(task)
     @task = task.tap { it.revise(update_changes, **provenance) }
 
     respond_to do |format|
       format.html do
-        redirect_to task_path(@task), status: :see_other,
-          notice: t(before == @task.state.merge(@task.due_state) ? "forms.actions.update.unchanged" : "forms.actions.update.done", code: @task.code)
+        redirect_to task_path(@task), status: :see_other, notice: with_list_warning(
+          t(before == revised_state(@task) ? "forms.actions.update.unchanged" : "forms.actions.update.done", code: @task.code), @task)
       end
       format.json { render :update, layout: "command" }
     end
@@ -118,7 +120,8 @@ class TasksController < ApplicationController
     def edit_values(task)
       { "title" => task.title, "list" => task.list, "owner" => (task.owner.slug unless task.owner.owner?), "due" => task.due_on&.iso8601,
         "effort" => (Effort.format(task.effort_minutes) if task.effort_minutes), "project" => task.project&.code, "priority" => task.priority,
-        "deliverable" => task.deliverable&.code, "link" => task.link }
+        "deliverable" => task.deliverable&.code, "people" => task.people.order(:slug).map(&:slug), "blocked" => task.blocked_by.order(:code).map(&:code),
+        "link" => task.link }
     end
 
     # What an owner or an agent says to open a task: the declared params, text as the domain reads it.
@@ -127,7 +130,7 @@ class TasksController < ApplicationController
 
       { title: given[:title], list: given[:list].presence, owner: given[:owner].presence, due_on: given[:due].presence, effort: given[:effort].presence,
         project: given[:project].presence, deliverable: given[:deliverable].presence, priority: given[:priority].presence || "normal",
-        people: given[:people] || [], link: given[:link].presence }.compact_blank.merge(title: given[:title].to_s)
+        people: given[:people] || [], blocked_by: given[:blocked] || [], link: given[:link].presence }.compact_blank.merge(title: given[:title].to_s)
     end
 
     # An edit says only what changed: a key it does not send stays, and one it sends blank clears (U11).
@@ -136,6 +139,17 @@ class TasksController < ApplicationController
       changes[:owner] = "eu" if changes[:owner] == ""
       changes[:link] = nil if changes[:link] == ""
       changes
+    end
+
+    # What an edit compares to say whether it changed anything: the fields, the due date, the people and the blockers.
+    def revised_state(task)
+      task.reload.state.merge(task.due_state, people: task.people.map(&:slug).sort, blocked: task.blocked_by.map(&:code).sort)
+    end
+
+    # L-21: the owner's own task on a list for what others owe or what he watches is accepted, and the toast says so, in
+    # the list's name as the page shows it (never the list's internal name, pitfall 9).
+    def with_list_warning(notice, task)
+      task.list_warnings.any? ? "#{notice} #{t("tasks.warnings.list_owned_by_owner_page", list: t(task.list, scope: "tasks.lists"))}" : notice
     end
 
     # What the owner typed, put back in the dialog with the refusal beside the field it names.

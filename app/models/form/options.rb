@@ -1,10 +1,10 @@
-# What a combobox offers (people, projects, deliverables, areas; ui-style.md §6), asked of the server as the owner types
-# so the aliases and the folding are the model's own, never matched in JavaScript. A person is found by any name they
-# answer to (Person.candidates_for), the rest by the words of their code and title.
+# What a combobox offers (people, projects, deliverables, areas, and the open tasks a blocker names; ui-style.md §6),
+# asked of the server as the owner types so the aliases and the folding are the model's own, never matched in JavaScript.
+# A person is found by any name they answer to (Person.candidates_for), the rest by the words of their code and title.
 class Form::Options
   Option = Data.define(:value, :label, :hint)
 
-  SOURCES = %w[ people projects deliverables areas ].freeze
+  SOURCES = %w[ people projects deliverables areas tasks ].freeze
   LIMIT = 8
 
   class << self
@@ -17,6 +17,7 @@ class Form::Options
       when "projects" then matching(Project.includes(:goal).order(:id), query) { option(it.code, it.title, it.goal.title) }
       when "deliverables" then deliverables(query, project)
       when "areas" then matching(Area.order(:slug), query) { option(it.slug, it.name, it.slug) }
+      when "tasks" then matching(Task.active.includes(:owner).order(:code), query) { option_of("tasks", it) }
       end.first(LIMIT)
     end
 
@@ -74,6 +75,7 @@ class Form::Options
         when "projects" then Project.find_by(code: Codes.parse(value))
         when "deliverables" then Deliverable.find_by(code: Codes.parse(value))
         when "areas" then Area.find_by(slug: value)
+        when "tasks" then Task.find_by(code: Codes.parse(value))
         end
       end
 
@@ -83,6 +85,7 @@ class Form::Options
         when "projects" then option(record.code, record.title, record.goal.title)
         when "deliverables" then option(record.code, record.title, record.project.title)
         when "areas" then option(record.slug, record.name, record.slug)
+        when "tasks" then option(record.code, record.title, record.owner.name)
         end
       end
 

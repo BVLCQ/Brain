@@ -1,8 +1,8 @@
 import { Application, defaultSchema } from "@hotwired/stimulus"
 
-// Stimulus knows letters, digits and named keys; Brain also binds `?` (the cheat sheet) and the backtick (the activity
-// drawer), keyboard.md §3.
-const keyMappings = { ...defaultSchema.keyMappings, question: "?", backtick: "`" }
+// Stimulus knows letters, digits and named keys; Brain also binds `?` (the cheat sheet), the backtick (the activity
+// drawer) and `[` `]` (move the board's selected card), keyboard.md §3.
+const keyMappings = { ...defaultSchema.keyMappings, question: "?", backtick: "`", bracketleft: "[", bracketright: "]" }
 const application = Application.start(document.documentElement, { ...defaultSchema, keyMappings })
 
 // Configure Stimulus development experience

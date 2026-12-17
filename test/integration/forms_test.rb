@@ -131,9 +131,10 @@ class FormsTest < ActionDispatch::IntegrationTest
       assert_select "[data-form-preview=due]", text: "sem prazo"
       assert_select "[data-form-preview=effort]", text: "sem estimativa"
       assert_select "select[name='task[priority]'] option[selected][value=normal]"
-      assert_select "[data-controller=combobox] input[role=combobox]", count: 4
+      assert_select "[data-controller=combobox] input[role=combobox]", count: 5
       assert_select "[data-controller=combobox][data-combobox-create-url-value=?]", "/pessoas.json", count: 2
       assert_select "input[name='task[people][]'][type=hidden]"
+      assert_select "[data-controller=combobox][data-combobox-url-value=?][data-combobox-name-value=?]", form_options_path("tasks"), "task[blocked][]"
       assert_select "button[aria-keyshortcuts=?]", "Meta+Enter Control+Enter", text: /Criar tarefa/
       assert_select "a[aria-keyshortcuts=Escape][href=?]", tasks_path, text: /Cancelar/
     end
@@ -319,11 +320,13 @@ class FormsTest < ActionDispatch::IntegrationTest
       assert_select "fieldset[data-field=title][data-form-original=?]", '"Encomendar o forno novo"'
       assert_select "input[name='task[due]'][value=?]", "2026-12-20" if tasks(:forno_novo).due_on
       assert_select "[data-combobox-target=chip][data-value='PROJ-91']"
-      assert_select "[data-field=people]", count: 0
+      assert_select "fieldset[data-field=people][data-form-original=?]", "[]"
+      assert_select "fieldset[data-field=blocked][data-form-original=?]", '["TASK-0903"]'
+      assert_select "fieldset[data-field=blocked] [data-combobox-target=chip][data-value='TASK-0903']"
     end
     assert_select "a[aria-keyshortcuts=e][href=?]", edit_task_path("TASK-0902"), text: "Editar"
     assert_select "a[aria-keyshortcuts=t][href=?]", due_task_path("TASK-0902"), text: "Prazo"
-    assert_select "[aria-keyshortcuts=d]", count: 0
+    assert_select "a[aria-keyshortcuts=d][href=?]", new_task_closure_path("TASK-0902"), text: /Concluir/
   end
 
   test "opens Prazo with the due date alone, at its own address" do

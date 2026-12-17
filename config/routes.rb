@@ -181,6 +181,17 @@ Rails.application.routes.draw do
     patch "prazo", to: "tasks#update", as: nil
   end
 
+  # A task's writes beyond its form (P3-07; spec/03 §1: a verb that is not CRUD is a resource of its own): Concluir and its
+  # dialog, Reabrir, Descartar, Depois and back, confirming a suggested due date, and the board's move to a column.
+  scope "tarefas/:task_id", module: :tasks, as: :task, constraints: { task_id: Codes.pattern("TASK") } do
+    resource :closure, only: %i[ new create ], path: "conclusao", path_names: { new: "nova" }
+    resource :reopening, only: :create, path: "reabertura"
+    resource :drop, only: :create, path: "descarte"
+    resource :parking, only: %i[ create destroy ], path: "depois"
+    resource :due_confirmation, only: :create, path: "prazo/confirmacao"
+    resource :move, only: :create, path: "coluna"
+  end
+
   # Pessoas, Decisões, Conquistas and Linha do tempo (spec/04 §4, K-03), read-only until P3-10 adds the writes. A person
   # opens at their slug; a decision or a win at its code, in any accepted form, on its area's page (Nav.record_path).
   resources :people, only: %i[ index show new create ], path: "pessoas", path_names: { new: "nova" }, constraints: { id: /[a-z0-9]+(?:-[a-z0-9]+)*/ }
@@ -205,7 +216,7 @@ Rails.application.routes.draw do
   # combobox. Both only read.
   scope "formularios" do
     get "previa", to: "form_previews#show", as: :form_preview
-    get "opcoes/:source", to: "form_options#show", as: :form_options, constraints: { source: /people|projects|deliverables|areas/ }
+    get "opcoes/:source", to: "form_options#show", as: :form_options, constraints: { source: /people|projects|deliverables|areas|tasks/ }
   end
 
   # Routed recall and the dossier (spec/05 §4, §6): what an agent asks Brain, read from the records and the memory banks.

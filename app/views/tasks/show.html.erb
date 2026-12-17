@@ -1,19 +1,56 @@
 <%# A task's page, the owner's pick A of `tarefa` ("Ficha em duas colunas") with the timeline of D, as he asked: its
     fields, what holds it and its notes on the left over its timeline (where it came from, then every event, oldest
-    first); its provenance and what it unblocks on the right. One column below `lg`. Editar (e) and Prazo (t) are P3-03's forms; Concluir (d, the
-    pick's key), Adiar and Descartar arrive with P3-07; Foco with the focus extension (P6). %>
+    first); its provenance and what it unblocks on the right. One column below `lg`. Its controls, as pick A's header
+    has them (P3-07): Concluir (d; Chegou for what someone owes him) opens its dialog, Para mim (m) brings a task of
+    another list to his own, Editar (e) and Prazo (t) are P3-03's forms, Depois (z) and back, Descartar (x) and Reabrir
+    (o) open the reason gate, and a suggested due date has Confirmar prazo (c) beside it. Foco arrives with the focus
+    extension (P6). %>
 <% heading = "#{@task.code} · #{@task.title}" %>
 <% content_for :title, heading %>
 <% content_for :page_actions do %>
+  <% if @task.open? %>
+    <% if @task.list == "watching" %>
+      <%= hotkey_button_to t("tasks.show.actions.for_me"), task_path(@task), key: "m", method: :patch, params: { task: { list: "mine" } },
+        class: "btn btn-primary btn-sm", form: { class: "contents" }, data: { command: "task-for-me" } %>
+    <% else %>
+      <%= hotkey_link_to new_task_closure_path(@task), key: "d", class: "btn btn-primary btn-sm", data: { command: "task-close" } do %>
+        <%= t(@task.list == "waiting" ? "forms.actions.close.open_arrived" : "forms.actions.close.open") %>
+      <% end %>
+      <% if @task.list == "waiting" %>
+        <%= hotkey_button_to t("tasks.show.actions.for_me"), task_path(@task), key: "m", method: :patch, params: { task: { list: "mine" } },
+          class: "btn btn-sm", form: { class: "contents" }, data: { command: "task-for-me" } %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= hotkey_button_to t("tasks.show.actions.reopen"), task_reopening_path(@task), key: "o", class: "btn btn-primary btn-sm",
+      form: { class: "contents" }, data: { command: "task-reopen" } %>
+  <% end %>
   <%= hotkey_link_to edit_task_path(@task), key: "e", class: "btn btn-sm", data: { command: "task-edit" } do %>
     <%= t("forms.actions.update.open") %>
   <% end %>
   <%= hotkey_link_to due_task_path(@task), key: "t", class: "btn btn-sm", data: { command: "task-due" } do %>
     <%= t("forms.actions.update.open_due") %>
   <% end %>
+  <% if @task.open? %>
+    <% if @task.parked? %>
+      <%= hotkey_button_to t("tasks.show.actions.unpark"), task_parking_path(@task), key: "z", method: :delete, class: "btn btn-sm",
+        form: { class: "contents" }, data: { command: "task-unpark" } %>
+    <% else %>
+      <%= hotkey_button_to t("tasks.show.actions.park"), task_parking_path(@task), key: "z", class: "btn btn-sm",
+        form: { class: "contents" }, data: { command: "task-park" } %>
+    <% end %>
+    <%= hotkey_button_to t("tasks.show.actions.drop"), task_drop_path(@task), key: "x", class: "btn btn-ghost btn-sm text-error",
+      form: { class: "contents" }, data: { command: "task-drop" } %>
+  <% end %>
 <% end %>
 <%= link_to t("tasks.board.back"), tasks_path, class: "link link-hover mb-2 inline-block text-sm text-muted" %>
 <%= render "layouts/shell/page_header", title: heading, purpose: tasks_where(@page) %>
+
+<% if @task.open? && @task.list_warnings.any? %>
+  <div class="alert alert-soft alert-warning mb-4" data-list-warning>
+    <span><%= t("tasks.warnings.list_owned_by_owner_page", list: t(@task.list, scope: "tasks.lists")) %></span>
+  </div>
+<% end %>
 
 <% if @task.status == "descartada" %>
   <div class="alert alert-soft alert-warning mb-4" data-dropped>
@@ -46,6 +83,10 @@
             <%= tasks_due(due: @task.due_on, overdue_days: @task.days_late, suggested: @task.open? && @task.due_on.present? && @task.due_suggested?, parked: @task.parked?) %>
             <% if @task.due_suggested? && @task.due_reason.present? %>
               <span class="block text-xs text-muted"><%= @task.due_reason %></span>
+            <% end %>
+            <% if @task.open? && @task.due_on && @task.due_suggested? %>
+              <%= hotkey_button_to t("tasks.show.actions.confirm_due"), task_due_confirmation_path(@task), key: "c", class: "btn btn-xs mt-1",
+                form: { class: "block" }, data: { command: "task-confirm-due" } %>
             <% end %>
           <% end %>
           <% if @task.list == "mine" %>

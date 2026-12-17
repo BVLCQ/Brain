@@ -556,7 +556,7 @@
       },
       {
         "name": "brain_tasks",
-        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nmerge: Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.\nnot_dup: Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nclose: Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte.\nconfirm_due: Confirma o prazo que o agente sugeriu: deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele.\ndrop: Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele.\nmerge: Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.\nmove: Move uma tarefa sua para uma coluna do quadro (depois, aberta, fazendo, aguardando), como arrastar o cartão: o modelo grava o que a coluna quer dizer e recusa o que não pode, com o motivo.\nnot_dup: Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\npark: Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele.\nreopen: Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele.\nunpark: Tira uma tarefa de Depois. Só o dono, ou o agente repassando as palavras dele.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -564,9 +564,16 @@
               "type": "string",
               "enum": [
                 "describe",
+                "close",
+                "confirm_due",
+                "drop",
                 "merge",
+                "move",
                 "not_dup",
                 "open",
+                "park",
+                "reopen",
+                "unpark",
                 "update"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
@@ -1002,7 +1009,7 @@
       },
       {
         "name": "brain_tasks",
-        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nmerge: Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.\nnot_dup: Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nclose: Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte.\nconfirm_due: Confirma o prazo que o agente sugeriu: deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele.\ndrop: Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele.\nmerge: Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.\nmove: Move uma tarefa sua para uma coluna do quadro (depois, aberta, fazendo, aguardando), como arrastar o cartão: o modelo grava o que a coluna quer dizer e recusa o que não pode, com o motivo.\nnot_dup: Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\npark: Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele.\nreopen: Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele.\nunpark: Tira uma tarefa de Depois. Só o dono, ou o agente repassando as palavras dele.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1010,9 +1017,16 @@
               "type": "string",
               "enum": [
                 "describe",
+                "close",
+                "confirm_due",
+                "drop",
                 "merge",
+                "move",
                 "not_dup",
                 "open",
+                "park",
+                "reopen",
+                "unpark",
                 "update"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
@@ -1391,7 +1405,7 @@
       },
       {
         "name": "brain_tasks",
-        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nnot_dup: Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nclose: Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte.\nmove: Move uma tarefa sua para uma coluna do quadro (depois, aberta, fazendo, aguardando), como arrastar o cartão: o modelo grava o que a coluna quer dizer e recusa o que não pode, com o motivo.\nnot_dup: Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1399,6 +1413,8 @@
               "type": "string",
               "enum": [
                 "describe",
+                "close",
+                "move",
                 "not_dup",
                 "open",
                 "update"

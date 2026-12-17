@@ -1,7 +1,7 @@
 <%# One chosen record of a combobox: its label, a button that takes it back and the field the form sends. %>
 <span class="badge badge-soft gap-1 py-3" data-combobox-target="chip" data-value="<%= option.value %>">
   <span data-chip-label><%= option.label %></span>
-  <%= tag.button type: "button", class: "btn btn-ghost btn-xs btn-circle size-5 min-h-0 p-0",
+  <%= tag.button type: "button", class: "btn btn-ghost btn-xs btn-circle size-6 min-h-0 p-0",
     aria: { label: t("forms.combobox.remove", label: option.label) }, data: { action: "combobox#remove" } do %>
     <%= icon "x-mark", class: "size-3.5" %>
   <% end %>

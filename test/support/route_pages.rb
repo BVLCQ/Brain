@@ -48,6 +48,7 @@ module RoutePages
     "extension_commands#call" => "the extensions' commands (P3-02): JSON for agents at the addresses they declared, which answer an HTML request 406",
     "tasks#new" => "the form that opens a task, open over Tarefas, which takes the keys while it is open; forms_test checks it with axe in both themes",
     "tasks#edit" => "the form that edits a task or its due date, open over the task's page, which takes the keys while it is open; forms_test checks it with axe in both themes",
+    "tasks/closures#new" => "the form that closes a task (Concluir), open over the task's page, which takes the keys while it is open; tasks_test checks it with axe in both themes",
     "people#new" => "the form that adds a person, open over Pessoas, which takes the keys while it is open; forms_test checks it with axe in both themes",
     "wins#new" => "the form that records a win, open over Conquistas, which takes the keys while it is open; forms_test checks it with axe in both themes",
     "deliverables#new" => "the form that adds a deliverable, open over Planejamento's branch, which takes the keys while it is open; forms_test checks it with axe in both themes",

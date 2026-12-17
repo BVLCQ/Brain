@@ -456,6 +456,8 @@ pt-BR:
       actions:
         merge: "Unir as duas tarefas"
         not_dup: "Manter as duas tarefas, julgadas diferentes"
+        drop: "Descartar a tarefa"
+        reopen: "Reabrir a tarefa"
       plan:
         add_goal: "Criar um objetivo no plano"
         revise_goal: "Mudar um objetivo do plano"
@@ -482,6 +484,8 @@ pt-BR:
       actions:
         merge: "Unir"
         not_dup: "Manter as duas"
+        drop: "Descartar"
+        reopen: "Reabrir"
       plan:
         close_goal: "Fechar"
         close_project: "Fechar"
@@ -684,6 +688,11 @@ pt-BR:
         empty_next: "O que o agente registrar como seu aparece aqui."
     card:
       blocked_by: "bloqueada por"
+      move: "Mover para %{column}"
+      close: "Concluir"
+      close_code: "Concluir %{code}"
+      reopen: "Reabrir"
+      reopen_code: "Reabrir %{code}"
     lists:
       mine: "Minhas"
       waiting: "Aguardando de outros"
@@ -724,6 +733,13 @@ pt-BR:
       not_recorded: "não consta"
       duplicate_of: "Duplicada de"
       link_closed: "feita"
+      actions:
+        for_me: "Para mim"
+        reopen: "Reabrir"
+        park: "Depois"
+        unpark: "Tirar de Depois"
+        drop: "Descartar"
+        confirm_due: "Confirmar prazo"
       fields:
         label: "Campos"
         list: "Lista"
@@ -771,6 +787,19 @@ pt-BR:
       block_moved_back: "bloqueio voltou de %{from} para %{to} (unificação desfeita)"
     warnings:
       list_owned_by_owner: "%{list} com você como dono — confira se não é da lista mine"
+      list_owned_by_owner_page: "Atenção: ela está em %{list} com você como dono — confira se não é sua, da lista Minhas."
+    acts:
+      closed: "Tarefa %{code} concluída."
+      reopened: "Tarefa %{code} reaberta."
+      dropped: "Tarefa %{code} descartada."
+      parked: "Tarefa %{code} foi para Depois."
+      unparked: "Tarefa %{code} saiu de Depois."
+      due_confirmed: "Prazo de %{code} confirmado: %{day}."
+      moved: "Tarefa %{code} em %{column}."
+      not_moved: "Tarefa %{code} já está em %{column}."
+    gates:
+      drop: "%{code} · %{title} sai do quadro e das contagens. O motivo fica no histórico, e Desfazer a traz de volta."
+      reopen: "%{code} · %{title} volta a ficar aberta. O motivo fica no histórico."
     refusals:
       mine_is_yours: "%{action}: lista mine é sua (%{me}), mas o dono é %{person} — o que outra pessoa deve a você é lista waiting"
       hand_off_needs_list: "%{action}: %{code} está na lista mine (sua); para dar a %{person} mude a lista junto, para waiting"
@@ -796,6 +825,10 @@ pt-BR:
       judge_pair: "%{action}: %{code} não se compara com ela mesma"
       already_judged: "%{action}: %{code} já foi julgada diferente de %{other}"
       not_judged: "%{action}: %{code} não foi julgada diferente de %{other}"
+      column_unknown: "%{action}: coluna '%{column}' não existe — as colunas são %{columns}"
+      move_not_mine: "%{action}: só as tarefas da lista Minhas mudam de coluna — %{code} está em %{list}"
+      move_not_open: "%{action}: %{code} não está aberta (%{status}) — reabrir pede um motivo"
+      still_blocked: "%{action}: %{code} segue bloqueada por %{blockers} — resolva o bloqueio para movê-la"
     duplicates:
       suspected: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, repita informando as candidatas julgadas"
       judged_on_open: "julgada diferente ao abrir"
@@ -1638,6 +1671,10 @@ pt-BR:
         people:
           label: "Pessoas"
           placeholder: "Digite um nome"
+        blocked:
+          label: "Bloqueada por"
+          placeholder: "Código ou título de uma tarefa aberta"
+          hint: "Enquanto uma delas estiver aberta, esta fica em Bloqueada / aguardando."
         link:
           label: "Link"
           placeholder: "URL ou arquivo de origem (opcional)"
@@ -1657,6 +1694,19 @@ pt-BR:
             submit: "Salvar prazo"
         done: "Tarefa %{code} atualizada."
         unchanged: "Nada mudou em %{code}."
+      close:
+        open: "Concluir"
+        open_arrived: "Chegou"
+        title: "Concluir %{code}"
+        submit: "Concluir"
+        fields:
+          how:
+            label: "Como foi"
+            placeholder: "concluída"
+            hint: "Em branco fica «concluída»."
+          outcome:
+            label: "Resultado"
+            placeholder: "O que saiu disso (opcional)"
     people:
       add:
         open: "Nova pessoa"
@@ -2600,9 +2650,6 @@ pt-BR:
         reply: "a conversa fica como aconteceu: uma mensagem nunca se apaga nem se edita"
       review:
         accept_batch: "cada proposta aceita fica aceita: o efeito de cada uma se desfaz na própria tarefa"
-      actions:
-        open: "o desfazer desta tarefa (descartá-la) passa a ser um comando com o Desfazer da Fase 3 (P3-05): hoje o modelo sabe desfazer, a API ainda não"
-        update: "o desfazer é a mesma edição de volta ao valor de antes; vira comando com o Desfazer da Fase 3 (P3-05)"
       deliveries:
         record: "o desfazer da conquista é revisá-la de volta; vira comando com as conquistas de P3-10 e o Desfazer de P3-05"
       people:
@@ -2638,7 +2685,14 @@ pt-BR:
         merge: "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono."
         not_dup: "Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas."
         open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada."
-        update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro."
+        update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro."
+        close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte."
+        reopen: "Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele."
+        drop: "Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele."
+        park: "Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele."
+        unpark: "Tira uma tarefa de Depois. Só o dono, ou o agente repassando as palavras dele."
+        confirm_due: "Confirma o prazo que o agente sugeriu: deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele."
+        move: "Move uma tarefa sua para uma coluna do quadro (depois, aberta, fazendo, aguardando), como arrastar o cartão: o modelo grava o que a coluna quer dizer e recusa o que não pode, com o motivo."
       deliveries:
         record: "Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidência."
       forms:

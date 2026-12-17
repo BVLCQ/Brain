@@ -106,7 +106,10 @@ words; answers past the eighth stay a click), `x` (Descartar) and, once answered
 composer ↵ sends the message and Shift+↵ breaks the line; the free answer's field sends on ⌘↵ (Ctrl+↵) only.
 
 A task's page (P3-03) has `e` (Editar) and `t` (Prazo); `d` stays Concluir's, which P3-07 builds, because the owner's
-pick of `tarefa` (A) shows "Concluir d" (P-01). `E-forms-map` gives Concluir `x` and Prazo `d` (rows 14 and 15), but a
+pick of `tarefa` (A) shows "Concluir d" (P-01). P3-07 adds `o` (Reabrir, the TUI's), `x` (Descartar, the map's free key
+once `d` is Concluir), `z` (Depois and Tirar de Depois, the TUI's), `c` (Confirmar prazo) and `m` (Para mim). On the
+board, the selected card's own controls take `[` and `]` (move it a column left or right, the TUI's previous and next),
+`d` (Concluir) and `o` (Reabrir on a done card); every other card keeps its buttons with no key (card_keys). `E-forms-map` gives Concluir `x` and Prazo `d` (rows 14 and 15), but a
 pick wins over the map, so Prazo takes `t`, Brain 2's own key for it (the TUI's `t` prazo). Pessoas and Conquistas have
 `n` (Nova pessoa, Registrar conquista).
 

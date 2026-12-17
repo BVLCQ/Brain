@@ -50,6 +50,15 @@ class Task::Board
     end
   end
 
+  # The columns a card moves to with its ← and →: the one before, and the one after unless that is Feita, which Concluir
+  # (✓) reaches because closing says how. A done card moves by reopening instead, so it has neither.
+  def self.neighbours(column)
+    return [ nil, nil ] if column == "fechada"
+
+    index = COLUMNS.index(column)
+    [ (COLUMNS[index - 1] if index.positive?), COLUMNS[index + 1].then { it unless it == "fechada" } ]
+  end
+
   def kpi_label(key)
     I18n.t(key, scope: "tasks.board.kpis")
   end
@@ -93,14 +102,11 @@ class Task::Board
       filter.nil? || hit?(card, filter)
     end
 
-    # Brain 2's column predicates, in its order: put off, held, to do or doing, and done these 14 days.
+    # Brain 2's column predicates, in its order: put off, held, to do or doing (the model's, Task::Movable, which a move
+    # reads too), and done these 14 days.
     def column_of(card)
-      if card.open && card.parked
-        "depois"
-      elsif card.open && held?(card)
-        "aguardando"
-      elsif card.open
-        card.status
+      if card.open
+        Task.column_for(parked: card.parked, blocked: card.blocked, status: card.status)
       elsif recently_closed?(card)
         "fechada"
       end

@@ -1,6 +1,153 @@
 {
   "commands": [
     {
+      "name": "actions.close",
+      "owner": "core",
+      "method": "POST",
+      "path": "/tarefas/:task_id/conclusao",
+      "summary": "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte.",
+      "kind": "autonomous",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "hard_signal",
+        "unattended": "hard_signal"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "how": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "outcome": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "actions.reopen",
+      "irreversible": null,
+      "example": {
+        "how": "conferido com o Heitor-demo",
+        "outcome": "forno pronto para o Natal"
+      },
+      "ui": true
+    },
+    {
+      "name": "actions.confirm_due",
+      "owner": "core",
+      "method": "POST",
+      "path": "/tarefas/:task_id/prazo/confirmacao",
+      "summary": "Confirma o prazo que o agente sugeriu: deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "actions.drop",
+      "owner": "core",
+      "method": "POST",
+      "path": "/tarefas/:task_id/descarte",
+      "summary": "Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele.",
+      "kind": "owner_act",
+      "gate": "reason",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "duplicate_of": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "actions.reopen",
+      "irreversible": null,
+      "example": {
+        "reason": "a reforma já resolve"
+      },
+      "ui": true
+    },
+    {
       "name": "actions.merge",
       "owner": "core",
       "method": "POST",
@@ -55,6 +202,62 @@
       "irreversible": null,
       "example": {
         "into": "TASK-0902"
+      },
+      "ui": true
+    },
+    {
+      "name": "actions.move",
+      "owner": "core",
+      "method": "POST",
+      "path": "/tarefas/:task_id/coluna",
+      "summary": "Move uma tarefa sua para uma coluna do quadro (depois, aberta, fazendo, aguardando), como arrastar o cartão: o modelo grava o que a coluna quer dizer e recusa o que não pode, com o motivo.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "depois",
+              "aberta",
+              "fazendo",
+              "aguardando"
+            ]
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "column": "fazendo"
       },
       "ui": true
     },
@@ -181,6 +384,14 @@
               "maxLength": 10000
             }
           },
+          "blocked": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
           "link": {
             "type": "string",
             "maxLength": 2000
@@ -206,8 +417,8 @@
         ],
         "additionalProperties": false
       },
-      "inverse": null,
-      "irreversible": "o desfazer desta tarefa (descartá-la) passa a ser um comando com o Desfazer da Fase 3 (P3-05): hoje o modelo sabe desfazer, a API ainda não",
+      "inverse": "events.undo",
+      "irreversible": null,
       "example": {
         "title": "Ligar para a farinheira",
         "list": "mine",
@@ -220,11 +431,143 @@
       "ui": true
     },
     {
+      "name": "actions.park",
+      "owner": "core",
+      "method": "POST",
+      "path": "/tarefas/:task_id/depois",
+      "summary": "Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "actions.unpark",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "actions.reopen",
+      "owner": "core",
+      "method": "POST",
+      "path": "/tarefas/:task_id/reabertura",
+      "summary": "Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele.",
+      "kind": "owner_act",
+      "gate": "reason",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "reason": "o fornecedor reabriu o pedido"
+      },
+      "ui": true
+    },
+    {
+      "name": "actions.unpark",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/tarefas/:task_id/depois",
+      "summary": "Tira uma tarefa de Depois. Só o dono, ou o agente repassando as palavras dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "actions.park",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "actions.update",
       "owner": "core",
       "method": "PATCH",
       "path": "/tarefas/:id",
-      "summary": "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+      "summary": "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",
@@ -279,6 +622,22 @@
             "type": "string",
             "maxLength": 10000
           },
+          "people": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "blocked": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
           "link": {
             "type": "string",
             "maxLength": 2000
@@ -302,8 +661,8 @@
         "required": [],
         "additionalProperties": false
       },
-      "inverse": null,
-      "irreversible": "o desfazer é a mesma edição de volta ao valor de antes; vira comando com o Desfazer da Fase 3 (P3-05)",
+      "inverse": "events.undo",
+      "irreversible": null,
       "example": {
         "due": "20/12",
         "effort": "1h30"

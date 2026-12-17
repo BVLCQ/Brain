@@ -87,6 +87,7 @@ class Brain::Cli::ResolverTest < ActiveSupport::TestCase
     names = @resolver.matching(%w[ actions ]).map { it["name"] }
     assert_equal names.grep(/\Aactions\./), names
     assert_includes names, "actions.update"
+    assert_includes names, "actions.close"
     assert_equal %w[ actions.open ], @resolver.matching(%w[ actions open ]).map { it["name"] }
     assert_empty @resolver.matching(%w[ act ])
   end

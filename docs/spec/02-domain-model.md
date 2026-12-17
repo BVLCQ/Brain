@@ -167,7 +167,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   `Task::Droppable` (reason, and the task it duplicates), `Task::Reopenable` (reason; forgets the closure, the drop
   reason and `duplicate_of`, which the history keeps), `Task::Blockable` (`TaskBlock`: blocked_by and unblocks), `Task::Involving` (people, through
   `Involvement`), `Task::Notable` (`TaskNote`, signed with the actor kind), `Task::Parkable`, `Task::Dueable`,
-  `Task::Listable`, `Task::Estimable` (effort and priority) and, from P1-08, `Task::Duplicable`.
+  `Task::Listable`, `Task::Estimable` (effort and priority), from P1-08 `Task::Duplicable`, and from P3-07
+  `Task::Movable` (the board's columns, below).
   - One `TaskBlock` row says both sides: the blocked task lists it in `blocked_by`, the blocker in `unblocks`. Unlike
     Brain 2, the two lists cannot disagree. A task never blocks itself (a check constraint backs it).
   - People, owners included, are given by any name the resolver takes ("eu" is the owner); blockers by any form of
@@ -188,6 +189,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `add_note` / `remove_note` | `task_noted` / `task_note_removed` | each other |
   | `merge(into:)` / `unmerge` (on the duplicate) | `task_merged` / `task_unmerged` on the task that stays, plus `task_dropped` / `task_reopened` on the duplicate | each other |
   | `not_duplicate(other, reason:)` / `retract_not_duplicate(other)` | `task_not_duplicate` / `task_not_duplicate_retracted` | each other |
+  | `revise(changes)` (P3-03, P3-07: `edit` with the due date, the people and the blockers, as Editar sends them) | `edit`'s, `set_due`'s or `clear_due`'s, and one `involve` / `uninvolve` / `add_blocker` / `remove_blocker` per person or blocker that comes or goes, in one transaction; an empty list takes them all off | each event's own |
+  | `move_to(column)` (P3-07, the board's drag; Brain 2's dropPlan) | to `depois` a `park` (and a doing task's `edit` back to `aberta`); out of it an `unpark`; then the column's status by `edit` (`aguardando` for Bloqueada / aguardando); a move to the column the task is in records nothing. Refused for a task off the owner's list, a closed or dropped one, a column that is not `depois`, `aberta`, `fazendo` or `aguardando`, and for `aberta` or `fazendo` while a blocker is open ("segue bloqueada por") | each event's own |
 
   Who may call each one (every method × every presence):
   - the owner, and an agent relaying the owner, may call all of them except `suggest_due`;
