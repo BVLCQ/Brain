@@ -21,10 +21,11 @@ class Preference < ApplicationRecord
     order(:id).first || new
   end
 
-  # `typed` is what the owner typed on Configurações › Extensões; an agent relaying him passes his words as the quote.
+  # `typed` is what the owner typed in the gate's dialog, read as the gate reads it (Gate.typed_consent?: the ASCII spaces
+  # at either end go, the case stays); an agent relaying him passes his words as the quote, in any case and spacing.
   # Anything but "ok" changes nothing.
   def turn_on_developer_mode(typed: nil, prov: nil, source: nil)
-    unless typed_consent?(Current.relaying? ? Current.quote : typed)
+    unless Current.relaying? ? relayed_consent?(Current.quote) : Gate.typed_consent?(typed)
       raise Brain::Error::GateRequired, I18n.t("preferences.refusals.developer_mode_typed", action: "preference_developer_mode_enabled")
     end
 
@@ -45,8 +46,8 @@ class Preference < ApplicationRecord
   end
 
   private
-    def typed_consent?(answer)
-      answer.to_s.squish.downcase == TYPED_CONSENT
+    def relayed_consent?(quote)
+      quote.to_s.squish.downcase == TYPED_CONSENT
     end
 
     def export_defaults_are_a_hash

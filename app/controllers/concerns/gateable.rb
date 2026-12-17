@@ -15,7 +15,16 @@
 # A controller may say what the dialog binds and shows, for a command whose payload is not its params (a door's):
 #   gate_payload      what will run (default: the checked params, but the reason)
 #   gate_destination  where it goes (default: the method and the path, which names the record)
-#   gate_preview      the lines the dialog shows of it (default: one per param, named as its form names it)
+#   gate_preview      the lines the dialog shows of it (default: one per param, named as its form names it, with no before
+#                     and after: a `structural` command, P3-09, overrides it with the diff of what it changes)
+#
+# A door (Phase 6) overrides `gate_payload` and `gate_destination` with its draft, and its action only records the draft
+# and starts its run after commit, so nothing leaves inside the act the approval binds.
+#
+# The precondition every gated `owner_act` action keeps: the gate takes no approval for an agent alone and lets it through
+# to the act, so the action must record an owner-act verb (which Eventable#track_event refuses to an agent alone), or narrow
+# who may act by its own class before it writes, as `runs.cancel` does (Run#cancel). An action that recorded only facts
+# would let an agent alone through with no approval. GatesTest names the exact refusal each one gives (`alone:`).
 module Gateable
   # The gate's answer, beside the command's params and never judged by its schema: the owner's ticket and typed word.
   KEY = "gate"

@@ -7,8 +7,8 @@ class PreferenceTest < ActiveSupport::TestCase
     assert_not Preference.current.developer_mode
   end
 
-  test "turns developer mode on with the owner's typed ok, whatever its case and spaces" do
-    [ "ok", " OK ", "Ok\n" ].each do |typed|
+  test "turns developer mode on with the owner's typed ok, the ASCII spaces at either end trimmed as the gate trims them" do
+    [ "ok", " ok", "ok  " ].each do |typed|
       preference = Preference.current
       acting_as(:owner) { preference.turn_on_developer_mode(typed:) }
 
@@ -21,7 +21,7 @@ class PreferenceTest < ActiveSupport::TestCase
   end
 
   test "refuses anything but ok, and changes nothing" do
-    [ nil, "", "sim", "okay", "o k", "ok ok", "ok ok" ].each do |typed|
+    [ nil, "", "sim", "okay", "o k", "ok ok", "ok ok", "OK", " Ok ", "ok\n", "\tok", "ok\u00a0", "\u0085ok" ].each do |typed|
       assert_raises(Brain::Error::GateRequired, typed.inspect) { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed:) } }
     end
 

@@ -18,7 +18,9 @@ class Gate
   KINDS = %w[ confirm exact_payload structural reason typed_consent ].freeze
   # The gates whose answer is a reason: the command declares a `reason` param, and the gate requires it.
   REASONED = %w[ structural reason ].freeze
-  # What the owner types for typed consent. His own field is compared exactly: never trimmed, never folded.
+  # What the owner types for typed consent. His own field loses the ASCII spaces at either end, as the owner's pick D does
+  # (`.trim() !== "ok"`), and is compared exactly: never folded (`OK` is refused), and no other space is trimmed (a
+  # no-break space, a tab, U+0085).
   TYPED_CONSENT = "ok"
   TICKET_TTL = 30.minutes
   # A ticket is a few hundred characters; anything longer is no ticket, and is not even read.
@@ -30,6 +32,11 @@ class Gate
 
   def self.verifier
     Rails.application.message_verifier("gate_tickets")
+  end
+
+  # The owner's typed word, as TYPED_CONSENT says it is read.
+  def self.typed_consent?(typed)
+    typed.is_a?(String) && typed.gsub(/\A +| +\z/, "") == TYPED_CONSENT
   end
 
   def initialize(declaration, payload:, destination:)
@@ -77,7 +84,7 @@ class Gate
       refuse :ticket if data.nil? || data["command"] != name
       refuse :payload_changed unless ActiveSupport::SecurityUtils.secure_compare(data["digest"].to_s, digest)
       require_reason reason
-      refuse :typed, field: "typed" if kind == "typed_consent" && typed != TYPED_CONSENT
+      refuse :typed, field: "typed" if kind == "typed_consent" && !self.class.typed_consent?(typed)
 
       data["nonce"]
     end

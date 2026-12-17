@@ -149,6 +149,8 @@ class ApprovalTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::ReadonlyAttributeError) { approval.payload_digest = Approval.digest("outro corpo") }
     assert_raises(ActiveRecord::ReadonlyAttributeError) { approval.presence = "agent" }
     assert_raises(ActiveRecord::ReadonlyAttributeError) { approval.via = "mcp" }
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { approval.command = "runs.cancel" }
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { approval.nonce = SecureRandom.uuid }
   end
 
   private

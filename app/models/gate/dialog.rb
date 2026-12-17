@@ -91,10 +91,12 @@ class Gate::Dialog
       message.sub(/\A#{Regexp.escape(name)}: /, "")
     end
 
+    # An empty list is one blank `name[]`, which the command layer reads back as `[]` (Commandable#as_typed): dropping it
+    # would post the key absent, so the digest the ticket binds would no longer match and the act would run without it.
     def pairs(name, value)
       case value
       when Hash then value.flat_map { |key, item| pairs("#{name}[#{key}]", item) }
-      when Array then value.empty? ? [] : value.flat_map { pairs("#{name}[]", it) }
+      when Array then value.empty? ? [ [ "#{name}[]", "" ] ] : value.flat_map { pairs("#{name}[]", it) }
       else [ [ name, value.to_s ] ]
       end
     end

@@ -17,64 +17,77 @@ class GatesTest < ActionDispatch::IntegrationTest
 
   # A row => its call and whether it happened: one row per gate on the test's own commands, and one per gated command
   # of the catalog on its real route (`real`), with the gate it declares (`gate`; a row named for its gate has that one).
+  # `command` names the row's command, and `alone` is the exact refusal an agent alone meets: its command's class at the
+  # layer (Autonomy::Policy: a door is `gate_required` there), or the model's own check behind it (an owner act's verb).
   GATES = {
-    "confirm" => { path: "/fixtures/gates/confirm/TASK-0901", body: {}, done: -> { Task.find_by_code!("TASK-0901").parked? } },
-    "exact_payload" => { path: "/fixtures/gates/door/TASK-0901", body: { title: "Conferir o forno a lenha amanhã cedo" },
-      done: -> { Task.find_by_code!("TASK-0901").title == "Conferir o forno a lenha amanhã cedo" } },
-    "structural" => { path: "/fixtures/gates/structural/GOAL-91", body: { title: "Primeiro ponto sem sustos nem atrasos" },
-      done: -> { Goal.find_by_code!("GOAL-91").title == "Primeiro ponto sem sustos nem atrasos" } },
-    "reason" => { path: "/fixtures/gates/reason/TASK-0901", body: {}, done: -> { Task.find_by_code!("TASK-0901").dropped? } },
-    "typed_consent" => { path: "/configuracoes/extensoes/modo-desenvolvedor", body: {}, done: -> { Preference.current.developer_mode }, real: true },
-    "runs.cancel" => { gate: "confirm", path: "/execucoes/9104/cancelamento", body: {}, done: -> { Run.find(9104).canceled? }, real: true },
+    "confirm" => { command: "fixtures.gate_confirm", alone: "validation", path: "/fixtures/gates/confirm/TASK-0901", body: {},
+      done: -> { Task.find_by_code!("TASK-0901").parked? } },
+    "exact_payload" => { command: "fixtures.gate_door", alone: "gate_required", path: "/fixtures/gates/door/TASK-0901",
+      body: { title: "Conferir o forno a lenha amanhã cedo" }, done: -> { Task.find_by_code!("TASK-0901").title == "Conferir o forno a lenha amanhã cedo" } },
+    "structural" => { command: "fixtures.gate_structural", alone: "gate_required", path: "/fixtures/gates/structural/GOAL-91",
+      body: { title: "Primeiro ponto sem sustos nem atrasos" }, done: -> { Goal.find_by_code!("GOAL-91").title == "Primeiro ponto sem sustos nem atrasos" } },
+    "reason" => { command: "fixtures.gate_reason", alone: "gate_required", path: "/fixtures/gates/reason/TASK-0901", body: {},
+      done: -> { Task.find_by_code!("TASK-0901").dropped? } },
+    "typed_consent" => { command: "settings.developer_mode_on", alone: "gate_required", path: "/configuracoes/extensoes/modo-desenvolvedor",
+      body: {}, done: -> { Preference.current.developer_mode }, real: true },
+    "runs.cancel" => { command: "runs.cancel", gate: "confirm", alone: "gate_required", path: "/execucoes/9104/cancelamento", body: {},
+      done: -> { Run.find(9104).canceled? }, real: true },
     # Revisão's writes (P3-08). `method` is the row's verb when it is not POST; `provenance` says its command takes an
     # agent's prov and source; `alone` and `unattended` say what an agent alone and an unattended run get when it is not
-    # the refusal: `:acts` (a fact, done with no approval) or `:proposes` (a merge with no decider opens a proposal).
-    "proposals.accept" => { gate: "confirm", path: "/revisao/PROP-0902/aceite", body: {}, real: true,
+    # a refusal: `:acts` (a fact, done with no approval) or `:proposes` (a merge with no decider opens a proposal).
+    "proposals.accept" => { command: "proposals.accept", gate: "confirm", alone: "gate_required", path: "/revisao/PROP-0902/aceite", body: {}, real: true,
       done: -> { Proposal.find_by!(code: "PROP-0902").accepted? } },
-    "proposals.reject" => { gate: "reason", path: "/revisao/PROP-0902/rejeicao", body: {}, real: true,
+    "proposals.reject" => { command: "proposals.reject", gate: "reason", alone: "gate_required", path: "/revisao/PROP-0902/rejeicao", body: {}, real: true,
       done: -> { Proposal.find_by!(code: "PROP-0902").rejected? } },
-    "review.accept_batch" => { gate: "confirm", path: "/revisao/aceite-em-lote", body: { codes: %w[ PROP-0902 ] }, real: true,
-      done: -> { Proposal.find_by!(code: "PROP-0902").accepted? } },
-    "questions.answer" => { gate: "confirm", path: "/revisao/ASK-0901/resposta", body: { answer: "caio-demo" }, real: true,
-      done: -> { Question.find_by!(code: "ASK-0901").answer == "caio-demo" } },
-    "questions.retract_answer" => { gate: "reason", method: :delete, path: "/revisao/ASK-0902/resposta", body: {}, real: true,
-      done: -> { Question.find_by!(code: "ASK-0902").pending? } },
-    "questions.drop" => { gate: "reason", path: "/revisao/ASK-0901/descarte", body: {}, real: true, provenance: true, alone: :acts,
-      done: -> { Question.find_by!(code: "ASK-0901").status == "descartada" } },
-    "actions.merge" => { gate: "confirm", path: "/tarefas/TASK-0904/unificacao", body: { into: "TASK-0902" }, real: true, provenance: true,
-      alone: :proposes, done: -> { Task.find_by_code!("TASK-0904").merged? } },
-    "actions.not_dup" => { gate: "reason", path: "/tarefas/TASK-0904/nao-duplicada", body: { other: "TASK-0901" }, real: true, provenance: true,
-      alone: :acts, unattended: :acts, done: -> { Task.find_by_code!("TASK-0904").duplicate_pairs.exists? } },
+    "review.accept_batch" => { command: "review.accept_batch", gate: "confirm", alone: "gate_required", path: "/revisao/aceite-em-lote",
+      body: { codes: %w[ PROP-0902 ] }, real: true, done: -> { Proposal.find_by!(code: "PROP-0902").accepted? } },
+    "questions.answer" => { command: "questions.answer", gate: "confirm", alone: "gate_required", path: "/revisao/ASK-0901/resposta",
+      body: { answer: "caio-demo" }, real: true, done: -> { Question.find_by!(code: "ASK-0901").answer == "caio-demo" } },
+    "questions.retract_answer" => { command: "questions.retract_answer", gate: "reason", alone: "gate_required", method: :delete,
+      path: "/revisao/ASK-0902/resposta", body: {}, real: true, done: -> { Question.find_by!(code: "ASK-0902").pending? } },
+    "questions.drop" => { command: "questions.drop", gate: "reason", path: "/revisao/ASK-0901/descarte", body: {}, real: true, provenance: true,
+      alone: :acts, done: -> { Question.find_by!(code: "ASK-0901").status == "descartada" } },
+    "actions.merge" => { command: "actions.merge", gate: "confirm", path: "/tarefas/TASK-0904/unificacao", body: { into: "TASK-0902" }, real: true,
+      provenance: true, alone: :proposes, done: -> { Task.find_by_code!("TASK-0904").merged? } },
+    "actions.not_dup" => { command: "actions.not_dup", gate: "reason", path: "/tarefas/TASK-0904/nao-duplicada", body: { other: "TASK-0901" },
+      real: true, provenance: true, alone: :acts, unattended: :acts, done: -> { Task.find_by_code!("TASK-0904").duplicate_pairs.exists? } },
     # The structural gate's real commands (P3-09), each with the scope its form nests the params under and its verb.
-    "plan.add_goal" => { gate: "structural", scope: :goal, path: "/planejamento", body: { title: "Encomendas para festas" },
-      done: -> { Goal.exists?(title: "Encomendas para festas") }, real: true },
-    "plan.revise_goal" => { gate: "structural", scope: :goal, method: :patch, path: "/planejamento/GOAL-92", body: { title: "Produtores da região" },
-      done: -> { Goal.find_by_code!("GOAL-92").title == "Produtores da região" }, real: true },
-    "plan.close_goal" => { gate: "structural", scope: :goal, path: "/planejamento/GOAL-92/fechamento", body: {},
-      done: -> { Goal.find_by_code!("GOAL-92").status == "finalizado" }, real: true },
-    "plan.remove_goal" => { gate: "structural", scope: :goal, method: :delete, path: "/planejamento/GOAL-93", body: {},
-      done: -> { !Goal.exists?(code: "GOAL-93") }, real: true },
-    "plan.add_project" => { gate: "structural", scope: :project, path: "/planejamento/GOAL-92/projetos", body: { title: "Feira de produtores" },
-      done: -> { Project.exists?(title: "Feira de produtores") }, real: true },
-    "plan.revise_project" => { gate: "structural", scope: :project, method: :patch, path: "/planejamento/PROJ-93", body: { title: "Acordos com três produtores" },
+    "plan.add_goal" => { command: "plan.add_goal", gate: "structural", alone: "gate_required", scope: :goal, path: "/planejamento",
+      body: { title: "Encomendas para festas" }, done: -> { Goal.exists?(title: "Encomendas para festas") }, real: true },
+    "plan.revise_goal" => { command: "plan.revise_goal", gate: "structural", alone: "gate_required", scope: :goal, method: :patch,
+      path: "/planejamento/GOAL-92", body: { title: "Produtores da região" }, done: -> { Goal.find_by_code!("GOAL-92").title == "Produtores da região" }, real: true },
+    "plan.close_goal" => { command: "plan.close_goal", gate: "structural", alone: "gate_required", scope: :goal, path: "/planejamento/GOAL-92/fechamento",
+      body: {}, done: -> { Goal.find_by_code!("GOAL-92").status == "finalizado" }, real: true },
+    "plan.remove_goal" => { command: "plan.remove_goal", gate: "structural", alone: "gate_required", scope: :goal, method: :delete,
+      path: "/planejamento/GOAL-93", body: {}, done: -> { !Goal.exists?(code: "GOAL-93") }, real: true },
+    "plan.add_project" => { command: "plan.add_project", gate: "structural", alone: "gate_required", scope: :project, path: "/planejamento/GOAL-92/projetos",
+      body: { title: "Feira de produtores" }, done: -> { Project.exists?(title: "Feira de produtores") }, real: true },
+    "plan.revise_project" => { command: "plan.revise_project", gate: "structural", alone: "gate_required", scope: :project, method: :patch,
+      path: "/planejamento/PROJ-93", body: { title: "Acordos com três produtores" },
       done: -> { Project.find_by_code!("PROJ-93").title == "Acordos com três produtores" }, real: true },
-    "plan.close_project" => { gate: "structural", scope: :project, path: "/planejamento/PROJ-93/fechamento", body: {},
-      done: -> { Project.find_by_code!("PROJ-93").status == "finalizado" }, real: true },
-    "plan.remove_project" => { gate: "structural", scope: :project, method: :delete, path: "/planejamento/PROJ-94", body: {},
-      done: -> { !Project.exists?(code: "PROJ-94") }, real: true }
+    "plan.close_project" => { command: "plan.close_project", gate: "structural", alone: "gate_required", scope: :project,
+      path: "/planejamento/PROJ-93/fechamento", body: {}, done: -> { Project.find_by_code!("PROJ-93").status == "finalizado" }, real: true },
+    "plan.remove_project" => { command: "plan.remove_project", gate: "structural", alone: "gate_required", scope: :project, method: :delete,
+      path: "/planejamento/PROJ-94", body: {}, done: -> { !Project.exists?(code: "PROJ-94") }, real: true }
   }.freeze
 
-  # The catalog's gated commands, each with the gate it declares; each has its rows above.
-  CATALOG = { "runs.cancel" => "confirm", "settings.developer_mode_on" => "typed_consent",
-    "actions.merge" => "confirm", "actions.not_dup" => "reason", "proposals.accept" => "confirm", "proposals.reject" => "reason",
-    "questions.answer" => "confirm", "questions.drop" => "reason", "questions.retract_answer" => "reason",
-    "review.accept_batch" => "confirm",
-    **%w[ add_goal revise_goal close_goal remove_goal add_project revise_project close_project remove_project ].to_h { [ "plan.#{it}", "structural" ] } }.freeze
+  # The catalog's gated commands, each with the gate it declares, read from the rows above: a gated command with no row
+  # fails the test below, so every one has its request test here.
+  CATALOG = GATES.values.select { it[:real] }.to_h { [ it[:command], it[:gate] || GATES.key(it) ] }.freeze
 
   test "keeps a request test here for every gated command of the catalog" do
     gated = Brain::Commands::Catalog.entries.reject { it.gate == "none" }.to_h { [ it.name, it.gate ] }
 
-    assert_equal CATALOG, gated, "a gated command without its rows here: add it to CATALOG and GATES"
+    assert_equal gated, CATALOG, "a gated command without its row here: add it to GATES, with real: true"
+  end
+
+  test "names each row's command, and the gate it declares" do
+    GATES.each do |row, call|
+      declared = Brain::Commands::Catalog.find(call[:command])&.declaration || GateFixturesController.command_declarations.values.find { it.name == call[:command] }
+
+      assert declared, "#{row}: no command #{call[:command]}"
+      assert_equal gate_of(row), declared.gate, row
+    end
   end
 
   GATES.each do |gate, call|
@@ -154,8 +167,8 @@ class GatesTest < ActionDispatch::IntegrationTest
         assert @answer.parsed_body.dig("data", "proposal").present?, "with no decider, it proposes to the owner"
         assert_not call[:done].()
       else
-        assert_includes [ 403, 422 ], @answer.status, @answer.body
-        assert_includes %w[ gate_required validation ], @answer.parsed_body.dig("error", "code")
+        assert_equal Brain::Error.for(call[:alone]).status, @answer.status, @answer.body
+        assert_equal call[:alone], @answer.parsed_body.dig("error", "code")
         assert_not call[:done].()
       end
     end
@@ -208,9 +221,10 @@ class GatesTest < ActionDispatch::IntegrationTest
     assert_equal REASON, Task.find_by_code!("TASK-0901").events.where(action: "task_dropped").sole.particulars["reason"]
   end
 
-  test "compares the typed consent exactly: anything but ok is refused and nothing changes" do
+  test "compares the typed consent with ok once the ASCII spaces at either end are gone: anything else is refused, nothing changes" do
     as_owner("typed_consent") do
-      [ "", "OK", "Ok", " ok", "ok ", "o k", "ok.", "okk", "ок", "ok ", "​ok", "sim", "aprovo" ].each do |typed|
+      [ "", "OK", "Ok", " OK ", "o k", "ok.", "okk", "ок", "ok\u00a0", "\u00a0ok", "\u200bok", "\tok", "ok\n", "\u0085ok", "ok\u2028",
+        "sim", "aprovo" ].each do |typed|
         post GATES["typed_consent"][:path], headers: PAGE
         post GATES["typed_consent"][:path], params: { gate: { ticket: ticket_in, typed: } }, headers: PAGE
 
@@ -219,6 +233,28 @@ class GatesTest < ActionDispatch::IntegrationTest
         assert_not Preference.current.developer_mode, typed.inspect
       end
     end
+  end
+
+  test "takes the owner's typed ok with ASCII spaces at either end, as his pick D trims them" do
+    [ " ok", "ok ", "  ok  " ].each do |typed|
+      as_owner("typed_consent") do
+        post GATES["typed_consent"][:path], headers: PAGE
+        post GATES["typed_consent"][:path], params: { gate: { ticket: ticket_in, typed: } }, headers: PAGE
+
+        assert_response :see_other, typed.inspect
+        assert Preference.current.developer_mode, typed.inspect
+      end
+      acting_as(:owner) { Preference.current.turn_off_developer_mode }
+    end
+  end
+
+  # Developer mode reads the gate's answer as Gateable does (gate_answer), so the owner's ticket and typed ok an agent
+  # alone carries never reach the model: it is refused for want of the owner's typed word, not for its own voice.
+  test "drops the typed ok an agent alone carries before developer mode reads it" do
+    token_call GATES["typed_consent"], "typed_consent", scopes: %w[ read write ], extra: { gate: { typed: "ok" } }
+
+    assert_refused "gate_required", GATES["typed_consent"]
+    assert_equal I18n.t("preferences.refusals.developer_mode_typed", action: "preference_developer_mode_enabled"), @answer.parsed_body.dig("error", "message")
   end
 
   test "takes only the owner's literal ok as a relayed typed consent" do
@@ -295,6 +331,27 @@ class GatesTest < ActionDispatch::IntegrationTest
     end
   ensure
     GateFixturesController.destination = "Google Agenda, pelo agente"
+  end
+
+  # A list the owner emptied comes to the dialog as `[]` and must go back as `[]`: a blank `name[]` the command layer reads
+  # back as an empty list (Commandable#as_typed), so the ticket's digest still matches and the act runs with the key there.
+  test "carries an empty list through the dialog and back, so the ticket still matches and the act gets the empty list" do
+    call = GATES["exact_payload"]
+
+    as_owner do
+      post call[:path], params: { "item[title]" => call[:body][:title], "item[tags][]" => "" }, headers: PAGE
+
+      assert_response :unprocessable_content
+      assert_match %r{<input type="hidden" name="item\[tags\]\[\]" value=""}, response.body
+      assert_match %r{&quot;tags&quot;: \[\]}, response.body, "the payload shows the empty list"
+
+      post call[:path], params: dialog_fields, headers: PAGE
+
+      assert_response :see_other, response.body
+      assert call[:done].()
+      bound = { command: "fixtures.gate_door", destination: "Google Agenda, pelo agente", payload: { "title" => call[:body][:title], "tags" => [] } }
+      assert_equal Approval.digest(bound), Approval.last.payload_digest, "the act ran with the key there, as []"
+    end
   end
 
   test "shows the exact payload with its destination and short digest, and binds the whole digest of both" do
@@ -405,6 +462,13 @@ class GatesTest < ActionDispatch::IntegrationTest
     def open_gate(gate, call)
       process verb_of(gate), call[:path], params: scoped(gate, call[:body]), headers: PAGE
       response.body[/name="gate\[tickets?\](?:\[[^\]]+\])?" value="([^"]+)"/, 1].tap { assert it, "the dialog carries a ticket" }
+    end
+
+    # What the dialog's form posts back: every hidden field it carries, in its order, as a browser would send them.
+    def dialog_fields
+      form = response.body[%r{<dialog id="gate-dialog".*?</dialog>}m]
+      form.scan(%r{<input type="hidden" name="([^"]+)" value="([^"]*)"}).map { |name, value| [ name, CGI.unescapeHTML(value) ] }
+        .then { URI.encode_www_form(it) }
     end
 
     def ticket_in

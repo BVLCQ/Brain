@@ -19,7 +19,8 @@ class Configurations::DeveloperModesController < Configurations::BaseController
   end
 
   def create
-    Preference.current.turn_on_developer_mode(typed: params.dig(:gate, :typed))
+    # The gate's answer as Gateable read it: the owner's session's alone, so a token's `gate` never reaches the model.
+    Preference.current.turn_on_developer_mode(typed: gate_answer[:typed])
     respond_with_summary t("configurations.developer_modes.create.turned_on")
   end
 
