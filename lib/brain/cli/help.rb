@@ -28,6 +28,7 @@ module Brain
           open                 abre o Brain, como o ícone do app
           icon install         instala o ícone do app
           mcp                  ponte MCP por stdio, para agentes que não falam HTTP
+          skill install        instala a skill do Brain num agente (--agent claude|codex|cursor|hermes, --force)
 
         Opções:
           --json               o envelope JSON (o padrão)

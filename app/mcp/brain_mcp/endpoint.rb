@@ -4,8 +4,9 @@ module BrainMcp
   # `/mcp` (spec/03 §5, F-03): the mcp gem's Streamable HTTP transport, stateless, so every POST stands alone and its
   # bearer is verified on arrival (a token revoked a moment ago is refused on its next call, in an open session too).
   # The Host and Origin are checked against loopback (DNS rebinding), behind the app's own guards (config/initializers/
-  # local_security.rb). The tools are the catalog's command groups as the caller's token sees them (BrainMcp::Group), and
-  # the `instructions` are the short contract.
+  # local_security.rb). The tools are the catalog's command groups as the caller's token sees them (BrainMcp::Group), the
+  # `instructions` are the short contract, the prompts are Brain 2's skills (BrainMcp::Prompts) and the resources are
+  # `brain://contract`, the extraction templates and the ICE rubric (BrainMcp::Resources).
   class Endpoint
     # What `bin/rails mcp:snapshot` writes, and the test that compares it reads.
     SNAPSHOT = "test/snapshots/mcp_contract.json"
@@ -35,14 +36,17 @@ module BrainMcp
         I18n.t("mcp.instructions")
       end
 
-      # The contract an agent meets, as a file (spec/03 §7): the server's name and instructions, and the tool list for
-      # each kind of token. A change to a group, its actions, their summaries or the call's shape shows up in its diff.
+      # The contract an agent meets, as a file (spec/03 §7): the server's name and instructions, the tool list for each
+      # kind of token, the prompts and the resources. A change to a group, its actions, their summaries, the call's shape,
+      # a prompt's name or description or a resource's address shows up in its diff.
       def snapshot
         tools = SNAPSHOT_ACCESS.transform_values do |access|
           Group.tools_for(Access.new(token: "", **access)).map { JSON.parse(it.to_h.to_json) }
         end
 
-        { "server" => { "name" => Brain::Constants::MCP_SERVER_NAME, "instructions" => instructions }, "tools" => tools }
+        { "server" => { "name" => Brain::Constants::MCP_SERVER_NAME, "instructions" => instructions }, "tools" => tools,
+          "prompts" => Prompts.all.map { JSON.parse(it.to_h.to_json) },
+          "resources" => Resources.entries.map { { "uri" => it.uri, "name" => it.name, "extension" => it.extension }.compact } }
       end
 
       private
@@ -67,6 +71,7 @@ module BrainMcp
             name: Brain::Constants::MCP_SERVER_NAME,
             version: Brain::Constants::VERSION,
             instructions: instructions,
+            prompts: Prompts.all,
             # The command layer judges every param, in PT-BR, as the JSON face does; the gem checks only the call's shape.
             configuration: MCP::Configuration.new(validate_tool_call_arguments: false, around_request: method(:handling).to_proc)
           )
@@ -75,6 +80,9 @@ module BrainMcp
           server.tools_list_handler do |_params, server_context:|
             Group.tools_for(Access.from(server_context&.auth_info), calling: handling?(MCP::Methods::TOOLS_CALL))
           end
+
+          server.resources_list_handler { Resources.list }
+          server.resources_read_handler { |params| Resources.read(params) }
 
           MCP::Server::Transports::StreamableHTTPTransport.new(
             server,

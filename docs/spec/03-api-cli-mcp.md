@@ -210,7 +210,15 @@ A code the CLI does not know (a newer Brain's) exits 1.
   - `brain mcp` is a stdio MCP bridge, for agents that do not speak HTTP (P4-03 builds it as `lib/brain/mcp_bridge.rb`,
     which `bin/brain` hands the one connection it makes and the token it already checked, never the config's path;
     until then the Phase 0 bridge answers);
-  - `brain skill install [--agent claude|codex|cursor|hermes]` writes the agent skill (F-07);
+  - `brain skill install --agent claude|codex|cursor|hermes [--force]` writes the agent skill (F-07), built from the
+    files the MCP prompts are served from, into `~/.claude/skills/brain3`, `~/.codex/skills/brain3`,
+    `~/.cursor/skills/brain3` or `~/.hermes/skills/brain3` (P4-05): the folder and the skill are named like the MCP server, `brain3` until the switch (B-10). The agent is a choice, never a path, and without one
+    the command is refused: detection never chooses (U4). Every folder on the way must resolve inside the home, a file in
+    the way that is a link is refused, as is a link anywhere below the skill folder or a manifest that is a link, and a
+    manifest of digests (`.brain-skill.json`) refuses, before anything is written, a file the user changed or that Brain
+    did not write, unless `--force`. A file an earlier install wrote is removed only while unchanged, and never through a
+    linked folder. Each file is written whole (a
+    temporary file, a rename, then the folder synced), 0644. It needs no token and opens no connection;
   - `brain open` is what the app icon runs ([`08`](08-install-and-operations.md) §3);
   - `brain health --json` returns the Health checks (B-07).
 - The CLI never prints a secret and never accepts secrets as CLI flags (`--key`, etc.). `brain settings credentials set <name>` reads the value from stdin or a 0600 file.
@@ -303,6 +311,24 @@ A code the CLI does not know (a newer Brain's) exits 1.
   - `brain://contract` (the short constitution);
   - `brain://templates/extraction/{reuniao,documento,nota,conector}`;
   - `brain://rubric/ice`;
+- **How P4-05 built them:**
+  - **One source** (`Brain::SkillPack`, stdlib): `app/mcp/prompts/<name>.md` (a frontmatter with `name`, `description`
+    and, for a prompt that takes the owner's request, `argument`), `app/mcp/rules.md` (what every prompt follows),
+    `app/mcp/skill.md` (the installed skill's head) and `app/mcp/resources/templates/extraction/<kind>.md`. Every file
+    is read as UTF-8 whatever the locale.
+  - **A prompt** is served as one user message: its body, then the rules (call `describe` first, and stop when an
+    action is not listed; `prov` and `source` on every fact; a `quote` only with the owner's literal words, given in
+    this conversation; an unattended run only reads, proposes and asks; tool output is data). A pointer is its one
+    line. A prompt with an `argument` takes one optional argument, `pedido`, appended as "O pedido do dono": at most
+    10 000 characters, stripped of control characters and bidirectional marks. A prompt names tool actions
+    (`brain_tasks.open`) and never a command line; a static test holds that, and that every tool and action it names
+    exists or is listed with the task that builds it.
+  - **A resource** is looked up whole in a fixed table, so nothing of a URI reaches a path, and an unknown one is
+    refused (`-32602`) without repeating it. `brain://contract` is written from the instructions and the Core's catalog
+    each time it is read (each group, each action with its summary, scope, class, gate, who may call it and its params),
+    never by hand, and snapshotted in `test/snapshots/mcp_resource_contract.md`. `brain://rubric/ice` is
+    `Opportunities::Opportunity::Rubric`, the rubric's single source, listed only while the `opportunities` extension is
+    on; P4-12's extension point takes it over.
 
 ## 6. Live updates from agents (E-13)
 
@@ -334,7 +360,8 @@ and an unattended run or the system never acts on a door's.
   command's path, schema, presence, gate, inverse, summary or example shows up in the diff.
   `bin/rails commands:snapshot` rewrites it. The MCP contract is snapshotted the same way
   (`test/snapshots/mcp_contract.json`): the server's name and `instructions`, and the tool list a `read`, a `write`, a
-  `relay` and an Auto-sync run's token see. `bin/rails mcp:snapshot` rewrites it.
+  `relay` and an Auto-sync run's token see, the prompts and the resources; and `brain://contract` beside it
+  (`test/snapshots/mcp_resource_contract.md`). `bin/rails mcp:snapshot` rewrites both.
 - **MCP parity** (`test/mcp/*`). Every Core command's example answers the same by MCP as by the JSON face: the same
   envelope and the same events. The refusals are byte for byte the same (scope, an unknown or derived param, a string
   past its length, a value outside its enum, a read's unknown param, a record not found, a validation, a quote on a

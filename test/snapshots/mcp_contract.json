@@ -1168,5 +1168,240 @@
         }
       }
     ]
-  }
+  },
+  "prompts": [
+    {
+      "name": "ask",
+      "description": "Pergunta livre ao Brain ('o que sabemos sobre X?'). Responde sempre citando a fonte e a proveniência; 'não consta' é resposta válida.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "A pergunta do dono.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "backup",
+      "description": "O backup do Brain: agora é a tela Configurações › Backup."
+    },
+    {
+      "name": "brief",
+      "description": "O dia do dono numa olhada: o que vence hoje, o que está atrasado, os próximos 3 dias, o goal em foco e o que espera por ele. Use toda manhã, ou quando o dono pedir 'meu dia'."
+    },
+    {
+      "name": "calendar",
+      "description": "Lê a agenda pelo conector (14 dias por padrão) e grava o retrato dela no Brain, que é o que o plano de foco usa como ocupado. Não cria evento: isso é o foco, depois da aprovação."
+    },
+    {
+      "name": "connect",
+      "description": "Lê UMA fonte agora, grava o que veio e processa. Use quando o dono quiser o estado atual de algo antes de uma reunião ou de uma decisão.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "A fonte a ler: uma das fontes ligadas, ou uma leitura avulsa (um projeto do Jira, os e-mails de alguém).",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "done",
+      "description": "Fecha uma tarefa que o dono disse que acabou: como foi, o resultado e, se foi uma entrega real, a conquista. Use quando o dono disser 'fechei', 'terminei' ou 'completei' algo.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "A tarefa (o código ou o que o dono disse) e como ela terminou.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "drive",
+      "description": "Lê documentos vivos do Drive pelo conector de leitura: grava o retrato datado e processa o que mudou. Busca por termo ou exporta pelo id. Nunca cria nem edita um documento.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "Um termo de busca, ou o id de um documento do Drive.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "dump",
+      "description": "Processa os originais novos dos Documentos: classifica cada um, extrai decisões, tarefas, fatos e menções com a fonte, e grava o artefato. Use sempre que houver originais sem artefato."
+    },
+    {
+      "name": "focus",
+      "description": "Planeja blocos de foco nas tarefas do dono, mostra o plano, espera o ok dele e só então o aplica na agenda ou gera o arquivo de agenda. Use quando o dono pedir para agendar foco ou bloquear tempo, ou na revisão da semana."
+    },
+    {
+      "name": "gmail",
+      "description": "Lê e-mails pelo conector de leitura, grava o que veio e processa num resumo. Aceita uma janela ou um filtro. Nunca escreve nem envia e-mail.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "A janela ou o filtro (de quem, sobre o quê).",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "goal",
+      "description": "A árvore de goals, projetos e entregáveis: ver, mudar o estado de um entregável com evidência e o portão da estrutura, em que criar, mudar ou fechar um goal ou um projeto é uma proposta aprovada pelo dono."
+    },
+    {
+      "name": "init",
+      "description": "A primeira entrevista do Brain: agora é a Configuração, no navegador."
+    },
+    {
+      "name": "map",
+      "description": "A visão em grafo: áreas, goals e projetos; pessoas e projetos; as dependências entre as tarefas abertas. Use quando o dono pedir o mapa, a visão geral, ou antes de uma revisão do planejamento."
+    },
+    {
+      "name": "opportunity",
+      "description": "Oportunidades e iniciativas (OPP-####): panorama, one-pager e triagem com ICE sugerido. Você cria só no estágio 'ideia'; mudar o estágio, pontuar de verdade e promover ao plano são do dono (promover é o portão).",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "Um termo ou o código da oportunidade, ou 'triagem'.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "person",
+      "description": "O panorama de uma pessoa: quem é, a história, os fios abertos, o que cada um deve ao outro e a última interação, num cartão de preparo para reunião. Use antes de reuniões e quando o dono perguntar sobre alguém.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "O nome, o apelido ou o id curto da pessoa.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "process",
+      "description": "O panorama de um processo (PROC-####) ou o cadastro guiado: área, responsável, recorrência, duração, playbook, dores e maturidade. As horas por mês, o Brain calcula. Use quando o dono perguntar como algo funciona, ou citar um processo que ainda não existe.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "Um termo ou o código do processo.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "project",
+      "description": "O estado de um projeto: entregáveis, tarefas abertas, saúde do prazo, pessoas envolvidas e a evidência recente. Use quando o dono perguntar por um projeto.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "O código ou o título do projeto.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "publish",
+      "description": "Manda uma exportação já feita para o espaço do time (uma pasta do Drive). Cada envio tem a sua aprovação.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "A exportação e o destino.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "recap",
+      "description": "Um documento datado e compartilhável com a história e o impacto de um goal, de um projeto ou de um período. Use quando o dono pedir recap, impacto, retrospectiva ou 'o que fizemos em X'.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "O goal, o projeto ou o período (de uma data a outra).",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "setup",
+      "description": "Instalar e configurar o Brain: agora são telas do próprio Brain."
+    },
+    {
+      "name": "share",
+      "description": "Uma exportação autocontida (HTML ou Markdown) para mandar a um colega: sem jargão interno, sem o que só se observa, sem rascunhos. Use quando o dono pedir 'me dá um status do projeto para enviar'.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "O que exportar: um projeto, um goal, o status, um período, o portfólio ou uma oportunidade.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "slack",
+      "description": "Lê mensagens do Slack sob demanda, threads incluídas: um canal, uma pessoa, um período. Numa fonte ligada, a janela é a dela. O que vem é gravado e processado. Este prompt só lê.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "O canal ou a conversa, e o período (7 dias por padrão).",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "timeline",
+      "description": "A linha do tempo: o que aconteceu e o que vence nos próximos 30 a 45 dias. Use quando o dono pedir a história, ou antes de um recap ou de uma revisão."
+    },
+    {
+      "name": "todo",
+      "description": "Abre uma tarefa a partir do que o dono disse ('preciso ler X até quarta'), com o prazo resolvido e as pessoas e o projeto ligados. Sem prazo dito, sugere um pelo contexto, marcado como sugerido até o dono decidir. Também sugere o prazo de uma tarefa que já existe.",
+      "arguments": [
+        {
+          "name": "pedido",
+          "description": "O que o dono disse que precisa fazer, ou o código de uma tarefa sem prazo.",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "update",
+      "description": "O motor completo: lê as fontes que o dono ligou, grava o que trouxeram, processa os originais (dump) e escreve o brief. É o que a rotina automática pede ao agente; use também quando o dono quiser uma atualização geral."
+    },
+    {
+      "name": "upgrade",
+      "description": "Atualizar o Brain: agora é a tela Configurações › Atualização e Novidades."
+    },
+    {
+      "name": "week",
+      "description": "A revisão da semana: os próximos 14 dias, o radar dos goals, as tarefas envelhecendo, o foco sugerido e a hora das propostas de mudança no plano. Use às sextas, ou quando o dono pedir 'minha semana'."
+    }
+  ],
+  "resources": [
+    {
+      "uri": "brain://contract",
+      "name": "contract"
+    },
+    {
+      "uri": "brain://templates/extraction/reuniao",
+      "name": "extraction_reuniao"
+    },
+    {
+      "uri": "brain://templates/extraction/documento",
+      "name": "extraction_documento"
+    },
+    {
+      "uri": "brain://templates/extraction/nota",
+      "name": "extraction_nota"
+    },
+    {
+      "uri": "brain://templates/extraction/conector",
+      "name": "extraction_conector"
+    },
+    {
+      "uri": "brain://rubric/ice",
+      "name": "rubric_ice",
+      "extension": "opportunities"
+    }
+  ]
 }

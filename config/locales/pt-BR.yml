@@ -2412,6 +2412,66 @@ pt-BR:
       action_unknown: "A ação %{action} não consta em %{tool}."
       path_param: "O parâmetro %{field} precisa ser o código do registro."
       quote_twice: "A citação (quote) veio duas vezes, com textos diferentes."
+    prompts:
+      request: "## O pedido do dono"
+      errors:
+        unknown: "Este prompt recebe só o argumento %{argument}, e só quando o descreve."
+        text: "O argumento %{argument} é um texto."
+    resources:
+      contract: "O contrato do Brain: as regras e cada ação de cada ferramenta, gerado do catálogo."
+      extraction:
+        reuniao: "O que o artefato de uma reunião contém."
+        documento: "O que o artefato de um documento contém."
+        nota: "O que o artefato de uma nota contém."
+        conector: "O que o artefato do que um conector trouxe contém."
+      rubric_ice: "A rubrica do ICE: o que cada nota quer dizer em cada eixo."
+      not_found: "Este recurso não consta no Brain."
+    contract:
+      title: "Contrato do Brain"
+      calling:
+        title: "Como chamar"
+        body: >-
+          Cada ferramenta recebe action e params; a action describe lista as ações que a sua conexão pode chamar. Os params
+          são os da ação, com o código do registro que o caminho nomeia. Uma leitura pede o escopo read; o resto, write. Quem
+          repassa as palavras do dono as manda em quote, literais, e só numa ação que grava. Um fato leva prov e source. Uma
+          recusa vem com o código e o motivo, em português.
+      scope: "escopo %{needed}"
+      kinds:
+        read: "leitura"
+        fact: "fato, com fonte"
+        autonomous: "autônoma, com desfazer"
+        owner_act: "ato do dono"
+        door: "porta (sai do Brain)"
+      gates:
+        none: "sem portão"
+        confirm: "portão: confirmar"
+        exact_payload: "portão: o dono aprova o conteúdo exato"
+        structural: "portão: o dono aprova a mudança na estrutura, com o motivo"
+        reason: "portão: com o motivo"
+        typed_consent: "portão: o dono digita o ok"
+      presence_label: "Quem pode"
+      voices:
+        owner: "o dono:"
+        relay: "um agente repassando o dono (quote):"
+        agent: "um agente:"
+        unattended: "uma rodada automática:"
+      presence:
+        allowed: "pode"
+        hard_signal: "pode, com a evidência de um sinal forte"
+        verdict: "pode, com o sim de quem decide"
+        gate_required: "só com a aprovação do dono"
+        forbidden_presence: "não pode"
+      params_label: "Parâmetros"
+      no_params: "nenhum"
+      path_param: "o código do registro, no caminho"
+      required: "obrigatório"
+      types:
+        string: "texto"
+        integer: "inteiro"
+        number: "número"
+        boolean: "sim ou não"
+        array: "lista"
+        object: "objeto"
   command_probes:
     title: "Sonda de comandos"
     subtitle: "Mesma ação do controlador respondendo HTML, JSON, CLI e MCP."

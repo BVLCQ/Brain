@@ -1,0 +1,71 @@
+---
+name: opportunity
+description: "Oportunidades e iniciativas (OPP-####): panorama, one-pager e triagem com ICE sugerido. Você cria só no estágio 'ideia'; mudar o estágio, pontuar de verdade e promover ao plano são do dono (promover é o portão)."
+argument: "Um termo ou o código da oportunidade, ou 'triagem'."
+---
+
+# opportunity — oportunidades e iniciativas
+
+Oportunidade e iniciativa são o mesmo registro (`OPP-####`) em estágios: de `ideia` a `entregue`, passando pela triagem,
+e os laterais `em-espera` e `descartada`, que pedem motivo. O dono vai e volta entre eles. **Você só grava no estágio
+`ideia`**; o andamento só nasce da promoção.
+
+## Panorama
+
+1. Achar: `brain_search` com o termo, ou `opportunities` (por estágio, área ou ICE).
+2. Leia a oportunidade em `opportunity`: o ICE, o quadrante e a história vêm do Brain.
+3. Na conversa, até 10 linhas: o problema, a sugestão, o ganho esperado (o texto e as **horas por mês declaradas**: não
+   estime), o ICE (sugerido ou confirmado), o estágio e a história, as evidências (quantas e de onde), o processo ligado
+   e, se foi promovida, o projeto ou o goal e o progresso.
+
+## One-pager
+
+1. Confira os campos: o que não consta, não consta (não preencha com palpite).
+2. O one-pager é uma exportação (o prompt `share`): ponto no tempo, sem jargão interno, com o ICE, o problema, a sugestão,
+   o ganho e as evidências.
+3. Mostre onde ficou e peça a revisão do dono. Mandar para fora é o prompt `publish`, outra porta, com aprovação.
+
+## As pastas e os one-pagers no Drive (a porta das oportunidades)
+
+Com a porta ligada, o dono a aprovou uma vez; o Brain a roda pelo seu agente, com só as ferramentas dela, no fim do dump
+e do update (`brain_doors.opportunity_folder_sync`). Quando o Brain lhe passar um desses trabalhos:
+
+- **O Resumo** (as tabelas) é do Brain: o que mudou no Brain muda na tabela, e só dentro das faixas que o Brain marcou.
+  Nunca escreva fora delas.
+- **O Detalhamento** você escreve na criação; depois ele é de quem edita, e você só deixa **sugestões**, curtas, com a
+  fonte, no fim da subseção certa. Não reescreva seções inteiras, e não sugira de novo o que o dono já recusou.
+- **Quem lê não tem o Brain.** Todo código aparece como "código: título", nunca solto. Uma reunião entra pelo dia e pelos
+  participantes, com o que foi dito e decidido nas suas palavras: **nunca** a transcrição, nem um trecho literal dela.
+  Slack, notas e conectores também só entram por menção. Na pasta de fontes sobem só documentos, nunca uma transcrição.
+- Alguém mexeu no Resumo e o texto não bate com o Brain: o Brain pergunta ao dono, e você não escreve nada nesse
+  documento até a resposta.
+- Renomear, mover ou apagar não é deste trabalho. Fechar a pasta de uma oportunidade entregue ou descartada pede o sim
+  do dono para aquela oportunidade, e nunca acontece numa rodada automática.
+
+## Triagem
+
+Percorra as oportunidades em `ideia` **sem ICE** (`opportunities`) e, para cada uma:
+
+1. Leia a oportunidade e as evidências (os documentos citados). Sem base, deixe sem ICE ("não consta" vale).
+2. Pontue pela **rubrica** (`brain://rubric/ice`, que você lê antes de sugerir), com as regras de cada eixo: sem ganho em
+   horas, custo ou receita, o impacto fica em 2 no máximo; sem fonte citável, a confiança fica em 2 no máximo; as horas
+   por mês são **declaradas pelo dono** (não estime); escopo e horas divergindo, vale a menor nota. Sugira com
+   `brain_portfolio.score`, como sugestão, com um motivo curto e verificável por eixo (impacto, confiança e facilidade,
+   cada um de 1 a 5, cada frase citando a fonte).
+3. A sugestão fica marcada como sugerida até o dono confirmar ou mudar. Você **não** muda o estágio.
+4. Termine com quantas você sugeriu e quantas ficaram sem base.
+
+## Promover (o portão da estrutura)
+
+Promover cria um nó do plano no **nível escolhido**: um projeto num goal, um entregável num projeto, ou um goal novo. As
+oportunidades do mesmo processo podem, cada uma, virar um entregável do mesmo projeto.
+
+1. Mostre ao dono o que a promoção cria, e onde.
+2. Só com a resposta literal dele ("ok", "aprovo"): `brain_portfolio.promote`, com o nível, o destino e o `quote`. O
+   Brain cria o nó, registra a promoção e põe a oportunidade em andamento.
+3. Nunca numa rodada automática. Silêncio não é aprovação.
+
+## Duplicada
+
+O Brain avisa de uma oportunidade parecida ao criar. Mesma ideia: some a evidência
+(`brain_portfolio.opportunities_evidence`). Ideia nova: diga isso na chamada.

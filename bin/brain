@@ -5,7 +5,7 @@
 # library only: it never loads Rails or Bundler, so it starts fast and needs nothing installed beside Ruby.
 #
 # Every command comes from the catalog Brain serves (`GET /commands.json`); the CLI adds only its own subcommands
-# (commands, health, auth login, open, icon install, mcp). Output is the JSON envelope by default, `--md` for a person
+# (commands, health, auth login, open, icon install, mcp, skill install). Output is the JSON envelope by default, `--md` for a person
 # and `--quiet` for `data` alone, and the exit code follows `error.code` (Brain::Cli::Failure::EXIT_CODES). The token is
 # read from the config, BRAIN_TOKEN or a file only its owner reads, never from the command line, and never printed.
 #
@@ -32,6 +32,7 @@ require_relative "../lib/brain/cli/arguments"
 require_relative "../lib/brain/cli/resolver"
 require_relative "../lib/brain/cli/help"
 require_relative "../lib/brain/cli/markdown"
+require_relative "../lib/brain/cli/skill_install"
 
 module BrainCli
   CONFIG_PATH = File.expand_path("~/.config/brain/cli.json")
@@ -41,7 +42,7 @@ module BrainCli
   MCP_BRIDGE = File.expand_path("../lib/brain/mcp_bridge.rb", __dir__)
 
   # Subcommands of the CLI's own, which no catalog lists. `probe` is the Phase 0 spike's name for `probes`.
-  BUILT_IN = %w[ commands health auth open icon mcp ].freeze
+  BUILT_IN = %w[ commands health auth open icon mcp skill ].freeze
   ALIASES = { "probe" => "probes" }.freeze
 
   Failure = Brain::Cli::Failure
@@ -188,6 +189,7 @@ module BrainCli
       when "open" then words == [ "open" ] ? run_open(rest.drop(1)) : usage
       when "icon" then words == [ "icon", "install" ] && rest.size == 2 ? run_icon_install : usage
       when "mcp" then words == [ "mcp" ] && rest.size == 1 ? run_mcp(args) : usage
+      when "skill" then words == [ "skill", "install" ] ? run_skill_install(rest.drop(2)) : usage
       else run_call(args, rest)
       end
     end
@@ -368,6 +370,17 @@ module BrainCli
   rescue Brain::Launcher::Icon::Error, SystemCallError => e
     warn Terminal.clean(e.message)
     1
+  end
+
+  # `brain skill install --agent <agent> [--force]` (F-07): the agent skill, from the files the MCP prompts are served
+  # from, in the agent's own skill folder. It asks Brain nothing, so it needs no token.
+  def run_skill_install(flags)
+    options = own_flags("skill install", flags, "--agent" => [ :agent, :value ], "--force" => [ :force, true ])
+    outcome = Brain::Cli::SkillInstall.new(agent: options[:agent], force: options.fetch(:force, false)).call
+
+    puts "skill do Brain em #{Terminal.clean(outcome.folder)}: #{outcome.written.size} arquivos gravados, #{outcome.unchanged} já em dia" \
+      "#{", #{outcome.removed.size} antigos removidos" if outcome.removed.any?}."
+    0
   end
 
   # `brain mcp`: P4-03's bridge when lib/brain/mcp_bridge.rb is there (`Brain::McpBridge.new(base_url:, token:,

@@ -1,0 +1,247 @@
+# frozen_string_literal: true
+
+require "digest"
+require "json"
+require "securerandom"
+require_relative "failure"
+require_relative "terminal"
+require_relative "../skill_pack"
+require_relative "../launcher/instance"
+
+module Brain
+  module Cli
+    # `brain skill install --agent <agent>` (spec/03 §4, F-07): writes the agent skill, built from the same files the MCP
+    # server serves as prompts (Brain::SkillPack), into one folder of the agent's own, in the user's home.
+    #
+    # - The agent is one of four names, each mapped to a fixed folder; nothing typed reaches a path.
+    # - Every folder on the way, existing or made, must resolve inside the home (a symlinked `~/.claude` that points
+    #   elsewhere is refused); a file in the way that is a link, or not a plain file, is refused.
+    # - The folder keeps a manifest of what Brain wrote, by digest. A file the user changed since, or one Brain did not
+    #   write, is refused before anything is written, unless `--force`; a file of an earlier install that this one no
+    #   longer has is removed only if the user left it as it was.
+    # - Each file is written whole (a temporary file, then a rename), 0644.
+    #
+    # Nothing it writes or prints is a secret, and it opens no connection: it reads the files it ships with. Plain Ruby, no
+    # Rails: bin/brain loads it with the standard library alone.
+    class SkillInstall
+      # Each agent's own skills folder in the home. Brain's skill is the folder named like its MCP server, `brain3` until
+      # the switch (B-10), so it never takes the name Brain 2 keeps.
+      AGENTS = {
+        "claude" => ".claude/skills",
+        "codex" => ".codex/skills",
+        "cursor" => ".cursor/skills",
+        "hermes" => ".hermes/skills"
+      }.freeze
+
+      NAME = Brain::Constants::MCP_SERVER_NAME
+
+      MANIFEST = ".brain-skill.json"
+      RELATIVE = %r{\A(?:[a-z0-9][a-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9_-]*\.md\z}
+
+      Outcome = Data.define(:folder, :written, :unchanged, :removed)
+
+      def initialize(agent:, force: false, home: nil)
+        @agent = agent
+        @force = force == true
+        @home = home
+      end
+
+      def call
+        relative = AGENTS.fetch(@agent.to_s) do
+          raise Failure.new("usage", "Diga o agente com --agent: #{AGENTS.keys.join(", ")}.")
+        end
+        home = real_home
+        folder = File.join(home, relative, NAME)
+
+        files = self.files
+        preflight!(folder, home, files)
+        manifest = read_manifest(folder)
+        states = files.to_h { |path, content| [ path, state(folder, path, content, manifest) ] }
+        refuse_changed(states) unless @force
+
+        written = files.reject { |path, _| states[path] == :same }.each_key.map do |path|
+          write(folder, home, path, files[path])
+          path
+        end
+        removed = remove_stale(folder, manifest, files)
+        write(folder, home, MANIFEST, JSON.pretty_generate("brain_skill" => 1, "files" => files.transform_values { digest(it) }.sort.to_h) + "\n")
+
+        Outcome.new(folder:, written:, unchanged: files.size - written.size, removed:)
+      end
+
+      # What the skill folder holds, by path inside it: the SKILL.md (its head naming this install's MCP server and CLI
+      # command, B-10), each prompt, and the extraction templates.
+      def files
+        prompts = SkillPack.prompts
+        index = prompts.map { "- `prompts/#{it.name}.md`: #{it.description}" }
+        head = SkillPack.skill_head.gsub("{{servidor}}", NAME).gsub("{{comando}}", Brain::Launcher::Instance::COMMAND)
+        skill = [ head.rstrip, "", *index, "", SkillPack.rules.rstrip, "" ].join("\n")
+
+        { "SKILL.md" => skill }
+          .merge(prompts.to_h { [ "prompts/#{it.name}.md", it.body ] })
+          .merge(SkillPack.extraction_templates.to_h { |kind, text| [ "templates/extraction/#{kind}.md", text ] })
+          .each_key { raise Failure.new("unexpected", "A skill desta instalação tem um arquivo de nome inválido.") unless RELATIVE.match?(it) }
+      end
+
+      private
+        def real_home
+          home = @home || Dir.home
+          raise Failure.new("usage", "Não sei onde fica a sua pasta pessoal (HOME).") if home.to_s.empty? || !File.directory?(home)
+
+          File.realpath(home)
+        rescue ArgumentError, SystemCallError
+          raise Failure.new("usage", "Não sei onde fica a sua pasta pessoal (HOME).")
+        end
+
+        # :new, :same (already as Brain writes it), :ours (as Brain wrote it before), :changed (Brain wrote it, and it
+        # changed since) or :foreign (there, and not Brain's).
+        def state(folder, path, content, manifest)
+          full = File.join(folder, path)
+          return :new unless File.exist?(full) || File.symlink?(full)
+
+          refuse_not_plain(path) if File.symlink?(full) || !File.file?(full)
+          current = digest(File.binread(full))
+          if current == digest(content) then :same
+          elsif manifest[path] == current then :ours
+          elsif manifest.key?(path) then :changed
+          else :foreign
+          end
+        end
+
+        def refuse_changed(states)
+          changed = states.select { |_, state| state == :changed || state == :foreign }.keys
+          return if changed.empty?
+
+          raise Failure.new("validation", "Estes arquivos da skill mudaram desde que o Brain os gravou, ou não são dele: " \
+            "#{changed.map { Terminal.clean(it) }.join(", ")}. Nada foi gravado. Para substituí-los, rode de novo com --force.")
+        end
+
+        def refuse_not_plain(path)
+          raise Failure.new("validation", "#{Terminal.clean(path)} na pasta da skill é um link ou não é um arquivo comum. Nada foi gravado.")
+        end
+
+        # Before anything is read or written: every folder on the way resolves inside the home, every folder of the skill
+        # the files need is a plain folder of the skill's own (no link below the skill folder), and the manifest, when
+        # there is one, is a plain file. A refusal here leaves every file as it was.
+        def preflight!(folder, home, files)
+          inside_home!(folder, home)
+          return unless File.exist?(folder) || File.symlink?(folder)
+
+          real = File.realpath(folder)
+          files.keys.map { File.dirname(it) }.uniq.reject { it == "." }.each do |relative|
+            relative.split("/").inject(folder) do |parent, name|
+              path = File.join(parent, name)
+              break unless File.exist?(path) || File.symlink?(path)
+              refuse_not_plain(path.delete_prefix("#{folder}/")) if File.symlink?(path) || !File.directory?(path) || !own?(path, real)
+
+              path
+            end
+          end
+
+          manifest = File.join(folder, MANIFEST)
+          refuse_not_plain(MANIFEST) if File.symlink?(manifest) || (File.exist?(manifest) && !File.file?(manifest))
+        rescue SystemCallError
+          raise Failure.new("validation", "A pasta da skill em #{Terminal.clean(folder)} não se lê. Nada foi gravado.")
+        end
+
+        # Whether `path` resolves inside the skill folder (whose real path is `real`).
+        def own?(path, real)
+          File.realpath(path).start_with?("#{real}/")
+        end
+
+        # The digests of what Brain wrote, or none when there is no manifest or it does not read.
+        def read_manifest(folder)
+          path = File.join(folder, MANIFEST)
+          return {} unless File.file?(path) && !File.symlink?(path)
+
+          files = JSON.parse(File.read(path, encoding: Encoding::UTF_8))["files"]
+          files.is_a?(Hash) ? files.select { |key, value| key.is_a?(String) && value.is_a?(String) } : {}
+        rescue JSON::ParserError, SystemCallError, NoMethodError
+          {}
+        end
+
+        # A file of an earlier install that this one does not have, removed only while it is as Brain wrote it, and only
+        # where it really lies inside the skill folder: never through a linked subfolder.
+        def remove_stale(folder, manifest, files)
+          real = File.realpath(folder)
+          (manifest.keys - files.keys).select { RELATIVE.match?(it) }.filter_map do |path|
+            full = File.join(folder, path)
+            next if File.symlink?(full) || !File.file?(full)
+            next unless File.realpath(File.dirname(full)) == real || own?(File.dirname(full), real)
+            next if digest(File.binread(full)) != manifest[path]
+
+            File.delete(full)
+            path
+          end
+        end
+
+        def write(folder, home, path, content)
+          target = File.join(folder, path)
+          directory = ensure_directory(File.dirname(target), home)
+          refuse_not_plain(path) if File.symlink?(target) || (File.exist?(target) && !File.file?(target))
+
+          temporary = File.join(directory, ".#{File.basename(target)}.#{SecureRandom.hex(6)}.tmp")
+          File.open(temporary, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+            file.binmode
+            file.write(content.b)
+            file.flush
+            file.fsync
+          end
+          File.chmod(0o644, temporary)
+          File.rename(temporary, target)
+          sync_folder(directory)
+        rescue SystemCallError => e
+          File.delete(temporary) if temporary && File.exist?(temporary)
+          raise Failure.new("unexpected", "Não consegui gravar a skill em #{Terminal.clean(folder)} (#{e.class.name}).")
+        end
+
+        # Each folder from the home down to `directory`, made 0755 where it is missing, and each one resolving inside the
+        # home: a link on the way that points out of it is refused before anything is made below it.
+        def ensure_directory(directory, home)
+          each_folder(directory, home) do |path|
+            Dir.mkdir(path, 0o755) unless File.exist?(path) || File.symlink?(path)
+            inside!(path, home)
+          end
+        end
+
+        # The same check, before anything is read or written, on the folders that exist already.
+        def inside_home!(directory, home)
+          each_folder(directory, home) do |path|
+            break unless File.exist?(path) || File.symlink?(path)
+
+            inside!(path, home)
+          end
+        end
+
+        def each_folder(directory, home)
+          relative = directory.delete_prefix("#{home}/")
+          raise Failure.new("unexpected", "A pasta da skill fica fora da sua pasta pessoal.") if relative == directory || relative.split("/").include?("..")
+
+          relative.split("/").inject(home) do |parent, name|
+            File.join(parent, name).tap { yield it }
+          end
+        end
+
+        def inside!(path, home)
+          real = File.realpath(path)
+          return if File.directory?(real) && real.start_with?("#{home}/")
+
+          raise Failure.new("validation", "#{Terminal.clean(path)} leva para fora da sua pasta pessoal, ou não é uma pasta. Nada foi gravado ali.")
+        rescue SystemCallError
+          raise Failure.new("validation", "#{Terminal.clean(path)} leva para fora da sua pasta pessoal, ou não é uma pasta. Nada foi gravado ali.")
+        end
+
+        # The rename counts once the folder that holds it is on disk too (review-pitfalls entry 11). A filesystem that
+        # cannot sync a folder says so, and the file is written all the same.
+        def sync_folder(directory)
+          File.open(directory, File::RDONLY) { it.fsync }
+        rescue Errno::EINVAL, Errno::EBADF, Errno::EACCES, Errno::ENOTSUP
+          nil
+        end
+
+        def digest(content)
+          Digest::SHA256.hexdigest(content.b)
+        end
+    end
+  end
+end

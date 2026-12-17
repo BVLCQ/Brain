@@ -20,8 +20,8 @@ runs in which order, what it writes, and the MCP tool that replaces each command
 | `brainlib/video.py` | 289 | 13434 | yes |
 | `brainlib/pdf.py` | 276 | 11376 | yes |
 | `brainlib/swift.py` | 48 | 1927 | yes |
-| `commands/*/SKILL.md` (29 files, 1 049 lines, 78 KB; per-file table in §2.B) | — | — | SKILLS-STATUS-PLACEHOLDER |
-| `.claude/commands/*.md` (25 files, 5 lines each) | 125 | ~6 100 | CLAUDE-CMDS-STATUS-PLACEHOLDER |
+| `commands/*/SKILL.md` (29 files, 1 049 lines, 78 KB; per-file table in §2.B) | — | — | yes (P4-05, at `cedf8dd`: each ported or dropped, per file in [`../../../plan/checklists/P4-05.md`](../../../plan/checklists/P4-05.md)) |
+| `.claude/commands/*.md` (25 files, 5 lines each) | 125 | ~6 100 | yes (P4-05: five-line wrappers passing `$ARGUMENTS` to a skill; the prompts' `pedido` argument) |
 | `guides/commands.md` | 1385 | 78404 | GUIDE-COMMANDS-STATUS-PLACEHOLDER |
 | `guides/user-guide.md` | 1081 | 68345 | GUIDE-USER-STATUS-PLACEHOLDER |
 | `AGENTS.md` (constitution, context) | 487 | 33291 | AGENTS-STATUS-PLACEHOLDER |

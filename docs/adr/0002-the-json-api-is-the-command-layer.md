@@ -137,3 +137,29 @@ Interpretations of F-01, F-03 and F-05 made while building `/mcp`. The owner may
    bridge never reads the config and no check is skipped. `bin/brain` gives it the one HTTP POST it makes
    (`mcp_exchange`), as `brain auth login`'s `verify` does, so `lib/` opens no connection (J-07). The bridge holds the
    address rule again where the token leaves: plain `http` only to this computer.
+
+## Amendment: how P4-05 built the prompts, the resources and the agent skill (2026-12-17)
+
+Interpretations of F-07, J-02 and L-07 made while building them. The owner may overrule any of them.
+
+1. **A prompt may name an action before it is served.** Most of Brain 2's skills need commands later tasks build
+   (closing a task, the review queue, the inbox, sources, memory, doors). A prompt names them by the names spec/03's
+   table gives, and every prompt is served with a rule: call `describe` first, and when an action is not listed, say so
+   to the owner and stop, never reaching it another way. `test/static/prompts_test.rb` lists each such action with the
+   task that builds it (`NOT_YET_ACTIONS`), fails on a name that is neither served nor listed, and fails when a listed
+   one is served, so the list only shrinks. *Fallback:* each prompt names only the actions served today, and the rest
+   of its flow waits for the task that builds them.
+2. **One source, two readers.** The prompts, the rules, the skill's head and the extraction templates are Markdown files
+   under `app/mcp/`, read by `Brain::SkillPack` (stdlib), so the MCP server and `brain skill install` (which asks Brain
+   nothing and needs no token) read the same files. `brain://contract` cannot be one of them: it is written from the
+   catalog, which only the running app has, so the installed skill points to it and to `brain commands --json`.
+   *Fallback:* `brain skill install` asks the running Brain for the contract and writes it beside the prompts.
+3. **The agent skill folders** are a reading of each agent's documented user-skill folder (`~/.claude/skills`,
+   `~/.codex/skills`, `~/.cursor/skills`, `~/.hermes/skills`), with Brain's skill in a folder of its own named like its
+   MCP server, `brain3` until the switch (B-10), so it never meets a Brain 2 skill and Desconectar (P4-08) removes only
+   Brain's files. The agents matrix (P0-06) did not record them; P4-08's run with each
+   real agent confirms them. Without `--agent` the command is refused: detection never chooses (U4). *Fallback:*
+   a folder the owner names, and Claude Code as the default agent.
+4. **The ICE rubric is the extension's.** `brain://rubric/ice` is served from the `opportunities` extension's rubric, its
+   single source (L-06), and listed only while the extension is on, until P4-12's extension point lets the extension
+   register it itself. *Fallback:* the resource waits for P4-12.

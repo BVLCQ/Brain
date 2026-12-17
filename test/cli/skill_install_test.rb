@@ -1,0 +1,200 @@
+require "test_helper"
+require "open3"
+require "tmpdir"
+
+# `brain skill install --agent <agent>` (F-07, spec/03 §4, P4-05): the agent skill, written from the files the MCP prompts
+# are served from, into the agent's own folder in the home and nowhere else. A file the user changed, or one Brain did not
+# write, is never overwritten unless forced; a link that leads out of the home is refused; every file is 0644. Always in a
+# temporary home, never the machine's.
+class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
+  CLI_PATH = Rails.root.join("bin/brain").to_s
+
+  setup do
+    @home = File.realpath(Dir.mktmpdir("brain-skill-home"))
+    @outside = File.realpath(Dir.mktmpdir("brain-skill-outside"))
+  end
+
+  teardown do
+    FileUtils.rm_rf([ @home, @outside ])
+  end
+
+  test "writes the skill into each agent's own folder: SKILL.md, every prompt and the extraction templates, 0644" do
+    Brain::Cli::SkillInstall::AGENTS.each do |agent, relative|
+      outcome = install(agent)
+      folder = File.join(@home, relative, "brain3")
+
+      assert_equal folder, outcome.folder
+      assert_equal expected_files.sort, outcome.written.sort, agent
+      expected_files.each do |path|
+        assert_equal 0o644, File.stat(File.join(folder, path)).mode & 0o777, "#{agent}: #{path}"
+      end
+      assert_equal 0o644, File.stat(File.join(folder, ".brain-skill.json")).mode & 0o777
+    end
+
+    folder = File.join(@home, ".claude/skills/brain3")
+    skill = File.read(File.join(folder, "SKILL.md"))
+    assert skill.start_with?("---\nname: brain3\n"), "named like Brain 3's MCP server until the switch (B-10)"
+    assert_includes skill, "- `prompts/dump.md`: #{Brain::SkillPack.find("dump").description}"
+    assert_includes skill, Brain::SkillPack.rules
+    assert_includes skill, "servidor\nMCP `#{Brain::Constants::MCP_SERVER_NAME}`", "the server Brain 3 registers, never Brain 2's (B-10)"
+    assert_includes skill, "`#{Brain::Launcher::Instance::COMMAND} actions open`"
+    assert_not_includes skill, "{{"
+    assert_equal Brain::SkillPack.find("todo").body, File.read(File.join(folder, "prompts/todo.md"))
+    assert_equal Rails.root.join("app/mcp/resources/templates/extraction/nota.md").read, File.read(File.join(folder, "templates/extraction/nota.md"))
+    assert_equal Dir.glob("#{@home}/**/*", File::FNM_DOTMATCH).reject { File.directory?(it) }.size, expected_files.size * 4 + 4,
+      "nothing beside the four skill folders"
+  end
+
+  test "rewrites nothing when the skill is as Brain wrote it" do
+    install("codex")
+    outcome = install("codex")
+
+    assert_empty outcome.written
+    assert_equal expected_files.size, outcome.unchanged
+  end
+
+  test "refuses an agent it does not know, or none, before anything is written" do
+    [ nil, "", "gemini", "../../etc", "claude/../../..", "CLAUDE", ".claude" ].each do |agent|
+      failure = assert_raises(Brain::Cli::Failure) { install(agent) }
+
+      assert_equal "usage", failure.code
+      assert_includes failure.message, "claude, codex, cursor, hermes"
+    end
+    assert_empty Dir.children(@home)
+  end
+
+  test "refuses a file the user changed, or one Brain did not write, unless forced, and writes nothing else meanwhile" do
+    install("claude")
+    folder = File.join(@home, ".claude/skills/brain3")
+    File.write(File.join(folder, "prompts/dump.md"), "minha versão")
+    File.delete(File.join(folder, "prompts/week.md"))
+
+    failure = assert_raises(Brain::Cli::Failure) { install("claude") }
+    assert_equal "validation", failure.code
+    assert_includes failure.message, "prompts/dump.md"
+    assert_equal "minha versão", File.read(File.join(folder, "prompts/dump.md"))
+    assert_not File.exist?(File.join(folder, "prompts/week.md")), "nothing was written while one file was refused"
+
+    outcome = install("claude", force: true)
+    assert_equal %w[ prompts/dump.md prompts/week.md ], outcome.written.sort
+    assert_equal Brain::SkillPack.find("dump").body, File.read(File.join(folder, "prompts/dump.md"))
+
+    other = File.join(@home, ".hermes/skills/brain3/SKILL.md")
+    FileUtils.mkdir_p(File.dirname(other))
+    File.write(other, "a skill de outra pessoa")
+    assert_equal "validation", assert_raises(Brain::Cli::Failure) { install("hermes") }.code
+    assert_equal "a skill de outra pessoa", File.read(other)
+  end
+
+  test "refuses a folder on the way that leads out of the home, and writes nothing there" do
+    File.symlink(@outside, File.join(@home, ".claude"))
+
+    failure = assert_raises(Brain::Cli::Failure) { install("claude", force: true) }
+    assert_equal "validation", failure.code
+    assert_empty Dir.children(@outside)
+
+    dotfiles = File.join(@home, "dotfiles/cursor")
+    FileUtils.mkdir_p(dotfiles)
+    File.symlink(dotfiles, File.join(@home, ".cursor"))
+    install("cursor")
+    assert File.file?(File.join(dotfiles, "skills/brain3/SKILL.md")), "a link that stays inside the home is followed"
+  end
+
+  test "refuses a file in the way that is a link, even forced, and leaves what it points to alone" do
+    folder = File.join(@home, ".codex/skills/brain3")
+    FileUtils.mkdir_p(folder)
+    target = File.join(@outside, "alvo.md")
+    File.write(target, "fora da pasta")
+    File.symlink(target, File.join(folder, "SKILL.md"))
+
+    assert_equal "validation", assert_raises(Brain::Cli::Failure) { install("codex", force: true) }.code
+    assert_equal "fora da pasta", File.read(target)
+  end
+
+  test "never deletes through a subfolder of the skill that links out, even when the manifest names the file" do
+    install("claude")
+    folder = File.join(@home, ".claude/skills/brain3")
+    outside = File.join(@outside, "a.md")
+    File.write(outside, "de outra pessoa")
+    File.symlink(@outside, File.join(folder, "x"))
+    manifest_path = File.join(folder, ".brain-skill.json")
+    manifest = JSON.parse(File.read(manifest_path))
+    manifest["files"]["x/a.md"] = Digest::SHA256.hexdigest("de outra pessoa")
+    File.write(manifest_path, JSON.generate(manifest))
+
+    outcome = install("claude")
+
+    assert_empty outcome.removed
+    assert_equal "de outra pessoa", File.read(outside)
+  end
+
+  test "refuses a linked subfolder the files need, or a manifest that is a link, before writing anything" do
+    install("cursor")
+    folder = File.join(@home, ".cursor/skills/brain3")
+    FileUtils.rm_rf(File.join(folder, "prompts"))
+    FileUtils.mkdir_p(File.join(@home, "outro"))
+    File.symlink(File.join(@home, "outro"), File.join(folder, "prompts"))
+    File.write(File.join(folder, "SKILL.md"), "mudado")
+
+    failure = assert_raises(Brain::Cli::Failure) { install("cursor", force: true) }
+    assert_equal "validation", failure.code
+    assert_includes failure.message, "prompts"
+    assert_empty Dir.children(File.join(@home, "outro"))
+    assert_equal "mudado", File.read(File.join(folder, "SKILL.md")), "nothing was written before the refusal"
+
+    File.delete(File.join(folder, "prompts"))
+    manifest = File.join(folder, ".brain-skill.json")
+    File.rename(manifest, File.join(@outside, "manifest.json"))
+    File.symlink(File.join(@outside, "manifest.json"), manifest)
+
+    assert_equal "validation", assert_raises(Brain::Cli::Failure) { install("cursor", force: true) }.code
+    assert_equal "mudado", File.read(File.join(folder, "SKILL.md"))
+    assert_not File.exist?(File.join(folder, "prompts"))
+  end
+
+  test "removes a file an earlier install wrote and this one does not have, only while it is as Brain wrote it" do
+    install("claude")
+    folder = File.join(@home, ".claude/skills/brain3")
+    manifest_path = File.join(folder, ".brain-skill.json")
+    manifest = JSON.parse(File.read(manifest_path))
+    File.write(File.join(folder, "prompts/antigo.md"), "antes")
+    File.write(File.join(folder, "prompts/mexido.md"), "o dono mexeu")
+    manifest["files"].merge!("prompts/antigo.md" => Digest::SHA256.hexdigest("antes"), "prompts/mexido.md" => Digest::SHA256.hexdigest("original"))
+    File.write(manifest_path, JSON.generate(manifest))
+
+    outcome = install("claude")
+
+    assert_equal [ "prompts/antigo.md" ], outcome.removed
+    assert_not File.exist?(File.join(folder, "prompts/antigo.md"))
+    assert_equal "o dono mexeu", File.read(File.join(folder, "prompts/mexido.md"))
+    assert_not JSON.parse(File.read(manifest_path))["files"].key?("prompts/mexido.md")
+  end
+
+  test "installs from bin/brain with no locale, no token and a strict umask, and prints the folder alone" do
+    env = { "HOME" => @home, "BRAIN_TOKEN" => "tok-segredo-#{"x" * 30}", "RUBYOPT" => "", "LANG" => nil, "LC_ALL" => nil, "LC_CTYPE" => nil }
+    out, err, status = Open3.capture3(env, "/bin/sh", "-c", "umask 077; exec \"$0\" --disable-gems \"$1\" skill install --agent claude", RbConfig.ruby, CLI_PATH)
+
+    assert status.success?, err
+    assert_equal "skill do Brain em #{@home}/.claude/skills/brain3: #{expected_files.size} arquivos gravados, 0 já em dia.\n", out
+    assert_not_includes out + err, "tok-segredo"
+    assert_equal 0o644, File.stat(File.join(@home, ".claude/skills/brain3/prompts/dump.md")).mode & 0o777
+    assert_includes File.read(File.join(@home, ".claude/skills/brain3/prompts/dump.md"), encoding: "UTF-8"), "esteira de processamento"
+
+    out, _err, status = Open3.capture3(env, RbConfig.ruby, "--disable-gems", CLI_PATH, "skill", "install")
+    assert_equal 1, status.exitstatus
+    assert_equal "usage", JSON.parse(out).dig("error", "code")
+
+    out, _err, status = Open3.capture3(env, RbConfig.ruby, "--disable-gems", CLI_PATH, "skill", "install", "--help")
+    assert status.success?
+    assert_includes out, "skill install"
+  end
+
+  private
+    def install(agent, force: false)
+      Brain::Cli::SkillInstall.new(agent:, force:, home: @home).call
+    end
+
+    def expected_files
+      [ "SKILL.md", *Brain::SkillPack.prompts.map { "prompts/#{it.name}.md" }, *%w[ reuniao documento nota conector ].map { "templates/extraction/#{it}.md" } ]
+    end
+end
