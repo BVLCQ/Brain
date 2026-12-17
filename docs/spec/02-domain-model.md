@@ -613,8 +613,11 @@ by their codes (spec/11 §5.4).
 - `Harness` has: agent kind, MCP registered, CLI installed, hook installed, last seen.
 - `Source` (the Fontes screen) has: kind, key, window, enabled, last pull, consecutive failures, last error.
 - `Repository` (a local git repository) has a path and the last commit seen.
-- `Run` (live job, E-12) has: kind, steps (label, state, message, started and finished times), status, and the
-  resumable action.
+- `Run` (live job, E-12, P3-06) has: kind, status (`na-fila`, `rodando`, `falhou`, `concluido`, `cancelado`), attempts,
+  the resumable action (`arguments`, which with the kind is all a job needs to take the run up again), the voice of
+  whoever started it (presence, actor kind and name, quote), and when it finished. Its steps are `run_steps` rows, one
+  per step in order (position and key unique in the run): key, label, state (`a-fazer`, `rodando`, `feito`, `falhou`),
+  message, started and finished times.
 - Settings:
   - `Profile` is the curated "sobre você" text plus name, role and e-mail;
   - `Shift` is an ISO weekday (1 = Monday … 7 = Sunday), a start and an end as wall-clock `HH:MM`, with several per

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -565,6 +565,37 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
     t.index ["path"], name: "index_repositories_on_path", unique: true
   end
 
+  create_table "run_steps", force: :cascade do |t|
+    t.integer "run_id", null: false
+    t.integer "position", null: false
+    t.string "key", null: false
+    t.string "label", null: false
+    t.string "state", default: "a-fazer", null: false
+    t.text "message"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["run_id", "key"], name: "index_run_steps_on_run_id_and_key", unique: true
+    t.index ["run_id", "position"], name: "index_run_steps_on_run_id_and_position", unique: true
+  end
+
+  create_table "runs", force: :cascade do |t|
+    t.string "kind", null: false
+    t.string "status", default: "na-fila", null: false
+    t.json "arguments", default: {}, null: false
+    t.integer "attempts", default: 1, null: false
+    t.string "presence", null: false
+    t.string "actor_kind", null: false
+    t.string "actor_name"
+    t.text "quote"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind", "created_at"], name: "index_runs_on_kind_and_created_at"
+    t.index ["status"], name: "index_runs_on_status"
+  end
+
   create_table "search_records", force: :cascade do |t|
     t.string "searchable_type", null: false
     t.string "searchable_id", null: false
@@ -692,6 +723,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
   add_foreign_key "proposals", "tasks", column: "into_id"
   add_foreign_key "proposals", "tasks", column: "target_id"
   add_foreign_key "question_messages", "questions"
+  add_foreign_key "run_steps", "runs"
   add_foreign_key "task_blocks", "tasks", column: "blocked_id"
   add_foreign_key "task_blocks", "tasks", column: "blocker_id"
   add_foreign_key "task_notes", "tasks"
