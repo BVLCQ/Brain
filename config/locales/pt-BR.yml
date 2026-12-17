@@ -1009,6 +1009,8 @@ pt-BR:
         rolled_back: "A versão %{version} falhou e o Brain voltou sozinho para a %{from}, com seus dados como estavam. A tela Atualização e Novidades conta o que houve."
         interrupted: "A última atualização foi interrompida no meio (o computador desligou ou a sessão foi encerrada). Na volta, o Brain desfez a troca de pastas e ficou na versão %{from}, com os dados de antes da atualização; o que foi escrito nesse meio tempo ficou guardado à parte. A tela Atualização e Novidades conta o que houve."
         incomplete: "A última atualização não conseguiu voltar sozinha. Seus dados estão guardados nas pastas da atualização, ao lado da pasta storage, e nada foi apagado; peça ajuda ao seu agente."
+        start_failed: "A versão %{version} não passou e o Brain voltou para a %{from}, com seus dados como estavam, mas não ligou sozinho depois da volta: ele só abriu quando você clicou no ícone. A tela Atualização e Novidades conta o que houve."
+        stuck: "A atualização para a versão %{version} ficou aberta: o programa que a fazia parou antes de terminar, e a versão nova está ligada sem ter passado pela checagem até o fim. Nada foi apagado. Até isso ser resolvido, o Brain não instala outra versão; peça ajuda ao seu agente."
       memory:
         ok: "A memória local respondeu na última olhada do Brain (a cada 5 minutos)."
         "off": "A memória está desligada, ou nenhuma extensão de memória está ligada: não há servidor para olhar."
@@ -1048,7 +1050,12 @@ pt-BR:
       health: "A checagem de saúde do Core falhou."
       unexpected: "Algo inesperado aconteceu."
       interrupted: "A atualização foi interrompida no meio (o computador desligou ou a sessão foi encerrada)."
-    refused: "O Brain não abriu porque a última atualização foi interrompida e não deu para desfazê-la sozinha. Seus dados estão na pasta %{storage}, e a atualização guardou outras cópias em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para olhar essas pastas e devolver os dados à pasta storage."
+    refused:
+      no_storage: "O Brain não abriu porque a última atualização foi interrompida e a pasta dos dados não está no lugar, %{storage}. As cópias que a atualização guardou estão em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para olhar essas pastas e pôr a mais recente de volta no lugar dos dados."
+      occupied: "O Brain não abriu porque a última atualização foi interrompida e, para desfazê-la, ele teria de pôr uma pasta onde já existe outra. Seus dados estão na pasta %{storage}, e a atualização guardou outras cópias em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para comparar essas pastas antes de mover qualquer uma."
+      mismatch: "O Brain não abriu porque a última atualização foi interrompida e a versão instalada não combina com os dados da pasta %{storage}. A atualização guardou outras cópias em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para conferir qual versão combina com quais dados."
+      unknown: "O Brain não abriu porque a última atualização foi interrompida e não deu para desfazê-la sozinha. Seus dados estão na pasta %{storage}, e a atualização guardou outras cópias em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para olhar essas pastas."
+    wedged: "Uma atualização está segurando o Brain fechado e parou de dar notícias. Ele abre quando ela terminar; se nada mudar, reinicie o computador e clique no ícone de novo: o Brain termina de arrumar a atualização ao ligar, sem apagar nada."
   uninstalls:
     errors:
       nothing: "Marque pelo menos um item."
@@ -2998,6 +3005,8 @@ pt-BR:
         succeeded: "Atualizado para a versão %{version}."
         rolled_back: "A versão %{version} não passou: %{why} O Brain voltou sozinho para a versão %{from}, com seus dados como estavam antes. O que a versão nova escreveu nesse tempo ficou guardado à parte, nada foi apagado."
         unchanged: "Nada mudou no seu Brain."
+        start_failed: "Depois disso, o Brain não ligou sozinho: ele só abriu quando você clicou no ícone."
+        judged_failed: "Durante a atualização a checagem tinha falhado (%{why}) e a versão nova não parou para voltar; ela seguiu ligada e passou na checagem depois, com seus dados."
         incomplete: "O Brain não conseguiu voltar sozinho: seus dados estão guardados nas pastas da atualização, ao lado da pasta storage, e nada foi apagado. Peça ajuda ao seu agente."
     news:
       show:

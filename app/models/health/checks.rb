@@ -156,12 +156,18 @@ module Health::Checks
   end
 
   # The version (spec/08 §5, P8-05): a warning while a newer one waits or the last update had to be switched back, with
-  # Atualização e Novidades one click away. It reads the files the checks and the updater keep, never the network.
+  # Atualização e Novidades one click away; an error when the old version did not start by itself after the way back, or
+  # when a switch is left open with its updater gone (#270). It reads the files the checks and the updater keep, never
+  # the network.
   def update
     job = Update.job.read
     state = Update.state
 
-    if job && job["reason"] == "interrupted" && job["status"] == "rolled_back" && !job["settled"]
+    if job && job["start_failed"] && !job["settled"]
+      finding :update, "erro", :start_failed, link: "update", version: job.dig("plan", "version"), from: job.dig("plan", "from")
+    elsif stuck?(job)
+      finding :update, "erro", :stuck, link: "update", version: job.dig("plan", "version")
+    elsif job && job["reason"] == "interrupted" && job["status"] == "rolled_back" && !job["settled"]
       finding :update, "erro", :interrupted, link: "update", from: job.dig("plan", "from")
     elsif job && job["status"] == "rolled_back" && !state.available.nil?
       finding :update, "aviso", :rolled_back, link: "update", version: job.dig("plan", "version"), from: job.dig("plan", "from")
@@ -206,6 +212,16 @@ module Health::Checks
   end
 
   private
+    # A switch left open with its updater gone, that the running app will not close as done: this Brain is not the version
+    # it installed, or not sound, or the switch is not one going forward (#270). One going forward that this Brain would
+    # close (Update::Outcome) is not stuck.
+    def stuck?(job)
+      return false unless job && job["status"] == "running" && Brain::Updater::Job::OPEN.include?(job["journal"]) && !Update.job.alive?(job)
+
+      closable = %w[ current_swapped started ].include?(job["journal"]) && job.dig("plan", "version") == Update.installed_version
+      !(closable && Update.sound?)
+    end
+
     def finding(check, level, reason = level, fix: nil, link: nil, **details)
       Finding.new(check:, level:, cause: I18n.t(reason, scope: "health.checks.#{check}", **details), reason:, fix:, link:)
     end

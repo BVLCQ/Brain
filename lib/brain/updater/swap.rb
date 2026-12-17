@@ -19,7 +19,17 @@ module Brain
     # `back!` undoes whatever part of the forward moves happened, judged from the folders themselves, so it is right after a
     # crash at any point of them, and right when run twice.
     class Swap
-      Unresolvable = Class.new(StandardError)
+      # A shape renames cannot settle, with what is wrong (`shape`), so the owner is told what he will find (update.refused):
+      # `no_storage` (no storage folder, live or kept), `occupied` (a folder is already where a rename would put one) or
+      # `mismatch` (the version `current` names and the live storage do not agree).
+      class Unresolvable < StandardError
+        attr_reader :shape
+
+        def initialize(shape, detail)
+          @shape = shape.to_s
+          super(detail)
+        end
+      end
 
       attr_reader :id
 
@@ -43,8 +53,8 @@ module Brain
 
       # storage/ aside, the migrated copy in its place. Two renames; a crash between them leaves no storage/, which back! finds.
       def forward_storage!
-        raise Unresolvable, "#{staged} is not there" unless staged.directory?
-        raise Unresolvable, "#{previous} is already there" if previous.exist?
+        raise Unresolvable.new(:no_storage, "#{staged} is not there") unless staged.directory?
+        raise Unresolvable.new(:occupied, "#{previous} is already there") if previous.exist?
 
         previous_root.mkpath(mode: 0o700)
         @durable.dir(update_dir)
@@ -71,7 +81,7 @@ module Brain
       def back!(previous_target)
         if previous.directory?
           if storage.exist?
-            raise Unresolvable, "#{failed_root.join("storage")} is already there" if failed_root.join("storage").exist?
+            raise Unresolvable.new(:occupied, "#{failed_root.join("storage")} is already there") if failed_root.join("storage").exist?
 
             failed_root.mkpath(mode: 0o700)
             @durable.dir(update_dir)
@@ -79,7 +89,7 @@ module Brain
           end
           @durable.rename(previous, storage)
         elsif !storage.directory?
-          raise Unresolvable, "no storage folder, live or kept"
+          raise Unresolvable.new(:no_storage, "no storage folder, live or kept")
         end
 
         point_current(previous_target) if current_target != previous_target
@@ -88,7 +98,7 @@ module Brain
 
       def set_staging_aside!
         return unless staging_root.exist?
-        raise Unresolvable, "#{discarded} is already there" if discarded.exist?
+        raise Unresolvable.new(:occupied, "#{discarded} is already there") if discarded.exist?
 
         @durable.rename(staging_root, discarded)
       end

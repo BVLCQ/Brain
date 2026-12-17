@@ -287,20 +287,33 @@ them, the live job's steps, how the last update ended, and Novidades.
         staging folder is set aside as `discarded-<job>`. It never copies, never deletes, never restores a backup. While
         the updater is alive and has Brain stopped (copying, with no journal yet, `staged`, `storage_swapped`,
         `rolling_back`), a Brain that starts opens nothing and exits cleanly; the updater ends those states before it
-        starts a Brain itself.
+        starts a Brain itself. Settling takes `updater.lock` without waiting, once the job is judged abandoned, and reads
+        the job again under it (#270): an updater that comes to adopt the job meanwhile gets nothing, one that holds the
+        lock makes Brain wait, and the lock is let go before Puma goes on. A disk that refuses a rename or a write now
+        (`SystemCallError`) leaves the journal as it stands for the next start, and is no refusal.
      5. **After health passes the job is `done`** and reconciliation never touches it again; a done job blocks no later
         update. If health fails inside the updater, it stops the new version, journals `rolling_back` before the first
         rename of the way back (not before the stop: a version still serving may take the owner's writes, and a kill there
         leaves `started`, which goes forward), goes back by the same renames (what the new version wrote in those seconds stays in
         `failed-<job>/`), ends the job `rolled_back`, and only then starts the old version, which boots on a job that has
-        ended; if that version never answers, the outcome becomes a failed start, the renames kept. If the updater dies after
+        ended; if that version never answers, the outcome stays (the renames are done) and `start_failed` records it, which
+        Atualização words and Saúde shows as an error until the owner has read it. A new version that will not stop, or a
+        disk that refuses a rename on the way back, is no refusal either (#270): the journal stays as it stands (`started`, or
+        `rolling_back`) with the updater's reason in `failure`, the lock is let go, and Reconciliation settles it (after a
+        refused rename, or a way back it could not journal, the updater starts Brain for that, once its lock is gone). A
+        job going forward that the updater judged failed is closed by the app like any other once this Brain is the plan's
+        version and sound, keeping `failure`, which Atualização tells beside "Atualizado"; Saúde shows an error for any
+        switch left open with its updater gone that the app would not close. If the updater dies after
         `started` and the new version is the one serving, the running app (`Update::Outcome.settle`) closes the job as
         `done` when its own version is the plan's and its Core is sound: what the owner wrote on the new version is never
         rolled back. The app does this only when the updater is gone, and the updater stands down when it finds the job done.
      6. **A refused boot never loops.** A state renames cannot settle (a folder is missing) ends the job `failed` with
-        rollback `incomplete`, and Puma exits 0, so launchd (`KeepAlive SuccessfulExit=false`) and systemd
-        (`Restart=on-failure`) do not start it again. `brain open` then says, in plain words, why Brain did not open and
-        which folders hold the data (`update.refused` in `config/locales/pt-BR.yml`), without a command to run; the icon
+        rollback `incomplete` and its shape in `refused` (`no_storage`, `occupied`, `mismatch`), and Puma exits 0, so launchd
+        (`KeepAlive SuccessfulExit=false`) and systemd (`Restart=on-failure`) do not start it again; so does an error the
+        settling itself raises (a disk that refuses even the job's file). `brain open` then says, in plain words, why Brain
+        did not open and which folders hold the data, one text per shape (`update.refused.<shape>` in
+        `config/locales/pt-BR.yml`), without a command to run; while an updater that holds its lock has gone quiet (past
+        `STALE_AFTER`, which never overrides the lock), it says an update holds Brain closed; the icon
         shows it: on macOS the dialog carries the last line `brain open` wrote, on a Linux desktop a notification
         (`notify-send`, else a `zenity` dialog; with neither, only the log).
 

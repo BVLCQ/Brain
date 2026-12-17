@@ -148,6 +148,29 @@ class UpdatePagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-outcome]", count: 0
   end
 
+  test "says the old version did not start by itself after the way back, beside the outcome it keeps (#270)" do
+    sign_in_as_owner
+    Update.job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    Update.job.finish(:rolled_back, reason: :health, rollback: "done")
+    Update.job.update { it["start_failed"] = true }
+
+    get settings_update_path
+
+    assert_select "[data-outcome=rolled_back][data-reason=health]", text: /O Brain voltou sozinho para a versão 3\.0\.0.*não ligou sozinho: ele só abriu quando você clicou no ícone/m
+    assert_equal({ "from" => "3.0.0", "to" => "3.0.1", "reason" => "health", "start_failed" => true }, Event.find_by!(action: "update_rolled_back").particulars)
+  end
+
+  test "tells, beside Atualizado, that the updater had judged the new version failed before it passed (#270)" do
+    sign_in_as_owner
+    Update.job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    Update.job.update { it.merge!("failure" => "health") }
+    Update.job.complete
+
+    get settings_update_path
+
+    assert_select "[data-outcome=succeeded]", text: /Atualizado para a versão 3\.0\.1\..*a checagem tinha falhado \(A checagem de saúde do Core falhou\.\)/m
+  end
+
   test "says so, and offers no apply button, on a Brain that was not installed here" do
     Update::Apply.availability = -> { false }
     Update.state.write("available" => available("3.0.1"))

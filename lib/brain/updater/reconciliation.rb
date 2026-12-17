@@ -34,13 +34,17 @@ module Brain
     # it starts a Brain itself. Plain Ruby, no Rails.
     class Reconciliation
       Result = Data.define(:action) do
-        # What was done, or why nothing: :none, :waiting, :discarded, :rolled_back, :forward, :refused.
+        # What was done, or why nothing: :none, :waiting, :discarded, :rolled_back, :forward, :refused, or :retry (the disk
+        # refused a rename or a write now; the next start tries again).
         def changed? = %i[ discarded rolled_back forward ].include?(action)
       end
 
       # The states in which an updater that lives has Brain stopped and its storage in hand (it journals `rolling_back` only
       # once the new version is stopped).
       WAITING = [ nil, "staged", "storage_swapped", Job::ROLLING_BACK ].freeze
+
+      # What settling judged a job by, read again under the lock: a job that moved in between is not settled.
+      JUDGED = %w[ id status journal updater ].freeze
 
       def initialize(data_dir:, app_dir:, log: ->(_line) { }, durable: Durable.new, boot: -> { Boot.id })
         @data_dir = Pathname(data_dir)
@@ -59,24 +63,12 @@ module Brain
         return Result.new(:refused) if refused?(state)
         return Result.new(:none) unless state["status"] == "running"
 
-        journal = state["journal"]
         if @job.alive?(state, from_boot: true)
           # Before the updater takes the job over, the app downloads and unpacks: nothing of storage/ is in hand.
-          return Result.new(state["updater"] && WAITING.include?(journal) ? :waiting : :none)
+          return Result.new(state["updater"] && WAITING.include?(state["journal"]) ? :waiting : :none)
         end
 
-        swap = swap_for(state)
-        case journal
-        when nil then discard(state, swap)
-        when "staged", "storage_swapped" then swap.touched?(state["previous_target"]) ? roll_back(state, swap) : discard(state, swap)
-        when Job::ROLLING_BACK then roll_back(state, swap)
-        when "current_swapped", "started" then go_forward(state, swap)
-        else Result.new(:none)
-        end
-      rescue Swap::Unresolvable, SystemCallError => error
-        @log.call("interrupted update cannot be settled by renames: #{error.message}")
-        @job.finish(:failed, reason: :interrupted, rollback: "incomplete", journal: "refused")
-        Result.new(:refused)
+        settling(state) { settle(it) }
       end
 
       # A refusal stands until the owner has looked at the folders and set the job's file aside.
@@ -85,16 +77,18 @@ module Brain
       end
 
       # The app's side: an update cut short before it went live changes nothing in the data, so a Brain that is running
-      # can close it.
+      # can close it, under the updater's lock like any settling.
       def close_untouched
         state = @job.read
         return unless state && state["status"] == "running" && state["journal"].nil? && !@job.alive?(state)
 
-        discard(state, swap_for(state))
+        settling(state) { discard(it, swap_for(it)) if it["journal"].nil? }
       end
 
       # The app's side of rule 5: the updater is gone, the new version is the one serving (`version` is its own) and
-      # sound, so the job is done. Writes made on the new version are never rolled back.
+      # sound, so the job is done. Writes made on the new version are never rolled back. A job the updater judged failed
+      # and left open (`failure`: the new version would not stop) closes the same way once this Brain is sound, and keeps
+      # the updater's judgement, which Atualização tells beside the outcome (#270); while it is not sound, Saúde says so.
       def complete_forward(version:, healthy:)
         state = @job.read
         return false unless state && state["status"] == "running" && %w[ current_swapped started ].include?(state["journal"])
@@ -108,9 +102,46 @@ module Brain
       private
         def swap_for(state) = Swap.new(data_dir: @data_dir, app_dir: @app_dir, id: state.fetch("id"), durable: @durable)
 
+        # Settling holds `updater.lock`, taken without waiting, as the updater holds it for its whole life (#270): an updater
+        # that comes to adopt the job meanwhile gets Busy and writes nothing, and one that holds it already makes this wait.
+        # It is taken only once the job was judged abandoned, since alive? probes the same lock from another descriptor and
+        # would see this one; the job is read again under it, and a job that moved since is not this one's to settle. The
+        # lock is let go before Puma goes on, or every later job would look alive.
+        def settling(judged)
+          @job.hold!
+          current = @job.read
+          return Result.new(:waiting) unless current && current.values_at(*JUDGED) == judged.values_at(*JUDGED)
+
+          yield current
+        rescue Job::Busy
+          Result.new(:waiting)
+        ensure
+          @job.release
+        end
+
+        def settle(state)
+          swap = swap_for(state)
+          case state["journal"]
+          when nil then discard(state, swap)
+          when "staged", "storage_swapped" then swap.touched?(state["previous_target"]) ? roll_back(state, swap) : discard(state, swap)
+          when Job::ROLLING_BACK then roll_back(state, swap)
+          when "current_swapped", "started" then go_forward(state, swap)
+          else Result.new(:none)
+          end
+        rescue Swap::Unresolvable => error
+          @log.call("interrupted update cannot be settled by renames: #{error.message}")
+          @job.finish(:failed, reason: :interrupted, rollback: "incomplete", journal: "refused", refused: error.shape)
+          Result.new(:refused)
+        rescue SystemCallError => error
+          # A disk that refuses a rename or a write now may take it at the next start: nothing is refused for it, and the
+          # journal stays as it stands (#270).
+          @log.call("could not settle the interrupted update now: #{error.class}: #{error.message}")
+          Result.new(:retry)
+        end
+
         def discard(state, swap)
           # Brain would open an empty database in place of a missing storage: that is not something to start on.
-          raise Swap::Unresolvable, "#{swap.storage} is not there" unless swap.storage.directory?
+          raise Swap::Unresolvable.new(:no_storage, "#{swap.storage} is not there") unless swap.storage.directory?
 
           swap.set_staging_aside!
           @job.finish(:failed, reason: :interrupted, rollback: "none", journal: "discarded")
@@ -122,12 +153,12 @@ module Brain
         def roll_back(state, swap)
           @job.journal!(Job::ROLLING_BACK) unless state["journal"] == Job::ROLLING_BACK
           swap.back!(state.fetch("previous_target"))
-          @job.finish(:rolled_back, reason: :interrupted, rollback: "done", journal: "rolled_back", backup: backup_name(state))
+          @job.finish(:rolled_back, reason: state["failure"] || :interrupted, rollback: "done", journal: "rolled_back", backup: backup_name(state))
           Result.new(:rolled_back)
         end
 
         def go_forward(state, swap)
-          raise Swap::Unresolvable, "the new version and its storage do not agree" unless swap.forward_consistent?(state.dig("plan", "name"))
+          raise Swap::Unresolvable.new(:mismatch, "the new version and its storage do not agree") unless swap.forward_consistent?(state.dig("plan", "name"))
 
           @job.update { it["reconciled"] = "forward" }
           Result.new(:forward)

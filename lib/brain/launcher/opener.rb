@@ -22,6 +22,12 @@ module Brain
       # The release's update check, run in the background when the release has one (P8-05 adds it).
       UPDATE_CHECK_TASK = "lib/tasks/update.rake"
 
+      # An updater that holds its lock and has gone quiet keeps Brain closed (#270): only its end, or a restart of the
+      # machine (which drops the lock, and the next start settles the update by renames), opens it again. The text is the
+      # locale's `update.wedged`; this one stands in when the locale cannot be read.
+      WEDGED = "Uma atualização está segurando o Brain fechado e parou de dar notícias. Ele abre quando ela terminar; se nada mudar, " \
+        "reinicie o computador e clique no ícone de novo: o Brain termina de arrumar a atualização ao ligar, sem apagar nada."
+
       # The release this code runs from, whose locale names the sign-in page.
       LOCALE = File.expand_path("../../../config/locales/pt-BR.yml", __dir__)
 
@@ -58,6 +64,9 @@ module Brain
         elsif (job = @service.refusal)
           tell refused_text(job)
           1
+        elsif @service.wedged_update?
+          tell wedged_text
+          1
         else
           tell "O #{Instance::NAME} não respondeu em #{@instance.base_url}. O registro dele está em #{@instance.log_file}."
           1
@@ -72,11 +81,16 @@ module Brain
           @landing = :update
           return true if @service.up?
 
+          if @service.wedged_update?
+            tell wedged_text
+            return false
+          end
+
           @err.puts "O #{Instance::NAME} está sendo atualizado agora. Não vou ligá-lo no meio da atualização; abro a tela Atualização assim que ele responder."
           deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @update_wait
           while @service.updating? && !@service.up?
             if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
-              tell "A atualização ainda não terminou. Clique no ícone de novo daqui a pouco."
+              tell @service.wedged_update? ? wedged_text : "A atualização ainda não terminou. Clique no ícone de novo daqui a pouco."
               return false
             end
             @sleeper.call(2)
@@ -104,12 +118,18 @@ module Brain
         end
 
         # Why Brain stayed closed after an update it could not settle, with the folders that hold the data (config/locales/pt-BR.yml).
+        # One text per shape the renames could not settle (`refused`: no_storage, occupied, mismatch; #270), the general one
+        # for a job that names none, and a fallback of its own when the locale cannot be read.
         def refused_text(job)
           id = job["id"]
-          text = locale_text("update.refused") || "O Brain não abriu porque a última atualização não terminou. Seus dados estão em %{storage} e em %{update}; nada foi apagado."
+          shape = job["refused"].to_s.match?(/\A[a-z_]+\z/) ? job["refused"] : "unknown"
+          text = [ locale_text("update.refused.#{shape}"), locale_text("update.refused.unknown") ].find { it.is_a?(String) } ||
+            "O Brain não abriu porque a última atualização não terminou. Seus dados estão em %{storage} e em %{update}; nada foi apagado."
           text.gsub("%{storage}", @instance.data_dir.join("storage").to_s).gsub("%{update}", @instance.data_dir.join("update").to_s)
             .gsub("%{folders}", %w[ previous failed backup ].map { "#{it}-#{id}" }.join(", "))
         end
+
+        def wedged_text = locale_text("update.wedged").then { it.is_a?(String) ? it : WEDGED }
 
         def locale_text(key)
           YAML.safe_load_file(LOCALE).dig("pt-BR", *key.split(".")) if File.file?(LOCALE)

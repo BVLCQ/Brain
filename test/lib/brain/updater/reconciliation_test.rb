@@ -318,6 +318,65 @@ class Brain::Updater::ReconciliationTest < ActiveSupport::TestCase
     assert_equal [ "failed", "interrupted", "none" ], @job.read.values_at("status", "reason", "rollback")
   end
 
+  test "takes the updater's lock before settling a job no updater took over: an updater that comes to adopt it meanwhile writes nothing" do
+    kill_at([ :rails, "db:prepare" ])
+    # The job as the app left it before the updater adopted it: no updater yet, a pid that is gone.
+    @job.update { it.merge!("updater" => nil, "pid" => 99_999_999) }
+    adopted = nil
+    durable = Brain::Updater::Durable.new
+    durable.define_singleton_method(:rename) do |from, to|
+      adopted = begin
+        Brain::Updater::Job.new(from.dirname).adopt
+      rescue Brain::Updater::Job::Busy
+        :busy
+      end
+      super(from, to)
+    end
+
+    assert_equal :discarded, reconcile(durable:).action
+
+    assert_equal :busy, adopted, "an updater adopting while Brain settles gets Busy"
+    assert_not @job.alive?(@job.read.merge("status" => "running", "updater" => true)), "the lock is let go once settled"
+  end
+
+  test "waits, changing nothing, while another process holds the lock over a job no updater took over yet" do
+    kill_at([ :rails, "db:prepare" ])
+    @job.update { it.merge!("updater" => nil, "pid" => 99_999_999) }
+    holder = Brain::Updater::Job.new(@job.path.dirname)
+    holder.hold!
+    snapshot = tree
+
+    assert_equal :waiting, reconcile.action
+    Brain::Updater::Reconciliation.new(data_dir: @installation.data_dir, app_dir: @installation.app_dir).close_untouched
+
+    assert_equal snapshot, tree
+    assert_equal "running", @job.read["status"]
+  ensure
+    holder&.release
+  end
+
+  test "a disk that refuses a rename now is tried again at the next start: the journal stays, nothing is refused" do
+    kill_at([ :after, "storage_swapped" ])
+    durable = Brain::Updater::Durable.new
+    durable.define_singleton_method(:rename) { |from, _to| raise Errno::EIO, from.to_s }
+
+    assert_equal :retry, reconcile(durable:).action
+
+    assert_equal [ "running", "rolling_back" ], @job.read.values_at("status", "journal")
+    assert_empty @job.path.dirname.glob("refused-*")
+    assert_equal :rolled_back, reconcile.action, "the next start finishes the way back"
+  end
+
+  test "names the shape it could not settle, so the icon tells the owner what he will find" do
+    kill_at([ :after, "storage_swapped" ])
+    id = @job.read["id"]
+    @installation.data_dir.join("update/failed-#{id}/storage").mkpath
+
+    assert_equal :refused, reconcile.action
+
+    assert_equal [ "refused", "occupied" ], @job.read.values_at("journal", "refused")
+  end
+
   private
     def platform = Update.platform
 

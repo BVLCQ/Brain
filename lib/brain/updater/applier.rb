@@ -232,7 +232,7 @@ module Brain
         def abandon(error)
           safely("remove the staging copy") { FileUtils.rm_rf(@swap.staging_root) }
           @job.finish(:failed, reason: error.reason, rollback: "none", backup: backup_name)
-          start_old(error, rollback: "none")
+          start_old
         end
 
         # Went live and did not hold: by renames, the old version and its data back, what the new one wrote kept in failed-<id>/.
@@ -240,25 +240,49 @@ module Brain
         # renames is settled going back. Not before the stop: a version still serving may take the owner's writes, and
         # those are never renamed aside later (a kill before the stop leaves `started`, which goes forward). The job ends
         # `rolled_back` once the renames are done, before the old version starts, which then boots on a job that has ended.
+        #
+        # A stop that times out, or a disk that refuses a write or a rename now, is not a shape renames cannot settle: the
+        # journal stays as it stands (`started`, or `rolling_back`) and Reconciliation settles it when this updater is gone
+        # (#270). Only a shape that truly cannot be settled (Swap::Unresolvable) ends the job refused.
         def roll_back(error)
           # The app may have found the new version serving and closed the job while this one was still judging it.
           return if @job.read&.fetch("journal", nil) == "done"
 
-          stopped = safely("stop the new version") { @service.stop }
-          stopped &&= safely("journal the way back") { @job.journal!(Job::ROLLING_BACK) }
-          back = stopped && safely("put the old version back by renames") { @swap.back!(@previous_target) || true }
-          if back
-            @job.finish(:rolled_back, reason: error.reason, rollback: "done", journal: "rolled_back", backup: backup_name)
-            start_old(error, rollback: "done")
-          else
-            @job.finish(:failed, reason: error.reason, rollback: "incomplete", journal: "refused", backup: backup_name)
+          return leave_open(error) unless safely("stop the new version") { @service.stop }
+          # The new version is stopped and the way back could not be journaled: Brain starts again once the lock is gone, and
+          # its Reconciliation reads `started` and goes forward, rather than leave Brain down until the icon is clicked.
+          return leave_open(error, restart: true) unless safely("journal the way back") { @job.journal!(Job::ROLLING_BACK) }
+
+          begin
+            @swap.back!(@previous_target)
+          rescue Swap::Unresolvable => unresolvable
+            @log.call("could not put the old version back by renames: #{unresolvable.message}")
+            return @job.finish(:failed, reason: error.reason, rollback: "incomplete", journal: "refused", refused: unresolvable.shape, backup: backup_name)
+          rescue StandardError => transient
+            @log.call("could not put the old version back by renames now: #{transient.class}: #{transient.message}")
+            return leave_open(error, restart: true)
           end
+
+          @job.finish(:rolled_back, reason: error.reason, rollback: "done", journal: "rolled_back", backup: backup_name)
+          start_old
         end
 
-        # The old version, started on a job that has ended; one that never answers turns the outcome into a failed start.
-        def start_old(error, rollback:)
+        # The job stays open for Reconciliation, with this updater's judgement on it (`failure`), so the running app never
+        # closes it as a success. With `restart`, the service is started once the lock is let go: a Brain that starts while
+        # this updater still holds it would wait for it, and its Reconciliation finishes the way back by renames.
+        def leave_open(error, restart: false)
+          safely("record why the update is left to settle") { @job.update { it["failure"] = error.reason.to_s } }
+          return unless restart
+
+          @job.release
+          safely("start Brain to settle the way back") { @service.restart }
+        end
+
+        # The old version, started on a job that has ended. One that never answers is recorded in a key of its own, and the
+        # outcome stays what it was (the renames are done): the page and Saúde say the old version did not start by itself.
+        def start_old
           started = safely("start the old version") { @service.restart && wait_up(@up_timeout) }
-          @job.finish(:failed, reason: error.reason, rollback: "start_failed") unless started
+          safely("record the failed start") { @job.update { it["start_failed"] = true } } unless started
           started
         end
 

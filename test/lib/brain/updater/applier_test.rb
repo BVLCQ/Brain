@@ -387,7 +387,7 @@ class Brain::Updater::ApplierTest < ActiveSupport::TestCase
     assert_equal [ "rolled_back", "done", "rolled_back" ], @job.read.values_at("status", "rollback", "journal")
   end
 
-  test "an old version that never answers after the way back turns the outcome into a failed start, the renames kept" do
+  test "an old version that never answers after the way back keeps the outcome and records the failed start in a key of its own" do
     release = unpack(FakeRelease.new("3.0.1", breaks: :health))
     installation = @installation
     restarts = 0
@@ -395,9 +395,109 @@ class Brain::Updater::ApplierTest < ActiveSupport::TestCase
 
     apply(release)
 
-    assert_equal [ "failed", "health", "start_failed", "rolled_back" ], @job.read.values_at("status", "reason", "rollback", "journal")
+    state = @job.read
+    assert_equal [ "rolled_back", "health", "done", "rolled_back", true ], state.values_at("status", "reason", "rollback", "journal", "start_failed")
     assert_equal "brain-3.0.0-#{platform}", @installation.current_name
     assert_equal "primary rows", @installation.database
+  end
+
+  test "a failed migration whose old Brain will not start again says so in the same key, the outcome unchanged" do
+    release = unpack(FakeRelease.new("3.0.1", breaks: :migration))
+    @installation.service.define_singleton_method(:restart) { false }
+
+    apply(release)
+
+    assert_equal [ "failed", "migration", "none", true ], @job.read.values_at("status", "reason", "rollback", "start_failed")
+  end
+
+  # Kill-point row (#270): a stop that times out during the way back is not a shape renames cannot settle.
+  test "a new version that will not stop leaves the journal at started, with the updater's judgement, for Reconciliation" do
+    release = unpack(FakeRelease.new("3.0.1", breaks: :health))
+    installation = @installation
+    stops = 0
+    installation.service.define_singleton_method(:stop) { |**| installation.log << [ :stop, installation.current_name ]; (stops += 1) == 1 ? (self.running = false; true) : false }
+
+    apply(release)
+
+    state = @job.read
+    assert_equal [ "running", "started", "health", nil ], state.values_at("status", "journal", "failure", "refused")
+    assert_empty @job.path.dirname.glob("refused-*"), "nothing is marked refused"
+    assert_not @job.alive?(state), "the lock is let go, so the next start settles it"
+
+    result = Brain::Updater::Reconciliation.new(data_dir: installation.data_dir, app_dir: installation.app_dir).call
+    assert_equal :forward, result.action, "the new version still serves: it goes forward, nothing is renamed"
+    reconciliation = Brain::Updater::Reconciliation.new(data_dir: installation.data_dir, app_dir: installation.app_dir)
+    assert_not reconciliation.complete_forward(version: "3.0.1", healthy: -> { false }), "not while it is not sound"
+    assert @job.unsettled?
+
+    assert reconciliation.complete_forward(version: "3.0.1", healthy: -> { true }), "sound now: closed, waiting for no one"
+    assert_equal [ "succeeded", "done", "health" ], @job.read.values_at("status", "journal", "failure"), "the updater's judgement is kept"
+    assert @job.start({ "version" => "3.0.2", "name" => "x", "from" => "3.0.1" }), "a later update may start"
+  end
+
+  # Kill-point row (#270): the new version stopped, and the way back could not be journaled.
+  test "a journal that cannot be written after the stop lets the lock go and starts Brain, whose Reconciliation goes forward" do
+    release = unpack(FakeRelease.new("3.0.1", breaks: :health))
+    installation, job = @installation, @job
+    job.define_singleton_method(:journal!) { |state| state == "rolling_back" ? raise(Errno::ENOSPC, "job.json") : super(state) }
+    lock_free_at_restart = nil
+    restarts = 0
+    installation.service.define_singleton_method(:restart) do
+      restarts += 1
+      lock_free_at_restart = !job.alive?(job.read)
+      self.running = false
+      start
+    end
+
+    apply(release)
+
+    assert_equal [ "running", "started", "health" ], @job.read.values_at("status", "journal", "failure")
+    assert_equal 2, restarts, "the new version's start, then the one after the failed journal"
+    assert lock_free_at_restart
+    assert installation.service.running, "Brain is not left down"
+    assert_equal :forward, Brain::Updater::Reconciliation.new(data_dir: installation.data_dir, app_dir: installation.app_dir).call.action
+  end
+
+  # Kill-point row (#270): a disk that refuses a rename in the middle of the way back.
+  test "a rename the disk refuses on the way back leaves rolling_back, lets the lock go and starts Brain, whose Reconciliation finishes it" do
+    release = unpack(FakeRelease.new("3.0.1", breaks: :health))
+    installation, job = @installation, @job
+    durable = Brain::Updater::Durable.new
+    refused = false
+    durable.define_singleton_method(:rename) do |from, to|
+      if !refused && to.to_s.include?("failed-")
+        refused = true
+        raise Errno::EIO, to.to_s
+      end
+      super(from, to)
+    end
+    lock_free_at_restart = nil
+    installation.service.define_singleton_method(:restart) { lock_free_at_restart = !job.alive?(job.read); self.running = false; start }
+
+    apply(release, durable:)
+
+    state = @job.read
+    assert_equal [ "running", "rolling_back", "health" ], state.values_at("status", "journal", "failure")
+    assert lock_free_at_restart, "the lock is let go before Brain starts, or that Brain would wait for it"
+    assert_empty @job.path.dirname.glob("refused-*")
+
+    result = Brain::Updater::Reconciliation.new(data_dir: installation.data_dir, app_dir: installation.app_dir).call
+    assert_equal :rolled_back, result.action
+    assert_equal [ "rolled_back", "health", "done" ], @job.read.values_at("status", "reason", "rollback"), "the updater's reason is kept"
+    assert_equal "brain-3.0.0-#{platform}", installation.current_name
+    assert_equal "primary rows", installation.database
+  end
+
+  test "refuses only a shape renames cannot settle, and names it" do
+    release = unpack(FakeRelease.new("3.0.1", breaks: :health))
+    id = @job.read["id"]
+    # A folder already where the way back would set the failed storage aside.
+    @installation.data_dir.join("update/failed-#{id}/storage").mkpath
+
+    apply(release)
+
+    assert_equal [ "failed", "incomplete", "refused", "occupied" ], @job.read.values_at("status", "rollback", "journal", "refused")
+    assert @job.path.dirname.join("refused-#{id}").file?
   end
 
   private

@@ -63,10 +63,22 @@ module Brain
       def boot_id = @boot.call
 
       # Running: not ended, its process (the updater, or the app before the updater took it over) still there, and heard
-      # from lately.
+      # from lately. An updater that holds its lock runs however long it has been quiet: staleness never overrides the lock
+      # (#270), since a Brain started beside it would only wait for it.
       def running?(now: Time.now)
         job = read
-        !!job && job["status"] == "running" && alive?(job) && now - Time.parse(job["updated_at"]) < STALE_AFTER
+        return false unless job && job["status"] == "running" && alive?(job)
+
+        !!job["updater"] || now - Time.parse(job["updated_at"]) < STALE_AFTER
+      rescue ArgumentError, TypeError
+        false
+      end
+
+      # Whether the update has been quiet past STALE_AFTER while its updater still holds the lock: a wedged updater, which
+      # holds Brain closed until it ends or the machine restarts.
+      def wedged?(now: Time.now)
+        job = read
+        !!job && job["status"] == "running" && !!job["updater"] && lock_held? && now - Time.parse(job["updated_at"]) >= STALE_AFTER
       rescue ArgumentError, TypeError
         false
       end

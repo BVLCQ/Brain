@@ -222,6 +222,50 @@ class Brain::Launcher::OpenerTest < ActiveSupport::TestCase
     assert_no_match(/bin\/rails|launchctl|mv |rm /, @err.string, "no command strings on screen (L-07)")
   end
 
+  test "tells each shape renames could not settle in its own words, and the general one for a job that names none (#270)" do
+    {
+      "no_storage" => "a pasta dos dados não está no lugar",
+      "occupied" => "teria de pôr uma pasta onde já existe outra",
+      "mismatch" => "a versão instalada não combina com os dados",
+      nil => "não deu para desfazê-la sozinha"
+    }.each do |shape, words|
+      data.join("update/job.json").delete if data.join("update/job.json").exist?
+      job = Brain::Updater::Job.new(data.join("update"))
+      job.start({ "version" => "3.0.1" })
+      job.finish(:failed, reason: :interrupted, rollback: "incomplete", journal: "refused", **({ refused: shape } if shape).to_h)
+      @err.truncate(0)
+      @err.rewind
+
+      assert_equal 1, open(:macos, runner: FakeLauncherRunner.new { |argv| argv[0] == "launchctl" }, up: false)
+
+      assert_match words, @err.string, shape.inspect
+      assert_no_match(/devolver os dados à pasta storage/, @err.string, "no advice that would make a mixed pair by hand")
+    end
+  end
+
+  test "says an update holds Brain closed while a quiet updater still holds its lock, at once, without waiting it out (#270)" do
+    job = Brain::Updater::Job.new(data.join("update"))
+    job.start({ "version" => "3.0.1" })
+    job.update { it.merge!("updater" => true, "journal" => "staged") }
+    stale = JSON.parse(job.path.read).merge("updated_at" => (Time.now - 2 * Brain::Updater::Job::STALE_AFTER).utc.iso8601)
+    job.path.write(JSON.generate(stale))
+    holder = Brain::Updater::Job.new(data.join("update"))
+    holder.hold!
+    waited = 0
+
+    assert job.running?, "staleness never overrides the lock"
+    assert_equal 1, open(:macos, runner: FakeLauncherRunner.new, up: false, update_wait: 60, sleeper: ->(_) { waited += 1 })
+
+    assert_match "Uma atualização está segurando o Brain fechado", @err.string
+    assert_includes @err.string, I18n.t("update.wedged"), "the locale's words"
+    assert_equal I18n.t("update.wedged"), Brain::Launcher::Opener::WEDGED, "the stand-in says the same"
+    assert_equal 0, waited
+    holder.release
+    assert_not job.running?, "with the lock gone, the stale job no longer runs"
+  ensure
+    holder&.release
+  end
+
   test "on a Linux desktop the refusal also goes to a notification, since the menu entry shows nothing of stderr" do
     job = Brain::Updater::Job.new(data.join("update"))
     job.start({ "version" => "3.0.1" })

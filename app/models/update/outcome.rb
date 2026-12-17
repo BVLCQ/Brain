@@ -20,7 +20,7 @@ module Update::Outcome
         Event.create! action: verb, eventable_type: Update::Apply.name, prov: "sistema", source: "painel", occurred_on: Current.today,
           presence: "system", actor_kind: "system",
           particulars: { from: state.dig("plan", "from"), to: state.dig("plan", "version"), reason: state["reason"], backup: state["backup"],
-                         rollback: rollback(state) }.compact
+                         rollback: rollback(state), start_failed: (true if state["start_failed"]) }.compact
         job.settle
         state = job.read
       end

@@ -83,6 +83,37 @@ class Brain::Updater::PumaBootTest < ActiveSupport::TestCase
     assert_match(/threads/, err, "went past the settle, on to Puma's own settings")
   end
 
+  test "exits 0 when even the job's own file cannot be written while it refuses, so the service manager does not loop (#270)" do
+    kill_after("storage_swapped")
+    FileUtils.rm_rf(@installation.data_dir.join("storage"))
+    FileUtils.rm_rf(@installation.data_dir.join("update/previous-#{@job.read["id"]}"))
+    # A full disk: no file may grow, so writing the job's last word raises (EFBIG, as ENOSPC would).
+    full_disk = @installation.root.join("full_disk.rb").tap { it.write(%(Signal.trap("XFSZ", "IGNORE")\n)) }
+
+    status, err = boot(env: { "RUBYOPT" => "-r#{full_disk}" }, rlimit_fsize: 0)
+
+    assert_equal 0, status.exitstatus, err
+    assert_match "could not be settled now", err
+    assert_equal "running", @job.read["status"], "nothing was written"
+  end
+
+  test "exits 0 and leaves the journal when the disk refuses a rename now, for the next start to try again (#270)" do
+    kill_after("storage_swapped")
+    update = @installation.data_dir.join("update")
+    before = @job.read.values_at("status", "journal")
+    @installation.data_dir.chmod(0o555)
+
+    status, err = boot
+
+    assert_equal 0, status.exitstatus, err
+    assert_match(/disk refused a rename|could not be settled now/, err)
+    @installation.data_dir.chmod(0o755)
+    assert_equal before, Brain::Updater::Job.new(update).read.values_at("status", "journal").then { [ it[0], it[1] == "rolling_back" ? "storage_swapped" : it[1] ] }
+    assert_empty update.glob("refused-*"), "a refused rename is no refusal"
+  ensure
+    @installation.data_dir.chmod(0o755)
+  end
+
   private
     # A release folder that holds the real config/puma.rb and the updater's library, as an unpacked release does.
     def equip(folder)
@@ -106,9 +137,9 @@ class Brain::Updater::PumaBootTest < ActiveSupport::TestCase
     end
 
     # `ruby config/puma.rb` as the new release's Puma would load it: the reconciliation comes first and may end it.
-    def boot(folder: @folder)
-      env = { "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => @installation.data_dir.to_s, "PATH" => ENV.fetch("PATH") }
-      _, err, status = Open3.capture3(env, RbConfig.ruby, folder.join("config/puma.rb").to_s, unsetenv_others: true)
+    def boot(folder: @folder, env: {}, **options)
+      env = { "RAILS_ENV" => "production", "BRAIN_DATA_DIR" => @installation.data_dir.to_s, "PATH" => ENV.fetch("PATH") }.merge(env)
+      _, err, status = Open3.capture3(env, RbConfig.ruby, folder.join("config/puma.rb").to_s, unsetenv_others: true, **options)
       [ status, err ]
     end
 end

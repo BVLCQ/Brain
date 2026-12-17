@@ -35,12 +35,22 @@ if ENV["RAILS_ENV"] == "production" && !ENV["BRAIN_DATA_DIR"].to_s.empty?
   versions = File.dirname(release)
   if File.basename(versions) == "versions" && File.symlink?(File.join(File.dirname(versions), "current"))
     app_dir = File.dirname(versions)
-    result = Brain::Updater::Reconciliation.new(data_dir: ENV["BRAIN_DATA_DIR"], app_dir:, log: ->(line) { warn "brain: #{line}" }).call
+    begin
+      result = Brain::Updater::Reconciliation.new(data_dir: ENV["BRAIN_DATA_DIR"], app_dir:, log: ->(line) { warn "brain: #{line}" }).call
+    rescue StandardError => error
+      # A disk that refuses even the job's own file (ENOSPC, EIO) must not turn into a non-zero exit, which the service
+      # manager answers by starting Brain again and again (spec/08 §5 rule 6, #270).
+      warn "brain: not starting: the last update could not be settled now (#{error.class}: #{error.message}); the next start tries again."
+      exit 0
+    end
     if result.action == :refused
       warn "brain: refusing to start: the last update could not be settled by renames; look at #{File.join(ENV["BRAIN_DATA_DIR"], "update")} (nothing was deleted)."
       exit 0
     elsif result.action == :waiting
       warn "brain: an update is swapping the folders right now; it starts Brain itself when it is done."
+      exit 0
+    elsif result.action == :retry
+      warn "brain: not starting: the disk refused a rename of the last update just now; the next start tries again (nothing was changed further)."
       exit 0
     end
 

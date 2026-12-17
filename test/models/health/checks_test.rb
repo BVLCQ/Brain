@@ -195,6 +195,36 @@ class Health::ChecksTest < ActiveSupport::TestCase
     assert_not_equal "erro", Health::Checks.update.level
   end
 
+  test "is an error when the old version did not start by itself after the way back, until the owner has read it (#270)" do
+    Update.job.start({ "version" => "3.0.1", "from" => Brain::Constants::VERSION })
+    Update.job.finish(:rolled_back, reason: :health, rollback: "done")
+    Update.job.update { it["start_failed"] = true }
+
+    assert_finding Health::Checks.update, "erro", /não ligou sozinho depois da volta/
+
+    Update.job.settle
+    assert_not_equal "erro", Health::Checks.update.level
+  end
+
+  test "is an error when a switch is left open with its updater gone, unless this Brain is the new version, sound, and would close it (#270)" do
+    Update.job.start({ "version" => "3.0.1", "from" => "3.0.0" })
+    Update.job.update { it.merge!("updater" => true, "journal" => "started", "failure" => "health") }
+
+    assert_finding Health::Checks.update, "erro", /A atualização para a versão 3.0.1 ficou aberta/
+
+    Update.job.update { it.merge!("plan" => { "version" => Brain::Constants::VERSION, "from" => "3.0.0" }) }
+    assert_not_equal "erro", Health::Checks.update.level, "this Brain is the new version and sound: the running app closes it"
+
+    Update.job.update { it["journal"] = "rolling_back" }
+    assert_finding Health::Checks.update, "erro", /ficou aberta/
+
+    holder = Brain::Updater::Job.new(Update.directory)
+    holder.hold!
+    assert_not_equal "erro", Health::Checks.update.level, "an updater that lives is not stuck"
+  ensure
+    holder&.release
+  end
+
   # --- extensions ---------------------------------------------------------------------------------------------------
 
   test "marks an extension's finding so the support bundle never carries its cause" do

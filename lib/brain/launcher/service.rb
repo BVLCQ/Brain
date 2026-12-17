@@ -26,6 +26,9 @@ module Brain
       # An update is switching Brain's versions right now: it stops and starts the service itself, so nobody else may.
       def updating? = @job.running?
 
+      # An updater that still holds its lock but has been quiet for long (#270): Brain stays closed until it ends.
+      def wedged_update? = @job.wedged?
+
       # The update that stopped Brain from opening, as its job says, or nil: it ended with a switch that renames could not
       # settle (spec/08 §5), and Brain stays closed until the owner has looked at the folders.
       def refusal
