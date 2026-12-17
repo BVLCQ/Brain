@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -20,8 +20,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_130000) do
     t.datetime "revoked_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "name", default: "", null: false
+    t.string "presence", default: "agent", null: false
     t.index ["harness_id"], name: "index_access_tokens_on_harness_id"
     t.index ["token_digest"], name: "index_access_tokens_on_token_digest", unique: true
+    t.check_constraint "presence IN ('agent', 'unattended')", name: "access_tokens_presence"
   end
 
   create_table "active_storage_attachments", force: :cascade do |t|

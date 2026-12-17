@@ -621,11 +621,18 @@ by their codes (spec/11 §5.4).
 - **"O que o agente fez sozinho"** (D-03) is `Event.done_alone(on: Current.today)`: the events of an agent alone or an
   unattended run that carry an `evidence_id`, recorded that day in the machine's zone, in order, undone or not
   (`Event#undone?`).
-- `AccessToken` has: harness, scopes (`read`, `write`, `relay`; at least one), digest, last used, expiry, revoked.
-  Only the SHA-256 digest is stored; the token exists once, on the record that issued it. Issuing and revoking
-  record `access_token_issued` and `access_token_revoked` (with the scopes, never the token). Revoking is
-  irreversible: the agent gets a new token. `AutoSyncRun` has: token, schedule, steps with
-  results, and status.
+- `AccessToken` has: harness, name, presence (`agent` or `unattended`), scopes (`read`, `write`, `relay`; at least
+  one), digest, last used, expiry, revoked. Only the SHA-256 digest is stored; the token exists once, on the record that
+  issued it. Issuing and revoking record `access_token_issued` and `access_token_revoked` (with the scopes, never the
+  token). Revoking is irreversible: the agent gets a new token. The token speaks with its own presence and signs its
+  events with its harness's slug, or else its name (F-04, L-02, P4-01).
+  - The owner issues a token in person (his session, never a relay): on Configurações › Agentes, or on the "Autorizar"
+    page `brain auth login` opens (the flow is in [spec/03](03-api-cli-mcp.md)).
+  - The system issues an Auto-sync run its token (`AccessToken.issue_run`): presence `unattended`, `read` and `write`,
+    never `relay`, and an expiry at most a few hours ahead, which the run's end may bring forward by revoking it.
+  - The database holds `presence` to `agent` or `unattended` (a check constraint), so no other voice can come from a
+    token.
+- `AutoSyncRun` has: token, schedule, steps with results, and status.
 - `Harness` has: agent kind, MCP registered, CLI installed, hook installed, last seen.
 - `Source` (the Fontes screen) has: kind, key, window, enabled, last pull, consecutive failures, last error.
 - `Repository` (a local git repository) has a path and the last commit seen.
