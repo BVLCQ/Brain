@@ -646,13 +646,16 @@ by their codes (spec/11 §5.4).
   per step in order (position and key unique in the run): key, label, state (`a-fazer`, `rodando`, `feito`, `falhou`),
   message, started and finished times.
 - Settings:
-  - `Profile` is the curated "sobre você" text plus name, role and e-mail;
+  - `Profile` is the curated "sobre você" text plus name, role and e-mail, and the one change an agent proposes to it
+    (`proposal`: the fields it changes, with its provenance), which waits for the owner to apply or discard it (C-10);
   - `Shift` is an ISO weekday (1 = Monday … 7 = Sunday), a start and an end as wall-clock `HH:MM`, with several per
     day allowed (B-14); a shift that ends before it starts runs past midnight;
   - `MemorySetup` holds the mode, the providers per slot, the models per operation and the consent;
   - `DoorSetting` holds each door's switch and its destinations;
-  - `Preference` holds the theme, export defaults and similar, and developer mode (N-06): off by default, turned on
-    only with the owner's typed "ok" ([`11`](11-extensions.md) §8).
+  - `Preference` holds the theme, export defaults and similar, developer mode (N-06): off by default, turned on
+    only with the owner's typed "ok" ([`11`](11-extensions.md) §8), and the number keys the owner set on Atalhos
+    (`number_keys`: a page's key to its number, or to none for a key he cleared; O-09). A page an extension registers
+    keeps its entry while the extension is off, so the key never moves.
 
   The time zone is the machine's current one, read on boot and on every request, and never stored as a setting
   (B-14).
