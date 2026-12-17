@@ -17,7 +17,13 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "actions.update" => { "id" => "TASK-0902" },
     "plan.add_deliverable" => { "project_id" => "PROJ-91" },
     "runs.show" => { "id" => 9102 }, "runs.retry" => { "run_id" => 9101 }, "runs.resume" => { "run_id" => 9103 }, "runs.cancel" => { "run_id" => 9104 },
-    "events.undo" => -> { acting_as(:agent) { tasks(:forno).add_note("Pedir lenha.", prov: "observado", source: "SRC-0001") }.then { { "event_id" => Event.order(:id).last.id } } }
+    "events.undo" => -> { acting_as(:agent) { tasks(:forno).add_note("Pedir lenha.", prov: "observado", source: "SRC-0001") }.then { { "event_id" => Event.order(:id).last.id } } },
+    # Revisão's writes (P3-08), each on a record no other example takes: the relay test runs them one after another.
+    "actions.merge" => { "task_id" => "TASK-0908" }, "actions.not_dup" => { "task_id" => "TASK-0908" },
+    "proposals.accept" => { "proposal_id" => "PROP-0901" },
+    "proposals.reject" => -> { { "proposal_id" => acting_as(:agent) { Proposal.propose(kind: "outro", summary: "Trocar a lenha de fornecedor", prov: "observado", source: "SRC-0001") }.code } },
+    "questions.answer" => { "question_id" => "ASK-0901" }, "questions.drop" => { "question_id" => "ASK-0902" },
+    "questions.reply" => { "question_id" => "ASK-0901" }, "questions.retract_answer" => { "question_id" => "ASK-0901" }
   }.freeze
 
   setup do

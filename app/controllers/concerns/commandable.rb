@@ -79,8 +79,18 @@ module Commandable
         Current.quote = relayed_quote if Current.scopes.to_a.include?("relay")
       end
 
-      Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name) unless declaration.read?
+      unless declaration.read?
+        Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name)
+        refuse_voice declaration
+      end
       check_params declaration if request.format.json? || !query_only?
+    end
+
+    # A voice the command refuses beyond its class's (Declaration#attended), worded as an owner act's refusal for it.
+    def refuse_voice(declaration)
+      if (code = declaration.refused_voice(Current.voice))
+        raise Brain::Error.for(code), I18n.t("autonomy.refusals.owner_act.#{Current.voice}", action: declaration.name)
+      end
     end
 
     # A token's read writes nothing (F-03): whatever a read command's action would change, the database refuses, so a read

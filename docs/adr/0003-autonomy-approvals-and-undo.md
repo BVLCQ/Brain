@@ -84,3 +84,41 @@ owner can overrule:
    refuses the system as well).
 3. **Undo.** Undoing a start cancels the run; a retry, a resume and a cancel are irreversible, and each step's effect
    keeps its own undo.
+
+## Amendment (P3-08, interpretation, 2026-12-17)
+
+Revisão and Início open one item in full: what it is, why it is here and what accepting it does (spec/04 §4, "the first
+item expanded in full with its gate inline"). The interpretation, which the owner can overrule:
+
+1. **The open item is the `confirm` gate.** It shows what the gate's dialog would show, so its control carries the
+   gate's one-time ticket for exactly that call (its payload and its address) and acts in one click: Aceitar a
+   proposal, Unir a duplicate pair, an option of a question's page. The approval is recorded as the dialog's would be
+   (`via: ui`, the command, the digest, the nonce). A control whose call the page cannot know (a field the owner fills,
+   a row's one-line action, a batch) carries no ticket and opens the dialog, which shows it.
+2. **A batch approves each item on its own.** A ticket approves one approvable (spec/02), so a batch accept issues one
+   ticket per item, each binding its code, and each item's acceptance takes its own approval in its own transaction; an
+   item refused takes nothing of the others.
+3. **A door is never accepted through `confirm`.** A `framework` proposal, whose acceptance opens an issue in public, is
+   refused by `proposals.accept` and by the batch, and its item offers only Rejeitar until its door approves the exact
+   payload.
+4. **Unir merges the newer task into the older one.** The owner's pick A of `revisao` shows a single Unir, and Brain 2's
+   form asked "mesclar em": the newer task (the higher number) leaves, and the older one stays with what only the
+   newer had. If overruled: Unir opens the dialog with the choice of which task stays (the JSON face already takes
+   `into`).
+5. **Discarding a question and keeping a pair are facts.** D-09 rules who answers, not who discards: `questions.drop`
+   is a fact anyone present may do, an agent alone included, never Auto-sync (Brain 2's `ask drop` needed someone
+   present; the declaration says `attended`, so the catalog and Auto-sync's tool list leave it out). `actions.not_dup`
+   is a fact anyone may do, Auto-sync included, as Brain 2's `action not-dup` was. If overruled: either becomes an
+   owner act, which an agent only relays with the owner's words and Auto-sync never does.
+6. **A reestimate is accepted alone, with its new effort.** Accepting applies the effect, so a batched reestimate would
+   be accepted with no effort and could never be reopened: the batch leaves it out (`rejected_kind`) and says so in its
+   dialog, and `proposals.accept` asks the effort. If overruled: the batch takes it and accepting it records the yes
+   only, as `atualizar-acao` does.
+7. **A proposal whose acceptance changes nothing says so.** `atualizar-acao`, `outro` and `mudar-plano` record the
+   owner's yes and change nothing by themselves (spec/02). They keep the one-click Aceitar, and their rule and their
+   "Se aceitar" line, in the item, the dialog and the batch, say that accepting only records the yes. If overruled:
+   their Aceitar opens the dialog, or they leave the batch.
+8. **The thread stays open after the answer.** The owner's pick L of `pergunta` hides the composer once the question is
+   answered; D-09 and spec/02 let the agent and the owner keep talking in the thread, so the composer stays while the
+   question is open or answered, and goes once the agent applied the answer or it was discarded. If overruled: the
+   composer goes once the question is answered, as the pick draws it.

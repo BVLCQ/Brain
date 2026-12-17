@@ -10,12 +10,16 @@ module Brain
     # param, which the gate, not the schema, requires: the owner's first submit has none, and his dialog asks it.
     # `irreversible` is true for a write with no inverse, and its reason is `commands.irreversible.<name>` in the locale;
     # `ui` is true when the HTML face has a control for it, or false, and the reason is `commands.no_ui.<name>`.
-    # A text param takes `max:` to change its default length, and a list (`strings`) `max_items:` to cap how many it holds.
+    # A text param takes `max:` to change its default length, and a list (`strings`) `max_items:` to cap how many it holds
+    # and `max:` to cap each item's length.
     #
     # An extension's command (P3-02) is `owner:` its extension and words itself from the extension's own locale: the
     # keys of its summary, its irreversible reason and its no-control reason are `summary_key`, `irreversible_key` and
     # `no_ui_key`; a Core command has none, and its words are under `commands.*.<name>`.
-    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key)
+    #
+    # `attended` is true for a command anyone present may call but an unattended Auto-sync run may not, which its class
+    # alone would allow (a question's discard, D-09: the model refuses it too); the catalog and the tool list say so.
+    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key, :attended)
       NAME = /\A[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z/
       # A text param is as long as this unless it says `max:`: no param takes a body of megabytes (spec/03 §1).
       MAX_LENGTH = 10_000
@@ -34,7 +38,7 @@ module Brain
       }.freeze
 
       def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core",
-        summary_key: nil, irreversible_key: nil, no_ui_key: nil)
+        summary_key: nil, irreversible_key: nil, no_ui_key: nil, attended: false)
         kind, gate = kind.to_s, gate.to_s
         raise ArgumentError, "#{name}: a name is <area>.<verb>" unless NAME.match?(name.to_s)
         raise ArgumentError, "#{name}: kind is one of #{KINDS.join(", ")}" unless KINDS.include?(kind)
@@ -50,7 +54,7 @@ module Brain
 
         new(name: name.to_s, controller_path:, action: action.to_s, kind:, gate:, inverse: inverse&.to_s, irreversible:,
           params:, scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s,
-          summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s)
+          summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s, attended: attended == true)
       end
 
       def self.normalize(name, params)
@@ -94,7 +98,11 @@ module Brain
       def property(spec)
         TYPES.fetch(spec[:type]).merge(spec.slice(:enum).stringify_keys.transform_values { it.map(&:to_s) }).tap do |property|
           property["maxLength"] = spec[:max] if spec[:max] && property.key?("maxLength")
-          property["maxItems"] = spec[:max_items] if spec[:max_items] && property["type"] == "array"
+          if property["type"] == "array"
+            property["maxItems"] = spec[:max_items] if spec[:max_items]
+            # A new hash: TYPES' `items` is shared by every list param.
+            property["items"] = property["items"].merge("maxLength" => spec[:max]) if spec[:max]
+          end
         end
       end
       private :property
@@ -102,7 +110,12 @@ module Brain
       # Who may call it, by the voices spec/03 §7 reads: `allowed`, an F-06 code (the refusal), or what a request can
       # still add: `hard_signal` (an Evidence the model checks) or `verdict` (a decider's yes).
       def presence
-        VOICES.to_h { [ it, read? ? "allowed" : Autonomy::Policy.cell(kind, it).to_s ] }
+        VOICES.to_h { [ it, read? ? "allowed" : (refused_voice(it) || Autonomy::Policy.cell(kind, it).to_s) ] }
+      end
+
+      # The refusal this command adds to its class's for a voice, or nil.
+      def refused_voice(voice)
+        "forbidden_presence" if attended && voice == "unattended"
       end
     end
   end

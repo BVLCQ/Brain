@@ -1,11 +1,12 @@
 <%# The review item's one anatomy (spec/04 §5, E-09), shared by Revisão, a proposal's page and Início's Precisa de você:
     kind and code (the chip coloured as pick A of `revisao` does), provenance and age, the title, why it is here, its
-    evidence, and its gate shown read-only (the effect, a door's exact text, a question's options). `link` is the
-    [label, path] the item ends with, if any; `data` adds the page's own attributes; `settled` (a proposal no longer open)
-    drops the age and the gate's rule, which speak of an open item. Answering, accepting and rejecting arrive with
-    P3-08. %>
+    evidence, and its gate (the effect, a door's exact text, a question's options). `actions` adds the decision itself
+    (reviews/_actions, P3-08), `on_page` when the item is on its own page; `link` is the [label, path] the item ends
+    with, if any; `data` adds the page's own attributes; `settled` (a proposal no longer open) drops the age, the gate's
+    rule and the decision, which speak of an open item. %>
 <% item = entry.item %>
 <% settled = local_assigns.fetch(:settled, false) %>
+<% deciding = local_assigns[:actions] && !settled %>
 <%= tag.article class: "flex flex-col gap-2 rounded-box border border-primary/40 bg-base-200 p-3",
   data: { review_item: item.code, gate: item.gate, **local_assigns.fetch(:data, {}) } do %>
   <div class="flex flex-wrap items-center gap-2">
@@ -38,7 +39,9 @@
   <% end %>
 
   <% if item.gate == "answer" %>
-    <% if item.record.options.any? %>
+    <% if deciding %>
+      <%# The options are the decision's own controls (reviews/_actions). %>
+    <% elsif item.record.options.any? %>
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <span class="text-muted"><%= t("reviews.item.options") %></span>
         <% item.record.options.each do |option| %>
@@ -53,6 +56,10 @@
     <p class="whitespace-pre-line rounded-field border border-base-300 bg-base-100 p-2 text-sm" data-payload><%= item.effect %></p>
   <% elsif item.effect.present? %>
     <p class="text-sm"><span class="text-muted"><%= t("reviews.item.effect") %></span> <%= item.effect %></p>
+  <% end %>
+
+  <% if deciding %>
+    <%= render "reviews/actions", entry:, on_page: local_assigns[:on_page] %>
   <% end %>
 
   <% unless settled && !local_assigns[:link] %>

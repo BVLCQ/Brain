@@ -17,7 +17,8 @@ One command layer with three faces (F-01). The design and its reasons are in
   - the params' JSON Schema, generated from the params it lists (`name: :type` or `name: { type:, required:, enum: }`,
     over a small type map: `string`, `integer`, `number`, `boolean`, `date`, `strings`, `object`) and strict: a param
     it does not list, such as a derived field, is refused as `usage`. A text param is at most 10 000 characters unless it
-    says `max:`, so a megabyte title is `usage` too, and a list (`strings`) holds at most `max_items:` when it says so.
+    says `max:`, so a megabyte title is `usage` too, and a list (`strings`) holds at most `max_items:` when it says so,
+    each item at most `max:` characters.
     The call is judged as the action will read it: the params come from one place (a GET's query, else the body), a GET
     with a body or any other command with a query string (but `format`) is `usage`, and a body is flat or nested under
     the command's scope key with nothing beside it;
@@ -29,7 +30,9 @@ One command layer with three faces (F-01). The design and its reasons are in
     what a text means without writing anything;
   - its kind: `read`, or the class of [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md) (`fact`, `autonomous`,
     `owner_act`, `door`, `approval`). **Who may call it is not declared: it is `Autonomy::Policy`'s row for the kind**,
-    which the catalog shows as `presence`;
+    which the catalog shows as `presence`. The one narrowing a command may add is `attended: true`, for a command its
+    class would let Auto-sync call and its model refuses to an unattended run (`questions.drop`, P3-08): the catalog
+    then shows `unattended` as `forbidden_presence`, and the command layer refuses it before anything is read;
   - the gate kind (`none`, `confirm`, `exact_payload`, `structural`, `reason`, `typed_consent`), which the command layer
     asks for before the action runs ([`04`](04-ui.md) §5, P3-04): the owner's page answers it in the gate's dialog, with a
     one-time ticket under the body's `gate` key, beside the params and never judged by the schema; an agent relaying him
@@ -260,12 +263,12 @@ A code the CLI does not know (a newer Brain's) exits 1.
 
 | Tool | Actions (examples) |
 |---|---|
-| `brain_tasks` | `list`, `show`, `open`, `update`, `close`, `reopen`, `drop`, `park`, `confirm_due`, `dupes`, `merge`, `not_duplicate` |
+| `brain_tasks` | `list`, `show`, `open`, `update`, `close`, `reopen`, `drop`, `park`, `confirm_due`, `dupes`, `merge`, `not_dup` |
 | `brain_records` | decisions (`add`, `supersede`), wins (`record`), narratives (`write_brief`, `write_week`) |
 | `brain_people` | `resolve`, `add`, `update`, `alias`, `merge` |
 | `brain_planning` | `tree`, `goal_*`, `project_*`, `deliverable_set`, `progress_declare`, `export_goal` |
 | `brain_portfolio` | `areas_*`, `processes_*`, `opportunities_*`, `score`, `promote`, `rubric`, `doc_link` |
-| `brain_review` | `queue`, `ask`, `reply`, `applied`, `propose`, `accept` (relay), `reject` (relay) |
+| `brain_review` (the `proposals`, `questions` and `review` areas, P3-08) | `queue`, `ask`, `reply`, `applied`, `propose`, `accept` (relay), `reject` (relay), `answer` (relay), `retract_answer` (relay), `drop`, `accept_batch` (relay) |
 | `brain_inbox` | `list` (originals without artifact), `snapshot_save`, `archive`, `extract_text` (in slices: offset and limit), `artifact_write` |
 | `brain_sources` | `list` (what to read, windows, allowed tools), `report` (pulled or failed), `repos_fetch` |
 | `brain_memory` | `recall`, `reflect`, `dossier`, `status`; /ask sessions (P-08): `ask` (a new question, or one that continues a conversation by its id), `conversations_list`, `conversation_rename`, `conversation_delete`. Rename and delete are the owner's: an agent may only continue a conversation (P-15) |

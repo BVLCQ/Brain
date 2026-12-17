@@ -17,7 +17,9 @@ module BrainMcp
     TOOLS = {
       "actions" => "brain_tasks", "plan" => "brain_planning", "deliveries" => "brain_records", "people" => "brain_people",
       "health" => "brain_health", "events" => "brain_events", "forms" => "brain_forms", "commands" => "brain_commands",
-      "probes" => "brain_probes", "runs" => "brain_runs", "settings" => "brain_settings", "memory" => "brain_memory"
+      "probes" => "brain_probes", "runs" => "brain_runs", "settings" => "brain_settings", "memory" => "brain_memory",
+      # Revisão's (P3-08): the spec's `brain_review` takes the proposals', the questions' and the batch's commands.
+      "proposals" => "brain_review", "questions" => "brain_review", "review" => "brain_review"
     }.freeze
 
     # Brain 2's read tools keep their names (F-05, P4-04), so no group takes one.

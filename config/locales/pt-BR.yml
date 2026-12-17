@@ -453,11 +453,34 @@ pt-BR:
     show:
       title: "Aprovação"
     acts:
+      actions:
+        merge: "Unir as duas tarefas"
+        not_dup: "Manter as duas tarefas, julgadas diferentes"
+      proposals:
+        accept: "Aceitar a proposta"
+        reject: "Rejeitar a proposta"
+      questions:
+        answer: "Responder a pergunta"
+        retract_answer: "Desfazer a resposta"
+        drop: "Descartar a pergunta"
+      review:
+        accept_batch: "Aceitar estas propostas, cada uma com a sua aprovação"
       runs:
         cancel: "Cancelar o job"
       settings:
         developer_mode_on: "Ligar o modo desenvolvedor"
     submits:
+      actions:
+        merge: "Unir"
+        not_dup: "Manter as duas"
+      proposals:
+        reject: "Rejeitar"
+      questions:
+        answer: "Responder"
+        retract_answer: "Desfazer a resposta"
+        drop: "Descartar"
+      review:
+        accept_batch: "Aceitar as propostas"
       runs:
         cancel: "Sim, cancelar o job"
       settings:
@@ -580,6 +603,15 @@ pt-BR:
       native_check_failed: "Extensão %{extension}: não passou na checagem e ficou desligada. %{why}"
       native_busy: "Extensão %{extension}: ela já está sendo checada agora. Espere essa checagem terminar e tente de novo; nada foi ligado."
   tasks:
+    merges:
+      create:
+        merged: "%{code} entrou em %{into}, que fica."
+        proposed: "Sem decisor ligado: %{proposal} pede ao dono para unir %{code} em %{into}."
+        preview: "%{code} (%{title}) entra em %{into} (%{into_title}), que fica com o que só a outra tinha: pessoas, link, prazo e bloqueios."
+    not_duplicates:
+      create:
+        kept: "%{code} × %{other}: par julgado como tarefas diferentes; não volta na varredura."
+        preview: "%{code} (%{title}) e %{other} (%{other_title}) ficam as duas: o par sai da varredura de duplicadas."
     board:
       title: "Tarefas"
       back: "← Tarefas"
@@ -1114,6 +1146,19 @@ pt-BR:
       project_unknown: "%{action}: projects: '%{value}' não existe no plano (criar goal/projeto/entregável passa pelo gate)"
       original_processed: "%{action}: %{original} já foi processado — devolva o original à inbox antes"
   proposals:
+    acceptances:
+      create:
+        accepted: "Proposta %{code} aceita."
+        door: "%{code} é uma porta: o conteúdo sairia da máquina, então não se aceita por aqui, nem em lote."
+        effort_required: "%{code} reestima o esforço: diga o novo esforço (90m · 2h · 1h30) para aceitar."
+        preview:
+          effect: "Se aceitar: %{effect}"
+          how: "Como foi: %{how}"
+          effort: "Novo esforço: %{effort}"
+    rejections:
+      create:
+        rejected: "Proposta %{code} rejeitada. A mesma proposta só volta com evidência nova."
+        preview: "%{code} · %{summary}"
     effects:
       task: "%{code} (%{title})"
       close: "Fechar %{target}"
@@ -1123,6 +1168,7 @@ pt-BR:
       update: "Atualizar %{target}: %{summary}"
       plan: "Mudar plano: %{summary}"
       issue: "Abrir issue pública: %{title}\n%{body}"
+      recorded: "só registra o seu sim, nada muda por aqui (a proposta: %{effect})"
     sweep:
       closed: "%{code} já está %{status}%{on}"
       closed_on: " em %{date}"
@@ -1182,6 +1228,20 @@ pt-BR:
       no_history: "Nenhum evento registrado."
       no_history_next: "Cada mudança desta proposta aparece aqui."
   questions:
+    answers:
+      create:
+        answered: "%{code} respondida. O agente aplica a resposta e grava como aplicou."
+      destroy:
+        retracted: "Resposta de %{code} desfeita: a pergunta volta a esperar você."
+      gate:
+        question: "Pergunta: %{text}"
+        answer: "Resposta: %{answer}"
+    messages:
+      create:
+        sent: "Mensagem enviada ao agente em %{code}."
+    drops:
+      create:
+        dropped: "%{code} descartada."
     review:
       why: "contexto: %{context}"
     refusals:
@@ -1234,6 +1294,14 @@ pt-BR:
       options: "Opções"
       free: "Outra coisa"
       free_hint: "responder com as suas palavras"
+      free_label: "Sua resposta, com as suas palavras"
+      free_submit: "Responder"
+      drop: "Descartar"
+      retract: "Desfazer a resposta"
+      composer:
+        placeholder: "Ou escreva ao agente: dê contexto ou pergunte de volta"
+        label: "Mensagem ao agente"
+        send: "Enviar"
       skip: "Pular por agora"
       next: "Próximo da fila: %{code}"
       queue: "Voltar à Revisão"
@@ -1900,6 +1968,43 @@ pt-BR:
         one: "em 1 dia"
         other: "em %{count} dias"
   reviews:
+    actions:
+      options: "Opções"
+      free_answer: "Resposta (com as suas palavras)"
+      answer: "Responder"
+      conversation: "Abrir a conversa"
+      merge_effect_label: "Se unir:"
+      merge_effect: "%{leaving} entra em %{staying}, que fica com o que só a outra tinha."
+      merge: "Unir"
+      keep: "Manter as duas"
+      door: "Uma porta não se aceita com um clique: o conteúdo acima sairia da máquina. Aqui ela só pode ser rejeitada."
+      how: "Como foi (vazio: o resumo da proposta)"
+      effort: "Novo esforço"
+      effort_placeholder: "90m · 2h · 1h30"
+      accept: "Aceitar"
+      reject: "Rejeitar"
+    rows:
+      answer: "Responder"
+      answer_item: "Responder %{item}"
+      merge: "Unir"
+      merge_item: "Unir %{leaving} em %{staying}"
+      accept: "Aceitar"
+      accept_item: "Aceitar %{item}"
+    batch_acceptances:
+      create:
+        none: "Marque ao menos uma proposta para aceitar em lote."
+        accepted:
+          one: "1 proposta aceita: %{codes}."
+          other: "%{count} propostas aceitas: %{codes}."
+        failed:
+          one: "Ficou de fora 1 item: %{items}."
+          other: "Ficaram de fora %{count} itens: %{items}."
+        failed_more: "%{items} e mais %{count}"
+        summary: "%{accepted} aceitas, %{failed} de fora."
+        preview:
+          not_proposal: "não é uma proposta: fica de fora do lote"
+          not_open: "não está aberta (%{status}): fica de fora"
+          target_closed: "%{target} já está %{status}: fica de fora"
     kinds:
       proposal: "proposta"
       ask: "pergunta"
@@ -1917,11 +2022,20 @@ pt-BR:
         other: "há %{count} dias"
     gates:
       confirm: "Aceitar aplica o efeito; rejeitar pede um motivo."
-      structural: "Muda a estrutura do plano: aceitar pede a sua aprovação e um motivo."
-      exact_payload: "Sai da máquina: você aprova exatamente este texto, sozinho, nunca em lote."
+      structural: "Mudança no plano: aceitar só registra o seu sim; o plano não muda por aqui."
+      record: "Aceitar só registra o seu sim; nada muda por aqui."
+      exact_payload: "Sai da máquina: uma porta nunca é aceita com um clique nem em lote; aqui ela só pode ser rejeitada."
       answer: "Responda com uma das opções ou com as suas palavras."
       merge: "Unificar as duas tarefas, ou manter as duas com um motivo."
     index:
+      batch:
+        selected: "Aceitar selecionadas"
+        all:
+          one: "Aceitar a proposta (1)"
+          other: "Aceitar todas as propostas (%{count})"
+        rule: "Lote só para propostas, uma aprovação por item. Portas nunca entram em lote."
+        select: "Selecionar %{item} para aceitar em lote"
+        alone: "Só propostas entram em lote"
       title: "Revisão"
       purpose:
         one: "1 item espera uma decisão sua. O agente só propõe e pergunta; nunca aprova."
@@ -1938,7 +2052,6 @@ pt-BR:
       open_item: "Abrir %{item}"
       see_payload: "Ver payload"
       see_payload_item: "Ver payload de %{item}"
-      open_question: "Abrir a conversa"
       open_proposal: "Abrir a proposta"
       empty:
         title: "Nada esperando você"
@@ -2002,8 +2115,6 @@ pt-BR:
       empty: "Nada esperando você."
       empty_next: "O agente avisa aqui quando algo precisar de uma decisão."
       all: "Ver os %{count} itens em Revisão"
-      open: "Abrir"
-      open_item: "Abrir %{item}"
       decide: "Decidir em Revisão"
     numbers:
       label: "Seus números"
@@ -2360,6 +2471,12 @@ pt-BR:
         one: "1 comando no catálogo."
         other: "%{count} comandos no catálogo."
     irreversible:
+      proposals:
+        accept: "uma proposta aceita fica aceita: o efeito dela se desfaz na própria tarefa (reabrir, separar, editar de volta)"
+      questions:
+        reply: "a conversa fica como aconteceu: uma mensagem nunca se apaga nem se edita"
+      review:
+        accept_batch: "cada proposta aceita fica aceita: o efeito de cada uma se desfaz na própria tarefa"
       actions:
         open: "o desfazer desta tarefa (descartá-la) passa a ser um comando com o Desfazer da Fase 3 (P3-05): hoje o modelo sabe desfazer, a API ainda não"
         update: "o desfazer é a mesma edição de volta ao valor de antes; vira comando com o Desfazer da Fase 3 (P3-05)"
@@ -2386,7 +2503,19 @@ pt-BR:
         recall: "é a busca que os agentes fazem: o dono pergunta pelo painel Perguntar ao Brain"
         dossier: "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
     summaries:
+      proposals:
+        accept: "Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui."
+        reject: "Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência nova. Do dono."
+      questions:
+        answer: "Responde uma pergunta do agente, com uma das opções ou com as palavras do dono (resposta livre). Só o dono responde; o Auto-sync nunca."
+        retract_answer: "Desfaz a resposta de uma pergunta que o agente ainda não aplicou, com um motivo; a pergunta volta a esperar o dono."
+        reply: "Escreve no fio de uma pergunta aberta ou respondida: o agente pede contexto, o dono responde de volta. Responder no fio não é responder a pergunta."
+        drop: "Descarta uma pergunta aberta ou respondida, com um motivo. Qualquer presença, menos o Auto-sync."
+      review:
+        accept_batch: "Aceita várias propostas de uma vez, cada uma sozinha, com o seu evento e a sua aprovação. Portas, perguntas e duplicadas ficam de fora; uma recusa não para as outras."
       actions:
+        merge: "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono."
+        not_dup: "Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas."
         open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada."
         update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro."
       deliveries:

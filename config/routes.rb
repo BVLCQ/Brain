@@ -117,10 +117,33 @@ Rails.application.routes.draw do
   end
 
   # Revisão (spec/04 §4–5, E-09, D-09): the queue, filtered by kind (`?tipo=perguntas`), and each proposal and question at
-  # its code, in any accepted form (Nav.record_path). Read-only until P3-08 adds answering, accepting and rejecting.
+  # its code, in any accepted form (Nav.record_path). Its writes (P3-08, D-08, D-09): a proposal's acceptance and its
+  # rejection, the batch accept of proposals, and a question's answer (taken back with a reason), its thread and its
+  # discard.
   resources :reviews, only: :index, path: "revisao"
-  resources :proposals, only: :show, path: "revisao", constraints: { id: Codes.pattern("PROP") }
-  resources :questions, only: :show, path: "revisao", constraints: { id: Codes.pattern("ASK") }
+  resource :batch_acceptance, only: :create, path: "revisao/aceite-em-lote", controller: "reviews/batch_acceptances"
+  resources :proposals, only: :show, path: "revisao", constraints: { id: Codes.pattern("PROP") } do
+    scope module: :proposals, constraints: { proposal_id: Codes.pattern("PROP") } do
+      resource :acceptance, only: :create, path: "aceite"
+      resource :rejection, only: :create, path: "rejeicao"
+    end
+  end
+  resources :questions, only: :show, path: "revisao", constraints: { id: Codes.pattern("ASK") } do
+    scope module: :questions, constraints: { question_id: Codes.pattern("ASK") } do
+      resource :answer, only: %i[ create destroy ], path: "resposta"
+      resources :messages, only: :create, path: "mensagens"
+      resource :drop, only: :create, path: "descarte"
+    end
+  end
+
+  # A duplicate pair's two answers in Revisão (G-08, P3-08): this task merges into the one that stays, or the two are
+  # judged different, with a reason, and leave the scan.
+  resources :tasks, only: [], path: "tarefas", constraints: { id: Codes.pattern("TASK") } do
+    scope module: :tasks, constraints: { task_id: Codes.pattern("TASK") } do
+      resource :merge, only: :create, path: "unificacao"
+      resource :not_duplicate, only: :create, path: "nao-duplicada"
+    end
+  end
 
   # Tarefas and a task's page (spec/04 §4, E-20), with the forms that open and edit one (P3-03; the rest of the writes are P3-07's). A task opens at its
   # code, in any accepted form (Nav.record_path).

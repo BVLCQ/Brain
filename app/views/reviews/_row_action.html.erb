@@ -1,0 +1,29 @@
+<%# A one-line item's primary action (spec/04 §4–5), in Revisão and in Início's Precisa de você: Aceitar a proposal and
+    Unir a duplicate pair open the `confirm` gate's dialog, which shows what they do; a question's Responder opens its
+    page; a door's Ver payload opens it in place, never a one-click accept (D-08); a proposal whose acceptance needs the
+    new effort opens in place to take it. One per row, so no key: j/k walk the rows and ↵ opens the focused one. %>
+<% item = entry.item %>
+<% record = item.record %>
+<% open_path = review_open_path(item, filter: local_assigns[:filter]) %>
+<% case item.kind %>
+<% when "ask" %>
+  <%= link_to t("reviews.rows.answer"), entry.path, class: "btn btn-ghost btn-xs", aria: { label: t("reviews.rows.answer_item", item: item.code) } %>
+<% when "dupe" %>
+  <% leaving, staying = review_merge(record) %>
+  <%= button_to t("reviews.rows.merge"), task_merge_path(leaving), params: { into: staying.code }, class: "btn btn-ghost btn-xs", form: { class: "contents" },
+    aria: { label: t("reviews.rows.merge_item", leaving: leaving.code, staying: staying.code) }, data: { command: "review-row-accept" } %>
+<% when "proposal" %>
+  <% if item.door %>
+    <%= link_to t("reviews.index.see_payload"), open_path, class: "btn btn-ghost btn-xs",
+      aria: { label: t("reviews.index.see_payload_item", item: item.code) }, data: { see_payload: true } %>
+  <% elsif record.kind == "reestimar" %>
+    <%= link_to t("reviews.index.open"), open_path, class: "btn btn-ghost btn-xs", aria: { label: t("reviews.index.open_item", item: item.code) } %>
+  <% else %>
+    <%= button_to t("reviews.rows.accept"), proposal_acceptance_path(record), class: "btn btn-ghost btn-xs", form: { class: "contents" },
+      aria: { label: t("reviews.rows.accept_item", item: item.code) }, data: { command: "review-row-accept" } %>
+  <% end %>
+<% else %>
+  <% if entry.path %>
+    <%= link_to t("reviews.index.open"), entry.path, class: "btn btn-ghost btn-xs", aria: { label: t("reviews.index.open_item", item: item.code) } %>
+  <% end %>
+<% end %>

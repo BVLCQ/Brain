@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Revisão (spec/04 §4–5, E-09; the owner's pick A of `revisao`): the one queue with one anatomy, filtered by kind, the
-# item the address names open with its gate shown read-only, the others one line each, read-only on the bakery.
+# item the address names open with its decision (P3-08), the others one line each with their primary action.
 class ReviewsPageTest < ActionDispatch::IntegrationTest
   include TaskTestHelper, MachineZone, QueryCounting
 
@@ -39,20 +39,81 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
     assert_select "article[data-review-item]", count: 1
     assert_select "li[data-review=ASK-0901]" do
       assert_select "a[href=?]", "/revisao?item=ASK-0901", text: "Quem é \"o empreiteiro\"?"
-      assert_select "a[href=?][aria-label=?]", "/revisao/ASK-0901", "Abrir ASK-0901", text: "Abrir"
+      assert_select "a[href=?][aria-label=?]", "/revisao/ASK-0901", "Responder ASK-0901", text: "Responder"
+      assert_select "input[type=checkbox]", count: 0
     end
     assert_select "li[data-review=PROP-0904]" do
       assert_select "a[href=?][aria-label=?]", "/revisao?item=PROP-0904", "Ver payload de PROP-0904", text: "Ver payload"
-      assert_select "a", text: "Abrir", count: 0
+      assert_select "form, input[type=checkbox]", count: 0
+    end
+    assert_select "li[data-review=PROP-0902]" do
+      assert_select "form[action=?][method=post] button[aria-label=?]", "/revisao/PROP-0902/aceite", "Aceitar PROP-0902", text: "Aceitar"
+      assert_select "form[action=?] input[name='gate[ticket]']", "/revisao/PROP-0902/aceite", count: 0
+      assert_select "input[type=checkbox][name='codes[]'][value=PROP-0902][form=review-batch]"
     end
     assert_no_broken_text
   end
 
-  test "writes nothing: no form, no accept, reject or answer control" do
+  test "opens a question with its options to pick and Responder (r), which the gate's dialog confirms" do
     sign_in_as_owner
     get reviews_path(item: "ASK-0901")
 
-    assert_select "main form, main button[type=submit], main input, main textarea", count: 0
+    assert_select "article[data-review-item=ASK-0901] form[action=?][method=post]", "/revisao/ASK-0901/resposta" do
+      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], css_select("input[type=radio][name=answer]").map { it["value"] }
+      assert_select "input[type=radio][checked]", count: 1
+      assert_select "button[type=submit][data-command=review-answer][aria-keyshortcuts=r]", text: "Responder"
+      assert_select "input[name='gate[ticket]']", count: 0
+    end
+    assert_select "article[data-review-item=ASK-0901] a[href=?]", "/revisao/ASK-0901", text: "Abrir a conversa"
+  end
+
+  test "opens a proposal with Aceitar (a), carrying the gate's ticket inline, and Rejeitar (x)" do
+    sign_in_as_owner
+    get reviews_path(item: "PROP-0902")
+
+    assert_select "article[data-review-item=PROP-0902] [data-review-actions]" do
+      assert_select "form[action=?] button[data-command=review-accept][aria-keyshortcuts=a]", "/revisao/PROP-0902/aceite", text: "Aceitar"
+      assert_select "form[action=?] input[name='gate[ticket]']", "/revisao/PROP-0902/aceite", count: 1
+      assert_select "form[action=?] button[data-command=review-reject][aria-keyshortcuts=x]", "/revisao/PROP-0902/rejeicao", text: "Rejeitar"
+    end
+  end
+
+  test "asks the new effort with a reestimate's Aceitar, which then goes through the dialog" do
+    sign_in_as_owner
+    get reviews_path(item: "PROP-0901")
+
+    assert_select "form[data-review-accept=PROP-0901][action=?]", "/revisao/PROP-0901/aceite" do
+      assert_select "input[name=effort][required][placeholder=?]", "90m · 2h · 1h30"
+      assert_select "input[name='gate[ticket]']", count: 0
+    end
+  end
+
+  test "offers a door no Aceitar, only its exact text and Rejeitar" do
+    sign_in_as_owner
+    get reviews_path(item: "PROP-0904")
+
+    assert_select "article[data-review-item=PROP-0904]" do
+      assert_select "[data-door-note]", text: /não se aceita com um clique/
+      assert_select "form[action=?]", "/revisao/PROP-0904/aceite", count: 0
+      assert_select "form[action=?] button", "/revisao/PROP-0904/rejeicao", text: "Rejeitar"
+    end
+    assert_select "input[type=checkbox][value=PROP-0904]", count: 0
+  end
+
+  test "shows the batch bar for proposals only: Aceitar selecionadas (s) and Aceitar todas (t)" do
+    sign_in_as_owner
+    get reviews_path
+
+    assert_select "[data-review-batch]" do
+      assert_select "form#review-batch[action=?] button[data-command=review-batch-selected][aria-keyshortcuts=s]", "/revisao/aceite-em-lote", text: "Aceitar selecionadas"
+      assert_select "form[action=?] button[data-command=review-batch-all][aria-keyshortcuts=t]", "/revisao/aceite-em-lote", text: "Aceitar a proposta (1)"
+      assert_equal %w[ PROP-0902 ], css_select("input[name='codes[]'][type=hidden]").map { it["value"] }
+    end
+    assert_equal %w[ PROP-0902 ], css_select("input[type=checkbox][name='codes[]']").map { it["value"] }
+    assert_select "li[data-review=PROP-0901] input[type=checkbox]", count: 0, message: "a reestimate takes its effort alone"
+
+    get reviews_path(tipo: "perguntas")
+    assert_select "[data-review-batch]", count: 0
   end
 
   test "filters by kind and keeps the whole queue's counts" do
@@ -67,7 +128,7 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
       assert_select "a[data-review-filter=dupe]", count: 0
     end
     assert_select "article[data-review-item=ASK-0901][data-gate=answer]" do
-      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], css_select("[data-option]").map(&:text)
+      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], css_select("[data-answer-option]").map { it.text.squish }
       assert_select "a[href=?]", "/revisao/ASK-0901", text: "Abrir a conversa"
     end
   end
@@ -79,11 +140,12 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
     assert_select "li[aria-current=true][data-review=PROP-0904] article[data-gate=exact_payload]" do
       assert_select ".badge.badge-info", text: "proposta"
       assert_select "[data-payload]", text: /Abrir issue pública: Atalho para duplicar uma tarefa/
-      assert_select "[data-gate-rule]", text: /nunca em lote/
+      assert_select "[data-gate-rule]", text: /nunca é aceita com um clique nem em lote/
     end
 
     get reviews_path(tipo: "propostas", item: "PROP-0902")
-    assert_select "li[aria-current=true][data-review=PROP-0902] article[data-gate=structural]"
+    assert_select "li[aria-current=true][data-review=PROP-0902] article[data-gate=structural] [data-gate-rule]",
+      text: "Mudança no plano: aceitar só registra o seu sim; o plano não muda por aqui."
     assert_select "li[data-review=PROP-0901] a[href=?]", "/revisao?item=PROP-0901&tipo=propostas"
   end
 
@@ -106,7 +168,12 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
       assert_select ".b-code", count: 0
       assert_select "p", text: "título: forno, lenha"
       assert_select "[data-gate-rule]", text: "Unificar as duas tarefas, ou manter as duas com um motivo."
-      assert_select "a.btn", count: 0
+      assert_select "[data-merge-effect]", text: /TASK-0901 entra em TASK-0001/
+      assert_select "form[action=?] input[name=into][value=TASK-0001]", "/tarefas/TASK-0901/unificacao"
+      assert_select "form[action=?] input[name='gate[ticket]']", "/tarefas/TASK-0901/unificacao"
+      assert_select "form[action=?] button[aria-keyshortcuts=a]", "/tarefas/TASK-0901/unificacao", text: "Unir"
+      assert_select "form[action=?] input[name=other][value=TASK-0001]", "/tarefas/TASK-0901/nao-duplicada"
+      assert_select "form[action=?] button[aria-keyshortcuts=x]", "/tarefas/TASK-0901/nao-duplicada", text: "Manter as duas"
     end
     assert_select "a[data-review-filter=dupe][aria-current=page]", text: /Duplicadas\s+1/
   end
@@ -150,7 +217,8 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
 
     get reviews_path(tipo: "perguntas", item: "ASK-0001")
     assert_select "main b, main i", count: 0
-    assert_select "[data-option]", text: "<i>eu</i>"
+    assert_select "[data-answer-option]", text: "<i>eu</i>"
+    assert_select "input[type=radio][value=?]", "<i>eu</i>"
   end
 
   test "renders the queue in the same number of queries however many items wait" do

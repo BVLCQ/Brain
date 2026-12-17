@@ -11,7 +11,7 @@ class ProposalPageTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "shows an open proposal with the queue's anatomy, its gate read-only and every field" do
+  test "shows an open proposal with the queue's anatomy, its decision and every field" do
     sign_in_as_owner
     get proposal_path("PROP-0901")
 
@@ -33,7 +33,8 @@ class ProposalPageTest < ActionDispatch::IntegrationTest
       assert_select "dd", text: "sex 11/12 · há 3 dias"
     end
     assert_select "[data-history] [data-empty]", text: /\ANenhum evento registrado\. Cada mudança desta proposta/
-    assert_select "main form, main button[type=submit], main input, main textarea", count: 0
+    assert_select "article[data-review-item=PROP-0901] form[action=?] input[name=effort]", "/revisao/PROP-0901/aceite"
+    assert_select "article[data-review-item=PROP-0901] form[action=?] button[aria-keyshortcuts=x]", "/revisao/PROP-0901/rejeicao"
     assert_no_broken_text
   end
 
@@ -58,6 +59,7 @@ class ProposalPageTest < ActionDispatch::IntegrationTest
     assert_select "header p", text: "Proposta do agente · rejeitada"
     assert_select "[data-settled]", text: "Rejeitada em seg 14/12. Motivo: a vitrine fica para o ano que vem"
     assert_select "[data-history] li", text: /rejeitou PROP-0902/i
+    assert_select "main form", count: 0
   end
 
   test "drops the open item's gate rule and age from a settled proposal" do

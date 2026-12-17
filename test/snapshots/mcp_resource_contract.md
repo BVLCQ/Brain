@@ -112,6 +112,64 @@ Registra uma conquista: o que foi entregue, o resultado, o impacto e a evidênci
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `title` (texto, obrigatório), `ref` (texto), `result` (texto), `impact` (texto), `evidence` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+## brain_review
+
+### `brain_review.accept`
+
+Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui.
+
+- escopo write · ato do dono · portão: confirmar
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `proposal_id` (o código do registro, no caminho), `how` (texto), `effort` (texto)
+
+### `brain_review.reject`
+
+Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência nova. Do dono.
+
+- escopo write · ato do dono · portão: com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `proposal_id` (o código do registro, no caminho), `reason` (texto)
+
+### `brain_review.answer`
+
+Responde uma pergunta do agente, com uma das opções ou com as palavras do dono (resposta livre). Só o dono responde; o Auto-sync nunca.
+
+- escopo write · ato do dono · portão: confirmar
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `question_id` (o código do registro, no caminho), `answer` (texto, obrigatório)
+
+### `brain_review.drop`
+
+Descarta uma pergunta aberta ou respondida, com um motivo. Qualquer presença, menos o Auto-sync.
+
+- escopo write · fato, com fonte · portão: com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: não pode
+- Parâmetros: `question_id` (o código do registro, no caminho), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_review.reply`
+
+Escreve no fio de uma pergunta aberta ou respondida: o agente pede contexto, o dono responde de volta. Responder no fio não é responder a pergunta.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `question_id` (o código do registro, no caminho), `body` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_review.retract_answer`
+
+Desfaz a resposta de uma pergunta que o agente ainda não aplicou, com um motivo; a pergunta volta a esperar o dono.
+
+- escopo write · ato do dono · portão: com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `question_id` (o código do registro, no caminho), `reason` (texto)
+
+### `brain_review.accept_batch`
+
+Aceita várias propostas de uma vez, cada uma sozinha, com o seu evento e a sua aprovação. Portas, perguntas e duplicadas ficam de fora; uma recusa não para as outras.
+
+- escopo write · ato do dono · portão: confirmar
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `codes` (lista)
+
 ## brain_runs
 
 ### `brain_runs.cancel`
@@ -165,6 +223,22 @@ Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Por
 - Parâmetros: nenhum
 
 ## brain_tasks
+
+### `brain_tasks.merge`
+
+Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.
+
+- escopo write · ato do dono · portão: confirmar
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `task_id` (o código do registro, no caminho), `into` (texto, obrigatório), `title` (texto), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_tasks.not_dup`
+
+Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.
+
+- escopo write · fato, com fonte · portão: com o motivo
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `task_id` (o código do registro, no caminho), `other` (texto, obrigatório), `reason` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.open`
 

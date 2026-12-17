@@ -60,7 +60,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
     assert_select "[data-brief] [data-agent-text]", count: 0
   end
 
-  test "opens the first item of the review queue with its gate, read-only, and lists the others in one line" do
+  test "opens the first item of the review queue with its decision inline, and lists the others in one line with theirs" do
     sign_in_as_owner
     get root_path
     codes = ReviewQueue.new.top(5).map(&:code)
@@ -76,7 +76,12 @@ class HomePageTest < ActionDispatch::IntegrationTest
         assert_select "a[href=?]", "/documentos/SRC-0001", count: 0
       end
       assert_equal codes.drop(1), css_select("li[data-need]").map { it["data-need"] }
-      assert_select "button, form, input", count: 0
+      assert_select "article[data-expanded] form[data-review-accept=?][action=?]", codes.first, "/revisao/#{codes.first}/aceite"
+      assert_select "article[data-expanded] form[action=?] button[aria-keyshortcuts=x]", "/revisao/#{codes.first}/rejeicao", text: "Rejeitar"
+      assert_select "li[data-need=PROP-0902] form[action=?] button", "/revisao/PROP-0902/aceite", text: "Aceitar"
+      assert_select "li[data-need=PROP-0904] a[href=?]", "/revisao?item=PROP-0904", text: "Ver payload"
+      assert_select "li[data-need=PROP-0904] form", count: 0
+      assert_select "li[data-need=ASK-0901] a[href=?]", "/revisao/ASK-0901", text: "Responder"
     end
   end
 
@@ -99,18 +104,21 @@ class HomePageTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "article[data-expanded][data-gate=answer]" do
-      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], css_select("[data-option]").map(&:text)
+      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], css_select("[data-answer-option]").map { it.text.squish }
+      assert_select "form[action=?] button[aria-keyshortcuts=r]", "/revisao/ASK-0901/resposta", text: "Responder"
     end
   end
 
-  test "lists a duplicate pair with no code chip, opening Revisão with the pair open" do
+  test "lists a duplicate pair with no code chip, opening Revisão with the pair open, and Unir through the dialog" do
     acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
     sign_in_as_owner
     get root_path
 
     assert_select "li[data-need='DUPE:TASK-0001:TASK-0901']" do
       assert_select ".b-code", count: 0
-      assert_select "a[href=?]", "/revisao?item=DUPE%3ATASK-0001%3ATASK-0901", text: "Abrir"
+      assert_select "a[href=?]", "/revisao?item=DUPE%3ATASK-0001%3ATASK-0901", text: /TASK-0001 \(Limpar o forno a lenha\)/
+      assert_select "form[action=?] input[name=into][value=TASK-0001]", "/tarefas/TASK-0901/unificacao"
+      assert_select "form[action=?] input[name='gate[ticket]']", "/tarefas/TASK-0901/unificacao", count: 0
     end
   end
 

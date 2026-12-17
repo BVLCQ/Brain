@@ -58,7 +58,7 @@ class ActivityLinesSystemTest < ApplicationSystemTestCase
     # answers the events it recorded.
     def run_command(entry)
       path = path_for(entry)
-      body = entry.gate == "none" ? entry.example : entry.example.merge(gate_answer(entry, path))
+      body = entry.gate == "none" ? entry.example : entry.example.merge(gate_answer(entry, path).deep_stringify_keys)
       before = Event.maximum(:id).to_i
       session.process entry.verb.downcase.to_sym, "#{path}.json", params: body.to_json, headers: { "Content-Type" => "application/json" }
       assert_includes 200..299, session.response.status, "#{entry.name}: #{session.response.body}"
@@ -78,9 +78,11 @@ class ActivityLinesSystemTest < ApplicationSystemTestCase
     def gate_answer(entry, path)
       session.process entry.verb.downcase.to_sym, path, params: entry.example, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
       ticket = session.response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
-      assert ticket, "#{entry.name}: the gate's dialog carries no ticket"
+      # A batch's dialog carries one ticket per item (P3-08), each under its code.
+      tickets = session.response.body.scan(/name="gate\[tickets\]\[([^\]]+)\]" value="([^"]+)"/).to_h
+      assert ticket || tickets.any?, "#{entry.name}: the gate's dialog carries no ticket"
 
-      { gate: { ticket:, typed: Gate::TYPED_CONSENT } }.tap { it[:reason] = "conferido com o dono" if Gate::REASONED.include?(entry.gate) }
+      { gate: { ticket:, tickets:, typed: Gate::TYPED_CONSENT }.compact_blank }.tap { it[:reason] = "conferido com o dono" if Gate::REASONED.include?(entry.gate) }
     end
 
     def worded?(event)

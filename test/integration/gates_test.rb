@@ -25,11 +25,33 @@ class GatesTest < ActionDispatch::IntegrationTest
       done: -> { Goal.find_by_code!("GOAL-91").title == "Primeiro ponto sem sustos nem atrasos" } },
     "reason" => { path: "/fixtures/gates/reason/TASK-0901", body: {}, done: -> { Task.find_by_code!("TASK-0901").dropped? } },
     "typed_consent" => { path: "/configuracoes/extensoes/modo-desenvolvedor", body: {}, done: -> { Preference.current.developer_mode }, real: true },
-    "runs.cancel" => { gate: "confirm", path: "/execucoes/9104/cancelamento", body: {}, done: -> { Run.find(9104).canceled? }, real: true }
+    "runs.cancel" => { gate: "confirm", path: "/execucoes/9104/cancelamento", body: {}, done: -> { Run.find(9104).canceled? }, real: true },
+    # Revisão's writes (P3-08). `method` is the row's verb when it is not POST; `provenance` says its command takes an
+    # agent's prov and source; `alone` and `unattended` say what an agent alone and an unattended run get when it is not
+    # the refusal: `:acts` (a fact, done with no approval) or `:proposes` (a merge with no decider opens a proposal).
+    "proposals.accept" => { gate: "confirm", path: "/revisao/PROP-0902/aceite", body: {}, real: true,
+      done: -> { Proposal.find_by!(code: "PROP-0902").accepted? } },
+    "proposals.reject" => { gate: "reason", path: "/revisao/PROP-0902/rejeicao", body: {}, real: true,
+      done: -> { Proposal.find_by!(code: "PROP-0902").rejected? } },
+    "review.accept_batch" => { gate: "confirm", path: "/revisao/aceite-em-lote", body: { codes: %w[ PROP-0902 ] }, real: true,
+      done: -> { Proposal.find_by!(code: "PROP-0902").accepted? } },
+    "questions.answer" => { gate: "confirm", path: "/revisao/ASK-0901/resposta", body: { answer: "caio-demo" }, real: true,
+      done: -> { Question.find_by!(code: "ASK-0901").answer == "caio-demo" } },
+    "questions.retract_answer" => { gate: "reason", method: :delete, path: "/revisao/ASK-0902/resposta", body: {}, real: true,
+      done: -> { Question.find_by!(code: "ASK-0902").pending? } },
+    "questions.drop" => { gate: "reason", path: "/revisao/ASK-0901/descarte", body: {}, real: true, provenance: true, alone: :acts,
+      done: -> { Question.find_by!(code: "ASK-0901").status == "descartada" } },
+    "actions.merge" => { gate: "confirm", path: "/tarefas/TASK-0904/unificacao", body: { into: "TASK-0902" }, real: true, provenance: true,
+      alone: :proposes, done: -> { Task.find_by_code!("TASK-0904").merged? } },
+    "actions.not_dup" => { gate: "reason", path: "/tarefas/TASK-0904/nao-duplicada", body: { other: "TASK-0901" }, real: true, provenance: true,
+      alone: :acts, unattended: :acts, done: -> { Task.find_by_code!("TASK-0904").duplicate_pairs.exists? } }
   }.freeze
 
   # The catalog's gated commands, each with the gate it declares; each has its rows above.
-  CATALOG = { "runs.cancel" => "confirm", "settings.developer_mode_on" => "typed_consent" }.freeze
+  CATALOG = { "runs.cancel" => "confirm", "settings.developer_mode_on" => "typed_consent",
+    "actions.merge" => "confirm", "actions.not_dup" => "reason", "proposals.accept" => "confirm", "proposals.reject" => "reason",
+    "questions.answer" => "confirm", "questions.drop" => "reason", "questions.retract_answer" => "reason",
+    "review.accept_batch" => "confirm" }.freeze
 
   test "keeps a request test here for every gated command of the catalog" do
     gated = Brain::Commands::Catalog.entries.reject { it.gate == "none" }.to_h { [ it.name, it.gate ] }
@@ -41,7 +63,7 @@ class GatesTest < ActionDispatch::IntegrationTest
     test "refuses the owner's #{gate} call that has no answer to its gate, and writes nothing" do
       as_owner(gate) do
         assert_no_difference -> { Approval.count } do
-          post "#{call[:path]}.json", params: call[:body].merge(reasoned(gate)).to_json, headers: { "Content-Type" => "application/json" }
+          process verb_of(gate), "#{call[:path]}.json", params: call[:body].merge(reasoned(gate)).to_json, headers: { "Content-Type" => "application/json" }
         end
 
         assert_response :forbidden
@@ -53,7 +75,7 @@ class GatesTest < ActionDispatch::IntegrationTest
     test "opens the #{gate} gate's dialog over the owner's page, then acts once with his answer and records his approval via ui" do
       as_owner(gate) do
         assert_no_difference -> { Approval.count } do
-          post call[:path], params: scoped(gate, call[:body]), headers: PAGE
+          process verb_of(gate), call[:path], params: scoped(gate, call[:body]), headers: PAGE
         end
 
         assert_response :unprocessable_content
@@ -66,7 +88,7 @@ class GatesTest < ActionDispatch::IntegrationTest
         assert_not call[:done].()
 
         assert_difference -> { Approval.count }, +1 do
-          post call[:path], params: scoped(gate, call[:body]).merge(answer(gate)), headers: PAGE
+          process verb_of(gate), call[:path], params: scoped(gate, call[:body]).merge(answer(gate)), headers: PAGE
         end
 
         assert_response :redirect
@@ -105,15 +127,30 @@ class GatesTest < ActionDispatch::IntegrationTest
         token_call call, gate, scopes: %w[ read write ], extra: { gate: { ticket:, typed: "ok" }, prov: "observado", source: "SRC-0001" }.slice(*agent_keys(gate))
       end
 
-      assert_includes [ 403, 422 ], @answer.status, @answer.body
-      assert_includes %w[ gate_required validation ], @answer.parsed_body.dig("error", "code")
-      assert_not call[:done].()
+      case call[:alone]
+      when :acts
+        assert_equal 200, @answer.status, @answer.body
+        assert call[:done].(), "an agent alone does what its fact's class lets it, and approves nothing"
+      when :proposes
+        assert_equal 200, @answer.status, @answer.body
+        assert @answer.parsed_body.dig("data", "proposal").present?, "with no decider, it proposes to the owner"
+        assert_not call[:done].()
+      else
+        assert_includes [ 403, 422 ], @answer.status, @answer.body
+        assert_includes %w[ gate_required validation ], @answer.parsed_body.dig("error", "code")
+        assert_not call[:done].()
+      end
     end
 
     test "refuses an unattended run at the #{gate} gate (D-10)" do
-      token_call call, gate, scopes: %w[ read write ], presence: "unattended"
+      token_call call, gate, scopes: %w[ read write ], presence: "unattended", extra: { prov: "observado", source: "SRC-0001" }.slice(*agent_keys(gate))
 
-      assert_refused "forbidden_presence", call
+      if call[:unattended] == :acts
+        assert_equal 200, @answer.status, @answer.body
+        assert call[:done].()
+      else
+        assert_refused "forbidden_presence", call
+      end
     end
   end
 
@@ -306,7 +343,12 @@ class GatesTest < ActionDispatch::IntegrationTest
 
     # What an agent alone sends: the owner's ticket, and a provenance where its command takes one (C-05).
     def agent_keys(row)
-      row.in?(%w[ reason runs.cancel ]) ? %i[ gate prov source ] : %i[ gate ]
+      row.in?(%w[ reason runs.cancel ]) || GATES.dig(row, :provenance) ? %i[ gate prov source ] : %i[ gate ]
+    end
+
+    # The row's verb: POST, unless it says another (Desfazer a resposta is a DELETE).
+    def verb_of(row)
+      GATES.dig(row, :method) || :post
     end
 
     # The gate a row's command declares.
@@ -329,18 +371,26 @@ class GatesTest < ActionDispatch::IntegrationTest
     end
 
     def answer(row)
-      params = { gate: { ticket: ticket_in, typed: ("ok" if gate_of(row) == "typed_consent") }.compact }
-      Gate::REASONED.include?(gate_of(row)) ? params.merge(item: GATES.fetch(row)[:body].merge(reason: REASON)) : params
+      params = { gate: { **tickets_in, typed: ("ok" if gate_of(row) == "typed_consent") }.compact }
+      return params unless Gate::REASONED.include?(gate_of(row))
+
+      GATES.dig(row, :real) ? params.merge(GATES.fetch(row)[:body]).merge(reason: REASON) : params.merge(item: GATES.fetch(row)[:body].merge(reason: REASON))
     end
 
-    # Opens the gate's dialog as the owner's page does, and answers its ticket.
+    # Opens the gate's dialog as the owner's page does, and answers its ticket (a batch's first).
     def open_gate(gate, call)
-      post call[:path], params: scoped(gate, call[:body]), headers: PAGE
-      ticket_in
+      process verb_of(gate), call[:path], params: scoped(gate, call[:body]), headers: PAGE
+      response.body[/name="gate\[tickets?\](?:\[[^\]]+\])?" value="([^"]+)"/, 1].tap { assert it, "the dialog carries a ticket" }
     end
 
     def ticket_in
       response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1].tap { assert it, "the dialog carries a ticket" }
+    end
+
+    # What the dialog carries: its ticket, or a batch's tickets, one per item (P3-08).
+    def tickets_in
+      tickets = response.body.scan(/name="gate\[tickets\]\[([^\]]+)\]" value="([^"]+)"/).to_h
+      tickets.any? ? { tickets: } : { ticket: ticket_in }
     end
 
     def relay_call(call, gate, quote:)
@@ -353,7 +403,7 @@ class GatesTest < ActionDispatch::IntegrationTest
 
       on_routes_of(gate) do
         Brain::BearerAuth.with_tokens("t" => { scopes:, presence: }) do
-          post "#{call[:path]}.json", params: body.to_json, headers: { "Authorization" => "Bearer t", "Content-Type" => "application/json" }
+          process verb_of(gate), "#{call[:path]}.json", params: body.to_json, headers: { "Authorization" => "Bearer t", "Content-Type" => "application/json" }
           @answer = response
         end
       end

@@ -1,6 +1,6 @@
 <%# A proposal's page (spec/04 §4–5), in the style of the owner's pick A of `revisao`: the queue's anatomy with its gate
-    shown read-only, how it was settled when it is no longer open, every field, and its history from the events. Aceitar
-    (a) and Rejeitar (x) with its reason arrive with P3-08. %>
+    and, while it is open, its decision (Aceitar a, Rejeitar x with its reason; a door only Rejeitar, D-08), how it was
+    settled when it is no longer open, every field, and its history from the events. %>
 <% content_for :title, t(".title", code: @proposal.code) %>
 <% content_for :page_actions do %>
   <%= link_to t(".back"), reviews_path, class: "btn btn-ghost btn-sm" %>
@@ -16,7 +16,7 @@
     </p>
   <% end %>
 
-  <%= render "reviews/item", entry: @entry, heading: :h2, settled: !@proposal.pending? %>
+  <%= render "reviews/item", entry: @entry, heading: :h2, settled: !@proposal.pending?, actions: true, on_page: true %>
 
   <section class="card card-border bg-base-100" aria-labelledby="proposal-details-title">
     <div class="card-body gap-3">

@@ -1,8 +1,10 @@
 <%# Revisão, the owner's pick A of `revisao` ("Lista com o item atual aberto"): the queue filtered by kind, the item the
-    address names (or the first) open in full with the one anatomy and its gate shown read-only, the others one line
-    each, its page a link away (a door's row offers "Ver payload", which opens it in place, never a one-click accept).
-    j/k walk the queue and ↵ opens an item. The batch accept for proposals (D-08) and each item's answer, accept, reject
-    and merge arrive with P3-08. %>
+    address names (or the first) open in full with the one anatomy and its decision (reviews/_actions, P3-08), the
+    others one line each with their primary action, which opens the gate's dialog (a question's row opens its page, and a
+    door's offers "Ver payload", which opens it in place, never a one-click accept). The proposals carry a box for the
+    batch accept (D-08): Space ticks the focused one, and the bar above accepts the ticked ones (s) or all of them (t),
+    through one dialog that approves each item on its own. j/k walk the queue, which starts on the open item, and ↵ opens
+    an item; the open item's keys answer while it is the selected one. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: reviews_purpose(@total) %>
 
@@ -42,6 +44,17 @@
         </div>
       </section>
     <% else %>
+      <% if (batchable = @entries.map(&:item).select(&:batch_acceptable)).any? %>
+        <div class="flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 px-3 py-2" data-review-batch>
+          <%= form_with url: batch_acceptance_path, id: "review-batch", class: "contents" do %>
+            <%= tag.button t(".batch.selected"), type: :submit, class: "btn btn-sm", **hotkey_options("s", data: { command: "review-batch-selected" }) %>
+          <% end %>
+          <%= hotkey_button_to t(".batch.all", count: batchable.size), batch_acceptance_path, key: "t", params: { codes: batchable.map(&:code) },
+            class: "btn btn-ghost btn-sm", form: { class: "contents" }, data: { command: "review-batch-all" } %>
+          <span class="text-xs text-muted"><%= t(".batch.rule") %></span>
+        </div>
+      <% end %>
+
       <ul class="flex flex-col gap-2" aria-label="<%= t(".list") %>" data-controller="navigable-list"
         data-action="keydown->navigable-list#navigate" data-navigable-list-actionable-items-value="true"
         data-navigable-list-selection-attribute-value="data-selected">
@@ -49,22 +62,23 @@
           <% item = entry.item %>
           <% if entry == @open %>
             <li id="review-<%= item.code %>" class="rounded-box data-selected:outline-2 data-selected:outline-primary" tabindex="-1" aria-current="true"
-              data-review="<%= item.code %>" data-navigable-list-target="item">
-              <% label = item.kind == "ask" ? t(".open_question") : t(".open_proposal") %>
-              <%= render "reviews/item", entry:, heading: :h2, data: { open: true }, link: entry.path && [ label, entry.path ] %>
+              data-review="<%= item.code %>" data-navigable-list-target="item start">
+              <div class="flex gap-3">
+                <%= render "reviews/batch_box", item: %>
+                <div class="min-w-0 flex-1">
+                  <%= render "reviews/item", entry:, heading: :h2, data: { open: true }, actions: true,
+                    link: (entry.path && item.kind != "ask") && [ t(".open_proposal"), entry.path ] %>
+                </div>
+              </div>
             </li>
           <% else %>
             <li id="review-<%= item.code %>" class="flex flex-wrap items-center gap-2 rounded-box border border-base-300 bg-base-100 px-3 py-2 data-selected:bg-base-200"
               tabindex="-1" data-review="<%= item.code %>" data-navigable-list-target="item">
+              <%= render "reviews/batch_box", item: %>
               <span class="badge badge-soft badge-sm text-xs"><%= review_kind(item) %></span>
               <span class="font-mono text-xs"><%= item.code %></span>
-              <%= link_to item.title, review_open_path(item, filter: @filter), class: "link link-hover min-w-0 flex-1 truncate" %>
-              <% if item.gate == "exact_payload" %>
-                <%= link_to t(".see_payload"), review_open_path(item, filter: @filter), class: "btn btn-ghost btn-xs",
-                  aria: { label: t(".see_payload_item", item: item.code) }, data: { see_payload: true } %>
-              <% elsif entry.path %>
-                <%= link_to t(".open"), entry.path, class: "btn btn-ghost btn-xs", aria: { label: t(".open_item", item: item.code) } %>
-              <% end %>
+              <%= link_to item.title, review_open_path(item, filter: @filter), class: "link link-hover min-w-32 flex-1 truncate" %>
+              <%= render "reviews/row_action", entry:, filter: @filter %>
             </li>
           <% end %>
         <% end %>

@@ -19,11 +19,17 @@ class ApplicationController < ActionController::Base
     # (a Saúde fix with no inverse) is a toast with no button, and its reason is in the drawer, never half of a change.
     # Nor is it offered for more events than one undo takes together: the button would only be refused.
     def offer_undo
-      ids = Current.recorded_event_ids.uniq
+      ids = undo_event_ids
       return if ids.size > Event::Undoable::TOGETHER_MAX + 1
 
       events = Event.where(id: ids).order(:id).to_a
       flash[:undo] = ids.sort if events.size == ids.size && Event.undo_states(events, ignoring: ids).values.all?(:undoable)
+    end
+
+    # The events the toast's Desfazer takes back: what the request recorded, unless a controller knows that one inverse
+    # takes back more than its own event (a merge's undo reopens the duplicate it dropped).
+    def undo_event_ids
+      Current.recorded_event_ids.uniq
     end
 
     def offer_undo?

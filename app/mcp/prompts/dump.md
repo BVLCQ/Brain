@@ -65,14 +65,14 @@ Slack e Jira, e a mesma coisa não vira duas tarefas:
 No fim, `brain_tasks.dupes` sem título lista os pares abertos que ninguém julgou. Julgue cada par pelo sentido (o Brain
 só aponta palavras em comum):
 
-- não são a mesma: `brain_tasks.not_duplicate`, com o motivo;
+- não são a mesma: `brain_tasks.not_dup`, com o motivo;
 - uma já cobre a outra, ou as duas têm pedaços: `brain_review.propose`, dizendo qual sai, qual fica e por quê (fica a
   mais antiga, a mais completa ou a que tem link e projeto).
 
 O Brain não descarta nem une tarefas sozinho: é uma proposta, e o dono decide. Com o sim literal dele nesta conversa:
-`brain_review.accept` com o `quote`, e então `brain_tasks.merge` (pessoas, link, o prazo firme mais cedo e os bloqueios
-passam para a que fica) ou `brain_tasks.drop`. Uma proposta recusada não volta sem evidência nova. Sem o dono na
-conversa, só proponha.
+`brain_review.accept` com o `quote`. O aceite já une ou descarta (ao unir, pessoas, link, o prazo firme mais cedo e os
+bloqueios passam para a que fica): não chame mais nada depois. Uma proposta recusada não volta sem evidência nova. Sem o
+dono na conversa, só proponha.
 
 ## Portfólio
 

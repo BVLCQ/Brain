@@ -17,6 +17,9 @@ class Proposal < ApplicationRecord
   KINDS = %w[ fechar-acao atualizar-acao descartar-acao unificar-acao mudar-plano reestimar framework outro ].freeze
   TASK_KINDS = %w[ fechar-acao atualizar-acao descartar-acao unificar-acao reestimar ].freeze
   DUPLICATE_KINDS = %w[ descartar-acao unificar-acao ].freeze
+  # The kinds whose acceptance records the owner's yes and changes nothing by itself (spec/02): an update, a plan change
+  # (which still goes through the structural gate) and anything else.
+  RECORD_ONLY_KINDS = %w[ atualizar-acao mudar-plano outro ].freeze
   # `obsoleta` is a proposal that expired, or that Brain 2 superseded with no outcome.
   STATUSES = %w[ aberta aceita rejeitada obsoleta ].freeze
 
@@ -136,10 +139,21 @@ class Proposal < ApplicationRecord
     end || summary
   end
 
-  # The proposal as a Revisão item (E-09, spec/04 §5). Doors are never accepted in a batch (D-08).
+  def records_only?
+    kind.in?(RECORD_ONLY_KINDS)
+  end
+
+  # What accepting it does, as the owner reads it before he accepts ("Se aceitar: …"): its effect, or, for a kind whose
+  # acceptance changes nothing, that it only records his yes, with what the agent proposed.
+  def acceptance
+    records_only? ? I18n.t("proposals.effects.recorded", effect:) : effect
+  end
+
+  # The proposal as a Revisão item (E-09, spec/04 §5). Doors are never accepted in a batch (D-08), nor a reestimate,
+  # which takes the new effort with it.
   def review_item
-    ReviewQueue::Item.new(kind: "proposal", code:, title: summary, why: evidence, effect:, prov:, source:,
-      occurred_on: proposed_on, batch_acceptable: !door?, door: door?, record: self)
+    ReviewQueue::Item.new(kind: "proposal", code:, title: summary, why: evidence, effect: acceptance, prov:, source:,
+      occurred_on: proposed_on, batch_acceptable: !door? && !needs_effort?, door: door?, record: self)
   end
 
   # What the events record as the proposal's state.

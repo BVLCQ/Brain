@@ -1,0 +1,26 @@
+{
+  "name": "p3-08-batch",
+  "seed": "bin/rails demo:reset, then P3-08.json first (it leaves the queue as it found it); this one accepts PROP-0001 and PROP-0002 for good, so it runs once, at desktop",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/revisao" },
+    { "click": "input[type=checkbox][value=PROP-0001]" },
+    { "click": "input[type=checkbox][value=PROP-0002]" },
+    { "expect_text": "Aceitar selecionadas" },
+    { "screenshot": "p3-08-batch-marcadas" },
+    { "click": "button:has-text('Aceitar selecionadas')" },
+    { "wait_for": "dialog#gate-dialog[open] input[name='gate[tickets][PROP-0002]']", "state": "attached" },
+    { "expect_text": "Aceitar estas propostas, cada uma com a sua aprovação" },
+    { "expect_text": "PROP-0001 · só registra o seu sim, nada muda por aqui" },
+    { "expect_text": "PROP-0002 · Fechar TASK-" },
+    { "wait_for": "dialog#gate-dialog[open] button:has-text('Aceitar as propostas')" },
+    { "screenshot": "p3-08-batch-dialogo" },
+    { "click": "dialog#gate-dialog[open] button:has-text('Aceitar as propostas')" },
+    { "wait_for": "#toasts" },
+    { "expect_text": "2 propostas aceitas: PROP-0001 e PROP-0002." },
+    { "screenshot": "p3-08-batch-aceitas" }
+  ]
+}

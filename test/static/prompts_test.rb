@@ -20,17 +20,18 @@ class PromptsTest < ActiveSupport::TestCase
   # The tools spec/03 §5 names that no task has built yet, so a prompt may name them before they exist (each prompt tells
   # the agent to stop when `describe` does not list an action). Each is the task that builds it.
   NOT_YET_TOOLS = {
-    "brain_review" => "P3-08", "brain_inbox" => "P4-06", "brain_sources" => "P4-07",
+    "brain_inbox" => "P4-06", "brain_sources" => "P4-07",
     "brain_doors" => "P6-02", "brain_portfolio" => "P4-12"
   }.freeze
 
   # The actions a prompt names that the catalog does not serve yet, each with the task that brings it. The list only
   # shrinks: an action that a task built leaves it (a test holds that), and the prompt then names a real one.
   NOT_YET_ACTIONS = {
-    "brain_tasks.close" => "P3-07", "brain_tasks.drop" => "P3-07", "brain_tasks.merge" => "P3-07",
-    "brain_tasks.confirm_due" => "P3-07", "brain_tasks.dupes" => "P3-07", "brain_tasks.not_duplicate" => "P3-07",
-    "brain_review.queue" => "P3-08", "brain_review.ask" => "P3-08", "brain_review.applied" => "P3-08",
-    "brain_review.propose" => "P3-08", "brain_review.accept" => "P3-08",
+    "brain_tasks.close" => "P3-07",
+    "brain_tasks.confirm_due" => "P3-07", "brain_tasks.dupes" => "P3-07",
+    "brain_review.applied" => "P4-10",
+    # spec/03 §5 names these and no task row builds them yet (the P3-08 review): a follow-up issue takes them.
+    "brain_review.queue" => "follow-up", "brain_review.ask" => "follow-up", "brain_review.propose" => "follow-up",
     "brain_planning.tree" => "P3-09", "brain_planning.deliverable_set" => "P3-09", "brain_planning.progress_declare" => "P3-09",
     "brain_records.write_brief" => "P3-10", "brain_records.write_week" => "P3-10", "brain_people.resolve" => "P3-10",
     "brain_portfolio.opportunities_add" => "P3-11", "brain_portfolio.opportunities_evidence" => "P3-11",
@@ -56,7 +57,7 @@ class PromptsTest < ActiveSupport::TestCase
     brain_records.write_brief brain_records.write_week
     brain_review.accept brain_review.applied brain_review.ask brain_review.propose brain_review.queue
     brain_sources.list brain_sources.repos_fetch brain_sources.report
-    brain_tasks.close brain_tasks.confirm_due brain_tasks.drop brain_tasks.dupes brain_tasks.merge brain_tasks.not_duplicate
+    brain_tasks.close brain_tasks.confirm_due brain_tasks.drop brain_tasks.dupes brain_tasks.merge
   ].freeze
   NOT_YET_TOOLS_BASELINE = %w[ brain_doors brain_inbox brain_memory brain_portfolio brain_review brain_sources ].freeze
 

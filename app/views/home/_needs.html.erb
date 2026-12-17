@@ -1,6 +1,6 @@
 <%# Precisa de você (E-08, E-09): the review queue's top five, the first open in full with Revisão's anatomy and its
-    gate shown read-only (reviews/_item), the others one line each. The answers, approvals and rejections arrive with
-    P3-08; until then each item opens in Revisão. %>
+    decision inline (reviews/_item and reviews/_actions: answer, accept, reject, merge or keep, wired to the same writes
+    as Revisão's, P3-08), the others one line each with their primary action (reviews/_row_action). %>
 <section id="precisa-de-voce" class="card card-border bg-base-100" aria-labelledby="needs-title" data-needs>
   <div class="card-body gap-3">
     <div class="flex flex-wrap items-center gap-2">
@@ -21,7 +21,7 @@
       </p>
     <% else %>
       <% first, *rest = needs %>
-      <%= render "reviews/item", entry: first, link: [ t("home.needs.decide"), review_item_path(first.item) ],
+      <%= render "reviews/item", entry: first, actions: true, link: [ t("home.needs.decide"), review_item_path(first.item) ],
         data: { need: first.item.code, expanded: true } %>
 
       <% if rest.any? %>
@@ -32,9 +32,8 @@
               <% if need.path %>
                 <%= record_code(need.item.code, need.item.title) %>
               <% end %>
-              <span class="min-w-0 flex-1 truncate"><%= need.item.title %></span>
-              <%= link_to t("home.needs.open"), review_item_path(need.item), class: "link link-hover text-sm",
-                aria: { label: t("home.needs.open_item", item: need.path ? need.item.code : need.item.title) } %>
+              <%= link_to need.item.title, review_item_path(need.item), class: "link link-hover min-w-32 flex-1 truncate" %>
+              <%= render "reviews/row_action", entry: need %>
             </li>
           <% end %>
         </ul>

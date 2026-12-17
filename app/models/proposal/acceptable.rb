@@ -22,8 +22,9 @@ module Proposal::Acceptable
   class_methods do
     # Brain 2's `review accept <codes…>`. Codes come in any form; the queue's duplicate pairs as `DUPE:TASK-…:TASK-…`.
     # Returns the accepted proposals, and each refused code with its status (`rejected_door`, `rejected_kind`, `error`)
-    # and why.
-    def accept_batch(codes, prov: nil, source: nil, occurred_on: nil)
+    # and why. A block runs inside each item's own transaction, after its acceptance: the command layer takes that
+    # item's approval there (a ticket approves one approvable, P3-08), and a refusal it raises refuses that item alone.
+    def accept_batch(codes, prov: nil, source: nil, occurred_on: nil, &each_accepted)
       require_owner_gate(:accepted, :owner_only)
 
       Array(codes).filter_map { review_code(it) }.uniq.each_with_object(BatchResult.new(accepted: [], failed: [])) do |code, result|
@@ -35,7 +36,10 @@ module Proposal::Acceptable
           result.failed << { code:, status: "error", error: I18n.t("proposals.batch.not_found", value: code) }
         else
           begin
-            transaction(requires_new: true) { proposal.accept(prov:, source:, occurred_on:) }
+            transaction(requires_new: true) do
+              proposal.accept(prov:, source:, occurred_on:)
+              each_accepted&.call(proposal)
+            end
             result.accepted << proposal
           rescue Brain::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound => error
             result.failed << { code:, status: "error", error: error.message }
@@ -55,12 +59,14 @@ module Proposal::Acceptable
         end
       end
 
+      # A door, and an item that needs its own decision: anything but a proposal, and a reestimate, whose new effort the
+      # owner gives with it (Brain 2's proposal.accept form asks it), so a batch would accept it with no effect.
       def batch_refusal(code, proposal)
         prefix = Codes.split(code)&.first
 
         if prefix.in?(DOOR_PREFIXES) || proposal&.door?
           "rejected_door"
-        elsif prefix != "PROP"
+        elsif prefix != "PROP" || proposal&.needs_effort?
           "rejected_kind"
         end
       end
@@ -69,9 +75,7 @@ module Proposal::Acceptable
   def accept(how: nil, effort: nil, prov: nil, source: nil, occurred_on: nil)
     require_owner_gate(:accepted, :owner_only)
     refuse_to(:accepted, :not_open, status:) unless pending?
-    if kind.in?(Proposal::TASK_KINDS) && target && !target.open?
-      refuse_to(:accepted, :target_closed, target: target.code, status: target.status)
-    end
+    refuse_to(:accepted, :target_closed, target: target.code, status: target.status) if target_closed?
 
     transaction do
       update!(status: "aceita", closed_on: occurred_on || Current.today)
@@ -82,6 +86,17 @@ module Proposal::Acceptable
 
   def accepted?
     status == "aceita"
+  end
+
+  # A proposal about a task that closed since: accepting it is refused.
+  def target_closed?
+    kind.in?(Proposal::TASK_KINDS) && target.present? && !target.open?
+  end
+
+  # A reestimate is accepted with the new effort the owner gives (Brain 2's proposal.accept form: `effort`, required for
+  # `reestimar`): alone, never in a batch.
+  def needs_effort?
+    kind == "reestimar"
   end
 
   private

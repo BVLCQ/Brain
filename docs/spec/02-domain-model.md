@@ -399,8 +399,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     changed it, `rejeitada` when it closed first; a duplicate kind is `aceita` when the duplicate was dropped (merged
     included), `rejeitada` when it closed or the task that stays closed first. An agent's own change settles nothing.
   - Batch accept works only for proposals and writes one event per item (D-08). A door (a `framework` proposal, or
-    a `MSG-`, `PUB-`, `FOCUS-` or `FB-` code) is refused as `rejected_door`; a question, a duplicate pair or any other
-    code as `rejected_kind`; each other item is accepted alone, so one refusal does not stop the rest. Auto-sync and
+    a `MSG-`, `PUB-`, `FOCUS-` or `FB-` code) is refused as `rejected_door`; a question, a duplicate pair, a
+    `reestimar` proposal (accepted alone, with the new effort the owner gives, which `proposals.accept` requires; P3-08)
+    or any other code as `rejected_kind`; each other item is accepted alone, so one refusal does not stop the rest. Auto-sync and
     an agent without the owner's words are refused the whole batch.
 - `Question` (`ASK-`) has: text, kind (`identidade`, `classificacao`, `permissao`, `confirmacao`, `outro`),
   options, context (codes), run, status (`aberta` → `respondida` → `aplicada`, or `descartada`) and answer.

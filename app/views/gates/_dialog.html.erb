@@ -30,7 +30,13 @@
     <% dialog.hidden_fields.each do |name, value| %>
       <%= hidden_field_tag name, value, id: nil %>
     <% end %>
-    <%= hidden_field_tag "gate[ticket]", dialog.ticket, id: nil %>
+    <% if dialog.tickets %>
+      <% dialog.tickets.each do |item, ticket| %>
+        <%= hidden_field_tag "gate[tickets][#{item}]", ticket, id: nil %>
+      <% end %>
+    <% else %>
+      <%= hidden_field_tag "gate[ticket]", dialog.ticket, id: nil %>
+    <% end %>
 
     <% if dialog.reasoned? %>
       <label class="flex flex-col gap-1">

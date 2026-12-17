@@ -29,7 +29,7 @@ class ReviewsTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Proposta PROP-0901"
     within("article[data-review-item=PROP-0901]") { assert_selector "h2", text: "Encomendar o forno novo leva 2h com a visita do fornecedor" }
     assert_text "reestimar o esforço"
-    assert_no_selector "main form, main textarea"
+    assert_selector "article[data-review-item=PROP-0901] input[name=effort]"
   end
 
   test "filters the queue to questions and opens the question's conversation" do
@@ -39,7 +39,7 @@ class ReviewsTest < ApplicationSystemTestCase
     assert_current_path "/revisao?tipo=perguntas"
     assert_selector "[data-review]", count: 1
     within("li[aria-current=true][data-review=ASK-0901]") do
-      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], all("[data-option]").map(&:text)
+      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], all("[data-answer-option]").map { it.text.squish }
       click_link "Abrir a conversa"
     end
 
@@ -62,7 +62,7 @@ class ReviewsTest < ApplicationSystemTestCase
     assert_operator agent.y + agent.height, :<=, owner.y
   end
 
-  test "opens a door in place from its row's Ver payload, with its exact payload and no accept" do
+  test "opens a door in place from its row's Ver payload, with its exact payload, no accept and only Rejeitar" do
     visit reviews_path
 
     within("li[data-review=PROP-0904]") { click_link "Ver payload" }
@@ -70,8 +70,9 @@ class ReviewsTest < ApplicationSystemTestCase
     assert_current_path "/revisao?item=PROP-0904"
     within("li[aria-current=true][data-review=PROP-0904] article[data-gate=exact_payload]") do
       assert_selector "[data-payload]", text: "Abrir issue pública: Atalho para duplicar uma tarefa"
-      assert_text "Sai da máquina: você aprova exatamente este texto, sozinho, nunca em lote."
-      assert_no_selector "button, form"
+      assert_text "Sai da máquina: uma porta nunca é aceita com um clique nem em lote; aqui ela só pode ser rejeitada."
+      assert_no_button "Aceitar"
+      assert_selector "button", text: "Rejeitar"
     end
   end
 

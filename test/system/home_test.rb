@@ -23,12 +23,19 @@ class HomeTest < ApplicationSystemTestCase
     assert_equal [ "Minhas abertas", "Atrasadas", "Me devem" ], all("[data-numbers] .stat-title").map(&:text)
   end
 
-  test "opens the first item of Precisa de você in full and the others in one line each" do
+  test "opens the first item of Precisa de você in full with its decision, and the others in one line each with theirs" do
     within "[data-needs]" do
       assert_selector "article[data-expanded]", count: 1, text: proposals(:reestimar_forno_novo).summary
       within("article[data-expanded]") { assert_text "Se aceitar:" }
       assert_selector "li[data-need]", count: ReviewQueue.new.top(5).size - 1
-      assert_no_selector "button"
+      within("article[data-expanded]") do
+        assert_button "Aceitar"
+        assert_button "Rejeitar"
+      end
+      within("li[data-need=PROP-0904]") do
+        assert_no_button "Aceitar"
+        assert_link "Ver payload"
+      end
     end
   end
 

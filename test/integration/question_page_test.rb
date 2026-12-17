@@ -2,7 +2,7 @@ require "test_helper"
 
 # A question's page in Revisão (D-09, spec/04 §4; the owner's pick L of `pergunta`): the conversation with the agent,
 # its steps folded into one row, the owner's messages as bubbles and the question pinned at the bottom with its options,
-# read-only and escaped, on the bakery.
+# each an answer in one click (P3-08), escaped, on the bakery.
 class QuestionPageTest < ActionDispatch::IntegrationTest
   include TaskTestHelper, MachineZone, QueryCounting
 
@@ -31,12 +31,47 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
       assert_select "[data-position]", text: "1 de 1"
       assert_select "[data-agent-text]", text: "Quem é \"o empreiteiro\"?"
       assert_equal [ "A caio-demo", "B outra pessoa", "C não sei", "D Outra coisa responder com as suas palavras" ],
-        css_select("li[data-option]").map { it.text.squish }
+        css_select("li[data-option] button[data-command^=answer-option], li[data-option] summary").map { it.text.squish }
       assert_select "a[href=?]", "/revisao", text: "Pular por agora"
       assert_select "[data-gate-rule]", text: "Responda com uma das opções ou com as suas palavras."
     end
-    assert_select "main form, main button[type=submit], main input, main textarea", count: 0
     assert_no_broken_text
+  end
+
+  test "makes each option an answer in one click: its letter is its key, and it carries the gate's ticket for that answer" do
+    sign_in_as_owner
+    get question_path("ASK-0901")
+
+    %w[ caio-demo outra\ pessoa não\ sei ].each_with_index do |option, index|
+      assert_select "li[data-option=?] form[action=?][method=post]", option, "/revisao/ASK-0901/resposta" do
+        assert_select "input[name=answer][value=?]", option
+        assert_select "input[name='gate[ticket]']"
+        assert_select "button[data-command=answer-option][aria-keyshortcuts=?]", %w[ a b c ][index]
+      end
+    end
+    assert_select "li[data-option=free] summary[aria-keyshortcuts=d]"
+    assert_select "li[data-option=free] form[action=?] textarea[name=answer][required]", "/revisao/ASK-0901/resposta"
+    assert_select "li[data-option=free] form input[name='gate[ticket]']", count: 0
+    assert_select "[data-question-card] footer form[action=?] button[data-command=question-drop][aria-keyshortcuts=x]", "/revisao/ASK-0901/descarte", text: "Descartar"
+    assert_select "form[data-question-composer][action=?] textarea[name=body][required]", "/revisao/ASK-0901/mensagens"
+    assert_select "form[action=?][method=post]", "/revisao/ASK-0901/resposta", count: 4
+  end
+
+  test "offers Desfazer a resposta (u) and Descartar once answered, and neither once the agent applied it" do
+    sign_in_as_owner
+    get question_path("ASK-0902")
+
+    assert_select "[data-after]" do
+      assert_select "form[action=?] input[name=_method][value=delete]", "/revisao/ASK-0902/resposta"
+      assert_select "form[action=?] button[data-command=answer-retract][aria-keyshortcuts=u]", "/revisao/ASK-0902/resposta", text: "Desfazer a resposta"
+      assert_select "form[action=?] button[data-command=question-drop]", "/revisao/ASK-0902/descarte"
+    end
+    assert_select "form[data-question-composer]"
+
+    acting_as(:agent) { questions(:farinha_centeio).apply(how: "o teste usa a farinha integral", **provenance_of(:agent)) }
+    get question_path("ASK-0902")
+    assert_select "[data-after]"
+    assert_select "[data-after] form, form[data-question-composer]", count: 0
   end
 
   test "counts the open questions of the same agent run" do

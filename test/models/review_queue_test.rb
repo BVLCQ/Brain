@@ -11,7 +11,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
 
     assert_equal %w[ PROP-0901 PROP-0902 PROP-0904 ASK-0901 DUPE:TASK-0001:TASK-0901 ], queue.items.map(&:code)
     assert_equal({ "proposal" => 3, "ask" => 1, "dupe" => 1 }, queue.counts)
-    assert_equal [ 5, 2, 1 ], [ queue.total, queue.batch_acceptable, queue.doors ]
+    assert_equal [ 5, 1, 1 ], [ queue.total, queue.batch_acceptable, queue.doors ]
   end
 
   test "leaves out what is settled: rejected or accepted proposals, answered or dropped questions, judged pairs" do
@@ -31,7 +31,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
     assert_equal [ "proposal", "Encomendar o forno novo leva 2h com a visita do fornecedor",
       "Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido",
       "Atualizar TASK-0902 (Encomendar o forno novo): Encomendar o forno novo leva 2h com a visita do fornecedor",
-      "observado", "SRC-0001", Date.new(2026, 12, 11), true, false, proposals(:reestimar_forno_novo) ],
+      "observado", "SRC-0001", Date.new(2026, 12, 11), false, false, proposals(:reestimar_forno_novo) ],
       proposal.to_h.values_at(:kind, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
     assert_equal [ false, true ], [ door.batch_acceptable, door.door ]
 

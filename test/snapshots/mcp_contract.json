@@ -446,6 +446,41 @@
         }
       },
       {
+        "name": "brain_review",
+        "description": "Comandos do Brain em brain_review. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\naccept: Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui.\nreject: Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência nova. Do dono.\nanswer: Responde uma pergunta do agente, com uma das opções ou com as palavras do dono (resposta livre). Só o dono responde; o Auto-sync nunca.\ndrop: Descarta uma pergunta aberta ou respondida, com um motivo. Qualquer presença, menos o Auto-sync.\nreply: Escreve no fio de uma pergunta aberta ou respondida: o agente pede contexto, o dono responde de volta. Responder no fio não é responder a pergunta.\nretract_answer: Desfaz a resposta de uma pergunta que o agente ainda não aplicou, com um motivo; a pergunta volta a esperar o dono.\naccept_batch: Aceita várias propostas de uma vez, cada uma sozinha, com o seu evento e a sua aprovação. Portas, perguntas e duplicadas ficam de fora; uma recusa não para as outras.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "accept",
+                "reject",
+                "answer",
+                "drop",
+                "reply",
+                "retract_answer",
+                "accept_batch"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
         "name": "brain_runs",
         "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncancel: Cancela um job antes do próximo passo; o passo que está rodando termina antes.\nresume: Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava.\nretry: Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
         "inputSchema": {
@@ -509,7 +544,7 @@
       },
       {
         "name": "brain_tasks",
-        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nmerge: Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.\nnot_dup: Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -517,6 +552,8 @@
               "type": "string",
               "enum": [
                 "describe",
+                "merge",
+                "not_dup",
                 "open",
                 "update"
               ],
@@ -828,6 +865,46 @@
         }
       },
       {
+        "name": "brain_review",
+        "description": "Comandos do Brain em brain_review. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\naccept: Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui.\nreject: Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência nova. Do dono.\nanswer: Responde uma pergunta do agente, com uma das opções ou com as palavras do dono (resposta livre). Só o dono responde; o Auto-sync nunca.\ndrop: Descarta uma pergunta aberta ou respondida, com um motivo. Qualquer presença, menos o Auto-sync.\nreply: Escreve no fio de uma pergunta aberta ou respondida: o agente pede contexto, o dono responde de volta. Responder no fio não é responder a pergunta.\nretract_answer: Desfaz a resposta de uma pergunta que o agente ainda não aplicou, com um motivo; a pergunta volta a esperar o dono.\naccept_batch: Aceita várias propostas de uma vez, cada uma sozinha, com o seu evento e a sua aprovação. Portas, perguntas e duplicadas ficam de fora; uma recusa não para as outras.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "accept",
+                "reject",
+                "answer",
+                "drop",
+                "reply",
+                "retract_answer",
+                "accept_batch"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
         "name": "brain_runs",
         "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncancel: Cancela um job antes do próximo passo; o passo que está rodando termina antes.\nresume: Retoma um job interrompido (o Brain parou no meio dele) do passo em que estava.\nretry: Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
         "inputSchema": {
@@ -901,7 +978,7 @@
       },
       {
         "name": "brain_tasks",
-        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nmerge: Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.\nnot_dup: Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -909,6 +986,8 @@
               "type": "string",
               "enum": [
                 "describe",
+                "merge",
+                "not_dup",
                 "open",
                 "update"
               ],
@@ -1200,6 +1279,35 @@
         }
       },
       {
+        "name": "brain_review",
+        "description": "Comandos do Brain em brain_review. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nreply: Escreve no fio de uma pergunta aberta ou respondida: o agente pede contexto, o dono responde de volta. Responder no fio não é responder a pergunta.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "reply"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
         "name": "brain_runs",
         "description": "Comandos do Brain em brain_runs. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nshow: Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro.",
         "inputSchema": {
@@ -1259,7 +1367,7 @@
       },
       {
         "name": "brain_tasks",
-        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
+        "description": "Comandos do Brain em brain_tasks. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nnot_dup: Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas.\nopen: Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada.\nupdate: Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa. O prazo tem o seu próprio registro.",
         "inputSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "properties": {
@@ -1267,6 +1375,7 @@
               "type": "string",
               "enum": [
                 "describe",
+                "not_dup",
                 "open",
                 "update"
               ],

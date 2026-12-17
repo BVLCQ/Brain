@@ -1,0 +1,97 @@
+<%# The open item's decision (P3-08, spec/04 §5), the same wherever the item opens (Revisão, a proposal's page, Início's
+    Precisa de você), with the keys keyboard.md gives Revisão's focused item: Aceitar (a) and Rejeitar (x) a proposal,
+    Responder (r) a question, Unir (a) and Manter as duas (x) a duplicate pair.
+    - Aceitar and Unir carry the `confirm` gate's ticket (the item above is the gate: what it is and what it does), unless
+      the owner fills a field first (how a task closed, the new effort), whose value the dialog then shows.
+    - Rejeitar and Manter as duas open the `reason` gate's dialog, which asks the reason with no prefill.
+    - A question's answer is picked here and confirmed in the dialog; its own page answers in one click, and takes the
+      owner's own words and the thread.
+    - A door is never accepted here: its exact text is above, and it can only be rejected (D-08).
+    An extension's kind decides on its own page: it has no decision here. %>
+<% item = entry.item %>
+<% record = item.record %>
+<div class="flex flex-col gap-2" data-review-actions="<%= item.code %>">
+  <% case item.kind %>
+  <% when "ask" %>
+    <%= form_with url: question_answer_path(record), method: :post, class: "flex flex-col gap-2", data: { review_answer: item.code } do %>
+      <% if record.options.any? %>
+        <fieldset class="flex flex-col gap-1">
+          <legend class="sr-only"><%= t("reviews.actions.options") %></legend>
+          <% record.options.each_with_index do |option, index| %>
+            <label class="flex cursor-pointer items-center gap-2 text-sm" data-answer-option>
+              <%= radio_button_tag "answer", option, index.zero?, class: "radio radio-sm", id: "review-answer-#{index}" %>
+              <span><%= option %></span>
+            </label>
+          <% end %>
+        </fieldset>
+      <% else %>
+        <label class="flex flex-col gap-1 text-sm">
+          <span class="text-muted"><%= t("reviews.actions.free_answer") %></span>
+          <%= text_area_tag "answer", nil, rows: 2, required: true, maxlength: 2_000, autocomplete: "off", class: "textarea w-full", id: "review-answer-free" %>
+        </label>
+      <% end %>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= tag.button type: :submit, class: "btn btn-primary btn-sm", **hotkey_options("r", data: { command: "review-answer" }) do %>
+          <%= t("reviews.actions.answer") %>
+        <% end %>
+        <% if entry.path && !local_assigns[:on_page] %>
+          <%= link_to t("reviews.actions.conversation"), entry.path, class: "btn btn-ghost btn-sm" %>
+        <% end %>
+      </div>
+    <% end %>
+  <% when "dupe" %>
+    <% leaving, staying = review_merge(record) %>
+    <p class="text-sm" data-merge-effect>
+      <span class="text-muted"><%= t("reviews.actions.merge_effect_label") %></span>
+      <%= t("reviews.actions.merge_effect", leaving: leaving.code, staying: staying.code) %>
+    </p>
+    <div class="flex flex-wrap items-center gap-2">
+      <% merge_path = task_merge_path(leaving) %>
+      <%= hotkey_button_to merge_path, key: "a", params: { into: staying.code, "gate[ticket]" => inline_gate_ticket(Tasks::MergesController, merge_path, into: staying.code) },
+        class: "btn btn-primary btn-sm", form: { class: "contents" }, data: { command: "review-merge" } do %>
+        <%= t("reviews.actions.merge") %>
+      <% end %>
+      <%= hotkey_button_to task_not_duplicate_path(leaving), key: "x", params: { other: staying.code },
+        class: "btn btn-ghost btn-sm", form: { class: "contents" }, data: { command: "review-keep" } do %>
+        <%= t("reviews.actions.keep") %>
+      <% end %>
+    </div>
+  <% when "proposal" %>
+    <% if item.door %>
+      <p class="text-xs text-muted" data-door-note><%= t("reviews.actions.door") %></p>
+    <% end %>
+    <div class="flex flex-wrap items-end gap-2">
+      <% unless item.door %>
+        <% accept_path = proposal_acceptance_path(record) %>
+        <% if record.kind.in?(%w[ fechar-acao reestimar ]) %>
+          <%= form_with url: accept_path, method: :post, class: "flex flex-wrap items-end gap-2", data: { review_accept: item.code } do %>
+            <% if record.kind == "fechar-acao" %>
+              <label class="flex flex-col gap-1 text-sm">
+                <span class="text-muted"><%= t("reviews.actions.how") %></span>
+                <%= text_field_tag "how", nil, placeholder: record.summary, maxlength: 2_000, autocomplete: "off", class: "input input-sm w-72 max-w-full", id: "review-how" %>
+              </label>
+            <% else %>
+              <label class="flex flex-col gap-1 text-sm">
+                <span class="text-muted"><%= t("reviews.actions.effort") %></span>
+                <%= text_field_tag "effort", nil, placeholder: t("reviews.actions.effort_placeholder"), required: true, maxlength: 100, autocomplete: "off",
+                  class: "input input-sm w-40", id: "review-effort" %>
+              </label>
+            <% end %>
+            <%= tag.button type: :submit, class: "btn btn-primary btn-sm", **hotkey_options("a", data: { command: "review-accept" }) do %>
+              <%= t("reviews.actions.accept") %>
+            <% end %>
+          <% end %>
+        <% else %>
+          <%= hotkey_button_to accept_path, key: "a", params: { "gate[ticket]" => inline_gate_ticket(Proposals::AcceptancesController, accept_path) },
+            class: "btn btn-primary btn-sm", form: { class: "contents" }, data: { command: "review-accept" } do %>
+            <%= t("reviews.actions.accept") %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <%= hotkey_button_to proposal_rejection_path(record), key: "x", class: "btn btn-ghost btn-sm", form: { class: "contents" },
+        data: { command: "review-reject" } do %>
+        <%= t("reviews.actions.reject") %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

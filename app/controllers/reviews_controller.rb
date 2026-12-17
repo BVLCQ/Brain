@@ -1,6 +1,7 @@
 # Revisão (spec/04 §4–5, E-09; the owner's pick A of `revisao`, "Lista com o item atual aberto"): the one queue, filtered
-# by kind, with the item the address names (or the first) open in full and its gate shown read-only, the others one
-# line each. The counts stay the whole queue's. Read-only until P3-08 adds answering, accepting and rejecting.
+# by kind, with the item the address names (or the first) open in full with its decision, the others one
+# line each. The counts stay the whole queue's. Its writes (P3-08) are the controllers of each item's decision, and the
+# batch accept (Reviews::BatchAcceptancesController).
 class ReviewsController < ApplicationController
   def index
     queue = (@shell&.review_queue || ReviewQueue.new).of_kind(kind)

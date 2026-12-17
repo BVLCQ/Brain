@@ -59,7 +59,15 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "events.undo" => "/atividade",
     "runs.retry" => "/execucoes/9101", "runs.resume" => "/execucoes/9103", "runs.cancel" => "/execucoes/9104",
     "settings.developer_mode_on" => "/configuracoes/extensoes/modo-desenvolvedor",
-    "settings.developer_mode_off" => -> { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }; "/configuracoes/extensoes/modo-desenvolvedor" }
+    "settings.developer_mode_off" => -> { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }; "/configuracoes/extensoes/modo-desenvolvedor" },
+    # Revisão's (P3-08): the open item's decision, a question's own page, and a duplicate pair, which a task like
+    # TASK-0908 makes (the newer code leaves, the older stays).
+    "actions.merge" => -> { duplicate_pair_page }, "actions.not_dup" => -> { duplicate_pair_page },
+    "proposals.accept" => "/revisao/PROP-0901",
+    "proposals.reject" => -> { "/revisao/#{sample(Brain::Commands::Catalog.find("proposals.reject"), "proposal_id")}" },
+    "questions.answer" => "/revisao/ASK-0901", "questions.drop" => "/revisao/ASK-0902", "questions.reply" => "/revisao/ASK-0901",
+    "questions.retract_answer" => -> { acting_as(:owner) { questions(:empreiteiro).respond(answer: "caio-demo") }; "/revisao/ASK-0901" },
+    "review.accept_batch" => "/revisao"
   }.freeze
 
   setup do
@@ -205,7 +213,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       if entry.verb == "GET"
         get path, params: entry.example
       else
-        body = entry.gate == "none" ? entry.example : entry.example.merge(gate_answer(entry))
+        body = entry.gate == "none" ? entry.example : entry.example.merge(gate_answer(entry).deep_stringify_keys)
         process entry.verb.downcase.to_sym, path, params: body.to_json, headers: { "Content-Type" => "application/json" }
       end
 
@@ -223,8 +231,17 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       process entry.verb.downcase.to_sym, path_for(entry), params: entry.example, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
       assert_response :unprocessable_content, "#{entry.name}: the gate's dialog"
       ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
+      # A batch's dialog carries one ticket per item (P3-08), each under its code.
+      tickets = response.body.scan(/name="gate\[tickets\]\[([^\]]+)\]" value="([^"]+)"/).to_h
 
-      { gate: { ticket:, typed: Gate::TYPED_CONSENT } }.tap { it[:reason] = "conferido com o dono" if Gate::REASONED.include?(entry.gate) }
+      { gate: { ticket:, tickets:, typed: Gate::TYPED_CONSENT }.compact_blank }.tap { it[:reason] = "conferido com o dono" if Gate::REASONED.include?(entry.gate) }
+    end
+
+    # Revisão with a duplicate pair open: a task like TASK-0908, opened once, makes it, and TASK-0908, the newer code,
+    # is the one its Unir and Manter as duas act on.
+    def duplicate_pair_page
+      task = Task.find_by(title: "Imprimir o cardápio de Natal") || acting_as(:owner) { Task.open(title: "Imprimir o cardápio de Natal") }
+      "/revisao?item=DUPE:#{task.code}:TASK-0908"
     end
 
     def app_routes

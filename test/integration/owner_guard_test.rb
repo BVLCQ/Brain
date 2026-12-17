@@ -58,7 +58,11 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "run" => { id: 9101 },
     "run_retry" => { run_id: 9111 },
     "run_resumption" => { run_id: 9112 },
-    "run_cancellation" => { run_id: 9111 }
+    "run_cancellation" => { run_id: 9111 },
+    # Revisão's writes (P3-08).
+    "proposal_acceptance" => { proposal_id: "PROP-0901" }, "proposal_rejection" => { proposal_id: "PROP-0901" },
+    "question_answer" => { question_id: "ASK-0901" }, "question_messages" => { question_id: "ASK-0901" }, "question_drop" => { question_id: "ASK-0901" },
+    "task_merge" => { task_id: "TASK-0904" }, "task_not_duplicate" => { task_id: "TASK-0904" }
   }.freeze
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,

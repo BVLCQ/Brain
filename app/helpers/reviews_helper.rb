@@ -48,6 +48,19 @@ module ReviewsHelper
     reviews_path(tipo: kind && filters.fetch(kind))
   end
 
+  # The `confirm` gate inline (spec/04 §4–5): the open item shows what its control does, so the control carries the
+  # gate's one-time ticket for exactly that call, its payload and its address, and acts at once. A control whose call
+  # the page cannot know (a field the owner fills, a row's one-line action) carries none, and opens the gate's dialog.
+  def inline_gate_ticket(controller, path, payload = {})
+    Gate.new(controller.command_declarations.fetch("create"), payload: payload.stringify_keys, destination: "POST #{path}").ticket
+  end
+
+  # A duplicate pair as Revisão decides it: the newer task (the higher number) leaves, or is judged against the older
+  # one, which stays.
+  def review_merge(pair)
+    [ pair.task, pair.other ].sort_by { Codes.split(it.code).last }.reverse
+  end
+
   def reviews_purpose(total)
     total.positive? ? t("reviews.index.purpose", count: total) : t("reviews.index.purpose_empty")
   end

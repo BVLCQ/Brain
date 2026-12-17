@@ -15,3 +15,7 @@ undo-entry: "Desfazer on each entry of the activity drawer and on each row of O 
 token-create: "Criar token on Configurações › Agentes submits its form: ↵ in the name field submits it, and the scopes are switches Tab reaches."
 token-revoke: "Revogar on each row of Configurações › Agentes' tokens: one per row, so no one key; it is irreversible, so it stays a button Tab reaches, behind its confirmation."
 agent-authorize: "Autorizar gives a terminal a token, the owner's deliberate act after checking the code against his terminal's: it stays mouse-only, and Tab reaches it."
+review-row-accept: "Aceitar or Unir on each one-line row of Revisão and Início's Precisa de você: one per row, so no one key; it opens the gate's dialog, whose Aceitar has a, and j/k with ↵ open the row's item, whose own Aceitar and Unir have a."
+answer-free: "Responder under a question's Outra coisa sends the owner's own words: its letter key opens the field, ⌘↵ submits the form from it, and the button is a Tab away."
+answer-option-more: "A question's options past the eighth: the letters A to H are keys, and the rest stay a click and a Tab away, so no key of the page is taken."
+question-reply: "Enviar on a question's composer: ↵ in the box sends (Shift+↵ breaks the line), and the button is a Tab away."

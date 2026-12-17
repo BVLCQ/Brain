@@ -26,7 +26,15 @@ export default class extends Controller {
   }
 
   #shouldIgnore(event) {
-    return event.defaultPrevented || event.isComposing || isTyping(event.target) || this.#behindDialog || this.#closesDrawer(event)
+    return event.defaultPrevented || event.isComposing || isTyping(event.target) || this.#behindDialog || this.#closesDrawer(event) ||
+      this.#outsideSelection
+  }
+
+  // A control inside an item of a list the keys walk answers only while that item is the selected one: j/k move the
+  // selection, and a key never acts on an item the owner moved away from (Revisão's open item, P3-08).
+  get #outsideSelection() {
+    const item = this.element.closest("[data-navigable-list-target~=item]")
+    return item && item.getAttribute("aria-selected") !== "true" && item.getAttribute("data-selected") !== "true"
   }
 
   #closesDrawer(event) {

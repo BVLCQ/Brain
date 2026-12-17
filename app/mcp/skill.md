@@ -11,7 +11,9 @@ MCP `{{servidor}}`: cada uma recebe `action` e `params`, e `describe` lista as a
 
 Sem MCP, a CLI `{{comando}}` faz o mesmo comando: a ação `open` de `brain_tasks` é `{{comando}} actions open`, e
 `{{comando}} <área> --help --agent` mostra os parâmetros e um exemplo que funciona. As áreas da CLI que não levam o nome da
-ferramenta: `brain_tasks` é `actions`, `brain_planning` é `plan` e `brain_records` é `deliveries`; as outras levam o
+ferramenta: `brain_tasks` é `actions`, `brain_planning` é `plan` e `brain_records` é `deliveries`. `brain_review` junta
+três áreas, conforme a ação: `brain_review` é `proposals` em `accept` e `reject`, `brain_review` é `questions` em
+`answer`, `retract_answer`, `reply` e `drop`, e `brain_review` é `review` em `accept_batch`; as outras levam o
 nome dela sem `brain_` (`brain_people` é `people`). O token da CLI vem da configuração dela, nunca da linha de comando.
 
 O contrato completo, gerado do catálogo do Brain, é o recurso `brain://contract` do servidor MCP; `{{comando}} commands --json`

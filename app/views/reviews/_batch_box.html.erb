@@ -1,0 +1,8 @@
+<%# A proposal's box for the batch accept (D-08), in the form of Revisão's batch bar; any other item keeps its place
+    without one, since only proposals that are not doors go in a batch. Space ticks the focused item's. %>
+<% if item.batch_acceptable %>
+  <%= check_box_tag "codes[]", item.code, false, form: "review-batch", id: "batch-#{item.code}", class: "checkbox checkbox-sm mt-0.5 shrink-0",
+    aria: { label: t("reviews.index.batch.select", item: item.code) }, data: { batch_box: item.code } %>
+<% else %>
+  <span class="inline-block w-5 shrink-0" title="<%= t("reviews.index.batch.alone") %>" data-batch-alone></span>
+<% end %>

@@ -8,7 +8,13 @@ module CatalogSamples
     "actions.update" => { id: "TASK-0902" },
     "plan.add_deliverable" => { project_id: "PROJ-91" },
     "events.undo" => -> { tasks(:forno).park.then { { event_id: tasks(:forno).events.sole.id } } },
-    "runs.show" => { id: 9102 }, "runs.retry" => { run_id: 9101 }, "runs.resume" => { run_id: 9103 }, "runs.cancel" => { run_id: 9104 }
+    "runs.show" => { id: 9102 }, "runs.retry" => { run_id: 9101 }, "runs.resume" => { run_id: 9103 }, "runs.cancel" => { run_id: 9104 },
+    # Revisão's writes (P3-08), each on a record no other example takes: the examples run one after another.
+    "actions.merge" => { task_id: "TASK-0908" }, "actions.not_dup" => { task_id: "TASK-0908" },
+    "proposals.accept" => { proposal_id: "PROP-0901" },
+    "proposals.reject" => -> { { proposal_id: Proposal.propose(kind: "outro", summary: "Trocar a lenha de fornecedor", source: "SRC-0001", prov: "observado").code } },
+    "questions.answer" => { question_id: "ASK-0901" }, "questions.drop" => { question_id: "ASK-0902" },
+    "questions.reply" => { question_id: "ASK-0901" }, "questions.retract_answer" => { question_id: "ASK-0901" }
   }.freeze
 
   private
