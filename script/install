@@ -477,11 +477,29 @@ service_manager() {
   printf 'none'
 }
 
+# True while the process runs. kill -0 alone also answers for a zombie: a process that exited and that its parent has
+# not reaped yet. A Brain started detached in a container with no init (the Install job, issue #277) is reparented to a
+# PID 1 that never reaps, so after TERM it stays a zombie for good. A zombie holds no file, lock or socket, so its
+# databases and its port are free: it counts as stopped. /proc first, since a minimal Linux may have no ps.
+process_running() {
+  kill -0 "$1" 2>/dev/null || return 1
+  if [ -r "/proc/$1/status" ]; then
+    _pr_state=$(sed -n 's/^State:[[:space:]]*\(.\).*/\1/p' "/proc/$1/status" 2>/dev/null)
+  elif have ps; then
+    _pr_state=$(ps -o stat= -p "$1" 2>/dev/null | tr -d ' ' | cut -c1)
+  else
+    _pr_state=
+  fi
+  # Read nothing: the process may have just gone, and kill -0 says so.
+  [ -n "$_pr_state" ] || { kill -0 "$1" 2>/dev/null; return; }
+  [ "$_pr_state" != Z ]
+}
+
 pidfile_brain() {
   [ -f "$DATA_DIR/tmp/server.pid" ] || return 1
   _pb_pid=$(cat "$DATA_DIR/tmp/server.pid" 2>/dev/null)
   case "$_pb_pid" in '' | *[!0-9]*) return 1 ;; esac
-  kill -0 "$_pb_pid" 2>/dev/null || return 1
+  process_running "$_pb_pid" || return 1
   # A stale file may name another program now: only a Puma or Rails process is Brain's.
   if [ -r "/proc/$_pb_pid/cmdline" ]; then
     tr '\000' ' ' <"/proc/$_pb_pid/cmdline" | grep -Eq 'puma|rails' || return 1
@@ -512,12 +530,12 @@ stop_brain() {
     _sb_limit=${BRAIN_INSTALL_STOP_WAIT:-20}
     case "$_sb_limit" in '' | *[!0-9]*) _sb_limit=20 ;; esac
     _sb_wait=0
-    while kill -0 "$_sb_pid" 2>/dev/null && [ "$_sb_wait" -lt "$_sb_limit" ]; do
+    while process_running "$_sb_pid" && [ "$_sb_wait" -lt "$_sb_limit" ]; do
       sleep 1
       _sb_wait=$((_sb_wait + 1))
     done
     # A Brain still holding its databases would be under the move and db:prepare: stop here, before anything moves.
-    if kill -0 "$_sb_pid" 2>/dev/null; then
+    if process_running "$_sb_pid"; then
       err "o Brain (pid $_sb_pid) continua rodando depois de ${_sb_limit}s; feche o Brain 3 e tente de novo. Nada foi mudado nos seus dados."
       return 1
     fi

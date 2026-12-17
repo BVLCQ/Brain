@@ -219,6 +219,31 @@ class InstallerTest < ActiveSupport::TestCase
     Process.wait(pid) if pid
   end
 
+  # Issue #277: in a container with no init, the detached Brain the first run started is reparented to a PID 1 that
+  # never reaps it, so once TERM stops it, it stays a zombie that kill -0 still answers for. Here the test process is
+  # that parent: it spawns the Brain and does not reap it until the install is over.
+  test "goes on once the stopped Brain exits, even while it waits as a zombie for a parent that never reaps it" do
+    data = @home.join(".local/share/brain")
+    data.join("tmp").mkpath
+    data.join("production.sqlite3").write("rows")
+    # Exits on TERM at once (the wait lets the trap run mid-sleep); the install's default 20 s wait stays well above that.
+    pid = Process.spawn("sh", "-c", 'trap "exit 0" TERM; while :; do sleep 1 & wait $!; done', "puma", out: File::NULL, err: File::NULL)
+    data.join("tmp/server.pid").write(pid.to_s)
+
+    result = install(:linux, "FAKE_DB_MOVE" => "production")
+
+    assert result.ok?, result.output
+    log = only_log(@home.join(".local/state/brain"))
+    assert_includes log, "parei o Brain que rodava sem serviço (pid #{pid})"
+    assert_equal "rows", data.join("storage/production.sqlite3").read
+    assert_equal %w[ brain:install:credentials brain:install:storage db:prepare ], calls("rails").map { it.split("|").first }
+  ensure
+    if pid
+      Process.kill("KILL", pid) rescue Errno::ESRCH
+      Process.wait(pid)
+    end
+  end
+
   # Brain 2: the INÍCIO/FIM markers and last-install.txt of test_install_log.py.
   test "logs every step with its start, end, command and exit code, and records the run's status" do
     result = install(:linux)

@@ -57,7 +57,9 @@ idempotent: running it again checks and repairs.
    brain:install:credentials` writes the `secret_key_base` and the Active Record encryption keys; it keeps a key and
    credentials that work, adds a secret a newer Brain expects, and only when the credentials cannot be read sets them
    aside, with a timestamp, and makes new ones. A running Brain is stopped before anything of the data moves; one still
-   alive after `BRAIN_INSTALL_STOP_WAIT` (20 s) stops the install there, with nothing changed.
+   alive after `BRAIN_INSTALL_STOP_WAIT` (20 s) stops the install there, with nothing changed. A Brain that exited but
+   is still a zombie (started detached in a container whose PID 1 never reaps it, issue #277) counts as stopped: it holds
+   no file, lock or port.
    The databases live in `<data>/storage/` (spec/01 §3). The order of the steps is: stop Brain, «Escolher a porta»,
    «Mover o banco de dados para storage», «Preparar o banco de dados», «Ativar a versão». A Brain installed before issue
    #218 kept them at the data folder's root, so the move (`bin/rails brain:install:storage`, `Brain::StorageLocation`)
