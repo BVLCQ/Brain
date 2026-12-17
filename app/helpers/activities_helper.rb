@@ -1,7 +1,9 @@
 # The activity drawer's words (E-10): when, who and what, from the event's own fields. Every value is data and goes
-# through Rails' escaping (M-06). P3-15 gives each command family its own line; until then the line is who, the verb
-# and the record.
+# through Rails' escaping (M-06): the lines are plain strings, never html_safe, whatever the particulars hold.
 module ActivitiesHelper
+  # The longest a particular reads in a line: a line is one line, whatever an agent wrote in the event.
+  LINE_VALUE_MAX = 80
+
   def activity_time(event)
     at = event.created_at.in_time_zone(Current.zone)
 
@@ -18,15 +20,26 @@ module ActivitiesHelper
   # fechou TASK-0012".
   def activity_line(event)
     if event.undoes_event
-      t("activities.line_undo", who: activity_who(event), what: activity_what(event.undoes_event)).strip.upcase_first
+      t("activities.line_undo", who: activity_who(event), what: activity_what(event.undoes_event))
     else
-      t("activities.line", who: activity_who(event), verb: activity_verb(event), record: activity_record(event)).strip.upcase_first
-    end
+      t("activities.line", who: activity_who(event), what: activity_what(event))
+    end.strip.upcase_first
   end
 
-  # What the event did, without who: "fechou TASK-0012".
+  # What the event did, without who: "fechou TASK-0012". Every action the Core and its extensions record has its own
+  # line (`activities.actions.<action>`), or, when its words depend on how it went, a line per value of one of its
+  # particulars (`activities.variants.<action>.<particular>.<value>`, a failed update by how far it got back), the base
+  # line saying only what is always true. Only an action nobody declared, a Brain 2 event kept as history, falls back
+  # to a generic verb by its last word.
   def activity_what(event)
-    "#{activity_verb(event)} #{activity_record(event)}".strip
+    key = activity_line_key(event)
+
+    if key
+      template = t(key)
+      t(key, **template.scan(/%\{(\w+)\}/).flatten.uniq.to_h { [ it.to_sym, activity_value(event, it) ] })
+    else
+      t("activities.line_other", verb: activity_other_verb(event), record: activity_record(event))
+    end.squish
   end
 
   def activity_fields(event)
@@ -40,9 +53,32 @@ module ActivitiesHelper
       t(event.actor_kind, scope: "activities.who", name: event.actor_name.presence || t("activities.who.unnamed"))
     end
 
-    # The longest verb the action ends with: task_progress_declared is declared progress, not a declaration.
-    def activity_verb(event)
-      verbs = t("activities.verbs")
+    # The action's line: the variant its particulars name, or its own line; none for an action nobody declared.
+    def activity_line_key(event)
+      base = "activities.actions.#{event.action}"
+      return unless I18n.exists?(base)
+
+      variants = I18n.t("activities.variants.#{event.action}", default: {})
+      variant = variants.each_key.find { variants.dig(it, event.particulars[it.to_s].to_s.to_sym).is_a?(String) }
+      variant ? "activities.variants.#{event.action}.#{variant}.#{event.particulars[variant.to_s]}" : base
+    end
+
+    # A line's value: the record, or the event's own particular (a code, a slug, a version), squished to one short
+    # line; one an older event lacks reads as the action's own word for it (`activities.missing_in.<action>`, where a
+    # name means something else: a merge's `from` is a task, an update's a version), or as `activities.missing`, never
+    # as a blank or a raw key.
+    def activity_value(event, name)
+      return activity_record(event) if name == "record"
+
+      value = event.particulars[name]
+      if value.is_a?(String) || value.is_a?(Numeric)
+        value.to_s.squish.truncate(LINE_VALUE_MAX).presence
+      end || t(name, scope: [ :activities, :missing_in, event.action.to_sym ], default: t(name, scope: "activities.missing"))
+    end
+
+    # An undeclared action's generic verb: the longest of `other_verbs` its last words are, or "mudou".
+    def activity_other_verb(event)
+      verbs = t("activities.other_verbs")
       verb = verbs.keys.map(&:to_s).select { event.action.to_s.end_with?("_#{it}") }.max_by(&:size)
 
       verb ? verbs[verb.to_sym] : t("activities.verb_other")

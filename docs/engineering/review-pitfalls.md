@@ -39,6 +39,14 @@ Each entry names the trap, where it bit (PR), and the rule.
    `destroy!` outside a transaction (#263). Fixtures are the pattern authors copy, so hold them to the same rule.
 9. **Never show an internal name.** Imported Brain 2 events rendered `v2_opportunity_status` on screen (#238). Map
    every type to a PT-BR verb, with a locale fallback, never `default: entry.verb`.
+   - Never word an event by how its name ends. The drawer matched verbs by suffix, so `update_started` read "começou a
+     desinstalar" and `update_applied` "aplicou a resposta de" (#273). Each action has its own line
+     (`activities.actions.<action>`, an extension's in its own locale), and `test/static/activity_lines_test.rb` holds
+     the set; only a Brain 2 event falls back to a generic verb.
+   - A line claims only what its event records. `update_failed` read "nada mudou" while a rollback that could not
+     finish left the owner's data in the update's folders, and the event never said which (#284). Record the fact that
+     decides the words (`rollback`), word each value (`activities.variants.<action>.<particular>.<value>`), and let an
+     event without it claim neither.
 
 ## The owner's data on disk (installer, updater, storage)
 

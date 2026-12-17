@@ -19,11 +19,22 @@ module Update::Outcome
       if (verb = VERBS[state["status"]]) && !state["settled"]
         Event.create! action: verb, eventable_type: Update::Apply.name, prov: "sistema", source: "painel", occurred_on: Current.today,
           presence: "system", actor_kind: "system",
-          particulars: { from: state.dig("plan", "from"), to: state.dig("plan", "version"), reason: state["reason"], backup: state["backup"] }.compact
+          particulars: { from: state.dig("plan", "from"), to: state.dig("plan", "version"), reason: state["reason"], backup: state["backup"],
+                         rollback: rollback(state) }.compact
         job.settle
         state = job.read
       end
       state
     end
+
+    private
+      # How far a failed update got back, so its line says whether anything changed: `incomplete` (the way back could
+      # not finish, the owner's data sit in the update's folders), or his data as they were (`none`, and `start_failed`,
+      # the old version slow to start again on them). A failure recorded with no `rollback` stopped before
+      # anything of Brain's was touched (the updater's preflight, the app's own refusal), so it is `none`, as
+      # Atualização reads it.
+      def rollback(state)
+        state["rollback"] || "none" if state["status"] == "failed"
+      end
   end
 end

@@ -337,7 +337,7 @@ class Event::UndoableTest < ActiveSupport::TestCase
   end
 
   # The models that answer act_of by hand, not through Eventable's `acts`, and the events each records.
-  HAND_DECLARED = { "Uninstall" => %w[ uninstall_started ], "Update::Apply" => %w[ update_started update_applied update_rolled_back update_failed ] }.freeze
+  HAND_DECLARED = EventActions::HAND_DECLARED
 
   test "words every irreversible declaration in the locale" do
     Rails.application.eager_load!

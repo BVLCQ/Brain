@@ -92,3 +92,10 @@ pt-BR:
       not_retired: "%{action}: %{code} não está aposentado"
       reason_required: "%{action}: aposentar %{code} pede o motivo"
       gate: "%{action}: aposentar ou trazer de volta %{code} é decisão do dono, na sessão dele ou repassada com a fala dele"
+  # The activity drawer's line for each event its manifest exports (`exports.events`), as the Core words its own.
+  activities:
+    actions:
+      process_added: "adicionou o processo %{record}"
+      process_reinstated: "trouxe de volta %{record}"
+      process_retired: "aposentou %{record}"
+      process_revised: "editou %{record}"

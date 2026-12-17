@@ -31,8 +31,9 @@ class LocalesTest < ActiveSupport::TestCase
 
   # Keys built from an event's own data, whose names are no word of the code: an irreversible act's reason is under the
   # action the event records (`access_token_revoked`; undoable_test asks that each declaration has its own, and no other),
-  # and an event's record is under its model's name (`DoorSetting`, `door_setting`).
-  BUILT_FROM_EVENTS = /\A(?:events\.undo\.irreversible\.|activities\.records\.door_setting\z)/
+  # as is its line in the activity (activity_lines_test asks the same of every action, and words each particular a line
+  # names in `missing`, or in `missing_in` the action's own word for it), and an event's record is under its model's name (`DoorSetting`, `door_setting`).
+  BUILT_FROM_EVENTS = /\A(?:events\.undo\.irreversible\.|activities\.actions\.|activities\.missing\.|activities\.missing_in\.|activities\.records\.door_setting\z)/
 
   LITERAL_KEY = /(?<![\w.])(?:I18n\.)?(?:t|translate)\(?\s*["'](\.?[a-z0-9_][\w.-]*)["']/
   INTERPOLATED_KEY = /(?<![\w.])(?:I18n\.)?(?:t|translate)\(?\s*["'](\.?(?:[a-z0-9_][\w-]*\.)*)#\{/

@@ -335,3 +335,13 @@ pt-BR:
               link: "Muitas dependências, dado sensível, ou decisão crítica que não pode ter humano no loop."
           rules:
             - "facilidade 5 é bom (fácil). Não confunda com esforço."
+  # The activity drawer's line for each event its manifest exports (`exports.events`), as the Core words its own.
+  activities:
+    actions:
+      opportunity_added: "adicionou a oportunidade %{record}"
+      opportunity_evidenced: "reforçou %{record} com uma fonte"
+      opportunity_promoted: "promoveu %{record} ao plano"
+      opportunity_renamed: "renomeou %{record}"
+      opportunity_revised: "editou %{record}"
+      opportunity_scored: "deu o ICE de %{record}"
+      opportunity_status_changed: "mudou o estágio de %{record}"
