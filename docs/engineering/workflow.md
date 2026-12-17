@@ -30,9 +30,29 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    - **Lanes** (A-16): up to three at a time by day, up to five between 22:00 and 08:00 when there is ready work (the two
      `bin/ci` slots keep the load in check). A lane is not a PR: lanes past the third build and pre-review, and open
      their PR only when one of the three PR slots frees.
-   - **Agents** (A-16): builders, fixers and reviewers run on the most capable model; effort high for security, the owner's
-     data on disk, the command layer and extensions' runtime, lighter for UI-only and docs-only work. Every builder and
-     fixer brief points to [`review-pitfalls.md`](review-pitfalls.md) and asks for a pre-review in the lane.
+   - **Agents** (A-16, A-17): builders and fixers run on Opus 5.5; effort high for security, the owner's data on disk,
+     the command layer and extensions' runtime, lighter for UI-only and docs-only work. Pass the model and the effort
+     on every agent call. Every builder and fixer brief points to [`review-pitfalls.md`](review-pitfalls.md) and asks
+     for a pre-review in the lane.
+   - **Briefs** (A-17): the driver hands [`agent-briefs/`](agent-briefs/README.md) to every subagent: `builder.md`,
+     `reviewer.md`, `evidence.md`. They are the source of truth.
+   - **PR hazards.**
+     - Forgejo closes an issue on "close/closes/fix/fixes/resolve #N" anywhere in a merged PR body. A migration-only PR
+       writes "Part of #N". After merging one, check its issue is still open.
+     - Parallel lanes pick the same migration timestamp. Take one later than every one on `origin/main`, and check it
+       against `db/migrate` before pushing. Don't commit incidental `db/*_schema.rb` rewrites.
+   - **Token budget** (A-17): at most about five Opus agents at once in total, counting lanes, reviewers and fixers.
+     The 5-hour usage window is the bound, not the number of lanes (ten at once exhausted it in 3h50 and killed nine
+     agents mid-work). Up to five night lanes still build, within that total.
+   - **Model routing** (A-17): reviews of security, owner-data, command-layer and extension-runtime work use the most
+     capable model (Opus high). Small PRs (migration-only, docs, follow-ups, test-only) are reviewed by Sonnet.
+     Trivial rebases and doc nits are the driver's own, with no agent. Evidence is captured by Haiku 5.5 high, with
+     Sonnet after two failures.
+   - **Evidence** (A-17): the builder commits `test/evidence/<task-id>.json`; a light agent runs it once, after the review approves, as
+     [`live-testing.md`](live-testing.md) §5 says. A PR with no UI carries a terminal transcript.
+   - **Pre-flight sizing** (A-17): a task too big for one reviewable PR is split before its lane starts.
+   - **Shared registries** (A-17): the test registries every lane appends to (catalog parity, `owner_guard` samples,
+     the gates `CATALOG`, `route_pages`) become one file per area, in a follow-up after the Phase 3 write lanes merge.
 3. **Settle the options.** Every task issue carries a table: `# | Question | Options (A–D) | Recommended | Why`.
    - A choice a ruling or the spec already makes cites it, as the recommended option.
    - A choice nothing covers gets four options, a one-line trade-off each, and a recommendation. The lane proceeds on
@@ -215,7 +235,8 @@ Passing the gate does not replace reading your own diff.
    - keys versus controls;
    - copy (PT-BR, no command strings);
    - owner data.
-3. **Live evidence** ([`live-testing.md`](live-testing.md)), for anything a person sees or does.
+3. **Live evidence** ([`live-testing.md`](live-testing.md)), for anything a person sees or does: commit the
+   evidence scenario; the driver captures it after the review approves (A-17).
 
 ## 6. The pull request
 
@@ -226,7 +247,8 @@ Passing the gate does not replace reading your own diff.
   3. **Change guide**: the files in reading order, and why each changed.
   4. **Reference**: the reference-app files that shaped it, if any.
   5. **Verification**: the commands you ran and their **real output**, with the test counts, never "tests pass".
-  6. **UI evidence**: a table of before and after screenshots, desktop and mobile, light and dark, plus the video
+  6. **UI evidence**: a table of the screenshots of each changed screen (desktop light and mobile; dark only when
+     colours change; A-17), plus the video for a multi-step flow, or a terminal transcript when there is no UI
      ([`live-testing.md`](live-testing.md)).
   7. **Risks and undo**: what could go wrong, and how the owner undoes it.
   8. **Outbound**: say so if the PR adds a flow of the owner's data to a third party (STYLE, "Talking to the outside

@@ -1,0 +1,74 @@
+# Brain lane builder: brief (build-nuvem-app driver)
+
+You build one lane of Brain 3 (Rails 8.1, Forgejo repo `apps/brain`; work only in your own worktree under `.worktrees/`). The owner is away; nobody will
+answer questions. Take the most reasonable reading of anything ambiguous and name it in the PR body.
+
+## Read before you change anything
+- `AGENTS.md`, `STYLE.md`, and **`docs/engineering/review-pitfalls.md`**: the bugs reviews keep finding. Apply every
+  item that touches your work; the PR body lists which ones the task touched and how you handled them.
+- The issue(s), read with `fj`, the platform's Forgejo client (`scripts/fj` in the build-nuvem-app skill):
+  `fj get /repos/apps/brain/issues/<n>`
+  (Do, Done when, Rulings, spec links). The phase file in `docs/plan/phases/` is the spec. Rulings in
+  `docs/product/decisions.md` win every conflict; open questions in `docs/plan/QUESTIONS.md` use their default.
+- For UI: the prototype pick in `docs/prototipo/escolhas.js`, read as `docs/prototipo/README.md` "Reading a pick (for
+  builders)" says. `docs/design/ui-style.md`, `docs/design/keyboard.md`.
+- Reference apps (the local clones in `~/Github/oss/`: Fizzy, Campfire, Writebook) for the comparable pattern; cite them in the PR body.
+
+## Build
+- Test first for every rule and invariant the item touches; cover every presence (owner, agent, agent relaying the
+  owner, unattended) where it applies, boundaries (empty, max, invalid, unicode incl. U+2028/U+2029/U+0085).
+- Tests never depend on the machine: CI runs in UTC. Run time-sensitive tests with `TZ=UTC` too.
+- Environment: `export PATH="$HOME/.local/share/mise/shims:$PATH" LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8`. In the
+  worktree run `bin/rails db:prepare` and `bin/rails tailwindcss:build` once.
+- Migrations: a migration ships alone, in its own commit on its own branch, ahead of the code. Check the timestamp is
+  unique against `db/migrate/` on `origin/main` (duplicate versions already happened; pick one later than every version on main). Regenerate `db/schema.rb`
+  by migrating, never by hand; check it reverses with `bin/rails db:rollback:primary` (multi-db app). Don't commit
+  incidental `db/cable_schema.rb` / `db/queue_schema.rb` / `db/cache_schema.rb` rewrites.
+- Logs and temp files go in your lane folder `/tmp/brain-<item>/` only; other lanes run at the same time.
+- A behaviour change (`app/ lib/ config/ db/`) needs a docs change in the same branch (the spec section, or the task's
+  checklist `docs/plan/checklists/<id>.md` linked from the task's row).
+
+## Gates
+- The gate is `bin/ci`. It takes one of two machine-wide slots (A-16) and may wait: that is normal, let it wait.
+  Save its output in your lane folder. Everything must be green.
+- **Pre-review (A-16)** before pushing the final head: review your own diff (`git diff origin/main...HEAD`) as a
+  hostile reviewer against `review-pitfalls.md` and the issue's Done-when. Write findings as `file:line · harm · fix`,
+  fix the blockers, re-run the gate.
+
+## Git
+- You own git in your worktree only. If you use helper subagents, they never commit or push.
+- Commit as the app identity: `git -c user.name=BVLCQ -c user.email=73886627+BVLCQ@users.noreply.github.com commit`.
+- One commit per task/item, trailers: `Task: P<n>-<m>` (or `Trivial: <why>` for a non-plan follow-up), `Issue: #<n>`,
+  then `Co-Authored-By:` with the model that built it. Message in English.
+- Push with `git push -u origin <branch>`; `--force-with-lease` only to replace your own lane's stale remote branch.
+  Never `--no-verify`, never plain `--force`, never push to `main`, never merge anything.
+- Stash stack is shared across worktrees: never bare `git stash`. Use a WIP commit if you must set work aside.
+
+## Evidence (A-17): NOT the builder's job
+Do not capture screenshots or recordings. The driver has a light agent capture them once the review approves:
+desktop light plus mobile for each changed screen, dark only if colours or theme change, and a recording only for
+multi-step flows. In the PR body, list the screens your change touches and the flows worth recording, under "Evidence to
+capture". PRs with no UI include a short terminal transcript of the main behaviour (A-17).
+- For a UI change, commit the evidence scenario the light agent will run: `test/evidence/<task-id>.json`, in the shape
+  `script/evidence/capture` reads (see the existing ones in test/evidence/). It covers each changed screen, its states,
+  any demo seed it needs, and a real assertion per shot (page text or selector), so the capture judges itself.
+  The capture script defaults `themes` to light and dark, so set `"themes": ["light"]` unless the PR changes colours or
+  the theme, and set `"video"` only for a multi-step flow.
+- Never touch ports 8790 (the owner's installed Brain), 8787 (Brain 2), 8105 (the AI-Builder platform's deployed Brain, the live copy of `main` the deployer serves) or 1234 (LM Studio: never stop it, never load or unload its models), the owner's data dirs, his Hindsight containers or the platform services. Never use, stop or kill any of them.
+
+## Do NOT open the PR
+PR slots are capped at three (A-16); the driver opens it. Instead write the PR body to `/tmp/brain-<item>/pr-body.md`
+with these sections: Summary · Change guide · Verification (real commands and their real output) · UI evidence table
+(file names from your evidence folder; the driver uploads) · Scope table (items delivered, each commit's sha) ·
+Pitfalls touched · Ambiguities and the reading taken · Reference apps cited. Add the Jira card key if
+`docs/plan/jira-cards.md` has one for the task. End the body with
+`🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+
+## Return (your final message)
+Branch, head sha (pushed), `bin/ci` result (last lines), the PR body path, evidence files, and anything left undone or
+doubtful. Keep it short.
+
+## PR body keywords
+Forgejo closes an issue on "close/closes/fix/fixes/resolve #N" anywhere in a merged PR's body, even inside "the code PR
+closes #N". Only the PR that finishes a task may contain such a phrase. A migration-only PR names its issue as
+"Part of #N" and never uses those verbs next to an issue number.

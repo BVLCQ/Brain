@@ -2,7 +2,8 @@
 
 Tests are the spec with teeth. Every owner ruling that can be checked by a machine has a test that fails when the
 ruling is broken (M-02). Offline tests run on every push. Live browser evidence ([`live-testing.md`](live-testing.md))
-goes with every PR that changes what a person sees or does.
+goes with every PR that changes what a person sees or does, reduced for this phase by A-17 (captured once, after the
+review approves).
 
 ## 1. Principles
 

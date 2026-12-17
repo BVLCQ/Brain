@@ -142,7 +142,7 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
 - **A task is done when all of these hold:**
   - its "Done when" checks pass, each by a named command, with the real output in the PR;
   - `bin/ci` is green;
-  - UI changes carry live evidence (both viewports; both themes);
+  - UI changes carry live evidence (desktop light plus mobile; dark only when colours change; A-17);
   - the task's checklist (`docs/plan/checklists/<ID>.md`, or the phase file in older phases) is ticked;
   - the reference-map rows it implements are marked;
   - the PR body has every section of workflow.md §6.
@@ -317,7 +317,7 @@ stop when: every task is merged and ticked, and the report is merged; or every r
 ```text
 /goal Complete Phase 3 of Brain 3 (P3-01 to P3-16) exactly as docs/plan/phases/phase-3-app-write.md defines it, working by docs/MASTER-PROMPT.md.
 verify: the phase's Exit is shown with real output: the catalog parity, presence and keyboard suites are green, with a test extension's commands listed only while it is on; every Brain 2 form has a web form; every gate works; every change has an undo or is marked irreversible with a reason; a full day on the demo runs in Brain 3 without Brain 2's panel or TUI, recorded as a Playwright video; docs/reports/phase-3.md is merged; bin/ci is green on main.
-constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md and the design docs. Rows change only in domain methods that record their Event (C-06). Every action is a command in the catalog, with HTML and JSON (ADR-0002). Presence and autonomy follow ADR-0003. A UI task builds the version picked in the clickable prototype (docs/prototipo/, P-01) and waits while its screen has no pick. Every PR carries Playwright evidence at both viewports, plus both themes for UI. Brain 3 ships complete (N-13). One PR per scope, at most three in flight (A-16), and the pipeline merges. Use the bakery demo only.
+constraints: follow docs/MASTER-PROMPT.md, AGENTS.md, STYLE.md and the design docs. Rows change only in domain methods that record their Event (C-06). Every action is a command in the catalog, with HTML and JSON (ADR-0002). Presence and autonomy follow ADR-0003. A UI task builds the version picked in the clickable prototype (docs/prototipo/, P-01) and waits while its screen has no pick. Every UI PR carries Playwright evidence as A-17 reduces it: desktop light plus mobile for each changed screen, captured once after the review approves; a PR with no UI carries a terminal transcript. Brain 3 ships complete (N-13). One PR per scope, at most three in flight (A-16), and the pipeline merges. Use the bakery demo only.
 boundaries: P3-01 to P3-16. The CLI and MCP clients belong to Phase 4.
 stop when: every task is merged and ticked, and the report is merged; or every remaining task waits for an owner letter. In that case, list them in PT-BR with links.
 ```

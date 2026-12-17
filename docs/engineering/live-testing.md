@@ -1,8 +1,9 @@
 # Live browser testing (Playwright)
 
 Offline tests prove that the code does what the tests say. Live evidence proves to a human that the app does what
-the PR says. Every PR that changes what a person sees or does carries before and after screenshots and a video,
-captured **locally** from the bakery demo.
+the PR says. Every PR that changes what a person sees or does carries screenshots (and a video for multi-step flows),
+captured **locally** from the bakery demo. **A-17 reduces this for the current phase**: the evidence is captured once,
+after the review approves, by a lighter agent, and §5 says what each PR needs.
 
 ## 1. Toolchain
 
@@ -18,7 +19,8 @@ captured **locally** from the bakery demo.
 
 ## 2. Servers
 
-Evidence compares **base** (before the change) with **head** (after), each served from its own worktree:
+Evidence is served from the PR's own worktree (**head**). Since A-17 there is no "before" capture, so the base server
+below is optional, for when a comparison is wanted:
 
 ```bash
 lsof -nP -iTCP:3001 -iTCP:3002 -sTCP:LISTEN     # check first
@@ -29,7 +31,8 @@ git worktree add .worktrees/base origin/main
 
 - If 3001 or 3002 is taken by something you did not start, **leave it alone** and use free adjacent ports
   (3201/3202).
-- Never use port 3000 (the main development server), 8790 (the owner's installed Brain) or 8787 (Brain 2).
+- Never use port 3000 (the main development server), 8790 (the owner's installed Brain), 8787 (Brain 2), 8105 (the
+  AI-Builder platform's deployed Brain) or 1234 (LM Studio).
 - Never serve a second server from the main checkout. Always serve from worktrees, so the pid files and databases
   stay separate.
 - Stop exactly the servers you started when you are done.
@@ -45,13 +48,15 @@ production. Scenarios start with `{ "goto": "/dev/session" }`.
 
 ## 4. Scenarios
 
-A scenario is a JSON file in `test/evidence/` (committed, so evidence is reproducible):
+A scenario is a JSON file in `test/evidence/` (committed, so evidence is reproducible). `capture` defaults `themes` to
+light and dark: set `"themes": ["light"]` unless the PR changes colours or the theme (A-17), and set `"video"` only for a
+multi-step flow.
 
 ```json
 {
   "name": "review-queue",
   "viewports": ["desktop", "mobile"],
-  "themes": ["light", "dark"],
+  "themes": ["light"],
   "video": true,
   "steps": [
     { "goto": "/dev/session" },
@@ -103,8 +108,11 @@ at each of those viewports, in the first theme.
 
 | Change | Minimum |
 |---|---|
-| any UI change | before and after, desktop and mobile; light and dark at desktop |
-| a new or changed flow | the flow's video at desktop, plus screenshots of each state: empty, filled, error, done |
+| any UI change (A-17) | after only, once the review approves: desktop (1440×900) light plus mobile (390×844), for each screen the PR changes |
+| colours or the theme change | also the dark theme at desktop |
+| a multi-step flow (drag, undo, a gate dialog sequence) | the flow's video at desktop, plus screenshots of each state: empty, filled, error, done; a single-step change needs no recording |
+| a fix round | recapture only the screens the round changed |
+| no UI at all | a terminal transcript (the real command output) in Verification |
 | keyboard behaviour | a `hold: Shift` screenshot, and the same flow driven by keys only |
 | a live job | the job running, failed (with "tentar de novo"), and done (servers started with `SOLID_QUEUE_IN_PUMA=1`, or the run stays queued) |
 | agent-facing changes (API, CLI, MCP) | the activity drawer entry the agent's action produced, plus the real CLI or MCP output in Verification |
@@ -127,11 +135,12 @@ script/evidence/upload 123 tmp/evidence/review-queue/*.png tmp/evidence/review-q
 - It prints the Markdown for the PR body. The **UI evidence** section has this shape:
 
 ```markdown
-| Tela | Antes | Depois |
-|---|---|---|
-| Revisão · desktop · claro | ![](https://example.test/evidence/pr-123/before-desktop-light-revisao.png) | ![](https://example.test/evidence/pr-123/after-desktop-light-revisao.png) |
-| Revisão · desktop · escuro | … | … |
-| Revisão · mobile · claro | … | … |
+| Tela | Depois |
+|---|---|
+| Revisão · desktop · claro | ![](https://example.test/evidence/pr-123/after-desktop-light-revisao.png) |
+| Revisão · mobile · claro | … |
+
+(A "Antes" column and a dark row appear only when a comparison or a colour change calls for them, A-17.)
 
 Vídeo: [flow-after-desktop.webm](https://example.test/evidence/pr-123/flow-after-desktop.webm)
 ```

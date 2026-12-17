@@ -161,3 +161,25 @@ Entries keep their numbers, so a new one in an earlier section goes here.
       (P4-03).
     - Force UTF-8 on what a protocol says is UTF-8 (JSON-RPC on stdio), and refuse a line that is not.
     - Test a reader with a non-UTF-8 input encoding.
+
+## Delivery and tests (continued, 2026-12-17)
+
+Entries 41 to 47 come from the night of 2026-12-16 (entry 40 is in an open PR).
+
+41. **A process that's gone may still answer `kill(0)`.** In a container whose PID 1 does not reap, a killed child stays
+    a zombie (#277, P5-01's `machine_test`, P8-06's `check_test`).
+    - Judge liveness through the zombie-aware helpers (`Brain::Updater::Liveness` once P8-06 merges; the launcher's `zombie?` on main).
+    - After the grace, send KILL to the group without waiting for the leader.
+42. **Probing a port with `TCPServer` lies.** `SO_REUSEADDR` lets `127.0.0.1:P` bind while another process holds
+    `0.0.0.0:P` or `[::1]:P` (P5-01 review).
+    - Probe with a raw socket that does not set `SO_REUSEADDR`, and probe `::1` too.
+43. **An off-move writes the file first, then the row.** A crash between the two must never leave code that loads after
+    the owner turned it off (P8-06 review).
+    - A boot never writes or raises when nothing needs recovering (entry 15's loop).
+44. **CI fixtures set their own modes.** The CI container's umask differs (000 and 002 both showed up in P8-06).
+    - A fixture that creates a folder a permission check reads sets explicit modes.
+45. **Every reading the owner can overrule is an ADR item with its fallback**, not only PR-body prose (P4-01 review).
+46. **Forgejo closes an issue on "closes/fixes/resolves #N" anywhere in a merged PR body.** A migration-only PR writes
+    "Part of #N" (#52 was closed by its migration PR).
+47. **Parallel lanes pick the same migration timestamp.** Take one later than every one on `origin/main` and check it is
+    unique (P4-01 and P3-06 both had `20261216130000`).

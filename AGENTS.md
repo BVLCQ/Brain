@@ -37,6 +37,7 @@ Reference material:
 | `docs/adr/` | architecture decisions, append-only |
 | `docs/plan/` | roadmap, phases, questions and answers, suggested Jira cards |
 | `docs/engineering/` | stack, reference apps, workflow, testing, live testing |
+| `docs/engineering/agent-briefs/` | the briefs the driver hands to builder, reviewer and evidence subagents (A-17) |
 | `docs/reference/v2/` | maps of Brain 2: events, commands, forms, modules, tests, defects |
 | `docs/mockups/` | navigable layout mockups (direction A is the chosen one) |
 
@@ -95,6 +96,7 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
   | 3000 | the main development server | yours |
   | 3001 / 3002 | evidence servers, base and head ([`docs/engineering/live-testing.md`](docs/engineering/live-testing.md)) | yours |
   | 8790 | the owner's **installed** Brain 3, with real data | never use, stop or kill |
+  | 8105 | the AI-Builder platform's deployed Brain, the live copy of `main` the deployer serves | never use, stop or kill |
   | 8787 | Brain 2's bridge | never use, stop or kill |
   | 1234 | the machine's LM Studio server | embeddings for development only; never stop it, and never load or unload its models |
   | Brain 2's or the installed Brain's Hindsight containers | the owner's memory | never use, stop or kill |
@@ -121,7 +123,8 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
 - **Before calling work done:**
   1. Review your own diff. Write findings as `file:line`, the harm, and the minimal fix. Fix the blockers and review
      again.
-  2. Capture live evidence (below).
+  2. For a UI change, commit the evidence scenario (`test/evidence/<task-id>.json`); the driver captures it after the
+     review approves (below).
 - **Scope.** Never change things outside the task's scope without flagging it first.
 - **Servers.** Start or restart only the exact process and port you verified. Never do broad process kills, and
   never disturb a server you did not start.
@@ -140,6 +143,8 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
     ([`docs/prototipo/`](docs/prototipo/README.md), P-01); until that screen has a pick, the task waits and you work on
     tasks that do not;
   - at most three PRs are in flight (A-16), and at most two `bin/ci` run at a time on a machine;
+  - at most about five Opus agents at once in total, counting lanes, reviewers and fixers (A-17), and a task too big
+    for one reviewable PR is split before its lane starts;
   - before opening its PR, a lane runs a pre-review of its own diff against
     [`docs/engineering/review-pitfalls.md`](docs/engineering/review-pitfalls.md);
   - you own git, and your children never commit or push.
@@ -180,15 +185,19 @@ Offline tests and live browser testing are both mandatory, and the PR carries th
 
 Real-browser evidence for every change that touches what a person sees or does, captured **locally**:
 
-- **Servers.** Run `bin/rails server -p 3001` (base, before the change) and `-p 3002` (head, after), each from its own
-  worktree under `.worktrees/`.
+- **Servers.** Run `bin/rails server -p 3002` (head) from the PR's own worktree under `.worktrees/`. A base server on
+  3001 is needed only when a comparison is wanted (A-17).
   - Check the ports first: `lsof -nP -iTCP:3001 -iTCP:3002 -sTCP:LISTEN`. If they are taken, use free adjacent ports
     (3201/3202).
   - Never kill a server you did not start. Never use 8790 or 8787.
 - **Signing in.** Use the development-only route (`/dev/session`), which only exists in development and test.
-- **The flow.** Exercise the changed flow with real assertions (page text, URL). Take before and after screenshots at
-  **both viewports: desktop 1440×900 and mobile 390×844, every PR**. UI changes also need **both themes**, light and
-  dark, at desktop. Add a screen recording of the flow.
+- **The flow.** Exercise the changed flow with real assertions (page text, URL). Evidence is reduced for this phase
+  (A-17) and captured **once, after the review approves**, by a lighter agent:
+  - **desktop 1440×900 in the light theme, plus mobile 390×844**, for each screen the PR changes;
+  - the **dark theme** only when colours or the theme change;
+  - a **recording** only for multi-step flows (drag, undo, a gate dialog sequence);
+  - **no "before" capture** from a base server, and a fix round recaptures only the screens it changed;
+  - a PR with no UI carries a terminal transcript.
 - **Upload.** `script/evidence/upload <pr> <files…>` attaches the evidence to the Forgejo PR, and prints the Markdown
   for the PR body. The body has these sections: Summary, Change guide, Verification (with real output), UI evidence
   table, video, and the scope table.
