@@ -93,7 +93,7 @@ class ShellPageTest < ActionDispatch::IntegrationTest
     assert_select "button[aria-controls=activity]", count: 1
   end
 
-  test "lists the newest events in the activity drawer, read-only" do
+  test "lists the newest events in the activity drawer, each with its Desfazer when it takes one" do
     Current.set(presence: "owner") { tasks(:forno).park }
     sign_in_as_owner
 
@@ -102,7 +102,7 @@ class ShellPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#activity_entries li", minimum: 1
     assert_select "turbo-frame#activity_entries li:first-child", text: /Você.*adiou.*TASK-0901/m
-    assert_select "turbo-frame#activity_entries form", count: 0
+    assert_select "turbo-frame#activity_entries li:first-child form[action=?][data-turbo-frame=_top] button", event_undo_path(tasks(:forno).events.sole), text: "Desfazer"
     assert_select "turbo-frame#activity_entries details summary", text: "detalhes"
   end
 

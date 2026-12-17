@@ -74,7 +74,7 @@ class PreferenceTest < ActiveSupport::TestCase
     refusal = assert_raises(Brain::Error::Validation) do
       acting_as(:owner) { Event.where(action: "preference_developer_mode_disabled").sole.undo }
     end
-    assert_equal "preference_developer_mode_disabled: não se desfaz — turning it on again takes the owner's typed ok", refusal.message
+    assert_equal "preference_developer_mode_disabled: não se desfaz — para ligar de novo, você digita o ok outra vez", refusal.message
     assert_not Preference.current.developer_mode
   end
 end

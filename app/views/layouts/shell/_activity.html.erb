@@ -1,5 +1,5 @@
 <%# The activity drawer (E-10, spec/04 §3): what happened, in plain words, on the right over the page. Its entries load
-    when it opens (a lazy Turbo Frame) and it only reads; Desfazer comes with P3-15. A committed change prepends its
+    when it opens (a lazy Turbo Frame) and each entry offers Desfazer when its event takes one (P3-05). A committed change prepends its
     entry live (P2-14), and a page refresh leaves the drawer as it is (data-live-keep). %>
 <div id="activity" class="drawer drawer-end" data-live-keep>
   <input id="activity-toggle" type="checkbox" class="drawer-toggle" tabindex="-1" aria-hidden="true"

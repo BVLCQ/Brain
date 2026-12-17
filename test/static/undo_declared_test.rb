@@ -5,6 +5,10 @@ require "test_helper"
 # source, so a new `track_event` without its declaration fails here. Extensions declare theirs in the command catalog,
 # where the loader refuses a writing command without its undo (spec/11 R11).
 class UndoDeclaredTest < ActiveSupport::TestCase
+  # Undo is the one command that is its own inverse: the undo of an undo is the same command on the event the undo
+  # recorded (a redo), so the history reads both ways (spec/03 §1, E-11). No other command may name itself.
+  SELF_INVERSE = %w[ events.undo ].freeze
+
   MODELS = Rails.root.join("app/models")
   CONCERNS = MODELS.join("concerns")
 
@@ -35,12 +39,13 @@ class UndoDeclaredTest < ActiveSupport::TestCase
   test "declares, for every command that writes, an inverse that is a command that writes, or why it has none" do
     entries = Brain::Commands::Catalog.entries.reject { it.kind == "read" }
     names = entries.map(&:name)
+    assert_equal SELF_INVERSE, entries.select { it.inverse == it.name }.map(&:name), "only undo is its own inverse"
 
     assert_not_empty entries
     entries.each do |entry|
       assert_equal 1, [ entry.inverse, entry.irreversible ].count(&:present?), "#{entry.name}: an inverse, or why not, and not both"
       assert_includes names, entry.inverse, "#{entry.name}: its inverse is not a command that writes" if entry.inverse
-      assert_not_equal entry.name, entry.inverse, entry.name
+      assert_not_equal entry.name, entry.inverse, entry.name unless entry.name.in?(SELF_INVERSE)
     end
   end
 

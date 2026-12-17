@@ -50,7 +50,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "settings_extension_activation" => { extension_name: "processes" },
     "new_settings_extension_deactivation" => { extension_name: "processes" },
     "settings_extension_deactivation" => { extension_name: "processes" },
-    "settings_health_finding_fix" => { finding_check: "instance" }
+    "settings_health_finding_fix" => { finding_check: "instance" },
+    "event_undo" => { event_id: 1 }
   }.freeze
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,

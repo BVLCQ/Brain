@@ -37,10 +37,12 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # Opens the owner's session: its routes are not commands, whatever their verb.
   SIGN_IN = %w[ sessions#create dev/sessions#create ].freeze
 
-  # A path's params, for the commands whose route names a record.
+  # A path's params, for the commands whose route names a record: the params, or a call that makes the record, run as
+  # the owner.
   SAMPLES = {
     "actions.update" => { id: "TASK-0902" },
-    "plan.add_deliverable" => { project_id: "PROJ-91" }
+    "plan.add_deliverable" => { project_id: "PROJ-91" },
+    "events.undo" => -> { tasks(:forno).park.then { { event_id: tasks(:forno).events.sole.id } } }
   }.freeze
 
   # Where the HTML face has the control that sends a command that writes: the page, and the form it posts.
@@ -50,7 +52,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "actions.update" => "/tarefas/TASK-0902/editar",
     "people.add" => "/pessoas/nova",
     "plan.add_deliverable" => "/planejamento/PROJ-91/entregaveis/novo",
-    "deliveries.record" => "/conquistas/nova"
+    "deliveries.record" => "/conquistas/nova",
+    "events.undo" => "/atividade"
   }.freeze
 
   setup do
@@ -147,9 +150,10 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
         assert_response :success, "#{entry.name} promises an HTML face"
       else
         page = CONTROLS.fetch(entry.name) { flunk "#{entry.name} promises a control: say where in CONTROLS" }
+        action = path_for(entry)
         get page
-        assert_select "form[action=?][method=post]", path_for(entry)
-        assert_select "form[action=?] [type=submit]", path_for(entry)
+        assert_select "form[action=?][method=post]", action
+        assert_select "form[action=?] [type=submit]", action
       end
     end
   end
@@ -174,7 +178,14 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
 
   private
     def path_for(entry)
-      entry.path.gsub(/:(\w+)/) { SAMPLES.fetch(entry.name) { flunk "#{entry.name}'s path names :#{$1}: add a sample to SAMPLES" }.fetch($1.to_sym) }
+      entry.path.gsub(/:(\w+)/) { sample(entry, $1) }
+    end
+
+    # The record's param, made once for the test that asks for it.
+    def sample(entry, param)
+      made = SAMPLES.fetch(entry.name) { flunk "#{entry.name}'s path names :#{param}: add a sample to SAMPLES" }
+      (@samples ||= {})[entry.name] ||= made.respond_to?(:call) ? acting_as(:owner) { instance_exec(&made) } : made
+      @samples[entry.name].fetch(param.to_sym)
     end
 
     def app_routes

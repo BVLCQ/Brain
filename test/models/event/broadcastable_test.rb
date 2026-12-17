@@ -23,12 +23,14 @@ class Event::BroadcastableTest < ActiveSupport::TestCase
   end
 
   test "sends one entry per event and nothing for a change that rolled back" do
-    assert_turbo_stream_broadcasts STREAM, count: 4 do
+    # The edit's entry, and the opening's entry again: its Desfazer no longer holds now that the task changed (E-11).
+    streams = capture_turbo_stream_broadcasts(STREAM) do
       acting_as(:owner) do
         task = Task.open(title: "Encomendar fermento natural")
         task.edit(priority: "alta")
       end
     end
+    assert_equal %w[ prepend refresh prepend replace refresh ], streams.map { it["action"] }
 
     rolled_back = capture_turbo_stream_broadcasts(STREAM) do
       acting_as(:owner) do

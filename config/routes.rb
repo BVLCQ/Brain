@@ -34,6 +34,11 @@ Rails.application.routes.draw do
   # The activity drawer's entries (E-10), which the drawer loads when it opens.
   resource :activity, only: :show, path: "atividade"
 
+  # Desfazer (E-11, D-07): an event's undo, from the toast, the drawer's entry and ⌘Z, and the command `events.undo`.
+  resources :events, only: [], path: "eventos" do
+    resource :undo, only: :create, path: "desfazer", module: :events, constraints: { event_id: /\d+/ }
+  end
+
   # Configurações (spec/04 §4, B-12): one page per section, in Nav::SETTINGS' order. Read-only until P3-13 adds the
   # writes. The controllers live under Configurations, not Settings: an extension may have a Settings of its own, and
   # the public-API gate reads constant names (test/static/extensions_public_api_test.rb).

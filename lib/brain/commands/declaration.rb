@@ -8,7 +8,7 @@ module Brain
     # JSON Schema is generated from; `scope` is the key an HTML form nests them under (`command_probe[title]`).
     # `irreversible` is true for a write with no inverse, and its reason is `commands.irreversible.<name>` in the locale;
     # `ui` is true when the HTML face has a control for it, or false, and the reason is `commands.no_ui.<name>`.
-    # A text param takes `max:` to change its default length.
+    # A text param takes `max:` to change its default length, and a list (`strings`) `max_items:` to cap how many it holds.
     #
     # An extension's command (P3-02) is `owner:` its extension and words itself from the extension's own locale: the
     # keys of its summary, its irreversible reason and its no-control reason are `summary_key`, `irreversible_key` and
@@ -88,6 +88,7 @@ module Brain
       def property(spec)
         TYPES.fetch(spec[:type]).merge(spec.slice(:enum).stringify_keys.transform_values { it.map(&:to_s) }).tap do |property|
           property["maxLength"] = spec[:max] if spec[:max] && property.key?("maxLength")
+          property["maxItems"] = spec[:max_items] if spec[:max_items] && property["type"] == "array"
         end
       end
       private :property

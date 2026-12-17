@@ -228,6 +228,33 @@ pt-BR:
         not_undoable: "%{action}: não há como desfazer isto"
         irreversible: "%{action}: não se desfaz — %{why}"
         already_undone: "%{action}: já foi desfeito"
+        superseded: "%{action}: o registro mudou depois disso; desfazer escreveria por cima da mudança mais nova"
+      irreversible:
+        question_replied: "a conversa é o registro do que foi dito; ela não se apaga"
+        question_applied: "ela registra o que foi feito com a resposta: cada mudança que fez se desfaz por conta própria"
+        proposal_accepted: "uma proposta aceita continua aceita: o efeito dela se desfaz na tarefa"
+        preference_developer_mode_disabled: "para ligar de novo, você digita o ok outra vez"
+        memory_setup_consented: "o que foi enviado não volta; escolher um provedor local faz o envio parar"
+        memory_setup_changed: "a chave do provedor anterior foi apagada; para voltar, a chave é informada de novo"
+        extension_removed: "a linha instalada sai; a extensão se instala de novo pelo catálogo, e os registros dela ficaram"
+        area_added: "uma área nunca é removida: o apelido dela é o código que os outros guardam"
+        person_added: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta a outra, não se apaga"
+        approval_withdrawn: "uma aprovação retirada continua retirada: você aprova de novo"
+        access_token_revoked: "um token revogado continua revogado: o agente recebe um novo"
+        health_instance_repaired: "a pasta de dados volta a ser só sua; o Brain nunca a abre para outros"
+        health_database_repaired: "a reconstrução reescreve o banco sob o Brain em uso, que não aceita um arquivo posto de volta: a cópia guardada antes dela, na pasta storage-set-aside, ao lado de storage, é o caminho de volta, com o Brain fechado"
+        health_service_repaired: "o serviço de login é como o Brain abre quando você entra; Desinstalar é o que o remove"
+        uninstall_started: "instalar de novo traz de volta o serviço, o ícone, o comando e as versões; os dados apagados só voltam de um backup"
+        update_started: "voltar à versão anterior perderia o que foi escrito depois da atualização; a versão anterior e uma cópia dos dados de antes dela ficam guardadas até a próxima atualização dar certo, e Configurações › Atualização e Novidades conta o que houve"
+    undos:
+      create:
+        done: "Desfeito: %{what}."
+      refused:
+        not_undoable: "Isto não tem como ser desfeito."
+        irreversible: "Isto não se desfaz: %{why}."
+        already_undone: "Isto já foi desfeito."
+        superseded: "Isto mudou depois: desfaça primeiro o que veio depois."
+        failed: "Não deu para desfazer isto: o registro não aceitou voltar como era. Nada mudou."
   memory:
     documents:
       decided_by: "Decidido por: %{names}"
@@ -1664,6 +1691,7 @@ pt-BR:
         loading: "Carregando a atividade"
       toasts:
         dismiss: "Fechar"
+        undo: "Desfazer"
   records:
     weekdays: [ "dom", "seg", "ter", "qua", "qui", "sex", "sáb" ]
     relative:
@@ -1875,9 +1903,13 @@ pt-BR:
       empty_next: "O que você e os agentes fizerem aparece aqui."
     entry:
       details: "detalhes"
+      undo: "Desfazer"
+      undone: "desfeito"
+      irreversible: "Não se desfaz: %{why}."
     time:
       yesterday: "ontem %{time}"
     line: "%{who} %{verb} %{record}"
+    line_undo: "%{who} desfez: %{what}"
     who:
       owner: "você"
       agent: "agente %{name}"
@@ -1958,6 +1990,7 @@ pt-BR:
       access_token: "um token de acesso"
       approval: "uma aprovação"
       area: "uma área"
+      door_setting: "uma porta"
       evidence: "uma evidência"
       extension: "uma extensão"
       narrative: "um resumo"
@@ -1999,6 +2032,8 @@ pt-BR:
         add_deliverable: "Adiciona um entregável a um projeto: título, prazo e peso no progresso."
       commands:
         list: "Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer."
+      events:
+        undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz."
       health:
         checks: "Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma."
       probes:

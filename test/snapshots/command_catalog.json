@@ -293,6 +293,60 @@
       "ui": true
     },
     {
+      "name": "events.undo",
+      "owner": "core",
+      "method": "POST",
+      "path": "/eventos/:event_id/desfazer",
+      "summary": "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "together": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "forms.preview",
       "owner": "core",
       "method": "GET",

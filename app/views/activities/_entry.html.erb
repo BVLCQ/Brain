@@ -1,9 +1,21 @@
 <%# One entry of the activity (E-10): the drawer's list, the page's, and the live update an event sends once it commits
     (Event::Broadcastable). In the drawer's live list each entry carries the event's id, so an entry that arrives twice
-    shows once. The agent's words in it are data, escaped like everywhere else. %>
+    shows once, and one that was undone is replaced in place. It offers Desfazer when its event takes one (E-11), says
+    when it was undone, and says why when it never is: the list answers that for all its entries at once (`undo_states`),
+    a live entry for itself. The agent's words in it are data, escaped like everywhere else. %>
+<% undo = local_assigns[:undo_states] ? undo_states.fetch(event.id) { event.undo_state } : event.undo_state %>
 <%= tag.li id: (dom_id(event) if local_assigns[:live]), class: "border-b border-line-soft pb-3" do %>
   <p class="text-xs text-muted"><%= activity_time(event) %></p>
   <p class="font-medium" data-activity-line><%= activity_line(event) %></p>
+  <% case undo %>
+  <% when :undoable %>
+    <%= button_to t(".undo"), event_undo_path(event), class: "btn btn-ghost btn-xs mt-1", form: { class: "contents", data: { turbo_frame: "_top" } },
+      data: { command: "undo-entry" } %>
+  <% when :undone %>
+    <span class="badge badge-sm badge-ghost mt-1" data-undone><%= t(".undone") %></span>
+  <% when :irreversible %>
+    <p class="mt-1 text-xs text-muted" data-irreversible><%= t(".irreversible", why: event.irreversible_reason) %></p>
+  <% end %>
   <details class="text-xs">
     <summary class="cursor-pointer text-muted"><%= t(".details") %></summary>
     <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">

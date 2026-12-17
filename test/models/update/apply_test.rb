@@ -17,8 +17,9 @@ class Update::ApplyTest < ActiveSupport::TestCase
 
     event = Event.find_by!(action: "update_started")
     assert_equal [ "owner", { "from" => Brain::Constants::VERSION, "to" => "3.0.1" } ], [ event.presence, event.particulars ]
-    assert_match "going back means losing", Update::Apply.act_of("update_started").irreversible
-    assert_raises(Brain::Error) { event.undo }
+    assert Update::Apply.act_of("update_started").irreversible
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { event.undo } }
+    assert_includes error.message, "update_started: não se desfaz — voltar à versão anterior perderia o que foi escrito depois da atualização"
     assert_enqueued_jobs 1, only: Update::ApplyJob
   end
 

@@ -107,6 +107,22 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     the undone one. An undone event, an irreversible one (`não se desfaz — <reason>`) and a fact with no inverse are
     refused (`validation`). The inverse answers to the policy for whoever undoes: the owner undoes an agent's close in
     one click; an agent alone cannot reopen it.
+  - **The stack rule (P3-05).** An undo writes over the record as it stands, so it never goes on a change the record
+    has since changed again: an event is `superseded` when a later event of the same record still holds (no undo of it
+    stands) and is a change, or an undo of something older than the event, which takes the record back past it; and
+    `Event#undo` refuses it (`validation`), never overwriting the newer data. An undo of the event itself is its undo, and
+    an undo of a later change counts through whether that change still holds. An event of an area with no record (a
+    Saúde fix) is judged among the events of its own action. Undoing the later change first opens the earlier one. An
+    undo is itself undone, and the change it took back stands again: "undone" is *some undo of it still stands*,
+    followed down the chain, so the history reads both ways. Whatever the chain (e1, e2, undo e2, undo e1, then the
+    undo of either undo), each undo applies only to the newest standing state, and what the history says stands is what
+    the record holds. An event of another record never supersedes. `Event.undo_together` takes what one request recorded back as one change, the newest first, all or
+    none; the events of a request do not supersede each other.
+  - **Who undoes.** Undo is not a class of its own: the inverse's class decides, for whoever undoes (above). The owner
+    undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts allow,
+    with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an unattended run
+    meets its own cell of the inverse's class. An event that is irreversible says why, in PT-BR from the locale
+    (`events.undo.irreversible.<action>`, one for every irreversible declaration, which a test enforces).
   - `particulars.evidence_id` names the hard signal of an autonomous change (`track_event … evidence:`), and
     `Event#evidence` reads it.
 - Events feed the activity drawer, the timeline, record histories, "O que o agente fez sozinho" (D-03) and the

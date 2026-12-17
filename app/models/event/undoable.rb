@@ -1,25 +1,126 @@
 # Undo (E-11, D-07; ADR-0001 §5): an event is undone by the inverse its model declared (Eventable.acts). The inverse
 # records its own events, each pointing back with `undoes_event_id`, so "undone" is derived and never stored. It
 # answers to the autonomy policy like any change, for whoever undoes: the owner undoes an agent's close with one click
-# (D-03), and an agent alone cannot reopen what it closed.
+# (D-03), and an agent alone cannot reopen what it closed. Undo is not a class of its own: the inverse's class decides.
+#
+# An event is undone while some undo of it still stands, and an undo is itself undone (a redo) by the same means, so
+# the history reads both ways. And an event whose record changed after it is not undone: the inverse would write over
+# the newer change. That is `superseded?`, the stack rule: only what the record last did, and still holds, is undone;
+# undoing the later change first opens the earlier one. A later undo that takes back something older than the event
+# also changed the record after it, so it counts like any change: whatever the chain, an undo applies only to the newest
+# standing state, and the history never says a change stands that the record does not hold.
 module Event::Undoable
   extend ActiveSupport::Concern
+
+  # A refusal that says why, so a face can word it for the owner (the toast has no action code in it, L-07) while the JSON
+  # face keeps the message with the action in it (F-06).
+  class Refused < Brain::Error::Validation
+    attr_reader :key, :why
+
+    def initialize(key, message, why: nil, **details)
+      @key, @why = key, why
+      super(message, **details)
+    end
+  end
 
   included do
     has_many :undone_by, class_name: "Event", foreign_key: :undoes_event_id, inverse_of: :undoes_event
   end
 
-  # Runs the inverse on the record as it stands now (on its class, when the record is gone or the event names none, as a
-  # Saúde fix's does), with this event and the undoer's provenance, and returns the events it recorded.
-  def undo(reason: nil, **provenance)
-    act = eventable_type&.safe_constantize.try(:act_of, action)
-    refuse_undo(act)
+  # The most events one change takes back together: no more than a request could record in one change (review pitfall 3).
+  TOGETHER_MAX = 50
 
-    @undo_reason = reason
-    transaction do
-      Current.set(undoing: self) { ((reload_eventable if eventable_id) || eventable_type.constantize).instance_exec(self, **provenance, &act.undo) }
+  class_methods do
+    # Undoes these events as one change, the newest first, all or none: what one request recorded comes back whole.
+    def undo_together(events, reason: nil, **provenance)
+      transaction { events.sort_by(&:id).reverse.flat_map { it.undo(reason:, **provenance) } }
     end
-    undone_by.order(:id).to_a
+
+    # Whether the change holds: no undo of it stands. An undo stands unless it was undone itself, so the answer follows
+    # the chain to its end.
+    def standing?(id)
+      standing(id).any?
+    end
+
+    # Of these events, those whose change holds, answered from one walk down the chains of their undos.
+    def standing(*ids)
+      ids = ids.flatten
+      _, holds = undo_chains(ids)
+      ids.select(&holds)
+    end
+
+    # What each of these events offers ({ id => #undo_state }), answered for all of them at once: one walk down the chains
+    # of their undos and one read of what came after them, however many there are (the drawer's 300 entries).
+    def undo_states(events, ignoring: [])
+      acts = events.to_h { [ it.id, it.declared_act ] }
+      open = events.select { acts[it.id]&.undo && !acts[it.id].irreversible }
+      later = later_changes(open, ignoring:)
+      undoers, holds = undo_chains([ *open.map(&:id), *later.values.flatten ])
+
+      events.to_h do |event|
+        act = acts[event.id]
+        state =
+          if act&.irreversible
+            :irreversible
+          elsif act&.undo
+            if undoers[event.id].any? && !holds.(event.id) then :undone elsif later[event.id].none?(&holds) then :undoable end
+          end
+        [ event.id, state ]
+      end
+    end
+
+    # What each of these events' records did after it that writes over it ({ id => [ ids ] }), standing or not: a later
+    # change of the same record (an event of an area with no record, a Saúde fix, among the events of its own action), or
+    # a later undo of something older than it, which takes the record back past it. An undo of the event itself is its
+    # undo, and an undo of a later change counts through whether that change still holds, so neither is listed.
+    #
+    # `ignoring` are events that go with these (what one request recorded, undone together): they are never listed.
+    def later_changes(events, ignoring: [])
+      with_record, without = events.partition(&:eventable_id)
+      scopes = with_record.group_by(&:eventable_type).map { |type, group| where(eventable_type: type, eventable_id: group.map(&:eventable_id), id: (group.map(&:id).min + 1)..) }
+      scopes += without.group_by { [ it.eventable_type, it.action ] }.map { |(type, action), group| where(eventable_type: type, eventable_id: nil, action:, id: (group.map(&:id).min + 1)..) }
+      rows = scopes.any? ? scopes.reduce(:or).where.not(id: ignoring).pluck(:eventable_type, :eventable_id, :action, :id, :undoes_event_id) : []
+      after = rows.group_by { |type, record, action| [ type, record, (action unless record) ] }
+
+      events.to_h do |event|
+        candidates = after.fetch([ event.eventable_type, event.eventable_id, (event.action unless event.eventable_id) ], [])
+        [ event.id, candidates.filter_map { |*, id, undoes| id if id > event.id && (undoes.nil? || undoes < event.id) } ]
+      end
+    end
+
+    private
+      # The undos of these events down every chain ({ id => [ ids of its undos ] }), and whether an event holds: no undo
+      # of it holds.
+      def undo_chains(ids)
+        undoers = Hash.new { |hash, key| hash[key] = [] }
+        frontier = ids.uniq
+
+        while frontier.any?
+          rows = where(undoes_event_id: frontier).pluck(:undoes_event_id, :id)
+          rows.each { |target, undoer| undoers[target] << undoer }
+          frontier = rows.map(&:last)
+        end
+
+        holds = {}
+        holds_up = ->(event_id) { holds.fetch(event_id) { holds[event_id] = undoers[event_id].none?(&holds_up) } }
+        [ undoers, holds_up ]
+      end
+  end
+
+  # Runs the inverse on the record as it stands now (on its class, when the record is gone or the event names none, as a
+  # Saúde fix's does), with this event and the undoer's provenance, and returns the events this call recorded. The check
+  # and the write are one transaction, so nothing comes between them.
+  def undo(reason: nil, **provenance)
+    @undo_reason = reason
+
+    transaction do
+      refuse_undo
+      act = declared_act
+      earlier = Event.where(undoes_event_id: id).ids
+
+      Current.set(undoing: self) { ((reload_eventable if eventable_id) || eventable_type.constantize).instance_exec(self, **provenance, &act.undo) }
+      Event.where(undoes_event_id: id).where.not(id: earlier).order(:id).to_a
+    end
   end
 
   # The reason an inverse that asks for one (reopen, drop, reinstate…) records.
@@ -27,22 +128,68 @@ module Event::Undoable
     @undo_reason.presence || I18n.t("events.undo.reason", action:)
   end
 
+  # Some undo of it still stands (an undone undo brings it back).
   def undone?
-    undone_by.exists?
+    undone_by.exists? && !Event.standing?(id)
+  end
+
+  # The record changed after this, and that change still holds (Event.later_changes says what counts as one).
+  #
+  # `ignoring` are events that go with this one (what one request recorded, undone together): they do not count.
+  def superseded?(ignoring: [])
+    Event.standing(Event.later_changes([ self ], ignoring:).fetch(id)).any?
+  end
+
+  # What the drawer offers on the event: `:undoable` (Desfazer), `:undone`, `:irreversible` (with its reason), or nil for
+  # one with nothing to say: no inverse, or a record that changed since. Event.undo_states answers it for many at once.
+  def undo_state(ignoring: [])
+    Event.undo_states([ self ], ignoring:).fetch(id)
+  end
+
+  # Whether #undo would go ahead as far as the event itself goes: it has an inverse, and nothing undid it or came after
+  # it. The inverse still answers to the policy of whoever undoes it.
+  def undoable?(ignoring: [])
+    undo_state(ignoring:) == :undoable
+  end
+
+  # Whether its model declared an inverse for the verb.
+  def undo_declared?
+    declared_act&.undo.present?
+  end
+
+  # Why #undo refuses, as a key of `events.undo.refusals`, or nil when it would not refuse.
+  def undo_refusal
+    act = declared_act
+
+    if act&.irreversible
+      :irreversible
+    elsif act&.undo.nil?
+      :not_undoable
+    elsif undone?
+      :already_undone
+    elsif superseded?
+      :superseded
+    end
+  end
+
+  # The words of an irreversible event's reason, from the locale (the declaration's own is the developer's).
+  def irreversible_reason
+    declared_act&.irreversible&.then { I18n.t(action, scope: "events.undo.irreversible", default: it) }
+  end
+
+  # What its model declared for the verb: the inverse, or why it is irreversible; nil when none did.
+  def declared_act
+    eventable_type&.safe_constantize.try(:act_of, action)
   end
 
   private
-    def refuse_undo(act)
-      if act&.irreversible
-        refuse_undo_with :irreversible, why: act.irreversible
-      elsif act&.undo.nil?
-        refuse_undo_with :not_undoable
-      elsif undone?
-        refuse_undo_with :already_undone
+    def refuse_undo
+      if (key = undo_refusal)
+        refuse_undo_with key, why: irreversible_reason
       end
     end
 
     def refuse_undo_with(key, **interpolations)
-      raise Brain::Error::Validation, I18n.t(key, scope: "events.undo.refusals", action:, **interpolations)
+      raise Refused.new(key, I18n.t(key, scope: "events.undo.refusals", action:, **interpolations), why: interpolations[:why])
     end
 end

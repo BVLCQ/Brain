@@ -98,7 +98,7 @@ class Health::FixTest < ActiveSupport::TestCase
     event = acting_as(:owner) { Health::Fix[:database].run(@health_machine) }
 
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { event.undo } }
-    assert_includes error.message, "storage-set-aside/"
+    assert_includes error.message, "na pasta storage-set-aside, ao lado de storage"
   end
 
   test "says the system refused a fix in plain words, never with its path" do
@@ -194,6 +194,6 @@ class Health::FixTest < ActiveSupport::TestCase
     event = acting_as(:owner) { Health::Fix[:instance].run(@health_machine) }
 
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { event.undo } }
-    assert_includes error.message, "the data folder becomes the owner's alone again"
+    assert_includes error.message, "a pasta de dados volta a ser só sua"
   end
 end

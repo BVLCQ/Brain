@@ -9,10 +9,16 @@ class Current < ActiveSupport::CurrentAttributes
 
   # `undoing` is the event Event#undo is undoing: each event its inverse records points back at it (ADR-0001 §5).
   # `command` is the extension command running now (Brain::Extensions.run): an extension writes only inside one (R5).
+  # `recorded_event_ids` are the events recorded so far (Event, after_create), which the toast's Desfazer undoes together.
   # `scopes` are the verified token's, for a request an agent makes (F-03): the command layer reads them, nothing else.
   # `caller_voice` is who called the served extension command running now ({ voice:, quote: }), and `lent_voice` is that voice
   # lent to the command's own records alone (Brain::Extensions.speaking_for, P3-02).
-  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes, :caller_voice, :lent_voice
+  attribute :presence, :actor_kind, :actor_name, :run, :quote, :zone, :undoing, :command, :scopes, :caller_voice, :lent_voice, :recorded_event_ids
+
+  # The events this request or job recorded, in order, so the owner's page can offer to take them back (E-11).
+  def recorded_event_ids
+    super || self.recorded_event_ids = []
+  end
 
   def actor_kind
     super || ACTOR_KIND_OF_PRESENCE[presence]

@@ -17,9 +17,10 @@ One command layer with three faces (F-01). The design and its reasons are in
   - the params' JSON Schema, generated from the params it lists (`name: :type` or `name: { type:, required:, enum: }`,
     over a small type map: `string`, `integer`, `number`, `boolean`, `date`, `strings`, `object`) and strict: a param
     it does not list, such as a derived field, is refused as `usage`. A text param is at most 10 000 characters unless it
-    says `max:`, so a megabyte title is `usage` too. The call is judged as the action will read it: the params come from
-    one place (a GET's query, else the body), a GET with a body or any other command with a query string (but
-    `format`) is `usage`, and a body is flat or nested under the command's scope key with nothing beside it;
+    says `max:`, so a megabyte title is `usage` too, and a list (`strings`) holds at most `max_items:` when it says so.
+    The call is judged as the action will read it: the params come from one place (a GET's query, else the body), a GET
+    with a body or any other command with a query string (but `format`) is `usage`, and a body is flat or nested under
+    the command's scope key with nothing beside it;
   - what a form needs, as extra keys of the same spec (the schema ignores them, so the HTML form and the JSON face take
     the same params): `input:` (`due`, `effort`, `combobox`, `select`, `list`, `textarea`, `number`, `none` for what a
     form never shows, as `prov` and `source`), `source:` (`people`, `projects`, `deliverables`, `areas`) and `default:`
@@ -41,6 +42,15 @@ One command layer with three faces (F-01). The design and its reasons are in
     (`commands.no_ui.<name>`); the catalog shows the reason.
   The declaration opens its action to agents (§3); an action without one stays the owner's. The owner's HTML form of a
   command is judged by the same schema (`Commandable#form_post?`), with the params nested under its scope key.
+- **`events.undo`** (`POST /eventos/:event_id/desfazer`, P3-05) is Desfazer: it takes an event back through the inverse its
+  model declared (`Event#undo`, [`02`](02-domain-model.md) §3) and answers the events the inverse recorded. Params: `reason`,
+  `prov`, `source` (the undoer's provenance, which an agent must state) and `together` (earlier events of the same change,
+  undone with it, newest first; at most 50, `maxItems`). It answers only the events this call recorded. It is a `fact`
+  at the layer: the inverse's own class decides in the model, so the catalog's `presence` row is the layer's, not the
+  inverse's. It is **its own inverse**, the one command allowed to name itself: the undo of an undo is the same command
+  on the event the undo recorded (a redo), so the history reads both ways (`UndoDeclaredTest::SELF_INVERSE`). Its refusals are `validation` with the reason: already undone, changed since (the stack
+  rule), irreversible with its PT-BR reason, or no inverse. The HTML face answers a redirect back with a toast, a refusal
+  and anything else the inverse refused alike (a PT-BR line, never an error page or an action code).
 - `GET /commands.json` returns the full catalog, built from the controllers and the routes each time, so it cannot drift
   from either. Each entry is `name`, `owner`, `method`, `path` (the JSON face is the path with `.json`, or `Accept`),
   `summary`, `kind`, `gate`, `requires` (the token scope: `read` or `write`), `presence` (by voice, below), `schema`,

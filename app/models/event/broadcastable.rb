@@ -3,7 +3,8 @@
 # the CLI or MCP, an Auto-sync run or an extension. Once committed, the owner's open pages get two Turbo Streams:
 #
 # - the entry, prepended to the activity drawer's list (E-10), rendered from the same partial the drawer loads, so the
-#   agent's words in it are escaped like everywhere else;
+#   agent's words in it are escaped like everywhere else, and the entries it changes (an undone one, a Desfazer that no
+#   longer holds) replaced in place;
 # - a page refresh, which morphs the open page into its fresh render, so its counts, cards and badges follow.
 #
 # Both go out at once, not through a job: a write from a short-lived process (a CLI run, a script) exits before a
@@ -33,10 +34,19 @@ module Event::Broadcastable
       actor_kind == "import"
     end
 
+    # The entries this one changes in the drawer, which stays open as it is (data-live-keep): the event it undoes, which
+    # now says so, and the last few of the same record that have an undo, whose Desfazer this change takes away or an undo
+    # gives back (E-11).
+    def entries_changed_by_this
+      earlier = eventable_id ? Event.where(eventable_type:, eventable_id:).where(id: ...id).order(id: :desc).limit(5).select(&:undo_declared?) : []
+      [ undoes_event, *earlier ].compact.uniq
+    end
+
     # The change is already committed: a socket that fails is reported, never raised to the writer, who would take a
     # saved change for a failed one and write it again.
     def broadcast_live
       broadcast_prepend_to STREAM, target: "activity_list", partial: "activities/entry", locals: { event: self, live: true }
+      entries_changed_by_this.each { it.broadcast_replace_to STREAM, partial: "activities/entry", locals: { event: it, live: true } }
       broadcast_refresh_to STREAM
     rescue => error
       Rails.error.report(error, handled: true, context: { event: id })

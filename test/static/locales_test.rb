@@ -29,6 +29,11 @@ class LocalesTest < ActiveSupport::TestCase
   # as a literal: a key there is in use when its own name is.
   BUILT_SCOPES = /\.refusals\z/
 
+  # Keys built from an event's own data, whose names are no word of the code: an irreversible act's reason is under the
+  # action the event records (`access_token_revoked`; undoable_test asks that each declaration has its own, and no other),
+  # and an event's record is under its model's name (`DoorSetting`, `door_setting`).
+  BUILT_FROM_EVENTS = /\A(?:events\.undo\.irreversible\.|activities\.records\.door_setting\z)/
+
   LITERAL_KEY = /(?<![\w.])(?:I18n\.)?(?:t|translate)\(?\s*["'](\.?[a-z0-9_][\w.-]*)["']/
   INTERPOLATED_KEY = /(?<![\w.])(?:I18n\.)?(?:t|translate)\(?\s*["'](\.?(?:[a-z0-9_][\w-]*\.)*)#\{/
   INTERPOLATED_STRING = /["']((?:[a-z0-9_][\w-]*\.)+)#\{/
@@ -118,7 +123,7 @@ class LocalesTest < ActiveSupport::TestCase
     def used?(key)
       parent, _, leaf = key.rpartition(".")
 
-      key.match?(FRAMEWORK) || named?(key) || interpolated?(key) ||
+      key.match?(FRAMEWORK) || key.match?(BUILT_FROM_EVENTS) || named?(key) || interpolated?(key) ||
         (words.include?(leaf) && (key.match?(ACTIVE_RECORD) || parent.match?(BUILT_SCOPES) || scope_names.include?(parent) || named?(parent)))
     end
 

@@ -66,7 +66,7 @@ Consequences:
 | `` ` `` | activity drawer |
 | `n` | the page's "new" (Início: nota rápida; Tarefas: nova tarefa; Decisões: nova decisão…) |
 | `Esc` | close the dialog, menu or drawer; otherwise go back |
-| ⌘Z (Ctrl+Z) | undo the last change shown in a toast, when not typing (E-11) |
+| ⌘Z (Ctrl+Z) | presses the Desfazer of the newest toast that has one, when not typing (E-11); with no such toast it does nothing, since a key presses a visible control |
 | ⌘↵ (Ctrl+↵) | save or submit the current form |
 | `Tab` / `Shift+Tab` | focus, as the browser defines it. **Never** remapped (E-06) |
 

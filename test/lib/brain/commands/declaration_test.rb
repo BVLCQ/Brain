@@ -29,6 +29,15 @@ class Brain::Commands::DeclarationTest < ActiveSupport::TestCase
     assert_equal 80, build(params: { title: { type: :string, max: 80 } }).schema.dig("properties", "title", "maxLength")
   end
 
+  test "lets a list cap how many items it holds, and only a list" do
+    schema = build(params: { tags: { type: :strings, max_items: 3 }, title: { type: :string, max_items: 3 } }).schema
+
+    assert_equal 3, schema.dig("properties", "tags", "maxItems")
+    assert_not schema.dig("properties", "title").key?("maxItems")
+    assert JSONSchemer.valid_schema?(schema)
+    assert_not JSONSchemer.schema(schema).valid?({ "tags" => %w[ a b c d ] })
+  end
+
   test "takes the reasons for no inverse and no control from the locale" do
     assert_equal I18n.t("commands.irreversible.probes.create"), build(name: "probes.create", kind: :fact, irreversible: true).irreversible_reason
     assert_equal I18n.t("commands.no_ui.commands.list"), build(name: "commands.list", ui: false).ui_note

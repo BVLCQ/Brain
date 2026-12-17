@@ -8,12 +8,13 @@
 module HotkeysHelper
   # Keys beyond one letter or digit: the Stimulus key filters that press the control (the names `question` and
   # `backtick` are mapped in controllers/application.js) and the aria-keyshortcuts value. `mod+k` is ⌘K on a Mac and
-  # Ctrl+K elsewhere (E-04), and `mod+enter` ⌘↵ and Ctrl+↵ (save or submit); both are bound, and the cheat sheet shows
+  # Ctrl+K elsewhere (E-04), `mod+z` ⌘Z and Ctrl+Z (Desfazer, E-11), and `mod+enter` ⌘↵ and Ctrl+↵ (save or submit); both are bound, and the cheat sheet shows
   # the one of the owner's system.
   KEYS = {
     "mod+k" => [ %w[ meta+k ctrl+k ], "Meta+K Control+K" ],
     "?" => [ %w[ shift+question question ], "?" ],
     "`" => [ %w[ backtick ], "`" ],
+    "mod+z" => [ %w[ meta+z ctrl+z ], "Meta+Z Control+Z" ],
     "mod+enter" => [ %w[ meta+enter ctrl+enter ], "Meta+Enter Control+Enter" ],
     "esc" => [ %w[ esc ], "Escape" ]
   }.freeze

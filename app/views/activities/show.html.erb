@@ -1,9 +1,9 @@
 <% if turbo_frame_request? %>
   <%= turbo_frame_tag "activity_entries" do %>
-    <%= render "activities/entries", events: @events, live: true %>
+    <%= render "activities/entries", events: @events, undo_states: @undo_states, live: true %>
   <% end %>
 <% else %>
   <% content_for :title, t(".title") %>
   <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
-  <%= render "activities/entries", events: @events %>
+  <%= render "activities/entries", events: @events, undo_states: @undo_states %>
 <% end %>

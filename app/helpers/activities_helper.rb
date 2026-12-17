@@ -14,8 +14,19 @@ module ActivitiesHelper
     end
   end
 
+  # An undo reads as what it took back (E-11), so the history says both: "Você fechou TASK-0012", then "Você desfez:
+  # fechou TASK-0012".
   def activity_line(event)
-    t("activities.line", who: activity_who(event), verb: activity_verb(event), record: activity_record(event)).strip.upcase_first
+    if event.undoes_event
+      t("activities.line_undo", who: activity_who(event), what: activity_what(event.undoes_event)).strip.upcase_first
+    else
+      t("activities.line", who: activity_who(event), verb: activity_verb(event), record: activity_record(event)).strip.upcase_first
+    end
+  end
+
+  # What the event did, without who: "fechou TASK-0012".
+  def activity_what(event)
+    "#{activity_verb(event)} #{activity_record(event)}".strip
   end
 
   def activity_fields(event)

@@ -106,7 +106,7 @@ class UninstallTest < ActiveSupport::TestCase
     acting_as(:owner) { Uninstall.new(items: %w[ icon ]).save }
 
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Event.find_by!(action: "uninstall_started").undo } }
-    assert_includes error.message, "deleted data come back only from a backup"
+    assert_includes error.message, "os dados apagados só voltam de um backup"
   end
 
   private

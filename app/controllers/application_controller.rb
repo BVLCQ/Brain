@@ -10,8 +10,25 @@ class ApplicationController < ActionController::Base
 
   before_action :set_shell, if: :framed?
   before_action :read_extension_views
+  after_action :offer_undo, if: :offer_undo?
 
   private
+    # The toast of a write the owner made offers Desfazer for what the request recorded (E-11), which a redirect carries
+    # to the next page in the flash. It is offered only when every event of the request takes an undo: one that does not
+    # (a Saúde fix with no inverse) is a toast with no button, and its reason is in the drawer, never half of a change.
+    # Nor is it offered for more events than one undo takes together: the button would only be refused.
+    def offer_undo
+      ids = Current.recorded_event_ids.uniq
+      return if ids.size > Event::Undoable::TOGETHER_MAX + 1
+
+      events = Event.where(id: ids).order(:id).to_a
+      flash[:undo] = ids.sort if events.size == ids.size && Event.undo_states(events, ignoring: ids).values.all?(:undoable)
+    end
+
+    def offer_undo?
+      Current.presence == "owner" && request.format.html? && response.redirect? && flash[:notice].present? && Current.recorded_event_ids.any?
+    end
+
     # The extensions' own views, which the Core renders in its pages, blocks, tabs and panels (spec/11 §3, P2-12).
     def read_extension_views
       resolvers = Brain::Extensions.registry.view_resolvers

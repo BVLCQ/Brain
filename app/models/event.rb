@@ -21,6 +21,7 @@ class Event < ApplicationRecord
       .order(:id)
   }
 
+  after_create { Current.recorded_event_ids << id }
   after_create_commit :deliver_to_extensions
 
   def action

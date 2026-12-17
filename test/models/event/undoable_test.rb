@@ -94,7 +94,7 @@ class Event::UndoableTest < ActiveSupport::TestCase
     acting_as(:owner) { token.revoke }
 
     error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { token.events.order(:id).last.undo } }
-    assert_equal "access_token_revoked: não se desfaz — a revoked token stays revoked: the agent is given a new one", error.message
+    assert_equal "access_token_revoked: não se desfaz — um token revogado continua revogado: o agente recebe um novo", error.message
   end
 
   test "refuses a fact with no inverse, and an event no model declared" do
@@ -131,16 +131,248 @@ class Event::UndoableTest < ActiveSupport::TestCase
     assert_equal "desfeito (task_closed)", reopening.particulars["reason"]
   end
 
-  test "rolls the inverse back with its events when it is refused" do
-    acting_as(:owner) { tasks(:forno).add_note("Pedir lenha.") }
-    noted = tasks(:forno).events.sole
-    acting_as(:owner) { tasks(:forno).remove_note(tasks(:forno).notes.find_by!(body: "Pedir lenha.")) }
+  test "rolls the whole change back when one of its events is refused" do
+    acting_as(:owner) { tasks(:forno).park }
+    parked = tasks(:forno).events.sole
+    token = acting_as(:owner) { AccessToken.issue(scopes: %w[ read ]) }
+    acting_as(:owner) { token.revoke }
+    revoked = token.events.order(:id).last
 
-    assert_raises(ActiveRecord::RecordNotFound) { acting_as(:owner) { noted.undo } }
-    assert_not noted.undone?
+    error = assert_raises(Event::Undoable::Refused) { acting_as(:owner) { Event.undo_together([ revoked, parked ]) } }
+
+    assert_equal :irreversible, error.key
+    assert_not parked.undone?, "the park stayed undone when the other event was refused"
+    assert tasks(:forno).reload.parked?
+  end
+
+  test "undoes what one request recorded together, the newest first" do
+    acting_as(:owner) { tasks(:forno).add_note("Pedir lenha.") }
+    acting_as(:owner) { tasks(:forno).park }
+    noted, parked = tasks(:forno).events.order(:id).to_a
+
+    assert_predicate parked, :undoable?
+    assert_predicate noted, :superseded?
+    assert_not noted.undoable?
+    assert noted.undoable?(ignoring: [ parked.id ]), "what goes with it does not supersede it"
+
+    undone = acting_as(:owner) { Event.undo_together([ noted, parked ]) }
+
+    assert_equal %w[ task_unparked task_note_removed ], undone.map(&:action)
+    assert_not tasks(:forno).reload.parked?
+    assert_empty tasks(:forno).notes.where(body: "Pedir lenha.")
+    assert_predicate noted, :undone?
+    assert_predicate parked, :undone?
+  end
+
+  # The stack rule (E-11): an undo writes over the record as it stands, so it never goes on a change the record has since
+  # changed again. Undoing the later change first opens the earlier one.
+  test "refuses to undo what the record changed after, and opens it once the later change is undone" do
+    acting_as(:owner) { tasks(:forno).edit(title: "Conferir o forno a gás") }
+    edit = tasks(:forno).events.order(:id).last
+    acting_as(:owner) { tasks(:forno).park }
+    parked = tasks(:forno).events.order(:id).last
+
+    assert_predicate edit, :superseded?
+    assert_equal :superseded, edit.undo_refusal
+    error = assert_raises(Event::Undoable::Refused) { acting_as(:owner) { edit.undo } }
+    assert_equal "task_updated: o registro mudou depois disso; desfazer escreveria por cima da mudança mais nova", error.message
+    assert_equal "Conferir o forno a gás", tasks(:forno).reload.title
+
+    acting_as(:owner) { parked.undo }
+    assert_not_predicate edit, :superseded?
+    acting_as(:owner) { edit.undo }
+    assert_equal "Conferir o forno a lenha", tasks(:forno).reload.title
+  end
+
+  test "counts an event of another record, and an undo of a newer change, as no change after" do
+    acting_as(:owner) { tasks(:forno).park }
+    parked = tasks(:forno).events.order(:id).last
+
+    acting_as(:owner) { tasks(:centeio).unpark }
+    acting_as(:owner) { tasks(:forno).add_note("Pedir lenha.") }
+    acting_as(:owner) { tasks(:forno).events.order(:id).last.undo }
+
+    assert_not parked.superseded?
+    assert_predicate parked, :undoable?
+  end
+
+  test "undoes an undo, and the change it took back stands again" do
+    acting_as(:owner) { tasks(:forno).park }
+    parked = tasks(:forno).events.sole
+    unparking = acting_as(:owner) { parked.undo }.sole
+    assert_predicate parked, :undone?
+    assert_not_predicate parked, :undoable?
+    assert_equal :undone, parked.undo_state
+    assert_predicate unparking, :undoable?
+
+    acting_as(:owner) { unparking.undo }
+
+    assert tasks(:forno).reload.parked?
+    assert_not_predicate parked, :undone?, "the undo of it was undone, so it stands again"
+    assert_predicate parked, :undoable?
+    assert_predicate unparking, :undone?
+    assert_equal [ parked.id, unparking.id ], Event.where(undoes_event_id: [ parked.id, unparking.id ]).order(:id).map(&:undoes_event_id)
+  end
+
+  # The review of #272: an undo of the undo of e2 wrote C over u1, a newer change, and the history then said e1 and e2
+  # both stood while the title said B. A later undo of something older than an event changed its record after it, so it
+  # supersedes it like any change; at every step the title is what the standing changes make it.
+  test "applies an undo only to the newest standing state, so the history and the record never disagree" do
+    task = tasks(:forno)
+    a = task.title
+    acting_as(:owner) { task.edit(title: "B") }
+    e1 = task.events.order(:id).last
+    acting_as(:owner) { task.reload.edit(title: "C") }
+    e2 = task.events.order(:id).last
+    agrees = -> { assert_equal({ [] => a, [ e1.id ] => "B", [ e1.id, e2.id ] => "C" }.fetch(Event.standing(e1.id, e2.id)), task.reload.title) }
+    agrees.()
+
+    u2 = acting_as(:owner) { e2.undo }.sole
+    agrees.()
+    u1 = acting_as(:owner) { e1.undo }.sole
+    agrees.()
+    assert_equal a, task.title
+
+    assert_equal :superseded, u2.undo_refusal, "u1 took the record back past u2"
+    assert_nil u2.undo_state
+    assert_no_difference("Event.count") do
+      error = assert_raises(Event::Undoable::Refused) { acting_as(:owner) { u2.undo } }
+      assert_equal :superseded, error.key
+    end
+    agrees.()
+
+    acting_as(:owner) { u1.undo }
+    agrees.()
+    assert_equal "B", task.title
+    assert_equal [ :undoable, :undone, :undone, :undoable ], [ e1, e2, u1, u2 ].map(&:undo_state), "with u1 undone, u2 stands as the newest change"
+
+    acting_as(:owner) { u2.undo }
+    agrees.()
+    assert_equal "C", task.title
+  end
+
+  # After park → undo → redo, the park and the redo both offer Desfazer: either takes the park back, and the other is then
+  # stale and refused, never applied over it.
+  test "takes a redone change back by the redo's Desfazer, and the original's is then undone" do
+    parked, unparking, reparking = park_undo_redo
+    assert_equal [ :undoable, :undone, :undoable ], [ parked, unparking, reparking ].map(&:undo_state)
+
+    acting_as(:owner) { reparking.undo }
+
+    assert_not tasks(:forno).reload.parked?
+    assert_equal [ :undone, :undone ], [ parked, reparking ].map(&:undo_state)
+    assert_equal :already_undone, parked.undo_refusal
+  end
+
+  test "takes a redone change back by the original's Desfazer, and the redo's is then stale" do
+    parked, _, reparking = park_undo_redo
+
+    acting_as(:owner) { parked.undo }
+
+    assert_not tasks(:forno).reload.parked?
+    assert_equal :undone, parked.undo_state
+    assert_nil reparking.undo_state, "the original's undo came after the redo"
+    assert_equal :superseded, reparking.undo_refusal
+    assert_no_difference("Event.count") { assert_raises(Event::Undoable::Refused) { acting_as(:owner) { reparking.undo } } }
+  end
+
+  test "returns only the events this undo recorded" do
+    parked, unparking, = park_undo_redo
+
+    again = acting_as(:owner) { parked.undo }
+
+    assert_equal 1, again.size
+    assert_equal [ "task_unparked", parked.id ], [ again.sole.action, again.sole.undoes_event_id ]
+    assert_not_equal unparking, again.sole
+  end
+
+  # The check and the write are one transaction (IMMEDIATE in SQLite), so no write comes between them, whoever calls
+  # #undo: nothing is read before it opens (in a test, the savepoint inside the test's own transaction).
+  test "checks the event inside the transaction that undoes it" do
+    acting_as(:owner) { tasks(:forno).park }
+    parked = tasks(:forno).events.sole
+    statements = []
+    record = ->(*, payload) { statements << payload[:sql] }
+
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record") { acting_as(:owner) { parked.undo } }
+
+    assert_match(/\A(SAVEPOINT|BEGIN)/, statements.first)
+    assert_predicate parked, :undone?
+  end
+
+  test "answers the same for many events at once as for each alone" do
+    acting_as(:owner) { tasks(:forno).edit(title: "Conferir o forno a gás") }
+    acting_as(:owner) { tasks(:forno).park }
+    parked = tasks(:forno).events.order(:id).last
+    unparking = acting_as(:owner) { parked.undo }.sole
+    acting_as(:owner) { unparking.undo }
+    acting_as(:owner) { tasks(:centeio).unpark }
+    acting_as(:owner) { tasks(:centeio).events.order(:id).last.undo }
+    acting_as(:owner) { tasks(:cardapio).add_note("Trocar o pão de centeio.") }
+    token = acting_as(:owner) { AccessToken.issue(scopes: %w[ read ]) }
+    acting_as(:owner) { token.revoke }
+    acting_as(:owner) { decisions(:vespera_natal).supersede(reason: "mudou o plano") }
+    2.times { Event.create!(action: "health_originals_repaired", eventable_type: "Health::Fix", presence: "owner", actor_kind: "owner", occurred_on: Current.today) }
+    Event.create!(action: "oven_checked", presence: "owner", actor_kind: "owner", occurred_on: Current.today)
+    events = Event.order(:id).to_a
+
+    batch = Event.undo_states(events)
+
+    alone = events.to_h do |event|
+      act = event.declared_act
+      [ event.id, (if act&.irreversible then :irreversible elsif act&.undo.nil? then nil elsif event.undone? then :undone elsif !event.superseded? then :undoable end) ]
+    end
+    assert_equal alone, batch
+    assert_equal %i[ irreversible undoable undone ], batch.values.compact.uniq.sort
+    assert_includes batch.values, nil
+  end
+
+  test "judges an event of an area with no record among the events of its own action" do
+    first = Event.create!(action: "health_originals_repaired", eventable_type: "Health::Fix", presence: "owner", actor_kind: "owner", occurred_on: Current.today)
+    other = Event.create!(action: "health_storage_repaired", eventable_type: "Health::Fix", presence: "owner", actor_kind: "owner", occurred_on: Current.today)
+    Event.create!(action: "health_originals_repaired", eventable_type: "Health::Fix", presence: "owner", actor_kind: "owner", occurred_on: Current.today)
+
+    assert_predicate first, :superseded?
+    assert_not_predicate other, :superseded?
+  end
+
+  # The models that answer act_of by hand, not through Eventable's `acts`, and the events each records.
+  HAND_DECLARED = { "Uninstall" => %w[ uninstall_started ], "Update::Apply" => %w[ update_started update_applied update_rolled_back update_failed ] }.freeze
+
+  test "words every irreversible declaration in the locale" do
+    Rails.application.eager_load!
+    declared = ApplicationRecord.descendants.select { it.respond_to?(:declared_acts) && it.include?(Eventable) }.flat_map do |model|
+      model.declared_acts.filter_map { |verb, act| "#{model.event_prefix}_#{verb}" if act.irreversible }
+    end
+    declared += Health::Fix.registry.filter_map { |check, fix| "health_#{check}_repaired" if fix.act.irreversible }
+    declared += HAND_DECLARED.flat_map { |model, actions| actions.select { model.constantize.act_of(it)&.irreversible } }
+
+    assert_operator declared.size, :>=, 15
+    assert_empty declared.reject { I18n.exists?("events.undo.irreversible.#{it}", :"pt-BR") }, "declared with no reason in the locale"
+    assert_empty I18n.t("events.undo.irreversible", locale: :"pt-BR").keys.map(&:to_s) - declared, "a reason in the locale for no declaration"
+  end
+
+  test "knows every model that answers act_of by hand, and each of its events" do
+    hand = Rails.root.join("app/models").glob("**/*.rb").filter_map do |path|
+      path.relative_path_from(Rails.root.join("app/models")).to_s.delete_suffix(".rb").camelize if path.read.match?(/def (self\.)?act_of\b/)
+    end
+
+    assert_equal [ "Concerns::Eventable", "Health::Fix", *HAND_DECLARED.keys ].sort, hand.sort
+    HAND_DECLARED.each { |model, actions| actions.each { assert model.constantize.act_of(it), "#{model}: #{it} is not declared" } }
   end
 
   private
+    # The park of TASK-0901, its undo, and the undo of that undo (a redo).
+    def park_undo_redo
+      acting_as(:owner) { tasks(:forno).park }
+      parked = tasks(:forno).events.sole
+      unparking = acting_as(:owner) { parked.undo }.sole
+      reparking = acting_as(:owner) { unparking.undo }.sole
+      assert tasks(:forno).reload.parked?
+
+      [ parked, unparking, reparking ]
+    end
+
     def state_of(record)
       record.attributes.except("updated_at").merge(
         case record
