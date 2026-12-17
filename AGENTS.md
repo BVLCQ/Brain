@@ -22,7 +22,8 @@ This file guides agents that **build** Brain. Agents that **use** Brain read the
 These instructions are defaults with reasons, not law. When the code in front of you disagrees, take the better path
 and flag the conflict. Invariants (data loss, security, secrets, owner data, CI gates) are surfaced, never
 overridden. **The owner's rulings in [`docs/product/decisions.md`](docs/product/decisions.md) win every conflict.**
-Attack your own diff before calling it done. Before editing or reviewing code, read [`STYLE.md`](STYLE.md).
+Attack your own diff before calling it done. Before editing or reviewing code, read [`STYLE.md`](STYLE.md) and
+[`docs/engineering/review-pitfalls.md`](docs/engineering/review-pitfalls.md), the bugs reviews keep finding.
 
 Reference material:
 

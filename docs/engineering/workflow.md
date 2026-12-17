@@ -190,7 +190,8 @@ Passing the gate does not replace reading your own diff.
    - `PARALLEL_WORKERS=1 bin/rails test:system`;
    - `RAILS_ENV=test bin/rails db:seed:replant` (the demo seeds still load).
 2. **Review your own diff**, as a reviewer would. Findings are `file:line`, the harm and the minimal fix. Fix the
-   blockers and review again. Check especially:
+   blockers and review again. Walk [`review-pitfalls.md`](review-pitfalls.md) first: it lists the bugs reviews keep
+   finding. Check especially:
    - one writer;
    - presence and gates;
    - undo;

@@ -1,0 +1,129 @@
+# Review pitfalls
+
+The bugs that reviews of Brain's PRs keep finding. They are collected here so a builder avoids them the first time.
+Read this before building, and in the PR body's Verification section say which entries the task touched and how
+it avoided them. When a review
+finds a new class of bug, add it here in the next PR that touches docs.
+
+Each entry names the trap, where it bit (PR), and the rule.
+
+## Commands, params and presence
+
+1. **Validate what the action reads.** The schema judged `request_parameters` while the action read `params`, which
+   merges the query and the body (and the query wins). A derived field slipped in through `?progress=1` (#261).
+   - Judge exactly what the action will see.
+   - Take params from one source: a GET's query, else the body.
+   - Refuse anything beside a scope key.
+   - Watch Rails' `wrap_parameters`.
+2. **A bearer decides the presence on the JSON face.** The owner's cookie plus any token ran as the owner (#261).
+   - The cookie is ignored when a bearer is present, and an invalid bearer is 401 with no fallback.
+   - CSRF is skipped only for a verified token on a declared action.
+3. **Cap every string.** A 2 MB title was stored (#261). Strings get a default `maxLength` (spec/03: 10 000); list params
+   a `maxItems` (P3-03); the whole body a cap where a task adds one.
+4. **Extension code runs as its extension.** A served handler ran with no extension identity, so the guards against
+   writing another extension's rows never fired, and it held the owner's relayed voice (#263).
+   - Run it inside `acting_as`.
+   - Lend the caller's voice only to the extension's own records; the Core's records get the voice `extension`.
+5. **A read cannot write.** A read-scope token reached a handler that wrote (#263). Run a read command under
+   `ActiveRecord::Base.while_preventing_writes`.
+6. **Registration collisions both ways.** A page and a command could claim the same path, depending on load order, and
+   an extension named like a Core command area broke `/commands.json` (#263).
+   - Refuse a collision whichever side registers second.
+   - Reserve the Core's names.
+7. **Standing approvals are official-only, and fail closed.** `official: false` as a keyword bound a truthy hash
+   (#252). Normalise with `== true`.
+
+## One writer and history
+
+8. **The change and its Event go in one transaction, in a domain method.** A fixture ran `track_event` and then
+   `destroy!` outside a transaction (#263). Fixtures are the pattern authors copy, so hold them to the same rule.
+9. **Never show an internal name.** Imported Brain 2 events rendered `v2_opportunity_status` on screen (#238). Map
+   every type to a PT-BR verb, with a locale fallback, never `default: entry.verb`.
+
+## The owner's data on disk (installer, updater, storage)
+
+Entries 10–15 come from PR #260's rebuilt update path, which is still on hold for the owner. Until it merges, spec/08 §5
+governs the updater; the rules below are what the reviews demanded of any code that moves the owner's data.
+
+10. **Never change live data in place.** An update migrated the live databases, and recovery then had to guess
+    (#260). Work on a copy (`VACUUM INTO` or the backup API into staging) and make it live by renames.
+11. **fsync before it counts.**
+    - A journal said "backup done" while the backup was still in the page cache (#260).
+    - fsync the file and its folder before any rename that makes it live, and fsync both parents after the rename.
+    - On macOS, `fsync` is not `F_FULLFSYNC`.
+12. **Journal the state before you move, including the way back.**
+    - A rollback moved folders before writing any state, so a kill mid-rollback looked like "forward" and booted the new
+      code on old data (#260).
+    - Every multi-step move, rollback included, writes its state before the first rename. Recovery reads the folders on
+      disk, not only the journal.
+13. **Recovery only renames, and never restores a backup over newer writes** (#260). A backup is an extra copy that
+    nothing restores automatically.
+14. **Judge liveness by a lock, not by a pid.**
+    - Pids are recycled: pid 1 and the current process's own pid fooled the check (#260).
+    - A process that holds a flock (the system drops it on death) is judged by the lock alone; a boot id helps only
+      when all you have is a pid.
+15. **A refused boot must not loop, and must explain itself where the owner can see it.**
+    - `abort` (exit 1) made launchd and systemd restart Brain every 5–10 s, and the only explanation was an English log
+      line (#260).
+    - Exit 0, and say it in PT-BR through the icon and Saúde.
+16. **Never run a fix the owner did not ask for over damaged data.** A REINDEX on a database that failed `quick_check`
+    was marked "safe" (#248). Anything that touches a damaged database is `safe: false` and keeps a copy first.
+17. **Shell traps.**
+    - `INT`/`TERM` run the trap before a `$( … )` assignment completes, so what a command printed is lost (#259). Write
+      its output to a file and read the file.
+    - Record a move before making it (#253).
+    - Roll back on every failure path and on every signal.
+    - A stop that times out must fail (#248).
+18. **Order installer steps so a failure leaves the old version whole.** Moving the databases before a step that can
+    fail left the old `current` opening empty files (#248). Do what can fail without the move first (stop, port).
+    After the move, every failure path and every signal renames the moved sets back before the failure card
+    (spec/08 §2 step 4: stop → port → move → «Preparar o banco de dados» → «Ativar a versão»).
+19. **Deletion needs Brain's own mark.**
+    - An uninstall could `rm -rf` any folder whose name was typed (#248).
+    - Require the files only Brain makes (`master.key`, `credentials.yml.enc`), plus `deletable?` on every path.
+
+## Processes, files and the network
+
+20. **A child can hold your pipe.** A browser started by `xdg-open` inherited stdout and stderr, so `brain open` hung
+    until the browser quit (#236). Give openers `/dev/null` and bound every read by the deadline.
+21. **Claim a file by rename, and settle it before you remove what depends on it** (#236, #254).
+22. **Tar extraction.** Lexical link checks let a directory escape the release (#260). Resolve link targets by
+    `realpath`, check `inside!` for every directory component, and refuse hard links and devices.
+23. **Size limits while streaming, not after** (#260). Count bytes as they arrive and abort past the limit.
+24. **Judge every redirect hop.** An update redirect could reach any loopback port (8790, Hindsight) (#260). Loopback is
+    allowed only to the intended host and port.
+25. **A set-but-unreadable key must refuse, not disable the check** (#260).
+
+## UI and live updates
+
+26. **Rows the keys walk need ids from their record.** Morph paired rows by position, so ↵ opened a different record
+    (#234). Use `id: dom_id(record)`, unique per page.
+27. **No promises in copy.** Empty states said the agent "lê" (reads) a profile that no agent surface returns (#262).
+    Describe what exists now: PT-BR, no command strings, no control that is not built.
+28. **Esc order:** a dialog first, then the drawer, then back. A stale checked menu must not swallow an Esc (#249,
+    #252).
+29. **Contrast.** Daisy's `.label` measured 4.49:1 (#257). The axe sweep must stay green in both themes.
+
+## Tests
+
+30. **No wall-clock assertions.** This machine reaches load 65 with parallel lanes (#254, #262). Assert query counts or
+    behaviour. If a timeout is unavoidable, the deadline must sit **above** the bound it guards, so a runner that waits
+    out its deadline fails (#254).
+31. **Fakes must model reality.**
+    - Stub openers exited without children, so the pipe hang passed (#236).
+    - Query counts skipped cached reads, so "0 queries" proved nothing (#238, #240).
+32. **No vacuous guards.** "Some pair reached a threshold" counted pairs that never reach the pruning branch (#262).
+    Plant a mutant and watch each new test go red.
+33. **Time zones.** CI runs in UTC. Pin the zone with MachineZone, and run date tests in the zones testing.md names
+    (UTC, `America/Sao_Paulo`, `Pacific/Kiritimati`).
+
+## Delivery
+
+34. **One commit per item, linear history.**
+    - Rebase, never merge, onto main; Brain merges by rebase so the mirror keeps the same SHAs.
+    - Never `git commit -n` (that is `--no-verify`). A fixup commit carries its task's `Task:` trailer (the commit-msg
+      hook needs one) and is squashed into the task's commit.
+    - After a rebase of your own PR branch, push with `--force-with-lease`; a bare `--force` stays forbidden.
+35. **The PR body closes its issues** with a `Closes #N` line per issue (#262 left #258 open).
+36. **Evidence file names are unique across flows.** Two folders with the same file names overwrote each other when the
+    driver uploaded #260's evidence (`script/evidence/upload` replaces an attachment of the same name).
