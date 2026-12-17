@@ -5,6 +5,8 @@ class Configurations::AppearanceController < Configurations::BaseController
   def show
     @tabs = TABS
     @tab = params[:aba].presence_in(TABS) || TABS.first
-    @entries = Nav.entries(owner_keys: Preference.current.number_keys)
+    preference = Preference.current
+    @theme = preference.theme
+    @entries = Nav.entries(owner_keys: preference.number_keys)
   end
 end

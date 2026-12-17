@@ -1,44 +1,54 @@
-<%# Fontes (G-03): only the sources listed here are read, each over its own window. %>
+<%# Fontes (G-03), the owner's pick C of `cfg-fontes` ("Agrupada pela extensão"): Nova fonte (n) on top, then one card
+    per extension that reads a kind, its sources inside, each with its window, its last read and failures, its switch,
+    Editar and Tirar. An extension that is off reads nothing, and its card says so. Only listed sources are read. %>
 <% content_for :title, t(".title") %>
+<% content_for :page_actions do %>
+  <%= hotkey_link_to t(".new"), new_settings_source_entry_path, key: "n", class: "btn btn-sm btn-primary", data: { command: "source-new" } %>
+<% end %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="sources-list">
-  <div class="card-body gap-3">
-    <h2 id="sources-list" class="text-lg font-semibold"><%= t(".listed") %></h2>
-
-    <% if @sources.any? %>
-      <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="sources-list">
-        <table class="table table-sm">
-          <thead>
-            <tr>
-              <th><%= t(".columns.source") %></th>
-              <th><%= t(".columns.window") %></th>
-              <th><%= t(".columns.last_read") %></th>
-              <th><%= t(".columns.failures") %></th>
-              <th><%= t(".columns.state") %></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% @sources.each do |source| %>
-              <tr data-source="<%= source.kind %>">
-                <td>
-                  <span class="font-medium"><%= t(".kinds.#{source.kind}") %></span>
-                  <span class="block text-xs text-muted"><%= source.key %></span>
-                </td>
-                <td><%= source.read_on_change? ? t(".on_change") : source.window %></td>
-                <td class="text-muted"><%= settings_time(source.last_pulled_at) %></td>
-                <td>
-                  <%= source.consecutive_failures %>
-                  <% if source.last_error.present? %><span class="block text-xs text-muted"><%= source.last_error %></span><% end %>
-                </td>
-                <td><%= source.enabled ? t(".on") : t(".off") %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
+<% if @sources.any? %>
+  <% @sources.group_by(&:extension).each do |extension, sources| %>
+    <section class="card border border-base-300 bg-base-100" aria-labelledby="sources-<%= extension %>" data-source-group="<%= extension %>">
+      <div class="card-body gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="sources-<%= extension %>" class="flex-1 font-semibold"><%= t(".extensions.#{extension}") %></h2>
+          <span class="text-sm text-muted"><%= t(".count", count: sources.size) %></span>
+          <% unless @extensions_on.include?(extension) %>
+            <span class="badge badge-sm badge-ghost" data-extension-off><%= t(".extension_off") %></span>
+          <% end %>
+        </div>
+        <ul class="flex flex-col">
+          <% sources.each do |source| %>
+            <% failing = source.consecutive_failures >= Configurations::Overview::FAILING_READS %>
+            <li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line-soft py-2 first:border-t-0" data-source="<%= source.kind %>" data-source-id="<%= source.id %>">
+              <%= settings_level_dot(source.enabled ? (failing ? "aviso" : "ok") : "desligado") %>
+              <span class="min-w-40 flex-1">
+                <span class="font-medium"><%= source.key %></span>
+                <span class="badge badge-sm badge-ghost"><%= t(".kinds.#{source.kind}") %></span>
+                <span class="block text-xs text-muted">
+                  <%= source.read_on_change? ? t(".on_change") : t(".window", window: source.window) %> ·
+                  <%= t(".last_read", when: settings_time(source.last_pulled_at)) %>
+                  <% if source.consecutive_failures.positive? %> · <%= t(".failures", count: source.consecutive_failures) %><% end %>
+                </span>
+                <% if source.last_error.present? %><span class="block text-xs text-muted"><%= source.last_error %></span><% end %>
+              </span>
+              <%= button_to settings_source_entry_path(source), method: :patch, params: { source: { enabled: !source.enabled } },
+                class: "toggle toggle-sm toggle-success shrink-0", form: { class: "contents" }, role: "switch", title: (label = source.enabled ? t(".turn_off", key: source.key) : t(".turn_on", key: source.key)),
+                aria: { checked: source.enabled, label: }, data: { command: "source-switch" } do %><% end %>
+              <%= link_to t(".edit"), edit_settings_source_entry_path(source), class: "btn btn-ghost btn-xs",
+                aria: { label: t(".edit_named", key: source.key) }, data: { command: "source-edit" } %>
+              <%= button_to t(".remove"), settings_source_entry_path(source), method: :delete, class: "btn btn-ghost btn-xs", form: { class: "contents" },
+                aria: { label: t(".remove_named", key: source.key) }, data: { command: "source-remove" } %>
+            </li>
+          <% end %>
+        </ul>
       </div>
-    <% else %>
-      <%= empty_state t(".empty"), t(".empty_next") %>
-    <% end %>
-  </div>
-</section>
+    </section>
+  <% end %>
+<% else %>
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body"><%= empty_state t(".empty"), t(".empty_next") %></div>
+  </section>
+<% end %>
+<p class="text-xs text-muted"><%= t(".note") %></p>

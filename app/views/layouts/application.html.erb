@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <%# The shell (spec/04 §3; the owner's pick A of `mobile`): the sidebar from lib/nav.rb, open beside the page from 900 px
     and an off-canvas drawer below it (E-21); the activity drawer, a panel from the bottom; the toasts. With no data-theme the page
-    follows the system until the owner picks a theme (ui-style.md §2). %>
+    follows the system until the owner picks a theme, which Brain keeps for every browser (Preference#theme, P3-13). %>
 <%# Live updates (E-13, P2-14): on the owner's pages a committed change refreshes the page, morphed in place. %>
 <% turbo_refreshes_with method: :morph, scroll: :preserve if @shell %>
-<html lang="<%= I18n.locale %>" data-controller="theme"
+<html lang="<%= I18n.locale %>" data-controller="theme" <%= tag.attributes(data: { theme: @shell&.data_theme }) %>
     data-theme-light-label-value="<%= t(".theme.light") %>" data-theme-dark-label-value="<%= t(".theme.dark") %>">
   <head>
     <%= render "layouts/head" %>

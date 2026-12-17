@@ -93,7 +93,12 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "settings.area_update" => "/configuracoes/perfil/areas/producao/editar",
     "settings.number_key_set" => "/configuracoes/atalhos",
     "settings.number_key_reset" => "/configuracoes/atalhos",
-    "settings.credential_set" => "/configuracoes/memoria"
+    "settings.credential_set" => "/configuracoes/memoria",
+    "settings.shift_add" => "/configuracoes/rotina", "settings.shift_remove" => "/configuracoes/rotina",
+    "settings.source_add" => "/configuracoes/fontes/nova", "settings.source_update" => "/configuracoes/fontes", "settings.source_remove" => "/configuracoes/fontes",
+    "settings.repository_add" => "/configuracoes/repositorios", "settings.repository_remove" => "/configuracoes/repositorios",
+    "settings.door_on" => "/configuracoes/portas?porta=backup", "settings.door_off" => "/configuracoes/portas?porta=exports",
+    "settings.theme_set" => "/configuracoes/aparencia"
   }.freeze
 
   setup do
@@ -242,7 +247,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
       if entry.verb == "GET"
         get path, params: entry.example
       else
-        body = entry.gate == "none" ? entry.example : entry.example.merge(gate_answer(entry).deep_stringify_keys)
+        body = entry.gate == "none" ? example_for(entry) : example_for(entry).merge(gate_answer(entry).deep_stringify_keys)
         process entry.verb.downcase.to_sym, path, params: body.to_json, headers: { "Content-Type" => "application/json" }
       end
 

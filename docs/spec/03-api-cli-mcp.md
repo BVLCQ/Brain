@@ -276,7 +276,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_sources` | `list` (what to read, windows, allowed tools), `report` (pulled or failed), `repos_fetch` |
 | `brain_memory` | `recall`, `reflect`, `dossier`, `status`; /ask sessions (P-08): `ask` (a new question, or one that continues a conversation by its id), `conversations_list`, `conversation_rename`, `conversation_delete`. Rename and delete are the owner's: an agent may only continue a conversation (P-15) |
 | `brain_doors` | `focus_plan`, `focus_apply`, `export`, `backup`, `opportunity_folder_sync` |
-| `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only). P3-13's commands: `settings.show`, `profile_update`, `profile_propose`, `profile_apply`, `profile_discard`, `area_add`, `area_update`, `number_key_set`, `number_key_reset`, `credential_set` |
+| `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only). P3-13's commands: `settings.show`, `profile_update`, `profile_propose`, `profile_apply`, `profile_discard`, `area_add`, `area_update`, `number_key_set`, `number_key_reset`, `credential_set`, `shift_add`, `shift_remove`, `source_add`, `source_update`, `source_remove`, `repository_add`, `repository_remove`, `door_on`, `door_off`, `theme_set` |
 | `brain_health` | `checks`, `fix` (safe fixes) |
 
 - **Extensions add tool groups** (`brain_<extension>`), prompts and resources through their extension points. A group

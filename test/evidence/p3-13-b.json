@@ -1,0 +1,36 @@
+{
+  "name": "p3-13-b",
+  "seed": "None beyond bin/rails demo:reset: the demo has shifts, sources and doors. The flow adds a shift, a source and turns the backup door on, then turns it off again.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/configuracoes/rotina" },
+    { "wait_for": "[data-day-lines]" },
+    { "expect_text": "Seu dia" },
+    { "screenshot": "rotina" },
+
+    { "goto": "/configuracoes/fontes" },
+    { "expect_text": "Só as fontes desta lista são lidas" },
+    { "screenshot": "fontes" },
+    { "goto": "/configuracoes/fontes/nova" },
+    { "wait_for": "dialog[open] #source_name" },
+    { "expect_text": "Nova fonte" },
+    { "screenshot": "fonte-nova" },
+
+    { "goto": "/configuracoes/repositorios" },
+    { "expect_text": "Adicionar repositório" },
+    { "screenshot": "repositorios" },
+
+    { "goto": "/configuracoes/portas?porta=backup" },
+    { "wait_for": "[data-door-detail=backup]" },
+    { "expect_text": "Ligar é o seu consentimento." },
+    { "screenshot": "portas-backup" },
+
+    { "goto": "/configuracoes/aparencia" },
+    { "wait_for": "[data-theme-card=auto][data-current]" },
+    { "expect_text": "em uso" },
+    { "screenshot": "aparencia-tema" }
+  ]
+}

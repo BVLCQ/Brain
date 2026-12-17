@@ -1,0 +1,48 @@
+# A door's switch on Portas (spec/06 §2): turning it on is the owner's consent, an owner act he confirms in the gate's
+# dialog (P3-04), and each run through it is still approved on its exact payload; turning it off, anyone present may.
+# The door's destinations arrive with each door in Phase 6.
+class Configurations::DoorSwitchesController < Configurations::BaseController
+  include RefusedOnPage
+
+  # An agent states where its act came from (C-05): turning a door off is a fact any presence may record, and an agent
+  # alone that tries to turn one on meets the owner's gate, not a missing source. The scope is not `door`, the path's.
+  command "settings.door_on", on: :create, kind: :owner_act, gate: :confirm, inverse: "settings.door_off", scope: :door_switch, ui: true,
+    params: Brain::Commands::Declaration::PROVENANCE, example: {}
+  command "settings.door_off", on: :destroy, kind: :fact, inverse: "settings.door_on", scope: :door_switch, ui: true,
+    params: Brain::Commands::Declaration::PROVENANCE, example: {}
+
+  before_action :set_door
+
+  def create
+    @door.turn_on(**provenance)
+    respond_with t("configurations.door_switches.create.done", door: @door.title)
+  end
+
+  def destroy
+    @door.turn_off(**provenance)
+    respond_with t("configurations.door_switches.destroy.done", door: @door.title)
+  end
+
+  private
+    # The owner's page never states a provenance (a browser cannot assert it); an agent's comes with its call.
+    def provenance
+      Current.presence == "owner" ? {} : params.fetch(:door_switch, {}).permit(:prov, :source).to_h.symbolize_keys.compact_blank
+    end
+
+    # A door Portas lists now: the Core's, and those of the extensions that are on.
+    def set_door
+      @door = DoorSetting.listed.find { it.door == params[:door] } or raise ActiveRecord::RecordNotFound
+    end
+
+    def respond_with(summary)
+      respond_to do |format|
+        format.html { redirect_to settings_doors_path(porta: @door.door), status: :see_other, notice: summary }
+        format.json { render json: { ok: true, data: { door: @door.door, enabled: @door.enabled, open: @door.open? }, summary: } }
+      end
+    end
+
+    # What the gate's dialog shows: the door, what it does, and that each run is still approved on its payload.
+    def gate_preview
+      [ t("configurations.door_switches.gate.door", door: @door.title, does: @door.purpose), t("configurations.door_switches.gate.runs") ]
+    end
+end

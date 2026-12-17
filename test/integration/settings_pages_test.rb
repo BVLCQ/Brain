@@ -108,8 +108,8 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
 
     assert_select "li[data-door]", count: 4
     assert_select "li[data-door=feedback]", count: 0
-    assert_select "li[data-door=exports] .badge", text: "ligada"
-    assert_select "li[data-door=focus] .badge", text: "desligada"
+    assert_select "li[data-door=exports] a", text: /ligada/
+    assert_select "li[data-door=focus] a", text: /desligada/
   end
 
   test "Privacidade lists the egress register without content" do

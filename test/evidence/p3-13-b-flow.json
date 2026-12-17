@@ -1,0 +1,39 @@
+{
+  "name": "p3-13-b-flow",
+  "seed": "None beyond bin/rails demo:reset. It changes the demo: a shift on weekdays 12:00–16:00, a Gmail source, and the backup door turned on and off again.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/configuracoes/rotina" },
+    { "wait_for": "[data-shift-form]" },
+    { "fill": "#shift_start_time", "value": "12:00" },
+    { "fill": "#shift_end_time", "value": "16:00" },
+    { "click": "[data-command=shift-add]" },
+    { "expect_text": "turnos 12:00–16:00 acrescentados." },
+    { "screenshot": "rotina-turno-acrescentado" },
+
+    { "goto": "/configuracoes/fontes" },
+    { "click": "main h1" },
+    { "press": "n" },
+    { "wait_for": "dialog[open] #source_name" },
+    { "fill": "#source_name", "value": "caixa-da-loja-evidencia" },
+    { "press": "Control+Enter" },
+    { "expect_text": "Fonte caixa-da-loja-evidencia na lista." },
+    { "screenshot": "fonte-na-lista" },
+
+    { "goto": "/configuracoes/portas?porta=backup" },
+    { "click": "main h1" },
+    { "press": "l" },
+    { "wait_for": "dialog#gate-dialog[open]" },
+    { "expect_text": "Cada envio por ela ainda espera a sua aprovação do conteúdo exato." },
+    { "screenshot": "porta-portao-de-confirmacao" },
+    { "press": "a" },
+    { "expect_text": "Backup ligada." },
+    { "screenshot": "porta-ligada" },
+    { "click": "main h1" },
+    { "press": "d" },
+    { "expect_text": "Backup desligada." }
+  ]
+}

@@ -130,7 +130,7 @@ class Configurations::Overview
     end
 
     def appearance
-      [ "ok", summary(:appearance, :themes) ]
+      [ "ok", summary(:appearance, :theme, theme: I18n.t(Preference.current.theme, scope: "configurations.themes.names")) ]
     end
 
     # Atalhos (O-09): Brain's keys, or how many the owner set or cleared himself.

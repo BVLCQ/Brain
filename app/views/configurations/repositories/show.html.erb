@@ -1,28 +1,45 @@
-<%# Repositórios (G-04): the local repositories Brain fetches, by folder name, with the last commit it has seen. The
-    full path stays off the screen (L-07). %>
+<%# Repositórios (G-04), the owner's pick B of `cfg-repos` ("Cartões com os sinais"): the card that adds a repository
+    by its folder on top, then one card per repository with its folder's name, the last commit seen and Tirar. The full
+    path stays off the screen (L-07); the signals the pick shows arrive with the git_repos extension. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="repositories-list">
-  <div class="card-body gap-3">
-    <h2 id="repositories-list" class="text-lg font-semibold"><%= t(".followed") %></h2>
-
-    <% if @repositories.any? %>
-      <ul class="flex flex-col">
-        <% @repositories.each do |repository| %>
-          <li class="flex flex-wrap items-center gap-3 border-t border-line-soft py-2 first:border-t-0" data-repository>
-            <span class="min-w-40 flex-1 font-medium"><%= repository.name %></span>
-            <span class="text-xs text-muted">
-              <%= t(".last_commit") %>
-              <span class="font-mono"><%= repository.last_commit_seen&.first(7) || t(".none") %></span>
-            </span>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <%= empty_state t(".empty"), t(".empty_next") %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="repositories-add">
+  <div class="card-body gap-2">
+    <h2 id="repositories-add" class="text-lg font-semibold"><%= t(".add_title") %></h2>
+    <%= form_with url: settings_repository_entries_path, scope: :repository, class: "join w-full max-w-xl", data: { repository_form: true } do |form| %>
+      <%= form.text_field :path, required: true, maxlength: 1_000, autocomplete: "off", spellcheck: false, class: "input input-sm join-item flex-1",
+        aria: { label: t(".path_field") } %>
+      <%= form.button t(".add"), name: nil, class: "btn btn-sm btn-primary join-item", data: { command: "repository-add" } %>
     <% end %>
-
-    <p class="text-xs text-muted"><%= t(".note") %></p>
+    <p class="text-xs text-muted"><%= t(".add_note") %></p>
   </div>
 </section>
+
+<% if @repositories.any? %>
+  <div class="grid gap-3 lg:grid-cols-2">
+    <% @repositories.each do |repository| %>
+      <article class="card card-sm border border-base-300 bg-base-100" data-repository aria-labelledby="repository-<%= repository.id %>">
+        <div class="card-body gap-2">
+          <div class="flex items-center gap-2">
+            <%= settings_level_dot("ok") %>
+            <h2 id="repository-<%= repository.id %>" class="flex-1 font-semibold"><%= repository.name %></h2>
+          </div>
+          <p class="text-xs text-muted">
+            <%= t(".last_commit") %>
+            <span class="font-mono"><%= repository.last_commit_seen&.first(7) || t(".none") %></span>
+          </p>
+          <div>
+            <%= button_to t(".remove"), settings_repository_entry_path(repository), method: :delete, class: "btn btn-ghost btn-sm", form: { class: "contents" },
+              aria: { label: t(".remove_named", name: repository.name) }, data: { command: "repository-remove" } %>
+          </div>
+        </div>
+      </article>
+    <% end %>
+  </div>
+<% else %>
+  <section class="card border border-base-300 bg-base-100">
+    <div class="card-body"><%= empty_state t(".empty"), t(".empty_next") %></div>
+  </section>
+<% end %>
+<p class="text-xs text-muted"><%= t(".note") %></p>

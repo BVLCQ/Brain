@@ -430,6 +430,22 @@ Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Por
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: nenhum
 
+### `brain_settings.door_off`
+
+Desliga uma porta; qualquer presença pode desligar.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `door` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_settings.door_on`
+
+Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato.
+
+- escopo write · ato do dono · portão: confirmar
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `door` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ### `brain_settings.number_key_reset`
 
 Devolve a uma página a tecla que o Brain dá a ela.
@@ -478,6 +494,38 @@ Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o no
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `name` (texto), `role` (texto), `email` (texto), `about` (texto)
 
+### `brain_settings.repository_add`
+
+Passa a acompanhar um clone desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco nem as pastas do Brain. O Brain só busca: nunca mescla nem envia.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `path` (texto, obrigatório)
+
+### `brain_settings.repository_remove`
+
+Para de acompanhar um repositório.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho)
+
+### `brain_settings.shift_add`
+
+Acrescenta um turno (B-14) num dia ou numa série de dias (seg-sex, seg-sab, todos, ou 1 a 7), HH:MM no fuso da máquina; um turno que termina antes de começar passa da meia-noite. Turnos não se sobrepõem.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `days` (seg-sex | seg-sab | todos | 1 | 2 | 3 | 4 | 5 | 6 | 7, obrigatório), `start_time` (texto, obrigatório), `end_time` (texto, obrigatório)
+
+### `brain_settings.shift_remove`
+
+Tira um turno da rotina.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho)
+
 ### `brain_settings.show`
 
 Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas, preferências e teclas de número. Uma chave só aparece como definida ou ausente.
@@ -485,6 +533,38 @@ Mostra as configurações: perfil, áreas, turnos, fontes, repositórios, portas
 - escopo read · leitura · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: nenhum
+
+### `brain_settings.source_add`
+
+Põe uma fonte na lista de Fontes (G-03): tipo, nome curto (name), janela (12h, 2d, 1w; no máximo 14 dias) e as ferramentas de leitura. Só o dono presente muda as fontes.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `kind` (gmail | gcal | slack | jira | drive | drive-doc | github | granola, obrigatório), `name` (texto, obrigatório), `window` (texto), `read_tools` (lista)
+
+### `brain_settings.source_remove`
+
+Tira uma fonte da lista: ela não é mais lida.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho)
+
+### `brain_settings.source_update`
+
+Edita uma fonte: a janela, as ferramentas de leitura (a lista inteira) e se ela é lida (enabled).
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `id` (o código do registro, no caminho), `window` (texto), `read_tools` (lista), `enabled` (sim ou não)
+
+### `brain_settings.theme_set`
+
+Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro).
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `theme` (auto | brain | brain-dark, obrigatório)
 
 ## brain_tasks
 

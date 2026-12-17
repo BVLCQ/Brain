@@ -46,8 +46,10 @@ Before building a component, read three things:
 - There are **two themes**: `brain` (light, the default) and `brain-dark` (`prefersdark: true`), each declared with
   `@plugin ".../daisyui-theme.mjs" { name: "…"; … }`. With no `data-theme` on `<html>`, the page follows the system's
   colour scheme. (The clickable prototype calls the dark theme `brain-escuro`; the app's name is `brain-dark`.)
-- The `theme` controller sets `data-theme` on `<html>`. It follows the OS (`prefersdark`) until the owner chooses
-  light or dark in Configurações › Aparência.
+- The server writes `data-theme` on `<html>` from `Preference#theme` (P3-13): with `auto` there is none, and the page
+  follows the OS (`prefersdark`) until the owner chooses light or dark in Configurações › Aparência › Tema, or with the
+  sidebar's switch (the same command, `settings.theme_set`). The choice holds in every browser he opens Brain in. The
+  `theme` controller shows the switch's icon and sets the new theme at once while the server keeps it.
 
 The colour values are Brain 2's tokens verbatim (`brainlib/assets/src/dashboard.css` `:root` and
 `html[data-theme=dark]`). Each maps to a daisyUI theme variable as follows:

@@ -48,7 +48,20 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "settings.credential_set" => -> {
       acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => "openai", "key" => "chave-demo-antes" } }) }
       { "slot" => "llm" }
-    }
+    },
+    # Rotina, Fontes, Repositórios and Portas (P3-13), each on a record made by the owner for the test.
+    "settings.shift_remove" => -> { { "id" => acting_as(:owner) { Shift.add(days: "7", start_time: "09:00", end_time: "12:00") }.sole.id } },
+    "settings.source_update" => -> { { "id" => acting_as(:owner) { Source.add(kind: "slack", key: "slack-amostra-edicao", window: "2d") }.id } },
+    "settings.source_remove" => -> { { "id" => acting_as(:owner) { Source.add(kind: "slack", key: "slack-amostra-tirar", window: "2d") }.id } },
+    "settings.repository_remove" => -> { { "id" => Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
+    "settings.door_on" => { "door" => "backup" },
+    "settings.door_off" => -> { acting_as(:owner) { DoorSetting.new(door: "exports").turn_on }; { "door" => "exports" } }
+  }.freeze
+
+  # A body other than the command's own example, for a command whose example names something only the owner's machine
+  # has: the repository's folder, a clone made for the test.
+  BODIES = {
+    "settings.repository_add" => -> { { "path" => Dir.mktmpdir("forno-e-farinha").tap { FileUtils.mkdir_p(File.join(it, ".git")) } } }
   }.freeze
 
   # What a command acts on that its path does not name: the profile, which the demo's fixtures leave out, and the change
@@ -321,7 +334,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     # The command's own example, with the record its path names and the provenance an agent's fact states (C-05).
     def example_of(entry)
       SETUPS[entry.name]&.then { instance_exec(&it) }
-      params = entry.example.dup
+      params = (BODIES[entry.name] ? instance_exec(&BODIES[entry.name]) : entry.example).dup
       params["prov"] = "observado" if entry.schema["properties"].key?("prov")
       params["source"] ||= "SRC-0001" if entry.schema["properties"].key?("source")
       params.merge(sample(entry))

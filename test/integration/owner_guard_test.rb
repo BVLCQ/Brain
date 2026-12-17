@@ -90,7 +90,13 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "edit_settings_profile_area" => { slug: "producao" },
     "settings_profile_area" => { slug: "producao" },
     "settings_number_key" => { page: "pessoas" },
-    "settings_memory_key" => { slot: "llm" }
+    "settings_memory_key" => { slot: "llm" },
+    "settings_routine_shift" => { id: 1 },
+    # The demo's fixtures hold no source, so the owner's edit page gets one made for the test.
+    "edit_settings_source_entry" => -> { { id: Source.find_or_create_by!(kind: "slack", key: "slack-guarda") { it.window = "2d" }.id } },
+    "settings_source_entry" => { id: 1 },
+    "settings_repository_entry" => { id: 1 },
+    "settings_door_switch" => { door: "backup" }
   }.freeze
 
   # The routes that sit outside ApplicationController, and so outside the sweep, each named once: Rails's health check,
@@ -279,6 +285,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     # The route's path with its sample filled in. A format the path has no segment for (the root's) goes in the query.
     def path_for(route, format: nil)
       parts = route.required_parts.any? ? SAMPLES.fetch(name_of(route)) { flunk "no sample for #{name_of(route)}: add one to SAMPLES" } : {}
+      parts = parts.call if parts.respond_to?(:call)
 
       if format.nil? || route.parts.include?(:format)
         route.format(parts.merge(format:).compact)

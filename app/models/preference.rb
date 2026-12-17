@@ -19,6 +19,9 @@ class Preference < ApplicationRecord
   # relays his words; its inverse puts the keys back as they were.
   acts :number_keys_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { arrange_number_keys(event.particulars["before"], prov:, source:) }
 
+  # The theme is the owner's look of his own Brain: in person or relayed, and back to the one before on undo.
+  acts :theme_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { set_theme(event.particulars["before"], prov:, source:) }
+
   validates :theme, inclusion: { in: THEMES }
   validate :export_defaults_are_a_hash
   validate :number_keys_are_pages_to_numbers
@@ -49,6 +52,25 @@ class Preference < ApplicationRecord
       track_event :developer_mode_disabled, prov:, source:
       Extension::Natives.turn_off_all(prov:, source:)
     end
+  end
+
+  # Aparência › Tema and the sidebar's switch: `auto` follows the system, `brain` and `brain-dark` stay. A theme that is
+  # already the one records nothing.
+  def set_theme(theme, prov: nil, source: nil)
+    require_owner_gate(:theme_changed, :theme_owner_only)
+    theme = theme.to_s
+    refuse_to(:theme_changed, :theme_invalid, field: :theme, value: theme.first(40), themes: THEMES.join(", ")) unless THEMES.include?(theme)
+
+    transaction do
+      before = self.theme
+      if theme != before
+        save! if new_record?
+        update!(theme:)
+        track_event :theme_changed, prov:, source:, particulars: { before:, after: theme }
+      end
+    end
+
+    self
   end
 
   # Gives a page a number key (Atalhos, O-09), or none when `number` is nil. A page the owner had given that number

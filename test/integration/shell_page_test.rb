@@ -55,7 +55,7 @@ class ShellPageTest < ActionDispatch::IntegrationTest
       assert_select "*", text: Person.owner.name
       assert_select "[data-status=memory] .status", count: 1
       assert_select "[data-status=agent] .status", count: 1
-      assert_select "button[data-action~='theme#toggle']", count: 1
+      assert_select "form[action='/configuracoes/aparencia/tema'] button[type=button][data-action~='theme#toggle'][data-theme-target=button]", count: 1
       assert_select "a[href=?]", Nav::NEWS_PATH, text: "#{Brain::Constants::VERSION} · Novidades"
     end
   end

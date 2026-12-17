@@ -69,6 +69,8 @@ module RoutePages
     "progress_declarations#new" => "the form that declares a goal's or a project's progress, open over its page, which takes the keys while it is open; planning_writes_test checks it",
     "configurations/profiles#edit" => "the form that edits the profile, open over Perfil, which takes the keys while it is open; settings_writes_test checks it with axe in both themes",
     "configurations/areas#new" => "the form that adds an area, open over Perfil › Áreas, which takes the keys while it is open; settings_writes_test checks it with axe in both themes",
+    "configurations/source_entries#new" => "the form that adds a source, open over Fontes, which takes the keys while it is open; settings_writes_b_test checks it with axe in both themes",
+    "configurations/source_entries#edit" => "the form that edits a source, open over Fontes, which takes the keys while it is open; settings_writes_b_test checks it with axe in both themes",
     "configurations/areas#edit" => "the form that edits an area, open over Perfil › Áreas, which takes the keys while it is open; settings_writes_test checks it with axe in both themes",
     "form_options#show" => "the options of a combobox as the owner types: a list of `li` for the form that asks, not a page",
     "form_previews#show" => "what a typed date or duration means: JSON for the form that asks, and for agents, not a page",

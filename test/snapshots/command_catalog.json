@@ -2922,6 +2922,90 @@
       "ui": true
     },
     {
+      "name": "settings.door_off",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/configuracoes/portas/:door/chave",
+      "summary": "Desliga uma porta; qualquer presença pode desligar.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "settings.door_on",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.door_on",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/portas/:door/chave",
+      "summary": "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato.",
+      "kind": "owner_act",
+      "gate": "confirm",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "settings.door_off",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "settings.number_key_reset",
       "owner": "core",
       "method": "DELETE",
@@ -3151,6 +3235,152 @@
       "ui": true
     },
     {
+      "name": "settings.repository_add",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/repositorios",
+      "summary": "Passa a acompanhar um clone desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco nem as pastas do Brain. O Brain só busca: nunca mescla nem envia.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "path": "~/Github/forno-e-farinha"
+      },
+      "ui": true
+    },
+    {
+      "name": "settings.repository_remove",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/configuracoes/repositorios/:id",
+      "summary": "Para de acompanhar um repositório.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.shift_add",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/rotina/turnos",
+      "summary": "Acrescenta um turno (B-14) num dia ou numa série de dias (seg-sex, seg-sab, todos, ou 1 a 7), HH:MM no fuso da máquina; um turno que termina antes de começar passa da meia-noite. Turnos não se sobrepõem.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "seg-sex",
+              "seg-sab",
+              "todos",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7"
+            ]
+          },
+          "start_time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "end_time": {
+            "type": "string",
+            "maxLength": 5
+          }
+        },
+        "required": [
+          "days",
+          "start_time",
+          "end_time"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "days": "seg-sex",
+        "start_time": "13:00",
+        "end_time": "17:00"
+      },
+      "ui": true
+    },
+    {
+      "name": "settings.shift_remove",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/configuracoes/rotina/turnos/:id",
+      "summary": "Tira um turno da rotina.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "settings.show",
       "owner": "core",
       "method": "GET",
@@ -3174,6 +3404,183 @@
       "inverse": null,
       "irreversible": null,
       "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.source_add",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/fontes",
+      "summary": "Põe uma fonte na lista de Fontes (G-03): tipo, nome curto (name), janela (12h, 2d, 1w; no máximo 14 dias) e as ferramentas de leitura. Só o dono presente muda as fontes.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "gmail",
+              "gcal",
+              "slack",
+              "jira",
+              "drive",
+              "drive-doc",
+              "github",
+              "granola"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "window": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "read_tools": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "kind": "slack",
+        "name": "slack-padaria",
+        "window": "2d",
+        "read_tools": [
+          "slack_read_channel"
+        ]
+      },
+      "ui": true
+    },
+    {
+      "name": "settings.source_remove",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/configuracoes/fontes/:id",
+      "summary": "Tira uma fonte da lista: ela não é mais lida.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
+      "name": "settings.source_update",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/fontes/:id",
+      "summary": "Edita uma fonte: a janela, as ferramentas de leitura (a lista inteira) e se ela é lida (enabled).",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "window": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "read_tools": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "window": "3d"
+      },
+      "ui": true
+    },
+    {
+      "name": "settings.theme_set",
+      "owner": "core",
+      "method": "PATCH",
+      "path": "/configuracoes/aparencia/tema",
+      "summary": "Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro).",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "auto",
+              "brain",
+              "brain-dark"
+            ]
+          }
+        },
+        "required": [
+          "theme"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "theme": "brain-dark"
+      },
       "ui": true
     }
   ]

@@ -1,0 +1,81 @@
+# A source on Fontes (G-03): Nova fonte (n) and each source's Editar open the form; its switch reads it or stops
+# reading it, and Tirar takes it off the list. Every change is the present owner's (spec/07 §7).
+class Configurations::SourceEntriesController < Configurations::BaseController
+  include Formable
+
+  command "settings.source_add", on: :create, kind: :owner_act, scope: :source, ui: true, inverse: "events.undo",
+    params: {
+      kind: { type: :string, enum: Source::KINDS, required: true, input: :select },
+      # The source's key (Brain 2's `watch` key); not `key`, which the CLI refuses as a secret's flag.
+      name: { type: :string, required: true, max: 64 },
+      window: { type: :string, max: 10 },
+      read_tools: { type: :strings, input: :list, max_items: 50 }
+    },
+    example: { kind: "slack", name: "slack-padaria", window: "2d", read_tools: [ "slack_read_channel" ] }
+  command "settings.source_update", on: :update, kind: :owner_act, scope: :source, ui: true, inverse: "events.undo",
+    params: { window: { type: :string, max: 10 }, read_tools: { type: :strings, input: :list, max_items: 50 }, enabled: { type: :boolean, input: :none } },
+    example: { window: "3d" }
+  command "settings.source_remove", on: :destroy, kind: :owner_act, ui: true, inverse: "events.undo", example: {}
+
+  def new
+    show_form new_form
+  end
+
+  def create
+    given = submitted(:create)
+    @source = Source.add(kind: given[:kind], key: given[:name], window: given[:window], read_tools: given[:read_tools] || [])
+    respond_with t("configurations.source_entries.create.done", key: @source.key), status: :created
+  end
+
+  def edit
+    show_form edit_form(find_source)
+  end
+
+  def update
+    source = find_source
+    before = source.state
+    @source = source.revise(**submitted(:update).symbolize_keys)
+    respond_with t(before == @source.state ? "configurations.source_entries.update.unchanged" : "configurations.source_entries.update.done", key: @source.key)
+  end
+
+  def destroy
+    @source = find_source.tap(&:remove)
+    respond_with t("configurations.source_entries.destroy.done", key: @source.key)
+  end
+
+  private
+    def find_source
+      Source.find(params[:id])
+    end
+
+    def respond_with(summary, status: :ok)
+      respond_to do |format|
+        format.html { redirect_to settings_sources_path, status: :see_other, notice: summary }
+        format.json { render :show, layout: "command", status:, locals: { summary: } }
+      end
+    end
+
+    def render_page(status)
+      @sources = Source.order(:kind, :key).to_a
+      @extensions_on = Source::EXTENSIONS.values.uniq.select { Brain::Extensions.on?(it) }
+      render "configurations/sources/show", status:
+    end
+
+    def new_form(values: {})
+      form_for(:create, url: settings_source_entries_path, values: { "window" => Source::DEFAULT_WINDOW }.merge(values.stringify_keys), back: settings_sources_path)
+    end
+
+    def edit_form(source, values: {})
+      original = { "window" => source.window, "read_tools" => source.read_tools }
+      form_for(:update, url: settings_source_entry_path(source), method: :patch, values: original.merge(values.stringify_keys), originals: original,
+        changed_only: true, back: settings_sources_path, title_values: { key: source.key })
+    end
+
+    def refused_form(error)
+      if action_name.in?(%w[ edit update ]) && (source = Source.find_by(id: params[:id]))
+        edit_form(source, values: submitted(:update)).refused(error)
+      elsif action_name.in?(%w[ new create ])
+        new_form(values: submitted(:create)).refused(error)
+      end
+    end
+end

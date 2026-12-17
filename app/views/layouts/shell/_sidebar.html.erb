@@ -44,11 +44,14 @@
       <% else %>
         <span class="flex-1"></span>
       <% end %>
-      <button type="button" class="btn btn-ghost btn-xs btn-square" data-action="theme#toggle" data-theme-target="button"
-        aria-label="<%= t(".theme") %>">
-        <%= icon "sun", class: "size-4 hidden", data: { theme_icon: "light" } %>
-        <%= icon "moon", class: "size-4", data: { theme_icon: "dark" } %>
-      </button>
+      <%# The theme's switch: the same command as Aparência › Tema's cards (settings.theme_set), turned to the other theme. %>
+      <%= form_with url: settings_appearance_theme_path, method: :patch, scope: :appearance, class: "contents" do |form| %>
+        <%= form.hidden_field :theme, value: shell.theme, id: nil, data: { theme_target: "choice" } %>
+        <button type="button" class="btn btn-ghost btn-xs btn-square" data-theme-target="button" data-action="theme#toggle" aria-label="<%= t(".theme") %>">
+          <%= icon "sun", class: "size-4 hidden", data: { theme_icon: "light" } %>
+          <%= icon "moon", class: "size-4", data: { theme_icon: "dark" } %>
+        </button>
+      <% end %>
     </div>
 
     <% shell.statuses.each do |status| %>

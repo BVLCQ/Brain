@@ -1,12 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Light or dark (ui-style.md §2): with no data-theme the page follows the system, until the owner picks one with the
-// sidebar's switch; the pick stays in this browser. Fizzy's theme controller, reduced to Brain's two themes.
-const STORAGE_KEY = "brain:theme"
+// Light or dark (ui-style.md §2): with no data-theme the page follows the system, until the owner picks one on
+// Aparência › Tema or with the sidebar's switch, which Brain keeps for him (settings.theme_set, P3-13) and the server
+// writes on <html>. Fizzy's theme controller, reduced to Brain's two themes.
 const THEMES = { light: "brain", dark: "brain-dark" }
 
 export default class extends Controller {
-  static targets = [ "button" ]
+  static targets = [ "button", "choice" ]
   static values = { lightLabel: String, darkLabel: String }
 
   initialize() {
@@ -15,9 +15,6 @@ export default class extends Controller {
   }
 
   connect() {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored in THEMES) this.element.dataset.theme = THEMES[stored]
-
     this.systemDark.addEventListener("change", this.refresh)
     this.refresh()
   }
@@ -30,12 +27,17 @@ export default class extends Controller {
     this.refresh()
   }
 
-  toggle() {
-    const next = this.#dark ? "light" : "dark"
+  // The switch sends its form with the other theme, and the page shows it at once while the server keeps it.
+  toggle(event) {
+    const next = THEMES[this.#dark ? "light" : "dark"]
+    const choice = event.currentTarget.form?.querySelector("[data-theme-target~=choice]")
 
-    localStorage.setItem(STORAGE_KEY, next)
-    this.element.dataset.theme = THEMES[next]
+    this.element.dataset.theme = next
     this.refresh()
+    if (choice) {
+      choice.value = next
+      choice.form.requestSubmit()
+    }
   }
 
   // The switch names the theme it turns on, and shows its icon.

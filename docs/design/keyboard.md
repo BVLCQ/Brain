@@ -151,7 +151,8 @@ Configurações' pages that act declare theirs too:
 | `p` | — | — | Procurar atualização |
 | `a` | — | — | Atualizar agora (only while a version waits) |
 
-Perfil (P3-13) has `e` (Editar, on Você), `a` and `x` (Aplicar and Descartar the change an agent proposed, while one
+Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which opens the confirm gate, whose Aceitar is
+`a`) or `d` (Desligar a porta) for the door it shows. Perfil (P3-13) has `e` (Editar, on Você), `a` and `x` (Aplicar and Descartar the change an agent proposed, while one
 waits; the same letters as Revisão's aceitar and rejeitar) and `n` (Nova área, on Áreas). Atalhos gives no key to its own
 lines: one Salvar per page, and a number key there would collide with the keys it sets.
 

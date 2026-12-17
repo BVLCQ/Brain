@@ -58,7 +58,7 @@ class ActivityLinesSystemTest < ApplicationSystemTestCase
     # answers the events it recorded.
     def run_command(entry)
       path = path_for(entry)
-      body = entry.gate == "none" ? entry.example : entry.example.merge(gate_answer(entry, path).deep_stringify_keys)
+      body = entry.gate == "none" ? example_for(entry) : example_for(entry).merge(gate_answer(entry, path).deep_stringify_keys)
       before = Event.maximum(:id).to_i
       session.process entry.verb.downcase.to_sym, "#{path}.json", params: body.to_json, headers: { "Content-Type" => "application/json" }
       assert_includes 200..299, session.response.status, "#{entry.name}: #{session.response.body}"

@@ -37,6 +37,11 @@ module CatalogSamples
     "memory.conversation_rename" => { id: 9101 }, "memory.conversation_delete" => { id: 9102 },
     # Configurações' writes (P3-13).
     "settings.area_update" => { slug: "producao" },
+    "settings.shift_remove" => -> { { id: Shift.add(days: "7", start_time: "09:00", end_time: "12:00").sole.id } },
+    "settings.source_update" => -> { { id: Source.add(kind: "slack", key: "slack-amostra-edicao", window: "2d").id } },
+    "settings.source_remove" => -> { { id: Source.add(kind: "slack", key: "slack-amostra-tirar", window: "2d").id } },
+    "settings.repository_remove" => -> { { id: Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
+    "settings.door_on" => { door: "backup" }, "settings.door_off" => -> { DoorSetting.new(door: "exports").turn_on; { door: "exports" } },
     "settings.number_key_set" => { page: "decisoes" }, "settings.number_key_reset" => -> { Preference.current.set_number_key("pessoas", "9"); { page: "pessoas" } },
     # The LLM slot of a hosted vendor takes a key; the demo's memory runs locally, so its example sets one first.
     "settings.credential_set" => -> { MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => "openai", "key" => "chave-demo-antes" } }); { slot: "llm" } }
@@ -50,7 +55,17 @@ module CatalogSamples
     "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") }
   }.freeze
 
+  # A body other than the command's own example, for a command whose example names something only the owner's machine
+  # has: the repository's folder, a clone made for the test.
+  BODIES = {
+    "settings.repository_add" => -> { { "path" => Dir.mktmpdir("forno-e-farinha").tap { FileUtils.mkdir_p(File.join(it, ".git")) } } }
+  }.freeze
+
   private
+    def example_for(entry)
+      (body = BODIES[entry.name]) ? instance_exec(&body) : entry.example
+    end
+
     def path_for(entry)
       prepare(entry)
       entry.path.gsub(/:(\w+)/) { sample(entry, $1) }

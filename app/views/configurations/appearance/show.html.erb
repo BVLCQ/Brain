@@ -1,5 +1,5 @@
-<%# Aparência, the owner's pick C of `cfg-aparencia` ("Abas: Tema · Teclas · App"): one thing at a time, so each tab
-    fits a phone without scrolling. The theme is picked with the sidebar's switch; Teclas shows the number keys, which the
+<%# Aparência (a card's Usar reloads the whole page, since Turbo keeps <html>'s data-theme across a visit), the owner's pick C of `cfg-aparencia` ("Abas: Tema · Teclas · App"): one thing at a time, so each tab
+    fits a phone without scrolling. Tema's cards set the theme Brain keeps for the owner, as the sidebar's switch does; Teclas shows the number keys, which the
     owner changes on Atalhos, their one editor (O-09). %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
@@ -18,9 +18,12 @@
     <% when "tema" %>
       <div class="grid gap-3 sm:grid-cols-3">
         <% { "light" => [ "brain" ], "dark" => [ "brain-dark" ], "auto" => %w[ brain brain-dark ] }.each do |theme, previews| %>
-          <div class="card card-border bg-base-100" data-theme-card="<%= theme %>">
+          <% value = { "light" => "brain", "dark" => "brain-dark", "auto" => "auto" }.fetch(theme) %>
+          <% current = @theme == value %>
+          <div class="<%= class_names("card card-border bg-base-100", "border-primary": current) %>" data-theme-card="<%= theme %>" data-current="<%= current || nil %>">
             <div class="card-body gap-2 p-3">
-              <p class="font-semibold"><%= t(".themes.#{theme}.name") %></p>
+              <p class="font-semibold"><%= t(".themes.#{theme}.name") %>
+                <% if current %><span class="badge badge-sm badge-soft badge-primary"><%= t(".current") %></span><% end %></p>
               <p class="text-xs text-muted"><%= t(".themes.#{theme}.note") %></p>
               <div class="flex gap-1" aria-hidden="true">
                 <% previews.each do |preview| %>
@@ -34,6 +37,10 @@
                   </div>
                 <% end %>
               </div>
+              <% unless current %>
+                <%= button_to t(".use"), settings_appearance_theme_path, method: :patch, params: { appearance: { theme: value } }, class: "btn btn-sm",
+                  form: { class: "contents", data: { turbo: false } }, aria: { label: t(".use_named", theme: t(".themes.#{theme}.name")) }, data: { command: "theme-set" } %>
+              <% end %>
             </div>
           </div>
         <% end %>

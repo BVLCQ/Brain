@@ -1,25 +1,48 @@
-<%# Portas (spec/06 §2): each door with what it does in one sentence, on or off, and how many destinations it has.
-    Every door is off until the owner turns it on; turning one on comes with P6-08. %>
+<%# Portas (spec/06 §2), the owner's pick D of `cfg-portas` ("Lista e detalhe"): the doors on the left, each on or off,
+    and the one chosen on the right with what it does, its destinations and its switch. Turning a door on is the owner's
+    consent, confirmed in the gate's dialog; each run through it is still approved on its exact payload. Every door
+    starts off; each door's destinations arrive with the door (Phase 6). %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="doors-list">
-  <div class="card-body gap-3">
-    <h2 id="doors-list" class="text-lg font-semibold"><%= t(".doors") %></h2>
-    <ul class="flex flex-col">
+<div class="flex flex-col gap-4 md:flex-row md:items-start">
+  <nav aria-label="<%= t(".doors") %>" class="shrink-0 md:w-72">
+    <ul class="menu w-full rounded-box border border-base-300 bg-base-100">
       <% @doors.each do |door| %>
-        <li class="flex flex-wrap items-start gap-3 border-t border-line-soft py-3 first:border-t-0" data-door="<%= door.door %>">
-          <div class="min-w-48 flex-1">
-            <p class="font-medium"><%= door.title %></p>
-            <p class="text-sm text-muted"><%= door.purpose %></p>
-            <p class="text-xs text-muted"><%= t(".destinations", count: door.destinations.size) %></p>
-          </div>
-          <span class="<%= class_names("badge badge-sm badge-soft", "badge-success": door.enabled, "badge-ghost": !door.enabled) %>">
-            <%= door.enabled ? t(".on") : t(".off") %>
-          </span>
+        <li data-door="<%= door.door %>">
+          <%= link_to settings_doors_path(porta: door.door), class: class_names("menu-active": door == @door), aria: { current: ("page" if door == @door) } do %>
+            <span class="<%= class_names("status shrink-0", "status-success": door.enabled, "status-neutral": !door.enabled) %>" aria-hidden="true"></span>
+            <span class="flex-1"><%= door.title %></span>
+            <span class="text-xs"><%= door.enabled ? t(".on") : t(".off") %></span>
+          <% end %>
         </li>
       <% end %>
     </ul>
-    <p class="text-xs text-muted"><%= t(".note") %></p>
-  </div>
-</section>
+  </nav>
+
+  <% if @door %>
+    <section class="card flex-1 border border-base-300 bg-base-100" aria-labelledby="door-detail" data-door-detail="<%= @door.door %>">
+      <div class="card-body gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 id="door-detail" class="flex-1 text-lg font-semibold"><%= @door.title %></h2>
+          <span class="<%= class_names("badge badge-sm badge-soft", "badge-success": @door.enabled, "badge-ghost": !@door.enabled) %>">
+            <%= @door.enabled ? t(".on") : t(".off") %>
+          </span>
+        </div>
+        <p><%= @door.purpose %></p>
+        <p class="text-sm text-muted"><%= t(".destinations", count: @door.destinations.size) %></p>
+        <p class="text-sm text-muted"><%= t(".contract") %></p>
+        <div>
+          <% if @door.enabled %>
+            <%= hotkey_button_to t(".turn_off"), settings_door_switch_path(@door.door), method: :delete, key: "d", class: "btn btn-sm", form: { class: "contents" },
+              data: { command: "door-off" } %>
+          <% else %>
+            <%= hotkey_button_to t(".turn_on"), settings_door_switch_path(@door.door), key: "l", class: "btn btn-sm btn-primary", form: { class: "contents" },
+              data: { command: "door-on" } %>
+          <% end %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+</div>
+<p class="text-xs text-muted"><%= t(".note") %></p>

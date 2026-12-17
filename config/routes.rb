@@ -102,7 +102,10 @@ Rails.application.routes.draw do
       resources :areas, only: %i[ new create edit update ], path: "areas", path_names: { new: "nova", edit: "editar" }, param: :slug,
         constraints: { slug: /[a-z0-9]+(?:-[a-z0-9]+)*/ }
     end
-    resource :routine, only: :show, path: "rotina"
+    # Rotina (B-14, P3-13): the shifts, added for a day or a run of days and taken away one by one.
+    resource :routine, only: :show, path: "rotina" do
+      resources :shifts, only: %i[ create destroy ], path: "turnos", constraints: { id: /\d+/ }
+    end
     # Agentes (F-09) and its tokens (P4-01): the owner issues and revokes them in person, never a token (no command), and
     # the Autorizar page `brain auth login` opens issues a terminal's by its digest and sends the browser back to it.
     resource :agents, only: :show, path: "agentes" do
@@ -114,10 +117,18 @@ Rails.application.routes.draw do
     resource :memory, only: :show, path: "memoria", controller: "memory" do
       resources :keys, only: :update, path: "chaves", param: :slot, controller: "memory_keys", constraints: { slot: /[a-z]+/ }
     end
+    # Fontes (G-03) and Repositórios (G-04), P3-13: what is read, added, edited and taken away by the present owner.
     resource :sources, only: :show, path: "fontes"
+    resources :source_entries, only: %i[ new create edit update destroy ], path: "fontes", path_names: { new: "nova", edit: "editar" },
+      constraints: { id: /\d+/ }
     resource :repositories, only: :show, path: "repositorios"
+    resources :repository_entries, only: %i[ create destroy ], path: "repositorios", constraints: { id: /\d+/ }
     resource :connections, only: :show, path: "conexoes"
+    # Portas (spec/06 §2, P3-13): each door's switch. Turning one on is the owner's consent, behind the confirm gate.
     resource :doors, only: :show, path: "portas"
+    scope "portas/:door", constraints: { door: /[a-z][a-z0-9_]{1,39}/ }, as: :door do
+      resource :switch, only: %i[ create destroy ], path: "chave", controller: "door_switches"
+    end
     resource :privacy, only: :show, path: "privacidade", controller: "privacy"
     resource :backup, only: :show, path: "backup", controller: "backup"
     # Atualização e Novidades (B-08, B-15, P8-05): look for a new version, and apply it, the owner's act.
@@ -126,7 +137,10 @@ Rails.application.routes.draw do
       resource :installation, only: :create, path: "instalar", controller: "update_installations"
     end
     resource :news, only: :show, path: "novidades", controller: "news"
-    resource :appearance, only: :show, path: "aparencia", controller: "appearance"
+    resource :appearance, only: :show, path: "aparencia", controller: "appearance" do
+      # The theme (P3-13): Aparência › Tema's cards and the sidebar's switch.
+      resource :theme, only: :update, path: "tema"
+    end
     # Atalhos (O-09, P3-13): every page's number key, which the owner sets, clears or gives back to Brain's default.
     resources :number_keys, only: %i[ index update destroy ], path: "atalhos", param: :page, constraints: { page: /[a-z0-9_-]{1,60}/ }
     resource :instance, only: :show, path: "instancia", controller: "instance" do
