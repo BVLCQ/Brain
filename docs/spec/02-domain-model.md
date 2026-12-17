@@ -748,6 +748,13 @@ The Core adds these models:
 - `Conversation` and `ConversationTurn` (P-08, P5-05): the /ask sessions, in the tables `conversations` and
   `conversation_turns`. spec/05 §4 and the P5-05 row are their spec: the owner reopens, renames and deletes a
   session; an agent may only continue one (P-15); events about a conversation carry no question or answer text.
+  - `conversations`: the title and the one a rename replaced (`previous_title`, so the rename's Desfazer can put it
+    back: the title is often the first question, so it never goes in an event), who opened it (`presence`, `actor_kind`, `actor_name`: the agent's mark in the owner's
+    list), `last_asked_at` (the list's order) and `discarded_at`, set while a deletion's Desfazer lasts; after it the
+    rows are deleted for good, the turns with them (P-14).
+  - `conversation_turns`: the conversation (a foreign key that cascades on delete), the `position` (from 1, unique per
+    conversation), the `question`, the `answer` (JSON: each part with its leg, label and source code, or "Não consta")
+    and who asked it, since an agent may continue the owner's conversation and the owner an agent's.
 
 ## 8. Queries (P1-18)
 

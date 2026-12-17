@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_131300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_160000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -115,6 +115,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_131300) do
     t.datetime "updated_at", null: false
     t.index ["closed_on"], name: "index_closures_on_closed_on"
     t.index ["task_id"], name: "index_closures_on_task_id", unique: true
+  end
+
+  create_table "conversation_turns", force: :cascade do |t|
+    t.integer "conversation_id", null: false
+    t.integer "position", null: false
+    t.text "question", null: false
+    t.json "answer", default: {}, null: false
+    t.string "presence", null: false
+    t.string "actor_kind", null: false
+    t.string "actor_name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id", "position"], name: "index_conversation_turns_on_conversation_id_and_position", unique: true
+    t.check_constraint "position >= 1", name: "conversation_turns_position_positive"
+    t.check_constraint "presence IN ('owner', 'agent', 'unattended', 'system')", name: "conversation_turns_presence"
+  end
+
+  create_table "conversations", force: :cascade do |t|
+    t.string "title", null: false
+    t.string "previous_title"
+    t.string "presence", null: false
+    t.string "actor_kind", null: false
+    t.string "actor_name"
+    t.datetime "last_asked_at", null: false
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["discarded_at"], name: "index_conversations_on_discarded_at"
+    t.index ["last_asked_at"], name: "index_conversations_on_last_asked_at"
+    t.check_constraint "presence IN ('owner', 'agent', 'unattended', 'system')", name: "conversations_presence"
   end
 
   create_table "credentials", force: :cascade do |t|
@@ -709,6 +739,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_131300) do
   add_foreign_key "artifact_people", "people"
   add_foreign_key "artifacts", "originals"
   add_foreign_key "closures", "tasks"
+  add_foreign_key "conversation_turns", "conversations", on_delete: :cascade
   add_foreign_key "deciders", "decisions"
   add_foreign_key "deciders", "people"
   add_foreign_key "decisions", "decisions", column: "superseded_by_id"
