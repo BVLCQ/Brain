@@ -663,7 +663,9 @@ by their codes (spec/11 §5.4).
   - The database holds `presence` to `agent` or `unattended` (a check constraint), so no other voice can come from a
     token.
 - `AutoSyncRun` has: token, schedule, steps with results, and status.
-- `Harness` has: agent kind, MCP registered, CLI installed, hook installed, last seen.
+- `Harness` has: agent kind, config folder (the agent's own login folder, spec/07 §6; empty means the agent's default
+  account), MCP registered, CLI installed, skill installed, hook installed, last seen. A test's result lives in its
+  `Run`, and drift is computed when Saúde reads the registration, so neither is a column.
 - `Source` (the Fontes screen) has: kind, key, window, enabled, last pull, consecutive failures, last error.
 - `Repository` (a local git repository) has a path and the last commit seen.
 - `Run` (live job, E-12, P3-06) has: kind, status (`na-fila`, `rodando`, `falhou`, `concluido`, `cancelado`), attempts,
