@@ -27,10 +27,9 @@ class Documents::ArtifactsController < ApplicationController
   def create
     @original = Original.find_by!(code: Codes.parse(params[:document_id]))
 
-    Original.transaction do
-      @artifact = @original.write_artifact(kind: params[:kind], title: params[:title], summary: params[:summary].presence,
-        people: Array(params[:people]), projects: Array(params[:projects]), deliverable: params[:deliverable].presence,
-        occurred_on: params[:occurred_on].presence&.to_date, text: params[:text], prov: params[:prov].presence, source: params[:source].presence)
+    @artifact = @original.write_artifact(kind: params[:kind], title: params[:title], summary: params[:summary].presence,
+      people: Array(params[:people]), projects: Array(params[:projects]), deliverable: params[:deliverable].presence,
+      occurred_on: params[:occurred_on].presence&.to_date, text: params[:text], prov: params[:prov].presence, source: params[:source].presence) do
       @facts = Brain::Commands::Facts.new(@checked_params["facts"], source: @original.code, prov: params[:prov].presence).record
     end
 

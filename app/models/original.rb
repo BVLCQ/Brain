@@ -65,13 +65,18 @@ class Original < ApplicationRecord
   # The agent's extraction of this original in one call (spec/07 §2 step 5, `brain_inbox.artifact_write`): the artifact,
   # with its people and plan nodes, and the text the agent transcribed when Brain could not read the file (N-11), in one
   # transaction, so a refusal of any part leaves none of them. Only while the original waits in the inbox: one processed or
-  # discarded goes back to the inbox first.
+  # discarded goes back to the inbox first. A block runs inside the same transaction, after the artifact (the facts that
+  # ride in the call, Brain::Commands::Facts).
   def write_artifact(text: nil, prov: nil, source: nil, **artifact)
     raise Artifact.refusal(:written, :original_not_in_inbox, original: code) unless inbox?
 
+    # Whether the file holds words of its own is settled before the transaction: reading a PDF can take seconds, and
+    # SQLite's write lock is not held meanwhile (the read is kept, Original::Text::PDF_TEXTS).
+    Original::Text.new(self).own_text? unless text.nil?
+
     transaction do
       transcribe(text, prov:, source:) unless text.nil?
-      Artifact.write(original: self, prov:, source:, **artifact)
+      Artifact.write(original: self, prov:, source:, **artifact).tap { yield it if block_given? }
     end
   end
 

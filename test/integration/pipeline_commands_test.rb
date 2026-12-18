@@ -169,6 +169,27 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
     assert_match "indisponível aqui", response.parsed_body.dig("data", "note")
   end
 
+  test "stops a PDF that decodes past its budget, stacked filters and all, and answers it is unavailable here, once" do
+    bomb = BakeryPdf.bomb(Original::PdfText::DECODED_BYTES + 1.megabyte)
+    assert_operator bomb.bytesize, :<, 100.kilobytes, "a few kilobytes on disk"
+    original = capture_pdf("orcamento-bomba.pdf", bomb)
+
+    assert_raises(Original::PdfText::Unreadable) { Original::PdfText.new(Original::InFolder.new(original).path).read }
+
+    as_token("leitura") { get_json document_text_path(original) }
+    assert_response :success
+    assert_equal [ nil, "", 0 ], response.parsed_body["data"].values_at("source", "text", "total")
+    assert_equal I18n.t("originals.text.pdf_unavailable", code: original.code), response.parsed_body.dig("data", "note")
+    assert_equal Original::Text::UNREADABLE, Original::Text::PDF_TEXTS.read(original.sha256), "a failed read is kept, never tried again"
+  end
+
+  test "counts inflating for the PDF being read alone, leaving the rest of the process's inflating as it was" do
+    bytes = "\0".b * 2.megabytes
+
+    assert_equal bytes, Zlib::Inflate.new.inflate(Zlib::Deflate.deflate(bytes))
+    assert_nil Thread.current[Original::PdfText::BUDGET_KEY]
+  end
+
   test "refuses the agent's text for a PDF that has its own" do
     pdf = capture_pdf("orcamento-da-reforma.pdf", BakeryPdf.bytes(BakeryPdf::BUDGET))
 

@@ -15,9 +15,11 @@ module BrainMcp
 
     # Carries the caller of a command into the commands its call runs (the facts of `inbox.artifact_write`): who the
     # outer request already authenticated, so each inner one speaks with that presence, scopes, name and transport, and no
-    # credential is passed again. A Rack env key for the same reason as VIA_KEY: only Brain's own code can set it. The outer
-    # request passed every check its own face makes (the token, or the owner's session and its authenticity token); the
-    # inner one carries no cookie and no credential, only this key.
+    # credential is passed again. A Rack env key for the same reason as VIA_KEY: it has no HTTP_ prefix, so no header an
+    # HTTP client sends can land on it, and only Brain's own code sets it. CSRF: the outer request met the check its own
+    # face makes (a verified token, or the owner's session and its authenticity token); the inner one is routed with no
+    # cookie and no session store (`routes.call` runs no session middleware), so there is no session for a forged form to
+    # ride on, and Commandable skips the check for it outright (`skip_forgery_protection if: :nested_command?`).
     CALLER_KEY = "brain.caller"
 
     # What of Current a command's caller hands to the commands its call runs. The quote travels in each body, as a

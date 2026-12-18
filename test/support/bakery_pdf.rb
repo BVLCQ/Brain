@@ -27,6 +27,20 @@ module BakeryPdf
     assemble(objects)
   end
 
+  # A bomb: one page whose content stream is `bytes` of zeros deflated twice and written in hex, behind the stacked
+  # filters `/ASCIIHexDecode /FlateDecode /FlateDecode`. A few kilobytes on disk, `bytes` once decoded. The zeros are
+  # deflated a megabyte at a time, so building it never holds them whole.
+  def bomb(bytes)
+    deflater, megabyte, once = Zlib::Deflate.new(Zlib::BEST_COMPRESSION), "\0".b * 1_048_576, "".b
+    (bytes / megabyte.bytesize).times { once << deflater.deflate(megabyte) }
+    once << deflater.finish
+    stream = "#{Zlib::Deflate.deflate(once, Zlib::BEST_COMPRESSION).unpack1("H*")}>"
+
+    assemble([ "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Contents 4 0 R >>",
+      "<< /Length #{stream.bytesize} /Filter [ /ASCIIHexDecode /FlateDecode /FlateDecode ] >>\nstream\n#{stream}\nendstream" ])
+  end
+
   def assemble(objects)
     pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".b
     offsets = objects.each_with_index.map do |body, index|

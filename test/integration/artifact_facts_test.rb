@@ -4,6 +4,8 @@ require "test_helper"
 # a command of the catalog, run as that command inside the artifact's transaction, so the first refusal leaves nothing
 # written. Held to every presence: the owner's session, an agent alone, an agent relaying him, Auto-sync, and a read token.
 class ArtifactFactsTest < ActionDispatch::IntegrationTest
+  include McpCalls
+
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
     "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
@@ -16,7 +18,9 @@ class ArtifactFactsTest < ActionDispatch::IntegrationTest
   WIN = { command: "deliveries.record", params: { title: "Massa madre pronta um dia antes", result: "a fornada de sábado saiu no horário" } }.freeze
 
   test "writes the artifact with its facts in one call, each sourced to the original, and answers what each one wrote" do
-    as_token("agente") { post_json document_artifact_path("SRC-0904"), artifact(facts: [ DECISION, TASK, WIN ]) }
+    with_forgery_protection do
+      as_token("agente") { post_json document_artifact_path("SRC-0904"), artifact(facts: [ DECISION, TASK, WIN ]) }
+    end
 
     assert_response :created
     decision, task, win = Decision.find_by!(title: DECISION[:params][:title]), Task.find_by!(title: TASK[:params][:title]), Win.find_by!(title: WIN[:params][:title])
@@ -109,9 +113,11 @@ class ArtifactFactsTest < ActionDispatch::IntegrationTest
   end
 
   test "runs the facts as the agent relaying the owner, his words for the call on each of them and no fact's own" do
-    as_token("agente-relay") do
-      post_json document_artifact_path("SRC-0905"), { kind: "documento", title: "Manual do forno", quote: "pode registrar o manual e a decisão",
-        facts: [ { command: "decisions.add", params: { title: "O manual fica na cozinha", quote: "palavras que ele não disse" } } ] }
+    with_forgery_protection do
+      as_token("agente-relay") do
+        post_json document_artifact_path("SRC-0905"), { kind: "documento", title: "Manual do forno", quote: "pode registrar o manual e a decisão",
+          facts: [ { command: "decisions.add", params: { title: "O manual fica na cozinha", quote: "palavras que ele não disse" } } ] }
+      end
     end
 
     assert_response :created
@@ -119,6 +125,18 @@ class ArtifactFactsTest < ActionDispatch::IntegrationTest
     assert_equal %w[ artifact_written decision_made ], events.map(&:action)
     assert events.all? { it.presence == "agent" && it.quote == "pode registrar o manual e a decisão" && it.particulars["via"] == "cli" }
     assert_equal [ "SRC-0905", "declarado" ], Decision.find_by!(title: "O manual fica na cozinha").then { [ it.source, it.prov ] }
+  end
+
+  test "runs the facts the same through /mcp, each event saying it came in by MCP" do
+    body, error = mcp_call("brain_inbox", { action: "artifact_write", quote: "pode registrar o manual",
+      params: { document_id: "SRC-0905", kind: "documento", title: "Manual do forno", facts: [ { command: "decisions.add", params: { title: "O manual fica na cozinha" } } ] } },
+      token: mcp_token(:relay))
+
+    assert_not error, body.inspect
+    assert_equal %w[ decisions.add ], body.dig("data", "facts").pluck("command")
+    events = Event.order(:id).last(2)
+    assert_equal %w[ artifact_written decision_made ], events.map(&:action)
+    assert_equal [ [ "agent", "mcp", "pode registrar o manual" ] ] * 2, events.map { [ it.presence, it.particulars["via"], it.quote ] }
   end
 
   test "runs the facts unattended for Auto-sync, and refuses the whole call to a token that only reads" do

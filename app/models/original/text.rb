@@ -1,5 +1,3 @@
-require "pdf/reader"
-
 # An original's text as the agent reads it (spec/07 §2, `brain_inbox.extract_text`): what was extracted from it or written
 # back by the agent's transcription (N-11), else the file's own text when it is plain text, or a PDF's (G-11 as amended by
 # N-11: PDF stays in the Core). It is read in slices of characters, so a text of any shape reads back whole, a transcript
@@ -9,7 +7,7 @@ require "pdf/reader"
 #
 # Unlike the reader's text (Original::Reading), the file is not cut at a megabyte: only a file past FILE_BYTES is not
 # read, and says so. A plain-text file is read in chunks for each slice, keeping only the slice (ADR-0018 item 3); a PDF is
-# read with pdf-reader, pure Ruby, the same on every system (N-10), and once per file while it stays in memory.
+# read by Original::PdfText, inside its budgets, and once per file while it stays in memory.
 class Original::Text
   DEFAULT_LIMIT = 20_000
   MAX_LIMIT = 100_000
@@ -22,12 +20,11 @@ class Original::Text
 
   PDF_TYPES = %w[ application/pdf ].freeze
   PDF_EXTENSIONS = %w[ .pdf ].freeze
-  # The pages read of one PDF: a book's worth. A page's text is pdf-reader's, laid out as the page shows it.
-  PDF_PAGES = 2_000
-  PDF_PAGE_BREAK = "\n\n".freeze
   # The PDFs' texts already read, by the file's SHA-256 (an original's file is never replaced, ADR-0006 §3), so the slices
-  # of one PDF read it once. In this process's memory, bounded: a read command writes nothing (F-03).
+  # of one PDF read it once, and one that could not be read (UNREADABLE) is not tried again. In this process's memory,
+  # bounded: a read command writes nothing (F-03).
   PDF_TEXTS = ActiveSupport::Cache::MemoryStore.new(size: 64.megabytes)
+  UNREADABLE = :pdf_unavailable
 
   # The characters `blank?` reads as space (`[[:space:]]`), so that the list, which asks SQL whether there is extracted
   # text and leaves the text unread, and `extract_text`, which asks `present?`, agree on a text of spaces alone.
@@ -178,21 +175,23 @@ class Original::Text
       end
     end
 
-    # The PDF's text, page after page, or nil when the reader cannot open it (encrypted, damaged, a feature it lacks):
-    # an honest answer, never an error.
+    # The PDF's text, page after page, or nil when it cannot be read here (encrypted, damaged, a feature the reader lacks,
+    # past a budget of Original::PdfText): an honest answer, never an error. A failed read is kept too, so a PDF that
+    # broke the reader once is not read again.
     def pdf_text
-      @pdf_text = PDF_TEXTS.fetch(original.sha256) { read_pdf } unless defined?(@pdf_text)
+      unless defined?(@pdf_text)
+        text = PDF_TEXTS.fetch(original.sha256) { read_pdf }
+        @pdf_unreadable = text == UNREADABLE
+        @pdf_text = (text unless @pdf_unreadable)
+      end
       @pdf_text
-    rescue StandardError => error
-      Rails.logger.info("#{original.code}: the PDF reader could not read the file (#{error.class})")
-      @pdf_unreadable = true
-      @pdf_text = nil
     end
 
     def read_pdf
-      PDF::Reader.open(in_folder.path) do |reader|
-        reader.pages.first(PDF_PAGES).map { it.text.to_s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace) }.join(PDF_PAGE_BREAK)
-      end
+      Original::PdfText.new(in_folder.path).read
+    rescue StandardError, SystemStackError, NoMemoryError => error
+      Rails.logger.info("#{original.code}: the PDF reader could not read the file (#{error.class})")
+      UNREADABLE
     end
 
     def within_bytes?

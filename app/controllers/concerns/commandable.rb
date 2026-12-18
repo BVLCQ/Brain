@@ -26,6 +26,10 @@ module Commandable
   included do
     class_attribute :command_declarations, instance_accessor: false, default: {}.freeze
 
+    # A command run inside another's call (BrainMcp::InternalDispatch.nested) has no form and no cookie: the outer request
+    # met the check for its own face.
+    skip_forgery_protection if: :nested_command?
+
     before_action :authorize_command, if: :command?
     around_action :preventing_writes_on_reads, if: :command?
 
