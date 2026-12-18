@@ -7,11 +7,16 @@ class ProfileTest < ActiveSupport::TestCase
     @profile = acting_as(:owner) { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") }
   end
 
-  test "creates the profile with the owner's first edit, and records it" do
+  test "creates the profile with the owner's first edit, and records it as irreversible, with its reason" do
     assert_equal [ "Você (demo)", "sócio-padeiro" ], [ @profile.name, @profile.role ]
     event = @profile.events.sole
-    assert_equal "profile_revised", event.action
+    assert_equal "profile_created", event.action
     assert_equal({ "name" => "Você (demo)", "role" => "sócio-padeiro" }, event.particulars["after"])
+
+    assert_equal :irreversible, event.undo_state
+    assert_match "sempre tem um nome", event.irreversible_reason
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { event.undo } }
+    assert_equal "Você (demo)", @profile.reload.name
   end
 
   test "changes only what it is given, clears a blank field, never the name, and records nothing when nothing changed" do
@@ -89,6 +94,18 @@ class ProfileTest < ActiveSupport::TestCase
     acting_as(:owner) { event.undo }
     assert_equal "sócio-padeiro", @profile.reload.role
     assert_equal({ "role" => "sócio e chef" }, @profile.proposal["changes"])
+  end
+
+  test "records the undone apply as its own act, whose undo applies the proposal again and clears it" do
+    acting_as(:agent) { @profile.propose(role: "sócio e chef", prov: "doc", source: "SRC-0901") }
+    acting_as(:owner) { @profile.reload.apply_proposal }
+    acting_as(:owner) { Event.where(action: "profile_proposal_applied").sole.undo }
+
+    unapplied = Event.where(action: "profile_proposal_unapplied").sole
+    assert_equal [ "sócio-padeiro", { "role" => "sócio e chef" } ], [ @profile.reload.role, @profile.proposal["changes"] ]
+
+    acting_as(:owner) { unapplied.undo }
+    assert_equal [ "sócio e chef", nil ], [ @profile.reload.role, @profile.proposal ]
   end
 
   test "discards the proposal as the owner's act, and its undo makes it wait again" do

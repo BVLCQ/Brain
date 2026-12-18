@@ -149,8 +149,22 @@ module Commandable
       error = JSONSchemer.schema(declaration.schema).validate(@checked_params).first
       raise Brain::Error::Usage.new(params_message(error), field: params_field(error)) if error
 
+      redact_secrets_from_quote(declaration)
+
+
       # What Rails' parameter wrapper would add for a flat body, under the scope key the action reads (see _wrapper_enabled?).
       params[declaration.scope] = given if declaration.scope && !query_only? && !params.key?(declaration.scope)
+    end
+
+    # A secret is written and never read back (M-05), and the owner handing one over nearly always says it, so the words
+    # an agent relays keep "(segredo)" where the secret stood, before anything records them (the Event, an Approval). The
+    # relay still speaks for him: his consent is in the words, not in the key.
+    def redact_secrets_from_quote(declaration)
+      return if Current.quote.blank?
+
+      secrets = declaration.schema.fetch("properties", {}).select { |_, spec| spec["writeOnly"] }.keys
+      values = secrets.flat_map { [ @checked_params[it].to_s, @checked_params[it].to_s.strip ] }.reject(&:empty?).uniq
+      Current.quote = values.sort_by { -it.length }.reduce(Current.quote) { |quote, value| quote.gsub(value, I18n.t("brain.secret_in_quote")) }
     end
 
     # What the action reads of `params`: the request's own, without Rails' routing keys and the path's.

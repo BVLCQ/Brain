@@ -6,6 +6,8 @@ pt-BR:
       two_words_connector: " e "
       last_word_connector: " e "
   brain:
+    # What a relayed quote keeps in place of a secret it held (M-05).
+    secret_in_quote: "(segredo)"
     errors:
       usage: "Pedido malformado."
       ambiguous: "Mais de um registro corresponde; pergunte ao dono."
@@ -273,6 +275,7 @@ pt-BR:
         memory_setup_changed: "a chave do provedor anterior foi apagada; para voltar, a chave é informada de novo"
         extension_removed: "a linha instalada sai; a extensão se instala de novo pelo catálogo, e os registros dela ficaram"
         area_added: "uma área nunca é removida: o apelido dela é o código que os outros guardam"
+        profile_created: "esta edição escreveu o perfil, que sempre tem um nome; edite-o para mudar o que ele diz"
         person_added: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta a outra, não se apaga"
         approval_withdrawn: "uma aprovação retirada continua retirada: você aprova de novo"
         access_token_revoked: "um token revogado continua revogado: o agente recebe um novo"
@@ -2761,9 +2764,11 @@ pt-BR:
       preference_developer_mode_disabled: "desligou o modo desenvolvedor"
       preference_developer_mode_enabled: "ligou o modo desenvolvedor"
       preference_number_keys_changed: "mudou as teclas de número das páginas"
+      profile_created: "escreveu o perfil"
       profile_proposal_applied: "aplicou a mudança proposta no perfil"
       profile_proposal_discarded: "descartou a mudança proposta no perfil"
       profile_proposal_restored: "trouxe de volta a mudança proposta no perfil"
+      profile_proposal_unapplied: "desfez a mudança aplicada no perfil, que volta a esperar"
       profile_proposed: "propôs uma mudança no perfil"
       profile_revised: "editou o perfil"
       project_added: "adicionou o projeto %{record}"

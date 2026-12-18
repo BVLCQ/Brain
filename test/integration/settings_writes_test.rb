@@ -313,21 +313,42 @@ class SettingsWritesTest < ActionDispatch::IntegrationTest
     assert_equal SECRET, Credential.find_by!(key: "memory.llm").value
   end
 
-  test "takes a slot's key over MCP from an agent relaying the owner, and neither the answer nor the log carries it" do
+  # The owner handing over a key nearly always says it, so the relayed words carry it too (M-05): they are kept with the
+  # key in its place, and the log filters them.
+  test "keeps a relayed quote that holds the key without it: not the event, an approval or the log" do
+    choose_hosted_llm
+
+    log = capture_log do
+      as_token("relay", :patch, "/configuracoes/memoria/chaves/llm.json", { secret: " #{SECRET} ", quote: "a chave é #{SECRET}, pode trocar" })
+      assert_response :success
+    end
+
+    assert_equal SECRET, Credential.find_by!(key: "memory.llm").value
+    assert_equal "a chave é (segredo), pode trocar", Event.where(action: "memory_setup_changed").last.quote
+    assert_no_match SECRET, Event.pluck(:quote).to_json
+    assert_no_match SECRET, Approval.pluck(:quote).to_json
+    assert_match %r{Parameters: \{"secret" => "\[FILTERED\]", "quote" => "\[FILTERED\]"}, log, "the log did see the request, with both filtered"
+    assert_no_match SECRET, log
+  end
+
+  test "takes a slot's key over MCP from an agent relaying the owner, and neither the answer, the event nor the log carries it" do
     choose_hosted_llm
     BrainMcp::Endpoint.reset!
     token = mcp_token(:relay)
 
     body = nil
     log = capture_log do
-      body, error = mcp_call("brain_settings", { action: "credential_set", params: { slot: "llm", secret: SECRET }, quote: "ok" }, token:)
+      body, error = mcp_call("brain_settings", { action: "credential_set", params: { slot: "llm", secret: SECRET }, quote: "a chave é #{SECRET}" }, token:)
       assert_not error, body.inspect
     end
 
     assert_equal SECRET, Credential.find_by!(key: "memory.llm").value
-    assert_match %r{"secret" => "\[FILTERED\]"}, log, "the log did see the tool call, with its key filtered"
+    assert_match %r{Processing by Configurations::MemoryKeysController#update as JSON\n\s+Parameters: \{"secret" => "\[FILTERED\]", "quote" => "\[FILTERED\]"},
+      log, "the tool call's own request was logged, with the key and the quote filtered"
     assert_no_match SECRET, log
     assert_no_match SECRET, body.to_json
+    assert_no_match SECRET, Event.pluck(:quote).to_json
+    assert_no_match SECRET, Approval.pluck(:quote).to_json
   end
 
   test "refuses a key for a slot whose provider takes none, or a slot that does not exist, never echoing the key" do

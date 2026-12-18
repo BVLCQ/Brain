@@ -214,9 +214,17 @@ module Brain
           names.zip(text.split(/\r?\n/)).each { |field, value| params[field] = value if value.to_s.strip != "" }
         end
 
+        # A missing secret says where it comes from: on a terminal nothing is read, so the owner pipes it in or redirects
+        # a file, and it never lands in the shell's history.
         def refuse_missing(entry, params)
           missing = Array(entry.dig("schema", "required")).find { !params.key?(it) }
-          raise Failure.new("usage", "Falta o parâmetro #{missing}.") if missing
+
+          if missing && secrets(entry).include?(missing)
+            raise Failure.new("usage", "Falta o segredo #{missing}: ele vem pela entrada padrão, numa linha, de um arquivo (< arquivo) " \
+              "ou por um pipe; digitado no terminal ele não é lido, e na linha de comando ficaria no histórico.")
+          elsif missing
+            raise Failure.new("usage", "Falta o parâmetro #{missing}.")
+          end
         end
     end
   end

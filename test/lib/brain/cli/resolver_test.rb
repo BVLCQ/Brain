@@ -134,8 +134,9 @@ class Brain::Cli::ResolverTest < ActiveSupport::TestCase
     assert_usage(/secret é segredo: ele vem pela entrada padrão/) { resolve("settings", "credential-set", "llm", "--secret", "chave-demo-na-linha") }
     assert_usage(/secret é segredo/) { resolve("settings", "credential-set", "llm", "--secret=chave-demo-na-linha") }
     assert_usage(/Há argumentos demais/) { resolve("settings", "credential-set", "llm", "chave-demo-na-linha") }
-    assert_usage(/Falta o parâmetro secret/) { resolve("settings", "credential-set", "llm") }
-    assert_usage(/Falta o parâmetro secret/) { @resolver.resolve(%w[ settings credential-set llm ], stdin: StringIO.new(" \n")) }
+    # On a terminal bin/brain reads no standard input, so the refusal says where the key comes from.
+    assert_usage(/Falta o segredo secret: ele vem pela entrada padrão, numa linha, de um arquivo \(< arquivo\) ou por um pipe/) { resolve("settings", "credential-set", "llm") }
+    assert_usage(/Falta o segredo secret: ele vem pela entrada padrão/) { @resolver.resolve(%w[ settings credential-set llm ], stdin: StringIO.new(" \n")) }
     assert_usage(/passa de/) { @resolver.resolve(%w[ settings credential-set llm ], stdin: StringIO.new("x" * 10_001)) }
   end
 

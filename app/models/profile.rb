@@ -8,10 +8,15 @@ class Profile < ApplicationRecord
   # The fields that are one line: every run of whitespace in them (U+0085, U+2028 and U+2029 included) is one space.
   LINES = %w[ name role email ].freeze
 
+  # The owner's first edit writes the profile: no profile came before it to go back to, and a profile always has a name,
+  # so it is irreversible; every later edit is `revised`, whose undo edits back.
+  acts :created, as: :owner_act, irreversible: "the profile's first edit writes it, and a profile is never left without a name"
   acts :revised, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { revise(prov:, source:, **event.particulars["before"].symbolize_keys) }
   facts :proposed
   acts :proposed, as: :fact
   acts :proposal_applied, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { unapply(event, prov:, source:) }
+  # An applied proposal, undone: the fields went back and the proposal waits again; its own undo applies it once more.
+  acts :proposal_unapplied, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { apply_proposal(prov:, source:) }
   acts :proposal_discarded, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore_proposal(event.particulars["proposal"], prov:, source:) }
   acts :proposal_restored, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { discard_proposal(prov:, source:) }
 
@@ -36,12 +41,18 @@ class Profile < ApplicationRecord
 
     transaction do
       before = state
+      creating = new_record?
       assign_attributes(changes.transform_values(&:presence))
-      refuse_to(:revised, :name_blank, field: :name) if name.blank?
+      refuse_to(creating ? :created : :revised, :name_blank, field: :name) if name.blank?
 
       if changed?
         save!
-        track_event :revised, prov:, source:, particulars: changes_from(before)
+
+        if creating
+          track_event :created, prov:, source:, particulars: changes_from(before)
+        else
+          track_event :revised, prov:, source:, particulars: changes_from(before)
+        end
       end
     end
 
@@ -121,12 +132,12 @@ class Profile < ApplicationRecord
 
     # An applied proposal, undone: the fields go back and the proposal waits again.
     def unapply(event, prov: nil, source: nil)
-      require_owner_gate(:revised, :owner_only)
+      require_owner_gate(:proposal_unapplied, :owner_only)
 
       transaction do
         before = state
         update!(event.particulars["before"].merge("proposal" => event.particulars["proposal"]))
-        track_event :revised, prov:, source:, particulars: changes_from(before).merge(proposal_restored: true)
+        track_event :proposal_unapplied, prov:, source:, particulars: changes_from(before).merge(proposal: event.particulars["proposal"])
       end
     end
 
