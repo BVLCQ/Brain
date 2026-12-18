@@ -10,7 +10,7 @@
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: @groups.any? ? t(".purpose", count: @count) : t(".alone") %>
 
 <% if @in_doubt.any? %>
-  <section role="note" class="alert alert-soft alert-warning mb-4 max-w-4xl items-start text-sm" aria-labelledby="people-doubt-title" data-in-doubt>
+  <section role="note" class="alert alert-soft alert-warning mb-4 items-start text-sm" aria-labelledby="people-doubt-title" data-in-doubt>
     <div class="flex flex-col gap-1">
       <p id="people-doubt-title" class="font-semibold"><%= t(".in_doubt.title", count: @in_doubt.size) %></p>
       <p><%= t(".in_doubt.text") %></p>
