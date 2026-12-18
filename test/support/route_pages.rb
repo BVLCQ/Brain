@@ -30,6 +30,7 @@ module RoutePages
     "documents#index" => %w[ /documentos?aba=todos /documentos?aba=todos&tipo=reuniao ],
     "configurations/profiles#show" => %w[ /configuracoes/perfil?aba=areas ],
     "configurations/appearance#show" => %w[ /configuracoes/aparencia?aba=teclas /configuracoes/aparencia?aba=app ],
+    "configurations/agents#show" => %w[ /configuracoes/agentes?agente=codex /configuracoes/agentes?agente=outro ],
     "configurations/agent_authorizations#new" =>
       [ "/configuracoes/agentes/autorizar/confirmar?digest=#{"ab" * 32}&state=#{"s" * 43}&callback_port=49152&name=Codex" ]
   }.freeze

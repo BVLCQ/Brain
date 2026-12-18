@@ -1,48 +1,19 @@
-<%# Agentes (F-09): the connected agents and what Brain installed for each, then the tokens the owner issued, built after
-    the owner's pick C of `cfg-agentes` (the detail card's Escopos switches; P4-08 builds the rest of pick C). A token
-    shows once, in the answer that made it, and never again. %>
+<%# Agentes (F-09), the owner's pick C of `cfg-agentes` ("Lista e detalhe"): the agents Brain connects on the left, each
+    with what detection found (it highlights, the owner's click connects, U4), and "Outro agente…"; the one chosen on the
+    right with what may be done with it, its live job, its scopes and its config folder. Then the tokens the owner
+    issued (P4-01): a token shows once, in the answer that made it, and never again. %>
 <% content_for :title, t(".title") %>
+<% turbo_exempts_page_from_cache %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="agents-list">
-  <div class="card-body gap-3">
-    <h2 id="agents-list" class="text-lg font-semibold"><%= t(".connected") %></h2>
+<div class="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+  <%= render "configurations/agents/list", roster: @roster, entry: @entry, other: @other_agent %>
 
-    <% if @harnesses.any? %>
-      <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="agents-list">
-        <table class="table table-sm">
-          <thead>
-            <tr>
-              <th><%= t(".columns.agent") %></th>
-              <th><%= t(".columns.seen") %></th>
-              <th><%= t(".columns.installed") %></th>
-              <th><%= t(".columns.tokens") %></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% @harnesses.each do |harness| %>
-              <tr data-harness="<%= harness.slug %>">
-                <td class="font-medium"><%= harness.name %></td>
-                <td class="text-muted"><%= settings_time(harness.last_seen_at) %></td>
-                <td>
-                  <span class="flex flex-wrap gap-1">
-                    <% { mcp: harness.mcp_registered, cli: harness.cli_installed, hook: harness.hook_installed }.each do |part, installed| %>
-                      <span class="<%= class_names("badge badge-sm", "badge-soft badge-success": installed, "badge-ghost": !installed) %>">
-                        <%= t(".parts.#{part}") %><span class="sr-only"> <%= installed ? t(".installed") : t(".missing") %></span>
-                      </span>
-                    <% end %>
-                  </span>
-                </td>
-                <td><%= @live_tokens.fetch(harness.id, 0) %></td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      </div>
-    <% else %>
-      <%= empty_state t(".empty"), t(".empty_next") %>
-    <% end %>
-  </div>
-</section>
+  <% if @other_agent %>
+    <%= render "configurations/agents/other", mcp_url: @mcp_url %>
+  <% else %>
+    <%= render "configurations/agents/detail", entry: @entry, cli_on_path: @roster.cli_on_path? %>
+  <% end %>
+</div>
 
 <%= render "configurations/access_tokens/tokens", access_tokens: @access_tokens, draft: @draft, issued: @issued %>

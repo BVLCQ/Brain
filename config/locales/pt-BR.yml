@@ -256,6 +256,48 @@ pt-BR:
   access_tokens:
     refusals:
       voice: "Só você, na sua sessão, cria ou revoga um token: um agente não cria nem amplia o próprio acesso."
+  # Configurações › Agentes (F-09, spec/07 §6): the agents Brain connects, and what it says when it writes nothing in an
+  # agent's home, by the reason (Harness::Refused#reason). Never the file it is about (L-07).
+  harnesses:
+    agents:
+      claude-code: "Claude Code"
+      codex: "Codex"
+      cursor: "Cursor"
+      hermes: "Hermes"
+    refusals:
+      home: "O Brain não achou a sua pasta pessoal. Nada foi gravado."
+      outside_home: "Uma pasta no caminho leva para fora da sua pasta pessoal. Nada foi gravado ali."
+      link: "O arquivo de configuração do agente é um atalho, ou não é um arquivo comum. O Brain não o substitui: nada foi gravado."
+      too_big: "O arquivo de configuração do agente é grande demais para ser dele. Nada foi gravado."
+      unreadable: "O Brain não conseguiu ler o arquivo de configuração do agente. Nada foi gravado."
+      unwritable: "O Brain não conseguiu gravar na pasta do agente. Confira as permissões dela e tente de novo."
+      changed_meanwhile: "O agente mudou a própria configuração enquanto o Brain gravava. Nada foi perdido: feche o agente e tente de novo."
+      unparseable: "A configuração do agente não se lê (o arquivo tem um erro, ou não é texto). O Brain não mexe nela: corrija o arquivo e tente de novo."
+      unsupported: "A configuração do agente guarda os servidores de um jeito que o Brain não edita. Nada foi gravado."
+      damaged: "O bloco do Brain na configuração do agente foi mudado à mão. O Brain não mexe nele: tire o bloco e tente de novo."
+      foreign: "Já há um servidor chamado brain3 na configuração do agente que não é deste Brain. O Brain não o substitui: nada foi gravado."
+      server: "O endereço deste Brain ou o caminho da CLI não servem para o registro. Nada foi gravado."
+      token: "O token criado não pôde ir para o arquivo do agente. Ele foi revogado."
+      unknown_agent: "O Brain não conhece este agente."
+      config_folder_unsupported: "Este agente não usa uma pasta de config própria: ele sempre lê a da sua pasta pessoal."
+      config_folder_invalid: "Essa pasta não se lê como um caminho: comece com ~ ou com a raiz, sem caracteres de controle."
+      config_folder_missing: "Essa pasta não existe. Crie a pasta antes; o Brain não cria a pasta de config de um agente."
+      config_folder_outside_home: "A pasta de config precisa estar dentro da sua pasta pessoal, e não pode ser ela mesma."
+      config_folder_brain: "Essa pasta é do próprio Brain (os dados ou os tokens dos agentes), ou guarda uma delas."
+      cli_missing: "A CLI do Brain não está instalada nesta máquina, e o registro do agente a chama. Instale o Brain de novo e tente outra vez."
+      skill: "A skill do Brain na pasta do agente foi mudada à mão, ou um arquivo dela não é do Brain. Nada foi gravado: tire a pasta da skill e tente de novo."
+      probe_missing: "O registro do Brain sumiu da configuração do agente. Conecte de novo."
+      probe_changed: "O registro do Brain na configuração do agente mudou desde que o Brain o gravou. Conecte de novo."
+      probe_foreign: "O servidor brain3 na configuração do agente não é deste Brain. Desconecte, confira o arquivo e conecte de novo."
+      probe_token: "O arquivo do token do agente sumiu, ou outras contas desta máquina podem lê-lo. Conecte de novo."
+      probe_silent: "O servidor do Brain no registro do agente não respondeu a tempo."
+      probe_unauthorized: "O Brain recusou o token do agente: ele foi revogado. Conecte de novo."
+      probe_failed: "O servidor do Brain no registro do agente respondeu com um erro."
+      running: "%{agent} já tem um job em andamento. Espere ele terminar."
+      not_connected: "%{agent} não está conectado: conecte antes."
+      no_token: "%{agent} está sem token ativo: desconecte e conecte de novo."
+      gone: "Este agente não está mais em Agentes."
+      other: "O Brain não conseguiu terminar este passo. Nada além do que tem ✓ foi feito."
   events:
     refusals:
       unattended: "%{action}: proibido no noturno — exige o dono presente (aprovação/envio/publicação)"
@@ -283,6 +325,8 @@ pt-BR:
         person_added: "o id curto de uma pessoa é o código que os outros registros guardam; uma duplicada se junta a outra, não se apaga"
         approval_withdrawn: "uma aprovação retirada continua retirada: você aprova de novo"
         access_token_revoked: "um token revogado continua revogado: o agente recebe um novo"
+        harness_disconnected: "o token do agente foi revogado de vez: conectar de novo cria outro"
+        harness_config_folder_changed: "para voltar, digite a outra pasta; um agente conectado se conecta de novo lá"
         health_instance_repaired: "a pasta de dados volta a ser só sua; o Brain nunca a abre para outros"
         health_database_repaired: "a reconstrução reescreve o banco sob o Brain em uso, que não aceita um arquivo posto de volta: a cópia guardada antes dela, na pasta storage-set-aside, ao lado de storage, é o caminho de volta, com o Brain fechado"
         health_service_repaired: "o serviço de login é como o Brain abre quando você entra; Desinstalar é o que o remove"
@@ -2814,6 +2858,10 @@ pt-BR:
       goal_progress_retracted: "retirou o progresso declarado de %{record}"
       goal_removed: "removeu %{record}"
       goal_revised: "editou %{record}"
+      harness_config_folder_changed: "mudou a pasta de config de %{agent}"
+      harness_connected: "conectou %{agent} ao Brain"
+      harness_disconnected: "desconectou %{agent}: servidor, skill e token tirados"
+      harness_scopes_changed: "mudou os escopos de %{agent}, com um token novo"
       health_database_repaired: "reconstruiu o banco de dados, com uma cópia guardada antes"
       health_instance_repaired: "protegeu a pasta de dados do Brain"
       health_originals_repaired: "devolveu ao lugar os arquivos de originais que faltavam"
@@ -2920,6 +2968,11 @@ pt-BR:
     # either changed nothing or could not get back by itself (`rollback`, as Atualização says it). A live job's step that
     # failed after the job was canceled stopped nothing, as the cancel had (`canceled`, Run#finish).
     variants:
+      harness_disconnected:
+        kept:
+          server: "desconectou %{agent} e revogou o token; o servidor do Brain ficou na configuração do agente, que não se deixou editar"
+          skill: "desconectou %{agent} e revogou o token; a skill do Brain ficou na pasta do agente, que não se deixou editar"
+          both: "desconectou %{agent} e revogou o token; o servidor e a skill do Brain ficaram, nos arquivos do agente que não se deixaram editar"
       run_failed:
         canceled:
           "true": "registrou um erro depois do cancelamento de %{record}"
@@ -2930,6 +2983,7 @@ pt-BR:
           incomplete: "não conseguiu atualizar o Brain para a %{to} nem voltar sozinho; seus dados estão guardados nas pastas da atualização"
     # What a particular an older event lacks reads as, so its line still says something true.
     missing:
+      agent: "um agente"
       blocked_by: "outra tarefa"
       from: "versão anterior"
       into: "outra pessoa"
@@ -2985,6 +3039,7 @@ pt-BR:
       artifact: "o resumo de um original"
       door_setting: "uma porta"
       evidence: "uma evidência"
+      harness: "um agente"
       extension: "uma extensão"
       narrative: "um resumo"
       run: "«%{title}»"
@@ -3275,6 +3330,7 @@ pt-BR:
       unknown_step: "Esta versão do Brain não sabe fazer este passo."
     refusals:
       unknown_kind: "%{action}: esta versão do Brain não conhece este job."
+      in_person: "«%{title}» é só seu, na sua sessão: um agente não começa, não tenta de novo nem retoma este job, nem retransmitindo você."
     summaries:
       shown: "%{title}: %{state}."
       retried: "%{title}: tentando de novo."
@@ -3295,6 +3351,19 @@ pt-BR:
           record: "Registrar o resultado"
         failures:
           source: "A fonte de demonstração não respondeu."
+      harness_connect:
+        title: "Conectar o agente"
+        steps:
+          token: "Criar o token do agente"
+          mcp: "Registrar o servidor do Brain na configuração do agente"
+          cli: "Conferir a CLI do Brain"
+          skill: "Instalar a skill do Brain"
+          hook: "Anotar o que foi instalado (o hook de lembrança ainda não faz parte)"
+          test: "Testar agora pelo registro do agente"
+      harness_test:
+        title: "Testar o agente"
+        steps:
+          probe: "Chamar o Brain pelo registro do agente"
       memory_install:
         title: "Instalar a memória local"
         steps:
@@ -3699,21 +3768,73 @@ pt-BR:
     agents:
       show:
         title: "Agentes"
-        purpose: "Os agentes conectados e o que o Brain instalou para cada um."
-        connected: "Conectados"
-        columns:
-          agent: "Agente"
-          seen: "Visto por último"
-          installed: "Instalado"
-          tokens: "Tokens ativos"
-        parts:
-          mcp: "MCP"
-          cli: "CLI"
-          hook: "lembrança"
-        installed: "instalado"
-        missing: "não instalado"
-        empty: "Nenhum agente conectado ainda."
-        empty_next: "Cada agente em que o Brain se instalar aparece aqui, com o que foi instalado para ele."
+        purpose: "O Brain encontra os agentes desta máquina e destaca; quem conecta é você."
+      list:
+        label: "Agentes"
+        other: "Outro agente…"
+        states:
+          connected: "conectado"
+          running: "em andamento"
+          failed: "parou num erro"
+          detected: "encontrado · conectar"
+          absent: "não instalado"
+      detail:
+        states:
+          connected: "conectado"
+          tested: "conectado · testado em %{time}"
+          running: "um job dele está em andamento"
+          failed: "o último job dele parou num erro"
+          detected: "encontrado nesta máquina · não conectado"
+          absent: "não instalado nesta máquina"
+        absent: "O Brain não encontrou o %{agent} nesta máquina. Depois de instalar, ele aparece aqui sozinho."
+        connect: "Conectar"
+        test: "Testar agora"
+        disconnect: "Desconectar"
+        disconnect_confirm: "Desconectar o %{agent}? O Brain tira o servidor dele da configuração do agente, a skill e o arquivo do token, e revoga o token. Isso não se desfaz: conectar de novo cria outro token."
+        scopes: "Escopos"
+        read: "Leitura (sempre)"
+        relay: "Retransmitir o que você aprova"
+        write: "Escrita"
+        scopes_note: "Ao conectar: leitura sempre, retransmissão ligada e escrita desligada, até você mudar. Escrita deixa o agente criar e mudar registros, sempre com Desfazer."
+        scopes_connected: "Mudar um escopo dá ao agente um token novo, no arquivo dele, e revoga o antigo. Escrita deixa o agente criar e mudar registros, sempre com Desfazer."
+        scopes_default: "Ao conectar: leitura e retransmissão. Escrita é opcional e fica desligada."
+        cli_on_path: "A CLI do Brain está no PATH, e o registro do agente a chama pelo caminho completo."
+        cli_off_path: "A CLI do Brain não está no PATH. O registro do agente a chama pelo caminho completo, então o agente fala com o Brain do mesmo jeito."
+        folder: "Pasta de config própria (opcional)"
+        folder_placeholder: "vazio = a conta padrão do %{agent}"
+        folder_save: "Salvar"
+        folder_note: "Use para o Brain conectar outra conta do agente, por exemplo a que tem o conector do Google. A pasta precisa existir; Conectar e cada teste usam essa pasta."
+        folder_note_connected: "Ao trocar a pasta, o Brain tira o que instalou na pasta atual e conecta o agente de novo na nova."
+        hook_note: "O Brain ainda não instala o hook de lembrança. O token nunca vai para um arquivo que o agente sincroniza na nuvem: fica num arquivo que só você lê."
+      other:
+        title: "Outro agente"
+        purpose: "Para um agente que o Brain não conecta sozinho: copie o endereço e um token feito só para ele, e cole na configuração de MCP dele."
+        address: "Servidor MCP"
+        copy: "Copiar"
+        copied: "Copiado"
+        name: "Nome do agente"
+        name_placeholder: "Por exemplo, o agente do notebook"
+        token: "Criar um token para ele"
+        token_note: "O token novo lê e retransmite o que você aprova, e aparece uma vez só, aqui. Ele entra na lista de tokens abaixo, onde você o revoga."
+    agent_connections:
+      create:
+        started: "Conectando o %{agent}: você pode sair desta tela."
+      destroy:
+        done: "%{agent} desconectado: servidor, skill e arquivo do token tirados, token revogado."
+        partial: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas nem tudo saiu: %{why} Depois de corrigir, desconecte de novo."
+    agent_scopes:
+      update:
+        done: "Escopos do %{agent} trocados: ele recebeu um token novo, e o antigo foi revogado."
+        unchanged: "Os escopos do %{agent} já são esses."
+    agent_probes:
+      create:
+        started: "Testando o %{agent} pelo registro dele."
+    agent_config_folders:
+      update:
+        saved: "Pasta de config do %{agent} salva."
+        default: "O %{agent} volta a usar a conta padrão."
+        moved: "Pasta de config do %{agent} trocada: conectando de novo na nova pasta."
+        unchanged: "A pasta de config do %{agent} já é essa."
     access_tokens:
       tokens:
         title: "Tokens"

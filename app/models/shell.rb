@@ -60,7 +60,7 @@ class Shell
 
     # The agent seen last, by the name the owner gave it in Configurações › Agentes (F-09), or none connected.
     def agent_status
-      if (harness = Harness.order(Arel.sql("last_seen_at IS NULL"), last_seen_at: :desc, id: :asc).first)
+      if (harness = Harness.connected.order(Arel.sql("last_seen_at IS NULL"), last_seen_at: :desc, id: :asc).first)
         Status.new(key: :agent, state: :connected, level: :success, name: harness.name)
       else
         Status.new(key: :agent, state: :missing, level: :warning, name: nil)

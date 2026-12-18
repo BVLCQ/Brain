@@ -202,6 +202,38 @@ daily and reports drift.
 - **Detection** reads the PATH and the home it is given: the agent's program, executable, in an absolute folder on the
   PATH, or its folder in the home.
 
+**How P4-08c runs it** ([ADR-0016](../adr/0016-the-readings-of-connecting-agents.md) items 11 to 19,
+`Harness::Connectable`, `Harness::Kinds`):
+
+- **Configurações › Agentes** is the owner's pick C: the agents in a list, each with its dot (conectado, em andamento,
+  parou num erro, encontrado · conectar, não instalado), and "Outro agente…"; the chosen one in the detail.
+  - The detail holds Conectar (`o`) on an agent found here, or Testar agora (`p`) and Desconectar (`d`, after the
+    browser's confirmation) once it is connected. Below them are the live job's card, the scopes' switches, whether
+    the CLI is on the PATH, and the agent's own config folder.
+  - "Outro agente…" shows this Brain's MCP address to copy, and makes a token for that agent alone (reading and
+    relaying), shown once.
+- **Conectar** is a live job of six steps, each finding its own work done when run again:
+  1. a token for the harness, written to its file before the old ones are revoked;
+  2. Brain's server in the agent's config;
+  3. the CLI wrapper is there (the registration calls it by its path);
+  4. the skill;
+  5. what was installed, recorded as the `connected` event (the recall hook arrives with P5-06);
+  6. Testar agora.
+- **Testar agora** reads the registration back, then starts the server it names, with the agent's config folder, and
+  calls `brain_health` through it (`brain_overview` once P4-04 serves it).
+- **Desconectar** removes Brain's server, the token file and the skill, then revokes the token and stops the agent's
+  unfinished jobs.
+  - A part the agent's files will not give up stays, and the owner is told why. The token is revoked all the same.
+  - Conectar's undo is Desconectar, and Desconectar is irreversible, as its token stays revoked.
+- **The scopes**: on a connected agent, the Retransmitir and Escrita switches issue a token with the new scopes, write
+  it to the token file, and revoke the old one.
+- **The config folder** is set on the detail, before or after Conectar. On a connected agent, a new folder moves the
+  connection there.
+- **Only the owner, in his own session,** does any of this: none is a command, and an agent relaying him may not retry
+  or resume these jobs either.
+- **Only an installed Brain works on the owner's home.** A checkout, a test or the preview works on a scratch home in
+  the checkout.
+
 ## 7. Sources: Fontes (G-03)
 
 - One row per source. Kinds:

@@ -112,7 +112,7 @@ module Health::Checks
 
   # The agents connected on Configurações › Agentes, each registered as an MCP server (F-09).
   def agents
-    harnesses = Harness.order(:name).to_a
+    harnesses = Harness.connected.order(:name).to_a
     unregistered = harnesses.reject(&:mcp_registered)
 
     if harnesses.empty?

@@ -1,0 +1,266 @@
+# Conectar, Testar agora and Desconectar, and the agent's config folder (F-09, U4, spec/07 §6, ADR-0016): what Brain
+# installs in an agent's home for it to reach Brain, and takes away again.
+#
+# - Conectar is a live job (Harness::Kinds): the token, Brain's server in the agent's config, the CLI, the skill, and a
+#   test through the registration. Its `connected` event, recorded once all of that is in place, undoes by Desconectar.
+# - Desconectar removes what is on disk first, whatever the flags say, so a Conectar that stopped halfway is cleaned up
+#   too, and only then revokes the token and records `disconnected`, which is irreversible: the token stays revoked.
+# - The config folder is judged (Harness::ConfigFolder) before anything uses it. Changing it on a connected agent moves
+#   the connection: Brain's files leave the old folder, and Conectar runs again in the new one.
+#
+# Each of these is the owner's, in his own session: Conectar issues a token, and the rest writes in his home on his
+# word alone (ADR-0016 item 12).
+module Harness::Connectable
+  extend ActiveSupport::Concern
+
+  # The live jobs a harness runs (Harness::Kinds).
+  RUN_KINDS = %w[ harness_connect harness_test ].freeze
+
+  # Brain's server in an agent's config is told by the token file it reads (Registration::Server#ours?), whatever address
+  # it was registered with, so a removal may name any loopback one.
+  REMOVAL_URL = "http://127.0.0.1:#{Brain::Constants::INSTALLED_PORT}".freeze
+
+  # Why Testar agora stops before it calls anything, by what it read of the registration.
+  PROBE_REFUSALS = { missing: :probe_missing, changed: :probe_changed, foreign: :probe_foreign }.freeze
+
+  # What Conectar installs in the home, in the order Desconectar takes it away.
+  INSTALLED_PARTS = %i[ server token_file skill ].freeze
+
+  # What a Desconectar's event says stayed in the home, when something did (its line's variants, under
+  # activities.variants harness_disconnected kept): the token file is Brain's own and never counts, as its token is
+  # revoked whatever happens to it.
+  KEPT_WORDS = { [ :server ] => "server", [ :skill ] => "skill", %i[ server skill ] => "both",
+    %i[ server token_file ] => "server", %i[ skill token_file ] => "skill", %i[ server skill token_file ] => "both" }.freeze
+
+  included do
+    acts :connected, as: :owner_act, undo: ->(_event, **) { disconnect }
+    acts :disconnected, as: :owner_act, irreversible: "the agent's token is revoked for good: connecting again issues a new one"
+    acts :scopes_changed, as: :owner_act, undo: ->(event, **) { change_scopes(event.particulars["before"]) }
+    acts :config_folder_changed, as: :owner_act, irreversible: "the owner types the other folder again, and a connected agent is connected again there"
+
+    scope :connected, -> { where(mcp_registered: true).or(where(cli_installed: true)).or(where(skill_installed: true)).or(where(hook_installed: true)) }
+  end
+
+  class_methods do
+    # The harness of one of Harness::Agent's agents: the one saved, or a new one, not saved until Conectar or the config
+    # folder needs it. Its slug is the agent's kind; a second account of the same agent needs a slug of its own.
+    def of(kind)
+      agent = Harness::Agent.fetch(kind)
+      find_by(slug: agent.kind) || new(slug: agent.kind, name: agent.name, agent_kind: agent.kind)
+    end
+
+    # The scopes a new connection's token gets (F-03): reading always, relaying and writing as the owner ticks them.
+    def scopes(relay:, write:)
+      [ "read", ("relay" if relay), ("write" if write) ].compact
+    end
+  end
+
+  def agent
+    Harness::Agent.fetch(agent_kind)
+  end
+
+  # Something of Brain's is installed for it.
+  def connected?
+    mcp_registered || cli_installed || skill_installed || hook_installed
+  end
+
+  # Conectar: starts its live job (Harness::Kinds), which a page follows step by step. `url` is this Brain's address, the
+  # one the registration names.
+  def connect(scopes:, url:)
+    AccessToken.refuse_unless_voice "owner"
+    server(url:)
+    refuse_while_running
+
+    transaction do
+      save! if new_record?
+      Run.start(:harness_connect, arguments: { harness: id, scopes:, url: })
+    end
+  end
+
+  # Testar agora, on its own: the registration read back, and a call through it.
+  def start_test(url:)
+    AccessToken.refuse_unless_voice "owner"
+    raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.not_connected", agent: name), field: "agent") unless persisted? && connected?
+    server(url:)
+    refuse_while_running
+
+    Run.start(:harness_test, arguments: { harness: id, url: })
+  end
+
+  # Desconectar: Brain's server, the token file and the skill leave the home first (pitfall 43), then the token is revoked
+  # and its unfinished jobs stop, in one change with the event. A part the home will not give up (an agent's config the
+  # owner left unparseable, a link in the way) stays, and its flag with it, so Desconectar can be pressed again once he
+  # fixes it; the token is revoked all the same, as that is Desconectar's promise. Answers the refusals of what stayed.
+  def disconnect
+    AccessToken.refuse_unless_voice "owner"
+    refuse_while_running
+    refusals = remove_installed(strict: false)
+    kept = refusals.keys
+
+    transaction do
+      runs.reject(&:finished?).each(&:cancel)
+      access_tokens.active.each(&:revoke)
+      update!(mcp_registered: kept.include?(:server), cli_installed: false, skill_installed: kept.include?(:skill), hook_installed: false)
+      track_event :disconnected, particulars: { agent: name, kept: KEPT_WORDS[kept.sort] }.compact
+    end
+    refusals.values
+  end
+
+  # The connected agent's scopes (F-03), changed by a new token with them in its file and the old one revoked, as
+  # Conectar's first step does: a token's scopes never widen in place (P4-01). Answers whether they changed.
+  def change_scopes(scopes)
+    AccessToken.refuse_unless_voice "owner"
+    raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.not_connected", agent: name), field: "agent") unless persisted? && connected?
+    refuse_while_running
+    before = access_tokens.active.order(:id).last&.scopes
+    raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.no_token", agent: name), field: "scopes") unless before
+
+    if before.sort == scopes.sort
+      false
+    else
+      transaction do
+        install_token(scopes)
+        track_event :scopes_changed, particulars: { agent: name, before:, after: scopes }
+      end
+      true
+    end
+  end
+
+  # The folder the owner typed, judged; empty is the agent's default account. On a connected agent Brain's files leave
+  # the folder it used, and Conectar runs again in the new one, with the scopes the agent had. Answers whether it changed.
+  def change_config_folder(text, url:)
+    AccessToken.refuse_unless_voice "owner"
+    folder = Harness::ConfigFolder.judge(text, home:, data_dir: Harness.machine.data_dir)
+    raise Harness::Refused.new(:config_folder_unsupported) if folder.present? && !agent.config_folder?
+
+    if folder == config_dir
+      false
+    else
+      reconnect = connected?
+      server(url:) if reconnect
+      refuse_while_running
+      scopes = access_tokens.active.order(:id).last&.scopes || AccessToken::DRAFT_SCOPES
+      remove_installed(strict: true) if reconnect
+
+      transaction do
+        update!(config_dir: folder, mcp_registered: false, cli_installed: false, skill_installed: false, hook_installed: false)
+        track_event :config_folder_changed, particulars: { agent: name, folder: folder.present?, reconnect: }
+        Run.start(:harness_connect, arguments: { harness: id, scopes:, url: }) if reconnect
+      end
+      true
+    end
+  end
+
+  # Its live jobs, the newest first.
+  def runs
+    Run.where(kind: RUN_KINDS).where("json_extract(arguments, '$.harness') = ?", id).order(id: :desc)
+  end
+
+  # Conectar's steps (Harness::Kinds). Each, run again, finds its own work done or does it again harmlessly.
+
+  # A new token, in its file, before the old ones are revoked: an agent in the middle of a call keeps working until it
+  # reads the new one. A file that cannot be written revokes the token it was for, which then exists nowhere.
+  def install_token(scopes)
+    previous = access_tokens.active.to_a
+    issued = AccessToken.issue(scopes:, harness: self)
+
+    begin
+      token_file.write(issued.token)
+    rescue Harness::Refused
+      issued.revoke
+      raise
+    end
+    previous.each(&:revoke)
+  end
+
+  def register_server(url:)
+    registration.register(server(url:))
+  end
+
+  # The registration calls the wrapper by its absolute path, so an agent needs no PATH (ADR-0016 item 8); without the
+  # wrapper the registration would call nothing.
+  def check_cli
+    raise Harness::Refused.new(:cli_missing) unless Harness.machine.executable?(Harness.machine.command)
+  end
+
+  def install_skill
+    skill.call
+  rescue Brain::Cli::Failure
+    raise Harness::Refused.new(:skill)
+  end
+
+  # What Conectar installed, once it is all in place. The recall hook comes with the memory (P5-06), so it is not yet one
+  # of them.
+  def record_connection
+    unless mcp_registered && cli_installed && skill_installed
+      transaction do
+        update!(mcp_registered: true, cli_installed: true, skill_installed: true)
+        track_event :connected, particulars: { agent: name, scopes: access_tokens.active.order(:id).last&.scopes, folder: config_dir.present? }
+      end
+    end
+  end
+
+  # Testar agora: the registration must be Brain's, as Brain writes it now, and its token file the owner's alone; then the
+  # server it names answers a read through it (Harness::Probe).
+  def probe(url:)
+    server = server(url:)
+    state = registration.state(server)
+    raise Harness::Refused.new(PROBE_REFUSALS.fetch(state)) unless state == :present
+    raise Harness::Refused.new(:probe_token) unless token_file.state == :present
+
+    result = Harness.machine.run([ server.command, *server.args ], env: Harness.machine.environment.merge(agent.environment(config_dir:)),
+      timeout: Harness::Machine::PROBE_TIMEOUT, stdin: Harness::Probe::INPUT)
+    Harness::Probe.judge(result)
+  end
+
+  private
+    def refuse_while_running
+      if persisted? && runs.where(status: Run::STATUSES.values_at(:queued, :running)).any? { !it.interrupted? }
+        raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.running", agent: name), field: "agent")
+      end
+    end
+
+    # What Desconectar and a moved config folder take away, each part finding nothing to do when it is already gone. A
+    # `brain3` server that is not this harness's stays where it is (Registration#unregister). `strict` stops at the first
+    # part the home refuses (a move must not leave Brain's files behind); otherwise each part is tried on its own, and
+    # the refusals of those that stayed are answered by part.
+    def remove_installed(strict:)
+      INSTALLED_PARTS.each_with_object({}) do |part, refusals|
+        remove_part(part)
+      rescue Harness::Refused => refused
+        raise if strict
+
+        refusals[part] = refused
+      end
+    end
+
+    def remove_part(part)
+      case part
+      when :server then registration.unregister(server(url: REMOVAL_URL))
+      when :token_file then token_file.remove
+      when :skill then skill.uninstall
+      end
+    rescue Brain::Cli::Failure
+      raise Harness::Refused.new(:skill)
+    end
+
+    def home
+      Harness.machine.home
+    end
+
+    def registration
+      agent.registration(home:, config_dir:)
+    end
+
+    def token_file
+      Harness::TokenFile.new(slug:, home:)
+    end
+
+    def server(url:)
+      Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: token_file.path)
+    end
+
+    def skill
+      Brain::Cli::SkillInstall.new(agent: agent.skill_agent, home: home.root, root: agent.skills_root(home:, config_dir:))
+    end
+end

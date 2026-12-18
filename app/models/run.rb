@@ -60,8 +60,8 @@ class Run < ApplicationRecord
       where(id: Run::Lock.ids, status: STATUSES.values_at(:succeeded, :canceled)).find_each { Run::Lock.remove(it) }
     end
 
-    def define(name, as:, &steps)
-      kind = Run::Kind.new(name, as:)
+    def define(name, as:, in_person: false, &steps)
+      kind = Run::Kind.new(name, as:, in_person:)
       kind.instance_eval(&steps)
       raise ArgumentError, "#{name}: a run's kind has steps" if kind.steps.empty?
 
@@ -72,6 +72,7 @@ class Run < ApplicationRecord
     def start(kind, arguments: {}, prov: nil, source: nil)
       definition = kinds.fetch(kind.to_s) { raise ArgumentError, "no run kind #{kind}" }
       Autonomy::Policy.authorize(definition.as, action: "run_launched")
+      refuse_unless_in_person definition
 
       transaction do
         create!(kind: definition.name, arguments:, presence: Current.presence, actor_kind: Current.actor_kind,
@@ -85,6 +86,13 @@ class Run < ApplicationRecord
 
     def title_of(kind)
       I18n.t("runs.kinds.#{kind}.title", default: I18n.t("runs.unknown_kind"))
+    end
+
+    # A kind declared `in_person` (Run::Kind) is the owner's in his own session: not an agent's, relaying him or not.
+    def refuse_unless_in_person(definition)
+      if definition.in_person? && Current.voice != "owner"
+        raise Brain::Error::ForbiddenPresence, I18n.t("runs.refusals.in_person", title: definition.title)
+      end
     end
   end
 
@@ -205,6 +213,7 @@ class Run < ApplicationRecord
       raise Brain::Error::Validation.new(I18n.t("runs.refusals.unknown_kind", action:), field: "kind") unless definition
 
       Autonomy::Policy.authorize(definition.as, action:)
+      self.class.refuse_unless_in_person(definition) unless verb == :canceled
     end
 
     # Journals the next step as running and answers it, or nil when there is none to run: the run ended, failed or was

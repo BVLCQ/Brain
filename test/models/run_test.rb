@@ -345,6 +345,23 @@ class RunTest < ActiveSupport::TestCase
     assert_nil Run.kinds["vazio"]
   end
 
+  # A kind declared in person (Conectar, which issues a token): an agent relaying the owner may not start, retry or resume
+  # it, since its steps run in the voice that started it; cancelling stops it, which the class lets him do.
+  test "keeps a kind declared in person the owner's own session's, cancel aside" do
+    %i[ relay agent unattended system ].each do |who|
+      assert_raises(Brain::Error, who.to_s) { acting_as(who) { Run.start(:test_in_person, prov: "observado") } }
+    end
+
+    to_retry = start(:test_in_person, arguments: { fail: "one" }).tap(&:execute_now)
+    interrupted = start(:test_in_person, arguments: { crash: "two" })
+    assert_raises(RunKinds::Crash) { interrupted.execute_now }
+
+    assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:relay) { to_retry.reload.retry } }
+    assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:relay) { interrupted.reload.resume } }
+    assert acting_as(:owner) { to_retry.reload.retry }
+    assert acting_as(:relay) { interrupted.reload.cancel }
+  end
+
   # Who may start, retry, resume and cancel follows the class of the command that starts the run (ADR-0003): the
   # demo is an owner act, the test kinds a fact and a door.
   PRESENCE_ROWS = {

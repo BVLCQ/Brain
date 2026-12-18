@@ -1,0 +1,46 @@
+require "test_helper"
+
+# What Agentes reads of this machine (Harness::Machine): only an installed Brain works on the owner's own home, his PATH
+# and the installer's wrapper; a checkout, a test and the bakery-demo preview get the checkout's scratch home, no PATH
+# and the checkout's CLI. Nothing here reads or writes the real home: an installed machine is judged by what it names.
+class Harness::MachineTest < ActiveSupport::TestCase
+  setup do
+    @scratch = Pathname(Dir.mktmpdir("brain-scratch-home-")).join("agents-home")
+    @machine = Harness::Machine.new(scratch: @scratch)
+  end
+
+  teardown { FileUtils.rm_rf(@scratch.dirname) }
+
+  test "works on the checkout's scratch home, with no PATH and the checkout's CLI, when Brain is not installed" do
+    assert_not @machine.own_home?
+    assert_equal Rails.root.join(Harness::Machine::SCRATCH), Harness::Machine.new.instance_variable_get(:@scratch)
+    root = @machine.home.root
+    assert_equal @scratch.realpath.to_s, root, "made on first use"
+    assert_equal "", @machine.path
+    assert_equal Rails.root.join("bin/brain").to_s, @machine.command
+    assert_equal [ "C.UTF-8", @machine.home.root ], @machine.environment.values_at("LANG", "HOME")
+    assert_equal %w[ HOME LANG LC_ALL PATH ], @machine.environment.keys.sort, "nothing else of Brain's own environment"
+  end
+
+  test "names the owner's home, PATH and the installer's wrapper on an installed Brain, and never on the preview" do
+    @health_machine.installed = true
+    assert @machine.own_home?
+    assert_equal ENV["PATH"].to_s, @machine.path
+    assert_equal Brain::Launcher::Instance.new.command_path.to_s, @machine.command
+
+    Rails.configuration.x.preview = true
+    assert_not @machine.own_home?
+  ensure
+    Rails.configuration.x.preview = false
+  end
+
+  test "seeds the demo's agents in the scratch home, and refuses to on the owner's" do
+    @machine.seed_demo
+    assert Harness::Agent.fetch("claude-code").detected?(home: @machine.home, path: "")
+    assert Harness::Agent.fetch("codex").detected?(home: @machine.home, path: "")
+    assert_not Harness::Agent.fetch("hermes").detected?(home: @machine.home, path: "")
+
+    @health_machine.installed = true
+    assert_raises(Brain::Error::Usage) { @machine.seed_demo }
+  end
+end

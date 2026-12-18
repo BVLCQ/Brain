@@ -65,7 +65,7 @@ class Configurations::Overview
     end
 
     def agents
-      if (names = Harness.order(:name).pluck(:name)).any?
+      if (names = Harness.connected.order(:name).pluck(:name)).any?
         [ "ok", names.join(", ") ]
       else
         [ "falta", summary(:agents, :none) ]

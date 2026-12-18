@@ -45,10 +45,17 @@ module RunKinds
       step(:three, idempotent: true) { |run| RunKinds.work(run, "three") }
     end
   end
+
+  # An owner act only the owner starts, retries and resumes in his own session (Run::Kind's `in_person`).
+  Run.define :test_in_person, as: :owner_act, in_person: true do
+    step(:one, idempotent: true) { |run| RunKinds.work(run, "one") }
+    step(:two, idempotent: true) { |run| RunKinds.work(run, "two") }
+    step(:three, idempotent: true) { |run| RunKinds.work(run, "three") }
+  end
 end
 
 # Their words, for the tests alone, stored once the app's are loaded.
 I18n.t("runs.unknown_kind")
-I18n.backend.store_translations :"pt-BR", runs: { kinds: %w[ test_fact test_door test_once ].index_with do |name|
+I18n.backend.store_translations :"pt-BR", runs: { kinds: %w[ test_fact test_door test_once test_in_person ].index_with do |name|
   { title: "Job de teste (#{name})", steps: { one: "Primeiro passo", two: "Segundo passo", three: "Terceiro passo" } }
 end }

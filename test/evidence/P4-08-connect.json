@@ -1,0 +1,25 @@
+{
+  "name": "P4-08-connect",
+  "seed": "After P4-08.json, on the same demo (bin/rails demo:reset seeds the scratch agents home with Codex installed). The server runs its jobs (Solid Queue in Puma), and Testar agora starts the checkout's own CLI against it. Desktop only: the flow connects Codex once, so a second viewport would find it connected.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/configuracoes/agentes?agente=codex" },
+    { "wait_for": "[data-agent-detail=codex][data-state=detected]" },
+    { "click": "role=button[name='Conectar']" },
+    { "expect_text": "Conectando o Codex" },
+    { "wait_for": "[data-agent-detail=codex] [data-step=token]" },
+    { "screenshot": "p4-08-conectar-andamento" },
+    { "wait_for": "[data-agent-detail=codex][data-state=connected]", "timeout": 30000 },
+    { "expect_text": "conectado · testado em" },
+    { "screenshot": "p4-08-conectar-concluido" },
+
+    { "click": "role=button[name='Testar agora']" },
+    { "expect_text": "Testando o Codex pelo registro dele." },
+    { "wait_for": "[data-agent-detail=codex][data-state=connected] [data-step=probe][data-state=feito]", "timeout": 30000 },
+    { "screenshot": "p4-08-testar-concluido" }
+  ]
+}

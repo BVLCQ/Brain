@@ -113,6 +113,14 @@ Rails.application.routes.draw do
       resource :authorization, only: %i[ new create ], path: "autorizar", path_names: { new: "confirmar" },
         controller: "agent_authorizations"
     end
+    # Each agent Brain connects (Harness::Agent, P4-08): Conectar and Desconectar, Testar agora, its scopes and its
+    # config folder, each the owner's in person (Harness::Connectable).
+    scope "agentes/:agent", constraints: { agent: Regexp.union(Harness::Agent::ALL.keys) }, as: :agent do
+      resource :connection, only: %i[ create destroy ], path: "conexao", controller: "agent_connections"
+      resource :probe, only: :create, path: "teste", controller: "agent_probes"
+      resource :scopes, only: :update, path: "escopos", controller: "agent_scopes"
+      resource :config_folder, only: :update, path: "pasta", controller: "agent_config_folders"
+    end
     # Memória, and each slot's key, write-only (M-05, P3-13): pasted, never shown back.
     resource :memory, only: :show, path: "memoria", controller: "memory" do
       resources :keys, only: :update, path: "chaves", param: :slot, controller: "memory_keys", constraints: { slot: /[a-z]+/ }

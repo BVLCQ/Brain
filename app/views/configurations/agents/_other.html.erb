@@ -1,0 +1,33 @@
+<%# "Outro agente…" (spec/07 §6): an agent Brain does not connect by itself gets this Brain's MCP address to copy, and a
+    token made for it alone, reading and relaying, shown once here. Nothing is written in its files. %>
+<section id="agent_detail" class="card border border-base-300 bg-base-100" aria-labelledby="agent-detail-title" data-agent-detail="outro">
+  <div class="card-body gap-3">
+    <h2 id="agent-detail-title" class="text-lg font-semibold"><%= t(".title") %></h2>
+    <p class="text-sm"><%= t(".purpose") %></p>
+
+    <div class="flex flex-wrap items-center gap-2" data-controller="clipboard">
+      <span class="w-28 text-sm text-muted"><%= t(".address") %></span>
+      <input type="text" readonly value="<%= mcp_url %>" class="input input-sm min-w-0 flex-1 font-mono" aria-label="<%= t(".address") %>"
+        data-clipboard-target="source" data-mcp-address>
+      <button type="button" class="btn btn-sm" data-action="clipboard#copy" data-clipboard-done-param="<%= t(".copied") %>"><%= t(".copy") %></button>
+    </div>
+
+    <%= form_with url: settings_agents_access_tokens_path, scope: :access_token, id: "other_agent_form",
+      class: "flex flex-wrap items-end gap-2" do |form| %>
+      <%= hidden_field_tag :other, "1", id: nil %>
+      <%= form.hidden_field :relay, value: "1", id: nil %>
+      <%= form.hidden_field :write, value: "0", id: nil %>
+      <label class="flex min-w-48 flex-1 flex-col gap-1">
+        <span class="text-sm"><%= t(".name") %></span>
+        <%= form.text_field :name, class: "input input-sm w-full", id: "other_agent_name", maxlength: AccessToken::NAME_MAX, required: true,
+          autocomplete: "off", placeholder: t(".name_placeholder") %>
+      </label>
+      <%= form.submit t(".token"), class: "btn btn-sm", data: { command: "token-create" } %>
+    <% end %>
+    <p class="text-xs text-muted"><%= t(".token_note") %></p>
+
+    <div id="other_issued_token"></div>
+
+    <p class="text-xs text-muted"><%= t("configurations.agents.detail.hook_note") %></p>
+  </div>
+</section>

@@ -43,6 +43,11 @@ class Harness::Agent
     end
   end
 
+  # The agent's own name, as Agentes shows it and its harness keeps it.
+  def name
+    I18n.t(kind, scope: "harnesses.agents")
+  end
+
   # Whether the agent is on this machine: its program on the PATH, or its folder in the home.
   def detected?(home:, path:)
     executable(path:).present? || File.directory?(home.join(folder))

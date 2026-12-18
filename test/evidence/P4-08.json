@@ -1,0 +1,31 @@
+{
+  "name": "P4-08",
+  "seed": "bin/rails demo:reset, which also seeds the checkout's scratch agents home (tmp/agents-home) with Claude Code and Codex installed; never the machine's real home. Capture this one before P4-08-connect.json, which connects Codex.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/configuracoes/agentes" },
+    { "wait_for": "[data-agent-detail=claude-code]" },
+    { "expect_text": "Outro agente…" },
+    { "expect_text": "encontrado · conectar" },
+    { "screenshot": "p4-08-agentes-lista" },
+
+    { "goto": "/configuracoes/agentes?agente=codex" },
+    { "wait_for": "[data-agent-detail=codex][data-state=detected]" },
+    { "expect_text": "Retransmitir o que você aprova" },
+    { "expect_text": "Pasta de config própria (opcional)" },
+    { "screenshot": "p4-08-agentes-codex-encontrado" },
+
+    { "goto": "/configuracoes/agentes?agente=cursor" },
+    { "wait_for": "[data-agent-detail=cursor][data-state=absent]" },
+    { "expect_text": "não instalado nesta máquina" },
+    { "screenshot": "p4-08-agentes-cursor-ausente" },
+
+    { "goto": "/configuracoes/agentes?agente=outro" },
+    { "wait_for": "[data-agent-detail=outro] [data-mcp-address]" },
+    { "expect_text": "Servidor MCP" },
+    { "screenshot": "p4-08-agentes-outro" }
+  ]
+}

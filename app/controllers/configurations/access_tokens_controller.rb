@@ -3,7 +3,9 @@
 # (Authentication). A new token is shown once, in the answer to the click that made it, and never stored or kept by a
 # cache: Brain keeps only its digest.
 class Configurations::AccessTokensController < Configurations::AgentsController
+  # "Outro agente…" asks for one too, and shows it in its own card (`other`).
   def create
+    @other = params[:other] == "1"
     @issued = AccessToken.issue(name: token_params[:name], scopes: chosen_scopes)
     response.headers["Cache-Control"] = "no-store"
     load_agents

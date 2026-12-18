@@ -80,6 +80,9 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "conversation" => { id: 9101 },
     "edit_conversation" => { id: 9101 },
     "settings_agents_access_token" => { id: 1 },
+    # Conectar, Desconectar, Testar agora and the config folder of one of the agents (P4-08).
+    "settings_agent_connection" => { agent: "codex" }, "settings_agent_probe" => { agent: "codex" },
+    "settings_agent_config_folder" => { agent: "codex" }, "settings_agent_scopes" => { agent: "codex" },
     # A fact's runs for the acts on a run: an agent alone may retry a fact's run, never the demo's, an owner act (P3-06).
     "run" => { id: 9101 },
     "run_retry" => { run_id: 9111 },

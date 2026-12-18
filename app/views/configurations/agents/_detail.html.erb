@@ -1,0 +1,102 @@
+<%# The chosen agent: where it stands, what may be done with it (Conectar on an agent found here; Testar agora and
+    Desconectar once connected), the live job the card follows, its scopes and its own config folder. Conectar takes the
+    scopes ticked below it; reading always comes. %>
+<% harness = entry.harness %>
+<section id="agent_detail" class="card border border-base-300 bg-base-100" aria-labelledby="agent-detail-title"
+  data-agent-detail="<%= entry.kind %>" data-state="<%= entry.state %>">
+  <div class="card-body gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <%= render "configurations/agents/dot", state: entry.state %>
+      <h2 id="agent-detail-title" class="flex-1 text-lg font-semibold"><%= entry.name %></h2>
+    </div>
+    <p class="text-sm text-muted" data-agent-status>
+      <% if entry.state == :connected && entry.tested_at %>
+        <%= t(".states.tested", time: settings_time(entry.tested_at)) %>
+      <% else %>
+        <%= t(entry.state, scope: "configurations.agents.detail.states") %>
+      <% end %>
+    </p>
+    <% if entry.state == :absent %>
+      <p class="text-sm"><%= t(".absent", agent: entry.name) %></p>
+    <% end %>
+
+    <div class="flex flex-wrap gap-2">
+      <% if entry.connectable? %>
+        <%= hotkey_button_to t(".connect"), settings_agent_connection_path(entry.kind), key: "o", class: "btn btn-sm btn-primary",
+          form: { id: "agent_connect", class: "contents" }, data: { command: "agent-connect" } %>
+      <% elsif !entry.connected? && entry.state == :absent %>
+        <button type="button" class="btn btn-sm" disabled><%= t(".connect") %></button>
+      <% end %>
+      <% if entry.testable? %>
+        <%= hotkey_button_to t(".test"), settings_agent_probe_path(entry.kind), key: "p", class: "btn btn-sm",
+          form: { class: "contents" }, data: { command: "agent-test" } %>
+      <% end %>
+      <% if entry.disconnectable? %>
+        <%= hotkey_button_to t(".disconnect"), settings_agent_connection_path(entry.kind), method: :delete, key: "d", class: "btn btn-sm btn-ghost",
+          form: { class: "contents", data: { turbo_confirm: t(".disconnect_confirm", agent: entry.name) } }, data: { command: "agent-disconnect" } %>
+      <% end %>
+    </div>
+
+    <% if (run = entry.card_run) %>
+      <%= render "runs/run", run: %>
+    <% end %>
+
+    <h3 class="text-sm font-semibold"><%= t(".scopes") %></h3>
+    <% if entry.connectable? %>
+      <div class="flex flex-wrap gap-x-4 gap-y-2" data-connect-scopes>
+        <label class="label gap-2">
+          <input type="checkbox" class="toggle toggle-sm" checked disabled>
+          <span class="text-sm text-base-content"><%= t(".read") %></span>
+        </label>
+        <% { relay: true, write: false }.each do |scope, on| %>
+          <label class="label gap-2">
+            <%= hidden_field_tag "connection[#{scope}]", "0", id: nil, form: "agent_connect" %>
+            <%= check_box_tag "connection[#{scope}]", "1", on, id: "agent_connect_#{scope}", class: "toggle toggle-sm", form: "agent_connect" %>
+            <span class="text-sm text-base-content"><%= t(".#{scope}") %></span>
+          </label>
+        <% end %>
+      </div>
+      <p class="text-xs text-muted"><%= t(".scopes_note") %></p>
+    <% elsif entry.scopes %>
+      <div class="flex flex-wrap gap-x-4 gap-y-2" data-agent-scopes>
+        <label class="label gap-2" data-scope="read">
+          <input type="checkbox" class="toggle toggle-sm" checked disabled>
+          <span class="text-sm text-base-content"><%= t(".read") %></span>
+        </label>
+        <% %w[ relay write ].each do |scope| %>
+          <% on = entry.scopes.include?(scope) %>
+          <span class="flex items-center gap-2" data-scope="<%= scope %>">
+            <%= button_to settings_agent_scopes_path(entry.kind), method: :patch, params: { scopes: entry.flipping(scope) },
+              class: "toggle toggle-sm shrink-0", form: { class: "contents" }, role: "switch", disabled: entry.busy?,
+              aria: { checked: on, label: t(".#{scope}") }, data: { command: "agent-scope" } do %><% end %>
+            <span class="text-sm text-base-content" aria-hidden="true"><%= t(".#{scope}") %></span>
+          </span>
+        <% end %>
+      </div>
+      <p class="text-xs text-muted"><%= t(".scopes_connected") %></p>
+    <% else %>
+      <p class="text-sm text-muted"><%= t(".scopes_default") %></p>
+    <% end %>
+
+    <% if entry.connected? %>
+      <p class="text-xs text-muted" data-agent-cli><%= t(cli_on_path ? ".cli_on_path" : ".cli_off_path") %></p>
+    <% end %>
+
+    <% if entry.agent.config_folder? && (entry.detected || entry.connected?) %>
+      <%= form_with url: settings_agent_config_folder_path(entry.kind), method: :patch, scope: :config_folder, id: "agent_config_folder",
+        class: "flex flex-col gap-2 border-t border-base-300 pt-3" do |form| %>
+        <div class="flex flex-wrap items-end gap-2">
+          <label class="flex min-w-48 flex-1 flex-col gap-1">
+            <span class="text-sm"><%= t(".folder") %></span>
+            <%= form.text_field :path, value: harness.config_dir, class: "input input-sm w-full", maxlength: Harness::ConfigFolder::MAX_LENGTH,
+              autocomplete: "off", spellcheck: false, disabled: entry.busy?, placeholder: t(".folder_placeholder", agent: entry.name) %>
+          </label>
+          <%= form.submit t(".folder_save"), class: "btn btn-sm", disabled: entry.busy?, data: { command: "agent-folder-save" } %>
+        </div>
+        <p class="text-xs text-muted"><%= t(entry.connected? ? ".folder_note_connected" : ".folder_note") %></p>
+      <% end %>
+    <% end %>
+
+    <p class="text-xs text-muted"><%= t(".hook_note") %></p>
+  </div>
+</section>

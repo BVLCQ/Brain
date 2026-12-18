@@ -40,8 +40,14 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # The writes that never become commands, because they are the owner's in his own session by rule: issuing and revoking
   # a token, and authorizing the one a terminal asks for (spec/03 §3, P4-01). A command would open them to a token, and
   # no token may mint or widen one, not even one relaying the owner. Each is listed with that reason and stays a page's.
+  #
+  # Conectar issues an agent's token, a scope's switch issues a new one, and Desconectar revokes it, for the same reason;
+  # Testar agora and an agent's config folder go with them, as they start a program or point Brain's writes in the
+  # owner's home on his word alone (P4-08, ADR-0016 item 12).
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
+    configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
+    configurations/agent_config_folders#update configurations/agent_scopes#update
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.

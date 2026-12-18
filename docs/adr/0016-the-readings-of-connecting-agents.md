@@ -88,6 +88,66 @@ directly.
     cut at the wrong moment costs a Tentar de novo, not the owner's data. *Fallback:* `fcntl(F_FULLFSYNC)` after each
     fsync on macOS.
 
+### P4-08c: Conectar, Testar agora, Desconectar and the screen
+
+11. **Testar agora runs the server the registration names, not the agent.** Brain reads the registration back (it must
+    be Brain's, as Brain writes it now, and the token file the owner's alone), then starts the same program with the
+    same arguments and the agent's config folder, and sends `initialize` and one `tools/call` on stdin (`Harness::Probe`).
+    - That exercises the registration, the token file and the bridge to Brain without starting an agent. An agent
+      started unattended needs the restriction flags P4-10 and P4-11 bring, and costs the owner a model call.
+    - Spec/07 names `brain_overview`; it is not served yet (P4-04), so the probe calls `brain_health`, which is.
+    - *Fallback:* run the agent's own program (`claude -p` with only `brain3`'s tools allowed) through P4-11's
+      restricted runner, once it exists; and `brain_overview` once P4-04 serves it.
+12. **Conectar, Testar agora, Desconectar and the config folder are the owner's, in his own session.** Conectar issues a
+    token (AccessToken.issue), and Desconectar revokes it; Testar starts a program, and the folder decides where Brain
+    writes in his home. None is a command, so no agent reaches them, relaying him or not (catalog parity's
+    `OWNER_IN_PERSON`).
+    - A live job's step runs in the voice that started it, so a retry would otherwise issue a token in the owner's name
+      at an agent's request. `Run.define … in_person: true` refuses an agent's start, retry and resume of such a kind;
+      cancelling stays open to whoever the class lets.
+    - *Fallback:* `settings.agent_test` as a command an agent relaying the owner may call, the rest staying his.
+13. **Only an installed Brain works on the owner's home.** A checkout, a test and the bakery-demo preview get a scratch
+    home in the checkout (`tmp/agents-home`), with no PATH, and the checkout's own CLI (`Harness::Machine`). A click on
+    Conectar in development never writes into the owner's real agents, and `demo:reset` puts Claude Code and Codex in the
+    scratch home so Agentes has something to highlight. *Fallback:* a setting that points a checkout at a home of the
+    developer's choosing.
+14. **The config folder is set before Conectar, and changing it on a connected agent moves the connection.**
+    - Pick C shows the folder's form once an agent is connected; the spec needs it before, or the first Conectar
+      would write in the default account the owner wanted to keep out. So the form shows on every agent found here that
+      has a config folder, connected or not.
+    - On a connected agent, a new folder takes Brain's files out of the old one first, then runs Conectar again there,
+      with the scopes the agent had.
+    - The change is irreversible as an event: going back is typing the other folder, which moves the connection again.
+    - The field shows the folder as Brain judged it (its real path): the owner's own words, not a command line.
+    - *Fallback:* the form only on a connected agent, as the pick draws it, with the move as above.
+15. **A scope's switch gives the agent a new token.** A token's scopes never widen in place (P4-01). So the switches
+    under Conectar pick the first token's scopes, and on a connected agent each switch issues a token with the new
+    scopes, writes it to the token file and revokes the old one, as Conectar's first step does. The `scopes_changed`
+    event's undo gives the old scopes back the same way. *Fallback:* a connected agent's scopes read-only, changed by
+    connecting again.
+16. **One registration per agent on the screen, slugged by its kind.** The harness's slug names its token file and its
+    events. Every write goes by `harness.slug`, never by the kind, so a second account of the same agent needs only a slug
+    of its own. *Fallback:* a second row per agent, slugged by its folder's name.
+17. **Desconectar is a plain action, not a live job, and it always revokes.** It removes what is on disk first, whatever
+    the flags say, so a Conectar that stopped halfway is cleaned up too. Then, in one change with its event, it revokes
+    the token, stops the agent's unfinished jobs and clears the flags.
+    - A part the home will not give up stays, with its flag, and the owner is told why. That covers an agent's config
+      the owner left unparseable, or a link in the way.
+    - The token is revoked all the same, and its file, which is Brain's own, removed. The event says what stayed (its
+      `kept` variant), and Desconectar stays on offer for once he fixes the file.
+    - It is Conectar's undo too, which must run in the request.
+    - *Fallback:* a live job, with the undo starting it; or refusing the whole Desconectar while any part stays.
+18. **The recall hook is a placeholder step.** Conectar's fifth step records what was installed (the `connected` event,
+    and the flags); the hook arrives with the memory (P5-06), and the step's label says it is not yet part of it.
+    *Fallback:* none; P5-06 wires the hook.
+19. **What was not built from pick C.**
+    - The Auto-sync badge and its "Usar no Auto-sync" belong to P4-11.
+    - "Aprovações retransmitidas" is ADR-0003's allow-list of the classes an agent may relay (Consequences, item 4).
+      No plan task builds it, and the owner is asked which should
+      ([Q-37](../plan/QUESTIONS.md)).
+
+    *Fallback:* none; each arrives with its own task.
+
 ## Consequences
 
 - Connecting and disconnecting leave the agent's files, and the folders the owner had, as they were (the per-agent
@@ -95,4 +155,7 @@ directly.
   newline (items 4 and 5).
 - The bridge (`brain mcp`) must be installed for an agent to reach Brain. That is the installer's wrapper, or a
   checkout's `bin/brain` in development.
-- Conectar's job (P4-08c) and Saúde's drift check (P4-08d) word every refusal for the owner, by its reason.
+- Conectar's job (P4-08c) and Saúde's drift check (P4-08d) word every refusal for the owner, by its reason
+  (`harnesses.refusals`), never with the file it is about.
+- A retry or a resume of Conectar's or Testar's job from the JSON face is refused to an agent relaying the owner
+  (item 12): only the run page's and Agentes' own buttons, in his session, take them up again.

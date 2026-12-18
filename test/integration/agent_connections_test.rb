@@ -1,0 +1,219 @@
+require "test_helper"
+
+# Configurações › Agentes as the owner's pick C (F-09, U4, spec/07 §6, P4-08c): the agents in a list with what detection
+# found, one in the detail with Conectar, Testar agora, Desconectar, its live job, its scopes and its config folder, and
+# "Outro agente…". Every write is the owner's in his own session; an agent's token, relaying him or not, is refused
+# before anything is read or written. The home is a fake one (FakeHarnessMachine), never this computer's.
+class AgentConnectionsTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  # Brain's address, as a registration names it: loopback, with its port written out (Registration::Server).
+  setup do
+    @machine = @harness_machine.install_cli.install("codex")
+    host! "127.0.0.1:3000"
+    get dev_session_path
+  end
+
+  test "refuses to register an address with no port, before it starts anything" do
+    host! "127.0.0.1"
+    post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0" } }
+
+    assert_equal I18n.t("harnesses.refusals.server"), flash[:alert]
+    assert_equal 0, Run.where(kind: Harness::Connectable::RUN_KINDS).count
+  end
+
+  test "lists the agents with what detection found, highlighting and choosing none, and the connected one first" do
+    get settings_agents_path
+
+    assert_response :success
+    assert_select "li#agent_claude-code[data-state=connected]", text: /Claude Code/
+    assert_select "li#agent_codex[data-state=detected]", text: /encontrado · conectar/
+    assert_select "li#agent_cursor[data-state=absent]", text: /não instalado/
+    assert_select "li#agent_other a[href=?]", settings_agents_path(agente: "outro"), text: "Outro agente…"
+    assert_select "[data-agent-detail=claude-code]"
+    assert_select "li#agent_claude-code a.menu-active[aria-current=page]"
+    assert_no_broken_text
+  end
+
+  test "shows Conectar on an agent found here, with reading always, relaying on and writing off" do
+    get settings_agents_path(agente: "codex")
+
+    assert_select "[data-agent-detail=codex][data-state=detected]" do
+      assert_select "form#agent_connect[action=?] button[data-command=agent-connect][aria-keyshortcuts=o]", settings_agent_connection_path("codex"), text: "Conectar"
+      assert_select "input[type=checkbox][form=agent_connect][name='connection[relay]'][checked]"
+      assert_select "input[type=checkbox][form=agent_connect][name='connection[write]']:not([checked])"
+      assert_select "form#agent_config_folder[action=?] input[name='config_folder[path]']", settings_agent_config_folder_path("codex")
+      assert_select "button[data-command=agent-test], button[data-command=agent-disconnect]", count: 0
+    end
+  end
+
+  test "shows an agent that is not on this machine with Conectar off, and Cursor with no config folder" do
+    get settings_agents_path(agente: "cursor")
+
+    assert_select "[data-agent-detail=cursor][data-state=absent]" do
+      assert_select "button[disabled]", text: "Conectar"
+      assert_select "[data-command=agent-connect]", count: 0
+      assert_select "#agent_config_folder", count: 0
+    end
+  end
+
+  test "connects an agent as a live job the detail follows, then tests it and disconnects it" do
+    post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0" } }
+
+    assert_redirected_to settings_agents_path(agente: "codex")
+    assert_equal I18n.t("configurations.agent_connections.create.started", agent: "Codex"), flash[:notice]
+    run = Run.find_by!(kind: "harness_connect")
+    assert_equal [ %w[ read relay ], "http://127.0.0.1:3000" ], run.arguments.values_at("scopes", "url")
+
+    get settings_agents_path(agente: "codex")
+    assert_select "[data-agent-detail=codex][data-state=running] #run_#{run.id}"
+    assert_select "[data-command=agent-connect], [data-command=agent-test], [data-command=agent-disconnect]", count: 0
+
+    perform_enqueued_jobs
+    get settings_agents_path(agente: "codex")
+    assert_select "[data-agent-detail=codex][data-state=connected]" do
+      assert_select "[data-agent-status]", text: /testado em/
+      assert_select "#run_#{run.id} li.step-success", count: 6
+      assert_select "[data-agent-scopes] [data-scope=relay] button[role=switch][aria-checked=true][data-command=agent-scope]"
+      assert_select "[data-agent-scopes] [data-scope=write] button[role=switch][aria-checked=false]"
+      assert_select "button[data-command=agent-test][aria-keyshortcuts=p]"
+      assert_select "form[data-turbo-confirm] button[data-command=agent-disconnect][aria-keyshortcuts=d]"
+    end
+    assert_select "li#agent_codex[data-state=connected]"
+
+    post settings_agent_probe_path("codex")
+    assert_redirected_to settings_agents_path(agente: "codex")
+    perform_enqueued_jobs
+    assert Run.find_by!(kind: "harness_test").succeeded?
+
+    delete settings_agent_connection_path("codex")
+    assert_redirected_to settings_agents_path(agente: "codex")
+    assert_equal I18n.t("configurations.agent_connections.destroy.done", agent: "Codex"), flash[:notice]
+    assert_not Harness.find_by!(slug: "codex").connected?
+    assert_not File.exist?(File.join(@machine.root, ".config/brain/agents/codex.token"))
+
+    get settings_agents_path(agente: "codex")
+    assert_select "[data-agent-detail=codex][data-state=detected]"
+    assert_select "#run_#{run.id}", count: 0, message: "a job from before Desconectar is history"
+  end
+
+  test "turns writing on for a connected agent with its switch, by a new token" do
+    post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0" } }
+    perform_enqueued_jobs
+    get settings_agents_path(agente: "codex")
+    form = css_select("[data-scope=write] form").sole
+    params = css_select("[data-scope=write] form input[type=hidden]").to_h { [ it["name"], it["value"] ] }.except("authenticity_token", "_method")
+
+    patch form["action"], params: params.merge(admin: "1")
+
+    assert_redirected_to settings_agents_path(agente: "codex")
+    assert_equal I18n.t("configurations.agent_scopes.update.done", agent: "Codex"), flash[:notice]
+    assert_equal %w[ read relay write ], Harness.find_by!(slug: "codex").access_tokens.active.sole.scopes
+  end
+
+  test "revokes the token on Desconectar even when the agent's config will not let go, and says what stayed" do
+    post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0" } }
+    perform_enqueued_jobs
+    # The owner's dotfiles now link the config in: Brain never writes through a link.
+    config = File.join(@machine.root, ".codex/config.toml")
+    File.rename(config, "#{config}.dotfiles")
+    File.symlink("#{config}.dotfiles", config)
+
+    delete settings_agent_connection_path("codex")
+
+    assert_redirected_to settings_agents_path(agente: "codex")
+    assert_match "Token do Codex revogado", flash[:alert]
+    assert_not_includes flash[:alert], @machine.root
+    assert Harness.find_by!(slug: "codex").access_tokens.all?(&:revoked?)
+    get settings_agents_path(agente: "codex")
+    assert_select "button[data-command=agent-disconnect]", 1, "Desconectar stays, for once the file is fixed"
+  end
+
+  test "gives writing only when the owner ticks it, and nothing beyond the three scopes" do
+    post settings_agent_connection_path("codex"), params: { connection: { relay: "0", write: "1", admin: "1" }, scopes: %w[ admin ] }
+
+    assert_equal %w[ read write ], Run.find_by!(kind: "harness_connect").arguments["scopes"]
+  end
+
+  test "says why nothing was written in plain words, never the path, and keeps the owner on the agent" do
+    post settings_agent_probe_path("codex")
+    assert_redirected_to settings_agents_path(agente: "codex")
+    assert_equal I18n.t("harnesses.refusals.not_connected", agent: "Codex"), flash[:alert]
+
+    [ "~/nao-existe", "/etc", "~/pasta nova" ].each do |path|
+      patch settings_agent_config_folder_path("codex"), params: { config_folder: { path: } }
+      assert_redirected_to settings_agents_path(agente: "codex")
+      assert_not_includes flash[:alert], path
+      assert_not_includes flash[:alert], @machine.root
+    end
+    assert_not Harness.exists?(slug: "codex")
+  end
+
+  test "keeps a config folder for an agent, and gives it back to the default account" do
+    FileUtils.mkdir_p(File.join(@machine.root, "codex-trabalho"))
+
+    patch settings_agent_config_folder_path("codex"), params: { config_folder: { path: "~/codex-trabalho" } }
+    assert_equal I18n.t("configurations.agent_config_folders.update.saved", agent: "Codex"), flash[:notice]
+    assert_equal File.join(@machine.root, "codex-trabalho"), Harness.find_by!(slug: "codex").config_dir
+
+    get settings_agents_path(agente: "codex")
+    assert_select "#agent_config_folder input[name='config_folder[path]'][value=?]", File.join(@machine.root, "codex-trabalho")
+
+    patch settings_agent_config_folder_path("codex"), params: { config_folder: { path: "" } }
+    assert_equal I18n.t("configurations.agent_config_folders.update.default", agent: "Codex"), flash[:notice]
+    assert_equal "", Harness.find_by!(slug: "codex").config_dir
+  end
+
+  test "gives another agent the MCP address and a token made for it alone, shown once in its card" do
+    get settings_agents_path(agente: "outro")
+
+    assert_select "[data-agent-detail=outro]" do
+      assert_select "input[data-mcp-address][value=?]", "http://127.0.0.1:3000/mcp"
+      assert_select "form#other_agent_form[action=?]", settings_agents_access_tokens_path
+    end
+    assert_select "#access_token_form", count: 1
+
+    post settings_agents_access_tokens_path, params: { other: "1", access_token: { name: "Agente do notebook", relay: "1", write: "0" } }, as: :turbo_stream
+
+    issued = AccessToken.sole
+    assert_equal [ "Agente do notebook", %w[ read relay ], nil ], [ issued.name, issued.scopes, issued.harness ]
+    assert_select "turbo-stream[action=update][target=other_issued_token]"
+    assert_select "[data-issued-token='Agente do notebook'] input[type=password]"
+    assert_select "turbo-stream[target=issued_token]", count: 0
+    assert_select "turbo-stream[target=access_token_form]", count: 0
+
+    post settings_agents_access_tokens_path, params: { other: "1", access_token: { name: "", relay: "1", write: "0" } }, as: :turbo_stream
+    assert_response :unprocessable_content
+    assert_select "turbo-stream[target=other_issued_token]"
+    assert_select "[role=alert]", text: /Nome/
+  end
+
+  test "refuses every agent token on Conectar, Desconectar, Testar agora and the config folder, relaying or not, writing nothing" do
+    reset!
+    relay = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read write relay ]) }
+    run = acting_as(:system) { AccessToken.issue_run(name: "Auto-sync", expires_at: 1.hour.from_now) }
+
+    [ relay, run ].each do |access_token|
+      [ [ :post, settings_agent_connection_path("codex"), { connection: { relay: "1", write: "1" } } ], [ :delete, settings_agent_connection_path("claude-code"), {} ],
+        [ :post, settings_agent_probe_path("claude-code"), {} ], [ :patch, settings_agent_config_folder_path("codex"), { config_folder: { path: "" } } ],
+        [ :patch, settings_agent_scopes_path("claude-code"), { scopes: { relay: "1", write: "1" } } ] ].each do |verb, path, body|
+        process verb, "#{path}.json", params: body.merge(quote: "pode conectar").to_json,
+          headers: { "Authorization" => "Bearer #{access_token.token}", "Content-Type" => "application/json" }
+
+        assert_response :forbidden, "#{verb} #{path} with #{access_token.name}"
+        assert_equal "forbidden_presence", response.parsed_body.dig("error", "code")
+      end
+    end
+    assert_equal 0, Run.where(kind: Harness::Connectable::RUN_KINDS).count
+    assert_equal 2, AccessToken.count
+    assert harnesses(:claude_code).reload.connected?
+    assert_equal [ "claude-code" ], Harness.pluck(:slug)
+  end
+
+  test "asks for the owner's session on every write" do
+    reset!
+    post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0" } }
+    assert_response :unauthorized
+    assert_equal 0, Run.where(kind: Harness::Connectable::RUN_KINDS).count
+  end
+end

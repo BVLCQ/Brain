@@ -2,6 +2,7 @@ namespace :demo do
   desc "Replace this checkout's database with the bakery demo, \"Forno & Farinha\" (idempotent; never the owner's data)"
   task reset: :environment do
     DemoContent.reset
+    Harness.machine.seed_demo
     DemoContent.counts.each { |table, count| puts format("%-32s %6d", table, count) if count.positive? }
   end
 

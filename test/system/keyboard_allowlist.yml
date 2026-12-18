@@ -14,6 +14,8 @@ uninstall: "Desinstalar's own submit stays mouse-only: it removes Brain from the
 undo-entry: "Desfazer on each entry of the activity drawer and on each row of O que o agente fez sozinho: one per entry, so no one key; Tab reaches each (on the page, j/k walk the rows), and ⌘Z presses the Desfazer of the newest toast, which is the same undo for the change just made."
 token-create: "Criar token on Configurações › Agentes submits its form: ↵ in the name field submits it, and the scopes are switches Tab reaches."
 token-revoke: "Revogar on each row of Configurações › Agentes' tokens: one per row, so no one key; it is irreversible, so it stays a button Tab reaches, behind its confirmation."
+agent-scope: "The Retransmitir and Escrita switches on a connected agent's detail on Configurações › Agentes: two switches side by side, so no one key; Tab reaches each."
+agent-folder-save: "Salvar under an agent's own config folder on Configurações › Agentes: ↵ in the folder field submits it."
 agent-authorize: "Autorizar gives a terminal a token, the owner's deliberate act after checking the code against his terminal's: it stays mouse-only, and Tab reaches it."
 review-row-accept: "Aceitar or Unir on each one-line row of Revisão and Início's Precisa de você: one per row, so no one key; it opens the gate's dialog, whose Aceitar has a, and j/k with ↵ open the row's item, whose own Aceitar and Unir have a."
 answer-free: "Responder under a question's Outra coisa sends the owner's own words: its letter key opens the field, ⌘↵ submits the form from it, and the button is a Tab away."

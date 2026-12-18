@@ -18,10 +18,11 @@ module RunScoped
       params.fetch(:run, {}).permit(:prov, :source).to_h.symbolize_keys
     end
 
-    # The run's page, for the owner; its JSON face, with what the act did, for an agent.
+    # Back to the page the card is on, for the owner (the run's own, or one that embeds its card, Agentes' detail); its
+    # JSON face, with what the act did, for an agent.
     def respond_with_run(summary)
       respond_to do |format|
-        format.html { redirect_to run_path(@run) }
+        format.html { redirect_back_or_to run_path(@run) }
         format.json do
           @summary = summary
           render "runs/show", layout: "command"

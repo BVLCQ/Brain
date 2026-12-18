@@ -24,7 +24,26 @@ Q-32 decide what can leave the machine, so they were put to the owner in plain w
 both (A) on 2026-12-15, in the prototype's "Minhas escolhas" (P-03). Q-33 came up building its banks and sync (P5-03)
 and is technical; work continues on its default. Q-34 (the clickable prototype) was answered the same day. Q-35 came
 up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what a number on Início means. Q-36 (does the
-icon's click apply an update) was answered on 2026-12-16 (under "Answered"). Nothing else is open here now.
+icon's click apply an update) was answered on 2026-12-16 (under "Answered"). Q-37 came up building Configurações ›
+Agentes (P4-08c), and is the owner's: it decides when relayed approvals get their limit.
+
+### Q-37 Which task builds "Aprovações retransmitidas"? (2026-12-18)
+
+ADR-0003 (Consequences, item 4) promises a setting under Configurações › Agentes, on by default, that limits relayed
+approvals to an allow-list of command classes. It is one of the mitigations of a prompt injection that persuades an
+agent to relay a fake "ok". The owner's pick C of `cfg-agentes` draws it as a card below the list. No plan task builds
+it: P4-01 built the relay scope and the quote, and P4-08 builds connecting agents. Until one does, every class the policy
+lets a relay reach is open to it, and each relayed act still keeps its quote and its undo.
+
+| Option | Trade-off |
+|---|---|
+| **A** A task of its own in Phase 4, after P4-08d: the allow-list in `Autonomy::Policy`, on by default, and the card on Agentes | the promised mitigation, soon, apart from connecting agents ← **recommended** |
+| **B** A fifth part of P4-08 (P4-08e) | lands with the screen it sits on; P4-08 grows past its split plan |
+| **C** With Auto-sync (P4-11), which hardens what agents may do | one task about agents' limits; later than A |
+| **D** Drop it: the quote, the drawer and undo are enough | nothing to build; ADR-0003 loses one of its four mitigations |
+
+**Default until the owner answers:** the card is left out of Agentes, and relayed approvals answer to the policy as
+they do now.
 
 ### Q-33 Where does memory sync live? (2026-12-15)
 

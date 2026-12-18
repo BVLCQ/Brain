@@ -17,6 +17,7 @@ require_relative "support/bakery_pdf"
 require_relative "support/http_timeouts"
 require_relative "support/mcp_calls"
 require_relative "support/fake_runtime_machine"
+require_relative "support/fake_harness_machine"
 require_relative "support/native_fixtures"
 
 # The privacy suite's guard (J-07, spec/06 §1): with every door off and memory `none`, Brain makes zero requests to a
@@ -94,14 +95,16 @@ Minitest.after_run { StoredFiles.remove }
 # Saúde's checks read a fake machine in every test (Health::Checks.machine), in order until a test breaks a part of it,
 # so no test reads this computer's disk, zone or login service, nor its native extensions' folder. The memory runtime's
 # machine refuses every command unless a test hands it a FakeRuntimeMachine (RefusingRuntimeMachine). Desinstalar's installed Brain lives in the same scratch
-# folder, so no test reaches the owner's home or data folder. Capybara's server is a thread of the test process, so the
-# same fakes answer its pages.
+# folder, so no test reaches the owner's home or data folder. Configurações › Agentes works in a fresh home of its own
+# (FakeHarnessMachine), never this computer's agents. Capybara's server is a thread of the test process, so the same fakes
+# answer its pages.
 module HealthMachine
   extend ActiveSupport::Concern
 
   included do
     setup do
       Health::Checks.machine = @health_machine = FakeHealthMachine.new
+      Harness.machine = @harness_machine = FakeHarnessMachine.new
       Memory::Runtime.machine = RefusingRuntimeMachine.new
       scratch = @health_machine.data_dir
       Uninstall.launcher = -> { Brain::Launcher::Instance.new(env: { "BRAIN_DATA_DIR" => scratch.to_s }, home: scratch) }
@@ -113,6 +116,8 @@ module HealthMachine
 
     teardown do
       @health_machine&.remove
+      @harness_machine&.remove
+      Harness.machine = Harness::Machine.new
       Health::Checks.machine = Health::Machine.new
       Memory::Runtime.machine = RefusingRuntimeMachine.new
       Uninstall.launcher = -> { Brain::Launcher::Instance.new }

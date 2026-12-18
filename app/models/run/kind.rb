@@ -10,14 +10,22 @@
 # message the owner can act on; anything else it raises is reported, and the owner reads a generic message. A step is
 # `idempotent` when running it again after a crash in its middle finds its own work done and does nothing more: only
 # then does a resumed run take it up again; otherwise it stops as failed, and the owner decides (Tentar de novo).
+#
+# A kind declared `in_person: true` is started, retried and resumed by the owner in his own session alone, never by an
+# agent relaying him: its steps do what only he may do there (Conectar issues a token, AccessToken.issue), and a step runs
+# under the voice that started the run, so a retry an agent asked for would otherwise do it in the owner's name.
 class Run::Kind
   Step = Data.define(:key, :idempotent, :work)
 
   attr_reader :name, :as, :steps
 
-  def initialize(name, as:)
-    @name, @as, @steps = name.to_s, as.to_s, []
+  def initialize(name, as:, in_person: false)
+    @name, @as, @steps, @in_person = name.to_s, as.to_s, [], in_person == true
     raise ArgumentError, "#{name}: a run's kind is one of #{Autonomy::Policy::KINDS.join(", ")} (ADR-0003)" unless Autonomy::Policy::KINDS.include?(@as)
+  end
+
+  def in_person?
+    @in_person
   end
 
   def step(key, idempotent: false, &work)

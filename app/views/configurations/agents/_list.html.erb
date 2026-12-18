@@ -1,0 +1,24 @@
+<%# The agents Brain connects, each with its dot and one line of where it stands, then "Outro agente…". An agent found on
+    this machine is highlighted; none is ever chosen for the owner (U4). %>
+<nav aria-label="<%= t(".label") %>">
+  <ul class="menu w-full rounded-box border border-base-300 bg-base-100">
+    <% roster.entries.each do |listed| %>
+      <% chosen = !other && listed.kind == entry&.kind %>
+      <li id="<%= "agent_#{listed.kind}" %>" data-agent="<%= listed.kind %>" data-state="<%= listed.state %>">
+        <%= link_to settings_agents_path(agente: listed.kind), class: class_names("menu-active": chosen), aria: { current: ("page" if chosen) } do %>
+          <%= render "configurations/agents/dot", state: listed.state %>
+          <span class="flex flex-1 flex-col">
+            <span class="font-medium"><%= listed.name %></span>
+            <span class="text-xs"><%= t(listed.state, scope: "configurations.agents.list.states") %></span>
+          </span>
+        <% end %>
+      </li>
+    <% end %>
+    <li id="agent_other" data-agent="<%= Configurations::AgentsController::OTHER %>">
+      <%= link_to settings_agents_path(agente: Configurations::AgentsController::OTHER), class: class_names("menu-active": other), aria: { current: ("page" if other) } do %>
+        <span class="w-2 shrink-0" aria-hidden="true"></span>
+        <span class="flex-1"><%= t(".other") %></span>
+      <% end %>
+    </li>
+  </ul>
+</nav>
