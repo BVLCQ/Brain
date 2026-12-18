@@ -44,6 +44,8 @@ module RoutePages
     "memory/recalls#show" => "routed recall as a command (spec/05 §4): JSON for agents, which answers an HTML request 406; the owner asks in the /ask panel",
     "memory/dossiers#show" => "the dossier as a command (spec/05 §6): JSON for agents, which answers an HTML request 406",
     "documents/downloads#show" => "sends an original's file as an attachment, not a page",
+    "documents/inboxes#show" => "the pipeline's inbox as a command (spec/07 §2, `inbox.list`): JSON for agents, which answers an HTML request 406; the owner reads it on Documentos",
+    "documents/texts#show" => "an original's text in slices as a command (spec/07 §2, `inbox.extract_text`): JSON for agents, which answers an HTML request 406; the owner reads it on the reader's Original tab",
     "offline#show" => "the service worker's page while the service is down: no session, no shell, no keys; installable_app_test covers it",
     "configurations/extensions/activations#new" => "the dialog that turns an extension on, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",
     "configurations/extensions/deactivations#new" => "the dialog that turns an extension off, open over Extensões, which takes the keys while it is open; extensions_test checks it with axe in both themes",

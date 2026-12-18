@@ -7,7 +7,7 @@ class Documents::TextsController < ApplicationController
   include JsonOnly
 
   command "inbox.extract_text", on: :show, kind: :read, ui: false,
-    params: { offset: { type: :integer, min: 0 }, limit: { type: :integer, min: 1, max: Original::Text::MAX_LIMIT } },
+    params: { offset: { type: :integer, min: 0, max: Original::Text::MAX_OFFSET }, limit: { type: :integer, min: 1, max: Original::Text::MAX_LIMIT } },
     example: { offset: 0, limit: 5_000 }
 
   def show

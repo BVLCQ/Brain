@@ -1045,12 +1045,13 @@ pt-BR:
       artifact_required: "%{action}: %{code} não tem artefato — escreva o artefato ou descarte o original com um motivo"
       file_kept: "O arquivo de %{code} nunca é trocado: o original é guardado como chegou."
       key_required: "%{action}: chave obrigatória"
-      extension_invalid: "%{action}: extensão inválida: '%{value}' (só letras e números, ex.: md, json, txt)"
+      extension_invalid: "%{action}: extensão inválida: '%{value}' (só letras e números, e nunca a de um arquivo que roda, como bat ou command; ex.: md, json, txt)"
       content_empty: "%{action}: conteúdo vazio (o MCP não devolveu nada)"
       text_blank: "%{action}: o texto da transcrição está vazio"
       text_too_long: "%{action}: o texto passa de %{max} caracteres"
       text_present: "%{action}: %{code} já tem texto; uma transcrição nunca substitui outra"
       text_absent: "%{action}: %{code} não tem texto para tirar"
+      text_readable: "%{action}: o Brain já lê o texto de %{code} no próprio arquivo; uma transcrição é só para o que ele não lê (áudio, vídeo)"
     # Why an original has no text the agent can read (`brain_inbox.extract_text`, `brain_inbox.list`), and what to do.
     text:
       missing: "O arquivo de %{code} não está mais na pasta: foi renomeado ou movido à mão. Peça ao dono para devolvê-lo ao lugar."
@@ -1333,6 +1334,7 @@ pt-BR:
       deliverable_unknown: "%{action}: deliverable: '%{value}' não é entregável do plano (PROJ-#.#)"
       project_unknown: "%{action}: projects: '%{value}' não existe no plano (criar goal/projeto/entregável passa pelo gate)"
       original_processed: "%{action}: %{original} já foi processado — devolva o original à inbox antes"
+      original_not_in_inbox: "%{action}: %{original} já saiu da inbox (processado ou descartado) — devolva o original à inbox antes"
   proposals:
     acceptances:
       create:

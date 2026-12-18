@@ -64,6 +64,9 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "document" => { id: "SRC-0901" },
     "document_reveal" => { document_id: "SRC-0901" },
     "document_download" => { document_id: "SRC-0901" },
+    # The pipeline's commands on an original (P4-06).
+    "document_text" => { document_id: "SRC-0901" }, "document_artifact" => { document_id: "SRC-0901" },
+    "document_processing" => { document_id: "SRC-0901" }, "document_discard" => { document_id: "SRC-0901" },
     "extension_page" => { path: "fornadas" },
     "extension_command" => { path: "batches/bake" },
     "settings_panel" => { panel: "fornadas" },

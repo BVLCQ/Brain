@@ -16,7 +16,7 @@ module Original::Snapshottable
     # Snapshots are connectors unless their prefix names another kind (ADR-0006 §5, rawsort.SNAPSHOT_PREFIXES).
     def snapshot(key:, content:, prefix: nil, ext: "md", kind: nil, captured_at: nil, prov: "doc", source: nil)
       refuse_snapshot(:key_required, field: :key) if key.blank?
-      refuse_snapshot(:extension_invalid, field: :ext, value: ext) unless EXTENSION.match?(ext.to_s)
+      refuse_snapshot(:extension_invalid, field: :ext, value: ext) unless EXTENSION.match?(ext.to_s) && !executable_extension?(ext)
       refuse_snapshot(:content_empty, field: :content) if content.blank?
 
       content_hash = content_hash_of(content)
@@ -42,6 +42,12 @@ module Original::Snapshottable
     private
       def refuse_snapshot(key, **details)
         raise refusal(:captured, key, **details)
+      end
+
+      # The snapshot lands in the owner's browsable originals folder (P-05), where a double-click on a `.command`, a
+      # `.bat` or a `.desktop` runs it: an agent, or an unattended run steered by what it read, never writes one there.
+      def executable_extension?(ext)
+        Original::InFolder::EXECUTABLE_EXTENSIONS.include?(File.extname("snapshot.#{ext}").downcase)
       end
 
       # Brain 2's util.slugify.

@@ -96,7 +96,7 @@ class Original::SnapshottableTest < ActiveSupport::TestCase
 
     assert_equal "original_captured: chave obrigatória", assert_raises(Brain::Error::Validation) { snapshot(" ", "x") }.message
 
-    [ "md/../../x", "", "m d", "a" * 11 ].each do |ext|
+    [ "md/../../x", "", "m d", "a" * 11, "bat", "COMMAND", "md.desktop", "webloc" ].each do |ext|
       error = assert_raises(Brain::Error::Validation, ext) { snapshot("slack-vendas", "x", ext:) }
       assert_match "original_captured: extensão inválida", error.message
     end

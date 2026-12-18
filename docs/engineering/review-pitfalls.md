@@ -214,3 +214,13 @@ Entries 41 to 48 come from the night of 2026-12-16.
 51. **`include A, B` runs B's `included` first.** Ruby inserts the modules right to left, so a concern listed after
     Formable on one line registered its `rescue_from` first, and Formable's handler won (P3-09). Include a concern whose
     handlers must win on a line of its own, after the others.
+
+## The owner's data on disk (continued)
+
+52. **A file an agent names lands where a double-click runs it.** `inbox.snapshot_save` took any extension of letters
+    and digits, so an agent, or an unattended run steered by what it read, could write a `.bat`, `.command` or
+    `.desktop` into the owner's browsable originals folder (P4-06). Refuse `Original::InFolder::EXECUTABLE_EXTENSIONS`
+    on any file name an agent's input shapes.
+53. **An agent's text never stands in for the source's.** `artifact_write` kept a transcription for any original without
+    extracted text, a plain-text file included, so the agent's words replaced the file's in the reader, search and the
+    memory (P4-06). Take an agent's text only for what Brain cannot read itself.

@@ -9,7 +9,15 @@
 class Original::Text
   DEFAULT_LIMIT = 20_000
   MAX_LIMIT = 100_000
+  # Past any text Brain keeps (a file of FILE_BYTES, a transcription of 5 000 000 characters), and far inside a 32-bit
+  # reader's count.
+  MAX_OFFSET = 100_000_000
   FILE_BYTES = 32.megabytes
+
+  # The characters `blank?` reads as space (`[[:space:]]`), so that the list, which asks SQL whether there is extracted
+  # text and leaves the text unread, and `extract_text`, which asks `present?`, agree on a text of spaces alone.
+  BLANKS = [ 9, 10, 11, 12, 13, 32, 133, 160, 5760, *8192..8202, 8232, 8233, 8239, 8287, 12288 ].freeze
+  EXTRACTED_SQL = "length(trim(coalesce(originals.extracted_text, ''), char(#{BLANKS.join(", ")}))) > 0".freeze
 
   Slice = Data.define(:text, :offset, :limit, :total, :next_offset)
 

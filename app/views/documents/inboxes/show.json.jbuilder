@@ -1,7 +1,7 @@
 json.data do
   json.total @total
   json.originals @originals do |original|
-    text = Original::Text.new(original, extracted: original.text_characters.to_i.positive?)
+    text = Original::Text.new(original, extracted: original.text_extracted.to_i.positive?)
 
     json.code original.code
     json.kind original.kind

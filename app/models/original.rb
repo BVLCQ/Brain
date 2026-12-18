@@ -64,8 +64,11 @@ class Original < ApplicationRecord
 
   # The agent's extraction of this original in one call (spec/07 §2 step 5, `brain_inbox.artifact_write`): the artifact,
   # with its people and plan nodes, and the text the agent transcribed when Brain could not read the file (N-11), in one
-  # transaction, so a refusal of any part leaves none of them.
+  # transaction, so a refusal of any part leaves none of them. Only while the original waits in the inbox: one processed or
+  # discarded goes back to the inbox first.
   def write_artifact(text: nil, prov: nil, source: nil, **artifact)
+    raise Artifact.refusal(:written, :original_not_in_inbox, original: code) unless inbox?
+
     transaction do
       transcribe(text, prov:, source:) unless text.nil?
       Artifact.write(original: self, prov:, source:, **artifact)

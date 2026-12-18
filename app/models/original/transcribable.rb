@@ -3,7 +3,8 @@
 # (`brain_inbox.artifact_write`), and Brain keeps both, the original as it came and the text beside it, where the reader,
 # search, the memory and `extract_text` read it.
 #
-# The text is kept as written. A second text for an original that has one is refused unless it is the same text, which
+# The text is kept as written, and only for an original Brain has no text for: one whose file Brain reads itself is
+# refused, so the agent's words never stand in for the source's. A second text for an original that has one is refused unless it is the same text, which
 # changes nothing, so a transcription is never replaced in silence. Its inverse takes the text away again, back to the
 # original alone.
 module Original::Transcribable
@@ -23,6 +24,8 @@ module Original::Transcribable
     refuse_to(:transcribed, :text_too_long, field: :text, max: TEXT_LIMIT) if text.length > TEXT_LIMIT
     return if extracted_text == text
     refuse_to(:transcribed, :text_present, field: :text) if extracted_text.present?
+    # A file Brain reads itself (plain text) keeps its own words: the agent's text never stands in for the source.
+    refuse_to(:transcribed, :text_readable, field: :text) if Original::Text.new(self).source
 
     transaction do
       update!(extracted_text: text)

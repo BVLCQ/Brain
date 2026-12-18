@@ -111,6 +111,34 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "counts as space in SQL exactly the characters blank? does" do
+    spaces = (0..0xFFFF).reject { (0xD800..0xDFFF).cover?(it) }.select { [ it ].pack("U").blank? }
+
+    assert_equal spaces, Original::Text::BLANKS
+  end
+
+  test "agrees with the list on a text of spaces alone: neither takes it for extracted text" do
+    originals(:slack_forno).update_columns(extracted_text: "   　\n\t")
+
+    as_token("leitura") { get_json documents_inbox_path }
+    assert_equal "file", response.parsed_body["data"]["originals"].find { it["code"] == "SRC-0904" }["text"]
+
+    as_token("leitura") { get_json document_text_path("SRC-0904") }
+    assert_equal [ "file", file_fixture("slack-forno-e-farinha.md").read ], response.parsed_body["data"].values_at("source", "text")
+  end
+
+  test "reads an empty slice at the largest offset, and refuses one past it" do
+    as_token("agente") { get_json document_text_path("SRC-0904"), offset: Original::Text::MAX_OFFSET }
+    assert_response :success
+    assert_equal [ "", Original::Text::MAX_OFFSET, nil ], response.parsed_body["data"].values_at("text", "offset", "next_offset")
+
+    [ Original::Text::MAX_OFFSET + 1, 10**30 ].each do |offset|
+      as_token("agente") { get_json document_text_path("SRC-0904"), offset: }
+      assert_response :bad_request, offset.to_s
+      assert_equal [ "usage", "offset" ], response.parsed_body["error"].values_at("code", "field"), offset.to_s
+    end
+  end
+
   test "refuses a negative offset, a limit past the slice's cap, and an original Brain does not have" do
     [ { offset: -1 }, { limit: 0 }, { limit: Original::Text::MAX_LIMIT + 1 } ].each do |params|
       as_token("agente") { get_json document_text_path("SRC-0904"), **params }
@@ -168,11 +196,14 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
     assert_equal "#{content}\n", response.parsed_body.dig("data", "text")
   end
 
-  test "refuses an empty pull, a key past its cap, an extension that is not letters and digits, and a capture time it cannot read" do
+  test "refuses an empty pull, a key past its cap, an extension that is not letters and digits or is a file that runs, and a capture time it cannot read" do
     [
       [ { source_key: "slack-vazio", content: "  \n " }, :unprocessable_content, "validation", "content" ],
       [ { source_key: "s" * 201, content: "x" }, :bad_request, "usage", "source_key" ],
       [ { source_key: "slack-x", content: "x", ext: "../md" }, :unprocessable_content, "validation", "ext" ],
+      [ { source_key: "slack-x", content: "x", ext: "bat" }, :unprocessable_content, "validation", "ext" ],
+      [ { source_key: "slack-x", content: "x", ext: "Terminal" }, :unprocessable_content, "validation", "ext" ],
+      [ { source_key: "slack-x", content: "x", ext: "md.command" }, :unprocessable_content, "validation", "ext" ],
       [ { source_key: "slack-x", content: "x", captured_at: "ontem" }, :bad_request, "usage", "captured_at" ],
       [ { key: "slack-x", content: "x" }, :bad_request, "usage", "key" ]
     ].each do |body, status, code, field|
@@ -244,6 +275,29 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
     as_token("agente") { post_json document_artifact_path(other), { kind: "reuniao", title: "Conversa", text: "Outra coisa.", prov: "doc" } }
     assert_equal [ "validation", "text" ], response.parsed_body["error"].values_at("code", "field")
     assert_equal [ "O que foi dito.", nil ], [ other.reload.extracted_text, other.artifact ]
+  end
+
+  test "refuses a transcription for an original whose file Brain reads itself, leaving no artifact and no text" do
+    assert_no_changes -> { [ Artifact.count, Event.count ] } do
+      as_token("agente") { post_json document_artifact_path("SRC-0904"), { kind: "conector", title: "Slack", text: "Outro texto.", prov: "doc" } }
+    end
+
+    assert_response :unprocessable_content
+    assert_equal [ "validation", "text" ], response.parsed_body["error"].values_at("code", "field")
+    assert_equal I18n.t("originals.refusals.text_readable", action: "original_transcribed", code: "SRC-0904"), response.parsed_body.dig("error", "message")
+    assert_equal [ nil, nil ], originals(:slack_forno).reload.then { [ it.extracted_text, it.artifact ] }
+  end
+
+  test "refuses an artifact for an original that left the inbox, processed or discarded" do
+    acting_as(:owner) { originals(:manual_forno).discard(reason: "manual repetido") }
+
+    %w[ SRC-0901 SRC-0905 ].each do |code|
+      assert_no_changes -> { [ Artifact.count, Event.count ] } do
+        as_token("agente") { post_json document_artifact_path(code), { kind: "documento", title: "De novo", prov: "doc" } }
+      end
+      assert_response :unprocessable_content, code
+      assert_equal I18n.t("artifacts.refusals.original_not_in_inbox", action: "artifact_written", original: code), response.parsed_body.dig("error", "message")
+    end
   end
 
   test "lets Auto-sync and an agent relaying the owner write an artifact, and refuses a token that only reads" do

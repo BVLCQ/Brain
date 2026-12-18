@@ -19,7 +19,7 @@ class Documents::InboxesController < ApplicationController
 
     @total = waiting.count
     @originals = waiting.order(:captured_at, :id).limit(params[:limit] || DEFAULT_LIMIT)
-      .select(*Original.column_names.excluding("extracted_text").map { "originals.#{it}" }, "length(originals.extracted_text) AS text_characters")
+      .select(*Original.column_names.excluding("extracted_text").map { "originals.#{it}" }, "#{Original::Text::EXTRACTED_SQL} AS text_extracted")
       .includes(file_attachment: :blob)
   end
 end

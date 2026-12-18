@@ -26,19 +26,26 @@ already in a year and month folder from capture (ADR-0006), and its commands are
    `next_offset` (empty at the end). The text is given exactly as stored, line separators and controls included, so the
    slices joined are the text; the JSON escapes what a terminal would act on.
    - *Fallback:* none needed for a one-line text; a line-based reader is what 2.66.0 fixed.
+   - `offset` is at most 100 000 000. A file-backed text (no extracted text) is read whole for each slice, since `total`
+     needs its length; at 32 MB at most that is a known cost, and reading only up to `offset + limit` is a part B
+     follow-up.
 4. **The snapshot's key is `source_key`.** The CLI refuses `--key` as a secret's flag (spec/03 §4), so a param named
    `key` could never be passed from the CLI.
    - *Fallback:* another name the CLI accepts.
 5. **The agent's transcription is the original's text.** `artifact_write` takes `text`, kept as the original's
    `extracted_text` (where the reader, search, the memory and `extract_text` already read), recorded as
-   `original_transcribed`, in the artifact's transaction. A second, different text is refused, never replaced in
-   silence; the same text again records nothing. Its undo takes the text away, and that undo's undo brings it back.
+   `original_transcribed`, in the artifact's transaction. Only for an original Brain has no text for: one whose file
+   Brain reads itself (plain text) is refused (`text_readable`), so the agent's words never stand in for the source's.
+   A second, different text is refused, never replaced in silence; the same text again records nothing. Its undo takes
+   the text away, and that undo's undo brings it back.
    - *Fallback:* a text file attached beside the original.
 6. **"Atomic with the facts" is built in two parts** (A-17 split). Part A writes the artifact, its people, its plan nodes
    and the transcription in one transaction. The facts that ride in the same call (spec/07 §1 and §2 step 5: tasks,
    decisions, wins…, Brain 2's `add` batch) are part B, with PDF text extraction; until then the agent writes them with
    their own tools, as the `dump` prompt says.
    - *Fallback:* none: part B is planned on issue #70.
+   - Also part B: an original with its artifact that was never archived leaves `inbox.list` (which lists the originals
+     without an artifact) while its status stays `inbox`; part B lists it with a flag that says to archive it.
 
 ## Consequences
 
