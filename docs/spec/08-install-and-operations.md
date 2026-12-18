@@ -47,7 +47,7 @@ idempotent: running it again checks and repairs.
      a key, `config/credentials.yml.enc` or an `.env` file: the installer makes the instance's own credentials (step
      4). Start it through `bin/rails`, never `vendor/bundle/bin/*`, whose binstubs hold the builder's paths.
    - `SHA256SUMS`, in the format `shasum -a 256 -c` reads, for every other asset, `CHANGELOG.md` included (P8-05);
-   - `SHA256SUMS.sig` when the owner signs the release (`script/release sign`, §5);
+   - `SHA256SUMS.sig`, which `release.yml` signs with `script/release sign` (B-18, §5);
    - `SIZES.json`, each tarball's compressed and unpacked size, also shown as a table in the release notes.
    The installer unpacks it under the app folder, `${XDG_DATA_HOME:-~/.local/share}/brain-app/` (on macOS
    `~/.local/share/brain-app/`), as `versions/brain-<version>-<platform>/`, and points `current` at it, so an update
