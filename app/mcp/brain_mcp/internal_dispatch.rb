@@ -30,10 +30,9 @@ module BrainMcp
         "HTTP_HOST" => host,
         VIA_KEY => "mcp"
       )
-
-      # The app's own env (the log's parameter filter among it), which the router alone would not add: without it, the
-      # log wrote a dispatched call's params in the clear, a question to Brain or a credential's value included.
-      env = Rails.application.env_config.merge(env)
+      # What Rails.application#call adds before the router: the parameter filter above all, so a secret param (M-05)
+      # stays out of the log of the request a tool call makes, as it does for the JSON face's.
+      env.merge!(Rails.application.env_config)
 
       isolated do
         status, headers, response_body = Rails.application.routes.call(env)

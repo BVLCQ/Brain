@@ -57,14 +57,13 @@ class Conversation < ApplicationRecord
 
     # Copies the write-ahead log into the database file and truncates it, so the log keeps no old page of a purged row.
     # A reader still on an older snapshot keeps it from finishing (SQLite's busy column), even after the connection's
-    # busy timeout: false then. Inside an open transaction (a test's) the log cannot be checkpointed, so it is left.
+    # busy timeout: false then. Inside an open transaction the log cannot be checkpointed either: false too, so the job
+    # takes over once the transaction is done.
     def truncate_log
-      if connection.transaction_open?
-        true
-      else
-        busy, = connection.select_rows("PRAGMA wal_checkpoint(TRUNCATE)").first
-        busy.to_i.zero?
-      end
+      return false if connection.transaction_open?
+
+      busy, = connection.select_rows("PRAGMA wal_checkpoint(TRUNCATE)").first
+      busy.to_i.zero?
     end
 
     private

@@ -3,9 +3,10 @@
 # initials. Início, Pessoas, Decisões, Conquistas and Linha do tempo share them.
 module RecordsHelper
   # A record's code as a chip that opens its page (a code with no page of its own stays a chip), its title on hover.
-  def record_code(code, title = nil)
+  # `data:` goes on the link: inside a Turbo frame, `turbo_frame: "_top"` opens the page as the page.
+  def record_code(code, title = nil, data: nil)
     if (path = Nav.record_path(code))
-      link_to code, path, class: "b-code", title:
+      link_to code, path, class: "b-code", title:, data:
     else
       tag.span code, class: "b-code", title:
     end

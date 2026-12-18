@@ -154,6 +154,8 @@ pt-BR:
       watch_drive: "%{action}: acompanhar pede um documento do Drive (link ou id); recebi '%{value}'"
   activerecord:
     attributes:
+      conversation:
+        title: "Título"
       task:
         title: "Título"
         list: "Lista"

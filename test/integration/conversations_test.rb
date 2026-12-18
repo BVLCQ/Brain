@@ -23,7 +23,7 @@ class ConversationsTest < ActionDispatch::IntegrationTest
     assert_select "article[data-turn]", count: 2
     assert_select "article[data-turn='1'] .chat-bubble", "o que está atrasado?"
     assert_select "article[data-turn='1'] section[data-leg=record] li[data-part=TASK-0908]" do
-      assert_select "a.b-code[href='/tarefas/TASK-0908']", "TASK-0908"
+      assert_select "a.b-code[href='/tarefas/TASK-0908'][data-turbo-frame=_top]", "TASK-0908"
       assert_select ".badge", "[declarado]"
     end
     assert_select "article[data-turn='2'] section[data-leg=record] li[data-part=DEC-0902] .badge", "[observado]"
@@ -153,10 +153,39 @@ class ConversationsTest < ActionDispatch::IntegrationTest
       post conversations_path, params: { question: "segredo-demo do forno a lenha" }
       patch conversation_path(Conversation.order(:id).last), params: { title: "título-secreto-demo" }
       mcp_call("brain_memory", { action: "ask", params: { question: "outro-segredo-demo" } }, token: mcp_token(:write))
+      # A relay's quote repeats the owner's question in his own words (P-14).
+      _, error = mcp_call("brain_memory", { action: "ask", params: { question: "pergunta-do-relay-demo" }, quote: "citação-segredo-demo do forno" },
+        token: mcp_token(:relay))
+      assert_not error
     end
 
     assert_match(/\[FILTERED\]/, log)
-    [ "segredo-demo", "título-secreto-demo", "outro-segredo-demo" ].each { assert_not_includes log, it }
+    [ "segredo-demo", "título-secreto-demo", "outro-segredo-demo", "pergunta-do-relay-demo", "citação-segredo-demo" ].each { assert_not_includes log, it }
+  end
+
+  test "keeps a refused write inside the panel's frame, with the reason in a toast" do
+    get dev_session_path
+    frame = { "Turbo-Frame" => "ask_panel" }
+
+    post conversations_path, params: { question: "   " }, headers: frame
+    assert_redirected_to new_conversation_path
+    follow_redirect! headers: frame
+    assert_refused_in_panel "escreva a pergunta"
+
+    patch conversation_path(9101), params: { title: "   " }, headers: frame
+    assert_redirected_to edit_conversation_path(9101)
+    follow_redirect! headers: frame
+    assert_refused_in_panel "Título"
+    assert_equal "Quando o forno a lenha foi conferido?", conversations(:forno).reload.title
+
+    acting_as(:owner) { conversations(:forno).discard }
+    post conversations_path, params: { question: "e agora?", conversation: 9101 }, headers: frame
+    assert_redirected_to new_conversation_path
+    follow_redirect! headers: frame
+    assert_refused_in_panel "essa conversa não existe mais"
+
+    delete conversation_path(9101), headers: frame
+    assert_redirected_to conversations_path
   end
 
   # At the level production logs at. At debug, which only development uses, the search's own SQL carries the terms
@@ -174,6 +203,14 @@ class ConversationsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def assert_refused_in_panel(reason)
+      assert_response :success
+      assert_select "turbo-frame#ask_panel turbo-stream[action=append][target=toasts] template" do |template|
+        assert_match reason, template.to_s
+        assert_no_match(/conversation_[a-z]+:/, template.to_s, "the refusal speaks the owner's words, not an event's name")
+      end
+    end
+
     # What the app logs while the block runs: the request lines, the controllers' and Active Record's.
     def logging(level)
       io = StringIO.new

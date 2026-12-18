@@ -19,8 +19,10 @@ the write-ahead log. Some rulings pull against P-14, and some details no ruling 
 2. **Desfazer lasts 10 s** ("alguns segundos"), then the conversation is the purge's: a Desfazer after it is refused,
    even if the purge has not run yet. The toast stays until dismissed and says so when pressed late. *Fallback:* a
    longer window, or until the toast is dismissed.
-3. **The log filters `question`, `answer`, `title`, `previous_title` and `q` by name, everywhere.** So task titles and
-   every search's typed text are filtered too, in request lines, params, /mcp's dispatched calls and SQL binds. At
+3. **The log filters `question`, `answer`, `title`, `previous_title`, `q` and `quote` by name, everywhere.** So task
+   titles, every search's typed text and every relayed quote (the owner's words, which on /ask repeat the question) are
+   filtered too, in request lines, params, /mcp's dispatched calls and SQL binds; the events that keep a quote still
+   keep it, only the log loses it. At
    debug level, which only development uses, the search's own SQL carries the typed terms inline (the full-text
    query); production logs at info. *Fallback:* filters scoped to /ask's own requests, which leaves other titles in
    the log, and the ⌘K text with them.

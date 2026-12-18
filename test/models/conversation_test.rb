@@ -204,6 +204,17 @@ class ConversationTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::NotFound) { acting_as(:owner) { stale.discard } }
   end
 
+  test "leaves the log's truncation to the job when the purge runs inside an open transaction" do
+    conversation = conversations(:forno)
+    acting_as(:owner) { conversation.discard }
+    travel Conversation::UNDO_WINDOW + 1.second
+
+    assert Conversation.connection.transaction_open?, "the test's own transaction holds the log"
+    assert_not Conversation.truncate_log
+    assert_enqueued_with(job: Conversation::TruncateLogJob) { acting_as(:system) { conversation.purge_now } }
+    assert_not Conversation.exists?(conversation.id)
+  end
+
   test "sweeps every conversation whose Desfazer ran out, and none still within it" do
     acting_as(:owner) { conversations(:forno).discard }
     travel 5.seconds

@@ -18,6 +18,8 @@ class ConversationsController < ApplicationController
 
   before_action :set_conversation, only: %i[ show edit update destroy ]
 
+  rescue_from Brain::Error, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotFound, with: :refuse_in_panel
+
   def index
     @conversations = listed
 
@@ -28,7 +30,7 @@ class ConversationsController < ApplicationController
   end
 
   def new
-    @recent = listed.first(RECENT)
+    @recent = listed(limit: RECENT)
     @memory_on = Memory.provider.present?
   end
 
@@ -77,8 +79,44 @@ class ConversationsController < ApplicationController
       @conversation = Conversation.kept.find(params[:id])
     end
 
-    # The kept sessions, the newest question first, each with how many questions it holds.
-    def listed
-      Conversation.recent.left_joins(:turns).group(:id).select("conversations.*, COUNT(conversation_turns.id) AS turns_count").to_a
+    # The kept sessions, the newest question first, each with how many questions it holds; all of them, or the first few.
+    def listed(limit: nil)
+      Conversation.recent.left_joins(:turns).group(:id).select("conversations.*, COUNT(conversation_turns.id) AS turns_count").limit(limit).to_a
+    end
+
+    # A write the model refused, on the owner's page: back to the panel with the reason in a toast, in his words (L-07),
+    # inside the panel's frame as on its own address. An error page has no `ask_panel` frame, so Turbo would write
+    # "Content missing" into the panel. A read keeps Commandable's answer (a deleted conversation's address is a 404),
+    # and the JSON face F-06's.
+    def refuse_in_panel(error)
+      if request.format.json? || query_only?
+        case error
+        when ActiveRecord::RecordNotFound then render_not_found(error)
+        when ActiveRecord::RecordInvalid then render_record_invalid(error)
+        else render_error(error)
+        end
+      else
+        redirect_to panel_after_refusal, status: :see_other, alert: refusal_words(error)
+      end
+    end
+
+    # The conversation the write was on, while it is kept (the rename form again for a rename); otherwise a new one for a
+    # question, and the sessions for the rest.
+    def panel_after_refusal
+      id = params[:id] || params[:conversation]
+
+      if id.present? && Conversation.kept.exists?(id:)
+        action_name == "update" ? edit_conversation_path(id) : conversation_path(id)
+      else
+        action_name == "create" ? new_conversation_path : conversations_path
+      end
+    end
+
+    def refusal_words(error)
+      case error
+      when ActiveRecord::RecordNotFound then t("conversations.refusals.gone")
+      when ActiveRecord::RecordInvalid then error.record.errors.full_messages.to_sentence
+      else Form::Definition.owner_words(error.message)
+      end
     end
 end

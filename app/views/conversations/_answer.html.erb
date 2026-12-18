@@ -1,6 +1,7 @@
 <%# One answer (spec/05 §4): the three legs in order, each part with its source code, its provenance and, for the banks,
     the day it is as of and whether a newer fact superseded it. A leg with nothing says why; with nothing anywhere, the
-    answer is "Não consta". The excerpts are the banks' text: data, escaped like all agent text. %>
+    answer is "Não consta". The excerpts are the banks' text: data, escaped like all agent text. A source opens its
+    record as the page (`_top`), not inside the panel's frame. %>
 <% if turn.none? %>
   <div class="rounded-box border border-base-300 bg-base-100 p-3" data-answer="none">
     <p class="font-semibold"><%= t("conversations.answer.none") %></p>
@@ -19,7 +20,7 @@
             <% parts.each do |part| %>
               <li class="flex flex-col gap-1 py-1" data-part="<%= part["code"] %>">
                 <div class="flex flex-wrap items-center gap-2">
-                  <%= record_code(part["code"]) %>
+                  <%= record_code(part["code"], data: { turbo_frame: "_top" }) %>
                   <%= provenance_chip(part["label"].to_s.delete_prefix("[").delete_suffix("]")) %>
                   <% if part["on"] %>
                     <span class="text-xs text-muted"><%= t("conversations.answer.as_of", on: part["on"]) %></span>

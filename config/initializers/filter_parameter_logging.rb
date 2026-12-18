@@ -13,5 +13,7 @@ Rails.application.config.filter_parameters += [
   # request, an MCP call's nested params and an SQL bind, the answer and the titles, and ⌘K's typed text (`q`), which
   # Perguntar ao Brain carries; a GET's query is filtered in its "Started" line too. Matched whole, so `question_id`
   # stays; a task's `title` and any search's `q` are filtered too, which costs the log nothing it needs (ADR-0015).
-  /\Aquestion\z/, /\Aanswer\z/, /\A(?:previous_)?title\z/, /\Aq\z/
+  # A relay's `quote` is the owner's question in his own words, on /mcp and on the request it dispatches, so it is
+  # filtered whole as well (every relayed quote, whatever the command: the events keep the ones they need).
+  /\Aquestion\z/, /\Aanswer\z/, /\A(?:previous_)?title\z/, /\Aq\z/, /\Aquote\z/
 ]

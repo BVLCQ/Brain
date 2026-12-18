@@ -42,6 +42,21 @@ class AskTest < ApplicationSystemTestCase
     assert_equal 1, Conversation.count - 2
   end
 
+  test "opens an answer's source from the panel as the page, not inside the panel" do
+    press :control, "k"
+    within("dialog#jump") { click_on "Perguntar ao Brain…" }
+    within("dialog#ask[open]") do
+      click_on "Sessões"
+      click_on "O que está atrasado na reforma?"
+      within("article[data-turn='1'] section[data-leg=record]") { click_on "TASK-0908" }
+    end
+
+    assert_current_path "/tarefas/TASK-0908"
+    assert_selector "main h1", text: "Fechar o cardápio de Natal"
+    assert_no_selector "dialog#ask[open]"
+    assert_no_text "Content missing"
+  end
+
   test "reopens a session from Sessões, renames it, and deletes it with Desfazer" do
     press :control, "k"
     within("dialog#jump") { click_on "Perguntar ao Brain…" }

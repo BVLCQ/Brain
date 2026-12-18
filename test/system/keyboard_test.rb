@@ -266,8 +266,8 @@ class KeyboardTest < ApplicationSystemTestCase
       page.driver.browser.action
     end
 
-    # What the jump menu lists with nothing typed: the screens, then the extensions' actions (P2-12), then Perguntar ao
-    # Brain (P5-05).
+    # What the jump menu lists with nothing typed: the screens, then Perguntar ao Brain (P5-05), then the extensions'
+    # actions (P2-12).
     def jump_results_size
       Nav.entries.size + Brain::Extensions.slots(:jump_action).size + 1
     end

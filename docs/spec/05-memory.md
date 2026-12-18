@@ -271,8 +271,8 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     `secure_delete` always on (`config/database.yml`), so the deleted rows and every older image a rename, a follow-up or
     the discard freed are overwritten: no byte of the text stays in the database file or its log (a test reads both,
     with neighbours on the same pages). Backups made before keep it until they rotate out.
-  - No copy elsewhere: the log filters `question`, `answer`, `title` and ⌘K's `q` (request lines, params, /mcp's
-    dispatched calls, SQL binds);
+  - No copy elsewhere: the log filters `question`, `answer`, `title`, ⌘K's `q` and a relay's `quote` (request lines,
+    params, /mcp's dispatched calls, SQL binds);
     the activity drawer names "uma conversa com o Brain", never its title; the answer is rendered in the response, not
     broadcast; no conversation is searchable, and none of its text is indexed.
 
