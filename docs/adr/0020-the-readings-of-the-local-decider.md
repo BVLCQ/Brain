@@ -1,4 +1,4 @@
-# 0019 — The readings of the local decider
+# 0020 — The readings of the local decider
 
 **Status:** accepted (interpretation of N-11, L-15, H-07 and G-08, spec/05 §6, P5-08 part 2).
 The owner may overrule any item, and each one names its fallback.
@@ -25,12 +25,19 @@ reviewed on an Apple Silicon Mac, against the model's own `serving/` package, wh
 3. **A running decider job keeps the watch and Saúde's memory fix out**, as a memory job does, so two jobs never race on
    one venv and one port. A long model download therefore holds back a memory-server restart until it ends.
    - *Fallback:* separate busy checks for the server's jobs and the decider's.
-4. **Any HTTP answer on the decider's port counts as serving**, and a start trusts it only once this Brain recorded that
-   port. The server's own probe is unknown until the real-machine run; the jobs' last step, a real judgement, is what
-   checks it. A program that took the recorded port after a restart would get Brain's own decider key and two task
-   titles, on loopback.
+4. **Brain's server is the one that holds `decider/server.lock`, and any HTTP answer on its port counts as serving.**
+   The launcher takes the lock before the key and the model, for its whole life, so a start never spawns a second
+   server beside one still loading (it waits, then says it is still loading), and a port that answers while nobody
+   holds the lock is another program's: the start takes the next free port. The server's own probe is unknown until
+   the real-machine run; the jobs' last step, a real judgement, is what checks it. Between a restart of the Mac and the
+   watch's start, the Core still sends to the recorded port, so a program that took it would get Brain's own decider
+   key and two task titles, on loopback; the PR that fills the lock adds the probe first (the checklist).
    - *Fallback:* a probe of the server's own (a health or models route) once the manual run pins it.
-5. **pip and Hugging Face's CLI download outside `Outbound`**, from PyPI and huggingface.co, as `docker pull` and LM
+5. **No port repair until a stop exists.** Moving the decider to another port left the old server running, with a
+   second copy of the model in memory and Brain's key, until a reboot. Brain never signals the server by a pid, and it
+   has no stop yet, so `decider_repair_port` is not offered; a busy port at start already takes the next free one.
+   - *Fallback:* the port repair, with the stop that the Memória screen (P5-10) brings.
+6. **pip and Hugging Face's CLI download outside `Outbound`**, from PyPI and huggingface.co, as `docker pull` and LM
    Studio's `lms get` already do: subprocesses the owner's install starts, sending nothing of his, checked against the
    pins (hashes, a full commit). These are hosts no Outbound purpose lists.
    - *Fallback:* downloads through `Outbound` (`install.runtime`), with pip pointed at files Brain fetched and checked.
@@ -40,4 +47,5 @@ reviewed on an Apple Silicon Mac, against the model's own `serving/` package, wh
 - The local decider is built, tested on a fake MLX runtime, and dark until the lock is pinned.
 - A decider that stopped comes back without the owner, and one that cannot is a warning on Saúde with its repair.
 - Nothing stops the decider when the owner turns it off or uninstalls Brain yet; that comes with the Memória screen
-  (P5-10) and Desinstalar.
+  (P5-10) and Desinstalar (P8-07), and the port repair comes back with that stop.
+- A decider that hangs while loading holds its lock until the Mac restarts: its start says so, and never doubles it.

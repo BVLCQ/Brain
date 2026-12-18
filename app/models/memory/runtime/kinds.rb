@@ -20,10 +20,11 @@ module Memory::Runtime::Kinds
   }.freeze
 
   # The local decider's (Memory::Runtime::Mlx, P5-08): its install, its verify and one job per repair, each ending in one
-  # real judgement asked of it. Named apart from the memory server's, as they check the decider, not Hindsight.
+  # real judgement asked of it. Named apart from the memory server's, as they check the decider, not Hindsight. No port
+  # repair until a stop exists: moving would leave the old server running, with its copy of the model in memory.
   DECIDER_REPAIR_KINDS = {
-    "decider_start" => "decider_repair_start", "decider_port" => "decider_repair_port",
-    "decider_model" => "decider_repair_model", "decider_packages" => "decider_repair_packages"
+    "decider_start" => "decider_repair_start", "decider_model" => "decider_repair_model",
+    "decider_packages" => "decider_repair_packages"
   }.freeze
 
   extend self

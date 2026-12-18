@@ -109,7 +109,8 @@ class FakeRuntimeMachine
   end
 
   # A server started to outlive its step (the local decider): recorded with the calls, and answered by `answers` like
-  # any command (true unless a test says otherwise). Nothing starts.
+  # any command (true unless a test says otherwise). Nothing starts. A spawn that works answers its child, which runs
+  # on, or has already exited when the answer is `:exited` (a server that dies as it starts); one that fails, nil.
   def spawn_detached(argv, env:, log:)
     argv = argv.map(&:to_s)
     raise ArgumentError, "a command runs by its absolute path: #{argv.first.inspect}" unless argv.first&.start_with?("/")
@@ -117,8 +118,20 @@ class FakeRuntimeMachine
     call = Call.new(argv:, env: env.dup.freeze, timeout: nil, stdin: nil, output: log.to_s)
     @calls << call
     on_run&.call(call)
-    result_of(answer_for(call), call).ok?
+    answer = answer_for(call)
+    answer = answer.call(call.argv) if answer.is_a?(Proc)
+    if answer == :exited then Child.new(alive: false)
+    elsif result_of(answer, call).ok? then Child.new(alive: true)
+    end
   end
+
+  Child = Data.define(:alive) do
+    def alive? = alive
+  end
+
+  # Whether a process holds the flock on the file, asked of the real file: the data folder is a temporary one, so a
+  # test holds a lock as a server would (Memory::Runtime::Machine#lock_held?).
+  def lock_held?(path) = Memory::Runtime::Machine.new.lock_held?(path)
 
   def lines = calls.map(&:line)
 
@@ -183,7 +196,7 @@ class RefusingRuntimeMachine
 
   def home = data_dir.join("home")
 
-  %i[ user exist? executable? which port_free? pause run spawn_detached rename remove_staged ].each do |name|
+  %i[ user exist? executable? which port_free? pause run spawn_detached lock_held? rename remove_staged ].each do |name|
     define_method(name) { |*, **| raise Touched, "a test reached Memory::Runtime##{name} without a FakeRuntimeMachine" }
   end
 end

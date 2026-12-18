@@ -18,7 +18,9 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
     pin_decider_lock
     @up = []
-    @machine.answer(%r{/decider/serve\.py }, ->(argv) { @up << Integer(argv.last); true })
+    @locks = []
+    # The fake server does what serve.py does first: it takes the decider's lock, and exits at once when another holds it.
+    @machine.answer(%r{/decider/serve\.py }, ->(argv) { hold_server_lock ? (@up << Integer(argv.last); true) : :exited })
     stub_request(:get, %r{\Ahttp://127\.0\.0\.1:\d+/v1/systemone\z}).to_return do |request|
       @up.include?(request.uri.port) ? { status: 405, body: "" } : raise(Errno::ECONNREFUSED)
     end
@@ -27,13 +29,15 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
   end
 
   teardown do
+    @locks.each(&:close)
     Memory::Runtime.machine = RefusingRuntimeMachine.new
     FileUtils.rm_rf(@machine.data_dir)
   end
 
   test "defines the decider's install, verify and one job per repair, each an owner act ending in a judgement" do
     assert_equal Memory::Runtime::Kinds.decider_names.sort, Run.kinds.keys.grep(/\Adecider_/).sort
-    assert_equal 6, Memory::Runtime::Kinds.decider_names.size
+    assert_equal 5, Memory::Runtime::Kinds.decider_names.size
+    assert_not Run.kinds.key?("decider_repair_port"), "no port repair while nothing stops the server it would leave running"
     Memory::Runtime::Kinds.decider_names.each do |name|
       kind = Run.kinds.fetch(name)
       assert_equal "owner_act", kind.as
@@ -68,6 +72,7 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
 
     @machine.calls.each do |call|
       assert_equal File::NULL, call.env["PIP_CONFIG_FILE"], call.line if call.line.match?(/pip|hf download|serve\.py/)
+      assert_equal File::NULL, call.env["NETRC"], "no .netrc of the owner's: #{call.line}" if call.line.match?(/pip|hf download|serve\.py/)
       assert_equal "1", call.env["PYTHONNOUSERSITE"], call.line if call.line.match?(/pip|serve\.py/)
       assert call.env.keys.none? { it.match?(/\A(PIP_INDEX|PIP_EXTRA|HF_TOKEN|PYTHONPATH)/) }, call.line
     end
@@ -82,6 +87,7 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     spawned = @machine.commands_matching(/serve\.py/).sole
     assert_equal [ decider.python, "-I", Mlx::LAUNCHER.to_s, decider.model_dir.to_s, "8870" ], spawned.argv
     assert_equal decider.env_file.to_s, spawned.env["BRAIN_DECIDER_ENV_FILE"]
+    assert_equal server_lock.to_s, spawned.env["BRAIN_DECIDER_LOCK"]
     assert_equal decider.folder.join(Mlx::LOG).to_s, spawned.output
     assert_equal 8870, runtime.state.decider_port
 
@@ -92,6 +98,7 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
   test "finds the decider in place and installs, downloads and starts nothing" do
     @machine.decider_installed!
     runtime.state.update(decider_port: 8870)
+    hold_server_lock
     @up << 8870
 
     start(:decider_install).execute_now
@@ -133,15 +140,36 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     assert_empty @machine.calls
   end
 
-  test "says plainly when no Python 3.12 or newer is there" do
+  test "says plainly when no Python 3.12 or 3.13 is there, naming only the versions it takes" do
     @machine.files << "/opt/homebrew/bin/python3.12"
     @machine.answer(/python3\.12 -I -c/, "False\n")
 
     run = start(:decider_install)
     run.execute_now
 
-    assert_equal I18n.t("memory.runtime.failures.decider_python_missing"), run.reload.steps.first.message
-    assert_no_match(%r{/|--}, run.steps.first.message, "no path or flag on screen (L-07)")
+    message = run.reload.steps.first.message
+    assert_equal I18n.t("memory.runtime.failures.decider_python_missing"), message
+    assert_no_match(%r{/|--}, message, "no path or flag on screen (L-07)")
+    Mlx::PYTHONS.map { it[/3\.\d+/] }.uniq.each { assert_includes message, it }
+    assert_no_match(/mais nov/, message, "a newer Python than the list takes is refused, so the words never promise one")
+  end
+
+  test "makes a venv whose Python went away again, cleared, and installs everything over it" do
+    @machine.decider_installed!
+    @machine.files.delete(decider.python)
+    clean_mac
+    marker = decider.folder.join(Mlx::MARKER)
+    seen = nil
+    @machine.on_run = ->(call) { seen = [ marker.exist?, call.argv ] if call.line.match?(/ -m venv /) }
+
+    run = start(:decider_install)
+    run.execute_now
+
+    assert run.reload.succeeded?, run.steps.map { [ it.key, it.message ] }.inspect
+    assert_equal false, seen.first, "the marker goes before the venv is made again, so a kill reads as not installed"
+    assert_includes seen.last, "--clear", "a venv over a dangling Python is made whole, not kept"
+    [ /--require-hashes/, %r{hf download}, / --no-index / ].each { assert @machine.commands_matching(it).one?, it.inspect }
+    assert decider.installed?
   end
 
   test "fails the packages step visibly, with a plain cause, when pip refuses a hash" do
@@ -183,6 +211,18 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     assert_equal "http://127.0.0.1:8873", decider.url
   end
 
+  test "takes a recorded port that answers without Brain's lock for another program's, and starts its own elsewhere" do
+    @machine.decider_installed!
+    runtime.state.update(decider_port: 8870)
+    @up << 8870
+    @machine.busy_ports << 8870
+
+    decider.start
+
+    assert @machine.commands_matching(/serve\.py/).one?, "started its own"
+    assert_equal 8871, runtime.state.decider_port
+  end
+
   test "never takes a program already answering on a port it never recorded for its decider" do
     @machine.decider_installed!
     @up << 8870
@@ -194,16 +234,27 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     assert_equal 8871, runtime.state.decider_port
   end
 
-  test "moves to another free port on the port repair, and answers a judgement there" do
+  # Was the port repair's test: that repair left the old server running, with the model in memory, so it is gone until
+  # a stop exists; what it guarded (one server per decider) is held here.
+  test "never starts a second server while Brain's holds the lock: waits for it, says it is still loading, then takes it" do
     @machine.decider_installed!
-    @up << 8870
+    runtime.state.update(decider_port: 8870)
+    hold_server_lock
 
-    run = start(:decider_repair_port)
+    run = start(:decider_repair_start)
     run.execute_now
 
-    assert run.reload.succeeded?, run.steps.map(&:message).inspect
-    assert_equal 8871, runtime.state.decider_port
-    assert_requested :post, "http://127.0.0.1:8871/v1/systemone"
+    assert run.reload.failed?
+    assert_equal I18n.t("memory.runtime.failures.decider_loading"), run.steps.first.message
+    assert_no_match(%r{/|--}, run.steps.first.message, "no path or flag on screen (L-07)")
+    assert_equal Mlx::START_WAIT / Memory::Runtime::POLL, @machine.pauses, "it waited for the loading one"
+
+    @up << 8870
+    start(:decider_repair_start).execute_now
+
+    assert_empty @machine.commands_matching(/serve\.py/), "never a second server, loading or up"
+    assert_equal 8870, runtime.state.decider_port
+    assert_requested :post, "#{DECIDER}/v1/systemone", times: 1
   end
 
   test "fails visibly when no port is free, or the decider never answers" do
@@ -219,6 +270,19 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     assert run.reload.failed?
     assert_equal I18n.t("memory.runtime.failures.decider_unhealthy"), run.steps.first.message
     assert_equal Mlx::START_WAIT / Memory::Runtime::POLL, @machine.pauses
+  end
+
+  test "fails at once, with a cause of its own, when the server exits as it starts" do
+    @machine.decider_installed!
+    @machine.answer(%r{/decider/serve\.py }, :exited)
+
+    run = start(:decider_repair_start)
+    run.execute_now
+
+    assert run.reload.failed?
+    assert_equal I18n.t("memory.runtime.failures.decider_exited"), run.steps.first.message
+    assert_not_equal I18n.t("memory.runtime.failures.decider_unhealthy"), run.steps.first.message
+    assert_equal 0, @machine.pauses, "no wait for a server that is gone"
   end
 
   test "refuses to start a decider that is not installed, or whose install a Brain with another lock left" do
@@ -248,6 +312,8 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
     @machine.decider_installed!
     assert_equal [ "decider_stopped", "decider_start" ], diagnosis
     @up << 8870
+    assert_equal [ "decider_stopped", "decider_start" ], diagnosis, "an answer on the port without Brain's lock is not its decider"
+    hold_server_lock
     assert_equal [ nil, nil ], diagnosis
 
     MemorySetup.sole.update!(providers: { "decider" => "hindsight" })
@@ -301,6 +367,23 @@ class Memory::Runtime::MlxTest < ActiveSupport::TestCase
 
     def diagnosis
       runtime.diagnose.then { [ it.problem, it.repair ] }
+    end
+
+    def server_lock
+      decider.folder.join("server.lock")
+    end
+
+    # Holds the decider's lock as its server does for as long as it runs; false when another holds it.
+    def hold_server_lock
+      server_lock.dirname.mkpath
+      file = File.open(server_lock, File::RDWR | File::CREAT, 0o600)
+      if file.flock(File::LOCK_EX | File::LOCK_NB)
+        @locks << file
+        true
+      else
+        file.close
+        false
+      end
     end
 
     # A Mac with Apple Silicon and Homebrew's Python 3.13, and nothing of the decider's yet.

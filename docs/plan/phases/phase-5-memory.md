@@ -25,7 +25,7 @@ mode.
 | P5-07 | Dossier, reflect, mental models | reflect and mental models: full mode only, as in Brain 2; the dossier is not limited to full mode: it is Core, built in P5-05, and works in every mode (records only with memory off) | Brain 2's cases | H-01 | P5-05 |
 | P5-08 | The decider | the decider slot (H-07) in `hindsight`: on a Mac with Apple Silicon, a local decider on MLX, installed, started, verified and repaired as live jobs like P5-01, a visible job with visible errors (L-15); on Linux, Windows (WSL2) and Intel Macs, a hosted decider from the provider list, through `Outbound` with `https` and the owner's typed consent (the Mac may pick hosted too); it decides duplicate merges (G-08). With no decider (memory `none`, or the owner declined the hosted one), duplicate merges are proposals for the owner: a mode the owner chose, not a placeholder | tests with a fake MLX runtime and a recorded hosted provider; Brain 2's duplicate-merge cases with the decider on and off; the consent-order test; a manual MLX run on Apple Silicon and a hosted run on Linux, recorded | G-08, H-07, L-15, N-10, N-11 | P5-04, P1-08, P5-01, P3-06 |
 | P5-09 | The cost meter | the monthly cost meter by operation, the decider included, in `hindsight` | Brain 2's cost-meter cases | H-01, H-07 | P5-04, P5-08 |
-| P5-10 | The Memória screen and the eval | Modo, Provedores, Bancos, Custo do mês, Servidor (update with export first and rollback); the three L-14 cases as tests; the gold-set eval on the demo, run in CI on recorded responses | system tests in both themes; eval green | L-14 | P5-01 … P5-09 |
+| P5-10 | The Memória screen and the eval | Modo, Provedores, Bancos, Custo do mês, Servidor (update with export first and rollback); stopping the local decider when the owner turns it off or picks another decider (its server holds `decider/server.lock`, P5-08, ADR-0020), and a port repair for it once that stop exists; the three L-14 cases as tests; the gold-set eval on the demo, run in CI on recorded responses | system tests in both themes; eval green | L-14 | P5-01 … P5-09 |
 | P5-11 | Report | `docs/reports/phase-5.md`: verified versions, recall numbers on the eval, the runtime install timings | merged | — | P5-10 |
 
 **P5-01 checklist** (the rulings are B-04, B-10 and H-03; Q-03 for LM Studio; [spec/05](../../spec/05-memory.md) §1
@@ -190,11 +190,18 @@ decider, so the hosted one keeps its typed consent; option B on issue #87: part 
   `Brain::Extensions.request(…, secret: "decider")` puts it only on a call to the decider's exact loopback address
   (`http://127.0.0.1:<its port>/`), never the hosted vendor's Credential; a key file that cannot be read refuses.
 - [x] The server outlives its step (`Machine#spawn_detached`: absolute path, exact env, no shell, its own process group,
-  output to a 0600 log), on 8870 (18870 in development) or the next free port, never the memory server's or a
-  reserved one; whether it runs is whether its port answers, never a pid.
+  output to a 0600 log, the previous start's kept as one generation), on 8870 (18870 in development) or the next free
+  port, never the memory server's or a reserved one. The launcher takes `decider/server.lock` before the key and the
+  model, for its whole life, and a second one exits there; whether Brain's server runs is that lock, never a pid
+  (pitfall 14). A start beside a held lock waits, then says the decider is still loading, and never spawns a second;
+  a port that answers without the lock is another program's, and the start takes the next free one; a server that
+  exits as it starts fails at once with its own cause.
+- [x] A venv whose Python went away (Homebrew moved a minor) is an install to do again: the marker goes first, then
+  `venv --clear`, then every step after it.
 - [x] Live jobs (L-15): `decider_install` (Python, venv, packages, model, server, key, start, one real judgement),
-  `decider_verify`, and the repairs `decider_repair_start`, `_port`, `_model`, `_packages`, each an owner act ending in a
-  judgement on two demo tasks, with PT-BR steps and failures.
+  `decider_verify`, and the repairs `decider_repair_start`, `_model`, `_packages`, each an owner act ending in a
+  judgement on two demo tasks, with PT-BR steps and failures. No port repair until a stop exists (it would leave the
+  old server running, with its copy of the model).
 - [x] The watch: after the memory server and its embeddings, the decider not installed (Saúde offers its install) or
   stopped (the watch starts it again, as the system, once per stop: a restart of the Mac stops it). A running decider
   job keeps the watch and Saúde's memory fix out, so two jobs never race on one folder and port.
@@ -205,7 +212,12 @@ decider, so the hosted one keeps its typed consent; option B on issue #87: part 
   argv), the ports, start and repairs, the diagnosis, the watch and Saúde, presence, the bridge's loopback-only key, the
   local wire, and Brain 2's merge case with the local decider on and down.
 - [ ] Left to the owner's real-machine checks: resolving and reviewing the lock's exact versions and hashes on an
-  Apple Silicon Mac (until then the lock pins nothing and the local decider stays refused, saying so); the manual MLX
-  run (which also pins a probe of the server's own, as any answer on the port counts today); the recorded hosted run
-  on Linux (which pins the systemone answer's exact shape). Left to later tasks: the Memória screen's choice (P5-10),
-  the cost meter (P5-09), stopping the decider when the owner turns it off or uninstalls Brain.
+  Apple Silicon Mac (until then the lock pins nothing and the local decider stays refused, saying so), with the list
+  of Pythons (`Mlx::PYTHONS`, 3.12 and 3.13 today) settled against it; the manual MLX run; the recorded hosted run on
+  Linux (which pins the systemone answer's exact shape).
+- [ ] **A precondition of the PR that fills the lock:** a probe of the server's own (a health or models route, with
+  Brain's key), in `Mlx#serving?` and `Memory::Decider` before the key goes out. Today any answer on the recorded port
+  counts while Brain's lock is held, and between a restart of the Mac and the watch's start, the Core would send the
+  key and two task titles to a program that took the port.
+- [ ] Left to later tasks: the Memória screen's choice (P5-10), the cost meter (P5-09), stopping the decider when the
+  owner turns it off (P5-10) or uninstalls Brain (P8-07), and the port repair once that stop exists.

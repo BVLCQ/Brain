@@ -67,6 +67,37 @@ class Memory::Runtime::MachineTest < ActiveSupport::TestCase
     end
   end
 
+  test "keeps the last start's log as one generation, and answers a child that tells when it exited" do
+    Dir.mktmpdir do |dir|
+      log = Pathname(dir).join("decider.log")
+      log.write("a fornada de ontem\n")
+
+      child = @machine.spawn_detached([ "/bin/echo", "a fornada de hoje" ], env: { "PATH" => "/usr/bin:/bin" }, log:)
+
+      assert child.join(30), "the child exits"
+      assert_not child.alive?
+      assert_equal "a fornada de ontem\n", Pathname("#{log}.1").read
+      assert_equal "a fornada de hoje\n", log.read
+      assert_equal 0o600, log.stat.mode & 0o777, "the new log is made only the owner's"
+    end
+  end
+
+  test "tells a lock a process holds from one nobody holds, without taking it from a holder" do
+    Dir.mktmpdir do |dir|
+      path = Pathname(dir).join("server.lock")
+      assert_not @machine.lock_held?(path), "no file, no holder"
+      assert_not path.exist?, "the probe makes no file"
+
+      File.open(path, File::RDWR | File::CREAT, 0o600) do |holder|
+        assert_not @machine.lock_held?(path)
+        holder.flock(File::LOCK_EX)
+        assert @machine.lock_held?(path)
+        assert @machine.lock_held?(path), "the probe left the holder its lock"
+      end
+      assert_not @machine.lock_held?(path), "the system drops it when the holder lets go"
+    end
+  end
+
   test "refuses a program not named by its absolute path, and a command with no deadline" do
     assert_raises(ArgumentError) { @machine.run([ "echo", "oi" ], env: {}, timeout: 10) }
     assert_raises(ArgumentError) { @machine.run([ "/bin/echo", "oi" ], env: {}, timeout: nil) }

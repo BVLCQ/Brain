@@ -15,7 +15,10 @@
 #   launcher names (config/brain/decider/serve.py), so it is in no argv, event, log or run message. A key file that is
 #   there but cannot be read refuses (pitfall 25). The Core puts the key on the way out (Brain::Extensions.request).
 # - The server outlives its step (Machine#spawn_detached), on a loopback port of its own: the default or the next free
-#   one, never the owner's services'. Whether it runs is whether that port answers, never a pid (pitfall 14).
+#   one, never the owner's services'. It holds the decider's lock (`server.lock`) for as long as it lives, and the
+#   system drops it when it dies: whether Brain's server runs is that lock, never a pid (pitfall 14), so a start never
+#   spawns a second one beside one still loading its model, and a port that answers without the lock is another
+#   program's.
 #
 # The downloads are pip's and Hugging Face's own (PyPI, huggingface.co), as `docker pull` and `lms get` are: the owner
 # starts them, an owner act, and what they fetch is checked against the pins.
@@ -37,9 +40,10 @@ class Memory::Runtime::Mlx
   KEY_PREFIX = "bdk_"
   MARKER = "installed.json"
   LOG = "decider.log"
+  SERVER_LOCK = "server.lock"
 
-  # The Pythons a venv may come from, by their fixed paths (Homebrew's and python.org's), never Brain's PATH: MLX's
-  # server needs 3.12 or newer, which macOS's own Python is not.
+  # The Pythons a venv may come from, by their fixed paths (Homebrew's and python.org's), never Brain's PATH: 3.12 or
+  # 3.13, as MLX's server needs (macOS's own Python is older); the lock's review settles the list.
   PYTHONS = %w[
     /opt/homebrew/bin/python3.13 /opt/homebrew/bin/python3.12
     /Library/Frameworks/Python.framework/Versions/3.13/bin/python3
@@ -88,6 +92,9 @@ class Memory::Runtime::Mlx
 
   def env_file = folder.join(ENV_FILE)
 
+  # Held by Brain's server for its whole life. Kept beside the venv, never in it, so remaking the venv never removes it.
+  def server_lock = folder.join(SERVER_LOCK)
+
   def port
     @runtime.state.decider_port || @runtime.profile.decider_port
   end
@@ -106,9 +113,14 @@ class Memory::Runtime::Mlx
     false
   end
 
-  # Whether a server answers on the decider's port: any HTTP answer, as nothing of the owner's is sent. It cannot tell
-  # the decider from another program that took the port; the jobs' last step, a real judgement, is what checks it
-  # (the real-machine run pins a probe of the server's own).
+  # Whether Brain's server is alive, up or still loading its model: a process holds its lock.
+  def running?
+    machine.lock_held?(server_lock)
+  end
+
+  # Whether a server answers on the decider's port: any HTTP answer, as nothing of the owner's is sent. Only with the
+  # lock held (`running?`) is it Brain's; the jobs' last step, a real judgement, checks the rest (the real-machine run
+  # pins a probe of the server's own).
   def serving?
     response = Outbound.request("memory.decider", "#{url}/v1/systemone", payload_class: "none", timeout: 5)
     response.is_a?(Net::HTTPResponse)
@@ -130,8 +142,8 @@ class Memory::Runtime::Mlx
 
   # --- install
 
-  # The venv's own Python once it runs; before, a Python of 3.12 or newer, by its fixed path. A venv whose Python went
-  # away (an upgrade of Homebrew's) no longer runs, and is made again over the old one.
+  # The venv's own Python once it runs; before, a Python 3.12 or 3.13, by its fixed path. A venv whose Python went
+  # away (an upgrade of Homebrew's) no longer runs, and is made again, cleared (`create_venv`).
   def find_python
     installable!
     if machine.executable?(python)
@@ -141,12 +153,16 @@ class Memory::Runtime::Mlx
     end
   end
 
+  # A venv whose Python does not run is an install to do again: the marker goes first, so a step killed after it reads
+  # as not installed, and the venv is made whole (`--clear`: a dangling `bin/python` is replaced, never kept). The model
+  # and the lock are outside it.
   def create_venv
     installable!
     unless machine.executable?(python)
       folder.mkpath
       folder.chmod(0o700)
-      @runtime.run! find_python, "-I", "-m", "venv", venv.to_s, timeout: 300, failure: :decider_venv_failed, env: environment
+      FileUtils.rm_f(folder.join(MARKER))
+      @runtime.run! find_python, "-I", "-m", "venv", "--clear", venv.to_s, timeout: 300, failure: :decider_venv_failed, env: environment
     end
   end
 
@@ -187,21 +203,23 @@ class Memory::Runtime::Mlx
 
   # --- start
 
-  # Starts the server unless it answers, on its port while free or the next free one; `move` takes another.
-  def start(move: false)
+  # Starts Brain's server unless it runs. One that holds the lock is Brain's, up or still loading its model: the start
+  # waits for it and never spawns a second (which would keep another copy of the model in memory, with Brain's key).
+  # Otherwise it spawns one on its port while free, or the next free one, and waits until it answers or exits.
+  def start
     supported!
     raise Run::Failure, I18n.t("memory.runtime.failures.decider_missing") unless installed?
-    # Something answering on a port this Brain never recorded is not its decider: the start takes another.
-    return if !move && @runtime.state.decider_port && serving?
+    return wait_for_loading if running?
 
     raise Run::Failure, I18n.t("memory.runtime.failures.decider_key_unreadable") if key.nil?
 
-    chosen = chosen_port(move:)
+    chosen = chosen_port
     @runtime.state.update(decider_port: chosen)
 
-    spawned = machine.spawn_detached([ python, "-I", LAUNCHER.to_s, model_dir.to_s, chosen.to_s ],
-      env: environment.merge("BRAIN_DECIDER_ENV_FILE" => env_file.to_s), log: folder.join(LOG))
-    raise Run::Failure, I18n.t("memory.runtime.failures.decider_unhealthy") unless spawned && wait_until(START_WAIT) { serving? }
+    child = machine.spawn_detached([ python, "-I", LAUNCHER.to_s, model_dir.to_s, chosen.to_s ],
+      env: environment.merge("BRAIN_DECIDER_ENV_FILE" => env_file.to_s, "BRAIN_DECIDER_LOCK" => server_lock.to_s), log: folder.join(LOG))
+    raise Run::Failure, I18n.t("memory.runtime.failures.decider_unhealthy") unless child && wait_until(START_WAIT) { !child.alive? || serving? }
+    raise Run::Failure, I18n.t("memory.runtime.failures.decider_exited") unless child.alive?
   end
 
   # --- repair
@@ -209,7 +227,6 @@ class Memory::Runtime::Mlx
   def repair(name)
     case name.to_s
     when "decider_start" then start
-    when "decider_port" then start(move: true)
     when "decider_model"
       download_model(again: true)
       start
@@ -223,7 +240,7 @@ class Memory::Runtime::Mlx
   # What is wrong with the local decider now, if anything: (problem, repair), or nil when all is well.
   def diagnose
     if !installed? then [ "decider_missing", "decider_install" ]
-    elsif !serving? then [ "decider_stopped", "decider_start" ]
+    elsif !(running? && serving?) then [ "decider_stopped", "decider_start" ]
     end
   end
 
@@ -247,28 +264,29 @@ class Memory::Runtime::Mlx
 
     # Brain's fixed folders, and pip and Hugging Face kept to the decider's folder: no setting of the owner's applies.
     def environment
-      { "PATH" => @runtime.path, "HOME" => machine.home.to_s, "LANG" => "en_US.UTF-8",
+      { "PATH" => @runtime.path, "HOME" => machine.home.to_s, "NETRC" => File::NULL, "LANG" => "en_US.UTF-8",
         "PIP_CONFIG_FILE" => File::NULL, "PIP_CACHE_DIR" => folder.join("cache/pip").to_s, "PYTHONNOUSERSITE" => "1",
         "HF_HOME" => folder.join("cache/huggingface").to_s, "HF_HUB_DISABLE_TELEMETRY" => "1" }
     end
 
-    # The port it keeps while free, or the next free one; a move always takes another.
-    def chosen_port(move:)
-      if !move && port_allowed?(port) && machine.port_free?(port)
-        port
-      else
-        free_port(except: port)
-      end
+    # The port it keeps while free, or the next free one.
+    def chosen_port
+      port_allowed?(port) && machine.port_free?(port) ? port : free_port
     end
 
     def port_allowed?(candidate)
       Memory::Runtime::Compose.port_allowed?(candidate) && candidate != @runtime.state.port
     end
 
-    def free_port(except: nil)
+    def free_port
       first = @runtime.profile.decider_port
-      (first...first + PORT_SPAN).find { it != except && port_allowed?(it) && machine.port_free?(it) } ||
+      (first...first + PORT_SPAN).find { port_allowed?(it) && machine.port_free?(it) } ||
         raise(Run::Failure, I18n.t("memory.runtime.failures.decider_port_busy"))
+    end
+
+    # Brain's own server, still loading: waited for, then a cause of its own, as nothing stops it yet.
+    def wait_for_loading
+      raise Run::Failure, I18n.t("memory.runtime.failures.decider_loading") unless wait_until(START_WAIT) { serving? }
     end
 
     def wait_until(seconds)

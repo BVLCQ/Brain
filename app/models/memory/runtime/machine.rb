@@ -118,24 +118,48 @@ class Memory::Runtime::Machine
 
   # Starts a server that outlives the step that starts it (the local decider, Memory::Runtime::Mlx): the same rules as
   # `run` (absolute path, no shell, exactly `env`, no descriptor of Brain's), in a process group of its own, its input
-  # /dev/null and its output appended to `log`, a file only the owner reads. Nobody waits for it, and Brain never signals
-  # it by its pid (pitfall 14): whether it runs is whether its loopback port answers. Answers true once it is spawned.
+  # /dev/null and its output to `log`, a file only the owner reads, the previous start's kept as `<log>.1`, so the log
+  # never grows past two starts. Brain never signals it by its pid (pitfall 14), and whether it runs is the lock it
+  # holds. Answers its child, the thread that reaps it, which tells the starting step whether it already exited (a
+  # server that dies as it loads is a failure at once, not a wait); nil when it could not be spawned.
   def spawn_detached(argv, env:, log:)
     argv = argv.map(&:to_s)
     raise ArgumentError, "a command runs by its absolute path: #{argv.first.inspect}" unless argv.first&.start_with?("/")
 
+    rotate(log)
     File.open(log, File::WRONLY | File::APPEND | File::CREAT, 0o600) do |out|
       out.chmod(0o600)
       pid = Process.spawn(env, [ argv.first, argv.first ], *argv.drop(1), unsetenv_others: true, close_others: true,
         pgroup: true, in: File::NULL, out:, err: out)
       Process.detach(pid)
     end
-    true
   rescue SystemCallError
+    nil
+  end
+
+  # Whether a process holds the flock on the file now (Memory::Runtime::Lock#held?): a shared probe, given back at once,
+  # never a file made or removed. The answer may change the moment it is given.
+  def lock_held?(path)
+    File.open(path, File::RDONLY) do |file|
+      if file.flock(File::LOCK_SH | File::LOCK_NB)
+        file.flock(File::LOCK_UN)
+        false
+      else
+        true
+      end
+    end
+  rescue Errno::ENOENT
     false
   end
 
   private
+    # One generation: the last start's log becomes `<log>.1`, over the one before.
+    def rotate(log)
+      File.rename(log, "#{log}.1")
+    rescue Errno::ENOENT
+      nil
+    end
+
     def finish(pid, input, stdin, reading, deadline)
       waiter = Process.detach(pid)
       writer = input && Thread.new { give(input, stdin) }.tap { it.report_on_exception = false }
