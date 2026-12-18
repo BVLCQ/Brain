@@ -1,0 +1,342 @@
+require "test_helper"
+
+# The pipeline's commands (P4-06; G-01, G-02, G-11 as amended by N-11; spec/07 §2): the inbox the agent processes, the
+# snapshots it saves before use, an original's text in slices, the artifact written with its links and the agent's
+# transcription in one transaction, and marking an original processed or discarding it. Each is held to every presence:
+# the owner, an agent alone, an agent relaying him, an unattended run, and a token that only reads.
+class PipelineCommandsTest < ActionDispatch::IntegrationTest
+  TOKENS = {
+    "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
+    "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
+    "auto-sync" => { client_id: "auto-sync", scopes: %w[ read write ], presence: "unattended" },
+    "leitura" => { client_id: "claude-code", scopes: %w[ read ] }
+  }.freeze
+
+  # A transcript stored as one line, longer than two slices, with a character of every kind a reader trips on: accents,
+  # an emoji (outside the BMP), and the line and paragraph separators and NEL, none of which may break or end it.
+  ONE_LINE = ([ "heitor-demo: a fornada das 5h saiu às 5h40, pão-de-mel 🍯 ok" ] * 4_000).join("     \u0085 ").freeze
+
+  # -- inbox.list ---------------------------------------------------------------------------------------------------------
+
+  test "lists the originals that wait for an artifact, the oldest first, with whether there is text or what to do instead" do
+    video = acting_as(:owner) { Original.capture(io: StringIO.new("áudio da reunião"), filename: "reuniao-com-caio-demo.m4a", captured_at: Time.utc(2026, 12, 15, 12)) }
+
+    as_token("leitura") { get_json documents_inbox_path }
+
+    assert_response :success
+    data = response.parsed_body["data"]
+    assert_equal [ "SRC-0905", "SRC-0904", video.code ], data["originals"].pluck("code"), "the inbox without the processed ones, oldest first"
+    assert_equal [ "file", "file", nil ], data["originals"].pluck("text")
+    assert_equal [ "documents", "slack", "videos" ], data["originals"].pluck("kind")
+    assert_equal "slack-forno-e-farinha", data["originals"].second["key"]
+    assert_equal I18n.t("originals.text.transcription", code: video.code, megabytes: 32), data["originals"].last["note"]
+    assert_equal 3, data["total"]
+    assert_equal "3 originais esperando artefato.", response.parsed_body["summary"]
+  end
+
+  test "lists no original that has an artifact, and caps the list where the agent asks" do
+    acting_as(:agent) { originals(:slack_forno).write_artifact(kind: "conector", title: "Slack da padaria", prov: "doc") }
+
+    as_token("agente") { get_json documents_inbox_path, limit: 1 }
+    assert_equal [ [ "SRC-0905" ], 1 ], response.parsed_body["data"].then { [ it["originals"].pluck("code"), it["total"] ] }
+
+    [ 0, 201, "muitos" ].each do |limit|
+      as_token("agente") { get_json documents_inbox_path, limit: }
+      assert_response :bad_request, limit.inspect
+      assert_equal [ "usage", "limit" ], response.parsed_body["error"].values_at("code", "field")
+    end
+  end
+
+  test "answers the inbox on the JSON face only, writes nothing for a page's post, and refuses a token with no read scope" do
+    sign_in
+    get documents_inbox_path
+    assert_response :not_acceptable
+
+    assert_no_changes -> { [ Event.count, originals(:manual_forno).reload.status ] } do
+      post document_discard_path("SRC-0905"), params: { reason: "pelo formulário" }
+    end
+    assert_response :not_acceptable
+
+    Brain::BearerAuth.with_tokens("nada" => { client_id: "x", scopes: [] }) do
+      get "#{documents_inbox_path}.json", headers: { "Authorization" => "Bearer nada" }
+    end
+    assert_equal "forbidden_presence", response.parsed_body.dig("error", "code")
+  end
+
+  # -- inbox.extract_text -------------------------------------------------------------------------------------------------
+
+  test "reads a one-line transcript longer than one slice back complete, slice by slice" do
+    original = transcribed_video(ONE_LINE)
+    assert_operator ONE_LINE.length, :>, 2 * Original::Text::MAX_LIMIT
+
+    slices = []
+    offset = 0
+    while offset
+      as_token("auto-sync") { get_json document_text_path(original), offset:, limit: Original::Text::MAX_LIMIT }
+      assert_response :success
+      data = response.parsed_body["data"]
+      assert_equal [ "extracted", ONE_LINE.length, offset ], data.values_at("source", "total", "offset")
+      slices << data["text"]
+      offset = data["next_offset"]
+    end
+
+    assert_equal 3, slices.size
+    assert_equal ONE_LINE, slices.join, "the slices joined are the text, separators and all"
+    assert_match "é o fim do texto", response.parsed_body["summary"]
+  end
+
+  test "reads a plain-text file whole when nothing was extracted, from any offset, and an empty slice past the end" do
+    text = file_fixture("slack-forno-e-farinha.md").read
+
+    as_token("leitura") { get_json document_text_path("SRC-0904") }
+    assert_equal [ "file", text, text.length, nil ], response.parsed_body["data"].values_at("source", "text", "total", "next_offset")
+
+    as_token("leitura") { get_json document_text_path("SRC-0904"), offset: 5, limit: 3 }
+    assert_equal [ text[5, 3], 8 ], response.parsed_body["data"].values_at("text", "next_offset")
+
+    as_token("leitura") { get_json document_text_path("SRC-0904"), offset: text.length + 10 }
+    assert_equal [ "", nil ], response.parsed_body["data"].values_at("text", "next_offset")
+  end
+
+  test "says why an original has no text and what to do, as an answer and not an error" do
+    video = acting_as(:owner) { Original.capture(io: StringIO.new("vídeo"), filename: "fornada-de-teste.mp4") }
+    photo = acting_as(:owner) { Original.capture(io: StringIO.new("foto"), filename: "vitrine.jpg") }
+
+    [ [ video, :transcription ], [ photo, :image ] ].each do |original, reason|
+      as_token("agente") { get_json document_text_path(original) }
+      assert_response :success
+      data = response.parsed_body["data"]
+      assert_equal [ nil, "", 0 ], data.values_at("source", "text", "total"), original.code
+      assert_equal I18n.t(reason, scope: "originals.text", code: original.code, megabytes: 32), data["note"]
+    end
+  end
+
+  test "refuses a negative offset, a limit past the slice's cap, and an original Brain does not have" do
+    [ { offset: -1 }, { limit: 0 }, { limit: Original::Text::MAX_LIMIT + 1 } ].each do |params|
+      as_token("agente") { get_json document_text_path("SRC-0904"), **params }
+      assert_response :bad_request, params.inspect
+      assert_equal "usage", response.parsed_body.dig("error", "code")
+    end
+
+    as_token("agente") { get_json document_text_path("SRC-9999") }
+    assert_response :not_found
+  end
+
+  # -- inbox.snapshot_save ------------------------------------------------------------------------------------------------
+
+  test "saves a new pull under its key as an agent's fact, and a pull equal to the key's last one as silence" do
+    content = "_pull: 2026-12-18T07:00\nmarina-demo: a fornada de teste ficou para sexta"
+
+    as_token("agente") { post_json documents_snapshots_path, { source_key: "slack-confeitaria", prefix: "slack", content: } }
+    assert_response :created
+    original = Original.order(:id).last
+    assert_equal [ "saved", true, "slack", "slack-confeitaria" ], response.parsed_body["data"].values_at("outcome", "changed", "kind", "key")
+    assert_equal [ "original_captured", "agent", "doc", "slack-confeitaria" ], original.events.sole.then { [ it.action, it.presence, it.prov, it.source ] }
+    assert_equal "#{content}\n", original.file.download.force_encoding(Encoding::UTF_8)
+
+    assert_no_changes -> { [ Original.count, Event.count ] } do
+      as_token("auto-sync") { post_json documents_snapshots_path, { source_key: "slack-confeitaria", content: "_pull: 2026-12-18T09:00\n\n#{content.lines.last}\n\n" } }
+    end
+    assert_response :success
+    assert_equal [ "unchanged", false, original.code ], response.parsed_body["data"].values_at("outcome", "changed", "code")
+    assert_match "sem novidades", response.parsed_body["summary"]
+  end
+
+  test "finds the original that has the same bytes under another key, and keeps a changed pull as a new original" do
+    content = file_fixture("manual-do-forno.md").read
+
+    assert_no_difference -> { Original.count } do
+      as_token("agente") { post_json documents_snapshots_path, { source_key: "drive-manual", content: } }
+    end
+    assert_equal [ "known", "SRC-0905" ], response.parsed_body["data"].values_at("outcome", "code")
+
+    as_token("auto-sync") { post_json documents_snapshots_path, { source_key: "slack-forno-e-farinha", content: "heitor-demo: a massa madre precisa de mais um dia", captured_at: "2026-12-18T07:00:00-03:00" } }
+    assert_response :created
+    original = Original.order(:id).last
+    assert_equal [ "slack-forno-e-farinha", "slack", Time.utc(2026, 12, 18, 10) ], [ original.key, original.kind, original.captured_at ]
+    assert_equal "unattended", original.events.sole.presence
+  end
+
+  test "keeps unicode and the separators of a pull as they came" do
+    content = "sonia-demo: nota fiscal   conferida   ok \u0085 fim 🍞"
+
+    as_token("agente") { post_json documents_snapshots_path, { source_key: "slack-contas", content: } }
+    original = Original.order(:id).last
+    assert_equal "#{content}\n", original.file.download.force_encoding(Encoding::UTF_8)
+
+    as_token("agente") { get_json document_text_path(original) }
+    assert_equal "#{content}\n", response.parsed_body.dig("data", "text")
+  end
+
+  test "refuses an empty pull, a key past its cap, an extension that is not letters and digits, and a capture time it cannot read" do
+    [
+      [ { source_key: "slack-vazio", content: "  \n " }, :unprocessable_content, "validation", "content" ],
+      [ { source_key: "s" * 201, content: "x" }, :bad_request, "usage", "source_key" ],
+      [ { source_key: "slack-x", content: "x", ext: "../md" }, :unprocessable_content, "validation", "ext" ],
+      [ { source_key: "slack-x", content: "x", captured_at: "ontem" }, :bad_request, "usage", "captured_at" ],
+      [ { key: "slack-x", content: "x" }, :bad_request, "usage", "key" ]
+    ].each do |body, status, code, field|
+      assert_no_changes -> { [ Original.count, Event.count ] } do
+        as_token("agente") { post_json documents_snapshots_path, body }
+      end
+      assert_response status, body.inspect
+      assert_equal [ code, field ], response.parsed_body["error"].values_at("code", "field"), body.inspect
+    end
+  end
+
+  test "refuses a snapshot to a token that only reads" do
+    assert_no_difference -> { Original.count } do
+      as_token("leitura") { post_json documents_snapshots_path, { source_key: "slack-x", content: "x" } }
+    end
+    assert_equal "forbidden_presence", response.parsed_body.dig("error", "code")
+  end
+
+  # -- inbox.artifact_write -----------------------------------------------------------------------------------------------
+
+  test "writes the artifact with its people and plan nodes, sourced to its original" do
+    as_token("agente") do
+      post_json document_artifact_path("SRC-0904"), { kind: "conector", title: "Slack: a massa madre", summary: "**Pronta** amanhã.",
+        people: [ "heitor-demo" ], projects: [ "PROJ-92" ], deliverable: "PROJ-92.1", prov: "doc" }
+    end
+
+    assert_response :created
+    artifact = originals(:slack_forno).reload.artifact
+    assert_equal [ "conector", [ "heitor-demo" ], [ "PROJ-92" ], "PROJ-92.1", "SRC-0904" ],
+      [ artifact.kind, artifact.people.map(&:slug), artifact.project_codes, artifact.deliverable_code, artifact.source ]
+    assert_equal [ "artifact_written", "agent" ], Event.order(:id).last.then { [ it.action, it.presence ] }
+    assert_equal "inbox", response.parsed_body.dig("data", "status"), "marking it processed is its own step"
+  end
+
+  test "writes the artifact and the agent's transcription together, or neither when a part is refused" do
+    video = acting_as(:owner) { Original.capture(io: StringIO.new("áudio"), filename: "reuniao-da-escala.m4a") }
+    call = { kind: "reunião", title: "Reunião da escala", text: ONE_LINE, people: [ "heitor-demo" ], projects: [ "PROJ-92" ], prov: "doc" }
+
+    [
+      [ { people: [ "heitor-demo", "ninguem-demo" ] }, "not_found", nil ],
+      [ { deliverable: "PROJ-99.1" }, "validation", "deliverable" ],
+      [ { prov: nil }, "validation", "prov" ]
+    ].each do |change, code, field|
+      assert_no_changes -> { [ Artifact.count, Event.count, ArtifactPerson.count ] } do
+        as_token("agente") { post_json document_artifact_path(video), call.merge(change).compact }
+      end
+      assert_equal [ code, field ], response.parsed_body["error"].values_at("code", "field"), change.inspect
+      assert_nil video.reload.extracted_text, "#{change.inspect}: the text went back with the artifact"
+    end
+
+    as_token("agente") { post_json document_artifact_path(video), call }
+    assert_response :created
+    assert_equal [ "reuniao", ONE_LINE ], [ video.reload.artifact.kind, video.extracted_text ]
+    assert_equal %w[ original_transcribed artifact_written ], Event.order(:id).last(2).map(&:action)
+    assert_equal ONE_LINE.length, response.parsed_body.dig("data", "text_characters")
+  end
+
+  test "refuses a second artifact, and a transcription that would replace another, leaving the first whole" do
+    video = transcribed_video("Primeira transcrição.")
+
+    assert_no_difference -> { Event.count } do
+      as_token("agente") { post_json document_artifact_path(video), { kind: "reuniao", title: "De novo", prov: "doc" } }
+    end
+    assert_response :unprocessable_content
+    assert_match "já", response.parsed_body.dig("error", "message")
+
+    other = acting_as(:owner) { Original.capture(io: StringIO.new("outro áudio"), filename: "conversa.m4a") }
+    acting_as(:agent) { other.transcribe("O que foi dito.", prov: "doc") }
+    as_token("agente") { post_json document_artifact_path(other), { kind: "reuniao", title: "Conversa", text: "Outra coisa.", prov: "doc" } }
+    assert_equal [ "validation", "text" ], response.parsed_body["error"].values_at("code", "field")
+    assert_equal [ "O que foi dito.", nil ], [ other.reload.extracted_text, other.artifact ]
+  end
+
+  test "lets Auto-sync and an agent relaying the owner write an artifact, and refuses a token that only reads" do
+    as_token("leitura") { post_json document_artifact_path("SRC-0904"), { kind: "conector", title: "Slack", prov: "doc" } }
+    assert_equal "forbidden_presence", response.parsed_body.dig("error", "code")
+
+    as_token("auto-sync") { post_json document_artifact_path("SRC-0904"), { kind: "conector", title: "Slack", prov: "doc" } }
+    assert_response :created
+    assert_equal "unattended", Event.order(:id).last.presence
+
+    as_token("agente-relay") { post_json document_artifact_path("SRC-0905"), { kind: "documento", title: "Manual do forno", quote: "pode registrar o manual" } }
+    assert_response :created
+    assert_equal [ "agent", "pode registrar o manual", "declarado" ], Event.order(:id).last.then { [ it.presence, it.quote, it.prov ] }
+  end
+
+  test "undoes an artifact written with a transcription, the text included, and back again" do
+    video = acting_as(:owner) { Original.capture(io: StringIO.new("áudio"), filename: "reuniao-da-vitrine.m4a") }
+    acting_as(:agent) { video.write_artifact(kind: "reuniao", title: "Vitrine", text: "A vitrine chega dia 20.", prov: "doc") }
+    transcribed, written = video.events.where(action: "original_transcribed").sole, Artifact.find_by!(original: video).events.sole
+
+    acting_as(:owner) { written.undo(reason: "artefato errado") }
+    acting_as(:owner) { transcribed.undo(reason: "transcrição errada") }
+    assert_equal [ nil, nil ], [ video.reload.artifact, video.extracted_text ]
+
+    acting_as(:owner) { video.events.where(action: "original_transcription_forgotten").sole.undo(reason: "era a certa") }
+    assert_equal "A vitrine chega dia 20.", video.reload.extracted_text
+  end
+
+  # -- inbox.archive and inbox.discard ------------------------------------------------------------------------------------
+
+  test "marks an original processed only after its artifact, and returns it to the inbox on undo" do
+    as_token("agente") { post_json document_processing_path("SRC-0904"), { prov: "doc" } }
+    assert_response :unprocessable_content
+    assert_equal "inbox", originals(:slack_forno).reload.status
+
+    acting_as(:agent) { originals(:slack_forno).write_artifact(kind: "conector", title: "Slack da padaria", prov: "doc") }
+    as_token("auto-sync") { post_json document_processing_path("SRC-0904"), { prov: "doc" } }
+    assert_response :success
+    assert_equal [ "processed", "processed" ], [ response.parsed_body.dig("data", "status"), originals(:slack_forno).reload.status ]
+
+    as_token("agente") { get_json documents_inbox_path }
+    assert_not_includes response.parsed_body.dig("data", "originals").pluck("code"), "SRC-0904"
+
+    acting_as(:owner) { originals(:slack_forno).events.where(action: "original_processed").sole.undo(reason: "faltou um fato") }
+    assert_equal "inbox", originals(:slack_forno).reload.status
+  end
+
+  test "discards an original with its reason, refuses one without, and one that already left the inbox" do
+    as_token("agente") { post_json document_discard_path("SRC-0905"), { prov: "doc" } }
+    assert_equal [ "usage", "reason" ], response.parsed_body["error"].values_at("code", "field")
+
+    as_token("agente") { post_json document_discard_path("SRC-0905"), { reason: "manual repetido", prov: "doc" } }
+    assert_response :success
+    assert_equal [ "descartado", "manual repetido" ], originals(:manual_forno).reload.then { [ it.status, it.discard_reason ] }
+
+    as_token("agente") { post_json document_discard_path("SRC-0905"), { reason: "de novo", prov: "doc" } }
+    assert_response :unprocessable_content
+    as_token("agente") { post_json document_discard_path("SRC-0901"), { reason: "já processado", prov: "doc" } }
+    assert_response :unprocessable_content
+  end
+
+  test "lets the owner discard from his session, speaking for himself" do
+    sign_in
+    post "#{document_discard_path("SRC-0905")}.json", params: { reason: "não é nosso forno" }.to_json, headers: { "Content-Type" => "application/json" }
+
+    assert_response :success
+    assert_equal [ "owner", "declarado" ], Event.order(:id).last.then { [ it.presence, it.prov ] }
+  end
+
+  private
+    def transcribed_video(text)
+      video = acting_as(:owner) { Original.capture(io: StringIO.new("áudio #{text.hash}"), filename: "reuniao-gravada.m4a") }
+      acting_as(:agent) { video.write_artifact(kind: "reuniao", title: "Reunião gravada", text:, prov: "doc") }
+      video.reload
+    end
+
+    def sign_in
+      get dev_session_path
+    end
+
+    def as_token(name, &)
+      Brain::BearerAuth.with_tokens(TOKENS) do
+        reset!
+        @token = name
+        yield
+      end
+    end
+
+    def get_json(path, **query)
+      get "#{path}.json", params: query, headers: { "Authorization" => "Bearer #{@token}" }
+    end
+
+    def post_json(path, body)
+      post "#{path}.json", params: body.to_json, headers: { "Authorization" => "Bearer #{@token}", "Content-Type" => "application/json" }
+    end
+end

@@ -1090,6 +1090,358 @@
       "ui": true
     },
     {
+      "name": "inbox.archive",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/:document_id/processamento",
+      "summary": "Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": "é o passo final do agente em cada original; o dono vê o estado em Documentos"
+    },
+    {
+      "name": "inbox.artifact_write",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/:document_id/artefato",
+      "summary": "Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável) e, para áudio ou vídeo, o texto que você transcreveu, tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "reuniao",
+              "documento",
+              "nota",
+              "conector",
+              "reunião"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "people": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "projects": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "deliverable": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "occurred_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 5000000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "kind": "conector",
+        "title": "Slack: a massa madre está pronta",
+        "summary": "heitor-demo avisou que a massa madre fica pronta para amanhã.",
+        "people": [
+          "heitor-demo"
+        ],
+        "projects": [
+          "PROJ-92"
+        ]
+      },
+      "ui": "o artefato é a extração do agente; o dono o lê na aba Resumo do leitor"
+    },
+    {
+      "name": "inbox.discard",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/:document_id/descarte",
+      "summary": "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "reason": "manual repetido: o mesmo do forno antigo"
+      },
+      "ui": "é o agente que descarta da fila; o dono vê o motivo no leitor"
+    },
+    {
+      "name": "inbox.extract_text",
+      "owner": "core",
+      "method": "GET",
+      "path": "/documentos/:document_id/texto",
+      "summary": "Lê o texto de um original em fatias (offset e limit, em caracteres), com o total e de onde continuar: leia até next_offset vir vazio, mesmo numa transcrição de uma linha só. Sem texto, a nota diz por quê.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {
+        "offset": 0,
+        "limit": 5000
+      },
+      "ui": "é a leitura do agente em fatias: o dono lê o texto inteiro na aba Original do leitor"
+    },
+    {
+      "name": "inbox.list",
+      "owner": "core",
+      "method": "GET",
+      "path": "/documentos/caixa",
+      "summary": "Lista os originais da caixa de entrada que ainda não têm artefato, os mais antigos primeiro: tipo, chegada, arquivo, chave do snapshot e se há texto para ler, ou uma nota do que fazer (olhar a imagem, transcrever o áudio ou vídeo).",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {
+        "limit": 20
+      },
+      "ui": "é a fila que o agente processa: o dono vê a caixa de entrada em Documentos"
+    },
+    {
+      "name": "inbox.snapshot_save",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/instantaneos",
+      "summary": "Guarda o que você leu de uma fonte, antes de usar, sob a chave estável da fonte. Conteúdo igual à última leitura da chave não grava nada; o mesmo conteúdo já guardado devolve o original que o tem.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "source_key": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 5000000
+          },
+          "prefix": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "ext": {
+            "type": "string",
+            "maxLength": 21
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "slack",
+              "meetings",
+              "documents",
+              "videos",
+              "artifacts",
+              "notes",
+              "images",
+              "connectors",
+              "github",
+              "misc"
+            ]
+          },
+          "captured_at": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "source_key",
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "source_key": "slack-forno-e-farinha",
+        "prefix": "slack",
+        "content": "_pull: 2026-12-18T07:00\nheitor-demo: o forno novo chega na sexta; marina-demo confirma a fornada de teste."
+      },
+      "ui": "o agente guarda o que leu das fontes; o dono vê cada snapshot em Documentos"
+    },
+    {
       "name": "memory.ask",
       "owner": "core",
       "method": "POST",

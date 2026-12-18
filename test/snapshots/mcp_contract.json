@@ -93,6 +93,36 @@
         }
       },
       {
+        "name": "brain_inbox",
+        "description": "Comandos do Brain em brain_inbox. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nextract_text: Lê o texto de um original em fatias (offset e limit, em caracteres), com o total e de onde continuar: leia até next_offset vir vazio, mesmo numa transcrição de uma linha só. Sem texto, a nota diz por quê.\nlist: Lista os originais da caixa de entrada que ainda não têm artefato, os mais antigos primeiro: tipo, chegada, arquivo, chave do snapshot e se há texto para ler, ou uma nota do que fazer (olhar a imagem, transcrever o áudio ou vídeo).",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "extract_text",
+                "list"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
         "name": "brain_memory",
         "description": "Comandos do Brain em brain_memory. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nconversations_list: Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, quem abriu e quantas perguntas tem.\ndossier: Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.\nrecall: Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.",
         "inputSchema": {
@@ -326,6 +356,40 @@
           "idempotentHint": true,
           "openWorldHint": false,
           "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_inbox",
+        "description": "Comandos do Brain em brain_inbox. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\narchive: Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo.\nartifact_write: Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável) e, para áudio ou vídeo, o texto que você transcreveu, tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original.\ndiscard: Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa.\nextract_text: Lê o texto de um original em fatias (offset e limit, em caracteres), com o total e de onde continuar: leia até next_offset vir vazio, mesmo numa transcrição de uma linha só. Sem texto, a nota diz por quê.\nlist: Lista os originais da caixa de entrada que ainda não têm artefato, os mais antigos primeiro: tipo, chegada, arquivo, chave do snapshot e se há texto para ler, ou uma nota do que fazer (olhar a imagem, transcrever o áudio ou vídeo).\nsnapshot_save: Guarda o que você leu de uma fonte, antes de usar, sob a chave estável da fonte. Conteúdo igual à última leitura da chave não grava nada; o mesmo conteúdo já guardado devolve o original que o tem.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "archive",
+                "artifact_write",
+                "discard",
+                "extract_text",
+                "list",
+                "snapshot_save"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
         }
       },
       {
@@ -775,6 +839,45 @@
           "idempotentHint": true,
           "openWorldHint": false,
           "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_inbox",
+        "description": "Comandos do Brain em brain_inbox. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\narchive: Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo.\nartifact_write: Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável) e, para áudio ou vídeo, o texto que você transcreveu, tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original.\ndiscard: Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa.\nextract_text: Lê o texto de um original em fatias (offset e limit, em caracteres), com o total e de onde continuar: leia até next_offset vir vazio, mesmo numa transcrição de uma linha só. Sem texto, a nota diz por quê.\nlist: Lista os originais da caixa de entrada que ainda não têm artefato, os mais antigos primeiro: tipo, chegada, arquivo, chave do snapshot e se há texto para ler, ou uma nota do que fazer (olhar a imagem, transcrever o áudio ou vídeo).\nsnapshot_save: Guarda o que você leu de uma fonte, antes de usar, sob a chave estável da fonte. Conteúdo igual à última leitura da chave não grava nada; o mesmo conteúdo já guardado devolve o original que o tem.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "archive",
+                "artifact_write",
+                "discard",
+                "extract_text",
+                "list",
+                "snapshot_save"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
         }
       },
       {
@@ -1264,6 +1367,40 @@
           "idempotentHint": true,
           "openWorldHint": false,
           "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_inbox",
+        "description": "Comandos do Brain em brain_inbox. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\narchive: Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo.\nartifact_write: Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável) e, para áudio ou vídeo, o texto que você transcreveu, tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original.\ndiscard: Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa.\nextract_text: Lê o texto de um original em fatias (offset e limit, em caracteres), com o total e de onde continuar: leia até next_offset vir vazio, mesmo numa transcrição de uma linha só. Sem texto, a nota diz por quê.\nlist: Lista os originais da caixa de entrada que ainda não têm artefato, os mais antigos primeiro: tipo, chegada, arquivo, chave do snapshot e se há texto para ler, ou uma nota do que fazer (olhar a imagem, transcrever o áudio ou vídeo).\nsnapshot_save: Guarda o que você leu de uma fonte, antes de usar, sob a chave estável da fonte. Conteúdo igual à última leitura da chave não grava nada; o mesmo conteúdo já guardado devolve o original que o tem.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "archive",
+                "artifact_write",
+                "discard",
+                "extract_text",
+                "list",
+                "snapshot_save"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
         }
       },
       {

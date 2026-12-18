@@ -23,13 +23,14 @@ decida no lugar do dono o que é dele.
 
 1. `brain_inbox.list` dá os originais ainda sem artefato. Um original que já tem artefato fica de fora: rodar de novo
    não duplica nada.
-2. Leia cada um com `brain_inbox.extract_text`, em fatias, até o fim: uma transcrição numa linha só também se lê
-   inteira. Nunca marque um original como ilegível por ser longo. Um PDF sem texto é escaneado: leia as páginas como
-   imagem.
+2. Leia cada um com `brain_inbox.extract_text`, em fatias, até o fim: continue do `next_offset` até ele vir vazio, e
+   uma transcrição numa linha só também se lê inteira. Nunca marque um original como ilegível por ser longo. Sem texto,
+   a nota da resposta diz o que fazer. Um PDF sem texto é escaneado: leia as páginas como imagem.
 3. Áudio e vídeo se analisam sempre, mesmo grandes. Antes de transcrever, procure nos seus conectores as notas ou a
    transcrição do mesmo evento: se existirem, são a fonte primária. Senão, transcreva com as suas ferramentas (numa
    reunião em duas línguas, as duas) e trate como reunião, com os pontos marcados pelo minuto. Nomes próprios e termos
-   técnicos saem trocados numa transcrição automática: confira-os no que mais houver.
+   técnicos saem trocados numa transcrição automática: confira-os no que mais houver. O texto que você transcreveu vai
+   no `text` de `brain_inbox.artifact_write`: o Brain guarda o original e o texto.
 4. Classifique pelo conteúdo, não pelo nome do arquivo, e extraia pelo modelo do tipo:
    `brain://templates/extraction/reuniao`, `brain://templates/extraction/documento`, `brain://templates/extraction/nota`
    ou `brain://templates/extraction/conector`.
@@ -39,8 +40,11 @@ decida no lugar do dono o que é dele.
    original **é** ou **sustenta** um entregável (o projeto executivo do entregável "Projeto aprovado", a planilha de
    testes de "Receitas testadas"), o entregável. Reunião, conversa e nota que tratam do projeto em geral ficam sem
    entregável: um arquivo no projeto se acha; no entregável errado, engana. Uma transcrição completa é um documento à
-   parte, que avisa que é automática.
-7. Só o Brain numera: nunca escreva um código que ele não devolveu.
+   parte, que avisa que é automática. Se o Brain recusa uma parte, nada do artefato fica gravado: corrija e grave de
+   novo.
+7. Depois do artefato e dos fatos do original, marque-o como processado com `brain_inbox.archive`. Um original que não
+   vira artefato (repetido, ruído, uma leitura vazia) sai com `brain_inbox.discard`, sempre com o motivo.
+8. Só o Brain numera: nunca escreva um código que ele não devolveu.
 
 ## Tarefas
 

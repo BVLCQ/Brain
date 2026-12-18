@@ -46,6 +46,56 @@ Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de 
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: nenhum
 
+## brain_inbox
+
+### `brain_inbox.archive`
+
+Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `document_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_inbox.artifact_write`
+
+Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável) e, para áudio ou vídeo, o texto que você transcreveu, tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `document_id` (o código do registro, no caminho), `kind` (reuniao | documento | nota | conector | reunião, obrigatório), `title` (texto, obrigatório), `summary` (texto), `people` (lista), `projects` (lista), `deliverable` (texto), `occurred_on` (texto), `text` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_inbox.discard`
+
+Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `document_id` (o código do registro, no caminho), `reason` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_inbox.extract_text`
+
+Lê o texto de um original em fatias (offset e limit, em caracteres), com o total e de onde continuar: leia até next_offset vir vazio, mesmo numa transcrição de uma linha só. Sem texto, a nota diz por quê.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `document_id` (o código do registro, no caminho), `offset` (inteiro), `limit` (inteiro)
+
+### `brain_inbox.list`
+
+Lista os originais da caixa de entrada que ainda não têm artefato, os mais antigos primeiro: tipo, chegada, arquivo, chave do snapshot e se há texto para ler, ou uma nota do que fazer (olhar a imagem, transcrever o áudio ou vídeo).
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `limit` (inteiro)
+
+### `brain_inbox.snapshot_save`
+
+Guarda o que você leu de uma fonte, antes de usar, sob a chave estável da fonte. Conteúdo igual à última leitura da chave não grava nada; o mesmo conteúdo já guardado devolve o original que o tem.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `source_key` (texto, obrigatório), `content` (texto, obrigatório), `prefix` (texto), `ext` (texto), `kind` (slack | meetings | documents | videos | artifacts | notes | images | connectors | github | misc), `captured_at` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ## brain_memory
 
 ### `brain_memory.ask`

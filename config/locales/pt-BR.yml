@@ -30,6 +30,8 @@ pt-BR:
       param_date: "O parâmetro %{field} precisa ser uma data no formato AAAA-MM-DD."
       param_too_long: "O parâmetro %{field} passa de %{max} caracteres."
       param_too_many: "O parâmetro %{field} passa de %{max} itens."
+      param_below: "O parâmetro %{field} precisa ser pelo menos %{min}."
+      param_above: "O parâmetro %{field} precisa ser no máximo %{max}."
       params_in_query: "Este comando recebe os parâmetros no corpo do pedido, não na URL (%{field})."
       params_in_body: "Este comando lê os parâmetros da URL e não aceita corpo."
   pwa:
@@ -1045,11 +1047,40 @@ pt-BR:
       key_required: "%{action}: chave obrigatória"
       extension_invalid: "%{action}: extensão inválida: '%{value}' (só letras e números, ex.: md, json, txt)"
       content_empty: "%{action}: conteúdo vazio (o MCP não devolveu nada)"
+      text_blank: "%{action}: o texto da transcrição está vazio"
+      text_too_long: "%{action}: o texto passa de %{max} caracteres"
+      text_present: "%{action}: %{code} já tem texto; uma transcrição nunca substitui outra"
+      text_absent: "%{action}: %{code} não tem texto para tirar"
+    # Why an original has no text the agent can read (`brain_inbox.extract_text`, `brain_inbox.list`), and what to do.
+    text:
+      missing: "O arquivo de %{code} não está mais na pasta: foi renomeado ou movido à mão. Peça ao dono para devolvê-lo ao lugar."
+      transcription: "Áudio ou vídeo: o Brain não transcreve. Transcreva com as suas ferramentas e mande o texto junto com o artefato (brain_inbox.artifact_write, text); o Brain guarda o original e o texto."
+      image: "Imagem: não há texto extraído. Olhe a imagem com as suas ferramentas e escreva no artefato o que ela mostra."
+      too_large: "O arquivo de %{code} passa de %{megabytes} MB: o Brain não o lê como texto."
+      not_text: "O Brain não extrai texto deste tipo de arquivo: diga isso ao dono no recibo, com o código %{code}."
     in_folder:
       missing: "O arquivo de %{code} não está mais na pasta: foi renomeado ou movido à mão. Devolva-o ao lugar, com o mesmo nome."
       executable: "%{code} é um arquivo que roda (programa, script ou instalador): o Brain não o entrega ao sistema. Use Baixar para ter uma cópia."
       unavailable: "Não deu para abrir a pasta de %{code} neste computador."
   documents:
+    # What the pipeline's commands answer (`brain_inbox`, P4-06).
+    pipeline:
+      list:
+        zero: "Nenhum original esperando artefato."
+        one: "1 original esperando artefato."
+        other: "%{count} originais esperando artefato."
+      text:
+        none: "%{code} não tem texto para ler: veja a nota."
+        more: "%{code}: caracteres %{from} a %{to} de %{total}; continue de %{next}."
+        end: "%{code}: caracteres %{from} a %{to} de %{total}; é o fim do texto."
+      snapshot:
+        saved: "Novidades de %{key} guardadas em %{code}."
+        unchanged: "%{key}: sem novidades (o conteúdo é o da última leitura, %{code}); nada foi gravado."
+        known: "%{key}: o mesmo conteúdo já está guardado em %{code}; nada foi gravado."
+        captured_at_invalid: "captured_at inválido: %{value} (use AAAA-MM-DDTHH:MM:SS com o fuso)"
+      artifact: "Artefato de %{code} gravado: %{title}."
+      archived: "%{code} processado: saiu da caixa de entrada."
+      discarded: "%{code} descartado: saiu da caixa de entrada, com o motivo."
     kinds:
       meetings: "reunião"
       documents: "documento"
@@ -2787,6 +2818,8 @@ pt-BR:
       original_processed: "processou %{record}"
       original_reclassified: "reclassificou %{record}"
       original_returned: "devolveu %{record} à inbox"
+      original_transcribed: "guardou a transcrição de %{record}"
+      original_transcription_forgotten: "tirou a transcrição de %{record}"
       person_added: "adicionou %{record}"
       person_merged: "unificou %{from} em %{into}"
       person_revised: "editou %{record}"
@@ -2987,6 +3020,13 @@ pt-BR:
         profile_propose: "quem propõe é o agente; o dono vê a proposta no Perfil e a aplica ou descarta lá"
       forms:
         preview: "é a nota ao lado de um campo de data ou de duração nos formulários: não tem página própria"
+      inbox:
+        list: "é a fila que o agente processa: o dono vê a caixa de entrada em Documentos"
+        extract_text: "é a leitura do agente em fatias: o dono lê o texto inteiro na aba Original do leitor"
+        snapshot_save: "o agente guarda o que leu das fontes; o dono vê cada snapshot em Documentos"
+        artifact_write: "o artefato é a extração do agente; o dono o lê na aba Resumo do leitor"
+        archive: "é o passo final do agente em cada original; o dono vê o estado em Documentos"
+        discard: "é o agente que descarta da fila; o dono vê o motivo no leitor"
       memory:
         recall: "é a busca que os agentes fazem: o dono pergunta pelo painel Perguntar ao Brain"
         dossier: "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
@@ -3044,6 +3084,13 @@ pt-BR:
         retract_progress: "Retira o progresso declarado que vale hoje de um objetivo ou projeto; o anterior volta a valer."
       commands:
         list: "Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer."
+      inbox:
+        list: "Lista os originais da caixa de entrada que ainda não têm artefato, os mais antigos primeiro: tipo, chegada, arquivo, chave do snapshot e se há texto para ler, ou uma nota do que fazer (olhar a imagem, transcrever o áudio ou vídeo)."
+        extract_text: "Lê o texto de um original em fatias (offset e limit, em caracteres), com o total e de onde continuar: leia até next_offset vir vazio, mesmo numa transcrição de uma linha só. Sem texto, a nota diz por quê."
+        snapshot_save: "Guarda o que você leu de uma fonte, antes de usar, sob a chave estável da fonte. Conteúdo igual à última leitura da chave não grava nada; o mesmo conteúdo já guardado devolve o original que o tem."
+        artifact_write: "Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável) e, para áudio ou vídeo, o texto que você transcreveu, tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original."
+        archive: "Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo."
+        discard: "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa."
       events:
         undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz."
       health:

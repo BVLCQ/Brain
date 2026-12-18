@@ -376,6 +376,10 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - `process` needs the original's artifact.
   - `discard` needs a reason and leaves only the inbox.
   - `return_to_inbox` undoes either.
+- **The agent's transcription** (G-11, N-11; `Original::Transcribable`, P4-06). Brain does not transcribe: the agent
+  sends the text of an audio or video with its artifact (`write_artifact`, one transaction with `Artifact.write`).
+  `transcribe` keeps it as the original's extracted text (`original_transcribed`); a different second text is refused,
+  the same one records nothing. `forget_transcription` is its inverse, and its event keeps the text for the way back.
 - An owner note is an original of kind `notes` with its text attached.
 - `Artifact` is the agent's extraction of an original. It has the original, a kind (`reuniao`, `documento`,
   `nota`, `conector`; `reunião` is accepted and stored as Brain 2 stored it), title, summary (untrusted Markdown),

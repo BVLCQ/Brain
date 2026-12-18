@@ -244,6 +244,8 @@ module Commandable
       when "format" then I18n.t("brain.errors.param_date", field:)
       when "maxLength" then I18n.t("brain.errors.param_too_long", field:, max: error["schema"]["maxLength"])
       when "maxItems" then I18n.t("brain.errors.param_too_many", field:, max: error["schema"]["maxItems"])
+      when "minimum" then I18n.t("brain.errors.param_below", field:, min: error["schema"]["minimum"])
+      when "maximum" then I18n.t("brain.errors.param_above", field:, max: error["schema"]["maximum"])
       else I18n.t("brain.errors.param_type", field:, type: error["schema"]["type"])
       end
     end

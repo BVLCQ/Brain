@@ -11,7 +11,7 @@ module Brain
     # `irreversible` is true for a write with no inverse, and its reason is `commands.irreversible.<name>` in the locale;
     # `ui` is true when the HTML face has a control for it, or false, and the reason is `commands.no_ui.<name>`.
     # A text param takes `max:` to change its default length, and a list (`strings`) `max_items:` to cap how many it holds
-    # and `max:` to cap each item's length. A `secret` is a text param that is written and never read back (M-05).
+    # and `max:` to cap each item's length. An integer takes `min:` and `max:`, its bounds. A `secret` is a text param that is written and never read back (M-05).
     #
     # An extension's command (P3-02) is `owner:` its extension and words itself from the extension's own locale: the
     # keys of its summary, its irreversible reason and its no-control reason are `summary_key`, `irreversible_key` and
@@ -101,6 +101,10 @@ module Brain
       def property(spec)
         TYPES.fetch(spec[:type]).merge(spec.slice(:enum).stringify_keys.transform_values { it.map(&:to_s) }).tap do |property|
           property["maxLength"] = spec[:max] if spec[:max] && property.key?("maxLength")
+          if property["type"] == "integer"
+            property["minimum"] = spec[:min] if spec[:min]
+            property["maximum"] = spec[:max] if spec[:max]
+          end
           if property["type"] == "array"
             property["maxItems"] = spec[:max_items] if spec[:max_items]
             # A new hash: TYPES' `items` is shared by every list param.

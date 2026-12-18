@@ -243,7 +243,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
   How P4-03 built it (`app/mcp/brain_mcp/`):
   - **The groups come from the catalog**, on every request. Each Core command area maps to one tool in
     `BrainMcp::Group::TOOLS`: `actions` → `brain_tasks`, `plan` → `brain_planning`, `deliveries`, `decisions` and `notes` → `brain_records` (P3-10), and
-    `people`, `health`, `events`, `forms`, `commands`, `probes`, `runs` and `settings` keep their names (`brain_people` …). A Core area with
+    `people`, `health`, `events`, `forms`, `commands`, `probes`, `runs`, `settings`, `memory` and `inbox` (P4-06) keep their names (`brain_people` …). A Core area with
     no group stops `/mcp` from starting, a test keeps the map equal to the Core's areas, and no group takes one of
     Brain 2's read tool names (F-05). An action is the rest of the command's name (`actions.open` → `open`,
     `plan.add_deliverable` → `add_deliverable`). Extensions' groups arrive with P4-12; until then they are not listed.
@@ -272,7 +272,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_planning` | `add_goal`, `revise_goal`, `close_goal`, `remove_goal`, the same four for a project (`*_project`), `add_deliverable`, `revise_deliverable`, `set_deliverable`, `declare_progress`, `retract_progress` (P3-09, [ADR-0014](../adr/0014-the-readings-of-planejamento-writes.md) item 2); `tree` (follow-up #318), `export_goal` |
 | `brain_portfolio` | `areas_*`, `processes_*`, `opportunities_*`, `score`, `promote`, `rubric`, `doc_link` |
 | `brain_review` (the `proposals`, `questions` and `review` areas, P3-08) | `queue`, `ask`, `reply`, `applied`, `propose`, `accept` (relay), `reject` (relay), `answer` (relay), `retract_answer` (relay), `drop`, `accept_batch` (relay) |
-| `brain_inbox` | `list` (originals without artifact), `snapshot_save`, `archive`, `extract_text` (in slices: offset and limit), `artifact_write` |
+| `brain_inbox` | `list` (originals without artifact), `snapshot_save`, `archive`, `extract_text` (in slices: offset and limit), `artifact_write`, `discard` (P4-06, [ADR-0018](../adr/0018-the-readings-of-the-pipeline-tools.md): the `inbox` area; `archive` marks processed, the snapshot's key is `source_key`, slices count characters, `artifact_write` takes the agent's transcription as `text`) |
 | `brain_sources` | `list` (what to read, windows, allowed tools), `report` (pulled or failed), `repos_fetch` |
 | `brain_memory` | `recall`, `reflect`, `dossier`, `status`; /ask sessions (P-08): `ask` (a new question, or one that continues a conversation by its id), `conversations_list`, `conversation_rename`, `conversation_delete`. Rename and delete are the owner's: an agent may only continue a conversation (P-15) |
 | `brain_doors` | `focus_plan`, `focus_apply`, `export`, `backup`, `opportunity_folder_sync` |

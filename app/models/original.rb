@@ -4,7 +4,7 @@
 # until the agent writes its artifact and marks it processed, or until someone discards it with a reason (spec/07 §2).
 class Original < ApplicationRecord
   include Codeable, Eventable, Memorable, Refusable
-  include Browsable, Classifiable, Discardable, Processable, Snapshottable
+  include Browsable, Classifiable, Discardable, Processable, Snapshottable, Transcribable
 
   self.code_prefix = "SRC"
 
@@ -60,6 +60,16 @@ class Original < ApplicationRecord
   # ADR-0006 §3: the file an original was captured with is the one it keeps.
   def file
     super.extend(KeptFile)
+  end
+
+  # The agent's extraction of this original in one call (spec/07 §2 step 5, `brain_inbox.artifact_write`): the artifact,
+  # with its people and plan nodes, and the text the agent transcribed when Brain could not read the file (N-11), in one
+  # transaction, so a refusal of any part leaves none of them.
+  def write_artifact(text: nil, prov: nil, source: nil, **artifact)
+    transaction do
+      transcribe(text, prov:, source:) unless text.nil?
+      Artifact.write(original: self, prov:, source:, **artifact)
+    end
   end
 
   # What the events record of the original.

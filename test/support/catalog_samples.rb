@@ -35,6 +35,10 @@ module CatalogSamples
     "actions.park" => -> { { task_id: Task.open(title: "Afiar as facas de pão").code } }, # Revisão's merge takes TASK-0908
     "actions.confirm_due" => { task_id: "TASK-0903" }, "actions.move" => -> { { task_id: Task.open(title: "Lavar as assadeiras grandes").code } },
     "memory.conversation_rename" => { id: 9101 }, "memory.conversation_delete" => { id: 9102 },
+    # The pipeline's (P4-06): the artifact on the inbox's Slack snapshot, the discard on the inbox's manual, and the archive
+    # on an original of its own whose artifact is written, as the examples run one after another.
+    "inbox.extract_text" => { document_id: "SRC-0905" }, "inbox.artifact_write" => { document_id: "SRC-0904" },
+    "inbox.discard" => { document_id: "SRC-0905" }, "inbox.archive" => -> { { document_id: summarized_original.code } },
     # Configurações' writes (P3-13).
     "settings.area_update" => { slug: "producao" },
     "settings.shift_remove" => -> { { id: Shift.add(days: "7", start_time: "09:00", end_time: "12:00").sole.id } },
@@ -64,6 +68,13 @@ module CatalogSamples
   private
     def example_for(entry)
       (body = BODIES[entry.name]) ? instance_exec(&body) : entry.example
+    end
+
+    # An original in the inbox whose artifact is written, waiting to be marked processed.
+    def summarized_original
+      Original.snapshot(key: "slack-entregas", content: "sonia-demo: a nota fiscal da farinha chegou.").tap do |original|
+        Artifact.write(original:, kind: "conector", title: "Slack: a nota da farinha", prov: "doc", source: original.code)
+      end
     end
 
     def path_for(entry)

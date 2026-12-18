@@ -41,6 +41,17 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "proposals.reject" => -> { { "proposal_id" => acting_as(:agent) { Proposal.propose(kind: "outro", summary: "Trocar a lenha de fornecedor", prov: "observado", source: "SRC-0001") }.code } },
     "questions.answer" => { "question_id" => "ASK-0901" }, "questions.drop" => { "question_id" => "ASK-0902" },
     "questions.reply" => { "question_id" => "ASK-0901" }, "questions.retract_answer" => { "question_id" => "ASK-0901" },
+    # The pipeline's (P4-06): the artifact on the inbox's Slack snapshot, the discard on its manual, and the archive on an
+    # original of its own whose artifact is written.
+    "inbox.extract_text" => { "document_id" => "SRC-0905" }, "inbox.artifact_write" => { "document_id" => "SRC-0904" },
+    "inbox.discard" => { "document_id" => "SRC-0905" },
+    "inbox.archive" => -> {
+      acting_as(:agent) do
+        original = Original.snapshot(key: "slack-entregas", content: "sonia-demo: a nota fiscal da farinha chegou.", prov: "doc", source: "slack-entregas")
+        Artifact.write(original:, kind: "conector", title: "Slack: a nota da farinha", prov: "doc", source: original.code)
+        { "document_id" => original.code }
+      end
+    },
     # Configurações' writes (P3-13): a page whose key the owner set, so a reset gives it back, and a memory slot whose
     # vendor takes a key (the demo's memory runs locally).
     "settings.area_update" => { "slug" => "producao" }, "settings.number_key_set" => { "page" => "decisoes" },
