@@ -2,7 +2,7 @@
     from the server below it (forms/options). The hidden field before the chips is what a form that cleared the field
     sends, and the one inside each chip is what it sends for a pick. %>
 <% people = field.source == "people" %>
-<div class="relative" data-controller="combobox" data-combobox-url-value="<%= form_options_path(field.source) %>"
+<div class="relative min-w-0" data-controller="combobox" data-combobox-url-value="<%= form_options_path(field.source) %>"
   data-combobox-multiple-value="<%= field.multiple %>" data-combobox-name-value="<%= field.param(form.scope) %>"
   data-combobox-create-url-value="<%= people_path(format: :json) if people %>" data-combobox-create-scope-value="person"
   data-combobox-depends-value="<%= field.name == "deliverable" ? "#{form.scope}[project]" : "" %>"

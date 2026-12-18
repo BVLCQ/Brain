@@ -93,6 +93,19 @@ class FormsTest < ApplicationSystemTestCase
     assert Person.exists?(slug: "beltrana")
   end
 
+  test "truncates a long chip inside its field, and keeps its remove button whole" do
+    visit edit_task_path("TASK-0902")
+    chip = find("[data-combobox-target=chip][data-value='TASK-0903']")
+    # A label longer than any font makes the fixture's: the CI runner's wider fonts once pushed the button out of the box.
+    execute_script("arguments[0].textContent = arguments[1]", chip.find("[data-chip-label]"), "Receber o orçamento " * 8)
+
+    box = evaluate_script("(() => { const b = document.querySelector('#form-dialog .modal-box'); return [b.scrollWidth, b.clientWidth] })()")
+    assert_operator box.first, :<=, box.last, "the dialog never scrolls sideways"
+    size = evaluate_script("(() => { const r = arguments[0].getBoundingClientRect(); return [r.width, r.height] })()",
+      chip.find("button[data-action='combobox#remove']"))
+    assert_equal [ 24, 24 ], size
+  end
+
   test "walks the options with the arrow keys, closes only the list with Esc, then cancels the dialog with Esc" do
     visit tasks_path
     focus_page
