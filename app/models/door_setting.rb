@@ -74,17 +74,22 @@ class DoorSetting < ApplicationRecord
     enabled && (extension ? Brain::Extensions.on?(extension) : DOORS.include?(door))
   end
 
+  # A switch already where it is asked to be records nothing, as Preference#set_theme does.
   def turn_on(prov: nil, source: nil)
     transaction do
-      update!(enabled: true)
-      track_event :enabled, prov:, source:, particulars: { door: }
+      unless enabled
+        update!(enabled: true)
+        track_event :enabled, prov:, source:, particulars: { door: }
+      end
     end
   end
 
   def turn_off(prov: nil, source: nil)
     transaction do
-      update!(enabled: false)
-      track_event :disabled, prov:, source:, particulars: { door: }
+      if enabled
+        update!(enabled: false)
+        track_event :disabled, prov:, source:, particulars: { door: }
+      end
     end
   end
 

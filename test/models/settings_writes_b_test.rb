@@ -200,6 +200,21 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
     assert_match "loja já é acompanhado", error.message
   end
 
+  # -- Portas ---------------------------------------------------------------------------------------------------------
+
+  test "records a door's switch only when it moves" do
+    door = DoorSetting.new(door: "backup")
+    assert_no_difference(-> { Event.count }) { acting_as(:owner) { door.turn_off } }
+    assert_not door.persisted?
+
+    acting_as(:owner) { door.turn_on }
+    assert_no_difference(-> { Event.count }) { acting_as(:owner) { door.turn_on } }
+    acting_as(:owner) { door.turn_off }
+    assert_no_difference(-> { Event.count }) { acting_as(:owner) { door.turn_off } }
+
+    assert_equal %w[ door_setting_enabled door_setting_disabled ], door.events.order(:id).pluck(:action)
+  end
+
   # -- Aparência ------------------------------------------------------------------------------------------------------
 
   test "sets the theme, records only a change, undoes it back, and refuses a theme that is not one" do
