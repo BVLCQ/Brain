@@ -116,6 +116,25 @@ class Memory::Runtime::Machine
     [ input, reading ].compact.each { it.close unless it.closed? }
   end
 
+  # Starts a server that outlives the step that starts it (the local decider, Memory::Runtime::Mlx): the same rules as
+  # `run` (absolute path, no shell, exactly `env`, no descriptor of Brain's), in a process group of its own, its input
+  # /dev/null and its output appended to `log`, a file only the owner reads. Nobody waits for it, and Brain never signals
+  # it by its pid (pitfall 14): whether it runs is whether its loopback port answers. Answers true once it is spawned.
+  def spawn_detached(argv, env:, log:)
+    argv = argv.map(&:to_s)
+    raise ArgumentError, "a command runs by its absolute path: #{argv.first.inspect}" unless argv.first&.start_with?("/")
+
+    File.open(log, File::WRONLY | File::APPEND | File::CREAT, 0o600) do |out|
+      out.chmod(0o600)
+      pid = Process.spawn(env, [ argv.first, argv.first ], *argv.drop(1), unsetenv_others: true, close_others: true,
+        pgroup: true, in: File::NULL, out:, err: out)
+      Process.detach(pid)
+    end
+    true
+  rescue SystemCallError
+    false
+  end
+
   private
     def finish(pid, input, stdin, reading, deadline)
       waiter = Process.detach(pid)

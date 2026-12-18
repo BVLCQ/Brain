@@ -7,7 +7,7 @@
 # xai-oauth, chatgpt…) sign in inside the container, which is the runtime's job (P5-01), so they are not offered yet.
 #
 # The decider (P5-08, H-07, N-11) is Brain 2's `decision` slot: off by default; `local`, Hindsight's `hs-decide-1-flash`
-# on MLX, on a Mac with Apple Silicon once the installer brings it; or hosted, at Hindsight's inference cloud, OpenAI or
+# on MLX, on a Mac with Apple Silicon, installed by Brain (Memory::Runtime::Mlx); or hosted, at Hindsight's inference cloud, OpenAI or
 # Typesafe, whose endpoints Brain calls itself (Memory::Decider). The hosted ones keep the owner's typed consent
 # (spec/05 §3: P-10 does not lift it), and none takes a custom endpoint.
 module MemorySetup::Catalog

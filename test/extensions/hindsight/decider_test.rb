@@ -5,6 +5,7 @@ require "test_helper"
 # the slot's key put in by the Core. The fake decider answers yes, no or something malformed; WebMock stands in for a
 # decider that is down.
 class Hindsight::DeciderTest < ActiveSupport::TestCase
+  include DeciderLock
   KEY = "chave-decisor-demo-0003"
   CONSENT = "2026-12-14T10:00:00-03:00"
   SYSTEMONE = "https://inference.hindsight.vectorize.io/v1/systemone"
@@ -19,8 +20,9 @@ class Hindsight::DeciderTest < ActiveSupport::TestCase
     attr_accessor :answer
     attr_reader :requests
 
-    def initialize(answer)
+    def initialize(answer, key: KEY)
       @answer = answer
+      @key = key
       @requests = []
     end
 
@@ -29,7 +31,7 @@ class Hindsight::DeciderTest < ActiveSupport::TestCase
       body = JSON.parse(request.body.read)
       @requests << { path: request.path_info, url: request.url, authorization: env["HTTP_AUTHORIZATION"], body: }
 
-      if env["HTTP_AUTHORIZATION"] != "Bearer #{KEY}"
+      if env["HTTP_AUTHORIZATION"] != "Bearer #{@key}"
         [ 401, { "content-type" => "application/json" }, [ JSON.generate(detail: "invalid key") ] ]
       elsif answer == :malformed
         [ 200, { "content-type" => "text/html" }, [ "<html>manutenção</html>" ] ]
@@ -90,6 +92,26 @@ class Hindsight::DeciderTest < ActiveSupport::TestCase
 
     assert_equal [ "no", "typesafe", "jev-latest" ], [ verdict.answer, verdict.provider, verdict.model ]
     assert_equal "jev-latest", fake.requests.sole[:body]["model"]
+  end
+
+  # The local decider (P5-08 part 2): the same wire, at the loopback address the Core puts in the Slot, with Brain's own
+  # key for it, never the hosted vendor's.
+  test "asks the local decider on the systemone wire, at the address the Core gives it" do
+    pin_decider_lock
+    @memory.update!(providers: { "decider" => "local" }, consents: {})
+    machine = FakeRuntimeMachine.new.decider_installed!
+    Memory::Runtime.machine = machine
+    fake = FakeSystemOne.new({ answer: "yes", reason: "o mesmo forno" }, key: DeciderLock::KEY).tap { stub_request(:post, "http://127.0.0.1:8870/v1/systemone").to_rack(it) }
+    local = question("local").then { it.with(slot: it.slot.with(base_url: "http://127.0.0.1:8870", local: true)) }
+
+    verdict = Hindsight::Decider.new.decide(local)
+
+    assert_equal [ "yes", "local", "hs-decide-1-flash" ], [ verdict.answer, verdict.provider, verdict.model ]
+    assert_equal [ "/v1/systemone", "hs-decide-1-flash" ], [ fake.requests.sole[:path], fake.requests.sole[:body]["model"] ]
+    assert_equal [ [ "memory.decider", "127.0.0.1", "local" ] ], EgressEntry.pluck(:purpose, :host, :classification)
+  ensure
+    Memory::Runtime.machine = RefusingRuntimeMachine.new
+    FileUtils.rm_rf(machine.data_dir) if machine
   end
 
   test "speaks the openai wire, asking for a JSON answer" do

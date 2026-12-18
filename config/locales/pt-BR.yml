@@ -346,9 +346,12 @@ pt-BR:
     documents:
       decided_by: "Decidido por: %{names}"
     decider:
-      none: "sem decisor: a memória está desligada, ou nenhum decisor hospedado foi escolhido e consentido"
+      none: "sem decisor: a memória está desligada, nenhum decisor hospedado foi escolhido e consentido, ou o decisor local não está instalado"
       unavailable: "decisor indisponível: %{reason}"
       malformed: "o decisor respondeu algo que não é um veredito"
+      check:
+        first: "Conferir o forno a lenha antes da fornada"
+        second: "Encomendar farinha de centeio para a semana"
     sync:
       operation_failed: "O servidor de memória não concluiu o envio (operação %{operation}); nova tentativa em breve."
     runtime:
@@ -378,6 +381,16 @@ pt-BR:
         model_missing: "O modelo de vetores bge-m3 não terminou de baixar."
         memory_off: "A memória está desligada, ou a extensão Hindsight está desligada: não há servidor para verificar."
         provider_cannot_check: "O provedor de memória ligado não sabe verificar um servidor neste computador."
+        decider_unsupported: "O decisor local roda só num Mac com Apple Silicon (MLX). Neste computador, escolha um decisor hospedado."
+        decider_unpinned: "Esta versão do Brain ainda não fixou os pacotes do decisor local, e o Brain não instala nada que não fixou. Escolha um decisor hospedado por enquanto."
+        decider_python_missing: "Falta o Python 3.12 ou mais novo, do Homebrew ou do python.org, que o decisor local usa. Instale um deles e tente de novo."
+        decider_venv_failed: "O Brain não conseguiu preparar a pasta do decisor local. Tente de novo."
+        decider_packages_failed: "Os pacotes do decisor local não instalaram, ou não bateram com as versões que o Brain fixou. Tente de novo."
+        decider_model_failed: "O modelo do decisor local (hs-decide-1-flash) não terminou de baixar. Tente de novo quando a conexão estiver boa."
+        decider_key_unreadable: "O Brain não conseguiu ler a chave do decisor local, guardada na pasta de dados. Confira as permissões da pasta e tente de novo."
+        decider_missing: "O decisor local ainda não foi instalado."
+        decider_unhealthy: "O decisor local não ligou a tempo. Ele carrega o modelo ao ligar, o que pode levar alguns minutos: tente de novo."
+        decider_port_busy: "Nenhuma porta livre para o decisor local: outros programas ocupam todas as que o Brain usa."
       problems:
         runtime_missing: "O ambiente de contêineres não está instalado: a memória local não roda."
         runtime_stopped: "O ambiente de contêineres está desligado: a memória local não responde."
@@ -387,6 +400,8 @@ pt-BR:
         lm_studio_missing: "O LM Studio não está instalado: a memória não calcula vetores neste computador."
         lm_studio_stopped: "O servidor do LM Studio está desligado: a memória não calcula vetores."
         model_missing: "O LM Studio está ligado, mas sem o modelo de vetores bge-m3."
+        decider_missing: "O decisor local foi escolhido, mas ainda não foi instalado: sem ele, as duplicadas viram propostas na Revisão."
+        decider_stopped: "O decisor local está parado: enquanto isso, as duplicadas viram propostas na Revisão."
     rebuild:
       no_cost: "sem custo de LLM neste modo"
       cost: "custo estimado: US$ %{cost}"
@@ -503,7 +518,7 @@ pt-BR:
       key_invalid: "A chave tem uma quebra de linha ou um caractere de controle: nada foi salvo."
       full_needs_llm_key: "O modo completo precisa de um provedor de LLM e da chave dele: nada foi salvo."
       decider_local_unsupported: "O decisor local roda só num Mac com Apple Silicon (MLX). Neste computador, escolha um decisor hospedado: nada foi salvo."
-      decider_local_pending: "O decisor local chega com o instalador (P5-01). Por enquanto, escolha um decisor hospedado: nada foi salvo."
+      decider_local_unpinned: "Esta versão do Brain ainda não fixou os pacotes do decisor local, e o Brain não instala nada que não fixou. Por enquanto, escolha um decisor hospedado: nada foi salvo."
       consent_typed: "O %{slot} hospedado envia para %{hosts} %{what}. Para consentir, digite %{word}: nada foi salvo."
   outbound:
     refusals:
@@ -3473,6 +3488,41 @@ pt-BR:
           store: "Guardar um documento de teste"
           recall: "Encontrar o documento de teste"
           forget: "Apagar o documento de teste"
+      decider_install:
+        title: "Instalar o decisor local"
+        steps:
+          python: "Encontrar o Python 3.12 ou mais novo deste Mac"
+          venv: "Preparar a pasta do decisor, só sua"
+          packages: "Instalar os pacotes do decisor nas versões que o Brain fixou (MLX)"
+          model: "Baixar o modelo do decisor, hs-decide-1-flash, na revisão que o Brain fixou"
+          server: "Instalar o servidor do decisor, que vem com o modelo"
+          key: "Criar a chave do decisor, guardada só para você"
+          start: "Ligar o decisor (ele carrega o modelo, o que pode levar alguns minutos)"
+          decide: "Pedir um julgamento de teste ao decisor"
+      decider_verify:
+        title: "Verificar o decisor local"
+        steps:
+          decide: "Pedir um julgamento de teste ao decisor"
+      decider_repair_start:
+        title: "Reparar o decisor local: ligar"
+        steps:
+          repair: "Ligar o decisor (ele carrega o modelo, o que pode levar alguns minutos)"
+          decide: "Pedir um julgamento de teste ao decisor"
+      decider_repair_port:
+        title: "Reparar o decisor local: escolher outra porta"
+        steps:
+          repair: "Escolher outra porta livre e ligar o decisor nela"
+          decide: "Pedir um julgamento de teste ao decisor"
+      decider_repair_model:
+        title: "Reparar o decisor local: baixar o modelo de novo"
+        steps:
+          repair: "Baixar de novo o modelo do decisor e ligá-lo"
+          decide: "Pedir um julgamento de teste ao decisor"
+      decider_repair_packages:
+        title: "Reparar o decisor local: instalar os pacotes de novo"
+        steps:
+          repair: "Instalar de novo os pacotes do decisor e ligá-lo"
+          decide: "Pedir um julgamento de teste ao decisor"
   settings:
     levels:
       erro: "erro"

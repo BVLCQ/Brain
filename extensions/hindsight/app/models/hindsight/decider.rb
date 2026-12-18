@@ -1,5 +1,5 @@
-# The hosted decider (P5-08, G-08, H-07): asks the provider the owner chose whether two tasks are the same, and reads
-# its yes or no. Two wires, the ones Brain 2 offered for its `decision` slot (providers.py):
+# The decider (P5-08, G-08, H-07): asks the provider the owner chose, hosted or local, whether two tasks are the same,
+# and reads its yes or no. Two wires, the ones Brain 2 offered for its `decision` slot (providers.py):
 #
 # - `systemone`, Hindsight's judgement API, at Hindsight's inference cloud and at Typesafe: `POST /v1/systemone` with
 #   the model, the state (the two tasks) and one typed question, answered under `answers`;
@@ -21,7 +21,9 @@ class Hindsight::Decider
   PURPOSE = "memory.decider"
   SECRET = "decider"
 
-  WIRES = { "hindsight" => "systemone", "typesafe" => "systemone", "openai" => "openai" }.freeze
+  # The local decider (P5-08 part 2) is Hindsight's own model on MLX, on this machine: the systemone wire, at the
+  # loopback address the Core puts in the Slot, with the key the Core keeps for it.
+  WIRES = { "hindsight" => "systemone", "typesafe" => "systemone", "openai" => "openai", "local" => "systemone" }.freeze
   PATHS = { "systemone" => "/v1/systemone", "openai" => "/chat/completions" }.freeze
 
   # The kind of a typed yes-or-no question on the systemone wire, as Brain 2's decider asked it (decider.py).

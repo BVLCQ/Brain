@@ -85,10 +85,11 @@ lock, `Memory::EnvFile`, `Outbound`); `hindsight` supplies only its verify check
 - **Full mode** adds `compose.full.yaml`, where Hindsight checks the LLM's key as it starts: a refused key leaves it
   unhealthy, and the `server` step says so.
 - **Watch** (`Services::Watch`, every 5 minutes, as the system): silent when all is well (no job, no event); Brain's
-  own stopped server is started again by `memory_repair_start_server`, once per stop; anything else (the runtime or
-  LM Studio off, the server unhealthy or missing) is a warning on Saúde, whose **Reparar** starts the repair it named
+  own stopped server is started again by `memory_repair_start_server`, and the local decider the owner installed by
+  `decider_repair_start` (§6), once per stop; anything else (the runtime or LM Studio off, the server unhealthy or
+  missing, the decider not installed) is a warning on Saúde, whose **Reparar** starts the repair it named
   (`Health::Fix` `memory`, not safe, so never in "Corrigir tudo o que é seguro"). It never installs, pulls, prompts or
-  touches LM Studio by itself, and stays out of the way of a running memory job or a held lock.
+  touches LM Studio by itself, and stays out of the way of a running memory or decider job or a held lock.
 - **Development** (`bin/memory-dev`): the same start under the development profile, the project `brain-dev` with
   `compose.dev.yaml` (a container of its own name, no restart policy), from port 18890 up, with the checkout's
   settings; it only reads LM Studio (`lms ps`), refuses to start unless `bge-m3` is loaded, never loads, starts or
@@ -191,8 +192,8 @@ The **failure causes** each have a plain message and an action:
   the memory mode's slots only): choosing it, or switching it to another provider, needs the owner to type `ok` (through
   an agent, as his own quoted words), recorded as `memory_setup_consented` (slot, provider, hosts, `typed: true`) before
   the setup is saved; a missing or wrong word saves and records nothing, and the refusal never echoes what was typed.
-  The `local` decider is refused on a machine without Apple Silicon, and, until its installer comes (P5-01, part 2 of
-  P5-08), on every machine.
+  The `local` decider is refused on a machine without Apple Silicon, and on every machine while its lock pins no
+  package (§6); chosen, nothing leaves, so there is nothing to type, and a hosted consent and key are dropped.
 - **Keys** are `Credential` rows ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)). They reach the container
   only as the exact `HINDSIGHT_API_*` slot variables described there, never via CLI flags.
 
@@ -324,6 +325,30 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     purpose's own slot may be named. Switching the provider clears the key; it never opens full mode.
   - **Outbound.** `memory.decider` leaves only with memory on (`embed` or `full`), the typed consent, and to the chosen
     provider's hosts, over `https` only (a private local network included); a local decider on loopback is local.
+  - **The local decider** (`Memory::Runtime::Mlx`, part 2; its readings are
+    [ADR-0019](../adr/0019-the-readings-of-the-local-decider.md)). Hindsight's `hs-decide-1-flash` on MLX, on a Mac with
+    Apple Silicon, installed, started, verified and repaired as live jobs like the memory server (§1):
+    - `decider_install` finds a Python 3.12 or newer by its fixed path (Homebrew's or python.org's), makes a venv in the
+      data folder's `decider/`, installs the packages of `config/brain/decider/requirements.lock` with
+      `--require-hashes --only-binary=:all: --no-deps`, downloads the model at its reviewed commit, installs the server
+      package from that commit's `serving/` folder offline, makes Brain's key, starts the server, and asks it one
+      judgement on two demo tasks. `decider_verify` asks the judgement; the repairs (`decider_repair_start`, `_port`,
+      `_model`, `_packages`) fix, then ask it. Each step fails with a plain PT-BR cause.
+    - Every command's environment is built from nothing: pip and Hugging Face are kept to the decider's folder, and no
+      `pip.conf`, index or token of the owner's reaches them. The downloads are pip's (PyPI) and Hugging Face's own,
+      as `docker pull` and LM Studio's are, checked against the pins.
+    - A lock that pins nothing, or a line that is not `name==version --hash=sha256:…`, is no pin: the local decider is
+      refused, and nothing installs. The lock's exact versions and hashes are resolved on an Apple Silicon Mac in the
+      owner's real-machine run.
+    - The key is Brain's own, random, in a 0600 env file the launcher (`config/brain/decider/serve.py`) reads inside
+      the server's process: it is in no argv, env, event or log. The Core puts it only on a call to the decider's exact
+      loopback address, never another port or name of this machine; a key file that cannot be read refuses.
+    - The server outlives the step that starts it, in a process group of its own, its output to a 0600 log, on port
+      8870 (18870 in development) or the next free one, never the memory server's or a reserved one. Whether it runs is
+      whether that port answers, never a pid.
+    - The watch (spec/01 §6) looks at it after the memory server: not installed, Saúde offers the install; stopped (a
+      restart of the Mac stops it), the watch starts it again, as the system, once per stop. A running decider job
+      keeps the watch and Saúde's memory fix out.
   - **Merges.** An agent's merge (`merge_or_propose`) asks the decider: on a yes it merges, and `task_merged` and
     `task_dropped` keep the verdict (answer, reason, provider, model), undone in one step like any merge; on a no it is
     refused with the decider's reason and nothing is written; with no decider on (memory `none`, `off`, no consent) or

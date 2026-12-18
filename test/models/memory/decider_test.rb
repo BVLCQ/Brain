@@ -4,7 +4,7 @@ require "test_helper"
 # only their codes, titles and people. Off, memory none, no consent or no provider: none is on. Down, refused or
 # malformed: Memory::Decider::Unavailable, with the reason in PT-BR.
 class Memory::DeciderTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include TaskTestHelper, DeciderLock
 
   CONSENT = "2026-12-14T10:00:00-03:00"
   SYSTEMONE = "https://inference.hindsight.vectorize.io/v1/systemone"
@@ -79,7 +79,64 @@ class Memory::DeciderTest < ActiveSupport::TestCase
     assert_match "chave", error.message
   end
 
+  # The local decider (P5-08 part 2): on once its job installed it, on a Mac with Apple Silicon, asked at the port its
+  # runtime picked with Brain's own key, and never the hosted vendor's.
+  test "is on with the local decider once installed on Apple Silicon, and asks it at the runtime's port" do
+    machine = local_decider
+    assert_not Memory::Decider.new.available?, "chosen, not installed yet"
+
+    machine.decider_installed!
+    assert Memory::Decider.new.available?
+    Memory::Runtime::State.new(machine.data_dir).update(decider_port: 8875)
+    asked = stub_request(:post, "http://127.0.0.1:8875/v1/systemone").with(headers: { "Authorization" => "Bearer #{DeciderLock::KEY}" })
+      .to_return(body: JSON.generate(answers: { same_task: "sim" }))
+
+    verdict = Memory::Decider.new.same_task?(tasks(:forno_novo), tasks(:forno))
+
+    assert_equal [ "yes", "local", "hs-decide-1-flash" ], [ verdict.answer, verdict.provider, verdict.model ]
+    assert_requested asked
+    assert_equal [ [ "127.0.0.1", "local", "owner_text" ] ], EgressEntry.where(purpose: "memory.decider").pluck(:host, :classification, :payload_class)
+
+    machine.platform_kind = "intel_mac"
+    assert_not Memory::Decider.new.available?, "MLX runs on Apple Silicon only"
+  ensure
+    teardown_machine(machine)
+  end
+
+  test "fails the local decider's check visibly, in PT-BR, when it is down or answers no verdict" do
+    machine = local_decider.decider_installed!
+    stub_request(:post, "http://127.0.0.1:8870/v1/systemone").to_raise(Errno::ECONNREFUSED).then.to_return(body: "{}")
+
+    2.times do
+      error = assert_raises(Run::Failure) { Memory::Decider.new.check }
+      assert_match "decisor", error.message
+    end
+
+    state = nil
+    stub_request(:post, "http://127.0.0.1:8870/v1/systemone").to_return do |request|
+      state = JSON.parse(request.body)["state"]
+      { body: JSON.generate(answers: { same_task: { answer: "no" } }) }
+    end
+    assert_equal "no", Memory::Decider.new.check.answer, "any yes or no passes the check"
+    assert_equal [ "TASK-0001", "TASK-0002" ], state.scan(/TASK-\d+/), "two demo tasks, nothing of the owner's"
+    assert_includes state, I18n.t("memory.decider.check.first")
+  ensure
+    teardown_machine(machine)
+  end
+
   private
+    def local_decider
+      pin_decider_lock
+      extensions(:hindsight).update!(enabled: true)
+      MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+      FakeRuntimeMachine.new.tap { Memory::Runtime.machine = it }
+    end
+
+    def teardown_machine(machine)
+      Memory::Runtime.machine = RefusingRuntimeMachine.new
+      FileUtils.rm_rf(machine.data_dir) if machine
+    end
+
     def decider_on
       extensions(:hindsight).update!(enabled: true)
       MemorySetup.create!(mode: "embed", providers: { "decider" => "hindsight" }, consents: { "decider" => CONSENT })

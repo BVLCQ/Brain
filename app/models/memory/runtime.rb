@@ -8,6 +8,8 @@
 #   the default (8890) or the next free one, its `HINDSIGHT_API_*` variables from the env file (Memory::EnvFile), written
 #   just before the container is created and removed once it is up. Every change to the container or its volumes holds
 #   the project's lock (Lock), and a second worker is told the server is busy.
+# - The local decider (Mlx, P5-08): on a Mac with Apple Silicon, when the owner chose it, Hindsight's decider model on
+#   MLX, hash-locked and pinned, on a loopback port of its own, with jobs of its own (`decider_*`).
 # - The verify sequence: health → the bank (created if missing) → a test document stored → recalled → deleted, asked of
 #   the memory provider that is on (MemoryProvider `check`), at the port the runtime picked. In full mode Hindsight
 #   checks the LLM's key itself as it starts, and a refused key leaves it unhealthy.
@@ -20,9 +22,10 @@ class Memory::Runtime
   # (`brain-dev`, a container of its own name, compose.dev.yaml) on ports far from the installed Brain's, so a checkout
   # never names, recreates or talks to the installed Brain's server (bin/memory-dev). Tests run the installed shape, on
   # a fake machine.
-  Profile = Data.define(:project, :default_port, :files)
-  INSTALLED = Profile.new(project: "brain3-memory", default_port: 8890, files: [ Compose::FILE ])
-  DEVELOPMENT = Profile.new(project: "brain-dev", default_port: 18890, files: [ Compose::FILE, Compose::DEV_FILE ])
+  # The local decider (Mlx) has its own ports, below the server's span.
+  Profile = Data.define(:project, :default_port, :files, :decider_port)
+  INSTALLED = Profile.new(project: "brain3-memory", default_port: 8890, files: [ Compose::FILE ], decider_port: 8870)
+  DEVELOPMENT = Profile.new(project: "brain-dev", default_port: 18890, files: [ Compose::FILE, Compose::DEV_FILE ], decider_port: 18870)
 
   # How far past its default port the server looks for a free one.
   PORT_SPAN = 100
@@ -118,6 +121,15 @@ class Memory::Runtime
 
   def lm_studio
     @lm_studio ||= LmStudio.new(self)
+  end
+
+  def decider
+    @decider ||= Mlx.new(self)
+  end
+
+  # The decider runs on this machine only when memory runs and the owner chose the local one, on Apple Silicon (N-11).
+  def local_decider?
+    @setup.runs?("decider") && @setup.provider_of("decider") == "local" && machine.platform.apple_silicon?
   end
 
   # --- detect and install
@@ -382,11 +394,17 @@ class Memory::Runtime
     def diagnose_lm_studio
       models = lm_studio.served_models if local_embeddings?
 
-      if !local_embeddings? then Diagnosis.new(problem: nil, repair: nil)
+      if !local_embeddings? then diagnose_decider
       elsif models.nil? && !lm_studio.installed? then Diagnosis.new(problem: "lm_studio_missing", repair: "install")
       elsif models.nil? then Diagnosis.new(problem: "lm_studio_stopped", repair: "start_lm_studio")
       elsif models.exclude?(LmStudio::MODEL) then Diagnosis.new(problem: "model_missing", repair: "model")
-      else Diagnosis.new(problem: nil, repair: nil)
+      else diagnose_decider
       end
+    end
+
+    # The local decider, once the server and its embeddings are well.
+    def diagnose_decider
+      problem, repair = (decider.diagnose if local_decider?)
+      Diagnosis.new(problem:, repair:)
     end
 end

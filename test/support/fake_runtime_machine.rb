@@ -47,6 +47,19 @@ class FakeRuntimeMachine
     self
   end
 
+  # A local decider as its install leaves it (Memory::Runtime::Mlx): the venv's Python, the marker naming the lock and
+  # revision in force, and Brain's key in its 0600 file. Nothing is serving until a test stubs its port.
+  def decider_installed!(key: DeciderLock::KEY)
+    decider = Memory::Runtime::Mlx
+    folder = data_dir.join(decider::FOLDER)
+    folder.mkpath
+    files << folder.join("venv/bin/python").to_s << folder.join("venv/bin/hf").to_s
+    folder.join(decider::MARKER).write(JSON.generate(revision: decider::REVISION, lock: decider.lock_digest, model: decider::MODEL))
+    folder.join(decider::ENV_FILE).write("#{decider::KEY_VARIABLE}=#{key}\n")
+    folder.join(decider::ENV_FILE).chmod(0o600)
+    self
+  end
+
   # The answer to commands matching the pattern, over any given before.
   def answer(pattern, with)
     answers.unshift [ pattern, with ]
@@ -95,6 +108,18 @@ class FakeRuntimeMachine
     result_of(answer_for(call), call)
   end
 
+  # A server started to outlive its step (the local decider): recorded with the calls, and answered by `answers` like
+  # any command (true unless a test says otherwise). Nothing starts.
+  def spawn_detached(argv, env:, log:)
+    argv = argv.map(&:to_s)
+    raise ArgumentError, "a command runs by its absolute path: #{argv.first.inspect}" unless argv.first&.start_with?("/")
+
+    call = Call.new(argv:, env: env.dup.freeze, timeout: nil, stdin: nil, output: log.to_s)
+    @calls << call
+    on_run&.call(call)
+    result_of(answer_for(call), call).ok?
+  end
+
   def lines = calls.map(&:line)
 
   def commands_matching(pattern) = calls.select { pattern.match?(it.line) }
@@ -120,6 +145,31 @@ class FakeRuntimeMachine
     end
 end
 
+# The local decider's lock as a reviewed one would be (Memory::Runtime::Mlx.lock_file): the lock in the repository pins
+# no package until the owner's real-machine run, so the tests that install or choose the local decider pin their own.
+# The lock goes back to the repository's after each test.
+module DeciderLock
+  extend ActiveSupport::Concern
+
+  LINES = [ "mlx-lm==0.32.2 --hash=sha256:#{"a" * 64}", "huggingface-hub==1.2.0 --hash=sha256:#{"b" * 64} --hash=sha256:#{"c" * 64}" ].freeze
+  KEY = "bdk_chave-do-decisor-demo-0004"
+
+  included do
+    teardown do
+      Memory::Runtime::Mlx.lock_file = Memory::Runtime::Mlx::LOCK
+      FileUtils.rm_rf(@decider_lock_dir) if @decider_lock_dir
+    end
+  end
+
+  def pin_decider_lock(*lines)
+    @decider_lock_dir ||= Pathname(Dir.mktmpdir("brain-decider-lock-"))
+    @decider_lock_dir.join("requirements.lock").tap do |lock|
+      lock.write("# a reviewed lock, for the tests\n#{(lines.presence || LINES).join("\n")}\n")
+      Memory::Runtime::Mlx.lock_file = lock
+    end
+  end
+end
+
 # The machine every test starts with (test_helper): the test env runs the installed profile's names (`brain3-memory`,
 # 8890), so a test that reaches the runtime without its own fake must never run a command, bind a port or look at this
 # computer. It answers the data folder from Saúde's fake, so reading the runtime's state file works, and refuses the
@@ -133,7 +183,7 @@ class RefusingRuntimeMachine
 
   def home = data_dir.join("home")
 
-  %i[ user exist? executable? which port_free? pause run rename remove_staged ].each do |name|
+  %i[ user exist? executable? which port_free? pause run spawn_detached rename remove_staged ].each do |name|
     define_method(name) { |*, **| raise Touched, "a test reached Memory::Runtime##{name} without a FakeRuntimeMachine" }
   end
 end

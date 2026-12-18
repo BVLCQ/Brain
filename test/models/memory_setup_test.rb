@@ -5,6 +5,7 @@ require "test_helper"
 # switching a slot's vendor clears its key; full mode reads the LLM slot's own key only. The decider (P5-08) keeps the
 # owner's typed consent for a hosted provider, and its local one waits for Apple Silicon and the installer.
 class MemorySetupTest < ActiveSupport::TestCase
+  include DeciderLock
   LLM_KEY = "chave-llm-demo-0001"
   EMBEDDINGS_KEY = "chave-vetores-demo-0002"
   DECIDER_KEY = "chave-decisor-demo-0003"
@@ -280,13 +281,33 @@ class MemorySetupTest < ActiveSupport::TestCase
     assert_empty Event.all
   end
 
-  test "refuses the local decider on a Mac with Apple Silicon until the installer brings it" do
+  test "refuses the local decider on a Mac with Apple Silicon while its lock pins nothing" do
+    pin_decider_lock.write("# nothing pinned yet\n")
     error = Brain::Platform.as("apple_silicon") do
       assert_raises(Brain::Error::Validation) { acting_as(:owner) { MemorySetup.current.configure(slots: { decider: { provider: "local" } }) } }
     end
 
-    assert_match "decisor local chega com o instalador (P5-01)", error.message
+    assert_equal [ "providers", I18n.t("memory_setup.refusals.decider_local_unpinned") ], [ error.details[:field], error.message ]
     assert_nil MemorySetup.first
+    assert_empty Event.all
+  end
+
+  test "takes the local decider on a Mac with Apple Silicon with nothing to type, as nothing leaves, and drops a hosted consent" do
+    pin_decider_lock
+    setup = MemorySetup.create!(mode: "embed", providers: { "decider" => "hindsight" }, consents: { "decider" => "2026-12-14T10:00:00-03:00" })
+    Credential.create!(key: "memory.decider", value: "chave-decisor-demo-0003")
+
+    %i[ owner relay ].each do |who|
+      Brain::Platform.as("apple_silicon") { acting_as(who) { setup.reload.configure(slots: { decider: { provider: "local" } }) } }
+    end
+
+    assert_equal [ "local", false, [] ], [ setup.reload.provider_of("decider"), setup.leaves_machine?("decider"), setup.egress.map(&:slot) ]
+    assert_nil setup.consents["decider"]
+    assert_not Credential.exists?(key: "memory.decider"), "the hosted vendor's key goes with it"
+    assert_not Event.exists?(action: "memory_setup_consented")
+    %i[ agent unattended ].each do |who|
+      assert_raises(Brain::Error) { Brain::Platform.as("apple_silicon") { acting_as(who) { setup.configure(slots: { decider: { provider: "off" } }) } } }
+    end
   end
 
   test "records the typed consent to a hosted decider before the setup that needs it is saved" do

@@ -3,7 +3,7 @@ require "test_helper"
 # Duplicates (G-08), ported from Brain 2's DupesTests: opening refuses a near-duplicate unless its candidates were
 # judged, a pair judged different leaves the scan, and a duplicate merges into the task that stays and comes back.
 class Task::DuplicableTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include TaskTestHelper, DeciderLock
 
   ALL = %i[ owner agent relay unattended system ].freeze
   SYSTEMONE = "https://inference.hindsight.vectorize.io/v1/systemone"
@@ -312,6 +312,33 @@ class Task::DuplicableTest < ActiveSupport::TestCase
 
     assert_equal [ "aberta", nil ], [ dup.reload.status, dup.duplicate_of ]
     assert_equal before.except("updated_at"), keep.reload.attributes.except("updated_at")
+  end
+
+  # Part 2: the same merge on the local decider, on a fake MLX runtime; down, it proposes as a hosted one does.
+  test "lets an agent merge on the local decider's yes, asked on loopback with Brain's own key, kept out of every event" do
+    pin_decider_lock
+    extensions(:hindsight).update!(enabled: true)
+    MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+    machine = FakeRuntimeMachine.new.decider_installed!
+    Memory::Runtime.machine = machine
+    local = stub_request(:post, "http://127.0.0.1:8870/v1/systemone").with(headers: { "Authorization" => "Bearer #{DeciderLock::KEY}" })
+      .to_return(body: JSON.generate(answers: { same_task: { answer: "yes", reason: "o mesmo forno" } }))
+
+    acting_as(:agent) { tasks(:forno_novo).merge_or_propose(into: tasks(:forno), prov: "observado", source: "SRC-0001") }
+
+    assert tasks(:forno_novo).reload.merged?
+    verdict = { "answer" => "yes", "reason" => "o mesmo forno", "provider" => "local", "model" => "hs-decide-1-flash" }
+    assert_equal verdict, tasks(:forno).events.find_by!(action: "task_merged").particulars["verdict"]
+    assert_requested local
+    assert Event.all.none? { it.attributes.values.join(" ").include?(DeciderLock::KEY) }
+
+    stub_request(:post, "http://127.0.0.1:8870/v1/systemone").to_raise(Errno::ECONNREFUSED)
+    dup = acting_as(:owner) { Task.open(title: "Conferir a porta do forno a lenha", not_duplicate_of: Task.active.to_a) }
+    proposal = acting_as(:agent) { dup.merge_or_propose(into: tasks(:forno), prov: "observado", source: "SRC-0001") }
+    assert_equal [ "unificar-acao", "aberta" ], [ proposal.kind, dup.reload.status ]
+  ensure
+    Memory::Runtime.machine = RefusingRuntimeMachine.new
+    FileUtils.rm_rf(machine.data_dir) if machine
   end
 
   test "refuses an agent's merge on the decider's no, with its reason, writing nothing" do

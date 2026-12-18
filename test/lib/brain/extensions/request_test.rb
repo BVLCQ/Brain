@@ -4,7 +4,7 @@ require "test_helper"
 # declares in `outbound`, and only while it is on. Anything else is refused before Outbound is asked, so nothing is
 # sent and nothing is listed; what the bridge lets through, Outbound judges and lists as for the Core.
 class Brain::Extensions::RequestTest < ActiveSupport::TestCase
-  include HttpTimeouts
+  include HttpTimeouts, DeciderLock
 
   HEALTH = "http://127.0.0.1:8890/health"
   DECIDE = "https://inference.hindsight.vectorize.io/v1/systemone"
@@ -132,6 +132,38 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
     assert_equal 0, EgressEntry.count
   end
 
+  # The local decider (P5-08 part 2): Brain's own key, from its 0600 file, only to the exact loopback address its
+  # runtime picked, never the owner's Credential, and never to another port or name of this machine (pitfall 24).
+  test "puts Brain's own key for the local decider only on a call to the decider's exact loopback address" do
+    machine = local_decider
+    local = "http://127.0.0.1:8870/v1/systemone"
+    sent = stub_request(:post, local).with(headers: { "Authorization" => "Bearer #{DeciderLock::KEY}" }).to_return(body: "{}")
+
+    Brain::Extensions.request("caderno", "memory.decider", local, payload_class: "owner_text", method: :post, body: "{}", secret: "decider")
+
+    assert_requested sent
+    assert_not_includes EgressEntry.sole.attributes.values.join(" "), DeciderLock::KEY
+    assert_equal [ [ "memory.decider", "127.0.0.1", "local", true, 2, "owner_text" ] ], register
+
+    stub_request(:any, /.*/)
+    [ "http://127.0.0.1:8871/v1/systemone", "http://127.0.0.1:8890/v1/systemone", "http://localhost:8870/v1/systemone",
+      "http://[::1]:8870/v1/systemone", "https://127.0.0.1:8870/v1/systemone", "http://voce:x@127.0.0.1:8870/v1/systemone",
+      "http://127.0.0.1:88700/v1", "http://127.0.0.1:8870", "http://127.0.0.1:8870.evil.example/v1", DECIDE ].each do |url|
+      error = assert_raises(Brain::Extensions::Refused, url) { Brain::Extensions.request("caderno", "memory.decider", url, payload_class: "none", secret: "decider") }
+      assert_equal :secret_host, error.reason, url
+    end
+
+    key_file = machine.data_dir.join("decider", Memory::Runtime::Mlx::ENV_FILE)
+    key_file.delete
+    assert_equal :secret_missing, assert_raises(Brain::Extensions::Refused) { Brain::Extensions.request("caderno", "memory.decider", local, payload_class: "none", secret: "decider") }.reason
+    key_file.mkpath
+    assert_equal :secret_missing, assert_raises(Brain::Extensions::Refused) { Brain::Extensions.request("caderno", "memory.decider", local, payload_class: "none", secret: "decider") }.reason, "a key file that cannot be read refuses"
+    assert_equal 1, EgressEntry.count
+  ensure
+    Memory::Runtime.machine = RefusingRuntimeMachine.new
+    FileUtils.rm_rf(machine.data_dir) if machine
+  end
+
   test "bounds a call by its timeout, and inside a deadline by the time left, whichever is shorter" do
     stub_request(:get, HEALTH)
 
@@ -176,6 +208,14 @@ class Brain::Extensions::RequestTest < ActiveSupport::TestCase
     def open_decider
       MemorySetup.create!(mode: "embed", providers: { "decider" => "hindsight" }, consents: { "decider" => CONSENT })
       Credential.create!(key: "memory.decider", value: DECIDER_KEY)
+    end
+
+    # The local decider chosen and installed, with a hosted key of the owner's left behind that must never go.
+    def local_decider
+      pin_decider_lock
+      MemorySetup.create!(mode: "embed", providers: { "decider" => "local" })
+      Credential.create!(key: "memory.decider", value: DECIDER_KEY)
+      FakeRuntimeMachine.new.decider_installed!.tap { Memory::Runtime.machine = it }
     end
 
     def refusal_for(name)

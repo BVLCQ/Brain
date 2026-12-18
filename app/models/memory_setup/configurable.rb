@@ -9,8 +9,9 @@
 #
 # The hosted decider keeps the owner's typed consent (spec/05 §3: P-10 covers the memory mode's slots only): choosing
 # it, or switching it to another provider, needs `consent: "ok"` (relayed, the owner's own quoted "ok"), recorded with
-# `typed: true`; anything else saves and records nothing. The local decider runs on MLX, so a machine without Apple Silicon is refused it, and until the
-# installer brings it (P5-01, part 2 of P5-08) so is every machine.
+# `typed: true`; anything else saves and records nothing. The local decider runs on MLX, so a machine without Apple
+# Silicon is refused it, and so is every machine while the decider's lock pins no package (Memory::Runtime::Mlx.pinned?):
+# Brain installs nothing it has not pinned. Chosen, it is installed by its live job, which Saúde offers.
 #
 # Switching a slot's provider, or a custom endpoint's host, clears the slot's key unless a new one comes with the
 # change, so a key never reaches another vendor. Full mode needs the LLM slot's own key, and only that one: an
@@ -135,11 +136,14 @@ module MemorySetup::Configurable
       end
     end
 
-    # MLX runs on Apple Silicon only, and the installer that brings the local decider is P5-01's.
+    # MLX runs on Apple Silicon only, and Brain installs only what its lock pins (Memory::Runtime::Mlx).
     def refuse_local_decider(target)
       if target.provider_of("decider") == "local"
-        refuse_change :providers, I18n.t(Brain::Platform.current.apple_silicon? ? :decider_local_pending : :decider_local_unsupported,
-          scope: "memory_setup.refusals")
+        if !Brain::Platform.current.apple_silicon?
+          refuse_change :providers, I18n.t("memory_setup.refusals.decider_local_unsupported")
+        elsif !Memory::Runtime::Mlx.pinned?
+          refuse_change :providers, I18n.t("memory_setup.refusals.decider_local_unpinned")
+        end
       end
     end
 

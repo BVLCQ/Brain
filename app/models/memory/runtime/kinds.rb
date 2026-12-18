@@ -19,9 +19,21 @@ module Memory::Runtime::Kinds
     "port" => "memory_repair_port", "start_lm_studio" => "memory_repair_start_lm_studio", "model" => "memory_repair_model"
   }.freeze
 
+  # The local decider's (Memory::Runtime::Mlx, P5-08): its install, its verify and one job per repair, each ending in one
+  # real judgement asked of it. Named apart from the memory server's, as they check the decider, not Hindsight.
+  DECIDER_REPAIR_KINDS = {
+    "decider_start" => "decider_repair_start", "decider_port" => "decider_repair_port",
+    "decider_model" => "decider_repair_model", "decider_packages" => "decider_repair_packages"
+  }.freeze
+
   extend self
 
   def define
+    define_server
+    define_decider
+  end
+
+  def define_server
     Run.define :memory_install, as: :owner_act do
       step(:runtime, idempotent: true) { Memory::Runtime.new.install_runtime }
       step(:runtime_start, idempotent: true) { Memory::Runtime.new.start_runtime }
@@ -45,6 +57,30 @@ module Memory::Runtime::Kinds
     end
   end
 
+  def define_decider
+    Run.define :decider_install, as: :owner_act do
+      step(:python, idempotent: true) { Memory::Runtime.new.decider.find_python }
+      step(:venv, idempotent: true) { Memory::Runtime.new.decider.create_venv }
+      step(:packages, idempotent: true) { Memory::Runtime.new.decider.install_packages }
+      step(:model, idempotent: true) { Memory::Runtime.new.decider.download_model }
+      step(:server, idempotent: true) { Memory::Runtime.new.decider.install_server }
+      step(:key, idempotent: true) { Memory::Runtime.new.decider.ensure_key }
+      step(:start, idempotent: true) { Memory::Runtime.new.decider.start }
+      step(:decide, idempotent: true) { Memory::Decider.new.check }
+    end
+
+    Run.define :decider_verify, as: :owner_act do
+      step(:decide, idempotent: true) { Memory::Decider.new.check }
+    end
+
+    DECIDER_REPAIR_KINDS.each do |repair, name|
+      Run.define name, as: :owner_act do
+        step(:repair, idempotent: true) { Memory::Runtime.new.decider.repair(repair) }
+        step(:decide, idempotent: true) { Memory::Decider.new.check }
+      end
+    end
+  end
+
   def verify_steps(kind)
     VERIFY.each { |check| kind.step(check, idempotent: true) { Memory::Runtime.new.check(check) } }
   end
@@ -54,14 +90,22 @@ module Memory::Runtime::Kinds
     [ "memory_install", "memory_verify", *REPAIR_KINDS.values ]
   end
 
-  # Whether a memory job is under way: waiting, or running in a process that holds it. One a restart interrupted waits
-  # for the owner's Continuar and keeps nobody out.
-  def running?
-    Run.where(kind: names, status: Run::STATUSES.values_at(:queued, :running)).any? { !it.interrupted? }
+  def decider_names
+    [ "decider_install", "decider_verify", *DECIDER_REPAIR_KINDS.values ]
   end
 
-  # The job that does the watch's repair: the install, or the repair of that name.
+  # Whether a memory or decider job is under way: waiting, or running in a process that holds it. One a restart
+  # interrupted waits for the owner's Continuar and keeps nobody out.
+  def running?
+    Run.where(kind: names + decider_names, status: Run::STATUSES.values_at(:queued, :running)).any? { !it.interrupted? }
+  end
+
+  # The job that does the watch's repair: an install, or the repair of that name.
   def for_repair(repair)
-    repair.to_s == "install" ? "memory_install" : REPAIR_KINDS.fetch(repair.to_s)
+    case repair.to_s
+    when "install" then "memory_install"
+    when "decider_install" then "decider_install"
+    else REPAIR_KINDS.merge(DECIDER_REPAIR_KINDS).fetch(repair.to_s)
+    end
   end
 end

@@ -174,4 +174,38 @@ decider, so the hosted one keeps its typed consent; option B on issue #87: part 
   venv, the model pinned to a reviewed revision, the key in a 0600 env file, repair steps, `Services::Watch`), and the
   local decider then allowed on Apple Silicon; the manual MLX run on Apple Silicon and the recorded hosted run on Linux
   (which also pin the systemone answer's exact shape); the decider's choice on the Memória screen (P5-10); its cost in
-  the meter (P5-09).
+  the meter (P5-09). Part 2's checklist follows.
+
+**P5-08 checklist, part 2** (the local decider on MLX, issue #87; the rulings are G-08, H-07, L-15, N-10 and N-11):
+
+- [x] `Memory::Runtime::Mlx`: Hindsight's `hs-decide-1-flash` on a Mac with Apple Silicon, kept in the data folder's
+  `decider/` (venv, model, pip's and Hugging Face's caches, log, key), every command built from nothing (no
+  `pip.conf`, index or token of the owner's), refused off Apple Silicon.
+- [x] Pinned, never floating: packages from `config/brain/decider/requirements.lock` with `--require-hashes
+  --only-binary=:all: --no-deps`; the model at a full commit (`REVISION`); the server package from that revision's
+  `serving/` folder, offline; no `trust_remote_code`. A lock that pins nothing, or one loose line, refuses the local
+  decider in `MemorySetup#configure` and in every install step, with a plain reason.
+- [x] The key: Brain's own, random, in a 0600 env file written whole by rename; the launcher
+  (`config/brain/decider/serve.py`) reads it inside the server's process, so it is in no argv, env, event or log.
+  `Brain::Extensions.request(…, secret: "decider")` puts it only on a call to the decider's exact loopback address
+  (`http://127.0.0.1:<its port>/`), never the hosted vendor's Credential; a key file that cannot be read refuses.
+- [x] The server outlives its step (`Machine#spawn_detached`: absolute path, exact env, no shell, its own process group,
+  output to a 0600 log), on 8870 (18870 in development) or the next free port, never the memory server's or a
+  reserved one; whether it runs is whether its port answers, never a pid.
+- [x] Live jobs (L-15): `decider_install` (Python, venv, packages, model, server, key, start, one real judgement),
+  `decider_verify`, and the repairs `decider_repair_start`, `_port`, `_model`, `_packages`, each an owner act ending in a
+  judgement on two demo tasks, with PT-BR steps and failures.
+- [x] The watch: after the memory server and its embeddings, the decider not installed (Saúde offers its install) or
+  stopped (the watch starts it again, as the system, once per stop: a restart of the Mac stops it). A running decider
+  job keeps the watch and Saúde's memory fix out, so two jobs never race on one folder and port.
+- [x] `Memory::Decider` counts the local decider once installed, and puts the runtime's address in the Slot;
+  `hindsight` speaks the systemone wire to it. `MemorySetup#configure` takes `local` on Apple Silicon with nothing to
+  type (nothing leaves), dropping the hosted consent and key.
+- [x] Tests on a fake MLX runtime: the install end to end, the pins, the env, the key (0600, unreadable refuses, in no
+  argv), the ports, start and repairs, the diagnosis, the watch and Saúde, presence, the bridge's loopback-only key, the
+  local wire, and Brain 2's merge case with the local decider on and down.
+- [ ] Left to the owner's real-machine checks: resolving and reviewing the lock's exact versions and hashes on an
+  Apple Silicon Mac (until then the lock pins nothing and the local decider stays refused, saying so); the manual MLX
+  run (which also pins a probe of the server's own, as any answer on the port counts today); the recorded hosted run
+  on Linux (which pins the systemone answer's exact shape). Left to later tasks: the Memória screen's choice (P5-10),
+  the cost meter (P5-09), stopping the decider when the owner turns it off or uninstalls Brain.

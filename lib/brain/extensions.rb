@@ -202,7 +202,8 @@ module Brain
       # it in the `Authorization` header on the way out, over any the extension set, so the extension never holds the
       # value (R8) and it never rides in a URL. Only the slot the purpose is for (`memory.decider` takes `decider`), only
       # over `https` to a host of the provider the owner chose for that slot (never to this machine, where any listener
-      # would read it), and only a key the owner gave; anything else is refused before Outbound is asked.
+      # would read it), and only a key the owner gave; anything else is refused before Outbound is asked. The local
+      # decider is the one exception: Brain's own key for it, only to the exact loopback address its runtime picked.
       #
       # `timeout:` is the most seconds the call waits to connect, and then for each read or write (Outbound's default
       # when nil). Inside `deadline`, the time left before it bounds each of those waits too, whichever is shorter, and a
@@ -259,15 +260,46 @@ module Brain
             raise Refused.new(:secret_foreign, field: "secret", extension: manifest.name, purpose: purpose.to_s, slot: slot.to_s)
           end
 
+          key = local_decider?(slot) ? local_decider_key(manifest, url, slot) : owner_key(manifest, url, slot)
+          raise Refused.new(:secret_missing, field: "secret", extension: manifest.name, slot: slot.to_s) if key.blank?
+
+          { "Authorization" => "Bearer #{key}" }
+        end
+
+        def local_decider?(slot)
+          slot.to_s == "decider" && ::MemorySetup.current.provider_of("decider") == "local"
+        end
+
+        # The owner's key for the slot, only over `https` to a host of the provider he chose for it.
+        def owner_key(manifest, url, slot)
           uri = secret_destination(url)
           unless uri && ::MemorySetup.current.hosts_of(slot).include?(uri.hostname.downcase)
             raise Refused.new(:secret_host, field: "secret", extension: manifest.name, slot: slot.to_s, host: uri&.hostname.to_s)
           end
 
-          key = ::Credential.find_by(key: ::MemorySetup.credential_key(slot))&.value
-          raise Refused.new(:secret_missing, field: "secret", extension: manifest.name, slot: slot.to_s) if key.blank?
+          ::Credential.find_by(key: ::MemorySetup.credential_key(slot))&.value
+        end
 
-          { "Authorization" => "Bearer #{key}" }
+        # The local decider's key is Brain's own, from its 0600 env file (Memory::Runtime::Mlx), and goes only to the
+        # address the runtime gave the decider, exactly: plain `http` on 127.0.0.1 at its port, no other loopback port
+        # (Brain's other services, the owner's) and no other name for this machine. A key file that cannot be read refuses.
+        def local_decider_key(manifest, url, slot)
+          decider = ::Memory::Runtime.new.decider
+          uri = local_destination(url)
+          unless uri && url.to_s.start_with?("#{decider.url}/") && uri.host == "127.0.0.1" && uri.port == decider.port
+            raise Refused.new(:secret_host, field: "secret", extension: manifest.name, slot: slot.to_s, host: uri&.hostname.to_s)
+          end
+
+          decider.key
+        rescue ::Run::Failure
+          raise Refused.new(:secret_missing, field: "secret", extension: manifest.name, slot: slot.to_s)
+        end
+
+        def local_destination(url)
+          uri = URI.parse(url.to_s)
+          uri if uri.instance_of?(URI::HTTP) && uri.userinfo.nil?
+        rescue URI::InvalidURIError
+          nil
         end
 
         def secret_destination(url)

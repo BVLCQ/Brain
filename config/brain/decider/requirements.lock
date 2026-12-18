@@ -1,0 +1,11 @@
+# The local decider's packages (P5-08, spec/05 §6; Memory::Runtime::Mlx): one wheel per line, each at its exact version
+# with the SHA-256 of every file pip may take, installed with `--require-hashes --only-binary=:all: --no-deps`, so a
+# package that changed upstream, a missing hash or a floating version is refused and nothing else is fetched.
+#
+# Brain 2's pins (brainlib/decider.py): mlx-lm >=0.32.2,<0.33 and huggingface-hub >=1.0,<2, with hindsight-decision
+# 0.5.0 from the model's own `serving/` folder at the pinned revision. The exact versions and their hashes are resolved
+# and reviewed on an Apple Silicon Mac, in the owner's real-machine run (issue #87); until then this file holds no
+# package, and Brain refuses the local decider with a plain reason rather than install anything unpinned.
+#
+# The shape of a line:
+# name==1.2.3 --hash=sha256:<64 hex digits>

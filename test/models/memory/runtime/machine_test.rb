@@ -48,6 +48,25 @@ class Memory::Runtime::MachineTest < ActiveSupport::TestCase
     assert_equal "\n", result.out
   end
 
+  # The local decider's server (P5-08 part 2) outlives the step that starts it, with the same rules as a command.
+  test "starts a detached program with exactly the environment passed, its output to a log only the owner reads" do
+    Dir.mktmpdir do |dir|
+      log = Pathname(dir).join("decider.log")
+      ENV["SECRET_KEY_BASE_DEMO"] = "segredo-demo"
+
+      assert @machine.spawn_detached([ "/usr/bin/env" ], env: { "PATH" => "/usr/bin:/bin", "BRAIN_DECIDER_ENV_FILE" => "/tmp/demo.env" }, log:)
+
+      written = 200.times.lazy.map { sleep 0.05; log.read }.find { it.lines.size >= 2 }
+      assert_equal [ "BRAIN_DECIDER_ENV_FILE=/tmp/demo.env", "PATH=/usr/bin:/bin" ], written.lines(chomp: true).sort
+      assert_equal 0o600, log.stat.mode & 0o777
+
+      assert_raises(ArgumentError) { @machine.spawn_detached([ "env" ], env: {}, log:) }
+      assert_not @machine.spawn_detached([ "/nonexistent/python", "-I" ], env: {}, log:), "a program that is not there is a failure, never a raise"
+    ensure
+      ENV.delete("SECRET_KEY_BASE_DEMO")
+    end
+  end
+
   test "refuses a program not named by its absolute path, and a command with no deadline" do
     assert_raises(ArgumentError) { @machine.run([ "echo", "oi" ], env: {}, timeout: 10) }
     assert_raises(ArgumentError) { @machine.run([ "/bin/echo", "oi" ], env: {}, timeout: nil) }

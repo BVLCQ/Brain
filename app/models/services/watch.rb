@@ -4,16 +4,19 @@
 #
 # - all well: it notes when it looked, in the runtime's state file, and nothing else: no job, no event, no line in the
 #   drawer;
-# - Brain's own server stopped while the container runtime runs: it starts the repair that starts it again, a live job
-#   the drawer lists, once per stop. Starting Brain's own container installs, downloads and asks nothing;
-# - anything else (the runtime or LM Studio off, the server unhealthy, something missing): it leaves the problem for
-#   Saúde, whose card offers the repair to the owner. It never installs, pulls, prompts or touches LM Studio by itself.
+# - Brain's own server stopped while the container runtime runs, or the local decider the owner installed stopped (a
+#   restart of the Mac stops it): it starts the repair that starts it again, a live job the drawer lists, once per stop.
+#   Starting Brain's own container, or the decider it installed, installs, downloads and asks nothing;
+# - anything else (the runtime or LM Studio off, the server unhealthy, something missing, the decider not installed):
+#   it leaves the problem for Saúde, whose card offers the repair to the owner. It never installs, pulls, prompts or
+#   touches LM Studio by itself.
 #
-# It stays out of the way of a memory job that is running and of a worker holding the server's lock: it looks again in
-# 5 minutes. A job a restart interrupted is no longer running: it waits for the owner, and the watch looks. It speaks as the system (Services::WatchJob).
+# It stays out of the way of a memory or decider job that is running (a second one would race the first on the same
+# folder and port) and of a worker holding the server's lock: it looks again in 5 minutes. A job a restart interrupted
+# is no longer running: it waits for the owner, and the watch looks. It speaks as the system (Services::WatchJob).
 class Services::Watch
-  # The one repair the watch starts by itself.
-  SAFE_REPAIR = "start_server"
+  # The repairs the watch starts by itself.
+  SAFE_REPAIRS = %w[ start_server decider_start ].freeze
 
   def self.run(runtime: Memory::Runtime.new)
     new(runtime).run
@@ -41,14 +44,14 @@ class Services::Watch
       Memory::Runtime::Kinds.running? || @runtime.lock.held?
     end
 
-    # Once per stop: a server still stopped after the watch's own repair failed is the owner's to look at.
+    # Once per stop: a server or decider still stopped after the watch's own repair failed is the owner's to look at.
     def start_safe_repair(diagnosis)
-      if diagnosis.repair == SAFE_REPAIR
+      if SAFE_REPAIRS.include?(diagnosis.repair)
         earlier = @runtime.state.watch
         if earlier["problem"] == diagnosis.problem && earlier["run"].present?
           earlier["run"]
         else
-          Run.start(Memory::Runtime::Kinds.for_repair(SAFE_REPAIR), prov: "sistema").id
+          Run.start(Memory::Runtime::Kinds.for_repair(diagnosis.repair), prov: "sistema").id
         end
       end
     end
