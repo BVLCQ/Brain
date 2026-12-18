@@ -394,8 +394,9 @@ declarative extension is `reports`.
   so its code leaves memory. Developer mode turned off turns every native extension off.
 - Their pages follow the same layout rules as every page: the Core draws the page header, and the template fills the
   Core's one content column (P-19, [ui-style](../design/ui-style.md) §5), with no width or centring of its own. The Core
-  holds a top-level block of an extension's page to the column (`[data-extension-page]` in `brain.css`), so a template
-  written before the rule still lines up; an empty state keeps its card's width.
+  holds a top-level block of a page the extension registers to the column (`[data-extension-page]` in `brain.css`), so a
+  template written before the rule still lines up; an empty state keeps its card's width. A width set deeper in the
+  template, or a screen the extension draws outside a registered page, is the extension's to fix.
 - `brain extensions validate` warns, without blocking, on private API use or monkeypatching.
 - **Updates** (B-08):
   1. Before the update, Brain saves each native extension's state: whether it is on, its settings and the extension
