@@ -130,6 +130,10 @@ governs the updater; the rules below are what the reviews demanded of any code t
     Plant a mutant and watch each new test go red.
 33. **Time zones.** CI runs in UTC. Pin the zone with MachineZone, and run date tests in the zones testing.md names
     (UTC, `America/Sao_Paulo`, `Pacific/Kiritimati`).
+33a. **The browser's locale is the machine's too.** CI's Chromium is en-US, so a time field has 12 hours, and
+    "12:00" typed over its preset "08:00 AM" sent 00:00; the Mac's 24-hour field passed (P3-13). Fill a time or date
+    field with a `Time` or `Date`, which Capybara sets as the value, never with a string it types.
+
 ## Delivery
 
 34. **One commit per item, linear history.**

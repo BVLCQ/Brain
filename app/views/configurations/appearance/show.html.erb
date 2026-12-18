@@ -20,7 +20,7 @@
         <% { "light" => [ "brain" ], "dark" => [ "brain-dark" ], "auto" => %w[ brain brain-dark ] }.each do |theme, previews| %>
           <% value = { "light" => "brain", "dark" => "brain-dark", "auto" => "auto" }.fetch(theme) %>
           <% current = @theme == value %>
-          <div class="<%= class_names("card card-border bg-base-100", "border-primary": current) %>" data-theme-card="<%= theme %>" data-current="<%= current || nil %>">
+          <div class="<%= class_names("card card-border bg-base-100", "border-primary": current) %>" <%= tag.attributes(data: { theme_card: theme, current: (true if current) }) %>>
             <div class="card-body gap-2 p-3">
               <p class="font-semibold"><%= t(".themes.#{theme}.name") %>
                 <% if current %><span class="badge badge-sm badge-soft badge-primary"><%= t(".current") %></span><% end %></p>

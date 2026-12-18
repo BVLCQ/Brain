@@ -207,11 +207,15 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
   test "sets the theme from Aparência for every page, the sidebar's switch included, and auto leaves the page to the system" do
     sign_in_as_owner
     get settings_appearance_path
+    assert_select "[data-theme-card][data-current]", count: 1
     assert_select "[data-theme-card=auto][data-current]"
     assert_select "html:not([data-theme])"
 
     patch settings_appearance_theme_path, params: { appearance: { theme: "brain-dark" } }, headers: { "Referer" => "http://127.0.0.1/configuracoes/aparencia" }
     assert_equal "Tema: escuro.", flash[:notice]
+    get settings_appearance_path
+    assert_select "[data-theme-card][data-current]", count: 1
+    assert_select "[data-theme-card=dark][data-current]"
     get root_path
     assert_select "html[data-theme=brain-dark]"
     assert_select "form[action='/configuracoes/aparencia/tema'] input[type=hidden][name='appearance[theme]'][value=brain-dark]"

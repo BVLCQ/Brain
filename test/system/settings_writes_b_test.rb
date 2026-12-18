@@ -14,8 +14,10 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     visit settings_routine_path
     within("[data-shift-form]") do
       select "seg a sex", from: "Dias"
-      fill_in "Começa", with: "12:00"
-      fill_in "Termina", with: "16:00"
+      # A Time, not a string: Capybara sets a time field's value from a Time, but types a string's keys, and CI's
+      # Chromium (en-US, a 12-hour field) reads "12:00" typed over the preset "08:00 AM" as 00:00.
+      fill_in "Começa", with: Time.utc(2026, 12, 14, 12, 0)
+      fill_in "Termina", with: Time.utc(2026, 12, 14, 16, 0)
       click_button "Acrescentar turno"
     end
 
