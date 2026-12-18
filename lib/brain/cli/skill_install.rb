@@ -40,18 +40,19 @@ module Brain
 
       Outcome = Data.define(:folder, :written, :unchanged, :removed)
 
-      def initialize(agent:, force: false, home: nil)
+      # `root` is the skills folder of an agent's own config folder (Configurações › Agentes, spec/07 §6), in place of the
+      # agent's default one; it must lie inside the home all the same.
+      def initialize(agent:, force: false, home: nil, root: nil)
         @agent = agent
         @force = force == true
         @home = home
+        @root = root
       end
 
       def call
-        relative = AGENTS.fetch(@agent.to_s) do
-          raise Failure.new("usage", "Diga o agente com --agent: #{AGENTS.keys.join(", ")}.")
-        end
+        relative = relative_folder
         home = real_home
-        folder = File.join(home, relative, NAME)
+        folder = File.join(@root ? @root.to_s : File.join(home, relative), NAME)
 
         files = self.files
         preflight!(folder, home, files)
@@ -69,6 +70,24 @@ module Brain
         Outcome.new(folder:, written:, unchanged: files.size - written.size, removed:)
       end
 
+      # Desconectar (spec/07 §6): removes what an install wrote, each file only while it is as Brain wrote it, and never
+      # through a linked folder. A file the user changed stays, and with it the manifest that names it and the folders on
+      # its way; once none is left, the manifest and the empty folders go. `unchanged` counts the files that stayed.
+      def uninstall
+        relative = relative_folder
+        home = real_home
+        folder = File.join(@root ? @root.to_s : File.join(home, relative), NAME)
+        inside_home!(folder, home)
+        return Outcome.new(folder:, written: [], unchanged: 0, removed: []) unless File.directory?(folder) && !File.symlink?(folder)
+
+        manifest = read_manifest(folder)
+        removed = remove_stale(folder, manifest, {})
+        kept = Dir.glob("**/*", File::FNM_DOTMATCH, base: folder).reject { it == MANIFEST || File.basename(it) == "." || (File.directory?(File.join(folder, it)) && !File.symlink?(File.join(folder, it))) }
+        remove_empty_folders(folder) if kept.empty?
+
+        Outcome.new(folder:, written: [], unchanged: kept.size, removed:)
+      end
+
       # What the skill folder holds, by path inside it: the SKILL.md (its head naming this install's MCP server and CLI
       # command, B-10), each prompt, and the extraction templates.
       def files
@@ -84,6 +103,12 @@ module Brain
       end
 
       private
+        def relative_folder
+          AGENTS.fetch(@agent.to_s) do
+            raise Failure.new("usage", "Diga o agente com --agent: #{AGENTS.keys.join(", ")}.")
+          end
+        end
+
         def real_home
           home = @home || Dir.home
           raise Failure.new("usage", "Não sei onde fica a sua pasta pessoal (HOME).") if home.to_s.empty? || !File.directory?(home)
@@ -173,6 +198,26 @@ module Brain
             File.delete(full)
             path
           end
+        end
+
+        # The manifest, then every folder below the skill folder that is empty (the deepest first), then the skill folder
+        # itself and the skills folder that holds it, when empty; never the agent's own folder above. A link is never
+        # followed, nor removed.
+        def remove_empty_folders(folder)
+          manifest = File.join(folder, MANIFEST)
+          File.delete(manifest) if File.file?(manifest) && !File.symlink?(manifest)
+
+          real = File.realpath(folder)
+          Dir.glob("**/", base: folder).sort_by { -it.count("/") }.each do |relative|
+            path = File.join(folder, relative.chomp("/"))
+            Dir.rmdir(path) if !File.symlink?(path) && File.directory?(path) && own?(path, real) && Dir.empty?(path)
+          end
+          Dir.rmdir(folder) if Dir.empty?(folder)
+          skills = File.dirname(folder)
+          Dir.rmdir(skills) if !File.symlink?(skills) && File.directory?(skills) && Dir.empty?(skills)
+          sync_folder(File.dirname(skills))
+        rescue SystemCallError
+          nil
         end
 
         def write(folder, home, path, content)

@@ -146,6 +146,40 @@ agent's default account. Every run and probe Brain starts for that agent uses it
 "Desconectar" removes the block, the skill and the hook, and revokes the token. Health checks each registration
 daily and reports drift.
 
+**How P4-08 writes it** ([ADR-0016](../adr/0016-the-readings-of-connecting-agents.md), `app/models/harness/`):
+
+- **The transport.** Every agent gets stdio. The registration is the `brain3` wrapper, by its absolute path, with
+  `mcp --url <this Brain> --token-file <file>`. The token is in `~/.config/brain/agents/<harness>.token` (0600, in a
+  0700 folder), so no agent config holds it.
+- **Where it goes:**
+
+  | Agent | Registration | Config folder | Skill |
+  |---|---|---|---|
+  | Claude Code | `.claude.json`, the `brain3` entry of `mcpServers` | `CLAUDE_CONFIG_DIR` | `.claude/skills/brain3` |
+  | Codex | `.codex/config.toml`, `[mcp_servers.brain3]` in a marked block | `CODEX_HOME` | `.codex/skills/brain3` |
+  | Cursor | `.cursor/mcp.json`, the `brain3` entry of `mcpServers` | none (refused) | `.cursor/skills/brain3` |
+  | Hermes | `.hermes/config.yaml`, `brain3` under `mcp_servers` in a marked block | `HERMES_HOME` | `.hermes/skills/brain3` |
+
+  - With a config folder, the registration file and the skill move into it. Claude Code is the one exception: without a
+    folder, its file sits in the home itself, not in `.claude`.
+  - The config folder must already exist inside the home, and is not the home itself, Brain's data folder or the tokens'
+    folder.
+- **Nothing is written when:**
+  - the file does not parse;
+  - it holds the servers in a shape Brain does not edit (a root `mcp_servers` value in TOML, `mcp_servers: {}` or a
+    flow mapping in YAML);
+  - a `brain3` server that is not Brain's is there;
+  - the file is a link, or sits under a folder that leads out of the home;
+  - the agent rewrote the file while Brain was writing it;
+  - the result does not parse back as the file before plus Brain's server alone.
+- **Unchanged:**
+  - everything outside Brain's block or entry, including Brain 2's `brain` entry and its own `# >>> brain` block;
+  - the file's mode.
+
+  A JSON file keeps its content and its order, but it is written back indented by two spaces, as the agents write it.
+- **Detection** reads the PATH and the home it is given: the agent's program, executable, in an absolute folder on the
+  PATH, or its folder in the home.
+
 ## 7. Sources: Fontes (G-03)
 
 - One row per source. Kinds:

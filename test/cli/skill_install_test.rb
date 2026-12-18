@@ -170,6 +170,63 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
     assert_not JSON.parse(File.read(manifest_path))["files"].key?("prompts/mexido.md")
   end
 
+  test "installs into the skills folder of an agent's own config folder, and refuses one out of the home" do
+    root = File.join(@home, "claude-trabalho/skills")
+    FileUtils.mkdir_p(File.dirname(root))
+
+    outcome = Brain::Cli::SkillInstall.new(agent: "claude", home: @home, root:).call
+
+    assert_equal File.join(root, "brain3"), outcome.folder
+    assert File.file?(File.join(root, "brain3/SKILL.md"))
+    assert_not File.exist?(File.join(@home, ".claude"))
+
+    failure = assert_raises(Brain::Cli::Failure) { Brain::Cli::SkillInstall.new(agent: "claude", home: @home, root: File.join(@outside, "skills")).call }
+    assert_equal "unexpected", failure.code
+    assert_empty Dir.children(@outside)
+  end
+
+  test "uninstalls what it wrote, then its folders, and leaves the agent's own folder" do
+    FileUtils.mkdir_p(File.join(@home, ".codex"))
+    install("codex")
+
+    outcome = Brain::Cli::SkillInstall.new(agent: "codex", home: @home).uninstall
+
+    assert_equal expected_files.sort, outcome.removed.sort
+    assert_equal 0, outcome.unchanged
+    assert_equal [], Dir.children(File.join(@home, ".codex")), "the skill folder and the skills folder are gone"
+    assert_equal [], Brain::Cli::SkillInstall.new(agent: "codex", home: @home).uninstall.removed, "a second uninstall finds nothing"
+  end
+
+  test "uninstalls only what is as Brain wrote it, and keeps the manifest that names what stayed" do
+    install("hermes")
+    folder = File.join(@home, ".hermes/skills/brain3")
+    File.write(File.join(folder, "prompts/dump.md"), "o dono mexeu")
+    File.write(File.join(folder, "notas.md"), "do dono")
+
+    outcome = Brain::Cli::SkillInstall.new(agent: "hermes", home: @home).uninstall
+
+    assert_not_includes outcome.removed, "prompts/dump.md"
+    assert_equal 2, outcome.unchanged
+    assert_equal "o dono mexeu", File.read(File.join(folder, "prompts/dump.md"))
+    assert_equal "do dono", File.read(File.join(folder, "notas.md"))
+    assert File.file?(File.join(folder, ".brain-skill.json")), "the manifest still names the file the owner changed"
+    assert_not File.exist?(File.join(folder, "SKILL.md"))
+  end
+
+  test "uninstalls nothing through a skill folder that is a link, or one that leads out of the home" do
+    FileUtils.mkdir_p(File.join(@outside, "brain3"))
+    File.write(File.join(@outside, "brain3/SKILL.md"), "de fora")
+    FileUtils.mkdir_p(File.join(@home, ".cursor/skills"))
+    File.symlink(File.join(@outside, "brain3"), File.join(@home, ".cursor/skills/brain3"))
+
+    assert_raises(Brain::Cli::Failure) { Brain::Cli::SkillInstall.new(agent: "cursor", home: @home).uninstall }
+    assert_equal "de fora", File.read(File.join(@outside, "brain3/SKILL.md"))
+
+    File.symlink(@outside, File.join(@home, ".hermes"))
+    assert_raises(Brain::Cli::Failure) { Brain::Cli::SkillInstall.new(agent: "hermes", home: @home).uninstall }
+    assert File.exist?(File.join(@outside, "brain3/SKILL.md"))
+  end
+
   test "installs from bin/brain with no locale, no token and a strict umask, and prints the folder alone" do
     env = { "HOME" => @home, "BRAIN_TOKEN" => "tok-segredo-#{"x" * 30}", "RUBYOPT" => "", "LANG" => nil, "LC_ALL" => nil, "LC_CTYPE" => nil }
     out, err, status = Open3.capture3(env, "/bin/sh", "-c", "umask 077; exec \"$0\" --disable-gems \"$1\" skill install --agent claude", RbConfig.ruby, CLI_PATH)

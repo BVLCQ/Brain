@@ -88,6 +88,32 @@ class BrainMcpTest < ActiveSupport::TestCase
     end
   end
 
+  test "runs the server Conectar registers in an agent's config: the address and the token file, with no CLI config" do
+    token = issue(%w[ read relay ])
+    home = Harness::Home.new(@home)
+    token_file = Harness::TokenFile.new(slug: "codex", home:)
+    token_file.write(token)
+
+    with_server do |url|
+      server = Harness::Registration::Server.new(command: CLI, url:, token_file: token_file.path)
+      out, err, status = brain_mcp(INITIALIZE, INITIALIZED, LIST, args: server.args)
+
+      assert status.success?, err
+      lines = out.lines.map { JSON.parse(it) }
+      assert_equal Brain::Constants::MCP_SERVER_NAME, lines[0].dig("result", "serverInfo", "name")
+      assert_includes lines[1].dig("result", "tools").pluck("name"), "brain_health"
+      assert_not_includes out + err, token
+
+      File.chmod(0o644, token_file.path)
+      @requests.clear
+      out, err, status = brain_mcp(INITIALIZE, args: server.args)
+      assert_not status.success?
+      assert_empty out
+      assert_includes err, "0644"
+      assert_empty @requests, "a token file others may read is never used"
+    end
+  end
+
   private
     def issue(scopes)
       acting_as(:owner) { AccessToken.issue(name: "Codex", scopes:) }.token
@@ -98,10 +124,10 @@ class BrainMcpTest < ActiveSupport::TestCase
     end
 
     # The CLI as an agent spawns it: a home of its own, no locale, none of the machine's Brain settings.
-    def brain_mcp(*messages)
+    def brain_mcp(*messages, args: [ "mcp" ])
       env = { "HOME" => @home, "RUBYOPT" => "", "LANG" => nil, "LC_ALL" => nil, "LC_CTYPE" => nil, "BRAIN_URL" => nil, "BRAIN_TOKEN" => nil,
         "BRAIN_DATA_DIR" => nil, "BRAIN_APP_DIR" => nil, "XDG_CONFIG_HOME" => nil, "XDG_DATA_HOME" => nil }
-      Open3.capture3(env, RbConfig.ruby, "--disable-gems", CLI, "mcp", stdin_data: messages.map { "#{JSON.generate(it)}\n" }.join)
+      Open3.capture3(env, RbConfig.ruby, "--disable-gems", CLI, *args, stdin_data: messages.map { "#{JSON.generate(it)}\n" }.join)
     end
 
     def save_config(url:, token:, mode: 0o600)
