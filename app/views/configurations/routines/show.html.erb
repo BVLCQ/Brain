@@ -24,7 +24,7 @@
     </ul>
     <div class="flex items-center gap-3 text-2xs text-muted" aria-hidden="true">
       <span class="w-20 shrink-0"></span>
-      <span class="flex flex-1 justify-between"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></span>
+      <span class="flex flex-1 justify-between" data-hour-marks><% t(".hour_marks").each do |mark| %><span><%= mark %></span><% end %></span>
     </div>
   </div>
 </section>

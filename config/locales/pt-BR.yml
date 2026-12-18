@@ -3670,6 +3670,7 @@ pt-BR:
         zone: "Fuso: %{zone}, sempre o desta máquina."
         day: "Seu dia"
         day_label: "%{day}: %{hours} horas de turno"
+        hour_marks: ["0h", "6h", "12h", "18h", "24h"]
         remove: "Tirar"
         remove_named: "Tirar o turno de %{day}, %{start}–%{end}"
         add: "Acrescentar turno"

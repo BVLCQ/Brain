@@ -21,6 +21,8 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
     assert_select "[data-day-line=2] [data-covered]", count: 0
     assert_select "[data-shift-form] select[name='shift[days]'] option[selected]", text: "seg a sex"
     assert_select "button[data-command=shift-add]:not([name])"
+    assert_equal I18n.t("configurations.routines.show.hour_marks"), css_select("[data-hour-marks] span").map(&:text)
+    assert_equal %w[ 0h 6h 12h 18h 24h ], I18n.t("configurations.routines.show.hour_marks")
     assert_no_broken_text
   end
 
