@@ -22,7 +22,7 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
 | P8-09 | **OWNER**: user 2 acceptance | the owner installs on the second, clean machine as a newcomer would: no Homebrew, no agent help; timings, video and the step log in `docs/reports/install-macos-<date>.md` (demo data only) | the report merged; gaps turned into tasks | A-06, L-03 | P8-08 |
 | P8-10 | Report | `docs/reports/phase-8.md` | merged | — | P8-09 |
 | P8-11 | Intel macOS release | `macos-x86_64` (`x86_64-darwin`) as ADR-0008 decision 5 and its P8-01 Amendment say: an Intel Ruby that needs no compiler on the user's Mac (Brain's own archive, or the container fallback); a `macos-x86_64` entry in `release.yml`'s build matrix on an Intel runner with `MACOSX_DEPLOYMENT_TARGET=14.0`; `script/release` and the installer accept the platform, and the installer's Intel refusal goes | the release workflow builds and smokes `macos-x86_64`; the installer's Intel case installs instead of refusing | B-08 | P8-01, P8-02 |
-| P8-12 | First release run | after P8-01 merges and the mirror runs (Q-24, Q-25): run `release.yml` by hand (`workflow_dispatch`) on `main`; every platform builds and smokes with no compiler, and the `assets` job writes `SHA256SUMS` and `SIZES.json`; link the run and its sizes on the issue; a red platform becomes a fix in `script/release` or `release.yml`; **before the first public release, ask the owner again whether releases are signed** (B-17: no signature until then) | the dispatch run green on every platform, linked | B-08 | P8-01 |
+| P8-12 | First release run | after P8-01 merges and the mirror runs (Q-24, Q-25): run `release.yml` by hand (`workflow_dispatch`) on `main`; every platform builds and smokes with no compiler, and the `assets` job writes `SHA256SUMS` and `SIZES.json`; link the run and its sizes on the issue; a red platform becomes a fix in `script/release` or `release.yml`; **before the first public release, turn signing on as B-18 rules**: `release.yml` signs `SHA256SUMS` with the key from its secret and uploads `SHA256SUMS.sig`, and the public key ships as `config/release_signing_key.pem`; generating the key pair and storing the secret on the mirror is the owner's step, asked for on the issue with the exact commands | the dispatch run green on every platform, linked | B-08, B-18 | P8-01 |
 
 **P8-01 checklist** (ruling B-08; [ADR-0008](../../adr/0008-packaging-and-distribution.md) and its P8-01 Amendment):
 
@@ -168,7 +168,7 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
 - [x] The owner's rulings of 2026-12-16: Q-36 A (the icon's click only checks; B-16), and no signing for now, decided
   again before the first public release (B-17, P8-12).
 - [ ] Left to later tasks and to a real machine:
-  - signing in the release workflow: off by the owner's decision (B-17) until P8-12 decides it again; `script/release
+  - signing in the release workflow: decided by B-18 (GitHub Actions, the key as a secret), built in P8-12; `script/release
     sign` is there and the app verifies when a key is configured, but `release.yml` does not call it;
   - a release that pins another Ruby than the running one is refused plainly; installing that Ruby through mise
     (`install.runtime`) is not built;

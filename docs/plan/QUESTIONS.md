@@ -100,7 +100,8 @@ agent update Brain without the owner (ADR-0003).
 
 **Answer: A (owner, 2026-12-16).** Ruling B-16, which amends B-03: the click only checks, and a found update waits on
 Atualização e Novidades for "Atualizar agora". The same day the owner ruled that releases stay unsigned until the first
-public release, when signing is decided again (B-17, P8-12).
+public release, when signing is decided again (B-17, P8-12). He decided it on 2026-12-17, answering B on issue #268:
+releases are signed in GitHub Actions, with the key as a secret of the release workflow (B-18).
 
 ### Q-28 Which `Outbound` purpose do calls to the memory server use? (2026-12-15)
 

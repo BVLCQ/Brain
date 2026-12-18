@@ -340,14 +340,15 @@ them, the live job's steps, how the last update ended, and Novidades.
 - **The outcome** is told once, as an event, when Brain next reads the job: `update_applied`, `update_rolled_back` or
   `update_failed`; the owner's "Atualizar agora" is `update_started`, irreversible (going back would lose what he wrote
   after the update, so it is the owner's restore, not an undo).
-- **Signing is off, by the owner's decision (B-17, 2026-12-16), until the first public release (P8-12)**, when the owner
-  decides it again. No public key ships and `release.yml` does not sign, so `SHA256SUMS` comes from the same release as
-  the package: SHA-256 guards against a damaged download, and TLS against a network attacker,
-  but whoever controls the GitHub repository or account can publish a package and its list, and it would run over the
-  owner's data. To turn signing on: generate an Ed25519 key, keep the private half as a secret of the release workflow
-  and call `script/release sign` there, and ship the public half as `config/release_signing_key.pem` (or name a file in
-  `BRAIN_UPDATE_PUBLIC_KEY`, which refuses the update when it names a file that cannot be read). From then on a release
-  with no valid signature is refused, and each release's key vouches for the next.
+- **Signing happens in GitHub Actions** (B-18, 2026-12-17, decides B-17), and must be on before the first public
+  release (P8-12). The owner generates an Ed25519 key pair; the private half is a secret of `release.yml` on the
+  public mirror, which signs each release's `SHA256SUMS` with `script/release sign` and uploads `SHA256SUMS.sig`; the
+  public half ships as `config/release_signing_key.pem` (or a file named in `BRAIN_UPDATE_PUBLIC_KEY`, which refuses
+  the update when it names a file that cannot be read). From then on a release with no valid signature is refused,
+  and each release's key vouches for the next. Until the key ships, `SHA256SUMS` comes from the same release as the
+  package: SHA-256 guards against a damaged download and TLS against a network attacker. Even signed, whoever takes
+  over the GitHub account, the repository or a workflow can sign a release, a risk the owner accepted over signing
+  on his Mac.
 - **Limits.** The package download stops at 1 GB and the feed at 5 MB as the bytes arrive, not after.
 - **Migrations** must be reversible, or paired with the pre-update backup, which every update takes.
 - **Novidades** shows one sentence per version, for non-technical readers, from the changelog's summary line, with the

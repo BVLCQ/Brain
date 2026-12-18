@@ -1,7 +1,7 @@
 # Owner decisions
 
 The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. Rulings he added later carry
-the next free ID in their area (A-10 … A-18, B-16, B-17, J-08, J-09), section N (extensions) was added on 2026-12-11, and section P (the clickable prototype) on 2026-12-15. **These rulings win every
+the next free ID in their area (A-10 … A-18, B-16 … B-18, J-08, J-09), section N (extensions) was added on 2026-12-11, and section P (the clickable prototype) on 2026-12-15. **These rulings win every
 conflict.** If a spec, plan, ADR, mockup or habit disagrees with a ruling, the ruling is right. Fix the other text
 in the same PR.
 
@@ -73,7 +73,8 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | B-14 | Routine: the owner sets work shifts, each with a start and an end, and can have several per day (people who also work at night). There are no vacations and no lunch time. The time zone is always the machine's current one. |
 | B-15 | "Novidades" is written for non-technical readers: one sentence per version, with the full changelog behind a toggle. |
 | B-16 | **The icon's click only checks for an update** (Q-36, A, 2026-12-16; amends B-03). An update it finds waits on Configurações › Atualização e Novidades, and Brain changes version only when the owner presses "Atualizar agora" there. `brain open`, which an agent can also run, never applies one. |
-| B-17 | **Releases are not signed for now** (2026-12-16). Updates check each package's SHA-256 against the release's `SHA256SUMS` and travel over https, but no signature vouches for `SHA256SUMS` itself, so whoever controls the GitHub repository or account could publish a package that runs over the owner's data. The owner accepts that risk until the first public release: before it (P8-12), the owner decides signing again. The signature check is built and turns on when a key is configured. |
+| B-17 | **Releases are not signed for now** (2026-12-16; decided by B-18 on 2026-12-17). Updates check each package's SHA-256 against the release's `SHA256SUMS` and travel over https, but no signature vouches for `SHA256SUMS` itself, so whoever controls the GitHub repository or account could publish a package that runs over the owner's data. The owner accepts that risk until the first public release: before it (P8-12), the owner decides signing again. The signature check is built and turns on when a key is configured. |
+| B-18 | **Releases are signed in GitHub Actions** (2026-12-17, the owner's answer B to issue #268; decides B-17). The owner generates an Ed25519 key pair. The private half is a secret of `release.yml` on the public mirror, and the workflow signs each release's `SHA256SUMS` with `script/release sign` and uploads `SHA256SUMS.sig`. The public half ships as `config/release_signing_key.pem`, and from then on the installed Brain refuses a release with no valid signature. The owner chose this over signing on his Mac (A, which was recommended), and accepts its risk: whoever takes over the GitHub account, the repository or a workflow can sign too, so the signature guards against a tampered download or mirror, not against a compromised GitHub. It must be on before the first public release (P8-12). |
 
 ## C. Data
 
