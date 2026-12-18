@@ -90,16 +90,24 @@ class Harness::Home
     raise Harness::Refused.new(:unwritable, path:)
   end
 
-  # Removes the folder while it is empty, then each folder above it that is left empty, up to the home (never the home
-  # itself, never a link): what Brain made for its files goes with them.
-  def prune(folder)
+  # Removes a folder of Brain's own while it is empty: that one folder, never one above it (the owner may have had it
+  # before Brain), never a link, never the home.
+  def delete_empty_folder(folder)
     check_folders(folder)
-    while folder.start_with?("#{root}/") && File.directory?(folder) && !File.symlink?(folder) && Dir.empty?(folder)
+    if folder.start_with?("#{root}/") && File.directory?(folder) && !File.symlink?(folder) && Dir.empty?(folder)
       Dir.rmdir(folder)
-      folder = File.dirname(folder)
+      sync_folder(File.dirname(folder))
     end
   rescue SystemCallError
     nil
+  end
+
+  # Brain's own folder is the owner's alone, whatever mode it was found with.
+  def close_folder(folder)
+    check_folders(folder)
+    File.chmod(0o700, folder) if File.directory?(folder) && !File.symlink?(folder) && (File.stat(folder).mode & 0o777) != 0o700
+  rescue SystemCallError
+    raise Harness::Refused.new(:unwritable, path: folder)
   end
 
   private
@@ -154,7 +162,8 @@ class Harness::Home
     end
 
     # The rename counts once the folder that holds it is on disk too (review-pitfalls entry 11). A filesystem that
-    # cannot sync a folder says so, and the file is written all the same.
+    # cannot sync a folder says so, and the file is written all the same. It is Ruby's IO#fsync, with no
+    # F_FULLFSYNC of Brain's own on macOS: ADR-0016 item 10 records the choice and its fallback.
     def sync_folder(folder)
       File.open(folder, File::RDONLY) { it.fsync }
     rescue Errno::EINVAL, Errno::EBADF, Errno::EACCES, Errno::ENOTSUP

@@ -201,8 +201,8 @@ module Brain
         end
 
         # The manifest, then every folder below the skill folder that is empty (the deepest first), then the skill folder
-        # itself and the skills folder that holds it, when empty; never the agent's own folder above. A link is never
-        # followed, nor removed.
+        # itself when empty: Brain's own folders. Never the skills folder above it, nor the agent's own folder, which the
+        # owner may have had before Brain. A link is never followed, nor removed.
         def remove_empty_folders(folder)
           manifest = File.join(folder, MANIFEST)
           File.delete(manifest) if File.file?(manifest) && !File.symlink?(manifest)
@@ -213,9 +213,7 @@ module Brain
             Dir.rmdir(path) if !File.symlink?(path) && File.directory?(path) && own?(path, real) && Dir.empty?(path)
           end
           Dir.rmdir(folder) if Dir.empty?(folder)
-          skills = File.dirname(folder)
-          Dir.rmdir(skills) if !File.symlink?(skills) && File.directory?(skills) && Dir.empty?(skills)
-          sync_folder(File.dirname(skills))
+          sync_folder(File.dirname(folder))
         rescue SystemCallError
           nil
         end
@@ -277,7 +275,8 @@ module Brain
         end
 
         # The rename counts once the folder that holds it is on disk too (review-pitfalls entry 11). A filesystem that
-        # cannot sync a folder says so, and the file is written all the same.
+        # cannot sync a folder says so, and the file is written all the same. It is Ruby's IO#fsync, with no
+        # F_FULLFSYNC of Brain's own on macOS: ADR-0016 item 10 records the choice, as for Harness::Home.
         def sync_folder(directory)
           File.open(directory, File::RDONLY) { it.fsync }
         rescue Errno::EINVAL, Errno::EBADF, Errno::EACCES, Errno::ENOTSUP

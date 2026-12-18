@@ -23,16 +23,20 @@ class Harness::TokenFile
     File.join(self.class.folder(@home), "#{@slug}.token")
   end
 
-  # Replaces whatever token the file held: each Conectar issues a new one.
+  # Replaces whatever token the file held: each Conectar issues a new one. The `agents` folder is Brain's own, so it is
+  # closed to 0700 however it was found.
   def write(token)
     raise Harness::Refused.new(:token) unless TOKEN.match?(token.to_s)
 
     @home.write(path, "#{token}\n", was: @home.read(path), mode: 0o600)
+    @home.close_folder(self.class.folder(@home))
   end
 
+  # The file, then Brain's own `agents` folder once it is empty; never the folders above it, which the owner may have
+  # had before Brain.
   def remove
     @home.delete(path, was: @home.read(path))
-    @home.prune(self.class.folder(@home))
+    @home.delete_empty_folder(self.class.folder(@home))
   end
 
   # :present, :missing, or :open when someone other than the owner may read it (the CLI refuses such a file).

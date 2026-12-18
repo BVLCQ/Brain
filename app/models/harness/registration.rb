@@ -9,14 +9,16 @@
 # - the file does not parse, or holds the servers in a shape Brain does not edit;
 # - a `brain3` server that is not Brain's is already there;
 # - the file changed while Brain was writing it (an agent that is open rewrites its own config);
-# - what Brain would write does not read back as the file before plus Brain's server alone.
+# - the format's own check fails: YAML must read back as the owner's file with only Brain's server changed, TOML's
+#   block must hold Brain's table alone, JSON must be a document JSON can write back (ADR-0016 items 3 to 5).
 #
 # The states:
 #
 # - `:present`: Brain's server, as Brain writes it now;
-# - `:changed`: Brain's server, edited since or pointing at another address;
+# - `:changed`: Brain's server for this harness (it reads this harness's token file), edited since or pointing at
+#   another address;
 # - `:missing`: no `brain3` server;
-# - `:foreign`: a `brain3` server that is not Brain's.
+# - `:foreign`: a `brain3` server that is not this harness's: the owner's, or another harness's block in the same file.
 class Harness::Registration
   NAME = Brain::Constants::MCP_SERVER_NAME
   FORMATS = { json: "Json", toml: "Toml", yaml: "Yaml" }.freeze
@@ -46,16 +48,16 @@ class Harness::Registration
     end
   end
 
-  # :removed, :missing, or :foreign when the `brain3` server there is not Brain's and is left alone. A file left empty
-  # is removed.
+  # :removed, :missing, or :foreign when the `brain3` server there is not Brain's and is left alone. The file itself is
+  # never deleted, even when Brain's server was all it held: Brain cannot tell a file it made from one the owner had
+  # (pitfall 19).
   def unregister(server)
     about_path do
       was = @home.read(path)
       case state = @format.state(text(was), server)
       when :missing, :foreign then state
       else
-        rest = @format.without(text(was), server)
-        rest.strip.empty? ? @home.delete(path, was:) : @home.write(path, rest, was:)
+        @home.write(path, @format.without(text(was), server), was:)
         :removed
       end
     end

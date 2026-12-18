@@ -46,16 +46,19 @@ class Harness::HomeTest < ActiveSupport::TestCase
     assert_equal [ "mcp.json" ], Dir.children(@dir)
   end
 
-  test "prunes the empty folders Brain left, up to the home and never the home" do
+  test "removes the one empty folder it is given, never a folder above it, a full one, a link or the home" do
     FileUtils.mkdir_p(File.join(@dir, ".config/brain/agents"))
-    File.write(File.join(@dir, ".config/outro"), "")
+    File.symlink(@outside, File.join(@dir, "atalho"))
 
-    @home.prune(File.join(@dir, ".config/brain/agents"))
-    assert_equal [ "outro" ], Dir.children(File.join(@dir, ".config"))
+    @home.delete_empty_folder(File.join(@dir, ".config/brain/agents"))
+    assert_equal [ "brain" ], Dir.children(File.join(@dir, ".config")), "the empty folder above it stays"
+    assert_empty Dir.children(File.join(@dir, ".config/brain"))
 
-    File.delete(File.join(@dir, ".config/outro"))
-    @home.prune(File.join(@dir, ".config"))
+    @home.delete_empty_folder(File.join(@dir, ".config"))
+    assert_equal :outside_home, assert_raises(Harness::Refused) { @home.delete_empty_folder(File.join(@dir, "atalho")) }.reason
+    @home.delete_empty_folder(@dir)
+    assert File.directory?(File.join(@dir, ".config/brain"))
+    assert File.symlink?(File.join(@dir, "atalho"))
     assert File.directory?(@dir)
-    assert_empty Dir.children(@dir)
   end
 end

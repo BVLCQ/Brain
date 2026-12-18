@@ -12,6 +12,11 @@ class Harness::ConfigFolderTest < ActiveSupport::TestCase
 
   teardown { FileUtils.rm_rf([ @dir, @outside ]) }
 
+  test "requires Brain's data folder, so the check against it is never skipped" do
+    assert_raises(ArgumentError) { Harness::ConfigFolder.judge("~/contas/claude-trabalho", home: @home) }
+    assert_raises(ArgumentError) { Harness::ConfigFolder.judge("~/contas/claude-trabalho", home: @home, data_dir: nil) }
+  end
+
   test "takes nothing as the agent's default account" do
     [ "", "   ", nil ].each { assert_equal "", judge(it) }
   end
@@ -78,7 +83,7 @@ class Harness::ConfigFolderTest < ActiveSupport::TestCase
   end
 
   private
-    def judge(text, data_dir: nil)
+    def judge(text, data_dir: File.join(@outside, "dados"))
       Harness::ConfigFolder.judge(text, home: @home, data_dir:)
     end
 

@@ -20,8 +20,9 @@ module Harness::Registration::Yaml
 
     if servers(parse(outside.join))&.key?(NAME) then :foreign
     elsif range.nil? then :missing
-    elsif servers(parse(text))&.dig(NAME) == entry(server) then :present
-    else :changed
+    elsif (found = servers(parse(text))&.dig(NAME)) == entry(server) then :present
+    elsif server.ours?(found) then :changed
+    else :foreign
     end
   end
 
@@ -36,7 +37,7 @@ module Harness::Registration::Yaml
       lines.dup.tap { it[-1] += "\n" if it.any? && !it.last.end_with?("\n") }.concat(Harness::Registration::Block.wrap([ "mcp_servers:", *server_lines(server, "  ") ]))
     end
 
-    added.join.tap { checked(it, data, server) }
+    added.join.tap { checked(it, parse(text), server) }
   end
 
   def without(text, server)

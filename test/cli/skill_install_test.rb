@@ -185,15 +185,15 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
     assert_empty Dir.children(@outside)
   end
 
-  test "uninstalls what it wrote, then its folders, and leaves the agent's own folder" do
-    FileUtils.mkdir_p(File.join(@home, ".codex"))
+  test "uninstalls what it wrote, then its own folders, and leaves the skills folder and the agent's own folder" do
+    FileUtils.mkdir_p(File.join(@home, ".codex/skills"))
     install("codex")
 
     outcome = Brain::Cli::SkillInstall.new(agent: "codex", home: @home).uninstall
 
     assert_equal expected_files.sort, outcome.removed.sort
     assert_equal 0, outcome.unchanged
-    assert_equal [], Dir.children(File.join(@home, ".codex")), "the skill folder and the skills folder are gone"
+    assert_equal [], Dir.children(File.join(@home, ".codex/skills")), "the skill folder is gone; the skills folder the owner had stays"
     assert_equal [], Brain::Cli::SkillInstall.new(agent: "codex", home: @home).uninstall.removed, "a second uninstall finds nothing"
   end
 

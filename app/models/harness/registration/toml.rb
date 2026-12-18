@@ -19,11 +19,13 @@ module Harness::Registration::Toml
   def state(text, server)
     outside, range = Harness::Registration::Block.split(text)
     refuse_unsupported(outside)
+    refuse_damaged(text.lines, range) if range
 
     if foreign?(outside) then :foreign
     elsif range.nil? then :missing
     elsif text.lines[range] == block(server) then :present
-    else :changed
+    elsif text.lines[range].join.include?(string(server.token_file)) then :changed
+    else :foreign
     end
   end
 
@@ -49,6 +51,20 @@ module Harness::Registration::Toml
     # A TOML basic string: JSON's escapes are TOML's (the paths hold no control characters; Server refuses them).
     def string(value)
       JSON.generate(value)
+    end
+
+    # Brain's block holds its table alone. A table or key of anyone else's between its marks, or a key right after the
+    # closing mark (which TOML reads as part of Brain's table), would go with the block: Brain does not guess, and
+    # leaves the file for the owner.
+    def refuse_damaged(lines, range)
+      each_statement(lines[(range.begin + 1)...range.end]) do |table, _key|
+        raise Harness::Refused.new(:damaged) unless table == TABLE || table&.start_with?("#{TABLE}.")
+      end
+      each_statement(lines[(range.end + 1)..]) do |_table, key|
+        raise Harness::Refused.new(:damaged) if key
+
+        break
+      end
     end
 
     def refuse_unsupported(lines)

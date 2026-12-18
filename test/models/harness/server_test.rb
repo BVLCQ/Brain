@@ -16,7 +16,7 @@ class Harness::ServerTest < ActiveSupport::TestCase
 
     [
       "https://127.0.0.1:8790", "http://0.0.0.0:8790", "http://exemplo.com.br:8790", "http://voce@127.0.0.1:8790",
-      "http://127.0.0.1:8790/mcp", "http://127.0.0.1:8790?x=1", "ftp://127.0.0.1:8790", "127.0.0.1:8790", "", "http://127.0.0.1:8790 x"
+      "http://127.0.0.1:8790/mcp", "http://127.0.0.1:8790?x=1", "ftp://127.0.0.1:8790", "127.0.0.1:8790", "", "http://127.0.0.1:8790 x", "http://127.0.0.1", "http://localhost/"
     ].each do |url|
       assert_equal :server, assert_raises(Harness::Refused, url) { build(url:) }.reason, url
     end

@@ -102,7 +102,7 @@ class Harness::RegistrationTest < ActiveSupport::TestCase
     File.write(registration("claude-code").path, JSON.generate(data))
     assert_equal :changed, registration("claude-code").state(server("claude-code"))
     assert_equal :removed, registration("claude-code").unregister(server("claude-code"))
-    assert_not File.exist?(registration("claude-code").path), "a file left empty is removed"
+    assert_equal({ "mcpServers" => {} }, JSON.parse(File.read(registration("claude-code").path)), "a config file is never deleted (pitfall 19)")
   end
 
   test "adds the YAML block with its own mcp_servers when the file has none, and takes it away whole" do
@@ -139,6 +139,73 @@ class Harness::RegistrationTest < ActiveSupport::TestCase
 
     assert_refused(:unsupported, "hermes") { registration("hermes").unregister(server("hermes")) }
     assert_equal before, File.read(path)
+  end
+
+  test "refuses to write a changed YAML registration again when that would move a server of the owner's out of mcp_servers" do
+    registration("hermes").register(server("hermes"))
+    path = registration("hermes").path
+    content = "display:\n  theme: escuro\n" + File.read(path).sub("127.0.0.1:3000", "127.0.0.1:3999") + "  forno:\n    command: forno-mcp\n"
+    File.write(path, content)
+    assert_equal %w[ brain3 forno ], Psych.safe_load(content)["mcp_servers"].keys.sort
+
+    assert_refused(:unsupported, "hermes") { registration("hermes").register(server("hermes")) }
+    assert_equal content, File.read(path)
+  end
+
+  test "refuses a YAML file whose second root mcp_servers would hide Brain's server" do
+    content = "mcp_servers:\n  forno:\n    command: y\nmodel: x\nmcp_servers:\n  outro:\n    command: z\n"
+    path = seed(".hermes/config.yaml", content)
+
+    assert_refused(:unsupported, "hermes") { registration("hermes").register(server("hermes")) }
+    assert_equal content, File.read(path)
+  end
+
+  test "refuses a TOML block that holds a table or key of the owner's, and never removes it" do
+    registration("codex").register(server("codex"))
+    path = registration("codex").path
+    block = File.read(path)
+    [
+      block.sub(Harness::Registration::Block::CLOSE, "[projects.\"/forno\"]\ntrust_level = \"trusted\"\n#{Harness::Registration::Block::CLOSE}"),
+      block.sub("[mcp_servers.brain3]\n", "model = \"o4\"\n[mcp_servers.brain3]\n"),
+      block + "model = \"o4\"\n"
+    ].each do |content|
+      File.write(path, content)
+
+      assert_refused(:damaged, "codex") { registration("codex").register(server("codex")) }
+      assert_refused(:damaged, "codex") { registration("codex").unregister(server("codex")) }
+      assert_equal content, File.read(path)
+    end
+  end
+
+  test "reads another harness's block in the same TOML or YAML file as foreign, and neither re-points nor removes it" do
+    { "codex" => "codex-trabalho", "hermes" => "hermes-trabalho" }.each do |kind, other|
+      other_server = Harness::Registration::Server.new(command: File.join(@dir, ".local/bin/brain3"), url: "http://127.0.0.1:3000",
+        token_file: Harness::TokenFile.new(slug: other, home: @home).path)
+      registration(kind).register(other_server)
+      content = File.read(registration(kind).path)
+
+      assert_equal :foreign, registration(kind).state(server(kind)), kind
+      assert_refused(:foreign, kind) { registration(kind).register(server(kind)) }
+      assert_equal :foreign, registration(kind).unregister(server(kind)), kind
+      assert_equal content, File.read(registration(kind).path), kind
+    end
+  end
+
+  test "keeps an owner's empty mcpServers and the file itself after Conectar and Desconectar" do
+    content = JSON.pretty_generate("mcpServers" => {}) + "\n"
+    path = seed(".cursor/mcp.json", content)
+
+    registration("cursor").register(server("cursor"))
+    assert_equal :removed, registration("cursor").unregister(server("cursor"))
+    assert_equal content, File.read(path)
+  end
+
+  test "refuses JSON it cannot write back, such as a number past a float's range" do
+    content = "{\"limite\": 1e400}"
+    path = seed(".claude.json", content)
+
+    assert_refused(:unsupported, "claude-code") { registration("claude-code").register(server("claude-code")) }
+    assert_equal content, File.read(path)
   end
 
   test "ends a TOML file that had no last newline before the block" do

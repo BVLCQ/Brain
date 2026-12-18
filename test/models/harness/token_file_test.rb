@@ -31,6 +31,23 @@ class Harness::TokenFileTest < ActiveSupport::TestCase
     assert_equal 0o600, File.stat(@file.path).mode & 0o777, "a token file is 0600 whatever it was"
   end
 
+  test "closes Brain's own tokens folder to 0700 when it finds it open" do
+    FileUtils.mkdir_p(File.join(@dir, ".config/brain/agents"))
+    File.chmod(0o755, File.join(@dir, ".config/brain/agents"))
+
+    @file.write(TOKEN)
+    assert_equal 0o700, File.stat(File.join(@dir, ".config/brain/agents")).mode & 0o777
+  end
+
+  test "keeps the folders the owner already had when it removes the last token" do
+    FileUtils.mkdir_p(File.join(@dir, ".config/brain"))
+    @file.write(TOKEN)
+
+    @file.remove
+    assert_not File.exist?(File.join(@dir, ".config/brain/agents")), "Brain's own folder goes"
+    assert File.directory?(File.join(@dir, ".config/brain")), "an empty folder above it stays"
+  end
+
   test "keeps the CLI's own config, and its folder, when it removes the last token" do
     FileUtils.mkdir_p(File.join(@dir, ".config/brain"))
     File.write(File.join(@dir, ".config/brain/cli.json"), "{}")

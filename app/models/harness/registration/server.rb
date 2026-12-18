@@ -5,6 +5,7 @@
 class Harness::Registration::Server
   PATH_MAX = 1024
   LOOPBACK = %w[ 127.0.0.1 localhost ::1 [::1] ].freeze
+  EXPLICIT_PORT = %r{\Ahttp://[^/]+:\d{1,5}/?\z}
 
   attr_reader :command, :url, :token_file
 
@@ -37,10 +38,11 @@ class Harness::Registration::Server
       end
     end
 
-    # Brain's own address on this machine: plain HTTP on loopback, nothing else.
+    # Brain's own address on this machine: plain HTTP on loopback, with its port written out (URI would take 80 for a
+    # missing one), nothing else.
     def checked_url(url)
       uri = URI.parse(url.to_s)
-      if uri.is_a?(URI::HTTP) && uri.scheme == "http" && LOOPBACK.include?(uri.host) && uri.port && uri.userinfo.nil? &&
+      if uri.is_a?(URI::HTTP) && uri.scheme == "http" && LOOPBACK.include?(uri.host) && EXPLICIT_PORT.match?(url.to_s) && uri.userinfo.nil? &&
           uri.path.in?([ "", "/" ]) && uri.query.nil? && uri.fragment.nil?
         url.to_s.delete_suffix("/")
       else

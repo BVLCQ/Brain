@@ -17,7 +17,11 @@ module Harness::ConfigFolder
 
   extend self
 
-  def judge(text, home:, data_dir: nil)
+  # `data_dir` is Brain's data folder (Brain::Launcher::Instance#data_dir). It is required, so the check against it is
+  # never skipped.
+  def judge(text, home:, data_dir:)
+    raise ArgumentError, "Brain's data folder is required" if data_dir.to_s.empty?
+
     text = text.to_s.dup.force_encoding(Encoding::UTF_8)
     refuse :config_folder_invalid unless text.valid_encoding?
 
@@ -27,7 +31,7 @@ module Harness::ConfigFolder
     else
       real = real_folder(expand(text, home))
       refuse :config_folder_outside_home unless home.inside?(real)
-      refuse :config_folder_brain if [ data_dir, Harness::TokenFile.folder(home) ].compact.any? { overlaps?(real, it) }
+      refuse :config_folder_brain if [ data_dir, Harness::TokenFile.folder(home) ].any? { overlaps?(real, it) }
 
       real
     end

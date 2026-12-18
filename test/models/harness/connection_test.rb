@@ -6,6 +6,7 @@ require "test_helper"
 # home byte for byte as it was. Never the machine's home.
 class Harness::ConnectionTest < ActiveSupport::TestCase
   TOKEN = "tok-#{"f" * 40}".freeze
+  DATA_DIR = "/nao-existe/brain-dados".freeze
 
   setup do
     @dir = File.realpath(Dir.mktmpdir("brain-harness-home"))
@@ -100,7 +101,7 @@ class Harness::ConnectionTest < ActiveSupport::TestCase
     }.each do |kind, (folder, file)|
       FileUtils.mkdir_p(File.join(@dir, folder))
       agent = Harness::Agent.fetch(kind)
-      config_dir = Harness::ConfigFolder.judge("~/#{folder}", home: @home)
+      config_dir = Harness::ConfigFolder.judge("~/#{folder}", home: @home, data_dir: DATA_DIR)
 
       assert_equal :written, agent.registration(home: @home, config_dir:).register(server(agent))
       install_skill(agent, config_dir)
@@ -117,7 +118,7 @@ class Harness::ConnectionTest < ActiveSupport::TestCase
 
   test "refuses a config folder for Cursor, which reads the home's servers whatever it is given" do
     FileUtils.mkdir_p(File.join(@dir, "cursor-trabalho"))
-    config_dir = Harness::ConfigFolder.judge("~/cursor-trabalho", home: @home)
+    config_dir = Harness::ConfigFolder.judge("~/cursor-trabalho", home: @home, data_dir: DATA_DIR)
 
     refused = assert_raises(Harness::Refused) { Harness::Agent.fetch("cursor").registration(home: @home, config_dir:) }
     assert_equal :config_folder_unsupported, refused.reason
@@ -128,6 +129,9 @@ class Harness::ConnectionTest < ActiveSupport::TestCase
     def round_trip(kind)
       agent = Harness::Agent.fetch(kind)
       registration = agent.registration(home: @home)
+      # The folders the owner already has: the CLI's config folder, and the agent's skills folder with a skill of his.
+      FileUtils.mkdir_p(File.join(@dir, ".config/brain"), mode: 0o700)
+      FileUtils.mkdir_p(File.join(agent.skills_root(home: @home), "padaria"), mode: 0o755)
       before = tree
 
       assert_equal :missing, registration.state(server(agent))
