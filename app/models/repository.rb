@@ -24,7 +24,7 @@ class Repository < ApplicationRecord
 
       transaction do
         repository = create!(path: folder.to_s)
-        repository.track_event :added, prov:, source:, particulars: { name: repository.name, path: repository.path }
+        repository.track_event :added, prov:, source:, particulars: { name: repository.name }
         repository
       end
     end
@@ -70,7 +70,8 @@ class Repository < ApplicationRecord
     File.basename(path)
   end
 
-  # The owner stops following it. Its undo follows it again, if the folder is still a clone.
+  # The owner stops following it. Its undo follows it again, if the folder is still a clone: the event keeps the path for
+  # that alone, and the activity drawer never shows it (ActivitiesHelper::HIDDEN_PARTICULARS, ADR-0017 item 7).
   def remove(prov: nil, source: nil)
     require_owner_gate(:removed, :owner_only)
 

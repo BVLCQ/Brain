@@ -141,6 +141,21 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
     assert_equal 0, Repository.count
   end
 
+  test "keeps the folder's path out of the drawer's details, though a removal keeps it for its undo" do
+    repository = acting_as(:owner) { Repository.add(path: clone_folder("receitas")) }
+    acting_as(:owner) { repository.remove }
+    added, removed = Event.where(action: %w[ repository_added repository_removed ]).order(:id).to_a
+
+    assert_equal({ "name" => "receitas" }, added.particulars)
+    assert_equal repository.path, removed.particulars["path"]
+    helper = Object.new.extend(ActivitiesHelper)
+    def helper.t(...) = I18n.t(...)
+    [ added, removed ].each { |event| assert_not_includes helper.activity_fields(event).values.join(" "), repository.path, event.action }
+
+    acting_as(:owner) { removed.undo }
+    assert_equal repository.path, Repository.sole.path
+  end
+
   test "refuses a folder that is no clone, the home folder, the disk's root, Brain's own folder and one that holds it, never repeating the path" do
     plain = Dir.mktmpdir("pasta-comum")
     [ plain, "#{plain}/nada", "/", Dir.home, "~", Rails.root.to_s, Rails.root.parent.to_s, Rails.root.join("app").to_s, "", " " ].each do |path|

@@ -85,9 +85,16 @@ module ActivitiesHelper
     end
   end
 
+  # The particulars an entry's Detalhes never shows, by the record's type: a folder's path, which a screen never shows
+  # (L-07, ADR-0017 item 7), though a repository's removal keeps it for its undo. An older event that still has it is
+  # shown without it too.
+  HIDDEN_PARTICULARS = { "Repository" => %w[ path ] }.freeze
+
   def activity_fields(event)
+    particulars = event.particulars.except(*HIDDEN_PARTICULARS.fetch(event.eventable_type, []))
+
     { action: event.action, presence: event.presence, prov: event.prov, source: event.source, quote: event.quote,
-      particulars: (event.particulars.to_json if event.particulars.present?) }
+      particulars: (particulars.to_json if particulars.present?) }
       .compact_blank.transform_keys { t(it, scope: "activities.fields") }
   end
 
