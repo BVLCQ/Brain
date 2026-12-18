@@ -229,9 +229,4 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::Validation) { acting_as(:owner) { Preference.current.set_theme("brain-escuro") } }
     assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Preference.current.set_theme("brain") } }
   end
-
-  private
-    def clone_folder(name)
-      File.join(Dir.mktmpdir, name).tap { FileUtils.mkdir_p(File.join(it, ".git")) }
-    end
 end

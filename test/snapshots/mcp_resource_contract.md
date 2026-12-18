@@ -546,7 +546,7 @@ Edita o perfil do dono: só o que vem no pedido muda; um campo vazio limpa (o no
 
 ### `brain_settings.repository_add`
 
-Passa a acompanhar um clone desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco nem as pastas do Brain. O Brain só busca: nunca mescla nem envia.
+Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco, as pastas do Brain, as do sistema nem as ocultas da pasta pessoal. O Brain só busca: nunca mescla nem envia.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
@@ -615,6 +615,24 @@ Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro).
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `theme` (auto | brain | brain-dark, obrigatório)
+
+## brain_sources
+
+### `brain_sources.list`
+
+Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: nenhum
+
+### `brain_sources.report`
+
+Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `source_key` (texto, obrigatório), `kind` (gmail | gcal | slack | jira | drive | drive-doc | github | granola), `outcome` (novidades | sem_novidade | falhou, obrigatório), `error` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ## brain_tasks
 

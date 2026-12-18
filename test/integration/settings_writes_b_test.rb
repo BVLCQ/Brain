@@ -133,7 +133,7 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
   # -- Repositórios ---------------------------------------------------------------------------------------------------
 
   test "follows a clone from Repositórios by its folder, shows only its name, and stops following it" do
-    folder = File.join(Dir.mktmpdir, "forno-e-farinha").tap { FileUtils.mkdir_p(File.join(it, ".git")) }
+    folder = clone_folder("forno-e-farinha")
     sign_in_as_owner
 
     post settings_repository_entries_path, params: { repository: { path: folder } }

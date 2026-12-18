@@ -156,6 +156,15 @@ module ActiveSupport
     def provenance_of(who)
       who.in?(%i[ agent unattended ]) ? { prov: "observado", source: "SRC-0001" } : {}
     end
+
+    # A folder shaped like a git clone, as Repositórios checks one (a `.git` folder with its HEAD), in a temporary folder
+    # of its own, under the name given.
+    def clone_folder(name)
+      File.join(Dir.mktmpdir, name).tap do |folder|
+        FileUtils.mkdir_p(File.join(folder, ".git"))
+        File.write(File.join(folder, ".git", "HEAD"), "ref: refs/heads/main\n")
+      end
+    end
   end
 end
 

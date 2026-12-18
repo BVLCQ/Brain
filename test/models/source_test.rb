@@ -1,0 +1,125 @@
+require "test_helper"
+
+# A source's reads (G-03, spec/07 §7, ADR-0019; Brain 2's `watch since` and the pull record `snapshot` kept, the cases of
+# test_watch.py and test_watch_sources.py): where each read starts, worked out by Brain, and how the agent's report of a
+# read moves the source's history. What is read, and how, stays the present owner's (test/models/settings_writes_b_test.rb).
+class SourceTest < ActiveSupport::TestCase
+  setup do
+    travel_to Time.utc(2026, 12, 18, 10)
+    Extension.create!(name: "slack", version: "1.0.0", enabled: true)
+    @slack = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", window: "2d") }
+  end
+
+  # -- where a read starts ----------------------------------------------------------------------------------------------
+
+  test "starts the first read the window back, a week when the source names none" do
+    week = acting_as(:owner) { Source.add(kind: "gmail", key: "caixa-da-padaria") }
+
+    assert_equal 2.days.ago, @slack.since
+    assert_equal 7.days.ago, week.since
+    assert_equal [ :first, :first ], [ @slack.since_reason, week.since_reason ]
+  end
+
+  test "starts every later read two hours before the last good one, however long the window" do
+    @slack.update_columns(last_pulled_at: 3.hours.ago)
+    assert_equal 5.hours.ago, @slack.since
+    assert_equal :since_last, @slack.since_reason
+
+    @slack.update_columns(last_pulled_at: 5.days.ago)
+    assert_equal 5.days.ago - 2.hours, @slack.since, "a missed run widens the next read past the window on its own"
+  end
+
+  test "never reaches back past 14 days, and never starts after now" do
+    @slack.update_columns(last_pulled_at: 20.days.ago)
+    assert_equal 14.days.ago, @slack.since
+    assert_equal :capped, @slack.since_reason
+
+    @slack.update_columns(last_pulled_at: 14.days.ago + 2.hours)
+    assert_equal 14.days.ago, @slack.since
+    assert_equal :since_last, @slack.since_reason, "exactly at the cap is still since the last read"
+
+    @slack.update_columns(last_pulled_at: 1.day.from_now)
+    assert_equal Time.current, @slack.since, "a clock that ran ahead never starts a read in the future"
+  end
+
+  test "gives no start to a source read on change" do
+    doc = acting_as(:owner) { Source.add(kind: "drive-doc", key: "receita-do-pao") }
+
+    assert_nil doc.since
+    assert_equal :on_change, doc.since_reason
+  end
+
+  # -- the agent's report ---------------------------------------------------------------------------------------------
+
+  test "moves the last read and clears the failures on a good read, with news or none" do
+    @slack.update_columns(consecutive_failures: 3, last_error: "timeout")
+
+    acting_as(:agent) { @slack.report(outcome: "sem_novidade", prov: "observado", source: "slack-padaria") }
+
+    assert_equal [ Time.current, 0, nil ], @slack.reload.then { [ it.last_pulled_at, it.consecutive_failures, it.last_error ] }
+    event = Event.where(action: "source_read").sole
+    assert_equal [ "sem_novidade", 3, "agent", "observado", "slack-padaria" ],
+      [ event.particulars["outcome"], event.particulars["after_failures"], event.presence, event.prov, event.source ]
+    assert_equal 2.hours.ago, @slack.since, "the next read starts at this one, less the overlap"
+  end
+
+  test "counts a failure and keeps its message, moving nothing else, so the next read reaches back further" do
+    acting_as(:unattended) { @slack.report(outcome: "novidades", prov: "observado", source: "slack-padaria") }
+    travel 1.day
+
+    2.times { acting_as(:unattended) { @slack.report(outcome: "falhou", error: "o conector não respondeu", prov: "observado", source: "slack-padaria") } }
+
+    assert_equal [ 1.day.ago, 2, "o conector não respondeu" ], @slack.reload.then { [ it.last_pulled_at, it.consecutive_failures, it.last_error ] }
+    assert @slack.failing?
+    assert_equal [ 1, 2 ], Event.where(action: "source_failed").order(:id).map { it.particulars["failures"] }
+    assert_equal 1.day.ago - 2.hours, @slack.since
+  end
+
+  test "keeps an error as one plain line: no escapes, controls, line breaks or credentials, and capped" do
+    error = "\e[31mfalhou\e[0m em https://heitor-demo:segredo-demo@slack.example/api tente\u0085de novo‮\n#{"x" * 900}"
+
+    acting_as(:agent) { @slack.report(outcome: "falhou", error:, prov: "observado", source: "slack-padaria") }
+
+    kept = @slack.reload.last_error
+    assert kept.start_with?("falhou em https://slack.example/api tente de novo x"), kept
+    assert_no_match(/[\e \u0085‮\n]|segredo/, kept)
+    assert_equal Source::ERROR_LIMIT, kept.length
+    assert_equal kept, Event.where(action: "source_failed").sole.particulars["error"]
+  end
+
+  test "refuses a failure without its message, and a report for a source that is off or whose extension is off" do
+    error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { @slack.report(outcome: "falhou", error: " \e[0m ", prov: "observado", source: "x") } }
+    assert_equal "error", error.details[:field]
+
+    acting_as(:owner) { @slack.revise(enabled: false) }
+    error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { @slack.report(outcome: "novidades", prov: "observado", source: "x") } }
+    assert_match "está desligada", error.message
+
+    jira = acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma") }
+    error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { jira.report(outcome: "novidades", prov: "observado", source: "x") } }
+    assert_match "extensão jira está desligada", error.message
+
+    assert_equal [ 0, nil ], [ Source.sum(:consecutive_failures), Source.maximum(:last_pulled_at) ]
+    assert_empty Event.where(action: %w[ source_read source_failed ])
+  end
+
+  test "takes a report from every presence, an agent's stated with its provenance" do
+    %i[ owner relay agent unattended ].each do |who|
+      acting_as(who) { @slack.report(outcome: "novidades", **provenance_of(who)) }
+    end
+
+    assert_equal %w[ owner agent agent unattended ], Event.where(action: "source_read").order(:id).pluck(:presence)
+    error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { @slack.report(outcome: "novidades") } }
+    assert_equal "prov", error.details[:field]
+  end
+
+  test "finds a source by its key, by its kind too when two kinds share the key" do
+    assert_equal @slack, Source.for_key("slack-padaria")
+    assert_nil Source.for_key("slack-outra")
+
+    jira = acting_as(:owner) { Source.add(kind: "jira", key: "slack-padaria") }
+    error = assert_raises(Brain::Error::Validation) { Source.for_key("slack-padaria") }
+    assert_equal [ "kind", true ], [ error.details[:field], error.message.include?("jira, slack") ]
+    assert_equal jira, Source.for_key("slack-padaria", kind: "jira")
+  end
+end

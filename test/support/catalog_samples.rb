@@ -56,13 +56,15 @@ module CatalogSamples
   SETUPS = {
     "settings.profile_apply" => -> { proposed_profile },
     "settings.profile_discard" => -> { proposed_profile },
-    "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") }
+    "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") },
+    # A read is reported for a listed source of an extension that is on (P4-07): the bakery's Slack channel.
+    "sources.report" => -> { slack_source }
   }.freeze
 
   # A body other than the command's own example, for a command whose example names something only the owner's machine
   # has: the repository's folder, a clone made for the test.
   BODIES = {
-    "settings.repository_add" => -> { { "path" => Dir.mktmpdir("forno-e-farinha").tap { FileUtils.mkdir_p(File.join(it, ".git")) } } }
+    "settings.repository_add" => -> { { "path" => clone_folder("forno-e-farinha") } }
   }.freeze
 
   private
@@ -93,6 +95,12 @@ module CatalogSamples
       profile = Profile.current
       profile.revise(name: "Você (demo)", role: "sócio-padeiro") if profile.new_record?
       profile.proposal ? profile : profile.propose(about: "Respondo pela abertura do segundo ponto (#{@prepared.size}).", prov: "doc", source: "SRC-0901")
+    end
+
+    # The bakery's Slack channel on Fontes, with the slack extension on.
+    def slack_source
+      Extension.find_or_create_by!(name: "slack") { it.version = "1.0.0" }.update!(enabled: true)
+      Source.find_by(kind: "slack", key: "slack-forno-e-farinha") || Source.add(kind: "slack", key: "slack-forno-e-farinha", window: "2d")
     end
 
     # The record's param, made once for the test that asks for it.

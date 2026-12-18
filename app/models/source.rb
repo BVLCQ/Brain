@@ -2,6 +2,12 @@
 # weeks, at most 14 days; documents and repositories are read on change instead (spec/07 §7). Adding, editing or
 # removing a source is the present owner's (spec/07 §7; Brain 2's `watch` refused the agent and the nightly run,
 # watch.py:400-403): an agent relays him, and an unattended run never changes what is read.
+#
+# Where a read starts is Brain's to say, never the agent's (Brain 2's `watch since`; ADR-0019): the first read looks
+# back over the window, every later one starts at the last good read less two hours, and none reaches past 14 days.
+# How each read went is the agent's report (`brain_sources.report`, Brain 2's `snapshot --empty` and `--fail`), which
+# any presence gives, Auto-sync above all: a good read, with news or none, moves the last read and clears the failures;
+# a failed one counts, and two in a row put the source on Saúde.
 class Source < ApplicationRecord
   include Eventable, Refusable
 
@@ -20,10 +26,21 @@ class Source < ApplicationRecord
   WINDOW = /\A(?<count>[1-9][0-9]*)(?<unit>[hdw])\z/
   WINDOW_UNITS = { "h" => 1.hour, "d" => 1.day, "w" => 1.week }.freeze
   LONGEST_WINDOW = 14.days
+  # A read starts this long before the last good one, so what arrived while it ran is read again (Brain 2's AUTO_OVERLAP).
+  OVERLAP = 2.hours
+
+  # How a read went: news, a window with nothing new (a good read, not a failure), or a failure with its message.
+  OUTCOMES = %w[ novidades sem_novidade falhou ].freeze
+  # Brain 2 kept 500 characters of an error (repos.py:340).
+  ERROR_LIMIT = 500
+  # A credential inside an address (`https://user:token@host`) never reaches the error kept (repos.py:42).
+  USERINFO = %r{(\b[a-z][a-z0-9+.-]*://)[^/\s@]+@}i
 
   acts :added, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
   acts :revised, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { revise(prov:, source:, **event.particulars["before"].symbolize_keys) }
   acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore(event.particulars["source"], prov:, source:) }
+  # A read happened, or failed: what the agent saw, never undone (the command says why).
+  acts :read, :failed, as: :fact
 
   validates :kind, inclusion: { in: KINDS }
   validates :key, presence: true, uniqueness: { scope: :kind }
@@ -56,6 +73,14 @@ class Source < ApplicationRecord
       Array(tools).map { it.to_s.squish }.compact_blank.uniq
     end
 
+    # The source a report names by its key, and by its kind when two kinds share the key. Nil when none is listed.
+    def for_key(key, kind: nil)
+      found = where(key: key.to_s, **{ kind: kind.presence }.compact).to_a
+      raise refusal(:read, :key_ambiguous, field: :kind, key: key.to_s.first(80), kinds: found.map(&:kind).sort.join(", ")) if found.size > 1
+
+      found.first
+    end
+
     private
       # A removed source, undone: the same source again, its read history starting over.
       def restore(state, prov: nil, source: nil)
@@ -69,6 +94,65 @@ class Source < ApplicationRecord
 
   def extension
     EXTENSIONS[kind]
+  end
+
+  # Whether the extension that reads its kind is on: an extension that is off reads nothing (spec/11 §5.2).
+  def extension_on?
+    Brain::Extensions.on?(extension)
+  end
+
+  # Where the next read starts (Brain 2's `watch since`, watch.py:162-185; ADR-0019 item 1), or nil for a source read on
+  # change. The first read looks back over the window; a later one starts two hours before the last good read, so a
+  # failed or a missed run widens the next on its own; and none reaches past 14 days, nor starts after now.
+  def since(now = Time.current)
+    unless read_on_change?
+      start = last_pulled_at ? last_pulled_at - OVERLAP : now - window_length
+      start.clamp(now - LONGEST_WINDOW, now)
+    end
+  end
+
+  # Why the read starts where it does: the first read, since the last one, or the 14-day cap.
+  def since_reason(now = Time.current)
+    if read_on_change? then :on_change
+    elsif last_pulled_at.nil? then :first
+    elsif last_pulled_at - OVERLAP < now - LONGEST_WINDOW then :capped
+    else :since_last
+    end
+  end
+
+  # The agent's report of a read (`brain_sources.report`; Brain 2's `snapshot --empty`, `--fail` and the pull it records
+  # with each snapshot): only a listed source that is on, of an extension that is on, is read, so only such a source
+  # takes one. A good read moves the last read and clears the failures; a failed one counts, keeping its message as one
+  # plain line with no credential, and moves nothing else.
+  def report(outcome:, error: nil, prov: nil, source: nil)
+    outcome = outcome.to_s
+    verb = outcome == "falhou" ? :failed : :read
+    raise ArgumentError, "a read's outcome is one of #{OUTCOMES.join(", ")}" unless OUTCOMES.include?(outcome)
+
+    transaction do
+      # Read again inside the write: two runs reporting at once each count their failure.
+      lock!
+      refuse_to(verb, :disabled, field: :source_key, key:) unless enabled
+      refuse_to(verb, :extension_off, field: :source_key, key:, extension:) unless extension_on?
+
+      if verb == :failed
+        message = clean_error(error)
+        refuse_to(verb, :error_blank, field: :error, key:) if message.empty?
+
+        track_event :failed, prov:, source:, particulars: { kind:, key:, failures: consecutive_failures + 1, error: message }
+        update!(consecutive_failures: consecutive_failures + 1, last_error: message)
+      else
+        track_event :read, prov:, source:, particulars: { kind:, key:, outcome:, after_failures: consecutive_failures }
+        update!(last_pulled_at: Time.current, consecutive_failures: 0, last_error: nil)
+      end
+    end
+
+    self
+  end
+
+  # Two failed reads in a row, the escalation Saúde shows (spec/07 §7).
+  def failing?
+    consecutive_failures >= Configurations::Overview::FAILING_READS
   end
 
   # Brain 2's `watch edit`: the window, the read tools (the whole list) and whether it is read at all. An edit that
@@ -121,6 +205,17 @@ class Source < ApplicationRecord
   end
 
   private
+    # How far back the window looks (a week when it reads none).
+    def window_length
+      match = WINDOW.match(window.to_s) || WINDOW.match(DEFAULT_WINDOW)
+      match[:count].to_i * WINDOW_UNITS[match[:unit]]
+    end
+
+    # The agent's text, untrusted: one plain line, no escapes or controls, no credential in an address, capped.
+    def clean_error(error)
+      AgentText.new(error.to_s).line.gsub(USERINFO, '\1').truncate(ERROR_LIMIT)
+    end
+
     def window_within_reach
       if (match = WINDOW.match(window.to_s))
         errors.add(:window, :too_long) if match[:count].to_i * WINDOW_UNITS[match[:unit]] > LONGEST_WINDOW

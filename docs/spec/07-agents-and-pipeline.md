@@ -251,3 +251,36 @@ daily and reports drift.
   ([`06`](06-doors.md) §7). Each
   `Repository#path` must resolve to an existing git clone or worktree (never `$HOME`, filesystem root, Brain's data
   directory or sensitive directories) and is never granted as a writable directory to unattended agents.
+
+**How P4-07 reads it** ([ADR-0019](../adr/0019-the-readings-of-sources.md), `app/models/source.rb`,
+`app/controllers/sources/`):
+
+- **`brain_sources.list`** (read, `GET /fontes/leitura`) answers the sources to read: those that are on, of an extension
+  that is on. Each comes with where its read starts, worked out by Brain: `since` (ISO 8601, the machine's zone), `epoch`,
+  `jql` (`%Y/%m/%d %H:%M`), `hours` and `why`, plus its read tools, last read, failures and last error. A source read on
+  change has no start. The rest come apart in `left_out`, each with its reason (`desligada`, `extensao_desligada`).
+- **Where a read starts.**
+  - The first read looks back over the window (`7d` when the owner set none).
+  - Every later read starts two hours before the last good read, however long the window, so a missed or failed run
+    widens the next read on its own.
+  - No read reaches past 14 days back, and none starts after now.
+- **`brain_sources.report`** (fact, `POST /fontes/relatos`) takes `source_key` (and `kind` when two kinds share the key),
+  `outcome` and, for a failure, `error`. Every presence reports, Auto-sync included; a token that only reads is refused.
+  - `novidades` and `sem_novidade` are good reads: they move the last read to now and clear the failures and the error.
+    A window with nothing new is not a failure.
+  - `falhou` counts one more failure and keeps the error as one plain line: no terminal escapes, controls or line breaks,
+    no credential inside an address, at most 500 characters. It moves nothing else.
+  - Each report is an event (`source_read`, `source_failed`), with `observado` and the source's key as provenance unless
+    the agent says otherwise. A report is never undone: the next read counts over it.
+  - Refused: a key not on Fontes (`not_found`), a source that is off, a source whose extension is off, and a failure
+    without its message.
+- **Saúde** warns from two failures in a row (`Configurations::Overview::FAILING_READS`), as its Fontes check already
+  did; the report's answer says so.
+- **Repositórios** follows a clone (a `.git` folder with its `HEAD`) or a worktree (a `.git` file that starts
+  `gitdir:`). Besides the home, the root and Brain's folders, it refuses the machine's own folders (`/etc`, `/usr`, `/bin`,
+  `/sbin`, `/System`, `/dev`, `/proc`, `/sys`, `/boot`) and the home's hidden folders and `Library`, and any folder inside
+  them, read through their links. Every presence but the owner's, in person or relayed, is refused on every face.
+- **Not yet (part B):** `Repos::Fetch` in the `git_repos` extension and `brain_sources.repos_fetch`, which need public
+  extension API to read repositories and save a snapshot; the opportunity door's own two sources, which reach Fontes
+  through the same API; and keeping repository folders out of an unattended agent's writable directories, which the
+  restricted runner (P4-11) enforces.

@@ -20,7 +20,6 @@ class PromptsTest < ActiveSupport::TestCase
   # The tools spec/03 §5 names that no task has built yet, so a prompt may name them before they exist (each prompt tells
   # the agent to stop when `describe` does not list an action). Each is the task that builds it.
   NOT_YET_TOOLS = {
-    "brain_sources" => "P4-07",
     "brain_doors" => "P6-02", "brain_portfolio" => "P4-12"
   }.freeze
 
@@ -38,7 +37,8 @@ class PromptsTest < ActiveSupport::TestCase
     "brain_portfolio.opportunities_add" => "P3-11", "brain_portfolio.opportunities_evidence" => "P3-11",
     "brain_portfolio.processes_add" => "P3-11", "brain_portfolio.score" => "P3-11", "brain_portfolio.promote" => "P3-11",
     "brain_portfolio.doc_link" => "P3-11",
-    "brain_sources.list" => "P4-07", "brain_sources.report" => "P4-07", "brain_sources.repos_fetch" => "P4-07",
+    # The git_repos extension's fetch (P4-07 part B).
+    "brain_sources.repos_fetch" => "P4-07",
     "brain_doors.focus_plan" => "P6-02", "brain_doors.focus_apply" => "P6-02", "brain_doors.export" => "P6-03",
     "brain_doors.opportunity_folder_sync" => "P6-06"
   }.freeze

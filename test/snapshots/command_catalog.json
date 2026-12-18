@@ -3629,7 +3629,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/configuracoes/repositorios",
-      "summary": "Passa a acompanhar um clone desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco nem as pastas do Brain. O Brain só busca: nunca mescla nem envia.",
+      "summary": "Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco, as pastas do Brain, as do sistema nem as ocultas da pasta pessoal. O Brain só busca: nunca mescla nem envia.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",
@@ -3972,6 +3972,111 @@
         "theme": "brain-dark"
       },
       "ui": true
+    },
+    {
+      "name": "sources.list",
+      "owner": "core",
+      "method": "GET",
+      "path": "/fontes/leitura",
+      "summary": "Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": "é a leitura do agente: o dono vê as fontes, as janelas e as falhas em Configurações › Fontes"
+    },
+    {
+      "name": "sources.report",
+      "owner": "core",
+      "method": "POST",
+      "path": "/fontes/relatos",
+      "summary": "Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "source_key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "gmail",
+              "gcal",
+              "slack",
+              "jira",
+              "drive",
+              "drive-doc",
+              "github",
+              "granola"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "novidades",
+              "sem_novidade",
+              "falhou"
+            ]
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "source_key",
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "uma leitura que aconteceu ou falhou fica no histórico da fonte; a próxima leitura conta por cima dela",
+      "example": {
+        "source_key": "slack-forno-e-farinha",
+        "outcome": "sem_novidade"
+      },
+      "ui": "é o agente que diz como foi cada leitura; o dono vê a última leitura e as falhas em Configurações › Fontes e na Saúde"
     }
   ]
 }

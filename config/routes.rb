@@ -258,6 +258,13 @@ Rails.application.routes.draw do
     resource :inbox, only: :show, path: "caixa"
     resources :snapshots, only: :create, path: "instantaneos"
   end
+
+  # The agent's side of Fontes (`brain_sources`, spec/07 §7, P4-07): what to read and from when, and how each read went.
+  # The owner's side is Configurações › Fontes.
+  scope "fontes", module: :sources, as: :sources do
+    resource :reading, only: :show, path: "leitura"
+    resources :reports, only: :create, path: "relatos"
+  end
   resources :documents, only: %i[ index show ], path: "documentos", constraints: { id: Codes.pattern("SRC") } do
     scope module: :documents, constraints: { document_id: Codes.pattern("SRC") } do
       resource :reveal, only: :create, path: "mostrar-na-pasta"

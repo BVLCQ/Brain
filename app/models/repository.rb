@@ -1,11 +1,19 @@
 # A local git repository Brain fetches, never pulls, merges or pushes (G-04), with the last commit it has seen. The
 # owner adds one by its folder and takes it away on Repositórios; the folder must be a clone or a worktree of its own,
 # never the home folder, the disk's root, Brain's own folders or a folder that holds them (Brain 2's
-# watch._guard_github_path, watch.py:436-509). The screen shows the folder's name, never its path (L-07).
+# watch._guard_github_path, watch.py:436-509), nor one of the machine's own folders or the home's hidden ones, where
+# settings and secrets live (spec/07 §7). The screen shows the folder's name, never its path (L-07).
 class Repository < ApplicationRecord
   include Eventable, Refusable
 
   COMMIT = /\A\h{40}(?:\h{24})?\z/
+  # The machine's own folders, never a repository Brain reads (spec/07 §7: "sensitive directories").
+  SYSTEM_FOLDERS = %w[ /bin /boot /dev /etc /proc /sbin /sys /usr /System /private/etc ].freeze
+  # A folder of the owner's home Brain never reads: its settings and secrets live in the hidden folders (`~/.ssh`,
+  # `~/.gnupg`, `~/.password-store`, `~/.config`, where Brain's tokens are) and in macOS's Library.
+  HOME_PRIVATE = /\A(?:\.[^\/]+|Library)(?:\/|\z)/
+  # How a worktree's `.git` file points at its repository.
+  WORKTREE_POINTER = /\Agitdir: \S/
 
   acts :added, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
   acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { add(path: event.particulars["path"], prov:, source:) }
@@ -48,7 +56,7 @@ class Repository < ApplicationRecord
         folder = Pathname(File.expand_path(text)).cleanpath
         folder = folder.realpath if folder.exist?
         refuse_forbidden(folder)
-        raise refusal(:added, :path_not_a_clone, field: :path) unless folder.directory? && folder.join(".git").exist?
+        raise refusal(:added, :path_not_a_clone, field: :path) unless folder.directory? && clone?(folder)
 
         folder
       rescue ArgumentError, SystemCallError
@@ -60,8 +68,26 @@ class Repository < ApplicationRecord
         why = if folder.root? then :root
         elsif folder == home then :home
         elsif own_folders.any? { |own| folder == own || own.to_s.start_with?("#{folder}/") || folder.to_s.start_with?("#{own}/") } then :brain
+        elsif private_folder?(folder, home) then :private
         end
         raise refusal(:added, :path_forbidden, field: :path, why: I18n.t(why, scope: "repositories.refusals.why")) if why
+      end
+
+      # One of the machine's own folders, or a hidden folder of the home (or macOS's Library), or a folder inside one.
+      def private_folder?(folder, home)
+        SYSTEM_FOLDERS.map { real(it) }.uniq.any? { folder == it || folder.to_s.start_with?("#{it}/") } ||
+          (folder.to_s.start_with?("#{home}/") && HOME_PRIVATE.match?(folder.relative_path_from(home).to_s))
+      end
+
+      # A clone's work tree, whose `.git` folder has its HEAD, or a worktree's, whose `.git` file points at its repository.
+      def clone?(folder)
+        git = folder.join(".git")
+
+        if git.directory?
+          git.join("HEAD").file?
+        elsif git.file?
+          WORKTREE_POINTER.match?(git.read(200).to_s)
+        end
       end
   end
 

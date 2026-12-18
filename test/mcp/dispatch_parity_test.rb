@@ -72,7 +72,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   # A body other than the command's own example, for a command whose example names something only the owner's machine
   # has: the repository's folder, a clone made for the test.
   BODIES = {
-    "settings.repository_add" => -> { { "path" => Dir.mktmpdir("forno-e-farinha").tap { FileUtils.mkdir_p(File.join(it, ".git")) } } }
+    "settings.repository_add" => -> { { "path" => clone_folder("forno-e-farinha") } }
   }.freeze
 
   # What a command acts on that its path does not name: the profile, which the demo's fixtures leave out, and the change
@@ -80,7 +80,9 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   # discards the next.
   SETUPS = {
     "settings.profile_update" => -> { profile }, "settings.profile_propose" => -> { profile },
-    "settings.profile_apply" => -> { proposed_profile }, "settings.profile_discard" => -> { proposed_profile }
+    "settings.profile_apply" => -> { proposed_profile }, "settings.profile_discard" => -> { proposed_profile },
+    # A read is reported for a listed source of an extension that is on (P4-07): the bakery's Slack channel.
+    "sources.report" => -> { slack_source }
   }.freeze
 
   setup do
@@ -360,6 +362,12 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
 
     def profile
       Profile.current.tap { |profile| acting_as(:owner) { profile.revise(name: "Você (demo)", role: "sócio-padeiro") } if profile.new_record? }
+    end
+
+    # The bakery's Slack channel on Fontes, with the slack extension on.
+    def slack_source
+      Extension.find_or_create_by!(name: "slack") { it.version = "1.0.0" }.update!(enabled: true)
+      Source.find_by(kind: "slack", key: "slack-forno-e-farinha") || acting_as(:owner) { Source.add(kind: "slack", key: "slack-forno-e-farinha", window: "2d") }
     end
 
     # Each proposal says something new: the one before may have been applied already.

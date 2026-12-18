@@ -1,0 +1,192 @@
+require "test_helper"
+
+# The agent's side of Fontes (P4-07; G-03, spec/07 §7): `sources.list` says what to read and from when, worked out by
+# Brain, and `sources.report` says how each read went. Each is held to every presence: the owner, an agent alone, an
+# agent relaying him, an unattended run, and a token that only reads. What is read, and the repositories followed, stay
+# the present owner's on every face, MCP included.
+class SourcesCommandsTest < ActionDispatch::IntegrationTest
+  # The list gives its times in the machine's zone, pinned (Brasília, -03:00), wherever the suite runs.
+  include McpCalls, MachineZone
+
+  TOKENS = {
+    "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
+    "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
+    "auto-sync" => { client_id: "auto-sync", scopes: %w[ read write ], presence: "unattended" },
+    "leitura" => { client_id: "claude-code", scopes: %w[ read ] }
+  }.freeze
+
+  setup do
+    travel_to Time.utc(2026, 12, 18, 10)
+    BrainMcp::Endpoint.reset!
+    %w[ slack jira ].each { Extension.create!(name: it, version: "1.0.0", enabled: true) }
+    acting_as(:owner) do
+      @slack = Source.add(kind: "slack", key: "slack-padaria", window: "2d", read_tools: [ "slack_read_channel" ])
+      @jira = Source.add(kind: "jira", key: "jira-reforma", window: "1w", read_tools: [ "jira_search" ])
+      @off = Source.add(kind: "slack", key: "slack-antigo").tap { it.revise(enabled: false) }
+      @gmail = Source.add(kind: "gmail", key: "caixa-da-padaria")
+      @doc = Source.add(kind: "drive-doc", key: "receita-do-pao")
+    end
+  end
+
+  # -- sources.list -------------------------------------------------------------------------------------------------------
+
+  test "lists the sources to read with where each read starts, and those left out with why" do
+    @jira.update_columns(last_pulled_at: 1.day.ago, consecutive_failures: 1, last_error: "timeout")
+
+    as_token("leitura") { get_json sources_reading_path }
+
+    assert_response :success
+    data = response.parsed_body["data"]
+    assert_equal [ "jira-reforma", "slack-padaria" ], data["sources"].pluck("key")
+    jira, slack = data["sources"]
+    assert_equal [ "2026-12-17T05:00:00-03:00", 26, "2026/12/17 05:00", 1, "timeout", [ "jira_search" ] ],
+      jira.values_at("since", "hours", "jql", "consecutive_failures", "last_error", "read_tools")
+    assert_equal "desde a última leitura (2026-12-17 07:00), com 2h de sobreposição", jira["why"]
+    assert_equal [ "2026-12-16T07:00:00-03:00", 48, Time.utc(2026, 12, 16, 10).to_i, "primeira leitura: a janela de 2d para trás" ],
+      slack.values_at("since", "hours", "epoch", "why")
+    assert_equal [ [ "caixa-da-padaria", "extensao_desligada" ], [ "receita-do-pao", "extensao_desligada" ], [ "slack-antigo", "desligada" ] ],
+      data["left_out"].map { it.values_at("key", "reason") }.sort
+    assert_equal "2 fontes a ler. 3 ficam de fora (desligadas, ou a extensão delas está desligada).", response.parsed_body["summary"]
+  end
+
+  test "lists a source read on change with no start, once its extension is on" do
+    extensions(:google).update!(enabled: true)
+
+    as_token("auto-sync") { get_json sources_reading_path }
+
+    doc = response.parsed_body["data"]["sources"].find { it["key"] == "receita-do-pao" }
+    assert_equal [ true, nil, nil, nil, "lida na mudança, sem janela" ], doc.values_at("read_on_change", "since", "epoch", "hours", "why")
+    assert_equal [ "slack-antigo" ], response.parsed_body["data"]["left_out"].pluck("key")
+  end
+
+  test "answers the list in every presence, on the JSON face only, and writes nothing" do
+    %w[ agente agente-relay auto-sync leitura ].each do |token|
+      assert_no_difference -> { Event.count } do
+        as_token(token) { get_json sources_reading_path }
+      end
+      assert_response :success, token
+    end
+
+    get dev_session_path
+    get "#{sources_reading_path}.json"
+    assert_response :success
+    get sources_reading_path
+    assert_response :not_acceptable
+  end
+
+  # -- sources.report -----------------------------------------------------------------------------------------------------
+
+  test "records a good read for Auto-sync, sourced to the source, and the list starts the next one there" do
+    @slack.update_columns(consecutive_failures: 1, last_error: "timeout")
+
+    as_token("auto-sync") { post_json sources_reports_path, { source_key: "slack-padaria", outcome: "novidades" } }
+
+    assert_response :success
+    assert_equal [ 0, nil, false ], response.parsed_body.dig("data", "source").values_at("consecutive_failures", "last_error", "failing")
+    assert_equal "slack-padaria: leitura registrada, com novidades.", response.parsed_body["summary"]
+    assert_equal [ "source_read", "unattended", "observado", "slack-padaria" ], Event.order(:id).last.then { [ it.action, it.presence, it.prov, it.source ] }
+
+    as_token("auto-sync") { get_json sources_reading_path }
+    assert_equal "2026-12-18T05:00:00-03:00", response.parsed_body["data"]["sources"].find { it["key"] == "slack-padaria" }["since"]
+  end
+
+  test "counts failures in a row, says when Saúde warns, and a good read clears them" do
+    as_token("agente") { post_json sources_reports_path, { source_key: "jira-reforma", outcome: "falhou", error: "401 do conector" } }
+    assert_equal "jira-reforma: falha registrada (1 seguida).", response.parsed_body["summary"]
+
+    as_token("auto-sync") { post_json sources_reports_path, { source_key: "jira-reforma", outcome: "falhou", error: "401 do conector" } }
+    assert_equal "jira-reforma: falha registrada (2 seguidas). Duas falhas seguidas: a Saúde avisa o dono.", response.parsed_body["summary"]
+    assert response.parsed_body.dig("data", "source", "failing")
+    finding = Health::Checks.sources
+    assert_equal [ "aviso", "failing" ], [ finding.level, finding.reason ]
+    assert_includes finding.cause, "jira jira-reforma"
+
+    as_token("agente") { post_json sources_reports_path, { source_key: "jira-reforma", outcome: "sem_novidade" } }
+    assert_equal "jira-reforma: leitura registrada, sem novidade (não é falha).", response.parsed_body["summary"]
+    assert_equal "ok", Health::Checks.sources.level
+  end
+
+  test "takes the relayed owner's report and his own, and refuses a token that only reads" do
+    as_token("agente-relay") { post_json sources_reports_path, { source_key: "slack-padaria", outcome: "novidades", quote: "li o canal da padaria" } }
+    assert_response :success
+    assert_equal [ "agent", "li o canal da padaria" ], Event.order(:id).last.then { [ it.presence, it.quote ] }
+
+    get dev_session_path
+    post "#{sources_reports_path}.json", params: { source_key: "slack-padaria", outcome: "sem_novidade" }.to_json, headers: { "Content-Type" => "application/json" }
+    assert_response :success
+    assert_equal "owner", Event.order(:id).last.presence
+
+    assert_no_difference -> { Event.count } do
+      as_token("leitura") { post_json sources_reports_path, { source_key: "slack-padaria", outcome: "novidades" } }
+    end
+    assert_equal "forbidden_presence", response.parsed_body.dig("error", "code")
+  end
+
+  test "refuses a source not on Fontes, one that is off, one whose extension is off, a failure with no message, and a bad outcome" do
+    [
+      [ { source_key: "slack-outra", outcome: "novidades" }, :not_found, "not_found", nil ],
+      [ { source_key: "slack-antigo", outcome: "novidades" }, :unprocessable_content, "validation", "source_key" ],
+      [ { source_key: "caixa-da-padaria", outcome: "novidades" }, :unprocessable_content, "validation", "source_key" ],
+      [ { source_key: "slack-padaria", outcome: "falhou" }, :unprocessable_content, "validation", "error" ],
+      [ { source_key: "slack-padaria", outcome: "vazia" }, :bad_request, "usage", "outcome" ],
+      [ { source_key: "slack-padaria", outcome: "novidades", key: "x" }, :bad_request, "usage", "key" ],
+      [ { source_key: "s" * 65, outcome: "novidades" }, :bad_request, "usage", "source_key" ]
+    ].each do |body, status, code, field|
+      assert_no_changes -> { [ Event.count, Source.sum(:consecutive_failures), Source.maximum(:last_pulled_at) ] } do
+        as_token("agente") { post_json sources_reports_path, body }
+      end
+      assert_response status, body.inspect
+      assert_equal [ code, field ], response.parsed_body["error"].values_at("code", "field"), body.inspect
+    end
+
+    as_token("agente") { post_json sources_reports_path, { source_key: "slack-outra", outcome: "novidades" } }
+    assert_equal "source_read: a fonte 'slack-outra' não está em Fontes: fonte que não está na lista não se lê", response.parsed_body.dig("error", "message")
+  end
+
+  test "reports a read by MCP as by the JSON face, and keeps what is read the owner's there too" do
+    body, error = mcp_call("brain_sources", { action: "report", params: { source_key: "slack-padaria", outcome: "sem_novidade" } }, token: mcp_token(:unattended))
+    assert_not error
+    assert_equal [ true, "unattended" ], [ body["ok"], Event.order(:id).last.presence ]
+
+    body, error = mcp_call("brain_settings", { action: "source_update", params: { id: @slack.id, window: "14d" } }, token: mcp_token(:unattended))
+    assert error
+    assert_equal "forbidden_presence", body.dig("error", "code")
+    assert_equal "2d", @slack.reload.window
+  end
+
+  test "keeps the repositories the present owner's on MCP: an unattended run refused, an agent alone sent to him" do
+    folder = clone_folder("forno-site-demo")
+
+    assert_no_difference -> { Repository.count } do
+      body, error = mcp_call("brain_settings", { action: "repository_add", params: { path: folder } }, token: mcp_token(:unattended))
+      assert error
+      assert_equal "forbidden_presence", body.dig("error", "code")
+
+      body, = mcp_call("brain_settings", { action: "repository_add", params: { path: folder } }, token: mcp_token(:write))
+      assert_equal "gate_required", body.dig("error", "code")
+    end
+
+    repository = acting_as(:owner) { Repository.add(path: folder) }
+    assert_no_difference -> { Repository.count } do
+      body, = mcp_call("brain_settings", { action: "repository_remove", params: { id: repository.id } }, token: mcp_token(:unattended))
+      assert_equal "forbidden_presence", body.dig("error", "code")
+    end
+  end
+
+  private
+    def as_token(name, &)
+      Brain::BearerAuth.with_tokens(TOKENS) do
+        reset!
+        @token = name
+        yield
+      end
+    end
+
+    def get_json(path, **query)
+      get "#{path}.json", params: query, headers: { "Authorization" => "Bearer #{@token}" }
+    end
+
+    def post_json(path, body)
+      post "#{path}.json", params: body.to_json, headers: { "Authorization" => "Bearer #{@token}", "Content-Type" => "application/json" }
+    end
+end

@@ -2902,6 +2902,8 @@ pt-BR:
       source_added: "pôs uma fonte na lista"
       source_removed: "tirou uma fonte da lista"
       source_revised: "editou uma fonte"
+      source_read: "registrou a leitura de uma fonte"
+      source_failed: "registrou uma falha na leitura de uma fonte"
       project_added: "adicionou o projeto %{record}"
       project_progress_declared: "declarou o progresso de %{record}"
       project_progress_retracted: "retirou o progresso declarado de %{record}"
@@ -3076,6 +3078,8 @@ pt-BR:
         credential_set: "a chave anterior não fica guardada em lugar nenhum: para voltar, cole-a de novo"
       probes:
         create: "a sonda só vive na memória do servidor: não há o que desfazer"
+      sources:
+        report: "uma leitura que aconteceu ou falhou fica no histórico da fonte; a próxima leitura conta por cima dela"
       memory:
         ask: "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira"
       runs:
@@ -3098,6 +3102,9 @@ pt-BR:
         artifact_write: "o artefato é a extração do agente; o dono o lê na aba Resumo do leitor"
         archive: "é o passo final do agente em cada original; o dono vê o estado em Documentos"
         discard: "é o agente que descarta da fila; o dono vê o motivo no leitor"
+      sources:
+        list: "é a leitura do agente: o dono vê as fontes, as janelas e as falhas em Configurações › Fontes"
+        report: "é o agente que diz como foi cada leitura; o dono vê a última leitura e as falhas em Configurações › Fontes e na Saúde"
       memory:
         recall: "é a busca que os agentes fazem: o dono pergunta pelo painel Perguntar ao Brain"
         dossier: "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
@@ -3162,6 +3169,9 @@ pt-BR:
         artifact_write: "Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável), o texto que você transcreveu de um áudio, vídeo ou PDF escaneado, e os fatos do original (facts: cada um um comando, como actions.open ou decisions.add, com os parâmetros dele), tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original."
         archive: "Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo."
         discard: "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa."
+      sources:
+        list: "Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê."
+        report: "Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde."
       events:
         undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz."
       health:
@@ -3184,7 +3194,7 @@ pt-BR:
         source_add: "Põe uma fonte na lista de Fontes (G-03): tipo, nome curto (name), janela (12h, 2d, 1w; no máximo 14 dias) e as ferramentas de leitura. Só o dono presente muda as fontes."
         source_update: "Edita uma fonte: a janela, as ferramentas de leitura (a lista inteira) e se ela é lida (enabled)."
         source_remove: "Tira uma fonte da lista: ela não é mais lida."
-        repository_add: "Passa a acompanhar um clone desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco nem as pastas do Brain. O Brain só busca: nunca mescla nem envia."
+        repository_add: "Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco, as pastas do Brain, as do sistema nem as ocultas da pasta pessoal. O Brain só busca: nunca mescla nem envia."
         repository_remove: "Para de acompanhar um repositório."
         door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato."
         door_off: "Desliga uma porta; qualquer presença pode desligar."
@@ -4421,6 +4431,32 @@ pt-BR:
       window_invalid: "%{action}: janela inválida: '%{value}' (use 12h, 1d, 2w…)"
       window_too_long: "%{action}: janela longa demais: '%{value}' — no máximo 14 dias"
       tools_invalid: "%{action}: as ferramentas de leitura são uma lista de nomes"
+      unlisted: "%{action}: a fonte '%{key}' não está em Fontes: fonte que não está na lista não se lê"
+      key_ambiguous: "%{action}: mais de um tipo de fonte tem o nome curto '%{key}' (%{kinds}): diga o kind"
+      disabled: "%{action}: a fonte '%{key}' está desligada em Fontes: ela não se lê"
+      extension_off: "%{action}: a extensão %{extension} está desligada: a fonte '%{key}' não se lê"
+      error_blank: "%{action}: diga o erro da leitura de '%{key}' (a mensagem do conector)"
+    readings:
+      why:
+        first: "primeira leitura: a janela de %{window} para trás"
+        since_last: "desde a última leitura (%{last}), com 2h de sobreposição"
+        capped: "a última leitura (%{last}) passou de 14 dias: 14 dias para trás"
+        on_change: "lida na mudança, sem janela"
+      summary:
+        zero: "Nenhuma fonte a ler."
+        one: "1 fonte a ler."
+        other: "%{count} fontes a ler."
+      left_out:
+        one: "1 fica de fora (desligada, ou a extensão dela está desligada)."
+        other: "%{count} ficam de fora (desligadas, ou a extensão delas está desligada)."
+    reports:
+      summary:
+        novidades: "%{key}: leitura registrada, com novidades."
+        sem_novidade: "%{key}: leitura registrada, sem novidade (não é falha)."
+        falhou:
+          one: "%{key}: falha registrada (1 seguida)."
+          other: "%{key}: falha registrada (%{count} seguidas)."
+        escalated: "Duas falhas seguidas: a Saúde avisa o dono."
   repositories:
     refusals:
       owner_only: "%{action}: os repositórios acompanhados são do dono presente; mude com ele, ou cite as palavras dele"
@@ -4432,6 +4468,7 @@ pt-BR:
         root: "é a raiz do disco"
         home: "é a pasta pessoal"
         brain: "é do próprio Brain, ou guarda as pastas dele"
+        private: "é uma pasta do sistema, ou uma pasta oculta da pasta pessoal, onde ficam configurações e segredos"
   profiles:
     refusals:
       name_blank: "%{action}: o nome no perfil não pode ficar vazio"
