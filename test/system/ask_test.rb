@@ -43,11 +43,8 @@ class AskTest < ApplicationSystemTestCase
   end
 
   test "opens an answer's source from the panel as the page, not inside the panel" do
-    press :control, "k"
-    within("dialog#jump") { click_on "Perguntar ao Brain…" }
+    open_panel_on conversations(:agente)
     within("dialog#ask[open]") do
-      click_on "Sessões"
-      click_on "O que está atrasado na reforma?"
       within("article[data-turn='1'] section[data-leg=record]") { click_on "TASK-0908" }
     end
 
@@ -58,23 +55,20 @@ class AskTest < ApplicationSystemTestCase
   end
 
   test "reopens a session from Sessões, renames it, and deletes it with Desfazer" do
-    press :control, "k"
-    within("dialog#jump") { click_on "Perguntar ao Brain…" }
+    open_panel_on conversations(:forno) do
+      assert_selector "li#conversation_9102", text: "aberta por claude-code"
+    end
 
     within "dialog#ask[open]" do
-      click_on "Sessões"
-      within("li#conversation_9102") { assert_text "aberta por claude-code" }
-      click_on "Quando o forno a lenha foi conferido?"
-
       assert_selector "article[data-turn]", count: 2
-      click_on "Renomear"
+      loading_the_panel { click_on "Renomear" }
       field = find_field("Título da sessão", with: "Quando o forno a lenha foi conferido?")
       page.execute_script("arguments[0].value = ''", field)
       field.send_keys "Forno da reforma"
-      click_on "Salvar"
+      loading_the_panel { click_on "Salvar" }
       assert_selector "[data-conversation-title]", text: "Forno da reforma"
 
-      click_on "Apagar"
+      loading_the_panel { click_on "Apagar" }
       assert_text "Suas conversas com o Brain ficam guardadas aqui"
       assert_no_selector "li#conversation_9101"
     end
@@ -83,14 +77,23 @@ class AskTest < ApplicationSystemTestCase
     assert_equal "Forno da reforma", conversations(:forno).title
   end
 
+  # #338: the panel focused its question box on every frame load, so once Renomear's form had loaded, the title the
+  # owner was typing went on in the question box ("Forno da" kept, "reforma" lost).
+  test "keeps the focus in the title field once Renomear's form has loaded, by its button and by r" do
+    open_panel_on conversations(:forno)
+    loading_the_panel { click_on "Renomear" }
+    assert_equal "title", page.evaluate_script("document.activeElement.name")
+
+    loading_the_panel { click_on "Cancelar" }
+    assert_equal "question", page.evaluate_script("document.activeElement.name"), "with no field of its own, the question box"
+    find("dialog#ask h2").click
+    loading_the_panel { press "r" }
+    assert_equal "title", page.evaluate_script("document.activeElement.name")
+  end
+
   test "leaves no key of the panel's behind once it is closed" do
-    press :control, "k"
-    within("dialog#jump") { click_on "Perguntar ao Brain…" }
-    within("dialog#ask[open]") do
-      click_on "Sessões"
-      click_on "Quando o forno a lenha foi conferido?"
-      assert_selector "button[aria-keyshortcuts=x]"
-    end
+    open_panel_on conversations(:forno)
+    within("dialog#ask[open]") { assert_selector "button[aria-keyshortcuts=x]" }
 
     # The native close, as Esc and the backdrop do it, without the panel's own Fechar.
     page.execute_script("document.querySelector('dialog#ask').close()")
@@ -112,6 +115,32 @@ class AskTest < ApplicationSystemTestCase
   end
 
   private
+    # ⌘K › Perguntar ao Brain…, then Sessões, then the session's own row: each step waits for its load, so a click never
+    # lands on the panel it is leaving (the new conversation lists the same session among its recent ones). The block
+    # runs on the loaded Sessões.
+    def open_panel_on(conversation)
+      press :control, "k"
+      loading_the_panel { within("dialog#jump") { click_on "Perguntar ao Brain…" } }
+      within "dialog#ask[open]" do
+        loading_the_panel { click_on "Sessões" }
+        yield if block_given?
+        loading_the_panel { within("li#conversation_#{conversation.id}") { click_on conversation.title } }
+      end
+    end
+
+    # Runs the step that loads the panel's frame, then waits until the panel has handled that load: Turbo shows the new
+    # content a repaint or two before `turbo:frame-load`, and the ask controller then moves the focus and scrolls, so a
+    # step taken on the content alone races both (#338). The listener goes on after the controller's, so it runs after.
+    def loading_the_panel
+      page.execute_script(<<~JS)
+        const panel = document.querySelector("dialog#ask")
+        delete panel.dataset.loaded
+        panel.addEventListener("turbo:frame-load", () => panel.dataset.loaded = "", { once: true })
+      JS
+      yield
+      page.document.assert_selector "dialog#ask[data-loaded]", visible: :all
+    end
+
     def press(*keys)
       keyboard = page.driver.browser.action
       if keys.first.is_a?(Symbol) && keys.size > 1

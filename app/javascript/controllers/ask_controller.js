@@ -18,7 +18,10 @@ export default class extends Controller {
   }
 
   // Opens on a load the owner asked for (a link aimed at the frame) or inside the open panel. A load that lands after
-  // the panel closed (a slow answer) is emptied at once, so it leaves no hidden control behind.
+  // the panel closed (a slow answer) is emptied at once, so it leaves no hidden control behind. A field the loaded
+  // content asks for (Renomear's title) keeps the focus, in view: Turbo focused it a repaint or two before this load
+  // event, so taking it to the question box sent the rest of what the owner was typing there (issue 338). Otherwise the
+  // focus goes to the question box, with the last answer in view.
   open() {
     if (!this.element.open && !this.expected) return this.clear()
 
@@ -26,12 +29,13 @@ export default class extends Controller {
     if (!this.element.open) this.element.showModal()
 
     const input = this.element.querySelector("[data-ask-target=input]")
-    if (input) {
-      if (this.pending) input.value = this.pending
-      this.pending = null
-      input.focus()
-    }
+    if (input && this.pending) input.value = this.pending
+    this.pending = null
 
+    const field = this.frameTarget.querySelector("[autofocus]")
+    if (field) return field.focus()
+
+    input?.focus()
     const turns = this.element.querySelectorAll("article[data-turn]")
     turns[turns.length - 1]?.scrollIntoView({ block: "start" })
   }

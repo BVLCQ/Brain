@@ -239,3 +239,12 @@ the private term list.
   completion.
 - A flaky test is a bug. Fix the root cause in the same PR that sees it, or open an issue and quarantine it, with the
   issue link in a skip message. A quarantined test blocks the phase's closing report until it is fixed.
+- **A frame's content shows before its load event.** Turbo writes a frame's new content a repaint or two before
+  `turbo:frame-load`, and a controller that acts on that event (the /ask panel's moves the focus and scrolls) acts
+  after Capybara already sees the content (#338).
+  - The panel took the focus from Renomear's autofocused title, so the end of a title typed at once went into the
+    question box. That was the product's bug, and the panel now leaves an autofocused field alone.
+  - A step on panel content that has just loaded raced the scroll. A click right after Sessões could also land on the
+    new conversation's recent list, which shows the same session.
+  - `AskTest#loading_the_panel` waits for the load event: a listener added after the controller's sets a mark on the
+    dialog. Wait the same way before acting on any frame whose controller works on `turbo:frame-load`.
