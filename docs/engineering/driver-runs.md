@@ -82,6 +82,19 @@ the prompt to a file (for example `~/.config/brain/driver-prompt.md`), then run 
 `claude -p "$(cat ~/.config/brain/driver-prompt.md)"` and its output appended to a log under `~/.cache/brain/`. On
 macOS that is a launchd agent with `StartCalendarInterval` (`Minute` 0); elsewhere, a crontab line.
 
+The wrapper script that launchd or cron starts must do two more things:
+
+- **Put docker on `PATH`.** The Forgejo client reads CI job logs with `docker exec` inside the Forgejo container. On
+  macOS with OrbStack or Docker Desktop, docker lives in `/usr/local/bin`, which a launchd agent's minimal `PATH` lacks.
+  Without it, every headless run fails to read a red CI log, and red PRs wait for an interactive run.
+- **Release a dead run's lock.** A run that dies (the usage limit, a crash) never reaches the prompt's last step, and
+  its lock then blocks every run for 3 hours. After `claude` exits, the wrapper removes the lock when its holder is the
+  scheduled run's. Under launchd that is safe, because launchd never starts a job that is still running: a run still
+  going at the next hour makes launchd skip that hour. Cron does start overlapping runs, so a crontab line wraps the
+  script in `flock -n`. A lock an interactive session took has another holder, and stays.
+  The wrapper also fails the run, with a notification, when `claude` exits non-zero, and says so when the cause was
+  the usage limit.
+
 A headless run cannot answer a permission prompt, so the commands the driver runs must be allowed beforehand, in the
 owner's Claude Code settings (an allow list: git, `bin/ci`, `bin/rails`, the platform's Forgejo client, edits inside the
 repository and the lane worktrees). That is the owner's decision. Never schedule it with a mode that skips every
