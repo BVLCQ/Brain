@@ -23,12 +23,65 @@ class EvidenceTest < ActiveSupport::TestCase
   end
 
   test "refuses a signal outside the closed list, which is a guess" do
-    [ "palpite", "agent_inference", "", nil, "Tracker_Done" ].each do |kind|
-      error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { Evidence.record(kind:, original: originals(:slack_forno), prov: "doc") } }
+    assert_no_difference -> { Evidence.count } do
+      [ "palpite", "agent_inference", "", nil, "Tracker_Done" ].each do |kind|
+        error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { Evidence.record(kind:, original: originals(:slack_forno), prov: "doc") } }
 
-      assert_equal "kind", error.details[:field], kind.inspect
+        assert_equal "kind", error.details[:field], kind.inspect
+      end
     end
-    assert_empty Evidence.where.not(id: [ evidences(:reuniao_obra), evidences(:forno_conferido), evidences(:dono_disse) ])
+  end
+
+  # P4-09: a command names its signal in its own params (Evidence::PARAMS).
+  test "reads the signal a command's params name, and refuses what only a signal says, given with no kind" do
+    assert_nil Evidence.signal_in({})
+    assert_nil Evidence.signal_in("how" => "conferido", "signal_card" => "  ")
+    assert_equal({ kind: "tracker_done", original: "SRC-0904", quote: nil, details: { "card" => "OBRA-12" } },
+      Evidence.signal_in("signal" => "tracker_done", "signal_original" => "SRC-0904", "signal_card" => " OBRA-12 "))
+    assert_equal({ kind: "pr_merged", original: nil, quote: nil, details: { "pr" => "receitas-demo#7", "commit" => "9b2e4d1" } },
+      Evidence.signal_in(signal: "pr_merged", signal_pr: "receitas-demo#7", signal_commit: "9b2e4d1"))
+
+    [ { "signal_original" => "SRC-0904" }, { "signal_pr" => "receitas-demo#7" }, { "signal_quote" => "pode fechar" } ].each do |params|
+      error = assert_raises(Brain::Error::Validation, params.inspect) { Evidence.signal_in(params) }
+      assert_equal "signal", error.details[:field]
+    end
+  end
+
+  # G-02, G-04: a PR or a commit by its number alone is local git Brain reads itself; an agent names the snapshot it saved.
+  test "takes a PR or commit by its number alone from the owner's voice only, never from an agent alone or an Auto-sync run" do
+    by_number = { "signal" => "pr_merged", "signal_commit" => "9b2e4d1" }
+
+    %i[ owner relay ].each { |who| assert_equal "pr_merged", acting_as(who) { Evidence.signal_in(by_number) }[:kind], who.to_s }
+    %i[ agent unattended ].each do |who|
+      error = assert_raises(Brain::Error::Validation, who.to_s) { acting_as(who) { Evidence.signal_in(by_number) } }
+      assert_equal "signal_original", error.details[:field]
+      assert_equal "SRC-0902", acting_as(who) { Evidence.signal_in(by_number.merge("signal_original" => "SRC-0902")) }[:original]
+    end
+  end
+
+  test "says where a signal is, as a record cites it: its original, or the PR, commit or card it names" do
+    assert_equal [ "SRC-0904", "SRC-0901", "receitas-demo#7", "9b2e4d1", nil ],
+      evidences(:forno_conferido, :reuniao_obra, :pr_receitas, :commit_cardapio, :dono_disse).map(&:reference)
+  end
+
+  test "records the signal with the change it allows, and neither when either is refused" do
+    acting_as(:agent) do
+      Evidence.recording({ kind: "pr_merged", details: { "pr" => "receitas-demo#7" } }, prov: "observado", source: "git") do |evidence|
+        tasks(:cardapio).close(evidence:, prov: "observado", source: "git")
+      end
+    end
+    assert tasks(:cardapio).reload.closed?
+    assert_equal Evidence.order(:id).last.id, tasks(:cardapio).events.find_by!(action: "task_closed").particulars["evidence_id"]
+
+    assert_no_difference %w[ Evidence.count Event.count ] do
+      assert_raises(Brain::Error::Validation) do
+        acting_as(:agent) { Evidence.recording({ kind: "tracker_done", original: "SRC-0904" }, prov: "doc") { tasks(:vitrine).close(evidence: it, prov: "doc", source: "SRC-0904") } }
+      end
+      assert_raises(Brain::Error::Validation) do
+        acting_as(:agent) { Evidence.recording({ kind: "tracker_done" }, prov: "doc") { tasks(:forno).close(evidence: it, prov: "doc", source: "SRC-0904") } }
+      end
+    end
+    assert tasks(:forno).reload.open?
   end
 
   test "refuses a signal with nothing it was read from" do

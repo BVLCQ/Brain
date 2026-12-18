@@ -10,8 +10,9 @@ Isto é `declarado`: o dono disse. Com o código exato, feche direto. Com um tex
 numa linha; várias se listam; uma tarefa de outra pessoa ou antiga demais sempre se confirma.
 
 1. Feche com `brain_tasks.close`, com como foi e o resultado observável, nas palavras do dono, e o `quote` com o que ele
-   disse.
-2. Um resultado observável numa tarefa de projeto, de entregável ou que destrava outra vira conquista sozinho. Sem
+   disse. A fala dele é o sinal: `signal` `owner_said`.
+2. Um resultado observável numa tarefa de projeto, de entregável ou que destrava outra vira conquista na mesma chamada:
+   o título em `win` e, quando ele disse, o impacto em `impact`. Os documentos que ele citou vão em `documents`. Sem
    resultado observável e sem projeto, a tarefa é operacional: fecha, sem conquista. Não invente resultado.
 3. As tarefas que esta bloqueava recebem a nota de que destravaram; não fecham sozinhas.
 4. Os blocos de foco futuros desta tarefa saem da agenda sozinhos.

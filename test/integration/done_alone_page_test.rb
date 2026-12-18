@@ -71,6 +71,21 @@ class DoneAlonePageTest < ActionDispatch::IntegrationTest
     assert_select "[data-closure] dd", text: /Porta do forno conferida/, count: 0
   end
 
+  # P4-09: the rich close records its win with the close, and names it.
+  test "shows the win a rich close recorded, and none once the close is undone" do
+    forno = close_alone(:agent, tasks(:forno), evidences(:forno_conferido), win: "Forno a lenha conferido", impact: "Fornadas de Natal garantidas")
+    win = tasks(:forno).wins.sole
+
+    get activity_done_alone_path
+    assert_select "[data-closure] dd", text: /#{win.code}.*Forno a lenha conferido/m
+
+    post event_undo_path(forno), headers: { "Referer" => activity_done_alone_url }
+    get activity_done_alone_path
+    assert_select "tr##{row(forno)} [data-undone]", "desfeito"
+    assert_select "[data-closure] dt", { text: "Conquista", count: 0 }
+    assert_not Win.exists?(code: win.code)
+  end
+
   test "marks an undone change, counts what still holds, and says so as Início does, a redo included" do
     forno = close_alone(:agent, tasks(:forno), evidences(:forno_conferido))
     close_alone(:agent, tasks(:centeio), evidences(:reuniao_obra))
@@ -140,7 +155,8 @@ class DoneAlonePageTest < ActionDispatch::IntegrationTest
   end
 
   test "keeps to the machine's day at its edges, wherever the machine is" do
-    ZONES.zip([ tasks(:forno), tasks(:centeio), tasks(:das) ]).each do |zone, task|
+    # A watched task never closes alone (G-10), so the third is one of the owner's own.
+    ZONES.zip([ tasks(:forno), tasks(:centeio), tasks(:cardapio) ]).each do |zone, task|
       ENV["TZ"] = zone
       Current.reset
       late = ActiveSupport::TimeZone[zone].local(2026, 12, 14, 23, 30)
@@ -169,12 +185,14 @@ class DoneAlonePageTest < ActionDispatch::IntegrationTest
   end
 
   test "reads the page in as many queries however many changes it lists" do
+    # A watched task never closes alone (G-10), so the third is one of the owner's own, opened before the count.
+    assadeiras = acting_as(:owner) { Task.open(title: "Lavar as assadeiras grandes") }
     close_alone(:agent, tasks(:forno), evidences(:forno_conferido))
     get activity_done_alone_path
     few = queries_in { get activity_done_alone_path }
 
     # Tasks that sit in no review item, so the shell's own counts read the same both times.
-    [ tasks(:centeio), tasks(:das) ].each { close_alone(:agent, it, evidences(:reuniao_obra)) }
+    [ tasks(:centeio), assadeiras ].each { close_alone(:agent, it, evidences(:reuniao_obra)) }
     many = queries_in { get activity_done_alone_path }
 
     assert_select "tbody tr", 3

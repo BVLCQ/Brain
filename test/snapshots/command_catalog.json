@@ -5,7 +5,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/tarefas/:task_id/conclusao",
-      "summary": "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte.",
+      "summary": "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa.",
       "kind": "autonomous",
       "gate": "none",
       "requires": "write",
@@ -25,6 +25,52 @@
           "outcome": {
             "type": "string",
             "maxLength": 2000
+          },
+          "documents": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "win": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "impact": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "signal": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "tracker_done",
+              "pr_merged",
+              "meeting_happened",
+              "owner_said"
+            ]
+          },
+          "signal_original": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "signal_quote": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "signal_card": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "signal_pr": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "signal_commit": {
+            "type": "string",
+            "maxLength": 200
           },
           "prov": {
             "type": "string",
@@ -891,8 +937,8 @@
         ],
         "additionalProperties": false
       },
-      "inverse": null,
-      "irreversible": "uma conquista registrada é um fato: não se apaga; ela se corrige editando (deliveries.revise), e a edição se desfaz",
+      "inverse": "events.undo",
+      "irreversible": null,
       "example": {
         "title": "Primeira fornada de pão de queijo vendida",
         "ref": "TASK-0901",
@@ -2538,7 +2584,7 @@
       "owner": "core",
       "method": "PATCH",
       "path": "/planejamento/:deliverable_id/estado",
-      "summary": "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte.",
+      "summary": "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",
@@ -2568,6 +2614,36 @@
           "evidence": {
             "type": "string",
             "maxLength": 500
+          },
+          "signal": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "tracker_done",
+              "pr_merged",
+              "meeting_happened",
+              "owner_said"
+            ]
+          },
+          "signal_original": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "signal_quote": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "signal_card": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "signal_pr": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "signal_commit": {
+            "type": "string",
+            "maxLength": 200
           },
           "prov": {
             "type": "string",

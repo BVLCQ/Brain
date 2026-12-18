@@ -89,7 +89,7 @@ class ActivityDrawerTest < ActionDispatch::IntegrationTest
     end
     few = queries_in { get activity_path, headers: { "Turbo-Frame" => "activity_entries" } }
 
-    acting_as(:unattended) { [ tasks(:centeio), tasks(:das) ].each { it.close(evidence: evidences(:reuniao_obra), prov: "observado", source: "SRC-0901") } }
+    acting_as(:unattended) { [ tasks(:centeio), tasks(:cardapio) ].each { it.close(evidence: evidences(:reuniao_obra), prov: "observado", source: "SRC-0901") } }
     many = queries_in { get activity_path, headers: { "Turbo-Frame" => "activity_entries" } }
 
     assert_select "[data-activity-evidence]", 3

@@ -554,6 +554,8 @@ pt-BR:
       quote_required: "%{action}: o que o dono disse vem com as palavras dele"
       original_required: "%{action}: o sinal precisa do original de onde foi lido (snapshot, transcrição ou notas)"
       git_ref_required: "%{action}: um PR integrado precisa do original, ou do PR ou commit nos detalhes"
+      snapshot_required: "%{action}: o agente cita o PR ou o commit pelo original que gravou dele (o retrato do repositório), não só pelo número"
+      kind_required: "%{action}: diga qual é o sinal (%{kinds}); sem ele, o original, o card, o PR, o commit ou a fala não valem como sinal"
   approvals:
     refusals:
       via_invalid: "%{action}: esta aprovação não vem por '%{value}' — use %{vias}"
@@ -970,6 +972,9 @@ pt-BR:
       hand_off_needs_list: "%{action}: %{code} está na lista mine (sua); para dar a %{person} mude a lista junto, para waiting"
       reason_required: "%{action}: motivo obrigatório"
       not_open: "%{action}: %{code} não está aberta (%{status})"
+      watching_never_alone: "%{action}: %{code} está em Observando, que nunca se fecha sozinha — proponha o fechamento ao dono"
+      too_many_documents: "%{action}: no máximo %{max} documentos por fechamento"
+      document_unknown: "%{action}: documento '%{value}' não existe — cite o código de um original (SRC-…)"
       already_open: "%{action}: %{code} já está aberta"
       status_not_settable: "%{action}: status '%{value}' não se define assim — use aberta, fazendo ou aguardando (fechar, descartar e reabrir têm ação própria)"
       park_owner_only: "%{action}: adiar (\"Depois\") é só do dono — adiar de propósito é decisão dele"
@@ -1827,6 +1832,7 @@ pt-BR:
       title_invalid: "%{action}: título: use uma linha só, não vazia"
       weight_invalid: "%{action}: peso: use um inteiro de 1 a %{max}"
       state_invalid: "%{action}: status de entregável inválido: '%{value}'"
+      signal_marks_done: "%{action}: um sinal forte só marca o entregável como feito"
   due_dates:
     unreadable: "data não reconhecida: '%{value}' (hoje · amanhã · sex · +3d · 20/10 · 2026-10-20)"
     no_such_day: "data inexistente: '%{value}' não existe no calendário de %{year}"
@@ -2982,6 +2988,7 @@ pt-BR:
       update_started: "começou a atualizar o Brain para a %{to}"
       win_recorded: "registrou a conquista %{record}"
       win_revised: "editou %{record}"
+      win_withdrawn: "retirou a conquista %{record}"
     # The line of an action whose words depend on how it went, by the value of one of its particulars; the action's own
     # line above says only what is always true, so an older event without the particular claims nothing. A failed update
     # either changed nothing or could not get back by itself (`rollback`, as Atualização says it). A live job's step that
@@ -3082,8 +3089,6 @@ pt-BR:
         reply: "a conversa fica como aconteceu: uma mensagem nunca se apaga nem se edita"
       review:
         accept_batch: "cada proposta aceita fica aceita: o efeito de cada uma se desfaz na própria tarefa"
-      deliveries:
-        record: "uma conquista registrada é um fato: não se apaga; ela se corrige editando (deliveries.revise), e a edição se desfaz"
       notes:
         write: "um resumo novo do mesmo tipo toma o lugar do anterior onde ele é lido; os dois ficam no histórico"
       people:
@@ -3141,7 +3146,7 @@ pt-BR:
         not_dup: "Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas."
         open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada."
         update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro."
-        close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte."
+        close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa."
         reopen: "Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele."
         drop: "Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele."
         park: "Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele."
@@ -3166,7 +3171,7 @@ pt-BR:
       plan:
         add_deliverable: "Adiciona um entregável a um projeto: título, prazo e peso no progresso."
         revise_deliverable: "Muda título, prazo ou peso de um entregável: só o que vem no pedido muda; um prazo vazio limpa."
-        set_deliverable: "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte."
+        set_deliverable: "Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado): é um fato, e o agente cita a fonte. Feito por um sinal forte (signal, como um PR mesclado) entra no que o agente fez sozinho, com Desfazer."
         add_goal: "Cria um objetivo no plano. Mudança estrutural: o dono aprova, na sessão dele ou repassado com a fala dele, com um motivo."
         revise_goal: "Muda título, status, horizonte ou porquê de um objetivo. Mudança estrutural, com motivo; o que não muda não grava nada."
         close_goal: "Fecha um objetivo (status finalizado). Mudança estrutural, com motivo; desfaz voltando ao status de antes."

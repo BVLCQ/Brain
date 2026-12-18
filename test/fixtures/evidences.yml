@@ -15,3 +15,13 @@ forno_conferido:
 dono_disse:
   kind: owner_said
   quote: "o orçamento do forno novo chegou ontem"
+
+# The recipes repository's PR that closes the Christmas menu's tests, merged (local git, no original).
+pr_receitas:
+  kind: pr_merged
+  details: { "repository": "receitas-demo", "pr": "receitas-demo#7", "branch": "main" }
+
+# A commit on the recipes repository's default branch that cites TASK-0908 (local git, no original).
+commit_cardapio:
+  kind: pr_merged
+  details: { "repository": "receitas-demo", "commit": "9b2e4d1", "branch": "main" }

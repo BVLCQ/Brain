@@ -1,14 +1,19 @@
 # Concluir (d) and Chegou (spec/04 §4, E-forms-map row 14; Brain 2's `action close`): the dialog over the task's page that
 # asks how it went and with what outcome, and the close itself (Task::Closeable). It is an autonomous change (ADR-0003,
-# class 2): the owner and an agent relaying him close; an agent alone or an unattended run only on a hard signal, the
-# Evidence P4-09's watchers bring, so here it meets the gate. Its inverse is reopening, which asks why.
+# class 2): the owner and an agent relaying him close; an agent alone or an unattended run only on a hard signal it names
+# (`signal`, recorded with the close in one transaction, D-01), so here it meets the gate without one.
+#
+# The rich close (D-02) is the agent's: the documents that show it, and the win with its impact. None of these is a field
+# of the owner's dialog. Its inverse is reopening, which asks why.
 class Tasks::ClosuresController < ApplicationController
   include TaskScoped
   include Formable
 
   command "actions.close", on: :create, kind: :autonomous, inverse: "actions.reopen", scope: :task, ui: true,
-    params: { how: { type: :string, max: 500, input: :text }, outcome: { type: :string, max: 2_000, input: :textarea } }
-      .merge(Brain::Commands::Declaration::PROVENANCE),
+    params: { how: { type: :string, max: 500, input: :text }, outcome: { type: :string, max: 2_000, input: :textarea },
+      documents: { type: :strings, max_items: Task::Closeable::DOCUMENTS_MAX, max: 100, input: :none },
+      win: { type: :string, max: 500, input: :none }, impact: { type: :string, max: 2_000, input: :none } }
+      .merge(Evidence::PARAMS, Brain::Commands::Declaration::PROVENANCE),
     example: { how: "conferido com o Heitor-demo", outcome: "forno pronto para o Natal" }
 
   def new
@@ -17,7 +22,10 @@ class Tasks::ClosuresController < ApplicationController
 
   def create
     given = submitted(:create)
-    @task.close(how: given[:how].to_s.strip.presence, outcome: given[:outcome].to_s.strip.presence, **provenance)
+    Evidence.recording(Evidence.signal_in(given), **provenance) do |evidence|
+      @task.close(how: given[:how].to_s.strip.presence, outcome: given[:outcome].to_s.strip.presence, evidence:,
+        documents: given[:documents] || [], win: given[:win].to_s.strip.presence, impact: given[:impact].to_s.strip.presence, **provenance)
+    end
 
     respond_to do |format|
       format.html { redirect_to task_path(@task), status: :see_other, notice: t("tasks.acts.closed", code: @task.code) }

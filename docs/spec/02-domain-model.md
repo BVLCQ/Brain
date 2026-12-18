@@ -200,7 +200,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   |---|---|---|
   | `Task.open` | `task_opened` (a fact) | `drop` |
   | `edit` (title, status, priority, effort, link, origin, list, owner) | `task_updated`, with the before and after of what changed; an edit that changes nothing records nothing | `edit` back to the `before` |
-  | `close` (with an optional `evidence:`) | `task_closed` (a fact; an autonomous change, ADR-0003 class 2) | `reopen` |
+  | `close` (with an optional `evidence:`; the rich close's `documents:`, `win:` and `impact:`, P4-09) | `task_closed` (a fact; an autonomous change, ADR-0003 class 2), after the win's own event when it records or updates one | `reopen`, and the win's own undo while the win still holds what the close wrote |
   | `drop` | `task_dropped` (an owner act) | `reopen` |
   | `reopen` | `task_reopened` (an owner act), with the status, closure (how, outcome, `closed_on`), drop reason and duplicate before it | `close` or `drop` back to that before (`restore_before_reopen`) |
   | `park` / `unpark` | `task_parked` / `task_unparked` | each other |
@@ -224,8 +224,14 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     `not_duplicate` and its inverse are anyone's, an agent's and an unattended run's with their provenance.
 
   On top of this table, the autonomy policy (§4, Autonomy): `close` is an autonomous change, so an agent alone or an
-  unattended run closes only with an `Evidence` of a hard-signal kind (`gate_required` otherwise: it proposes);
-  `drop` and `reopen` are owner acts, so an agent alone gets `gate_required`.
+  unattended run closes only with an `Evidence` of a hard-signal kind (`gate_required` otherwise: it proposes), and never
+  a `watching` task (`validation`, P4-09); `drop` and `reopen` are owner acts, so an agent alone gets `gate_required`.
+- **The rich close** (D-02, P4-09, [ADR-0021](../adr/0021-the-readings-of-hard-signals-and-the-rich-close.md)): `close`
+  also takes the documents that show it (`documents:`, originals by any form of their codes, each once, at most 20, kept
+  in the event) and the win (`win:`, its title, or `impact:`). With either, it records a `Win` on the task (the title, or
+  the task's; the outcome as its result; the impact; the signal's place and the documents as its evidence), or revises
+  the task's latest one, before its own event, which names it (`win`, `win_event_id`). Undoing the close takes back that
+  win's event too, while it still stands and nothing changed the win since.
 - **Due dates (G-09).** A due is firm, or a suggestion only the agent makes, which needs its `due_reason`. Any due
   the owner gives, typed or relayed, is firm. The owner confirms a pending suggestion, which turns firm and keeps its
   reason; a reason without a suggestion is refused when a task is opened. `clear_due` is the only way to remove a
@@ -324,8 +330,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `Decision.make` (deciders required; `supersedes:` other decisions) | `decision_made` (a fact), plus `decision_superseded` on each decision it supersedes | `supersede` (its undo retires it: a decision is never deleted) |
   | `supersede` (reason required; `by:` optional) | `decision_superseded`, with `by` and the reason | `reinstate` |
   | `reinstate` (reason required) | `decision_reinstated`, with what superseded it before | `supersede` |
-  | `Win.record` | `win_recorded` (a fact) | — (a fact; `revise` corrects it) |
+  | `Win.record` | `win_recorded` (a fact) | `withdraw` (P4-09) |
   | `revise` (title, ref, result, evidence, impact) | `win_revised`, with the before and after of what changed; a revision that changes nothing records nothing | `revise` back to the `before` |
+  | `withdraw` (P4-09) | `win_withdrawn` (an owner act: a delete, D-04), with what the win said and the day it was delivered; the row goes | `Win.restore`, the same win under its own code |
   | `Narrative.write` | `narrative_written` (not a fact: no source needed) | — (a newer text replaces it) |
   | `supersede_with` (Substituir: a new decision, in the old one's project, takes its place; reason required) | `decision_superseded`, then `decision_made` on the new one | each its own (`reinstate`, retire) |
 
@@ -533,7 +540,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `retract_progress` | `…_progress_retracted`, with what was declared | the gate | `declare_progress` |
   | `project.add_deliverable` (title, due, weight) | `deliverable_added` | anyone present; an agent states its provenance | `mark("cancelado")` |
   | `deliverable.revise` (title, due, weight) | `deliverable_revised`, before and after | anyone present | `revise` back |
-  | `deliverable.mark(state, on:, evidence:)` | `deliverable_marked` (a fact), state and done date before and after | anyone, unattended included; an agent names its source | `mark` back to the `before` |
+  | `deliverable.mark(state, on:, evidence:, signal:)` | `deliverable_marked` (a fact), state and done date before and after; with `signal:` (an `Evidence`, only for `feito`, P4-09) its `evidence_id`, so it is listed in "O que o agente fez sozinho" | anyone, unattended included; an agent names its source | `mark` back to the `before` |
 
 ### Portfolio (K-02)
 
@@ -617,6 +624,9 @@ by their codes (spec/11 §5.4).
     need their original (the snapshot, the transcript or notes); `pr_merged` an original, or `pr` or `commit` in the
     details (local git); `owner_said` the owner's voice (an agent alone gets `gate_required`, an unattended run
     `forbidden_presence`) and his words, defaulting to the relayed quote. A recorded signal never changes.
+  - A command names the signal its change rests on in its own params (`Evidence::PARAMS`: `signal` and its
+    `signal_*` details, P4-09), and `Evidence.recording` records it with the change in one transaction; no command takes
+    a recorded signal by its id.
 - `Approval` has: approvable (polymorphic), presence, via (`ui`, `cli`, `mcp`), quote, payload digest, the command it
   was given through (P3-04: the catalog command's name, relayed approvals included; none for an approval given outside
   a command, and none on approvals recorded before P3-04) and the nonce of the one-time ticket the owner's gate dialog

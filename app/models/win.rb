@@ -13,8 +13,11 @@ class Win < ApplicationRecord
   EDITABLE = %i[ title ref result evidence impact ].freeze
 
   facts :recorded
-  acts :recorded, as: :fact
+  # Taking a win back removes it (P4-09: undoing a rich close takes back the win it recorded), so it is the owner's, as
+  # every delete is (D-04); recording it again keeps its code.
+  acts :recorded, as: :fact, undo: ->(_event, **provenance) { withdraw(**provenance) }
   acts :revised, as: :fact, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
+  acts :withdrawn, as: :owner_act, undo: ->(event, **provenance) { Win.restore(event, **provenance) }
 
   belongs_to :ref, polymorphic: true, optional: true
 
@@ -30,6 +33,18 @@ class Win < ApplicationRecord
         win = create!(title:, ref: ref_for(:recorded, ref), result:, evidence:, impact:, delivered_on: occurred_on || Current.today)
         event = win.track_event :recorded, prov:, source:, occurred_on:, particulars: { after: win.state.compact }
         win.tap { it.update!(prov: event.prov, source: event.source) }
+      end
+    end
+
+    # The inverse of a withdrawal: the win again, under its own code, as the withdrawal recorded it.
+    def restore(event, prov: nil, source: nil, occurred_on: nil)
+      before = event.particulars.fetch("before").symbolize_keys
+
+      transaction do
+        win = create!(code: event.code, title: before[:title], ref: ref_for(:recorded, before[:ref]), result: before[:result],
+          evidence: before[:evidence], impact: before[:impact], delivered_on: before[:delivered_on])
+        recorded = win.track_event :recorded, prov:, source:, occurred_on:, particulars: { after: win.state.compact }
+        win.tap { it.update!(prov: recorded.prov, source: recorded.source) }
       end
     end
 
@@ -71,6 +86,15 @@ class Win < ApplicationRecord
         changed = before.keys.reject { before[it] == after[it] }
         track_event :revised, prov:, source:, occurred_on:, particulars: { before: before.slice(*changed), after: after.slice(*changed) }
       end
+    end
+  end
+
+  # Takes the win back: it goes, and the event keeps what it said and the day it was delivered, which its inverse puts
+  # back under the same code.
+  def withdraw(prov: nil, source: nil, occurred_on: nil)
+    transaction do
+      track_event :withdrawn, prov:, source:, occurred_on:, particulars: { before: state.merge(delivered_on: delivered_on.iso8601).compact }
+      destroy!
     end
   end
 

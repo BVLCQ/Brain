@@ -66,6 +66,26 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   - It merges duplicates when the decision model agrees (G-08).
 - Every autonomous action carries an `Evidence` row. It appears in **"O que o agente fez sozinho"**, which is
   `/atividade/hoje` plus a link on Início, with one-click undo (D-03). It also appears in the activity drawer.
+- **How it is written** (P4-09, [ADR-0021](../adr/0021-the-readings-of-hard-signals-and-the-rich-close.md)):
+  - The signal travels in the command it allows: `signal` (the kind) with `signal_original`, `signal_quote`,
+    `signal_card`, `signal_pr` and `signal_commit`, on `actions.close` and `plan.set_deliverable`, recorded with the
+    change in one transaction. A refused change leaves no signal behind. An agent's or an Auto-sync run's merged PR or
+    commit names the snapshot it saved (`signal_original`); its number alone is refused (`validation`).
+  - The rich close takes `documents` (the originals' codes, at most 20), and `win` (the title) or `impact`, which record
+    the task's win or update the one it has: the outcome is its result, and the signal's place and the documents its
+    evidence.
+  - Undoing the close reopens the task and takes back what it did to the win, while the win still holds it.
+  - A watched task never closes alone.
+  - In part A the agent finds the signal in what it reads; part B adds the app-side git watcher over P4-07's fetched
+    commits.
+- **The policy table** (ADR-0003, D-01), as the command layer answers it (`test/integration/autonomy_signals_test.rb`):
+
+  | Who speaks | Close, no signal | Close, a tracker card, a PR or commit (with its snapshot), a meeting | Close, the owner's words | Done mark, no signal | Done mark, a signal |
+  |---|---|---|---|---|---|
+  | owner | yes | yes | yes | yes | yes |
+  | relay | yes | yes | yes | yes | yes |
+  | agent alone | `gate_required` | yes, listed in "fez sozinho" | `gate_required` | yes | yes (the owner's words: `gate_required`), listed |
+  | Auto-sync | `gate_required` | yes, listed | `forbidden_presence` | yes | yes (the owner's words: `forbidden_presence`), listed |
 - **Without a hard signal** the agent opens a proposal (`fechar-acao`, `descartar-acao`, `unificar-acao`, …) or a
   question. A rejected proposal is not proposed again without new evidence.
 - **Still the owner's** (D-04): what leaves the machine, structural planning changes, deletes, and merges other than

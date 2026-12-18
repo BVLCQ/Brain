@@ -33,7 +33,9 @@ sem mudar o plano.
    - **Um repositório:** `brain_sources.repos_fetch`, antes do dump; o Brain busca os commits e grava o que mudou.
      Nunca rode git nesses repositórios.
    A mesma fonte falhando duas vezes seguidas aparece na Saúde; diga isso no recibo.
-3. **Processar** o que chegou: siga o prompt `dump`.
+3. **Processar** o que chegou: siga o prompt `dump`. Um sinal forte que veio (card em concluído, PR mesclado ou commit no
+   branch principal, reunião que aconteceu) fecha a tarefa ou marca o entregável sozinho, como o `dump` diz em *Sinais
+   fortes*; sem ele, proponha.
 4. **O brief do dia:** depois de tudo, escreva o brief no formato do prompt `brief` e grave com
    `brain_records.write` (`kind` `brief`). Sem nada novo desde a última atualização, grave um brief que diz só isso.
 5. **Recibo:** fontes lidas, sem novidade e com falha; originais processados; o que a Saúde aponta (`brain_health.checks`).

@@ -86,6 +86,31 @@ class DeliverableTest < ActiveSupport::TestCase
     assert_equal [ "observado", "SRC-0001" ], deliverables(:precos).events.sole.slice(:prov, :source).values
   end
 
+  # P4-09 (ADR-0003 class 2's example): a merged PR marks a deliverable done, and the mark is listed among what the agent
+  # did alone, with its undo (D-03).
+  test "marks a deliverable done on a merged PR, listed among what the agent did alone, and undone and redone in one click each" do
+    deliverable = deliverables(:precos)
+    acting_as(:unattended) { deliverable.mark("feito", signal: evidences(:pr_receitas), prov: "observado", source: "git") }
+
+    marked = deliverable.events.sole
+    assert_equal [ "feito", evidences(:pr_receitas).id ], [ deliverable.state, marked.particulars["evidence_id"] ]
+    assert_equal [ marked ], Event.done_alone.to_a
+
+    undone = acting_as(:owner) { marked.undo }.sole
+    assert_equal [ "nao-iniciado", nil, :undone ], [ deliverable.reload.state, deliverable.done_on, marked.undo_state ]
+
+    acting_as(:owner) { undone.undo }
+    assert_equal [ "feito", Date.new(2026, 12, 14) ], [ deliverable.reload.state, deliverable.done_on ]
+  end
+
+  test "takes a signal for a done mark only" do
+    %w[ nao-iniciado em-andamento cancelado ].each do |state|
+      error = assert_raises(Brain::Error::Validation, state) { acting_as(:agent) { deliverables(:precos).mark(state, signal: evidences(:pr_receitas), prov: "observado", source: "git") } }
+      assert_equal [ "deliverable_marked: um sinal forte só marca o entregável como feito", "signal" ], [ error.message, error.details[:field] ]
+    end
+    assert_empty Event.all
+  end
+
   # test_brain.py::PlanAddTests::test_edit_gate_and_factual: a deliverable's title, due and weight change without the gate.
   test "revises a deliverable without the gate, before and after" do
     deliverable = deliverables(:vitrine_nova)

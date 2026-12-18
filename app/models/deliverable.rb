@@ -61,9 +61,14 @@ class Deliverable < ApplicationRecord
   # Brain 2's `plan deliverable <id> --status`: a fact, so an agent names its source. Done takes the day it was done
   # (today unless given); any other state clears it. A mark that changes nothing records nothing. Its inverse is the
   # mark back to the `before` it records.
-  def mark(state, on: nil, evidence: nil, prov: nil, source: nil, occurred_on: nil)
+  #
+  # `evidence` is what the mark cites, as text (Brain 2's `--evidence`); `signal` is the hard signal it rests on, an
+  # Evidence (P4-09: a merged PR marks a deliverable done), which puts an agent's mark in "O que o agente fez sozinho" with
+  # its undo (D-03). A signal says something got done, so it marks only `feito`.
+  def mark(state, on: nil, evidence: nil, signal: nil, prov: nil, source: nil, occurred_on: nil)
     state = state.to_s
     refuse_to(:marked, :state_invalid, field: :state, value: state) unless state.in?(STATES)
+    refuse_to(:marked, :signal_marks_done, field: :signal) if signal && state != "feito"
 
     transaction do
       before = marking
@@ -71,7 +76,7 @@ class Deliverable < ApplicationRecord
 
       if changed?
         save!
-        track_event :marked, prov:, source:, occurred_on:, particulars: { before:, after: marking, evidence: evidence.presence }.compact
+        track_event :marked, prov:, source:, occurred_on:, evidence: signal, particulars: { before:, after: marking, evidence: evidence.presence }.compact
       end
     end
   end

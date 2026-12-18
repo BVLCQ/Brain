@@ -8,7 +8,7 @@ class ActivityDrawerSystemTest < ApplicationSystemTestCase
     reduce_motion
     acting_as(:owner) { tasks(:forno).park }
     acting_as(:agent) { tasks(:centeio).close(evidence: evidences(:reuniao_obra), prov: "observado", source: "SRC-0901") }
-    acting_as(:unattended) { tasks(:das).close(evidence: evidences(:reuniao_obra), prov: "observado", source: "SRC-0901") }
+    acting_as(:unattended) { tasks(:forno_novo).close(evidence: evidences(:reuniao_obra), prov: "observado", source: "SRC-0901") }
     visit dev_session_path
     assert_selector "h1", text: "Início"
   end

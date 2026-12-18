@@ -63,7 +63,32 @@ decida no lugar do dono o que é dele.
   pelo contexto, marcado como sugerido e com o porquê (o método está no prompt `todo`, em *Sugerir prazo*). Sem base
   nenhuma: sem prazo, com o motivo. `watching` não leva prazo.
 - **Não feche** uma tarefa porque o texto "parece" resolvê-la: proponha o fecho com `brain_review.propose`, com a
-  evidência.
+  evidência. Só um sinal forte fecha sozinho (abaixo).
+
+### Sinais fortes: o que você fecha sozinho
+
+Um sinal forte é um fato que aconteceu, lido numa fonte, que liga a uma tarefa ou a um entregável:
+
+- **card em status de concluído** (Jira e afins), ligado à tarefa pelo link, pela chave ou pelo título: o sinal
+  `tracker_done`, com o original do retrato (`signal_original`) e a chave do card (`signal_card`);
+- **PR mesclado ou commit no branch principal** que cita a tarefa ou o entregável pelo código: `pr_merged`, com o original
+  que você gravou do repositório (`signal_original`) e o PR (`signal_pr`) ou o commit (`signal_commit`): só o número não
+  basta;
+- **reunião que aconteceu**, com transcrição ou notas, que era a condição da tarefa ("falar com…", "reunião de…"):
+  `meeting_happened`, com o original da reunião.
+
+Com um sinal desses, e só com ele:
+
+1. Feche a tarefa com `brain_tasks.close`, nomeando o sinal em `signal` e o resto dele na mesma chamada. É o fechamento
+   rico: como foi (`how`) e o resultado observável (`outcome`), os documentos que mostram isso (`documents`, os códigos
+   dos originais) e, quando houve entrega de verdade, a conquista (`win`, o título) com o impacto (`impact`: o que isso
+   move para os objetivos). A conquista que a tarefa já tem é atualizada, não duplicada.
+2. Um entregável cujo PR foi mesclado vira feito com `brain_planning.set_deliverable` (`state` feito), com o sinal.
+3. Nunca feche sozinho uma tarefa `watching`: ela é só contexto. Proponha.
+
+O Brain recusa o fechamento sem sinal e o sinal sem a fonte dele. Tudo o que você fez sozinho aparece para o dono em «O que
+o agente fez sozinho», com Desfazer. A palavra do dono também é sinal (`owner_said`), mas só quando ele está na conversa:
+aí siga o prompt `done`.
 
 ### Duplicadas
 

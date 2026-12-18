@@ -2,6 +2,9 @@
 # day, or cancelled, which takes it out of the progress. A fact, not a structural change: anyone records it, an agent
 # naming its source, unattended runs included. Marcar feito (d) on the chosen deliverable sets it done today, and
 # Reabrir (d) back in progress; Estado (s) is the form with every state, the day it was done and its evidence.
+#
+# An agent may name the hard signal a done rests on (`signal`, P4-09: a merged PR), recorded with the mark in one
+# transaction, so the mark is listed in "O que o agente fez sozinho" with its undo (D-03).
 class Deliverables::StatesController < ApplicationController
   include Formable, PlanningPage
 
@@ -10,7 +13,7 @@ class Deliverables::StatesController < ApplicationController
       state: { type: :string, required: true, enum: Deliverable::STATES, input: :select },
       on: { type: :string, input: :due, max: 100 },
       evidence: { type: :string, max: 500 }
-    }.merge(Brain::Commands::Declaration::PROVENANCE),
+    }.merge(Evidence::PARAMS, Brain::Commands::Declaration::PROVENANCE),
     example: { state: "feito", evidence: "SRC-0901", source: "SRC-0901", prov: "doc" }
 
   def edit
@@ -20,7 +23,9 @@ class Deliverables::StatesController < ApplicationController
   def update
     given = submitted(:update)
     before = deliverable.snapshot
-    deliverable.mark(given[:state], on: given[:on].presence, evidence: given[:evidence], **provenance)
+    Evidence.recording(Evidence.signal_in(given), **provenance) do |signal|
+      deliverable.mark(given[:state], on: given[:on].presence, evidence: given[:evidence], signal:, **provenance)
+    end
     summary = t(before == deliverable.snapshot ? "planning.writes.unchanged" : "planning.writes.marked", code: deliverable.code,
       state: t(deliverable.state, scope: "agent_text.statuses"))
 

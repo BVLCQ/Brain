@@ -13,7 +13,7 @@ class WinsController < ApplicationController
     evidence: { type: :string, max: 2_000, input: :textarea }
   }.freeze
 
-  command "deliveries.record", on: :create, kind: :fact, scope: :win, ui: true, irreversible: true,
+  command "deliveries.record", on: :create, kind: :fact, scope: :win, ui: true, inverse: "events.undo",
     params: FIELDS.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { title: "Primeira fornada de pão de queijo vendida", ref: "TASK-0901", result: "42 unidades em duas horas", source: "conversa de 14/12" }
   command "deliveries.revise", on: :update, kind: :fact, scope: :win, ui: true, inverse: "events.undo",

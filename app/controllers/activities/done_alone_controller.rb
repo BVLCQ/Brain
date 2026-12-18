@@ -12,9 +12,18 @@ class Activities::DoneAloneController < ApplicationController
   end
 
   private
-    # The win the closure came to: the task's first recorded at or after this close, and before the task was closed or
-    # reopened again; a win from an earlier close is not this one's.
+    # The win the closure came to: the one a rich close names (P4-09) while it still stands, else the task's first
+    # recorded at or after this close, and before the task was closed or reopened again; a win from an earlier close is
+    # not this one's.
     def closure_win
+      named_win || later_win
+    end
+
+    def named_win
+      Win.find_by(code: @event.particulars["win"]) if @event.particulars["win"]
+    end
+
+    def later_win
       next_change = Event.where(eventable_type: "Task", eventable_id: @event.eventable_id, action: %w[ task_closed task_reopened ])
         .where(id: (@event.id + 1)..).minimum(:created_at)
 
