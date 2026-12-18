@@ -170,8 +170,12 @@ the evidence rule (AGENTS.md: three real uses) or a genuinely Brain-specific nee
 
 ## 5. Layout and rhythm
 
-- **The shell** is a sidebar (236 px, Brain 2's `--side`), a content column with a maximum readable width per page
-  type (lists and boards may go full width), and the activity drawer as an overlay.
+- **The shell** is a sidebar (236 px, Brain 2's `--side`), one content column, and the activity drawer as an overlay.
+- **One page width** (P-19): the content column is Tarefas' width (`max-w-6xl` on the layout's `main`), and every page
+  fills it, the Core's and the extensions' alike, official or native. A page never sets a width of its own: no
+  page-sized cap (`max-w-3xl` and up) and no centred narrow column on a page's body. Cards, dialogs, form fields and
+  empty-state cards keep their own smaller widths inside the column. The scrollbar's gutter is always reserved, so a page
+  that scrolls sits exactly where one that does not. `test/static/page_width_test.rb` holds it.
 - **Rhythm** is the 4-px grid. Pages use `px-6 py-5`, cards `p-4`, gaps `gap-2` inline and `gap-4` between cards,
   and sections are separated by `gap-6`. Change a default only with a reason in the PR.
 - **Page header:** `h1` (`text-xl`), a one-line purpose (`text-muted`), page actions on the right, and the banner

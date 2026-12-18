@@ -1,0 +1,99 @@
+{
+  "name": "page-width",
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/tarefas"
+    },
+    {
+      "expect_url": "/tarefas"
+    },
+    {
+      "wait_for": "[data-views]"
+    },
+    {
+      "screenshot": "largura-tarefas"
+    },
+    {
+      "goto": "/revisao"
+    },
+    {
+      "expect_url": "/revisao"
+    },
+    {
+      "wait_for": "[data-review-filters]"
+    },
+    {
+      "screenshot": "largura-revisao"
+    },
+    {
+      "goto": "/pessoas"
+    },
+    {
+      "expect_url": "/pessoas"
+    },
+    {
+      "wait_for": "[data-navigable-list-target='item'], [data-people-empty]"
+    },
+    {
+      "screenshot": "largura-pessoas"
+    },
+    {
+      "goto": "/revisao/PROP-0001"
+    },
+    {
+      "expect_url": "/revisao/PROP-0001"
+    },
+    {
+      "wait_for": "[data-proposal]"
+    },
+    {
+      "screenshot": "largura-proposta"
+    },
+    {
+      "goto": "/revisao/ASK-0001"
+    },
+    {
+      "expect_url": "/revisao/ASK-0001"
+    },
+    {
+      "wait_for": "[data-question]"
+    },
+    {
+      "screenshot": "largura-pergunta"
+    },
+    {
+      "goto": "/configuracoes/extensoes/modo-desenvolvedor"
+    },
+    {
+      "expect_url": "/configuracoes/extensoes/modo-desenvolvedor"
+    },
+    {
+      "wait_for": "[data-developer-mode]"
+    },
+    {
+      "screenshot": "largura-modo-desenvolvedor"
+    },
+    {
+      "goto": "/portfolio"
+    },
+    {
+      "expect_url": "/portfolio"
+    },
+    {
+      "wait_for": "[data-extension-page]"
+    },
+    {
+      "screenshot": "largura-portfolio"
+    }
+  ]
+}

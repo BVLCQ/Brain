@@ -8,7 +8,7 @@
 <%= render "layouts/shell/page_header", title: t(".title", code: @proposal.code),
   purpose: t(@proposal.status, scope: "proposals.show.purpose") %>
 
-<div class="flex max-w-4xl flex-col gap-4" data-proposal="<%= @proposal.code %>">
+<div class="flex flex-col gap-4" data-proposal="<%= @proposal.code %>">
   <% unless @proposal.pending? %>
     <p class="<%= class_names("alert alert-soft text-sm", @proposal.status == "aceita" ? "alert-success" : "alert-info") %>" data-settled>
       <%= t(@proposal.status, scope: "proposals.show.closed", day: @proposal.closed_on ? day_label(@proposal.closed_on) : t(".none"),

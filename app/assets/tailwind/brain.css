@@ -61,6 +61,23 @@
     background-color: var(--brain-backdrop);
   }
 
+  /* Every page in the shell has one width, the content column's (ui-style.md §5, the owner's P-19). daisyUI reserves
+     the scrollbar's gutter only while the page scrolls, so the centred column moved sideways between a page that scrolls
+     and one that does not; the gutter is reserved always, and every page sits in the same place. daisyUI's rule is in
+     the base layer, so this one, in utilities, wins. */
+  :root {
+    scrollbar-gutter: stable;
+  }
+
+  /* An extension's page fills the Core's column, as every page does (spec/11 §3, P-19): a block at the top of its
+     template that narrows or centres itself is held to the column, so a native local extension written before the rule
+     still lines up with the rest. An empty state keeps its card's width, as the Core's do. This selector outranks a
+     utility in the same layer on purpose. */
+  [data-extension-page] > :not([data-empty]) {
+    max-width: none;
+    margin-inline: 0;
+  }
+
   /* A gate opened over a command's form (a structural change, P3-09): the form waits under it, out of sight, so the
      owner reads one dialog, the change and its reason. The gate carries the form's params, and Cancelar leaves both. */
   #form-dialog:has(~ #gate dialog[open]) {

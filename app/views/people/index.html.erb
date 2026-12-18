@@ -33,7 +33,7 @@
     </div>
   </section>
 <% else %>
-  <div class="flex max-w-4xl flex-col gap-4" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
+  <div class="flex flex-col gap-4" data-controller="navigable-list" data-action="keydown->navigable-list#navigate"
     data-navigable-list-actionable-items-value="true" data-navigable-list-selection-attribute-value="data-selected">
     <% @groups.each do |group| %>
       <section aria-labelledby="people-<%= group.key %>">

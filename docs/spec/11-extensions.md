@@ -47,7 +47,7 @@ One public API serves official, declarative and native local extensions. An exte
 |---|---|---|
 | record type | a model or declarative schema, its code prefix (`OPP-`), state machine, gates and undo | one writer, events, provenance, the code registry (no prefix collisions) |
 | command | an action in the catalog | the three faces, catalog parity, presence classes, gate kinds ([`03`](03-api-cli-mcp.md)) |
-| nav item and page | an entry in the nav registry and its pages | number keys assigned by the registry, keyboard parity, the route sweep |
+| nav item and page | an entry in the nav registry and its pages | number keys assigned by the registry, keyboard parity, the route sweep, the one page width (P-19: the page fills the Core's column and sets no width of its own) |
 | record tab, Início block, ⌘K action | UI slots on existing screens | the same components and tokens |
 | review item kind | an item in Revisão with the common anatomy | E-09; doors are never batch-accepted |
 | skill | an MCP prompt and an installable agent skill | F-07; the skill lint (§6, R16) |
@@ -329,7 +329,7 @@ to R1 and R5 (§8).
 | R7 | Presence and gates are untouched: an extension never approves, never lowers a Core gate, never declares a door without `exact_payload` (an official door may use a standing approval only where a ruling names it, as J-05 does for `opportunity_drive`'s sync), and its unattended routines never perform owner acts (D-10). | the command catalog |
 | R8 | Secrets only through the Core: the extension declares a credential, and the Core stores it and injects it only toward the declared host. Changing the host clears the key. The extension never reads the value. | `Credential`, `Outbound` |
 | R9 | Restricted agents: an extension's routines run with Brain's tools and the declared read tools, never a shell or a vendor bypass flag. | Auto-sync |
-| R10 | Extension text is untrusted and escaped. UI only from Brain's components and tokens; PT-BR strings in the extension's locale; every action gets a key (E-02); no command strings (L-07). | loader, the static suite in the validator |
+| R10 | Extension text is untrusted and escaped. UI only from Brain's components and tokens, and pages at the Core's one width (P-19); PT-BR strings in the extension's locale; every action gets a key (E-02); no command strings (L-07). | loader, the static suite in the validator |
 | R11 | Every writing command declares its undo, or `irreversible` with a reason. | validator |
 | R12 | No real data in the package: the public-text guard (J-06) runs on the pinned tree, and examples use the bakery demo. | validator |
 | R13 | Unique names and code prefixes; no collision with the Core or another extension; no posing as official. | validator |
@@ -392,6 +392,10 @@ declarative extension is `reports`.
   it. One name is checked by one move at a time (a lock per name beside the boot file): another move turning the same
   one on is refused while it runs. Turning one off takes its points out of the registry at once, and Brain starts again
   so its code leaves memory. Developer mode turned off turns every native extension off.
+- Their pages follow the same layout rules as every page: the Core draws the page header, and the template fills the
+  Core's one content column (P-19, [ui-style](../design/ui-style.md) §5), with no width or centring of its own. The Core
+  holds a top-level block of an extension's page to the column (`[data-extension-page]` in `brain.css`), so a template
+  written before the rule still lines up; an empty state keeps its card's width.
 - `brain extensions validate` warns, without blocking, on private API use or monkeypatching.
 - **Updates** (B-08):
   1. Before the update, Brain saves each native extension's state: whether it is on, its settings and the extension
@@ -444,7 +448,8 @@ Official extensions ship in the release and update with it.
 
 ## 10. The agent kit
 
-- The `brain-extension` skill, shipped as an MCP prompt and an installable skill, explains the format.
+- The `brain-extension` skill, shipped as an MCP prompt and an installable skill, explains the format, and the layout
+  rules every page follows: the Core's page header and its one page width (P-19), which the skeleton's page uses.
 - `brain extensions new <name>` writes the skeleton; `brain extensions validate <path>` runs the catalog's checks
   locally; `brain extensions preview <path>` loads it into a throwaway instance with the bakery demo.
 - Publishing is optional: the agent opens the pull request on `brain-extensions`, and it merges when validation is

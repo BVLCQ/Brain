@@ -13,7 +13,7 @@
 <%= render "layouts/shell/page_header", title: t(".title", code: @question.code, title: @title),
   purpose: t(@question.status, scope: "questions.show.purpose") %>
 
-<div class="flex max-w-2xl flex-col" data-question="<%= @question.code %>" data-status="<%= @question.status %>">
+<div class="flex flex-col" data-question="<%= @question.code %>" data-status="<%= @question.status %>">
   <section class="flex flex-col gap-5 pb-3 text-sm" aria-label="<%= t(".conversation") %>" data-conversation>
     <div class="flex flex-col gap-2">
       <p class="flex flex-wrap items-center gap-1 text-xs text-muted">

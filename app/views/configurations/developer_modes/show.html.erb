@@ -5,7 +5,7 @@
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
-<div class="mx-auto flex max-w-xl flex-col gap-4">
+<div class="flex flex-col gap-4">
   <%= render "configurations/extensions/suspended", names: @running %>
 
   <section id="developer-mode" class="card border bg-base-100 <%= @developer_mode ? "border-error/50" : "border-base-300" %>"

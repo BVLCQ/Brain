@@ -24,6 +24,8 @@
       <div class="drawer-content flex min-h-dvh min-w-0 flex-col">
         <%= render "layouts/shell/top_bar" %>
 
+        <%# The one page width (ui-style.md §5, P-19): every page, the Core's and the extensions', fills this column and
+            never sets a width of its own (test/static/page_width_test.rb). %>
         <main id="main" class="w-full max-w-6xl flex-1 px-4 py-5 shell:mx-auto shell:px-6">
           <%# A nested layout (Configurações' menu beside its pages) hands its body over as :content. %>
           <%= content_for?(:content) ? yield(:content) : yield %>
