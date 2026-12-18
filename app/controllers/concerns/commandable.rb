@@ -230,8 +230,9 @@ module Commandable
       end
     end
 
+    # Where the error is, as a path into the params: `title`, or `facts/2/command` inside a list of objects.
     def params_field(error)
-      error.dig("details", "missing_keys")&.first || error["data_pointer"].delete_prefix("/").presence
+      [ error["data_pointer"].delete_prefix("/").presence, error.dig("details", "missing_keys")&.first ].compact.join("/").presence
     end
 
     def params_message(error)

@@ -32,9 +32,6 @@ module BrainMcp
 
     DESCRIBE = "describe"
 
-    # A record's code or id in a path (`TASK-0902`, `PROJ-91`, an event's number): nothing that could reach another path.
-    SEGMENT = /\A[A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?!\.)){0,99}\z/
-
     class << self
       # Every group of the Core's commands, by name.
       def all
@@ -104,7 +101,7 @@ module BrainMcp
     end
 
     def describe(access)
-      shown = visible(access).map { |action, entry| { "action" => action, **entry.as_json, "path_params" => path_params(entry) } }
+      shown = visible(access).map { |action, entry| { "action" => action, **entry.as_json, "path_params" => entry.path_params } }
 
       { "ok" => true, "data" => { "tool" => name, "actions" => shown }, "summary" => I18n.t("mcp.describe.summary", tool: name, count: shown.size) }
     end
@@ -143,8 +140,8 @@ module BrainMcp
 
       def dispatch(access, action, params, quote)
         entry = actions[action] or raise Brain::Error::NotFound, I18n.t("mcp.errors.action_unknown", tool: name, action: action.truncate(64))
-        path = route(entry, params)
-        rest = params.except(*path_params(entry))
+        path = entry.json_path(params)
+        rest = params.except(*entry.path_params)
         rest = quoted(rest, quote) unless quote.nil?
 
         InternalDispatch.call(method: entry.verb, path:, token: access.token, params: rest)[:body]
@@ -157,37 +154,6 @@ module BrainMcp
         end
 
         params.merge("quote" => quote)
-      end
-
-      # The command's path with its record filled in, checked to reach the command's own controller action: a code that
-      # tried to reach another path is refused before anything is dispatched.
-      def route(entry, params)
-        path = entry.path.gsub(/:(\w+)/) { segment(params, $1) } + ".json"
-        routed = Rails.application.routes.recognize_path(path, method: entry.verb)
-
-        if routed.values_at(:controller, :action, :format) == [ entry.declaration.controller_path, entry.declaration.action, "json" ] &&
-            path_params(entry).all? { routed[it.to_sym].to_s == params[it].to_s }
-          path
-        else
-          raise Brain::Error::NotFound
-        end
-      rescue ActionController::RoutingError
-        raise Brain::Error::NotFound
-      end
-
-      def segment(params, field)
-        raise Brain::Error::Usage.new(I18n.t("brain.errors.param_missing", field:), field:) unless params.key?(field)
-
-        value = params[field]
-        unless (value.is_a?(String) || value.is_a?(Integer)) && SEGMENT.match?(value.to_s)
-          raise Brain::Error::Usage.new(I18n.t("mcp.errors.path_param", field:), field:)
-        end
-
-        value.to_s
-      end
-
-      def path_params(entry)
-        entry.path.scan(/:(\w+)/).flatten
       end
 
       def respond(body)

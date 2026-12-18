@@ -12,6 +12,7 @@ module Brain
     # `ui` is true when the HTML face has a control for it, or false, and the reason is `commands.no_ui.<name>`.
     # A text param takes `max:` to change its default length, and a list (`strings`) `max_items:` to cap how many it holds
     # and `max:` to cap each item's length. An integer takes `min:` and `max:`, its bounds. A `secret` is a text param that is written and never read back (M-05).
+    # A list of objects (`objects`) takes `max_items:` and declares each item's `fields:`, in this same type map.
     #
     # An extension's command (P3-02) is `owner:` its extension and words itself from the extension's own locale: the
     # keys of its summary, its irreversible reason and its no-control reason are `summary_key`, `irreversible_key` and
@@ -35,6 +36,8 @@ module Brain
         string: { "type" => "string", "maxLength" => MAX_LENGTH }, integer: { "type" => "integer" }, number: { "type" => "number" },
         boolean: { "type" => "boolean" }, date: { "type" => "string", "format" => "date" },
         strings: { "type" => "array", "maxItems" => MAX_ITEMS, "items" => { "type" => "string", "maxLength" => MAX_LENGTH } }, object: { "type" => "object" },
+        # A list of objects, each judged by the `fields:` it declares in this same type map (the facts of an artifact).
+        objects: { "type" => "array", "maxItems" => MAX_ITEMS, "items" => { "type" => "object" } },
         # A secret the owner pastes (M-05): text no answer gives back (JSON Schema's `writeOnly`), which the CLI reads
         # from its standard input and never from a flag or an argument (spec/03 §4).
         secret: { "type" => "string", "maxLength" => MAX_LENGTH, "writeOnly" => true }
@@ -64,6 +67,8 @@ module Brain
         params.to_h do |key, spec|
           spec = { type: spec } unless spec.is_a?(Hash)
           raise ArgumentError, "#{name}: #{key} has no known type (#{TYPES.keys.join(", ")})" unless TYPES.key?(spec[:type])
+          raise ArgumentError, "#{name}: #{key} is a list of objects, which declares its fields:" if (spec[:type] == :objects) != spec.key?(:fields)
+          spec = spec.merge(fields: normalize(name, spec[:fields])) if spec.key?(:fields)
           [ key.to_s, spec.freeze ]
         end.freeze
       end
@@ -90,13 +95,18 @@ module Brain
       # The params' JSON Schema (draft 2020-12), from the type map. Strict: a name it does not list is refused as
       # `usage`, which is how a derived field sent as input (progress, health, a code) is caught.
       def schema
-        properties = params.to_h do |key, spec|
+        object_schema(params)
+      end
+
+      def object_schema(fields)
+        properties = fields.to_h do |key, spec|
           [ key, property(spec) ]
         end
-        required = params.select { |_, spec| spec[:required] }.keys
+        required = fields.select { |_, spec| spec[:required] }.keys
 
         { "type" => "object", "properties" => properties, "required" => required, "additionalProperties" => false }
       end
+      private :object_schema
 
       def property(spec)
         TYPES.fetch(spec[:type]).merge(spec.slice(:enum).stringify_keys.transform_values { it.map(&:to_s) }).tap do |property|
@@ -109,6 +119,7 @@ module Brain
             property["maxItems"] = spec[:max_items] if spec[:max_items]
             # A new hash: TYPES' `items` is shared by every list param.
             property["items"] = property["items"].merge("maxLength" => spec[:max]) if spec[:max]
+            property["items"] = object_schema(spec[:fields]) if spec[:fields]
           end
         end
       end

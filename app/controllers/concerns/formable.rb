@@ -54,12 +54,12 @@ module Formable
       if form_post? && respond_to?(:refused_form, true)
         show_form(refused_form(error), status: :unprocessable_entity)
       else
-        render_error(bearer_presented? ? error : in_owner_words(error))
+        render_error(bearer_presented? || (nested_command? && Current.presence != "owner") ? error : in_owner_words(error))
       end
     end
 
     # The owner's own page asks in JSON too (the combobox's "nova pessoa"): he reads what went wrong, never the name of the
-    # event it would have recorded. An agent's token keeps the whole message.
+    # event it would have recorded. An agent's token keeps the whole message, and so does a fact an agent's call runs.
     def in_owner_words(error)
       error.is_a?(Brain::Error) ? error.class.new(Form::Definition.owner_words(error.message), **error.details) : error
     end

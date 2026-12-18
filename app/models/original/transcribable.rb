@@ -24,8 +24,9 @@ module Original::Transcribable
     refuse_to(:transcribed, :text_too_long, field: :text, max: TEXT_LIMIT) if text.length > TEXT_LIMIT
     return if extracted_text == text
     refuse_to(:transcribed, :text_present, field: :text) if extracted_text.present?
-    # A file Brain reads itself (plain text) keeps its own words: the agent's text never stands in for the source.
-    refuse_to(:transcribed, :text_readable, field: :text) if Original::Text.new(self).source
+    # A file Brain reads itself (plain text, a PDF's text) keeps its own words: the agent's text never stands in for the
+    # source. A scanned PDF has none, and the agent's reading of its pages is the text.
+    refuse_to(:transcribed, :text_readable, field: :text) if Original::Text.new(self).own_text?
 
     transaction do
       update!(extracted_text: text)

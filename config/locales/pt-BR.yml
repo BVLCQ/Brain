@@ -34,6 +34,8 @@ pt-BR:
       param_above: "O parâmetro %{field} precisa ser no máximo %{max}."
       params_in_query: "Este comando recebe os parâmetros no corpo do pedido, não na URL (%{field})."
       params_in_body: "Este comando lê os parâmetros da URL e não aceita corpo."
+      # A fact of `brain_inbox.artifact_write` its own command refused: the whole call is undone (P4-06).
+      fact_refused: "Fato %{position} (%{command}) recusado: %{message} Nada foi gravado: nem o artefato, nem os fatos, nem o texto."
   pwa:
     name: "Brain 3"
     description: "Seu segundo cérebro, neste computador."
@@ -1051,12 +1053,14 @@ pt-BR:
       text_too_long: "%{action}: o texto passa de %{max} caracteres"
       text_present: "%{action}: %{code} já tem texto; uma transcrição nunca substitui outra"
       text_absent: "%{action}: %{code} não tem texto para tirar"
-      text_readable: "%{action}: o Brain já lê o texto de %{code} no próprio arquivo; uma transcrição é só para o que ele não lê (áudio, vídeo)"
+      text_readable: "%{action}: o Brain já lê o texto de %{code} no próprio arquivo; uma transcrição é só para o que ele não lê (áudio, vídeo, um PDF escaneado)"
     # Why an original has no text the agent can read (`brain_inbox.extract_text`, `brain_inbox.list`), and what to do.
     text:
       missing: "O arquivo de %{code} não está mais na pasta: foi renomeado ou movido à mão. Peça ao dono para devolvê-lo ao lugar."
       transcription: "Áudio ou vídeo: o Brain não transcreve. Transcreva com as suas ferramentas e mande o texto junto com o artefato (brain_inbox.artifact_write, text); o Brain guarda o original e o texto."
       image: "Imagem: não há texto extraído. Olhe a imagem com as suas ferramentas e escreva no artefato o que ela mostra."
+      scanned: "PDF sem texto (escaneado, ou só com imagens): leia as páginas como imagem com as suas ferramentas e mande o que elas dizem junto com o artefato (brain_inbox.artifact_write, text)."
+      pdf_unavailable: "O texto do PDF %{code} está indisponível aqui: o leitor de PDF do Brain não conseguiu abri-lo (protegido por senha, danificado ou num formato que ele não lê). Leia as páginas como imagem com as suas ferramentas, ou diga isso ao dono no recibo."
       too_large: "O arquivo de %{code} passa de %{megabytes} MB: o Brain não o lê como texto."
       not_text: "O Brain não extrai texto deste tipo de arquivo: diga isso ao dono no recibo, com o código %{code}."
     in_folder:
@@ -1070,6 +1074,9 @@ pt-BR:
         zero: "Nenhum original esperando artefato."
         one: "1 original esperando artefato."
         other: "%{count} originais esperando artefato."
+      to_archive:
+        one: "1 já tem artefato: falta marcá-lo como processado."
+        other: "%{count} já têm artefato: falta marcá-los como processados."
       text:
         none: "%{code} não tem texto para ler: veja a nota."
         more: "%{code}: caracteres %{from} a %{to} de %{total}; continue de %{next}."
@@ -1079,7 +1086,10 @@ pt-BR:
         unchanged: "%{key}: sem novidades (o conteúdo é o da última leitura, %{code}); nada foi gravado."
         known: "%{key}: o mesmo conteúdo já está guardado em %{code}; nada foi gravado."
         captured_at_invalid: "captured_at inválido: %{value} (use AAAA-MM-DDTHH:MM:SS com o fuso)"
-      artifact: "Artefato de %{code} gravado: %{title}."
+      artifact:
+        zero: "Artefato de %{code} gravado: %{title}."
+        one: "Artefato de %{code} gravado com 1 fato: %{title}."
+        other: "Artefato de %{code} gravado com %{count} fatos: %{title}."
       archived: "%{code} processado: saiu da caixa de entrada."
       discarded: "%{code} descartado: saiu da caixa de entrada, com o motivo."
     kinds:
@@ -3087,10 +3097,10 @@ pt-BR:
       commands:
         list: "Lista todos os comandos: método, caminho, parâmetros, quem pode chamar, aprovação e como desfazer."
       inbox:
-        list: "Lista os originais da caixa de entrada que ainda não têm artefato, os mais antigos primeiro: tipo, chegada, arquivo, chave do snapshot e se há texto para ler, ou uma nota do que fazer (olhar a imagem, transcrever o áudio ou vídeo)."
-        extract_text: "Lê o texto de um original em fatias (offset e limit, em caracteres), com o total e de onde continuar: leia até next_offset vir vazio, mesmo numa transcrição de uma linha só. Sem texto, a nota diz por quê."
+        list: "Lista os originais da caixa de entrada, os mais antigos primeiro: tipo, chegada, arquivo, chave do snapshot e se há texto para ler (pdf, inclusive), ou uma nota do que fazer (olhar a imagem, transcrever o áudio ou vídeo). Um que já tem artefato vem com to_archive: falta só marcá-lo como processado."
+        extract_text: "Lê o texto de um original em fatias (offset e limit, em caracteres), com o total e de onde continuar: leia até next_offset vir vazio, mesmo numa transcrição de uma linha só. Lê também o texto de um PDF. Sem texto, a nota diz por quê."
         snapshot_save: "Guarda o que você leu de uma fonte, antes de usar, sob a chave estável da fonte. Conteúdo igual à última leitura da chave não grava nada; o mesmo conteúdo já guardado devolve o original que o tem."
-        artifact_write: "Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável) e, para áudio ou vídeo, o texto que você transcreveu, tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original."
+        artifact_write: "Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável), o texto que você transcreveu de um áudio, vídeo ou PDF escaneado, e os fatos do original (facts: cada um um comando, como actions.open ou decisions.add, com os parâmetros dele), tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original."
         archive: "Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo."
         discard: "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa."
       events:

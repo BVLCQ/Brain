@@ -30,11 +30,24 @@ module Authentication
     # that shares the owner's cookie jar speaks as the agent, never as the owner, and a token that does not verify is a
     # request with no one, not a fall back to the cookie.
     def require_authentication
-      if bearer_presented?
+      if nested_command?
+        adopt_caller || request_authentication
+      elsif bearer_presented?
         authenticate_by_token || request_authentication
       else
         resume_owner_session || start_preview_session || request_authentication
       end
+    end
+
+    # A command run inside another command's call (the facts of `inbox.artifact_write`), which Brain's own code alone
+    # dispatches (BrainMcp::InternalDispatch.nested): it speaks as the caller the outer request authenticated.
+    def nested_command?
+      request.env.key?(BrainMcp::InternalDispatch::CALLER_KEY)
+    end
+
+    def adopt_caller
+      request.env[BrainMcp::InternalDispatch::CALLER_KEY].each { |attribute, value| Current.public_send(:"#{attribute}=", value) }
+      Current.presence
     end
 
     def bearer_presented?

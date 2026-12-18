@@ -21,11 +21,12 @@ decida no lugar do dono o que é dele.
 
 ## Cada original
 
-1. `brain_inbox.list` dá os originais ainda sem artefato. Um original que já tem artefato fica de fora: rodar de novo
-   não duplica nada.
+1. `brain_inbox.list` dá os originais da caixa de entrada. Um que já tem artefato vem com `to_archive`: não escreva
+   outro, só marque-o como processado (passo 7). Rodar de novo não duplica nada.
 2. Leia cada um com `brain_inbox.extract_text`, em fatias, até o fim: continue do `next_offset` até ele vir vazio, e
-   uma transcrição numa linha só também se lê inteira. Nunca marque um original como ilegível por ser longo. Sem texto,
-   a nota da resposta diz o que fazer. Um PDF sem texto é escaneado: leia as páginas como imagem.
+   uma transcrição numa linha só também se lê inteira. Nunca marque um original como ilegível por ser longo. O Brain lê
+   o texto dos PDFs. Sem texto, a nota da resposta diz o que fazer: um PDF escaneado se lê como imagem, e o que as
+   páginas dizem vai no `text` do artefato.
 3. Áudio e vídeo se analisam sempre, mesmo grandes. Antes de transcrever, procure nos seus conectores as notas ou a
    transcrição do mesmo evento: se existirem, são a fonte primária. Senão, transcreva com as suas ferramentas (numa
    reunião em duas línguas, as duas) e trate como reunião, com os pontos marcados pelo minuto. Nomes próprios e termos
@@ -40,8 +41,15 @@ decida no lugar do dono o que é dele.
    original **é** ou **sustenta** um entregável (o projeto executivo do entregável "Projeto aprovado", a planilha de
    testes de "Receitas testadas"), o entregável. Reunião, conversa e nota que tratam do projeto em geral ficam sem
    entregável: um arquivo no projeto se acha; no entregável errado, engana. Uma transcrição completa é um documento à
-   parte, que avisa que é automática. Se o Brain recusa uma parte, nada do artefato fica gravado: corrija e grave de
-   novo.
+   parte, que avisa que é automática.
+   - Os fatos do original vão na mesma chamada, em `facts`: uma lista de `{command, params}`, cada um com o comando
+     que o grava sozinho (`actions.open`, `actions.update`, `decisions.add`, `deliveries.record`, `deliveries.revise`,
+     `people.alias`) e os parâmetros dele. Sem `source`, o fato fica com a fonte no original; sem `prov`, com a do
+     artefato. A resposta traz o que cada fato devolveu, os códigos inclusive.
+   - As pessoas novas e os entregáveis que o artefato cita entram antes, com os comandos deles: o artefato é gravado
+     antes dos fatos.
+   - Se o Brain recusa uma parte, o artefato ou qualquer fato, nada fica gravado: o erro diz qual fato (`facts/2/…`).
+     Corrija e grave tudo de novo.
 7. Depois do artefato e dos fatos do original, marque-o como processado com `brain_inbox.archive`. Um original que não
    vira artefato (repetido, ruído, uma leitura vazia) sai com `brain_inbox.discard`, sempre com o motivo.
 8. Só o Brain numera: nunca escreva um código que ele não devolveu.

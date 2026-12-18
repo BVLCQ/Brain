@@ -135,7 +135,7 @@ module Brain
           case value
           when true then [ flag ]
           when false then [ "--no-#{field.tr("_", "-")}" ]
-          when Array then value.flat_map { [ flag, it.to_s ] }
+          when Array then value.flat_map { [ flag, it.is_a?(Hash) ? JSON.generate(it) : it.to_s ] }
           when Hash then [ flag, JSON.generate(value) ]
           else [ flag, value.to_s ]
           end

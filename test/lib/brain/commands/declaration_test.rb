@@ -38,6 +38,22 @@ class Brain::Commands::DeclarationTest < ActiveSupport::TestCase
     assert_not JSONSchemer.schema(schema).valid?({ "tags" => %w[ a b c d ] })
   end
 
+  test "judges each object of a list by the fields it declares, in the same type map" do
+    schema = build(params: { facts: { type: :objects, max_items: 2, fields: { command: { type: :string, required: true, enum: %w[ a.b ] }, params: :object } } }).schema
+
+    assert_equal(
+      { "type" => "array", "maxItems" => 2, "items" => { "type" => "object", "required" => %w[ command ], "additionalProperties" => false,
+        "properties" => { "command" => { "type" => "string", "maxLength" => 10_000, "enum" => %w[ a.b ] }, "params" => { "type" => "object" } } } },
+      schema.dig("properties", "facts"))
+    assert JSONSchemer.valid_schema?(schema)
+    assert JSONSchemer.schema(schema).valid?({ "facts" => [ { "command" => "a.b", "params" => { "x" => 1 } } ] })
+    [ [ {} ], [ { "command" => "c.d" } ], [ { "command" => "a.b", "extra" => 1 } ], [ { "command" => "a.b" } ] * 3 ].each do |facts|
+      assert_not JSONSchemer.schema(schema).valid?({ "facts" => facts }), facts.inspect
+    end
+    assert_raises(ArgumentError) { build(params: { facts: :objects }) }
+    assert_raises(ArgumentError) { build(params: { title: { type: :string, fields: { a: :string } } }) }
+  end
+
   test "takes the reasons for no inverse and no control from the locale" do
     assert_equal I18n.t("commands.irreversible.probes.create"), build(name: "probes.create", kind: :fact, irreversible: true).irreversible_reason
     assert_equal I18n.t("commands.no_ui.commands.list"), build(name: "commands.list", ui: false).ui_note

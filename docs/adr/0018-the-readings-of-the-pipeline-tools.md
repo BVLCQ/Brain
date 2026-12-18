@@ -1,6 +1,7 @@
 # 0018 — The readings of the pipeline tools
 
-**Status:** accepted (interpretation of G-01, G-02, G-11 as amended by N-11, spec/03 §5 and spec/07 §2, P4-06 part A).
+**Status:** accepted (interpretation of G-01, G-02, G-11 as amended by N-11, L-12, spec/03 §5 and spec/07 §1–§2, P4-06
+parts A and B).
 The owner may overrule any item, and each one names its fallback.
 
 ## Context
@@ -26,9 +27,11 @@ already in a year and month folder from capture (ADR-0006), and its commands are
    `next_offset` (empty at the end). The text is given exactly as stored, line separators and controls included, so the
    slices joined are the text; the JSON escapes what a terminal would act on.
    - *Fallback:* none needed for a one-line text; a line-based reader is what 2.66.0 fixed.
-   - `offset` is at most 100 000 000. A file-backed text (no extracted text) is read whole for each slice, since `total`
-     needs its length; at 32 MB at most that is a known cost, and reading only up to `offset + limit` is a part B
-     follow-up.
+   - `offset` is at most 100 000 000. A plain-text file (no extracted text) is read in chunks of a megabyte for each
+     slice, keeping only the slice's characters (part B): `total` still needs the whole file's length, so every slice
+     reads to the end, with the memory of one chunk and one slice instead of the whole file. A character a chunk cuts
+     in two waits for the rest of its bytes, so the characters are those of the file read at once.
+     - *Fallback:* a file read whole for each slice, as part A did.
 4. **The snapshot's key is `source_key`.** The CLI refuses `--key` as a secret's flag (spec/03 §4), so a param named
    `key` could never be passed from the CLI.
    - *Fallback:* another name the CLI accepts.
@@ -40,12 +43,44 @@ already in a year and month folder from capture (ADR-0006), and its commands are
    the text away, and that undo's undo brings it back.
    - *Fallback:* a text file attached beside the original.
 6. **"Atomic with the facts" is built in two parts** (A-17 split). Part A writes the artifact, its people, its plan nodes
-   and the transcription in one transaction. The facts that ride in the same call (spec/07 §1 and §2 step 5: tasks,
-   decisions, wins…, Brain 2's `add` batch) are part B, with PDF text extraction; until then the agent writes them with
-   their own tools, as the `dump` prompt says.
-   - *Fallback:* none: part B is planned on issue #70.
-   - Also part B: an original with its artifact that was never archived leaves `inbox.list` (which lists the originals
-     without an artifact) while its status stays `inbox`; part B lists it with a flag that says to archive it.
+   and the transcription in one transaction; part B adds the facts that ride in the same call (item 7) and PDF text
+   (item 8).
+   - **An original with its artifact that was never archived stays in `inbox.list`**, with `to_archive: true` and the
+     count in the summary, so a run cut short between `artifact_write` and `archive` is finished by the next one. The
+     list is the originals in the inbox, not only those without an artifact.
+     - *Fallback:* the list of originals without an artifact, as part A had it, and a second list of those to archive.
+7. **The facts are commands of the catalog, in one list** (spec/07 §1 and §2 step 5; Brain 2's `add` batch).
+   `artifact_write` takes `facts`: at most 50 items, each `{command, params}`. Each runs as its own command would: its
+   own controller action, judged by its own catalog schema, with the caller's voice, the model's refusals and its own
+   events, dispatched inside the request (BrainMcp::InternalDispatch.nested). The caller's presence, scopes and
+   transport ride in a Rack env key no HTTP client can reach, so no credential travels again, and the relay's `quote`
+   travels in each body.
+   - **Which commands:** `actions.open`, `actions.update`, `decisions.add`, `deliveries.record`, `deliveries.revise`
+     and `people.alias`, the records an original yields. None has a gate (no fact can carry the owner's yes); no owner
+     act, undo or inbox command rides in one.
+   - **Order and atomicity:** the transcription and the artifact first, then the facts in their order, all in one
+     transaction. The first refusal (a schema's, a presence's, the model's) undoes the whole call: no artifact, no fact,
+     no event, no text. Its error keeps the fact's own code and says which fact and field (`facts/2/title`).
+   - **Provenance:** a fact without `source` is sourced to the original (`SRC-0042`), where the reader looks for what
+     came out of it; one without `prov` takes the call's `prov`. The call's own `source` is the artifact's, not the
+     facts'. In the owner's session a fact is his word, sourced as his own call of that command would be (`painel`,
+     `declarado`): his pages never assert a provenance.
+   - **Undo:** each fact keeps its own event and its own inverse; undoing the artifact does not undo its facts.
+   - *Fallback:* a wider list (every core `fact` command without a gate, Brain 2's `add` took every event type but the
+     owner's), or the facts written first so the artifact can cite a person or deliverable added in the same call.
+8. **A PDF's text is read by pdf-reader, a pure-Ruby gem** (G-11 as amended by N-11: PDF stays in the Core; N-10;
+   L-12). It reads the same text from the same file on macOS, Linux and Windows, in CI too, with nothing to install;
+   poppler's `pdftotext` is on no system by default, so it would have left every machine without it on the honest
+   answer for a Core feature.
+   - The list says `text: pdf` from the file's type or name, without reading it; `extract_text` reads it (pages
+     joined by a blank line, at most 2 000 pages and 32 MB), once per file while it stays in the process's memory,
+     keyed by the file's SHA-256. Nothing is written: `extract_text` is a read.
+   - A PDF with no text in it (a scan) answers with a note to read its pages as images; one the reader cannot open
+     (encrypted, damaged, a feature it lacks) answers that its text is "indisponível aqui" (L-12), never an error.
+   - A PDF with text keeps its own words: the agent's `text` is refused for it (pitfall 53); a scanned one takes the
+     agent's reading of its pages.
+   - *Fallback:* poppler's `pdftotext` when present, with the honest answer where it is not; or the text extracted once
+     at capture and kept as the original's `extracted_text`.
 
 ## Consequences
 

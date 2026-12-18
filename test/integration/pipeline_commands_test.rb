@@ -27,6 +27,7 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
     data = response.parsed_body["data"]
     assert_equal [ "SRC-0905", "SRC-0904", video.code ], data["originals"].pluck("code"), "the inbox without the processed ones, oldest first"
     assert_equal [ "file", "file", nil ], data["originals"].pluck("text")
+    assert_equal [ false ] * 3, data["originals"].pluck("to_archive")
     assert_equal [ "documents", "slack", "videos" ], data["originals"].pluck("kind")
     assert_equal "slack-forno-e-farinha", data["originals"].second["key"]
     assert_equal I18n.t("originals.text.transcription", code: video.code, megabytes: 32), data["originals"].last["note"]
@@ -34,11 +35,21 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
     assert_equal "3 originais esperando artefato.", response.parsed_body["summary"]
   end
 
-  test "lists no original that has an artifact, and caps the list where the agent asks" do
+  test "keeps an original whose artifact is written but never archived in the list, marked to archive, and caps the list where the agent asks" do
     acting_as(:agent) { originals(:slack_forno).write_artifact(kind: "conector", title: "Slack da padaria", prov: "doc") }
 
+    as_token("agente") { get_json documents_inbox_path }
+    data = response.parsed_body["data"]
+    assert_equal [ [ "SRC-0905", false ], [ "SRC-0904", true ] ], data["originals"].map { it.values_at("code", "to_archive") }
+    assert_equal [ 2, 1 ], data.values_at("total", "to_archive")
+    assert_equal "1 original esperando artefato. 1 já tem artefato: falta marcá-lo como processado.", response.parsed_body["summary"]
+
     as_token("agente") { get_json documents_inbox_path, limit: 1 }
-    assert_equal [ [ "SRC-0905" ], 1 ], response.parsed_body["data"].then { [ it["originals"].pluck("code"), it["total"] ] }
+    assert_equal [ [ "SRC-0905" ], 2 ], response.parsed_body["data"].then { [ it["originals"].pluck("code"), it["total"] ] }
+
+    acting_as(:agent) { originals(:slack_forno).process(prov: "doc") }
+    as_token("agente") { get_json documents_inbox_path }
+    assert_equal [ [ "SRC-0905" ], 0 ], response.parsed_body["data"].then { [ it["originals"].pluck("code"), it["to_archive"] ] }
 
     [ 0, 201, "muitos" ].each do |limit|
       as_token("agente") { get_json documents_inbox_path, limit: }
@@ -108,6 +119,84 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
       data = response.parsed_body["data"]
       assert_equal [ nil, "", 0 ], data.values_at("source", "text", "total"), original.code
       assert_equal I18n.t(reason, scope: "originals.text", code: original.code, megabytes: 32), data["note"]
+    end
+  end
+
+  test "reads a PDF's text in slices, its pages in order, and lists it as a PDF without reading it" do
+    pdf = capture_pdf("orcamento-da-reforma.pdf", BakeryPdf.bytes(BakeryPdf::BUDGET))
+    broken = capture_pdf("orcamento-quebrado.pdf", BakeryPdf.bytes(BakeryPdf::BUDGET).first(300))
+
+    as_token("leitura") { get_json documents_inbox_path }
+    listed = response.parsed_body.dig("data", "originals").index_by { it["code"] }
+    assert_equal [ "pdf", nil ], listed[pdf.code].values_at("text", "note")
+    assert_equal "pdf", listed[broken.code]["text"], "the list tells from the file's type, and reads no PDF"
+
+    as_token("agente") { get_json document_text_path(pdf) }
+    data = response.parsed_body["data"]
+    assert_equal [ "pdf", nil, nil ], data.values_at("source", "note", "next_offset")
+    assert_match "Forno & Farinha - Orçamento da reforma", data["text"]
+    assert_operator data["text"].index("caio-demo pede a aprovação"), :<, data["text"].index("Página 2"), "the pages in order"
+    whole = data["text"]
+
+    slices = (0...whole.length).step(17).map do |offset|
+      as_token("agente") { get_json document_text_path(pdf), offset:, limit: 17 }
+      response.parsed_body.dig("data", "text")
+    end
+    assert_equal whole, slices.join
+  end
+
+  test "answers a scanned PDF with a note to read its pages, and takes the agent's reading of them as its text" do
+    scan = capture_pdf("cardapio-escaneado.pdf", BakeryPdf.bytes(BakeryPdf::SCAN))
+
+    as_token("agente") { get_json document_text_path(scan) }
+    assert_response :success
+    assert_equal [ nil, "", 0 ], response.parsed_body["data"].values_at("source", "text", "total")
+    assert_equal I18n.t("originals.text.scanned", code: scan.code), response.parsed_body.dig("data", "note")
+
+    as_token("agente") { post_json document_artifact_path(scan), { kind: "documento", title: "Cardápio de Natal", text: "Panetone de fermentação natural.", prov: "doc" } }
+    assert_response :created
+    assert_equal "Panetone de fermentação natural.", scan.reload.extracted_text
+  end
+
+  test "answers a PDF the reader cannot open with its text unavailable here, and never an error" do
+    broken = capture_pdf("orcamento-quebrado.pdf", "%PDF-1.4\n#{"x" * 200}")
+
+    as_token("agente") { get_json document_text_path(broken) }
+
+    assert_response :success
+    assert_equal [ nil, "", 0 ], response.parsed_body["data"].values_at("source", "text", "total")
+    assert_equal I18n.t("originals.text.pdf_unavailable", code: broken.code), response.parsed_body.dig("data", "note")
+    assert_match "indisponível aqui", response.parsed_body.dig("data", "note")
+  end
+
+  test "refuses the agent's text for a PDF that has its own" do
+    pdf = capture_pdf("orcamento-da-reforma.pdf", BakeryPdf.bytes(BakeryPdf::BUDGET))
+
+    assert_no_changes -> { [ Artifact.count, Event.count ] } do
+      as_token("agente") { post_json document_artifact_path(pdf), { kind: "documento", title: "Orçamento", text: "Outro texto.", prov: "doc" } }
+    end
+    assert_equal [ "validation", "text" ], response.parsed_body["error"].values_at("code", "field")
+  end
+
+  test "reads a plain-text file past one chunk in slices whose join is the file read at once, characters cut by the chunk included" do
+    chunk = Original::Text::CHUNK_BYTES
+
+    [ 1, 2, 3 ].each do |cut|
+      # An emoji whose bytes the chunk cuts after `cut` of them, then a broken character, then the rest.
+      bytes = ("a" * (chunk - cut)).b + "🍞".b + "\xE2\x82".b + " fim da fornada   ok".b
+      original = acting_as(:owner) { Original.capture(io: StringIO.new(bytes), filename: "fornada-#{cut}.txt") }
+      expected = bytes.dup.force_encoding(Encoding::UTF_8).scrub("\u{FFFD}")
+
+      text = Original::Text.new(original)
+      assert_equal [ "🍞\u{FFFD} fim", expected.length ], text.slice(offset: chunk - cut, limit: 6).then { [ it.text, it.total ] }, "cut after #{cut}"
+
+      read, offset = +"", 0
+      while offset
+        slice = text.slice(offset:, limit: Original::Text::MAX_LIMIT)
+        read << slice.text
+        offset = slice.next_offset
+      end
+      assert_equal expected, read, "cut after #{cut}"
     end
   end
 
@@ -368,6 +457,10 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def capture_pdf(name, bytes)
+      acting_as(:owner) { Original.capture(io: StringIO.new(bytes.b), filename: name) }
+    end
+
     def transcribed_video(text)
       video = acting_as(:owner) { Original.capture(io: StringIO.new("áudio #{text.hash}"), filename: "reuniao-gravada.m4a") }
       acting_as(:agent) { video.write_artifact(kind: "reuniao", title: "Reunião gravada", text:, prov: "doc") }

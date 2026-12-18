@@ -10,7 +10,7 @@ command layer ([`03`](03-api-cli-mcp.md)). The agent needs no shell inside Brain
 | Read external sources (Slack, tracker, Gmail, Calendar, Drive, meeting notes…) within the windows set on Fontes | the agent, with **its own** read connectors (G-03) | no |
 | Snapshot before use (G-02) | the agent calls `brain_inbox.snapshot_save` (stable key, content-hash dedup); failures go to `brain_sources.report` | no |
 | Local git repositories (G-04) | the app: fetch only, plus a snapshot of new commits | no |
-| Inbox: list originals without an artifact; extract text from PDFs | the app | no |
+| Inbox: list the originals in the inbox (those with an artifact marked to archive); extract text from PDFs | the app | no |
 | Transcribe audio and video (G-11, N-11) | the agent, with **its own** tools; it writes the text back through `artifact_write`, and Brain keeps the original and the text | yes |
 | Classify (`reunião` · `documento` · `nota` · `conector`), extract with the template, resolve people | the agent | **yes** |
 | Write facts, artifacts, questions, proposals | the agent, through the API (atomic per original) | — |
@@ -22,8 +22,10 @@ command layer ([`03`](03-api-cli-mcp.md)). The agent needs no shell inside Brain
 
 This is the prompt `dump`, one pass per original in the inbox:
 
-1. `brain_inbox.list` returns the originals without an artifact. Each comes with its kind, capture time, extracted
-   text, or a note to look at images or frames.
+1. `brain_inbox.list` returns the originals in the inbox; one whose artifact is written comes marked to archive
+   ([ADR-0018](../adr/0018-the-readings-of-the-pipeline-tools.md) item 6). Each comes with its kind, capture time,
+   whether it has text (`brain_inbox.extract_text` reads it in slices, a PDF's included), or a note to look at images
+   or frames.
 2. Classify the original, then read the extraction template for its kind (`brain://templates/extraction/<kind>`).
 3. Extract, with provenance on every fact.
    - Resolve every person with `brain_people.resolve`.
@@ -31,7 +33,8 @@ This is the prompt `dump`, one pass per original in the inbox:
    - A new person is added with aliases.
 4. Before opening a task, check `brain_tasks.dupes`. The model refuses a near-duplicate unless the candidates were
    judged.
-5. `brain_inbox.artifact_write`, together with the facts, in one call per original.
+5. `brain_inbox.artifact_write`, together with the facts, in one call per original: `facts` lists each fact as a
+   catalog command with its params, run as that command in the artifact's transaction (ADR-0018 item 7).
 6. The original is marked processed. It cannot be marked processed without an artifact, unless the agent discards
    it with a reason.
 7. At the end, judge or propose for the duplicate pairs not yet judged.

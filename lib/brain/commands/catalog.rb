@@ -8,17 +8,53 @@ module Brain
     module Catalog
       class DuplicateName < StandardError; end
 
+      # A record's code or id in a path (`TASK-0902`, `PROJ-91`, an event's number): nothing that could reach another path.
+      SEGMENT = /\A[A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?!\.)){0,99}\z/
+
       Entry = Data.define(:declaration, :verb, :path) do
         delegate :name, :kind, :gate, :inverse, :example, :owner, :summary, :presence, :schema, to: :declaration
 
         def irreversible = declaration.irreversible_reason
         def ui = declaration.ui_note
 
+        # The params its path names (`/tarefas/:task_id/conclusao` takes `task_id`), which a call gives beside the rest.
+        def path_params
+          path.scan(/:(\w+)/).flatten
+        end
+
+        # Its JSON path with the record filled in from the params, checked to reach this command's own controller action:
+        # a code that tried to reach another path is refused before anything is dispatched.
+        def json_path(params)
+          filled = path.gsub(/:(\w+)/) { segment(params, $1) } + ".json"
+          routed = Rails.application.routes.recognize_path(filled, method: verb)
+
+          if routed.values_at(:controller, :action, :format) == [ declaration.controller_path, declaration.action, "json" ] &&
+              path_params.all? { routed[it.to_sym].to_s == params[it].to_s }
+            filled
+          else
+            raise Brain::Error::NotFound
+          end
+        rescue ActionController::RoutingError
+          raise Brain::Error::NotFound
+        end
+
         def as_json(*)
           { "name" => name, "owner" => owner, "method" => verb, "path" => path, "summary" => summary, "kind" => kind,
             "gate" => gate, "requires" => declaration.required_scope, "presence" => presence, "schema" => schema,
             "inverse" => inverse, "irreversible" => irreversible, "example" => example, "ui" => ui }
         end
+
+        private
+          def segment(params, field)
+            raise Brain::Error::Usage.new(I18n.t("brain.errors.param_missing", field:), field:) unless params.key?(field)
+
+            value = params[field]
+            unless (value.is_a?(String) || value.is_a?(Integer)) && SEGMENT.match?(value.to_s)
+              raise Brain::Error::Usage.new(I18n.t("mcp.errors.path_param", field:), field:)
+            end
+
+            value.to_s
+          end
       end
 
       # Where `bin/rails commands:snapshot` writes the catalog, and the test that compares it reads it.

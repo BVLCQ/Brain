@@ -13,34 +13,51 @@ module BrainMcp
     # an HTTP client can name any header it likes, but nothing it sends lands on a key without the HTTP_ prefix.
     VIA_KEY = "brain.via"
 
+    # Carries the caller of a command into the commands its call runs (the facts of `inbox.artifact_write`): who the
+    # outer request already authenticated, so each inner one speaks with that presence, scopes, name and transport, and no
+    # credential is passed again. A Rack env key for the same reason as VIA_KEY: only Brain's own code can set it. The outer
+    # request passed every check its own face makes (the token, or the owner's session and its authenticity token); the
+    # inner one carries no cookie and no credential, only this key.
+    CALLER_KEY = "brain.caller"
+
+    # What of Current a command's caller hands to the commands its call runs. The quote travels in each body, as a
+    # relay's always does, so the inner command judges it as the JSON face would.
+    CALLER = %i[ presence scopes actor_name actor_kind via zone run ].freeze
+
     module_function
 
     def call(method:, path:, token:, params: nil, host: "127.0.0.1")
+      env = env_for(method, path, params, host, "HTTP_AUTHORIZATION" => "Bearer #{token}", VIA_KEY => "mcp")
+
+      isolated { dispatch(env) }
+    end
+
+    # Runs a command inside the request at hand, as its caller: the presence, scopes and transport Current holds now.
+    def nested(method:, path:, params: nil, host: "127.0.0.1")
+      env = env_for(method, path, params, host, CALLER_KEY => Current.attributes.slice(*CALLER).freeze)
+
+      isolated { dispatch(env) }
+    end
+
+    def env_for(method, path, params, host, extra)
       verb = method.to_s.upcase
       query = verb.in?(%w[ GET HEAD ])
       target = query && params.present? ? "#{path}?#{Rack::Utils.build_nested_query(params.compact)}" : path
       body = query ? "" : JSON.generate(params || {})
-      env = Rack::MockRequest.env_for(
-        target,
-        method: verb,
-        input: body,
-        "CONTENT_TYPE" => "application/json",
-        "HTTP_ACCEPT" => "application/json",
-        "HTTP_AUTHORIZATION" => "Bearer #{token}",
-        "HTTP_HOST" => host,
-        VIA_KEY => "mcp"
-      )
+
+      env = Rack::MockRequest.env_for(target, method: verb, input: body,
+        "CONTENT_TYPE" => "application/json", "HTTP_ACCEPT" => "application/json", "HTTP_HOST" => host, **extra)
       # What Rails.application#call adds before the router: the parameter filter above all, so a secret param (M-05)
       # stays out of the log of the request a tool call makes, as it does for the JSON face's.
       env.merge!(Rails.application.env_config)
+    end
 
-      isolated do
-        status, headers, response_body = Rails.application.routes.call(env)
-        begin
-          { status: status, headers: headers, body: parse(status, collect_body(response_body)) }
-        ensure
-          response_body.close if response_body.respond_to?(:close)
-        end
+    def dispatch(env)
+      status, headers, response_body = Rails.application.routes.call(env)
+      begin
+        { status: status, headers: headers, body: parse(status, collect_body(response_body)) }
+      ensure
+        response_body.close if response_body.respond_to?(:close)
       end
     end
 

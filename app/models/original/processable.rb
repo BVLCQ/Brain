@@ -11,7 +11,8 @@ module Original::Processable
     }
 
     scope :inbox, -> { where(status: "inbox") }
-    # What the pipeline reads next (`brain_inbox.list`).
+    # What still waits for the agent's artifact. `brain_inbox.list` reads the whole inbox, those with an artifact marked to
+    # archive (ADR-0018 item 6).
     scope :awaiting_artifact, -> { inbox.where.missing(:artifact) }
   end
 
