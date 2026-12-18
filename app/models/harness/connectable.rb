@@ -27,9 +27,9 @@ module Harness::Connectable
   INSTALLED_PARTS = %i[ server token_file skill ].freeze
 
   # What a Desconectar's event says stayed in the home, when something did (its line's variants, under
-  # activities.variants harness_disconnected kept): the token file is Brain's own and never counts, as its token is
-  # revoked whatever happens to it.
-  KEPT_WORDS = { [ :server ] => "server", [ :skill ] => "skill", %i[ server skill ] => "both",
+  # activities.variants harness_disconnected kept). The token file is said only when it stayed alone: beside the server
+  # or the skill, the line already says the token was revoked, which it is whatever happens to its file.
+  KEPT_WORDS = { [ :server ] => "server", [ :skill ] => "skill", %i[ server skill ] => "both", [ :token_file ] => "token_file",
     %i[ server token_file ] => "server", %i[ skill token_file ] => "skill", %i[ server skill token_file ] => "both" }.freeze
 
   included do
@@ -118,16 +118,17 @@ module Harness::Connectable
     if before.sort == scopes.sort
       false
     else
-      transaction do
-        install_token(scopes)
-        track_event :scopes_changed, particulars: { agent: name, before:, after: scopes }
-      end
+      install_token(scopes) { track_event :scopes_changed, particulars: { agent: name, before:, after: scopes } }
       true
     end
   end
 
-  # The folder the owner typed, judged; empty is the agent's default account. On a connected agent Brain's files leave
-  # the folder it used, and Conectar runs again in the new one, with the scopes the agent had. Answers whether it changed.
+  # The folder the owner typed, judged; empty is the agent's default account. Whatever Brain may have left in the folder
+  # it used (a connection, or a Conectar that stopped partway) leaves it first, all of it or the folder stays (pitfall
+  # 43), and the agent's unfinished jobs stop, so Tentar de novo never carries on in the new folder with the old one's
+  # state. A connected agent then runs Conectar again in the new one, with the scopes it had; any other has its token
+  # revoked, which the event's `cleaned` says (its line's variant, under activities.variants
+  # harness_config_folder_changed cleaned). Answers whether it changed.
   def change_config_folder(text, url:)
     AccessToken.refuse_unless_voice "owner"
     folder = Harness::ConfigFolder.judge(text, home:, data_dir: Harness.machine.data_dir)
@@ -136,19 +137,29 @@ module Harness::Connectable
     if folder == config_dir
       false
     else
-      reconnect = connected?
+      reconnect = connected? && !leftover?
       server(url:) if reconnect
       refuse_while_running
       scopes = access_tokens.active.order(:id).last&.scopes || AccessToken::DRAFT_SCOPES
-      remove_installed(strict: true) if reconnect
+      cleaned = traces?
+      remove_installed(strict: true) if cleaned
 
       transaction do
+        runs.reject(&:finished?).each(&:cancel) if persisted?
+        access_tokens.active.each(&:revoke) unless reconnect
         update!(config_dir: folder, mcp_registered: false, cli_installed: false, skill_installed: false, hook_installed: false)
-        track_event :config_folder_changed, particulars: { agent: name, folder: folder.present?, reconnect: }
+        track_event :config_folder_changed, particulars: { agent: name, folder: folder.present?, reconnect:, cleaned: (true if cleaned && !reconnect) }.compact
         Run.start(:harness_connect, arguments: { harness: id, scopes:, url: }) if reconnect
       end
       true
     end
+  end
+
+  # A Desconectar left some of Brain's files the home would not give up: something is still installed, but not the
+  # connection Conectar records, whose CLI flag only Conectar sets and Desconectar always clears. Agentes offers
+  # Desconectar again, never Testar agora or the scopes, as the token is revoked.
+  def leftover?
+    connected? && !cli_installed
   end
 
   # Its live jobs, the newest first.
@@ -159,7 +170,9 @@ module Harness::Connectable
   # Conectar's steps (Harness::Kinds). Each, run again, finds its own work done or does it again harmlessly.
 
   # A new token, in its file, before the old ones are revoked: an agent in the middle of a call keeps working until it
-  # reads the new one. A file that cannot be written revokes the token it was for, which then exists nowhere.
+  # reads the new one. A file that cannot be written revokes the token it was for, which then exists nowhere. The token
+  # is saved before its file is written, so a rollback never leaves the file holding a token that does not exist; the old
+  # ones are revoked in one change with what the block records.
   def install_token(scopes)
     previous = access_tokens.active.to_a
     issued = AccessToken.issue(scopes:, harness: self)
@@ -170,7 +183,11 @@ module Harness::Connectable
       issued.revoke
       raise
     end
-    previous.each(&:revoke)
+
+    transaction do
+      previous.each(&:revoke)
+      yield if block_given?
+    end
   end
 
   def register_server(url:)
@@ -218,6 +235,13 @@ module Harness::Connectable
       if persisted? && runs.where(status: Run::STATUSES.values_at(:queued, :running)).any? { !it.interrupted? }
         raise Brain::Error::Validation.new(I18n.t("harnesses.refusals.running", agent: name), field: "agent")
       end
+    end
+
+    # Whether Brain may have written in the agent's home: a flag, a token still live, or a job that stopped partway (each
+    # of Conectar's steps writes before the flags do). A folder Brain never wrote in is left unread, so an owner's config
+    # that is a link, or that does not parse, never stops a folder change before the first Conectar.
+    def traces?
+      persisted? && (connected? || access_tokens.active.exists? || runs.reject(&:finished?).any?)
     end
 
     # What Desconectar and a moved config folder take away, each part finding nothing to do when it is already gone. A

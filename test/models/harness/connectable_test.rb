@@ -252,10 +252,33 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
     event = harness.events.find_by!(action: "harness_disconnected")
     assert_equal "server", event.particulars["kept"]
 
+    entry = Harness::Roster.new[:cursor]
+    assert_equal :leftover, entry.state
+    assert_not entry.connected?, "the token is revoked, so the agent is not shown as connected"
+    assert_not entry.testable?
+    assert entry.disconnectable?
+
     File.write(config, File.read(config).sub("{ esquecido,", "{"))
     assert_empty acting_as(:owner) { harness.disconnect }
     assert_not harness.reload.connected?
     assert_not_includes File.read(config), "brain3"
+  end
+
+  test "says the token file stayed when it alone would not go, the token revoked all the same" do
+    harness = Harness.of("codex")
+    connect(harness)
+    elsewhere = File.join(@home, "token-do-dono")
+    File.write(elsewhere, "um arquivo do dono\n")
+    File.delete(token_path("codex"))
+    File.symlink(elsewhere, token_path("codex"))
+
+    kept = acting_as(:owner) { harness.disconnect }
+
+    assert_equal [ :link ], kept.map(&:reason)
+    assert harness.access_tokens.all?(&:revoked?)
+    assert_not harness.reload.connected?, "the token file has no flag of its own"
+    assert_equal "token_file", harness.events.find_by!(action: "harness_disconnected").particulars["kept"]
+    assert_equal "um arquivo do dono\n", File.read(elsewhere)
   end
 
   test "changes a connected agent's scopes by a new token in its file, and its undo gives the old ones back" do
@@ -322,6 +345,43 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
       "the default account's files are as they were"
     assert_equal [ true ], harness.events.where(action: "harness_config_folder_changed").map { it.particulars["reconnect"] }
     assert_equal 1, harness.access_tokens.active.count
+  end
+
+  test "cleans the old config folder of a Conectar that stopped, revokes its token and stops its job, when the folder changes" do
+    seed_agent("codex")
+    FileUtils.rm_f(@machine.command)
+    before = @machine.tree
+    harness = Harness.of("codex")
+    run = connect(harness)
+    assert_equal "cli", run.steps.find(&:failed?).key
+    assert_includes File.read(File.join(@home, ".codex/config.toml")), "brain3"
+    FileUtils.mkdir_p(File.join(@home, "codex-trabalho"))
+
+    assert acting_as(:owner) { harness.change_config_folder("~/codex-trabalho", url: URL) }
+
+    assert_not_includes File.read(File.join(@home, ".codex/config.toml")), "brain3"
+    assert_not File.exist?(token_path("codex"))
+    assert_empty harness.access_tokens.active
+    assert run.reload.canceled?, "Tentar de novo would carry on in the new folder with the old one's state"
+    assert_equal before, @machine.tree.reject { |path, _| path.start_with?("codex-trabalho") }, "the default account is as it was"
+    event = harness.events.find_by!(action: "harness_config_folder_changed")
+    assert_equal({ "agent" => "Codex", "folder" => true, "reconnect" => false, "cleaned" => true }, event.particulars)
+    assert_equal "detected", Harness::Roster.new.entries.find { it.kind == "codex" }.state.to_s
+  end
+
+  test "changes the folder again of an agent never connected whose config is a link, which Brain never wrote in" do
+    @machine.install("codex")
+    FileUtils.mkdir_p(File.join(@home, "dotfiles"))
+    File.write(File.join(@home, "dotfiles/config.toml"), "model = \"o4-mini\"\n")
+    FileUtils.mkdir_p(File.join(@home, ".codex"))
+    File.symlink(File.join(@home, "dotfiles/config.toml"), File.join(@home, ".codex/config.toml"))
+    %w[ codex-trabalho codex-casa ].each { FileUtils.mkdir_p(File.join(@home, it)) }
+    harness = Harness.of("codex")
+
+    assert acting_as(:owner) { harness.change_config_folder("~/codex-trabalho", url: URL) }
+    assert acting_as(:owner) { harness.change_config_folder("~/codex-casa", url: URL) }
+    assert acting_as(:owner) { harness.change_config_folder("", url: URL) }
+    assert_equal [ nil ], harness.events.where(action: "harness_config_folder_changed").map { it.particulars["cleaned"] }.uniq
   end
 
   test "refuses a config folder that is not one, outside the home, Brain's own, or for Cursor, writing nothing" do

@@ -127,6 +127,23 @@ class AgentConnectionsTest < ActionDispatch::IntegrationTest
     assert Harness.find_by!(slug: "codex").access_tokens.all?(&:revoked?)
     get settings_agents_path(agente: "codex")
     assert_select "button[data-command=agent-disconnect]", 1, "Desconectar stays, for once the file is fixed"
+    assert_select "[data-agent-detail=codex][data-state=leftover]" do
+      assert_select "[data-agent-status]", text: /token revogado/
+      assert_select "[data-command=agent-test], [data-command=agent-scope]", count: 0
+    end
+    assert_select "li#agent_codex[data-state=leftover]", text: /algo ficou/
+  end
+
+  test "draws no scope switches on an agent whose Conectar stopped before it was connected" do
+    FileUtils.rm_f(@machine.command)
+    post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0" } }
+    perform_enqueued_jobs
+
+    get settings_agents_path(agente: "codex")
+    assert_select "[data-agent-detail=codex][data-state=failed]" do
+      assert_select "button[data-command=agent-disconnect]"
+      assert_select "[data-agent-scopes], [data-command=agent-scope]", count: 0
+    end
   end
 
   test "gives writing only when the owner ticks it, and nothing beyond the three scopes" do

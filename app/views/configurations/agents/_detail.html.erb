@@ -57,7 +57,7 @@
         <% end %>
       </div>
       <p class="text-xs text-muted"><%= t(".scopes_note") %></p>
-    <% elsif entry.scopes %>
+    <% elsif entry.connected? && entry.scopes %>
       <div class="flex flex-wrap gap-x-4 gap-y-2" data-agent-scopes>
         <label class="label gap-2" data-scope="read">
           <input type="checkbox" class="toggle toggle-sm" checked disabled>

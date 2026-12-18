@@ -2973,6 +2973,10 @@ pt-BR:
           server: "desconectou %{agent} e revogou o token; o servidor do Brain ficou na configuração do agente, que não se deixou editar"
           skill: "desconectou %{agent} e revogou o token; a skill do Brain ficou na pasta do agente, que não se deixou editar"
           both: "desconectou %{agent} e revogou o token; o servidor e a skill do Brain ficaram, nos arquivos do agente que não se deixaram editar"
+          token_file: "desconectou %{agent} e revogou o token; o servidor e a skill do Brain saíram, mas o arquivo do token, que não se deixou apagar, ficou"
+      harness_config_folder_changed:
+        cleaned:
+          "true": "mudou a pasta de config de %{agent}; tirou da pasta anterior o que o Brain tinha deixado lá e revogou o token"
       run_failed:
         canceled:
           "true": "registrou um erro depois do cancelamento de %{record}"
@@ -3776,6 +3780,7 @@ pt-BR:
           connected: "conectado"
           running: "em andamento"
           failed: "parou num erro"
+          leftover: "desconectado · algo ficou"
           detected: "encontrado · conectar"
           absent: "não instalado"
       detail:
@@ -3784,6 +3789,7 @@ pt-BR:
           tested: "conectado · testado em %{time}"
           running: "um job dele está em andamento"
           failed: "o último job dele parou num erro"
+          leftover: "desconectado, com o token revogado · algo do Brain ficou nos arquivos do agente; corrija o arquivo e desconecte de novo"
           detected: "encontrado nesta máquina · não conectado"
           absent: "não instalado nesta máquina"
         absent: "O Brain não encontrou o %{agent} nesta máquina. Depois de instalar, ele aparece aqui sozinho."

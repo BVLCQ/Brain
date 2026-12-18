@@ -117,6 +117,12 @@ directly.
       has a config folder, connected or not.
     - On a connected agent, a new folder takes Brain's files out of the old one first, then runs Conectar again there,
       with the scopes the agent had.
+    - After a Conectar that stopped partway (its job failed, its flags still clear), a new folder takes out of the old
+      one what the job wrote there, all of it or the folder stays, cancels the job and revokes the token. Tentar de
+      novo would otherwise carry on in the new folder with the old one's state, and Desconectar would later clean only
+      the new one. The owner presses Conectar again in the new folder.
+    - A folder Brain never wrote in (no flag, no live token, no job left unfinished) is not read, so a config that is a
+      link or does not parse never stops a folder change made before the first Conectar.
     - The change is irreversible as an event: going back is typing the other folder, which moves the connection again.
     - The field shows the folder as Brain judged it (its real path): the owner's own words, not a command line.
     - *Fallback:* the form only on a connected agent, as the pick draws it, with the move as above.
@@ -135,6 +141,9 @@ directly.
       the owner left unparseable, or a link in the way.
     - The token is revoked all the same, and its file, which is Brain's own, removed. The event says what stayed (its
       `kept` variant), and Desconectar stays on offer for once he fixes the file.
+    - Agentes shows such an agent as "desconectado · algo ficou", not connected: Desconectar alone is on offer, never
+      Testar agora or the switches, as the token is revoked. Desconectar always clears the CLI's flag, which only
+      Conectar sets, so a flag left without it is what a Desconectar left behind (`Harness#leftover?`).
     - It is Conectar's undo too, which must run in the request.
     - *Fallback:* a live job, with the undo starting it; or refusing the whole Desconectar while any part stays.
 18. **The recall hook is a placeholder step.** Conectar's fifth step records what was installed (the `connected` event,
@@ -147,6 +156,13 @@ directly.
       ([Q-37](../plan/QUESTIONS.md)).
 
     *Fallback:* none; each arrives with its own task.
+20. **An agent's harness row is created by Conectar or by its config folder, with no event of its own.** Agentes lists
+    every agent from `Harness::Agent`, a harness row or not, so the row is saved only when something must be kept for
+    the agent: Conectar's job names it, or the owner sets its config folder. The row holds nothing the owner did by
+    itself, and the act that needed it records its own event (`connected` once Conectar finishes,
+    `config_folder_changed` for the folder) in the same change. A Conectar that never got past its first step leaves a
+    row with its flags clear, which the list shows as found, not connected.
+    *Fallback:* a `harness_created` event, recorded with the row, that the activity drawer words.
 
 ## Consequences
 

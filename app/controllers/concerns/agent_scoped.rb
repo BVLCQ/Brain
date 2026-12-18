@@ -8,7 +8,7 @@ module AgentScoped
   included do
     before_action :set_harness
     rescue_from Harness::Refused, with: :refused
-    rescue_from Brain::Error, with: :refused
+    rescue_from Brain::Error::Validation, with: :refused
   end
 
   private

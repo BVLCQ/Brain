@@ -202,7 +202,7 @@ daily and reports drift.
 - **Detection** reads the PATH and the home it is given: the agent's program, executable, in an absolute folder on the
   PATH, or its folder in the home.
 
-**How P4-08c runs it** ([ADR-0016](../adr/0016-the-readings-of-connecting-agents.md) items 11 to 19,
+**How P4-08c runs it** ([ADR-0016](../adr/0016-the-readings-of-connecting-agents.md) items 11 to 20,
 `Harness::Connectable`, `Harness::Kinds`):
 
 - **Configurações › Agentes** is the owner's pick C: the agents in a list, each with its dot (conectado, em andamento,

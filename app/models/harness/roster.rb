@@ -3,15 +3,17 @@
 # scopes. Everything is read here, in a fixed number of queries, so the page renders its instance variables only.
 class Harness::Roster
   # `state` is what the list's dot and line say: :connected, :running (a job under way), :failed (a job stopped on an
-  # error, or interrupted), :detected (on this machine, not connected) or :absent.
+  # error, or interrupted), :leftover (a Desconectar the home did not let finish, Harness#leftover?), :detected (on this
+  # machine, not connected) or :absent.
   Entry = Data.define(:agent, :harness, :detected, :run, :tested_at, :scopes) do
     def kind = agent.kind
     def name = agent.name
-    def connected? = harness.connected?
+    def connected? = harness.connected? && !harness.leftover?
 
     def state
       if run && (run.failed? || run.interrupted?) then :failed
       elsif run&.active? then :running
+      elsif harness.leftover? then :leftover
       elsif connected? then :connected
       elsif detected then :detected
       else :absent
@@ -29,8 +31,8 @@ class Harness::Roster
 
     def testable? = connected? && !busy?
 
-    # Desconectar also cleans up what a Conectar that stopped halfway left behind.
-    def disconnectable? = harness.persisted? && !busy? && (connected? || state == :failed)
+    # Desconectar also cleans up what a Conectar that stopped halfway, or a Desconectar, left behind.
+    def disconnectable? = harness.persisted? && !busy? && (harness.connected? || state == :failed)
 
     # What a scope's switch asks for: the agent's scopes with that one flipped (reading always stays).
     def flipping(scope)
