@@ -164,9 +164,12 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   not an alias too), fills the survivor's blank role, relation and e-mail (not the owner's), and moves the duplicate's
   tasks, involvements, deciders, artifact people and led projects to the survivor (a row on a record the survivor
   already sits on goes). The owner is never the duplicate. `person_merged` is recorded on the survivor with exactly
-  what moved; `unmerge` (`person_unmerged`) puts back what still points at the survivor and recreates the rows that
-  went, and each is the other's inverse. A survivor merged into someone else since (Y into X, then X into S) holds
-  nothing of the older merge any more, so its undo is refused (`superseded`) until X's own merge is undone first. An
+  what moved, each seat by the record it is on (task, decision, document), never by row, since a later merge's undo
+  can seat the survivor again on a new row; `unmerge` (`person_unmerged`) puts back what still points at the survivor
+  and recreates the rows that went, and each is the other's inverse. A survivor merged into someone else since (Y
+  into X, then X into S) holds nothing of the older merge any more, so its undo is refused (`superseded`) until X's
+  own merge is undone first, and so is the redo of a taken-back merge into X. Both refusals come before the owner's
+  gate, so an agent never asks for a ticket the undo would then refuse. An
   extension's own references to a person are not written by the Core (N-02); they reach the survivor through the
   merged row.
 

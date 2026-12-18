@@ -22,7 +22,10 @@ module Person::Mergeable
 
   included do
     acts :merged, as: :owner_act, undo: ->(event, **provenance) { unmerge(event.particulars["from"], reason: event.undo_reason, **provenance) }
-    acts :unmerged, as: :owner_act, undo: ->(event, **provenance) { Person.find_by!(slug: event.particulars["from"]).merge(into: self, **provenance) }
+    acts :unmerged, as: :owner_act, undo: ->(event, **provenance) {
+      refuse_merged_since(:merged) if merged_into
+      Person.find_by!(slug: event.particulars["from"]).merge(into: self, **provenance)
+    }
 
     has_many :absorbed, class_name: "Person", foreign_key: :merged_into_id, inverse_of: :merged_into, dependent: :restrict_with_exception
   end
@@ -58,11 +61,11 @@ module Person::Mergeable
   # aliases and fields went on to S, with no event on X for the stack rule to see. Its undo is refused until X's own
   # merge is undone, the later change first, as the stack rule asks of any other.
   def unmerge(from, reason: nil, prov: nil, source: nil, occurred_on: nil)
-    self.class.require_owner_gate(:unmerged, :merge_owner_only)
     duplicate = self.class.find_by(slug: from.to_s)
     merging = duplicate && duplicate.merged_into_id == id && events.where(action: "person_merged").order(id: :desc).find { it.particulars["from"] == duplicate.slug }
     refuse_to(:unmerged, :not_merged, from: from.to_s) unless merging
-    refuse_unmerge_merged_since if merged_into
+    refuse_merged_since(:unmerged) if merged_into
+    self.class.require_owner_gate(:unmerged, :merge_owner_only)
 
     transaction do
       restored = move_back(duplicate, merging.particulars)
@@ -80,8 +83,9 @@ module Person::Mergeable
     end
 
     # The stack rule's own refusal, so every face words it as one: the owner's toast says to undo what came after first.
-    def refuse_unmerge_merged_since
-      message = I18n.t(:merged_since, scope: self.class.refusal_scope, action: "person_unmerged", person: slug, into: merged_into.slug)
+    # It stops the undo of a merge into this person, and the redo of one taken back, once this person merged away since.
+    def refuse_merged_since(act)
+      message = I18n.t(:merged_since, scope: self.class.refusal_scope, action: "person_#{act}", person: slug, into: merged_into.slug)
       raise Event::Undoable::Refused.new(:superseded, message)
     end
 
@@ -129,7 +133,9 @@ module Person::Mergeable
     end
 
     # A row of the duplicate moves to the survivor, unless the survivor already sits on that record: then the row goes,
-    # and the record is kept, so unmerge can sit the duplicate there again.
+    # and the record is kept, so unmerge can sit the duplicate there again. Both are kept as records, never as row ids:
+    # a later merge can drop the moved row and its undo seat the survivor again on a new row (Y into X, X into S, then
+    # both undone in order), and the older undo must still find X's seat on that record.
     def move_rows(model, record, survivor)
       rows = model.where(person_id: id).order(:id).to_a
       taken = model.where(person_id: survivor.id, record => rows.map { it[record] }).pluck(record).to_set
@@ -137,7 +143,7 @@ module Person::Mergeable
 
       model.where(id: dropped.map(&:id)).delete_all
       model.where(id: moving.map(&:id)).update_all(person_id: survivor.id)
-      { "moved" => moving.map(&:id), "dropped" => dropped.map { it[record] } }.compact_blank.presence
+      { "moved" => moving.map { it[record] }, "dropped" => dropped.map { it[record] } }.compact_blank.presence
     end
 
     def move_back(duplicate, moved)
@@ -159,7 +165,7 @@ module Person::Mergeable
     end
 
     def move_rows_back(model, record, duplicate, moved)
-      back = model.where(id: moved["moved"], person_id: id).update_all(person_id: duplicate.id)
+      back = model.where(person_id: id, record => Array(moved["moved"])).update_all(person_id: duplicate.id)
       again = Array(moved["dropped"]).reject { model.exists?(person_id: duplicate.id, record => it) }
       again.each { model.create!(person: duplicate, record => it) }
       back + again.size

@@ -211,6 +211,46 @@ class Person::MergeableTest < ActiveSupport::TestCase
     assert_equal people(:sonia_demo), people(:caio_demo).reload.merged_into
   end
 
+  test "seats the first duplicate again when the last survivor already sat on its decision, undone in order" do
+    decision = Decision.find_by_code!("DEC-0902")
+    assert_equal %w[ caio-demo voce ], decision.decided_by.map(&:slug).sort
+    before = world
+    first, second = acting_as(:owner) do
+      people(:caio_demo).merge(into: people(:sonia_demo))
+      people(:sonia_demo).reload.merge(into: people(:voce))
+      [ people(:sonia_demo).events.where(action: "person_merged").sole, people(:voce).events.where(action: "person_merged").sole ]
+    end
+    assert_equal [ decision.id ], second.particulars.dig("deciders", "dropped"), "You already sat on DEC-0902, so Sônia-demo's seat went"
+
+    acting_as(:owner) { second.undo }
+    acting_as(:owner) { first.reload.undo }
+
+    assert_equal before, world
+    assert_equal %w[ caio-demo voce ], decision.reload.decided_by.map(&:slug).sort
+  end
+
+  test "refuses to redo a taken-back merge once its survivor merged away since" do
+    acting_as(:owner) { people(:caio_demo).merge(into: people(:sonia_demo)) }
+    unmerge = acting_as(:owner) { people(:sonia_demo).events.where(action: "person_merged").sole.undo }.sole
+    acting_as(:owner) { people(:sonia_demo).reload.merge(into: people(:heitor_demo)) }
+    before = world
+
+    error = assert_raises(Event::Undoable::Refused) { acting_as(:owner) { unmerge.reload.undo } }
+
+    assert_equal :superseded, error.key
+    assert_match "person_merged: sonia-demo foi unificada em heitor-demo depois", error.message
+    assert_equal before, world
+    assert_nil people(:caio_demo).reload.merged_into, "never merged into Heitor-demo in Sônia-demo's place"
+  end
+
+  test "refuses an agent's undo of a superseded merge before asking for the owner's ticket" do
+    first, = merge_chain
+
+    error = assert_raises(Event::Undoable::Refused) { acting_as(:agent) { first.reload.undo(**provenance_of(:agent)) } }
+
+    assert_equal :superseded, error.key
+  end
+
   private
     # The merge of Caio-demo into Sônia-demo, then of Sônia-demo into Heitor-demo: each merge's event, in that order.
     def merge_chain
