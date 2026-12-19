@@ -1686,6 +1686,123 @@
       "ui": "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
     },
     {
+      "name": "memory.model_show",
+      "owner": "core",
+      "method": "GET",
+      "path": "/memoria/modelos/:id",
+      "summary": "Só no modo completo: mostra a página de um modelo mental, com a data em que foi escrita. É pista [memória], não fato: confirme no documento antes de afirmar.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": "é a leitura que os agentes pedem no modo completo: a tela Memória ainda não mostra os modelos mentais"
+    },
+    {
+      "name": "memory.models_list",
+      "owner": "core",
+      "method": "GET",
+      "path": "/memoria/modelos",
+      "summary": "Só no modo completo: lista os modelos mentais do Brain (um por objetivo e projeto ativos e pelas pessoas com mais vínculos), o que o servidor guarda de cada um e quando a página foi escrita.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": "é a lista que os agentes leem no modo completo: a tela Memória ainda não mostra os modelos mentais"
+    },
+    {
+      "name": "memory.models_refresh",
+      "owner": "core",
+      "method": "POST",
+      "path": "/memoria/modelos/atualizacao",
+      "summary": "Só no modo completo, com os modelos mentais ligados: pede ao servidor que escreva de novo a página dos modelos nomeados (sem nomes, de todos), o que usa a chave do LLM. É do dono: um agente só repassa a fala dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a página reescrita substitui a anterior, e o que o LLM custou não volta",
+      "example": {
+        "ids": [
+          "mm-proj-91"
+        ]
+      },
+      "ui": "no modo completo, o dono pede pelo agente, repassando a fala dele: a tela Memória ainda não tem este controle"
+    },
+    {
+      "name": "memory.models_sync",
+      "owner": "core",
+      "method": "POST",
+      "path": "/memoria/modelos/sincronizacao",
+      "summary": "Só no modo completo, com os modelos mentais ligados: cria os modelos do catálogo que o servidor não tem e apaga os que saíram dele (um projeto fechado). É do dono: um agente só repassa a fala dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez",
+      "example": {},
+      "ui": "no modo completo, o dono pede pelo agente, repassando a fala dele: a tela Memória ainda não tem este controle"
+    },
+    {
       "name": "memory.recall",
       "owner": "core",
       "method": "GET",
@@ -1719,6 +1836,41 @@
         "question": "o que está atrasado com a marina-demo?"
       },
       "ui": "é a busca que os agentes fazem: o dono pergunta pelo painel Perguntar ao Brain"
+    },
+    {
+      "name": "memory.reflect",
+      "owner": "core",
+      "method": "GET",
+      "path": "/memoria/refletir",
+      "summary": "Só no modo completo da memória: o LLM da memória responde à pergunta com o que o banco guarda. A resposta é pista [memória], não fato: confirme no documento antes de afirmar. Sem resposta, «Não consta».",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {
+        "question": "por que a reforma da loja atrasou?"
+      },
+      "ui": "é a pergunta que os agentes fazem ao LLM da memória no modo completo: o dono pergunta pelo painel Perguntar ao Brain"
     },
     {
       "name": "notes.write",

@@ -19,7 +19,7 @@
 module MemorySetup::Configurable
   extend ActiveSupport::Concern
 
-  CHOSEN = %w[ mode providers base_urls slot_models models ].freeze
+  CHOSEN = %w[ mode providers base_urls slot_models models mental_models ].freeze
   CHOICE = %w[ provider base_url model key ].freeze
 
   # The slots whose cloud provider needs the owner's typed consent, and the word he types (Approval::WORDS' first).
@@ -34,8 +34,10 @@ module MemorySetup::Configurable
   # `slots` maps a slot (`llm`, `embeddings`, `reranker`, `decider`) to its choice: `provider`; for a custom one its
   # `base_url`; `model`; and `key`, which replaces the slot's key (blank keeps it). `models` replaces the models per
   # operation; left out, they stay, unless the LLM's provider changes. `consent` is what the owner typed to consent to a
-  # hosted decider. Returns the setup.
-  def configure(mode: self.mode, slots: {}, models: nil, consent: nil)
+  # hosted decider. `mental_models` turns the mental models on or off (P5-07, Brain 2's `mental_models = true`): full
+  # mode only, since every refresh spends the LLM's key; left out, it stays, and leaving full mode turns it off. Returns
+  # the setup.
+  def configure(mode: self.mode, slots: {}, models: nil, consent: nil, mental_models: nil)
     Autonomy::Policy.authorize("owner_act", action: "memory_setup_changed")
 
     choices = choices_from(slots)
@@ -43,6 +45,8 @@ module MemorySetup::Configurable
     switched = MemorySetup::Catalog.slots.select { switched?(target, it) }
     keys = choices.transform_values { it["key"].to_s.strip }.compact_blank
 
+    refuse_mental_models_outside_full(target, mental_models)
+    target.mental_models = target.mode == "full" && (mental_models.nil? ? self.mental_models : mental_models == true)
     refuse_invalid(target)
     refuse_unsafe(target, keys)
     refuse_full_without_llm_key(target, keys, switched)
@@ -106,6 +110,12 @@ module MemorySetup::Configurable
 
     def switched?(target, slot)
       [ target.provider_of(slot), target.hosts_of(slot) ] != [ provider_of(slot), hosts_of(slot) ]
+    end
+
+    def refuse_mental_models_outside_full(target, mental_models)
+      if mental_models == true && target.mode != "full"
+        refuse_change :mental_models, I18n.t("memory_setup.refusals.mental_models_full_only")
+      end
     end
 
     def refuse_invalid(target)
@@ -188,7 +198,7 @@ module MemorySetup::Configurable
     # What the events keep of a setup: never a key.
     def summary
       { mode:, providers: MemorySetup::Catalog.slots.index_with { provider_of(it) }, hosts: MemorySetup::Catalog.slots.index_with { hosts_of(it) },
-        models: models.compact_blank, slot_models: slot_models.compact_blank }
+        models: models.compact_blank, slot_models: slot_models.compact_blank, mental_models: }
     end
 
     def refuse_change(field, message)

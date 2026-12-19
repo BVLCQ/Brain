@@ -23,11 +23,23 @@ module Brain
     #   server answers, the memory bank exists (created when missing), a test document is stored synchronously, recalled
     #   and deleted. It raises Unavailable with a PT-BR cause the owner reads on the live job's card.
     #
+    # A provider whose manifest also provides REFLECT_CAPABILITY (P5-07) answers, in full mode only, what its server's
+    # LLM draws from the memory bank. The Core decides when (the mode, the owner's switch, who asks) and what (the
+    # catalog); the provider only carries it to its server:
+    #
+    # - `reflect(question)` answers a Reflection: the server's synthesized answer to the question, from the memory bank;
+    # - `mental_models` answers every MentalModel the memory bank holds, and `mental_model(id)` one, or nil;
+    # - `keep_mental_model(spec)` creates the MentalModelSpec's model, and answers true, or false when the bank already
+    #   holds one with its id;
+    # - `forget_mental_model(id)` deletes it, a model the bank lacks counting as forgotten;
+    # - `refresh_mental_model(id)` asks the server to write the model's page again, which spends the owner's LLM key.
+    #
     # A provider whose server does not answer raises Unavailable, and Memory::Sync stops and tries again later; any other
     # error fails only the documents at hand, which wait longer after each try.
     module MemoryProvider
       CAPABILITY = "memory.recall"
       DECIDE_CAPABILITY = "memory.decide"
+      REFLECT_CAPABILITY = "memory.reflect"
 
       class Unavailable < StandardError; end
 
@@ -104,6 +116,29 @@ module Brain
 
         def yes?
           answer == "yes"
+        end
+      end
+
+      # What the server's LLM answered a question from the memory bank (`reflect`): its text, which is not yet a fact.
+      Reflection = Data.define(:text) do
+        def initialize(text:)
+          super(text: -text.to_s)
+        end
+      end
+
+      # A mental model the Core asks the provider to keep: its id (`mm-proj-91`), its name, the question its page answers,
+      # with the record's state the Core computed written in, and the tags that bound what it reads (`proj:PROJ-91`).
+      MentalModelSpec = Data.define(:id, :name, :source_query, :tags) do
+        def initialize(id:, name:, source_query:, tags:)
+          super(id: -id.to_s, name: -name.to_s, source_query: -source_query.to_s, tags: tags.map { -it.to_s }.freeze)
+        end
+      end
+
+      # A mental model as the bank holds it: its page (nil until it is first written), when that page was last written,
+      # and whether the last attempt to write it again failed.
+      MentalModel = Data.define(:id, :name, :content, :refreshed_at, :refresh_failed) do
+        def initialize(id:, name:, content:, refreshed_at:, refresh_failed:)
+          super(id: -id.to_s, name: -name.to_s, content: content.presence&.then { -it.to_s }, refreshed_at:, refresh_failed: refresh_failed == true)
         end
       end
 

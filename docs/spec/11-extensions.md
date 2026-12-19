@@ -205,7 +205,13 @@ rules of its point:
   `forget(id, bank:)` counts a document the bank lacks as forgotten. A provider whose server runs on this machine also
   answers `check(name, server:)` for the runtime's verify sequence (`MemoryProvider::CHECKS`: `health`, `bank`,
   `store`, `recall`, `forget`, [`05`](05-memory.md) §1, P5-01) against the loopback address the Core's runtime picked,
-  and `Brain::Extensions.memory_server_url` gives its client that address. A provider whose server does not answer raises
+  and `Brain::Extensions.memory_server_url` gives its client that address. A provider whose manifest also provides
+  `memory.reflect` (P5-07) answers, for the Core's full mode only, `reflect(question)` with a `Reflection` (the text its
+  server's LLM wrote), and keeps the mental models the Core's catalog names: `mental_models` and `mental_model(id)`
+  answer `MentalModel`s (`id`, `name`, `content`, `refreshed_at`, `refresh_failed`), `keep_mental_model(spec)` creates a
+  `MentalModelSpec`'s (`id`, `name`, `source_query`, `tags`) and answers false for one it already holds,
+  `forget_mental_model(id)` counts one it lacks as forgotten, and `refresh_mental_model(id)` asks its page written again
+  ([`05`](05-memory.md) §6). A provider whose server does not answer raises
   `MemoryProvider::Unavailable`. An extension registers at most one, and its manifest must provide `memory.recall`, or the loader refuses it. Exactly one
   provider is on: turning a provider on turns the one that is on off in the same transaction, both switches recorded
   (the old one's `extension_disabled` names its `replaced_by`); what only requires `memory.recall` stays on, and

@@ -212,6 +212,35 @@ class MemorySetupTest < ActiveSupport::TestCase
     acting_as(:owner) { setup.configure(mode: "full") }
   end
 
+  # P5-07: Brain 2's `mental_models = true`, which the owner turns on in full mode, knowing every page spends his key.
+  test "turns the mental models on in full mode only, keeps the switch while it is left out, and turns it off with full mode" do
+    setup = acting_as(:owner) { MemorySetup.current.configure(mode: "full", slots: { llm: { provider: "anthropic", key: LLM_KEY } }) }
+    assert_not setup.reload.mental_models, "off until the owner turns them on"
+
+    acting_as(:owner) { setup.configure(mental_models: true) }
+    assert setup.reload.mental_models
+    assert_equal true, Event.where(action: "memory_setup_changed").order(:id).last.particulars.dig("after", "mental_models")
+
+    acting_as(:relay) { setup.configure(slots: { llm: { provider: "anthropic", model: "claude-haiku-5-5" } }) }
+    assert setup.reload.mental_models, "a change that leaves them out keeps them"
+
+    acting_as(:owner) { setup.configure(mode: "embed") }
+    assert_not setup.reload.mental_models, "leaving full mode turns them off"
+  end
+
+  test "refuses the mental models outside full mode, saving nothing, and an agent alone turning them on" do
+    setup = MemorySetup.current
+
+    %w[ embed none ].each do |mode|
+      error = assert_raises(Brain::Error::Validation, mode) { acting_as(:owner) { setup.configure(mode:, mental_models: true) } }
+      assert_equal "mental_models", error.details[:field]
+    end
+    assert_not MemorySetup.exists?(mental_models: true)
+    assert_equal 0, Event.where(action: "memory_setup_changed").count
+
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { setup.configure(mental_models: true) } }
+  end
+
   test "refuses full mode with no LLM provider, or one whose key the switch would clear" do
     Credential.create!(key: "memory.llm", value: LLM_KEY)
 

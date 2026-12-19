@@ -138,9 +138,49 @@ Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as 
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `ref` (texto, obrigatório)
 
+### `brain_memory.model_show`
+
+Só no modo completo: mostra a página de um modelo mental, com a data em que foi escrita. É pista [memória], não fato: confirme no documento antes de afirmar.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `id` (o código do registro, no caminho)
+
+### `brain_memory.models_list`
+
+Só no modo completo: lista os modelos mentais do Brain (um por objetivo e projeto ativos e pelas pessoas com mais vínculos), o que o servidor guarda de cada um e quando a página foi escrita.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: nenhum
+
+### `brain_memory.models_refresh`
+
+Só no modo completo, com os modelos mentais ligados: pede ao servidor que escreva de novo a página dos modelos nomeados (sem nomes, de todos), o que usa a chave do LLM. É do dono: um agente só repassa a fala dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `ids` (lista)
+
+### `brain_memory.models_sync`
+
+Só no modo completo, com os modelos mentais ligados: cria os modelos do catálogo que o servidor não tem e apaga os que saíram dele (um projeto fechado). É do dono: um agente só repassa a fala dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: nenhum
+
 ### `brain_memory.recall`
 
 Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `question` (texto, obrigatório)
+
+### `brain_memory.reflect`
+
+Só no modo completo da memória: o LLM da memória responde à pergunta com o que o banco guarda. A resposta é pista [memória], não fato: confirme no documento antes de afirmar. Sem resposta, «Não consta».
 
 - escopo read · leitura · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode

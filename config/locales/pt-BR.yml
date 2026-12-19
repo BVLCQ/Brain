@@ -319,6 +319,8 @@ pt-BR:
         memory_setup_consented: "o que foi enviado não volta; escolher um provedor local faz o envio parar"
         conversation_purged: "o texto da conversa foi apagado de vez, sem cópia"
         memory_setup_changed: "a chave do provedor anterior foi apagada; para voltar, a chave é informada de novo"
+        memory_setup_mental_models_synced: "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo"
+        memory_setup_mental_models_refreshed: "a página escrita de novo substitui a anterior, e o que o LLM custou não volta"
         extension_removed: "a linha instalada sai; a extensão se instala de novo pelo catálogo, e os registros dela ficaram"
         area_added: "uma área nunca é removida: o apelido dela é o código que os outros guardam"
         profile_created: "esta edição escreveu o perfil, que sempre tem um nome; edite-o para mudar o que ele diz"
@@ -431,6 +433,39 @@ pt-BR:
     dossier:
       not_found: "não consta: «%{reference}» não é registro nem pessoa"
       summary: "Dossiê de %{code}: %{decisions} decisões, %{wins} conquistas, %{excerpts} trechos da memória"
+    reflection:
+      not_full: "Refletir e os modelos mentais rodam só no modo completo da memória, em que o LLM escolhido por você escreve as respostas. Nada foi enviado: no modo atual, use a busca da memória ou o dossiê."
+      unsupported: "O provedor de memória ligado não reflete, ou nenhum está ligado: nada foi enviado."
+      question_blank: "Escreva a pergunta: nada foi enviado."
+      note: "Resposta escrita pelo LLM da memória com o que o banco guarda: é pista, não fato. Confirme no documento antes de afirmar."
+      summary: "Reflexão da memória [memória]: confirme no documento antes de afirmar."
+      empty: "Não consta: a memória não tem o que responder a isso."
+      unavailable: "O servidor de memória não respondeu: sem reflexão agora. A busca e o dossiê ainda respondem pelos registros."
+    mental_models:
+      name: "%{title} — leitura atual"
+      queries:
+        plan: "Onde estamos com %{title}? Estado nos registros: %{status}, %{progress}. Quais decisões, entregas e fatos recentes sustentam esse estado, e o que parece bloqueado? Responda em português do Brasil citando datas."
+        person: "Onde estamos com %{name}? O que essa pessoa decidiu, entregou e combinou recentemente, e o que ficou no ar? Responda em português do Brasil citando datas."
+      "off": "Os modelos mentais estão desligados: cada página escrita usa a chave do LLM, e só você os liga. Nada foi enviado."
+      not_found: "não consta: «%{id}» não é um modelo mental do Brain"
+      not_held: "o servidor de memória não tem o modelo «%{id}»: sincronize os modelos mentais antes. Nada foi pedido."
+      unavailable: "O servidor de memória não respondeu, ou respondeu com um erro: tente de novo quando ele estiver no ar."
+      note: "Página escrita pelo LLM da memória: é pista, não fato. Confirme no documento antes de afirmar, e veja a data em que foi escrita."
+      unwritten: "A página deste modelo ainda não foi escrita: peça uma atualização."
+      index:
+        summary:
+          zero: "Nenhum modelo mental"
+          one: "1 modelo mental"
+          other: "%{count} modelos mentais"
+      show:
+        summary: "Modelo mental %{id} [memória]: confirme no documento antes de afirmar."
+      sync:
+        summary: "Modelos mentais sincronizados: %{created} criados, %{kept} mantidos, %{removed} removidos."
+      refresh:
+        summary:
+          zero: "Nenhum modelo mental para atualizar"
+          one: "Atualização pedida para 1 modelo mental: o servidor escreve a página em seguida."
+          other: "Atualização pedida para %{count} modelos mentais: o servidor escreve as páginas em seguida."
     line:
       grounded: "[memória · em %{on} · %{prov}%{status}] %{text}"
       undated: "sem data"
@@ -519,6 +554,7 @@ pt-BR:
       key_unused: "O provedor %{provider} não usa chave: nada foi salvo."
       key_invalid: "A chave tem uma quebra de linha ou um caractere de controle: nada foi salvo."
       full_needs_llm_key: "O modo completo precisa de um provedor de LLM e da chave dele: nada foi salvo."
+      mental_models_full_only: "Os modelos mentais rodam só no modo completo, porque cada página escrita usa a chave do LLM: nada foi salvo."
       decider_local_unsupported: "O decisor local roda só num Mac com Apple Silicon (MLX). Neste computador, escolha um decisor hospedado: nada foi salvo."
       decider_local_unpinned: "Esta versão do Brain ainda não fixou os pacotes do decisor local, e o Brain não instala nada que não fixou. Por enquanto, escolha um decisor hospedado: nada foi salvo."
       consent_typed: "O %{slot} hospedado envia para %{hosts} %{what}. Para consentir, digite %{word}: nada foi salvo."
@@ -2915,6 +2951,8 @@ pt-BR:
       health_storage_undone: "trouxe de volta o banco de dados guardado à parte"
       memory_setup_changed: "mudou a configuração da memória"
       memory_setup_consented: "consentiu no envio para o provedor de memória"
+      memory_setup_mental_models_synced: "sincronizou os modelos mentais com os registros"
+      memory_setup_mental_models_refreshed: "pediu que a memória escrevesse de novo as páginas dos modelos mentais"
       narrative_written: "escreveu %{record}"
       original_captured: "registrou %{record}"
       original_discarded: "descartou %{record}"
@@ -3127,6 +3165,8 @@ pt-BR:
         repos_fetch: "a busca só lê: o que ela trouxe fica no histórico do repositório, e a próxima busca conta a partir do último commit visto"
       memory:
         ask: "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira"
+        models_sync: "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez"
+        models_refresh: "a página reescrita substitui a anterior, e o que o LLM custou não volta"
       runs:
         retry: "a nova tentativa roda de novo o passo que parou; o que ele fizer tem o seu próprio desfazer"
         resume: "retomar roda o job do passo em que parou; o que cada passo fizer tem o seu próprio desfazer"
@@ -3154,6 +3194,11 @@ pt-BR:
       memory:
         recall: "é a busca que os agentes fazem: o dono pergunta pelo painel Perguntar ao Brain"
         dossier: "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
+        reflect: "é a pergunta que os agentes fazem ao LLM da memória no modo completo: o dono pergunta pelo painel Perguntar ao Brain"
+        models_list: "é a lista que os agentes leem no modo completo: nenhuma tela mostra os modelos mentais"
+        model_show: "é a leitura que os agentes pedem no modo completo: nenhuma tela mostra os modelos mentais"
+        models_sync: "no modo completo, o dono pede pelo agente, repassando a fala dele: nenhuma tela tem este controle"
+        models_refresh: "no modo completo, o dono pede pelo agente, repassando a fala dele: nenhuma tela tem este controle"
     summaries:
       proposals:
         accept: "Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui."
@@ -3256,6 +3301,11 @@ pt-BR:
         conversation_delete: "Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15)."
         recall: "Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição."
         dossier: "Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte."
+        reflect: "Só no modo completo da memória: o LLM da memória responde à pergunta com o que o banco guarda. A resposta é pista [memória], não fato: confirme no documento antes de afirmar. Sem resposta, «Não consta»."
+        models_list: "Só no modo completo: lista os modelos mentais do Brain (um por objetivo e projeto ativos e pelas pessoas com mais vínculos), o que o servidor guarda de cada um e quando a página foi escrita."
+        model_show: "Só no modo completo: mostra a página de um modelo mental, com a data em que foi escrita. É pista [memória], não fato: confirme no documento antes de afirmar."
+        models_sync: "Só no modo completo, com os modelos mentais ligados: cria os modelos do catálogo que o servidor não tem e apaga os que saíram dele (um projeto fechado). É do dono: um agente só repassa a fala dele."
+        models_refresh: "Só no modo completo, com os modelos mentais ligados: pede ao servidor que escreva de novo a página dos modelos nomeados (sem nomes, de todos), o que usa a chave do LLM. É do dono: um agente só repassa a fala dele."
       runs:
         show: "Mostra um job ao vivo: cada passo, o estado e, se parou, a mensagem do erro."
         retry: "Tenta de novo o passo em que um job parou num erro; os passos feitos não rodam de novo."

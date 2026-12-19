@@ -110,7 +110,7 @@ class MemoryRecallTest < ActionDispatch::IntegrationTest
 
   test "lists recall and dossier in brain_memory for a read token" do
     tool = mcp_tools(token: mcp_token(:read)).find { it["name"] == "brain_memory" }
-    assert_equal %w[ conversations_list describe dossier recall ], tool.dig("inputSchema", "properties", "action", "enum").sort
+    assert_equal %w[ conversations_list describe dossier model_show models_list recall reflect ], tool.dig("inputSchema", "properties", "action", "enum").sort
   end
 
   private

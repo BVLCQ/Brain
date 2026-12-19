@@ -24,5 +24,21 @@ module Memory
         registry.memory_provider_of(on) if on
       end
     end
+
+    # The class of the provider that reflects, for reflect and the mental models (P5-07): they run in full mode only, as
+    # in Brain 2, on a provider whose manifest says it reflects. Anything else is refused, in PT-BR, before anything is
+    # sent.
+    def reflecting_provider(registry: Brain::Extensions.registry)
+      provider = provider(registry:)
+      reflects = provider && registry.manifest(provider.extension)&.capabilities&.include?(Brain::Extensions::MemoryProvider::REFLECT_CAPABILITY)
+
+      if mode != "full"
+        raise Brain::Error::Validation.new(I18n.t("memory.reflection.not_full"), field: "mode")
+      elsif !reflects
+        raise Brain::Error::Validation.new(I18n.t("memory.reflection.unsupported"), field: "mode")
+      else
+        provider.attributes.fetch(:provider).constantize
+      end
+    end
   end
 end

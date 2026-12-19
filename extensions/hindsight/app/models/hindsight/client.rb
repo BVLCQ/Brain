@@ -1,8 +1,10 @@
 module Hindsight
   # The client of Hindsight 1.3's HTTP API (P5-02, spec/05 §1–§2): the endpoints P0-05 verified
-  # (docs/reports/hindsight.md §3), and the restore of a bank transfer. Every call goes through the extension bridge to
-  # Outbound as `memory.server`, a purpose that never leaves this machine, so each call is listed in the egress register
-  # with what its body carries, and a server anywhere else is refused before a byte goes.
+  # (docs/reports/hindsight.md §3), and the restore of a bank transfer. Reflect and the mental models (P5-07) speak the
+  # wire Brain 2's client spoke, audited on Hindsight 1.2.0 (create 200, a duplicate 409, refresh and delete 200); no
+  # 1.3 recording holds them yet, so the fake Hindsight answers them in those shapes. Every call goes through the
+  # extension bridge to Outbound as `memory.server`, a purpose that never leaves this machine, so each call is listed in
+  # the egress register with what its body carries, and a server anywhere else is refused before a byte goes.
   #
   # Bodies keep the key order of the P0-05 cassettes, which replay them byte for byte. An id is one path segment,
   # escaped; an id that could step out of it (`/`, `..`) or that carries a control character is refused before anything
@@ -12,6 +14,9 @@ module Hindsight
     EXTENSION = "hindsight"
     PURPOSE = "memory.server"
     API = "/v1/default"
+
+    # Seconds each wait of a reflect may take: the server's LLM writes the answer while the call waits.
+    REFLECT_TIMEOUT = 120
 
     # A path separator, a parent step, or a control character: C0, DEL, C1 (U+0085 among them), U+2028 and U+2029.
     UNSAFE_ID = %r{/|\.\.|[\u0000-\u001f\u007f-\u009f\u2028\u2029]}
@@ -73,6 +78,42 @@ module Hindsight
 
     def recall(bank, query, budget: "mid", max_tokens: 2048, trace: false)
       request :post, "#{bank_path(bank)}/memories/recall", { query:, budget:, max_tokens:, trace: }, payload_class: "owner_text"
+    end
+
+    # The server's LLM answers the question from the bank (full mode). It reasons over what it recalls, so it may take
+    # far longer than a recall: each wait of the call gets REFLECT_TIMEOUT, Brain 2's two minutes.
+    def reflect(bank, query, budget: "mid")
+      request :post, "#{bank_path(bank)}/reflect", { query:, budget: }, payload_class: "owner_text", timeout: REFLECT_TIMEOUT
+    end
+
+    def mental_models(bank)
+      get "#{bank_path(bank)}/mental-models"
+    end
+
+    # The model, or nil when the bank does not hold it.
+    def mental_model(bank, id)
+      get mental_model_path(bank, id)
+    rescue Failed => error
+      if error.status == 404
+        nil
+      else
+        raise
+      end
+    end
+
+    # A model whose page the server writes from what `source_query` asks of the memories that carry every one of `tags`,
+    # again when asked to (`trigger`). Its name and question name the owner's records, so they are his text.
+    def create_mental_model(bank, id:, name:, source_query:, tags:, trigger:)
+      request :post, "#{bank_path(bank)}/mental-models", { id: checked(id), name:, source_query:, tags:, trigger: }, payload_class: "owner_text"
+    end
+
+    # Writing the page again is the server's LLM work, queued: the answer comes before the page.
+    def refresh_mental_model(bank, id)
+      request :post, "#{mental_model_path(bank, id)}/refresh", {}, payload_class: "none"
+    end
+
+    def delete_mental_model(bank, id)
+      request :delete, mental_model_path(bank, id)
     end
 
     # The stored document, or nil when the bank does not hold it.
@@ -138,6 +179,10 @@ module Hindsight
         "#{bank_path(bank)}/documents/#{segment(id)}"
       end
 
+      def mental_model_path(bank, id)
+        "#{bank_path(bank)}/mental-models/#{segment(id)}"
+      end
+
       def knowledge_path(bank)
         "#{API}/knowledge-banks/#{segment(bank)}"
       end
@@ -170,16 +215,16 @@ module Hindsight
         call :get, path, nil, payload_class: "none"
       end
 
-      def request(verb, path, payload = nil, payload_class: "none")
+      def request(verb, path, payload = nil, payload_class: "none", timeout: nil)
         if payload.nil?
-          call verb, path, nil, payload_class:
+          call verb, path, nil, payload_class:, timeout:
         else
-          call verb, path, JSON.generate(payload), payload_class:, headers: { "Content-Type" => "application/json" }
+          call verb, path, JSON.generate(payload), payload_class:, timeout:, headers: { "Content-Type" => "application/json" }
         end
       end
 
-      def call(verb, path, body, payload_class:, headers: {})
-        response = Brain::Extensions.request(EXTENSION, PURPOSE, "#{@base_url}#{path}", payload_class:, method: verb, body:,
+      def call(verb, path, body, payload_class:, headers: {}, timeout: nil)
+        response = Brain::Extensions.request(EXTENSION, PURPOSE, "#{@base_url}#{path}", payload_class:, method: verb, body:, timeout:,
           headers: { "Accept" => "application/json" }.merge(headers))
 
         answer_of(response.code.to_i, response.body)

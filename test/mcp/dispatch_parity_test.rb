@@ -6,7 +6,7 @@ require "test_helper"
 # tool reaches the domain any other way: a code that tries another path, an action the token may not call and a param
 # the schema refuses all stop where the JSON face stops them.
 class McpDispatchParityTest < ActionDispatch::IntegrationTest
-  include McpCalls
+  include McpCalls, FullMemory
 
   # The owner's literal yes: a relayed owner act whose gate takes the owner's answer needs one (P3-04).
   QUOTE = "ok"
@@ -33,6 +33,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "people.merge" => -> { { "person_id" => acting_as(:owner) { Person.add(name: "Heitor-demo", slug: "heitor-demo-2") }.slug } },
     "decisions.supersede" => { "decision_id" => "DEC-0903" }, "deliveries.revise" => { "id" => "WIN-0901" },
     "memory.conversation_rename" => { "id" => 9102 }, "memory.conversation_delete" => { "id" => 9101 },
+    "memory.model_show" => { "id" => "mm-proj-91" },
     "runs.show" => { "id" => 9102 }, "runs.retry" => { "run_id" => 9101 }, "runs.resume" => { "run_id" => 9103 }, "runs.cancel" => { "run_id" => 9104 },
     "events.undo" => -> { acting_as(:agent) { tasks(:forno).add_note("Pedir lenha.", prov: "observado", source: "SRC-0001") }.then { { "event_id" => Event.order(:id).last.id } } },
     # Revisão's writes (P3-08), each on a record no other example takes: the relay test runs them one after another.
@@ -84,7 +85,12 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     # A read is reported for a listed source of an extension that is on (P4-07): the bakery's Slack channel.
     "sources.report" => -> { slack_source },
     # The fetch runs while git_repos is on (P4-07 part B); the demo follows no repository, so it fetches none.
-    "sources.repos_fetch" => -> { Extension.find_or_create_by!(name: "git_repos") { it.version = "1.0.0" }.update!(enabled: true) }
+    "sources.repos_fetch" => -> { Extension.find_or_create_by!(name: "git_repos") { it.version = "1.0.0" }.update!(enabled: true) },
+    # Reflect and the mental models run in full mode only (P5-07), on the fake Hindsight, whose pages outlive the rolled
+    # back faces: the catalog is synced first, so both faces' sync keeps what the other met.
+    "memory.reflect" => -> { full_memory }, "memory.models_list" => -> { full_memory(synced: true) },
+    "memory.models_sync" => -> { full_memory(synced: true) }, "memory.model_show" => -> { full_memory(synced: true) },
+    "memory.models_refresh" => -> { full_memory(synced: true) }
   }.freeze
 
   setup do

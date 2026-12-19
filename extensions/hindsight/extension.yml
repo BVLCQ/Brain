@@ -1,7 +1,7 @@
 # The official memory provider (N-02, spec/05, spec/11 §2). P5-02 brings its client; P5-03 its two banks, fed by the
 # Core's Memory::Sync through Hindsight::Provider; P5-08 the hosted decider (Hindsight::Decider), which Brain calls on
-# its own, not through Hindsight's server. The runtime, the full recall and the Memória screen come with the rest of
-# Phase 5.
+# its own, not through Hindsight's server; P5-07 reflect and the mental models, in full mode. The runtime, the full
+# recall and the Memória screen come with the rest of Phase 5.
 name: hindsight
 version: "1.0.0"
 requires_brain: ">=3.0 <4"
@@ -10,7 +10,7 @@ summary: "O provedor de memória: o servidor local, os bancos, a sincronização
 category: memory
 requires: {}
 enhances: {}
-capabilities: [memory.recall, memory.decide]
+capabilities: [memory.recall, memory.decide, memory.reflect]
 exports: {}
 # memory.server: the Hindsight container on loopback (spec/01 §7); memory.decider: the hosted decider the owner chose,
 # with his typed consent (spec/05 §3, §6).

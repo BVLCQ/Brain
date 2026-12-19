@@ -298,7 +298,35 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   and wins), cut at recall's abstention threshold and labelled from those records. It is Core and works in every
   mode; with memory off, or its server down, it
   uses the records only and says so (P5-05). A reference that names nothing is "não consta".
-- **Reflect and mental models** run in full mode only, as in Brain 2.
+- **Reflect and mental models** run in full mode only, as in Brain 2 (P5-07,
+  [ADR-0022](../adr/0022-the-readings-of-reflect-and-mental-models.md)), on a provider whose manifest provides
+  `memory.reflect` (`hindsight` does). In `none` and `embed`, or with no such provider on, each is refused in PT-BR
+  (`validation`, field `mode`) before anything is sent.
+  - **Reflect** (`Memory::Reflection`, `memory.reflect`, `GET /memoria/refletir?question=`): the memory server's LLM
+    answers the question from the memory bank (Hindsight's `POST …/reflect`, each wait of the call up to 120 s, Brain 2's
+    timeout). The answer is a clue, labelled `[memória]` with the note to confirm in the document before stating it;
+    an empty one is "Não consta", and a server that does not answer is said (`unavailable`), never raised. It is a read
+    for every presence and writes nothing but the egress row.
+  - **Mental models** (`Memory::MentalModels`): a living page per subject that the server's LLM writes from the facts.
+    The catalog is the Core's: every active goal (`mm-goal-91`) and project (`mm-proj-91`), and the six people with the
+    most links (tasks owned, decisions taken, documents naming them; never the owner), `mm-pessoa-<slug>`. Each model's
+    question carries its record's status and progress as the model computed them when it was created (sync never
+    rewrites a model it holds, as in Brain 2), and its tags (`goal:`, `proj:`,
+    `pessoa:`) bound what it reads. Hindsight keeps each with a delta trigger, refreshed only when asked and at most
+    once a day.
+  - `memory.models_list` and `memory.model_show` (`GET /memoria/modelos`, `/memoria/modelos/:id`) read in full mode:
+    the catalog with what the server holds of each (its page, when it was written, whether the last refresh failed),
+    an `mm-` model outside the catalog listed until the next sync; a page is `[memória]` with its date.
+  - `memory.models_sync` (`POST /memoria/modelos/sincronizacao`) creates the catalog's models the server lacks (one it
+    already holds counts as kept) and deletes the `mm-` models outside it (a project that closed); a model Brain did not
+    create is never touched. `memory.models_refresh` (`POST /memoria/modelos/atualizacao`, `ids` optional) asks the
+    server to write the named pages again, or every `mm-` page; a model it does not hold is refused before any is asked.
+    Both need the owner's switch, `MemorySetup#mental_models` (off by default, full mode only, off again when the mode
+    leaves full; set through `MemorySetup#configure`), and are owner acts: the owner in person or relayed, an agent alone
+    sent to the gate, an unattended run refused, before anything is sent. They change only the server's derived pages,
+    so their events (`memory_setup_mental_models_synced`, `_refreshed`, with the ids) sit on the setup.
+  - Every one of these commands is JSON only (406 otherwise), like recall. The wire is Brain 2's, audited on Hindsight
+    1.2.0; a 1.3 recording is the owner's real-machine check.
 - **Decider** (P5-08, N-11): local on MLX on a Mac with Apple Silicon; hosted on Linux, Windows (WSL2) and Intel Macs,
   through `Outbound` with `https` and the owner's typed consent (a Mac may pick hosted too). With no decider, duplicate
   merges are proposals for the owner. It is used for duplicate merges (G-08) and for

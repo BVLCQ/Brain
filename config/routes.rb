@@ -288,9 +288,15 @@ Rails.application.routes.draw do
   end
 
   # Routed recall and the dossier (spec/05 §4, §6): what an agent asks Brain, read from the records and the memory banks.
+  # Reflect and the mental models (P5-07, spec/05 §6), in full mode: an answer the memory server's LLM writes, and the
+  # living pages it keeps per goal, project and person, synced with the records and written again on the owner's ask.
   scope "memoria", module: :memory, as: :memory do
     resource :recall, only: :show, path: "recordar"
     resource :dossier, only: :show, path: "dossie"
+    resource :reflection, only: :show, path: "refletir"
+    resource :mental_model_sync, only: :create, path: "modelos/sincronizacao"
+    resource :mental_model_refresh, only: :create, path: "modelos/atualizacao"
+    resources :mental_models, only: %i[ index show ], path: "modelos", constraints: { id: /mm-[a-z0-9]+(?:-[a-z0-9]+)*/ }
   end
 
   # /ask as a conversation (O-02, P-08, spec/04 §4): the panel ⌘K › Perguntar ao Brain opens, the kept sessions, and

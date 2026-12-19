@@ -1,6 +1,7 @@
 # A stateful, in-memory Hindsight 1.3 for the flows the recorded cassettes cannot hold (docs/engineering/testing.md
 # §6): retain, then recall, then forget; asynchronous retains; a bank exported and restored under a new id. It answers
-# the endpoints P0-05 verified (docs/reports/hindsight.md §3), in their shapes, and keeps everything in memory. Mount
+# the endpoints P0-05 verified (docs/reports/hindsight.md §3), in their shapes, plus reflect and the mental models in
+# the shapes Brain 2's client read (P5-07), and keeps everything in memory. Mount
 # it with WebMock, so the client's calls still go through Outbound and its egress register:
 #
 #   stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new)
@@ -19,6 +20,9 @@ class FakeHindsight
   # "scheduling deliveries", whose right one scored 0.648): how close an unrelated question lands is not recorded, so
   # the fake takes the worst case it has. The knowledge search gives no score at all, as the real one.
   NEAREST_FLOOR = 0.557
+
+  # When the fake writes a mental model's page.
+  REFRESHED_AT = "2026-12-14T09:30:00+00:00"
 
   attr_reader :banks, :knowledge_banks, :archives
   attr_accessor :holding
@@ -71,6 +75,12 @@ class FakeHindsight
       in [ "GET", "banks", bank, "stats" ] then stats(bank)
       in [ "GET", "banks", bank, "documents", document ] then document(bank, document)
       in [ "DELETE", "banks", bank, "documents", document ] then forget(bank, document)
+      in [ "POST", "banks", bank, "reflect" ] then reflect(bank, body_of(request))
+      in [ "GET", "banks", bank, "mental-models" ] then mental_models_of(bank)
+      in [ "POST", "banks", bank, "mental-models" ] then create_mental_model(bank, body_of(request))
+      in [ "GET", "banks", bank, "mental-models", id ] then mental_model(bank, id)
+      in [ "POST", "banks", bank, "mental-models", id, "refresh" ] then refresh_mental_model(bank, id)
+      in [ "DELETE", "banks", bank, "mental-models", id ] then delete_mental_model(bank, id)
       in [ "GET", "banks", bank, "export" ] then export_template(bank)
       in [ "POST", "banks", bank, "transfer", "export" ] then transfer_export(bank)
       in [ "POST", "banks", bank, "transfer", "import" ] then transfer_import(bank, request)
@@ -147,6 +157,64 @@ class FakeHindsight
       end
     end
 
+    # The server's LLM, standing in: it answers from the document sharing the most words with the question, or with an
+    # empty text when none does, as Brain 2's client read the answer (`text`).
+    def reflect(id, body)
+      if (bank = @banks[id])
+        best = ranked(bank[:documents], body.fetch("query")).first
+        answer 200, text: best ? "Pelo que a memória guarda: #{best.last[:text]}" : ""
+      else
+        missing "Bank"
+      end
+    end
+
+    # The mental models in the shapes Brain 2's client audited on 1.2.0: a list under `items`, a created model 200 and a
+    # second with its id 409; a page appears once a refresh writes it, from the model's own question.
+    def mental_models_of(id)
+      if (bank = @banks[id])
+        answer 200, items: bank[:mental_models].values
+      else
+        missing "Bank"
+      end
+    end
+
+    def create_mental_model(id, body)
+      if (bank = @banks[id]).nil?
+        missing "Bank"
+      elsif bank[:mental_models].key?(body.fetch("id"))
+        answer 409, detail: "Mental model '#{body["id"]}' already exists"
+      else
+        bank[:mental_models][body["id"]] = body.slice("id", "name", "source_query", "tags", "trigger")
+          .merge("bank_id" => id, "content" => nil, "last_refreshed_at" => nil, "last_refresh_failed_at" => nil)
+        answer 200, mental_model_id: body["id"], operation_id: SecureRandom.uuid
+      end
+    end
+
+    def mental_model(id, model_id)
+      if (model = @banks.dig(id, :mental_models, model_id))
+        answer 200, **model.symbolize_keys
+      else
+        missing "Mental model"
+      end
+    end
+
+    def refresh_mental_model(id, model_id)
+      if (model = @banks.dig(id, :mental_models, model_id))
+        model.merge!("content" => "Leitura atual: #{model["source_query"]}", "last_refreshed_at" => REFRESHED_AT)
+        answer 200, success: true, operation_id: SecureRandom.uuid
+      else
+        missing "Mental model"
+      end
+    end
+
+    def delete_mental_model(id, model_id)
+      if @banks.dig(id, :mental_models)&.delete(model_id)
+        answer 200, success: true
+      else
+        missing "Mental model"
+      end
+    end
+
     def export_template(id)
       if (bank = @banks[id])
         answer 200, version: "1", bank: bank[:config], mental_models: nil, directives: nil
@@ -177,7 +245,7 @@ class FakeHindsight
         answer 409, detail: "Bank '#{target}' already exists"
       else
         documents = archive.fetch("documents").transform_values { { text: it.fetch("text"), tags: it.fetch("tags") } }
-        @banks[target] = { name: archive["name"], config: archive.fetch("config"), documents: }
+        @banks[target] = { name: archive["name"], config: archive.fetch("config"), documents:, mental_models: {} }
         answer 202, operation_id: SecureRandom.uuid, status: "pending"
       end
     end
@@ -215,7 +283,7 @@ class FakeHindsight
     end
 
     def bank(id)
-      @banks[id] ||= { name: id, config: {}, documents: {} }
+      @banks[id] ||= { name: id, config: {}, documents: {}, mental_models: {} }
     end
 
     def keep(id, items)

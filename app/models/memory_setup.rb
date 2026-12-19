@@ -30,6 +30,11 @@ class MemorySetup < ApplicationRecord
   # A name, model or endpoint goes to a file the memory container reads, one variable per line.
   CONTROL = /[[:cntrl:]\u2028\u2029]/
 
+  # The owner's acts on the mental models (Memory::MentalModels, P5-07): they change the memory server's derived pages,
+  # not a record, so the setup that holds his switch keeps their events.
+  acts :mental_models_synced, as: :owner_act, irreversible: "a deleted model takes the page the server wrote; the next sync creates it again"
+  acts :mental_models_refreshed, as: :owner_act, irreversible: "the page written again replaces the one before, and what the LLM cost does not come back"
+
   validates :mode, inclusion: { in: MODES }
   validate :providers_by_slot, :endpoints_by_slot, :models_by_operation, :consents_by_slot
 

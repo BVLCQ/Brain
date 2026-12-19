@@ -160,6 +160,61 @@ class Hindsight::ProviderTest < ActiveSupport::TestCase
     assert_raises(Brain::Extensions::Refused) { Hindsight::Provider.store([ decision ], bank: "memory") }
   end
 
+  # P5-07: reflect and the mental models, through the contract's types.
+  test "reflects from the memory bank, and answers an empty reflection while the bank does not exist" do
+    assert_equal "", Hindsight::Provider.reflect("forno misto?").text
+
+    Hindsight::Provider.store([ decision ], bank: "memory")
+    reflection = Hindsight::Provider.reflect("forno misto?")
+
+    assert_kind_of Brain::Extensions::MemoryProvider::Reflection, reflection
+    assert_includes reflection.text, "forno misto"
+    assert_includes Brain::Extensions.registry.manifest("hindsight").capabilities, Brain::Extensions::MemoryProvider::REFLECT_CAPABILITY
+  end
+
+  test "reads Brain 2's older answer field, when the server gives no text" do
+    stub_request(:post, "http://127.0.0.1:8890/v1/default/banks/brain/reflect").to_return(body: { answer: "forno misto, a lenha e a gás" }.to_json)
+
+    assert_equal "forno misto, a lenha e a gás", Hindsight::Provider.reflect("forno?").text
+  end
+
+  test "keeps a mental model once, creating the bank first, counting a second keep as already there" do
+    spec = Brain::Extensions::MemoryProvider::MentalModelSpec.new(id: "mm-proj-91", name: "Reforma da loja — leitura atual",
+      source_query: "Onde estamos com a Reforma da loja?", tags: %w[ proj:PROJ-91 ])
+
+    assert Hindsight::Provider.keep_mental_model(spec)
+    assert_not Hindsight::Provider.keep_mental_model(spec)
+    assert_equal Hindsight::Provider::MENTAL_MODEL_TRIGGER.stringify_keys, @fake.banks.dig("brain", :mental_models, "mm-proj-91", "trigger")
+
+    held = Hindsight::Provider.mental_models.sole
+    assert_equal [ "mm-proj-91", nil, nil, false ], [ held.id, held.content, held.refreshed_at, held.refresh_failed ]
+
+    assert Hindsight::Provider.refresh_mental_model("mm-proj-91")
+    assert_equal Time.utc(2026, 12, 14, 9, 30), Hindsight::Provider.mental_model("mm-proj-91").refreshed_at
+
+    assert Hindsight::Provider.forget_mental_model("mm-proj-91")
+    assert Hindsight::Provider.forget_mental_model("mm-proj-91"), "a model the bank lacks is already forgotten"
+    assert_nil Hindsight::Provider.mental_model("mm-proj-91")
+    assert_empty Hindsight::Provider.mental_models
+  end
+
+  test "reads a failed refresh, and an unreadable date as none" do
+    @fake.banks["brain"] = { name: "brain", config: {}, documents: {}, mental_models: {
+      "mm-goal-91" => { "id" => "mm-goal-91", "name" => "x", "content" => "", "last_refreshed_at" => "ontem", "last_refresh_failed_at" => "2026-12-14T10:00:00Z" }
+    } }
+
+    held = Hindsight::Provider.mental_model("mm-goal-91")
+    assert_equal [ nil, nil, true ], [ held.content, held.refreshed_at, held.refresh_failed ]
+  end
+
+  test "raises the contract's Unavailable when the server does not answer a reflect or a mental model" do
+    stub_request(:any, FakeHindsight::ROOT).to_raise(Errno::ECONNREFUSED)
+
+    [ -> { Hindsight::Provider.reflect("forno?") }, -> { Hindsight::Provider.mental_models }, -> { Hindsight::Provider.refresh_mental_model("mm-proj-91") } ].each do |call|
+      assert_raises(Brain::Extensions::MemoryProvider::Unavailable) { call.call }
+    end
+  end
+
   private
     def decision
       Document.new(id: "DEC-0146", bank: "memory", title: "Forno misto", content: "Usar um forno misto, a lenha e a gás.",

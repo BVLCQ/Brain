@@ -3,6 +3,7 @@
 # each command's own example at these addresses.
 module CatalogSamples
   include GitFixtures
+  include FullMemory
 
   # A path's params, for the commands whose route names a record: the params, or a call that makes the record, run as
   # the owner. The runs are those of test/fixtures/runs.yml, one per command, as each example changes its run.
@@ -37,6 +38,7 @@ module CatalogSamples
     "actions.park" => -> { { task_id: Task.open(title: "Afiar as facas de pão").code } }, # Revisão's merge takes TASK-0908
     "actions.confirm_due" => { task_id: "TASK-0903" }, "actions.move" => -> { { task_id: Task.open(title: "Lavar as assadeiras grandes").code } },
     "memory.conversation_rename" => { id: 9101 }, "memory.conversation_delete" => { id: 9102 },
+    "memory.model_show" => { id: "mm-proj-91" },
     # The pipeline's (P4-06): the artifact on the inbox's Slack snapshot, the discard on the inbox's manual, and the archive
     # on an original of its own whose artifact is written, as the examples run one after another.
     "inbox.extract_text" => { document_id: "SRC-0905" }, "inbox.artifact_write" => { document_id: "SRC-0904" },
@@ -63,7 +65,11 @@ module CatalogSamples
     "sources.report" => -> { slack_source },
     # The fetch runs while git_repos is on (P4-07 part B), over a repository the demo does not follow: a real clone of a
     # bare remote in a temporary folder, so the first fetch reads it whole and records it.
-    "sources.repos_fetch" => -> { Extension.turn_on("git_repos"); followed_clone }
+    "sources.repos_fetch" => -> { Extension.turn_on("git_repos"); followed_clone },
+    # Reflect and the mental models run in full mode only (P5-07), on the fake Hindsight; a page and a refresh need the
+    # catalog synced first.
+    "memory.reflect" => -> { full_memory }, "memory.models_list" => -> { full_memory }, "memory.models_sync" => -> { full_memory },
+    "memory.model_show" => -> { full_memory(synced: true) }, "memory.models_refresh" => -> { full_memory(synced: true) }
   }.freeze
 
   # A body other than the command's own example, for a command whose example names something only the owner's machine

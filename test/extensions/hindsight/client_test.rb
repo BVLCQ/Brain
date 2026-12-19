@@ -4,6 +4,8 @@ require "test_helper"
 # they cannot hold, against the fake Hindsight. Every call goes through the extension bridge to Outbound as
 # `memory.server`, so each one is listed in the egress register as a local call, and a remote server is refused.
 class Hindsight::ClientTest < ActiveSupport::TestCase
+  include HttpTimeouts
+
   CASSETTES = Rails.root.join("test/vcr_cassettes")
   CONSENT = "2026-12-14T10:00:00-03:00"
   BANK = "brain"
@@ -116,6 +118,53 @@ class Hindsight::ClientTest < ActiveSupport::TestCase
 
     error = assert_raises(Hindsight::Client::Failed) { @client.transfer_import(BANK, archive, target_bank_id: BANK) }
     assert_equal 409, error.status
+  end
+
+  test "reflects on the bank, giving each wait of the call the reflect timeout, listed as the owner's text" do
+    mount_fake
+    @client.retain(BANK, demo_corpus.first(2))
+
+    answer = nil
+    timeouts = capturing_http_timeouts { answer = @client.reflect(BANK, "lastro e vapor") }
+
+    assert_includes answer["text"], "forno a lastro com vapor"
+    assert_equal [ Hindsight::Client::REFLECT_TIMEOUT ], timeouts.map { it[:read_timeout] }
+    assert_requested :post, "http://127.0.0.1:8890/v1/default/banks/brain/reflect", body: { query: "lastro e vapor", budget: "mid" }.to_json
+    assert_equal "owner_text", EgressEntry.order(:id).last.payload_class
+  end
+
+  test "creates, lists, reads, refreshes and deletes a mental model, a second create answering 409" do
+    mount_fake
+    @client.upsert_bank(BANK, name: "Forno & Farinha (demo)", retain_extraction_mode: "chunks", enable_observations: false)
+    model = { id: "mm-proj-91", name: "Reforma da loja — leitura atual", source_query: "Onde estamos com a Reforma da loja?",
+      tags: %w[ proj:PROJ-91 ], trigger: { mode: "delta" } }
+
+    @client.create_mental_model(BANK, **model)
+    assert_equal 409, assert_raises(Hindsight::Client::Failed) { @client.create_mental_model(BANK, **model) }.status
+    assert_equal %w[ mm-proj-91 ], @client.mental_models(BANK)["items"].map { it["id"] }
+    assert_nil @client.mental_model(BANK, "mm-proj-91")["content"]
+
+    @client.refresh_mental_model(BANK, "mm-proj-91")
+    assert_includes @client.mental_model(BANK, "mm-proj-91")["content"], "Reforma da loja"
+
+    @client.delete_mental_model(BANK, "mm-proj-91")
+    assert_nil @client.mental_model(BANK, "mm-proj-91")
+    assert_requested :post, "http://127.0.0.1:8890/v1/default/banks/brain/mental-models", body: model.to_json, times: 2
+    assert_equal %w[ metadata owner_text owner_text none none none none none none ], register.map(&:last)
+  end
+
+  test "refuses a malformed mental model id before anything is sent or listed" do
+    stub_request(:any, /.*/)
+
+    [ "", "a/b", "..", "mm- ", "mm\u0085", 7 ].each do |id|
+      assert_raises(ArgumentError, id.inspect) { @client.mental_model(BANK, id) }
+      assert_raises(ArgumentError, id.inspect) { @client.refresh_mental_model(BANK, id) }
+      assert_raises(ArgumentError, id.inspect) { @client.delete_mental_model(BANK, id) }
+      assert_raises(ArgumentError, id.inspect) { @client.create_mental_model(BANK, id:, name: "x", source_query: "x", tags: [], trigger: {}) }
+    end
+
+    assert_not_requested :any, /.*/
+    assert_equal 0, EgressEntry.count
   end
 
   test "round-trips a Unicode document id, escaped in the path" do

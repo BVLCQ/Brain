@@ -111,6 +111,21 @@ class MemoryModesTest < ActiveSupport::TestCase
     assert_empty sent.select { it.first == "memory.decider" }
   end
 
+  # P5-07: reflect and the mental models ask the memory server's LLM, so they run in full mode only; in none and embed
+  # nothing is sent, not even to the local server.
+  test "reflect and the mental models send nothing outside full mode" do
+    %w[ none embed ].each do |mode|
+      configure(mode:)
+
+      assert_raises(Brain::Error::Validation, mode) { Memory::Reflection.new("o forno a lenha foi conferido?") }
+      assert_raises(Brain::Error::Validation, mode) { Memory::MentalModels.new.all }
+      assert_raises(Brain::Error::Validation, mode) { acting_as(:owner) { Memory::MentalModels.new.sync } }
+    end
+
+    assert_equal 0, EgressEntry.count
+    assert_not_requested :any, /.*/
+  end
+
   private
     def configure(mode:, consent: nil, **slots)
       acting_as(:owner) { MemorySetup.current.configure(mode:, slots:, consent:) }

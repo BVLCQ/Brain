@@ -79,6 +79,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "event_undo" => { event_id: 1 },
     "conversation" => { id: 9101 },
     "edit_conversation" => { id: 9101 },
+    "memory_mental_model" => { id: "mm-proj-91" },
     "settings_agents_access_token" => { id: 1 },
     # Conectar, Desconectar, Testar agora and the config folder of one of the agents (P4-08).
     "settings_agent_connection" => { agent: "codex" }, "settings_agent_probe" => { agent: "codex" },
