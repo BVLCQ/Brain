@@ -692,7 +692,8 @@ by their codes (spec/11 §5.4).
     (`proposal`: the fields it changes, with its provenance), which waits for the owner to apply or discard it (C-10);
   - `Shift` is an ISO weekday (1 = Monday … 7 = Sunday), a start and an end as wall-clock `HH:MM`, with several per
     day allowed (B-14); a shift that ends before it starts runs past midnight;
-  - `MemorySetup` holds the mode, the providers per slot, the models per operation and the consent;
+  - `MemorySetup` holds the mode, the providers per slot, the models per operation, the consent, and whether the
+    owner turned the mental models on (`mental_models`, full mode only, P5-07);
   - `DoorSetting` holds each door's switch and its destinations;
   - `Preference` holds the theme, export defaults and similar, developer mode (N-06): off by default, turned on
     only with the owner's typed "ok" ([`11`](11-extensions.md) §8), and the number keys the owner set on Atalhos
