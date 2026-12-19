@@ -14,7 +14,9 @@ approvals for reading CI logs. It merged 0.7 PRs an hour, against 2.1 in the har
 - **Fresh.** Nothing is carried over from an earlier session. The run reads the repo (`origin/main`: `workflow.md` §1,
   `agent-briefs/`, `decisions.md`, `review-pitfalls.md`) and Forgejo, finishes in-flight work, starts lanes, and ends.
 - **The lock.** `~/.cache/brain/driver.lock` holds `holder:` and `since:`. A run that finds a lock younger than 3 hours
-  says so in one line and stops. An older lock is stale and is replaced. The run removes the lock as its last act.
+  says so in one line and stops, leaving that lock untouched. An older lock is stale and is replaced. A live run
+  rewrites `since:` to the current time each time it wakes (a subagent's report, an answered approval), so a run
+  waiting on the owner is never mistaken for a dead one. The run removes its own lock as its last act.
   A run that dies (a usage limit, a crash) leaves its lock behind; it goes stale before the next scheduled run, which
   replaces it.
 - **The 90-minute bound.** No new builder starts after 90 minutes of the run. The run never ends while a subagent it
@@ -28,8 +30,9 @@ approvals for reading CI logs. It merged 0.7 PRs an hour, against 2.1 in the har
 - **Merging and rebasing.** Merge only through `fj merge`, after confirming mergeability in a separate step. Rebase
   conflicts are resolved one block at a time. A rebase the driver resolved itself is pushed only after
   `bin/rails test test/static` plus the touched area's tests.
-- **Approvals.** A command that needs the owner's approval waits in the session until the owner answers it; it does not fail
-  the run. The owner can open any run from the app's sidebar.
+- **Approvals.** A command that needs the owner's approval waits in the session until the owner answers it; it does
+  not fail the run. The owner can open any run from the app's sidebar. A wait longer than about 2 hours ends the run
+  with `STATUS: bloqueado: aguardando aprovação`, after the handoff note is written and the lock removed.
 - **The report.** At most 6 lines in Brazilian Portuguese: what merged and is live, what is in review, which lanes are
   building, and what waits on the owner and why. The last line is a `STATUS:` line: `trabalhou`, `ocioso`,
   `outro-condutor`, or `bloqueado: <motivo>`.
@@ -66,7 +69,9 @@ You are one short, fresh run of Brain's build driver. Brain is the owner's Rails
 Read `~/.cache/brain/driver.lock`.
 - If it exists and its `since:` is less than 3 hours old, another driver is running. Reply with one line ("Outro condutor está rodando desde <since>; saí sem fazer nada.") and stop.
 - Otherwise write it: `printf 'holder: harness run\nsince: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > ~/.cache/brain/driver.lock`.
-- Remove it as the very last thing you do, however the run ends.
+- Each time you wake (a subagent's report, an answered approval), rewrite `since:` with the current time, so a run waiting on the owner never looks stale.
+- If an approval has waited about 2 hours, write the handoff note, remove the lock and end with `STATUS: bloqueado: aguardando aprovação`.
+- Remove the lock as the very last thing you do, however the run ends, except when you stopped because another driver held it: then leave it untouched.
 
 ## 1b. A handoff note
 
