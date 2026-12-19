@@ -1,0 +1,26 @@
+{
+  "name": "P4-09-undo",
+  "description": "P4-09 part A's Desfazer, head only, once per seed: in \"O que o agente fez sozinho\", Desfazer on the agent's rich close of TASK-0008 reopens it and takes back the win it recorded; the row is struck through as desfeito, and Atividade lists both undos (\"Desfez: fechou TASK-0008\", \"Desfez: registrou a conquista WIN-0003\").",
+  "seed": "After P4-09.json, on the same demo and seed (it changes them: TASK-0008 reopened, its win withdrawn). Desktop only: the undo happens once.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/atividade/hoje" },
+    { "wait_for": "[data-closure]" },
+    { "expect_text": "Orçamento da reforma da galeria revisado" },
+    { "screenshot": "p4-09-undo-1-antes" },
+
+    { "click": "tr[aria-current=true] [data-command=undo-entry]" },
+    { "wait_for": "tr[aria-current=true] [data-undone]" },
+    { "expect_text": "desfeito" },
+    { "screenshot": "p4-09-undo-2-desfeito" },
+
+    { "goto": "/atividade" },
+    { "wait_for": "tr:has-text('Desfez: registrou a conquista WIN-0003')" },
+    { "expect_text": "Desfez: fechou TASK-0008" },
+    { "screenshot": "p4-09-undo-3-atividade" }
+  ]
+}

@@ -48,6 +48,23 @@ class WinTest < ActiveSupport::TestCase
     assert_equal [ "observado", "SRC-0003" ], [ agent_win.prov, agent_win.source ]
   end
 
+  # P4-09: a withdrawal's redo is the same win (its row, its code, its provenance), so the record it started from still
+  # undoes it, from the drawer as from a rich close's undo.
+  test "puts a withdrawn win back as it was, and lets its first record take it back again" do
+    win = acting_as(:agent) { Win.record(title: "Vitrine montada", ref: tasks(:cardapio), prov: "observado", source: "SRC-0003") }
+    recorded = win.events.sole
+
+    withdrawn = acting_as(:owner) { recorded.undo }.sole
+    acting_as(:owner) { withdrawn.undo }
+
+    restored = Win.find_by!(code: win.code)
+    assert_equal [ win.id, "observado", "SRC-0003", tasks(:cardapio) ], [ restored.id, restored.prov, restored.source, restored.ref ]
+    assert recorded.reload.undoable?
+
+    acting_as(:owner) { recorded.undo }
+    assert_not Win.exists?(win.id)
+  end
+
   # test_brain.py::LedgerTests::test_agent_needs_source (R01-24): delivery.recorded is one of Brain 2's fact types.
   test "refuses an agent's win without a source" do
     error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { Win.record(title: "Vitrine montada", prov: "observado") } }

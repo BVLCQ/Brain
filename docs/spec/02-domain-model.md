@@ -332,7 +332,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `reinstate` (reason required) | `decision_reinstated`, with what superseded it before | `supersede` |
   | `Win.record` | `win_recorded` (a fact) | `withdraw` (P4-09) |
   | `revise` (title, ref, result, evidence, impact) | `win_revised`, with the before and after of what changed; a revision that changes nothing records nothing | `revise` back to the `before` |
-  | `withdraw` (P4-09) | `win_withdrawn` (an owner act: a delete, D-04), with what the win said and the day it was delivered; the row goes | `Win.restore`, the same win under its own code |
+  | `withdraw` (P4-09) | `win_withdrawn` (an owner act: a delete, D-04), with what the win said, the day it was delivered and its provenance; the row goes | `Win.restore`, the same win on its own row and code, with its provenance |
   | `Narrative.write` | `narrative_written` (not a fact: no source needed) | — (a newer text replaces it) |
   | `supersede_with` (Substituir: a new decision, in the old one's project, takes its place; reason required) | `decision_superseded`, then `decision_made` on the new one | each its own (`reinstate`, retire) |
 

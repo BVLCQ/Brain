@@ -36,7 +36,7 @@
           },
           "win": {
             "type": "string",
-            "maxLength": 500
+            "maxLength": 300
           },
           "impact": {
             "type": "string",

@@ -99,9 +99,16 @@ class Task::RichCloseTest < ActiveSupport::TestCase
     acting_as(:owner) { withdrawn.undo }
     assert task.reload.closed?
     restored = Win.find_by!(code: win.code)
-    assert_equal [ win.title, win.result, win.impact, win.evidence, task, win.delivered_on ],
-      [ restored.title, restored.result, restored.impact, restored.evidence, restored.ref, restored.delivered_on ]
+    assert_equal [ win.id, win.title, win.result, win.impact, win.evidence, task, win.delivered_on ],
+      [ restored.id, restored.title, restored.result, restored.impact, restored.evidence, restored.ref, restored.delivered_on ]
+    assert_equal [ "doc", "SRC-0904" ], [ restored.prov, restored.source ], "the win keeps the agent's provenance, not the undoer's"
     assert Event.standing?(closed.id)
+
+    # The close undoes again after both redos: its win is the same row, so the win's first event still reaches it.
+    assert closed.reload.undoable?
+    acting_as(:owner) { closed.undo }
+    assert task.reload.open?
+    assert_nil Win.find_by(code: win.code)
   end
 
   test "keeps the win the owner changed since, and reopens the task" do

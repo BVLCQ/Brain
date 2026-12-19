@@ -12,7 +12,7 @@ class Activities::DoneAloneController < ApplicationController
   end
 
   private
-    # The win the closure came to: the one a rich close names (P4-09) while it still stands, else the task's first
+    # The win the closure came to: the one a rich close names (P4-09) while that win exists, else the task's first
     # recorded at or after this close, and before the task was closed or reopened again; a win from an earlier close is
     # not this one's.
     def closure_win

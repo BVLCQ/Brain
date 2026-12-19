@@ -72,13 +72,19 @@ class Deliverable < ApplicationRecord
 
     transaction do
       before = marking
-      assign_attributes(state:, done_on: (DueDate.parse(on.presence || occurred_on || Current.today) if state == "feito"))
+      assign_attributes(marked_as(state, on:, occurred_on:))
 
       if changed?
         save!
         track_event :marked, prov:, source:, occurred_on:, evidence: signal, particulars: { before:, after: marking, evidence: evidence.presence }.compact
       end
     end
+  end
+
+  # Whether it already stands as #mark would leave it. Such a mark records nothing, so the command records no signal for
+  # it either (P4-09: an hourly Auto-sync sees the same merged PR again).
+  def marked?(state, on: nil, occurred_on: nil)
+    marked_as(state.to_s, on:, occurred_on:) == { state: self.state, done_on: }
   end
 
   # Brain 2's `plan edit` of a deliverable: title, due date and weight, without the gate. A revision that changes
@@ -139,5 +145,10 @@ class Deliverable < ApplicationRecord
   private
     def marking
       { state:, done_on: done_on&.iso8601 }
+    end
+
+    # The state and done day a mark sets: done takes the day it was done (today unless given); any other state clears it.
+    def marked_as(state, on:, occurred_on:)
+      { state:, done_on: (DueDate.parse(on.presence || occurred_on || Current.today) if state == "feito") }
     end
 end

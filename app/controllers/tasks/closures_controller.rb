@@ -12,7 +12,7 @@ class Tasks::ClosuresController < ApplicationController
   command "actions.close", on: :create, kind: :autonomous, inverse: "actions.reopen", scope: :task, ui: true,
     params: { how: { type: :string, max: 500, input: :text }, outcome: { type: :string, max: 2_000, input: :textarea },
       documents: { type: :strings, max_items: Task::Closeable::DOCUMENTS_MAX, max: 100, input: :none },
-      win: { type: :string, max: 500, input: :none }, impact: { type: :string, max: 2_000, input: :none } }
+      win: { type: :string, max: WinsController::FIELDS.dig(:title, :max), input: :none }, impact: { type: :string, max: 2_000, input: :none } }
       .merge(Evidence::PARAMS, Brain::Commands::Declaration::PROVENANCE),
     example: { how: "conferido com o Heitor-demo", outcome: "forno pronto para o Natal" }
 

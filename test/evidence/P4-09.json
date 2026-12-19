@@ -1,0 +1,23 @@
+{
+  "name": "P4-09",
+  "description": "P4-09 part A on the bakery demo: an agent's rich close of TASK-0008 on a hard signal (the numbers meeting that happened, SRC-0004) in \"O que o agente fez sozinho\", with the closure panel naming its win, and the recorded win's entry in Atividade with Desfazer (a recorded win is undoable now). Read-only, so both viewports find the same state. The Desfazer round-trip is P4-09-undo.json, run after this one.",
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Current.set(presence: \"agent\", actor_name: \"claude-code\") { Evidence.recording({ kind: \"meeting_happened\", original: \"SRC-0004\" }, prov: \"doc\", source: \"SRC-0004\") { |signal| Task.find_by_code!(\"TASK-0008\").close(how: \"revisado na reunião de números\", outcome: \"reforma da galeria fechada em 25 mil\", evidence: signal, documents: %w[ SRC-0004 ], win: \"Orçamento da reforma da galeria revisado\", impact: \"A galeria abre dentro do orçamento da reforma\", prov: \"doc\", source: \"SRC-0004\") } }'",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/atividade/hoje" },
+    { "wait_for": "[data-closure]" },
+    { "expect_text": "Fechamento · TASK-0008" },
+    { "expect_text": "Orçamento da reforma da galeria revisado" },
+    { "wait_for": "tr[aria-current=true] [data-command=undo-entry]" },
+    { "screenshot": "p4-09-fez-sozinho-fechamento" },
+
+    { "goto": "/atividade" },
+    { "wait_for": "tr:has-text('Registrou a conquista WIN-0003') [data-command=undo-entry]" },
+    { "expect_text": "Registrou a conquista WIN-0003" },
+    { "screenshot": "p4-09-atividade-conquista-desfazer" }
+  ]
+}

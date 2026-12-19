@@ -23,8 +23,11 @@ class Deliverables::StatesController < ApplicationController
   def update
     given = submitted(:update)
     before = deliverable.snapshot
-    Evidence.recording(Evidence.signal_in(given), **provenance) do |signal|
-      deliverable.mark(given[:state], on: given[:on].presence, evidence: given[:evidence], signal:, **provenance)
+    signal = Evidence.signal_in(given)
+    # A done mark that changes nothing records nothing, its signal included: an hourly Auto-sync sees the same merged PR again.
+    signal = nil if given[:state] == "feito" && deliverable.marked?("feito", on: given[:on].presence)
+    Evidence.recording(signal, **provenance) do |recorded|
+      deliverable.mark(given[:state], on: given[:on].presence, evidence: given[:evidence], signal: recorded, **provenance)
     end
     summary = t(before == deliverable.snapshot ? "planning.writes.unchanged" : "planning.writes.marked", code: deliverable.code,
       state: t(deliverable.state, scope: "agent_text.statuses"))

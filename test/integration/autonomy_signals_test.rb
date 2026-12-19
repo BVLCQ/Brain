@@ -106,6 +106,37 @@ class AutonomySignalsTest < ActionDispatch::IntegrationTest
     assert_equal %w[ evidence_recorded win_recorded task_closed ], Event.order(:id).last(3).map(&:action)
   end
 
+  # G-10 through the command layer: a hard signal does not let an agent alone or an unattended run close a watched task.
+  test "refuses to close a watched task alone, even on a hard signal, and closes it for the relay" do
+    watched = { path: "/tarefas/TASK-0904/conclusao", body: { how: "o contador confirmou" } }
+
+    %i[ agent unattended ].each do |who|
+      assert_no_difference %w[ Event.count Evidence.count ] do
+        call watched, who, SIGNALS[:meeting_happened]
+      end
+      assert_response Brain::Error.for("validation").status
+      assert_equal "validation", response.parsed_body.dig("error", "code"), who.to_s
+      assert_not Task.find_by_code!("TASK-0904").closed?
+    end
+
+    call watched, :relay, SIGNALS[:meeting_happened]
+    assert_response :success, response.body
+    assert Task.find_by_code!("TASK-0904").closed?
+  end
+
+  # An hourly Auto-sync sees the same merged PR again: a done mark that changes nothing records nothing, its signal included.
+  test "records no signal for a done mark that changes nothing" do
+    row = COMMANDS.fetch("plan.set_deliverable")
+    call row, :unattended, SIGNALS[:pr_saved]
+    assert_response :success, response.body
+
+    assert_no_difference %w[ Event.count Evidence.count ] do
+      call row, :unattended, SIGNALS[:pr_saved]
+    end
+    assert_response :success, response.body
+    assert row[:done].()
+  end
+
   test "keeps the owner's Concluir dialog to how and outcome" do
     get "/dev/session"
     get "/tarefas/TASK-0908/conclusao/nova"

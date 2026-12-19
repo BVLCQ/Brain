@@ -36,15 +36,17 @@ class Win < ApplicationRecord
       end
     end
 
-    # The inverse of a withdrawal: the win again, under its own code, as the withdrawal recorded it.
+    # The inverse of a withdrawal: the same win again, as the withdrawal recorded it. Its own row (ids are never reused,
+    # AUTOINCREMENT), so its earlier events still reach it and the record it started from still takes it back; its own
+    # code; and the provenance it had, not the undoer's, which its event keeps.
     def restore(event, prov: nil, source: nil, occurred_on: nil)
       before = event.particulars.fetch("before").symbolize_keys
 
       transaction do
-        win = create!(code: event.code, title: before[:title], ref: ref_for(:recorded, before[:ref]), result: before[:result],
-          evidence: before[:evidence], impact: before[:impact], delivered_on: before[:delivered_on])
+        win = create!(id: event.eventable_id, code: event.code, title: before[:title], ref: ref_for(:recorded, before[:ref]),
+          result: before[:result], evidence: before[:evidence], impact: before[:impact], delivered_on: before[:delivered_on])
         recorded = win.track_event :recorded, prov:, source:, occurred_on:, particulars: { after: win.state.compact }
-        win.tap { it.update!(prov: recorded.prov, source: recorded.source) }
+        win.tap { it.update!(prov: before[:prov] || recorded.prov, source: before[:source] || recorded.source) }
       end
     end
 
@@ -89,11 +91,12 @@ class Win < ApplicationRecord
     end
   end
 
-  # Takes the win back: it goes, and the event keeps what it said and the day it was delivered, which its inverse puts
-  # back under the same code.
+  # Takes the win back: it goes, and the event keeps what it said, the day it was delivered and where it came from, which
+  # its inverse puts back on the same row.
   def withdraw(prov: nil, source: nil, occurred_on: nil)
     transaction do
-      track_event :withdrawn, prov:, source:, occurred_on:, particulars: { before: state.merge(delivered_on: delivered_on.iso8601).compact }
+      kept = state.merge(delivered_on: delivered_on.iso8601, prov: self.prov, source: self.source).compact
+      track_event :withdrawn, prov:, source:, occurred_on:, particulars: { before: kept }
       destroy!
     end
   end

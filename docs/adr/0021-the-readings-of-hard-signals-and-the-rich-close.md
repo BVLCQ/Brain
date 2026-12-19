@@ -45,7 +45,7 @@ an agent alone met `gate_required` on every close (P3-07's checklist). Brain 2 h
 6. **Undoing the close takes back what it did to the win**, while the win still holds it: the win it recorded is
    withdrawn, the revision it made is revised back, and a win the owner changed since keeps his change. Withdrawing a win
    is a delete, so it is the owner's (D-04: an agent alone meets the gate, an unattended run is refused); its undo puts the
-   win back under the same code. Recording a win is therefore undoable from the drawer, like every other fact with an
+   win back on the same row, under the same code and with the provenance it had, so its earlier events still reach it. Recording a win is therefore undoable from the drawer, like every other fact with an
    inverse, and `deliveries.record` names `events.undo` as its inverse instead of being irreversible. The redo of the reopening closes the task again with its how and outcome; the win comes back from its own
    entry.
    - *Fallback:* the close's undo reopens only, and the win stays until the owner removes it.
