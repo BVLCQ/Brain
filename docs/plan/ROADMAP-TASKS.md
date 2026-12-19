@@ -1,0 +1,184 @@
+# Tarefas: the work list
+
+This file is Brain's work list (A-14, as amended on 2026-12-19). It lives in the repository so that Brain can be built
+from any Mac with the repository and App-Builder, and the GitHub mirror keeps it as a backup. The builder reads it in
+**roadmap mode** (the `ai-builder` plugin's `ready`, through `.ai-builder.yml`'s `roadmap:`). The phase files in
+[`phases/`](phases/) stay the spec of each task, and [`checklists/`](checklists/) its acceptance checklist; this table
+is the graph.
+
+How a row is read:
+
+- **Done** when `main` has a commit with the trailer `Task: <id>`. Nothing else marks a task done: no ticked box, no
+  closed issue.
+- **In flight** when the branch `task/<id>` exists, or an open PR's title starts with the id.
+- **Ready** when every task in "Depende de" is done.
+- Ids match `P\d+-\d+[a-z]?`. A struck id (`~~P6-07~~`) is not read: the task was dropped by a ruling.
+
+How to change it:
+
+- **A new plan task** is a new row, in the same PR as its phase file's row. Its "Depende de" lists task ids, each one
+  written out (never a range).
+- **A task split into PRs** (A-17 (4)) keeps one row for what already merged under the task's own trailer, and each
+  part still to build gets a row of its own, the task id plus a letter (`P4-08d`). The part's commits carry
+  `Task: P4-08d`, and its PR title starts with `P4-08d`. A task that later tasks need whole is a dependency through its
+  last part.
+- **Forma:** `code`, `UI` (a screen the owner picked in the prototype, P-01), `migration` (ships alone, A-14), `docs`,
+  or `owner` (the owner does it; the builder reports it and works on other rows).
+- **Tela:** `Sim — <screen> <pick>` from [`../prototipo/escolhas.js`](../prototipo/escolhas.js), as the prototype's
+  [README](../prototipo/README.md) maps screens to tasks; `—` for work with no screen.
+- **Decisões:** the rulings the task cites ([`../product/decisions.md`](../product/decisions.md)). A task no ruling
+  decides carries its four options and the recommendation in its checklist (A-14, amended).
+- Bugs and exact changes the owner describes are Forgejo issues, not rows. The builder reads them beside this table.
+
+## Tarefas
+
+| Tarefa | Fatia | Título | Forma | Tela | Depende de | Decisões |
+|---|---|---|---|---|---|---|
+| P0-01 | 0 | Repository, Rails skeleton, CI and the gates | code | — | — | A-07, A-10, M-03, M-04, A-08 |
+| P0-02 | 0 | Evidence toolchain | code | — | P0-01 | A-07 |
+| P0-03 | 0 | The Brain 2 oracle | code | — | P0-01 | C-07, L-20, M-01, M-07 |
+| P0-04 | 0 | Install spike (measured, not assumed) | code | — | P0-01 | B-03, B-05, B-06, L-03 |
+| P0-05 | 0 | Memory runtime and Hindsight 1.3 | code | — | P0-01 | B-04, H-01, H-03, H-04 |
+| P0-06 | 0 | MCP, CLI and the agents matrix | code | — | P0-01 | F-01, F-02, F-03, F-08, H-05, L-11 |
+| P0-07 | 0 | Google through the agent's connector | code | — | P0-06 | J-01, J-03, J-04, J-05 |
+| P0-08 | 0 | Phase report | docs | — | P0-01 P0-02 P0-03 P0-04 P0-05 P0-06 P0-07 | — |
+| P0-09 | 0 | Move to the local delivery pipeline | code | — | P0-01 P0-02 | A-07, A-11 … A-15, B-06, M-03, M-04 |
+| P1-01 | 1 | History, presence and errors | code | — | P0-01 | C-01, C-05, C-06, D-10, F-04, F-06 |
+| P1-02 | 1 | Codes and legacy IDs | code | — | P1-01 | C-04, C-12 |
+| P1-03 | 1 | People, identity and settings models | code | — | P1-02 | B-12, B-14, F-04, M-05 |
+| P1-04 | 1 | Tasks | code | — | P1-03 | D-07, E-11, G-09, G-10, L-21 |
+| P1-05 | 1 | Loader, manifest and registry | code | — | P1-04 | N-01, N-02 |
+| P1-06 | 1 | Dependencies and lifecycle | code | — | P1-05 | N-07, R14 |
+| P1-07 | 1 | The memory-provider and import-entry points | code | — | P1-06 | N-02, N-07 |
+| P1-08 | 1 | Duplicates | code | — | P1-04 | G-08 |
+| P1-09 | 1 | Decisions, wins and narratives | code | — | P1-04 | C-05, D-02, E-22, K-03 |
+| P1-10 | 1 | Originals and artifacts | code | — | P1-04 | C-02, E-16, E-17, G-02, H-04, L-05 |
+| P1-11 | 1 | Review: proposals and questions | code | — | P1-04 | D-08, D-09, E-09 |
+| P1-12 | 1 | Search | code | — | P1-04 | E-04, K-04 |
+| P1-13 | 1 | Planning | code | — | P1-04 | C-09, D-04, E-08, K-01 |
+| P1-14 | 1 | Portfolio, as the `processes` and `opportunities` extensions | code | — | P1-13 P1-05 P1-06 | K-02, N-02, N-07 |
+| P1-15 | 1 | Autonomy: evidence, approvals, policy and undo | code | — | P1-04 | D-01 … D-10, E-11, L-01, L-02 |
+| P1-16 | 1 | Outbound gateway and the egress register | code | — | P1-03 | H-06, J-07 |
+| P1-17 | 1 | Extension identity | code | — | P1-05 P1-15 | N-05, R5, R7, D-10 |
+| P1-18 | 1 | Queries | code | — | P1-04 P1-05 P1-06 P1-07 P1-08 P1-09 P1-10 P1-11 P1-12 P1-13 P1-14 | E-08, E-20, K-01, K-02, K-03 |
+| P1-19 | 1 | The bakery demo | code | — | P1-18 | A-07, M-01 |
+| P1-20 | 1 | Importer and import parity | code | — | P0-03 P1-19 P1-05 P1-07 | C-04, C-07, C-08, J-02, L-20, N-02 |
+| P1-21 | 1 | Phase report and the owner's first look (OWNER) | owner | — | P1-20 | A-06, A-07 |
+| P1-22 | 1 | Originals in a folder by year and month (P-05) | code | — | P1-10 P1-20 | P-05, C-02, E-16, A-10 |
+| P2-01 | 2 | Design system | UI | Sim — estilos C | P1-19 | E-14, E-19, U1, U2, U15 |
+| P2-02 | 2 | Owner session and local security | code | — | P1-03 | L-01, L-02 |
+| P2-03 | 2 | Shell | UI | Sim — mobile A | P2-01 P2-02 | E-05, E-10, E-21, U9, B-11, L-07, M-06 |
+| P2-04 | 2 | Keyboard foundation | UI | Sim — jump B, atalhos A | P2-03 | E-01 … E-06, U10 |
+| P2-05 | 2 | Início (Cockpit) | UI | Sim — inicio A | P2-04 P1-18 | E-08, E-20, E-22, M-06, U13 |
+| P2-06 | 2 | Tarefas | UI | Sim — tarefas A, tarefa A, nova-tarefa A | P2-05 | E-20, G-10, L-09 |
+| P2-07 | 2 | Revisão | UI | Sim — revisao A, pergunta L | P2-05 | D-09, E-09 |
+| P2-08 | 2 | Planejamento | UI | Sim — planejamento F, goal B | P2-05 | E-08, K-01, L-05 |
+| P2-09 | 2 | Documentos and the reader | UI | Sim — documentos B, leitor C | P2-05 P1-22 | E-16, E-17, O-08 |
+| P2-10 | 2 | Pessoas, Decisões, Conquistas, Linha do tempo | UI | Sim — pessoas C, pessoa D, decisoes C, conquistas D, linha D | P2-05 | K-03 |
+| P2-11 | 2 | Configurações (read) | UI | Sim — cfg-visao C, cfg-perfil B, cfg-instancia D, cfg-aparencia C | P2-03 | B-07, B-12, M-05 |
+| P2-12 | 2 | UI extension points | code | — | P1-05 P2-03 P2-04 P2-07 P2-11 | N-01, E-02, E-08, E-09, O-09 |
+| P2-13 | 2 | Portfólio (in the `processes` and `opportunities` extensions) | UI | Sim — portfolio A, oportunidades A, oportunidade A, matriz D, processos C, mapa A, areas B | P2-05 P2-12 | K-02, U15, O-01 |
+| P2-14 | 2 | Live updates | code | — | P2-06 | E-13 |
+| P2-15 | 2 | Quality and performance pass | code | — | P2-01 P2-02 P2-03 P2-04 P2-05 P2-06 P2-07 P2-08 P2-09 P2-10 P2-11 P2-12 P2-13 P2-14 | E-19, L-19 |
+| P3-01 | 3 | Command catalog and the JSON face | code | — | P2-15 | F-01, F-02, F-06, D-07 |
+| P3-02 | 3 | The command extension point | code | — | P1-06 P3-01 | N-07, F-01 |
+| P3-03 | 3 | Forms | UI | Sim — tarefas A, tarefa A, nova-tarefa A | P3-01 | E-15, L-06, U11 |
+| P3-04 | 3 | Gates in the UI | UI | Sim — portoes D | P3-03 | D-04, D-06, U14 |
+| P3-05 | 3 | Undo | UI | Sim — estados A | P3-01 | D-07, E-11 |
+| P3-06 | 3 | Live jobs | UI | Sim — estados A | P3-01 | E-12, U3 |
+| P3-07 | 3 | Tarefas writes | UI | Sim — tarefas A, tarefa A, nova-tarefa A | P3-04 | G-09, G-10, L-21 |
+| P3-08 | 3 | Revisão writes | UI | Sim — revisao A, pergunta L | P3-04 | D-08, D-09, G-08 |
+| P3-09 | 3 | Planejamento writes | UI | Sim — planejamento F, goal B | P3-04 | C-09, D-04, K-01 |
+| P3-10 | 3 | Records writes | UI | Sim — pessoas C, pessoa D, decisoes C, conquistas D, linha D | P3-04 | K-03 |
+| P3-11 | 3 | Portfólio writes (in the portfolio extensions) | UI | Sim — portfolio A, oportunidades A, oportunidade A, matriz D, processos C, mapa A, areas B | P3-04 P3-02 | K-02 |
+| P3-12 | 3 | Documentos writes | UI | Sim — documentos B, leitor C | P3-04 | E-16 |
+| P3-13 | 3 | Configurações writes | UI | Sim — cfg-visao C, cfg-perfil B, cfg-instancia D, cfg-aparencia C | P3-04 | B-12, B-14, C-10, G-03, M-05, O-01, O-09 |
+| P3-14 | 3 | Configurações › Extensões (installed) | UI | Sim — ext-instaladas B, ext-cadeia A, ext-desligar B, ext-off A | P1-06 P2-12 | N-05, N-09, O-05, O-06, O-07 |
+| P3-15 | 3 | "O que o agente fez sozinho" and the drawer | UI | Sim — atividade D, sozinho A | P3-05 | D-03, E-10 |
+| P3-16 | 3 | Parity suites and the report | code | — | P3-01 P3-02 P3-03 P3-04 P3-05 P3-06 P3-07 P3-08 P3-09 P3-10 P3-11 P3-12 P3-13 P3-14 P3-15 | E-02, F-01, M-02 |
+| P4-01 | 4 | Tokens, presence and relay | code | — | P3-01 | D-06, D-07, D-10, F-03, F-04, L-02 |
+| P4-02 | 4 | The `brain` CLI | code | — | P4-01 | F-02, F-06 |
+| P4-03 | 4 | The MCP server | code | — | P4-01 | F-01, F-03 |
+| P4-04 | 4 | Brain 2's read tools | code | — | P4-03 P2-15 | F-05 |
+| P4-05 | 4 | Prompts, resources and the agent skill | code | — | P4-03 | F-07, J-02, L-07 |
+| P4-06 | 4 | Pipeline tools and extractors | code | — | P4-03 | G-01, G-02, G-11, L-12 |
+| P4-07 | 4 | Sources and repositories, part A: Fontes' rules and `brain_sources` (part B is P4-07b) | UI | Sim — cfg-fontes C, cfg-repos B | P4-06 P1-05 | G-03, G-04, N-02 |
+| P4-07b | 4 | Sources and repositories, part B: the `git_repos` fetch, `brain_sources.repos_fetch`, the opportunity door's two sources | UI | Sim — cfg-repos B | P4-07 | G-03, G-04, N-02 |
+| P4-08 | 4 | Connecting agents, parts a–c: registration, the migration, Conectar and Agentes (part d is P4-08d) | UI | Sim — cfg-agentes C | P4-05 P3-06 | F-09, U4 |
+| P4-08d | 4 | Connecting agents, part d: Saúde's daily drift check | UI | Sim — cfg-saude D | P4-08 | F-09, U4 |
+| P4-09 | 4 | Watchers and rich auto-close, part A: hard signals and the rich close (part B is P4-09b) | code | — | P4-06 P1-15 | D-01, D-02, D-03, G-07 |
+| P4-09b | 4 | Watchers, part B: the app-side git watcher and a deliverable's rich closure in "fez sozinho" | UI | Sim — sozinho A | P4-09 P4-07b | D-01, D-02, D-03, G-07 |
+| P4-10 | 4 | The questions loop | UI | Sim — revisao A, pergunta L | P4-03 P4-08 | D-09 |
+| P4-11 | 4 | Auto-sync | UI | Sim — cfg-rotina B | P4-08 | D-10, F-08, G-05, G-06, L-11 |
+| P4-12 | 4 | Agent and service extension points | code | — | P3-02 P4-03 P4-05 P4-11 | N-07, F-03, F-07, G-03 |
+| P4-13 | 4 | Source extensions | code | — | P4-07 P4-09 P4-12 P4-07b P4-09b | G-03, G-07, N-02 |
+| P4-14 | 4 | The extension matrix in CI | code | — | P3-02 P1-07 P4-12 | N-07, N-10 |
+| P4-15 | 4 | End to end and the report | code | — | P4-01 P4-02 P4-03 P4-04 P4-05 P4-06 P4-07 P4-08 P4-09 P4-10 P4-11 P4-12 P4-13 P4-14 P4-07b P4-08d P4-09b | G-01 |
+| P5-01 | 5 | The runtime contract | code | — | P3-06 P0-05 P1-05 | B-04, B-10, H-03 |
+| P5-02 | 5 | Client | code | — | P1-16 | J-07 |
+| P5-03 | 5 | Banks, routing and sync | code | — | P5-02 | H-01, H-02, H-04 |
+| P5-04 | 5 | Setups, providers and consent | UI | Sim — cfg-memoria C | P5-03 | H-06, H-07, M-05, P-10 |
+| P5-05 | 5 | Recall | UI | Sim — perguntar B | P5-03 P1-07 P2-04 P4-03 | I-07, K-04, O-02 |
+| P5-06 | 5 | Recall hook | code | — | P5-05 P4-08 | H-05 |
+| P5-07 | 5 | Dossier, reflect, mental models, part A: the backend, commands and contract (part B is P5-07b) | code | — | P5-05 | H-01 |
+| P5-07b | 5 | Dossier, reflect, mental models, part B: the screens (Refletir in the /ask panel, a person's and a project's "Leitura atual") | UI | Sim — perguntar B, pessoas C, pessoa D | P5-07 | H-01 |
+| P5-08 | 5 | The decider | code | — | P5-04 P1-08 P5-01 P3-06 | G-08, H-07, L-15, N-10, N-11 |
+| P5-09 | 5 | The cost meter | UI | Sim — cfg-memoria C | P5-04 P5-08 | H-01, H-07 |
+| P5-10 | 5 | The Memória screen and the eval | UI | Sim — cfg-memoria C | P5-01 P5-02 P5-03 P5-04 P5-05 P5-06 P5-07 P5-08 P5-09 P5-07b | L-14 |
+| P5-11 | 5 | Report | docs | — | P5-10 | — |
+| P6-01 | 6 | Google through the agent (the `google` extension; the door runner is Core) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11 P4-12 | J-01, J-03, J-05, F-08 |
+| P6-02 | 6 | Foco (the `focus` extension) | UI | Sim — foco A | P6-01 P4-12 P4-13 | B-14, D-10, J-01, P-11 |
+| P6-03 | 6 | Exports | code | — | P6-01 | E-18, J-03, K-05 |
+| P6-04 | 6 | Goal export folders | UI | Sim — planejamento F, goal B | P6-03 | C-09 |
+| P6-05 | 6 | Backup and restore | UI | Sim — cfg-backup B | P6-01 | C-11, J-04, N-12 |
+| P6-06 | 6 | Opportunity folders and one-pagers (the `opportunity_drive` extension: `requires` `opportunities` and `google`, declares its door) | UI | Sim — drive-pastas B | P6-01 P1-14 P4-12 | J-05, J-08, N-07 |
+| ~~P6-07~~ | 6 | ~~Feedback as GitHub issues~~ (dropped by P-07) | — | — | — | P-07 |
+| P6-08 | 6 | Portas and Privacidade | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01 P6-02 P6-03 P6-04 P6-05 P6-06 | H-06, J-07 |
+| P6-09 | 6 | Report | docs | — | P6-08 | — |
+| P7-01 | 7 | Declarative runtime | UI | Sim — relatorios E, encomendas A | P4-12 | N-03, R1, R10, R11 |
+| P7-02 | 7 | `reports` as the first declarative extension | UI | Sim — relatorios E, encomendas A | P7-01 P6-03 | K-03, N-02, O-03 |
+| P7-03 | 7 | Hard-rule enforcement | code | — | P7-01 | N-05, J-07, H-06 |
+| P7-04 | 7 | The agent kit | UI | Sim — ext-criar A | P7-03 | N-03, F-07 |
+| P7-05 | 7 | The catalog repository | code | — | P7-03 | N-04, R2, R15 |
+| P7-06 | 7 | The store | UI | Sim — ext-loja A, ext-instalar A | P7-05 P3-14 | N-04, R3, R14 |
+| P7-07 | 7 | End to end and the report | code | — | P7-01 P7-02 P7-03 P7-04 P7-05 P7-06 | N-08, N-10 |
+| P8-01 | 8 | Release build | code | — | P0-04 | B-08 |
+| P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
+| P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |
+| P8-04 | 8 | Setup wizard | UI | Sim — wz-agente C, wz-app B, wz-conectores D, wz-extensoes B, wz-inicio A, wz-maquina B, wz-memoria F, wz-plan G, wz-pronto B, wz-sobre C, wz-voce C | P8-02 P8-03 P5-01 P4-08 P3-14 P5-04 P5-10 | B-13, N-09, Q-12, U6, U9, P-09, P-10 |
+| P8-05 | 8 | Updates and Novidades | UI | Sim — cfg-atualizacao B | P8-03 | B-08, B-15 |
+| P8-06 | 8 | Native local extensions (developer mode) | UI | Sim — ext-dev D | P1-06 P8-05 | N-06, B-08 |
+| P8-07 | 8 | Health that fixes, support and uninstall | UI | Sim — cfg-saude D, inst-falha C | P8-02 P1-22 | B-07 |
+| P8-08 | 8 | Clean-install CI | code | — | P8-04 | B-06 |
+| P8-09 | 8 | OWNER: user 2 acceptance | owner | — | P8-08 | A-06, L-03 |
+| P8-10 | 8 | Report | docs | — | P8-09 | — |
+| P8-11 | 8 | Intel macOS release | code | — | P8-01 P8-02 | B-08 |
+| P8-12 | 8 | First release run | code | — | P8-01 | B-08, B-18 |
+| P9-01 | 9 | Import in the app | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P1-20 P8-04 | C-07, C-08, O-04 |
+| P9-02 | 9 | Settings and secrets | code | — | P9-01 | B-12, M-05 |
+| P9-03 | 9 | The switch and the way back | UI | Sim — imp-origem A, imp-relatorio D, imp-troca A | P9-02 P7-07 | B-10, C-07, H-02, N-08 |
+| P9-04 | 9 | OWNER: user 1 | owner | — | P9-03 | A-06 |
+| P9-05 | 9 | Report | docs | — | P9-04 | — |
+| P10-01 | 10 | Hardening | code | — | P9-01 P9-02 P9-03 P9-04 P9-05 | M-06 |
+| P10-02 | 10 | Accessibility pass | code | — | P9-01 P9-02 P9-03 P9-04 P9-05 | E-01, E-19 |
+| P10-03 | 10 | User guide | docs | — | P9-01 P9-02 P9-03 P9-04 P9-05 | L-07, U5 |
+| P10-04 | 10 | Performance at scale | code | — | P9-01 P9-02 P9-03 P9-04 P9-05 | E-19 |
+| P10-05 | 10 | OWNER: retire Brain 2 locally | owner | — | P9-04 | A-04, A-05 |
+| P10-06 | 10 | Final report | docs | — | P0-08 P0-09 P1-17 P1-21 P3-16 P4-15 P5-11 P6-09 P8-06 P8-07 P8-10 P10-01 P10-02 P10-03 P10-04 P10-05 | M-07 |
+
+## Reconciliation with the Forgejo issues (2026-12-19)
+
+The rows above were moved from the Forgejo issues of `apps/brain` (their `plan-task` and `plan-depends` markers) and
+the phase files, and checked against the `Task:` trailers on `main`. Where an issue's state and the trailers disagreed,
+the table reads as below. The issues stay as they are; none is closed or edited by this move.
+
+| Id | Issue | Issue state | Trailer on `main` | How the table reads it |
+|---|---|---|---|---|
+| P4-07 | #71 | open | yes (part A, `2f76dd2d`) | done as part A; part B is the row P4-07b |
+| P4-08 | #72 | open | yes (parts a–c) | done as parts a–c; part d is the row P4-08d |
+| P4-09 | #73 | open | yes (part A, `7a7b6e30`) | done as part A; part B is the row P4-09b, after P4-07b's fetch |
+| P5-07 | #86 | open | not yet (part A in flight, `scope/p5-07-reflect`) | the row is part A; part B, the screens, is the row P5-07b, which P5-10 waits on |
+| P5-08 | #87 | open | yes (parts 1 and 2) | done: what is left is the owner's real-machine checks, and the server probe is a precondition of the PR that fills the decider's lock (phase 5, P5-08 part 2) |
+| P6-07 | #97 | closed | no | dropped by P-07; the row is struck and not read |
+| P0-01 … P0-06 | none | — | yes | done; they predate the issues |
+| P8-11, P8-12 | none | — | no | open; added to the phase file after the issues were opened. P8-12 asks the owner for the signing key (B-18) |

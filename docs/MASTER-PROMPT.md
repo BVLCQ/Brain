@@ -126,13 +126,15 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
 - **Where the work lives.** Brain runs on the owner's local delivery pipeline (A-11 … A-15,
   [ADR-0009](adr/0009-delivery-through-the-local-pipeline.md)): issues, PRs, review and merge on his Forgejo, GitHub as
   the public mirror and the feedback intake.
-- **Unit of work** (A-14). Every task is an issue, with its options table. Tasks ship **batched by scope**: one
-  worktree, one branch and one PR per scope, with one commit per task in dependency order. The PR title starts with
-  its task IDs.
+- **Unit of work** (A-14, amended 2026-12-19). Every task is a row of the work list,
+  [`plan/ROADMAP-TASKS.md`](plan/ROADMAP-TASKS.md), done when `main` has a commit with its `Task:` trailer; its
+  checklist carries its options table. Forgejo issues are for bugs and exact changes the owner describes. Tasks ship
+  **batched by scope**: one worktree, one branch and one PR per scope, with one commit per task in dependency order.
+  The PR title starts with its task IDs.
   - A task with a migration or a data-model change is a scope of its own.
   - A UI task builds the version the owner picked for its screen in the clickable prototype
-    ([`prototipo/`](prototipo/README.md), P-01, 2026-12-15); the pick log there and the issue say which. A screen with
-    no pick yet waits; work on the tasks that do not.
+    ([`prototipo/`](prototipo/README.md), P-01, 2026-12-15); the pick log there and the row's "Tela" say which. A
+    screen with no pick yet waits; work on the tasks that do not.
   - At most three PRs are in flight (A-16). You own git: your children never commit, push, open PRs or run the suites.
 - **Plan first.** For each task, read the ruling, the spec section, the Brain 2 module and its tests, and the
   comparable code in the reference apps ([`engineering/sota.md`](engineering/sota.md)). List the rules with

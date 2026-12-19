@@ -35,7 +35,7 @@ Reference material:
 | `docs/spec/01…11` | the functional spec, one file per area (11 is extensions) |
 | `docs/design/ui-style.md`, `docs/design/keyboard.md` | the visual and interaction contracts |
 | `docs/adr/` | architecture decisions, append-only |
-| `docs/plan/` | roadmap, phases, questions and answers, suggested Jira cards |
+| `docs/plan/` | roadmap, the work list (`ROADMAP-TASKS.md`), phases, questions and answers, suggested Jira cards |
 | `docs/engineering/` | stack, reference apps, workflow, testing, live testing |
 | `docs/engineering/agent-briefs/` | the briefs the driver hands to builder, reviewer and evidence subagents (A-17) |
 | `docs/engineering/driver-runs.md` | the build driver as a harness session the owner opens (nothing automatic), its lock, and how to start it (A-19) |
@@ -139,8 +139,11 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
     the same PR. That is the spec section it implements, or the task's checklist, a file of its own in
     `docs/plan/checklists/` (`P2-15.md`), linked from the task's row.
   - Blocked by a hook? Fix the root cause. Never `--no-verify`, and never `--force`.
-- **Issues and scopes (A-14).** Every plan task is an issue with an options table: four options and a
-  recommendation, or the ruling that decides. Tasks ship batched by scope, one PR per scope and one commit per task:
+- **The work list and scopes (A-14, amended 2026-12-19).** Every plan task is a row of the "Tarefas" table in
+  [`docs/plan/ROADMAP-TASKS.md`](docs/plan/ROADMAP-TASKS.md), done when `main` has a commit with its `Task:` trailer
+  (a split task's open part has its own row and trailer, `Task: P4-08d`). Its checklist carries the options table,
+  four options and a recommendation, or its row cites the ruling that decides. Forgejo issues are for bugs, exact
+  changes the owner describes, and discussion. Tasks ship batched by scope, one PR per scope and one commit per task:
   - a migration or data-model change ships alone;
   - a UI task builds the version the owner picked for its screen in the clickable prototype
     ([`docs/prototipo/`](docs/prototipo/README.md), P-01); until that screen has a pick, the task waits and you work on

@@ -1,0 +1,9 @@
+# The app file of the AI-Builder contract (the ai-builder plugin's CONTRACT.md §5). Paths and names only, no secrets.
+slug: brain
+display: Brain
+stack: rails
+addons: []
+mirror: BVLCQ/Brain
+merge_style: rebase
+roadmap: docs/plan/ROADMAP-TASKS.md
+task_pattern: 'P\d+-\d+[a-z]?'

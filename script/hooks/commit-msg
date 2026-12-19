@@ -13,8 +13,8 @@ if head -n 1 "$msg_file" | grep -qE '^Merge ' ; then
 fi
 
 # Require a Task: or Trivial: provenance trailer
-if ! grep -qE '^(Task: P[0-9]+-[0-9]+|Trivial: .+)$' "$msg_file"; then
+if ! grep -qE '^(Task: P[0-9]+-[0-9]+[a-z]?|Trivial: .+)$' "$msg_file"; then
   echo "commit-msg: missing provenance trailer." >&2
-  echo "Add either 'Task: P<phase>-<num>' or 'Trivial: <reason>' to the commit message." >&2
+  echo "Add either 'Task: P<phase>-<num>' (a split task's part: 'Task: P4-08d') or 'Trivial: <reason>' to the commit message." >&2
   exit 1
 fi

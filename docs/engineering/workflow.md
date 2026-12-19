@@ -6,13 +6,17 @@ The short version is in [`AGENTS.md`](../../AGENTS.md). This file is the long ve
 reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
 [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md)).
 
-- **This file describes the pipeline mode.** Issues, PRs, review and merge live on the owner's Forgejo; GitHub is the
-  public mirror and the feedback intake.
+- **This file describes the pipeline mode.** PRs, review and merge live on the owner's Forgejo; GitHub is the public
+  mirror and the feedback intake.
+- **The work list lives in the repository** (A-14, amended 2026-12-19): the "Tarefas" table of
+  [`docs/plan/ROADMAP-TASKS.md`](../plan/ROADMAP-TASKS.md), one row per plan task. A task is done when `main` has a
+  commit with its `Task:` trailer. Forgejo issues are for bugs, exact changes the owner describes, and discussion.
 
 ## 1. Pick up a scope
 
-1. **Take the open task issues of the current phase** (label `phase-N`, opened from
-   `docs/plan/phases/phase-N-*.md`). The roadmap ([`docs/plan/roadmap.md`](../plan/roadmap.md)) says which phases may
+1. **Take the ready rows of the work list** ([`ROADMAP-TASKS.md`](../plan/ROADMAP-TASKS.md): not done, and every
+   "Depende de" done), plus the open bug issues. Each row's spec is its phase file (`docs/plan/phases/phase-N-*.md`)
+   and its checklist. The roadmap ([`docs/plan/roadmap.md`](../plan/roadmap.md)) says which phases may
    run in parallel. When you start a phase, apply the version policy in [`stack.md`](stack.md) first (A-10).
 2. **Form the scope** (A-14): tasks that share a feature or a theme, and whose dependencies are merged or inside the
    scope.
@@ -25,10 +29,10 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
      to 70–90.
    - Never build a task that already has an open PR.
    - **Order by unblocking** (A-16): start lanes, and merge PRs, in the order of how many open plan tasks depend on
-     each item, counted transitively through the issues' `plan-depends` markers, rather than whatever is ready first.
+     each item, counted transitively through the work list's "Depende de", rather than whatever is ready first.
    - **Fold follow-ups** (A-16): a review follow-up goes into the next lane that already touches its files and is not a
      migration or data-model scope, as its own commit (`Trivial:`, or `Task:` if it is a plan task) in that lane's PR, and
-     the issue says where it went. With no such lane by the end of the phase, it takes its own lane.
+     the issue or the row says where it went. With no such lane by the end of the phase, it takes its own lane.
    - **Lanes** (A-16): up to three at a time by day, up to five between 22:00 and 08:00 when there is ready work. A
      lane is not a PR: lanes past the third build and pre-review, and open their PR only when one of the three PR
      slots frees.
@@ -70,7 +74,8 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
      `bin/rails test test/static` plus the touched area's tests (`LANG=en_US.UTF-8`); Forgejo CI runs the full suite.
      Conflicts are resolved one block at a time, never with one replacement over a whole file. It confirms a PR is
      mergeable in its own step before `fj merge`, and never chains a merge and a PR opening in one command.
-3. **Settle the options.** Every task issue carries a table: `# | Question | Options (A–D) | Recommended | Why`.
+3. **Settle the options.** Every task carries a table in its checklist (`docs/plan/checklists/<ID>.md`), or cites
+   in its row's "Decisões" the ruling that decides: `# | Question | Options (A–D) | Recommended | Why`.
    - A choice a ruling or the spec already makes cites it, as the recommended option.
    - A choice nothing covers gets four options, a one-line trade-off each, and a recommendation. The lane proceeds on
      it, and the owner's veto on any row overrides it.
@@ -101,6 +106,10 @@ bin/rails test test/static      # plus the area's tests: green before you start 
 ```
 
 - One scope is one branch and one worktree. Name the branch after its first task and theme (`p2-07-review-queue`).
+  The work list reads a task as in flight from the branch `task/<id>` or an open PR whose title starts with its id,
+  so the PR title starts with the task IDs (section 6).
+- **A task split into PRs** (A-17 (4)) gets a row per part still to build, the task id plus a letter (`P4-08d`), and
+  that part's commits carry `Task: P4-08d`. The task's own row stands for what already merged under `Task: P4-08`.
 - **You own git.** Children write code, tests and docs in a worktree each and never commit, push, open PRs or run the
   suites. You stack their work onto the scope's branch, resolve conflicts there, and run every test and capture.
 - `.worktrees/` is git-ignored.
@@ -112,7 +121,7 @@ bin/rails test test/static      # plus the area's tests: green before you start 
 - **One commit per task** in a scope PR, named for the task, with its `Task:` trailer. The rebase merge replays the
   commits onto `main`, so a fix is its own commit, never folded into a merge commit.
 - The trailers are provenance:
-  - `Task: P2-07`, the plan task the commit implements;
+  - `Task: P2-07`, the plan task (or `Task: P4-08d`, the part of a split task) the commit implements;
   - `Trivial: <reason>`, for anything outside a plan task (a typo, a dependency bump).
 - **Docs ride with behaviour.** A PR that changes behaviour (`app/`, `lib/`, `config/`, `db/`) updates the spec section
   it implements or ticks the task's acceptance checklist. The `pre-push` hook checks this for the pushed range, and CI
@@ -273,8 +282,8 @@ Passing the gate does not replace reading your own diff.
   7. **Risks and undo**: what could go wrong, and how the owner undoes it.
   8. **Outbound**: say so if the PR adds a flow of the owner's data to a third party (STYLE, "Talking to the outside
      world").
-  9. **Scope table**: each task, its commit, the option built from its table, and its evidence. The task issues close
-     when the PR merges.
+  9. **Scope table**: each task, its commit, the option built from its table, and its evidence. A task is done when its
+     commit lands on `main`; an issue the PR fixes closes when it merges.
 - Create the PR and set its body from a file, never from inline JSON in a shell command.
 
 ## 7. Review and merge (M-04)
@@ -295,8 +304,8 @@ the current head, no unanswered owner comment, no `hold`, `main` green, then the
 4. **The merge check** merges, as a rebase merge, when every condition of the ruling holds. You never merge by hand.
 5. **Stops.** Each stop adds `needs-owner`, a PR comment with options and a recommendation, and a message on the
    owner's stop channel.
-   - **Red CI:** one re-run, then one fixer round. Still red: eject that task from the scope, sending it back to its
-     issue with a comment, and ship the rest. A single-task PR gets `needs-owner`.
+   - **Red CI:** one re-run, then one fixer round. Still red: eject that task from the scope, sending it back to the
+     work list (its row stays not done) with a PR comment, and ship the rest. A single-task PR gets `needs-owner`.
    - **A stalled review** (no verdict after 20 minutes): one retry on the same head. A second stall marks the status
      failed and adds `needs-owner`.
    - **A red `main`:** nothing merges. Make one fix-forward attempt as a new PR, then report.

@@ -1,7 +1,8 @@
 # Roadmap
 
-There is no calendar estimate (A-03). Progress is measured in tasks: every task below is one issue and one card in the
-owner's tracker ([`jira-cards.md`](jira-cards.md)). Tasks ship batched by scope, one PR per scope and one commit per
+There is no calendar estimate (A-03). Progress is measured in tasks: every task below is one row of the work list
+([`ROADMAP-TASKS.md`](ROADMAP-TASKS.md), A-14 as amended on 2026-12-19) and one card in the owner's tracker
+([`jira-cards.md`](jira-cards.md)). Tasks ship batched by scope, one PR per scope and one commit per
 task (A-14), and every PR title starts with its task IDs. The plan has **124 tasks** in 11 phases.
 
 **The phase number is the order of execution** (N-13). A task depends only on tasks of its own phase or of an earlier

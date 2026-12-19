@@ -12,8 +12,11 @@ approvals for reading CI logs. It merged 0.7 PRs an hour, against 2.1 in the har
 
 ## How a run works
 
-- **Fresh.** Nothing is carried over from an earlier session. The run reads the repo (`origin/main`: `workflow.md` §1,
-  `agent-briefs/`, `decisions.md`, `review-pitfalls.md`) and Forgejo, finishes in-flight work, starts lanes, and ends.
+- **Fresh.** Nothing is carried over from an earlier session. The run reads the repo (`origin/main`: the work list
+  `docs/plan/ROADMAP-TASKS.md`, `workflow.md` §1, `agent-briefs/`, `decisions.md`, `review-pitfalls.md`) and Forgejo
+  (open PRs, and the issues for bugs and exact changes), finishes in-flight work, starts lanes, and ends. A plan task
+  is a row of the work list, done when `main` has its `Task:` trailer (A-14, amended 2026-12-19); the skill reads it in
+  roadmap mode, through `.ai-builder.yml`.
 - **The lock.** `~/.cache/brain/driver.lock` holds `holder:` and `since:`. A run that finds a lock younger than 3 hours
   says so in one line and stops, leaving that lock untouched. An older lock is stale and is replaced. A live run
   rewrites `since:` to the current time each time it wakes (a subagent's report, an answered approval), so a run
@@ -73,6 +76,7 @@ If `~/.cache/brain/handoff.md` exists, read it before anything else. It lists th
 ## 2. Run the driver
 
 Invoke the skill `/<plugin>:build-nuvem-app` with the argument `brain`, and follow it. Before dispatching anything, read these from the repo's main branch (`git -C ~/Github/Brain fetch -q origin` first, then read at origin/main):
+- `docs/plan/ROADMAP-TASKS.md`: the work list. A plan task is a row, done when main has a commit with its `Task:` trailer; Forgejo issues are for bugs and exact changes the owner describes (A-14, amended).
 - `docs/engineering/workflow.md` §1: the driver rules. They cover order by unblocking, folding follow-ups, the lane caps (3 by day, 5 between 22:00 and 08:00), the ~5-Opus-agent cap counting reviewers and fixers, models per lane type, migration PRs outside the 3-PR cap, the lane gates, and the two PR hazards.
 - `docs/engineering/agent-briefs/`: builder.md, reviewer.md and evidence.md. Hand the matching brief to every subagent.
 - `docs/product/decisions.md`: the rulings, A-16 to A-19 included. They win every conflict.
