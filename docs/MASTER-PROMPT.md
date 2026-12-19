@@ -141,7 +141,7 @@ The detail is in [`engineering/workflow.md`](engineering/workflow.md).
   the test cases of Brain 2's tests, not their mechanics.
 - **A task is done when all of these hold:**
   - its "Done when" checks pass, each by a named command, with the real output in the PR;
-  - `bin/ci` is green;
+  - Forgejo CI (the `bin/ci` steps) is green on the PR's head (A-19);
   - UI changes carry live evidence (desktop light plus mobile; dark only when colours change; A-17);
   - the task's checklist (`docs/plan/checklists/<ID>.md`, or the phase file in older phases) is ticked;
   - the reference-map rows it implements are marked;

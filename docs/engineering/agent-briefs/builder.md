@@ -29,11 +29,12 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
   checklist `docs/plan/checklists/<id>.md` linked from the task's row).
 
 ## Gates
-- The gate is `bin/ci`. It takes one of two machine-wide slots (A-16) and may wait: that is normal, let it wait.
-  Save its output in your lane folder. Everything must be green.
+- The lane's gate (A-19) is the tests of the area you changed plus `bin/rails test test/static`. Save their output in
+  your lane folder. Everything must be green. Do not run `bin/ci` or the whole suite: the full suite runs once, in
+  Forgejo CI, after the push. The pre-push hook (data gate, docs coupling, RuboCop on changed files) runs as it is.
 - **Pre-review (A-16)** before pushing the final head: review your own diff (`git diff origin/main...HEAD`) as a
   hostile reviewer against `review-pitfalls.md` and the issue's Done-when. Write findings as `file:line · harm · fix`,
-  fix the blockers, re-run the gate.
+  fix the blockers, re-run the area's tests and `test/static`.
 
 ## Git
 - You own git in your worktree only. If you use helper subagents, they never commit or push.
@@ -65,8 +66,8 @@ Pitfalls touched · Ambiguities and the reading taken · Reference apps cited. A
 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
 ## Return (your final message)
-Branch, head sha (pushed), `bin/ci` result (last lines), the PR body path, evidence files, and anything left undone or
-doubtful. Keep it short.
+Branch, head sha (pushed), the area tests' and `test/static` results (last lines), the PR body path, evidence files,
+and anything left undone or doubtful. Keep it short.
 
 ## PR body keywords
 Forgejo closes an issue on "close/closes/fix/fixes/resolve #N" anywhere in a merged PR's body, even inside "the code PR

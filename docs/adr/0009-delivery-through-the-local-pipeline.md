@@ -73,6 +73,9 @@ Brain differs from the platform's other apps in four ways:
      lighter models review small PRs; evidence is captured once, after the review approves, by a lighter agent.)*
      *(2026-12-17, A-18: the driver runs as short, fresh hourly scheduled runs behind a machine-wide lock; migration-only PRs
      do not count toward the three PRs in flight; see [`driver-runs.md`](../engineering/driver-runs.md).)*
+     *(2026-12-19, A-19: the driver is a harness session the Claude app starts about every 4 hours, no longer an hourly
+     background run; lanes run their area's tests and `test/static` before pushing, the two `bin/ci` slots are retired,
+     and only Forgejo's CI runs the whole suite.)*
    - **UI tasks.** Before any code, the issue gets four variations, built from the app's compiled CSS, with
      screenshots at 1440×900 and 390×844 and a recommendation. Direction A of the mockups is the baseline. The copy is
      identical across variants.

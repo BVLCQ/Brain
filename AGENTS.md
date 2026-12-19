@@ -38,7 +38,7 @@ Reference material:
 | `docs/plan/` | roadmap, phases, questions and answers, suggested Jira cards |
 | `docs/engineering/` | stack, reference apps, workflow, testing, live testing |
 | `docs/engineering/agent-briefs/` | the briefs the driver hands to builder, reviewer and evidence subagents (A-17) |
-| `docs/engineering/driver-runs.md` | the hourly scheduled driver, its lock, and how to recreate it under any Claude account (A-18) |
+| `docs/engineering/driver-runs.md` | the build driver as a harness session the Claude app starts every ~4 hours, its lock, and how to start it (A-19) |
 | `docs/reference/v2/` | maps of Brain 2: events, commands, forms, modules, tests, defects |
 | `docs/mockups/` | navigable layout mockups (direction A is the chosen one) |
 
@@ -70,7 +70,8 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
   - all: `bin/rails test`
   - one: `bin/rails test test/path/to_test.rb:LINE`
   - system: `bin/rails test:system`
-- The whole gate, as CI runs it: `bin/ci` (steps in `config/ci.rb`)
+- The whole gate, as CI runs it: `bin/ci` (steps in `config/ci.rb`). A developer may run it by hand; a build lane
+  does not, since Forgejo CI runs it on every push (A-19)
 - Lint with auto-fix: `bin/rubocop -A`
 - Security: `bin/brakeman --no-pager` · `bin/bundler-audit` · `bin/importmap audit` · `bin/gitleaks-audit`
 - Owner-data gate: `script/data-gate` (on the diff) · `script/data-gate --all` (on the tree)
@@ -114,8 +115,9 @@ Versions and the reason for each: [`docs/engineering/stack.md`](docs/engineering
 
 The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md).
 
-- **Run the full suite before and after the work.** First to confirm the tree is green before you start, then to
-  confirm you broke nothing.
+- **Run the tests before and after the work.** Run the tests of the area you change plus `bin/rails test test/static`:
+  first to confirm the tree is green before you start, then to confirm you broke nothing. The full suite runs once,
+  in Forgejo CI (A-19).
 - **Plan first.** Read the ruling in `decisions.md`, the spec section, and the plan task (`docs/plan/phases/`). Then
   write the plan: the business flow, files to touch, migrations, and test strategy.
 - **Reference apps first.** For any non-trivial feature, search the reference apps for the comparable pattern before
@@ -143,7 +145,8 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
   - a UI task builds the version the owner picked for its screen in the clickable prototype
     ([`docs/prototipo/`](docs/prototipo/README.md), P-01); until that screen has a pick, the task waits and you work on
     tasks that do not;
-  - at most three PRs are in flight (A-16), and at most two `bin/ci` run at a time on a machine;
+  - at most three PRs are in flight (A-16); a lane runs its area's tests and `test/static` before pushing, and only
+    Forgejo's CI runs the whole suite (A-19);
   - at most about five Opus agents at once in total, counting lanes, reviewers and fixers (A-17), and a task too big
     for one reviewable PR is split before its lane starts;
   - before opening its PR, a lane runs a pre-review of its own diff against
