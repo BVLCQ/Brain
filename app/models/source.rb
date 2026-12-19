@@ -38,7 +38,7 @@ class Source < ApplicationRecord
 
   acts :added, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
   acts :revised, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { revise(prov:, source:, **event.particulars["before"].symbolize_keys) }
-  acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore(event.particulars["source"], prov:, source:) }
+  acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
   # A read happened, or failed: what the agent saw, never undone (the command says why).
   acts :read, :failed, as: :fact
 
@@ -53,20 +53,7 @@ class Source < ApplicationRecord
     # windowed kind (a week when none is given).
     def add(kind:, key:, window: nil, read_tools: [], prov: nil, source: nil)
       require_owner_gate(:added, :owner_only)
-      kind, key = kind.to_s.squish, key.to_s.squish
-      raise refusal(:added, :kind_invalid, field: :kind, value: kind.first(40), kinds: KINDS.join(", ")) unless KINDS.include?(kind)
-      raise refusal(:added, :key_invalid, field: :key, value: key.first(80)) unless KEY.match?(key)
-      raise refusal(:added, :key_taken, field: :key, key:) if exists?(kind:, key:)
-
-      record = new(kind:, key:, read_tools: clean_tools(read_tools))
-      record.window = record.read_on_change? ? nil : (window.to_s.squish.presence || DEFAULT_WINDOW)
-      record.refuse_invalid(:added)
-
-      transaction do
-        record.save!
-        record.track_event :added, prov:, source:, particulars: { source: record.state }
-        record
-      end
+      list(kind:, key:, window:, read_tools:, prov:, source:)
     end
 
     def clean_tools(tools)
@@ -82,9 +69,30 @@ class Source < ApplicationRecord
     end
 
     private
-      # A removed source, undone: the same source again, its read history starting over.
-      def restore(state, prov: nil, source: nil)
-        add(**state.slice("kind", "key", "window", "read_tools").symbolize_keys, prov:, source:)
+      # A removed source, undone: the same source again on its own row (ids are never reused, AUTOINCREMENT), so its
+      # earlier events still reach it, as it was, its read history starting over.
+      def restore(event, prov: nil, source: nil)
+        require_owner_gate(:added, :owner_only)
+        state = event.particulars.fetch("source")
+        list(**state.slice("kind", "key", "window", "read_tools").symbolize_keys, enabled: state.fetch("enabled", true), id: event.eventable_id, prov:, source:)
+      end
+
+      # Puts a source on Fontes, every check before anything is written.
+      def list(kind:, key:, window:, read_tools:, prov:, source:, enabled: true, id: nil)
+        kind, key = kind.to_s.squish, key.to_s.squish
+        raise refusal(:added, :kind_invalid, field: :kind, value: kind.first(40), kinds: KINDS.join(", ")) unless KINDS.include?(kind)
+        raise refusal(:added, :key_invalid, field: :key, value: key.first(80)) unless KEY.match?(key)
+        raise refusal(:added, :key_taken, field: :key, key:) if exists?(kind:, key:)
+
+        record = new(id:, kind:, key:, read_tools: clean_tools(read_tools), enabled: enabled == true)
+        record.window = record.read_on_change? ? nil : (window.to_s.squish.presence || DEFAULT_WINDOW)
+        record.refuse_invalid(:added)
+
+        transaction do
+          record.save!
+          record.track_event :added, prov:, source:, particulars: { source: record.state }
+          record
+        end
       end
   end
 

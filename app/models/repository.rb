@@ -16,7 +16,7 @@ class Repository < ApplicationRecord
   WORKTREE_POINTER = /\Agitdir: \S/
 
   acts :added, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
-  acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { add(path: event.particulars["path"], prov:, source:) }
+  acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
 
   validates :path, presence: true, uniqueness: true
   validates :last_commit_seen, format: { with: COMMIT }, allow_nil: true
@@ -27,14 +27,7 @@ class Repository < ApplicationRecord
     # folders Brain never reads as a repository. A refusal never repeats the path (L-07).
     def add(path:, prov: nil, source: nil)
       require_owner_gate(:added, :owner_only)
-      folder = resolve(path)
-      raise refusal(:added, :path_taken, field: :path, name: folder.basename.to_s) if exists?(path: folder.to_s)
-
-      transaction do
-        repository = create!(path: folder.to_s)
-        repository.track_event :added, prov:, source:, particulars: { name: repository.name }
-        repository
-      end
+      follow(path, prov:, source:)
     end
 
     # The folders Brain itself lives in: its checkout and its data folder, read through their links as the folder asked
@@ -44,6 +37,24 @@ class Repository < ApplicationRecord
     end
 
     private
+      def follow(path, prov:, source:, id: nil)
+        folder = resolve(path)
+        raise refusal(:added, :path_taken, field: :path, name: folder.basename.to_s) if exists?(path: folder.to_s)
+
+        transaction do
+          repository = create!(id:, path: folder.to_s)
+          repository.track_event :added, prov:, source:, particulars: { name: repository.name }
+          repository
+        end
+      end
+
+      # A removed repository, undone: followed again if the folder is still a clone, on its own row (ids are never reused,
+      # AUTOINCREMENT), so its earlier events still reach it.
+      def restore(event, prov: nil, source: nil)
+        require_owner_gate(:added, :owner_only)
+        follow(event.particulars["path"], id: event.eventable_id, prov:, source:)
+      end
+
       # A folder as the one asked for is read: expanded, and through its links when it exists.
       def real(path)
         Pathname(path).expand_path.then { it.exist? ? it.realpath : it }

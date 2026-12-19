@@ -65,6 +65,20 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
     assert_equal 0, Shift.count
   end
 
+  # #349: the undo puts the shift back on its own row, so the event that first added it still takes it away.
+  test "puts a removed shift back on its row, and lets the event that added it take it away again" do
+    shift = acting_as(:owner) { Shift.add(days: "3", start_time: "18:00", end_time: "02:00").sole }
+    added = shift.events.sole
+    acting_as(:owner) { shift.remove }
+
+    acting_as(:owner) { Event.where(action: "shift_removed").sole.undo }
+    assert_equal shift.id, Shift.sole.id
+    assert added.reload.undoable?
+
+    acting_as(:owner) { added.undo }
+    assert_not Shift.exists?(shift.id)
+  end
+
   test "says which half hours a shift covers, a night shift's split across midnight" do
     night = Shift.new(weekday: 1, start_time: "22:00", end_time: "01:30")
 
@@ -121,6 +135,26 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
     assert_equal [ "1w", [ "jira_search" ] ], Source.find_by!(key: "jira-reforma").then { [ it.window, it.read_tools ] }
   end
 
+  # #349: the undo puts the source back on its own row, as it was (off stays off), so the event that first listed it
+  # still takes it off.
+  test "puts a removed source back on its row, and lets the event that listed it take it off again" do
+    source = acting_as(:owner) { Source.add(kind: "slack", key: "slack-padaria", window: "2d") }
+    added = source.events.sole
+    acting_as(:owner) { source.remove }
+
+    acting_as(:owner) { Event.where(action: "source_removed").sole.undo }
+    assert_equal [ source.id, "2d", true ], Source.sole.then { [ it.id, it.window, it.enabled ] }
+    assert added.reload.undoable?
+
+    acting_as(:owner) { added.undo }
+    assert_not Source.exists?(source.id)
+
+    quiet = acting_as(:owner) { Source.add(kind: "jira", key: "jira-reforma").tap { it.revise(enabled: false) } }
+    acting_as(:owner) { quiet.remove }
+    acting_as(:owner) { Event.where(action: "source_removed").last.undo }
+    assert_equal [ quiet.id, false ], Source.sole.then { [ it.id, it.enabled ] }
+  end
+
   test "keeps the sources the present owner's: relayed yes, an agent alone sent to him, an unattended run refused" do
     acting_as(:relay) { Source.add(kind: "slack", key: "slack-padaria") }
     assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Source.add(kind: "slack", key: "slack-outra") } }
@@ -154,6 +188,20 @@ class SettingsWritesModelsTest < ActiveSupport::TestCase
 
     acting_as(:owner) { removed.undo }
     assert_equal repository.path, Repository.sole.path
+  end
+
+  # #349's pattern: the undo follows the folder again on its own row, so the event that first added it still stops it.
+  test "follows a removed repository again on its row, and lets the event that added it stop following it" do
+    repository = acting_as(:owner) { Repository.add(path: clone_folder("receitas")) }
+    added = repository.events.sole
+    acting_as(:owner) { repository.remove }
+
+    acting_as(:owner) { Event.where(action: "repository_removed").sole.undo }
+    assert_equal repository.id, Repository.sole.id
+    assert added.reload.undoable?
+
+    acting_as(:owner) { added.undo }
+    assert_not Repository.exists?(repository.id)
   end
 
   test "refuses a folder that is no clone, the home folder, the disk's root, Brain's own folder and one that holds it, never repeating the path" do
