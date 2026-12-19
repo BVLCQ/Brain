@@ -2,9 +2,9 @@
 
 This file is Brain's work list (A-14, as amended on 2026-12-19). It lives in the repository so that Brain can be built
 from any Mac with the repository and App-Builder, and the GitHub mirror keeps it as a backup. The builder reads it in
-**roadmap mode** (the `ai-builder` plugin's `ready`, through `.ai-builder.yml`'s `roadmap:`). The phase files in
-[`phases/`](phases/) stay the spec of each task, and [`checklists/`](checklists/) its acceptance checklist; this table
-is the graph.
+**roadmap mode** (the `ai-builder` plugin's `ready`, through the `roadmap:` of Brain's entry in App-Builder's
+`apps.yml`). The phase files in [`phases/`](phases/) stay the spec of each task, and [`checklists/`](checklists/) its
+acceptance checklist; this table is the graph.
 
 How a row is read:
 

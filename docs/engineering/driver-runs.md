@@ -16,7 +16,7 @@ approvals for reading CI logs. It merged 0.7 PRs an hour, against 2.1 in the har
   `docs/plan/ROADMAP-TASKS.md`, `workflow.md` §1, `agent-briefs/`, `decisions.md`, `review-pitfalls.md`) and Forgejo
   (open PRs, and the issues for bugs and exact changes), finishes in-flight work, starts lanes, and ends. A plan task
   is a row of the work list, done when `main` has its `Task:` trailer (A-14, amended 2026-12-19); the skill reads it in
-  roadmap mode, through `.ai-builder.yml`.
+  roadmap mode, through Brain's entry in App-Builder's `apps.yml`.
 - **The lock.** `~/.cache/brain/driver.lock` holds `holder:` and `since:`. A run that finds a lock younger than 3 hours
   says so in one line and stops, leaving that lock untouched. An older lock is stale and is replaced. A live run
   rewrites `since:` to the current time each time it wakes (a subagent's report, an answered approval), so a run
