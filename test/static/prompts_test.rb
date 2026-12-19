@@ -37,8 +37,6 @@ class PromptsTest < ActiveSupport::TestCase
     "brain_portfolio.opportunities_add" => "P3-11", "brain_portfolio.opportunities_evidence" => "P3-11",
     "brain_portfolio.processes_add" => "P3-11", "brain_portfolio.score" => "P3-11", "brain_portfolio.promote" => "P3-11",
     "brain_portfolio.doc_link" => "P3-11",
-    # The git_repos extension's fetch (P4-07 part B).
-    "brain_sources.repos_fetch" => "P4-07",
     "brain_doors.focus_plan" => "P6-02", "brain_doors.focus_apply" => "P6-02", "brain_doors.export" => "P6-03",
     "brain_doors.opportunity_folder_sync" => "P6-06"
   }.freeze

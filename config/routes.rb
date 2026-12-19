@@ -259,11 +259,12 @@ Rails.application.routes.draw do
     resources :snapshots, only: :create, path: "instantaneos"
   end
 
-  # The agent's side of Fontes (`brain_sources`, spec/07 §7, P4-07): what to read and from when, and how each read went.
-  # The owner's side is Configurações › Fontes.
+  # The agent's side of Fontes (`brain_sources`, spec/07 §7, P4-07): what to read and from when, how each read went, and
+  # the repositories' fetch. The owner's side is Configurações › Fontes and › Repositórios.
   scope "fontes", module: :sources, as: :sources do
     resource :reading, only: :show, path: "leitura"
     resources :reports, only: :create, path: "relatos"
+    resources :repository_fetches, only: :create, path: "repositorios/buscas"
   end
   resources :documents, only: %i[ index show ], path: "documentos", constraints: { id: Codes.pattern("SRC") } do
     scope module: :documents, constraints: { document_id: Codes.pattern("SRC") } do

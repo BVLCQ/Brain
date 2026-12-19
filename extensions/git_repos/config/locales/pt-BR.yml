@@ -1,0 +1,42 @@
+pt-BR:
+  git_repos:
+    commands:
+      fetch: "Busca os commits novos dos repositórios acompanhados, sem nunca mesclar nem enviar, e guarda um snapshot de cada um."
+      irreversible:
+        fetch: "a busca só lê: o que ela trouxe fica no histórico do repositório, e a próxima busca conta a partir dele"
+    errors:
+      missing: "esta máquina não tem o git"
+      timeout: "o git (%{command}) passou de %{seconds}s"
+      too_long: "o git (%{command}) devolveu mais do que o Brain lê"
+      failed: "o git (%{command}) falhou: %{detail}"
+      no_detail: "falhou sem dizer por quê"
+      folder_gone: "a pasta do repositório não existe mais"
+      not_a_work_tree: "a pasta não é mais a raiz de um repositório git"
+      forbidden: "o repositório fica de fora (%{why})"
+    snapshot:
+      title: "Repositório %{name} — commits novos"
+      title_full: "Repositório %{name} — leitura completa"
+      read: "leitura: %{how}"
+      how:
+        first: "primeira leitura — repositório inteiro"
+        since_last: "desde o último commit visto"
+        rewritten: "o último commit visto sumiu ou o branch voltou atrás — repositório inteiro"
+      fetch_ok: "fetch: sim"
+      fetch_failed: "fetch: falhou (dados locais)"
+      fetch_error: "fetch falhou: %{error}"
+      repository: "repo: %{name}"
+      remote: "remoto: %{remote}"
+      branch_read: "branch lido: %{name}"
+      branch: "branch: %{local} · sem upstream"
+      branch_upstream: "branch: %{local} · upstream %{upstream} (atrás %{behind} / à frente %{ahead})"
+      commits:
+        one: "commits: 1"
+        other: "commits: %{count}"
+      more: "(mostrando os %{count} mais recentes; há mais)"
+      author: "autor: %{author} <%{email}> · data: %{at}"
+      refs: "refs: %{refs}"
+      files: "arquivos (%{count}): %{files}"
+      tree: "Árvore de arquivos (%{ref}, %{count} arquivos)"
+      documents: "Documentos (%{count})"
+      history: "Histórico completo (%{count} commits)"
+      history_capped: "Histórico (%{count} commits mais recentes; teto de 500)"

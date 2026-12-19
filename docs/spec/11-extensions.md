@@ -135,7 +135,13 @@ current form, from any accepted form, legacy ones included), `Brain::Extensions:
 any name the Core resolves, and `all`, each area's slug and name) and `Brain::Extensions::People` (slugs from any name
 the Core resolves, and `names`, each slug's name, in one query) and `Brain::Extensions::Planning` (a node by its code, `nodes`, many at once in one query per level, and adding one behind
 the structural gate, each level with its `PlanChange`). `brain2_import` alone also calls
-`Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)). A record type's refusals and owner gates are worded from its
+`Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)). Since P4-07 part B,
+`Brain::Extensions.snapshot` keeps what an extension read from outside as an original (G-02), `git_repos` alone reaches
+the followed repositories through `Brain::Extensions::Repositories` (list them, ask whether a folder is forbidden, record
+a fetch) until `Repository` moves into it, and a door's extension lists the door's own sources through
+`Brain::Extensions::Sources.list_for_door` ([`06`](06-doors.md) §7). A `routine` registers with its class and one of the
+extension's own commands, and the Core runs it with `Brain::Extensions.routine(name, key)`, as the extension, inside that
+command (ADR-0019 item 7). A record type's refusals and owner gates are worded from its
 extension's own locale scope (`opportunities.refusals`). Each registration keeps the
 rules of its point:
 

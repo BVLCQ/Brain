@@ -82,7 +82,9 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "settings.profile_update" => -> { profile }, "settings.profile_propose" => -> { profile },
     "settings.profile_apply" => -> { proposed_profile }, "settings.profile_discard" => -> { proposed_profile },
     # A read is reported for a listed source of an extension that is on (P4-07): the bakery's Slack channel.
-    "sources.report" => -> { slack_source }
+    "sources.report" => -> { slack_source },
+    # The fetch runs while git_repos is on (P4-07 part B); the demo follows no repository, so it fetches none.
+    "sources.repos_fetch" => -> { Extension.find_or_create_by!(name: "git_repos") { it.version = "1.0.0" }.update!(enabled: true) }
   }.freeze
 
   setup do

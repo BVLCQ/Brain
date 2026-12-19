@@ -33,14 +33,25 @@ class Source < ApplicationRecord
   OUTCOMES = %w[ novidades sem_novidade falhou ].freeze
   # Brain 2 kept 500 characters of an error (repos.py:340).
   ERROR_LIMIT = 500
-  # A credential inside an address (`https://user:token@host`) never reaches the error kept (repos.py:42).
-  USERINFO = %r{(\b[a-z][a-z0-9+.-]*://)[^/\s@]+@}i
+  # A credential inside an address (`https://user:token@host`, a password with an `@` in it too) never reaches the error
+  # kept (repos.py:42), nor one a connector names (`Bearer …`, `token=…`, `api_key: …`), nor a Slack token (`xoxb-…`).
+  USERINFO = %r{(\b[a-z][a-z0-9+.-]*://)[^/\s]+@}i
+  NAMED_SECRET = /\b(token|access_token|api[_-]?key|key|secret|client_secret|password|passwd|pwd)(\s*[=:]\s*)[^\s&,;]+/i
+  BEARER = /\b(bearer|basic)(\s+)[A-Za-z0-9._~+\/=-]+/i
+  SLACK_TOKEN = /\bxox[a-z]-[A-Za-z0-9-]+/
+  SECRET_SHOWN = "***"
+
+  # The door that creates its own sources, and their kinds (spec/06 §7): the opportunity door's root folder and each
+  # registered one-pager.
+  DOOR_SOURCES = { "opportunity_drive" => %w[ drive drive-doc ] }.freeze
 
   acts :added, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
   acts :revised, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { revise(prov:, source:, **event.particulars["before"].symbolize_keys) }
   acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
   # A read happened, or failed: what the agent saw, never undone (the command says why).
   acts :read, :failed, as: :fact
+  # A door listed one of its own sources (spec/06 §7): the owner's consent is the door's switch; he takes it off.
+  acts :listed, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
 
   validates :kind, inclusion: { in: KINDS }
   validates :key, presence: true, uniqueness: { scope: :kind }
@@ -53,7 +64,27 @@ class Source < ApplicationRecord
     # windowed kind (a week when none is given).
     def add(kind:, key:, window: nil, read_tools: [], prov: nil, source: nil)
       require_owner_gate(:added, :owner_only)
-      list(kind:, key:, window:, read_tools:, prov:, source:)
+      enlist(listing(:added, kind:, key:, window:, read_tools:), prov:, source:)
+    end
+
+    # A door's own source (spec/06 §7): the opportunity door lists the root folder and each one-pager it registers, in
+    # any presence, because the owner approved the door when he switched it on. Only the door's extension does, while
+    # the door is open, and only of the door's kinds. It only lists: a source already on Fontes under that kind and key
+    # is answered as it is, never re-pointed nor turned back on, which stays the owner's.
+    def list_for_door(door, kind:, key:, extension:)
+      door, kind = door.to_s, kind.to_s
+      setting = DoorSetting.find_by(door:)
+      unless DOOR_SOURCES.fetch(door, []).include?(kind) && DoorSetting.declared.fetch(door, door) == extension.to_s && setting&.open?
+        raise refusal(:listed, :door_closed, field: :kind, door:, kind: kind.first(40))
+      end
+
+      find_by(kind:, key: key.to_s.squish) || listing(:listed, kind:, key:).then do |record|
+        transaction do
+          record.save!
+          record.track_event :listed, prov: "sistema", source: door, particulars: { source: record.state, door: }
+          record
+        end
+      end
     end
 
     def clean_tools(tools)
@@ -74,20 +105,25 @@ class Source < ApplicationRecord
       def restore(event, prov: nil, source: nil)
         require_owner_gate(:added, :owner_only)
         state = event.particulars.fetch("source")
-        list(**state.slice("kind", "key", "window", "read_tools").symbolize_keys, enabled: state.fetch("enabled", true), id: event.eventable_id, prov:, source:)
+        record = listing(:added, **state.slice("kind", "key", "window", "read_tools").symbolize_keys, id: event.eventable_id)
+        record.enabled = state.fetch("enabled", true) == true
+        enlist(record, prov:, source:)
       end
 
-      # Puts a source on Fontes, every check before anything is written.
-      def list(kind:, key:, window:, read_tools:, prov:, source:, enabled: true, id: nil)
+      # A source to put on Fontes, every check made before anything is written, named for the event it will record.
+      def listing(verb, kind:, key:, window: nil, read_tools: [], id: nil)
         kind, key = kind.to_s.squish, key.to_s.squish
-        raise refusal(:added, :kind_invalid, field: :kind, value: kind.first(40), kinds: KINDS.join(", ")) unless KINDS.include?(kind)
-        raise refusal(:added, :key_invalid, field: :key, value: key.first(80)) unless KEY.match?(key)
-        raise refusal(:added, :key_taken, field: :key, key:) if exists?(kind:, key:)
+        raise refusal(verb, :kind_invalid, field: :kind, value: kind.first(40), kinds: KINDS.join(", ")) unless KINDS.include?(kind)
+        raise refusal(verb, :key_invalid, field: :key, value: key.first(80)) unless KEY.match?(key)
+        raise refusal(verb, :key_taken, field: :key, key:) if exists?(kind:, key:)
 
-        record = new(id:, kind:, key:, read_tools: clean_tools(read_tools), enabled: enabled == true)
+        record = new(id:, kind:, key:, read_tools: clean_tools(read_tools))
         record.window = record.read_on_change? ? nil : (window.to_s.squish.presence || DEFAULT_WINDOW)
-        record.refuse_invalid(:added)
+        record.tap { it.refuse_invalid(verb) }
+      end
 
+      # The owner's listing, saved with its event.
+      def enlist(record, prov:, source:)
         transaction do
           record.save!
           record.track_event :added, prov:, source:, particulars: { source: record.state }
@@ -138,7 +174,11 @@ class Source < ApplicationRecord
     raise ArgumentError, "a read's outcome is one of #{OUTCOMES.join(", ")}" unless OUTCOMES.include?(outcome)
 
     transaction do
-      # Read again inside the write: two runs reporting at once each count their failure.
+      # Read again inside the write: two runs reporting at once each count their failure. SQLite has no row lock, so
+      # `lock!` only reloads; what serialises the two is the write lock Rails 8.1 takes when the transaction begins
+      # (`BEGIN IMMEDIATE`: the SQLite adapter's begin_db_transaction, activerecord
+      # lib/active_record/connection_adapters/sqlite3/database_statements.rb:33), so the second waits for the first's
+      # commit and reads its count. A change to that adapter must keep it, or this counts one failure for two.
       lock!
       refuse_to(verb, :disabled, field: :source_key, key:) unless enabled
       refuse_to(verb, :extension_off, field: :source_key, key:, extension:) unless extension_on?
@@ -221,7 +261,8 @@ class Source < ApplicationRecord
 
     # The agent's text, untrusted: one plain line, no escapes or controls, no credential in an address, capped.
     def clean_error(error)
-      AgentText.new(error.to_s).line.gsub(USERINFO, '\1').truncate(ERROR_LIMIT)
+      AgentText.new(error.to_s, tags: {}).line.gsub(USERINFO, '\1').gsub(SLACK_TOKEN, SECRET_SHOWN)
+        .gsub(BEARER) { "#{$1}#{$2}#{SECRET_SHOWN}" }.gsub(NAMED_SECRET) { "#{$1}#{$2}#{SECRET_SHOWN}" }.truncate(ERROR_LIMIT)
     end
 
     def window_within_reach

@@ -7,16 +7,24 @@ class Repository < ApplicationRecord
   include Eventable, Refusable
 
   COMMIT = /\A\h{40}(?:\h{24})?\z/
-  # The machine's own folders, never a repository Brain reads (spec/07 §7: "sensitive directories").
-  SYSTEM_FOLDERS = %w[ /bin /boot /dev /etc /proc /sbin /sys /usr /System /private/etc ].freeze
+  # The machine's own folders, never a repository Brain reads (spec/07 §7: "sensitive directories"): Linux's and macOS's,
+  # and Windows' (N-10), whose drive letter and case never matter.
+  SYSTEM_FOLDERS = %w[ /bin /boot /dev /etc /lib /lib64 /proc /root /run /sbin /sys /usr /Library /System /private/etc ].freeze
+  WINDOWS_FOLDERS = [ "Windows", "Program Files", "Program Files (x86)", "ProgramData" ].freeze
+  WINDOWS_DRIVE = %r{\A[A-Za-z]:/}
   # A folder of the owner's home Brain never reads: its settings and secrets live in the hidden folders (`~/.ssh`,
-  # `~/.gnupg`, `~/.password-store`, `~/.config`, where Brain's tokens are) and in macOS's Library.
-  HOME_PRIVATE = /\A(?:\.[^\/]+|Library)(?:\/|\z)/
+  # `~/.gnupg`, `~/.password-store`, `~/.config`, where Brain's tokens are), in macOS's Library and in Windows' AppData.
+  # The case never matters: macOS's and Windows' disks ignore it.
+  HOME_PRIVATE = /\A(?:\.[^\/]+|Library|AppData)(?:\/|\z)/i
   # How a worktree's `.git` file points at its repository.
   WORKTREE_POINTER = /\Agitdir: \S/
+  # The most commits a fetch's event lists: the snapshot keeps the rest (Brain 2's repos.py read 200 at a time).
+  COMMITS_LISTED = 200
 
   acts :added, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
   acts :removed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { restore(event, prov:, source:) }
+  # A fetch's news: what git brought, never undone (the next fetch counts from it).
+  acts :fetched, as: :fact
 
   validates :path, presence: true, uniqueness: true
   validates :last_commit_seen, format: { with: COMMIT }, allow_nil: true
@@ -34,6 +42,24 @@ class Repository < ApplicationRecord
     # for is (macOS's /tmp is /private/tmp).
     def own_folders
       [ Rails.root, ENV["BRAIN_DATA_DIR"].presence ].compact.map { real(it) }
+    end
+
+    # Why Brain never reads a repository in `folder` (`:root`, `:home`, `:brain` or `:private`), or nil when it may. The
+    # folder is judged as given: the caller reads it through its links first. `home` and `own` are the machine's unless
+    # a check of another machine's folders (Windows') names them.
+    def forbidden_reason(folder, home: real(Dir.home), own: own_folders)
+      folder = Pathname(folder.to_s.tr("\\", "/")).cleanpath
+
+      if folder.root? || folder.to_s.match?(%r{\A[A-Za-z]:/?\z}) then :root
+      elsif same?(folder, home) then :home
+      elsif own.any? { |brain| same?(folder, brain) || inside?(brain, folder) || inside?(folder, brain) } then :brain
+      elsif private_folder?(folder, Pathname(home.to_s.tr("\\", "/"))) then :private
+      end
+    end
+
+    # The words of a forbidden folder's reason, never naming the folder (L-07), or nil.
+    def forbidden_why(folder)
+      forbidden_reason(folder)&.then { I18n.t(it, scope: "repositories.refusals.why") }
     end
 
     private
@@ -75,19 +101,33 @@ class Repository < ApplicationRecord
       end
 
       def refuse_forbidden(folder)
-        home = real(Dir.home)
-        why = if folder.root? then :root
-        elsif folder == home then :home
-        elsif own_folders.any? { |own| folder == own || own.to_s.start_with?("#{folder}/") || folder.to_s.start_with?("#{own}/") } then :brain
-        elsif private_folder?(folder, home) then :private
+        if (why = forbidden_why(folder))
+          raise refusal(:added, :path_forbidden, field: :path, why:)
         end
-        raise refusal(:added, :path_forbidden, field: :path, why: I18n.t(why, scope: "repositories.refusals.why")) if why
       end
 
-      # One of the machine's own folders, or a hidden folder of the home (or macOS's Library), or a folder inside one.
+      # One of the machine's own folders, or a hidden folder of the home (or macOS's Library, or Windows' AppData), or a
+      # folder inside one; the case never matters, so a folder typed in another case is refused too.
       def private_folder?(folder, home)
-        SYSTEM_FOLDERS.map { real(it) }.uniq.any? { folder == it || folder.to_s.start_with?("#{it}/") } ||
-          (folder.to_s.start_with?("#{home}/") && HOME_PRIVATE.match?(folder.relative_path_from(home).to_s))
+        system_folders(folder).any? { same?(folder, it) || inside?(folder, it) } ||
+          (inside?(folder, home) && HOME_PRIVATE.match?(folder.to_s[home.to_s.chomp("/").size + 1..].to_s))
+      end
+
+      # Unix's folders, read through their links (macOS's /etc is /private/etc); Windows' on the folder's own drive.
+      def system_folders(folder)
+        if (drive = folder.to_s[WINDOWS_DRIVE])
+          WINDOWS_FOLDERS.map { Pathname("#{drive}#{it}") }
+        else
+          SYSTEM_FOLDERS.flat_map { [ Pathname(it), real(it) ] }.uniq
+        end
+      end
+
+      def same?(folder, other)
+        folder.to_s.chomp("/").casecmp?(other.to_s.chomp("/"))
+      end
+
+      def inside?(folder, other)
+        folder.to_s.downcase.start_with?("#{other.to_s.chomp("/").downcase}/")
       end
 
       # A clone's work tree, whose `.git` folder has its HEAD, or a worktree's, whose `.git` file points at its repository.
@@ -118,7 +158,51 @@ class Repository < ApplicationRecord
     end
   end
 
+  # What a fetch brought (G-04; Brain 2's `repos pull`): the branch's new tip, the snapshot that keeps the read (G-02),
+  # and, when the read starts at the last commit seen, the new commits on the branch, newest first. The event lists
+  # them (sha, subject, author, when), at most COMMITS_LISTED, so a watcher reads them from it (P4-09 part B); a full
+  # read (the first, or one whose last commit is gone) lists none, as nothing in it is new since a commit Brain saw.
+  # Their text is the commits' authors', untrusted: one plain line each, capped.
+  def record_fetch(commit:, branch:, snapshot:, full:, commits: [], more: false)
+    raise ArgumentError, "a fetch records the commit it reached" unless COMMIT.match?(commit.to_s)
+    raise ArgumentError, "a fetch records the snapshot it saved" if snapshot.blank?
+
+    listed = full ? [] : commits.first(COMMITS_LISTED).map { listed_commit(it) }
+    transaction do
+      # Read again inside the write (BEGIN IMMEDIATE, as Source#report): a second fetch that reached the same tip while
+      # this one ran records nothing, so no commit is listed twice.
+      lock!
+
+      unless last_commit_seen == commit
+        event = track_event :fetched, prov: "observado", source: snapshot,
+          particulars: { name:, branch: plain(branch, 200), from: last_commit_seen, to: commit, full: full == true, commits: listed,
+            more: !full && (more == true || commits.size > listed.size) }
+        update!(last_commit_seen: commit)
+        event
+      end
+    end
+  end
+
   private
+    def listed_commit(commit)
+      commit = commit.to_h.stringify_keys
+      raise ArgumentError, "a listed commit has its full sha" unless COMMIT.match?(commit["sha"].to_s)
+
+      { "sha" => commit["sha"], "subject" => plain(commit["subject"], 200), "author" => plain(commit["author"], 100),
+        "at" => iso_time(commit["at"]) }
+    end
+
+    def iso_time(value)
+      Time.iso8601(value.to_s).iso8601
+    rescue ArgumentError
+      nil
+    end
+
+    # Untrusted text as one plain line, with no lookup of the codes it names.
+    def plain(text, limit)
+      AgentText.new(text.to_s, tags: {}).line.truncate(limit)
+    end
+
     def path_is_a_folder_of_its_own
       if path.present?
         pathname = Pathname.new(path)

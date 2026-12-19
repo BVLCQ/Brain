@@ -27,8 +27,10 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
 
   # The commands official extensions register and do not serve yet: they are in the registry for R5, with no route, so
   # they are not in the catalog. The phase task that serves each one takes it off this list (P3-11 for the portfolio's),
-  # and the list only shrinks.
+  # and the list only shrinks. `git_repos.fetch` is the command its fetch routine runs inside (R5): the Core's
+  # `sources.repos_fetch` serves it (ADR-0019 item 7), until P4-12 gives the extension a group of its own.
   NOT_YET_SERVED = %w[
+    git_repos.fetch
     opportunities.add opportunities.evidence opportunities.promote opportunities.rename opportunities.rubric
     opportunities.score opportunities.status opportunities.update
     processes.add processes.reinstate processes.retire processes.update

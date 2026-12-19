@@ -15,7 +15,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", count: 1, text: "Extensões"
     assert_select "nav[aria-label='Seções de Configurações'] ul.menu a[aria-current=page]", text: "Extensões"
-    assert_equal %w[ memory portfolio operations install other others ], css_select("[data-extension-category]").map { it["data-extension-category"] }
+    assert_equal %w[ memory sources portfolio operations install other others ], css_select("[data-extension-category]").map { it["data-extension-category"] }
     assert_select "[data-extension-category=operations] h2", text: "Operação"
     assert_select "article[data-extension=batches]" do
       assert_select "h3", text: "Fornadas"

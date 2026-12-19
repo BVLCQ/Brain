@@ -634,6 +634,14 @@ Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a jan
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `source_key` (texto, obrigatório), `kind` (gmail | gcal | slack | jira | drive | drive-doc | github | granola), `outcome` (novidades | sem_novidade | falhou, obrigatório), `error` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+### `brain_sources.repos_fetch`
+
+Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Rode antes do dump; precisa da extensão git_repos ligada.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: nenhum
+
 ## brain_tasks
 
 ### `brain_tasks.close`

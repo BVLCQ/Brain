@@ -87,6 +87,21 @@ class SourceTest < ActiveSupport::TestCase
     assert_equal kept, Event.where(action: "source_failed").sole.particulars["error"]
   end
 
+  # PR #347's review: a password with an `@` in it, a bearer, a token or key named in the message, and a Slack token.
+  test "keeps no credential a connector names in its error" do
+    error = "401 em https://heitor-demo:p@ss@slack.example/api · Authorization: Bearer abc.def-ghi · ?token=tok-demo&canal=pao · " \
+      "api_key: chave-demo · password=senha-demo · xoxb-1234-demo · token expirado"
+
+    acting_as(:agent) { @slack.report(outcome: "falhou", error:, prov: "observado", source: "slack-padaria") }
+
+    kept = @slack.reload.last_error
+    assert_no_match(/p@ss|ss@|abc\.def|tok-demo|chave-demo|senha-demo|xoxb/, kept)
+    assert_includes kept, "https://slack.example/api"
+    assert_includes kept, "Bearer ***"
+    assert_includes kept, "&canal=pao", "what follows the token stays"
+    assert_includes kept, "token expirado", "a word after the name with no value is no secret"
+  end
+
   test "refuses a failure without its message, and a report for a source that is off or whose extension is off" do
     error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { @slack.report(outcome: "falhou", error: " \e[0m ", prov: "observado", source: "x") } }
     assert_equal "error", error.details[:field]
@@ -111,6 +126,52 @@ class SourceTest < ActiveSupport::TestCase
     assert_equal %w[ owner agent agent unattended ], Event.where(action: "source_read").order(:id).pluck(:presence)
     error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { @slack.report(outcome: "novidades") } }
     assert_equal "prov", error.details[:field]
+  end
+
+  # spec/06 §7: the door's own two sources, which it creates and never re-points.
+  test "lists the opportunity door's own sources in any presence while the door is open, and its owner takes one off" do
+    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on }
+
+    folder = acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind: "drive", key: "pasta-oportunidades", extension: "opportunity_drive") }
+    doc = acting_as(:agent) { Source.list_for_door("opportunity_drive", kind: "drive-doc", key: "opp-0001-forno", extension: "opportunity_drive") }
+
+    assert_equal [ [ "drive", "7d", true ], [ "drive-doc", nil, true ] ], [ folder, doc ].map { [ it.kind, it.window, it.enabled ] }
+    event = Event.where(action: "source_listed").order(:id).first
+    assert_equal [ "unattended", "sistema", "opportunity_drive", "opportunity_drive" ], [ event.presence, event.prov, event.source, event.particulars["door"] ]
+
+    acting_as(:owner) { event.undo }
+    assert_not Source.exists?(folder.id)
+  end
+
+  test "lets the door only list, never re-point or turn back on a source, and only its own kinds while it is open" do
+    off = acting_as(:owner) { Source.add(kind: "drive-doc", key: "opp-0002-vitrine").tap { it.revise(enabled: false) } }
+    attempt = ->(kind: "drive-doc", key: "opp-0002-vitrine", extension: "opportunity_drive") do
+      acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind:, key:, extension:) }
+    end
+
+    error = assert_raises(Brain::Error::Validation) { attempt.call }
+    assert_match "só a porta opportunity_drive, ligada", error.message
+
+    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on }
+    assert_no_difference -> { Event.count } do
+      assert_equal [ off.id, false ], attempt.call.then { [ it.id, it.enabled ] }
+    end
+    [ { kind: "gmail", key: "caixa" }, { extension: "opportunities" }, { extension: nil } ].each do |other|
+      assert_raises(Brain::Error::Validation, other.inspect) { attempt.call(**other) }
+    end
+    assert_equal 1, Source.where(kind: "drive-doc").count
+  end
+
+  test "lists a door's source through the public extension API only as the door's extension, inside a command of its own" do
+    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on }
+    list = -> { Brain::Extensions::Sources.list_for_door("opportunity_drive", kind: "drive", key: "pasta-oportunidades") }
+
+    acting_as(:unattended) do
+      assert_raises(Brain::Error::Validation, "the Core is no door's extension") { list.call }
+      error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions.acting_as("opportunity_drive") { list.call } }
+      assert_equal :write_outside_command, error.reason
+    end
+    assert_not Source.exists?(kind: "drive")
   end
 
   test "finds a source by its key, by its kind too when two kinds share the key" do

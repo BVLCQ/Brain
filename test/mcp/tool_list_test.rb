@@ -89,7 +89,8 @@ class McpToolListTest < ActionDispatch::IntegrationTest
       brain_review brain_runs brain_settings brain_sources brain_tasks ], tools.pluck("name")
     assert_equal %w[ describe archive artifact_write discard extract_text list snapshot_save ], actions_of(tools)["brain_inbox"],
       "an agent writes the pipeline's facts, Auto-sync included"
-    assert_equal %w[ describe list report ], actions_of(tools)["brain_sources"], "an agent reports its reads; what is read stays the owner's"
+    assert_equal %w[ describe list report repos_fetch ], actions_of(tools)["brain_sources"],
+      "an agent reports its reads and fetches the repositories; what is read stays the owner's"
     assert_equal %w[ describe close confirm_due drop merge move not_dup open park reopen unpark update ], actions_of(tools)["brain_tasks"],
       "an agent's merge waits on the decider's yes (G-08)"
     assert_equal %w[ describe accept reject answer drop reply retract_answer accept_batch ], actions_of(tools)["brain_review"],

@@ -1,0 +1,18 @@
+{
+  "name": "P4-07-fontes-linha",
+  "seed": "None beyond bin/rails demo:reset. The demo lists no source, so the flow adds one (Gmail, a week by default) to show its row's line: the window is the first read's.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/configuracoes/fontes" },
+    { "click": "main h1" },
+    { "press": "n" },
+    { "wait_for": "dialog[open] #source_name" },
+    { "fill": "#source_name", "value": "caixa-da-padaria-p4-07" },
+    { "press": "Control+Enter" },
+    { "expect_text": "Fonte caixa-da-padaria-p4-07 na lista." },
+    { "expect_text": "primeira leitura: 7d" },
+    { "screenshot": "fontes-linha-primeira-leitura" }
+  ]
+}

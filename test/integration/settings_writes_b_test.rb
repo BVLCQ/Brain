@@ -83,7 +83,7 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
     assert_match "Fonte slack-padaria na lista.", response.body
     assert_select "[data-source-group=slack]" do
       assert_select "[data-extension-off]", text: /desligada/
-      assert_select "[data-source=slack]", text: /slack-padaria.*janela de 2d/m
+      assert_select "[data-source=slack]", text: /slack-padaria.*primeira leitura: 2d/m
       assert_select "button[role=switch][aria-checked=true][data-command=source-switch]"
     end
     assert_select "a[aria-keyshortcuts=n][data-command=source-new]"

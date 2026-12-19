@@ -1,12 +1,13 @@
 require "test_helper"
 
 # The agent's side of Fontes (P4-07; G-03, spec/07 §7): `sources.list` says what to read and from when, worked out by
-# Brain, and `sources.report` says how each read went. Each is held to every presence: the owner, an agent alone, an
+# Brain, `sources.report` says how each read went, and `sources.repos_fetch` fetches the repositories through the
+# `git_repos` extension (part B). Each is held to every presence: the owner, an agent alone, an
 # agent relaying him, an unattended run, and a token that only reads. What is read, and the repositories followed, stay
 # the present owner's on every face, MCP included.
 class SourcesCommandsTest < ActionDispatch::IntegrationTest
   # The list gives its times in the machine's zone, pinned (Brasília, -03:00), wherever the suite runs.
-  include McpCalls, MachineZone
+  include McpCalls, MachineZone, GitFixtures
 
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
@@ -173,7 +174,56 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # -- sources.repos_fetch ---------------------------------------------------------------------------------------------
+
+  test "fetches the repositories for Auto-sync and an agent, by MCP too, and refuses a token that only reads" do
+    with_followed_repository do |folder|
+      as_token("auto-sync") { post_json sources_repository_fetches_path, {} }
+
+      assert_response :success
+      reading = response.parsed_body.dig("data", "repositories").sole
+      assert_equal [ "forno-site-demo", "novidades", true ], reading.values_at("name", "outcome", "full")
+      assert_equal "1 repositório buscado: 1 com novidades, 0 sem novidade, 0 com falha.", response.parsed_body["summary"]
+      assert_equal [ "unattended", "git_repos" ], Event.where(action: "repository_fetched").sole.then { [ it.presence, it.actor_name ] }
+      assert_not_includes response.body, folder, "the answer names the repository, never its folder (L-07)"
+
+      body, error = mcp_call("brain_sources", { action: "repos_fetch", params: {} }, token: mcp_token(:write))
+      assert_not error
+      assert_equal "sem_novidade", body.dig("data", "repositories", 0, "outcome")
+
+      assert_no_difference -> { Event.count } do
+        as_token("leitura") { post_json sources_repository_fetches_path, {} }
+      end
+      assert_equal "forbidden_presence", response.parsed_body.dig("error", "code")
+    end
+  end
+
+  test "refuses the fetch while git_repos is off, and fetches nothing" do
+    with_followed_repository(on: false) do
+      assert_no_difference -> { Event.count } do
+        as_token("agente") { post_json sources_repository_fetches_path, {} }
+      end
+
+      assert_response :unprocessable_content
+      assert_equal "repository_fetched: a extensão git_repos está desligada: nenhum repositório se busca", response.parsed_body.dig("error", "message")
+    end
+  end
+
   private
+    # A repository on Repositórios, a real clone of a bare remote, in a home of its own; git_repos on unless `on` is false.
+    def with_followed_repository(on: true)
+      before, ENV["HOME"] = ENV["HOME"], File.realpath(Dir.mktmpdir("casa-demo"))
+      folder = File.join(ENV["HOME"], "Github", "forno-site-demo")
+      remote_with_clone(folder)
+      acting_as(:owner) do
+        Extension.turn_on("git_repos") if on
+        Repository.add(path: folder)
+      end
+      yield folder
+    ensure
+      ENV["HOME"] = before
+    end
+
     def as_token(name, &)
       Brain::BearerAuth.with_tokens(TOKENS) do
         reset!

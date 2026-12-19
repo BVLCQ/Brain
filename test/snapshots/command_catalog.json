@@ -4153,6 +4153,32 @@
         "outcome": "sem_novidade"
       },
       "ui": "é o agente que diz como foi cada leitura; o dono vê a última leitura e as falhas em Configurações › Fontes e na Saúde"
+    },
+    {
+      "name": "sources.repos_fetch",
+      "owner": "core",
+      "method": "POST",
+      "path": "/fontes/repositorios/buscas",
+      "summary": "Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Rode antes do dump; precisa da extensão git_repos ligada.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a busca só lê: o que ela trouxe fica no histórico do repositório, e a próxima busca conta a partir do último commit visto",
+      "example": {},
+      "ui": "é o passo do agente e do Auto-sync antes do dump; o dono vê o último commit visto de cada um em Configurações › Repositórios"
     }
   ]
 }

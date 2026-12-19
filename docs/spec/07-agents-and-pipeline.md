@@ -312,9 +312,37 @@ daily and reports drift.
   did; the report's answer says so.
 - **Repositórios** follows a clone (a `.git` folder with its `HEAD`) or a worktree (a `.git` file that starts
   `gitdir:`). Besides the home, the root and Brain's folders, it refuses the machine's own folders (`/etc`, `/usr`, `/bin`,
-  `/sbin`, `/System`, `/dev`, `/proc`, `/sys`, `/boot`) and the home's hidden folders and `Library`, and any folder inside
-  them, read through their links. Every presence but the owner's, in person or relayed, is refused on every face.
-- **Not yet (part B):** `Repos::Fetch` in the `git_repos` extension and `brain_sources.repos_fetch`, which need public
-  extension API to read repositories and save a snapshot; the opportunity door's own two sources, which reach Fontes
-  through the same API; and keeping repository folders out of an unattended agent's writable directories, which the
-  restricted runner (P4-11) enforces.
+  `/sbin`, `/lib`, `/run`, `/root`, `/System`, `/Library`, `/dev`, `/proc`, `/sys`, `/boot`, and Windows' `Windows`,
+  `Program Files` and `ProgramData`) and the home's hidden folders, `Library` and `AppData`, and any folder inside them,
+  read through their links and in any case. Every presence but the owner's, in person or relayed, is refused on every
+  face.
+
+**How P4-07 part B reads it** ([ADR-0019](../adr/0019-the-readings-of-sources.md) items 7–13,
+`extensions/git_repos/`, `app/controllers/sources/repository_fetches_controller.rb`):
+
+- **`brain_sources.repos_fetch`** (fact, `POST /fontes/repositorios/buscas`, no params) fetches every repository on
+  Repositórios through the `git_repos` extension's `fetch` routine, run as the extension; refused while the extension is
+  off, and for a token that only reads. It answers each repository's `outcome` (`novidades`, `sem_novidade`, `falhou`
+  with its `error`), how many commits, whether the read was `full`, the snapshot's code, and whether `git fetch` itself
+  worked (`fetched`, `fetch_error`: a failed fetch reads what is local).
+- **The fetch, per repository:**
+  - the work tree, its git folder and a worktree's common git folder, as git resolves them, are judged by the rule above
+    before anything runs, at every fetch; a refused or vanished repository fails, and its row stays;
+  - `git fetch --all --prune --tags`, never pull, merge, checkout or push, with no prompt, pager, hooks or optional
+    locks, and a deadline;
+  - the branch read is the remote's default branch (`origin/HEAD`), whatever branch the work tree sits on; then the
+    current branch's upstream, then `HEAD`; its tip equal to the last commit seen writes nothing;
+  - the new commits are those reachable from the tip and not from the last commit seen (at most 200, each with up to 25
+    files and 15 body lines); a first read, or one whose last commit is gone or ahead of the tip, reads the whole
+    repository (its tree up to 1000 files, its documents, README first, up to 400 lines each and 6000 in all, and up to
+    500 commits);
+  - the read is kept as a snapshot (an original, prefix `github`), with the remote's address and no credential in it,
+    and no folder of the owner's;
+  - `repository_fetched` (sourced to the snapshot, the extension as actor) records the new tip and lists the new commits
+    (sha, subject, author, when), which the app-side git watcher (P4-09 part B) reads; a full read lists none.
+- **The opportunity door's own sources** reach Fontes through `Brain::Extensions::Sources.list_for_door`: only the door's
+  extension, inside its own command, while the door is open, only `drive` and `drive-doc`, in any presence
+  (`source_listed`, provenance `sistema`); a source already listed is answered as it is.
+- **Not yet:** `Repository` and Repositórios moving into the `git_repos` extension (spec/02 §7; its own migration,
+  ADR-0019 item 11); keeping repository folders out of an unattended agent's writable directories, which the restricted
+  runner (P4-11) enforces; Auto-sync's step 2, which runs the same routine (P4-11).

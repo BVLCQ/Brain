@@ -1,7 +1,7 @@
 # 0019 — The readings of sources
 
-**Status:** accepted (interpretation of G-03 as amended by N-02, G-04, spec/07 §7 and spec/03 §5, P4-07 part A).
-The owner may overrule any item, and each one names its fallback.
+**Status:** accepted (interpretation of G-03 as amended by N-02, G-04, spec/07 §7, spec/06 §7 and spec/03 §5; items 1–6
+from P4-07 part A, items 7–13 from part B). The owner may overrule any item, and each one names its fallback.
 
 ## Context
 
@@ -20,7 +20,9 @@ command.
    window; every later one starts two hours before the last good read, whatever the window; none reaches past 14 days
    back, and none starts after now. This keeps the three numbers of spec/07 and Brain 2's `auto` behaviour (a missed or
    failed run widens the next read on its own), and gives the prompts' "desde a última leitura".
-   - *Fallback:* Brain 2's fixed window, `max(now - window, last - 2h)`, which reads the window again on every run.
+   - *Fallback:* Brain 2's fixed window: every read looks back the window from now (`now − window`), whatever the last
+     read was, so a run missed for longer than the window leaves a gap, and a window longer than the gap reads some of it
+     twice.
 2. **A quiet window is a good read.** `sem_novidade` moves the last read and clears the failures, as Brain 2's
    `--empty` did. Spec/07's "empty pulls" are a connector that returned nothing by error, which the agent reports as
    `falhou`, with the message.
@@ -37,8 +39,51 @@ command.
    credential inside an address (`https://user:token@host`) dropped (Brain 2's repos.py:42), at most 500 characters.
    - *Fallback:* none needed.
 6. **Sensitive folders are the machine's own and the home's hidden ones.** Repositórios refuses `/etc`, `/usr`, `/bin`,
-   `/sbin`, `/System`, `/dev`, `/proc`, `/sys` and `/boot`, and the home's hidden folders and `Library`, with anything
-   inside them, read through their links: a repository there (`~/.password-store`, `~/.dotfiles`) holds settings or
-   secrets, which a snapshot would copy into Brain. A clone is a `.git` folder with its `HEAD`; a worktree, a `.git` file
-   that starts `gitdir:`.
+   `/sbin`, `/lib`, `/lib64`, `/run`, `/root`, `/System`, `/Library`, `/dev`, `/proc`, `/sys` and `/boot`, Windows'
+   `Windows`, `Program Files`, `Program Files (x86)` and `ProgramData` on any drive (N-10), and the home's hidden folders,
+   `Library` and `AppData`, with anything inside them, read through their links and in any case (macOS's and Windows'
+   disks ignore it): a repository there (`~/.password-store`, `~/.dotfiles`) holds settings or secrets, which a snapshot
+   would copy into Brain. A clone is a `.git` folder with its `HEAD`; a worktree, a `.git` file that starts `gitdir:`.
    - *Fallback:* a list of named folders only (`~/.ssh`, `~/.gnupg`, `~/.config`).
+7. **The fetch is `git_repos`', and the Core runs it.** `brain_sources.repos_fetch` (`POST /fontes/repositorios/buscas`)
+   is a Core command, as `sources` is the Core's area and an extension's own MCP group waits for P4-12. It runs the
+   extension's `fetch` routine as the extension, inside the extension's command `git_repos.fetch` (R5,
+   `Brain::Extensions.routine`), in any presence but a token that only reads; while the extension is off it is refused
+   and nothing is fetched. Auto-sync's step 2 (P4-11) runs the same routine.
+   - *Fallback:* the extension's own served command, in its own MCP group, once P4-12 builds extension groups.
+8. **One branch, followed by its last commit.** A fetch reads the remote's default branch (`origin/HEAD`, most often
+   `origin/main`), where merged work lands whatever branch the work tree sits on, so switching branches never changes
+   what is new; then the current branch's upstream, then `HEAD`, for a repository whose remote names no default. The new
+   commits are those reachable from its tip and not from the last commit seen (the one column `Repository` has); a first
+   read, or one whose last commit is gone (a force-push) or is ahead of the tip (the branch went back), reads the whole
+   repository: its tree, its documents (README first) and its history, with Brain 2's limits. A tip equal to the last
+   commit seen writes nothing. The `repository_fetched` event lists the new commits (sha, subject, author, when; at most
+   200, `more` when there were more), which is what P4-09 part B's watcher reads; a full read lists none, as none of it
+   is new since a commit Brain saw. The snapshot's key is `git_repos-<name>`, so it never meets a Fontes source's key.
+   - *Fallback:* Brain 2's set of tips (every head, remote branch and tag), which needs a column for the set.
+9. **Git's own connection.** `git fetch` reaches each repository's own remotes, with the owner's own git settings and
+   credentials, as G-04 orders; it is the one connection outside `Outbound`, and Brain sends nothing of the owner's
+   through it (git asks the remote for what it lacks). It is not in the egress register, and the manifest declares no
+   host. Every call runs `git` itself, never a shell, with no prompt, no pager, no hooks, no optional locks and a deadline
+   that kills its process group, and never pulls, merges, checks out or pushes.
+   - *Fallback:* list each fetch in the egress register under a purpose of its own, with the remote's host.
+10. **The folders are judged again at every fetch.** Before fetching, the work tree, its git folder and a worktree's
+    common git folder, as `git rev-parse` resolves them, are held to item 6, so a `.git` that points into a hidden folder,
+    or a row added before the rule, is refused at the fetch. A refused or vanished repository is a failure in the
+    answer, and its row stays: taking it off is the owner's.
+    - *Fallback:* take a refused repository off Repositórios, with the owner's undo.
+11. **`Repository` stays in the Core for now.** Moving it into `git_repos` (spec/02 §7) renames its table and needs a
+    record type without a code, as the Core's events name it `Repository`; that is its own migration and its own PR. Until
+    then the extension reaches it only through `Brain::Extensions::Repositories`: it lists them, asks whether a folder is
+    forbidden, and records a fetch, only as `git_repos` inside its own command.
+    - *Fallback:* move it now, with the migration first.
+12. **The opportunity door lists its own sources as a fact.** While the door is open, its extension lists the root folder
+    (`drive`) and each one-pager (`drive-doc`) through `Brain::Extensions::Sources.list_for_door`, in any presence: the
+    event is `source_listed`, provenance `sistema`, sourced to the door, and the owner's undo takes it off. A source
+    already on Fontes under that kind and key is answered as it is, never re-pointed or turned back on.
+    - *Fallback:* the door's first listing waits for the owner, as an owner act.
+13. **Repositórios is the list `git_repos` reads.** Each repository was put there by the owner, so it is a listed source
+    (G-03): a fetch needs no `github` row on Fontes, and moves none. Its outcome is the command's answer, not a Fontes
+    failure count. Fontes says so beside its list. (G-03 itself says only that Fontes replaces `watch.toml`; spec/07's
+    "never pulled, without exception" is read as "nothing the owner did not list", and he lists repositories here.)
+    - *Fallback:* fetch only while an enabled `github` source is on Fontes, and report the fetch on it.

@@ -150,6 +150,10 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 - `Outbound` is the only code allowed to open a non-loopback connection. One static test fails on `Net::HTTP`,
   `URI.open`, `TCPSocket` or shelling out to `curl` anywhere else. Another runs the suite with WebMock and real
   connections off.
+  - The one exception is G-04's fetch: the `git_repos` extension runs `git fetch` in each repository the owner follows,
+    and git reaches that repository's own remotes with the owner's own settings and credentials. Brain sends nothing of
+    the owner's through it, and it is not in the egress register ([ADR-0019](../adr/0019-the-readings-of-sources.md)
+    item 9, whose fallback lists each fetch there).
 - Every call names a purpose from a closed list:
   - memory: `memory.server` (Brain's own Hindsight on loopback, local only), `memory.llm`, `memory.embeddings`,
     `memory.reranker`, `memory.decider`, `memory.models_catalog`;

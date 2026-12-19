@@ -9,6 +9,9 @@ module Brain
   # - its calls to a host go through `request`, for the Outbound purposes its manifest declares;
   # - it reads areas, people and the plan through Areas, People and Planning, and grows the plan only behind the Core's
   #   gate;
+  # - `git_repos` reads and fetches the followed repositories through Repositories, and keeps what it read with
+  #   `snapshot`; a door lists its own sources through Sources;
+  # - the Core runs its routines through `routine`;
   # - a broken rule raises Refused.
   module Extensions
     # Official extensions ship in this repository, one Rails engine per folder (spec/11 §1). config/application.rb
@@ -23,6 +26,9 @@ module Brain
 
     # The actor kind of every write an extension makes for itself (P1-17, spec/11 §5.4), named with its own name.
     EXTENSION_ACTOR_KIND = "extension"
+
+    # The most bytes one snapshot keeps, as `inbox.snapshot_save` takes (Documents::SnapshotsController::CONTENT_LIMIT).
+    SNAPSHOT_LIMIT = 5_000_000
 
     # A call made once its `deadline` passed: nothing was sent. It is a Timeout::Error, as a call that runs out of time on
     # the way is, so a caller handles both alike.
@@ -184,6 +190,35 @@ module Brain
         else
           []
         end
+      end
+
+      # Runs extension `name`'s routine `key` (spec/11 §5; P4-07: git_repos' fetch, which `brain_sources.repos_fetch`
+      # runs on demand and Auto-sync's step 2 will) as that extension, inside the command the routine names (R5), under
+      # the presence that asked, and answers what the routine's class answers. Refused while the extension is off, or
+      # when it registers no such routine.
+      def routine(name, key)
+        entry = registry.entries(:routine).find { it.extension == name.to_s && it.key == key.to_s }
+        raise Refused.new(:routine_unknown, field: "routine", extension: name.to_s, routine: key.to_s) unless entry
+
+        refuse_unless_on(name)
+        acting_as(name) { run(entry.attributes[:command]) { entry.attributes[:with].constantize.call } }
+      end
+
+      # Keeps what an extension read from outside as an original, before anything is drawn from it (G-02; the Core's
+      # snapshot, `inbox.snapshot_save`'s): under a stable `key`, named by `prefix`, as the extension's own fact, sourced
+      # to the key. Content equal to the key's last pull is silence. Answers the original's code and whether it is new.
+      def snapshot(key:, content:, prefix:)
+        if (extension = ::Current.acting_extension) && ::Current.command.nil?
+          raise Refused.new(:write_outside_command, field: "command", extension:)
+        end
+        if content.to_s.bytesize > SNAPSHOT_LIMIT
+          raise Refused.new(:snapshot_too_long, field: "content", extension: extension.to_s.presence || I18n.t("extensions.core"), limit: SNAPSHOT_LIMIT)
+        end
+
+        last = ::Original.where(key:).order(:id).last
+        original = ::Original.snapshot(key:, content:, prefix:, prov: "doc", source: key)
+
+        { code: original.code, new: original != last && original.previously_new_record? }.freeze
       end
 
       # Where the memory server answers on this machine: the loopback address the Core's runtime picked for it (P5-01,

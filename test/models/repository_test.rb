@@ -51,6 +51,50 @@ class RepositoryTest < ActiveSupport::TestCase
     assert_equal 0, Repository.count
   end
 
+  test "refuses macOS's Library, Linux's root home and run folders, and the home's hidden folders in another case" do
+    [ "/Library/Developer/forno-demo", "/root/forno-demo", "/run/forno-demo", "/lib/forno-demo" ].each do |path|
+      assert_equal :private, Repository.forbidden_reason(Pathname(path)), path
+    end
+    home = File.realpath(@home)
+    assert_equal :private, Repository.forbidden_reason(Pathname(File.join(home, "library", "forno-demo")))
+    assert_equal :private, Repository.forbidden_reason(Pathname(File.join(home, ".SSH", "chaves-demo")))
+    assert_nil Repository.forbidden_reason(Pathname(File.join(home, "Github", "forno-demo")))
+  end
+
+  # N-10: the same rule on a Windows machine's folders, judged as text (this machine has none of them).
+  test "refuses Windows' own folders, the drive's root and the home's AppData, whatever the case or the slashes" do
+    # A home that names no real machine's (the data gate keeps those out): Windows lets a profile live anywhere.
+    home = Pathname("E:/perfis/voce-demo")
+    {
+      "C:\\Windows\\System32\\forno-demo" => :private, "c:/program files/Forno" => :private, "D:/Program Files (x86)/forno" => :private,
+      "C:/ProgramData/forno-demo" => :private, "E:/perfis/voce-demo/AppData/Roaming/forno-demo" => :private,
+      "e:\\perfis\\voce-demo\\.config\\forno-demo" => :private, "C:/" => :root, "E:/perfis/voce-demo" => :home,
+      "E:/perfis/voce-demo/Github/forno-demo" => nil, "D:/projetos/forno-demo" => nil
+    }.each do |path, reason|
+      found = Repository.forbidden_reason(path, home:, own: [])
+      reason ? assert_equal(reason, found, path) : assert_nil(found, path)
+    end
+  end
+
+  # What P4-09 part B's watcher reads: the new commits, capped and cleaned, on the fetch's event.
+  test "records a fetch's new commits on its event, at most 200, as plain lines, and nothing for the same tip again" do
+    repository = acting_as(:owner) { Repository.add(path: clone_at(File.join(@home, "Github", "forno-demo"))) }
+    commits = 201.times.map { |n| { sha: format("%040x", n + 1), subject: "Fornada \e[1m#{n}\e[0m pronta", author: "heitor-demo", at: "2026-12-18T07:00:00-03:00" } }
+
+    acting_as(:unattended) { repository.record_fetch(commit: "a" * 40, branch: "origin/main", snapshot: "SRC-0901", full: false, commits:) }
+
+    event = Event.where(action: "repository_fetched").sole
+    assert_equal [ 200, true, "a" * 40, "SRC-0901" ], [ event.particulars["commits"].size, event.particulars["more"], event.particulars["to"], event.source ]
+    assert_equal({ "sha" => format("%040x", 1), "subject" => "Fornada 0 pronta", "author" => "heitor-demo", "at" => "2026-12-18T07:00:00-03:00" },
+      event.particulars["commits"].first)
+
+    assert_no_difference -> { Event.count } do
+      acting_as(:unattended) { repository.record_fetch(commit: "a" * 40, branch: "origin/main", snapshot: "SRC-0901", full: false, commits:) }
+    end
+    acting_as(:unattended) { repository.record_fetch(commit: "b" * 40, branch: "origin/main", snapshot: "SRC-0902", full: true, commits:) }
+    assert_equal [ [], false, "a" * 40 ], Event.where(action: "repository_fetched").last.particulars.values_at("commits", "more", "from")
+  end
+
   test "refuses a link that leads into a hidden folder of the home" do
     secret = clone_at(File.join(@home, ".dotfiles"))
     link = File.join(@home, "Github", "dotfiles").tap { FileUtils.mkdir_p(File.dirname(it)) }

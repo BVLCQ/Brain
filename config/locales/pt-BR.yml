@@ -773,6 +773,8 @@ pt-BR:
       command_result: "Extensão %{extension}: o comando '%{command}' precisa devolver um mapa de dados."
       command_area: "Extensão %{extension}: '%{area}' já é uma área de comandos do Core."
       command_unknown: "O comando '%{command}' não está no catálogo."
+      routine_unknown: "Extensão %{extension}: não registra a rotina '%{routine}'. Nada foi feito."
+      snapshot_too_long: "Extensão %{extension}: o snapshot passa de %{limit} bytes. Nada foi gravado."
       command_foreign: "Extensão %{extension}: o comando '%{command}' precisa ter o nome da própria extensão — ela não registra comandos do Core nem de outra extensão."
       door_gate: "Extensão %{extension}: a porta '%{command}' precisa mostrar ao dono o conteúdo exato que sai."
       command_not_exported: "Extensão %{extension}: o comando '%{command}' é de %{owner}, que não o exporta. Nada foi feito."
@@ -2937,6 +2939,7 @@ pt-BR:
       profile_revised: "editou o perfil"
       repository_added: "passou a acompanhar um repositório"
       repository_removed: "parou de acompanhar um repositório"
+      repository_fetched: "buscou os commits novos de um repositório"
       shift_added: "acrescentou um turno na rotina"
       shift_removed: "tirou um turno da rotina"
       source_added: "pôs uma fonte na lista"
@@ -2944,6 +2947,7 @@ pt-BR:
       source_revised: "editou uma fonte"
       source_read: "registrou a leitura de uma fonte"
       source_failed: "registrou uma falha na leitura de uma fonte"
+      source_listed: "pôs na lista uma fonte da porta das oportunidades"
       project_added: "adicionou o projeto %{record}"
       project_progress_declared: "declarou o progresso de %{record}"
       project_progress_retracted: "retirou o progresso declarado de %{record}"
@@ -3119,6 +3123,7 @@ pt-BR:
         create: "a sonda só vive na memória do servidor: não há o que desfazer"
       sources:
         report: "uma leitura que aconteceu ou falhou fica no histórico da fonte; a próxima leitura conta por cima dela"
+        repos_fetch: "a busca só lê: o que ela trouxe fica no histórico do repositório, e a próxima busca conta a partir do último commit visto"
       memory:
         ask: "uma pergunta feita fica no fio da conversa; para tirar o texto, o dono apaga a conversa inteira"
       runs:
@@ -3144,6 +3149,7 @@ pt-BR:
       sources:
         list: "é a leitura do agente: o dono vê as fontes, as janelas e as falhas em Configurações › Fontes"
         report: "é o agente que diz como foi cada leitura; o dono vê a última leitura e as falhas em Configurações › Fontes e na Saúde"
+        repos_fetch: "é o passo do agente e do Auto-sync antes do dump; o dono vê o último commit visto de cada um em Configurações › Repositórios"
       memory:
         recall: "é a busca que os agentes fazem: o dono pergunta pelo painel Perguntar ao Brain"
         dossier: "é a leitura que os agentes pedem sobre uma pessoa, um objetivo, um projeto ou uma decisão: as páginas desses registros já mostram cada parte"
@@ -3211,6 +3217,7 @@ pt-BR:
       sources:
         list: "Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê."
         report: "Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde."
+        repos_fetch: "Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Rode antes do dump; precisa da extensão git_repos ligada."
       events:
         undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz."
       health:
@@ -3981,7 +3988,7 @@ pt-BR:
     sources:
       show:
         title: "Fontes"
-        purpose: "Só as fontes desta lista são lidas, cada uma na janela dela."
+        purpose: "Só as fontes desta lista são lidas, e os repositórios que você acompanha em Repositórios. A primeira leitura olha a janela de cada uma; as seguintes, desde a última leitura (até 14 dias)."
         new: "Nova fonte"
         kinds:
           gmail: "Gmail"
@@ -4003,7 +4010,7 @@ pt-BR:
           other: "%{count} fontes"
         extension_off: "extensão desligada · fontes paradas"
         on_change: "lida na mudança"
-        window: "janela de %{window}"
+        window: "primeira leitura: %{window}"
         last_read: "última leitura: %{when}"
         failures:
           one: "1 falha seguida"
@@ -4505,6 +4512,14 @@ pt-BR:
       disabled: "%{action}: a fonte '%{key}' está desligada em Fontes: ela não se lê"
       extension_off: "%{action}: a extensão %{extension} está desligada: a fonte '%{key}' não se lê"
       error_blank: "%{action}: diga o erro da leitura de '%{key}' (a mensagem do conector)"
+      door_closed: "%{action}: só a porta %{door}, ligada, põe na lista uma fonte dela, e só do tipo dela (não '%{kind}')"
+      fetch_off: "%{action}: a extensão %{extension} está desligada: nenhum repositório se busca"
+    repository_fetches:
+      summary:
+        none: "Nenhum repositório acompanhado: nada a buscar."
+        done:
+          one: "1 repositório buscado: %{news} com novidades, %{quiet} sem novidade, %{failed} com falha."
+          other: "%{count} repositórios buscados: %{news} com novidades, %{quiet} sem novidade, %{failed} com falha."
     readings:
       why:
         first: "primeira leitura: a janela de %{window} para trás"

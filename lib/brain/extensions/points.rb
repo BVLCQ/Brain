@@ -238,8 +238,20 @@ module Brain
         register :import_entry, key.to_s, to: to.to_s, types: types.map { -it }.freeze
       end
 
+      # A routine of the manifest's `routines`, which the Core runs (Brain::Extensions.routine): Auto-sync's step the
+      # extension owns, or a Core command that runs it on demand (P4-07: git_repos' fetch). Its class, the extension's
+      # own, is called with no arguments as the extension, inside `command`, one of the extension's own (R5).
+      def routine(key, with:, command:)
+        unless Manifest::KEY.match?(key.to_s) && own_class?(with) && COMMAND.match?(command.to_s) && command.to_s.start_with?("#{manifest.name}.") &&
+            manifest.routines.any? { it["name"] == key.to_s }
+          refuse :point_invalid, field: "routine", key: key.to_s, point: point_name(:routine)
+        end
+
+        register :routine, key.to_s, with: with.to_s, command: command.to_s
+      end
+
       (Registry::POINTS - %i[ record_type command nav_item page record_tab home_block jump_action review_item_kind
-        settings_panel health_check wizard_step subscription memory_provider import_entry ]).each do |point|
+        settings_panel health_check wizard_step subscription memory_provider import_entry routine ]).each do |point|
         define_method(point) { |key, **attributes| register(point, key.to_s, **attributes) }
       end
 

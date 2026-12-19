@@ -1,0 +1,17 @@
+{
+  "name": "P4-07-fontes",
+  "seed": "None beyond bin/rails demo:reset. Part B changes Fontes' copy (the window bounds the first read, later reads start at the last one; PR #347's review) and adds the official git_repos extension's card on Extensões, under Fontes. P4-07-flow.json adds a source to show a row's line.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/configuracoes/fontes" },
+    { "expect_text": "A primeira leitura olha a janela de cada uma; as seguintes, desde a última leitura (até 14 dias)." },
+    { "screenshot": "fontes-copia" },
+
+    { "goto": "/configuracoes/extensoes" },
+    { "wait_for": "article[data-extension=git_repos]" },
+    { "expect_text": "Busca os commits novos dos repositórios desta máquina" },
+    { "screenshot": "extensoes-git-repos" }
+  ]
+}

@@ -2,6 +2,8 @@
 # record, given or made once per test as the owner. The catalog's parity test and the activity's every-family test run
 # each command's own example at these addresses.
 module CatalogSamples
+  include GitFixtures
+
   # A path's params, for the commands whose route names a record: the params, or a call that makes the record, run as
   # the owner. The runs are those of test/fixtures/runs.yml, one per command, as each example changes its run.
   SAMPLES = {
@@ -58,7 +60,10 @@ module CatalogSamples
     "settings.profile_discard" => -> { proposed_profile },
     "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") },
     # A read is reported for a listed source of an extension that is on (P4-07): the bakery's Slack channel.
-    "sources.report" => -> { slack_source }
+    "sources.report" => -> { slack_source },
+    # The fetch runs while git_repos is on (P4-07 part B), over a repository the demo does not follow: a real clone of a
+    # bare remote in a temporary folder, so the first fetch reads it whole and records it.
+    "sources.repos_fetch" => -> { Extension.turn_on("git_repos"); followed_clone }
   }.freeze
 
   # A body other than the command's own example, for a command whose example names something only the owner's machine
@@ -95,6 +100,12 @@ module CatalogSamples
       profile = Profile.current
       profile.revise(name: "Você (demo)", role: "sócio-padeiro") if profile.new_record?
       profile.proposal ? profile : profile.propose(about: "Respondo pela abertura do segundo ponto (#{@prepared.size}).", prov: "doc", source: "SRC-0901")
+    end
+
+    def followed_clone
+      folder = File.join(File.realpath(Dir.mktmpdir("repo-amostra")), "forno-site-demo")
+      remote_with_clone(folder)
+      Repository.add(path: folder)
     end
 
     # The bakery's Slack channel on Fontes, with the slack extension on.
