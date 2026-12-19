@@ -142,7 +142,8 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
 - **The work list and scopes (A-14, amended 2026-12-19).** Every plan task is a row of the "Tarefas" table in
   [`docs/plan/ROADMAP-TASKS.md`](docs/plan/ROADMAP-TASKS.md), done when `main` has a commit with its `Task:` trailer
   (a split task's open part has its own row and trailer, `Task: P4-08d`). Its checklist carries the options table,
-  four options and a recommendation, or its row cites the ruling that decides. Forgejo issues are for bugs, exact
+  four options and a recommendation, or its row cites the ruling that decides; a lane creates the checklist
+  (`docs/plan/checklists/<id>.md`) before it builds, when the task has none. Forgejo issues are for bugs, exact
   changes the owner describes, and discussion. Tasks ship batched by scope, one PR per scope and one commit per task:
   - a migration or data-model change ships alone;
   - a UI task builds the version the owner picked for its screen in the clickable prototype

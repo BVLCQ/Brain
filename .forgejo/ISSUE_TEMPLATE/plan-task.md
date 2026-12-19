@@ -1,6 +1,6 @@
 ---
 name: Plan task
-about: A task of the plan (docs/plan/phases/), with its options table. `script/plan-issues` opens these.
+about: "Retired by the A-14 amendment (2026-12-19): plan tasks are rows of docs/plan/ROADMAP-TASKS.md. A task of the plan, with its options table; `script/plan-issues` opened these."
 title: "P0-00 Task title"
 labels: []
 ---

@@ -6,10 +6,13 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
 ## Read before you change anything
 - `AGENTS.md`, `STYLE.md`, and **`docs/engineering/review-pitfalls.md`**: the bugs reviews keep finding. Apply every
   item that touches your work; the PR body lists which ones the task touched and how you handled them.
-- The issue(s), read with `fj`, the platform's Forgejo client (`scripts/fj` in the build-nuvem-app skill):
-  `fj get /repos/apps/brain/issues/<n>`
-  (Do, Done when, Rulings, spec links). The phase file in `docs/plan/phases/` is the spec. Rulings in
-  `docs/product/decisions.md` win every conflict; open questions in `docs/plan/QUESTIONS.md` use their default.
+- The task (A-14, amended 2026-12-19): its row in `docs/plan/ROADMAP-TASKS.md` (Depende de, Tela, Decisões), its
+  section or row in the phase file in `docs/plan/phases/` (Do, Done when, Rulings: the spec), and its checklist
+  `docs/plan/checklists/<id>.md`. Most tasks have no checklist yet: before building, create it with the options table
+  (four options and a recommendation), or cite in it the ruling the row's Decisões names. For a bug or an exact change
+  the owner described, also read its issue with `fj`, the platform's Forgejo client (`scripts/fj` in the
+  build-nuvem-app skill): `fj get /repos/apps/brain/issues/<n>`. Rulings in `docs/product/decisions.md` win every
+  conflict; open questions in `docs/plan/QUESTIONS.md` use their default.
 - For UI: the prototype pick in `docs/prototipo/escolhas.js`, read as `docs/prototipo/README.md` "Reading a pick (for
   builders)" says. `docs/design/ui-style.md`, `docs/design/keyboard.md`.
 - Reference apps (the local clones in `~/Github/oss/`: Fizzy, Campfire, Writebook) for the comparable pattern; cite them in the PR body.
@@ -33,13 +36,14 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
   your lane folder. Everything must be green. Do not run `bin/ci` or the whole suite: the full suite runs once, in
   Forgejo CI, after the push. The pre-push hook (data gate, docs coupling, RuboCop on changed files) runs as it is.
 - **Pre-review (A-16)** before pushing the final head: review your own diff (`git diff origin/main...HEAD`) as a
-  hostile reviewer against `review-pitfalls.md` and the issue's Done-when. Write findings as `file:line · harm · fix`,
-  fix the blockers, re-run the area's tests and `test/static`.
+  hostile reviewer against `review-pitfalls.md` and the task's Done-when (its phase-file section or row). Write
+  findings as `file:line · harm · fix`, fix the blockers, re-run the area's tests and `test/static`.
 
 ## Git
 - You own git in your worktree only. If you use helper subagents, they never commit or push.
 - Commit as the app identity: `git -c user.name=BVLCQ -c user.email=73886627+BVLCQ@users.noreply.github.com commit`.
-- One commit per task/item, trailers: `Task: P<n>-<m>` (or `Trivial: <why>` for a non-plan follow-up), `Issue: #<n>`,
+- One commit per task/item, trailers: `Task: <id>`, the row's id (`P4-10`, or `P4-08d` for a part of a split task),
+  or `Trivial: <why>` for a non-plan follow-up; `Issue: #<n>` only for a bug or an exact change that has an issue;
   then `Co-Authored-By:` with the model that built it. Message in English.
 - Push with `git push -u origin <branch>`; `--force-with-lease` only to replace your own lane's stale remote branch.
   Never `--no-verify`, never plain `--force`, never push to `main`, never merge anything.
@@ -70,6 +74,7 @@ Branch, head sha (pushed), the area tests' and `test/static` results (last lines
 and anything left undone or doubtful. Keep it short.
 
 ## PR body keywords
-Forgejo closes an issue on "close/closes/fix/fixes/resolve #N" anywhere in a merged PR's body, even inside "the code PR
-closes #N". Only the PR that finishes a task may contain such a phrase. A migration-only PR names its issue as
-"Part of #N" and never uses those verbs next to an issue number.
+A plan task is done by its `Task:` trailer on `main`, never by an issue; name it by its id. For a bug PR: Forgejo
+closes an issue on "close/closes/fix/fixes/resolve #N" anywhere in a merged PR's body, even inside "the code PR
+closes #N". Only the PR that finishes the fix may contain such a phrase. A partial PR names its issue as "Part of #N"
+and never uses those verbs next to an issue number.

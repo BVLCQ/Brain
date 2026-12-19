@@ -75,14 +75,16 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
      Conflicts are resolved one block at a time, never with one replacement over a whole file. It confirms a PR is
      mergeable in its own step before `fj merge`, and never chains a merge and a PR opening in one command.
 3. **Settle the options.** Every task carries a table in its checklist (`docs/plan/checklists/<ID>.md`), or cites
-   in its row's "Decisões" the ruling that decides: `# | Question | Options (A–D) | Recommended | Why`.
+   in its row's "Decisões" the ruling that decides: `# | Question | Options (A–D) | Recommended | Why`. Most tasks
+   have no checklist yet: the lane creates it, with that table or the ruling, before it builds.
    - A choice a ruling or the spec already makes cites it, as the recommended option.
    - A choice nothing covers gets four options, a one-line trade-off each, and a recommendation. The lane proceeds on
      it, and the owner's veto on any row overrides it.
    - A choice that changes the data model, permissions or routing, with no ruling behind it, is a blocking question:
      that task waits for his answer. The rest of the scope continues.
-4. **UI tasks get four variations first,** on the issue, before any code, and wait for the owner's letter; pages
-   ported from mockup direction A are already picked (E-08) ([`live-testing.md`](live-testing.md) §9).
+4. **UI tasks get four variations first,** on the task's checklist (or the PR), before any code, and wait for the
+   owner's letter; pages ported from mockup direction A are already picked (E-08)
+   ([`live-testing.md`](live-testing.md) §9).
 5. Read, in this order:
    - the rulings the task cites (`docs/product/decisions.md`);
    - the spec section;

@@ -8,16 +8,17 @@ You review one PR of Brain 3 (`apps/brain` on Forgejo). You never edit, commit o
 
 ## Read
 1. The diff: `fj diff brain <pr>` (save it to `/tmp/brain-review-<pr>/diff` and read it from there).
-2. Each issue it delivers: `fj get /repos/apps/brain/issues/<n>`, with its Do, Done when, rulings and spec links. Then the
-   phase file in `docs/plan/phases/` and the rulings in `docs/product/decisions.md`.
+2. Each task it delivers (A-14, amended 2026-12-19): its row in `docs/plan/ROADMAP-TASKS.md`, its section or row in the
+   phase file in `docs/plan/phases/` (Do, Done when, rulings, spec links), its checklist `docs/plan/checklists/<id>.md`,
+   and the rulings in `docs/product/decisions.md`. For a bug PR, also its issue: `fj get /repos/apps/brain/issues/<n>`.
 3. The repo's `AGENTS.md`, `STYLE.md` and **`docs/engineering/review-pitfalls.md`** (the bugs reviews keep finding), from
    the repository's `origin/main` (`git show origin/main:<path>`). For the files the diff
    touches, read them in full at the PR head when you need context: `git fetch origin <branch>` and
    `git show FETCH_HEAD:<path>`. Never check out anything in another worktree.
 
 ## Judge
-- **Behaviour.** Does the code do what the issue says, on every path the issue names, and on the edge cases the spec
-  names?
+- **Behaviour.** Does the code do what the task's Done-when says (the bug issue, for a fix), on every path it names,
+  and on the edge cases the spec names?
 - **Tests.** Do they exercise the real behaviour, against inputs the real system produces? A test whose fake can't
   happen in reality, or that passes vacuously, is a blocker when it hides a bug. Check every presence and the boundaries.
 - **Security and data.** Look for secrets, permissions, tokens reaching code that shouldn't have them, data loss, and

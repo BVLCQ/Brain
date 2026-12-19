@@ -27,7 +27,8 @@ How to change it:
 - **Tela:** `Sim — <screen> <pick>` from [`../prototipo/escolhas.js`](../prototipo/escolhas.js), as the prototype's
   [README](../prototipo/README.md) maps screens to tasks; `—` for work with no screen.
 - **Decisões:** the rulings the task cites ([`../product/decisions.md`](../product/decisions.md)). A task no ruling
-  decides carries its four options and the recommendation in its checklist (A-14, amended).
+  decides carries its four options and the recommendation in its checklist (A-14, amended). Most tasks have no
+  checklist yet: the lane creates `checklists/<id>.md` with that table, or the ruling the row cites, before it builds.
 - Bugs and exact changes the owner describes are Forgejo issues, not rows. The builder reads them beside this table.
 
 ## Tarefas

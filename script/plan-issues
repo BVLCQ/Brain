@@ -1,6 +1,9 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+# Retired by the A-14 amendment (2026-12-19): the work list is docs/plan/ROADMAP-TASKS.md, and a plan task is done by
+# its `Task:` trailer on main, not by an issue. Kept for the issues it already opened; do not run it for new tasks.
+#
 # Open one Forgejo issue per open plan task (A-14, ADR-0009), straight from the phase files.
 #
 #   script/plan-issues [--dry-run] [--phase N]...
