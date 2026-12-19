@@ -79,3 +79,20 @@ class FakeHarnessMachine
 
   def remove = FileUtils.rm_rf(root)
 end
+
+# An agent connected for real in the test's home: Conectar's live job, run to its end. The fixtures' Claude Code holds
+# Conectar's flags alone, with nothing of Brain's on disk, so Saúde reads it as drifted (Harness::Drifting) until a test
+# that wants Saúde in order connects it.
+module ConnectedAgent
+  include ActiveJob::TestHelper
+
+  URL = "http://127.0.0.1:3000".freeze
+
+  def connect_agent(kind = "claude-code", url: URL)
+    @harness_machine.install_cli.install(kind)
+    harness = Harness.of(kind)
+    acting_as(:owner) { harness.connect(scopes: %w[ read ], url:) }
+    perform_enqueued_jobs
+    harness.reload.tap { assert it.connected?, "#{kind} did not connect" }
+  end
+end

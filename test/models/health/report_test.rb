@@ -4,6 +4,7 @@ require "test_helper"
 # and the one place a fix runs from, "Corrigir tudo o que é seguro" included.
 class Health::ReportTest < ActiveSupport::TestCase
   include TaskTestHelper
+  include ConnectedAgent
 
   setup { @cache, Rails.cache = Rails.cache, ActiveSupport::Cache::MemoryStore.new }
   teardown { Rails.cache = @cache }
@@ -22,6 +23,7 @@ class Health::ReportTest < ActiveSupport::TestCase
   end
 
   test "lists the problems worst first, and the rest apart" do
+    connect_agent
     @health_machine.mode = 0o755
     @health_machine.quick_checks["primary"] = "broken"
 

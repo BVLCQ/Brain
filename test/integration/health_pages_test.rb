@@ -4,6 +4,7 @@ require "test_helper"
 # `brain_health`, its fixes, the support bundle and Desinstalar's gate on Instância (spec/08 §9).
 class HealthPagesTest < ActionDispatch::IntegrationTest
   include MachineZone
+  include ConnectedAgent
 
   READ_TOKEN = "saude-read-token"
   WRITE_TOKEN = "saude-write-token"
@@ -11,6 +12,7 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
   setup { travel_to Time.utc(2026, 12, 14, 15) }
 
   test "shows what asks for a fix in cards with their buttons, and the rest folded in one line" do
+    connect_agent
     @health_machine.mode = 0o755
     @health_machine.free_bytes = 300.megabytes
     sign_in_as_owner
@@ -45,6 +47,7 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "opens the line of checks in order when nothing asks for a fix, and sends a check without a fix to its screen" do
+    connect_agent
     sign_in_as_owner
     get settings_health_path
 
@@ -57,6 +60,24 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "article[data-check=sources] a[href='/configuracoes/fontes']", text: "Abrir Fontes"
     assert_select "article[data-check=sources] button", count: 0
+  end
+
+  # P4-08d: the daily drift check's card, in plain words, with Agentes one click away and no fix of its own.
+  test "shows an agent that drifted in a card that sends the owner to Agentes" do
+    connect_agent "claude-code"
+    connect_agent "codex"
+    File.chmod(0o644, File.join(@harness_machine.root, ".config/brain/agents/codex.token"))
+    sign_in_as_owner
+
+    get settings_health_path
+
+    within_card = "[data-health-problems] article[data-check=agents]"
+    assert_select "#{within_card} h2", text: "Agentes"
+    assert_select "#{within_card} p", text: /\ACodex: outras contas deste computador podem ler o arquivo do token\. Na tela Agentes/
+    assert_select "#{within_card} a[href='/configuracoes/agentes']", text: "Abrir Agentes"
+    assert_select "#{within_card} button", count: 0
+    assert_no_match @harness_machine.root, response.body
+    assert_no_broken_text
   end
 
   test "fixes one check from its card, and the safe ones all at once, never one that is not safe" do

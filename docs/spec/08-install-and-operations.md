@@ -391,7 +391,9 @@ them, the live job's steps, how the last update ended, and Novidades.
   - storage: a database left both at the data folder's root and in `storage/` (issue #218, §2 step 4);
   - disk: free space on the data folder's disk (aviso under 2 GB, erro under 500 MB);
   - originals;
-  - agents (connected, each with Brain's MCP server registered);
+  - agents: connected, each read back from its home as Conectar left it, its token, Brain's server, the CLI and the
+    skill, with what drifted worded per agent and a link to Agentes (P4-08d, spec/07 §6); a daily job runs the checks
+    too (`Harness::DriftCheckJob`);
   - sources (failing reads in a row, as Visão geral counts them);
   - clock and time zone (the machine's own, never a fallback);
   - the login service (when its file is gone there is no fix: the row sends the owner to the icon, and to his agent to

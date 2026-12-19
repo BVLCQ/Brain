@@ -88,6 +88,34 @@ module Brain
         Outcome.new(folder:, written: [], unchanged: kept.size, removed:)
       end
 
+      # Saúde's drift check (spec/07 §6): the skill read back against what an install writes now, with nothing written and
+      # no link followed:
+      #
+      # - :present: every file as this install writes it, and the manifest naming each;
+      # - :stale: Brain's own, of an earlier install or with a file or the manifest gone, which an install writes again;
+      # - :changed: a file the user changed, or one in Brain's place that Brain did not write, which an install refuses;
+      # - :missing: none of the skill's files.
+      def status
+        home = real_home
+        folder = File.join(@root ? @root.to_s : File.join(home, relative_folder), NAME)
+        inside_home!(folder, home)
+        refuse_not_plain(NAME) if File.symlink?(folder) || (File.exist?(folder) && !File.directory?(folder))
+        return :missing unless File.directory?(folder)
+
+        files = self.files
+        preflight!(folder, home, files)
+        manifest = read_manifest(folder)
+        states = files.to_h { |path, content| [ path, state(folder, path, content, manifest) ] }.values
+
+        if states.intersect?(%i[ changed foreign ]) then :changed
+        elsif states.all?(:new) then :missing
+        elsif states.all?(:same) && files.all? { |path, content| manifest[path] == digest(content) } then :present
+        else :stale
+        end
+      rescue SystemCallError
+        raise Failure.new("validation", "A pasta da skill em #{Terminal.clean(folder.to_s)} não se lê.")
+      end
+
       # What the skill folder holds, by path inside it: the SKILL.md (its head naming this install's MCP server and CLI
       # command, B-10), each prompt, and the extraction templates.
       def files

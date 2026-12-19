@@ -110,15 +110,20 @@ module Health::Checks
     end
   end
 
-  # The agents connected on Configurações › Agentes, each registered as an MCP server (F-09).
+  # The agents connected on Configurações › Agentes (F-09), each read back from its home as Conectar left it: its token
+  # and the token's file, Brain's server in its config, the CLI the server calls, and the skill (spec/07 §6,
+  # Harness::Drifting). What drifted is worded per agent, never with a path, and Agentes is where it is fixed. Saúde runs
+  # it on every run of its checks, and the daily job (Harness::DriftCheckJob) runs them once a day.
   def agents
     harnesses = Harness.connected.order(:name).to_a
-    unregistered = harnesses.reject(&:mcp_registered)
+    drifted = harnesses.map { [ it, drift_of(it) ] }.select { |_, parts| parts.any? }
 
     if harnesses.empty?
       finding :agents, "aviso", :none, link: "agents"
-    elsif unregistered.any?
-      finding :agents, "aviso", :unregistered, count: unregistered.size, agents: unregistered.map(&:name).to_sentence, link: "agents"
+    elsif drifted.any?
+      finding :agents, "aviso", :drift, count: drifted.size, link: "agents", agents: drifted.map { |harness, parts|
+        I18n.t("health.checks.agents.agent", agent: harness.name, parts: parts.map { I18n.t(it, scope: "health.checks.agents.parts") }.to_sentence)
+      }.join("; ")
     else
       finding :agents, "ok", :ok, count: harnesses.size, agents: harnesses.map(&:name).to_sentence
     end
@@ -225,6 +230,15 @@ module Health::Checks
   end
 
   private
+    # One agent's files that fail to read in a way the drift check did not foresee are that agent's drift, reported,
+    # never a broken Saúde, Visão geral or `brain_health`, as an extension's check that fails is.
+    def drift_of(harness)
+      harness.drift
+    rescue StandardError => error
+      Rails.error.report(error, handled: true, context: { harness: harness.slug })
+      [ :unreadable ]
+    end
+
     # A switch left open with its updater gone, that the running app will not close as done: this Brain is not the version
     # it installed, or not sound, or the switch is not one going forward (#270). One going forward that this Brain would
     # close (Update::Outcome) is not stuck.

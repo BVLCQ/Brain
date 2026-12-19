@@ -164,6 +164,44 @@ directly.
     row with its flags clear, which the list shows as found, not connected.
     *Fallback:* a `harness_created` event, recorded with the row, that the activity drawer words.
 
+### P4-08d: Saúde's daily drift check
+
+21. **Drift is judged against what the newest Conectar wrote, its address included.** A daily job has no request, and
+    the address Conectar registered is the one it was given (the page's own, `request.base_url`). So the check reads it
+    back from the newest Conectar whose MCP step finished, and an entry pointing anywhere else reads as changed. The
+    installed Brain's own address would turn an owner who opened Brain as `localhost` into drift that Conectar could
+    never clear. *Fallback:* the installed Brain's own address (`Brain::Launcher::Instance#base_url`), with Conectar
+    writing that one too, so a port changed since also shows.
+22. **Drift is computed when Saúde runs, never stored.** `Health::Checks.agents` reads each connected agent back on
+    every run of Saúde's checks (a run is kept 15 minutes, and Checar de novo or a fix runs them again), so a Conectar
+    that fixed it shows at once. The daily job (`Harness::DriftCheckJob`, 8:00) runs those checks once a day as the
+    system, so the agents are read even on a day the owner never opens Saúde, and it is listed among the recurring jobs
+    (G-05). It writes nothing but the run it leaves for the next reader. *Fallback:* a state of its own with when it
+    last looked, as the memory runtime's watch keeps (`Services::Watch`), read by Saúde instead of the homes.
+23. **What drifts.** For each connected agent, in Conectar's order:
+    - the token: revoked (on Agentes or by a Desconectar), its file gone, or open to other accounts;
+    - Brain's server: gone, changed, taken by a `brain3` that is not this agent's, or a config that does not read
+      (which includes a link in the way, never followed);
+    - the CLI the registration calls, gone;
+    - the skill: gone, changed by hand, or Brain's own but stale (an earlier install's, or with a file or its manifest
+      gone), which a new Conectar writes again;
+    - a Desconectar that left Brain's files behind, as one reason alone, since its token is revoked.
+
+    All of them are warnings: Brain works, and one agent's connection needs the owner. An agent of a kind Brain keeps no
+    files for ("Outro agente") has nothing to read. A read that fails in a way the check did not foresee is reported and
+    worded as that agent's ("não conseguiu ler os arquivos dele"), never a broken Saúde.
+    - A stale skill is drift too, so every update whose skill files changed shows it on every connected agent until the
+      owner connects each one again. Desconectar then Conectar gives the agent a new token, as any Conectar does.
+    - *Fallback:* an error when the agent can no longer reach Brain (its server, its token or the CLI), a warning for
+      the skill. For the stale skill after an update, words that name the update, or the skill rewritten by the update
+      itself.
+24. **Saúde words the drift and sends the owner to Agentes; it has no fix of its own.** Each agent is named with what
+    drifted, in plain words and never a path. A connected agent on Agentes offers Testar agora and Desconectar, so the
+    words say Desconectar and then Conectar, which write Brain's part again or say what needs the owner (a `brain3` of
+    someone else's, a config that does not read, a skill file he changed). Conectar issues a token and writes in the
+    owner's home in his own session (item 12), so it is not a Saúde fix, which an agent relaying him may run.
+    *Fallback:* a «Conectar de novo» on a connected agent's detail, which Saúde's words then name.
+
 ## Consequences
 
 - Connecting and disconnecting leave the agent's files, and the folders the owner had, as they were (the per-agent
@@ -171,7 +209,7 @@ directly.
   newline (items 4 and 5).
 - The bridge (`brain mcp`) must be installed for an agent to reach Brain. That is the installer's wrapper, or a
   checkout's `bin/brain` in development.
-- Conectar's job (P4-08c) and Saúde's drift check (P4-08d) word every refusal for the owner, by its reason
-  (`harnesses.refusals`), never with the file it is about.
+- Conectar's job (P4-08c) and Saúde's drift check (P4-08d) word every refusal and every drift for the owner, by its
+  reason (`harnesses.refusals`, `health.checks.agents.parts`), never with the file it is about.
 - A retry or a resume of Conectar's or Testar's job from the JSON face is refused to an agent relaying the owner
   (item 12): only the run page's and Agentes' own buttons, in his session, take them up again.

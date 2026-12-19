@@ -254,6 +254,18 @@ daily and reports drift.
 - **Only an installed Brain works on the owner's home.** A checkout, a test or the preview works on a scratch home in
   the checkout.
 
+**How P4-08d checks it** ([ADR-0016](../adr/0016-the-readings-of-connecting-agents.md) items 21 to 24,
+`Harness::Drifting`, `Health::Checks.agents`):
+
+- **Saúde reads each connected agent back** from its home as Conectar left it, with nothing written: the token (revoked,
+  its file gone or open to others), Brain's server (gone, changed, its address included, taken by another `brain3`, or a
+  config that does not read), the CLI the server calls, and the skill (gone, changed by hand, or stale). A Desconectar
+  that left Brain's files is drift of its own.
+- **The words** name each agent and what drifted, never a path, as a warning whose link is Agentes, where Desconectar
+  and then Conectar write Brain's part again, or say what needs the owner.
+- **Daily**: `Harness::DriftCheckJob` (`config/recurring.yml`, every day at 8am) runs Saúde's checks as the system.
+  Every other run of Saúde's checks reads the agents too, so the line is never older than Saúde's own run.
+
 ## 7. Sources: Fontes (G-03)
 
 - One row per source. Kinds:

@@ -142,6 +142,7 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 | `Backup` | weekly, plus on demand | [`06`](06-doors.md) §6 |
 | `Run::ExecutionJob` | when a command starts a live job, and on Tentar de novo or Continuar | runs a `Run`'s unfinished steps in order, holding the run's lock ([`04`](04-ui.md) §6, P3-06) |
 | `Update::Check` | daily and whenever the app icon is clicked | [`08`](08-install-and-operations.md) §5 |
+| `Harness::DriftCheckJob` | daily | runs Saúde's checks as the system, so each connected agent is read back from its home ([`07`](07-agents-and-pipeline.md) §6) |
 | `Services::Watch` | every 5 minutes | each extension's services (the memory runtime, [`05`](05-memory.md) §1); starts Brain's own stopped memory server again; otherwise a Health warning |
 
 ## 7. Everything that leaves the machine

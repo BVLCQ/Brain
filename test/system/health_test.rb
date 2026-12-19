@@ -3,6 +3,8 @@ require "application_system_test_case"
 # Saúde in a real browser (the owner's pick D of `cfg-saude`, B-07, spec/08 §6): a broken check is a card with its
 # fix, "Corrigir tudo o que é seguro" (f) fixes it, and the line of checks in order is open when nothing asks for a fix.
 class HealthTest < ApplicationSystemTestCase
+  include ConnectedAgent
+
   setup { reduce_motion }
 
   test "serves /up health check at the configured desktop viewport" do
@@ -14,6 +16,7 @@ class HealthTest < ApplicationSystemTestCase
   end
 
   test "fixes a renamed original from Saúde with its key, and folds every check back into the line in order" do
+    connect_agent
     stored = Pathname(ActiveStorage::Blob.service.path_for(originals(:manual_forno).file.key))
     renamed = stored.dirname.join("manual renomeado.md")
     File.rename(stored, renamed)

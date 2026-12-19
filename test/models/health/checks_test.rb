@@ -5,8 +5,10 @@ require "test_helper"
 # per check, each read from the fake machine (FakeHealthMachine) or the fixtures.
 class Health::ChecksTest < ActiveSupport::TestCase
   include TaskTestHelper
+  include ConnectedAgent
 
   test "lists the Core's checks in the spec's order, in order on a healthy machine, with when they ran" do
+    connect_agent "claude-code"
     findings = Health::Checks.all
 
     assert_equal %w[ instance database storage disk originals agents sources clock service update ], findings.first(10).map(&:check)
@@ -123,10 +125,72 @@ class Health::ChecksTest < ActiveSupport::TestCase
     assert_equal [ nil, "agents" ], [ finding.repair, finding.link ]
   end
 
-  test "warns when an agent is connected without Brain's MCP server" do
-    Harness.update_all(mcp_registered: false)
+  test "names the agents connected, each read back from its home as Conectar left it" do
+    connect_agent "claude-code"
+    connect_agent "codex"
 
-    assert_finding Health::Checks.agents, "aviso", /conectados? sem o servidor MCP do Brain registrado/
+    finding = assert_finding(Health::Checks.agents, "ok", "2 agentes conectados: Claude Code e Codex.")
+    assert_nil finding.link
+  end
+
+  # P4-08d: the daily drift check, in plain words, never a path (L-07).
+  test "words what drifted in each agent, sends the owner to Agentes, and keeps the reason a key" do
+    connect_agent "claude-code"
+    connect_agent "codex"
+    FileUtils.rm_rf(File.join(@harness_machine.root, ".claude/skills/brain3"))
+    File.chmod(0o644, File.join(@harness_machine.root, ".config/brain/agents/codex.token"))
+
+    finding = assert_finding(Health::Checks.agents, "aviso", "2 agentes mudaram desde que foram conectados. Claude Code: a skill do Brain sumiu; " \
+      "Codex: outras contas deste computador podem ler o arquivo do token. Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain, ou dizem o que precisa de você.")
+    assert_equal [ "drift", "agents", nil ], [ finding.reason, finding.link, finding.repair ]
+    assert_not_includes finding.cause, @harness_machine.root
+  end
+
+  test "words every part of one agent that drifted, and an agent whose config does not read beside one that is fine" do
+    assert_finding Health::Checks.agents, "aviso", "Claude Code: o token dele foi revogado, o registro do Brain sumiu da configuração do agente " \
+      "e a CLI do Brain, que o registro chama, sumiu desta máquina. Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain, ou dizem o que precisa de você."
+
+    connect_agent "claude-code"
+    connect_agent "hermes"
+    File.write(File.join(@harness_machine.root, ".hermes/config.yaml"), "mcp_servers: [\n")
+
+    finding = assert_finding(Health::Checks.agents, "aviso", /\AHermes: a configuração do agente não se lê\. Na tela Agentes/)
+    assert_no_match %r{/}, finding.cause
+  end
+
+  test "words every reason a drift can give, in pt-BR, with no path in it" do
+    reasons = [ *Harness::Drifting::SERVER.values, *Harness::Drifting::TOKEN_FILE.values, *Harness::Drifting::SKILL.values ]
+    reasons += File.read(Rails.root.join("app/models/harness/drifting.rb")).scan(/(?<![\w:]):(\w+_\w+|leftover)\b/).flatten
+    reasons << :unreadable
+
+    assert_operator reasons.uniq.size, :>=, 15
+    reasons.uniq.each do |reason|
+      assert I18n.exists?("health.checks.agents.parts.#{reason}", :"pt-BR"), reason
+      assert_no_match %r{/}, I18n.t("health.checks.agents.parts.#{reason}"), reason
+    end
+  end
+
+  test "words an error the drift check did not foresee as that agent's, reported, never a broken Saúde" do
+    connect_agent "claude-code"
+    @harness_machine.define_singleton_method(:executable?) { |_path| raise Errno::EIO }
+
+    reported = []
+    subscriber = Object.new.tap { |it| it.define_singleton_method(:report) { |error, **| reported << error } }
+    Rails.error.subscribe(subscriber)
+    finding = Health::Checks.agents
+
+    assert_equal [ "aviso", "drift" ], [ finding.level, finding.reason ]
+    assert_match(/\AClaude Code: o Brain não conseguiu ler os arquivos dele\. /, finding.cause)
+    assert_equal [ Errno::EIO ], reported.map(&:class)
+  ensure
+    Rails.error.unsubscribe(subscriber) if subscriber
+  end
+
+  test "reads the agents under a read command's guard, as brain_health does for a token" do
+    connect_agent "claude-code"
+    File.chmod(0o644, File.join(@harness_machine.root, ".config/brain/agents/claude-code.token"))
+
+    assert_equal "drift", ActiveRecord::Base.while_preventing_writes { Health::Checks.agents.reason }
   end
 
   test "warns about the sources that failed their last reads, and sends the owner to Fontes" do

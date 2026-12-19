@@ -3,6 +3,8 @@ require "test_helper"
 # Visão geral of Configurações (spec/04 §4, the owner's pick C of `cfg-visao`): one line per section with its level, and
 # what asks for attention apart from what is in order.
 class Configurations::OverviewTest < ActiveSupport::TestCase
+  include ConnectedAgent
+
   test "has one line per section after Visão geral, in the menu's order" do
     overview = Configurations::Overview.new
 
@@ -19,6 +21,7 @@ class Configurations::OverviewTest < ActiveSupport::TestCase
   end
 
   test "asks for attention when a check is not in order, with the worst level" do
+    connect_agent
     assert_equal "ok", line("health").level
 
     File.delete(ActiveStorage::Blob.service.path_for(originals(:manual_forno).file.key))

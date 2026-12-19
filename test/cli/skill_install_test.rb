@@ -227,6 +227,70 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
     assert File.exist?(File.join(@outside, "brain3/SKILL.md"))
   end
 
+  # Saúde's drift check (P4-08d) reads the skill back and writes nothing.
+  test "reads the skill back as present, missing, stale or changed, writing nothing" do
+    skill = Brain::Cli::SkillInstall.new(agent: "codex", home: @home)
+    folder = File.join(@home, ".codex/skills/brain3")
+
+    assert_equal :missing, skill.status
+    assert_empty Dir.children(@home), "a read makes no folder"
+
+    install("codex")
+    assert_equal :present, skill.status
+
+    File.delete(File.join(folder, "prompts/week.md"))
+    assert_equal :stale, assert_unwritten(folder) { skill.status }, "a file of Brain's gone: Conectar writes it again"
+
+    install("codex")
+    manifest_path = File.join(folder, ".brain-skill.json")
+    manifest = JSON.parse(File.read(manifest_path))
+    File.write(File.join(folder, "prompts/dump.md"), "da versão anterior")
+    manifest["files"]["prompts/dump.md"] = Digest::SHA256.hexdigest("da versão anterior")
+    File.write(manifest_path, JSON.generate(manifest))
+    assert_equal :stale, assert_unwritten(folder) { skill.status }, "Brain's own file of an earlier install"
+
+    File.write(File.join(folder, "prompts/dump.md"), "o dono mexeu")
+    assert_equal :changed, assert_unwritten(folder) { skill.status }
+
+    install("claude")
+    File.write(File.join(@home, ".claude/skills/brain3/notas.md"), "do dono")
+    assert_equal :present, Brain::Cli::SkillInstall.new(agent: "claude", home: @home).status, "a file of the owner's beside Brain's is his"
+    File.delete(File.join(@home, ".claude/skills/brain3/.brain-skill.json"))
+    assert_equal :stale, Brain::Cli::SkillInstall.new(agent: "claude", home: @home).status, "without its manifest Desconectar would leave it: Conectar writes it again"
+
+    FileUtils.rm_rf(folder)
+    FileUtils.mkdir_p(folder)
+    assert_equal :missing, skill.status, "an empty folder holds no skill"
+  end
+
+  test "reads the skill of an agent's own config folder, and refuses a link or a folder that leads out of the home" do
+    root = File.join(@home, "codex-trabalho/skills")
+    FileUtils.mkdir_p(File.dirname(root))
+    Brain::Cli::SkillInstall.new(agent: "codex", home: @home, root:).call
+
+    assert_equal :present, Brain::Cli::SkillInstall.new(agent: "codex", home: @home, root:).status
+    assert_equal :missing, Brain::Cli::SkillInstall.new(agent: "codex", home: @home).status
+
+    FileUtils.mkdir_p(File.join(@outside, "brain3"))
+    FileUtils.mkdir_p(File.join(@home, ".cursor/skills"))
+    File.symlink(File.join(@outside, "brain3"), File.join(@home, ".cursor/skills/brain3"))
+    assert_raises(Brain::Cli::Failure) { Brain::Cli::SkillInstall.new(agent: "cursor", home: @home).status }
+
+    File.symlink(@outside, File.join(@home, ".hermes"))
+    assert_raises(Brain::Cli::Failure) { Brain::Cli::SkillInstall.new(agent: "hermes", home: @home).status }
+    assert_equal [ "brain3" ], Dir.children(@outside)
+
+    FileUtils.mkdir_p(File.join(@home, "outra-skill"))
+    FileUtils.mkdir_p(File.join(@home, ".claude/skills"))
+    File.symlink(File.join(@home, "outra-skill"), File.join(@home, ".claude/skills/brain3"))
+    assert_equal "validation", assert_raises(Brain::Cli::Failure) { Brain::Cli::SkillInstall.new(agent: "claude", home: @home).status }.code,
+      "a link in Brain's place is not Brain's skill, even one inside the home"
+
+    FileUtils.mkdir_p(File.join(@home, ".codex/skills"))
+    File.write(File.join(@home, ".codex/skills/brain3"), "um arquivo")
+    assert_raises(Brain::Cli::Failure) { Brain::Cli::SkillInstall.new(agent: "codex", home: @home).status }
+  end
+
   test "installs from bin/brain with no locale, no token and a strict umask, and prints the folder alone" do
     env = { "HOME" => @home, "BRAIN_TOKEN" => "tok-segredo-#{"x" * 30}", "RUBYOPT" => "", "LANG" => nil, "LC_ALL" => nil, "LC_CTYPE" => nil }
     out, err, status = Open3.capture3(env, "/bin/sh", "-c", "umask 077; exec \"$0\" --disable-gems \"$1\" skill install --agent claude", RbConfig.ruby, CLI_PATH)
@@ -249,6 +313,13 @@ class Brain::Cli::SkillInstallTest < ActiveSupport::TestCase
   private
     def install(agent, force: false)
       Brain::Cli::SkillInstall.new(agent:, force:, home: @home).call
+    end
+
+    # Every file under the folder, with its bytes and mode, the same after the block as before it.
+    def assert_unwritten(folder)
+      tree = -> { Dir.glob("**/*", File::FNM_DOTMATCH, base: folder).sort.to_h { [ it, File.directory?(File.join(folder, it)) ? :folder : [ File.binread(File.join(folder, it)), File.stat(File.join(folder, it)).mode ] ] } }
+      before = tree.call
+      yield.tap { assert_equal before, tree.call, "a read writes nothing" }
     end
 
     def expected_files

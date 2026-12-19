@@ -1,0 +1,16 @@
+{
+  "name": "P4-08d",
+  "seed": "After P4-08-connect.json, on the same demo: Codex is connected in the checkout's scratch agents home (tmp/agents-home), never the machine's real home. Before this capture, open Codex's token file to other accounts in that scratch home only: chmod 644 tmp/agents-home/.config/brain/agents/codex.token (from the head worktree). Saúde's checks then read it as drift on the next run, which Checar de novo starts.",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/configuracoes/saude" },
+    { "click": "role=button[name='Checar de novo']" },
+    { "wait_for": "[data-health-problems] article[data-check=agents]" },
+    { "expect_text": "Codex: outras contas deste computador podem ler o arquivo do token." },
+    { "expect_text": "Abrir Agentes" },
+    { "screenshot": "p4-08d-saude-agente-mudou" }
+  ]
+}

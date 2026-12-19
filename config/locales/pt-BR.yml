@@ -1313,9 +1313,26 @@ pt-BR:
           one: "%{agents} conectado."
           other: "%{count} agentes conectados: %{agents}."
         none: "Nenhum agente conectado: o Brain ainda não lê nada."
-        unregistered:
-          one: "%{agents} está conectado sem o servidor MCP do Brain registrado."
-          other: "%{agents} estão conectados sem o servidor MCP do Brain registrado."
+        drift:
+          one: "%{agents}. Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain, ou dizem o que precisa de você."
+          other: "%{count} agentes mudaram desde que foram conectados. %{agents}. Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain, ou dizem o que precisa de você."
+        agent: "%{agent}: %{parts}"
+        parts:
+          token_revoked: "o token dele foi revogado"
+          token_file_missing: "o arquivo do token sumiu"
+          token_file_open: "outras contas deste computador podem ler o arquivo do token"
+          token_file_unreadable: "o arquivo do token não se lê"
+          server_missing: "o registro do Brain sumiu da configuração do agente"
+          server_changed: "o registro do Brain mudou na configuração do agente desde que o Brain o gravou"
+          server_foreign: "o servidor brain3 na configuração do agente não é deste Brain"
+          server_unreadable: "a configuração do agente não se lê"
+          cli_missing: "a CLI do Brain, que o registro chama, sumiu desta máquina"
+          skill_missing: "a skill do Brain sumiu"
+          skill_stale: "a skill do Brain está desatualizada ou incompleta"
+          skill_changed: "a skill do Brain foi mudada à mão"
+          skill_unreadable: "a pasta da skill do Brain não se lê"
+          leftover: "a última desconexão deixou arquivos do Brain; Desconectar de novo os tira"
+          unreadable: "o Brain não conseguiu ler os arquivos dele"
       sources:
         ok:
           zero: "Nenhuma fonte ligada."
