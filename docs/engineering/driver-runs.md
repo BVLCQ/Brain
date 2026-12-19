@@ -1,7 +1,8 @@
 # Driver runs: short, fresh, in the harness (A-19)
 
-The build driver is an interactive session of the Claude desktop app (the harness), not a background job. A scheduled
-task of the app starts a new session about every 4 hours. Each session starts from zero, does one run, and ends.
+The build driver is an interactive session of the Claude desktop app (the harness), not a background job. Nothing
+starts it automatically: the owner opens each driver session (A-19, amended). Each session starts from zero, does one
+run, and ends.
 Lanes, reviewers and fixers are parallel subagents of that session.
 
 History: A-18 ran the driver every hour in the background, from a launchd job and the `claude -p` CLI. A-19 retired
@@ -17,8 +18,8 @@ approvals for reading CI logs. It merged 0.7 PRs an hour, against 2.1 in the har
   says so in one line and stops, leaving that lock untouched. An older lock is stale and is replaced. A live run
   rewrites `since:` to the current time each time it wakes (a subagent's report, an answered approval), so a run
   waiting on the owner is never mistaken for a dead one. The run removes its own lock as its last act.
-  A run that dies (a usage limit, a crash) leaves its lock behind; it goes stale before the next scheduled run, which
-  replaces it.
+  A run that dies (a usage limit, a crash) leaves its lock behind; after 3 hours it is stale, and the next run the
+  owner opens replaces it.
 - **The 90-minute bound.** No new builder starts after 90 minutes of the run. The run never ends while a subagent it
   started is running, and leaves every lane pushed and every verdict recorded as the `Hermes / review (pull_request)`
   status.
@@ -44,20 +45,12 @@ Everything the run needs is in the repo and Forgejo, so it survives a change of 
 Prerequisite: the AI-Builder plugin that provides the skill `build-nuvem-app` is installed for the account. Its name is
 in the owner's plugin list. The data gate keeps it out of this repository, so this file writes it as `<plugin>`.
 
-### The scheduled task
+### Open a session
 
-In the Claude desktop app, create a scheduled task named `brain-driver`, in the Brain checkout (`~/Github/Brain`),
-repeating about every 4 hours (cron `0 */4 * * *`), with the prompt below. It runs `/<plugin>:build-nuvem-app brain`
-inside the run rules. Each run is a new session in the sidebar.
-
-The task runs with the account signed in to the app, while the app is open and the Mac awake. A run missed while the
-app was closed starts when it opens. Choose the task's permission mode on its page (Edit). Never choose a mode that
-skips every permission check.
-
-### By hand
-
-Open a session in the Brain checkout and send the same prompt, or press "Run now" on the task's page. The lock keeps
-it from overlapping a scheduled run.
+Open a new session of the Claude app in the Brain checkout (`~/Github/Brain`) and send the prompt below. It runs
+`/<plugin>:build-nuvem-app brain` inside the run rules. No launchd job, `claude -p` run or scheduled task of the app
+starts the driver: the owner decides when the next run starts (A-19, amended). The lock keeps two sessions from
+driving at once.
 
 ### The prompt
 
