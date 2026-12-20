@@ -19,6 +19,7 @@ class IntakeTest < ActiveSupport::TestCase
     stub_request(:get, "#{FORGEJO}/repos/#{REPO}/labels").with(query: hash_including({})).to_return(json([ { "id" => 7, "name" => "from-github" } ]))
     stub_github_issues([])
     stub_github_runs([])
+    stub_github_jobs(ran: true)
   end
 
   test "is off, and says so, until the GitHub App is registered" do
@@ -147,6 +148,62 @@ class IntakeTest < ActiveSupport::TestCase
     assert_not_requested(:post, "#{FORGEJO}/repos/#{REPO}/issues") { |req| JSON.parse(req.body)["body"].include?("<!-- github-run: 102 -->") }
   end
 
+  test "does not file a red run a later green run of the same workflow superseded" do
+    stub_github_runs([
+      run_json(101, "Install", "failure", "push", created_at: "2026-12-18T16:54:49Z"),
+      run_json(201, "Install", "success", "push", created_at: "2026-12-19T01:13:06Z")
+    ])
+
+    call_intake
+
+    assert_not_requested :post, "#{FORGEJO}/repos/#{REPO}/issues"
+  end
+
+  test "skips a red run a later green run of the same workflow superseded, and closes its open issue" do
+    stub_github_runs([
+      run_json(101, "Install", "failure", "push", created_at: "2026-12-18T16:54:49Z"),
+      run_json(201, "Install", "success", "push", created_at: "2026-12-19T01:13:06Z")
+    ])
+    stub_forgejo_issues([ { "number" => 9, "state" => "open", "body" => "<!-- github-run: 101 -->" } ])
+    comment = stub_request(:post, "#{FORGEJO}/repos/#{REPO}/issues/9/comments").to_return(json({ "id" => 1 }))
+    close = stub_request(:patch, "#{FORGEJO}/repos/#{REPO}/issues/9").to_return(json({ "number" => 9, "state" => "closed" }))
+
+    call_intake
+
+    assert_not_requested :post, "#{FORGEJO}/repos/#{REPO}/issues"
+    assert_requested comment, times: 1
+    assert_requested close, times: 1
+    assert_requested(:post, "#{FORGEJO}/repos/#{REPO}/issues/9/comments") { |req| JSON.parse(req.body)["body"].include?("201") }
+  end
+
+  test "re-runs a red run whose jobs never ran a step, and files it only when it is red again" do
+    stub_github_runs([ run_json(101, "Install", "failure", "push", run_attempt: 1) ])
+    stub_github_jobs(ran: false)
+    rerun = stub_request(:post, "https://api.github.com/repos/#{GITHUB_REPO}/actions/runs/101/rerun-failed-jobs").to_return(json({}))
+
+    call_intake
+
+    assert_requested rerun, times: 1
+    assert_not_requested :post, "#{FORGEJO}/repos/#{REPO}/issues"
+
+    stub_github_runs([ run_json(101, "Install", "failure", "push", run_attempt: 2) ])
+    create = stub_request(:post, "#{FORGEJO}/repos/#{REPO}/issues").to_return(json({ "number" => 9, "body" => "" }))
+
+    call_intake
+
+    assert_requested create, times: 1
+  end
+
+  test "does not file a first red run that never ran a step when GitHub refuses the re-run" do
+    stub_github_runs([ run_json(101, "Install", "failure", "push", run_attempt: 1) ])
+    stub_github_jobs(ran: false)
+    stub_request(:post, "https://api.github.com/repos/#{GITHUB_REPO}/actions/runs/101/rerun-failed-jobs").to_return(status: 403, body: "{}")
+
+    call_intake
+
+    assert_not_requested :post, "#{FORGEJO}/repos/#{REPO}/issues"
+  end
+
   test "does not file a red run twice" do
     stub_github_runs([ run_json(101, "CI macOS", "failure", "push") ])
     stub_forgejo_issues([ { "number" => 9, "state" => "open", "body" => "<!-- github-run: 101 -->" } ])
@@ -195,11 +252,18 @@ class IntakeTest < ActiveSupport::TestCase
       stub_request(:get, "https://api.github.com/repos/#{GITHUB_REPO}/actions/runs").with(query: hash_including({})).to_return(json({ "workflow_runs" => runs }))
     end
 
+    def stub_github_jobs(ran:)
+      steps = ran ? [ { "name" => "install", "status" => "completed", "conclusion" => "failure" } ] : []
+      stub_request(:get, %r{\Ahttps://api\.github\.com/repos/#{Regexp.escape(GITHUB_REPO)}/actions/runs/\d+/jobs}).
+        to_return(json({ "jobs" => [ { "name" => "install-macos", "steps" => steps } ] }))
+    end
+
     def github_issue(number, title: "Algo quebrou", body: "Detalhes")
       { "number" => number, "title" => title, "body" => body, "html_url" => "https://github.com/#{GITHUB_REPO}/issues/#{number}", "user" => { "login" => "marina-demo" } }
     end
 
-    def run_json(id, name, conclusion, event)
-      { "id" => id, "name" => name, "conclusion" => conclusion, "event" => event, "head_sha" => SHA, "html_url" => "https://github.com/#{GITHUB_REPO}/actions/runs/#{id}" }
+    def run_json(id, name, conclusion, event, created_at: "2026-12-18T12:00:00Z", run_attempt: 1)
+      { "id" => id, "name" => name, "conclusion" => conclusion, "event" => event, "head_sha" => SHA,
+        "html_url" => "https://github.com/#{GITHUB_REPO}/actions/runs/#{id}", "created_at" => created_at, "run_attempt" => run_attempt }
     end
 end

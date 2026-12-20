@@ -1,0 +1,25 @@
+{
+  "name": "p5-05-ask-mobile",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/tarefas" },
+    { "wait_for": "main h1" },
+    { "click": "button[aria-label='Abrir o menu']" },
+    { "click": "#shell-sidebar button[aria-controls=jump]" },
+    { "wait_for": "#jump-query" },
+    { "fill": "#jump-query", "value": "o que está atrasado?" },
+    { "wait_for": "dialog#jump a[data-ask-question=\"o que está atrasado?\"]" },
+    { "click": "dialog#jump a[data-ask-question=\"o que está atrasado?\"]" },
+    { "wait_for": "dialog#ask[open] button.btn-primary" },
+    { "screenshot": "p5-05-ask-painel-novo" },
+    { "click": "dialog#ask button.btn-primary" },
+    { "wait_for": "dialog#ask article[data-turn='1'] section[data-leg=record]", "timeout": 10000 },
+    { "expect_text": "sempre roda" },
+    { "screenshot": "p5-05-ask-resposta-por-perna" },
+    { "goto": "/perguntas" },
+    { "wait_for": "main h1:has-text('Perguntar ao Brain')" },
+    { "screenshot": "p5-05-ask-pagina-sessoes" }
+  ]
+}

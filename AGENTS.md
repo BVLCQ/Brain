@@ -149,8 +149,8 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
   - a UI task builds the version the owner picked for its screen in the clickable prototype
     ([`docs/prototipo/`](docs/prototipo/README.md), P-01); until that screen has a pick, the task waits and you work on
     tasks that do not;
-  - at most three PRs are in flight (A-16); a lane runs its area's tests and `test/static` before pushing, and only
-    Forgejo's CI runs the whole suite (A-19);
+  - at most three PRs are in flight (A-16); migration-only PRs do not count toward that cap (A-18); a lane runs its
+    area's tests and `test/static` before pushing, and only Forgejo's CI runs the whole suite (A-19);
   - at most about five Opus agents at once in total, counting lanes, reviewers and fixers (A-17), and a task too big
     for one reviewable PR is split before its lane starts;
   - before opening its PR, a lane runs a pre-review of its own diff against

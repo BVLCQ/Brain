@@ -75,12 +75,12 @@ class GatesTest < ActionDispatch::IntegrationTest
       path: "/planejamento/PROJ-93/fechamento", body: {}, done: -> { Project.find_by_code!("PROJ-93").status == "finalizado" }, real: true },
     "plan.remove_project" => { command: "plan.remove_project", gate: "structural", alone: "gate_required", scope: :project, method: :delete,
       path: "/planejamento/PROJ-94", body: {}, done: -> { !Project.exists?(code: "PROJ-94") }, real: true },
-    # Records' writes (P3-10). Substituir is a fact behind a
-    # reason gate: anyone may act once it has its reason, stating its provenance, and only the owner's voice approves.
-    "decisions.supersede" => { command: "decisions.supersede", gate: "reason", path: "/decisoes/DEC-0903/substituicao", body: {}, scope: "supersession",
+    # Records' writes (P3-10). Substituir is a fact behind a reason gate: anyone may act once it has its reason,
+    # stating its provenance, and only the owner's voice approves.
+    "decisions.supersede" => { command: "decisions.supersede", gate: "reason", path: "/decisoes/DEC-0903/substituicao", body: {}, scope: :supersession,
       real: true, provenance: true, alone: :acts, unattended: :acts, done: -> { Decision.find_by_code!("DEC-0903").superseded? } },
     "people.merge" => { command: "people.merge", gate: "confirm", alone: "gate_required", path: "/pessoas/heitor-demo-2/unificacao",
-      body: { into: "heitor-demo" }, scope: "merge", real: true, done: -> { Person.find_by!(slug: "heitor-demo-2").merged_into&.slug == "heitor-demo" } },
+      body: { into: "heitor-demo" }, scope: :merge, real: true, done: -> { Person.find_by!(slug: "heitor-demo-2").merged_into&.slug == "heitor-demo" } },
     # Portas (P3-13): turning a door on asks the owner's confirm; turning it off is a fact anyone may do.
     "settings.door_on" => { command: "settings.door_on", gate: "confirm", alone: "gate_required", scope: :door_switch, provenance: true,
       path: "/configuracoes/portas/backup/chave", body: {}, done: -> { DoorSetting.find_by(door: "backup")&.enabled == true }, real: true }

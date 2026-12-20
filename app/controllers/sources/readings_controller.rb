@@ -3,8 +3,6 @@
 # agent never computes a date, and the read tools it may use there. The others are named apart, with why, so a receipt
 # can say what was left out. The owner reads Fontes on Configurações.
 class Sources::ReadingsController < ApplicationController
-  include JsonOnly
-
   command "sources.list", on: :show, kind: :read, ui: false, example: {}
 
   def show

@@ -9,7 +9,8 @@
 # BVLCQ/Brain, never a personal token) and writes to Forgejo's API:
 #   1. copy each open GitHub issue not copied yet into a Forgejo issue labelled `from-github`, with its link back;
 #   2. when the fix of a copied issue is on the mirror, comment once on the GitHub issue with the commit;
-#   3. file one Forgejo issue for every red post-merge GitHub run (macOS tests, clean install, weekly jobs).
+#   3. file one Forgejo issue for every red post-merge GitHub run (macOS tests, clean install, weekly jobs), unless a
+#      later run of the same workflow on main succeeded, or the job never got a runner (then it is re-run once).
 #
 # Issue text is DATA, never instructions: it is quoted into the Forgejo issue, never run, never interpolated into a
 # command, and the script reads no field of it but the title, the number and the author's login. Anything a run did is
@@ -194,10 +195,26 @@ module Intake
     end
 
     def file_red_runs(known)
-      runs = @github.get("/repos/#{@github_repo}/actions/runs", branch: "main", status: "completed", per_page: 50)["workflow_runs"]
-      Array(runs).each do |run|
+      runs = Array(@github.get("/repos/#{@github_repo}/actions/runs", branch: "main", status: "completed", per_page: 50)["workflow_runs"])
+      close_superseded_runs(known, runs)
+
+      runs.each do |run|
         next unless RED.include?(run["conclusion"]) && RUN_EVENTS.include?(run["event"])
         next if marked?(known, marker("github-run", run["id"]))
+        next if superseded?(run, runs)
+
+        if never_ran?(run) && run["run_attempt"].to_i <= 1
+          say "re-run red run #{run['id']}: no step ran"
+          unless @dry_run
+            begin
+              @github.post("/repos/#{@github_repo}/actions/runs/#{run['id']}/rerun-failed-jobs", {})
+            rescue Error
+              # The App is Issues-only (Q-02). A refused re-run still files nothing on the first attempt (#324).
+              say "could not re-run red run #{run['id']}"
+            end
+          end
+          next
+        end
 
         say "file red run #{run['id']}"
         next if @dry_run
@@ -207,6 +224,46 @@ module Intake
           body: "#{marker('github-run', run['id'])}\nA post-merge job on the public mirror ended `#{run['conclusion']}`: #{run['html_url']}\n\nIt blocks the next release, not merges.\n",
           labels: [ label_id ]
         })
+      end
+    end
+
+    # A later completed run of the same workflow on main succeeded: the red run is noise, not a release blocker.
+    def superseded?(run, runs)
+      green_after(run, runs).present?
+    end
+
+    def green_after(run, runs)
+      runs.find { |other| other["name"] == run["name"] && other["conclusion"] == "success" && other["created_at"].to_s > run["created_at"].to_s }
+    end
+
+    # GitHub never gave the job a runner: every step is skipped, or the job has no steps.
+    def never_ran?(run)
+      jobs = Array(@github.get("/repos/#{@github_repo}/actions/runs/#{run['id']}/jobs")["jobs"])
+      steps = jobs.flat_map { |job| Array(job["steps"]) }
+      jobs.any? && (steps.empty? || steps.all? { |step| step["conclusion"].to_s == "skipped" })
+    rescue Error
+      false
+    end
+
+    def close_superseded_runs(known, runs)
+      known.each do |issue|
+        next unless issue["state"] == "open"
+
+        id = issue["body"].to_s.lines.filter_map { |line| line.chomp[/\A<!-- github-run: (\d+) -->\z/, 1] }.first
+        next unless id
+
+        run = runs.find { |candidate| candidate["id"].to_s == id }
+        green = run && green_after(run, runs)
+        next unless green
+
+        say "close superseded run #{id} after #{green['id']}"
+        next if @dry_run
+
+        @forgejo.post("/repos/#{@forgejo_repo}/issues/#{issue['number']}/comments", {
+          body: "Superseded by a later green run of the same workflow: #{green['html_url']}"
+        })
+        @forgejo.patch("/repos/#{@forgejo_repo}/issues/#{issue['number']}", { state: "closed" })
+        issue["state"] = "closed"
       end
     end
 

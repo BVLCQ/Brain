@@ -76,7 +76,7 @@ module Commandable
 
     def authorize_command
       declaration = declared_command
-      refuse_unknown_format unless query_only?
+      refuse_unread_face declaration
 
       unless Current.presence == "owner"
         require_scope declaration
@@ -87,7 +87,18 @@ module Commandable
         Autonomy::Policy.authorize_voice(declaration.kind, action: declaration.name)
         refuse_voice declaration
       end
-      check_params declaration if request.format.json? || !query_only?
+      check_params declaration
+    end
+
+    # A JSON-only GET (`ui: false`) refuses any other format, `Accept: */*` included, before the action reads (#313).
+    # A GET used to skip both this refusal and the schema, so a JSON-only read could run on an unjudged HTML request
+    # and only then answer 406. Writes still refuse unknown formats; a page GET keeps answering HTML.
+    def refuse_unread_face(declaration)
+      if query_only?
+        raise ActionController::UnknownFormat if !declaration.ui && !request.format.json?
+      else
+        refuse_unknown_format
+      end
     end
 
     # A voice the command refuses beyond its class's (Declaration#attended), worded as an owner act's refusal for it.

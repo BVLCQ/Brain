@@ -12,7 +12,7 @@ class CommandFixturesController < ApplicationController
   command "fixtures.owner_act", on: :owner_act, kind: :owner_act, inverse: "fixtures.fact", ui: false, example: {}
   command "fixtures.door", on: :door, kind: :door, irreversible: true, ui: false, example: {}
   command "fixtures.approval", on: :approval, kind: :approval, irreversible: true, ui: false, example: {}
-  command "fixtures.refuse", on: :refuse, kind: :read, example: {}, ui: false
+  command "fixtures.refuse", on: :refuse, kind: :read, example: {}, ui: true
   command "fixtures.read_writes", on: :read_writes, kind: :read, example: {}, ui: false
 
   # Who the request spoke as, to the caller.

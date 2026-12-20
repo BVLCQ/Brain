@@ -3,9 +3,6 @@
 # whatever the text's shape, one very long line included. Any original, in the inbox or not. With no text, the answer
 # says why and what to do instead (look at the image, transcribe the audio or video, N-11), never an error.
 class Documents::TextsController < ApplicationController
-  # The JSON face's alone: the owner reads an original's text on the reader's Original tab.
-  include JsonOnly
-
   command "inbox.extract_text", on: :show, kind: :read, ui: false,
     params: { offset: { type: :integer, min: 0, max: Original::Text::MAX_OFFSET }, limit: { type: :integer, min: 1, max: Original::Text::MAX_LIMIT } },
     example: { offset: 0, limit: 5_000 }

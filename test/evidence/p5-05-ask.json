@@ -1,6 +1,6 @@
 {
   "name": "p5-05-ask",
-  "viewports": ["desktop", "mobile"],
+  "viewports": ["desktop"],
   "themes": ["light"],
   "video": ["desktop"],
   "steps": [
@@ -10,7 +10,8 @@
     { "press": "Control+k" },
     { "wait_for": "#jump-query" },
     { "fill": "#jump-query", "value": "o que está atrasado?" },
-    { "click": "dialog#jump a[href='/perguntas/nova']" },
+    { "wait_for": "dialog#jump a[data-ask-question=\"o que está atrasado?\"]" },
+    { "click": "dialog#jump a[data-ask-question=\"o que está atrasado?\"]" },
     { "wait_for": "dialog#ask[open] input[name=question]" },
     { "screenshot": "p5-05-ask-painel-novo" },
     { "press": "Enter" },
@@ -28,6 +29,7 @@
     { "click": "dialog#ask li[id^=conversation_] a" },
     { "wait_for": "dialog#ask [data-conversation-title]" },
     { "click": "dialog#ask a[aria-keyshortcuts=r]" },
+    { "wait_for": "dialog#ask input[name=title]" },
     { "fill": "dialog#ask input[name=title]", "value": "Atrasos da semana" },
     { "press": "Enter" },
     { "wait_for": "dialog#ask [data-conversation-title]" },
@@ -38,8 +40,7 @@
     { "expect_text": "Conversa apagada" },
     { "screenshot": "p5-05-ask-apagada-desfazer" },
     { "goto": "/perguntas" },
-    { "wait_for": "main h1" },
-    { "expect_text": "Perguntar ao Brain" },
+    { "wait_for": "main h1:has-text('Perguntar ao Brain')" },
     { "screenshot": "p5-05-ask-pagina-sessoes" }
   ]
 }

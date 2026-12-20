@@ -252,7 +252,9 @@ daily and reports drift.
 - **Only the owner, in his own session,** does any of this: none is a command, and an agent relaying him may not retry
   or resume these jobs either.
 - **Only an installed Brain works on the owner's home.** A checkout, a test or the preview works on a scratch home in
-  the checkout.
+  the checkout. `demo:reset` empties that scratch home and puts Claude Code and Codex back, so a Conectar of the
+  bakery demo is repeatable (#345). It also replaces the SQLite file; a server that stays up keeps the old one, so
+  restart it after a reset (#333).
 
 **How P4-08d checks it** ([ADR-0016](../adr/0016-the-readings-of-connecting-agents.md) items 21 to 24,
 `Harness::Drifting`, `Health::Checks.agents`):

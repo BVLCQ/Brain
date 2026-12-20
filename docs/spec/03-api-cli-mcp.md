@@ -49,6 +49,9 @@ One command layer with three faces (F-01). The design and its reasons are in
     (`commands.no_ui.<name>`); the catalog shows the reason.
   The declaration opens its action to agents (§3); an action without one stays the owner's. The owner's HTML form of a
   command is judged by the same schema (`Commandable#form_post?`), with the params nested under its scope key.
+  A GET command with `ui: false` refuses any other format, `Accept: */*` included, in `Commandable` before the action
+  reads (#313). A write with `ui: false` keeps `JsonOnly`. Every command's params, a GET's included, are judged against
+  the schema on every face the command answers.
 - **`events.undo`** (`POST /eventos/:event_id/desfazer`, P3-05) is Desfazer: it takes an event back through the inverse its
   model declared (`Event#undo`, [`02`](02-domain-model.md) §3) and answers the events the inverse recorded. Params: `reason`,
   `prov`, `source` (the undoer's provenance, which an agent must state) and `together` (earlier events of the same change,

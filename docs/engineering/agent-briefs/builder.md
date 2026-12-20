@@ -38,6 +38,12 @@ answer questions. Take the most reasonable reading of anything ambiguous and nam
 - **Pre-review (A-16)** before pushing the final head: review your own diff (`git diff origin/main...HEAD`) as a
   hostile reviewer against `review-pitfalls.md` and the task's Done-when (its phase-file section or row). Write
   findings as `file:line · harm · fix`, fix the blockers, re-run the area's tests and `test/static`.
+- **See each guarding test fail once** (#322): for each new test that guards a rule, break the rule once (flip the
+  condition, reorder the stub, add a neighbour row), see the test go red, then put it back. The PR's Verification
+  section names, per such test, what was broken and the failure it gave.
+- Before the PR, for each command new or changed, compare what the catalog and `brain://contract` promise with what
+  the model does, in every presence. For every field that carries the owner's text or a secret, list where it can be
+  copied (Event, log, filtered params, WAL, MCP answer) and test with a known secret (`review-pitfalls.md` 57–58).
 
 ## Git
 - You own git in your worktree only. If you use helper subagents, they never commit or push.

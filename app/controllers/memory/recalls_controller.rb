@@ -2,10 +2,6 @@
 # memory bank and the knowledge bank, each with its leg, label and code, or "Não consta". It only reads, in every memory
 # mode, for every presence; what a question asks the memory server is listed in the egress register.
 class Memory::RecallsController < ApplicationController
-  # The work is the JSON face's alone: Commandable judges a GET's params only there, so any other face, `Accept: */*`
-  # included, is refused (406) before the question reaches the memory server or the egress register.
-  include JsonOnly
-
   command "memory.recall", on: :show, kind: :read, ui: false,
     params: { question: { type: :string, required: true, max: Memory::QUESTION_MAX } },
     example: { question: "o que está atrasado com a marina-demo?" }

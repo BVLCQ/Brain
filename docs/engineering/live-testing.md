@@ -37,8 +37,10 @@ git worktree add .worktrees/base origin/main
   stay separate.
 - Stop exactly the servers you started when you are done.
 - Development's jobs go to Solid Queue, in the checkout's own `storage/development_queue.sqlite3` (issue #280). A
-  plain `bin/rails server` only enqueues them. When the flow needs its jobs to run, start the server with
-  `SOLID_QUEUE_IN_PUMA=1`, as `bin/dev` does.
+  plain `bin/rails server` only enqueues them. When the flow needs its jobs to run, start Solid Queue with
+  `bin/rails solid_queue:start` beside a plain `bin/rails server`.
+- `demo:reset` replaces the SQLite file. Start the server after the reset; a server that stays up keeps the old
+  file, and a leftover record from an earlier run still answers (#333).
 
 ## 3. Signing in
 

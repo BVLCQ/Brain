@@ -22,7 +22,7 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    scope.
    - A task with a migration or a data-model change is a scope of its own.
    - Split a scope that would take hours into two or three sub-scopes.
-   - At most three PRs are in flight (A-16).
+   - At most three PRs are in flight (A-16). Migration-only PRs do not count toward that cap (A-18).
    - **Lane gates** (A-19): a lane runs the tests of the area it changed plus `bin/rails test test/static`, then
      pushes. It never runs `bin/ci`: the full suite runs once, in Forgejo CI. A-16's two machine-wide `bin/ci` slots
      are retired, since a local `bin/ci` uses every core and concurrent gates slowed each other from about 15 minutes
@@ -70,8 +70,9 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
      `test/test_helper.rb` loads `test/support/*.rb` by glob, and the shared test registries split per area, after the
      in-flight Phase 3 write PRs merge.
    - **Flaky tests first** (A-18): a lane fixing a flake that hits other lanes' gates goes ahead of new feature lanes.
+     Open `from-github` red-run issues are release blockers and take that same flakes-first slot (#324).
    - **Driver rebases and merges** (A-18): the driver may push a rebase it resolved itself after
-     `bin/rails test test/static` plus the touched area's tests (`LANG=en_US.UTF-8`); Forgejo CI runs the full suite.
+     `bin/rails test test/static` plus the touched area's tests (`LANG=en_US.UTF-8`; the runner exports it, never prefix it); Forgejo CI runs the full suite.
      Conflicts are resolved one block at a time, never with one replacement over a whole file. It confirms a PR is
      mergeable in its own step before `fj merge`, and never chains a merge and a PR opening in one command.
 3. **Settle the options.** Every task carries a table in its checklist (`docs/plan/checklists/<ID>.md`), or cites
@@ -256,7 +257,9 @@ Passing the gate does not replace reading your own diff.
 2. **Review your own diff**, as a reviewer would. Findings are `file:line`, the harm and the minimal fix. Fix the
    blockers and review again. Walk [`review-pitfalls.md`](review-pitfalls.md) first: it lists the bugs reviews keep
    finding. This is the pre-review (A-16): it happens in the lane, before the PR opens, so the PR's review finds
-   nothing the lane could have. Check especially:
+   nothing the lane could have. For each new test that guards a rule, break the rule once (flip the condition, reorder
+   the stub, add a neighbour row), see the test go red, then put the rule back. The PR's Verification section names,
+   per such test, what was broken and the failure it gave (#322). Check especially:
    - one writer;
    - presence and gates;
    - undo;

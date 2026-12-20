@@ -8,6 +8,8 @@
 # nobody present are refused. It is undoable: `person_merged` is recorded on the survivor with exactly what moved, and
 # `unmerge` puts back what still points where the merge left it. A later change of the survivor supersedes the merge
 # (the stack rule), and so does the survivor's own merge into someone else, so an undo never writes over a newer edit.
+# A seat removed and re-added on the survivor after a merge goes back to the duplicate on undo: task edits record on
+# the task, not on the person.
 #
 # The owner is never the duplicate: his tasks are `mine`, which only he may own (D-10). A duplicate of the owner merges
 # into him, and then his profile's fields (C-10) are not filled. An extension's own references to a person

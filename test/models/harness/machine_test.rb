@@ -43,4 +43,20 @@ class Harness::MachineTest < ActiveSupport::TestCase
     @health_machine.installed = true
     assert_raises(Brain::Error::Usage) { @machine.seed_demo }
   end
+
+  test "demo:reset puts the scratch home back after Conectar wrote in it, so the demo's agents are detected again" do
+    assert_includes Rails.root.join("lib/tasks/demo.rake").read, "Harness.machine.seed_demo"
+
+    @machine.seed_demo
+    FileUtils.rm_rf(@scratch.join(".codex"))
+    @scratch.join(".claude").mkpath
+    @scratch.join(".claude", "leftover").write("conectado")
+
+    @machine.seed_demo
+
+    assert Harness::Agent.fetch("claude-code").detected?(home: @machine.home, path: "")
+    assert Harness::Agent.fetch("codex").detected?(home: @machine.home, path: "")
+    assert_empty @scratch.join(".claude").children
+    assert_empty @scratch.join(".codex").children
+  end
 end

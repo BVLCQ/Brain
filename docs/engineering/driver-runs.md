@@ -20,7 +20,7 @@ approvals for reading CI logs. It merged 0.7 PRs an hour, against 2.1 in the har
 - **The lock.** `~/.cache/brain/driver.lock` holds `holder:` and `since:`. A run that finds a lock younger than 3 hours
   says so in one line and stops, leaving that lock untouched. An older lock is stale and is replaced. A live run
   rewrites `since:` to the current time each time it wakes (a subagent's report, an answered approval), so a run
-  waiting on the owner is never mistaken for a dead one. The run removes its own lock as its last act.
+  waiting on the owner is never mistaken for a dead one. The run removes its own lock before writing the final report.
   A run that dies (a usage limit, a crash) leaves its lock behind; after 3 hours it is stale, and the next run the
   owner opens replaces it.
 - **The 90-minute bound.** No new builder starts after 90 minutes of the run. The run never ends while a subagent it
@@ -37,9 +37,10 @@ approvals for reading CI logs. It merged 0.7 PRs an hour, against 2.1 in the har
 - **Approvals.** A command that needs the owner's approval waits in the session until the owner answers it; it does
   not fail the run. The owner can open any run from the app's sidebar. A wait longer than about 2 hours ends the run
   with `STATUS: bloqueado: aguardando aprovação`, after the handoff note is written and the lock removed.
-- **The report.** At most 6 lines in Brazilian Portuguese: what merged and is live, what is in review, which lanes are
-  building, and what waits on the owner and why. The last line is a `STATUS:` line: `trabalhou`, `ocioso`,
-  `outro-condutor`, or `bloqueado: <motivo>`.
+- **The report.** At most 6 lines in Brazilian Portuguese plus the `STATUS:` line: what merged and is live, what is in
+  review, which lanes are building, and what waits on the owner and why. Remove the lock before writing the final
+  report. The last line is `STATUS: trabalhou`, `ocioso`, `outro-condutor`, or `bloqueado: <motivo>`. A run that finds
+  the lock held ends with `STATUS: outro-condutor`.
 
 Everything the run needs is in the repo and Forgejo, so it survives a change of Claude account or machine.
 
@@ -63,15 +64,15 @@ You are one short, fresh run of Brain's build driver. Brain is the owner's Rails
 ## 1. The lock (do this first)
 
 Read `~/.cache/brain/driver.lock`.
-- If it exists and its `since:` is less than 3 hours old, another driver is running. Reply with one line ("Outro condutor está rodando desde <since>; saí sem fazer nada.") and stop.
+- If it exists and its `since:` is less than 3 hours old, another driver is running. Reply with one line ("Outro condutor está rodando desde <since>; saí sem fazer nada."), then `STATUS: outro-condutor` as the last line, and stop. Do not read or write the handoff note.
 - Otherwise write it: `printf 'holder: harness run\nsince: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > ~/.cache/brain/driver.lock`.
 - Each time you wake (a subagent's report, an answered approval), rewrite `since:` with the current time, so a run waiting on the owner never looks stale.
 - If an approval has waited about 2 hours, write the handoff note, remove the lock and end with `STATUS: bloqueado: aguardando aprovação`.
-- Remove the lock as the very last thing you do, however the run ends, except when you stopped because another driver held it: then leave it untouched.
+- Remove the lock before writing the final report, however the run ends, except when you stopped because another driver held it: then leave it untouched.
 
 ## 1b. A handoff note
 
-If `~/.cache/brain/handoff.md` exists, read it before anything else. It lists the lanes an earlier driver stopped mid-work, with their worktrees and what each was doing. Resume them from their local state, never from scratch. Delete the file once every lane in it is resumed or done.
+Once the lock is yours, if `~/.cache/brain/handoff.md` exists, read it. It lists the lanes an earlier driver stopped mid-work, with their worktrees and what each was doing. Resume them from their local state, never from scratch. Delete the file once every lane in it is resumed or done. Never touch it when leaving because another driver held the lock.
 
 ## 2. Run the driver
 
@@ -105,7 +106,7 @@ Invoke the skill `/<plugin>:build-nuvem-app` with the argument `brain`, and foll
 
 ## 6. Report
 
-At the end, write at most 6 lines in Brazilian Portuguese: what merged and is live, what is in review, which lanes are building, and what waits on the owner and why. Then remove the lock.
+Remove the lock, then write at most 6 lines in Brazilian Portuguese plus the STATUS line: what merged and is live, what is in review, which lanes are building, and what waits on the owner and why.
 
 The very last line of your final message is exactly one of these, alone on its line, with no Markdown around it:
 - `STATUS: trabalhou`: you merged, pushed, reviewed or built something, and nothing stopped the work you planned;

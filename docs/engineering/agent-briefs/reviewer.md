@@ -21,6 +21,9 @@ You review one PR of Brain 3 (`apps/brain` on Forgejo). You never edit, commit o
   and on the edge cases the spec names?
 - **Tests.** Do they exercise the real behaviour, against inputs the real system produces? A test whose fake can't
   happen in reality, or that passes vacuously, is a blocker when it hides a bug. Check every presence and the boundaries.
+  If the PR's Verification section does not name, for each new guarding test, the mutant that made it fail, plant that
+  mutant yourself (#322). For a PR that touches a Turbo frame, a new request parameter, or an undo, read
+  `review-pitfalls.md` 54–56.
 - **Security and data.** Look for secrets, permissions, tokens reaching code that shouldn't have them, data loss, and
   migrations that can't roll back. Also check one writer (an Event in the same transaction), agent text escaped, path
   confinement, fsync and recovery, and pipe and fd inheritance.

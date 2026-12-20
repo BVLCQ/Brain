@@ -34,7 +34,7 @@ class Decisions::SupersessionsController < ApplicationController
 
     respond_to do |format|
       format.html { redirect_to decision_path(successor || @record), status: :see_other, notice: notice_for(successor) }
-      format.json { @successor = successor; @record.reload; render :create, layout: "command" }
+      format.json { @successor = successor; @record = Decision.includes(:decided_by, :project).find(@record.id); render :create, layout: "command" }
     end
   end
 

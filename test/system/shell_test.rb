@@ -112,6 +112,15 @@ class ShellMobileTest < MobileSystemTestCase
     assert_equal "false", find_button("Abrir o menu")["aria-expanded"]
   end
 
+  test "closes the drawer when Ir para opens, so the jump menu is the one surface" do
+    click_button "Abrir o menu"
+    within("aside") { click_button "Ir para…" }
+
+    assert_selector "dialog#jump[open]"
+    assert_no_selector "aside nav", visible: true
+    assert_equal "false", find_button("Abrir o menu")["aria-expanded"]
+  end
+
   test "closes the drawer with a tap outside it" do
     click_button "Abrir o menu"
     assert_selector "aside nav", visible: true

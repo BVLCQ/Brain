@@ -224,3 +224,28 @@ Entries 41 to 48 come from the night of 2026-12-16.
 53. **An agent's text never stands in for the source's.** `artifact_write` kept a transcription for any original without
     extracted text, a plain-text file included, so the agent's words replaced the file's in the reader, search and the
     memory (P4-06). Take an agent's text only for what Brain cannot read itself.
+
+## Hotwire, privacy and undo
+
+54. **A link inside a `turbo-frame` is a frame request.** A plain `link_to` inside `turbo-frame#ask_panel` loaded
+    caio-demo's record as a frame request, got no matching frame back, and Turbo wrote "Content missing" into the
+    panel (P5-05). Give every link that leaves the frame `data: { turbo_frame: "_top" }` (or the frame a `target`),
+    handle refusals inside the frame, and click it in a system test; asserting the link exists is not enough.
+55. **A new request parameter that carries the owner's text goes into `filter_parameters` in the same task.** The
+    relay call carries `quote`, which was missing from `config/initializers/filter_parameter_logging.rb`, so
+    voce's question survived the purge in the Rails log (P5-05). The log test sends a call that carries it.
+56. **An undo records what moved by record identity (`task_id`, `decision_id`, …), never by row id.** A merge's undo
+    recorded "moved" rows by id. A later merge deleted and recreated a row (new id), so undoing the chain in order
+    seated the wrong person (P3-10). The chain test includes a step whose later operation hits the drop-and-recreate
+    path, then undoes in order and compares with the world before.
+
+## Commands, params and presence (continued)
+
+57. **The contract and the model say the same thing.** `plan.revise_deliverable` lacked `attended: true` while the
+    catalog said an unattended run may call it; a GET without `.json` skipped `check_params`. Before the PR, for each
+    command new or changed, compare what `command_catalog.json` and `brain://contract` promise with what the model
+    does, in every presence (owner, agent, agent relaying the owner, unattended).
+58. **A secret or the owner's text never becomes a persistent copy.** `secure_delete` only on the purge left
+    sonia-demo's title in the `.db` file; `Current.quote` was written on an immutable Event and in the log of a key
+    request. Before the PR, for every field that carries the owner's text or a secret, list where it can be copied
+    (Event, log, filtered params, WAL, MCP answer) and test with a known secret.

@@ -6,9 +6,6 @@
 # transcript would make it as long as the transcript, which is the shape Brain 2 2.66.0 broke on. The owner's inbox is
 # Documentos' Caixa tab.
 class Documents::InboxesController < ApplicationController
-  # The JSON face's alone: the owner reads the inbox on Documentos.
-  include JsonOnly
-
   DEFAULT_LIMIT = 50
   MAX_LIMIT = 200
 
