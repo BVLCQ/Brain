@@ -781,6 +781,7 @@ pt-BR:
       write_outside_command: "Extensão %{extension}: só grava por um comando do catálogo. Nada foi gravado."
       identity_taken: "Extensão %{extension}: age só com a própria identidade, nunca como %{other}. Nada foi feito."
       record_not_owned: "Extensão %{extension}: os registros de %{owner} só mudam por um comando que %{owner} exporta, não por '%{command}'. Nada foi gravado."
+      repositories_owner: "Os repositórios só se leem como %{owner}, não como %{extension}. Nada foi feito."
       memory_variable_invalid: "Extensão %{extension}: a variável %{name} não pode ir ao servidor de memória — só variáveis HINDSIGHT_API_ com valor de uma linha. Nada foi gravado."
       native_unchecked: "Extensão %{extension}: é nativa e liga só pela tela Modo desenvolvedor, depois da checagem. Nada foi ligado."
       native_requires: "Extensão %{extension}: precisa de %{other}, que está desligada. Ligue %{other} antes. Nada foi ligado."

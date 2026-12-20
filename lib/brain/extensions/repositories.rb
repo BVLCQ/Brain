@@ -13,15 +13,17 @@ module Brain
       Repository = Data.define(:id, :name, :path, :last_commit_seen)
 
       class << self
-        # Every repository followed, by its folder.
+        # Every repository followed, by its folder. Only git_repos lists them.
         def all
+          refuse_unless_owner
           ::Repository.order(:path).map { Repository.new(id: it.id, name: it.name, path: it.path, last_commit_seen: it.last_commit_seen) }
         end
 
         # Why Brain never reads a repository whose work tree or git folder is `path` (the home, the disk's root, Brain's
         # own folders, the machine's own or the home's hidden ones), in plain words that never name the folder; nil when
-        # it may. The folder is read through its links first, so a link never hides where it leads.
+        # it may. The folder is read through its links first, so a link never hides where it leads. Only git_repos asks.
         def forbidden(path)
+          refuse_unless_owner
           folder = Pathname(path.to_s).expand_path
           ::Repository.forbidden_why(folder.exist? ? folder.realpath : folder)
         end
@@ -39,6 +41,14 @@ module Brain
           ::Repository.find(id).record_fetch(commit:, branch:, snapshot:, full:, commits:, more:)
           nil
         end
+
+        private
+          def refuse_unless_owner
+            unless ::Current.acting_extension == OWNER
+              raise Refused.new(:repositories_owner, field: "extension",
+                extension: ::Current.acting_extension.to_s.presence || I18n.t("extensions.core"), owner: OWNER)
+            end
+          end
       end
     end
   end

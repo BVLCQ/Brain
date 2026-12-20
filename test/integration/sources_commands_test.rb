@@ -191,6 +191,17 @@ class SourcesCommandsTest < ActionDispatch::IntegrationTest
       assert_not error
       assert_equal "sem_novidade", body.dig("data", "repositories", 0, "outcome")
 
+      %w[ agente agente-relay ].each do |token|
+        as_token(token) { post_json sources_repository_fetches_path, {} }
+        assert_response :success, token
+        assert_equal "sem_novidade", response.parsed_body.dig("data", "repositories", 0, "outcome"), token
+      end
+
+      get dev_session_path
+      post "#{sources_repository_fetches_path}.json", params: {}.to_json, headers: { "Content-Type" => "application/json" }
+      assert_response :success
+      assert_equal "sem_novidade", response.parsed_body.dig("data", "repositories", 0, "outcome")
+
       assert_no_difference -> { Event.count } do
         as_token("leitura") { post_json sources_repository_fetches_path, {} }
       end

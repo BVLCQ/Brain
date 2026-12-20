@@ -198,6 +198,45 @@ class GitRepos::FetchTest < ActiveSupport::TestCase
     assert_nil @repository.reload.last_commit_seen
   end
 
+  test "lists and judges folders only as git_repos" do
+    acting_as(:owner) do
+      error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Repositories.all }
+      assert_equal :repositories_owner, error.reason
+      error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Repositories.forbidden(@folder) }
+      assert_equal :repositories_owner, error.reason
+    end
+
+    acting_as(:unattended) do
+      Brain::Extensions.acting_as("slack") do
+        error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Repositories.all }
+        assert_equal :repositories_owner, error.reason
+        error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Repositories.forbidden(@folder) }
+        assert_equal :repositories_owner, error.reason
+      end
+
+      Brain::Extensions.acting_as("git_repos") do
+        assert_equal [ @repository.id ], Brain::Extensions::Repositories.all.map(&:id)
+        assert_nil Brain::Extensions::Repositories.forbidden(@folder)
+      end
+    end
+  end
+
+  test "fails a repository whose snapshot is refused, and still fetches the others" do
+    other = File.join(@home, "Github", "vitrine-demo")
+    remote_with_clone(other)
+    second = acting_as(:owner) { Repository.add(path: other) }
+    too_long = I18n.t("extensions.refusals.snapshot_too_long", extension: "git_repos", limit: Brain::Extensions::SNAPSHOT_LIMIT)
+
+    with_snapshot_refused_for("git_repos-forno-site-demo") do
+      readings = fetch.index_by { it["name"] }
+
+      assert_equal [ "falhou", too_long ], readings["forno-site-demo"].values_at("outcome", "error")
+      assert_equal "novidades", readings["vitrine-demo"]["outcome"]
+      assert_nil @repository.reload.last_commit_seen
+      assert_equal git!(other, "rev-parse", "origin/main").strip, second.reload.last_commit_seen
+    end
+  end
+
   test "keeps a snapshot only inside the extension's command, and none past the limit" do
     keep = ->(content) { Brain::Extensions.snapshot(key: "forno-site-demo", content:, prefix: "github") }
 
@@ -219,5 +258,21 @@ class GitRepos::FetchTest < ActiveSupport::TestCase
 
     def snapshot_text(reading)
       Original.find_by!(code: reading["snapshot"]).file.download.force_encoding(Encoding::UTF_8)
+    end
+
+    # A real snapshot over SNAPSHOT_LIMIT is several megabytes of git documents; this raises the same refusal for one key.
+    def with_snapshot_refused_for(key)
+      original = Brain::Extensions.method(:snapshot)
+      Brain::Extensions.define_singleton_method(:snapshot) do |**kwargs|
+        if kwargs[:key] == key
+          raise Brain::Extensions::Refused.new(:snapshot_too_long, field: "content", extension: "git_repos",
+            limit: Brain::Extensions::SNAPSHOT_LIMIT)
+        else
+          original.call(**kwargs)
+        end
+      end
+      yield
+    ensure
+      Brain::Extensions.define_singleton_method(:snapshot) { |**kwargs| original.call(**kwargs) }
     end
 end

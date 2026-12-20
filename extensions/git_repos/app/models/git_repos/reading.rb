@@ -4,7 +4,7 @@ module GitRepos
   #    worktree, as git itself resolves them, must be none Brain never reads (the rule Repositórios applies when a folder
   #    is added, here at every fetch, so a row added before it, or a `.git` that points somewhere else, is judged too);
   # 2. `git fetch` brings the remotes' news; a failed fetch is not fatal, and the read goes on with what is local;
-  # 3. the branch read is the current branch's upstream (`origin/main`), or HEAD when it has none;
+  # 3. the branch read is origin/HEAD first, then the current branch's upstream, then HEAD (ADR-0019 item 8);
   # 4. its tip equal to the last commit seen is a read with nothing new; otherwise the new commits are those reachable
   #    from the tip and not from the last commit seen, and a first read, or one whose last commit is gone (a force-push),
   #    reads the whole repository;
@@ -61,6 +61,9 @@ module GitRepos
 
       outcome("novidades", fetch_error:, commits: shown.size, full:, snapshot: saved[:code])
     rescue Git::Failed, Refused => error
+      outcome("falhou", error: error.message)
+    # A snapshot over the limit, or any other Core refusal of this repository's write, fails this repository only.
+    rescue Brain::Extensions::Refused => error
       outcome("falhou", error: error.message)
     rescue SystemCallError
       outcome("falhou", error: I18n.t("git_repos.errors.folder_gone"))

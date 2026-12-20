@@ -18,7 +18,7 @@ module GitRepos
     SETTINGS = { "core.fsmonitor" => "false", "core.hooksPath" => File::NULL, "fetch.recurseSubmodules" => "false",
       "gc.auto" => "0", "maintenance.auto" => "false", "credential.interactive" => "false", "color.ui" => "false" }.freeze
     # The environment git keeps: where it runs and whose settings and keys it uses (the owner's remotes and agent).
-    KEPT = %w[ PATH HOME USERPROFILE HOMEDRIVE HOMEPATH SYSTEMROOT APPDATA LOCALAPPDATA TMPDIR TEMP TMP SSH_AUTH_SOCK ].freeze
+    KEPT = %w[ PATH HOME USER LOGNAME USERNAME USERPROFILE HOMEDRIVE HOMEPATH SYSTEMROOT APPDATA LOCALAPPDATA TMPDIR TEMP TMP SSH_AUTH_SOCK ].freeze
     QUIET = { "GIT_TERMINAL_PROMPT" => "0", "GIT_OPTIONAL_LOCKS" => "0", "GIT_PAGER" => "cat", "PAGER" => "cat", "LC_ALL" => "C",
       "GCM_INTERACTIVE" => "never" }.freeze
 
@@ -65,7 +65,7 @@ module GitRepos
       rescue Errno::ENOENT
         raise Failed, I18n.t("git_repos.errors.missing")
       ensure
-        kill(pid) if pid && waiter&.alive?
+        kill(pid) if pid
         readers&.each { it.kill if it.alive? }
         [ out_reader, err_reader, out_writer, err_writer ].each { it&.close unless it&.closed? }
       end

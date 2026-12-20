@@ -337,7 +337,9 @@ daily and reports drift.
     repository (its tree up to 1000 files, its documents, README first, up to 400 lines each and 6000 in all, and up to
     500 commits);
   - the read is kept as a snapshot (an original, prefix `github`), with the remote's address and no credential in it,
-    and no folder of the owner's;
+    and no folder of the owner's; a snapshot the Core refuses (over the limit, or any other refusal) fails that
+    repository (`falhou`, with the refusal's message) and leaves its last commit seen, and the fetch goes on with the
+    others;
   - `repository_fetched` (sourced to the snapshot, the extension as actor) records the new tip and lists the new commits
     (sha, subject, author, when), which the app-side git watcher (P4-09 part B) reads; a full read lists none.
 - **The opportunity door's own sources** reach Fontes through `Brain::Extensions::Sources.list_for_door`: only the door's
