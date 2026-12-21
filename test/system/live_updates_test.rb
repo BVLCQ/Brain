@@ -189,6 +189,12 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert socket[:received].pop(timeout: 10), "the page subscribed again"
     socket[:release] << true
     assert_equal %i[ subscribed unsubscribed ], Array.new(2) { socket[:ran].pop(timeout: 10) }.sort
+    # The subscribe command runs first, but Rails posts the stream's pubsub registration to the event loop
+    # (Channel::Streams#stream_from), and sends its confirmation from that posted task. A write that races the
+    # registration is dropped in silence by SubscriberMap#broadcast, and the page, though subscribed, never hears
+    # of it — the flake of #1, which had no round-trip to the browser between the two. The write waits for the
+    # registration's confirmation instead.
+    assert socket[:confirmed].pop(timeout: 10), "the stream is registered for broadcasts"
 
     task = Current.set(**AGENT) { Task.open(title: "Trocar a borracha da porta da câmara fria", **SOURCE) }
 
@@ -197,10 +203,10 @@ class LiveUpdatesTest < ApplicationSystemTestCase
 
   private
     # The owner's socket on the server, its next unsubscribe held until the test releases it. The queues say when the
-    # page's subscribe has arrived and when each command has run.
+    # page's subscribe has arrived, when each command has run, and when the fresh stream's registration has landed.
     def hold_the_next_unsubscribe
       connection = ActionCable.server.connections.select { it.send(:websocket).alive? }.last
-      queues = { received: Thread::Queue.new, release: Thread::Queue.new, ran: Thread::Queue.new }
+      queues = { received: Thread::Queue.new, release: Thread::Queue.new, ran: Thread::Queue.new, confirmed: Thread::Queue.new }
       held = false
 
       connection.send(:subscriptions).singleton_class.prepend(Module.new do
@@ -214,6 +220,11 @@ class LiveUpdatesTest < ApplicationSystemTestCase
       end)
       connection.singleton_class.prepend(Module.new do
         define_method(:receive) { |message| super(message).tap { queues[:received] << true if message.include?('"subscribe"') } }
+
+        # The registration's own confirmation, which the event loop sends once the subscriber is in the pubsub's map.
+        define_method(:transmit) do |cable_message|
+          super(cable_message).tap { queues[:confirmed] << true if cable_message[:type] == "confirm_subscription" }
+        end
       end)
 
       queues
