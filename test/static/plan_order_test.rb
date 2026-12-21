@@ -5,7 +5,8 @@ require "test_helper"
 # task's "Done when" may only require what its dependencies (directly or transitively) build.
 class PlanOrderTest < ActiveSupport::TestCase
   PHASES_DIR = Rails.root.join("docs/plan/phases")
-  TASK_ID = /P\d+-\d+/
+  # A task's id, its part's letter included (`P4-11b`, `P4-08d`).
+  TASK_ID = /P\d+-\d+[a-z]?/
   # The Core door runner is built in P6-01 (docs/spec/06-doors.md; phase-6-doors.md).
   DOOR_RUNNER_TASK = "P6-01"
   # The agent and service extension points, where an extension's door gets its declared tools.
@@ -57,10 +58,10 @@ class PlanOrderTest < ActiveSupport::TestCase
 
   test "phase numbers are the order of execution" do
     @tasks.each do |id, task|
-      phase, number = position(id)
+      phase, number, part = position(id)
       task[:depends].each do |dep|
-        dep_phase, dep_number = position(dep)
-        assert dep_phase < phase || (dep_phase == phase && dep_number < number),
+        dep_phase, dep_number, dep_part = position(dep)
+        assert dep_phase < phase || (dep_phase == phase && (dep_number < number || (dep_number == number && dep_part < part))),
           "#{id} depends on #{dep}, which comes after it in the plan"
       end
     end
@@ -89,8 +90,11 @@ class PlanOrderTest < ActiveSupport::TestCase
 
   private
 
+  # The phase, the task's number and the part's letter ("" before "a" before "b"), so a part depends on the one
+  # before it inside its own number.
   def position(id)
-    id.delete_prefix("P").split("-").map(&:to_i)
+    phase, number = id.delete_prefix("P").split("-")
+    [ phase.to_i, number.to_i, number.sub(/\A\d+/, "") ]
   end
 
   def parse_depends(cell)

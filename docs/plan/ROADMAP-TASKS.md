@@ -110,11 +110,12 @@ How to change it:
 | P4-09 | 4 | Watchers and rich auto-close, part A: hard signals and the rich close (part B is P4-09b) | code | — | P4-06 P1-15 | D-01, D-02, D-03, G-07 |
 | P4-09b | 4 | Watchers, part B: the app-side git watcher and a deliverable's rich closure in "fez sozinho" | UI | Sim — sozinho A | P4-09 P4-07b | D-01, D-02, D-03, G-07 |
 | P4-10 | 4 | [The questions loop](checklists/P4-10.md) | UI | Sim — revisao A, pergunta L | P4-03 P4-08 | D-09 |
-| P4-11 | 4 | Auto-sync | UI | Sim — cfg-rotina B | P4-08 | D-10, F-08, G-05, G-06, L-11 |
-| P4-12 | 4 | Agent and service extension points | code | — | P3-02 P4-03 P4-05 P4-11 | N-07, F-03, F-07, G-03 |
+| P4-11a | 4 | [Auto-sync, part a: the routine, its settings and Rotina's card](checklists/P4-11.md) (part b is P4-11b) | UI | Sim — cfg-rotina B | P4-08 P4-10 | D-10, F-08, G-05, G-06, L-11 |
+| P4-11b | 4 | Auto-sync, part b: what the agent step reports, Saúde's words, and "Pedir ao agente agora" | UI | Sim — cfg-saude D, documentos B | P4-11a | D-10, F-08, G-05, G-06 |
+| P4-12 | 4 | Agent and service extension points | code | — | P3-02 P4-03 P4-05 P4-11b | N-07, F-03, F-07, G-03 |
 | P4-13 | 4 | Source extensions | code | — | P4-07 P4-09 P4-12 P4-07b P4-09b | G-03, G-07, N-02 |
 | P4-14 | 4 | The extension matrix in CI | code | — | P3-02 P1-07 P4-12 | N-07, N-10 |
-| P4-15 | 4 | End to end and the report | code | — | P4-01 P4-02 P4-03 P4-04 P4-05 P4-06 P4-07 P4-08 P4-09 P4-10 P4-11 P4-12 P4-13 P4-14 P4-07b P4-08d P4-09b | G-01 |
+| P4-15 | 4 | End to end and the report | code | — | P4-01 P4-02 P4-03 P4-04 P4-05 P4-06 P4-07 P4-08 P4-09 P4-10 P4-12 P4-13 P4-14 P4-07b P4-08d P4-09b P4-11b | G-01 |
 | P5-01 | 5 | The runtime contract | code | — | P3-06 P0-05 P1-05 | B-04, B-10, H-03 |
 | P5-02 | 5 | Client | code | — | P1-16 | J-07 |
 | P5-03 | 5 | Banks, routing and sync | code | — | P5-02 | H-01, H-02, H-04 |
@@ -127,7 +128,7 @@ How to change it:
 | P5-09 | 5 | The cost meter | UI | Sim — cfg-memoria C | P5-04 P5-08 | H-01, H-07 |
 | P5-10 | 5 | The Memória screen and the eval | UI | Sim — cfg-memoria C | P5-01 P5-02 P5-03 P5-04 P5-05 P5-06 P5-07 P5-08 P5-09 P5-07b | L-14 |
 | P5-11 | 5 | Report | docs | — | P5-10 | — |
-| P6-01 | 6 | Google through the agent (the `google` extension; the door runner is Core) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11 P4-12 | J-01, J-03, J-05, F-08 |
+| P6-01 | 6 | Google through the agent (the `google` extension; the door runner is Core) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
 | P6-02 | 6 | Foco (the `focus` extension) | UI | Sim — foco A | P6-01 P4-12 P4-13 | B-14, D-10, J-01, P-11 |
 | P6-03 | 6 | Exports | code | — | P6-01 | E-18, J-03, K-05 |
 | P6-04 | 6 | Goal export folders | UI | Sim — planejamento F, goal B | P6-03 | C-09 |
