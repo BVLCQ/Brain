@@ -133,7 +133,7 @@ class NavTest < ActiveSupport::TestCase
   end
 
   test "knows the Core's addresses, which no extension page takes" do
-    %w[ / /tarefas /tarefas/TASK-0901 /revisao /atividade/hoje /ir-para /configuracoes/fornadas /dev/session /manifest /service-worker /parado ].each do |path|
+    %w[ / /tarefas /tarefas/TASK-0901 /revisao /atividade/hoje /ir-para /configuracoes/fornadas /dev/session /manifest /service-worker /parado /hooks/recall ].each do |path|
       assert Nav.core_path?(path), path
     end
     %w[ /fornadas /fornadas/BATCH-0001 /tarefasx /foco ].each { assert_not Nav.core_path?(it), it }

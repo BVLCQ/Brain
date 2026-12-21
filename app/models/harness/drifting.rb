@@ -4,6 +4,8 @@
 # (Health::Checks.agents) and Agentes fixes.
 module Harness::Drifting
   SERVER = { missing: :server_missing, changed: :server_changed, foreign: :server_foreign }.freeze
+  HOOK = { missing: :hook_missing, changed: :hook_changed }.freeze
+  SCRIPT = { missing: :hook_script_missing, changed: :hook_script_changed }.freeze
   TOKEN_FILE = { missing: :token_file_missing, open: :token_file_open }.freeze
   SKILL = { missing: :skill_missing, stale: :skill_stale, changed: :skill_changed }.freeze
 
@@ -13,7 +15,7 @@ module Harness::Drifting
   def drift
     if !connected? || Harness::Agent[agent_kind].nil? then []
     elsif leftover? then [ :leftover ]
-    else [ token_drift, server_drift, cli_drift, skill_drift ].compact
+    else [ token_drift, server_drift, cli_drift, skill_drift, hook_drift ].compact
     end
   end
 
@@ -29,6 +31,21 @@ module Harness::Drifting
       mcp_registered ? SERVER[registration.state(server(url: registered_url))] : :server_missing
     rescue Harness::Refused
       :server_unreadable
+    end
+
+    # The recall hook as the newest Conectar wrote it (the entry, then the script it runs), the address included as
+    # the server's is. Only an agent whose hook Conectar installs has one (Harness::Agent#hook?). One connected before
+    # Conectar installed hooks (before P5-06) has the flag clear, so nothing is read of the hook and the drift is
+    # `hook_missing`: the reason Saúde words, and Conectar again installs it and records it (Connectable#record_connection).
+    def hook_drift
+      return nil unless installs_hook?
+      return :hook_missing unless hook_installed
+
+      installed = hook(url: registered_url)
+      state = installed.settings.state(installed)
+      state == :present ? SCRIPT[installed.script.state] : HOOK[state]
+    rescue Harness::Refused
+      :hook_unreadable
     end
 
     # The registration calls the wrapper by its absolute path (ADR-0016 item 8).

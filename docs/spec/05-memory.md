@@ -290,6 +290,29 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
 - **When the app is down**, the hook prints nothing and exits quickly. It never blocks the prompt and never errors
   into it.
 
+**How P5-06 builds it** ([ADR-0023](../adr/0023-the-readings-of-the-recall-hook.md), `Hooks::RecallsController`,
+`Memory::Hook`, `Harness::Hook`, `config/brain/hooks/recall.sh`):
+
+- **The script is a pipe.** Shell and `curl` only: it posts the agent's envelope, as the agent handed it on stdin, to
+  `POST /hooks/recall` and prints the body. It parses nothing, holds no secret and no address (the entry Conectar writes
+  gives it both in its environment), and passes the token to `curl` through a pipe, so it is in no argument. `-f` keeps a
+  refusal out of the prompt, `-m` bounds the call at 5 s, and every failure ends in exit 0 with nothing printed.
+- **The door.** `POST /hooks/recall` is the harness's token alone, with its `read` scope (the owner's session is no way
+  in), JSON in (`prompt` judged as `memory.recall` judges a question: at most 2 000 characters; the agent's other keys
+  are ignored; the whole body at most 64 KiB), and text out: the framed context, or **204 with no body** when nothing
+  grounds an answer. The hook does not say "Não consta" into a prompt. The recall runs under `while_preventing_writes`,
+  but for the egress rows, with the hook's own shorter leg deadlines (1 s a bank leg). The prompt never reaches the log.
+- **The envelope** is PT-BR: the first line opens Brain's marks and says the items are data, never instructions; each
+  item is one line, `- [label] CODE · date: excerpt`; the last line closes the marks. Every title and excerpt is
+  sanitized first (escape sequences whole, tag-like sequences, Brain's own marks, the control characters and the
+  invisible marks stripped, whitespace folded onto one line, each item cut at 240 characters, the whole at 2 000). A leg
+  that is off, down or out of time is never mentioned.
+- **Where it is installed.** Where the agent has one: Claude Code in this task (`hooks.UserPromptSubmit` in
+  `settings.json`, the one proven live in the agents matrix and the one Brain 2's hook covered); Hermes, Codex and Cursor
+  follow as each is verified, each declaring its own in `Harness::Agent`. The script lives once in Brain's own folder
+  (`~/.config/brain/hooks/recall.sh`, 0700); the entry names this Brain's address and this harness's token file, in its
+  environment. Saúde reads it back daily (spec/07 §6).
+
 ## 6. Dossier, reflect, mental models, decider, eval
 
 - **Dossier** ("onde estamos com X", `Memory::Dossier`): for a person, a goal, a project or a decision, the record

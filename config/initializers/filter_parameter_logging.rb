@@ -16,5 +16,8 @@ Rails.application.config.filter_parameters += [
   # A relay's `quote` is the owner's question in his own words, on /mcp and on the request it dispatches, so it is
   # filtered whole as well (every relayed quote, whatever the command: the events keep the ones they need), not least
   # because an owner handing over a key nearly always says it (M-05).
-  /\Aquestion\z/, /\Aanswer\z/, /\A(?:previous_)?title\z/, /\Aq\z/, /\Aquote\z/
+  /\Aquestion\z/, /\Aanswer\z/, /\A(?:previous_)?title\z/, /\Aq\z/, /\Aquote\z/,
+  # A coding agent's prompt as its recall hook hands it (P5-06): the owner's words to the agent, with the folder it
+  # ran in and the transcript it was reading, which are the machine's paths. Matched whole, like the rest.
+  /\Aprompt\z/, /\Acwd\z/, /\Atranscript_path\z/
 ]

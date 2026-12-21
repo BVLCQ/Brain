@@ -97,7 +97,11 @@
       <% end %>
     <% end %>
 
-    <p class="text-xs text-muted"><%= t(".hook_note") %></p>
+    <% if entry.hook_missing? %>
+      <p class="text-xs text-muted" data-agent-hook="missing"><%= t(".hook_note_missing") %></p>
+    <% else %>
+      <p class="text-xs text-muted"><%= t(entry.agent.hook? ? ".hook_note" : ".hook_note_none") %></p>
+    <% end %>
 
     <%# Whether Brain may start this agent by itself, restricted to its tools (F-08, L-11; the P0-06 matrix): the badge
         Auto-sync reads (P4-11) and the reason when it cannot, in the owner's words. %>

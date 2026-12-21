@@ -60,4 +60,18 @@ class HealthTest < ApplicationSystemTestCase
     end
     assert_current_path "/configuracoes/instancia"
   end
+
+  # A Claude Code connected before Conectar installed hooks (P5-06), as the fixtures' stands: Saúde words the drift in
+  # plain words, with no path, and sends the owner to Agentes (B-07).
+  test "words an agent connected before the recall hook as drift, in plain words, and points to Agentes" do
+    visit dev_session_path
+    visit settings_health_path
+
+    within "[data-health-problems] article[data-check=agents]" do
+      assert_text /Claude Code: .*o hook de lembrança não está na configuração do agente\. /
+      assert_text "Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain"
+      assert_no_text @harness_machine.root
+      assert_link href: settings_agents_path
+    end
+  end
 end

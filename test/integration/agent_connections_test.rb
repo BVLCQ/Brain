@@ -57,6 +57,31 @@ class AgentConnectionsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "says whether Conectar installs the recall hook, per agent, and when a connected agent has yet to get it, in plain words with no command or path" do
+    # The fixtures' Claude Code holds Conectar's flags from before the hook (P5-06): Agentes says it has none yet,
+    # and Saúde reads it as drift, until Conectar runs again.
+    get settings_agents_path(agente: "claude-code")
+    assert_select "[data-agent-detail=claude-code][data-state=connected] [data-agent-hook=missing]", text: /conectado antes de o Brain instalar o hook de lembrança/
+    assert_select "[data-agent-hook=missing]", text: /Desconectar e depois Conectar/
+    assert_includes harnesses(:claude_code).drift, :hook_missing
+
+    @machine.install("claude-code")
+    post settings_agent_connection_path("claude-code"), params: { connection: { relay: "1", write: "0" } }
+    perform_enqueued_jobs
+    assert harnesses(:claude_code).reload.hook_installed?, "a Conectar again installs the hook and records it"
+    assert_not_includes harnesses(:claude_code).drift, :hook_missing
+    get settings_agents_path(agente: "claude-code")
+    assert_select "[data-agent-detail=claude-code]", text: /Ao conectar, o Brain instala o hook de lembrança/
+    assert_select "[data-agent-hook=missing]", count: 0
+
+    get settings_agents_path(agente: "codex")
+    assert_select "[data-agent-detail=codex]", text: /Este agente ainda não recebe o hook de lembrança/
+
+    get settings_agents_path(agente: "outro")
+    assert_select "[data-agent-detail=outro]", text: /ainda não recebe o hook de lembrança/
+    assert_no_broken_text
+  end
+
   test "connects an agent as a live job the detail follows, then tests it and disconnects it" do
     post settings_agent_connection_path("codex"), params: { connection: { relay: "1", write: "0" } }
 

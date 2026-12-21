@@ -44,9 +44,9 @@ module Nav
   KEY_ORDER = %w[ 1 2 3 4 5 6 7 8 9 0 ].freeze
 
   # The Core's addresses outside the nav registry, which no extension's page may take (spec/11 §3), the installable
-  # app's manifest, service worker and offline page among them (Q-12).
+  # app's manifest, service worker and offline page among them (Q-12), and the recall hook's door (P5-06), a program's.
   # test/lib/nav_test.rb checks that every route the app draws sits under one of these or under an area.
-  CORE_ROOTS = %w[ atividade eventos execucoes ir-para memoria perguntas resumos configuracoes dev session up release mcp commands command_probes formularios styleguide rails
+  CORE_ROOTS = %w[ atividade eventos execucoes ir-para memoria perguntas resumos hooks configuracoes dev session up release mcp commands command_probes formularios styleguide rails
     fontes manifest service-worker parado
     assets cable recede_historical_location resume_historical_location refresh_historical_location ].freeze
 

@@ -56,6 +56,13 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # The styleguide starts the fake live job (P3-06) through one.
   DEVELOPMENT = %w[ dev/runs#create ].freeze
 
+  # The doors a program opens with a token Brain verifies itself, which never become commands and are no page's: the
+  # recall hook (P5-06, spec/05 §5), which the script Conectar installs posts the agent's prompt to. It is in no catalog
+  # because it answers the framed context as text, not the command envelope, and a prompt is no CLI flag (ADR-0023 item
+  # 2); the owner's session is no way in (test/integration/recall_hook_test.rb). Each is listed with that reason and
+  # stays a route: the test below holds each to both.
+  TOKEN_DOORS = %w[ hooks/recalls#create ].freeze
+
   # Where the HTML face has the control that sends a command that writes: the page, and the form it posts.
   CONTROLS = {
     "probes.create" => "/command_probes",
@@ -182,13 +189,15 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
 
   test "counts every write behind the owner's pages as a command or as one still to be" do
     commands = Brain::Commands::Catalog.declarations.map { "#{it.controller_path}##{it.action}" }
-    writes = app_routes.reject { it.verb.in?(%w[ GET HEAD ]) }.map { endpoint(it) }.uniq - SIGN_IN - DEVELOPMENT - [ EXTENSION_DOOR ]
+    writes = app_routes.reject { it.verb.in?(%w[ GET HEAD ]) }.map { endpoint(it) }.uniq - SIGN_IN - DEVELOPMENT - [ EXTENSION_DOOR ] - TOKEN_DOORS
 
     assert_empty writes - commands - NOT_YET_COMMANDS - OWNER_IN_PERSON, "a write that is neither a command nor listed in NOT_YET_COMMANDS"
     assert_empty OWNER_IN_PERSON - writes, "listed in OWNER_IN_PERSON but not a route any more"
     assert_empty OWNER_IN_PERSON & commands, "a write the owner makes in person only became a command"
     assert_empty NOT_YET_COMMANDS - writes, "listed in NOT_YET_COMMANDS but not a route any more"
     assert_empty NOT_YET_COMMANDS & commands, "a command still listed in NOT_YET_COMMANDS: take it off"
+    assert_empty TOKEN_DOORS - app_routes.map { endpoint(it) }, "listed in TOKEN_DOORS but not a route any more"
+    assert_empty TOKEN_DOORS & commands, "a program's door became a command: take it off TOKEN_DOORS"
   end
 
   test "lists an extension's commands, with their owner, only while it is on" do

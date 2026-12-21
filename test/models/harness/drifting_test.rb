@@ -34,6 +34,44 @@ class Harness::DriftingTest < ActiveSupport::TestCase
     end
   end
 
+  test "reads the recall hook back: the entry edited or gone, the script changed by hand, the settings unreadable" do
+    harness = connect("claude-code")
+    hook = harness.hook(url: URL)
+    settings = hook.settings.path
+    script = hook.script.path
+    assert_equal [], read(harness)
+
+    File.write(settings, File.read(settings).sub(URL, OTHER_URL))
+    assert_equal [ :hook_changed ], read(harness), "the address edited"
+    File.write(settings, File.read(settings).sub(OTHER_URL, URL))
+
+    File.write(script, "#!/bin/bash\nexit 0\n")
+    assert_equal [ :hook_script_changed ], read(harness), "the script changed by hand"
+    File.delete(script)
+    assert_equal [ :hook_script_missing ], read(harness)
+
+    hook.script.install
+    File.write(settings, "{ esquecido,")
+    assert_equal [ :hook_unreadable ], read(harness)
+    File.delete(settings)
+    assert_equal [ :hook_missing ], read(harness)
+  end
+
+  # A Claude Code connected before Conectar installed hooks (before P5-06) has the flag clear with the rest in place:
+  # nothing of the hook is read, the drift is `hook_missing` until Conectar runs again, and a kind with no hook never reads one.
+  test "reads an agent connected before the hook as missing it, and a Conectar again as clearing the drift" do
+    harness = connect("claude-code")
+    acting_as(:owner) { harness.update!(hook_installed: false) }
+    assert_equal [ :hook_missing ], read(harness), "the entry is on disk, as Conectar left it: the flag decides"
+
+    File.delete(harness.hook(url: URL).settings.path)
+    assert_equal [ :hook_missing ], read(harness), "nothing of the hook is read while the flag is clear"
+
+    connect(harness)
+    assert harness.hook_installed?, "Conectar again installs the hook and records it"
+    assert_equal [], read(harness)
+  end
+
   test "reads the agent of a config folder there, and never the default account's files" do
     FileUtils.mkdir_p(File.join(@home, "codex-trabalho"))
     harness = Harness.of("codex")

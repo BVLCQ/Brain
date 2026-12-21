@@ -23,14 +23,23 @@ module Harness::Connectable
   # Why Testar agora stops before it calls anything, by what it read of the registration.
   PROBE_REFUSALS = { missing: :probe_missing, changed: :probe_changed, foreign: :probe_foreign }.freeze
 
-  # What Conectar installs in the home, in the order Desconectar takes it away.
-  INSTALLED_PARTS = %i[ server token_file skill ].freeze
+  # What Conectar installs in the home, in the order Desconectar takes it away: the server, the recall hook (where the
+  # agent has one, Harness::Hook), the token file and the skill.
+  INSTALLED_PARTS = %i[ server hook token_file skill ].freeze
 
   # What a Desconectar's event says stayed in the home, when something did (its line's variants, under
-  # activities.variants harness_disconnected kept). The token file is said only when it stayed alone: beside the server
-  # or the skill, the line already says the token was revoked, which it is whatever happens to its file.
-  KEPT_WORDS = { [ :server ] => "server", [ :skill ] => "skill", %i[ server skill ] => "both", [ :token_file ] => "token_file",
-    %i[ server token_file ] => "server", %i[ skill token_file ] => "skill", %i[ server skill token_file ] => "both" }.freeze
+  # activities.variants harness_disconnected kept), by the parts that stayed (`kept.sort`, symbols in order). The
+  # token file is said only when it stayed alone: beside any other part, the line already says the token was revoked,
+  # which it is whatever happens to its file. So each word names the parts of the server, the skill and the hook that
+  # stayed, and the token file's presence beside them changes nothing.
+  KEPT_WORDS = {
+    [ :token_file ] => "token_file",
+    [ :server ] => "server", [ :skill ] => "skill", [ :hook ] => "hook",
+    %i[ server skill ] => "both", %i[ server hook ] => "server_hook", %i[ hook skill ] => "skill_hook", %i[ hook server skill ] => "all",
+    [ :server, :token_file ] => "server", %i[ skill token_file ] => "skill", %i[ hook token_file ] => "hook",
+    [ :server, :skill, :token_file ] => "both", [ :hook, :server, :token_file ] => "server_hook", [ :hook, :skill, :token_file ] => "skill_hook",
+    [ :hook, :server, :skill, :token_file ] => "all"
+  }.freeze
 
   included do
     acts :connected, as: :owner_act, undo: ->(_event, **) { disconnect }
@@ -100,7 +109,7 @@ module Harness::Connectable
     transaction do
       runs.reject(&:finished?).each(&:cancel)
       access_tokens.active.each(&:revoke)
-      update!(mcp_registered: kept.include?(:server), cli_installed: false, skill_installed: kept.include?(:skill), hook_installed: false)
+      update!(mcp_registered: kept.include?(:server), cli_installed: false, skill_installed: kept.include?(:skill), hook_installed: kept.include?(:hook))
       track_event :disconnected, particulars: { agent: name, kept: KEPT_WORDS[kept.sort] }.compact
     end
     refusals.values
@@ -206,12 +215,26 @@ module Harness::Connectable
     raise Harness::Refused.new(:skill)
   end
 
-  # What Conectar installed, once it is all in place. The recall hook comes with the memory (P5-06), so it is not yet one
-  # of them.
+  # Conectar's hook step (spec/07 §6 step 4, H-05): the recall hook where the agent has one (Harness::Hook), nothing
+  # for an agent that has none.
+  def install_hook(url:)
+    hook(url:)&.install
+  end
+
+  # Whether the agent's hook is part of what Conectar installs here (the agent has a prompt-submit hook Brain knows).
+  def installs_hook? = agent.hook?
+
+  # The recall hook of this harness, or nil for an agent without one. `url` is this Brain's address as Conectar was
+  # given it; Desconectar needs none (the entry is judged by the token file it names).
+  def hook(url: REMOVAL_URL)
+    Harness::Hook.new(self, home:, url:) if agent.hook? && persisted?
+  end
+
+  # What Conectar installed, once it is all in place, the hook included where there is one.
   def record_connection
-    unless mcp_registered && cli_installed && skill_installed
+    unless mcp_registered && cli_installed && skill_installed && hook_installed == installs_hook?
       transaction do
-        update!(mcp_registered: true, cli_installed: true, skill_installed: true)
+        update!(mcp_registered: true, cli_installed: true, skill_installed: true, hook_installed: installs_hook?)
         track_event :connected, particulars: { agent: name, scopes: access_tokens.active.order(:id).last&.scopes, folder: config_dir.present? }
       end
     end
@@ -261,6 +284,7 @@ module Harness::Connectable
     def remove_part(part)
       case part
       when :server then registration.unregister(server(url: REMOVAL_URL))
+      when :hook then hook&.uninstall
       when :token_file then token_file.remove
       when :skill then skill.uninstall
       end

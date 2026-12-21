@@ -121,7 +121,7 @@ How to change it:
 | P5-03 | 5 | Banks, routing and sync | code | — | P5-02 | H-01, H-02, H-04 |
 | P5-04 | 5 | Setups, providers and consent | UI | Sim — cfg-memoria C | P5-03 | H-06, H-07, M-05, P-10 |
 | P5-05 | 5 | Recall | UI | Sim — perguntar B | P5-03 P1-07 P2-04 P4-03 | I-07, K-04, O-02 |
-| P5-06 | 5 | Recall hook | code | — | P5-05 P4-08 | H-05 |
+| P5-06 | 5 | Recall hook ([checklist](checklists/P5-06.md)) | code | — | P5-05 P4-08 | H-05 |
 | P5-07 | 5 | Dossier, reflect, mental models, part A: the backend, commands and contract (part B is P5-07b and P5-07c) | code | — | P5-05 | H-01 |
 | P5-07b | 5 | Dossier, reflect, mental models, part B: the screens, 1: Refletir in the /ask panel ([checklist](checklists/P5-07b.md); part 2 is P5-07c) | UI | Sim — perguntar B | P5-07 | H-01 |
 | P5-07c | 5 | Dossier, reflect, mental models, part B: the screens, 2: a person's and a project's "Leitura atual" ([checklist](checklists/P5-07b.md)) | UI | Sim — pessoa D, planejamento F, goal B (pessoas C read, unchanged) | P5-07b | H-01 |

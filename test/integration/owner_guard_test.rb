@@ -25,6 +25,13 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
   # worker fetches with no cookies (Q-12). Rails' manifest and service worker sit outside ApplicationController.
   PUBLIC = %w[ offline#show ].freeze
 
+  # The doors a token alone opens that declared no command (Authentication: `allow_unauthenticated_access`, the lower
+  # door): the recall hook (P5-06, spec/05 §5), which verifies the harness's token and its `read` scope itself, before
+  # anything is read, and which the owner's session is no way into (test/integration/recall_hook_test.rb). So it is
+  # neither an owner action the sweep refuses nor signed in; it is swept as neither, and the test below holds it open
+  # to a token, as the command face is.
+  TOKEN_DOORS = %w[ hooks/recalls#create ].freeze
+
   # A held record for each route that names one, so each refused action would have had something to read.
   SAMPLES = {
     "goal" => { id: "GOAL-91" },
@@ -186,10 +193,11 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  # With the sweep above, the routes open to a token are exactly the commands and the sign-in routes: no more, and none listed by mistake.
+  # With the sweep above, the routes open to a token are exactly the commands, the doors it alone opens and the
+  # sign-in routes: no more, and none listed by mistake.
   test "leaves open to a token only the routes it lists, each of which exists" do
-    open = app_routes.select { endpoint(it).in?(AGENT_FACES + SIGN_IN + PUBLIC) }
-    assert_equal (AGENT_FACES + SIGN_IN + PUBLIC).sort, open.map { endpoint(it) }.uniq.sort
+    open = app_routes.select { endpoint(it).in?(AGENT_FACES + TOKEN_DOORS + SIGN_IN + PUBLIC) }
+    assert_equal (AGENT_FACES + TOKEN_DOORS + SIGN_IN + PUBLIC).sort, open.map { endpoint(it) }.uniq.sort
 
     Brain::BearerAuth.with_tokens(TOKENS) do
       open.each do |route|
@@ -278,7 +286,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     end
 
     def owner_routes
-      @owner_routes ||= app_routes.reject { endpoint(it).in?(AGENT_FACES + SIGN_IN + PUBLIC) }
+      @owner_routes ||= app_routes.reject { endpoint(it).in?(AGENT_FACES + TOKEN_DOORS + SIGN_IN + PUBLIC) }
     end
 
     def endpoint(route)

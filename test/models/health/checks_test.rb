@@ -146,9 +146,21 @@ class Health::ChecksTest < ActiveSupport::TestCase
     assert_not_includes finding.cause, @harness_machine.root
   end
 
+  # A Claude Code connected before Conectar installed hooks (P5-06) has everything else in place: the hook alone is
+  # drift, and the words point the owner to Agentes as every drift's do.
+  test "words an agent connected before the recall hook as missing it, and sends the owner to Agentes" do
+    harness = connect_agent "claude-code"
+    acting_as(:owner) { harness.update!(hook_installed: false) }
+
+    finding = assert_finding(Health::Checks.agents, "aviso", "Claude Code: o hook de lembrança não está na configuração do agente. " \
+      "Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain, ou dizem o que precisa de você.")
+    assert_equal [ "drift", "agents" ], [ finding.reason, finding.link ]
+  end
+
   test "words every part of one agent that drifted, and an agent whose config does not read beside one that is fine" do
-    assert_finding Health::Checks.agents, "aviso", "Claude Code: o token dele foi revogado, o registro do Brain sumiu da configuração do agente " \
-      "e a CLI do Brain, que o registro chama, sumiu desta máquina. Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain, ou dizem o que precisa de você."
+    assert_finding Health::Checks.agents, "aviso", "Claude Code: o token dele foi revogado, o registro do Brain sumiu da configuração do agente, " \
+      "a CLI do Brain, que o registro chama, sumiu desta máquina e o hook de lembrança não está na configuração do agente. " \
+      "Na tela Agentes, Desconectar e depois Conectar refazem o que é do Brain, ou dizem o que precisa de você."
 
     connect_agent "claude-code"
     connect_agent "hermes"

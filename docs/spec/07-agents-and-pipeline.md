@@ -240,12 +240,14 @@ daily and reports drift.
   2. Brain's server in the agent's config;
   3. the CLI wrapper is there (the registration calls it by its path);
   4. the skill;
-  5. what was installed, recorded as the `connected` event (the recall hook arrives with P5-06);
+  5. the recall hook, where the agent has one (P5-06, spec/05 §5: Claude Code's `settings.json` entry and the script
+     in Brain's own folder; nothing for an agent without one), then what was installed, recorded as the `connected`
+     event with its flags, `hook_installed` among them where the hook is;
   6. Testar agora.
 - **Testar agora** reads the registration back, then starts the server it names, with the agent's config folder, and
   calls `brain_health` through it (`brain_overview` once P4-04 serves it).
-- **Desconectar** removes Brain's server, the token file and the skill, then revokes the token and stops the agent's
-  unfinished jobs.
+- **Desconectar** removes Brain's server, the recall hook (the script Brain owns whatever the settings do, and the
+  entry), the token file and the skill, then revokes the token and stops the agent's unfinished jobs.
   - A part the agent's files will not give up stays, and the owner is told why. The token is revoked all the same.
   - Conectar's undo is Desconectar, and Desconectar is irreversible, as its token stays revoked.
 - **The scopes**: on a connected agent, the Retransmitir and Escrita switches issue a token with the new scopes, write
@@ -264,8 +266,10 @@ daily and reports drift.
 
 - **Saúde reads each connected agent back** from its home as Conectar left it, with nothing written: the token (revoked,
   its file gone or open to others), Brain's server (gone, changed, its address included, taken by another `brain3`, or a
-  config that does not read), the CLI the server calls, and the skill (gone, changed by hand, or stale). A Desconectar
-  that left Brain's files is drift of its own.
+  config that does not read), the CLI the server calls, the skill (gone, changed by hand, or stale), and the recall hook
+  (P5-06, spec/05 §5: gone, changed, its script changed by hand or gone, or a settings file that does not read). An
+  agent connected before Conectar installed hooks has the hook's flag clear, which reads as the hook gone too: Agentes
+  says so on its detail, and a Conectar again installs it. A Desconectar that left Brain's files is drift of its own.
 - **The words** name each agent and what drifted, never a path, as a warning whose link is Agentes, where Desconectar
   and then Conectar write Brain's part again, or say what needs the owner.
 - **Daily**: `Harness::DriftCheckJob` (`config/recurring.yml`, every day at 8am) runs Saúde's checks as the system.

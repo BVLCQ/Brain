@@ -110,6 +110,38 @@ class AgentConnectionsSystemTest < ApplicationSystemTestCase
     assert_no_axe_violations
   end
 
+  # A Claude Code connected before Conectar installed hooks (P5-06), as the fixtures' stands: Agentes says it has none
+  # yet and how to get it, and Desconectar then Conectar installs it, which clears Saúde's drift.
+  test "says a Claude Code connected before the hook has none, and Desconectar then Conectar installs it" do
+    @harness_machine.install("claude-code")
+    visit settings_agents_path(agente: "claude-code")
+    within "[data-agent-detail=claude-code][data-state=connected]" do
+      assert_selector "[data-agent-hook=missing]", text: /conectado antes de o Brain instalar o hook de lembrança, e ainda não o tem\. Desconectar e depois Conectar o instalam/
+      assert_no_selector "button[data-command=agent-connect]"
+      assert_button "Desconectar"
+    end
+    assert_includes Harness.find_by!(slug: "claude-code").drift, :hook_missing
+    assert_no_axe_violations
+
+    accept_confirm(/Desconectar o Claude Code\?/) { click_button "Desconectar" }
+    assert_selector "[data-agent-detail=claude-code][data-state=detected]"
+    # An agent not connected has no hook to miss.
+    assert_no_selector "[data-agent-hook=missing]"
+
+    find("main h1").click
+    send_keys "o"
+    assert_selector "#toasts", text: "Conectando o Claude Code: você pode sair desta tela."
+    perform_enqueued_jobs
+    within "[data-agent-detail=claude-code][data-state=connected]" do
+      assert_selector "[data-agent-status]", text: "conectado · testado em"
+      assert_text "Ao conectar, o Brain instala o hook de lembrança"
+      assert_no_selector "[data-agent-hook=missing]"
+    end
+    harness = Harness.find_by!(slug: "claude-code")
+    assert harness.hook_installed?, "Conectar again installed the hook and recorded it"
+    assert_equal [], harness.drift, "Saúde reads it back as Conectar left it"
+  end
+
   %w[ light dark ].each do |scheme|
     test "passes axe-core WCAG 2.2 AA on each agent's detail in the #{scheme} theme" do
       emulate_color_scheme(scheme)

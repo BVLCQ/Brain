@@ -11,16 +11,19 @@
 # Detection only highlights an agent; the owner's click connects it (U4). It reads the PATH and the home it is given,
 # never the process's own.
 class Harness::Agent
-  attr_reader :kind, :binary, :folder, :variable, :file, :format, :skill_agent
+  attr_reader :kind, :binary, :folder, :variable, :file, :format, :skill_agent, :hook_event
 
-  def initialize(kind:, binary:, folder:, variable:, file:, format:, skill_agent:, file_in_home: false)
-    @kind, @binary, @folder, @variable, @file, @format, @skill_agent = kind, binary, folder, variable, file, format, skill_agent
+  def initialize(kind:, binary:, folder:, variable:, file:, format:, skill_agent:, file_in_home: false, hook_event: nil)
+    @kind, @binary, @folder, @variable, @file, @format, @skill_agent, @hook_event = kind, binary, folder, variable, file, format, skill_agent, hook_event
     @file_in_home = file_in_home
   end
 
+  # `hook_event` is the prompt-submit hook the agent's settings hold, where Conectar installs the recall hook (spec/07
+  # §6 step 4, H-05): Claude Code's `UserPromptSubmit`, proven live in the matrix (P0-06). Hermes, Codex and Cursor
+  # document one each, none verified live with its stdin shape: each declares its own when it is (ADR-0023 item 5).
   ALL = [
     new(kind: "claude-code", binary: "claude", folder: ".claude", variable: "CLAUDE_CONFIG_DIR", file: ".claude.json",
-      format: :json, skill_agent: "claude", file_in_home: true),
+      format: :json, skill_agent: "claude", file_in_home: true, hook_event: "UserPromptSubmit"),
     new(kind: "codex", binary: "codex", folder: ".codex", variable: "CODEX_HOME", file: "config.toml",
       format: :toml, skill_agent: "codex"),
     new(kind: "cursor", binary: "cursor-agent", folder: ".cursor", variable: nil, file: "mcp.json",
@@ -99,6 +102,15 @@ class Harness::Agent
 
   def registration(home:, config_dir: "")
     Harness::Registration.new(format:, path: registration_path(home:, config_dir:), home:)
+  end
+
+  # Whether Conectar installs the recall hook for this agent (it has a prompt-submit hook Brain knows).
+  def hook? = hook_event.present?
+
+  # The file the agent's settings live in, where its hooks are (Claude Code's `settings.json`), in the config folder
+  # when there is one, else the agent's own folder of the home.
+  def settings_path(home:, config_dir: "")
+    File.join(base(home:, config_dir:), "settings.json")
   end
 
   # The folder the agent skill goes in (`brain skill install`'s, under the config folder when there is one).

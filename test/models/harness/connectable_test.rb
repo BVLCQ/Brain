@@ -26,7 +26,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
       assert_equal %w[ token mcp cli skill hook test ], run.steps.map(&:key)
       harness.reload
       assert [ harness.mcp_registered, harness.cli_installed, harness.skill_installed ].all?, kind
-      assert_not harness.hook_installed, "the recall hook comes with the memory (P5-06)"
+      assert_not harness.hook_installed, "Codex, Cursor and Hermes have no hook yet: each declares its own when verified live (ADR-0023 item 5)"
 
       token = File.read(token_path(kind)).chomp
       issued = AccessToken.authenticate(token)
@@ -65,6 +65,55 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
     assert run.succeeded?
     assert File.file?(File.join(@home, ".claude.json"))
     assert_equal %w[ read write ], AccessToken.authenticate(File.read(token_path("claude-code")).chomp).scopes
+  end
+
+  test "installs the recall hook for Claude Code with the rest, and Desconectar takes it away with the home as it was" do
+    seed_agent("claude-code")
+    settings = File.join(@home, ".claude/settings.json")
+    File.write(settings, JSON.pretty_generate("model" => "opus") + "\n")
+    before = @machine.tree
+    harness = Harness.of("claude-code")
+
+    run = connect(harness)
+
+    assert run.succeeded?, run.steps.map(&:message).compact.join
+    assert_equal [ "feito", "feito", "feito", "feito", "feito", "feito" ], run.steps.map(&:state)
+    assert harness.reload.hook_installed?, "the one agent whose hook Conectar installs (ADR-0023 item 5)"
+    script = File.join(@home, ".config/brain/hooks/recall.sh")
+    assert_equal Harness::Hook::SCRIPT.binread, File.binread(script)
+    entry = JSON.parse(File.read(settings)).dig("hooks", "UserPromptSubmit", 0, "hooks", 0)
+    assert_includes entry.fetch("command"), "BRAIN_HOOK_URL=#{URL} BRAIN_HOOK_TOKEN_FILE=#{token_path("claude-code")} #{script}"
+    assert_no_match File.read(token_path("claude-code")), File.read(settings), "the token never goes into the agent's config"
+    assert_equal [], harness.drift, "Saúde reads the hook back as Conectar left it"
+
+    acting_as(:owner) { harness.disconnect }
+
+    assert_equal before, @machine.tree, "the home is as it was"
+    assert_not harness.reload.connected?
+  end
+
+  test "says the hook stayed when Claude Code's settings will not give Brain's entry up, the token revoked all the same" do
+    harness = Harness.of("claude-code")
+    connect(harness)
+    settings = File.join(@home, ".claude/settings.json")
+    File.write(settings, "{ esquecido,")
+    broken = File.binread(settings)
+
+    kept = acting_as(:owner) { harness.disconnect }
+
+    assert_equal [ :unparseable ], kept.map(&:reason)
+    assert harness.access_tokens.all?(&:revoked?)
+    assert_equal broken, File.binread(settings), "the owner's file is left as he left it"
+    assert harness.reload.hook_installed, "the entry stayed, so Desconectar is offered again"
+    assert_not File.exist?(File.join(@home, ".config/brain/hooks/recall.sh")), "the script Brain owns went"
+    assert harness.reload.leftover?
+    assert_equal "hook", harness.events.find_by!(action: "harness_disconnected").particulars["kept"]
+    assert_equal :leftover, Harness::Roster.new["claude-code"].state
+
+    File.write(settings, JSON.generate("model" => "opus"))
+    assert_empty acting_as(:owner) { harness.disconnect }
+    assert_not harness.reload.connected?
+    assert_equal [], JSON.parse(File.read(settings)).keys - [ "model" ], "the keys Brain's entry was alone in went with it"
   end
 
   test "takes Desconectar back as the undo of Conectar, for the owner alone" do
@@ -417,6 +466,7 @@ class Harness::ConnectableTest < ActiveSupport::TestCase
 
   private
     SEEDS = {
+      "claude-code" => [ ".claude.json", JSON.pretty_generate("numStartups" => 12, "mcpServers" => {}) + "\n" ],
       "codex" => [ ".codex/config.toml", "model = \"o4-mini\"\n" ],
       "cursor" => [ ".cursor/mcp.json", JSON.pretty_generate("mcpServers" => { "forno" => { "url" => "http://127.0.0.1:4000/mcp" } }) + "\n" ],
       "hermes" => [ ".hermes/config.yaml", "# Hermes da padaria\nmodel: qwen3-8b\n" ]

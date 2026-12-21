@@ -9,6 +9,9 @@ class Harness::Roster
     def kind = agent.kind
     def name = agent.name
     def connected? = harness.connected? && !harness.leftover?
+    # A connected agent whose hook Conectar installs, but which has none: it was connected before Conectar installed
+    # hooks (P5-06), and Saúde reads it as `hook_missing` (Harness::Drifting) until Conectar runs again.
+    def hook_missing? = connected? && agent.hook? && !harness.hook_installed
 
     def state
       if run && (run.failed? || run.interrupted?) then :failed

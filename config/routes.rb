@@ -314,6 +314,10 @@ Rails.application.routes.draw do
   resources :command_probes, only: %i[ index create ]
   match "/mcp", to: BrainMcp::Endpoint, via: :all
 
+  # The recall hook of coding agents (spec/05 §5, H-05, P5-06): what the hook Conectar installs posts the agent's prompt to,
+  # with the harness's token. Brain answers the framed context as text, or nothing. Brain 2's own path, kept.
+  post "hooks/recall" => "hooks/recalls#create", as: :recall_hook
+
   # The installable app (Q-12, spec/08 §3): Rails' own PWA files, from app/views/pwa/. Rails::PwaController sits outside
   # ApplicationController, so neither asks for a session: a browser fetches the manifest without cookies, and an installed
   # window with a cookie store of its own (Safari's) has no session yet when it reads them. Neither holds anything of the

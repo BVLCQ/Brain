@@ -94,6 +94,30 @@ class Harness::ConnectionTest < ActiveSupport::TestCase
     end
   end
 
+  test "connects and disconnects Claude Code's recall hook in settings.json, keeping the owner's own hooks" do
+    seed ".claude/settings.json", JSON.pretty_generate(
+      "model" => "opus", "hooks" => { "PreToolUse" => [ { "matcher" => "Bash", "hooks" => [ { "type" => "command", "command" => "echo oi" } ] } ] }
+    ) + "\n", mode: 0o600
+    FileUtils.mkdir_p(File.join(@dir, ".config/brain"), mode: 0o700)
+    harness = harnesses(:claude_code)
+    before = tree
+    hook = Harness::Hook.new(harness, home: @home, url:)
+    assert_equal :missing, hook.settings.state(hook)
+
+    assert_equal [ :written, :written ], hook.install
+
+    assert File.file?(hook.script.path)
+    assert_equal :present, hook.settings.state(hook)
+    data = JSON.parse(File.read(hook.settings.path))
+    assert_equal [ { "matcher" => "Bash", "hooks" => [ { "type" => "command", "command" => "echo oi" } ] } ], data["hooks"]["PreToolUse"]
+    assert_equal hook.entry, data.dig("hooks", "UserPromptSubmit", 0, "hooks", 0)
+    assert_no_match TOKEN, File.read(hook.settings.path), "the token never goes into the agent's config"
+
+    assert_equal [ :removed, :removed ], hook.uninstall
+    assert_equal before, tree, "the home is as it was"
+    assert_equal [ :missing, :missing ], hook.uninstall, "a second Desconectar finds nothing to remove"
+  end
+
   test "connects each agent with a config folder of its own, and leaves the default account's files alone" do
     {
       "claude-code" => [ "claude-trabalho", ".claude.json" ], "codex" => [ "codex-trabalho", "config.toml" ],

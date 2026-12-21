@@ -16,7 +16,7 @@ module Harness::Kinds
       step(:mcp, idempotent: true) { |run| Harness::Kinds.work(run) { it.register_server(url: run.arguments["url"]) } }
       step(:cli, idempotent: true) { |run| Harness::Kinds.work(run, &:check_cli) }
       step(:skill, idempotent: true) { |run| Harness::Kinds.work(run, &:install_skill) }
-      step(:hook, idempotent: true) { |run| Harness::Kinds.work(run, &:record_connection) }
+      step(:hook, idempotent: true) { |run| Harness::Kinds.work(run) { it.install_hook(url: run.arguments["url"]); it.record_connection } }
       step(:test, idempotent: true) { |run| Harness::Kinds.work(run) { it.probe(url: run.arguments["url"]) } }
     end
 
