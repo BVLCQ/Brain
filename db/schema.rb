@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_153107) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_162037) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -478,6 +478,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_153107) do
     t.datetime "updated_at", null: false
     t.boolean "developer_mode", default: false, null: false
     t.json "number_keys", default: {}, null: false
+    t.json "auto_sync", default: {}, null: false
   end
 
   create_table "processes_processes", force: :cascade do |t|

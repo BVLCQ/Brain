@@ -697,8 +697,10 @@ by their codes (spec/11 §5.4).
   - `DoorSetting` holds each door's switch and its destinations;
   - `Preference` holds the theme, export defaults and similar, developer mode (N-06): off by default, turned on
     only with the owner's typed "ok" ([`11`](11-extensions.md) §8), and the number keys the owner set on Atalhos
-    (`number_keys`: a page's key to its number, or to none for a key he cleared; O-09). A page an extension registers
-    keeps its entry while the extension is off, so the key never moves.
+    (`number_keys`: a page's key to its number, or to none for a key he cleared; O-09), and Auto-sync's settings as he
+    sets them on Rotina (`auto_sync`: whether the routine runs by itself, whether it catches up once after the machine
+    slept, and its times; spec/07 §5, P4-11a; empty until he sets one). A page an extension registers keeps its entry
+    while the extension is off, so the key never moves.
 
   The time zone is the machine's current one, read on boot and on every request, and never stored as a setting
   (B-14).
