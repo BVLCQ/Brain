@@ -1709,7 +1709,7 @@
       "inverse": null,
       "irreversible": null,
       "example": {},
-      "ui": "é a leitura que os agentes pedem no modo completo: a tela Memória ainda não mostra os modelos mentais"
+      "ui": "é a leitura que os agentes pedem no modo completo: nenhuma tela mostra os modelos mentais"
     },
     {
       "name": "memory.models_list",
@@ -1735,7 +1735,7 @@
       "inverse": null,
       "irreversible": null,
       "example": {},
-      "ui": "é a lista que os agentes leem no modo completo: a tela Memória ainda não mostra os modelos mentais"
+      "ui": "é a lista que os agentes leem no modo completo: nenhuma tela mostra os modelos mentais"
     },
     {
       "name": "memory.models_refresh",
@@ -1774,7 +1774,7 @@
           "mm-proj-91"
         ]
       },
-      "ui": "no modo completo, o dono pede pelo agente, repassando a fala dele: a tela Memória ainda não tem este controle"
+      "ui": "no modo completo, o dono pede pelo agente, repassando a fala dele: nenhuma tela tem este controle"
     },
     {
       "name": "memory.models_sync",
@@ -1800,7 +1800,7 @@
       "inverse": null,
       "irreversible": "um modelo mental apagado leva a página que o servidor escreveu; a próxima sincronização o cria de novo, e uma atualização escreve a página outra vez",
       "example": {},
-      "ui": "no modo completo, o dono pede pelo agente, repassando a fala dele: a tela Memória ainda não tem este controle"
+      "ui": "no modo completo, o dono pede pelo agente, repassando a fala dele: nenhuma tela tem este controle"
     },
     {
       "name": "memory.recall",
