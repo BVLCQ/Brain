@@ -243,6 +243,45 @@ class RunTest < ActiveSupport::TestCase
     end
   end
 
+  test "sweeps the working folders of runs nobody runs, keeping one it cannot blame on a run" do
+    with_data_folder do
+      finished = work_folder_of(runs(:succeeded_demo))
+      crashed = work_folder_of(runs(:between_steps_demo))
+      unmarked = @harness_machine.work_dir
+
+      Run.remove_finished_work_dirs
+
+      assert_not File.exist?(finished), "the folder of a run that ended goes"
+      assert_not File.exist?(crashed), "the folder of a run no process holds goes too"
+      assert File.directory?(unmarked), "a folder with no run's mark stays"
+    end
+  end
+
+  test "keeps the working folder of a run a process holds a lock for" do
+    with_data_folder do
+      held = work_folder_of(runs(:queued_demo))
+
+      Run::Lock.hold(runs(:queued_demo)) { Run.remove_finished_work_dirs }
+
+      assert File.directory?(held), "an active run's folder stays"
+    end
+  end
+
+  test "sweeps nothing, and raises nothing, when the agents-work folder cannot be read" do
+    original = Dir.method(:children)
+    finished = work_folder_of(runs(:succeeded_demo))
+    folder = File.join(@harness_machine.work_root.to_s, "agents-work")
+    Dir.singleton_class.define_method(:children) do |path|
+      path.to_s == folder ? raise(Errno::EACCES) : original.call(path)
+    end
+
+    Run.remove_finished_work_dirs
+
+    assert File.directory?(finished), "what it cannot list it never deletes, and a boot is never aborted"
+  ensure
+    Dir.singleton_class.define_method(:children, original)
+  end
+
   test "a second job of a run finds nothing left to do" do
     run = start(:test_fact)
     run.execute_now
@@ -362,6 +401,89 @@ class RunTest < ActiveSupport::TestCase
     assert acting_as(:relay) { interrupted.reload.cancel }
   end
 
+  # An isolated routine (G-05, Auto-sync's shape): a failed step is recorded and the run goes on to the next, and the run
+  # ends concluído once its last step ran; a retry runs every step that is not done again, never one that is.
+  test "goes on past a failed step in an isolated run, records each failure, and ends concluído once the last step ran" do
+    run = start(:test_isolated, arguments: { fail: "two" })
+    run.execute_now
+
+    run.reload
+    assert run.succeeded?
+    assert_equal %w[ feito falhou feito ], run.steps.map(&:state)
+    assert_equal "A fonte de teste não respondeu.", run.steps.second.message
+    assert_equal %w[ run_launched run_step_started run_step_done run_step_started run_step_failed run_step_started run_succeeded ],
+      run.events.order(:id).pluck(:action)
+    assert_equal({ "kind" => "test_isolated", "step" => "two", "attempt" => 1 }, run.events.find_by(action: "run_step_failed").particulars)
+    assert_equal [ "system" ], run.events.where(action: "run_step_failed").pluck(:presence)
+
+    clear_enqueued_jobs
+    assert_enqueued_jobs(1, only: Run::ExecutionJob) { assert acting_as(:owner) { run.retry } }
+    perform_enqueued_jobs
+
+    run.reload
+    assert run.succeeded?
+    assert_equal 2, run.attempts
+    assert_equal %w[ feito feito feito ], run.steps.map(&:state)
+    assert_equal({ "one" => 1, "two" => 2, "three" => 1 }, %w[ one two three ].index_with { RunKinds.calls(run, it) })
+    assert_not acting_as(:owner) { run.reload.retry }, "nothing left to try again"
+    assert_equal 2, run.attempts
+  end
+
+  test "ends steps that had nothing to do as skipped, with their reason, and ones with a warning or a question as the owner reads them" do
+    run = start(:test_isolated, arguments: { skip: "one", ask: "two", result: "three" })
+    run.execute_now
+
+    run.reload
+    assert run.succeeded?
+    assert_equal %w[ pulado pergunta feito ], run.steps.map(&:state)
+    assert_equal [ "Nada a fazer aqui.", "Uma pergunta para você.", "Feito: three" ], run.steps.map(&:message)
+    assert_equal %w[ run_launched run_step_started run_step_done run_step_started run_step_done run_step_started run_succeeded ],
+      run.events.order(:id).pluck(:action), "nothing failed"
+
+    warned = start(:test_isolated, arguments: { warn: "two" }).tap(&:execute_now)
+    assert_equal %w[ feito aviso feito ], warned.reload.steps.map(&:state)
+    assert_equal "Sem agente.", warned.steps.second.message
+    assert warned.succeeded?
+  end
+
+  test "speaks as the system in an isolated run's steps whatever voice started it, and keeps the starter on the run" do
+    run = acting_as(:relay) { Run.start(:test_isolated, prov: "declarado") }
+    run.execute_now
+
+    assert_equal %w[ system system system ], RunKinds.voices(run)
+    assert_equal [ "agent", "agent", "claude-code", "pode registrar" ], [ run.reload.presence, run.actor_kind, run.actor_name, run.quote ]
+    assert_equal [ "agent" ], run.events.where(action: "run_launched").pluck(:presence)
+    assert_equal %w[ Core Core git_repos ], run.steps.map { |step| run.definition.owner_of(step.key) || "Core" }
+  end
+
+  test "fails an interrupted step that may not run again and goes on with the rest, in an isolated run" do
+    run = start(:test_isolated, arguments: { crash: "two" })
+    assert_raises(RunKinds::Crash) { run.execute_now }
+
+    assert run.reload.interrupted?
+    assert acting_as(:owner) { run.resume }
+    perform_enqueued_jobs
+
+    run.reload
+    assert run.succeeded?, "the interrupted step stopped as failed and the routine went on"
+    assert_equal %w[ feito falhou feito ], run.steps.map(&:state)
+    assert_equal I18n.t("runs.failures.interrupted"), run.steps.second.message
+    assert_equal({ "kind" => "test_isolated", "step" => "two", "attempt" => 1, "interrupted" => true },
+      run.events.find_by(action: "run_step_failed").particulars)
+    assert_equal({ "one" => 1, "two" => 1, "three" => 1 }, %w[ one two three ].index_with { RunKinds.calls(run, it) })
+  end
+
+  test "refuses a kind whose steps would speak with a voice Run does not know, and a step declared twice" do
+    error = assert_raises(ArgumentError) { Run.define :test_voice, as: :fact, voice: :owner do
+      step(:one) { |run| run }
+    end }
+    assert_match "voice", error.message
+    assert_raises(ArgumentError) { Run.define :test_twice, as: :fact do
+      step(:one) { |run| run }
+      step(:one) { |run| run }
+    end }
+  end
+
   # Who may start, retry, resume and cancel follows the class of the command that starts the run (ADR-0003): the
   # demo is an owner act, the test kinds a fact and a door.
   PRESENCE_ROWS = {
@@ -413,6 +535,11 @@ class RunTest < ActiveSupport::TestCase
 
     def lock_name(run)
       "#{File.basename(ActiveRecord::Base.connection_db_config.database.to_s)}-#{run.id}.lock"
+    end
+
+    # A working folder with the run's mark in it, as a session leaves one behind (Harness::Session).
+    def work_folder_of(run)
+      @harness_machine.work_dir.tap { File.write(File.join(it.to_s, Harness::Session::RUN_FILE), "#{run.id}\n") }
     end
 
     def start(kind, arguments: {})

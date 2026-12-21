@@ -1,0 +1,43 @@
+{
+  "name": "P4-11a",
+  "seed": "bin/rails demo:reset (the bakery: shifts at 04:00 on weekdays, no agent connected in the scratch home). Start Solid Queue with bin/rails solid_queue:start beside a plain bin/rails server: the round is a job. Desktop first; the mobile pass is P4-11a-mobile.json, run after this one on the same demo.",
+  "viewports": [ "desktop" ],
+  "themes": [ "light" ],
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/configuracoes/rotina" },
+    { "wait_for": "[data-auto-sync][data-enabled=false]" },
+    { "expect_text": "Desligado: nada roda sozinho; Sincronizar agora continua funcionando." },
+    { "expect_text": "O Auto-sync ainda não rodou." },
+    { "expect_text": "O Auto-sync nunca" },
+    { "screenshot": "p4-11a-rotina-desligado" },
+
+    { "click": "[data-auto-sync-switch=enabled] button[role=switch]" },
+    { "wait_for": "[data-auto-sync][data-enabled=true]", "timeout": 15000 },
+    { "expect_text": "Auto-sync ligado: roda sozinho nos horários." },
+    { "expect_text": "Antes do primeiro turno (03:40)" },
+    { "screenshot": "p4-11a-rotina-ligado" },
+
+    { "click": "button[data-command=auto-sync-time-suggest]" },
+    { "wait_for": "[data-auto-sync-time='03:40']", "timeout": 15000 },
+    { "expect_text": "Auto-sync também às 03:40." },
+    { "screenshot": "p4-11a-rotina-horario-antes-do-turno" },
+
+    { "click": "button[data-command=auto-sync-run]" },
+    { "wait_for": "section[id^=run_][data-controller~='live-job']", "timeout": 15000 },
+    { "expect_text": "Sincronizando agora: o andamento fica em Última rodada e em Atividade." },
+    { "expect_text": "Cada passo é isolado: uma falha fica registrada e a rodada segue." },
+    { "screenshot": "p4-11a-rodada-ao-vivo" },
+
+    { "wait_for": "section[id^=run_] [data-run-state=concluido]", "timeout": 90000 },
+    { "expect_text": "agente indisponível: nenhum agente conectado em Agentes" },
+    { "expect_text": "Já há um brief hoje." },
+    { "screenshot": "p4-11a-rodada-concluida" },
+
+    { "click": "[data-auto-sync-time='03:40'] button[aria-label='Tirar 03:40']" },
+    { "wait_for": "section[id^=run_] [data-run-state=concluido]", "timeout": 15000 },
+    { "expect_text": "Horário 03:40 tirado." },
+    { "screenshot": "p4-11a-rotina-horario-tirado" }
+  ]
+}

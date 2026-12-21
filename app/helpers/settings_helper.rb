@@ -37,4 +37,25 @@ module SettingsHelper
       t("settings.never")
     end
   end
+
+  # When the next Auto-sync round starts, in words (Rotina): today, tomorrow or the weekday, the time, and whether it is
+  # the default (before the first shift); a round due now is a catch-up of a missed time. With none coming, why.
+  def settings_next_auto_sync(next_round, enabled:)
+    if next_round.nil?
+      t("configurations.routines.auto_sync.next_round.#{enabled ? "none" : "off"}")
+    else
+      date = next_round.at.to_date
+      t("configurations.routines.auto_sync.next_round.#{day_of(next_round)}", time: next_round.time,
+        weekday: t("configurations.routines.show.weekdays")[date.cwday - 1], suffix: (t("configurations.routines.auto_sync.next_round.suffix") if next_round.default))
+    end
+  end
+
+  private
+    def day_of(next_round)
+      return "now" if next_round.catch_up
+      return "today" if next_round.at.to_date == Current.today
+      return "tomorrow" if next_round.at.to_date == Current.today + 1
+
+      "weekday"
+    end
 end

@@ -10,15 +10,20 @@
 module Run::Lock
   extend self
 
-  def hold(run)
-    FileUtils.mkdir_p(directory)
+  def hold(run, &)
+    hold_file(path(run), &)
+  end
 
-    File.open(path(run), File::RDWR | File::CREAT, 0o600) do |file|
-      file.flock(File::LOCK_EX)
-      yield
-    ensure
-      file.flock(File::LOCK_UN)
-    end
+  # One starter at a time, per kind: AutoSync's two starters (Schedule.tick, "Sincronizar agora") hold the kind's file
+  # across the check of the round under way and the start itself, so a tick racing the owner cannot both pass the
+  # check and start two rounds. Taken like a run's, held for as long as the starter needs; the file itself stays,
+  # and is never a run's (ids reads run ids alone).
+  #
+  # Never held inside a run's execution: flock is taken per open file description, so a nested hold would wait for
+  # itself. Nothing nests it today — the starters only enqueue (Run.start), and a run's worker holds the run's lock,
+  # never a kind's — keep it that way.
+  def hold_kind(kind, &)
+    hold_file(path_of_kind(kind), &)
   end
 
   # A shared lock is refused only while a holder has its exclusive one, and never keeps a holder waiting longer than
@@ -67,6 +72,21 @@ module Run::Lock
     # fixture ids) never share a lock.
     def path(run)
       directory.join("#{database}-#{run.id}.lock")
+    end
+
+    def path_of_kind(kind)
+      directory.join("#{database}-kind-#{kind}.lock")
+    end
+
+    def hold_file(lock_path)
+      FileUtils.mkdir_p(directory)
+
+      File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |file|
+        file.flock(File::LOCK_EX)
+        yield
+      ensure
+        file.flock(File::LOCK_UN)
+      end
     end
 
     def database

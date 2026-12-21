@@ -1,7 +1,11 @@
-<%# Rotina (B-14), the owner's pick B of `cfg-rotina` ("O seu dia numa linha"): each weekday on a line of the 24 hours,
-    a half hour a cell, so the owner sees his day at a glance; then the shifts, each with Tirar, and the form that adds one
-    for a day or a run of days. A night shift's hours after midnight sit on the next day's line. Times are the machine's
-    zone, always. %>
+<%# Rotina, the owner's pick B of `cfg-rotina` ("O seu dia numa linha"): each weekday on a line of the 24 hours, a half hour
+    a cell, so the owner sees his day at a glance, with the Auto-sync's times marked on it; then the shifts, each with Tirar,
+    and the form that adds one for a day or a run of days, beside Auto-sync's card; below, the last round's card and the
+    rules. A night shift's hours after midnight sit on the next day's line. Times are the machine's zone, always. %>
+<% content_for :page_actions do %>
+  <%= hotkey_button_to t(".sync_now"), settings_routine_auto_sync_round_path, key: "s", class: "btn btn-primary btn-sm text-sm",
+    form: { class: "contents" }, data: { command: "auto-sync-run" } %>
+<% end %>
 <% weekdays = t(".weekdays") %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
@@ -11,12 +15,16 @@
     <h2 id="routine-day" class="text-lg font-semibold"><%= t(".day") %></h2>
     <ul class="flex flex-col gap-1" data-day-lines>
       <% @day_lines.each do |weekday, covered| %>
+        <% marks = @marks[weekday] %>
+        <% hours = format("%.1f", covered.size / 2.0).delete_suffix(".0") %>
+        <% label = t(".day_label", day: weekdays[weekday - 1], hours:) %>
+        <% label += t(".day_label_auto_sync", times: marks.to_sentence(two_words_connector: " e ", last_word_connector: " e ")) if marks.any? %>
         <li class="flex items-center gap-3" data-day-line="<%= weekday %>">
           <span class="w-20 shrink-0 text-sm"><%= weekdays[weekday - 1] %></span>
-          <span class="flex h-5 flex-1 overflow-hidden rounded-field bg-base-200" role="img"
-            aria-label="<%= t(".day_label", day: weekdays[weekday - 1], hours: format("%.1f", covered.size / 2.0).delete_suffix(".0")) %>">
+          <span class="flex h-5 flex-1 overflow-hidden rounded-field bg-base-200" role="img" aria-label="<%= label %>">
             <% 48.times do |slot| %>
-              <%= tag.span class: class_names("h-full flex-1", "bg-success": covered.include?(slot)), data: { covered: covered.include?(slot) || nil } %>
+              <%= tag.span class: class_names("h-full flex-1", "bg-success": covered.include?(slot), "bg-primary": @day_marks[weekday].include?(slot)),
+                data: { covered: (covered.include?(slot) || nil), marked: (@day_marks[weekday].include?(slot) || nil) } %>
             <% end %>
           </span>
         </li>
@@ -26,47 +34,60 @@
       <span class="w-20 shrink-0"></span>
       <span class="flex flex-1 justify-between" data-hour-marks><% t(".hour_marks").each do |mark| %><span><%= mark %></span><% end %></span>
     </div>
+    <div class="flex flex-wrap gap-4 text-xs text-muted">
+      <span class="flex items-center gap-1"><span class="inline-block size-3 rounded-field bg-success" aria-hidden="true"></span><%= t(".legend_shift") %></span>
+      <span class="flex items-center gap-1"><span class="inline-block size-3 rounded-field bg-primary" aria-hidden="true"></span><%= t(".legend_auto_sync") %></span>
+    </div>
   </div>
 </section>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="routine-shifts">
-  <div class="card-body gap-3">
-    <h2 id="routine-shifts" class="text-lg font-semibold"><%= t(".shifts") %></h2>
+<div class="grid items-start gap-4 xl:grid-cols-2">
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="routine-shifts">
+    <div class="card-body gap-3">
+      <h2 id="routine-shifts" class="text-lg font-semibold"><%= t(".shifts") %></h2>
 
-    <% if @shifts.any? %>
-      <ul class="flex flex-col">
-        <% @shifts.each do |shift| %>
-          <li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line-soft py-1.5 first:border-t-0" data-shift="<%= shift.id %>">
-            <span class="w-20 text-sm font-medium"><%= weekdays[shift.weekday - 1] %></span>
-            <span class="flex-1 font-mono text-sm">
-              <%= shift.start_time %>–<%= shift.end_time %>
-              <% if shift.overnight? %><span class="font-sans text-xs text-muted"><%= t(".overnight") %></span><% end %>
-            </span>
-            <%= button_to t(".remove"), settings_routine_shift_path(shift), method: :delete, class: "btn btn-ghost btn-xs", form: { class: "contents" },
-              aria: { label: t(".remove_named", day: weekdays[shift.weekday - 1], start: shift.start_time, end: shift.end_time) }, data: { command: "shift-remove" } %>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <%= empty_state t(".empty"), t(".empty_next") %>
-    <% end %>
+      <% if @shifts.any? %>
+        <ul class="flex flex-col">
+          <% @shifts.each do |shift| %>
+            <li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line-soft py-1.5 first:border-t-0" data-shift="<%= shift.id %>">
+              <span class="w-20 text-sm font-medium"><%= weekdays[shift.weekday - 1] %></span>
+              <span class="flex-1 font-mono text-sm">
+                <%= shift.start_time %>–<%= shift.end_time %>
+                <% if shift.overnight? %><span class="font-sans text-xs text-muted"><%= t(".overnight") %></span><% end %>
+              </span>
+              <%= button_to t(".remove"), settings_routine_shift_path(shift), method: :delete, class: "btn btn-ghost btn-xs", form: { class: "contents" },
+                aria: { label: t(".remove_named", day: weekdays[shift.weekday - 1], start: shift.start_time, end: shift.end_time) }, data: { command: "shift-remove" } %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <%= empty_state t(".empty"), t(".empty_next") %>
+      <% end %>
 
-    <%= form_with url: settings_routine_shifts_path, scope: :shift, class: "flex flex-wrap items-end gap-2", data: { shift_form: true } do |form| %>
-      <label class="flex flex-col gap-1 text-xs text-muted">
-        <%= t(".fields.days") %>
-        <%= form.select :days, Shift::DAYS.keys.map { [ t(".days.#{it}"), it ] }, { selected: "seg-sex" }, class: "select select-sm w-36" %>
-      </label>
-      <label class="flex flex-col gap-1 text-xs text-muted">
-        <%= t(".fields.start_time") %>
-        <%= form.time_field :start_time, value: "08:00", required: true, class: "input input-sm w-28" %>
-      </label>
-      <label class="flex flex-col gap-1 text-xs text-muted">
-        <%= t(".fields.end_time") %>
-        <%= form.time_field :end_time, value: "12:00", required: true, class: "input input-sm w-28" %>
-      </label>
-      <%= form.button t(".add"), name: nil, class: "btn btn-sm btn-primary", data: { command: "shift-add" } %>
-    <% end %>
+      <%= form_with url: settings_routine_shifts_path, scope: :shift, class: "flex flex-wrap items-end gap-2", data: { shift_form: true } do |form| %>
+        <label class="flex flex-col gap-1 text-xs text-muted">
+          <%= t(".fields.days") %>
+          <%= form.select :days, Shift::DAYS.keys.map { [ t(".days.#{it}"), it ] }, { selected: "seg-sex" }, class: "select select-sm w-36" %>
+        </label>
+        <label class="flex flex-col gap-1 text-xs text-muted">
+          <%= t(".fields.start_time") %>
+          <%= form.time_field :start_time, value: "08:00", required: true, class: "input input-sm w-28" %>
+        </label>
+        <label class="flex flex-col gap-1 text-xs text-muted">
+          <%= t(".fields.end_time") %>
+          <%= form.time_field :end_time, value: "12:00", required: true, class: "input input-sm w-28" %>
+        </label>
+        <%= form.button t(".add"), name: nil, class: "btn btn-sm btn-primary", data: { command: "shift-add" } %>
+      <% end %>
 
-    <p class="text-xs text-muted"><%= t(".zone", zone: @zone.tzinfo.name) %></p>
-  </div>
-</section>
+      <p class="text-xs text-muted"><%= t(".zone", zone: @zone.tzinfo.name) %></p>
+    </div>
+  </section>
+
+  <%= render "auto_sync", settings: @auto_sync, suggested_time: @suggested_time, next_round: @next_round %>
+</div>
+
+<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+  <%= render "last_round", run: @last_round %>
+  <%= render "rules" %>
+</div>

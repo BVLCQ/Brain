@@ -1,0 +1,49 @@
+{
+  "name": "P4-11a-mobile",
+  "seed": "After P4-11a.json, on the same demo: Auto-sync on, the time before the first shift taken away, and one round concluded. Solid Queue beside the server, as before.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/rotina"
+    },
+    {
+      "wait_for": "[data-auto-sync][data-enabled=true]"
+    },
+    {
+      "expect_text": "Antes do primeiro turno (03:40)"
+    },
+    {
+      "expect_text": "Recupera uma vez se a máquina dormiu"
+    },
+    {
+      "screenshot": "p4-11a-mobile-rotina-cartao"
+    },
+    {
+      "click": "[data-auto-sync-switch=catch_up] button[role=switch]"
+    },
+    {
+      "wait_for": "[data-auto-sync][data-catch-up=false]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Rodadas perdidas não são recuperadas."
+    },
+    {
+      "screenshot": "p4-11a-mobile-rotina-recuperacao-off"
+    },
+    {
+      "expect_text": "agente indisponível: nenhum agente conectado em Agentes"
+    },
+    {
+      "screenshot": "p4-11a-mobile-ultima-rodada"
+    }
+  ]
+}

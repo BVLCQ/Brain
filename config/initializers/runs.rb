@@ -5,10 +5,14 @@
 # dead worker's claimed jobs and never runs them again. A run's second job waits for its lock and finds nothing to do.
 # A run a crash stopped halfway is the owner's to take up (Continuar), never restarted here.
 #
-# It also sweeps the lock files of finished runs that no job removed (Run.remove_finished_locks).
+# It also sweeps what a crash left behind: the lock files of finished runs that no job removed
+# (Run.remove_finished_locks), the working folders of runs no process runs — a session's round token with them
+# (Run.remove_finished_work_dirs) — and the run tokens of those runs (AccessToken.revoke_ended_run_tokens).
 SolidQueue.on_worker_start do
   Rails.application.reloader.wrap do
     Run.requeue_waiting
     Run.remove_finished_locks
+    Run.remove_finished_work_dirs
+    AccessToken.revoke_ended_run_tokens
   end
 end

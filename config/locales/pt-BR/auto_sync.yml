@@ -1,0 +1,139 @@
+# Auto-sync, part a (P4-11a; D-10, F-08, G-05, G-06, L-11; spec/07 §5): the round and its steps, its settings on Rotina, its
+# schedule, and the words the owner reads for each.
+pt-BR:
+  auto_sync:
+    # What closes the prompt `update` a round sends: the round's id, so the agent's questions carry it.
+    prompt: "%{text}\n\nId desta rodada: %{run}. Uma dúvida nova vira brain_review.ask, com run %{run}."
+    refusals:
+      running: "Uma rodada do Auto-sync já está rodando: espere ela terminar."
+    agent:
+      token_name: "Auto-sync %{run}"
+      unavailable: "agente indisponível: %{reason}"
+      none_connected: "nenhum agente conectado em Agentes"
+      unrestrictable: "%{agent} está conectado, mas não pode rodar sozinho. %{reason}"
+      done: "O agente rodou a atualização até o fim."
+      asked:
+        one: "O agente rodou e deixou 1 pergunta para você na Revisão."
+        other: "O agente rodou e deixou %{count} perguntas para você na Revisão."
+    steps:
+      services:
+        "off": "Memória desligada: nenhum serviço a ver."
+        ok: "Serviços em ordem."
+        repair: "%{problem} O Brain começou o reparo sozinho."
+        left: "%{problem} Fica para a Saúde: o Brain não instala nada sozinho."
+      repositories:
+        "off": "extensão %{extension} desligada: nada a buscar"
+      focus:
+        not_built: "A extensão de foco ainda não faz parte desta versão: nada a tirar da agenda."
+      memory:
+        "off": "Memória desligada: nada a sincronizar."
+        done: "%{sent} documentos enviados, %{confirmed} confirmados, %{forgotten} esquecidos; %{pending} seguem pendentes."
+      exports:
+        not_built: "As exportações de objetivos ainda não fazem parte desta versão: nada a atualizar."
+      backup:
+        not_built: "O backup ainda não faz parte desta versão: nada a fazer."
+      brief:
+        exists: "Já há um brief hoje."
+        body: "Sem novidades desde a última sincronização."
+        written: "Brief do dia escrito."
+      update:
+        failed: "Não foi possível checar a atualização agora."
+        available: "Versão %{version} disponível; aplicar é com você, pelo ícone do app."
+        current: "Brain na versão mais nova."
+  runs:
+    owners:
+      core: "Core"
+    actions:
+      review: "Revisão"
+    kinds:
+      auto_sync:
+        title: "Rodada do Auto-sync"
+        steps:
+          services: "Serviços"
+          repositories: "Repositórios"
+          agent: "Agente"
+          focus: "Foco"
+          memory: "Memória"
+          exports: "Exportações"
+          backup: "Backup"
+          brief: "Brief"
+          update: "Atualização"
+        failures:
+          timed_out: "O agente não respondeu a tempo. O que ele gravou fica; a próxima rodada segue de lá."
+          exit: "O agente parou antes do fim. O que ele gravou fica."
+  preferences:
+    refusals:
+      auto_sync_owner_only: "%{action}: a rotina do Auto-sync é do dono; mude com ele presente, ou cite as palavras dele"
+      time_invalid: "%{action}: '%{value}' não é um horário — use HH:MM, de 00:00 a 23:59"
+      time_taken: "%{action}: %{value} já está na lista"
+      time_unknown: "%{action}: %{value} não está na lista"
+      times_full: "%{action}: no máximo %{max} horários"
+  activities:
+    actions:
+      preference_auto_sync_changed: "mudou o Auto-sync em Rotina"
+  commands:
+    summaries:
+      settings:
+        auto_sync_update: "Liga ou desliga o Auto-sync (enabled), ou a recuperação de uma rodada perdida quando a máquina dormiu (catch_up); só o que vem muda. Só o dono presente, ou retransmitido com as palavras dele."
+        auto_sync_time_add: "Acrescenta um horário para o Auto-sync rodar (HH:MM, no fuso da máquina), até 12. Só o dono presente, ou retransmitido com as palavras dele."
+        auto_sync_time_remove: "Tira um horário da lista do Auto-sync. Só o dono presente, ou retransmitido com as palavras dele."
+        auto_sync_run: "Roda uma rodada do Auto-sync agora (Sincronizar agora), com os passos de sempre, como um job ao vivo. O dono presente, ou retransmitido com as palavras dele."
+  configurations:
+    routines:
+      show:
+        sync_now: "Sincronizar agora"
+        day_label_auto_sync: "; Auto-sync às %{times}"
+        legend_shift: "turno"
+        legend_auto_sync: "Auto-sync"
+      auto_sync:
+        title: "Auto-sync"
+        enabled: "Auto-sync ligado"
+        catch_up: "Recupera uma vez se a máquina dormiu"
+        times: "Horários"
+        no_times: "nenhum horário: roda antes do primeiro turno"
+        new_time: "Novo horário"
+        add_time: "Acrescentar horário"
+        before_first_shift: "Antes do primeiro turno (%{time})"
+        remove_time: "Tirar %{time}"
+        next_round:
+          "off": "Desligado: nada roda sozinho; Sincronizar agora continua funcionando."
+          none: "Ligado, sem horário e sem turno na semana: só roda quando você clica em Sincronizar agora."
+          today: "Próxima rodada: hoje %{time}%{suffix}."
+          tomorrow: "Próxima rodada: amanhã %{time}%{suffix}."
+          weekday: "Próxima rodada: %{weekday} %{time}%{suffix}."
+          now: "Próxima rodada: agora, recuperando a rodada das %{time}%{suffix}."
+          suffix: " (20 min antes do primeiro turno)"
+      last_round:
+        title: "Última rodada"
+        note: "Cada passo é isolado: uma falha fica registrada e a rodada segue."
+        never_ran: "O Auto-sync ainda não rodou."
+        never_ran_next: "Conecte um agente em Agentes, diga seus turnos e clique em Sincronizar agora."
+      rules:
+        title: "Regras do Auto-sync"
+        may: "O Auto-sync pode"
+        never: "O Auto-sync nunca"
+        may_items:
+          - "Ler só as fontes listadas em Fontes, cada uma na janela dela"
+          - "Guardar originais e criar propostas e perguntas para a Revisão"
+          - "Fechar sozinho só o que tem sinal forte e pode ser desfeito (D-01), sempre com Desfazer"
+          - "Sincronizar a memória, escrever o brief e checar atualização"
+          - "Tirar da agenda os blocos de foco futuros de tarefas fechadas, só os com a marca do Brain, com Desfazer (P-11)"
+        never_items:
+          - "Aprovar qualquer coisa ou responder uma pergunta (D-09)"
+          - "Pôr ou mudar blocos na sua agenda, enviar mensagem ou publicar (D-10)"
+          - "Adicionar ou mudar fontes e repositórios"
+          - "Usar terminal ou editar arquivos (F-08)"
+          - "Instalar algo: o passo de serviços só repara"
+        note: "Regras fixas, não são chaves. A presença vem do token: a do Auto-sync é “sem ninguém”. Um passo recusado vira pergunta para depois."
+    auto_sync:
+      enabled_on: "Auto-sync ligado: roda sozinho nos horários."
+      enabled_off: "Auto-sync desligado: nada roda sozinho."
+      catch_up_on: "Recupera uma rodada perdida uma vez, quando a máquina acorda."
+      catch_up_off: "Rodadas perdidas não são recuperadas."
+      unchanged: "Nada mudou no Auto-sync."
+    auto_sync_times:
+      time_added: "Auto-sync também às %{time}."
+      time_removed: "Horário %{time} tirado."
+    auto_sync_rounds:
+      create:
+        round_started: "Sincronizando agora: o andamento fica em Última rodada e em Atividade."

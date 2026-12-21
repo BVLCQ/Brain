@@ -153,6 +153,27 @@ class AccessTokenTest < ActiveSupport::TestCase
     assert_empty AccessToken.all
   end
 
+  test "revokes the run tokens of runs nobody runs, and keeps one whose run holds its lock" do
+    Current.reset
+    ended = acting_as(:system) { AccessToken.issue_run(name: "Auto-sync run-#{runs(:succeeded_demo).id}", expires_at: 1.hour.from_now) }
+    crashed = acting_as(:system) { AccessToken.issue_run(name: "Auto-sync run-#{runs(:between_steps_demo).id}", expires_at: 1.hour.from_now) }
+    unlinked = acting_as(:system) { AccessToken.issue_run(name: "Auto-sync 06:00", expires_at: 1.hour.from_now) }
+    running = acting_as(:system) { AccessToken.issue_run(name: "Auto-sync run-#{runs(:queued_demo).id}", expires_at: 1.hour.from_now) }
+
+    Dir.mktmpdir do |data|
+      previous, ENV["BRAIN_DATA_DIR"] = ENV["BRAIN_DATA_DIR"], data
+      Run::Lock.hold(runs(:queued_demo)) { AccessToken.revoke_ended_run_tokens }
+    ensure
+      ENV["BRAIN_DATA_DIR"] = previous
+    end
+
+    assert_predicate ended.reload, :revoked?
+    assert_predicate crashed.reload, :revoked?, "an interrupted run's token is nobody's to use"
+    assert_not_predicate unlinked.reload, :revoked?, "a token no name ties to a run is left to its expiry"
+    assert_not_predicate running.reload, :revoked?
+    assert_nil AccessToken.authenticate(ended.token), "revoked: it lets nobody in now"
+  end
+
   test "never lets an unattended token relay the owner" do
     access_token = AccessToken.new(name: "Auto-sync", presence: "unattended", scopes: %w[ read write relay ], expires_at: 1.hour.from_now)
 

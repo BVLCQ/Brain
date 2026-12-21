@@ -102,9 +102,16 @@ Rails.application.routes.draw do
       resources :areas, only: %i[ new create edit update ], path: "areas", path_names: { new: "nova", edit: "editar" }, param: :slug,
         constraints: { slug: /[a-z0-9]+(?:-[a-z0-9]+)*/ }
     end
-    # Rotina (B-14, P3-13): the shifts, added for a day or a run of days and taken away one by one.
+    # Rotina (B-14, P3-13): the shifts, added for a day or a run of days and taken away one by one. Auto-sync (P4-11a, spec/07
+    # §5): its switches, the times it runs (added, and taken away by the time in the body, since a path's segment is a code)
+    # and "Sincronizar agora".
     resource :routine, only: :show, path: "rotina" do
       resources :shifts, only: %i[ create destroy ], path: "turnos", constraints: { id: /\d+/ }
+      resource :auto_sync, only: :update, path: "auto-sync", controller: :auto_sync do
+        resources :times, only: :create, path: "horarios", controller: :auto_sync_times
+        resource :times, only: :destroy, path: "horarios", controller: :auto_sync_times
+      end
+      resource :auto_sync_round, only: :create, path: "auto-sync/rodada", controller: :auto_sync_rounds
     end
     # Agentes (F-09) and its tokens (P4-01): the owner issues and revokes them in person, never a token (no command), and
     # the Autorizar page `brain auth login` opens issues a terminal's by its digest and sends the browser back to it.

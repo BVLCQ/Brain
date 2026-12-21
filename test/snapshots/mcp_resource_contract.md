@@ -528,6 +528,38 @@ Edita uma área: nome, os outros nomes (a lista inteira) e a nota. Só o que vem
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `slug` (o código do registro, no caminho), `name` (texto), `aliases` (lista), `note` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+### `brain_settings.auto_sync_run`
+
+Roda uma rodada do Auto-sync agora (Sincronizar agora), com os passos de sempre, como um job ao vivo. O dono presente, ou retransmitido com as palavras dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: nenhum
+
+### `brain_settings.auto_sync_time_add`
+
+Acrescenta um horário para o Auto-sync rodar (HH:MM, no fuso da máquina), até 12. Só o dono presente, ou retransmitido com as palavras dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `time` (texto, obrigatório)
+
+### `brain_settings.auto_sync_time_remove`
+
+Tira um horário da lista do Auto-sync. Só o dono presente, ou retransmitido com as palavras dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `time` (texto, obrigatório)
+
+### `brain_settings.auto_sync_update`
+
+Liga ou desliga o Auto-sync (enabled), ou a recuperação de uma rodada perdida quando a máquina dormiu (catch_up); só o que vem muda. Só o dono presente, ou retransmitido com as palavras dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `enabled` (sim ou não), `catch_up` (sim ou não)
+
 ### `brain_settings.credential_set`
 
 Troca a chave de uma parte da memória (llm, embeddings, reranker, decider). Só escrita: a chave nunca volta, nem aqui nem em outro lugar.

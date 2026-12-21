@@ -54,6 +54,11 @@ module CatalogSamples
     "settings.repository_remove" => -> { { id: Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
     "settings.door_on" => { door: "backup" }, "settings.door_off" => -> { DoorSetting.new(door: "exports").turn_on; { door: "exports" } },
     "settings.number_key_set" => { page: "decisoes" }, "settings.number_key_reset" => -> { Preference.current.set_number_key("pessoas", "9"); { page: "pessoas" } },
+    # A time the owner set for the Auto-sync (P4-11a), unless the add's example already did; the time is in the body.
+    "settings.auto_sync_time_remove" => -> {
+      acting_as(:owner) { Preference.current.add_auto_sync_time("07:40") } unless AutoSync::Settings.current.times.include?("07:40")
+      {}
+    },
     # The LLM slot of a hosted vendor takes a key; the demo's memory runs locally, so its example sets one first.
     "settings.credential_set" => -> { MemorySetup.current.configure(mode: "full", slots: { "llm" => { "provider" => "openai", "key" => "chave-demo-antes" } }); { slot: "llm" } }
   }.freeze

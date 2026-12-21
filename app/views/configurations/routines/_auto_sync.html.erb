@@ -1,0 +1,52 @@
+<%# Auto-sync's card (the owner's pick B of `cfg-rotina`): the switch, the catch-up switch, the times each with Tirar, the form
+    that adds one and, while no time matches it, "Antes do primeiro turno (hh:mm)", then the next round in words. The switches
+    send `settings.auto_sync_update` each; a time, `settings.auto_sync_time_add` and `settings.auto_sync_time_remove`. Off,
+    nothing runs by itself and "Sincronizar agora" still works. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="routine-auto-sync">
+  <div class="card-body gap-3" data-auto-sync data-enabled="<%= settings.enabled? %>" data-catch-up="<%= settings.catch_up? %>">
+    <h2 id="routine-auto-sync" class="text-lg font-semibold"><%= t(".title") %></h2>
+
+    <div class="flex flex-wrap gap-x-6 gap-y-3">
+      <% [ [ "enabled", t(".enabled"), settings.enabled?, "l" ], [ "catch_up", t(".catch_up"), settings.catch_up?, "r" ] ].each do |switch, label, on, key| %>
+        <span class="flex items-center gap-2" data-auto-sync-switch="<%= switch %>">
+          <%= hotkey_button_to settings_routine_auto_sync_path, { method: :patch, params: { auto_sync: { switch => (!on).to_s } },
+            class: "toggle toggle-sm shrink-0", form: { class: "contents" }, role: "switch", aria: { checked: on, label: } },
+            key:, data: { command: "auto-sync-#{switch.tr("_", "-")}" } do %><% end %>
+          <span class="text-sm text-base-content" aria-hidden="true"><%= label %></span>
+        </span>
+      <% end %>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs text-muted"><%= t(".times") %></span>
+      <% if settings.times.any? %>
+        <% settings.times.each do |time| %>
+          <span class="badge badge-lg gap-1 font-mono" data-auto-sync-time="<%= time %>">
+            <%= time %>
+            <%= button_to settings_routine_auto_sync_times_path, method: :delete, params: { auto_sync_time: { time: } }, class: "btn btn-ghost btn-xs btn-circle",
+              form: { class: "contents" }, aria: { label: t(".remove_time", time:) }, data: { command: "auto-sync-time-remove" } do %><%= icon "x-mark", class: "size-3" %><% end %>
+          </span>
+        <% end %>
+      <% else %>
+        <span class="text-sm text-muted"><%= t(".no_times") %></span>
+      <% end %>
+    </div>
+
+    <div class="flex flex-wrap items-end gap-2">
+      <%= form_with url: settings_routine_auto_sync_times_path, scope: :auto_sync_time, class: "flex flex-wrap items-end gap-2",
+        data: { auto_sync_time_form: true } do |form| %>
+        <label class="flex flex-col gap-1 text-xs text-muted">
+          <%= t(".new_time") %>
+          <%= form.time_field :time, value: suggested_time || "08:00", required: true, class: "input input-sm w-28" %>
+        </label>
+        <%= form.button t(".add_time"), name: nil, class: "btn btn-sm", data: { command: "auto-sync-time-add" } %>
+      <% end %>
+      <% if suggested_time && settings.times.exclude?(suggested_time) %>
+        <%= button_to t(".before_first_shift", time: suggested_time), settings_routine_auto_sync_times_path, params: { auto_sync_time: { time: suggested_time } },
+          class: "btn btn-ghost btn-sm", data: { command: "auto-sync-time-suggest" } %>
+      <% end %>
+    </div>
+
+    <p class="text-sm text-muted" data-next-round="<%= next_round ? "scheduled" : "none" %>"><%= settings_next_auto_sync(next_round, enabled: settings.enabled?) %></p>
+  </div>
+</section>

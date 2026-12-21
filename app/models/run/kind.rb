@@ -7,36 +7,58 @@
 #   end
 #
 # A step's work is called with its run, under the voice of whoever started it. It raises Run::Failure with a PT-BR
-# message the owner can act on; anything else it raises is reported, and the owner reads a generic message. A step is
+# message the owner can act on; anything else it raises is reported, and the owner reads a generic message. It may end
+# as skipped, warned or asked instead (Run::Skipped, Run::Warning, Run::Ask), or return its result in words. A step is
 # `idempotent` when running it again after a crash in its middle finds its own work done and does nothing more: only
-# then does a resumed run take it up again; otherwise it stops as failed, and the owner decides (Tentar de novo).
+# then does a resumed run take it up again; otherwise it stops as failed, and the owner decides (Tentar de novo). A step
+# an extension owns names it (`owner:`): the run's card says whose it is, the Core's or the extension's.
 #
 # A kind declared `in_person: true` is started, retried and resumed by the owner in his own session alone, never by an
 # agent relaying him: its steps do what only he may do there (Conectar issues a token, AccessToken.issue), and a step runs
 # under the voice that started the run, so a retry an agent asked for would otherwise do it in the owner's name.
+#
+# A kind declared `isolated: true` is a routine (G-05): a failed step is recorded and the run goes on to the next, and it
+# ends `concluído` once its last step ran. One declared `voice: :system` runs its steps as the system's own, whoever
+# started the round, since they are the app's jobs (a repair, the memory sync), never the starter's acts.
 class Run::Kind
-  Step = Data.define(:key, :idempotent, :work)
+  Step = Data.define(:key, :idempotent, :owner, :work)
+
+  VOICES = %i[ starter system ].freeze
 
   attr_reader :name, :as, :steps
 
-  def initialize(name, as:, in_person: false)
-    @name, @as, @steps, @in_person = name.to_s, as.to_s, [], in_person == true
+  def initialize(name, as:, in_person: false, isolated: false, voice: :starter)
+    @name, @as, @steps, @in_person, @isolated, @voice = name.to_s, as.to_s, [], in_person == true, isolated == true, voice.to_sym
     raise ArgumentError, "#{name}: a run's kind is one of #{Autonomy::Policy::KINDS.join(", ")} (ADR-0003)" unless Autonomy::Policy::KINDS.include?(@as)
+    raise ArgumentError, "#{name}: a run's steps speak with its starter's voice or the system's" unless VOICES.include?(@voice)
   end
 
   def in_person?
     @in_person
   end
 
-  def step(key, idempotent: false, &work)
+  def isolated?
+    @isolated
+  end
+
+  def system_voice?
+    @voice == :system
+  end
+
+  def step(key, idempotent: false, owner: nil, &work)
     raise ArgumentError, "#{name}: step #{key} has no work" unless work
     raise ArgumentError, "#{name}: step #{key} is declared twice" if self[key]
 
-    @steps << Step.new(key: key.to_s, idempotent: idempotent == true, work:)
+    @steps << Step.new(key: key.to_s, idempotent: idempotent == true, owner: owner.to_s.presence, work:)
   end
 
   def [](key)
     steps.find { it.key == key.to_s }
+  end
+
+  # The extension that owns the step, or nil for the Core's.
+  def owner_of(key)
+    self[key]&.owner
   end
 
   def title

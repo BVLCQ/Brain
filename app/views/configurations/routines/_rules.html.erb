@@ -1,0 +1,26 @@
+<%# What the Auto-sync may and never does (D-10, F-08; the owner's pick B of `cfg-rotina`): fixed rules, not switches. The
+    # list heads are h3, not p: daisyUI lets a card's p grow, which would push the shorter list down. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="routine-auto-sync-rules">
+  <div class="card-body gap-3">
+    <h2 id="routine-auto-sync-rules" class="text-lg font-semibold"><%= t(".title") %></h2>
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="flex flex-col gap-2">
+        <h3 class="text-xs uppercase tracking-wider text-muted"><%= t(".may") %></h3>
+        <ul class="flex flex-col gap-1.5">
+          <% t(".may_items").each do |item| %>
+            <li class="flex gap-2 text-sm"><span class="text-success" aria-hidden="true">✓</span><span><%= item %></span></li>
+          <% end %>
+        </ul>
+      </div>
+      <div class="flex flex-col gap-2">
+        <h3 class="text-xs uppercase tracking-wider text-muted"><%= t(".never") %></h3>
+        <ul class="flex flex-col gap-1.5">
+          <% t(".never_items").each do |item| %>
+            <li class="flex gap-2 text-sm"><span class="text-error" aria-hidden="true">✕</span><span><%= item %></span></li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
+    <p class="text-xs text-muted"><%= t(".note") %></p>
+  </div>
+</section>

@@ -27,6 +27,14 @@ module RunKinds
       raise ArgumentError, "<b>interno</b> #{key}"
     elsif arguments["fail"] == key && run.attempts <= arguments.fetch("fail_attempts", 1)
       raise Run::Failure, arguments.fetch("message", "A fonte de teste não respondeu.")
+    elsif arguments["skip"] == key
+      raise Run::Skipped, arguments.fetch("message", "Nada a fazer aqui.")
+    elsif arguments["warn"] == key
+      raise Run::Warning, arguments.fetch("message", "Sem agente.")
+    elsif arguments["ask"] == key
+      raise Run::Ask, arguments.fetch("message", "Uma pergunta para você.")
+    elsif arguments["result"] == key
+      "Feito: #{key}"
     end
   end
 
@@ -52,10 +60,18 @@ module RunKinds
     step(:two, idempotent: true) { |run| RunKinds.work(run, "two") }
     step(:three, idempotent: true) { |run| RunKinds.work(run, "three") }
   end
+
+  # An isolated routine (Auto-sync's shape): a failed step is recorded and the run goes on, the steps speak as the system
+  # whoever started it, the second step may not run again after a crash, and the third belongs to an extension.
+  Run.define :test_isolated, as: :fact, isolated: true, voice: :system do
+    step(:one, idempotent: true) { |run| RunKinds.work(run, "one") }
+    step(:two) { |run| RunKinds.work(run, "two") }
+    step(:three, idempotent: true, owner: "git_repos") { |run| RunKinds.work(run, "three") }
+  end
 end
 
 # Their words, for the tests alone, stored once the app's are loaded.
 I18n.t("runs.unknown_kind")
-I18n.backend.store_translations :"pt-BR", runs: { kinds: %w[ test_fact test_door test_once test_in_person ].index_with do |name|
+I18n.backend.store_translations :"pt-BR", runs: { kinds: %w[ test_fact test_door test_once test_in_person test_isolated ].index_with do |name|
   { title: "Job de teste (#{name})", steps: { one: "Primeiro passo", two: "Segundo passo", three: "Terceiro passo" } }
 end }

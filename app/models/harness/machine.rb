@@ -100,6 +100,16 @@ class Harness::Machine
     FileUtils.rm_rf(path)
   end
 
+  # The working folders Brain made (work_dir), for the boot sweep to judge (Run.remove_finished_work_dirs): only
+  # folders of the name Brain gives them, whatever else may sit beside them; none at all when the OS refuses to list
+  # the folder or it is no folder — an unreadable agents-work never aborts a worker's boot.
+  def work_dirs
+    folder = Pathname(File.join(work_root.to_s, "agents-work"))
+    Dir.children(folder).grep(/\A\h{16}\z/).sort.map { folder.join(it) }
+  rescue SystemCallError
+    []
+  end
+
   private
     # Where working folders live: under the data folder of an installed Brain, under the scratch home elsewhere.
     def work_root

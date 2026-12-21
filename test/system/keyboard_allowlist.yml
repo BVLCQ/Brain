@@ -40,3 +40,6 @@ source-remove: "Tirar on each source of Fontes: one per source, so no one key; T
 repository-add: "Acompanhar on Repositórios submits its form: ↵ in the folder field submits it."
 repository-remove: "Tirar on each repository of Repositórios: one per card, so no one key; Tab reaches each."
 theme-set: "Usar on each theme card of Aparência › Tema: one per card, so no one key; Tab reaches each, and the sidebar's switch turns between light and dark."
+auto-sync-time-add: "Acrescentar horário on Rotina submits its form: ↵ in the time field submits it."
+auto-sync-time-remove: "Tirar on each time of Auto-sync on Rotina: one per time, so no one key; Tab reaches each."
+auto-sync-time-suggest: "Antes do primeiro turno (hh:mm) on Rotina adds the time it names, the one the field shows: ↵ in the field submits the same, and Tab reaches it."

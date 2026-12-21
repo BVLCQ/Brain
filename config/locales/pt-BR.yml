@@ -163,6 +163,8 @@ pt-BR:
       watch_drive: "%{action}: acompanhar pede um documento do Drive (link ou id); recebi '%{value}'"
   activerecord:
     attributes:
+      preference:
+        auto_sync: "Auto-sync"
       conversation:
         title: "Título"
       task:
@@ -3055,6 +3057,7 @@ pt-BR:
       run_resumed: "retomou %{record}"
       run_retried: "tentou de novo %{record}"
       run_step_done: "terminou um passo de %{record}"
+      run_step_failed: "registrou um passo com erro em %{record}; a rodada seguiu"
       run_step_started: "começou um passo de %{record}"
       run_succeeded: "concluiu %{record}"
       task_blocked: "bloqueou %{record} por %{blocked_by}"
@@ -3918,8 +3921,8 @@ pt-BR:
       blank: "Cole a chave antes de salvar."
     routines:
       show:
-        title: "Rotina"
-        purpose: "Seus turnos de trabalho; pode haver vários no mesmo dia."
+        title: "Rotina e Auto-sync"
+        purpose: "Seus turnos e os horários do Auto-sync, a rotina que roda sem ninguém olhando."
         shifts: "Turnos"
         weekdays: ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
         overnight: "(termina no dia seguinte)"

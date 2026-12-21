@@ -68,7 +68,13 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "settings.source_remove" => -> { { "id" => acting_as(:owner) { Source.add(kind: "slack", key: "slack-amostra-tirar", window: "2d") }.id } },
     "settings.repository_remove" => -> { { "id" => Repository.create!(path: Dir.mktmpdir("repo-amostra")).id } },
     "settings.door_on" => { "door" => "backup" },
-    "settings.door_off" => -> { acting_as(:owner) { DoorSetting.new(door: "exports").turn_on }; { "door" => "exports" } }
+    "settings.door_off" => -> { acting_as(:owner) { DoorSetting.new(door: "exports").turn_on }; { "door" => "exports" } },
+    # Auto-sync's times (P4-11a): the time is in the body, so the path names no record; the owner sets one first, unless the
+    # add's example already did.
+    "settings.auto_sync_time_remove" => -> {
+      acting_as(:owner) { Preference.current.add_auto_sync_time("07:40") } unless AutoSync::Settings.current.times.include?("07:40")
+      {}
+    }
   }.freeze
 
   # A body other than the command's own example, for a command whose example names something only the owner's machine

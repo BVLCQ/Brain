@@ -76,4 +76,20 @@ class Harness::MachineTest < ActiveSupport::TestCase
     end
     assert decoy.directory?, "nothing else is touched"
   end
+
+  test "answers no working folders when agents-work cannot be read or is not a folder" do
+    original = Dir.method(:children)
+    folder = @scratch.join("agents-work")
+    FileUtils.mkdir_p(folder.dirname)
+    FileUtils.touch(folder)
+    assert_empty @machine.work_dirs, "a file by that name is not a folder of working folders"
+
+    Dir.singleton_class.define_method(:children) do |path|
+      path.to_s == folder.to_s ? raise(Errno::EACCES) : original.call(path)
+    end
+    assert_empty @machine.work_dirs, "a folder the OS refuses to list answers none, never an error"
+  ensure
+    Dir.singleton_class.define_method(:children, original)
+    FileUtils.rm_rf(folder)
+  end
 end

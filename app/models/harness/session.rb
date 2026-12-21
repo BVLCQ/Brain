@@ -7,6 +7,11 @@
 class Harness::Session
   # How long an agent gets to answer before the run is stopped (Harness::Restriction).
   TIMEOUT = Harness::Restriction::TIMEOUT
+  # Where an Auto-sync round's token waits, in the working folder, for the MCP config to name (AccessToken, `unattended`).
+  TOKEN_FILE = "run.token"
+  # The run's mark in the working folder (the id, one line): how the boot sweep knows whose folder a crash left
+  # behind (Run.remove_finished_work_dirs). Written for every session a run starts, the resumed ones too.
+  RUN_FILE = "run.id"
 
   # `ok`: the agent exited cleanly. `session`: the id its output named, or nil. `denials`: what it was denied
   # (Harness::AllowRule::Denial), each once. `exit_code`, `timed_out`: how it ended.
@@ -16,19 +21,39 @@ class Harness::Session
 
   class << self
     # Runs `prompt` on `harness`, resuming `session` when given. `url` is this Brain's address, the one the MCP config
-    # names. Answers the Result; a refusal (Harness::Refused) when the agent cannot be restricted, is not connected or is
-    # not on this machine. The working folder goes once the run is over, however it ended.
-    def run(harness, prompt:, url:, session: nil)
+    # names. `token` is an Auto-sync round's own (AccessToken, presence `unattended`): it goes into a file only the owner
+    # reads, in the working folder, and the config names that file instead of the harness's. `run` is the run the session
+    # works for, marked in the folder. Answers the Result; a refusal (Harness::Refused) when the agent cannot be
+    # restricted, is not connected or is not on this machine. The working folder, token file included, goes once the run
+    # is over, however it ended; a crash that never lets the ensure run is the boot sweep's
+    # (Run.remove_finished_work_dirs, AccessToken.revoke_ended_run_tokens).
+    def run(harness, prompt:, url:, session: nil, token: nil, run: nil)
       work_dir = Harness.machine.work_dir
-      restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:)
+      restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:, token_file: (File.join(work_dir, TOKEN_FILE) if token))
 
       begin
         restriction.write_config
+        mark_run(work_dir, run) if run
+        write_token(restriction.token_file, token) if token
         Output.read(Harness.machine.run(restriction.argv, env: restriction.env, timeout: TIMEOUT, chdir: work_dir))
       ensure
         Harness.machine.remove_work_dir(work_dir)
       end
     end
+
+    private
+      # One line, the run's id, so the boot sweep can blame the folder on a run (Run.remove_finished_work_dirs).
+      def mark_run(work_dir, run)
+        File.write(File.join(work_dir.to_s, RUN_FILE), "#{run.id}\n")
+      end
+
+      # One line, the token, in a file only the owner reads (0600 from the moment it exists), as the CLI's
+      # `--token-file` reads it.
+      def write_token(path, token)
+        raise Harness::Refused.new(:token) unless Harness::TokenFile::TOKEN.match?(token.to_s)
+
+        File.open(path, "w", 0o600) { it.write("#{token}\n") }
+      end
   end
 
   # What the agent's output says of the run: Claude Code's `--output-format json` document, whose `result` carries

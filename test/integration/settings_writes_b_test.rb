@@ -64,6 +64,190 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
     assert_equal 3, Shift.count
   end
 
+  # -- Auto-sync (P4-11a) -------------------------------------------------------------------------------------------
+
+  test "shows Auto-sync's card on Rotina: off, catching up, no time, the time before the first shift to add, the next round in words, the rules and the empty last round" do
+    sign_in_as_owner
+    get settings_routine_path
+
+    assert_select "[data-auto-sync][data-enabled=false][data-catch-up=true]" do
+      assert_select "button[role=switch][aria-checked=false][aria-label='Auto-sync ligado'][aria-keyshortcuts=l][data-command=auto-sync-enabled]"
+      assert_select "button[role=switch][aria-checked=true][aria-label='Recupera uma vez se a máquina dormiu'][aria-keyshortcuts=r][data-command=auto-sync-catch-up]"
+      assert_select "form[action='/configuracoes/rotina/auto-sync'] input[type=hidden][name='auto_sync[enabled]'][value=true]", count: 1
+      assert_select "[data-auto-sync-time]", count: 0
+      assert_select "input[name='auto_sync_time[time]'][value='03:40']"
+      assert_select "form[action='/configuracoes/rotina/auto-sync/horarios'] button[type=submit][data-command=auto-sync-time-add]:not([name])", text: "Acrescentar horário"
+      assert_select "button[data-command=auto-sync-time-suggest]", text: "Antes do primeiro turno (03:40)"
+      assert_select "[data-next-round=none]", text: "Desligado: nada roda sozinho; Sincronizar agora continua funcionando."
+    end
+    assert_select "button[aria-keyshortcuts=s][data-command=auto-sync-run][type=submit]", text: "Sincronizar agora"
+    assert_select "[data-day-line='1'] [data-marked]", 0, "off: nothing marked on the day's line"
+    assert_select "[data-last-round], [data-empty]", text: /O Auto-sync ainda não rodou\./
+    assert_select "h2", text: "Última rodada"
+    assert_select "h2", text: "Regras do Auto-sync"
+    assert_select "#routine-auto-sync-rules ~ * li, section[aria-labelledby='routine-auto-sync-rules'] li", text: /Aprovar qualquer coisa ou responder uma pergunta \(D-09\)/
+    assert_select "section[aria-labelledby='routine-auto-sync-rules'] li", text: /Ler só as fontes listadas em Fontes, cada uma na janela dela/
+    assert_no_broken_text
+  end
+
+  test "marks the times on the day's line and says the next round once on, and names the default before the first shift" do
+    acting_as(:owner) {
+      Preference.current.change_auto_sync(enabled: true)
+      Preference.current.add_auto_sync_time("07:40")
+    }
+    sign_in_as_owner
+    get settings_routine_path
+
+    assert_select "[data-auto-sync][data-enabled=true]" do
+      assert_select "[data-auto-sync-time='07:40'] form[action='/configuracoes/rotina/auto-sync/horarios'] input[type=hidden][name='auto_sync_time[time]'][value='07:40']", count: 1
+      assert_select "[data-auto-sync-time='07:40'] button[data-command=auto-sync-time-remove][aria-label='Tirar 07:40']", count: 1
+      assert_select "button[data-command=auto-sync-time-suggest]", text: "Antes do primeiro turno (03:40)", count: 1 # offered while no time matches it
+      assert_select "[data-next-round=scheduled]", text: /Próxima rodada: .+ 07:40\./
+    end
+    assert_select "[data-day-line] [data-marked]", 7, "one half-hour cell a day, on every day's line"
+    assert_select "[data-day-line='1'] [role=img][aria-label*='Auto-sync às 07:40']"
+
+    acting_as(:owner) { Preference.current.remove_auto_sync_time("07:40") }
+    get settings_routine_path
+    assert_select "[data-auto-sync] [data-next-round=scheduled]", text: /Próxima rodada: .+ 03:40 \(20 min antes do primeiro turno\)\./
+    assert_select "[data-day-line='2'] [data-marked]", 0, "Tuesday has no shift: no default that day"
+  end
+
+  test "turns Auto-sync on and its catch-up off from Rotina, saying so, and the undo puts each back" do
+    sign_in_as_owner
+    patch settings_routine_auto_sync_path, params: { auto_sync: { enabled: "true" } }, headers: { "Referer" => "http://127.0.0.1/configuracoes/rotina" }
+
+    assert_redirected_to settings_routine_path
+    assert_equal "Auto-sync ligado: roda sozinho nos horários.", flash[:notice]
+    assert_equal [ true, true ], AutoSync::Settings.current.then { [ it.enabled?, it.catch_up? ] }
+
+    patch settings_routine_auto_sync_path, params: { auto_sync: { catch_up: "false" } }
+    assert_equal "Rodadas perdidas não são recuperadas.", flash[:notice]
+    assert_equal [ true, false ], AutoSync::Settings.current.then { [ it.enabled?, it.catch_up? ] }
+
+    patch settings_routine_auto_sync_path, params: { auto_sync: { catch_up: "false" } }
+    assert_equal "Nada mudou no Auto-sync.", flash[:notice]
+    assert_equal 2, Event.where(action: "preference_auto_sync_changed").count
+
+    acting_as(:owner) { Event.where(action: "preference_auto_sync_changed").last.undo }
+    assert AutoSync::Settings.current.catch_up?
+
+    # The switches' own forms, as the browser sends them (pitfall 7a).
+    get settings_routine_path
+    assert_select "form[action='/configuracoes/rotina/auto-sync'] input[name='auto_sync[catch_up]'][value='false']"
+  end
+
+  test "answers the switches on the JSON face with the settings, and keeps them the owner's: relayed yes, an agent alone and an unattended run no" do
+    as_token("relay", :patch, "/configuracoes/rotina/auto-sync.json", { enabled: true, quote: "pode rodar de manhã" })
+    assert_response :success
+    assert_equal({ "enabled" => true, "catch_up" => true, "times" => [] }, response.parsed_body["data"])
+    assert_equal "Auto-sync ligado: roda sozinho nos horários.", response.parsed_body["summary"]
+    assert_equal "pode rodar de manhã", Event.where(action: "preference_auto_sync_changed").sole.quote
+
+    as_token("escrita", :patch, "/configuracoes/rotina/auto-sync.json", { catch_up: false })
+    assert_refused "gate_required"
+    as_token("noturno", :patch, "/configuracoes/rotina/auto-sync.json", { enabled: false })
+    assert_refused "forbidden_presence"
+    as_token("relay", :patch, "/configuracoes/rotina/auto-sync.json", { enabled: "yes", quote: "ok" })
+    assert_refused "usage"
+    as_token("relay", :patch, "/configuracoes/rotina/auto-sync.json", { enabled: true, extra: 1, quote: "ok" })
+    assert_refused "usage"
+    assert_equal [ true, true ], AutoSync::Settings.current.then { [ it.enabled?, it.catch_up? ] }
+  end
+
+  test "adds a time from Rotina and takes it away, refusing one that is not a time or is already there, in the owner's words" do
+    sign_in_as_owner
+    post settings_routine_auto_sync_times_path, params: { auto_sync_time: { time: "07:40" } }
+
+    assert_redirected_to settings_routine_path
+    assert_equal "Auto-sync também às 07:40.", flash[:notice]
+    assert_equal %w[ 07:40 ], AutoSync::Settings.current.times
+
+    post settings_routine_auto_sync_times_path, params: { auto_sync_time: { time: "07:40" } }, headers: { "Referer" => "http://127.0.0.1/configuracoes/rotina" }
+    assert_redirected_to "http://127.0.0.1/configuracoes/rotina"
+    assert_equal "07:40 já está na lista", flash[:alert], "the owner reads the refusal without the event's name (pitfall 9)"
+
+    delete settings_routine_auto_sync_times_path, params: { auto_sync_time: { time: "07:40" } }
+    assert_equal "Horário 07:40 tirado.", flash[:notice]
+    assert_empty AutoSync::Settings.current.times
+
+    delete settings_routine_auto_sync_times_path, params: { auto_sync_time: { time: "23:59" } }, headers: { "Referer" => "http://127.0.0.1/configuracoes/rotina" }
+    assert_equal "23:59 não está na lista", flash[:alert]
+
+    as_token("relay", :post, "/configuracoes/rotina/auto-sync/horarios.json", { time: "13:00", quote: "depois do almoço" })
+    assert_response :created
+    assert_equal %w[ 13:00 ], response.parsed_body.dig("data", "times")
+    as_token("escrita", :post, "/configuracoes/rotina/auto-sync/horarios.json", { time: "14:00" })
+    assert_refused "gate_required"
+    as_token("noturno", :delete, "/configuracoes/rotina/auto-sync/horarios.json", { time: "13:00" })
+    assert_refused "forbidden_presence"
+    as_token("relay", :post, "/configuracoes/rotina/auto-sync/horarios.json", { time: "25:00", quote: "ok" })
+    assert_refused "validation"
+    as_token("relay", :post, "/configuracoes/rotina/auto-sync/horarios.json", { time: "0740", quote: "ok" })
+    assert_refused "validation"
+    assert_equal %w[ 13:00 ], AutoSync::Settings.current.times
+  end
+
+  test "starts a round with Sincronizar agora from Rotina, which follows it live, and keeps the start the owner's" do
+    sign_in_as_owner
+    assert_difference -> { Run.where(kind: "auto_sync").count }, 1 do
+      post settings_routine_auto_sync_round_path, headers: { "Referer" => "http://127.0.0.1/configuracoes/rotina" }
+    end
+
+    assert_redirected_to settings_routine_path
+    assert_equal "Sincronizando agora: o andamento fica em Última rodada e em Atividade.", flash[:notice]
+    run = Run.where(kind: "auto_sync").sole
+    assert run.queued?
+
+    get settings_routine_path
+    assert_select "#run_#{run.id}[data-controller~='live-job'] [data-run-state=na-fila]"
+    assert_select "#run_#{run.id} li.step[data-step=services]", text: /Serviços/
+    assert_select "#run_#{run.id} li.step[data-step=agent][data-owner=Core]"
+    assert_select "#run_#{run.id} li.step[data-step=repositories][data-owner='Repositórios git']"
+    assert_select "#run_#{run.id} h2", text: "Última rodada"
+    assert_select "#run_#{run.id}", text: /Cada passo é isolado: uma falha fica registrada e a rodada segue\./
+
+    post settings_routine_auto_sync_round_path, headers: { "Referer" => "http://127.0.0.1/configuracoes/rotina" }
+    assert_redirected_to "http://127.0.0.1/configuracoes/rotina"
+    assert_equal "Uma rodada do Auto-sync já está rodando: espere ela terminar.", flash[:alert]
+    assert_equal 1, Run.where(kind: "auto_sync").count
+
+    run.update!(status: Run::STATUSES[:succeeded])
+    as_token("relay", :post, "/configuracoes/rotina/auto-sync/rodada.json", { quote: "roda agora" })
+    assert_response :created
+    assert_equal({ "id" => Run.where(kind: "auto_sync").last.id, "code" => "run-#{Run.where(kind: "auto_sync").last.id}", "state" => "na-fila",
+      "path" => "/execucoes/#{Run.where(kind: "auto_sync").last.id}" }, response.parsed_body.dig("data", "run"))
+    assert_equal "roda agora", Run.where(kind: "auto_sync").last.quote
+    Run.where(kind: "auto_sync").last.update!(status: Run::STATUSES[:succeeded])
+
+    as_token("escrita", :post, "/configuracoes/rotina/auto-sync/rodada.json", {})
+    assert_refused "gate_required"
+    as_token("noturno", :post, "/configuracoes/rotina/auto-sync/rodada.json", {})
+    assert_refused "forbidden_presence"
+    assert_equal 2, Run.where(kind: "auto_sync").count
+  end
+
+  test "shows the last round's steps as they ended: ✓ ? – ! ✕, each with its words, and Tentar de novo on a failed one" do
+    harnesses(:claude_code).update!(mcp_registered: false, cli_installed: false)
+    sign_in_as_owner
+    run = acting_as(:owner) { AutoSync.start_now }
+    run.execute_now
+    run.steps.find { it.key == "update" }.update!(state: "falhou", message: "Não foi possível checar a atualização agora.")
+    run.steps.find { it.key == "agent" }.update!(state: "pergunta", message: "O agente rodou e deixou 1 pergunta para você na Revisão.")
+
+    get settings_routine_path
+    assert_select "#run_#{run.id} li.step[data-step=services][data-state=feito][data-content='✓'] [data-step-message]", text: "Memória desligada: nenhum serviço a ver."
+    assert_select "#run_#{run.id} li.step[data-step=agent][data-state=pergunta][data-content='?'] a[href='/revisao?tipo=perguntas']", text: "Revisão"
+    assert_select "#run_#{run.id} li.step[data-step=focus][data-state=pulado][data-content='–'] [data-step-message]", text: "A extensão de foco ainda não faz parte desta versão: nada a tirar da agenda."
+    assert_select "#run_#{run.id} li.step[data-step=memory][data-state=aviso]", count: 0
+    assert_select "#run_#{run.id} li.step[data-step=update][data-state=falhou][data-content='✗'] [data-step-message]", text: "Não foi possível checar a atualização agora."
+    assert_select "#run_#{run.id} li.step[data-step=update] button[data-command=run-retry][aria-keyshortcuts=t]", text: "Tentar de novo"
+    assert_select "#run_#{run.id} [data-command=run-retry]", 1, "one Tentar de novo for the round"
+    assert_select "#run_#{run.id} li.step .badge", text: "Core", count: 6
+    assert_select "#run_#{run.id} li.step .badge", text: "Repositórios git", count: 1
+    assert_no_broken_text
+  end
+
   # -- Fontes ---------------------------------------------------------------------------------------------------------
 
   test "adds a source from its dialog, groups it under its extension, and says the extension is off" do

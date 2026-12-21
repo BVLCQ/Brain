@@ -71,6 +71,20 @@ class AccessToken < ApplicationRecord
       Digest::SHA256.hexdigest(token.to_s)
     end
 
+    # The boot sweep's other half (config/initializers/runs.rb): a run token whose run no longer holds its lock — the
+    # run ended, or was interrupted and nobody is running it — is revoked here, when the step's own ensure never got to
+    # (a SIGKILL); a token whose run holds its lock stays. The run is the one the token's name carries (AutoSync::Agent
+    # names it with Run#code); a token no name ties to a run is left to its expiry, and a token already revoked or
+    # expired is no concern of this.
+    def revoke_ended_run_tokens
+      Current.set(presence: "system") do
+        where(presence: "unattended").active.find_each do |token|
+          run = token.run or next
+          token.revoke unless run.active? && Run::Lock.held?(run)
+        end
+      end
+    end
+
     # Minting and revoking are never an agent's: not alone, not relaying the owner, not as an extension, not unattended.
     def refuse_unless_voice(*voices)
       unless voices.include?(Current.voice)
@@ -114,6 +128,12 @@ class AccessToken < ApplicationRecord
   # Who the token's events name (F-04): its harness, else its own name.
   def signer
     harness&.slug || name
+  end
+
+  # The run this token was minted for (AutoSync::Agent): the one its name ends with, as Run#code writes it. nil for a
+  # token no name ties to a run.
+  def run
+    Run.find_by(id: name[/\brun-(\d+)\z/, 1])
   end
 
   # Brain's own bookkeeping, with no event: when the token was last used, kept to Agentes' granularity.

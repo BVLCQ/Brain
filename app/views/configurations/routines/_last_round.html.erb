@@ -1,0 +1,12 @@
+<%# The last round's card (the owner's pick B of `cfg-rotina`): the run's own card, following it live, each step with whose it
+    is and the words it ended with (✓ ? – ! ✗); before the first one, what to do to see a round. %>
+<% if run %>
+  <%= render "runs/run", run:, heading: t(".title"), note: t(".note") %>
+<% else %>
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="routine-last-round">
+    <div class="card-body gap-3">
+      <h2 id="routine-last-round" class="text-lg font-semibold"><%= t(".title") %></h2>
+      <%= empty_state t(".never_ran"), t(".never_ran_next") %>
+    </div>
+  </section>
+<% end %>

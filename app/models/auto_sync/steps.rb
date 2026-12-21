@@ -1,0 +1,85 @@
+# The Core's steps of a round (spec/07 §5, steps 1, 2 and 4–9): each the app's own job, speaking as the system (Run::Kind
+# `voice: :system`), each ending with its result in words, or skipped, with the reason, while its owner is off or not built
+# yet. A step that raises fails in the journal and the round goes on (Run::Kind `isolated:`). The agent step is its own
+# (AutoSync::Agent).
+module AutoSync::Steps
+  REPOSITORIES = "git_repos"
+
+  class << self
+    # 1. Serviços: Brain's watch over the services the extensions need (Services::Watch), which repairs what is safe alone
+    #    and leaves the rest for Saúde. Never installs anything unattended (B-04).
+    def services
+      Services::Watch.run
+      watch = Memory::Runtime.new.state.watch
+
+      if watch["off"]
+        I18n.t("auto_sync.steps.services.off")
+      elsif watch["problem"].blank?
+        I18n.t("auto_sync.steps.services.ok")
+      elsif watch["run"].present?
+        I18n.t("auto_sync.steps.services.repair", problem: I18n.t(watch["problem"], scope: "memory.runtime.problems", default: ""))
+      else
+        I18n.t("auto_sync.steps.services.left", problem: I18n.t(watch["problem"], scope: "memory.runtime.problems", default: ""))
+      end
+    end
+
+    # 2. Repositórios: the `git_repos` extension's fetch, run as that extension; skipped while it is off.
+    def repositories
+      unless Brain::Extensions.on?(REPOSITORIES)
+        raise Run::Skipped, I18n.t("auto_sync.steps.repositories.off", extension: Brain::Extensions.registry.manifest(REPOSITORIES)&.title || REPOSITORIES)
+      end
+
+      readings = Brain::Extensions.routine(REPOSITORIES, :fetch).fetch("repositories")
+      counts = readings.map { it["outcome"] }.tally
+      I18n.t(readings.empty? ? "sources.repository_fetches.summary.none" : "sources.repository_fetches.summary.done",
+        count: readings.size, news: counts.fetch("novidades", 0), quiet: counts.fetch("sem_novidade", 0), failed: counts.fetch("falhou", 0))
+    end
+
+    # 4. Foco: the `focus` extension's (P6-02, the one calendar write of P-11), not built yet.
+    def focus
+      raise Run::Skipped, I18n.t("auto_sync.steps.focus.not_built")
+    end
+
+    # 5. Memória: the sync of the banks (Memory::Sync) when a provider is set; skipped with memory off.
+    def memory
+      raise Run::Skipped, I18n.t("auto_sync.steps.memory.off") unless Memory.provider
+
+      report = Memory::Sync.new.run
+      I18n.t("auto_sync.steps.memory.done", sent: report.sent, confirmed: report.confirmed, forgotten: report.forgotten, pending: report.pending)
+    end
+
+    # 6. Exportações (C-09): not built yet (P6-03).
+    def exports
+      raise Run::Skipped, I18n.t("auto_sync.steps.exports.not_built")
+    end
+
+    # 7. Backup (C-11): not built yet (P6-05); on its weekday, once it exists.
+    def backup
+      raise Run::Skipped, I18n.t("auto_sync.steps.backup.not_built")
+    end
+
+    # 8. Brief: a quiet one when the agent wrote none today.
+    def brief
+      if Narrative.latest("brief")&.written_on == Current.today
+        I18n.t("auto_sync.steps.brief.exists")
+      else
+        Narrative.write(kind: "brief", body: I18n.t("auto_sync.steps.brief.body"))
+        I18n.t("auto_sync.steps.brief.written")
+      end
+    end
+
+    # 9. Atualização: the check only (Update::Check); applying is the owner's, from the app icon (B-03).
+    def update
+      found = Update::Check.run
+      state = Update.state.read
+
+      if state["error"].present?
+        I18n.t("auto_sync.steps.update.failed")
+      elsif found
+        I18n.t("auto_sync.steps.update.available", version: found["version"])
+      else
+        I18n.t("auto_sync.steps.update.current")
+      end
+    end
+  end
+end

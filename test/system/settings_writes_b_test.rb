@@ -4,6 +4,8 @@ require "application_system_test_case"
 # added with n, a door turned on with l through the confirm gate, and the theme set from Aparência; each page and form
 # in both themes with axe, and at a phone's width.
 class SettingsWritesBSystemTest < ApplicationSystemTestCase
+  include ActiveJob::TestHelper
+
   setup do
     reduce_motion
     visit dev_session_path
@@ -57,6 +59,79 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     assert_equal "brain-dark", page.evaluate_script("document.documentElement.dataset.theme")
   end
 
+  # Auto-sync (P4-11a): the switch by its key, the time before the first shift by its button, and a round by `s`, which the
+  # page follows live to its end; with no agent connected in the scratch home, the agent step says so and the rest runs.
+  test "turns Auto-sync on with l, adds the time before the first shift, and says the next round" do
+    visit settings_routine_path
+    assert_selector "[data-auto-sync-switch=enabled] button[role=switch][aria-checked=false]"
+    assert_selector "[data-next-round=none]", text: "Desligado: nada roda sozinho; Sincronizar agora continua funcionando."
+
+    focus_page
+    press "l"
+    assert_selector "#toasts", text: "Auto-sync ligado: roda sozinho nos horários."
+    assert_selector "[data-auto-sync-switch=enabled] button[role=switch][aria-checked=true]"
+    assert_selector "[data-next-round=scheduled]", text: /Próxima rodada: .+03:40 \(20 min antes do primeiro turno\)\./
+    assert_selector "[data-day-line='1'] [data-marked]", count: 1
+
+    click_button "Antes do primeiro turno (03:40)"
+    assert_selector "#toasts", text: "Auto-sync também às 03:40."
+    assert_selector "[data-auto-sync-time='03:40'] button[aria-label='Tirar 03:40']"
+    assert_no_selector "button[data-command=auto-sync-time-suggest]"
+    assert_selector "[data-next-round=scheduled]", text: /Próxima rodada: .+03:40\./
+
+    focus_page
+    press "r"
+    assert_selector "#toasts", text: "Rodadas perdidas não são recuperadas."
+    assert_selector "[data-auto-sync-switch=catch_up] button[role=switch][aria-checked=false]"
+    assert AutoSync::Settings.current.then { [ it.enabled?, it.catch_up?, it.times ] } == [ true, false, %w[ 03:40 ] ]
+  end
+
+  test "adds a time from the field, refuses one already there in the owner's words, and takes it away" do
+    visit settings_routine_path
+    within("[data-auto-sync-time-form]") do
+      # A Time, not a string: the browser's time field is set from it (pitfall 33a).
+      fill_in "Novo horário", with: Time.utc(2026, 12, 14, 7, 40)
+      click_button "Acrescentar horário"
+    end
+    assert_selector "#toasts", text: "Auto-sync também às 07:40."
+    assert_selector "[data-auto-sync-time='07:40']"
+
+    within("[data-auto-sync-time-form]") do
+      fill_in "Novo horário", with: Time.utc(2026, 12, 14, 7, 40)
+      click_button "Acrescentar horário"
+    end
+    assert_selector "#toasts", text: "07:40 já está na lista"
+    assert_selector "[data-auto-sync-time]", count: 1
+
+    find("[data-auto-sync-time='07:40'] button[aria-label='Tirar 07:40']").click
+    assert_selector "#toasts", text: "Horário 07:40 tirado."
+    assert_no_selector "[data-auto-sync-time]"
+  end
+
+  test "starts a round with s and follows it live to its end, the agent step saying no agent is connected" do
+    stub_request(:get, Update::Source::DEFAULT_URL).to_return(body: "[]")
+    harnesses(:claude_code).update!(mcp_registered: false, cli_installed: false)
+    visit settings_routine_path
+    assert_selector "[data-empty]", text: "O Auto-sync ainda não rodou."
+
+    focus_page
+    press "s"
+    assert_selector "#toasts", text: "Sincronizando agora: o andamento fica em Última rodada e em Atividade."
+    run = Run.where(kind: "auto_sync").sole
+    assert_selector "#run_#{run.id} [data-run-state]", text: /na fila|rodando/
+    assert_selector "#run_#{run.id} li.step[data-step=agent]", text: "Agente"
+    assert_no_selector "[data-empty]", text: "O Auto-sync ainda não rodou."
+
+    perform_enqueued_jobs
+    assert_selector "#run_#{run.id} [data-run-state=concluido]"
+    assert_selector "#run_#{run.id} li.step[data-step=services][data-state=feito][data-content='✓']"
+    assert_selector "#run_#{run.id} li.step[data-step=agent][data-state=aviso][data-content='!'] [data-step-message]", text: "agente indisponível: nenhum agente conectado em Agentes"
+    assert_selector "#run_#{run.id} li.step[data-step=repositories][data-state=pulado][data-content='–']"
+    assert_selector "#run_#{run.id} li.step[data-step=update][data-state=feito]", text: /Brain na versão mais nova\./
+    assert_selector "#run_#{run.id} [data-command=run-retry]", count: 0
+    assert_no_axe_violations
+  end
+
   %w[ light dark ].each do |scheme|
     test "passes axe-core WCAG 2.2 AA on Rotina, Fontes, Repositórios, Portas, Aparência and the source's forms, in the #{scheme} theme" do
       emulate_color_scheme(scheme)
@@ -104,5 +179,23 @@ class SettingsWritesBMobileSystemTest < MobileSystemTestCase
       assert_selector "main h1"
       assert_no_axe_violations
     end
+  end
+
+  # Auto-sync's card at 390×844 (P4-11a): the switches stacked, the time before the first shift a touch away, and the
+  # switch turning by touch; keys are off on a phone (E-21).
+  test "shows Auto-sync's card on Rotina at a phone's width, and turns it on by touch" do
+    visit settings_routine_path
+    assert_selector "main h1", text: "Rotina e Auto-sync"
+    assert_selector "[data-auto-sync] button[role=switch][aria-label='Auto-sync ligado']"
+    within("[data-auto-sync]") do
+      assert_selector "button[data-command=auto-sync-time-suggest]", text: "Antes do primeiro turno (03:40)"
+      assert_selector "[data-next-round]", text: /Desligado: nada roda sozinho/
+    end
+    assert_no_axe_violations
+
+    find("[data-auto-sync-switch=enabled] button[role=switch]").click
+    assert_selector "#toasts", text: "Auto-sync ligado: roda sozinho nos horários."
+    assert_selector "[data-auto-sync-switch=enabled] button[role=switch][aria-checked=true]"
+    assert_no_axe_violations
   end
 end

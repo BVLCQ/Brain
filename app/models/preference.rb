@@ -22,9 +22,14 @@ class Preference < ApplicationRecord
   # The theme is the owner's look of his own Brain: in person or relayed, and back to the one before on undo.
   acts :theme_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { set_theme(event.particulars["before"], prov:, source:) }
 
+  # Auto-sync's settings (Rotina, P4-11a) are the owner's: in person or relayed with his words, never an agent alone and
+  # never the routine itself; the undo puts them back as they were.
+  acts :auto_sync_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { arrange_auto_sync(event.particulars.fetch("before"), prov:, source:) }
+
   validates :theme, inclusion: { in: THEMES }
   validate :export_defaults_are_a_hash
   validate :number_keys_are_pages_to_numbers
+  validate :auto_sync_are_settings
 
   def self.current
     order(:id).first || new
@@ -110,6 +115,51 @@ class Preference < ApplicationRecord
     end
   end
 
+  # Turns Auto-sync on or off (`enabled`), or its catch-up after sleep on or off (`catch_up`); `nil` leaves one as it is.
+  # The owner's, in person or relayed. A change that changes nothing records nothing.
+  def change_auto_sync(enabled: nil, catch_up: nil, prov: nil, source: nil)
+    arrange_auto_sync(AutoSync::Settings.new(auto_sync).with(enabled:, catch_up:), prov:, source:)
+  end
+
+  # Adds a time the routine runs ("HH:MM", the machine's zone), once, up to AutoSync::Settings::TIMES_MAX of them.
+  def add_auto_sync_time(time, prov: nil, source: nil)
+    require_owner_gate(:auto_sync_changed, :auto_sync_owner_only)
+    settings = AutoSync::Settings.new(auto_sync)
+    time = time.to_s.squish
+    refuse_to(:auto_sync_changed, :time_invalid, field: :time, value: time.first(20)) unless AutoSync::Settings::TIME.match?(time)
+    refuse_to(:auto_sync_changed, :time_taken, field: :time, value: time) if settings.times.include?(time)
+    refuse_to(:auto_sync_changed, :times_full, field: :time, max: AutoSync::Settings::TIMES_MAX) if settings.times.size >= AutoSync::Settings::TIMES_MAX
+
+    arrange_auto_sync(settings.with(times: (settings.times + [ time ]).sort), prov:, source:)
+  end
+
+  # Takes a time away; a time the owner never set is refused, as nothing would change.
+  def remove_auto_sync_time(time, prov: nil, source: nil)
+    require_owner_gate(:auto_sync_changed, :auto_sync_owner_only)
+    settings = AutoSync::Settings.new(auto_sync)
+    time = time.to_s.squish
+    refuse_to(:auto_sync_changed, :time_unknown, field: :time, value: time.first(20)) unless settings.times.include?(time)
+
+    arrange_auto_sync(settings.with(times: settings.times - [ time ]), prov:, source:)
+  end
+
+  # Auto-sync's settings at once: what a change and its undo write (AutoSync::Settings#state, or the settings themselves).
+  # A change that changes nothing records nothing.
+  def arrange_auto_sync(after, prov: nil, source: nil)
+    require_owner_gate(:auto_sync_changed, :auto_sync_owner_only)
+    after = (after.is_a?(AutoSync::Settings) ? after : AutoSync::Settings.new(after)).state
+
+    transaction do
+      before = AutoSync::Settings.new(auto_sync).state
+
+      if after != before
+        save! if new_record?
+        update!(auto_sync: after)
+        track_event :auto_sync_changed, prov:, source:, particulars: { before:, after: }
+      end
+    end
+  end
+
   private
     def relayed_consent?(quote)
       quote.to_s.squish.downcase == TYPED_CONSENT
@@ -129,5 +179,9 @@ class Preference < ApplicationRecord
 
     def export_defaults_are_a_hash
       errors.add(:export_defaults, :invalid) unless export_defaults.is_a?(Hash)
+    end
+
+    def auto_sync_are_settings
+      errors.add(:auto_sync, :invalid) unless AutoSync::Settings.valid?(auto_sync)
     end
 end

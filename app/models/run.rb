@@ -22,13 +22,20 @@ class Run < ApplicationRecord
 
   # The step's work raises this with a PT-BR message the owner can act on.
   class Failure < StandardError; end
+  # What a step's work raises to end as something other than a plain ✓ or a failure (Run::Step::STATES): a step that had
+  # nothing to do (`Skipped`, with the reason), one that did what it could but needs the owner's eye (`Warning`), and one
+  # that left a question for him (`Ask`).
+  class Skipped < StandardError; end
+  class Warning < StandardError; end
+  class Ask < StandardError; end
 
   has_many :steps, -> { order(:position) }, class_name: "Run::Step", inverse_of: :run
 
   # The run's own verbs are facts (ADR-0003): whether its starter may start, retry, resume or cancel it is judged first,
-  # by its kind's class (authorize_for). Undoing a start cancels the run.
+  # by its kind's class (authorize_for). Undoing a start cancels the run. A step that failed while the run went on
+  # (an isolated kind) is the journal's, like a step's start and end.
   acts :launched, as: :fact, undo: ->(_event, **provenance) { cancel(**provenance) }
-  acts :retried, :resumed, :canceled, :step_started, :step_done, :failed, :succeeded, as: :fact
+  acts :retried, :resumed, :canceled, :step_started, :step_done, :step_failed, :failed, :succeeded, as: :fact
 
   validates :status, inclusion: { in: STATUSES.values }
   validates :presence, inclusion: { in: Current::PRESENCES }
@@ -60,8 +67,22 @@ class Run < ApplicationRecord
       where(id: Run::Lock.ids, status: STATUSES.values_at(:succeeded, :canceled)).find_each { Run::Lock.remove(it) }
     end
 
-    def define(name, as:, in_person: false, &steps)
-      kind = Run::Kind.new(name, as:, in_person:)
+    # Removes the working folders (Harness::Machine#work_dir) of runs that no process runs: the session's ensure
+    # (Harness::Session) takes a folder when the process lives to run it, and this sweeps what a crash left — the
+    # round's `run.token` with it. A folder is kept while the run its mark (Harness::Session::RUN_FILE) names is active
+    # with a lock held; any other marked folder is Brain's to take. A folder with no mark is never touched: Brain
+    # removes only what it can blame a run for.
+    def remove_finished_work_dirs
+      Harness.machine.work_dirs.each do |work_dir|
+        run = marked_run(work_dir)
+        next if run.nil? || (run.active? && Run::Lock.held?(run))
+
+        Harness.machine.remove_work_dir(work_dir)
+      end
+    end
+
+    def define(name, as:, in_person: false, isolated: false, voice: :starter, &steps)
+      kind = Run::Kind.new(name, as:, in_person:, isolated:, voice:)
       kind.instance_eval(&steps)
       raise ArgumentError, "#{name}: a run's kind has steps" if kind.steps.empty?
 
@@ -94,6 +115,15 @@ class Run < ApplicationRecord
         raise Brain::Error::ForbiddenPresence, I18n.t("runs.refusals.in_person", title: definition.title)
       end
     end
+
+  private
+    # The run a working folder is marked with (Harness::Session::RUN_FILE), or nil when it carries none Brain can read:
+    # a folder whose run is not known is never removed.
+    def marked_run(work_dir)
+      Run.find_by(id: File.read(File.join(work_dir.to_s, Harness::Session::RUN_FILE)).to_i)
+    rescue SystemCallError
+      nil
+    end
   end
 
   def definition
@@ -102,6 +132,16 @@ class Run < ApplicationRecord
 
   def title
     self.class.title_of(kind)
+  end
+
+  # Whether Tentar de novo has something to take up: a run stopped on an error, or an isolated run that went past a failed
+  # step (Run::Kind#isolated?). A canceled run has not, whatever its steps say.
+  def retryable?
+    if definition&.isolated? && succeeded?
+      steps.any?(&:failed?)
+    else
+      failed?
+    end
   end
 
   # The connected agent a run of Brain's starts (`question_resume`, `auto_sync`): the one its arguments name.
@@ -127,6 +167,12 @@ class Run < ApplicationRecord
     update!(arguments: arguments.merge("session" => session_id.to_s)) if session_id.present?
   end
 
+  # Keeps the harness the agent step ran on (AutoSync::Agent), so the questions of this run name the agent and can be
+  # resumed from (Question#resumable?), as a resumed question's run names its own. The run's own bookkeeping (record_session).
+  def record_harness(harness)
+    update!(arguments: arguments.merge("harness" => harness.id))
+  end
+
   def active?
     queued? || running?
   end
@@ -150,18 +196,19 @@ class Run < ApplicationRecord
   end
 
   # Runs the failed step again, and the rest after it; the steps done stay done. A second retry finds the run no longer
-  # failed and does nothing. Answers whether it retried.
+  # failed and does nothing. An isolated run (Run::Kind#isolated?) takes up every step it went past, each once. Answers
+  # whether it retried.
   def retry(prov: nil, source: nil)
     authorize_for :retried
 
     transaction do
       reload
 
-      if failed?
-        step = steps.find(&:failed?)
-        step.reset
+      if retryable?
+        failed_steps = steps.select(&:failed?)
+        failed_steps.each(&:reset)
         update!(status: STATUSES[:queued], attempts: attempts + 1)
-        track_event :retried, prov:, source:, particulars: { kind:, step: step.key, attempt: attempts }
+        track_event :retried, prov:, source:, particulars: { kind:, step: failed_steps.first.key, attempt: attempts }
         execute_after_commit
         true
       else
@@ -214,7 +261,7 @@ class Run < ApplicationRecord
   def execute_now
     Run::Lock.hold(self) do
       while (step = begin_next_step)
-        finish step, failure: perform(step)
+        finish step, outcome: perform(step)
       end
     end
 
@@ -240,69 +287,115 @@ class Run < ApplicationRecord
     end
 
     # Journals the next step as running and answers it, or nil when there is none to run: the run ended, failed or was
-    # canceled, or its interrupted step is not idempotent, which then stops as failed for the owner to decide.
+    # canceled, or its interrupted step is not idempotent, which then stops as failed for the owner to decide, or, in an
+    # isolated run, for the journal, as the run goes on to the next.
     def begin_next_step
       as_the_system do
         transaction do
           reload
           next unless queued? || running?
 
-          step = steps.reject(&:done?).first
-          next if step.nil? || step.failed?
+          loop do
+            step = steps.reject(&:ended?).first
+            break if step.nil?
 
-          if step.running? && !definition&.[](step.key)&.idempotent
-            step.fail_with I18n.t("runs.failures.interrupted")
-            update!(status: STATUSES[:failed])
-            track_event :failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts, interrupted: true }
-            next
+            if step.running? && !definition&.[](step.key)&.idempotent
+              step.fail_with I18n.t("runs.failures.interrupted")
+
+              if definition&.isolated?
+                track_event :step_failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts, interrupted: true }
+                next
+              else
+                update!(status: STATUSES[:failed])
+                track_event :failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts, interrupted: true }
+                break
+              end
+            end
+
+            step.start
+            update!(status: STATUSES[:running])
+            track_event :step_started, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
+            return step
           end
 
-          step.start
-          update!(status: STATUSES[:running])
-          track_event :step_started, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
-          step
+          nil
         end
       end
     end
 
-    # The step's work, under its starter's voice; answers the message of its failure, or nil.
+    # The step's work, under the voice its kind gives it (its starter's, or the system's own), answers what the step came
+    # to: the state it settles in and the words beside it, a `Failure`'s message, a `Skipped`'s reason, a `Warning`'s, an
+    # `Ask`'s, or the String the work returned (a done step's result in words); nil for a plain ✓.
     def perform(step)
       work = definition&.[](step.key)&.work or raise Failure, I18n.t("runs.failures.unknown_step")
 
-      Current.set(presence:, actor_kind:, actor_name:, quote:) { work.call(self) }
-      nil
+      outcome = in_the_steps_voice { work.call(self) }
+      outcome.is_a?(String) ? [ :done, outcome ] : nil
     rescue Failure => failure
-      failure.message
+      [ :failed, failure.message ]
+    rescue Skipped => skipped
+      [ :skipped, skipped.message ]
+    rescue Warning => warning
+      [ :warned, warning.message ]
+    rescue Ask => ask
+      [ :asked, ask.message ]
     rescue => error
       Rails.error.report(error, handled: true, context: { run: id, kind:, step: step.key })
-      I18n.t("runs.failures.unexpected")
+      [ :failed, I18n.t("runs.failures.unexpected") ]
     end
 
-    def finish(step, failure:)
+    # Settles the step as its outcome says and journals it. A failure stops the run, unless its kind is isolated: then it is
+    # the journal's and the run goes on; either way the run ends `concluído` when its last step ran. A failure after a
+    # cancel is recorded as the canceled run's, never as a run that stopped on an error.
+    def finish(step, outcome:)
+      state, message = outcome
+
       as_the_system do
         transaction do
           reload
 
-          if failure && canceled?
+          if state == :failed && canceled?
             # The cancel stopped the run already: the step that was running ended in an error, and the run stays canceled.
             # The drawer words it apart, by run_failed's `canceled` variant (activities.variants).
-            step.fail_with failure
+            step.fail_with message
             touch
             track_event :failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts, canceled: true }
-          elsif failure
-            step.fail_with failure
-            update!(status: STATUSES[:failed])
-            track_event :failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
-          elsif step == steps.last && !canceled?
-            step.finish
-            update!(status: STATUSES[:succeeded], finished_at: Time.current)
-            track_event :succeeded, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
           else
-            step.finish
-            touch
-            track_event :step_done, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
+            settle step, state, message
+
+            if state == :failed && !definition&.isolated?
+              update!(status: STATUSES[:failed])
+              track_event :failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
+            elsif steps.all?(&:ended?) && !canceled?
+              update!(status: STATUSES[:succeeded], finished_at: Time.current)
+              track_event :succeeded, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
+            elsif state == :failed
+              touch
+              track_event :step_failed, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
+            else
+              touch
+              track_event :step_done, prov: "sistema", particulars: { kind:, step: step.key, attempt: attempts }
+            end
           end
         end
+      end
+    end
+
+    def settle(step, state, message)
+      case state
+      when :failed then step.fail_with message
+      when :skipped then step.skip_with message
+      when :warned then step.warn_with message
+      when :asked then step.ask_with message
+      else step.finish(message:)
+      end
+    end
+
+    def in_the_steps_voice(&)
+      if definition&.system_voice?
+        Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil, lent_voice: nil, caller_voice: nil, command: nil, &)
+      else
+        Current.set(presence:, actor_kind:, actor_name:, quote:, &)
       end
     end
 

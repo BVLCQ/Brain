@@ -86,6 +86,15 @@ class FakeHarnessMachine
     FileUtils.rm_rf(path)
   end
 
+  # The working folders Brain made (work_dir), for the boot sweep to judge (Run.remove_finished_work_dirs): only
+  # folders of the name Brain gives them, whatever else may sit beside them.
+  def work_dirs
+    folder = File.join(work_root, "agents-work")
+    Dir.children(folder).grep(/\A\h{16}\z/).sort.map { File.join(folder, it) }
+  rescue SystemCallError
+    []
+  end
+
   def work_root = root
 
   def environment = { "HOME" => root, "PATH" => "/usr/bin:/bin", "LANG" => "C.UTF-8", "LC_ALL" => "C.UTF-8" }

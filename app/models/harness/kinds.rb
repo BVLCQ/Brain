@@ -37,7 +37,7 @@ module Harness::Kinds
   def resume(run)
     question = Question.find_by!(code: run.arguments["question"])
     harness = run.harness or raise Run::Failure, I18n.t("harnesses.refusals.gone")
-    result = Harness::Session.run(harness, prompt: question.resume_prompt(run: run.code), url: run.arguments["url"], session: run.arguments["session"])
+    result = Harness::Session.run(harness, prompt: question.resume_prompt(run: run.code), url: run.arguments["url"], session: run.arguments["session"], run:)
 
     raise Run::Failure, I18n.t(result.timed_out ? "runs.kinds.question_resume.failures.timed_out" : "runs.kinds.question_resume.failures.exit",
       code: result.exit_code) unless result.ok
