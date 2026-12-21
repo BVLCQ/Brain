@@ -4,7 +4,7 @@ require "application_system_test_case"
 # ao Brain opens the panel over the page, a question and a follow-up stay in one thread with each answer labelled by
 # leg and source, and a session is reopened, renamed and deleted with Conversa apagada · Desfazer.
 class AskTest < ApplicationSystemTestCase
-  include MachineZone
+  include MachineZone, AskPanel
 
   setup do
     reduce_motion
@@ -114,39 +114,130 @@ class AskTest < ApplicationSystemTestCase
     assert_equal "/perguntas", current_path
   end
 
-  private
-    # ⌘K › Perguntar ao Brain…, then Sessões, then the session's own row: each step waits for its load, so a click never
-    # lands on the panel it is leaving (the new conversation lists the same session among its recent ones). The block
-    # runs on the loaded Sessões.
-    def open_panel_on(conversation)
-      press :control, "k"
-      loading_the_panel { within("dialog#jump") { click_on "Perguntar ao Brain…" } }
-      within "dialog#ask[open]" do
-        loading_the_panel { click_on "Sessões" }
-        yield if block_given?
-        loading_the_panel { within("li#conversation_#{conversation.id}") { click_on conversation.title } }
+  # The panel's helpers (opening it on a session, waiting for a load of its frame, pressing keys) are AskPanel's, shared
+  # with Refletir's tests below.
+end
+
+# Refletir in the panel (P5-07b, spec/05 §6), on the fake Hindsight in full mode: the composer's second submit, by its
+# button and by its key f, each a turn labelled [memória] with the note to confirm in the document before stating it;
+# the thread then goes on with a recall, and the page under the panel stays.
+class AskReflectTest < ApplicationSystemTestCase
+  include MachineZone, AskPanel, FullMemory
+
+  setup do
+    reduce_motion
+    full_memory
+    Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: "SRC-0901", bank: "memory", title: "forno",
+      content: "heitor-demo conferiu o forno a lenha às 5h") ], bank: "memory")
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "reflects by the button and by f, each a turn labelled [memória] with its note, and goes on with a recall" do
+    visit "/tarefas"
+    find("main h1").click
+    open_panel_with "o forno a lenha foi conferido?"
+
+    within("dialog#ask[open]") do
+      assert_selector "button[type=submit][name=reflect][aria-keyshortcuts=f]", text: "Refletir", count: 1
+      assert_selector "button[data-command=conversation-ask][aria-keyshortcuts='Meta+Enter Control+Enter']", text: "Perguntar"
+      assert_text "Refletir: o LLM da memória escreve a resposta"
+      assert_no_axe_violations
+      click_on "Refletir"
+
+      assert_selector "article[data-turn='1'] [data-answer=reflection][data-state=answered]" do
+        assert_selector ".badge", text: "[memória]"
+        assert_text "conferiu o forno a lenha"
+        assert_text "Confirme no documento antes de afirmar"
       end
+      assert_no_selector "article[data-turn] section[data-leg]"
+      assert_selector "article[data-turn='1'] .chat-bubble", text: "o forno a lenha foi conferido?"
+
+      # f presses Refletir only outside the box, where letters go to the page: the box takes them as the question.
+      fill_in "Pergunta", with: "e o forno a lenha foi conferido?"
+      find("dialog#ask h2").click
+      loading_the_panel { press "f" }
+      assert_selector "article[data-turn='2'] [data-answer=reflection][data-state=answered]", text: /conferiu o forno/
+      assert_no_selector "article[data-turn='2'] section[data-leg=record]"
+
+      fill_in "Pergunta", with: "e a DEC-0902?"
+      click_on "Perguntar"
+      assert_selector "article[data-turn='3'] section[data-leg=record] li[data-part=DEC-0902] .badge", text: "[observado]"
+    end
+    assert_equal "/tarefas", current_path, "the page under the panel stays"
+    kinds = Conversation.order(:id).last.turns.map { it.answer["kind"] || "recall" }
+    assert_equal [ "reflection", "reflection", "recall" ], kinds
+  end
+
+  test "says Não consta and the server down as the answer, with no text" do
+    open_panel_with "qual cor preferida tem gato vizinho?"
+    within("dialog#ask[open]") do
+      click_on "Refletir"
+      assert_selector "article[data-turn='1'] [data-answer=reflection][data-state=empty]" do
+        assert_text "Não consta."
+        assert_no_selector "[data-reflection-text]"
+      end
+
+      stub_request(:post, "http://127.0.0.1:8890/v1/default/banks/brain/reflect").to_raise(Errno::ECONNREFUSED)
+      fill_in "Pergunta", with: "e o forno?"
+      click_on "Refletir"
+      assert_selector "article[data-turn='2'] [data-answer=reflection][data-state=unavailable]", text: "O servidor de memória não respondeu."
+    end
+  end
+
+  # Pitfall 54: the reflection's code chips are links inside turbo-frame#ask_panel, so each leaves the frame as the
+  # page (`_top`, as the recall answer's do), and the test clicks one: asserting the link exists is not enough.
+  test "renders a kept reflection when the session is reopened, with its text escaped, and its code opens the record" do
+    acting_as(:owner) do
+      stub_request(:post, "http://127.0.0.1:8890/v1/default/banks/brain/reflect")
+        .to_return(body: { text: "Pelo que a memória guarda: <script>alert(1)</script>\n\n- TASK-0908 está atrasada" }.to_json)
+      Conversation.reflect("o que está atrasado?")
     end
 
-    # Runs the step that loads the panel's frame, then waits until the panel has handled that load: Turbo shows the new
-    # content a repaint or two before `turbo:frame-load`, and the ask controller then moves the focus and scrolls, so a
-    # step taken on the content alone races both (#338). The listener goes on after the controller's, so it runs after.
-    def loading_the_panel
-      page.execute_script(<<~JS)
-        const panel = document.querySelector("dialog#ask")
-        delete panel.dataset.loaded
-        panel.addEventListener("turbo:frame-load", () => panel.dataset.loaded = "", { once: true })
-      JS
-      yield
-      page.document.assert_selector "dialog#ask[data-loaded]", visible: :all
+    visit "/tarefas"
+    find("main h1").click
+    open_panel_on(Conversation.order(:id).last)
+    within("dialog#ask[open]") do
+      assert_selector "article[data-turn='1'] [data-answer=reflection][data-state=answered] [data-agent-text]" do
+        assert_selector "li a.b-code[href='/tarefas/TASK-0908']", text: "TASK-0908"
+        assert_no_selector "script"
+        assert_text "<script>alert(1)</script>"
+      end
+      click_on "TASK-0908"
     end
 
-    def press(*keys)
-      keyboard = page.driver.browser.action
-      if keys.first.is_a?(Symbol) && keys.size > 1
-        keyboard.key_down(keys.first).send_keys(*keys.drop(1)).key_up(keys.first).perform
-      else
-        keyboard.send_keys(*keys).perform
-      end
-    end
+    assert_current_path "/tarefas/TASK-0908"
+    assert_selector "main h1", text: "Fechar o cardápio de Natal"
+    assert_no_selector "dialog#ask[open]"
+    assert_no_text "Content missing"
+  end
+end
+
+# The panel at a phone's width (E-21): Refletir stays beside Perguntar as a control for the finger (the keys are off
+# below 900 px), the answer reads the same, and nothing runs off the side.
+class AskReflectMobileTest < MobileSystemTestCase
+  include MachineZone, FullMemory
+
+  setup do
+    reduce_motion
+    full_memory
+    Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: "SRC-0901", bank: "memory", title: "forno",
+      content: "heitor-demo conferiu o forno a lenha às 5h") ], bank: "memory")
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+  end
+
+  test "offers Refletir beside Perguntar with no key, and answers in the same panel" do
+    visit new_conversation_path
+    assert_selector "h1", text: "Perguntar ao Brain"
+    assert_selector "form button[name=reflect]", text: "Refletir"
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, "nothing runs off the side"
+
+    fill_in "Pergunta", with: "o forno a lenha foi conferido?"
+    click_on "Refletir"
+    assert_selector "article[data-turn='1'] [data-answer=reflection][data-state=answered]", text: "Confirme no documento antes de afirmar"
+    assert_selector ".badge", text: "[memória]"
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, "nothing runs off the side"
+    assert_no_axe_violations
+  end
 end

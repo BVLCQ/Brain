@@ -1,6 +1,7 @@
 # A conversation with Brain, /ask (O-02, P-08, spec/05 §4): the owner, or an agent over MCP, asks; Brain answers from
-# routed recall (Memory::Router), every part labelled with its leg and source, "Não consta" included; each follow-up is
-# another turn of the same thread. The owner reopens, renames and deletes a conversation; an agent may only open one
+# routed recall (Memory::Router), every part labelled with its leg and source, "Não consta" included, or, when asked to
+# reflect (P5-07b), from the memory server's LLM, a clue labelled `[memória]`; each follow-up is another turn of the
+# same thread. The owner reopens, renames and deletes a conversation; an agent may only open one
 # and continue any (P-15): rename and delete are owner acts.
 #
 # The text lives only here, in the rows: no event carries a question, an answer or a title (events are immutable and go
@@ -39,10 +40,19 @@ class Conversation < ApplicationRecord
     # Asks Brain: a new conversation, or the next turn of `conversation`. The banks are asked before anything is written,
     # so no transaction waits on the network.
     def ask(question, conversation: nil, router: Memory::Router.new)
-      raise refusal(:asked, :question_blank, field: :question) if question.to_s.gsub(/[[:space:]]/, "").empty?
+      raise blank_question(question) if blank?(question)
 
-      recall = router.recall(question.to_s)
-      conversation ? conversation.continue(question.to_s, recall) : start(question.to_s, recall)
+      answer_with(question, router.recall(question.to_s), conversation:)
+    end
+
+    # Asks the memory server's LLM instead (P5-07b, spec/05 §6): the panel's Refletir. The reflection is asked once,
+    # before anything is written as a recall is, and kept as a turn like any answer, with its label, text and state and
+    # nothing else of Memory::Reflection's answer. Outside full mode it is refused before anything is sent.
+    def reflect(question, conversation: nil, reflection: Memory::Reflection)
+      raise blank_question(question) if blank?(question)
+
+      answer = reflection.new(question.to_s).as_json.slice("label", "text", "state").merge("kind" => ConversationTurn::REFLECTION)
+      answer_with(question, answer, conversation:)
     end
 
     # The conversations whose Desfazer has run out, purged: the purge job's sweep, and each new question's.
@@ -67,10 +77,23 @@ class Conversation < ApplicationRecord
     end
 
     private
-      def start(question, recall)
+      def blank?(question)
+        question.to_s.gsub(/[[:space:]]/, "").empty?
+      end
+
+      def blank_question(question)
+        refusal(:asked, :question_blank, field: :question)
+      end
+
+      # The answer is ready before the conversation is touched: a new conversation opens with it, or the open one continues.
+      def answer_with(question, answer, conversation:)
+        conversation ? conversation.continue(question.to_s, answer) : start(question.to_s, answer)
+      end
+
+      def start(question, answer)
         transaction do
           conversation = create!(title: title_for(question), last_asked_at: Time.current, **voice)
-          conversation.send(:add_turn, question, recall)
+          conversation.send(:add_turn, question, answer)
         end
       end
 
@@ -83,10 +106,10 @@ class Conversation < ApplicationRecord
       end
   end
 
-  def continue(question, recall)
+  def continue(question, answer)
     attempts = 0
     begin
-      transaction { add_turn(question, recall) }
+      transaction { add_turn(question, answer) }
     rescue ActiveRecord::RecordNotUnique
       (attempts += 1) < RETRIES ? retry : raise
     end
@@ -170,11 +193,11 @@ class Conversation < ApplicationRecord
   end
 
   private
-    def add_turn(question, recall)
+    def add_turn(question, answer)
       refuse_gone
 
       position = (turns.maximum(:position) || 0) + 1
-      turn = turns.create!(position:, question:, answer: recall.as_json, presence: Current.presence, actor_kind: Current.actor_kind,
+      turn = turns.create!(position:, question:, answer:, presence: Current.presence, actor_kind: Current.actor_kind,
         actor_name: Current.actor_name)
       update!(last_asked_at: Time.current)
       prov = "sistema" if Current.agent_voice?

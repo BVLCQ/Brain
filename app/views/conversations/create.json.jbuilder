@@ -5,4 +5,4 @@ json.data do
     json.answer @turn.answer
   end
 end
-json.summary @turn.none? ? t("memory.recall.none") : t("memory.recall.summary", count: @turn.parts.size)
+json.summary @turn.summary

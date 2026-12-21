@@ -122,11 +122,12 @@ How to change it:
 | P5-04 | 5 | Setups, providers and consent | UI | Sim — cfg-memoria C | P5-03 | H-06, H-07, M-05, P-10 |
 | P5-05 | 5 | Recall | UI | Sim — perguntar B | P5-03 P1-07 P2-04 P4-03 | I-07, K-04, O-02 |
 | P5-06 | 5 | Recall hook | code | — | P5-05 P4-08 | H-05 |
-| P5-07 | 5 | Dossier, reflect, mental models, part A: the backend, commands and contract (part B is P5-07b) | code | — | P5-05 | H-01 |
-| P5-07b | 5 | Dossier, reflect, mental models, part B: the screens (Refletir in the /ask panel, a person's and a project's "Leitura atual") | UI | Sim — perguntar B, pessoas C, pessoa D | P5-07 | H-01 |
+| P5-07 | 5 | Dossier, reflect, mental models, part A: the backend, commands and contract (part B is P5-07b and P5-07c) | code | — | P5-05 | H-01 |
+| P5-07b | 5 | Dossier, reflect, mental models, part B: the screens, 1: Refletir in the /ask panel ([checklist](checklists/P5-07b.md); part 2 is P5-07c) | UI | Sim — perguntar B | P5-07 | H-01 |
+| P5-07c | 5 | Dossier, reflect, mental models, part B: the screens, 2: a person's and a project's "Leitura atual" ([checklist](checklists/P5-07b.md)) | UI | Sim — pessoa D, planejamento F, goal B (pessoas C read, unchanged) | P5-07b | H-01 |
 | P5-08 | 5 | The decider | code | — | P5-04 P1-08 P5-01 P3-06 | G-08, H-07, L-15, N-10, N-11 |
 | P5-09 | 5 | The cost meter | UI | Sim — cfg-memoria C | P5-04 P5-08 | H-01, H-07 |
-| P5-10 | 5 | The Memória screen and the eval | UI | Sim — cfg-memoria C | P5-01 P5-02 P5-03 P5-04 P5-05 P5-06 P5-07 P5-08 P5-09 P5-07b | L-14 |
+| P5-10 | 5 | The Memória screen and the eval | UI | Sim — cfg-memoria C | P5-01 P5-02 P5-03 P5-04 P5-05 P5-06 P5-07 P5-08 P5-09 P5-07c | L-14 |
 | P5-11 | 5 | Report | docs | — | P5-10 | — |
 | P6-01 | 6 | Google through the agent (the `google` extension; the door runner is Core) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
 | P6-02 | 6 | Foco (the `focus` extension) | UI | Sim — foco A | P6-01 P4-12 P4-13 | B-14, D-10, J-01, P-11 |
@@ -179,7 +180,7 @@ the table reads as below. The issues stay as they are; none is closed or edited 
 | P4-07 | #71 | open | yes (part A, `2f76dd2d`) | done as part A; part B is the row P4-07b |
 | P4-08 | #72 | open | yes (parts a–c) | done as parts a–c; part d is the row P4-08d |
 | P4-09 | #73 | open | yes (part A, `7a7b6e30`) | done as part A; part B is the row P4-09b, after P4-07b's fetch |
-| P5-07 | #86 | open | not yet (part A in flight, `scope/p5-07-reflect`) | the row is part A; part B, the screens, is the row P5-07b, which P5-10 waits on |
+| P5-07 | #86 | open | not yet (part A in flight, `scope/p5-07-reflect`) | the row is part A; part B, the screens, is the rows P5-07b and P5-07c, the last of which P5-10 waits on |
 | P5-08 | #87 | open | yes (parts 1 and 2) | done: what is left is the owner's real-machine checks, and the server probe is a precondition of the PR that fills the decider's lock (phase 5, P5-08 part 2) |
 | P6-07 | #97 | closed | no | dropped by P-07; the row is struck and not read |
 | P0-01 … P0-06 | none | — | yes | done; they predate the issues |

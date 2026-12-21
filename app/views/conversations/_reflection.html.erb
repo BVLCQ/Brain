@@ -1,0 +1,20 @@
+<%# A reflection (spec/05 §6, P5-07b): the memory server's LLM answered the question from the memory bank. The answer is
+    a clue, labelled [memória], with the rule that comes with it (confirm in the document before stating it); an empty one
+    is "Não consta" and a server that did not answer says so, as the legs' states do. The text is the server's: untrusted
+    agent text, read by the controller and printed escaped. %>
+<div class="flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-3" data-answer="reflection" data-state="<%= turn.reflection_state %>">
+  <p class="text-xs uppercase tracking-wider text-muted">
+    <%= t("conversations.answer.reflection") %>
+    <span class="normal-case tracking-normal">· <%= t("conversations.answer.notes.reflection") %></span>
+  </p>
+  <% if turn.reflection_state == "answered" %>
+    <div class="flex flex-wrap items-center gap-2">
+      <%= provenance_chip(turn.answer["label"].to_s.delete_prefix("[").delete_suffix("]")) %>
+    </div>
+    <div class="text-sm" data-reflection-text><%= agent_text(reading) %></div>
+    <p class="text-xs text-muted"><%= t("memory.reflection.note") %></p>
+  <% else %>
+    <p class="font-semibold"><%= t("conversations.answer.reflection_states.#{turn.reflection_state}.title") %></p>
+    <p class="text-sm text-muted"><%= t("conversations.answer.reflection_states.#{turn.reflection_state}.detail") %></p>
+  <% end %>
+</div>

@@ -2,9 +2,10 @@ require "test_helper"
 
 # /ask as a conversation through its faces (P5-05, O-02, P-08, P-14, P-15): the panel's pages and frame, the JSON face
 # and /mcp. The same thread continues by id from the panel and from an agent; rename and delete are the owner's; the
-# deleted conversation offers Desfazer; no question reaches the log.
+# deleted conversation offers Desfazer; no question reaches the log. Refletir (P5-07b) asks the memory's reflection as a
+# turn of the same thread, on the fake Hindsight in full mode.
 class ConversationsTest < ActionDispatch::IntegrationTest
-  include McpCalls, MachineZone, TaskTestHelper
+  include McpCalls, MachineZone, TaskTestHelper, FullMemory
 
   setup { BrainMcp::Endpoint.reset! }
 
@@ -147,6 +148,116 @@ class ConversationsTest < ActionDispatch::IntegrationTest
     assert_equal [ true, "usage" ], [ error, body.dig("error", "code") ]
   end
 
+  # Refletir in the panel (P5-07b, spec/05 §6): the composer's second submit, shown in full mode on a provider that
+  # reflects only; the turn carries the label, the note and the state, in the panel's frame as on the page.
+  test "shows Refletir only in full mode, and keeps a reflection as a turn labelled [memória] with its note" do
+    get dev_session_path
+    get new_conversation_path
+    assert_select "form button[type=submit][data-command=conversation-ask][aria-keyshortcuts='Meta+Enter Control+Enter']", "Perguntar"
+    assert_select "form button[name=reflect]", count: 0 # outside full mode, the composer is as P5-05 built it
+    assert_select "p", text: /memória: desligada/, count: 1
+
+    full_memory
+    Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: "SRC-0901", bank: "memory", title: "forno",
+      content: "heitor-demo conferiu o forno a lenha às 5h") ], bank: "memory")
+    get new_conversation_path
+    assert_select "form button[type=submit][aria-keyshortcuts='Meta+Enter Control+Enter']", "Perguntar"
+    assert_select "form button[type=submit][name=reflect][value=true][aria-keyshortcuts=f][data-command=conversation-reflect]", "Refletir"
+    assert_select "p", text: /Refletir: o LLM da memória escreve a resposta/
+
+    post conversations_path, params: { question: "o forno a lenha foi conferido?", reflect: "true" }
+    conversation = Conversation.order(:id).last
+    assert_redirected_to conversation_path(conversation, anchor: "conversation_turn_#{conversation.turns.sole.id}")
+    get conversation_path(conversation)
+    assert_select "article[data-turn='1'] [data-answer=reflection][data-state=answered]" do
+      assert_select ".badge", "[memória]"
+      assert_select "[data-agent-text]", /conferiu o forno a lenha/
+      assert_select "p", "Resposta escrita pelo LLM da memória com o que o banco guarda: é pista, não fato. Confirme no documento antes de afirmar."
+      assert_select "section[data-leg]", count: 0
+    end
+
+    post conversations_path, params: { question: "qual cor preferida tem gato vizinho?", reflect: "true", conversation: conversation.id }
+    stub_request(:post, "http://127.0.0.1:8890/v1/default/banks/brain/reflect").to_raise(Errno::ECONNREFUSED)
+    post conversations_path, params: { question: "e o fermento?", reflect: "true", conversation: conversation.id }
+    get conversation_path(conversation)
+    assert_select "article[data-turn='2'] [data-answer=reflection][data-state=empty]" do
+      assert_select "p.font-semibold", "Não consta."
+      assert_select "p.text-muted", "A memória não tem o que responder a isso."
+    end
+    assert_select "article[data-turn='3'] [data-answer=reflection][data-state=unavailable]" do
+      assert_select "p.font-semibold", "O servidor de memória não respondeu."
+      assert_select "p.text-muted", /A busca e o dossiê ainda respondem pelos registros/
+    end
+    assert_select "article[data-turn] [data-reflection-text]", count: 1 # only the answer that came has a text
+  end
+
+  test "renders a reflection inside the panel's frame, with the texts read together" do
+    full_memory
+    Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: "SRC-0901", bank: "memory", title: "forno",
+      content: "heitor-demo conferiu o forno a lenha às 5h") ], bank: "memory")
+    frame = { "Turbo-Frame" => "ask_panel" }
+    get dev_session_path
+
+    post conversations_path, params: { question: "o forno a lenha foi conferido?", reflect: "true" }, headers: frame
+    conversation = Conversation.order(:id).last
+    follow_redirect! headers: frame
+    assert_response :success
+    assert_select "turbo-frame#ask_panel article[data-turn='1'] [data-answer=reflection][data-state=answered] [data-agent-text]", /conferiu o forno a lenha/
+    assert_select "turbo-frame#ask_panel form button[name=reflect][aria-keyshortcuts=f]", "Refletir"
+    assert_select "turbo-frame#ask_panel input[name=conversation][value='#{conversation.id}']"
+
+    get edit_conversation_path(conversation), headers: frame
+    assert_select "turbo-frame#ask_panel [data-answer=reflection][data-state=answered] [data-agent-text]", /conferiu o forno/
+    assert_select "turbo-frame#ask_panel input[name=title]"
+  end
+
+  test "refuses a Refletir outside full mode inside the panel's frame, sending nothing" do
+    get dev_session_path
+    frame = { "Turbo-Frame" => "ask_panel" }
+    egress = EgressEntry.count
+
+    post conversations_path, params: { question: "o forno?", reflect: "true" }, headers: frame
+    assert_redirected_to new_conversation_path
+    follow_redirect! headers: frame
+    assert_refused_in_panel "modo completo"
+    assert_equal egress, EgressEntry.count
+    assert_equal 3, ConversationTurn.count, "no turn was written"
+    assert_select "turbo-frame#ask_panel button[name=reflect]", count: 0
+  end
+
+  test "judges a reflect like any param: a truthy string, or one on a blank question, is refused" do
+    full_memory
+    get dev_session_path
+
+    [ [ { question: "o forno?", reflect: "yes" }, :bad_request ], [ { question: "   ", reflect: true }, :unprocessable_content ],
+      [ { question: "o forno?", reflct: true }, :bad_request ] ].each do |params, status|
+      post conversations_path(format: :json), params: params.to_json, headers: json_auth(mcp_token(:write))
+      assert_response status, params.inspect
+    end
+    assert_equal 3, ConversationTurn.count
+  end
+
+  test "lets an agent ask a reflection over /mcp and the JSON face, the same turn and summary" do
+    full_memory
+    Hindsight::Provider.store([ Brain::Extensions::MemoryProvider::Document.new(id: "SRC-0901", bank: "memory", title: "forno",
+      content: "heitor-demo conferiu o forno a lenha às 5h") ], bank: "memory")
+    token = mcp_token(:write)
+
+    body, error = mcp_call("brain_memory", { action: "ask", params: { question: "o forno a lenha foi conferido?", reflect: true } }, token:)
+    assert_not error, body.inspect
+    assert_equal [ "reflection", "answered", "[memória]" ], body.dig("data", "turn", "answer").values_at("kind", "state", "label")
+    assert_equal "Reflexão da memória [memória]: confirme no documento antes de afirmar.", body["summary"]
+    conversation = Conversation.find(body.dig("data", "conversation", "id"))
+    assert_equal [ "agent", "Codex" ], conversation.reload.turns.sole.values_at(:presence, :actor_name)
+
+    post conversations_path(format: :json), params: { question: "qual cor preferida tem gato vizinho?", reflect: true, conversation: conversation.id }.to_json,
+      headers: json_auth(token)
+    assert_response :success
+    assert_equal [ "empty", "Não consta: a memória não tem o que responder a isso." ],
+      [ response.parsed_body.dig("data", "turn", "answer", "state"), response.parsed_body["summary"] ]
+    assert_equal 2, conversation.reload.turns.count
+  end
+
   test "keeps the question and the title out of the log" do
     log = logging(:debug) do
       get dev_session_path
@@ -203,6 +314,10 @@ class ConversationsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def json_auth(token)
+      { "Authorization" => "Bearer #{token}", "Content-Type" => "application/json" }
+    end
+
     def assert_refused_in_panel(reason)
       assert_response :success
       assert_select "turbo-frame#ask_panel turbo-stream[action=append][target=toasts] template" do |template|

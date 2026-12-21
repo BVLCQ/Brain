@@ -1,6 +1,8 @@
 <%# The panel: its header (Sessões or ← Conversa, Nova conversa, and Fechar inside the dialog), then the open conversation
     or the list of sessions, then the question box. Every key presses its visible control (keyboard.md §1); inside the
-    dialog the keys are the dialog's alone. %>
+    dialog the keys are the dialog's alone. Perguntar is the form's first submit, so ↵ in the box and ⌘↵ ask a recall;
+    Refletir (P5-07b), the second, asks the memory's reflection on the same box, and shows only where reflect runs
+    (full mode on a provider that reflects). %>
 <% framed = turbo_frame_request? %>
 <div class="flex items-center gap-1 px-4 pt-4">
   <h2 class="flex-1 text-lg font-semibold"><%= t("conversations.panel.title") %></h2>
@@ -25,7 +27,7 @@
   <% if view == :list %>
     <%= render "conversations/sessions", conversations: %>
   <% else %>
-    <%= render "conversations/thread", conversation:, turns:, renaming:, recent: %>
+    <%= render "conversations/thread", conversation:, turns:, readings:, renaming:, recent: %>
   <% end %>
 </div>
 
@@ -36,9 +38,14 @@
       <%= text_field_tag :question, nil, class: "input w-full", autocomplete: "off", required: true, maxlength: Memory::QUESTION_MAX,
         placeholder: t("conversations.panel.placeholder"), aria: { label: t("conversations.panel.question") },
         data: { ask_target: "input" } %>
-      <%= form.button t("conversations.panel.ask"), type: "submit", name: nil, class: "btn btn-primary", data: { command: "conversation-ask" },
-        **hotkey_options("mod+enter") %>
+      <%= form.button t("conversations.panel.ask"), type: "submit", name: nil, class: "btn btn-primary",
+        **hotkey_options("mod+enter", data: { command: "conversation-ask" }) %>
+      <% if reflect_on %>
+        <%= form.button t("conversations.panel.reflect"), type: "submit", name: "reflect", value: "true", class: "btn", title: t("conversations.panel.reflect_hint"),
+          **hotkey_options("f", data: { command: "conversation-reflect" }) %>
+      <% end %>
     <% end %>
-    <p class="text-xs text-muted"><%= t(memory_on ? "conversations.panel.footer_memory_on" : "conversations.panel.footer_memory_off") %></p>
+    <% footer = reflect_on ? "footer_reflect" : (memory_on ? "footer_memory_on" : "footer_memory_off") %>
+    <p class="text-xs text-muted"><%= t("conversations.panel.#{footer}") %></p>
   </div>
 <% end %>

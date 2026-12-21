@@ -497,8 +497,11 @@ pt-BR:
       question: "Pergunta"
       placeholder: "Pergunte sobre o seu trabalho…"
       ask: "Perguntar"
+      reflect: "Refletir"
+      reflect_hint: "O LLM da memória responde com o que o banco guarda: é pista, não fato. Confirme no documento antes de afirmar."
       footer_memory_on: "registros: sempre · memória: ligada · cada parte traz a fonte e a proveniência"
       footer_memory_off: "registros: sempre · memória: desligada · cada parte traz a fonte e a proveniência"
+      footer_reflect: "registros: sempre · memória: ligada · cada parte traz a fonte e a proveniência · Refletir: o LLM da memória escreve a resposta, é pista, não fato"
     thread:
       session: "Sessão"
       rename: "Renomear"
@@ -518,10 +521,19 @@ pt-BR:
         record: "Registros"
         memory: "Memória"
         knowledge: "Conhecimento"
+      reflection: "Memória"
       notes:
         record: "sempre roda"
         memory: "o que foi observado"
         knowledge: "documentos de referência"
+        reflection: "reflexão do LLM da memória"
+      reflection_states:
+        empty:
+          title: "Não consta."
+          detail: "A memória não tem o que responder a isso."
+        unavailable:
+          title: "O servidor de memória não respondeu."
+          detail: "Sem reflexão agora. A busca e o dossiê ainda respondem pelos registros."
       status:
         vale: "vale"
         supercedado: "substituído por %{code}"

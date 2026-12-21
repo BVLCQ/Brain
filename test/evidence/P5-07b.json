@@ -1,0 +1,94 @@
+{
+  "name": "P5-07b",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Extension.find_or_create_by!(name: \"hindsight\") { it.version = \"1.0.0\" }.update!(enabled: true); MemorySetup.current.update!(mode: \"full\", mental_models: false)'. Refletir shows in the panel only in full mode on a provider that reflects (P5-07b); with no memory server on the machine the reflection answers its unavailable state, which is what this scenario captures. The answered and empty states are the system tests' (test/system/ask_test.rb, on the fake Hindsight): bin/memory-dev needs bge-m3 loaded in LM Studio, which nobody loads for a capture. The seed leaves the demo in full mode with no server: run bin/rails demo:reset after, before any other scenario.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/tarefas"
+    },
+    {
+      "wait_for": "main h1"
+    },
+    {
+      "press": "Control+k"
+    },
+    {
+      "wait_for": "#jump-query"
+    },
+    {
+      "fill": "#jump-query",
+      "value": "o forno a lenha foi conferido?"
+    },
+    {
+      "wait_for": "dialog#jump a[data-ask-question=\"o forno a lenha foi conferido?\"]",
+      "timeout": 15000
+    },
+    {
+      "click": "dialog#jump a[data-ask-question=\"o forno a lenha foi conferido?\"]",
+      "timeout": 15000
+    },
+    {
+      "wait_for": "dialog#ask[open] button[name=reflect]"
+    },
+    {
+      "expect_text": "Refletir: o LLM da memória escreve a resposta"
+    },
+    {
+      "screenshot": "P5-07b-painel-com-refletir"
+    },
+    {
+      "click": "dialog#ask[open] button[name=reflect]"
+    },
+    {
+      "wait_for": "dialog#ask[open] article[data-turn='1'] [data-answer=reflection][data-state=unavailable]",
+      "timeout": 10000
+    },
+    {
+      "expect_text": "O servidor de memória não respondeu."
+    },
+    {
+      "screenshot": "P5-07b-reflexao-fora-do-ar"
+    },
+    {
+      "click": "dialog#ask[open] a[aria-keyshortcuts=s]"
+    },
+    {
+      "wait_for": "dialog#ask[open] li[id^=conversation_]"
+    },
+    {
+      "expect_text": "1 pergunta"
+    },
+    {
+      "click": "dialog#ask[open] li[id^=conversation_] a"
+    },
+    {
+      "wait_for": "dialog#ask[open] [data-answer=reflection][data-state=unavailable]"
+    },
+    {
+      "screenshot": "P5-07b-sessao-reaberta"
+    },
+    {
+      "goto": "/perguntas"
+    },
+    {
+      "wait_for": "main h1:has-text('Perguntar ao Brain')"
+    },
+    {
+      "click": "main li[id^=conversation_] a"
+    },
+    {
+      "wait_for": "main article[data-turn='1'] [data-answer=reflection][data-state=unavailable]"
+    },
+    {
+      "screenshot": "P5-07b-pagina-da-conversa"
+    }
+  ]
+}

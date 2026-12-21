@@ -29,16 +29,25 @@ module Memory
     # in Brain 2, on a provider whose manifest says it reflects. Anything else is refused, in PT-BR, before anything is
     # sent.
     def reflecting_provider(registry: Brain::Extensions.registry)
-      provider = provider(registry:)
-      reflects = provider && registry.manifest(provider.extension)&.capabilities&.include?(Brain::Extensions::MemoryProvider::REFLECT_CAPABILITY)
-
       if mode != "full"
         raise Brain::Error::Validation.new(I18n.t("memory.reflection.not_full"), field: "mode")
-      elsif !reflects
+      elsif (provider = reflecting_provider_or_nil(registry:)).nil?
         raise Brain::Error::Validation.new(I18n.t("memory.reflection.unsupported"), field: "mode")
       else
         provider.attributes.fetch(:provider).constantize
       end
     end
+
+    # Whether reflect is open now: full mode on a provider that reflects, with no call to the server. The /ask panel's
+    # Refletir (P5-07b) shows only where it is true.
+    def reflecting?(registry: Brain::Extensions.registry)
+      mode == "full" && reflecting_provider_or_nil(registry:).present?
+    end
+
+    private
+      def reflecting_provider_or_nil(registry:)
+        provider = provider(registry:)
+        provider if provider && registry.manifest(provider.extension)&.capabilities&.include?(Brain::Extensions::MemoryProvider::REFLECT_CAPABILITY)
+      end
   end
 end

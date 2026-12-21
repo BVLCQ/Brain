@@ -104,7 +104,7 @@ Pergunta ao Brain numa conversa: sem o id de uma conversa, começa uma nova (com
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `question` (texto, obrigatório), `conversation` (inteiro)
+- Parâmetros: `question` (texto, obrigatório), `conversation` (inteiro), `reflect` (sim ou não)
 
 ### `brain_memory.conversation_delete`
 

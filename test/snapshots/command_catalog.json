@@ -1549,6 +1549,9 @@
           },
           "conversation": {
             "type": "integer"
+          },
+          "reflect": {
+            "type": "boolean"
           }
         },
         "required": [

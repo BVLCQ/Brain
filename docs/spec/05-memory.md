@@ -306,7 +306,10 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
     answers the question from the memory bank (Hindsight's `POST …/reflect`, each wait of the call up to 120 s, Brain 2's
     timeout). The answer is a clue, labelled `[memória]` with the note to confirm in the document before stating it;
     an empty one is "Não consta", and a server that does not answer is said (`unavailable`), never raised. It is a read
-    for every presence and writes nothing but the egress row.
+    for every presence and writes nothing but the egress row. In the /ask panel (P5-07b), **Refletir** is the composer's
+    second submit: it asks the same reflection once and keeps it as a turn of the conversation, `[memória]` with its note,
+    in its session as any answer (P-08); `memory.ask` takes `reflect: true` for that turn. The control shows only in full
+    mode on a provider that reflects; a `reflect` asked anywhere else is refused as the command is, before anything is sent.
   - **Mental models** (`Memory::MentalModels`): a living page per subject that the server's LLM writes from the facts.
     The catalog is the Core's: every active goal (`mm-goal-91`) and project (`mm-proj-91`), and the six people with the
     most links (tasks owned, decisions taken, documents naming them; never the owner), `mm-pessoa-<slug>`. Each model's

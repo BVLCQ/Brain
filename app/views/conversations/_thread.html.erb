@@ -1,5 +1,6 @@
 <%# The open conversation: its title with Renomear and Apagar, then each question and the answer Brain gave, part by part
-    with its leg and source. With no question yet, a word on how Brain answers and the last sessions to continue. %>
+    with its leg and source, or as a reflection (P5-07b). With no question yet, a word on how Brain answers and the last
+    sessions to continue. %>
 <% if conversation %>
   <% if renaming %>
     <%= form_with url: conversation_path(conversation), method: :patch, class: "flex items-center gap-2 border-b border-base-300 pb-2" do |form| %>
@@ -22,7 +23,7 @@
     </div>
   <% end %>
 
-  <% turns.each do |turn| %>
+  <% turns.each_with_index do |turn, index| %>
     <article id="<%= dom_id(turn) %>" class="flex flex-col gap-2" data-turn="<%= turn.position %>">
       <div class="chat chat-end">
         <% if (mark = turn.agent_mark) %>
@@ -31,7 +32,7 @@
         <div class="chat-bubble chat-bubble-primary"><%= turn.question %></div>
       </div>
       <p class="text-xs text-muted"><%= t("conversations.thread.brain") %></p>
-      <%= render "conversations/answer", turn: %>
+      <%= render "conversations/answer", turn:, reading: readings[index] %>
     </article>
   <% end %>
 <% else %>
