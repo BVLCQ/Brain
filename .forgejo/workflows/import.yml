@@ -1,7 +1,8 @@
 # Import parity on Forgejo (P0-03, A-12): the Brain 2 oracle dumps canonical JSON for its demo and for generated
 # instances, and the harness checks its own determinism. Brain 2 is read from its public repository at the commit
-# pinned in test/import/oracle/BRAIN2_COMMIT, with `python3 -I`. Not a required context: it runs only when the
-# change touches the importer or the oracle. The weekly run is GitHub's (.github/workflows/import.yml).
+# pinned in test/import/oracle/BRAIN2_COMMIT, with `python3 -I`; the Ruby oracle tests (test/import) then run
+# against the same pin. Not a required context: it runs only when the change touches the importer or the oracle. The
+# weekly run is GitHub's (.github/workflows/import.yml).
 name: Import
 
 on:
@@ -10,12 +11,14 @@ on:
       - app/models/import/**
       - test/import/**
       - .forgejo/workflows/import.yml
+      - Gemfile.lock
   push:
     branches: [main]
     paths:
       - app/models/import/**
       - test/import/**
       - .forgejo/workflows/import.yml
+      - Gemfile.lock
 
 concurrency:
   group: brain-import-${{ github.event.pull_request.number || github.ref }}
@@ -55,3 +58,16 @@ jobs:
           set -euo pipefail
           python3 --version
           python3 -I test/import/oracle/verify.py --brain2 /tmp/brain2 --out tmp/oracle-output --seeds 10 --events 110
+
+      # The Ruby side of the oracle (parity, view model, read tools) against the same pin: without this step the
+      # offline suite skips those tests and an allowed difference or a shape regression passes every PR (#16).
+      - name: Set up the Ruby side
+        run: |
+          set -euo pipefail
+          ruby --version
+          bin/setup --skip-server
+
+      - name: Run the Ruby oracle tests against the pin
+        run: |
+          set -euo pipefail
+          BRAIN2_DIR=/tmp/brain2 bin/rails test test/import
