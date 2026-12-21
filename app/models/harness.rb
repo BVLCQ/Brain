@@ -4,6 +4,7 @@ class Harness < ApplicationRecord
   include Eventable
   include Connectable
   include Drifting
+  include Permissible
 
   AGENT_KINDS = %w[ claude-code codex cursor hermes outro ].freeze
 

@@ -198,7 +198,9 @@ class LiveUpdatesTest < ApplicationSystemTestCase
 
     task = Current.set(**AGENT) { Task.open(title: "Trocar a borracha da porta da câmara fria", **SOURCE) }
 
-    assert_selector "[data-column=aberta] [data-card=#{task.code}]", text: "Trocar a borracha da porta da câmara fria"
+    # The morph rides the stream: under a loaded runner the stock 2s budget is below the bound it guards (#40), the
+    # socket queues above already wait 10. A stream that never delivers still fails this — the card never comes.
+    assert_selector "[data-column=aberta] [data-card=#{task.code}]", text: "Trocar a borracha da porta da câmara fria", wait: 10
   end
 
   private

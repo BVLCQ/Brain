@@ -5,13 +5,17 @@
     letter is its key, and it carries the `confirm` gate's ticket for that answer), "Outra coisa" takes the owner's own
     words through the gate's dialog, Descartar (x) asks its reason in the `reason` gate's dialog, the composer replies in
     the thread (↵ sends, Shift+↵ breaks the line), and once answered, Desfazer a resposta (u) takes the answer back with
-    a reason, until the agent applies it. Responder e retomar arrives with P4-10. %>
+    a reason, until the agent applies it. P4-10: when the question's run holds a session the agent can resume, the same
+    controls answer and resume (questions.resume, Responder e retomar): the agent applies at once, the run's card follows
+    it live, and liberar sempre on a permission question grants its rule. Otherwise the step-0 outcome stays. %>
 <% content_for :title, @question.code %>
 <% content_for :page_actions do %>
   <%= link_to t(".back"), reviews_path, class: "btn btn-ghost btn-sm" %>
 <% end %>
 <%= render "layouts/shell/page_header", title: t(".title", code: @question.code, title: @title),
   purpose: t(@question.status, scope: "questions.show.purpose") %>
+<% answer_path = @resumable ? question_resumption_path(@question) : question_answer_path(@question) %>
+<% answer_controller = @resumable ? Questions::ResumptionsController : Questions::AnswersController %>
 
 <div class="flex flex-col" data-question="<%= @question.code %>" data-status="<%= @question.status %>">
   <section class="flex flex-col gap-5 pb-3 text-sm" aria-label="<%= t(".conversation") %>" data-conversation>
@@ -98,12 +102,22 @@
       <details class="group" data-applied>
         <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 text-muted hover:text-base-content [&::-webkit-details-marker]:hidden">
           <%= icon "chevron-right", class: "size-4 transition-transform group-open:rotate-90" %>
-          <span><%= @question.status == "aplicada" ? t(".applied") : t(".answered") %></span>
+          <span data-applied-label><%= question_applied_label(@question, resumed: @resume_run.present?) %></span>
         </summary>
         <div class="pt-2 pl-6 text-muted" data-how>
-          <%= @question.status == "aplicada" ? agent_text(@how) : t(".answered_text") %>
+          <% if @question.status == "aplicada" %>
+            <%= agent_text(@how) %>
+          <% else %>
+            <%= @resume_run ? t(".resumed_text") : t(".answered_text") %>
+          <% end %>
         </div>
       </details>
+    <% end %>
+
+    <% if @resume_run %>
+      <div class="rounded-box border border-base-300 bg-base-100 p-3" data-resume-run="<%= @resume_run.code %>">
+        <%= render "runs/run", run: @resume_run %>
+      </div>
     <% end %>
 
     <% if @question.status == "descartada" %>
@@ -124,11 +138,10 @@
         </header>
         <div class="px-4 pt-2 pb-1 font-semibold"><%= agent_text @text %></div>
         <ul class="flex flex-col gap-0.5 px-2" aria-label="<%= t(".options") %>">
-          <% answer_path = question_answer_path(@question) %>
           <% @question.options.each_with_index do |option, index| %>
             <% letter = question_option_letter(index) %>
             <li data-option="<%= option %>">
-              <%= button_to answer_path, params: { answer: option, "gate[ticket]" => inline_gate_ticket(Questions::AnswersController, answer_path, answer: option) },
+              <%= button_to answer_path, params: { answer: option, "gate[ticket]" => inline_gate_ticket(answer_controller, answer_path, answer: option) },
                 form: { class: "contents" }, class: "flex w-full cursor-pointer items-baseline gap-3 rounded-field px-3 py-2 text-left hover:bg-base-200",
                 **hotkey_options(question_option_key(index), data: { command: question_option_key(index) ? "answer-option" : "answer-option-more" }) do %>
                 <span class="w-4 shrink-0 font-mono text-sm text-muted" aria-hidden="true"><%= letter %></span>
@@ -168,6 +181,10 @@
         <% if @question.status == "respondida" %>
           <%= hotkey_button_to t(".retract"), question_answer_path(@question), key: "u", method: :delete, class: "btn btn-sm", form: { class: "contents" },
             data: { command: "answer-retract" } %>
+          <% if @resumable %>
+            <%= hotkey_button_to t(".resume_now"), question_resumption_path(@question), key: "r", class: "btn btn-sm btn-primary", form: { class: "contents" },
+              data: { command: "question-resume" } %>
+          <% end %>
         <% end %>
         <% if @next_item %>
           <%= link_to t(".next", code: @next_item.code), review_item_path(@next_item), class: "btn btn-primary btn-sm" %>
@@ -192,5 +209,5 @@
     <% end %>
   </div>
 
-  <p class="mt-2 text-xs text-muted"><%= t(".note") %></p>
+  <p class="mt-2 text-xs text-muted" data-note><%= @resumable ? t(".note_resume") : t(".note") %></p>
 </div>

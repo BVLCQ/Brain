@@ -110,6 +110,9 @@ class HomePageTest < ActionDispatch::IntegrationTest
   end
 
   test "lists a duplicate pair with no code chip, opening Revisão with the pair open, and Unir through the dialog" do
+    # The fixture's open permissao question (ASK-0904) takes one of the five slots "Precisa de você" shows; without
+    # it the pair is the queue's fifth item again.
+    Question.where(code: "ASK-0904").delete_all
     acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
     sign_in_as_owner
     get root_path

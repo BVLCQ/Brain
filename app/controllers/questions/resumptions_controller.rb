@@ -1,0 +1,32 @@
+# \"Responder e retomar\" (D-09, spec/04 §5, spec/07 §4; the owner's pick L of `pergunta\"): the owner answers and the
+# agent's session resumes with the answer, under Brain's restriction, when the question's run holds a session (Question
+# #resume). An open question is answered first (\"liberar sempre\" on a permission question grants its rule); an answered
+# one resumes with the answer it has. Through the `confirm` gate, in person or relayed; never an agent alone, never
+# Auto-sync. The run's card follows the session live on the question's page.
+class Questions::ResumptionsController < ApplicationController
+  include ReviewWrites
+
+  command "questions.resume", on: :create, kind: :owner_act, gate: :confirm, irreversible: true, ui: true,
+    params: { answer: { type: :string, max: Question::TEXT_MAX }, **Brain::Commands::Declaration::PROVENANCE },
+    example: { answer: "caio-demo" }
+
+  before_action :set_question
+
+  def create
+    run = @question.resume(answer: params[:answer], url: request.base_url, **provenance)
+
+    respond_with_review t("questions.resumptions.create.started", code: @question.code, agent: run.harness.name),
+      { code: @question.code, status: @question.status, answer: @question.answer, run: { id: run.id, code: run.code, path: run_path(run) } }
+  end
+
+  private
+    def set_question
+      @question = Question.find_by!(code: Codes.parse(params[:question_id]))
+    end
+
+    # What the gate's dialog shows: the question, and the answer that will be given, if one is.
+    def gate_preview
+      [ t("questions.answers.gate.question", text: AgentText.new(@question.text, tags: {}).line),
+        (t("questions.answers.gate.answer", answer: params[:answer]) if params[:answer].present?) ].compact
+    end
+end

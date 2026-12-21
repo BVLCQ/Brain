@@ -311,6 +311,26 @@ class DemoContent
 
       ask_who_the_contractor_is
       ask_how_to_file_the_research
+      resume_the_session_and_be_denied_a_tool
+    end
+
+    # P4-10: the questions loop. Claude Code's row is there for the owner's Conectar (demo:reset seeds its folder in the
+    # scratch home); a session Brain resumed once, with the owner's answer to the pesquisa question, ended by the agent
+    # being denied a tool, which became the permission question waiting in Revisão. Both point at that run, so once the
+    # owner connects the agent the question's page offers Responder e retomar.
+    def resume_the_session_and_be_denied_a_tool
+      harness = Harness.find_or_create_by!(slug: "claude-code") { it.name = Harness::Agent.fetch("claude-code").name; it.agent_kind = "claude-code" }
+      pesquisa = Question.find_by!(text: "A pesquisa de fornos é um documento do projeto ou uma referência para consultas futuras?")
+      run = Run.create!(kind: "question_resume", status: Run::STATUSES[:succeeded], arguments: { question: pesquisa.code, harness: harness.id,
+        session: "3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d", url: "http://127.0.0.1:3000" }, attempts: 1, presence: "owner", actor_kind: "owner",
+        created_at: day(-7).to_time.in_time_zone, updated_at: day(-7).to_time.in_time_zone)
+      run.steps.create!(position: 0, key: "agent", label: Run.kinds.fetch("question_resume").label("agent"), state: Run::Step::STATES[:done],
+        started_at: day(-7).to_time.in_time_zone, finished_at: day(-7).to_time.in_time_zone)
+      pesquisa.update_column(:run, run.code)
+
+      Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil) do
+        Question.record_denials([ Harness::AllowRule::Denial.new(tool: "mcp__github__get_issue", detail: nil) ], run:)
+      end
     end
 
     def ask_who_the_contractor_is

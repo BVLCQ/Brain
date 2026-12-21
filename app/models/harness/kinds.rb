@@ -23,6 +23,29 @@ module Harness::Kinds
     Run.define :harness_test, as: :owner_act, in_person: true do
       step(:probe, idempotent: true) { |run| Harness::Kinds.work(run) { it.probe(url: run.arguments["url"]) } }
     end
+
+    # \"Responder e retomar\" (spec/07 §4, P4-10): the agent's session resumes with the owner's answer, under Brain's
+    # restriction (Harness::Session), from the run the question was asked in. One step: the session, what it learned (its
+    # own session id, for the next answer) and the permissions it was denied (each a question, as the system). Not
+    # idempotent: a run interrupted mid-session stops as failed, and the owner decides whether to resume again.
+    Run.define :question_resume, as: :owner_act do
+      step(:agent) { |run| Harness::Kinds.resume(run) }
+    end
+  end
+
+  # The work of a resumed session on its run: the question's prompt, the session, and what the session learned.
+  def resume(run)
+    question = Question.find_by!(code: run.arguments["question"])
+    harness = run.harness or raise Run::Failure, I18n.t("harnesses.refusals.gone")
+    result = Harness::Session.run(harness, prompt: question.resume_prompt(run: run.code), url: run.arguments["url"], session: run.arguments["session"])
+
+    raise Run::Failure, I18n.t(result.timed_out ? "runs.kinds.question_resume.failures.timed_out" : "runs.kinds.question_resume.failures.exit",
+      code: result.exit_code) unless result.ok
+
+    run.record_session(result.session)
+    Question.record_denials(result.denials, run:)
+  rescue Harness::Refused => refused
+    raise Run::Failure, message_for(refused)
   end
 
   # The step's work on its run's harness.

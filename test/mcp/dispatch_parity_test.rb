@@ -42,6 +42,7 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     "proposals.reject" => -> { { "proposal_id" => acting_as(:agent) { Proposal.propose(kind: "outro", summary: "Trocar a lenha de fornecedor", prov: "observado", source: "SRC-0001") }.code } },
     "questions.answer" => { "question_id" => "ASK-0901" }, "questions.drop" => { "question_id" => "ASK-0902" },
     "questions.reply" => { "question_id" => "ASK-0901" }, "questions.retract_answer" => { "question_id" => "ASK-0901" },
+    "questions.applied" => { "question_id" => "ASK-0905" }, "questions.resume" => { "question_id" => "ASK-0904" },
     # The pipeline's (P4-06): the artifact on the inbox's Slack snapshot, the discard on its manual, and the archive on an
     # original of its own whose artifact is written.
     "inbox.extract_text" => { "document_id" => "SRC-0905" }, "inbox.artifact_write" => { "document_id" => "SRC-0904" },
@@ -118,6 +119,10 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     token = mcp_token(:relay)
 
     each_core_entry do |entry, group, action|
+      # A command only an agent may call refuses a relay as it refuses the owner (Declaration `agent_only`): the write
+      # token's test above covers both of its faces.
+      next if entry.declaration.agent_only?
+
       arguments = { action:, params: example_of(entry) }
       arguments[:quote] = QUOTE unless entry.declaration.read?
       last = Event.maximum(:id).to_i

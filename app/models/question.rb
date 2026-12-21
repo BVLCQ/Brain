@@ -20,6 +20,12 @@ class Question < ApplicationRecord
   # never from the agent's own options.
   ALLOW_CONTEXT = "allow:"
   ALLOW_ALWAYS = "liberar sempre"
+  ALLOW_NEVER = "não liberar"
+  # The run a question belongs to (`run-<id>`, a Run of Brain's that started the agent), and the page of that run.
+  RUN = /\Arun-(\d+)\z/
+  RUN_MAX = 100
+  # What an answer or a `how` may hold.
+  TEXT_MAX = 2_000
 
   facts :asked
   owner_acts :dropped, :reopened
@@ -44,13 +50,15 @@ class Question < ApplicationRecord
   class << self
     # Brain 2's `ask add`. Asking again with the same text (folded: no accents, any case and spacing) and the same
     # context (in any order, codes in any form) returns the open question, and records nothing: `newly_asked?` tells
-    # which (Brain 2's `created`). Only an agent asks: the agent, Auto-sync or the system.
+    # which (Brain 2's `created`). Only an agent asks: the agent, Auto-sync or the system. `run` is the run of Brain's the
+    # agent belongs to (`run-<id>`), as the prompt told it, so a later answer can resume its session.
     def ask(text:, options: [], context: [], kind: "outro", run: Current.run, prov: nil, source: nil, occurred_on: nil)
       raise refusal(:asked, :agent_asks) if Current.owner_voice?
       raise refusal(:asked, :kind_invalid, field: :kind, value: kind, kinds: KINDS.join(", ")) unless kind.in?(KINDS)
       options, context = Array(options), Array(context).map { Codes.parse(it) || it.to_s.strip }.compact_blank
       raise refusal(:asked, :options_invalid, field: :options) unless options.all? { it.is_a?(String) && it.present? }
       options, context = options - [ ALLOW_ALWAYS ], context.reject { it.start_with?(ALLOW_CONTEXT) } if Current.agent_voice?
+      raise refusal(:asked, :run_invalid, field: :run, value: run.to_s.first(40)) if run.present? && !(run.to_s.length <= RUN_MAX && !run.to_s.match?(UNPRINTABLE))
       dedupe_key = dedupe_key_for(text, context)
 
       transaction do
@@ -66,6 +74,34 @@ class Question < ApplicationRecord
     def dedupe_key_for(text, context)
       Digest::SHA256.hexdigest([ Folding.fold(text), context.map(&:to_s).sort ].to_json)
     end
+
+    # A permission the agent was denied in a run Brain started becomes a question of kind `permissao` (D-09, spec/07 §4),
+    # asked by the system: the rule derived from the denial in its context (`allow:<rule>`), so the owner's "liberar
+    # sempre" can grant it; a denial that writes to the outside world, or whose rule Brain would refuse, is told, not
+    # offered. The same denial twice is one question (the open one is returned). Answers the questions recorded.
+    def record_denials(denials, run:)
+      Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil, lent_voice: nil, caller_voice: nil) do
+        denials.map do |denial|
+          if (rule = granted_rule_of(denial))
+            ask(text: I18n.t("questions.denials.text", tool: denial.tool, detail: denial.detail.presence || I18n.t("questions.denials.no_detail")),
+              options: [ ALLOW_ALWAYS, ALLOW_NEVER ], context: [ "#{ALLOW_CONTEXT}#{rule}" ], kind: "permissao", run: run.code, prov: "observado", source: run.code)
+          else
+            ask(text: I18n.t("questions.denials.refused", tool: denial.tool), options: [ "entendi" ], kind: "permissao", run: run.code, prov: "observado", source: run.code)
+          end
+        end
+      end
+    end
+
+    # The rule a denial would grant, judged: nil when none can be derived or Brain would refuse it.
+    def granted_rule_of(denial)
+      rule = Harness::AllowRule.from_denial(denial.tool, command: denial.detail)
+      Harness::AllowRule.judge(rule) if rule
+    rescue Harness::Refused
+      nil
+    end
+
+    # Control characters, the line and paragraph separators, and the bidirectional marks, in a run's id.
+    UNPRINTABLE = /[[:cntrl:]\u0085\u2028\u2029\u200e\u200f\u202a-\u202e\u2066-\u2069]/
   end
 
   def pending?
@@ -125,6 +161,64 @@ class Question < ApplicationRecord
   # What the events record as the question's state.
   def state
     { text:, kind:, options:, context:, run: }.compact_blank
+  end
+
+  # The run of Brain's the question belongs to (`run-<id>`), or nil: a question asked in the owner's own session with an
+  # agent, or one whose run is gone, has none.
+  def run_record
+    Run.find_by(id: run.to_s[RUN, 1]) if run.to_s.match?(RUN)
+  end
+
+  # The live jobs that resumed this question (Harness::Kinds), newest first.
+  def resume_runs
+    Run.where(kind: "question_resume").where("json_extract(arguments, '$.question') = ?", code).order(id: :desc)
+  end
+
+  # Whether \"Responder e retomar\" can resume the agent (spec/07 §4, the P0-06 matrix): the question's run is one of
+  # Brain's whose agent gave a session, and that agent is connected and can be restricted. Anything else keeps the step-0
+  # outcome: the agent applies the answer on its next round.
+  def resumable?
+    (record = run_record) && record.session.present? && (agent = record.harness) && agent.connected? && agent.agent.restrictable?
+  end
+
+  # The refusal `resume` raises when the question cannot be resumed, in the owner's words.
+  def refuse_resumable(verb)
+    refuse_to(verb, :not_resumable, status:) unless status.in?(%w[ aberta respondida ])
+    refuse_to(verb, :no_session) unless resumable?
+  end
+
+  # The rule a \"liberar sempre\" answer grants (spec/07 §4): only a `permissao` question born from a recorded denial has
+  # one, the `allow:` entry of its context. Question.ask drops that entry from every agent's and Auto-sync's asking, so
+  # only the system's own asking (Question.record_denials) leaves it there. Judged again here, and again where it is
+  # written.
+  def allow_rule
+    if kind == "permissao" && (entry = context.find { it.start_with?(ALLOW_CONTEXT) })
+      Harness::AllowRule.judge(entry.delete_prefix(ALLOW_CONTEXT))
+    end
+  rescue Harness::Refused
+    nil
+  end
+
+  # \"Responder e retomar\" (spec/04 §5, the owner's pick L of `pergunta`): answers an open question with `answer` (through
+  # the owner's gate, as questions.answer does; \"liberar sempre\" on a permission question grants its rule), or resumes a
+  # `respondida` one with the answer it has, and starts the live job that resumes the agent's session under Brain's
+  # restriction (Harness::Session), with a prompt naming the question and the answer. The owner, in person or relayed;
+  # never an agent alone, never Auto-sync. Answers the run. The prompt is built in the step (Harness::Kinds), never kept
+  # on the run: the owner's answer lives on the question alone.
+  def resume(answer: nil, url:, prov: nil, source: nil)
+    require_owner_gate(:answered, :answer_owner_only)
+    refuse_resumable(:answered)
+
+    transaction do
+      respond(answer:, prov:, source:) if pending?
+      Run.start(:question_resume, arguments: { question: code, harness: run_record.harness.id, session: run_record.session, url: }, prov:, source:)
+    end
+  end
+
+  # What the resumed agent is told (PT-BR, as the prompts it reads): the run's id, the question and the owner's answer,
+  # and the loop's rule that it applies and records how, and never answers in the owner's place.
+  def resume_prompt(run:)
+    I18n.t("questions.resume.prompt", run:, code:, answer:, question: AgentText.new(text, tags: {}).line)
   end
 
   private

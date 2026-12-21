@@ -6,8 +6,9 @@
 # `answer`, a Proc called with the Call (argv, env, stdin), which by default answers as Brain's `brain3 mcp` does when
 # brain_health succeeds (test/cli/harness_probe_test.rb holds the real one to the same lines).
 class FakeHarnessMachine
-  Call = Data.define(:argv, :env, :timeout, :stdin)
+  Call = Data.define(:argv, :env, :timeout, :stdin, :chdir)
   Result = Memory::Runtime::Machine::Result
+  URL = "http://127.0.0.1:3000".freeze
 
   attr_reader :root, :calls
   attr_accessor :path, :on_path, :answer
@@ -50,20 +51,52 @@ class FakeHarnessMachine
     self
   end
 
+  # The agent's program, on a PATH of the home's own: a restricted run (Harness::Restriction) starts it by this path,
+  # and never runs it (the answer stands in). Answers the program's path.
+  def install_program(kind)
+    name = Harness::Agent.fetch(kind).binary
+    FileUtils.mkdir_p(File.join(root, "bin"))
+    program = File.join(root, "bin", name)
+    File.write(program, "#!/bin/sh\n")
+    File.chmod(0o755, program)
+    self.path = File.join(root, "bin")
+    program
+  end
+
   def executable?(path) = File.file?(path) && File.executable?(path)
 
   def on_path?(_program) = on_path
 
   def data_dir = Health::Checks.machine.data_dir
 
+  def base_url = URL
+
+  def work_dir
+    folder = File.join(work_root, "agents-work", SecureRandom.hex(8))
+    FileUtils.mkdir_p(folder)
+    Pathname(folder)
+  end
+
+  # Removes a working folder `work_dir` made, and nothing else: only a path of that name is ever removed.
+  def remove_work_dir(path)
+    unless path.to_s.match?(%r{\A#{Regexp.escape(work_root.to_s)}/agents-work/\h{16}\z})
+      raise ArgumentError, "not a working folder Brain made: #{path.inspect}"
+    end
+
+    FileUtils.rm_rf(path)
+  end
+
+  def work_root = root
+
   def environment = { "HOME" => root, "PATH" => "/usr/bin:/bin", "LANG" => "C.UTF-8", "LC_ALL" => "C.UTF-8" }
 
-  def run(argv, env:, timeout:, stdin: nil)
+  def run(argv, env:, timeout:, stdin: nil, chdir: nil)
     argv = argv.map(&:to_s)
     raise ArgumentError, "a command runs by its absolute path: #{argv.first.inspect}" unless argv.first&.start_with?("/")
     raise ArgumentError, "every command has a deadline" unless timeout.is_a?(Numeric) && timeout.positive?
+    raise ArgumentError, "an agent runs in a folder of Brain's" if chdir && !chdir.to_s.start_with?(root)
 
-    Call.new(argv:, env: env.dup.freeze, timeout:, stdin:).then do |call|
+    Call.new(argv:, env: env.dup.freeze, timeout:, stdin:, chdir: chdir&.to_s).then do |call|
       calls << call
       answer.call(call)
     end

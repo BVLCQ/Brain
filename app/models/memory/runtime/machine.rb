@@ -92,8 +92,8 @@ class Memory::Runtime::Machine
 
   # Runs the program with exactly `env`, and answers a Result. `stdin` is text the program reads (a script checked in
   # memory, so the bytes judged are the bytes run); `output: false` sends its output to /dev/null, for a program that
-  # starts a daemon whose output nobody reads.
-  def run(argv, env:, timeout:, stdin: nil, output: true)
+  # starts a daemon whose output nobody reads; `chdir` is the folder it runs in (a restricted agent's, Harness::Machine).
+  def run(argv, env:, timeout:, stdin: nil, output: true, chdir: nil)
     argv = argv.map(&:to_s)
     raise ArgumentError, "a command runs by its absolute path: #{argv.first.inspect}" unless argv.first&.start_with?("/")
     deadline = deadline_in(timeout)
@@ -101,9 +101,10 @@ class Memory::Runtime::Machine
     feed, input = stdin ? IO.pipe : [ File::NULL, nil ]
     reading, writing = output ? IO.pipe : [ nil, File::NULL ]
     begin
-      # `[program, program]` is never handed to a shell, whatever the arguments hold.
+      # `[program, program]` is never handed to a shell, whatever the arguments hold; no `chdir` hands spawn none
+      # (`nil.to_s` would be the empty folder, `Errno::ENOENT`).
       pid = Process.spawn(env, [ argv.first, argv.first ], *argv.drop(1), unsetenv_others: true, close_others: true,
-        pgroup: true, in: feed, out: writing, err: writing)
+        pgroup: true, in: feed, out: writing, err: writing, **{ chdir: chdir&.to_s }.compact)
     ensure
       feed.close if input
       writing.close if reading

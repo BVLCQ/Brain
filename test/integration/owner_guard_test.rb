@@ -92,6 +92,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     # Revisão's writes (P3-08).
     "proposal_acceptance" => { proposal_id: "PROP-0901" }, "proposal_rejection" => { proposal_id: "PROP-0901" },
     "question_answer" => { question_id: "ASK-0901" }, "question_messages" => { question_id: "ASK-0901" }, "question_drop" => { question_id: "ASK-0901" },
+    # The questions loop's writes (P4-10): how the agent applied an answer, and the owner's resume of the answered question.
+    "question_application" => { question_id: "ASK-0902" }, "question_resumption" => { question_id: "ASK-0902" },
     "task_merge" => { task_id: "TASK-0904" }, "task_not_duplicate" => { task_id: "TASK-0904" },
     # Configurações' writes (P3-13).
     "edit_settings_profile_area" => { slug: "producao" },

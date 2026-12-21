@@ -91,6 +91,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "proposals.accept" => "/revisao/PROP-0901",
     "proposals.reject" => -> { "/revisao/#{sample(Brain::Commands::Catalog.find("proposals.reject"), "proposal_id")}" },
     "questions.answer" => "/revisao/ASK-0901", "questions.drop" => "/revisao/ASK-0902", "questions.reply" => "/revisao/ASK-0901",
+    "questions.resume" => "/revisao/ASK-0904",
     "questions.retract_answer" => -> { acting_as(:owner) { questions(:empreiteiro).respond(answer: "caio-demo") }; "/revisao/ASK-0901" },
     "review.accept_batch" => "/revisao",
     "memory.ask" => "/perguntas/nova", "memory.conversation_rename" => "/perguntas/9101/renomear", "memory.conversation_delete" => "/perguntas/9102",
@@ -246,13 +247,19 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # A command only an agent may call (Declaration `agent_only`: questions.ask, questions.applied) is called as one, with
+  # a write token Brain issued; every other as the owner in his session.
   test "succeeds on the demo fixtures with its own example, by the JSON face" do
     get dev_session_path
 
     Brain::Commands::Catalog.entries.each do |entry|
       path = "#{path_for(entry)}.json"
 
-      if entry.verb == "GET"
+      if entry.declaration.agent_only?
+        token = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read write ]) }.token
+        process entry.verb.downcase.to_sym, path, params: example_for(entry).to_json,
+          headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{token}" }
+      elsif entry.verb == "GET"
         get path, params: entry.example
       else
         body = entry.gate == "none" ? example_for(entry) : example_for(entry).merge(gate_answer(entry).deep_stringify_keys)

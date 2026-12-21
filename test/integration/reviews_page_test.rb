@@ -18,8 +18,8 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", count: 1, text: "Revisão"
-    assert_select "header p", text: "4 itens esperam uma decisão sua. O agente só propõe e pergunta; nunca aprova."
-    assert_equal %w[ PROP-0901 PROP-0902 PROP-0904 ASK-0901 ], css_select("[data-review]").map { it["data-review"] }
+    assert_select "header p", text: "5 itens esperam uma decisão sua. O agente só propõe e pergunta; nunca aprova."
+    assert_equal %w[ PROP-0901 PROP-0902 PROP-0904 ASK-0901 ASK-0904 ], css_select("[data-review]").map { it["data-review"] }
 
     assert_select "li[aria-current=true][data-review=PROP-0901] article[data-review-item=PROP-0901][data-gate=confirm]" do
       assert_select ".badge.badge-ghost", text: "proposta"
@@ -120,11 +120,11 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get reviews_path(tipo: "perguntas")
 
-    assert_equal %w[ ASK-0901 ], css_select("[data-review]").map { it["data-review"] }
+    assert_equal %w[ ASK-0901 ASK-0904 ], css_select("[data-review]").map { it["data-review"] }
     assert_select "[data-review-filters]" do
-      assert_select "a[data-review-filter=all][href=?]", "/revisao", text: /Todas\s+4/
+      assert_select "a[data-review-filter=all][href=?]", "/revisao", text: /Todas\s+5/
       assert_select "a[data-review-filter=proposal][href=?]", "/revisao?tipo=propostas", text: /Propostas\s+3/
-      assert_select "a[data-review-filter=ask][aria-current=page]", text: /Perguntas\s+1/
+      assert_select "a[data-review-filter=ask][aria-current=page]", text: /Perguntas\s+2/
       assert_select "a[data-review-filter=dupe]", count: 0
     end
     assert_select "article[data-review-item=ASK-0901][data-gate=answer]" do

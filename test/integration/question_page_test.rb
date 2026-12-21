@@ -105,17 +105,42 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
 
   test "shows an answered question without the card, with what comes next in the queue" do
     sign_in_as_owner
-    get question_path("ASK-0902")
+    get question_path("ASK-0905")
 
     assert_select "header p", text: "Pergunta do agente · respondida; o agente aplica a seguir"
     assert_select "[data-question-card]", count: 0
-    assert_select "[data-question-text]", text: "Qual farinha usar no teste de centeio?"
-    assert_select "[data-message=answer]", text: /integral/
+    assert_select "[data-question-text]", text: "A sonia-demo da nota fiscal é a sócia da padaria?"
+    assert_select "[data-message=answer]", text: /sim/
     assert_select "details[data-applied] summary", text: "Guardou a resposta"
+    assert_select "[data-resume-run]", count: 0
     assert_select "[data-after]" do
       assert_select "a[href=?]", "/revisao/PROP-0901", text: "Próximo da fila: PROP-0901"
       assert_select "a[href=?]", "/revisao", text: "Voltar à Revisão"
+      assert_select "form[action$='/retomada']", 0, "nothing resumes a question asked in the owner's own session"
     end
+    assert_select "[data-note]", text: "O agente aplica a resposta e grava como aplicou. O Auto-sync pode perguntar, mas nunca responde."
+  end
+
+  test "shows a question the agent's session was resumed for: what the run did, live, and Retomar agora" do
+    sign_in_as_owner
+    get question_path("ASK-0902")
+
+    assert_select "details[data-applied] summary", text: "Retomou a sessão · aplicando"
+    assert_select "[data-resume-run=run-9107] #run_9107[data-controller=live-job]"
+    assert_select "[data-after] form[action=?] [aria-keyshortcuts=r]", question_resumption_path("ASK-0902"), text: "Retomar agora"
+    assert_select "[data-note]", text: "Ao responder, o agente retoma a sessão e aplica na hora, gravando como aplicou. O Auto-sync pode perguntar, mas nunca responde."
+  end
+
+  test "answers a resumable permission question through Retomada, each option in one click" do
+    sign_in_as_owner
+    get question_path("ASK-0904")
+
+    assert_select "[data-question-card] li[data-option='liberar sempre'] form[action=?]", question_resumption_path("ASK-0904")
+    assert_select "[data-question-card] li[data-option='não liberar'] form[action=?]", question_resumption_path("ASK-0904")
+    assert_select "form[action=?] textarea#question-free-answer", question_resumption_path("ASK-0904")
+    assert_select "span.badge", text: "permissão"
+    assert_select "[data-steps]", 0, "the allow rule is not a record the agent consulted"
+    assert_select "[data-note]", text: "Ao responder, o agente retoma a sessão e aplica na hora, gravando como aplicou. O Auto-sync pode perguntar, mas nunca responde."
   end
 
   test "says how an applied answer was applied, its codes linked, and why a dropped question was dropped" do
@@ -124,7 +149,8 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
 
     get question_path(question.code)
-    assert_select "details[data-applied]", text: /Aplicou a resposta\s+TASK-0905\b.*ganhou a farinha integral/
+    # Answered through a resume (its run, run-9107), so the fold says the session was resumed and the answer applied.
+    assert_select "details[data-applied]", text: /Retomou a sessão e aplicou\s+TASK-0905\b.*ganhou a farinha integral/
     assert_select "[data-applied] [data-how] a.b-code[href=?]", "/tarefas/TASK-0905", text: /TASK-0905/
     assert_select "[data-history] li", count: 1, text: /aplicou a resposta de ASK-0902/i
 

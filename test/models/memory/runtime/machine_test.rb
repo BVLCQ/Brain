@@ -48,6 +48,21 @@ class Memory::Runtime::MachineTest < ActiveSupport::TestCase
     assert_equal "\n", result.out
   end
 
+  # A run without a working folder hands spawn none at all: `chdir.to_s` handed the empty folder, and the spawn
+  # answered `Errno::ENOENT` for every command Brain starts.
+  test "runs in the folder its chdir names, and in the caller's own when none is given" do
+    Dir.mktmpdir do |dir|
+      result = @machine.run([ "/bin/pwd" ], env: {}, timeout: 10, chdir: dir)
+
+      assert result.ok?
+      assert_equal "#{File.realpath(dir)}\n", result.out
+    end
+
+    result = @machine.run([ "/bin/pwd" ], env: {}, timeout: 10)
+    assert result.ok?, "a run without chdir hands spawn no working folder: the empty one is Errno::ENOENT"
+    assert_equal "#{File.realpath(Dir.pwd)}\n", result.out, "the child runs where the caller runs"
+  end
+
   # The local decider's server (P5-08 part 2) outlives the step that starts it, with the same rules as a command.
   test "starts a detached program with exactly the environment passed, its output to a log only the owner reads" do
     Dir.mktmpdir do |dir|

@@ -85,3 +85,17 @@ interrupted_fact:
   actor_name: claude-code
   created_at: 2026-12-14 15:00:00
   updated_at: 2026-12-14 15:00:00
+
+# "Responder e retomar" (P4-10): the owner answered the farinha question (ASK-0902) and Claude Code's session resumed
+# with the answer; the run learned the session, so a later answer resumes it again. It ran as the owner's act.
+resumed_agent:
+  id: 9107
+  kind: question_resume
+  status: concluido
+  arguments: { question: ASK-0902, harness: 9201, session: 3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d, url: "http://127.0.0.1:3000" }
+  attempts: 1
+  presence: owner
+  actor_kind: owner
+  finished_at: 2026-12-14 15:10:00
+  created_at: 2026-12-14 15:08:00
+  updated_at: 2026-12-14 15:10:00

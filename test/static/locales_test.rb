@@ -8,7 +8,7 @@ require "test_helper"
 # data (`I18n.t(level, scope: "planning.health.levels")` over Health::LEVELS, `"autonomy.refusals.#{kind}.#{voice}"`).
 class LocalesTest < ActiveSupport::TestCase
   LOCALE = :"pt-BR"
-  LOCALE_FILES = %w[ config/locales/pt-BR.yml extensions/*/config/locales/pt-BR.yml ].freeze
+  LOCALE_FILES = %w[ config/locales/pt-BR.yml config/locales/pt-BR/*.yml extensions/*/config/locales/pt-BR.yml ].freeze
   CODE = %w[
     app/**/*.{rb,erb,jbuilder,js}
     lib/**/*.{rb,rake}

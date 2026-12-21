@@ -1,0 +1,25 @@
+{
+  "name": "P4-10-mobile",
+  "seed": "After P4-10.json, on the same demo, with Claude Code connected and ASK-0003 answered there; the mobile pass of the question pages. Solid Queue beside the server, as before.",
+  "viewports": [ "mobile" ],
+  "themes": [ "light" ],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/revisao/ASK-0003" },
+    { "wait_for": "[data-resume-run]" },
+    { "expect_text": "Respondida" },
+    { "screenshot": "p4-10-mobile-permissao-respondida" },
+
+    { "goto": "/revisao/ASK-0002" },
+    { "wait_for": "details[data-applied]" },
+    { "expect_text": "Retomou a sessão e aplicou" },
+    { "screenshot": "p4-10-mobile-pesquisa-retomada" },
+
+    { "goto": "/revisao/ASK-0001" },
+    { "wait_for": "[data-question-card] li[data-option='É o Caio-demo'] button" },
+    { "expect_text": "O agente aplica a resposta e grava como aplicou." },
+    { "screenshot": "p4-10-mobile-pergunta-no-passo-0" }
+  ]
+}

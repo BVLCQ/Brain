@@ -43,8 +43,11 @@ class DemoContentTest < ActiveSupport::TestCase
 
     assert_equal "substituida", Decision.find_by_code!("DEC-0001").status
     assert_equal 2, Win.count
-    assert_equal [ "proposal", "proposal", "ask" ], ReviewQueue.new.items.map(&:kind)
-    assert_equal %w[ owner agent ], Question.pending.sole.messages.map(&:author)
+    assert_equal [ "proposal", "proposal", "ask", "ask" ], ReviewQueue.new.items.map(&:kind), "the second ask: the denied permission of a resumed session (P4-10)"
+    assert_equal %w[ agent system ], Question.pending.order(:id).map { it.events.find_by!(action: "question_asked").presence }, "asked by the agent, and recorded by the system"
+    permission = Question.find_by!(kind: "permissao")
+    assert_equal [ "ASK-0003", "run-#{permission.run_record.id}" ], [ permission.code, permission.run ], "born from the run that was denied"
+    assert_equal "mcp__github__get_issue", permission.allow_rule, "the rule its liberar sempre would grant"
 
     processed = Original.where(status: "processed")
     assert_equal 4, processed.count
@@ -60,7 +63,8 @@ class DemoContentTest < ActiveSupport::TestCase
   test "records every change with its event, in the voice that may make it" do
     DemoContent.reset
 
-    assert_equal %w[ agent owner ], Event.distinct.pluck(:presence).sort
+    assert_equal %w[ agent owner system ], Event.distinct.pluck(:presence).sort
+    assert_equal "system", Event.where(action: "question_asked").where.not(actor_kind: "agent").sole.presence, "a denied permission is recorded by the system"
     assert Event.where(presence: "agent").all? { it.prov.present? }, "an agent always states its provenance"
     assert_equal Task.count, Event.where(action: "task_opened").count
   end

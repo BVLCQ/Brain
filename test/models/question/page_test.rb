@@ -65,8 +65,21 @@ class Question::PageTest < ActiveSupport::TestCase
 
     questions(:empreiteiro).update_column(:source, "SRC-0901")
     assert_equal "/documentos/SRC-0901", Question::Page.new("ASK-0901").source_path
-    assert_nil Question::Page.new("ASK-0901").next_item
+    # The permission question Brain recorded from a denial (ASK-0904) is open after it in the queue.
+    assert_equal "ASK-0904", Question::Page.new("ASK-0901").next_item.code
+    assert_nil Question::Page.new("ASK-0904").next_item
     assert_equal "PROP-0901", Question::Page.new("ASK-0902").next_item.code
+  end
+
+  test "knows whether the question can be resumed, and the run that resumed it last" do
+    page = Question::Page.new("ASK-0904")
+
+    assert page.resumable?, "its run (run-9107) holds a session of a connected, restrictable agent"
+    assert_nil page.resume_run
+    resumed = Question::Page.new("ASK-0902")
+    assert resumed.resumable?
+    assert_equal runs(:resumed_agent), resumed.resume_run
+    assert_not Question::Page.new("ASK-0901").resumable?, "asked in the owner's own session: no session to resume"
   end
 
   test "gives the question's history from its events, in order" do

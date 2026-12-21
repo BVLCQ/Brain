@@ -44,6 +44,10 @@ class GatesTest < ActionDispatch::IntegrationTest
       body: { codes: %w[ PROP-0902 ] }, real: true, done: -> { Proposal.find_by!(code: "PROP-0902").accepted? } },
     "questions.answer" => { command: "questions.answer", gate: "confirm", alone: "gate_required", path: "/revisao/ASK-0901/resposta",
       body: { answer: "caio-demo" }, real: true, done: -> { Question.find_by!(code: "ASK-0901").answer == "caio-demo" } },
+    # Responder e retomar (P4-10): the owner answers and the agent's session resumes; an agent alone and Auto-sync never do.
+    "questions.resume" => { command: "questions.resume", gate: "confirm", alone: "gate_required", path: "/revisao/ASK-0904/retomada",
+      body: { answer: "liberar sempre" }, real: true, provenance: true,
+      done: -> { Question.find_by!(code: "ASK-0904").status == "respondida" && Run.where(kind: "question_resume").where("json_extract(arguments, '$.question') = ?", "ASK-0904").exists? } },
     "questions.retract_answer" => { command: "questions.retract_answer", gate: "reason", alone: "gate_required", method: :delete,
       path: "/revisao/ASK-0902/resposta", body: {}, real: true, done: -> { Question.find_by!(code: "ASK-0902").pending? } },
     "questions.drop" => { command: "questions.drop", gate: "reason", path: "/revisao/ASK-0901/descarte", body: {}, real: true, provenance: true,

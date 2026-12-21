@@ -1,0 +1,55 @@
+{
+  "name": "P4-10",
+  "seed": "bin/rails demo:reset (the bakery, with the permission question ASK-0003 that a resumed session's denial left in Revisão, and ASK-0002 answered through that resume). Start Solid Queue with bin/rails solid_queue:start beside a plain bin/rails server: Conectar and Responder e retomar are jobs. Desktop first; the mobile pass is P4-10-mobile.json, run after this one, since the flow connects Claude Code once.",
+  "viewports": [ "desktop" ],
+  "themes": [ "light" ],
+  "video": true,
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/configuracoes/agentes?agente=claude-code" },
+    { "wait_for": "[data-agent-detail=claude-code][data-state=detected]" },
+    { "click": "role=button[name='Conectar']" },
+    { "expect_text": "Conectando o Claude Code" },
+    { "wait_for": "[data-agent-detail=claude-code][data-state=connected]", "timeout": 30000 },
+    { "expect_text": "conectado · testado em" },
+    { "screenshot": "p4-10-agente-conectado" },
+
+    { "goto": "/revisao" },
+    { "wait_for": "[data-review=ASK-0003]" },
+    { "expect_text": "O agente não pôde usar mcp__github__get_issue" },
+    { "expect_text": "liberar sempre" },
+    { "screenshot": "p4-10-revisao-permissao" },
+
+    { "goto": "/revisao/ASK-0003" },
+    { "wait_for": "[data-question-card] li[data-option='liberar sempre'] form[action='/revisao/ASK-0003/retomada']" },
+    { "expect_text": "Ao responder, o agente retoma a sessão e aplica na hora" },
+    { "expect_text": "permissão" },
+    { "screenshot": "p4-10-permissao-retomar" },
+
+    { "click": "[data-question-card] li[data-option='liberar sempre'] button" },
+    { "wait_for": "#toasts" },
+    { "expect_text": "ASK-0003 respondida. O Claude Code retoma a sessão e aplica a resposta" },
+    { "wait_for": "[data-resume-run] li[data-step=agent]" },
+    { "expect_text": "Retomou a sessão · aplicando" },
+    { "expect_text": "Rodar o agente com a resposta" },
+    { "screenshot": "p4-10-retomada-ao-vivo" },
+
+    { "wait_for": "[data-resume-run] [data-run-state=concluido], [data-resume-run] [data-run-state=falhou]", "timeout": 30000 },
+    { "screenshot": "p4-10-retomada-termino" },
+
+    { "goto": "/revisao/ASK-0002" },
+    { "wait_for": "details[data-applied]" },
+    { "expect_text": "Retomou a sessão e aplicou" },
+    { "screenshot": "p4-10-pesquisa-retomada" },
+
+    { "goto": "/revisao/ASK-0003" },
+    { "wait_for": "form[action='/revisao/ASK-0003/retomada']" },
+    { "expect_text": "Retomar agora" },
+    { "press": "r" },
+    { "wait_for": "dialog#gate-dialog[open][data-gate=confirm]" },
+    { "expect_text": "Pergunta: O agente não pôde usar mcp__github__get_issue (sem detalhe). Liberar sempre?" },
+    { "screenshot": "p4-10-retomar-agora-dialogo" },
+    { "click": "dialog#gate-dialog[open] a:has-text('Cancelar')" }
+  ]
+}

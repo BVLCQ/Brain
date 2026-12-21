@@ -37,7 +37,7 @@ class ReviewsTest < ApplicationSystemTestCase
     within("[data-review-filters]") { click_link "Perguntas" }
 
     assert_current_path "/revisao?tipo=perguntas"
-    assert_selector "[data-review]", count: 1
+    assert_selector "[data-review]", count: 2
     within("li[aria-current=true][data-review=ASK-0901]") do
       assert_equal [ "caio-demo", "outra pessoa", "não sei" ], all("[data-answer-option]").map { it.text.squish }
       click_link "Abrir a conversa"

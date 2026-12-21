@@ -1,4 +1,7 @@
+# The bakery's connected agent: Claude Code, with Conectar's flags and nothing of Brain's on disk (a test that wants
+# Saúde in order connects it for real, ConnectedAgent). Its id is fixed: the resumed run (runs.yml) names it.
 claude_code:
+  id: 9201
   slug: claude-code
   name: Claude Code
   agent_kind: claude-code

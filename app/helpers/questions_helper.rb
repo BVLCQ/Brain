@@ -14,4 +14,16 @@ module QuestionsHelper
   def question_option_key(index)
     OPTION_KEYS[index]
   end
+
+  # What the fold under the owner's answer says (the pick L of `pergunta`): the agent applied it; or, before that, it kept
+  # the answer for its next round, or it resumed the session and is applying now.
+  def question_applied_label(question, resumed:)
+    if question.status == "aplicada"
+      resumed ? t("questions.show.resumed_applied") : t("questions.show.applied")
+    elsif resumed
+      t("questions.show.resumed")
+    else
+      t("questions.show.answered")
+    end
+  end
 end

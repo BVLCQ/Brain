@@ -3000,6 +3000,148 @@
       "ui": true
     },
     {
+      "name": "questions.applied",
+      "owner": "core",
+      "method": "POST",
+      "path": "/revisao/:question_id/aplicacao",
+      "summary": "Registra como a resposta do dono foi aplicada.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "forbidden_presence",
+        "relay": "forbidden_presence",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "how": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "how"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "o registro diz o que foi feito com a resposta; cada mudança feita tem o próprio Desfazer",
+      "example": {
+        "how": "Ligou a menção a caio-demo no artefato da reunião.",
+        "prov": "observado"
+      },
+      "ui": "só o agente registra o efeito da resposta"
+    },
+    {
+      "name": "questions.ask",
+      "owner": "core",
+      "method": "POST",
+      "path": "/revisao",
+      "summary": "Abre uma pergunta ao dono (ASK), com opções e contexto; a mesma pergunta aberta não se repete.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "forbidden_presence",
+        "relay": "forbidden_presence",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "options": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "context": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "identidade",
+              "classificacao",
+              "permissao",
+              "confirmacao",
+              "outro"
+            ]
+          },
+          "run": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "questions.drop",
+      "irreversible": null,
+      "example": {
+        "text": "Quem é \"o empreiteiro\" da reunião de sexta?",
+        "options": [
+          "caio-demo",
+          "outra pessoa"
+        ],
+        "context": [
+          "SRC-0901"
+        ],
+        "kind": "identidade",
+        "prov": "observado",
+        "source": "SRC-0901"
+      },
+      "ui": "só o agente pergunta; o dono nunca pergunta a si mesmo"
+    },
+    {
       "name": "questions.drop",
       "owner": "core",
       "method": "POST",
@@ -3098,6 +3240,54 @@
       "ui": true
     },
     {
+      "name": "questions.resume",
+      "owner": "core",
+      "method": "POST",
+      "path": "/revisao/:question_id/retomada",
+      "summary": "Responde a pergunta e retoma a sessão do agente com a resposta, para ele aplicar agora.",
+      "kind": "owner_act",
+      "gate": "confirm",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": "a sessão do agente roda na hora: cancele o andamento enquanto roda, e cada mudança dele tem o próprio Desfazer",
+      "example": {
+        "answer": "caio-demo"
+      },
+      "ui": true
+    },
+    {
       "name": "questions.retract_answer",
       "owner": "core",
       "method": "DELETE",
@@ -3168,6 +3358,39 @@
         ]
       },
       "ui": true
+    },
+    {
+      "name": "review.queue",
+      "owner": "core",
+      "method": "GET",
+      "path": "/revisao/fila",
+      "summary": "A fila da Revisão como o agente lê: o que espera o dono e as perguntas respondidas que o passo 0 aplica.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {
+        "kind": "ask"
+      },
+      "ui": "o dono lê a mesma fila na página Revisão"
     },
     {
       "name": "runs.cancel",

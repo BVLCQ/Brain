@@ -1,0 +1,104 @@
+require "test_helper"
+
+# The restriction a run Brain starts puts a connected agent under (F-08, L-11; spec/07 §5; the P0-06 matrix): each agent's
+# argv and environment, Brain's server alone in a config file of Brain's, the working folder of Brain's, the harness's
+# allow rules in the allow-list, and never a bypass flag. An agent that cannot be restricted, one not connected or not on
+# the machine, is refused with a reason. In a fake home (FakeHarnessMachine); the agent never runs.
+class Harness::RestrictionTest < ActiveSupport::TestCase
+  URL = FakeHarnessMachine::URL
+  SESSION = "3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d"
+
+  setup do
+    @machine = @harness_machine
+    @harness = harnesses(:claude_code)
+    @work_dir = @machine.work_dir
+  end
+
+  test "starts Claude Code restricted: no built-in tool, Brain's tools allowed, dontAsk, Brain's server alone in a config of Brain's" do
+    program = @machine.install_program("claude-code")
+    restriction = Harness::Restriction.new(@harness, prompt: "Id desta rodada: run-9107.", url: URL, work_dir: @work_dir)
+
+    argv = restriction.argv
+    assert_equal program, argv.first
+    assert_equal [ "-p", "Id desta rodada: run-9107.", "--output-format", "json", "--strict-mcp-config", "--mcp-config", restriction.config_path,
+      "--tools", "", "--allowedTools" ], argv[1..10]
+    allowed = argv[11...argv.index("--permission-mode")]
+    assert_includes allowed, "mcp__brain3__brain_tasks"
+    assert_includes allowed, "mcp__brain3__brain_review"
+    assert_includes allowed, "mcp__brain3__brain_overview"
+    assert_not_includes allowed, "mcp__brain3__brain_doors", "a door is never in a restricted run's allow-list"
+    assert_equal [ "--permission-mode", "dontAsk" ], argv.last(2)
+    assert_not_includes argv, "--resume"
+    (Harness::Restriction::BYPASS_FLAGS + %w[ --dangerously-allow-all ]).each { |flag| assert_not_includes argv, flag, flag }
+    assert argv.none? { it.match?(/skip-permissions|yolo|full-auto|bypass/i) }, "no bypass flag, in any spelling"
+
+    restriction.write_config
+    assert_equal @work_dir.to_s, File.dirname(restriction.config_path)
+    config = JSON.parse(File.read(restriction.config_path))
+    assert_equal [ "brain3" ], config["mcpServers"].keys
+    assert_equal({ "type" => "stdio", "command" => @machine.command,
+      "args" => [ "mcp", "--url", URL, "--token-file", Harness::TokenFile.new(slug: "claude-code", home: @machine.home).path ] }, config["mcpServers"]["brain3"])
+    assert_equal 0o600, File.stat(restriction.config_path).mode & 0o777
+    assert_equal @machine.environment, restriction.env
+  end
+
+  test "puts the harness's allow rules in the allow-list, and the config folder in the environment" do
+    @machine.install_program("claude-code")
+    @harness.rules_file.write(%w[ Read mcp__github__get_issue ])
+    config_dir = File.join(@machine.root, "conta-demo")
+    FileUtils.mkdir_p(config_dir)
+    acting_as(:owner) { @harness.update!(config_dir:) }
+    restriction = Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir)
+
+    allowed = restriction.argv[11...restriction.argv.index("--permission-mode")]
+    assert_equal %w[ Read mcp__github__get_issue ], allowed.last(2)
+    assert_equal config_dir, restriction.env["CLAUDE_CONFIG_DIR"]
+    assert_equal @machine.environment.merge("CLAUDE_CONFIG_DIR" => config_dir), restriction.env
+  end
+
+  test "resumes a session by its id, and refuses one that does not read as a session" do
+    @machine.install_program("claude-code")
+    argv = Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, session: SESSION).argv
+    assert_equal [ "--resume", SESSION ], argv.last(2)
+    assert_equal [ "--resume", "a2345678" ], Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir,
+      session: "a2345678").argv.last(2), "a session of the minimum length, led by a letter or a digit, is taken"
+
+    # The bypass flag is 30 characters of the allowed charset but leads with the dash a session never does.
+    [ "x" * 65, "abc; rm -rf", "--yolo", "--dangerously-skip-permissions", "-2345678", "a\u2028b", "s x" ].each do |session|
+      refused = assert_raises(Harness::Refused, session) { Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, session:) }
+      assert_equal :session_invalid, refused.reason, session
+    end
+    assert_not_includes Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, session: " \u2028").argv, "--resume",
+      "a blank session is none"
+  end
+
+  test "starts Hermes with the toolset of Brain's server alone, and resumes too" do
+    program = @machine.install_program("hermes")
+    harness = Harness.of("hermes").tap { it.mcp_registered = true }
+    restriction = Harness::Restriction.new(harness, prompt: "x", url: URL, work_dir: @work_dir, session: SESSION)
+
+    assert_equal [ program, "chat", "-Q", "--oneshot", "--ignore-rules", "-t", "mcp-brain3", "--resume", SESSION, "-q", "x" ], restriction.argv
+    assert restriction.argv.none? { it.match?(/skip-permissions|yolo|full-auto|bypass|force/i) }
+    assert_equal @machine.environment, restriction.env
+    assert_not_includes Harness::Restriction.new(harness, prompt: "x", url: URL, work_dir: @work_dir).argv, "--resume"
+  end
+
+  test "refuses an agent that cannot be restricted, one not connected, and one not on this machine, each with its reason" do
+    %w[ codex cursor ].each do |kind|
+      refused = assert_raises(Harness::Refused, kind) { Harness::Restriction.new(Harness.of(kind).tap { it.mcp_registered = true }, prompt: "x", url: URL, work_dir: @work_dir) }
+      assert_equal :cannot_restrict, refused.reason, kind
+    end
+    refused = assert_raises(Harness::Refused) { Harness::Restriction.new(Harness.of("hermes"), prompt: "x", url: URL, work_dir: @work_dir) }
+    assert_equal :not_connected, refused.reason
+    refused = assert_raises(Harness::Refused) { Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir).argv }
+    assert_equal :program_missing, refused.reason, "no program on the (empty) PATH"
+    %w[ cannot_restrict not_connected program_missing prompt_invalid session_invalid ].each { |reason| assert I18n.exists?(reason, scope: "harnesses.refusals"), reason }
+  end
+
+  test "refuses a prompt that is empty or too long" do
+    [ "", " ", "x" * 10_001 ].each do |prompt|
+      refused = assert_raises(Harness::Refused) { Harness::Restriction.new(@harness, prompt:, url: URL, work_dir: @work_dir) }
+      assert_equal :prompt_invalid, refused.reason
+    end
+  end
+end

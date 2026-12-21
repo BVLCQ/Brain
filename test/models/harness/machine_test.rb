@@ -59,4 +59,21 @@ class Harness::MachineTest < ActiveSupport::TestCase
     assert_empty @scratch.join(".claude").children
     assert_empty @scratch.join(".codex").children
   end
+
+  test "makes a working folder of its own, 0700, and removes only one it made" do
+    folder = @machine.work_dir
+    assert folder.to_s.start_with?(@scratch.to_s), "under the scratch home, never a project of the owner's"
+    assert_equal 0o700, folder.stat.mode & 0o777
+    assert_equal 0o700, folder.dirname.stat.mode & 0o777
+
+    @machine.remove_work_dir(folder)
+    assert_not folder.exist?
+
+    decoy = folder.dirname.join("not-made-by-brain")
+    FileUtils.mkdir_p(decoy)
+    [ @scratch, folder.dirname, decoy, folder.dirname.join("..", "x" * 16) ].each do |path|
+      assert_raises(ArgumentError, path.to_s) { @machine.remove_work_dir(path) }
+    end
+    assert decoy.directory?, "nothing else is touched"
+  end
 end

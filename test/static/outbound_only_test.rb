@@ -10,7 +10,8 @@ class OutboundOnlyTest < ActiveSupport::TestCase
   GATEWAY = %w[ app/models/outbound.rb app/models/outbound/ ]
   # Code that names the socket classes only to refuse every connection: the throwaway check of a native local extension
   # runs with no network (spec/11 §8 step 2).
-  REFUSING = %w[ lib/brain/native_extensions/offline.rb ]
+  # ...and the allow-rule judge, which names the network programs only to refuse a rule that would grant them (D-09).
+  REFUSING = %w[ lib/brain/native_extensions/offline.rb app/models/harness/allow_rule.rb ]
 
   CONNECTIONS = /
     \bNet::(?:HTTP|HTTPS|FTP|SMTP|IMAP|POP3|Telnet)\b | \brequire\s+["']net\/(?:http|https|ftp|smtp|imap|pop)["'] |

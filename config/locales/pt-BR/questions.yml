@@ -1,0 +1,76 @@
+# The questions loop (P4-10; D-09, spec/07 §4): the agent's asking and its record of how it applied, the owner's
+# \"Responder e retomar\", the permission questions born from a recorded denial, and the allow rules they grant.
+pt-BR:
+  questions:
+    create:
+      asked: "Pergunta %{code} aberta na Revisão; o dono responde e você aplica a resposta."
+      already_open: "A mesma pergunta já estava aberta: %{code}. Nada foi gravado de novo."
+    denials:
+      text: "O agente não pôde usar %{tool} (%{detail}). Liberar sempre?"
+      no_detail: "sem detalhe"
+      refused: "O agente tentou usar %{tool}, que não é liberado por aqui: o que escreve fora do Brain passa pelas portas, cada uma com a sua aprovação."
+    refusals:
+      run_invalid: "%{action}: run deve ser o id de uma rodada do Brain (run-N), sem caracteres de controle"
+      not_resumable: "%{action}: %{code} está '%{status}': só pergunta aberta ou respondida pode ser retomada"
+      no_session: "%{action}: %{code} não tem uma sessão do agente para retomar; o agente aplica a resposta na próxima rodada"
+    resumptions:
+      create:
+        started: "%{code} respondida. O %{agent} retoma a sessão e aplica a resposta; o andamento fica na página da pergunta."
+    applications:
+      create:
+        applied: "%{code} aplicada; o registro diz como."
+    resume:
+      prompt: "O dono está presente e acabou de responder, na Revisão do Brain, a pergunta %{code}: \"%{question}\". A resposta dele: \"%{answer}\". Id desta rodada: %{run}. Aplique a resposta agora com as ferramentas do Brain e registre como aplicou com brain_review.applied (how: o que você fez). Depois, aplique as outras perguntas respondidas que brain_review.queue listar, como no passo 0 de toda rodada, registrando cada uma. Uma dúvida nova vira brain_review.ask, com run %{run}. Você nunca responde uma pergunta nem aprova nada no lugar do dono: numa retomada você só aplica o que ele disse."
+    show:
+      resumed: "Retomou a sessão · aplicando"
+      resumed_applied: "Retomou a sessão e aplicou"
+      resumed_text: "O agente retomou a sessão com a sua resposta e aplica agora; o que fez fica registrado em Atividade."
+      resume_now: "Retomar agora"
+      note_resume: "Ao responder, o agente retoma a sessão e aplica na hora, gravando como aplicou. O Auto-sync pode perguntar, mas nunca responde."
+  commands:
+    agent_only: "%{action}: isto é trabalho do agente ou do Auto-sync; o dono decide e responde em Revisão"
+    summaries:
+      review:
+        queue: "A fila da Revisão como o agente lê: o que espera o dono e as perguntas respondidas que o passo 0 aplica."
+      questions:
+        ask: "Abre uma pergunta ao dono (ASK), com opções e contexto; a mesma pergunta aberta não se repete."
+        applied: "Registra como a resposta do dono foi aplicada."
+        resume: "Responde a pergunta e retoma a sessão do agente com a resposta, para ele aplicar agora."
+    no_ui:
+      review:
+        queue: "o dono lê a mesma fila na página Revisão"
+      questions:
+        ask: "só o agente pergunta; o dono nunca pergunta a si mesmo"
+        applied: "só o agente registra o efeito da resposta"
+    irreversible:
+      questions:
+        applied: "o registro diz o que foi feito com a resposta; cada mudança feita tem o próprio Desfazer"
+        resume: "a sessão do agente roda na hora: cancele o andamento enquanto roda, e cada mudança dele tem o próprio Desfazer"
+  runs:
+    kinds:
+      question_resume:
+        title: "Retomar a sessão do agente"
+        steps:
+          agent: "Rodar o agente com a resposta"
+        failures:
+          timed_out: "O agente não respondeu a tempo. A resposta continua guardada; o agente aplica na próxima rodada."
+          exit: "O agente parou antes de aplicar a resposta. A resposta continua guardada; tente de novo ou espere a próxima rodada."
+  harnesses:
+    refusals:
+      cannot_restrict: "Este agente não pode ser restrito às ferramentas do Brain (a matriz de agentes não o provou): o Brain não o inicia sozinho."
+      program_missing: "O programa deste agente não está nesta máquina. Instale-o ou conecte outro agente."
+      session_invalid: "A sessão do agente não se lê como uma sessão dele."
+      prompt_invalid: "O que pedir ao agente está vazio ou grande demais."
+      rule_invalid: "Regra de permissão inválida: use um programa pelo prefixo literal (Bash(programa:*)), uma ferramenta do Brain ou de um servidor MCP pelo nome, ou Read, Glob ou Grep."
+      rule_shell: "Shell, interpretador ou um programa que roda o que recebe não é liberado por aqui."
+      rule_network: "Um programa que alcança a rede não é liberado por aqui: o que sai passa pelas portas, cada uma com a sua aprovação."
+      rule_tool_refused: "Esta ferramenta escreve arquivos ou busca na web, e não é liberada por aqui."
+      rule_tool_unknown: "Brain não conhece esta ferramenta; só Read, Glob e Grep são liberados pelo nome."
+      rule_external_write: "Esta regra escreve no mundo exterior: enviar, postar, criar ou mover passa pelas portas, cada uma com a sua aprovação."
+      rules_too_many: "Este agente já tem regras demais liberadas. Revise-as antes de liberar outra."
+  configurations:
+    agents:
+      detail:
+        restricted: "Pode rodar sozinho: restrito às ferramentas do Brain, sem terminal nem edição de arquivos."
+        unrestricted: "Não pode rodar sozinho: este agente não pode ser restrito às ferramentas do Brain."
+        restricted_off: "Pode rodar sozinho quando estiver conectado: restrito às ferramentas do Brain."

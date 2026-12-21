@@ -134,9 +134,10 @@ module ActivitiesHelper
       verb ? verbs[verb.to_sym] : t("activities.verb_other")
     end
 
-    # A live job's run has no code: its line names the job (Run.title_of).
+    # A live job's run has no code the drawer shows: its line names the job (Run.title_of). P4-10 gave the run a
+    # `run-<id>` code — what the prompt and a question carry — and it never becomes a word of the drawer.
     def activity_record(event)
-      event.code.presence ||
+      (event.code.presence unless event.eventable_type == "Run") ||
         t(event.eventable_type.to_s.demodulize.underscore.presence || "other", scope: "activities.records", default: t("activities.records.other"),
           title: (Run.title_of(event.particulars["kind"]) if event.eventable_type == "Run"))
     end

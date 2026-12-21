@@ -205,7 +205,8 @@ class ReviewWritesTest < ApplicationSystemTestCase
 
     assert_current_path "/"
     assert_selector "#toasts", text: "ASK-0901 respondida."
-    assert_selector "[data-needs-empty]"
+    # The permission question ASK-0904 waits on, where the answered one stood.
+    assert_selector "[data-need=ASK-0904]"
     assert_equal "não sei", questions(:empreiteiro).reload.answer
   end
 

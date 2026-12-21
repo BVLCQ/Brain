@@ -31,6 +31,8 @@ class CockpitTest < ActiveSupport::TestCase
 
   test "says how long each item waited, where it opens, and links its source only when Brain holds the original" do
     proposals(:reestimar_forno_novo).update_column(:source, "SRC-0901")
+    # The permission question settled, so the pair reaches the top five the cockpit shows.
+    acting_as(:owner) { questions(:github_issue).drop(reason: "não") }
     needs = Cockpit.new.needs_you.index_by { it.item.code }
 
     assert_equal [ 3, "/revisao/PROP-0901", "/documentos/SRC-0901" ], needs["PROP-0901"].to_h.values_at(:age_days, :path, :source_path)

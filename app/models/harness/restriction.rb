@@ -1,0 +1,86 @@
+# The restriction a run Brain starts puts a connected agent under (F-08, L-11; spec/07 §4–5; the P0-06 matrix): its MCP
+# server alone, with no shell and no file tool, from a folder of Brain's, with the agent's config folder (P4-08) in its
+# environment. P4-10's \"Responder e retomar\" resumes a session under it, and Auto-sync's agent step runs under it (P4-11).
+#
+# What it never passes is a vendor's bypass flag (`--dangerously-skip-permissions`, `--yolo`, `--full-auto`, `--force`):
+# BYPASS_FLAGS is the list a test holds every argv against. An agent that cannot be restricted (Harness::Agent) is refused
+# before anything runs, with the reason the owner reads (L-07: never the argv, never what the agent printed).
+#
+# - Claude Code: `-p <prompt>` with JSON output, `--strict-mcp-config --mcp-config` a file Brain writes in the working
+#   folder holding Brain's server alone, `--tools ""` (no built-in tool), `--allowedTools` Brain's tools and the harness's
+#   allow rules, `--permission-mode dontAsk` (a tool not allowed is denied and recorded, never asked), and `--resume <id>`.
+# - Hermes: `chat -Q --oneshot --ignore-rules -t mcp-brain3 -q <prompt>`, the toolset of Brain's server alone, and
+#   `--resume <id>`. Its server is the one Conectar registered in its config (P4-08).
+class Harness::Restriction
+  # The flags no restricted run ever passes (AGENTS.md, spec/07 §5).
+  BYPASS_FLAGS = %w[ --dangerously-skip-permissions --yolo --full-auto --force ].freeze
+  # How long an agent gets to answer before the run is stopped.
+  TIMEOUT = 30.minutes
+  # The MCP config file Brain writes in the working folder for `--strict-mcp-config`.
+  CONFIG_FILE = "brain-mcp.json"
+  # A prompt Brain sends is capped as every text a command takes is (spec/03).
+  PROMPT_MAX = 10_000
+  # Claude Code's session ids (UUIDs), as its output names them. The first character is a letter or a digit, never the
+  # dash an agent's own output might lead with (`--dangerously-skip-permissions` reads as a "session" otherwise, and a
+  # resume would put it in the argv after `--resume`).
+  SESSION = /\A[A-Za-z0-9][A-Za-z0-9-]{7,63}\z/
+
+  attr_reader :harness, :prompt, :session, :work_dir, :url
+
+  # `session` is the id a former run learned (`--resume`); nil starts a session.
+  def initialize(harness, prompt:, url:, work_dir:, session: nil)
+    raise Harness::Refused.new(:cannot_restrict) unless harness.agent.restrictable?
+    raise Harness::Refused.new(:not_connected) unless harness.connected?
+    raise Harness::Refused.new(:session_invalid) if session.present? && !SESSION.match?(session.to_s)
+
+    @harness, @url, @work_dir = harness, url, work_dir
+    @prompt = prompt.to_s
+    raise Harness::Refused.new(:prompt_invalid) if @prompt.blank? || @prompt.length > PROMPT_MAX
+    @session = session.presence
+  end
+
+  # The agent's program, by its absolute path, on the PATH Brain reads; nil when it is not on this machine.
+  def executable
+    harness.agent.executable(path: Harness.machine.path)
+  end
+
+  def env
+    Harness.machine.environment.merge(harness.agent.environment(config_dir: harness.config_dir))
+  end
+
+  # The argv the run starts with, the program by its absolute path. Refused when the program is not on this machine.
+  def argv
+    program = executable or raise Harness::Refused.new(:program_missing)
+
+    case harness.agent_kind
+    when "claude-code" then [ program, "-p", prompt, "--output-format", "json", "--strict-mcp-config", "--mcp-config", config_path,
+      "--tools", "", "--allowedTools", *allowed_tools, "--permission-mode", "dontAsk", *resume_flags ]
+    when "hermes" then [ program, "chat", "-Q", "--oneshot", "--ignore-rules", "-t", "mcp-#{Harness::Registration::NAME}", *resume_flags, "-q", prompt ]
+    end
+  end
+
+  def config_path
+    File.join(work_dir, CONFIG_FILE)
+  end
+
+  # Brain's server alone, in the working folder, as Claude Code's `--mcp-config` reads it: the `brain3` entry Conectar
+  # registered (stdio, the wrapper by its absolute path, the token file), never the token.
+  def write_config
+    server = Harness::Registration::Server.new(command: Harness.machine.command, url:, token_file: Harness::TokenFile.new(slug: harness.slug, home: Harness.machine.home).path)
+    File.write(config_path, JSON.pretty_generate({ "mcpServers" => { Harness::Registration::NAME => server.entry } }))
+    File.chmod(0o600, config_path)
+  end
+
+  # What Claude Code may call: Brain's tools by their MCP names, and the harness's allow rules (Harness::RulesFile). A door
+  # is never among them: a restricted run never applies one (spec/07 §5), and the opportunity door's closing tool is never
+  # in an unattended allow-list.
+  def allowed_tools
+    tools = BrainMcp::Group.all.map(&:name) + BrainMcp::Group::READ_TOOLS - %w[ brain_doors ]
+    tools.map { "mcp__#{Harness::Registration::NAME}__#{it}" } + harness.allow_rules
+  end
+
+  private
+    def resume_flags
+      session ? [ "--resume", session ] : []
+    end
+end

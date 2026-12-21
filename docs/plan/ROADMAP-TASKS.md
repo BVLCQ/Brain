@@ -109,7 +109,7 @@ How to change it:
 | P4-08d | 4 | Connecting agents, part d: Saúde's daily drift check | UI | Sim — cfg-saude D | P4-08 | F-09, U4 |
 | P4-09 | 4 | Watchers and rich auto-close, part A: hard signals and the rich close (part B is P4-09b) | code | — | P4-06 P1-15 | D-01, D-02, D-03, G-07 |
 | P4-09b | 4 | Watchers, part B: the app-side git watcher and a deliverable's rich closure in "fez sozinho" | UI | Sim — sozinho A | P4-09 P4-07b | D-01, D-02, D-03, G-07 |
-| P4-10 | 4 | The questions loop | UI | Sim — revisao A, pergunta L | P4-03 P4-08 | D-09 |
+| P4-10 | 4 | [The questions loop](checklists/P4-10.md) | UI | Sim — revisao A, pergunta L | P4-03 P4-08 | D-09 |
 | P4-11 | 4 | Auto-sync | UI | Sim — cfg-rotina B | P4-08 | D-10, F-08, G-05, G-06, L-11 |
 | P4-12 | 4 | Agent and service extension points | code | — | P3-02 P4-03 P4-05 P4-11 | N-07, F-03, F-07, G-03 |
 | P4-13 | 4 | Source extensions | code | — | P4-07 P4-09 P4-12 P4-07b P4-09b | G-03, G-07, N-02 |

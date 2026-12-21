@@ -188,3 +188,12 @@ interrupted_fact_three:
   key: three
   label: Terceiro passo
   state: a-fazer
+
+resumed_agent_step:
+  run_id: 9107
+  position: 0
+  key: agent
+  label: Rodar o agente com a resposta
+  state: feito
+  started_at: 2026-12-14 15:08:00
+  finished_at: 2026-12-14 15:10:00

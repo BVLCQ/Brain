@@ -60,6 +60,17 @@ class Question::Page
     (@review_queue || ReviewQueue.new).after(question.code)
   end
 
+  # Whether \"Responder e retomar\" resumes the agent's session for this question (Question#resumable?); when not, the
+  # page keeps the step-0 outcome.
+  def resumable?
+    @resumable ||= question.resumable?
+  end
+
+  # The live job of the last resume, whose card the page follows.
+  def resume_run
+    @resume_run ||= question.resume_runs.first
+  end
+
   # The question's history, from its events.
   def events
     question.events.order(:id).to_a

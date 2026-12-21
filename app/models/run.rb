@@ -104,6 +104,29 @@ class Run < ApplicationRecord
     self.class.title_of(kind)
   end
 
+  # The connected agent a run of Brain's starts (`question_resume`, `auto_sync`): the one its arguments name.
+  def harness
+    Harness.find_by(id: arguments["harness"])
+  end
+
+  # The run's id as Brain 2 named one (`run-<id>`): what the prompt tells the agent, and what a question carries as its
+  # run, so a later answer resumes this run's session.
+  def code
+    "run-#{id}"
+  end
+
+  # The session the agent opened in this run, as its output named it (Harness::Session): what a later answer resumes
+  # (`--resume`). nil for a run that is not an agent's, or whose agent gave none.
+  def session
+    arguments["session"]
+  end
+
+  # Keeps the session the agent opened, for the questions of this run to be resumed from (Question#resumable?). The run's
+  # own bookkeeping, like its status: its events are the system's journal, and no event of the owner's says it.
+  def record_session(session_id)
+    update!(arguments: arguments.merge("session" => session_id.to_s)) if session_id.present?
+  end
+
   def active?
     queued? || running?
   end

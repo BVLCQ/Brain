@@ -32,6 +32,9 @@ module CatalogSamples
     "proposals.reject" => -> { { proposal_id: Proposal.propose(kind: "outro", summary: "Trocar a lenha de fornecedor", source: "SRC-0001", prov: "observado").code } },
     "questions.answer" => { question_id: "ASK-0901" }, "questions.drop" => { question_id: "ASK-0902" },
     "questions.reply" => { question_id: "ASK-0901" }, "questions.retract_answer" => { question_id: "ASK-0901" },
+    # The questions loop (P4-10): the agent's record on an answered question of its own, and the resume on the permission
+    # question whose run holds a session.
+    "questions.applied" => { question_id: "ASK-0905" }, "questions.resume" => { question_id: "ASK-0904" },
     # A task's writes (P3-07), each on a task of its own, as the examples run one after another on the same fixtures.
     "actions.close" => -> { { task_id: Task.open(title: "Pagar a conta de luz da padaria").code } }, "actions.reopen" => { task_id: "TASK-0906" },
     "actions.drop" => { task_id: "TASK-0904" }, "actions.unpark" => { task_id: "TASK-0905" },

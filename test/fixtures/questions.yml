@@ -19,6 +19,8 @@ farinha_centeio:
   kind: classificacao
   options: [ "integral", "branca" ]
   context: [ "TASK-0905" ]
+  # Asked in a run Brain started, and answered with a resume: the run (runs.yml, run-9107) holds the agent's session.
+  run: run-9107
   status: respondida
   answer: integral
   free: false
@@ -40,3 +42,35 @@ domingo_natal:
   asked_on: 2026-12-05
   prov: observado
   source: chat
+
+# A permission the agent was denied in a run Brain started (P4-10, D-09): the system asked, with the rule in its context,
+# so the owner's "liberar sempre" grants it. Its run is the resumed session of the farinha question, which gave a session
+# the agent can be resumed from again (Question#resumable?).
+github_issue:
+  code: ASK-0904
+  text: O agente não pôde usar mcp__github__get_issue (sem detalhe). Liberar sempre?
+  kind: permissao
+  options: [ "liberar sempre", "não liberar" ]
+  context: [ "allow:mcp__github__get_issue" ]
+  run: run-9107
+  status: aberta
+  dedupe_key: <%= Question.dedupe_key_for("O agente não pôde usar mcp__github__get_issue (sem detalhe). Liberar sempre?", [ "allow:mcp__github__get_issue" ]) %>
+  asked_on: 2026-12-14
+  prov: observado
+  source: run-9107
+
+# Answered, waiting for the agent's record of how it applied (questions.applied's example): a person the agent asked about.
+nota_sonia:
+  code: ASK-0905
+  text: A sonia-demo da nota fiscal é a sócia da padaria?
+  kind: identidade
+  options: [ "sim", "não", "não sei" ]
+  context: [ "SRC-0001" ]
+  status: respondida
+  answer: sim
+  free: false
+  dedupe_key: <%= Question.dedupe_key_for("A sonia-demo da nota fiscal é a sócia da padaria?", [ "SRC-0001" ]) %>
+  asked_on: 2026-12-13
+  answered_on: 2026-12-13
+  prov: observado
+  source: SRC-0001

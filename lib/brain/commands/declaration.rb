@@ -20,7 +20,9 @@ module Brain
     #
     # `attended` is true for a command anyone present may call but an unattended Auto-sync run may not, which its class
     # alone would allow (a question's discard, D-09: the model refuses it too); the catalog and the tool list say so.
-    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key, :attended)
+    # `agent_only` is the other way round: a command only an agent, Auto-sync or the system may call, which its class alone
+    # would let the owner (a question's asking and its applied record, D-09: the model refuses him too).
+    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key, :attended, :agent_only)
       NAME = /\A[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z/
       # A text param is as long as this unless it says `max:`: no param takes a body of megabytes (spec/03 §1).
       MAX_LENGTH = 10_000
@@ -44,7 +46,7 @@ module Brain
       }.freeze
 
       def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core",
-        summary_key: nil, irreversible_key: nil, no_ui_key: nil, attended: false)
+        summary_key: nil, irreversible_key: nil, no_ui_key: nil, attended: false, agent_only: false)
         kind, gate = kind.to_s, gate.to_s
         raise ArgumentError, "#{name}: a name is <area>.<verb>" unless NAME.match?(name.to_s)
         raise ArgumentError, "#{name}: kind is one of #{KINDS.join(", ")}" unless KINDS.include?(kind)
@@ -60,7 +62,8 @@ module Brain
 
         new(name: name.to_s, controller_path:, action: action.to_s, kind:, gate:, inverse: inverse&.to_s, irreversible:,
           params:, scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s,
-          summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s, attended: attended == true)
+          summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s, attended: attended == true,
+          agent_only: agent_only == true)
       end
 
       def self.normalize(name, params)
@@ -75,6 +78,8 @@ module Brain
       private_class_method :normalize
 
       def read? = kind == "read"
+
+      def agent_only? = agent_only
 
       # The scope a token needs: reading is `read`, every change `write` (F-03).
       def required_scope = read? ? "read" : "write"
@@ -133,7 +138,9 @@ module Brain
 
       # The refusal this command adds to its class's for a voice, or nil.
       def refused_voice(voice)
-        "forbidden_presence" if attended && voice == "unattended"
+        if attended && voice == "unattended" || agent_only && voice.in?(%w[ owner relay ])
+          "forbidden_presence"
+        end
       end
     end
   end

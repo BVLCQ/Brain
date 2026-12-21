@@ -50,6 +50,12 @@ class Harness::Machine
     Health::Checks.machine.data_dir
   end
 
+  # This Brain's own address, as a run started by the schedule names it in an MCP config (Harness::Restriction): the
+  # installed Brain's recorded port, or the development server's.
+  def base_url
+    own_home? ? Brain::Launcher::Instance.new.base_url : "http://127.0.0.1:3000"
+  end
+
   # The environment a program Brain starts for an agent gets, besides the agent's config folder: the home, Brain's own
   # PATH (the wrapper finds its Ruby on it) and a UTF-8 locale, since JSON-RPC on stdio is UTF-8 (pitfall 39). Nothing
   # else of Brain's own environment, where keys may live.
@@ -67,12 +73,39 @@ class Harness::Machine
   end
 
   # Runs a program by its absolute path with exactly `env`, under a deadline, as the memory runtime runs its own
-  # (Memory::Runtime::Machine#run).
-  def run(argv, env:, timeout:, stdin: nil)
-    runner.run(argv, env:, timeout:, stdin:)
+  # (Memory::Runtime::Machine#run). `chdir` is the folder the program runs in: a restricted agent's (Harness::Restriction),
+  # which is always one Brain made for it, never a project of the owner's.
+  def run(argv, env:, timeout:, stdin: nil, chdir: nil)
+    runner.run(argv, env:, timeout:, stdin:, chdir:)
+  end
+
+  # A fresh folder inside Brain's own, for a restricted agent to run in (spec/07 §5, \"Where the agent runs\"): nothing of
+  # the owner's, so no settings file of a project merges into the run. The caller has it removed once the run is over
+  # (Harness::Session), through `remove_work_dir`. In the scratch home it sits under the checkout; an installed Brain keeps
+  # it under its data folder.
+  def work_dir
+    folder = File.join(work_root.to_s, "agents-work", SecureRandom.hex(8))
+    FileUtils.mkdir_p(folder)
+    File.chmod(0o700, File.join(work_root.to_s, "agents-work"))
+    File.chmod(0o700, folder)
+    Pathname(folder)
+  end
+
+  # Removes a working folder `work_dir` made, and nothing else: only a path of that name is ever removed.
+  def remove_work_dir(path)
+    unless path.to_s.match?(%r{\A#{Regexp.escape(work_root.to_s)}/agents-work/\h{16}\z})
+      raise ArgumentError, "not a working folder Brain made: #{path.inspect}"
+    end
+
+    FileUtils.rm_rf(path)
   end
 
   private
+    # Where working folders live: under the data folder of an installed Brain, under the scratch home elsewhere.
+    def work_root
+      own_home? ? data_dir : @scratch
+    end
+
     def home_path
       if own_home?
         Dir.home

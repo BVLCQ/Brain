@@ -65,6 +65,17 @@ class Harness::Agent
     variable.present?
   end
 
+  # Whether Brain can restrict this agent's unattended run to its MCP server alone, with no shell and no file tool (F-08,
+  # L-11): the P0-06 matrix proved it live for Claude Code and Hermes. Codex and Cursor cannot be restricted (the matrix,
+  # §3.3–3.4): Cursor loads its home's servers whatever it is given and its headless run keeps write and shell; Codex was
+  # not live-tested, and its sandbox still exposes the shell. An agent Brain cannot restrict runs no Auto-sync and resumes
+  # no session (Harness::Restriction refuses it, with the reason shown).
+  RESTRICTABLE = %w[ claude-code hermes ].freeze
+
+  def restrictable?
+    RESTRICTABLE.include?(kind)
+  end
+
   # The folder the agent reads its settings from: the registration's own (already judged by Harness::ConfigFolder), or
   # the agent's default in the home.
   def base(home:, config_dir: "")

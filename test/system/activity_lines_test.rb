@@ -54,13 +54,20 @@ class ActivityLinesSystemTest < ApplicationSystemTestCase
       ApplicationController.helpers
     end
 
-    # Runs the command's own example as the owner, by the JSON face, a gated one with the answer to its gate (P3-04), and
-    # answers the events it recorded.
+    # Runs the command's own example as the presence it serves — the owner by his session for most; an agent-only
+    # command (P4-10: questions.applied) with the agent's bearer, whose token the owner issues, the cookie giving way
+    # to it — and answers the events it recorded.
     def run_command(entry)
       path = path_for(entry)
-      body = entry.gate == "none" ? example_for(entry) : example_for(entry).merge(gate_answer(entry, path).deep_stringify_keys)
       before = Event.maximum(:id).to_i
-      session.process entry.verb.downcase.to_sym, "#{path}.json", params: body.to_json, headers: { "Content-Type" => "application/json" }
+      if entry.declaration.agent_only?
+        token = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read write ]).token }
+        session.process entry.verb.downcase.to_sym, "#{path}.json", params: example_for(entry).to_json,
+          headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{token}" }
+      else
+        body = entry.gate == "none" ? example_for(entry) : example_for(entry).merge(gate_answer(entry, path).deep_stringify_keys)
+        session.process entry.verb.downcase.to_sym, "#{path}.json", params: body.to_json, headers: { "Content-Type" => "application/json" }
+      end
       assert_includes 200..299, session.response.status, "#{entry.name}: #{session.response.body}"
 
       recorded = Event.where(id: (before + 1)..).order(:id).to_a

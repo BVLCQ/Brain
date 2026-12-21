@@ -101,10 +101,12 @@ module Commandable
       end
     end
 
-    # A voice the command refuses beyond its class's (Declaration#attended), worded as an owner act's refusal for it.
+    # A voice the command refuses beyond its class's (Declaration#attended, #agent_only?), worded as an owner act's
+    # refusal for it, or in the command's own words for one only an agent may call.
     def refuse_voice(declaration)
       if (code = declaration.refused_voice(Current.voice))
-        raise Brain::Error.for(code), I18n.t("autonomy.refusals.owner_act.#{Current.voice}", action: declaration.name)
+        key = declaration.agent_only? ? "commands.agent_only" : "autonomy.refusals.owner_act.#{Current.voice}"
+        raise Brain::Error.for(code), I18n.t(key, action: declaration.name)
       end
     end
 

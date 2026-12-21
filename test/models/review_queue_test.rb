@@ -9,9 +9,9 @@ class ReviewQueueTest < ActiveSupport::TestCase
     acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
     queue = ReviewQueue.new
 
-    assert_equal %w[ PROP-0901 PROP-0902 PROP-0904 ASK-0901 DUPE:TASK-0001:TASK-0901 ], queue.items.map(&:code)
-    assert_equal({ "proposal" => 3, "ask" => 1, "dupe" => 1 }, queue.counts)
-    assert_equal [ 5, 1, 1 ], [ queue.total, queue.batch_acceptable, queue.doors ]
+    assert_equal %w[ PROP-0901 PROP-0902 PROP-0904 ASK-0901 ASK-0904 DUPE:TASK-0001:TASK-0901 ], queue.items.map(&:code)
+    assert_equal({ "proposal" => 3, "ask" => 2, "dupe" => 1 }, queue.counts)
+    assert_equal [ 6, 1, 1 ], [ queue.total, queue.batch_acceptable, queue.doors ]
   end
 
   test "leaves out what is settled: rejected or accepted proposals, answered or dropped questions, judged pairs" do
@@ -19,6 +19,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
       Task.open(title: "Limpar o forno a lenha").not_duplicate("TASK-0901", reason: "limpar não é conferir")
       proposals(:vitrine_no_plano).reject(reason: "outra obra")
       questions(:empreiteiro).respond(answer: "caio-demo")
+      questions(:github_issue).respond(answer: "não liberar")
     end
 
     assert_equal %w[ PROP-0901 PROP-0904 ], ReviewQueue.new.items.map(&:code)
@@ -26,7 +27,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
 
   test "gives every item one anatomy" do
     acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
-    proposal, door, question, pair = ReviewQueue.new.items.values_at(0, 2, 3, 4)
+    proposal, door, question, permission, pair = ReviewQueue.new.items.values_at(0, 2, 3, 4, 5)
 
     assert_equal [ "proposal", "Encomendar o forno novo leva 2h com a visita do fornecedor",
       "Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido",
@@ -38,6 +39,10 @@ class ReviewQueueTest < ActiveSupport::TestCase
     assert_equal [ "ask", "Quem é \"o empreiteiro\"?", "contexto: SRC-0001", nil, false, false ],
       question.to_h.values_at(:kind, :title, :why, :effect, :batch_acceptable, :door)
 
+    assert_equal [ "ask", "O agente não pôde usar mcp__github__get_issue (sem detalhe). Liberar sempre?",
+      "contexto: allow:mcp__github__get_issue", nil, "observado", "run-9107", Date.new(2026, 12, 14), false, false, questions(:github_issue) ],
+      permission.to_h.values_at(:kind, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
+
     assert_equal "dupe", pair.kind
     assert_equal "TASK-0001 (Limpar o forno a lenha) ↔ TASK-0901 (Conferir o forno a lenha) · #{format("%.2f", pair.record.score)}", pair.title
     assert_equal "título: forno, lenha", pair.why
@@ -48,7 +53,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
     acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
 
     assert_equal({ "PROP-0901" => "confirm", "PROP-0902" => "structural", "PROP-0904" => "exact_payload", "ASK-0901" => "answer",
-      "DUPE:TASK-0001:TASK-0901" => "merge" }, ReviewQueue.new.items.to_h { [ it.code, it.gate ] })
+      "ASK-0904" => "answer", "DUPE:TASK-0001:TASK-0901" => "merge" }, ReviewQueue.new.items.to_h { [ it.code, it.gate ] })
   end
 
   test "filters by kind and keeps the whole queue's counts for the badges" do
@@ -56,7 +61,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
     all = ReviewQueue.new
     asks = ReviewQueue.new(kind: "ask")
 
-    assert_equal %w[ ASK-0901 ], asks.items.map(&:code)
+    assert_equal %w[ ASK-0901 ASK-0904 ], asks.items.map(&:code)
     assert_equal [ all.counts, all.total ], [ asks.counts, asks.total ]
     assert_equal %w[ PROP-0901 PROP-0902 ], ReviewQueue.new(kind: "proposal").top(2).map(&:code)
   end
@@ -81,7 +86,8 @@ class ReviewQueueTest < ActiveSupport::TestCase
     queue = ReviewQueue.new
 
     assert_equal "PROP-0902", queue.after("PROP-0901").code
-    assert_nil queue.after("ASK-0901")
+    assert_equal "ASK-0904", queue.after("ASK-0901").code
+    assert_nil queue.after("ASK-0904")
     assert_equal "PROP-0901", queue.after("ASK-0902").code
   end
 
@@ -98,6 +104,7 @@ class ReviewQueueTest < ActiveSupport::TestCase
       proposals(:vitrine_no_plano).reject(reason: "não")
       proposals(:atalho_publico).reject(reason: "não")
       questions(:empreiteiro).drop(reason: "resolvido")
+      questions(:github_issue).drop(reason: "não")
     end
 
     assert ReviewQueue.new.empty?

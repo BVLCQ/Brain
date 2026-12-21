@@ -26,10 +26,9 @@ class PromptsTest < ActiveSupport::TestCase
   # The actions a prompt names that the catalog does not serve yet, each with the task that brings it. The list only
   # shrinks: an action that a task built leaves it (a test holds that), and the prompt then names a real one.
   NOT_YET_ACTIONS = {
-    "brain_review.applied" => "P4-10",
     # spec/03 §5 names these and no task row builds them yet (the P3-08 review, and P3-07 for dupes): a follow-up issue
     # takes them.
-    "brain_tasks.dupes" => "follow-up", "brain_review.queue" => "follow-up", "brain_review.ask" => "follow-up", "brain_review.propose" => "follow-up",
+    "brain_tasks.dupes" => "follow-up", "brain_review.propose" => "follow-up",
     # No task row reads the tree as a command (P3-09's review, ADR-0014 item 12): follow-up issue #318 takes it.
     "brain_planning.tree" => "follow-up #318",
     # P3-10's row is add, edit, alias and merge; spec/03 §5 names `resolve` and no task row builds it (the P3-10 lane).

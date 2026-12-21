@@ -412,6 +412,22 @@ Responde uma pergunta do agente, com uma das opções ou com as palavras do dono
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `question_id` (o código do registro, no caminho), `answer` (texto, obrigatório)
 
+### `brain_review.applied`
+
+Registra como a resposta do dono foi aplicada.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: não pode; um agente repassando o dono (quote): não pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `question_id` (o código do registro, no caminho), `how` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_review.ask`
+
+Abre uma pergunta ao dono (ASK), com opções e contexto; a mesma pergunta aberta não se repete.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: não pode; um agente repassando o dono (quote): não pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `text` (texto, obrigatório), `options` (lista), `context` (lista), `kind` (identidade | classificacao | permissao | confirmacao | outro), `run` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ### `brain_review.drop`
 
 Descarta uma pergunta aberta ou respondida, com um motivo. Qualquer presença, menos o Auto-sync.
@@ -428,6 +444,14 @@ Escreve no fio de uma pergunta aberta ou respondida: o agente pede contexto, o d
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `question_id` (o código do registro, no caminho), `body` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+### `brain_review.resume`
+
+Responde a pergunta e retoma a sessão do agente com a resposta, para ele aplicar agora.
+
+- escopo write · ato do dono · portão: confirmar
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `question_id` (o código do registro, no caminho), `answer` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ### `brain_review.retract_answer`
 
 Desfaz a resposta de uma pergunta que o agente ainda não aplicou, com um motivo; a pergunta volta a esperar o dono.
@@ -443,6 +467,14 @@ Aceita várias propostas de uma vez, cada uma sozinha, com o seu evento e a sua 
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `codes` (lista)
+
+### `brain_review.queue`
+
+A fila da Revisão como o agente lê: o que espera o dono e as perguntas respondidas que o passo 0 aplica.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `kind` (texto)
 
 ## brain_runs
 
