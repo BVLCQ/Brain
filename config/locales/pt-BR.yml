@@ -118,6 +118,7 @@ pt-BR:
       where:
         title: "Onde estamos com %{name}"
         from_records: "Montado dos registros."
+        from_records_memory: "Montado dos registros e da memória."
       owes_me:
         title: "Me deve"
         empty: "Não te deve nada agora."
@@ -438,6 +439,23 @@ pt-BR:
     dossier:
       not_found: "não consta: «%{reference}» não é registro nem pessoa"
       summary: "Dossiê de %{code}: %{decisions} decisões, %{wins} conquistas, %{excerpts} trechos da memória"
+      models:
+        unwritten: "A página deste modelo ainda não foi escrita."
+        none: "Não consta: a memória ainda não escreveu uma página para este assunto."
+        unavailable: "O servidor de memória não respondeu."
+    reading:
+      title: "Leitura atual"
+      written_on: "escrita em %{on}"
+      refresh_failed: "A última atualização falhou: o que está aqui pode estar velho."
+    excerpts:
+      title: "Da memória"
+      tagged: "Trechos com a etiqueta %{tag}"
+      empty: "Não consta nada na memória sobre %{subject}."
+      unavailable: "O servidor de memória não respondeu."
+      kinds:
+        person: "esta pessoa"
+        project: "este projeto"
+        goal: "este objetivo"
     reflection:
       not_full: "Refletir e os modelos mentais rodam só no modo completo da memória, em que o LLM escolhido por você escreve as respostas. Nada foi enviado: no modo atual, use a busca da memória ou o dossiê."
       unsupported: "O provedor de memória ligado não reflete, ou nenhum está ligado: nada foi enviado."
@@ -3330,7 +3348,7 @@ pt-BR:
         conversation_rename: "Renomeia uma conversa com o Brain. É do dono: um agente só continua conversas (P-15)."
         conversation_delete: "Apaga uma conversa com o Brain: por alguns segundos o desfazer a traz de volta, depois o texto some de vez, sem cópia (P-14). É do dono: um agente só continua conversas (P-15)."
         recall: "Pergunta ao Brain e devolve as partes que respondem, na ordem das pernas (registros, memória, conhecimento), cada uma com a perna, a proveniência e o código da fonte. Sem nada com fonte, a resposta é «Não consta»: nunca complete com suposição."
-        dossier: "Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte."
+        dossier: "Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados e, no modo completo, a página de leitura atual do assunto. Cada item traz o código da fonte."
         reflect: "Só no modo completo da memória: o LLM da memória responde à pergunta com o que o banco guarda. A resposta é pista [memória], não fato: confirme no documento antes de afirmar. Sem resposta, «Não consta»."
         models_list: "Só no modo completo: lista os modelos mentais do Brain (um por objetivo e projeto ativos e pelas pessoas com mais vínculos), o que o servidor guarda de cada um e quando a página foi escrita."
         model_show: "Só no modo completo: mostra a página de um modelo mental, com a data em que foi escrita. É pista [memória], não fato: confirme no documento antes de afirmar."

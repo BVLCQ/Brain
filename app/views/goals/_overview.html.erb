@@ -1,5 +1,6 @@
 <%# Visão: the numbers (computed beside declared, deliverables done, the late ones), why the goal exists with its health
-    and the project it comes from, and the history of its plan, oldest first. %>
+    and the project it comes from, the goal's "Leitura atual" (P5-07c, its own model page, where the pick B reads it),
+    the history of its plan, oldest first, and "Da memória" last. %>
 <% deliverables = projects.flat_map(&:deliverables) %>
 <% late = deliverables.count { it.overdue_days.positive? } %>
 <div class="stats stats-vertical mb-4 w-full border border-base-300 bg-base-100 sm:stats-horizontal" data-goal-numbers>
@@ -37,6 +38,10 @@
     </div>
   </section>
 
+  <%# "Leitura atual" (P5-07c): the goal's own model page, after the why, where the pick B reads it. It shows only where
+      the mental models run (full mode on a provider that reflects); memory off draws no block at all. %>
+  <%= render "shared/reading", model: dossier.model if dossier&.model %>
+
   <section class="card card-border bg-base-100" aria-labelledby="goal-history-title" data-plan-history>
     <div class="card-body gap-2">
       <h2 id="goal-history-title" class="text-lg font-semibold"><%= t("planning.goal.history.title") %></h2>
@@ -51,4 +56,10 @@
       <% end %>
     </div>
   </section>
+
+  <%# "Da memória" (P5-07c): the dossier's excerpts of the documents tied to the goal, last, as the person's page reads. %>
+  <% if dossier %>
+    <%= render "shared/memory", excerpts: dossier.excerpts, state: dossier.memory,
+      tag_label: t("memory.excerpts.tagged", tag: dossier.tag), subject: t("memory.excerpts.kinds.goal") %>
+  <% end %>
 </div>

@@ -1,0 +1,26 @@
+<%# "Da memória" (the owner's pick of `pessoa`, D, and the project's and the goal's pages in the same pattern): the
+    dossier's excerpts of the documents the records tie to the subject, each with its code and its provenance. The
+    excerpts are the bank's text, data, escaped like everything printed here; a code opens its record. With nothing
+    there, "Não consta" says so; a server that did not answer says so; memory off leaves the whole card out, and the
+    records' footnote stands alone. %>
+<section class="card card-border bg-base-100" aria-labelledby="memory-title" data-memory data-state="<%= state %>">
+  <div class="card-body gap-1">
+    <h2 id="memory-title" class="text-lg font-semibold"><%= t("memory.excerpts.title") %></h2>
+    <p class="text-xs text-muted"><%= tag_label %></p>
+    <% if excerpts.any? %>
+      <ul class="flex flex-col">
+        <% excerpts.each do |part| %>
+          <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-2" data-excerpt="<%= part.code %>">
+            <span class="min-w-40 flex-1 break-words text-sm"><%= part.excerpt %></span>
+            <%= record_code(part.code) %>
+            <%= provenance_chip(part.label.to_s.delete_prefix("[").delete_suffix("]")) %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-muted" data-memory-state>
+        <%= state == "unavailable" ? t("memory.excerpts.unavailable") : t("memory.excerpts.empty", subject:) %>
+      </p>
+    <% end %>
+  </div>
+</section>

@@ -39,6 +39,28 @@ class Memory::MentalModelsTest < ActiveSupport::TestCase
     assert_includes entry.source_query, expected
   end
 
+  test "names each catalog entry by its subject, as the dossier asks the same model (P5-07c)" do
+    catalog = Memory::MentalModels.new.catalog.index_by(&:id)
+
+    assert_equal "mm-goal-91", Memory::MentalModels.id_for("goal", goals(:sem_sustos))
+    assert_equal "mm-proj-91", Memory::MentalModels.id_for("project", projects(:reforma))
+    assert_equal "mm-pessoa-marina-demo", Memory::MentalModels.id_for("person", people(:marina_demo))
+    assert_nil Memory::MentalModels.id_for("decision", decisions(:forno_lenha)), "a decision is no catalog subject"
+
+    assert catalog.key?("mm-goal-91"), "the catalog's ids are the ones id_for names"
+  end
+
+  test "names each subject's tag once, the catalog's and the screens' alike (P5-07c)" do
+    assert_equal "goal:GOAL-91", Memory::MentalModels.tag_for("goal", goals(:sem_sustos))
+    assert_equal "proj:PROJ-91", Memory::MentalModels.tag_for("project", projects(:reforma))
+    assert_equal "pessoa:marina-demo", Memory::MentalModels.tag_for("person", people(:marina_demo))
+    assert_nil Memory::MentalModels.tag_for("decision", decisions(:forno_lenha))
+
+    catalog = Memory::MentalModels.new.catalog.index_by(&:id)
+    assert_equal [ Memory::MentalModels.tag_for("project", projects(:reforma)) ], catalog.fetch("mm-proj-91").tags
+    assert_equal [ Memory::MentalModels.tag_for("person", people(:marina_demo)) ], catalog.fetch("mm-pessoa-marina-demo").tags
+  end
+
   test "creates the catalog's models, removes the orphans Brain made, and does nothing more the second time" do
     @fake.banks[BANK] = { name: BANK, config: {}, documents: {}, mental_models: {
       "mm-proj-99" => { "id" => "mm-proj-99", "name" => "projeto fechado" },

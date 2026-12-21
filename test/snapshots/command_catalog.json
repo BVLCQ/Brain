@@ -1658,7 +1658,7 @@
       "owner": "core",
       "method": "GET",
       "path": "/memoria/dossie",
-      "summary": "Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados. Cada item traz o código da fonte.",
+      "summary": "Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados e, no modo completo, a página de leitura atual do assunto. Cada item traz o código da fonte.",
       "kind": "read",
       "gate": "none",
       "requires": "read",

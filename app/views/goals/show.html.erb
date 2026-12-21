@@ -25,7 +25,7 @@
 <div data-goal-tab="<%= @tab %>">
   <% case @tab %>
   <% when "visao" %>
-    <%= render "goals/overview", goal: @goal, progress: @progress, declared: @declared, health: @health, projects: @projects, history: @plan_history %>
+    <%= render "goals/overview", goal: @goal, progress: @progress, declared: @declared, health: @health, projects: @projects, history: @plan_history, dossier: @dossier %>
   <% when "projetos" %>
     <%= render "goals/projects", goal: @goal, projects: @projects, files: @files, owners: @owners %>
   <% when "registros" %>

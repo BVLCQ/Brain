@@ -24,6 +24,17 @@
     <%= render "planning/deliverables", goal: @goal, project: @project, chosen: @deliverable, counts: @deliverable_counts, loose: @loose_tasks %>
     <%= render "planning/deliverable", project: @project, goal: @goal, deliverable: @deliverable, tasks: @tasks, files: @files %>
   </div>
+
+  <%# The chosen project's "Leitura atual" and "Da memória" (P5-07c): the plan's lists read, then the reading of the
+      project they belong to, as the picks give a person's page. With memory off the dossier is not built and nothing
+      is drawn here. %>
+  <% if @project_dossier %>
+    <div class="mb-4 flex flex-col gap-4" data-project-reading>
+      <%= render "shared/reading", model: @project_dossier.model if @project_dossier.model %>
+      <%= render "shared/memory", excerpts: @project_dossier.excerpts, state: @project_dossier.memory,
+        tag_label: t("memory.excerpts.tagged", tag: @project_dossier.tag), subject: t("memory.excerpts.kinds.project") %>
+    </div>
+  <% end %>
 <% end %>
 
 <div class="grid items-start gap-4 lg:grid-cols-3">

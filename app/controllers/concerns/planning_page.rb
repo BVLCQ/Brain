@@ -16,5 +16,8 @@ module PlanningPage
       @files = branch.files
       @outside_plan = branch.tree.outside_plan
       @plan_history = PlanChange.latest
+      # The chosen project's dossier ("Leitura atual" and "Da memória", P5-07c), only while a memory provider is on, so
+      # a memory-off planning asks nothing of memory. The branch's node carries the project's code as its id.
+      @project_dossier = Memory::Dossier.new(@project.id) if @project && Memory.provider
     end
 end

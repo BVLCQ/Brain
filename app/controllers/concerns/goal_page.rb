@@ -13,7 +13,11 @@ module GoalPage
       @projects = page.projects
 
       case @tab
-      when "visao" then @plan_history = page.plan_history
+      when "visao"
+        @plan_history = page.plan_history
+        # The goal's own dossier ("Leitura atual" and "Da memória", P5-07c), on the tab the pick B reads it, only while
+        # a memory provider is on.
+        @dossier = Memory::Dossier.new(page.goal.code) if Memory.provider
       when "projetos" then @files, @owners = page.files_by_deliverable, PlanningTree.owner_names(@projects)
       when "registros" then @decisions, @wins = page.decisions, page.wins
       else

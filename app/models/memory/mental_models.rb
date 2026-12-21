@@ -51,10 +51,30 @@ class Memory::MentalModels
     @registry = registry
   end
 
+  # The model id of a catalog subject, so the dossier's readers (the JSON face and the screens, P5-07c) ask the server
+  # for the same model the catalog names.
+  def self.id_for(kind, subject)
+    case kind
+    when "person" then "#{PREFIX}pessoa-#{subject.slug}"
+    when "goal", "project" then "#{PREFIX}#{subject.code.downcase}"
+    end
+  end
+
+  # The tag a subject's memories carry (`proj:PROJ-91`, `pessoa:marina-demo`), the catalog's filter and the screens'
+  # label for "Da memória": the one naming, as the model id is, so a screen never labels a subject the way the bank
+  # does not know.
+  def self.tag_for(kind, subject)
+    case kind
+    when "person" then "pessoa:#{subject.slug}"
+    when "goal" then "goal:#{subject.code}"
+    when "project" then "proj:#{subject.code}"
+    end
+  end
+
   # The catalog, from the records alone: no call to the server.
   def catalog
-    goals = Goal.active.order(:id).map { plan_entry("goal", it, "goal") }
-    projects = Project.active.order(:id).map { plan_entry("project", it, "proj") }
+    goals = Goal.active.order(:id).map { plan_entry("goal", it) }
+    projects = Project.active.order(:id).map { plan_entry("project", it) }
 
     goals + projects + people.map { person_entry(it) }
   end
@@ -137,16 +157,16 @@ class Memory::MentalModels
   private
     attr_reader :memory_setup
 
-    def plan_entry(kind, node, short)
+    def plan_entry(kind, node)
       progress = node.progress.pct&.then { I18n.t("memory.record.progress", pct: it) } || I18n.t("memory.record.no_progress")
 
-      Entry.new(id: "#{PREFIX}#{node.code.downcase}", kind:, code: node.code, name: I18n.t("memory.mental_models.name", title: node.title),
-        source_query: I18n.t("memory.mental_models.queries.plan", title: node.title, status: node.status, progress:), tags: [ "#{short}:#{node.code}" ])
+      Entry.new(id: self.class.id_for(kind, node), kind:, code: node.code, name: I18n.t("memory.mental_models.name", title: node.title),
+        source_query: I18n.t("memory.mental_models.queries.plan", title: node.title, status: node.status, progress:), tags: [ self.class.tag_for(kind, node) ])
     end
 
     def person_entry(person)
-      Entry.new(id: "#{PREFIX}pessoa-#{person.slug}", kind: "person", code: person.slug, name: I18n.t("memory.mental_models.name", title: person.name),
-        source_query: I18n.t("memory.mental_models.queries.person", name: person.name), tags: [ "pessoa:#{person.slug}" ])
+      Entry.new(id: self.class.id_for("person", person), kind: "person", code: person.slug, name: I18n.t("memory.mental_models.name", title: person.name),
+        source_query: I18n.t("memory.mental_models.queries.person", name: person.name), tags: [ self.class.tag_for("person", person) ])
     end
 
     # The people with the most links (Brain 2's: owner, decided by, named): the tasks they own, the decisions they took,

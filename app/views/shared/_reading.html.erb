@@ -1,0 +1,26 @@
+<%# "Leitura atual" (P5-07c, spec/05 §6): the subject's mental model page, as the memory server's LLM wrote it, in the
+    pattern the picks give (pessoa D: after "Onde estamos"; the goal's Visão; the chosen project on Planejamento). The
+    page is a clue: [memória], with the day it was written and the note to confirm in the document; the text is the
+    server's, printed as untrusted agent text. A page not written yet, one for a subject the catalog does not name, or
+    a server that did not answer, is said — never a guess. A failed refresh warns beside the page it kept. %>
+<section class="card card-border bg-base-100" aria-labelledby="reading-title" data-reading data-state="<%= model.state %>">
+  <div class="card-body gap-2">
+    <h2 id="reading-title" class="text-lg font-semibold"><%= t("memory.reading.title") %></h2>
+    <% if model.written? %>
+      <p class="flex flex-wrap items-center gap-2 text-xs text-muted" data-reading-meta>
+        <%= provenance_chip("memória") %>
+        <% if model.refreshed_at %>
+          <span><%= t("memory.reading.written_on", on: model.refreshed_at.strftime("%d/%m")) %></span>
+        <% end %>
+        <% if model.refresh_failed %>
+          <span class="text-warning"><%= t("memory.reading.refresh_failed") %></span>
+        <% end %>
+      </p>
+      <%# The page is the server's text: read as untrusted agent text, its record codes looked up here. %>
+      <%= agent_text(AgentText.new(model.content)) %>
+      <p class="text-xs text-muted"><%= model.note %></p>
+    <% else %>
+      <p class="text-sm text-muted" data-reading-state><%= model.note %></p>
+    <% end %>
+  </div>
+</section>

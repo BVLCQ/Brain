@@ -1,0 +1,63 @@
+{
+  "name": "P5-07c-mobile",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Extension.find_or_create_by!(name: \\\"hindsight\\\") { it.version = \\\"1.0.0\\\" }.update!(enabled: true); MemorySetup.current.update!(mode: \\\"full\\\", mental_models: false)'. The same honest states as P5-07c, at a phone's 390×844: with no memory server on the machine, \\\"Leitura atual\\\" and \\\"Da memória\\\" answer their unavailable state, said, never raised. The answered and unwritten states are the system tests' on the fake Hindsight (test/system/memory_reading_test.rb). Run bin/rails demo:reset after, before any other scenario.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/pessoas/marina-demo"
+    },
+    {
+      "wait_for": "[data-reading][data-state=unavailable]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "O servidor de memória não respondeu."
+    },
+    {
+      "expect_text": "Da memória"
+    },
+    {
+      "expect_text": "pessoa:marina-demo"
+    },
+    {
+      "screenshot": "P5-07c-mobile-pessoa-leitura-fora-do-ar"
+    },
+    {
+      "goto": "/planejamento/PROJ-1"
+    },
+    {
+      "wait_for": "[data-project-reading] [data-reading][data-state=unavailable]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Leitura atual"
+    },
+    {
+      "expect_text": "proj:PROJ-1"
+    },
+    {
+      "screenshot": "P5-07c-mobile-planejamento-projeto-leitura-fora-do-ar"
+    },
+    {
+      "goto": "/planejamento/GOAL-2"
+    },
+    {
+      "wait_for": "[data-reading][data-state=unavailable]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "goal:GOAL-2"
+    },
+    {
+      "screenshot": "P5-07c-mobile-objetivo-visao-leitura-fora-do-ar"
+    }
+  ]
+}

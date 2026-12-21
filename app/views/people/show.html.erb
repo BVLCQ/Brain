@@ -1,10 +1,11 @@
 <%# A person's page, the owner's pick D of `pessoa` ("Ficha fixa e o resto ao lado"): the person's card (relation, last
-    interaction, e-mail, aliases) stays on the left while the owner scrolls, beside where things stand, what they owe him
-    and what he owes them, the decisions made together, their projects and the documents that cite them. The owner's
-    own page keeps to his decisions, projects and documents. The card holds the person's writes (P3-10): Editar (e),
-    Apelidos (a) and Unificar com… (u); the owner's own card only Apelidos, since his name, role and e-mail are his
-    profile's (C-10) and he is never the duplicate. Da memória arrives with P5-07; Relatório da pessoa with the reports
-    extension. %>
+    interaction, e-mail, aliases) stays on the left while the owner scrolls, beside where things stand, the person's
+    "Leitura atual" (P5-07c, in full mode on a provider that reflects), what they owe him and what he owes them, the
+    decisions made together, their projects, the documents that cite them and, last, "Da memória". The owner's own page
+    keeps to his decisions, projects and documents: he is never a subject of his own memory. The card holds the
+    person's writes (P3-10): Editar (e), Apelidos (a) and Unificar com… (u); the owner's own card only Apelidos, since
+    his name, role and e-mail are his profile's (C-10) and he is never the duplicate. Relatório da pessoa with the
+    reports extension. %>
 <% content_for :title, @person.name %>
 <%= link_to t(".back"), people_path, class: "link link-hover mb-2 inline-block text-sm text-muted" %>
 <%= render "layouts/shell/page_header", title: @person.name, purpose: @person.role %>
@@ -51,9 +52,13 @@
         <div class="card-body gap-2">
           <h2 id="where-title" class="text-lg font-semibold"><%= t(".where.title", name: @person.name) %></h2>
           <p><%= people_where_we_are(@person, @owes_me, @i_owe, @decisions) %></p>
-          <p class="text-xs text-muted"><%= t(".where.from_records") %></p>
+          <p class="text-xs text-muted"><%= t(".where.#{@dossier && @dossier.memory != "unavailable" ? "from_records_memory" : "from_records"}") %></p>
         </div>
       </section>
+
+      <%# "Leitura atual" (P5-07c): the person's model page, after "Onde estamos", where the pick D reads. It shows only
+          where the mental models run (full mode on a provider that reflects); memory off draws no block at all. %>
+      <%= render "shared/reading", model: @dossier.model if @dossier&.model %>
 
       <div class="grid items-start gap-4 md:grid-cols-2">
         <%= render layout: "people/box", locals: { id: "owes-me", title: t(".owes_me.title"), count: @owes_me.size, empty: empty_state(t(".owes_me.empty"), t(".owes_me.empty_next")), data: { owes_me: true } } do %>
@@ -100,6 +105,13 @@
           <span class="text-xs text-muted"><%= relative_day(document.date) if document.date %></span>
         </li>
       <% end %>
+    <% end %>
+
+    <%# "Da memória" (P5-07c): the dossier's excerpts of the documents that cite the person, last, as the pick D reads.
+        With memory off the dossier is not even built, and the card stays out. %>
+    <% if @dossier %>
+      <%= render "shared/memory", excerpts: @dossier.excerpts, state: @dossier.memory,
+        tag_label: t("memory.excerpts.tagged", tag: @dossier.tag), subject: t("memory.excerpts.kinds.person") %>
     <% end %>
   </div>
 </div>

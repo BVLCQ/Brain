@@ -21,7 +21,26 @@ class Memory::Dossier
     def as_json(*) = { "code" => code, "title" => title, "on" => on&.iso8601, "detail" => detail, "status" => status }
   end
 
-  attr_reader :kind, :record, :decisions, :wins, :open_tasks, :excerpts, :memory
+  # The subject's mental model page (P5-07c, spec/05 §6), asked only where the mental models run (full mode on a
+  # provider that reflects — Memory.reflecting?, no call below that), and carried by brain_memory.dossier and the
+  # screens alike. A page is a clue like every answer the server writes: [memória], with the day it was written and the
+  # note to confirm in the document; whether the last refresh failed says how much to trust it. A page the server has
+  # not written yet (`unwritten`), a subject the catalog does not name (`none`), or a server that did not answer
+  # (`unavailable`) is said, never a guess.
+  Model = Data.define(:id, :state, :content, :refreshed_at, :refresh_failed) do
+    def written? = state == "written"
+
+    def note
+      written? ? I18n.t("memory.mental_models.note") : I18n.t("memory.dossier.models.#{state}")
+    end
+
+    def as_json(*)
+      { "id" => id, "state" => state, "written" => written?, "label" => (Memory::Reflection::LABEL if written?),
+        "content" => content, "refreshed_at" => refreshed_at&.utc&.iso8601, "refresh_failed" => refresh_failed == true, "note" => note }
+    end
+  end
+
+  attr_reader :kind, :record, :decisions, :wins, :open_tasks, :excerpts, :memory, :model
 
   def initialize(reference, registry: Brain::Extensions.registry)
     @registry = registry
@@ -29,15 +48,22 @@ class Memory::Dossier
     @decisions, @wins = linked
     @open_tasks = kind == "person" ? open_tasks_of(record) : []
     @excerpts, @memory = memory_excerpts
+    @model = subject_model
   end
 
   def code
     kind == "person" ? record.slug : record.code
   end
 
+  # The subject's tag in the bank (`proj:PROJ-91`), the one naming `Memory::MentalModels.tag_for` keeps: the screens'
+  # "Da memória" labels with it, so a page's line is always a tag the catalog filters by.
+  def tag
+    Memory::MentalModels.tag_for(kind, record)
+  end
+
   def as_json(*)
     { "kind" => kind, "code" => code, "card" => card, "open_tasks" => open_tasks.map(&:as_json), "decisions" => decisions.map(&:as_json),
-      "wins" => wins.map(&:as_json), "excerpts" => excerpts.map(&:as_json), "memory" => memory }
+      "wins" => wins.map(&:as_json), "excerpts" => excerpts.map(&:as_json), "memory" => memory, "model" => model&.as_json }
   end
 
   # The record's own layer, every field from the database.
@@ -146,6 +172,25 @@ class Memory::Dossier
     rescue StandardError => error
       Rails.error.report(error, handled: true, context: { extension: provider&.extension, dossier: kind })
       [ [], "unavailable" ]
+    end
+
+    # The subject's page, from the server the mental models run on, within the excerpts' own deadline, so a server that
+    # hangs never holds the page past it. A subject the catalog names and the server does not hold yet is `unwritten`;
+    # one neither holds nor names (a person with too few links, a closed plan) is `none`; a server that fails is
+    # reported and `unavailable`, as the excerpts' is, so the reader still gets the records.
+    def subject_model
+      return nil unless kind.in?(%w[ person goal project ]) && Memory.reflecting?(registry: @registry)
+
+      id = Memory::MentalModels.id_for(kind, record)
+      held = Brain::Extensions.deadline(DEADLINE) { Memory::MentalModels.new(registry: @registry).find(id) }.listed.held
+      Model.new(id:, state: held&.content.present? ? "written" : "unwritten",
+        content: held&.content&.truncate(Memory::Reflection::TEXT_MAX), refreshed_at: held&.refreshed_at,
+        refresh_failed: held&.refresh_failed == true)
+    rescue Brain::Error::NotFound
+      Model.new(id:, state: "none", content: nil, refreshed_at: nil, refresh_failed: false)
+    rescue Brain::Error
+      # The failure itself is already reported where the server call was wrapped; the reader keeps the records.
+      Model.new(id:, state: "unavailable", content: nil, refreshed_at: nil, refresh_failed: false)
     end
 
     def name

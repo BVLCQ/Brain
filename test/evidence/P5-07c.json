@@ -1,0 +1,79 @@
+{
+  "name": "P5-07c",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Extension.find_or_create_by!(name: \\\"hindsight\\\") { it.version = \\\"1.0.0\\\" }.update!(enabled: true); MemorySetup.current.update!(mode: \\\"full\\\", mental_models: false)'. A person's, a goal's and a project's \\\"Leitura atual\\\" and \\\"Da memória\\\" show only while a memory provider is on (P5-07c); the \\\"Leitura atual\\\" shows only in full mode on a provider that reflects, and with no memory server on the machine both cards answer their unavailable state, which is what this scenario captures. The answered, unwritten and refresh-failed states are the system tests' (test/system/memory_reading_test.rb, on the fake Hindsight): bin/memory-dev needs bge-m3 loaded in LM Studio, which nobody loads for a capture. The seed leaves the demo in full mode with no server: run bin/rails demo:reset after, before any other scenario.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/pessoas/marina-demo"
+    },
+    {
+      "wait_for": "[data-reading][data-state=unavailable]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Leitura atual"
+    },
+    {
+      "expect_text": "O servidor de memória não respondeu."
+    },
+    {
+      "expect_text": "Da memória"
+    },
+    {
+      "expect_text": "pessoa:marina-demo"
+    },
+    {
+      "expect_text": "Montado dos registros."
+    },
+    {
+      "screenshot": "P5-07c-pessoa-leitura-fora-do-ar"
+    },
+    {
+      "goto": "/planejamento/PROJ-1"
+    },
+    {
+      "wait_for": "[data-project-reading] [data-reading][data-state=unavailable]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "proj:PROJ-1"
+    },
+    {
+      "screenshot": "P5-07c-planejamento-projeto-leitura-fora-do-ar"
+    },
+    {
+      "goto": "/planejamento/GOAL-2"
+    },
+    {
+      "wait_for": "[data-reading][data-state=unavailable]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "goal:GOAL-2"
+    },
+    {
+      "screenshot": "P5-07c-objetivo-visao-leitura-fora-do-ar"
+    },
+    {
+      "goto": "/pessoas/voce"
+    },
+    {
+      "wait_for": "[data-profile]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "dono do Brain"
+    },
+    {
+      "screenshot": "P5-07c-pessoa-propria-sem-cards"
+    }
+  ]
+}
