@@ -95,6 +95,12 @@
       </section>
     <% end %>
 
+    <% if @signal_sources_off.any? %>
+      <div role="status" class="alert alert-soft alert-info text-sm" data-signal-sources-off>
+        <span><%= t(".signal_sources_off", sources: @signal_sources_off.map { t(".signal_sources.#{it}") }.join(", ")) %></span>
+      </div>
+    <% end %>
+
     <p class="text-xs text-muted"><%= t(".rule") %></p>
   </div>
 <% end %>

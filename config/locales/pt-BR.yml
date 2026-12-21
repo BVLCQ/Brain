@@ -2875,6 +2875,10 @@ pt-BR:
           title: "O agente ainda não agiu sozinho hoje"
           text: "Ele só age sozinho com um sinal forte (card em Concluído, PR mesclado, reunião que aconteceu ou a sua palavra), quando a mudança fica dentro do Brain e dá para desfazer. O resto vira proposta em Revisão."
           review: "Ver a Revisão"
+        signal_sources_off: "%{sources} desligada: esse sinal parou de chegar, e o que ele fecharia vira proposta em Revisão."
+        signal_sources:
+          git_repos: "Repositórios Git"
+          google: "Granola ou Google Agenda, pelo agente"
         rule: "O agente só age sozinho quando a mudança fica dentro do Brain, dá para desfazer e há um sinal forte. O resto vira proposta em Revisão."
     # The hard signal an autonomous change rested on (D-01), as the drawer and "O que o agente fez sozinho" say it.
     evidence:

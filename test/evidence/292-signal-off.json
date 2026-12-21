@@ -1,0 +1,17 @@
+{
+  "name": "292-signal-off",
+  "description": "Issue #292 item 2 on the bakery demo: /atividade/hoje after an agent's close, with git_repos off (demo:reset leaves it off), so the pick A notice says Repositórios Git stopped arriving. Read-only, so both viewports find the same state.",
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Current.set(presence: \"agent\", actor_name: \"claude-code\") { Evidence.recording({ kind: \"meeting_happened\", original: \"SRC-0004\" }, prov: \"doc\", source: \"SRC-0004\") { |signal| Task.find_by_code!(\"TASK-0008\").close(how: \"revisado na reunião de números\", outcome: \"reforma da galeria fechada em 25 mil\", evidence: signal, documents: %w[ SRC-0004 ], win: \"Orçamento da reforma da galeria revisado\", impact: \"A galeria abre dentro do orçamento da reforma\", prov: \"doc\", source: \"SRC-0004\") } }'",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/atividade/hoje" },
+    { "wait_for": "[data-signal-sources-off]" },
+    { "expect_text": "Repositórios Git desligada: esse sinal parou de chegar, e o que ele fecharia vira proposta em Revisão." },
+    { "expect_text": "Fechamento · TASK-0008" },
+    { "screenshot": "292-fez-sozinho-sinal-desligado" }
+  ]
+}

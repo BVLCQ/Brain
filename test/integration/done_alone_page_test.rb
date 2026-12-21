@@ -181,7 +181,20 @@ class DoneAlonePageTest < ActionDispatch::IntegrationTest
     assert_select "[data-done-alone-empty] [data-next-step]"
     assert_select "[data-done-alone-empty] a[href=?]", reviews_path
     assert_select "table", 0
+    assert_select "[data-signal-sources-off]", 0
     assert_no_broken_text
+  end
+
+  test "says when a shipped signal source is off, and stays quiet once it is on" do
+    close_alone(:agent, tasks(:forno), evidences(:forno_conferido))
+
+    get activity_done_alone_path
+    assert_select "[data-signal-sources-off]", text: "Repositórios Git desligada: esse sinal parou de chegar, e o que ele fecharia vira proposta em Revisão."
+    assert_select "[data-signal-sources-off]", text: /Google/, count: 0
+
+    acting_as(:owner) { Extension.turn_on("git_repos") }
+    get activity_done_alone_path
+    assert_select "[data-signal-sources-off]", 0
   end
 
   test "reads the page in as many queries however many changes it lists" do

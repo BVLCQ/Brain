@@ -66,6 +66,9 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   - It merges duplicates when the decision model agrees (G-08).
 - Every autonomous action carries an `Evidence` row. It appears in **"O que o agente fez sozinho"**, which is
   `/atividade/hoje` plus a link on Início, with one-click undo (D-03). It also appears in the activity drawer.
+  When a shipped signal source is off (`git_repos` now; `google` once that extension ships), `/atividade/hoje`
+  says that signal stopped arriving and what it would close becomes a proposal in Revisão (the owner's pick A of
+  `sozinho`, #292).
 - **How it is written** (P4-09, [ADR-0021](../adr/0021-the-readings-of-hard-signals-and-the-rich-close.md)):
   - The signal travels in the command it allows: `signal` (the kind) with `signal_original`, `signal_quote`,
     `signal_card`, `signal_pr` and `signal_commit`, on `actions.close` and `plan.set_deliverable`, recorded with the

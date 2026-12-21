@@ -21,6 +21,7 @@ class DoneAloneTest < ApplicationSystemTestCase
       assert_selector "h1", text: "O que o agente fez sozinho"
       assert_selector "header p", text: "Hoje · 2 ações · 2 em vigor"
       assert_selector "tbody tr", count: 2
+      assert_selector "[data-signal-sources-off]", text: "Repositórios Git desligada: esse sinal parou de chegar, e o que ele fecharia vira proposta em Revisão."
       assert_no_axe_violations
 
       within("tbody tr:first-child") { click_button "Desfazer" }
@@ -88,6 +89,7 @@ class DoneAloneMobileTest < MobileSystemTestCase
 
     assert_selector "#toasts .alert", text: "Desfeito: fechou TASK-0901."
     assert_selector "tbody tr:first-child [data-undone]", text: "desfeito"
+    assert_selector "[data-signal-sources-off]", text: /Repositórios Git desligada/
     assert_no_axe_violations
   end
 end
