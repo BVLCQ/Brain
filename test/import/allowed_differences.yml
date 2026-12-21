@@ -1,9 +1,10 @@
 # Where Brain 3 differs from Brain 2 on purpose, each with its reason. A quirk of Brain 2 is ported as it is, or listed
 # here; it is never fixed silently. `keys` names a key difference allowed in one section: `missing` are Brain 2's keys
-# Brain 3 does not answer with, `extra` are Brain 3's own. A view-model section (counts, agenda, people…) is the
-# live-oracle test's (test/import/view_model_oracle_test.rb, P1-18); a `state.` section is the import parity test's
-# (test/import/parity_test.rb, P1-20), which compares every other key and value of the oracle's dump with what the
-# importer wrote.
+# Brain 3 does not answer with, `extra` are Brain 3's own, `values` the keys whose content may differ. A view-model
+# section (counts, agenda, people…) is the live-oracle test's (test/import/view_model_oracle_test.rb, P1-18); a `state.`
+# section is the import parity test's (test/import/parity_test.rb, P1-20), which compares every other key and value of the
+# oracle's dump with what the importer wrote; a tool's name is the read-tools oracle test's
+# (test/import/read_tools_oracle_test.rb, P4-04), which compares Brain 2's MCP outputs call by call.
 
 - id: board-waiting-order
   query: Task::Board#waiting
@@ -212,3 +213,73 @@
   brain3: The parity test compares the counts; the other sections' keys are compared by view_model_oracle_test.rb, and their values follow from the state compared record by record above.
   reason: The view model is computed from the state (P1-18's queries); comparing each query's values row by row, with their own ordering and window differences listed above, is left to the phase report (P1-21).
   keys: { section: state.view_model, missing: [ agenda, wins, timeline, decisions, deliverables_done, people, goals, projects, portfolio ] }
+
+# Brain 2's read tools (test/import/read_tools_oracle_test.rb, P4-04). A `section` is the tool; `missing` and `extra`
+# name keys anywhere in its output that one side may leave out (compared where both answer them), `values` the keys whose
+# content may differ. Two rules hold
+# for every section and are not listed per entry, that an absent text is "" in Brain 2 and null in Brain (so a key Brain 2
+# left out for one may be there, blank), and that a vault path is read as the original it names (import-source-paths,
+# artifact-ids).
+
+- id: read-tools-overview
+  query: BrainMcp::ReadTools.brain_overview
+  brain2: counts tells the messages and feedback drafts that wait; each open proposal carries text_sha, the hash its feedback gate bound an approval to; focus is the live focus plan.
+  brain3: Those two counts are zero, since Brain has no outbox (J-02) and no feedback (P-07); text_sha is not kept; focus is null, as no focus plan is built (agenda-focus).
+  reason: Surfaces the owner dropped; a count of zero is a fact; nothing in Brain issues a proposal to GitHub; the focus plan is the focus extension's (N-02).
+  keys: { section: brain_overview, missing: [ text_sha ], values: [ outbox_pending, feedback_pending, focus ] }
+
+- id: read-tools-search
+  query: BrainMcp::ReadTools.brain_search
+  brain2: The index covers the plan nodes, the documents' whole text (PROCESSED, RAW and PLANNING files, by path) and the portfolio's records; a hit carries its bm25 rank as score.
+  brain3: The records alone (spec/02 §5), that is tasks, decisions, wins, people, artifacts and their originals; plan nodes are found by the jump menu and documents by extract_text. The rank is this engine's own.
+  reason: One FTS5 index of records (P1-12), not a second index of files; the oracle test compares the sets of hits over the kinds both index, and a partial match's mark, never the rank.
+  keys: { section: brain_search, values: [ score ] }
+
+- id: read-tools-actions
+  query: BrainMcp::ReadTools.brain_actions
+  brain2: Each action's files are the vault paths linked to it (rel, raw, app), the artifact's Markdown and the RAW file it came from; its source is a path.
+  brain3: LinkedFiles' rows for the original Brain holds (id, name, kind, date, filename, ext, deliverable, projects, tabs).
+  reason: Brain has no vault (ADR-0006); linked-files-notes. The source is compared, the path read as the original it names.
+  keys: { section: brain_actions, missing: [ raw, rel, app ], extra: [ filename, ext, tabs ], values: [ files ] }
+
+- id: read-tools-decisions
+  query: BrainMcp::ReadTools.brain_decisions
+  brain2: A decision carries source_label and files; supersedes is the one decision it replaced.
+  brain3: The source and its provenance only; supersedes is the list of them (a decision may replace several), and supersede_reason is on the row.
+  reason: decision-source-label and decision-supersede-reason; the list is Decision::Supersedable's (spec/02 §3).
+  keys: { section: brain_decisions, missing: [ source_label, files ], extra: [ supersede_reason ], values: [ supersedes ] }
+
+- id: read-tools-project
+  query: BrainMcp::ReadTools.brain_project
+  brain2: The deliverables carry files, the tasks' history notes print a value as Python's str() did, the timeline's items name an artifact by path and omit who when there is none, and the decisions are as brain_decisions'.
+  brain3: file_count instead of files (deliverable-file-count); the same notes with Brain's own rendering of a value, compared whole after python_str reads Brain 2's renderings (ImportTestHelper); the decisions as brain_decisions'. An artifact's path is read as the original it names.
+  reason: The view model's differences (deliverable-file-count, decision-source-label, decision-supersede-reason), read whole through the tool; a history note is no longer freed, its rendering is read.
+  keys: { section: brain_project, missing: [ raw, rel, app, files, source_label ], extra: [ file_count, filename, ext, tabs, supersede_reason ], values: [ files, supersedes ] }
+
+- id: read-tools-timeline
+  query: BrainMcp::ReadTools.brain_timeline
+  brain2: A past item carries people only as who, on decisions; an item with nobody names nobody.
+  brain3: Every past item also carries people, the slugs it names (timeline-people), and who, null when none.
+  reason: Linha do tempo filters by person, which needs who each item names (the same difference as timeline-people).
+  keys: { section: brain_timeline, extra: [ people ] }
+
+- id: read-tools-wins
+  query: BrainMcp::ReadTools.brain_wins
+  brain2: Each delivery carries files, the vault paths linked to it, and its source is a path.
+  brain3: LinkedFiles' rows, as brain_actions'.
+  reason: Brain has no vault (ADR-0006); linked-files-notes.
+  keys: { section: brain_wins, missing: [ raw, rel, app ], extra: [ filename, ext, tabs ], values: [ files ] }
+
+- id: read-tools-person
+  query: BrainMcp::ReadTools.brain_person
+  brain2: The person carries files, the documents linked to them.
+  brain3: No files, since each artifact's code opens its document in the reader.
+  reason: linked-files-notes.
+  keys: { section: brain_person, missing: [ files ] }
+
+- id: read-tools-read
+  query: BrainMcp::ReadTools.brain_read
+  brain2: PLANNING/goals.md is a file; a PROCESSED/… path reads the Markdown Brain 2 rendered from the artifact.
+  brain3: The plan is no file (not_found; brain_overview and brain_planning.tree read it); a PROCESSED/… path reads the original the artifact was written from, its own text.
+  reason: Active Record is the truth (ADR-0001) and originals live in Active Storage (ADR-0006); the artifact's summary is its record's, not a rendering.
+  keys: { section: brain_read, values: [ text ] }

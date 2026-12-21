@@ -27,9 +27,9 @@ class Cockpit
   end
 
   # Minhas abertas (the owner's open tasks, parked ones included, as Brain 2 counts them), Atrasadas, and Me devem: the
-  # open tasks on the waiting list, whoever owns them.
+  # open tasks on the waiting list, whoever owns them. Three of Brain 2's fourteen counts (Counts), the page's own.
   def numbers
-    { mine_open: Task.active.mine.count, mine_overdue: Task.active.mine.late.count, waiting_open: Task.active.where(list: "waiting").count }
+    Counts.new.slice(*NUMBERS)
   end
 
   def number_label(key)

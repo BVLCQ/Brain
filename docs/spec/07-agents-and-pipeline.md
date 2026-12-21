@@ -245,7 +245,7 @@ daily and reports drift.
      event with its flags, `hook_installed` among them where the hook is;
   6. Testar agora.
 - **Testar agora** reads the registration back, then starts the server it names, with the agent's config folder, and
-  calls `brain_health` through it (`brain_overview` once P4-04 serves it).
+  calls `brain_overview` through it (P4-04's; Brain 2's panorama, answered bare, ADR-0016 item 25).
 - **Desconectar** removes Brain's server, the recall hook (the script Brain owns whatever the settings do, and the
   entry), the token file and the skill, then revokes the token and stops the agent's unfinished jobs.
   - A part the agent's files will not give up stays, and the owner is told why. The token is revoked all the same.

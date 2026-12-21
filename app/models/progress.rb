@@ -18,6 +18,11 @@ class Progress < Data.define(:done, :total, :weight_done, :weight_total)
     total.positive? && done == total
   end
 
+  # Brain 2's progress dict, for the reads that answer a plan node whole (P4-04): the counts and the percentage.
+  def as_json(*)
+    { "done" => done, "total" => total, "weight_done" => weight_done, "weight_total" => weight_total, "pct" => pct }
+  end
+
   # Brain 2's format_progress: `67% (1/2), peso 2/3`. The weight shows only when it differs from the count.
   def label
     if pct.nil?

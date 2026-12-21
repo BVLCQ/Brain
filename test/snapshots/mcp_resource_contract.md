@@ -6,6 +6,73 @@ Brain é o segundo cérebro do dono, neste computador. As ferramentas são agrup
 
 Cada ferramenta recebe action e params; a action describe lista as ações que a sua conexão pode chamar. Os params são os da ação, com o código do registro que o caminho nomeia. Uma leitura pede o escopo read; o resto, write. Quem repassa as palavras do dono as manda em quote, literais, e só numa ação que grava. Um fato leva prov e source. Uma recusa vem com o código e o motivo, em português.
 
+## Ferramentas de leitura do Brain 2
+
+As ferramentas de leitura mantêm os nomes e as saídas do Brain 2. Cada uma recebe só os parâmetros abaixo, e devolve o dado direto, sem envelope; uma recusa vem no envelope, com o código e o motivo. Toda presença lê, com o escopo read. «Não consta» é uma resposta válida: cite a fonte e a proveniência de cada fato, nunca invente.
+
+### `brain_overview`
+
+Panorama: goals com progresso e saúde, contagens, agenda de 7 dias, o que aguarda o dono.
+
+- escopo read · leitura
+- Parâmetros: nenhum
+
+### `brain_search`
+
+Busca sem LLM em ações, decisões, pessoas, projetos, entregas e artefatos.
+
+- escopo read · leitura
+- Parâmetros: `query` (texto, obrigatório), `limit` (inteiro)
+
+### `brain_project`
+
+Página de um projeto (PROJ-#): entregáveis, decisões (quem/quando/fonte), ações, linha do tempo, pessoas.
+
+- escopo read · leitura
+- Parâmetros: `id` (texto, obrigatório)
+
+### `brain_person`
+
+Pessoa por nome/alias/e-mail: papel, última interação, o que deve/devem, decisões que tomou.
+
+- escopo read · leitura
+- Parâmetros: `name` (texto, obrigatório)
+
+### `brain_decisions`
+
+Decisões, filtráveis por projeto, pessoa e data mínima (AAAA-MM-DD).
+
+- escopo read · leitura
+- Parâmetros: `project` (texto), `person` (texto), `since` (texto)
+
+### `brain_actions`
+
+Ações (TASK-####). list: mine|waiting|watching. Por padrão só abertas.
+
+- escopo read · leitura
+- Parâmetros: `list` (mine | waiting | watching), `project` (texto), `owner` (texto), `include_closed` (sim ou não)
+
+### `brain_timeline`
+
+Linha do tempo: o que aconteceu (dias para trás) e prazos (dias à frente).
+
+- escopo read · leitura
+- Parâmetros: `days_back` (inteiro), `days_ahead` (inteiro)
+
+### `brain_wins`
+
+Conquistas por semana: entregas, entregáveis concluídos, ações fechadas.
+
+- escopo read · leitura
+- Parâmetros: `weeks` (inteiro)
+
+### `brain_read`
+
+Lê o texto de um documento do Brain, até 60 mil caracteres: pelo código do original, pelo nome do arquivo ou pelo caminho do Brain 2 (PROCESSED/…, RAW/…).
+
+- escopo read · leitura
+- Parâmetros: `path` (texto, obrigatório)
+
 ## brain_commands
 
 ### `brain_commands.list`

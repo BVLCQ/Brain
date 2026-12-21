@@ -291,6 +291,27 @@ A code the CLI does not know (a newer Brain's) exits 1.
   tools over the same query endpoints. `brain_query` runs over a read-only SQLite connection (`readonly: true` / `PRAGMA query_only = ON`) with a row cap,
   a memory limit and a short statement execution deadline (so a runaway or recursive `SELECT` fails cleanly instead of
   hanging `/mcp` or the CLI), over views that keep Brain 2's table names where they can.
+- **How P4-04 built them** (`app/mcp/brain_mcp/read_tools.rb`; ADR-0002's amendment "how P4-04 built Brain 2's read
+  tools"). Nine are served: `brain_overview`, `brain_search`, `brain_project`, `brain_person`, `brain_decisions`,
+  `brain_actions`, `brain_timeline`, `brain_wins`, `brain_read`; `brain_query` is P4-04a's and the portfolio's four are
+  P4-04b's.
+  - Each is one MCP tool under its Brain 2 name, description and schema (no `required`, as the groups), read-only by its
+    hints, listed to a token that holds `read` whatever its presence; a call without the scope is `forbidden_presence`.
+    They are not catalog commands: each reads the query object its page is built from, with `Counts`, `Task::Row` and
+    `Win::Log` added for Brain 2's shapes, and answers Brain 2's output bare (no envelope), as `Brain::SafeJson`.
+  - A refusal is F-06's: `not_found` for a record that is not there (Brain 2's words), `ambiguous` with the candidates
+    for a name several people answer to, `usage` for an unknown, missing or mistyped param, judged as the command layer
+    judges a command's, each in its bounds (1 to 8 weeks, a timeline window of 0 to 90 days back and 0 to 45 ahead,
+    the window the timeline answers, at most 200 hits, a date as AAAA-MM-DD).
+    Brain 2's `{"resultado": "não consta"}` for an empty search stays. A filter value nothing is named by (`project`,
+    `owner`) answers nothing, and a `0`-day window is the day itself, where Brain 2's `or 30` read a 0 as absent.
+  - A call runs under `ActiveRecord::Base.while_preventing_writes`, with `Current` set from the token and put back.
+  - `brain_read` reads an original (the text `inbox.extract_text` slices, cut at 60 000 characters) by its code, its
+    file's name or the path Brain 2 kept it at (`RAW/…` through the capture event, `PROCESSED/…` through the artifact
+    written from it); nothing of the argument reaches a folder.
+  - `brain://contract` lists them under "Ferramentas de leitura do Brain 2"; the snapshot holds the tool list per token.
+  - `test/import/read_tools_oracle_test.rb` holds their outputs to Brain 2's own on its demo and the seeds, but for the
+    differences `test/import/allowed_differences.yml` lists with their reasons.
 - **Read-only by default.** A connection without the `write` scope sees read actions only. The tool list shows each
   token the actions it holds the scope for (`read` for a read, `write` for a change, never implied), minus those its
   voice is refused outright by the catalog's `presence` row: an agent without `relay` sees no door or approval, an

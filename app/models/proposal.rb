@@ -37,6 +37,11 @@ class Proposal < ApplicationRecord
   scope :about, ->(task) { where(target: task).or(where(into: task)) }
 
   class << self
+    # The open proposals as Brain 2's view model lists them (`brain_overview`): the oldest first, each as its brief.
+    def open_briefs
+      pending.order(:code).map(&:brief)
+    end
+
     # Brain 2's `proposal add`. The target and `into` are given as tasks or as any form of their codes.
     def propose(kind:, summary:, target: nil, into: nil, evidence: nil, issue_title: nil, issue_body: nil, prov: nil, source: nil,
       occurred_on: nil)
@@ -154,6 +159,13 @@ class Proposal < ApplicationRecord
   def review_item
     ReviewQueue::Item.new(kind: "proposal", code:, title: summary, why: evidence, effect: acceptance, prov:, source:,
       occurred_on: proposed_on, batch_acceptable: !door? && !needs_effort?, door: door?, record: self)
+  end
+
+  # Brain 2's brief of a proposal (its view model's `proposals[]`): what it asks, of what task, into what, on what
+  # evidence and when, and the issue it would open. `target` is a task's code, or the code Brain does not hold yet.
+  # Brain 2's `text_sha`, the hash its feedback gate bound an approval to, is not kept (P-07).
+  def brief
+    { id: code, kind:, summary:, target: target&.code || target_code, into: into&.code, evidence:, date: proposed_on, issue_title:, issue_body: }
   end
 
   # What the events record as the proposal's state.

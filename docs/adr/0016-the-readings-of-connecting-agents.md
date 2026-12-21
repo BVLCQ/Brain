@@ -202,6 +202,12 @@ directly.
     owner's home in his own session (item 12), so it is not a Saúde fix, which an agent relaying him may run.
     *Fallback:* a «Conectar de novo» on a connected agent's detail, which Saúde's words then name.
 
+### P4-04: the probe's tool
+
+25. **Testar agora calls `brain_overview`, as spec/07 §6 says**, now that P4-04 serves it (item 11's fallback is
+    retired). The call takes no arguments, and what is judged is Brain 2's bare overview, `today` and `counts`, since
+    Brain 2's read tools answer without the envelope; a refusal is still the envelope, and an error.
+
 ## Consequences
 
 - Connecting and disconnecting leave the agent's files, and the folders the owner had, as they were (the per-agent

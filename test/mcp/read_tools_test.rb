@@ -1,0 +1,364 @@
+require "test_helper"
+
+# Brain 2's read tools over /mcp (F-05, spec/03 §5 and §7, P4-04): each answers Brain 2's output shape on the demo
+# fixtures, over the query objects the pages are built from; an unknown record is `not_found` ("não consta"), a name
+# several people answer to is `ambiguous`, an unknown or mistyped param is `usage`, and a token without `read` is
+# refused whatever its presence. A read never writes, and the text it answers is escaped for a terminal. The outputs
+# are held to Brain 2's own on its demo by test/import/read_tools_oracle_test.rb.
+class McpReadToolsTest < ActionDispatch::IntegrationTest
+  include McpCalls, MachineZone, TaskTestHelper
+
+  setup do
+    BrainMcp::Endpoint.reset!
+  end
+
+  test "answers brain_overview with Brain 2's shape: today, its fourteen counts, the goals, the week's agenda and the open proposals" do
+    body, error = mcp_call("brain_overview", {}, token: mcp_token(:read))
+
+    assert_not error
+    assert_equal %w[ today counts goals agenda_7d proposals focus ], body.keys
+    assert_equal "2026-12-14", body["today"]
+    assert_equal Counts::KEYS.map(&:to_s), body["counts"].keys
+    assert_equal({ "mine_open" => 4, "mine_overdue" => 1, "waiting_open" => 1, "outbox_pending" => 0, "feedback_pending" => 0 }, body["counts"].slice("mine_open", "mine_overdue", "waiting_open", "outbox_pending", "feedback_pending"))
+    assert_equal %w[ GOAL-91 GOAL-92 GOAL-93 ], body["goals"].map { it["id"] }
+    goal = body["goals"].first
+    assert_equal %w[ id title status progress health_label declared projects ], goal.keys
+    assert_equal %w[ done total weight_done weight_total pct ], goal["progress"].keys, "Brain 2's progress carries its percentage"
+    assert_equal %w[ id title progress health next_due ], goal["projects"].first.keys
+    assert_equal %w[ level label reason ], goal["projects"].first["health"].keys
+    assert_equal "PROJ-91", goal["projects"].first["id"]
+    assert_equal({ "id" => "PROP-0901", "kind" => "reestimar", "summary" => "Encomendar o forno novo leva 2h com a visita do fornecedor", "target" => "TASK-0902",
+      "into" => nil, "evidence" => "Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido", "date" => proposals(:reestimar_forno_novo).proposed_on.to_s,
+      "issue_title" => nil, "issue_body" => nil },
+      body["proposals"].first)
+    assert_nil body["focus"], "no focus plan is built in Brain yet"
+    assert_equal %w[ date kind id title project overdue_days status ], body["agenda_7d"].first.keys
+    assert_equal 2, body["agenda_7d"].find { it["id"] == "TASK-0908" }["overdue_days"], "the late ones are in the week, with their lateness"
+    assert_equal 0, body["agenda_7d"].find { it["id"] == "TASK-0901" }["overdue_days"]
+  end
+
+  test "answers brain_actions with Brain 2's action dict, the open ones by default, without the history" do
+    body, = mcp_call("brain_actions", {}, token: mcp_token(:read))
+
+    assert_equal %w[ TASK-0901 TASK-0902 TASK-0903 TASK-0904 TASK-0905 TASK-0908 ], body.map { it["id"] }
+    forno = body.first
+    assert_equal %w[ id title owner owner_name list status kanban open mine due due_in due_suggested due_reason overdue_days aging_days effort_min priority
+      parked project project_title goal deliverable blocked_by blocked_by_all unblocks people link origin source source_label prov opened closed how outcome
+      files ], forno.keys
+    assert_equal({ "id" => "TASK-0901", "title" => "Conferir o forno a lenha", "owner" => "voce", "owner_name" => "Você (demo)", "list" => "mine", "status" => "aberta",
+      "kanban" => "a fazer", "open" => true, "mine" => true, "due" => "2026-12-18", "due_in" => 4, "due_suggested" => false, "overdue_days" => 0, "effort_min" => 90,
+      "priority" => "alta", "parked" => false, "project" => nil, "goal" => nil, "blocked_by" => [], "people" => [], "source" => "painel",
+      "source_label" => "painel", "prov" => "declarado", "opened" => "2026-12-01", "closed" => nil, "how" => nil, "outcome" => nil, "files" => [] }, forno.slice(*forno.keys - %w[ due_reason aging_days blocked_by_all unblocks link origin project_title deliverable ]))
+    assert_equal "painel", forno["source_label"], "a source that is no original reads as its own name"
+    assert_equal [], ids_of("brain_actions", { owner: "ninguem" }), "an owner nobody is matches nothing, never the unowned tasks"
+    orcamento = body.find { it["id"] == "TASK-0903" }
+    assert_equal "SRC-0001", orcamento["source_label"], "a code Brain does not hold reads as it came"
+    assert_equal [], orcamento["files"]
+    assert_equal 4, orcamento["aging_days"], "Monday 14 December, four days after it opened"
+    assert_equal({ "overdue_days" => 0, "due_in" => 2, "owner_name" => "Caio-demo", "project" => "PROJ-91", "project_title" => "Reforma da loja", "goal" => "GOAL-91" },
+      orcamento.slice("overdue_days", "due_in", "owner_name", "project", "project_title", "goal"))
+
+    acting_as(:owner) { Task.open(title: "Ligar para o marceneiro", source: "SRC-0901", prov: "declarado") }
+    body, = mcp_call("brain_actions", { owner: "voce" }, token: mcp_token(:read))
+    ligar = body.find { it["title"] == "Ligar para o marceneiro" }
+    assert_equal "Reunião da obra (10/12)", ligar["source_label"], "an original Brain holds reads as its document's title and day"
+    assert_equal [ "SRC-0901" ], ligar["files"].map { it["id"] }, "the source's document travels with the task"
+    assert_equal "Reunião da obra", ligar["files"].first["name"]
+
+    body, = mcp_call("brain_actions", { include_closed: true }, token: mcp_token(:read))
+    assert_equal %w[ TASK-0001 TASK-0901 TASK-0902 TASK-0903 TASK-0904 TASK-0905 TASK-0906 TASK-0907 TASK-0908 ], body.map { it["id"] }, "in code order, the task made above among them"
+    assert_equal [ "fechada", "feita" ], body.find { it["id"] == "TASK-0906" }.values_at("status", "kanban")
+    assert_equal({ "list" => "waiting", "owner" => "caio-demo" }, body.find { it["id"] == "TASK-0903" }.slice("list", "owner"))
+  end
+
+  test "filters brain_actions by list, project in any form of its code and owner, and answers nothing for a project that is not" do
+    assert_equal %w[ TASK-0903 ], ids_of("brain_actions", { list: "waiting" })
+    assert_equal %w[ TASK-0902 TASK-0903 ], ids_of("brain_actions", { project: "PROJ-91" })
+    assert_equal %w[ TASK-0902 TASK-0903 ], ids_of("brain_actions", { project: "p91" }), "Brain 2's old forms of a code still name the project"
+    assert_equal %w[ TASK-0903 ], ids_of("brain_actions", { owner: "caio-demo" })
+    assert_equal [], ids_of("brain_actions", { project: "PROJ-99" })
+    assert_equal [], ids_of("brain_actions", { list: "waiting", owner: "voce" })
+  end
+
+  test "answers brain_decisions as Brain 2's rows, filtered by project, decider and earliest date" do
+    body, = mcp_call("brain_decisions", {}, token: mcp_token(:read))
+    assert_equal %w[ DEC-0902 DEC-0903 DEC-0901 ], body.map { it["id"] }, "the newest first"
+    assert_equal %w[ id title date decided_by decided_by_names project project_title goal context rationale status supersedes superseded_by supersede_reason
+      source prov ], body.first.keys
+    assert_equal %w[ voce caio-demo ], body.find { it["id"] == "DEC-0902" }["decided_by"]
+
+    assert_equal %w[ DEC-0902 DEC-0903 DEC-0901 ], ids_of("brain_decisions", { person: "voce" })
+    assert_equal %w[ DEC-0902 ], ids_of("brain_decisions", { person: "caio-demo" })
+    assert_equal %w[ DEC-0901 ], ids_of("brain_decisions", { person: "marina-demo" })
+    assert_equal %w[ DEC-0903 ], ids_of("brain_decisions", { person: "heitor-demo", since: "2026-12-01" })
+    assert_equal [], ids_of("brain_decisions", { project: "" }), "a project nothing is named by matches nothing, as Brain 2's exact compare did"
+    assert_equal %w[ DEC-0902 DEC-0903 ], ids_of("brain_decisions", { since: "2026-12-01" })
+    assert_equal [], ids_of("brain_decisions", { project: "PROJ-91" }), "no fixture decision sits in a project"
+    acting_as(:owner) { Decision.make(title: "Trocar a bancada", decided_by: "eu", project: "P91", prov: "declarado", occurred_on: Date.new(2026, 12, 12)) }
+    assert_equal [ "DEC-0001" ], ids_of("brain_decisions", { project: "PROJ-91" })
+    assert_equal [], ids_of("brain_decisions", { project: "G91" }), "a goal's code is no project: nothing matches"
+  end
+
+  test "answers brain_project with the project's page, its decisions and its tasks by list answered whole" do
+    body, = mcp_call("brain_project", { id: "P91" }, token: mcp_token(:read))
+
+    assert_equal %w[ actions decisions deliverables goal goal_title health id next_due people progress status timeline title ], body.keys.sort
+    assert_equal({ "id" => "PROJ-91", "title" => "Reforma da loja", "goal" => "GOAL-91", "goal_title" => "Primeiro ponto sem sustos", "status" => "ativo" }, body.slice("id", "title", "goal", "goal_title", "status"))
+    assert_equal %w[ level label reason ], body["health"].keys
+    assert_equal %w[ done total weight_done weight_total pct ], body["progress"].keys
+    assert_equal %w[ mine waiting watching closed ], body["actions"].keys
+    assert_equal %w[ TASK-0902 ], body["actions"]["mine"].map { it["id"] }
+    assert_equal "PROJ-91.3", body["actions"]["mine"].first["deliverable"]
+    assert_equal %w[ PROJ-91.1 PROJ-91.2 PROJ-91.3 PROJ-91.4 ], body["deliverables"].map { it["id"] }
+    assert_equal %w[ id title owner owner_name list status kanban open mine due due_in due_suggested due_reason overdue_days aging_days effort_min priority
+      parked project project_title goal deliverable blocked_by blocked_by_all unblocks people link origin source source_label prov opened closed how outcome
+      history files ], body["actions"]["mine"].first.keys
+    assert_equal [], body["decisions"]
+  end
+
+  test "refuses a record that is not there with não consta, as a tool error" do
+    body, error = mcp_call("brain_project", { id: "PROJ-99" }, token: mcp_token(:read))
+
+    assert error
+    assert_equal({ "ok" => false, "error" => { "code" => "not_found", "message" => "projeto PROJ-99 não consta" } }, body)
+  end
+
+  test "answers brain_person as Pessoas' row for a name, an alias or an e-mail, and refuses a name nobody or several people answer to" do
+    body, = mcp_call("brain_person", { name: "marina-demo@example.com" }, token: mcp_token(:read))
+    assert_equal "marina-demo", body["id"]
+    assert_equal %w[ id name aliases role relation email is_owner last_interaction owes_me i_owe decisions artifacts projects mentions ], body.keys
+    assert body["owes_me"].is_a?(Array) && body["decisions"].is_a?(Array)
+
+    body, = mcp_call("brain_person", { name: "@Sonia" }, token: mcp_token(:read))
+    assert_equal "sonia-demo", body["id"], "a word of the name, with Brain 2's @, resolves"
+
+    body, error = mcp_call("brain_person", { name: "ninguém" }, token: mcp_token(:read))
+    assert error
+    assert_equal "not_found", body.dig("error", "code")
+
+    acting_as(:owner) { Person.add(name: "Marina-silva", slug: "marina-silva") }
+    body, error = mcp_call("brain_person", { name: "marina" }, token: mcp_token(:read))
+    assert error
+    assert_equal "ambiguous", body.dig("error", "code")
+    assert_equal %w[ marina-demo marina-silva ], body.dig("error", "candidates")
+  end
+
+  test "answers brain_timeline with what happened and what is due inside the window asked" do
+    body, = mcp_call("brain_timeline", {}, token: mcp_token(:read))
+
+    assert_equal %w[ past future ], body.keys
+    assert_equal %w[ date kind id title project who people ], body["past"].first.keys
+    assert_equal %w[ date kind id title project overdue ], body["future"].first.keys
+    assert body["past"].map { it["id"] }.include?("WIN-0902")
+    assert_equal %w[ TASK-0905 TASK-0908 PROJ-92.2 PROJ-91.3 TASK-0901 PROJ-93.1 ], body["future"].map { it["id"] }, "the late ones first, a parked task too"
+
+    body, = mcp_call("brain_timeline", { days_back: 0, days_ahead: 0 }, token: mcp_token(:read))
+    assert_equal [], body["past"], "nothing happened today in the fixtures"
+    assert_equal %w[ TASK-0905 TASK-0908 PROJ-92.2 ], body["future"].map { it["id"] }, "the future has no lower bound: what is late stays, overdue"
+    body, = mcp_call("brain_timeline", { days_back: 2 }, token: mcp_token(:read))
+    assert_equal %w[ WIN-0902 ], body["past"].map { it["id"] }, "only what happened since the twelfth"
+  end
+
+  test "bounds the timeline's days to the window the timeline answers, and the help says so" do
+    assert_usage({ days_back: Timeline::BACK_DAYS + 1 }, "brain_timeline", "param_above", "days_back", max: Timeline::BACK_DAYS)
+    assert_usage({ days_ahead: Timeline::AHEAD_DAYS + 1 }, "brain_timeline", "param_above", "days_ahead", max: Timeline::AHEAD_DAYS)
+    body, error = mcp_call("brain_timeline", { days_back: Timeline::BACK_DAYS, days_ahead: Timeline::AHEAD_DAYS }, token: mcp_token(:read))
+
+    assert_not error, "the window's edge itself answers"
+
+    { "days_back" => Timeline::BACK_DAYS, "days_ahead" => Timeline::AHEAD_DAYS }.each do |param, bound|
+      help = I18n.t("mcp.read_tools.params.#{param}")
+      assert_includes help, "(0 a #{bound}", help
+      assert_includes help, "limitado à janela da linha do tempo", help
+    end
+  end
+
+  test "answers brain_wins with the weeks asked, the month's counts and the newest twenty deliveries" do
+    body, = mcp_call("brain_wins", { weeks: 2 }, token: mcp_token(:read))
+
+    assert_equal %w[ weeks last_30d deliveries ], body.keys
+    assert_equal %w[ 2026-W51 2026-W50 ], body["weeks"].map { it["key"] }, "the newest first, as many as asked"
+    assert_equal %w[ key label deliveries deliverables closed decisions ], body["weeks"].first.keys
+    assert_equal %w[ WIN-0902 WIN-0901 ], body["weeks"].second["deliveries"], "both delivered in the week before"
+    assert_equal 4, body["last_30d"], "the two wins and the two deliverables done these thirty days"
+    assert_equal %w[ WIN-0902 WIN-0901 ], body["deliveries"].map { it["id"] }
+    assert_equal %w[ id title date ref project project_title result evidence impact prov source source_label files ], body["deliveries"].first.keys
+    assert_equal "resultado não declarado", body["deliveries"].first["result"], "Brain 2's words for a win with no result"
+    assert_equal "SRC-0001", body["deliveries"].first["source_label"], "a code Brain does not hold reads as it came"
+
+    body, = mcp_call("brain_wins", {}, token: mcp_token(:read))
+    assert_equal 4, body["weeks"].size, "Brain 2's default"
+  end
+
+  test "answers brain_search with Brain 2's hits, marks a partial match, and says não consta when nothing is found" do
+    [ Person, Task, Decision, Win, Original, Artifact ].each { it.find_each(&:reindex) }
+    body, = mcp_call("brain_search", { query: "forno" }, token: mcp_token(:read))
+
+    assert body.any? { it["id"] == "TASK-0901" && it["kind"] == "ação" && it["title"] == "Conferir o forno a lenha" }
+    hit = body.first
+    assert_equal %w[ kind id title date path score ], hit.keys
+    assert_nil hit["path"], "Brain has no vault: an artifact is named by its original's code"
+    assert_kind_of Numeric, hit["score"]
+    assert body.map { it["score"] }.each_cons(2).all? { |a, b| a >= b }, "the best first, as Brain 2 ranked"
+    assert body.any? { it["id"] == "DEC-0901" && it["kind"] == "decisão" }
+    assert_equal "2026-12-18", body.find { it["id"] == "TASK-0901" }["date"], "an action's date is its due date"
+
+    body, = mcp_call("brain_search", { query: "forno inexistente" }, token: mcp_token(:read))
+    assert body.all? { it["match"] == "parcial" }, "one term found nothing: any term does, marked"
+
+    body, = mcp_call("brain_search", { query: "zzzz" }, token: mcp_token(:read))
+    assert_equal({ "resultado" => "não consta" }, body)
+
+    body, = mcp_call("brain_search", { query: "forno", limit: 1 }, token: mcp_token(:read))
+    assert_equal 1, body.size
+  end
+
+  test "reads a document's text by its code, by its file's name and by the path Brain 2 kept it at" do
+    body, = mcp_call("brain_read", { path: "SRC-0901" }, token: mcp_token(:read))
+    assert_equal "SRC-0901", body["path"]
+    assert_equal false, body["truncated"]
+    assert_includes body["text"], "Reunião da obra"
+
+    body, = mcp_call("brain_read", { path: "reuniao-da-obra.md" }, token: mcp_token(:read))
+    assert_equal "reuniao-da-obra.md", body["path"]
+    assert_includes body["text"], "Reunião da obra"
+
+    original = acting_as(:owner) do
+      Original.capture(io: StringIO.new("A nota da encomenda.#{'x' * 70_000}"), filename: "encomenda.txt", kind: "documents",
+        captured_at: Time.zone.parse("2026-12-10 09:00"), source: "RAW/2026/12/10/notas/encomenda.txt")
+    end
+    body, = mcp_call("brain_read", { path: "vault/RAW/2026/12/10/notas/encomenda.txt" }, token: mcp_token(:read))
+    assert_equal "RAW/2026/12/10/notas/encomenda.txt", body["path"], "Brain 2's vault/ prefix goes"
+    assert_equal true, body["truncated"]
+    assert_equal 60_000, body["text"].length
+    assert_includes body["text"], "A nota da encomenda"
+    assert_equal "", Original.find(original.id).extracted_text.to_s, "nothing was written back to the original"
+  end
+
+  test "refuses a bare file name two originals share, naming the codes" do
+    codes = acting_as(:owner) do
+      [ "2026-12-10 09:00", "2026-12-11 09:00" ].map do |at|
+        Original.capture(io: StringIO.new("A nota do dia #{at}."), filename: "notas.md", kind: "documents", captured_at: Time.zone.parse(at)).code
+      end.sort
+    end
+
+    body, error = mcp_call("brain_read", { path: "notas.md" }, token: mcp_token(:read))
+    assert error
+    assert_equal "ambiguous", body.dig("error", "code")
+    assert_equal codes, body.dig("error", "candidates")
+    assert_includes body.dig("error", "message"), codes.first
+
+    body, = mcp_call("brain_read", { path: codes.first }, token: mcp_token(:read))
+    assert_includes body["text"], "A nota do dia", "by its code the document still reads"
+  end
+
+  test "refuses a path that names no document, and a document whose text Brain cannot read" do
+    body, error = mcp_call("brain_read", { path: "RAW/2026/01/01/nada.md" }, token: mcp_token(:read))
+    assert error
+    assert_equal({ "ok" => false, "error" => { "code" => "not_found", "message" => "caminho RAW/2026/01/01/nada.md não consta" } }, body)
+
+    body, error = mcp_call("brain_read", { path: "/etc/passwd" }, token: mcp_token(:read))
+    assert error
+    assert_equal "not_found", body.dig("error", "code"), "nothing of the path reaches a folder"
+
+    original = acting_as(:owner) { Original.capture(io: StringIO.new("GIF89a"), filename: "planta.gif", kind: "images", captured_at: Time.zone.parse("2026-12-10 09:00")) }
+    body, error = mcp_call("brain_read", { path: original.code }, token: mcp_token(:read))
+    assert error
+    assert_equal "validation", body.dig("error", "code")
+    assert_equal Original::Text.new(original).note, body.dig("error", "message"), "the reader's own words for why there is no text"
+  end
+
+  test "refuses an unknown, missing or mistyped param as usage, and a number out of its bounds" do
+    assert_usage({ extra: 1 }, "brain_overview", "param_unknown", "extra")
+    assert_usage({}, "brain_project", "param_missing", "id")
+    assert_usage({ days_back: "30" }, "brain_timeline", "param_type", "days_back", type: "integer")
+    assert_usage({ days_back: -1 }, "brain_timeline", "param_below", "days_back", min: 0)
+    assert_usage({ weeks: 9 }, "brain_wins", "param_above", "weeks", max: 8)
+    assert_usage({ weeks: 0 }, "brain_wins", "param_below", "weeks", min: 1)
+    assert_usage({ since: "12/01" }, "brain_decisions", "param_date", "since")
+    assert_usage({ include_closed: "yes" }, "brain_actions", "param_type", "include_closed", type: "boolean")
+    assert_usage({ list: "outras" }, "brain_actions", "param_enum", "list", values: "mine, waiting ou watching")
+    assert_usage({ query: "a" * 10_001 }, "brain_search", "param_too_long", "query", max: 10_000)
+
+    body, = mcp_call("brain_overview", {}, token: mcp_token(:read))
+    assert_equal "2026-12-14", body["today"]
+  end
+
+  test "refuses arguments that are not an object as usage" do
+    error = assert_raises(Brain::Error::Usage) { BrainMcp::ReadTools.judge(BrainMcp::ReadTools.find("brain_overview"), "x") }
+
+    assert_equal "arguments", error.details[:field]
+  end
+
+  test "escapes every control in the answer, so agent text never drives a terminal" do
+    title = "Pão\u2028de\u2029queijo\u0085\e[31m\v"
+    acting_as(:owner) { Task.open(title:, prov: "declarado") }
+
+    mcp_rpc "tools/call", { name: "brain_actions", arguments: {} }, token: mcp_token(:read), id: 3
+    text = response.parsed_body.dig("result", "content", 0, "text")
+
+    assert_no_match /[\u2028\u2029\u0085\e\v]/, text
+    assert_includes text, "\\u2028"
+    assert_equal title, JSON.parse(text).find { it["title"].start_with?("Pão") }["title"], "a decoder reads the same text back"
+  end
+
+  test "shows every read tool to each presence that reads, and none to a token without the scope" do
+    %i[ read write relay unattended ].each do |kind|
+      body, error = mcp_call("brain_overview", {}, token: mcp_token(kind))
+
+      assert_not error, kind.to_s
+      assert_equal "2026-12-14", body["today"]
+    end
+
+    write_only = acting_as(:owner) { AccessToken.issue(name: "Sem leitura", scopes: %w[ write ]) }.token
+    assert_not_includes mcp_tools(token: write_only).pluck("name"), "brain_overview"
+    body, error = mcp_call("brain_overview", {}, token: write_only)
+
+    assert error
+    assert_equal({ "ok" => false, "error" => { "code" => "forbidden_presence", "message" => I18n.t("brain.errors.scope_required", needed: "read") } }, body)
+  end
+
+  test "never writes: a read runs under the write guard, with Current set from the token and put back after" do
+    BrainMcp::ReadTools.define_singleton_method(:write_something) { |_params| Task.create!(title: "Escrita de leitura", owner: Person.owner, list: "mine", opened_on: Current.today) }
+    definition = BrainMcp::ReadTools::Definition.new(name: "brain_overview", params: {}, required: [], reader: :write_something)
+    access = BrainMcp::Access.new(token: "", scopes: %w[ read ], presence: "unattended")
+
+    assert_raises(ActiveRecord::ReadOnlyError) { BrainMcp::ReadTools.call(access, definition, {}) }
+    assert_not Task.exists?(title: "Escrita de leitura")
+    assert_nil Current.presence, "nothing a call set leaks into the next"
+    assert_nil Current.via
+
+    seen = nil
+    BrainMcp::ReadTools.define_singleton_method(:write_something) { |_params| seen = Current.attributes.slice(:presence, :scopes, :via); {} }
+    BrainMcp::ReadTools.call(access, definition, {})
+    assert_equal({ presence: "unattended", scopes: %w[ read ], via: "mcp" }, seen)
+  ensure
+    BrainMcp::ReadTools.singleton_class.remove_method(:write_something) if BrainMcp::ReadTools.respond_to?(:write_something)
+  end
+
+  test "keeps every read tool's name reserved from the groups, in Brain 2's list, and named in brain://contract" do
+    assert_equal %w[ brain_overview brain_search brain_project brain_person brain_decisions brain_actions brain_timeline brain_wins brain_read ], BrainMcp::ReadTools.names
+    assert_empty BrainMcp::ReadTools.names - BrainMcp::Group::READ_TOOLS
+    assert_empty BrainMcp::Group.all.map(&:name) & BrainMcp::ReadTools.names
+
+    mcp_rpc "resources/read", { uri: "brain://contract" }, token: mcp_token(:read), id: 4
+    contract = response.parsed_body.dig("result", "contents", 0, "text")
+    assert_includes contract, "### `brain_overview`\n\n#{I18n.t("mcp.read_tools.brain_overview")}"
+    assert_includes contract, "`list` (mine | waiting | watching)"
+    assert_includes contract, "sem envelope"
+  end
+
+  private
+    def ids_of(tool, arguments)
+      body, = mcp_call(tool, arguments, token: mcp_token(:read))
+      body.map { it["id"] }
+    end
+
+    # The refusal in the command layer's own words, for the key and its interpolations.
+    def assert_usage(arguments, tool, key, field, **with)
+      body, error = mcp_call(tool, arguments, token: mcp_token(:read))
+
+      assert error, "#{tool} #{arguments.inspect}"
+      assert_equal({ "code" => "usage", "message" => I18n.t(key, scope: "brain.errors", field:, **with), "field" => field }, body["error"], "#{tool} #{arguments.inspect}")
+    end
+end

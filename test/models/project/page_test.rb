@@ -54,6 +54,24 @@ class Project::PageTest < ActiveSupport::TestCase
       Project::Page.new("PROJ-91").timeline.map { [ it.date.iso8601, it.kind, it.id, it.who ] }
   end
 
+  test "dates a task the import dropped by its Brain 2 event, on the closed list and the timeline" do
+    task = acting_as(:owner) do
+      Task.open(title: "Trocar o piso da sala", list: "mine", project: "PROJ-91").tap do |dropped|
+        dropped.update!(status: "descartada", drop_reason: "o piso ficou")
+        Event.create!(action: "v2_action_dropped", eventable: dropped, code: dropped.code, occurred_on: Date.new(2026, 12, 11),
+          presence: "owner", actor_kind: "import", prov: "declarado",
+          particulars: { "v2" => { "seq" => 9, "ts" => "2026-12-11T10:00:00-03:00", "type" => "action.dropped", "id" => dropped.code,
+            "date" => "2026-12-11", "by" => "owner", "prov" => "declarado", "source" => "chat", "data" => { "reason" => "o piso ficou" } } })
+      end
+    end
+    page = Project::Page.new("PROJ-91")
+
+    assert_includes page.actions[:closed], task.code
+    dropped = page.timeline.find { it.id == task.code && it.kind == "ação descartada" }
+    assert_equal [ Date.new(2026, 12, 11), task.code ], [ dropped.date, dropped.id ],
+      "the imported drop's day dates the task, as Brain 2's own drop would"
+  end
+
   test "computes its last activity, health and next deliverable due" do
     page = Project::Page.new("PROJ-91")
 

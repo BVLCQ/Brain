@@ -20,7 +20,7 @@ class ViewModelOracleTest < ActiveSupport::TestCase
     entries.each do |entry|
       assert_equal ENTRY_KEYS, entry.keys - %w[ keys ], entry["id"]
       assert entry.values_at(*ENTRY_KEYS).all?(&:present?), entry["id"]
-      assert_empty entry.fetch("keys", {}).keys - %w[ section missing extra ], entry["id"]
+      assert_empty entry.fetch("keys", {}).keys - %w[ section missing extra values ], entry["id"]
     end
   end
 

@@ -73,6 +73,19 @@ module ImportTestHelper
     out
   end
 
+  # Brain 2 printed a history value the way Python's str() does — True, False, None, a list of single-quoted strings —
+  # and Brain renders each its own way (Task::Row#pairs_of, Ruby's to_s). The oracle compares a history note after
+  # this reads Brain 2's renderings as Brain's: the rendered tokens, booleans and bracketed lists only, never a word
+  # inside a quoted string nor the prose of a note (read-tools-project in allowed_differences.yml).
+  PYTHON_STR = { "True" => "true", "False" => "false", "None" => "" }.freeze
+
+  module_function
+
+  def python_str(note)
+    note.gsub(/(?<![\w'"])(True|False|None)(?![\w'])/) { PYTHON_STR.fetch(Regexp.last_match(1)) }
+      .gsub(/\[[^\[\]]*\]/) { it.tr("'", '"') }
+  end
+
   GOALS = <<~MARKDOWN
     # PLANNING
 

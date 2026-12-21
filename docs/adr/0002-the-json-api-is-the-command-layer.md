@@ -1,6 +1,6 @@
 # 0002 — The JSON API is the command layer; the CLI and MCP are its clients
 
-**Status:** accepted (interpretation of F-01, F-02 and F-03).
+**Status:** accepted (interpretation of F-01, F-02 and F-03). **Amended:** the read tools' day bounds follow the window the timeline answers (0 to 90 days back, 0 to 45 ahead), where §2's "0 to 3660" restated Brain 2's declaration: `days_back: 365` was answered with the window's edge, silently (P4-04).
 
 ## Context
 
@@ -163,3 +163,40 @@ Interpretations of F-07, J-02 and L-07 made while building them. The owner may o
 4. **The ICE rubric is the extension's.** `brain://rubric/ice` is served from the `opportunities` extension's rubric, its
    single source (L-06), and listed only while the extension is on, until P4-12's extension point lets the extension
    register it itself. *Fallback:* the resource waits for P4-12.
+
+## Amendment: how P4-04 built Brain 2's read tools (2026-12-21)
+
+Interpretations of F-05, F-06 and F-03 made while building them (`BrainMcp::ReadTools`). The owner may overrule any of
+them.
+
+1. **They are MCP tools over the query objects, not catalog commands.** Brain 2's `brain_overview`, `brain_search`,
+   `brain_project`, `brain_person`, `brain_decisions`, `brain_actions`, `brain_timeline`, `brain_wins` and `brain_read`
+   keep their names, descriptions and input schemas, and answer Brain 2's output shapes bare (no envelope), each read
+   over the query object the page is built from (`PlanningTree`, `Project::Page`, `People`, `Decision::Log`,
+   `Win::Weeks`, `Timeline`, `Search::Query`, `Original::Text`), with the queries Brain 2's shapes needed and Brain
+   lacked added to the model (`Counts`, `Task::Row`, `Win::Log`). They are not declared commands, so no group takes
+   them, the CLI reaches the same records through the pages' own reads, and `brain://contract` lists them beside the
+   groups. `brain_query` (P4-04a) and the portfolio's four tools (P4-04b) follow. *Fallback:* a `read` area of catalog
+   commands (`read.overview`, …) in a group, which the CLI could call and the parity suites would hold to a route, a JSON
+   face and a `describe` entry.
+2. **A refusal is F-06's, not Brain 2's `erro` dict.** An unknown record is `not_found` ("projeto PROJ-9999 não consta",
+   Brain 2's words), a name several people answer to is `ambiguous` with the candidates, and an unknown, missing or
+   mistyped param is `usage`, each a tool error. Brain 2's `{"resultado": "não consta"}` for a search that finds nothing
+   is a success shape and stays. The params are judged as the command layer judges a command's, with the bounds each
+   tool declares (a week count of 1 to 8, a window of 0 to 3660 days, at most 200 hits, a date as AAAA-MM-DD); the
+   schemas carry no `required`, as the groups' do not, so the gem never answers in English. Where Brain 2's filter was
+   an exact compare (`project`, `owner`), a value nothing is named by answers nothing, never the records without one;
+   and a `0` window is the day itself, where Brain 2's `or 30` read a 0 as absent. *Fallback:* Brain 2's own dicts and
+   its `or 30`, kept whole.
+3. **Every presence that reads may call them, under the write guard.** A token that holds `read` sees them whatever its
+   presence; one without `read` sees none and is refused `forbidden_presence`. A call sets `Current` from the token
+   (presence, scopes, `via: mcp`) and runs under `ActiveRecord::Base.while_preventing_writes`, and puts `Current` back.
+4. **`brain_read` reads an original, never a folder.** The path names a document by its code, by its file's name, or by
+   the path Brain 2 kept it at (`RAW/…` through its capture event, `PROCESSED/…` through the artifact written from it);
+   a `PLANNING/…` file is no file in Brain (`not_found`). Nothing of the argument reaches a path. *Fallback:* only the
+   original's code.
+5. **The outputs are held to Brain 2's own, call by call.** `test/import/read_tools_oracle_test.rb` makes Brain 2's
+   `mcp_server.call_tool` answer the same calls on its demo and on the seeds, imports the same folder, and compares, but
+   for the differences `test/import/allowed_differences.yml` lists with their reasons (a vault path read as the original
+   it names, an absent text `""` against null, each engine's search rank, the files' rows, the counts of what Brain does
+   not have).

@@ -12,8 +12,20 @@ class LinkedFiles
     @sources = Array(sources).filter_map { Codes.parse(it) }.select { it.start_with?("SRC-") }
   end
 
+  class << self
+    # One document's row, from its original with its artifact loaded.
+    def file_of(original)
+      artifact, filename = original.artifact, original.file.filename.to_s
+
+      File.new(id: original.code, name: artifact&.title || filename, kind: artifact ? "artefato" : "documento",
+        date: artifact&.occurred_on || original.captured_at.in_time_zone(Current.zone).to_date, filename:,
+        ext: ::File.extname(filename).delete_prefix(".").downcase, deliverable: artifact&.deliverable_code, projects: artifact&.project_codes || [],
+        tabs: artifact ? %w[ resumo original ] : %w[ original ])
+    end
+  end
+
   def files
-    originals.map { file_of(it) }
+    originals.map { self.class.file_of(it) }
   end
 
   private
@@ -37,14 +49,5 @@ class LinkedFiles
       else
         Artifact.none
       end
-    end
-
-    def file_of(original)
-      artifact, filename = original.artifact, original.file.filename.to_s
-
-      File.new(id: original.code, name: artifact&.title || filename, kind: artifact ? "artefato" : "documento",
-        date: artifact&.occurred_on || original.captured_at.in_time_zone(Current.zone).to_date, filename:,
-        ext: ::File.extname(filename).delete_prefix(".").downcase, deliverable: artifact&.deliverable_code, projects: artifact&.project_codes || [],
-        tabs: artifact ? %w[ resumo original ] : %w[ original ])
     end
 end

@@ -46,7 +46,7 @@ class HarnessProbeTest < ActiveSupport::TestCase
     end
   end
 
-  test "reads the bridge's own answer to brain_health as the fake machine gives it" do
+  test "reads the bridge's own answer to brain_overview as the fake machine gives it" do
     token = acting_as(:owner) { AccessToken.issue(name: "Codex", scopes: %w[ read ]) }.token
     file = Harness::TokenFile.new(slug: "codex", home: @harness_machine.home)
     file.write(token)
@@ -59,7 +59,9 @@ class HarnessProbeTest < ActiveSupport::TestCase
       answer = result.out.lines.map { JSON.parse(it) }.find { it["id"] == Harness::Probe::CALL_ID }
       fake = FakeHarnessMachine::ANSWERED.out.lines.map { JSON.parse(it) }.find { it["id"] == Harness::Probe::CALL_ID }
       assert_equal fake.dig("result", "content", 0).keys.sort, answer.dig("result", "content", 0).keys.sort
-      assert_equal true, JSON.parse(answer.dig("result", "content", 0, "text"))["ok"]
+      overview = JSON.parse(answer.dig("result", "content", 0, "text"))
+      assert_equal Current.today.to_s, overview["today"], "the overview answers bare, as Brain 2 did"
+      assert_equal Counts::KEYS.map(&:to_s), overview["counts"].keys
       assert_nil Harness::Probe.judge(result)
     end
   end

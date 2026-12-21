@@ -53,12 +53,13 @@ class McpToolListTest < ActionDispatch::IntegrationTest
   test "shows a read token the reads only, read-only by its hints" do
     tools = mcp_tools(token: mcp_token(:read))
 
-    assert_equal %w[ brain_commands brain_forms brain_health brain_inbox brain_memory brain_probes brain_review brain_runs brain_settings brain_sources ], tools.pluck("name")
+    assert_equal %w[ brain_actions brain_commands brain_decisions brain_forms brain_health brain_inbox brain_memory brain_overview brain_person brain_probes brain_project
+      brain_read brain_review brain_runs brain_search brain_settings brain_sources brain_timeline brain_wins ], tools.pluck("name")
     assert_equal({ "brain_commands" => %w[ describe list ], "brain_forms" => %w[ describe preview ], "brain_health" => %w[ describe checks ],
       "brain_inbox" => %w[ describe extract_text list ],
       "brain_memory" => %w[ describe conversations_list dossier model_show models_list recall reflect ], "brain_probes" => %w[ describe list ],
       "brain_review" => %w[ describe queue ], "brain_runs" => %w[ describe show ],
-      "brain_settings" => %w[ describe show ], "brain_sources" => %w[ describe list ] }, actions_of(tools))
+      "brain_settings" => %w[ describe show ], "brain_sources" => %w[ describe list ] }, actions_of(tools).compact_blank)
     assert tools.all? { it.dig("annotations", "readOnlyHint") == true && it.dig("annotations", "destructiveHint") == false }
     assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }
   end
@@ -86,8 +87,9 @@ class McpToolListTest < ActionDispatch::IntegrationTest
   test "shows a write token its writes beside the reads, and no quote" do
     tools = mcp_tools(token: mcp_token(:write))
 
-    assert_equal %w[ brain_commands brain_events brain_forms brain_health brain_inbox brain_memory brain_people brain_planning brain_probes brain_records
-      brain_review brain_runs brain_settings brain_sources brain_tasks ], tools.pluck("name")
+    assert_equal %w[ brain_actions brain_commands brain_decisions brain_events brain_forms brain_health brain_inbox brain_memory brain_overview brain_people brain_person
+      brain_planning brain_probes brain_project brain_read brain_records brain_review brain_runs brain_search brain_settings brain_sources brain_tasks brain_timeline
+      brain_wins ], tools.pluck("name")
     assert_equal %w[ describe archive artifact_write discard extract_text list snapshot_save ], actions_of(tools)["brain_inbox"],
       "an agent writes the pipeline's facts, Auto-sync included"
     assert_equal %w[ describe list report repos_fetch ], actions_of(tools)["brain_sources"],

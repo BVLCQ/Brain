@@ -63,7 +63,32 @@ class Artifact < ApplicationRecord
       end
     end
 
+    # How a source reads (Brain 2's model.source_label): nothing registered, said in chat, the document's title and
+    # day when the source is an original Brain holds, or else the file's name. Never the path whole. `documents` is a
+    # caller's own `{source => LinkedFiles::File}` of the sources it already loaded, so a list of rows asks once.
+    def label_for(source, documents: nil)
+      if source.blank?
+        I18n.t("records.source_labels.none")
+      elsif source == "chat"
+        I18n.t("records.source_labels.chat")
+      elsif (document = documents ? documents[source] : document_of(source))
+        if document.kind == "artefato"
+          I18n.t("records.source_labels.document", title: document.name, date: document.date.strftime("%d/%m"))
+        else
+          document.filename
+        end
+      else
+        source.to_s.split("#").first.to_s.split("/").last
+      end
+    end
+
     private
+      def document_of(source)
+        if (original = Original.includes(:artifact, file_attachment: :blob).find_by(code: Codes.parse(source.to_s.split("#").first)))
+          LinkedFiles.file_of(original)
+        end
+      end
+
       def refuse_unwritable(original, kind)
         if KINDS.exclude?(kind)
           raise refusal(:written, :kind_invalid, field: :kind, value: kind, kinds: KINDS.sort.map { "'#{it}'" }.join(", "))

@@ -2613,6 +2613,11 @@ pt-BR:
         undo: "Desfazer"
   records:
     weekdays: [ "dom", "seg", "ter", "qua", "qui", "sex", "sáb" ]
+    # How a source reads (Brain 2's model.source_label).
+    source_labels:
+      none: "sem fonte registrada"
+      chat: "declarado no chat"
+      document: "%{title} (%{date})"
     relative:
       today: "hoje"
       yesterday: "ontem"
@@ -2829,6 +2834,15 @@ pt-BR:
       aplicada: "aplicada"
       ativa: "em vigor"
       substituida: "substituída"
+  # The kinds a search hit has, in Brain 2's words (index.py): the record's class, named.
+  search:
+    kinds:
+      task: "ação"
+      decision: "decisão"
+      win: "entrega"
+      person: "pessoa"
+      artifact: "artefato"
+      original: "artefato"
   jump_menu:
     ask: "Perguntar ao Brain…"
     ask_with: "Perguntar ao Brain: “%{question}”"
@@ -3387,6 +3401,36 @@ pt-BR:
       action_unknown: "A ação %{action} não consta em %{tool}."
       path_param: "O parâmetro %{field} precisa ser o código do registro."
       quote_twice: "A citação (quote) veio duas vezes, com textos diferentes."
+    # Brain 2's read tools (F-05, P4-04): its own words for each, and for its params; what it answered when a search
+    # found nothing.
+    read_tools:
+      nothing: "não consta"
+      not_found: "%{record} %{id} não consta"
+      ambiguous: "'%{value}' é ambíguo: %{candidates} — leia pelo código"
+      brain_overview: "Panorama: goals com progresso e saúde, contagens, agenda de 7 dias, o que aguarda o dono."
+      brain_search: "Busca sem LLM em ações, decisões, pessoas, projetos, entregas e artefatos."
+      brain_project: "Página de um projeto (PROJ-#): entregáveis, decisões (quem/quando/fonte), ações, linha do tempo, pessoas."
+      brain_person: "Pessoa por nome/alias/e-mail: papel, última interação, o que deve/devem, decisões que tomou."
+      brain_decisions: "Decisões, filtráveis por projeto, pessoa e data mínima (AAAA-MM-DD)."
+      brain_actions: "Ações (TASK-####). list: mine|waiting|watching. Por padrão só abertas."
+      brain_timeline: "Linha do tempo: o que aconteceu (dias para trás) e prazos (dias à frente)."
+      brain_wins: "Conquistas por semana: entregas, entregáveis concluídos, ações fechadas."
+      brain_read: "Lê o texto de um documento do Brain, até 60 mil caracteres: pelo código do original, pelo nome do arquivo ou pelo caminho do Brain 2 (PROCESSED/…, RAW/…)."
+      params:
+        query: "O que procurar."
+        limit: "O máximo de resultados (1 a 200; 20 por padrão)."
+        id: "O código do registro, em qualquer forma aceita (PROJ-3, P3)."
+        name: "O nome, alias ou e-mail da pessoa."
+        project: "O código do projeto, em qualquer forma aceita."
+        person: "O slug da pessoa que decidiu."
+        since: "A data mínima (AAAA-MM-DD)."
+        list: "A lista: mine, waiting ou watching."
+        owner: "O slug de quem deve a ação."
+        include_closed: "Inclui as ações fechadas e descartadas."
+        days_back: "Quantos dias para trás (0 a 90; 30 por padrão; limitado à janela da linha do tempo)."
+        days_ahead: "Quantos dias à frente (0 a 45; 30 por padrão; limitado à janela da linha do tempo)."
+        weeks: "Quantas semanas (1 a 8; 4 por padrão)."
+        path: "O código do original, o nome do arquivo ou o caminho do Brain 2."
     prompts:
       request: "## O pedido do dono"
       errors:
@@ -3410,6 +3454,12 @@ pt-BR:
           são os da ação, com o código do registro que o caminho nomeia. Uma leitura pede o escopo read; o resto, write. Quem
           repassa as palavras do dono as manda em quote, literais, e só numa ação que grava. Um fato leva prov e source. Uma
           recusa vem com o código e o motivo, em português.
+      read_tools:
+        title: "Ferramentas de leitura do Brain 2"
+        body: >-
+          As ferramentas de leitura mantêm os nomes e as saídas do Brain 2. Cada uma recebe só os parâmetros abaixo, e
+          devolve o dado direto, sem envelope; uma recusa vem no envelope, com o código e o motivo. Toda presença lê, com o
+          escopo read. «Não consta» é uma resposta válida: cite a fonte e a proveniência de cada fato, nunca invente.
       scope: "escopo %{needed}"
       kinds:
         read: "leitura"

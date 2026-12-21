@@ -4,7 +4,7 @@
 # It keeps the real machine's rules where they matter: the home is a real folder Harness::Home works in, a program runs
 # by its absolute path under a deadline. What it does not do is start a process: Testar agora's server answers from
 # `answer`, a Proc called with the Call (argv, env, stdin), which by default answers as Brain's `brain3 mcp` does when
-# brain_health succeeds (test/cli/harness_probe_test.rb holds the real one to the same lines).
+# brain_overview succeeds (test/cli/harness_probe_test.rb holds the real one to the same lines).
 class FakeHarnessMachine
   Call = Data.define(:argv, :env, :timeout, :stdin, :chdir)
   Result = Memory::Runtime::Machine::Result
@@ -18,7 +18,7 @@ class FakeHarnessMachine
     Result.new(ok: true, out: lines.map { "#{JSON.generate(it)}\n" }.join, code: 0, timed_out: false)
   end
 
-  ANSWERED = answer(jsonrpc: "2.0", id: 2, result: { content: [ { type: "text", text: JSON.generate(ok: true, data: { checks: [] }) } ] })
+  ANSWERED = answer(jsonrpc: "2.0", id: 2, result: { content: [ { type: "text", text: JSON.generate(today: "2026-12-21", counts: { "mine_open" => 0 }) } ] })
   UNAUTHORIZED = answer(jsonrpc: "2.0", id: 2, error: { code: -32000, message: "Não autorizado", data: { status: 401 } })
   SILENT = Result.new(ok: false, out: "", code: nil, timed_out: true)
 

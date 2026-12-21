@@ -112,7 +112,7 @@ class Project::Page
     # The day each task closed, or was dropped (Brain 2 dates both as `closed`).
     def closed_on
       @closed_on ||= begin
-        dropped = Event.where(eventable_type: "Task", eventable_id: tasks.select(&:dropped?).map(&:id), action: "task_dropped")
+        dropped = Event.where(eventable_type: "Task", eventable_id: tasks.select(&:dropped?).map(&:id), action: %w[ task_dropped v2_action_dropped ])
           .group(:eventable_id).maximum(:occurred_on)
         tasks.reject(&:open?).to_h { [ it.id, it.closed? ? it.closure&.closed_on : dropped[it.id] ] }
       end
