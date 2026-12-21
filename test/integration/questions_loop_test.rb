@@ -175,11 +175,11 @@ class QuestionsLoopTest < ActionDispatch::IntegrationTest
   # retraction can answer again, as every owner-text fact does today (a task's title in its event). The request and the
   # question's update never show it in the log.
   test "the owner's answer never reaches the log from the request or the question's own write" do
-    secret = "segredo-da-resposta-7f3a"
+    answer_text = "segredo-da-resposta-7f3a"
     sign_in
-    post question_resumption_path("ASK-0904"), params: { answer: secret, gate: { ticket: ticket_for("ASK-0904", secret) } }, headers: page_headers
+    post question_resumption_path("ASK-0904"), params: { answer: answer_text, gate: { ticket: ticket_for("ASK-0904", answer_text) } }, headers: page_headers
     assert_response :see_other
-    assert_equal secret, questions(:github_issue).reload.answer
+    assert_equal answer_text, questions(:github_issue).reload.answer
 
     log = File.read(Rails.root.join("log/test.log"))
     assert_match(/Parameters: \{[^\n]*"answer" => "\[FILTERED\]"/, log)
