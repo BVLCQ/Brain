@@ -1654,6 +1654,32 @@
       "ui": true
     },
     {
+      "name": "memory.cost",
+      "owner": "core",
+      "method": "GET",
+      "path": "/configuracoes/memoria/custo",
+      "summary": "O custo da memória no mês, em dólares, por operação e modelo: o uso que o servidor de memória registrou e as chamadas ao decisor, calculados pelos preços medidos de cada provedor. Uma linha sem preço medido diz «custo não estimado»; um servidor fora do ar diz que não leu. Só lê.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "memory.dossier",
       "owner": "core",
       "method": "GET",

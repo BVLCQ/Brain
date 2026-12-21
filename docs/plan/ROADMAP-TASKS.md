@@ -128,7 +128,8 @@ How to change it:
 | P5-07b | 5 | Dossier, reflect, mental models, part B: the screens, 1: Refletir in the /ask panel ([checklist](checklists/P5-07b.md); part 2 is P5-07c) | UI | Sim — perguntar B | P5-07 | H-01 |
 | P5-07c | 5 | Dossier, reflect, mental models, part B: the screens, 2: a person's and a project's "Leitura atual" ([checklist](checklists/P5-07b.md)) | UI | Sim — pessoa D, planejamento F, goal B (pessoas C read, unchanged) | P5-07b | H-01 |
 | P5-08 | 5 | The decider | code | — | P5-04 P1-08 P5-01 P3-06 | G-08, H-07, L-15, N-10, N-11 |
-| P5-09 | 5 | The cost meter | UI | Sim — cfg-memoria C | P5-04 P5-08 | H-01, H-07 |
+| P5-09 | 5 | [The cost meter](checklists/P5-09.md) (part b is P5-09b) | UI | Sim — cfg-memoria C | P5-04 P5-08 | H-01, H-07 |
+| P5-09b | 5 | The cost meter, part b: Brain's own usage record, the decider's tokens in it (its migration ships alone, first) ([checklist](checklists/P5-09.md)) | code | — | P5-09 | H-01, H-07 |
 | P5-10 | 5 | The Memória screen and the eval | UI | Sim — cfg-memoria C | P5-01 P5-02 P5-03 P5-04 P5-05 P5-06 P5-07 P5-08 P5-09 P5-07c | L-14 |
 | P5-11 | 5 | Report | docs | — | P5-10 | — |
 | P6-01 | 6 | Google through the agent (the `google` extension; the door runner is Core) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |

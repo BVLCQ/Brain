@@ -259,6 +259,23 @@ class Memory::SyncTest < ActiveSupport::TestCase
     assert_match(/\Acusto estimado: US\$ \d+,\d{2}\z/, priced.cost_label)
   end
 
+  # P5-09: the preview estimates at the LLM's measured price when no price is given, and not at all without one.
+  test "previews at the LLM's measured price when none is given" do
+    MemorySetup.create!(mode: "full", providers: { "llm" => "anthropic" })
+    extensions(:hindsight).update!(enabled: true)
+    preview = Memory::Sync.new.preview
+
+    assert_equal BigDecimal("0.1"), preview.price
+    assert_equal (BigDecimal(preview.tokens) * BigDecimal("0.1") / 1_000_000).round(2), preview.cost
+    assert_match(/\Acusto estimado: US\$ /, preview.cost_label)
+
+    MemorySetup.current.update!(providers: { "llm" => "custom" }, base_urls: { "llm" => "https://llm.example.com/v1" }, models: { "default" => "modelo-proprio" })
+    unpriced = Memory::Sync.new.preview
+
+    assert_nil unpriced.price
+    assert_equal "custo não estimado", unpriced.cost_label
+  end
+
   test "rebuilds for the owner: forgets every document and sends everything again" do
     sync
     preview = Memory::Sync.new.preview

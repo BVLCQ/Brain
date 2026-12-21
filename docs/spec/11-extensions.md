@@ -211,7 +211,16 @@ rules of its point:
   answer `MentalModel`s (`id`, `name`, `content`, `refreshed_at`, `refresh_failed`), `keep_mental_model(spec)` creates a
   `MentalModelSpec`'s (`id`, `name`, `source_query`, `tags`) and answers false for one it already holds,
   `forget_mental_model(id)` counts one it lacks as forgotten, and `refresh_mental_model(id)` asks its page written again
-  ([`05`](05-memory.md) §6). A provider whose server does not answer raises
+  ([`05`](05-memory.md) §6). For the cost meter (P5-09, [`05`](05-memory.md) §7) a provider answers
+  `usage(period:, setup:)` with a `UsageLog`: every model call its server recorded for the period (a Range of Times,
+  end exclusive) as `Usage` lines (`kind`, `operation`, `model`, `requests`, `input_tokens`, `output_tokens`,
+  `recorded`, `price`), folded by kind of call, operation and model, each priced with a `Price` (`input` and `output`
+  per million tokens, `request` per call, `source`, `measured_on`) from the extension's own measured catalog, or
+  `Price.local` when the `Setup` runs that slot's model on this machine, or nil when no price is known; the log says
+  how many days the server keeps (`retention_days`) and whether it is `complete`. The Core computes every cost from
+  the tokens and the price (the `Usage`'s `cost`); a server's own figure is never read, and a line priced per token
+  but recorded by calls alone has none. A provider that holds prices may also answer `price(model)`, which the
+  rebuild preview estimates with ([`05`](05-memory.md) §2). A provider whose server does not answer raises
   `MemoryProvider::Unavailable`. An extension registers at most one, and its manifest must provide `memory.recall`, or the loader refuses it. Exactly one
   provider is on: turning a provider on turns the one that is on off in the same transaction, both switches recorded
   (the old one's `extension_disabled` names its `replaced_by`); what only requires `memory.recall` stays on, and

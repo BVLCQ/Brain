@@ -197,6 +197,14 @@ Lista as conversas guardadas com o Brain, a mais recente primeiro: id, título, 
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: nenhum
 
+### `brain_memory.cost`
+
+O custo da memória no mês, em dólares, por operação e modelo: o uso que o servidor de memória registrou e as chamadas ao decisor, calculados pelos preços medidos de cada provedor. Uma linha sem preço medido diz «custo não estimado»; um servidor fora do ar diz que não leu. Só lê.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: nenhum
+
 ### `brain_memory.dossier`
 
 Monta agora o dossiê de uma pessoa, objetivo, projeto ou decisão: a ficha, as decisões e conquistas ligadas e, com a memória ligada, os trechos dos documentos ligados e, no modo completo, a página de leitura atual do assunto. Cada item traz o código da fonte.

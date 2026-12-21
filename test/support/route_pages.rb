@@ -47,6 +47,7 @@ module RoutePages
     "memory/reflections#show" => "reflect as a command (spec/05 §6, P5-07): JSON for agents in full mode, which answers an HTML request 406",
     "memory/mental_models#index" => "the mental models as a command (spec/05 §6, P5-07): JSON for agents in full mode, which answers an HTML request 406",
     "memory/mental_models#show" => "a mental model's page as a command (spec/05 §6, P5-07): JSON for agents in full mode, which answers an HTML request 406",
+    "configurations/memory_costs#show" => "the Custo do mês card of Memória (P5-09), loaded on its own into the page as a Turbo Frame and read as `memory.cost`; memory_cost_test checks it in both viewports",
     "documents/downloads#show" => "sends an original's file as an attachment, not a page",
     "documents/inboxes#show" => "the pipeline's inbox as a command (spec/07 §2, `inbox.list`): JSON for agents, which answers an HTML request 406; the owner reads it on Documentos",
     "documents/texts#show" => "an original's text in slices as a command (spec/07 §2, `inbox.extract_text`): JSON for agents, which answers an HTML request 406; the owner reads it on the reader's Original tab",

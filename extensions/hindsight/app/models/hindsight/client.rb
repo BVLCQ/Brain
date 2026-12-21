@@ -76,6 +76,16 @@ module Hindsight
       get "#{bank_path(bank)}/stats"
     end
 
+    # The server's own record of the model calls it made for a bank (P5-09): each LLM, embedding, rerank or decision
+    # call with the tokens it counted, that started from `start_date` (inclusive) until `end_date` (exclusive), most
+    # recent first, a page of `limit` (500 at most) from `offset`. The answer also says how many days of that record
+    # the server keeps (`retention_days`, nil for forever), which the meter words as its coverage. No 1.3 recording
+    # holds `llm-requests` yet: the shape comes from the 1.3.0 client's models; record a cassette on the next live run.
+    def llm_requests(bank, start_date:, end_date:, limit: 500, offset: 0)
+      query = URI.encode_www_form(start_date: start_date.iso8601, end_date: end_date.iso8601, limit:, offset:)
+      get "#{bank_path(bank)}/llm-requests?#{query}"
+    end
+
     def recall(bank, query, budget: "mid", max_tokens: 2048, trace: false)
       request :post, "#{bank_path(bank)}/memories/recall", { query:, budget:, max_tokens:, trace: }, payload_class: "owner_text"
     end

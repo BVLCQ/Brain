@@ -256,6 +256,24 @@ class Hindsight::ClientTest < ActiveSupport::TestCase
     assert_requested sent, times: PRESENCE_CASES.size
   end
 
+  # P5-09: the server's own record of its model calls, for the cost meter.
+  test "lists a bank's recorded model calls for a window, a page at a time, sending nothing of the owner's" do
+    fake = FakeHindsight.new
+    fake.record_llm_requests(BANK, [
+      { operation: "retain", scope: nil, model: "gpt-6-luna", status: "success", started_at: "2026-12-14T10:00:00+00:00", input_tokens: 12_500, output_tokens: 3_400 }
+    ])
+    stub_request(:any, FakeHindsight::ROOT).to_rack(fake)
+    window = { start_date: Time.new(2026, 12, 1, 0, 0, 0, "-03:00"), end_date: Time.new(2027, 1, 1, 0, 0, 0, "-03:00") }
+
+    answer = @client.llm_requests(BANK, **window, limit: 1)
+
+    assert_equal [ 1, 1, 0, "gpt-6-luna" ], [ answer["total"], answer["limit"], answer["offset"], answer["items"].sole["model"] ]
+    assert_equal [], @client.llm_requests(BANK, **window, limit: 1, offset: 1)["items"]
+    assert_requested :get, "http://127.0.0.1:8890/v1/default/banks/brain/llm-requests",
+      query: { start_date: "2026-12-01T00:00:00-03:00", end_date: "2027-01-01T00:00:00-03:00", limit: "1", offset: "1" }
+    assert_equal [ [ "memory.server", "none" ], [ "memory.server", "none" ] ], register.map { it.values_at(0, 5) }
+  end
+
   private
     def mount_fake
       FakeHindsight.new.tap { stub_request(:any, FakeHindsight::ROOT).to_rack(it) }

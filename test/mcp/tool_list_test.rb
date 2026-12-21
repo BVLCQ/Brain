@@ -57,7 +57,7 @@ class McpToolListTest < ActionDispatch::IntegrationTest
       brain_read brain_review brain_runs brain_search brain_settings brain_sources brain_timeline brain_wins ], tools.pluck("name")
     assert_equal({ "brain_commands" => %w[ describe list ], "brain_forms" => %w[ describe preview ], "brain_health" => %w[ describe checks ],
       "brain_inbox" => %w[ describe extract_text list ],
-      "brain_memory" => %w[ describe conversations_list dossier model_show models_list recall reflect ], "brain_probes" => %w[ describe list ],
+      "brain_memory" => %w[ describe conversations_list cost dossier model_show models_list recall reflect ], "brain_probes" => %w[ describe list ],
       "brain_review" => %w[ describe queue ], "brain_runs" => %w[ describe show ],
       "brain_settings" => %w[ describe show ], "brain_sources" => %w[ describe list ] }, actions_of(tools).compact_blank)
     assert tools.all? { it.dig("annotations", "readOnlyHint") == true && it.dig("annotations", "destructiveHint") == false }

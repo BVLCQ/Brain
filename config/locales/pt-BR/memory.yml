@@ -1,0 +1,79 @@
+# The memory area's strings that P5-09 added: the cost of the month (spec/05 §7), read on Memória's card and as the
+# `memory.cost` command. The figure is always the model's, from recorded usage and the provider's measured prices; a
+# row without a price says so, and a reading that could not be made never shows a number in its place.
+pt-BR:
+  settings:
+    memory:
+      cost:
+        title: "Custo do mês"
+        loading: "Lendo o custo do mês…"
+        unread: "—"
+        this_month: "em %{month} · %{calls}"
+        in_month: "em %{month}"
+        calls:
+          one: "%{count} chamada"
+          other: "%{count} chamadas"
+        covered_since: "O servidor de memória guarda %{days} dias do registro: esta conta cobre desde %{date}."
+        truncated: "Este mês tem mais chamadas do que o Brain lê de uma vez: a conta cobre as primeiras."
+        columns:
+          operation: "Operação"
+          model: "Modelo e preço"
+          calls: "Chamadas"
+          tokens: "Tokens"
+          cost: "Custo"
+        no_operation: "outras chamadas"
+        none: "—"
+        tokens: "%{input} de entrada, %{output} de saída"
+        calls_only: "só as chamadas ficam registradas"
+        unestimated: "custo não estimado"
+        price_tokens: "%{input} por milhão de entrada e %{output} por milhão de saída, lido em %{date}"
+        price_request: "%{request} por chamada, lido em %{date}"
+        price_local: "nesta máquina, sem custo"
+        price_unknown: "sem preço medido para este modelo"
+        price_page: "a página do provedor"
+        no_cap: "Sem teto: é só informação. Sai para %{list}."
+        nothing_leaves: "Nada sai desta máquina: o custo fica em zero."
+        kinds:
+          llm: "LLM"
+          embedding: "embeddings"
+          rerank: "reranker"
+          decision: "decisor"
+          decider: "decisor"
+        operations:
+          retain: "extração"
+          reflect: "reflexão"
+          consolidation: "consolidação"
+          mental_models: "modelos mentais"
+          recall: "recuperação"
+          same_task: "decisão"
+  memory:
+    cost_meter:
+      month: "%{month} de %{year}"
+      months:
+        - ~
+        - janeiro
+        - fevereiro
+        - março
+        - abril
+        - maio
+        - junho
+        - julho
+        - agosto
+        - setembro
+        - outubro
+        - novembro
+        - dezembro
+      states:
+        "off": "A memória está desligada neste mês: nada roda e nada custa."
+        local: "Tudo o que a memória usa roda nesta máquina: o custo fica em zero."
+        measured: "O custo do mês até agora, pelo que o servidor registrou e pelos preços medidos de cada provedor."
+        empty: "Nenhuma chamada registrada neste mês."
+        partial:
+          one: "Custo não estimado em %{count} linha, sem preço medido: o total não é o custo inteiro do mês."
+          other: "Custo não estimado em %{count} linhas, sem preço medido: o total não é o custo inteiro do mês."
+        unavailable: "O servidor de memória não respondeu: o custo do mês não foi lido."
+        unsupported: "Nenhum provedor de memória registra o uso: o custo do mês não é estimado."
+  commands:
+    summaries:
+      memory:
+        cost: "O custo da memória no mês, em dólares, por operação e modelo: o uso que o servidor de memória registrou e as chamadas ao decisor, calculados pelos preços medidos de cada provedor. Uma linha sem preço medido diz «custo não estimado»; um servidor fora do ar diz que não leu. Só lê."

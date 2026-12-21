@@ -128,9 +128,11 @@ Rails.application.routes.draw do
       resource :scopes, only: :update, path: "escopos", controller: "agent_scopes"
       resource :config_folder, only: :update, path: "pasta", controller: "agent_config_folders"
     end
-    # Memória, and each slot's key, write-only (M-05, P3-13): pasted, never shown back.
+    # Memória, and each slot's key, write-only (M-05, P3-13): pasted, never shown back. The month's cost (P5-09) is
+    # the card on that page, read on its own.
     resource :memory, only: :show, path: "memoria", controller: "memory" do
       resources :keys, only: :update, path: "chaves", param: :slot, controller: "memory_keys", constraints: { slot: /[a-z]+/ }
+      resource :cost, only: :show, path: "custo", controller: "memory_costs"
     end
     # Fontes (G-03) and Repositórios (G-04), P3-13: what is read, added, edited and taken away by the present owner.
     resource :sources, only: :show, path: "fontes"

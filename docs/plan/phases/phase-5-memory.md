@@ -26,7 +26,8 @@ mode.
 | P5-07b | Part B, the screens, 1: Refletir in the /ask panel | the composer's second submit (key `f`), in full mode on a provider that reflects only; a reflection is asked once (`Memory::Reflection`) and kept as a turn of the conversation, `[memória]` with its note, "Não consta" when empty, the server down said; `memory.ask` takes `reflect` so an agent asks the same turn | a system test: Refletir by its button and by `f` answers with the label and the note; the three states, the refusal outside full mode and every presence in the integration tests ([checklist](../checklists/P5-07b.md)) | H-01 | P5-07 |
 | P5-07c | Part B, the screens, 2: a person's and a project's "Leitura atual" | the dossier carries its subject's model page in full mode; `pessoa` D shows it after "Onde estamos" with "Da memória" last; `planejamento` F (the chosen project) and `goal` B (its Visão) show theirs in the same pattern, since no project pick exists ([checklist](../checklists/P5-07b.md)) | system tests on the three pages with the fake Hindsight in full mode: the page, not yet written, a failed refresh, memory off, the server down ([checklist](../checklists/P5-07b.md)) | H-01 | P5-07b |
 | P5-08 | The decider | the decider slot (H-07) in `hindsight`: on a Mac with Apple Silicon, a local decider on MLX, installed, started, verified and repaired as live jobs like P5-01, a visible job with visible errors (L-15); on Linux, Windows (WSL2) and Intel Macs, a hosted decider from the provider list, through `Outbound` with `https` and the owner's typed consent (the Mac may pick hosted too); it decides duplicate merges (G-08). With no decider (memory `none`, or the owner declined the hosted one), duplicate merges are proposals for the owner: a mode the owner chose, not a placeholder | tests with a fake MLX runtime and a recorded hosted provider; Brain 2's duplicate-merge cases with the decider on and off; the consent-order test; a manual MLX run on Apple Silicon and a hosted run on Linux, recorded | G-08, H-07, L-15, N-10, N-11 | P5-04, P1-08, P5-01, P3-06 |
-| P5-09 | The cost meter | the monthly cost meter by operation, the decider included, in `hindsight` | Brain 2's cost-meter cases | H-01, H-07 | P5-04, P5-08 |
+| P5-09 | The cost meter | the monthly cost meter by operation, the decider included, in `hindsight`: the memory server's own record of the model calls it made (`llm-requests`), priced by the measured catalog (`Hindsight::Prices`, each price with its page and the date read), plus the decider's calls Brain makes itself, counted from the egress register; the model computes every number, and a row without a price says \"custo não estimado\" ([checklist](../checklists/P5-09.md)) | Brain 2's cost-meter cases | H-01, H-07 | P5-04, P5-08 |
+| P5-09b | The cost meter, part b: Brain's own usage record | `memory_usages` (the migration ships alone, first): the decider's tokens per call, and the server's record folded into it daily; the meter reads it first, and the server's trace retention goes back to its default ([checklist](../checklists/P5-09.md)) | the hosted decider's row priced; the fold is idempotent and loses nothing when Brain is off | H-01, H-07 | P5-09 |
 | P5-10 | The Memória screen and the eval | Modo, Provedores, Bancos, Custo do mês, Servidor (update with export first and rollback); stopping the local decider when the owner turns it off or picks another decider (its server holds `decider/server.lock`, P5-08, ADR-0020), and a port repair for it once that stop exists; the three L-14 cases as tests; the gold-set eval on the demo, run in CI on recorded responses | system tests in both themes; eval green | L-14 | P5-01 … P5-09, P5-07c |
 | P5-11 | Report | `docs/reports/phase-5.md`: verified versions, recall numbers on the eval, the runtime install timings | merged | — | P5-10 |
 
@@ -115,8 +116,8 @@ mode.
   and sync share `Memory.provider`.
 - [x] Tests: corpus (routing, ids, tags, signatures, unicode, symlink skips), sync on the fake Hindsight (including
   "an unchanged document is never re-sent"), the provider, the fake's `holding` mode for queued operations.
-- [ ] Left to later tasks: the step inside Auto-sync (P4, once `AutoSync` exists); the price per token for the preview
-  (P5-09's measured prices); the bank settings for full mode (P5-04); the base URL from the runtime's port (P5-01);
+- [ ] Left to later tasks: the step inside Auto-sync (P4, once `AutoSync` exists); the bank settings for full mode
+  (P5-04); the base URL from the runtime's port (P5-01);
   ranked, labelled recall (P5-05); the Bancos panel and the rebuild as a live job (P5-10).
 
 **P5-04 checklist** (the rulings are H-06, H-07, M-05 and P-10; P-10: choosing a cloud provider for memory is the
@@ -176,7 +177,7 @@ decider, so the hosted one keeps its typed consent; option B on issue #87: part 
   venv, the model pinned to a reviewed revision, the key in a 0600 env file, repair steps, `Services::Watch`), and the
   local decider then allowed on Apple Silicon; the manual MLX run on Apple Silicon and the recorded hosted run on Linux
   (which also pin the systemone answer's exact shape); the decider's choice on the Memória screen (P5-10); its cost in
-  the meter (P5-09). Part 2's checklist follows.
+  the meter (P5-09 counts its calls; P5-09b prices its tokens). Part 2's checklist follows.
 
 **P5-08 checklist, part 2** (the local decider on MLX, issue #87; the rulings are G-08, H-07, L-15, N-10 and N-11):
 
@@ -221,5 +222,6 @@ decider, so the hosted one keeps its typed consent; option B on issue #87: part 
   Brain's key), in `Mlx#serving?` and `Memory::Decider` before the key goes out. Today any answer on the recorded port
   counts while Brain's lock is held, and between a restart of the Mac and the watch's start, the Core would send the
   key and two task titles to a program that took the port.
-- [ ] Left to later tasks: the Memória screen's choice (P5-10), the cost meter (P5-09), stopping the decider when the
-  owner turns it off (P5-10) or uninstalls Brain (P8-07), and the port repair once that stop exists.
+- [ ] Left to later tasks: the Memória screen's choice (P5-10), the decider's tokens in the cost meter (P5-09b; P5-09
+  counts its calls), stopping the decider when the owner turns it off (P5-10) or uninstalls Brain (P8-07), and the port
+  repair once that stop exists.

@@ -93,9 +93,11 @@ class Memory::Sync
     report
   end
 
-  # What a rebuild would send now.
+  # What a rebuild would send now. With no price given, the LLM's measured one is used (the provider's catalog, P5-09),
+  # so the owner confirms a rebuild against what the model costs; a model with no price leaves the cost unestimated.
   def preview(price: nil)
     documents = corpus.documents.group_by(&:bank)
+    price ||= @provider.respond_to?(:price) ? @provider.price(MemorySetup.current.model_of("llm"))&.input : nil
 
     Preview.new(mode: Memory.mode, documents: documents.transform_values(&:size),
       characters: documents.transform_values { |bank| bank.sum { it.content.size } },

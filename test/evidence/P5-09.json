@@ -1,0 +1,34 @@
+{
+  "name": "P5-09",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Extension.find_or_create_by!(name: \"hindsight\") { it.version = \"1.0.0\" }.update!(enabled: true); MemorySetup.current.update!(mode: \"full\", mental_models: false, providers: { \"llm\" => \"anthropic\" })'. The Custo do mês card (P5-09) reads the memory server's own record of the model calls it made and prices it; with a cloud LLM chosen and no memory server on the machine, the card answers its unavailable state, a dash where the figure would be, which is what this scenario captures. The measured rows and the all-local zero state are the system tests' on the fake Hindsight (test/system/memory_cost_test.rb). The seed leaves the demo in full mode with no server and no key: run bin/rails demo:reset after, before any other scenario.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_cost [data-cost-meter][data-cost-state=unavailable]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Custo do mês"
+    },
+    {
+      "expect_text": "O servidor de memória não respondeu: o custo do mês não foi lido."
+    },
+    {
+      "expect_text": "Sem teto: é só informação. Sai para LLM (anthropic)."
+    },
+    {
+      "screenshot": "P5-09-custo-do-mes-fora-do-ar"
+    }
+  ]
+}

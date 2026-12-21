@@ -17,11 +17,24 @@ module Hindsight
     Recollection = Brain::Extensions::MemoryProvider::Recollection
     Reflection = Brain::Extensions::MemoryProvider::Reflection
     MentalModel = Brain::Extensions::MemoryProvider::MentalModel
+    Usage = Brain::Extensions::MemoryProvider::Usage
+    UsageLog = Brain::Extensions::MemoryProvider::UsageLog
+    Price = Brain::Extensions::MemoryProvider::Price
     Unavailable = Brain::Extensions::MemoryProvider::Unavailable
 
     # When the server writes a mental model's page again (Brain 2's Fase 8): only when asked, from the facts added since
     # the last page, and at most once a day, so a refresh asked twice spends the owner's key once.
     MENTAL_MODEL_TRIGGER = { mode: "delta", refresh_after_consolidation: false, min_refresh_interval_seconds: 24 * 3600 }.freeze
+
+    # The record of the model calls (P5-09) is read a page at a time, and a page never walks a whole month of millions
+    # of calls: past the cap the log says it is not complete, and the meter says its total is partial.
+    USAGE_PAGE = 500
+    USAGE_PAGES_MAX = 40
+
+    # The kind of a recorded call, told apart by its scope alone, as the server does: `embedding_document` and
+    # `embedding_query` are embeddings, `rerank` is the reranker, `decision_*` a decision model, anything else the LLM.
+    # Each kind runs in one slot of the setup, whose model on this machine is priced local.
+    SLOT_OF = { "llm" => "llm", "embedding" => "embeddings", "rerank" => "reranker", "decision" => "decider" }.freeze
 
     # The server did not answer at all: still the contract's Unavailable, told apart only so a check can say it in words.
     class Unreachable < Unavailable; end
@@ -88,6 +101,17 @@ module Hindsight
 
       def refresh_mental_model(id)
         new.refresh_mental_model(id)
+      end
+
+      # The server's record of its model calls for the period, priced (usage, P5-09).
+      def usage(period:, setup:)
+        new.usage(period:, setup:)
+      end
+
+      # The measured price of a model, or nil when the catalog holds none (P5-09): what the Core's rebuild preview
+      # estimates with. Never fetched, never typed.
+      def price(model)
+        Prices.for(model)
       end
     end
 
@@ -176,6 +200,16 @@ module Hindsight
       true
     end
 
+    # What the server recorded for the period (P5-09), both banks: every model call it made, folded into Usage lines by
+    # kind of call, operation and model, each priced by the measured catalog or local when the setup runs that slot's
+    # model on this machine. The memory bank's answer says how many days the server keeps; a bank that does not exist
+    # yet recorded nothing. The cost is never read from the answer: the Core computes it from the tokens and the Price.
+    def usage(period:, setup:)
+      logs = BANKS.values.map { |bank| traces_of(bank, period) }
+
+      UsageLog.new(rows: fold(logs.flat_map(&:first), setup), retention_days: logs.map(&:second).compact.min, complete: logs.all?(&:last))
+    end
+
     # Raises Unavailable with the cause when the check fails (MemoryProvider::CHECKS): the server is healthy, the memory
     # bank is there (created when missing), the test document is stored at once, recalled by its word, and deleted.
     def check(name)
@@ -195,6 +229,68 @@ module Hindsight
     end
 
     private
+      # The bank's recorded calls in the period: the items, how many days the server keeps of them (from the first
+      # page's answer) and whether every page was read. The server filters by the dates; a call the answer holds outside
+      # the period is dropped all the same, and one whose start cannot be read is kept, as the server placed it.
+      def traces_of(bank, period)
+        items, kept, complete = [], nil, true
+
+        USAGE_PAGES_MAX.times do |page|
+          answer = reachable { @client.llm_requests(bank, start_date: period.begin, end_date: period.end, offset: page * USAGE_PAGE) }
+          page_items = Array(answer["items"])
+          kept = answer["retention_days"] if page.zero?
+          items.concat(page_items)
+          complete = answer["total"].nil? ? page_items.size < USAGE_PAGE : items.size >= answer["total"].to_i
+          break if complete || page_items.empty?
+        end
+
+        [ items.select { in_period?(it, period) }, kept&.to_i, complete ]
+      rescue Client::Failed => error
+        raise unless missing?(error)
+
+        [ [], nil, true ]
+      end
+
+      def in_period?(trace, period)
+        started = time_of(trace["started_at"])
+        started.nil? || period.cover?(started)
+      end
+
+      # One line per kind of call, operation, model and price, sorted by that key: the LLM's operations first, as the
+      # meter lists them.
+      def fold(traces, setup)
+        traces.map { usage_of(it, setup) }.group_by(&:key).values.map { it.reduce(:merge) }.sort_by(&:key)
+      end
+
+      def usage_of(trace, setup)
+        kind = kind_of(trace["scope"].to_s)
+        model = trace["model"].to_s
+
+        Usage.new(kind:, operation: trace["operation"], model:, requests: 1, input_tokens: trace["input_tokens"],
+          output_tokens: trace["output_tokens"], price: price_for(kind, model, setup))
+      end
+
+      def kind_of(scope)
+        if scope.start_with?("embedding_")
+          "embedding"
+        elsif scope == "rerank"
+          "rerank"
+        elsif scope.start_with?("decision_")
+          "decision"
+        else
+          "llm"
+        end
+      end
+
+      # A model the setup runs on this machine costs nothing; any other takes the catalog's price, or none.
+      def price_for(kind, model, setup)
+        if (slot = setup.slots[SLOT_OF.fetch(kind)]) && slot.local && slot.model == model
+          Price.local
+        else
+          Prices.for(model)
+        end
+      end
+
       def healthy?
         answer = reachable { @client.health }
         answer["status"] == "healthy" && answer["database"] == "connected"

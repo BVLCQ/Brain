@@ -1,0 +1,65 @@
+# 0024 — The readings of the cost meter
+
+**Status:** accepted (interpretation of H-01, H-07, spec/05 §2 and §7, P5-09). The owner may overrule any item; each
+names its fallback.
+
+## Context
+
+P5-09 builds "the monthly cost meter by operation, the decider included, in `hindsight`" (H-01: full mode comes "with a
+monthly cost meter"; the owner's ruling on Brain 2: "sem teto, sem bloqueio — só informação"). Brain 2's
+`brain memory cost` read Hindsight's `llm-requests/stats`, summed the server's own `cost_usd` for the current month and
+printed it by operation and model; its cases are the task's "done when". Brain 3 adds the law the owner set for this
+lane: **the model computes the cost from recorded usage and the provider's prices, never an input and never the LLM's**,
+every shown number names its source, and "custo não estimado" is honest when a price is unknown. Nothing says where the
+usage or the prices live, and no screen has the meter yet: P5-10 builds Memória around pick C of `cfg-memoria`, whose
+`custoHtml` is the number, "neste mês · N chamadas", the rows and where the money goes.
+
+Hindsight 1.3.0 (the pinned image) records every model call it makes, LLM, embeddings, rerank and decision alike, in
+`llm-requests`, with the tokens it counted, and keeps that record for one day by default
+(`HINDSIGHT_API_LLM_TRACE_RETENTION_DAYS = 1`). It stores no cost figure there.
+
+## Decision
+
+1. **The usage is the server's own record, read live, and Brain asks the server to keep a month of it.**
+   `Hindsight::Provider#usage(period:, setup:)` reads `GET …/llm-requests` for both banks, a page at a time, folds the
+   calls by kind, operation and model with their tokens, and the Core's `Memory::CostMeter` computes each line's cost
+   from those tokens and a `Price`. The server's `cost_usd` is never read (it is not even in 1.3's answer). No 1.3
+   recording holds `llm-requests` yet (`docs/reports/hindsight.md` §3, the verified endpoints, has no row for it), so
+   the shape Brain reads — `items`, `total`, `limit`, `offset`, `input_tokens`, `scope`, `retention_days` — comes from
+   the 1.3.0 client's models, and a cassette must record the real answer on the next live run. Compose pins
+   `HINDSIGHT_API_LLM_TRACE_RETENTION_DAYS: "35"` (a 31-day month, with margin for the daily sweep), so the meter can
+   cover the month; the server's answer says how many days it keeps, and the meter says since when its reading covers
+   when that is less than the month so far.
+   - *Fallback:* Brain's own usage table, folded daily from the server before it deletes a day (P5-09b), which also
+     takes the decider's tokens; with it the server's retention can go back to its default and the meter reads the
+     table first.
+2. **The prices are a measured catalog in the extension's code**, `Hindsight::Prices`: model → input and output per
+   million tokens, or per request where the provider bills by the call (OpenRouter's reranker), with the provider's
+   own pricing page and the day it was read (`MEASURED_ON`). Nothing is fetched (a provider is reached only with the
+   owner's data behind its purpose) and nothing is typed; a model the table does not hold (Cohere's, Fireworks'
+   reranker, ZeroEntropy's, `custom`'s) has no price, and its line says "custo não estimado". A model the `Setup` runs
+   on this machine is `Price.local`: nothing to pay, whatever it recorded.
+   - *Fallback:* an owner-edited price table with one editing surface, which the law's "never input" forbids today.
+3. **The decider is counted from the egress register.** Brain calls the hosted or local decider itself
+   (`Memory::Decider`, P5-08), so the memory server's record never holds it; the register holds every call, and no
+   token. The meter counts the month's allowed `memory.decider` calls by place: a local one costs nothing, a hosted one
+   is a line with "custo não estimado" and "só as chamadas ficam registradas", so the total says it is partial.
+   - *Fallback:* P5-09b records each call's tokens (the OpenAI wire gives `usage`; the systemone shape is not pinned
+     yet) and prices the hosted line.
+4. **The month is the calendar month in the machine's zone** (B-14), sent to the server as instants; a call at 23:30
+   on New Year's Eve in the UTC-3 zone is December there and January in UTC.
+5. **A state never shows a number in place of one it could not read.** Memory off reads zero; a server that does not
+   answer reads zero when nothing that runs can cost (a certainty) and no number when something can; a provider that
+   records no usage reads no number. The meter is asked whenever memory runs, so a slot the owner turned cloud and
+   back this month is still counted.
+6. **The card loads on its own into Memória** (a Turbo Frame, read as the `memory.cost` command's HTML face), in the
+   pick's `custoHtml` shape; P5-10 moves it under Servidor and adds the tile to the numbers bar. `memory.cost` is a
+   read for every presence, Brain 2's `brain memory cost --json`.
+
+## Consequences
+
+- A server started before this change keeps one day of its record until it is recreated; the meter says so
+  ("guarda 1 dia do registro") rather than under-reporting silently.
+- A month with more calls than the meter reads at once (40 pages of 500) says its total covers the first ones.
+- Brain 2's subscription case ("custo incluído no plano") waits for a subscription slot (P5-01); none is offered.
+- The rebuild preview (P5-03) estimates at the LLM slot's measured price, and says "custo não estimado" without one.

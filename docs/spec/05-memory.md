@@ -155,7 +155,8 @@ The **failure causes** each have a plain message and an action:
   - Sync never follows symlinks outside stored originals: a stored file is opened with `O_NOFOLLOW`, only inside the
     storage root, and one that is a symlink is skipped (the report lists it) and never read.
 - **Rebuild** clears the banks and sends everything again. In full mode the screen shows the estimated cost before
-  the owner confirms, from the provider's measured prices; when there are no prices it says "custo não estimado".
+  the owner confirms, from the provider's measured prices (P5-09: the LLM slot's model in `Hindsight::Prices`); when
+  there are no prices it says "custo não estimado".
   The preview counts documents and characters per bank and the memory bank's tokens (about four characters each); it
   carries a digest of every signature, and the rebuild is refused when the corpus changed since, so the cost confirmed
   is the cost paid. Only the owner rebuilds, in person or relayed; an unattended run is refused.
@@ -425,7 +426,21 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   ("definida"/"ausente"), and "testar".
 - **Bancos** shows, for the memory and knowledge banks: documents, facts, last sync, pending, "sincronizar agora",
   and "reconstruir" (with confirmation and the cost preview).
-- **Custo do mês** is the cost meter.
+- **Custo do mês** is the cost meter (P5-09, `Memory::CostMeter`, the command `memory.cost`;
+  [ADR-0024](../adr/0024-the-readings-of-the-cost-meter.md)): the calendar month in the
+  machine's zone, by operation and model, in US dollars, computed by the model from recorded usage and the provider's
+  measured prices (`Hindsight::Prices`: what each provider's own pricing page said, with the date it was read; never
+  fetched, never typed, a model it does not hold unpriced). The usage is the memory server's own record of the model
+  calls it made for both banks (`llm-requests`: LLM, embeddings, rerank and decision calls, with the tokens it
+  counted), which Brain asks the server to keep for 35 days (`HINDSIGHT_API_LLM_TRACE_RETENTION_DAYS`; a 31-day month,
+  with margin), plus the calls Brain makes itself to the decider, counted from the egress register: a local one costs
+  nothing, and a hosted one's tokens are not recorded yet, so its line says "custo não estimado" until P5-09b records
+  them. The server's own cost figure is never read. Every line shows its calls, its tokens and the price it was
+  computed at, with the provider's page and the date; a line with no measured price says "custo não estimado", and the
+  total then says it is partial. A server that keeps less of its record than the month so far says since when the
+  reading covers; one that does not answer shows no number in its place; memory off, or nothing that can cost, reads
+  zero. The card loads on its own into the screen, so the page never waits for the server. There is no cap and nothing
+  blocks (H-01).
 - **Servidor** shows the version, "atualizar" (export the bank first via `POST /v1/default/banks/{id}/transfer/export`, then roll back via `transfer/import?mode=restore` on failure; `GET /export` exports only the bank template) and "reparar".
 
 Every apply on this screen is a live job.

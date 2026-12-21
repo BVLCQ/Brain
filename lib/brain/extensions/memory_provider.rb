@@ -22,6 +22,12 @@ module Brain
     #   sequence against the server at `server` (the loopback address the Core's runtime picked), in CHECKS' order: the
     #   server answers, the memory bank exists (created when missing), a test document is stored synchronously, recalled
     #   and deleted. It raises Unavailable with a PT-BR cause the owner reads on the live job's card.
+    # - `usage(period:, setup:)` (P5-09, H-01) answers a UsageLog: every model call the provider's server recorded for
+    #   the period (a Range of Times, end exclusive), folded into Usage lines by kind of call, operation and model, with
+    #   the tokens it counted and the Price its catalog holds for the model (Price.local when the Setup runs that
+    #   slot's model on this machine, nil when no price is known). The Core computes the cost; a server's own figure
+    #   is never read. A server that does not answer raises Unavailable. A provider that holds prices may also answer
+    #   `price(model)`, the Price of one model or nil, which the Core's rebuild preview estimates with (spec/05 §2).
     #
     # A provider whose manifest also provides REFLECT_CAPABILITY (P5-07) answers, in full mode only, what its server's
     # LLM draws from the memory bank. The Core decides when (the mode, the owner's switch, who asks) and what (the
@@ -146,6 +152,79 @@ module Brain
       Secret = Data.define(:slot) do
         def initialize(slot:)
           super(slot: -slot.to_s)
+        end
+      end
+
+      # What a provider charges for a model (P5-09, H-01): US dollars per million input and output tokens, or per
+      # request where the provider bills by the call, as its own page said it on `measured_on`, which `source` names.
+      # The catalog of a provider that implements the contract holds these; the Core computes every cost from them and
+      # from recorded usage, never from a number a server or an LLM gives. A model with no Price is not estimated.
+      # `Price.local` is a model that runs on this machine: there is nothing to pay, whatever it recorded.
+      Price = Data.define(:input, :output, :request, :source, :measured_on) do
+        def initialize(input: nil, output: nil, request: nil, source: nil, measured_on: nil)
+          super(input: rate(input), output: rate(output), request: rate(request), source: source.presence&.to_s, measured_on:)
+        end
+
+        def self.local
+          new(input: 0, output: 0, request: 0)
+        end
+
+        def local?
+          source.nil?
+        end
+
+        # The cost of a usage: tokens by their million, requests by their unit.
+        def cost(input_tokens, output_tokens, requests)
+          (BigDecimal(input_tokens.to_s) * (input || 0) + BigDecimal(output_tokens.to_s) * (output || 0)) / 1_000_000 +
+            BigDecimal(requests.to_s) * (request || 0)
+        end
+
+        private
+          def rate(value)
+            value.nil? ? nil : BigDecimal(value.to_s)
+          end
+      end
+
+      # One line of recorded usage (P5-09): the kind of call (`llm`, `embedding`, `rerank`, `decision`, `decider`), the
+      # operation it served as the server names it (`retain`, `reflect`…, nil when it served none), the model, the calls
+      # and the tokens counted, and the Price it is computed at, or nil when none is known. `recorded` says what was
+      # counted: `tokens` (the server counted what each call read and wrote) or `calls` (only how many calls were made,
+      # so a price per token cannot be applied and the cost is not estimated; a local one still costs nothing).
+      Usage = Data.define(:kind, :operation, :model, :requests, :input_tokens, :output_tokens, :price, :recorded) do
+        RECORDED = %w[ tokens calls ].freeze
+
+        def initialize(kind:, operation:, model:, requests:, input_tokens:, output_tokens:, price:, recorded: "tokens")
+          raise ArgumentError, "recorded is one of #{RECORDED.join(', ')}" unless RECORDED.include?(recorded.to_s)
+
+          super(kind: -kind.to_s, operation: operation.presence&.to_s, model: -model.to_s, requests: requests.to_i,
+            input_tokens: input_tokens.to_i, output_tokens: output_tokens.to_i, price:, recorded: -recorded.to_s)
+        end
+
+        # The cost in US dollars, computed from the tokens and the Price; nil when there is no Price, or when only the
+        # calls were recorded and the model is not local.
+        def cost
+          if price && (recorded == "tokens" || price.local?)
+            price.cost(input_tokens, output_tokens, requests)
+          end
+        end
+
+        # What makes two lines the same line: the call, the model, what was recorded and what prices it. Comparable
+        # throughout, so a month's lines sort by it.
+        def key
+          [ kind, operation.to_s, model, recorded, price&.source.to_s, price&.local? == true ]
+        end
+
+        def merge(other)
+          with(requests: requests + other.requests, input_tokens: input_tokens + other.input_tokens, output_tokens: output_tokens + other.output_tokens)
+        end
+      end
+
+      # The usage a provider recorded for a period: its lines, how many days the provider keeps of that record
+      # (`retention_days`, nil when it keeps everything), and whether `complete` holds every call of the period (false
+      # when the reading stopped at a cap, so the Core says the total is partial).
+      UsageLog = Data.define(:rows, :retention_days, :complete) do
+        def initialize(rows:, retention_days: nil, complete: true)
+          super(rows: rows.map(&:itself), retention_days: retention_days&.to_i, complete: complete == true)
         end
       end
     end

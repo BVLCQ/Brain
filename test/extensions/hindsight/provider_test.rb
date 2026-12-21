@@ -215,7 +215,79 @@ class Hindsight::ProviderTest < ActiveSupport::TestCase
     end
   end
 
+  # P5-09: the server's own record of its model calls, folded and priced for the cost meter.
+  test "answers the period's recorded calls folded by kind, operation and model, priced from the catalog or local" do
+    MemorySetup.create!(mode: "full", providers: { "llm" => "anthropic" })
+    @fake.retention_days = 35
+    @fake.record_llm_requests("brain", [
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-14T10:00:00+00:00", input: 1_200, output: 300, cost_usd: 99),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-15T10:00:00+00:00", input: 800, output: 200),
+      trace(operation: "reflect", model: "claude-haiku-5-5", started_at: "2026-12-16T10:00:00+00:00", input: 2_000, output: 500),
+      trace(operation: "retain", scope: "embedding_document", model: "text-embedding-bge-m3", started_at: "2026-12-14T10:00:00+00:00", input: 5_000, output: 0),
+      trace(operation: "retain", model: "modelo-novo", started_at: "2026-12-17T10:00:00+00:00", input: 100, output: 100),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-11-30T23:00:00+00:00", input: 9_999, output: 9_999)
+    ])
+    @fake.record_llm_requests("brain-knowledge", [
+      trace(operation: nil, scope: "embedding_query", model: "fireworks/qwen3-embedding-8b", started_at: "2026-12-18T10:00:00+00:00", input: 50, output: 0)
+    ])
+
+    log = Hindsight::Provider.usage(period: december, setup: MemorySetup.current.snapshot)
+
+    assert_equal 35, log.retention_days
+    assert log.complete
+    assert_equal [
+      [ "embedding", nil, "fireworks/qwen3-embedding-8b", 1, 50, 0, "https://docs.fireworks.ai/serverless/pricing" ],
+      [ "embedding", "retain", "text-embedding-bge-m3", 1, 5_000, 0, nil ],
+      [ "llm", "reflect", "claude-haiku-5-5", 1, 2_000, 500, "https://platform.claude.com/docs/en/about-claude/pricing" ],
+      [ "llm", "retain", "claude-haiku-5-5", 2, 2_000, 500, "https://platform.claude.com/docs/en/about-claude/pricing" ],
+      [ "llm", "retain", "modelo-novo", 1, 100, 100, nil ]
+    ], log.rows.map { [ it.kind, it.operation, it.model, it.requests, it.input_tokens, it.output_tokens, it.price&.source ] }
+    assert log.rows.second.price.local?, "the slot's own model on this machine costs nothing"
+    assert_nil log.rows.fifth.price
+    assert_equal BigDecimal("0.0009"), log.rows.third.cost + log.rows.fourth.cost, "computed from the tokens, never the server's cost_usd"
+    assert_equal BigDecimal("0.00045"), log.rows.fourth.cost
+    assert_equal BigDecimal("0.000005"), log.rows.first.cost
+    assert_requested :get, "http://127.0.0.1:8890/v1/default/banks/brain/llm-requests",
+      query: { start_date: "2026-12-01T00:00:00-03:00", end_date: "2027-01-01T00:00:00-03:00", limit: "500", offset: "0" }
+    assert_requested :get, %r{\Ahttp://127\.0\.0\.1:8890/v1/default/banks/brain-knowledge/llm-requests\?}
+    assert_equal %w[ none none ], EgressEntry.where(purpose: "memory.server").order(:id).pluck(:payload_class)
+  end
+
+  test "reads the record a page at a time, and says it is not complete past its cap" do
+    beyond = Hindsight::Provider::USAGE_PAGE * Hindsight::Provider::USAGE_PAGES_MAX + 1
+    @fake.record_llm_requests("brain", Array.new(beyond) { |index| trace(operation: "retain", model: "gpt-6-luna", started_at: "2026-12-14T10:00:00+00:00", input: 1, output: 1, id: index) })
+
+    log = Hindsight::Provider.usage(period: december, setup: MemorySetup.current.snapshot)
+
+    assert_not log.complete
+    assert_equal beyond - 1, log.rows.sole.requests, "every page but the one past the cap"
+    assert_requested :get, %r{\Ahttp://127\.0\.0\.1:8890/v1/default/banks/brain/llm-requests\?}, times: Hindsight::Provider::USAGE_PAGES_MAX
+  end
+
+  test "counts a bank the server does not hold as nothing recorded, and a server that does not answer as unavailable" do
+    log = Hindsight::Provider.usage(period: december, setup: MemorySetup.current.snapshot)
+
+    assert_equal [], log.rows
+    assert log.complete
+    assert_nil log.retention_days
+    assert_requested :get, %r{\Ahttp://127\.0\.0\.1:8890/v1/default/banks/brain/llm-requests\?}
+    # Asked, and the server does not hold it: nothing recorded, nothing lost.
+    assert_requested :get, %r{\Ahttp://127\.0\.0\.1:8890/v1/default/banks/brain-knowledge/llm-requests\?}
+
+    stub_request(:any, FakeHindsight::ROOT).to_raise(Errno::ECONNREFUSED)
+    assert_raises(Brain::Extensions::MemoryProvider::Unavailable) { Hindsight::Provider.usage(period: december, setup: MemorySetup.current.snapshot) }
+  end
+
   private
+    def december
+      Time.new(2026, 12, 1, 0, 0, 0, "-03:00")...Time.new(2027, 1, 1, 0, 0, 0, "-03:00")
+    end
+
+    # A recorded call, as Hindsight 1.3 lists it.
+    def trace(operation:, model:, started_at:, scope: nil, input:, output:, **extra)
+      { id: SecureRandom.uuid, bank_id: "brain", operation:, scope:, provider: "anthropic", model:, status: "success", started_at:,
+        ended_at: started_at, duration_ms: 1200, input_tokens: input, output_tokens: output, cached_tokens: 0, total_tokens: input + output, **extra }
+    end
     def decision
       Document.new(id: "DEC-0146", bank: "memory", title: "Forno misto", content: "Usar um forno misto, a lenha e a gás.",
         tags: %w[ tipo:decisao pessoa:marina-demo ])

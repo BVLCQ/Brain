@@ -1,0 +1,37 @@
+{
+  "name": "P5-09-mobile",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "seed": "On the head server's checkout, after bin/rails demo:reset, before the capture: bin/rails runner 'Extension.find_or_create_by!(name: \"hindsight\") { it.version = \"1.0.0\" }.update!(enabled: true)'. Memory stays in the demo's own embed mode, with its embeddings on this machine: nothing the memory uses can cost, so the Custo do mês card (P5-09) reads zero as a certainty even with no memory server on the machine, which is what this scenario captures at the phone's 390×844. The unavailable state and the measured rows are the system tests' (test/system/memory_cost_test.rb). Run bin/rails demo:reset after, before any other scenario.",
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/configuracoes/memoria"
+    },
+    {
+      "wait_for": "turbo-frame#memory_cost [data-cost-meter][data-cost-state=local]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Custo do mês"
+    },
+    {
+      "expect_text": "US$ 0,00"
+    },
+    {
+      "expect_text": "Tudo o que a memória usa roda nesta máquina: o custo fica em zero."
+    },
+    {
+      "expect_text": "Nada sai desta máquina: o custo fica em zero."
+    },
+    {
+      "screenshot": "P5-09-custo-zero-local"
+    }
+  ]
+}

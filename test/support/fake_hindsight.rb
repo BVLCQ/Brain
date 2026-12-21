@@ -24,8 +24,8 @@ class FakeHindsight
   # When the fake writes a mental model's page.
   REFRESHED_AT = "2026-12-14T09:30:00+00:00"
 
-  attr_reader :banks, :knowledge_banks, :archives
-  attr_accessor :holding
+  attr_reader :banks, :knowledge_banks, :archives, :llm_requests
+  attr_accessor :holding, :retention_days
 
   def initialize(nearest: false)
     @banks = {}
@@ -34,6 +34,15 @@ class FakeHindsight
     @held = []
     @holding = false
     @nearest = nearest
+    @llm_requests = {}
+    @retention_days = nil
+  end
+
+  # The server's own record of the model calls it made for a bank (P5-09): each row as Hindsight 1.3 lists it
+  # (`operation`, `scope`, `model`, `status`, `started_at`, `input_tokens`, `output_tokens`). A bank with no record
+  # yet is a bank the server does not hold.
+  def record_llm_requests(bank, rows)
+    (@llm_requests[bank] ||= []).concat(rows)
   end
 
   def settle
@@ -73,6 +82,7 @@ class FakeHindsight
       in [ "POST", "banks", bank, "memories" ] then retain(bank, body_of(request))
       in [ "POST", "banks", bank, "memories", "recall" ] then recall(bank, body_of(request))
       in [ "GET", "banks", bank, "stats" ] then stats(bank)
+      in [ "GET", "banks", bank, "llm-requests" ] then llm_requests_of(bank, request)
       in [ "GET", "banks", bank, "documents", document ] then document(bank, document)
       in [ "DELETE", "banks", bank, "documents", document ] then forget(bank, document)
       in [ "POST", "banks", bank, "reflect" ] then reflect(bank, body_of(request))
@@ -139,6 +149,27 @@ class FakeHindsight
       else
         missing "Bank"
       end
+    end
+
+    # The record of a bank's model calls, in Hindsight 1.3's shape: the calls that started in the window the client
+    # asks (from `start_date`, until `end_date`), most recent first, a page of `limit` from `offset`, with how many
+    # days the server keeps of them (`retention_days`, nil for forever).
+    def llm_requests_of(id, request)
+      if (rows = @llm_requests[id])
+        window = rows.select do |row|
+          started = Time.iso8601(row[:started_at])
+          (from = time_param(request, "start_date")).nil? || (started >= from && ((until_ = time_param(request, "end_date")).nil? || started < until_))
+        end.sort_by { it[:started_at] }.reverse
+        limit, offset = request.GET.fetch("limit", 500).to_i, request.GET.fetch("offset", 0).to_i
+
+        answer 200, bank_id: id, total: window.size, limit:, offset:, items: window[offset, limit] || [], retention_days:
+      else
+        missing "Bank"
+      end
+    end
+
+    def time_param(request, name)
+      Time.iso8601(request.GET[name]) if request.GET[name]
     end
 
     def document(id, document_id)

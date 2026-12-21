@@ -1,0 +1,12 @@
+<%# The month's cost (P5-09; pick C of cfg-memoria: the number, "neste mês · N chamadas", the rows by operation, where it
+    goes). The reading is loaded on its own, into the frame below, so Memória never waits for the memory server; the
+    server down shows its state inside the card. P5-10 moves this block under Servidor and adds the tile to the
+    numbers bar. %>
+<section class="card border border-base-300 bg-base-100" aria-labelledby="memory-cost">
+  <div class="card-body gap-3">
+    <h2 id="memory-cost" class="text-lg font-semibold"><%= t("settings.memory.cost.title") %></h2>
+    <%= turbo_frame_tag "memory_cost", src: settings_memory_cost_path do %>
+      <p class="text-sm text-muted"><%= t("settings.memory.cost.loading") %></p>
+    <% end %>
+  </div>
+</section>
