@@ -728,6 +728,10 @@ migration and carried in `db/schema.rb`:
 | `opportunities` | `opportunities_opportunities` | the ICE the scores make, and `data` JSON |
 | `edges` | `deciders`, `involvements`, `task_blocks`, `wins`, `decisions`, `artifact_people`, `artifacts` | Brain 2's relations, from the tables Brain holds them in; an artifact is named by its original's code |
 
+The dumper initializer that writes them into `db/schema.rb` strips Rails' query tag (`/*application='Brain'*/`,
+which SQLite stores inside a view's SQL wherever the statement that created it carried one), so the file stays
+byte-identical across migrations and schema loads.
+
 Brain 2's other index tables keep no view: `decisions`, `people`, `artifacts`, `proposals`, `questions` and `events`
 are Brain's own tables (a SQLite view never shadows one), and answer through `Brain2::Index`'s own queries, in Brain
 2's shapes; `meta`, `fts` and `fts_docs` were the derived search index (Brain searches with `Search::Query`), and

@@ -197,6 +197,8 @@ Entries 41 to 48 come from the night of 2026-12-16.
     "Part of #N" (#52 was closed by its migration PR).
 47. **Parallel lanes pick the same migration timestamp.** Take one later than every one on `origin/main` and check it is
     unique (P4-01 and P3-06 both had `20261216130000`).
+    - A view's stored SQL carries Rails' query tag (`/*application='Brain'*/`), so a dump that copies it verbatim grows
+      a line per view with every schema load or re-creation; the SchemaViews dumper strips it (#32).
 48. **A visit stops the form on its way.** Turbo's `Navigator#startVisit` stops the Drive form submission in flight,
     and `Session#refresh` starts a visit whenever none is under way, so a live refresh (another writer's, or a card's
     catch-up) landing while the owner's Tentar de novo travelled dropped the press (#292). Nothing that starts a visit

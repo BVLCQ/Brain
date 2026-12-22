@@ -862,14 +862,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
     JOIN people owner ON owner.id = tasks.owner_id
     LEFT JOIN projects project ON project.id = tasks.project_id
     LEFT JOIN deliverables deliverable ON deliverable.id = tasks.deliverable_id
-     /*application='Brain'*/
   SQL
   execute <<~'SQL' # aliases
     CREATE VIEW aliases AS
     SELECT person_aliases.folded_name AS alias_fold, people.slug AS person_id
     FROM person_aliases
     JOIN people ON people.id = person_aliases.person_id
-     /*application='Brain'*/
   SQL
   execute <<~'SQL' # deliveries
     CREATE VIEW deliveries AS
@@ -885,7 +883,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
     LEFT JOIN tasks ref_task ON wins.ref_type = 'Task' AND ref_task.id = wins.ref_id
     LEFT JOIN projects ref_project ON wins.ref_type = 'Project' AND ref_project.id = wins.ref_id
     LEFT JOIN deliverables ref_deliverable ON wins.ref_type = 'Deliverable' AND ref_deliverable.id = wins.ref_id
-     /*application='Brain'*/
   SQL
   execute <<~'SQL' # edges
     CREATE VIEW edges AS
@@ -947,7 +944,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
     UNION ALL
     SELECT opportunities_opportunities.code, 'opp_area', opportunities_opportunities.area_slug
       FROM opportunities_opportunities
-     /*application='Brain'*/
   SQL
   execute <<~'SQL' # opportunities
     CREATE VIEW opportunities AS
@@ -959,7 +955,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
            ice_suggested,
            json_object('problem', problem, 'suggestion', suggestion, 'gain', gain) AS data
     FROM opportunities_opportunities
-     /*application='Brain'*/
   SQL
   execute <<~'SQL' # planning
     CREATE VIEW planning AS
@@ -1004,7 +999,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
              JOIN projects counted_project ON counted_project.id = counted.project_id
              WHERE counted_project.goal_id = goals.id AND counted.state <> 'cancelado')
     FROM goals
-     /*application='Brain'*/
   SQL
   execute <<~'SQL' # processes
     CREATE VIEW processes AS
@@ -1021,6 +1015,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
                   ELSE processes_processes.per_month END AS runs
       FROM processes_processes
     )
-     /*application='Brain'*/
   SQL
 end
