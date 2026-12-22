@@ -1,6 +1,8 @@
 # Due dates (G-09). A due is firm, or the agent's suggestion with the reason it rests on, purple until the owner
 # confirms it. Any due the owner gives is firm. Every change records the due before and after, and `restore_due`
-# brings back the one an event replaced: the inverse of each of them.
+# brings back the one an event replaced: the inverse of each of them. Restoring takes a firm due away or makes one firm
+# with no confirmation asked, so it takes the owner's voice when either side is firm (#55, ADR-0003); an agent alone
+# undoes only a change between suggestions.
 module Task::Dueable
   extend ActiveSupport::Concern
 
@@ -42,7 +44,10 @@ module Task::Dueable
       raise ArgumentError, "not a due change of #{code}: #{event.action}"
     end
 
-    change_due :due_restored, event.particulars.fetch("before"), **provenance
+    before = event.particulars.fetch("before").symbolize_keys
+    require_owner_gate(:due_restored, :restore_due_owner_only) if [ due_state, before ].any? { firm_due?(it) }
+
+    change_due :due_restored, before, **provenance
   end
 
   def late?
@@ -62,6 +67,10 @@ module Task::Dueable
   end
 
   private
+    def firm_due?(due)
+      due[:due_on].present? && !due[:due_suggested]
+    end
+
     def required_due(verb, on)
       DueDate.parse(on) || refuse_to(verb, :due_required, field: :due_on)
     end

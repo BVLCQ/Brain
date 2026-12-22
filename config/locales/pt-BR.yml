@@ -1065,6 +1065,7 @@ pt-BR:
       not_parked: "%{action}: %{code} não está em \"Depois\""
       suggest_agent_only: "%{action}: só o agente sugere prazo; prazo do dono é declaração, firme"
       confirm_owner_only: "%{action}: confirmar o prazo é só do dono e só vale com prazo sugerido pendente"
+      restore_due_owner_only: "%{action}: desfazer ou refazer a mudança de um prazo firme de %{code} é do dono, na sessão dele ou repassado com a fala dele"
       due_required: "%{action}: informe o prazo; para tirá-lo, limpe o prazo"
       self_block: "%{action}: %{code} não pode bloquear a si mesma"
       not_blocked_by: "%{action}: %{code} não é bloqueada por %{blocker}"
@@ -1187,6 +1188,7 @@ pt-BR:
     refusals:
       ref_invalid: "%{action}: ref '%{value}' não é tarefa, entregável nem projeto"
       title_blank: "%{action}: a conquista precisa de um título"
+      restore_owner_only: "%{action}: trazer de volta a conquista %{code}, que saiu por decisão do dono, é dele, na sessão dele ou repassado com a fala dele"
   originals:
     refusals:
       kind_invalid: "%{action}: tipo inválido: %{value} (use %{kinds})"

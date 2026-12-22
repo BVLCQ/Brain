@@ -27,6 +27,23 @@ up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what
 icon's click apply an update) was answered on 2026-12-16 (under "Answered"). Q-37 came up building Configurações ›
 Agentes (P4-08c), and is the owner's: it decides when relayed approvals get their limit.
 
+### Q-39 May an agent replace a value you confirmed? (2026-12-22)
+
+You confirm an ICE score or a due date, and later an agent, alone, gives the opportunity new scores or suggests another
+date. Today its value takes the place of yours, marked as a suggestion until you confirm it, and yours stays only in the
+history. An agent may also clear a firm date or set another one. spec/02 allows all of it as written (`rate`,
+`suggest_due`, `set_due`, `clear_due`). Issue #55 closed the way around through Desfazer: undoing or redoing what you
+confirmed takes your voice. It did not touch these commands, which are yours to rule on.
+
+| Option | Trade-off |
+|---|---|
+| **A** Your value stays until you change it: an agent's new score or date waits beside it as a suggestion, which you accept or dismiss | nothing you confirmed moves without you, and you still hear the new idea; needs a place to keep and show the waiting suggestion ← **recommended** |
+| **B** As today: the agent's value replaces yours as a suggestion, and you confirm it or undo it | nothing to build; the matrix and the late list change before you see it |
+| **C** The agent is refused, and told to bring you a proposal (`PROP-…`) in Revisão | the smallest change that protects your word; one more item in the queue for each idea |
+| **D** As today, but with a notice in Revisão each time a confirmed value was replaced | you find out soon; your value is still gone until you put it back |
+
+**Default until the owner answers:** B, what the spec says today.
+
 ### Q-38 Does `processes.reinstate` take the reason gate? (2026-12-22)
 
 ADR-0003 class 3 names dropping **or reopening with a reason** as the gated, undoable owner act, and mandates that its

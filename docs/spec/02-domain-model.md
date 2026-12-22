@@ -121,7 +121,12 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - **Who undoes.** Undo is not a class of its own: the inverse's class decides, for whoever undoes (above). The owner
     undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts allow,
     with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an unattended run
-    meets its own cell of the inverse's class. An event that is irreversible says why, in PT-BR from the locale
+    meets its own cell of the inverse's class. **What only the owner may set is undone only by him** (#55,
+    [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)): when the value that stands or the value that would come back
+    is his to give (a confirmed ICE, a firm due, a stage past `ideia`, a win he took out, a proposal he reopened), the
+    inverse asks for his voice, in person or relayed, though it records a fact: `gate_required` for an agent alone,
+    `forbidden_presence` for an unattended run, nothing written. An agent alone still undoes its own suggestion, unless
+    a confirmed value would come back with it. An event that is irreversible says why, in PT-BR from the locale
     (`events.undo.irreversible.<action>`, one for every irreversible declaration, which a test enforces).
   - `particulars.evidence_id` names the hard signal of an autonomous change (`track_event … evidence:`), and
     `Event#evidence` reads it.
@@ -204,7 +209,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `drop` | `task_dropped` (an owner act) | `reopen` |
   | `reopen` | `task_reopened` (an owner act), with the status, closure (how, outcome, `closed_on`), drop reason and duplicate before it | `close` or `drop` back to that before (`restore_before_reopen`) |
   | `park` / `unpark` | `task_parked` / `task_unparked` | each other |
-  | `set_due`, `suggest_due`, `confirm_due`, `clear_due` | `task_due_set`, `task_due_suggested`, `task_due_confirmed`, `task_due_cleared`, with the due before and after | `restore_due(event)` (`task_due_restored`) |
+  | `set_due`, `suggest_due`, `confirm_due`, `clear_due` | `task_due_set`, `task_due_suggested`, `task_due_confirmed`, `task_due_cleared`, with the due before and after | `restore_due(event)` (`task_due_restored`); the owner's voice when the due that stands or the one restored is firm (#55) |
   | `add_blocker` / `remove_blocker` | `task_blocked` / `task_unblocked` | each other |
   | `involve` / `uninvolve` | `task_involved` / `task_uninvolved` | each other |
   | `add_note` / `remove_note` | `task_noted` / `task_note_removed` | each other |
@@ -215,10 +220,11 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 
   Who may call each one (every method × every presence):
   - the owner, and an agent relaying the owner, may call all of them except `suggest_due`;
-  - an agent alone states its provenance, and a source for `open` and `close`; it may not `park`, `unpark` or
-    `confirm_due`;
-  - an unattended run may not `drop`, `reopen`, `park`, `unpark` or `confirm_due` (`forbidden_presence`, D-10);
-  - the system may not `park`, `unpark`, `suggest_due` or `confirm_due`;
+  - an agent alone states its provenance, and a source for `open` and `close`; it may not `park`, `unpark`,
+    `confirm_due` or `restore_due` a firm due;
+  - an unattended run may not `drop`, `reopen`, `park`, `unpark`, `confirm_due` or `restore_due` a firm due
+    (`forbidden_presence`, D-10);
+  - the system may not `park`, `unpark`, `suggest_due`, `confirm_due` or `restore_due` a firm due;
   - `merge` and `unmerge` are the owner's, in person or relayed: an agent alone, an unattended run or the system get
     `gate_required`. An agent alone merges through `merge_or_propose`, on the decider's yes (G-08, P5-08, below);
     `not_duplicate` and its inverse are anyone's, an agent's and an unattended run's with their provenance.
@@ -332,12 +338,12 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `reinstate` (reason required) | `decision_reinstated`, with what superseded it before | `supersede` |
   | `Win.record` | `win_recorded` (a fact) | `withdraw` (P4-09) |
   | `revise` (title, ref, result, evidence, impact) | `win_revised`, with the before and after of what changed; a revision that changes nothing records nothing | `revise` back to the `before` |
-  | `withdraw` (P4-09) | `win_withdrawn` (an owner act: a delete, D-04), with what the win said, the day it was delivered and its provenance; the row goes | `Win.restore`, the same win on its own row and code, with its provenance |
+  | `withdraw` (P4-09) | `win_withdrawn` (an owner act: a delete, D-04), with what the win said, the day it was delivered and its provenance; the row goes | `Win.restore`, the same win on its own row and code, with its provenance; the owner's voice, as the withdrawal was his (#55) |
   | `Narrative.write` | `narrative_written` (not a fact: no source needed) | — (a newer text replaces it) |
   | `supersede_with` (Substituir: a new decision, in the old one's project, takes its place; reason required) | `decision_superseded`, then `decision_made` on the new one | each its own (`reinstate`, retire) |
 
-  Every presence may call each one (Brain 2 lets the night record decisions, deliveries and notes); an agent alone
-  states its provenance, and a source for `make` and `record`, Brain 2's `decision.made` and `delivery.recorded`.
+  Every presence may call each one but `withdraw` and its inverse (Brain 2 lets the night record decisions, deliveries
+  and notes); an agent alone states its provenance, and a source for `make` and `record`, Brain 2's `decision.made` and `delivery.recorded`.
 
 ### Originals and artifacts ([ADR-0006](../adr/0006-originals-in-active-storage.md))
 
@@ -470,7 +476,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `reject` (reason required) | `proposal_rejected` | `reopen` | owner, relay |
   | `expire` (reason required) | `proposal_expired` | `reopen` | anyone |
   | `Proposal.sweep` | `proposal_superseded` (the system), with the reason and the outcome | `reopen` | the system |
-  | `reopen` (reason required) | `proposal_reopened`, with what it was | `reject` or `expire` | owner, relay |
+  | `reopen` (reason required) | `proposal_reopened`, with what it was | `reject` or `expire`, the owner's voice either way (#55) | owner, relay |
   | `Question.ask` | `question_asked` (a fact), or nothing when the same question is open | `drop` | agent, Auto-sync, system |
   | `reply` | `question_replied`, with the author and the body | — (the thread is kept as it happened) | anyone |
   | `respond` (`answer:`) | `question_answered`, with `free` | `retract_answer` | owner, relay |
@@ -580,11 +586,14 @@ by their codes (spec/11 §5.4).
   - Anyone present creates an opportunity in `ideia`; any other stage is the owner's voice (the owner, or an agent
     relaying him): an agent alone gets `gate_required`, nobody present `forbidden_presence`. Moving it
     (`change_status`, `opportunity_status_changed`) follows the same rule, so an agent only moves one back to `ideia`.
-    A move to where it already is records nothing.
+    A move to where it already is records nothing. The undo of a move (`restore_status`) is always the owner's voice,
+    since one side of every move is a stage only he chooses (#55).
   - `em-andamento` is reached only by **promotion**, and afterwards again only once it was promoted.
   - `rate` (`opportunity_scored`): an agent's or an unattended run's ICE is a suggestion, shown in pink with its
     reason, until the owner confirms it (`confirm_ice`, or his own `rate`); the owner's is confirmed and keeps no
-    reason. Each axis is a whole number in `Opportunity::Rubric::RANGE`, and the refusal points to the rubric.
+    reason. The undo of a rating (`unrate`) is the owner's voice when the ICE that stands or the one restored is
+    confirmed (#55). An agent's plain `rate` over a confirmed ICE is still allowed, and makes it a suggestion again
+    (Q-39). Each axis is a whole number in `Opportunity::Rubric::RANGE`, and the refusal points to the rubric.
   - **Promotion** (`promote`, `opportunity_promoted`, Brain 2's `opportunity promote`) creates the node at the level
     the owner chooses: a new goal (its why is the problem), a project under a goal (owned by the owner), or a
     deliverable under a project. The level may be read from the target (a goal means a project, a project a

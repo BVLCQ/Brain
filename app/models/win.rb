@@ -38,8 +38,10 @@ class Win < ApplicationRecord
 
     # The inverse of a withdrawal: the same win again, as the withdrawal recorded it. Its own row (ids are never reused,
     # AUTOINCREMENT), so its earlier events still reach it and the record it started from still takes it back; its own
-    # code; and the provenance it had, not the undoer's, which its event keeps.
+    # code; and the provenance it had, not the undoer's, which its event keeps. Taking it out was the owner's act, so
+    # putting it back is his too (#55): recording a new win stays anyone's fact.
     def restore(event, prov: nil, source: nil, occurred_on: nil)
+      require_owner_gate(:recorded, :restore_owner_only, code: event.code)
       before = event.particulars.fetch("before").symbolize_keys
 
       transaction do

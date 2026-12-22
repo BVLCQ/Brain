@@ -1,7 +1,7 @@
 require "test_helper"
 
 class WinTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include TaskTestHelper, UndoVoice
 
   # Brain 2's `delivery` (delivery.recorded, R01-40): the code comes from the sequence, never the caller.
   test "records a win on a task given by any form of its code, and records it" do
@@ -63,6 +63,14 @@ class WinTest < ActiveSupport::TestCase
 
     acting_as(:owner) { recorded.undo }
     assert_not Win.exists?(win.id)
+  end
+
+  # #55's sweep: a win leaves by the owner's act, so bringing it back is his.
+  test "refuses an agent alone and an unattended run the return of a win the owner took out" do
+    acting_as(:owner) { wins(:farinha).withdraw }
+
+    assert_owner_undoes_alone wins(:farinha),
+      "win_recorded: trazer de volta a conquista WIN-0901, que saiu por decisão do dono, é dele, na sessão dele ou repassado com a fala dele"
   end
 
   # test_brain.py::LedgerTests::test_agent_needs_source (R01-24): delivery.recorded is one of Brain 2's fact types.

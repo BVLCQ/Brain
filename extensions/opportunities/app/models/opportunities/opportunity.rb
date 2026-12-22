@@ -30,7 +30,7 @@ module Opportunities
     acts :added, as: :fact, undo: ->(event, **provenance) { change_status("descartada", reason: event.undo_reason, **provenance) }
     acts :revised, as: :fact, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
     acts :renamed, as: :fact, undo: ->(event, **provenance) { rename(event.particulars["before"], **provenance) }
-    acts :status_changed, as: :fact, undo: ->(event, **provenance) { change_status(event.particulars["before"], reason: event.undo_reason, **provenance) }
+    acts :status_changed, as: :fact, undo: ->(event, **provenance) { restore_status(event.particulars["before"], reason: event.undo_reason, **provenance) }
     acts :scored, as: :fact, undo: ->(event, **provenance) { unrate(event.particulars["before"], **provenance) }
     acts :evidenced, as: :fact, irreversible: "a evidência só se acumula: cada fonte vista fica registrada"
     # `promoted` is declared beside the promotion itself (Opportunity::Promotable).
@@ -113,9 +113,12 @@ module Opportunities
     end
 
     # The inverse of a rating (ADR-0003): the axes, the suggestion flag and the reason an `opportunity_scored` event
-    # recorded as its `before` go back; a first rating is undone to no rating at all.
+    # recorded as its `before` go back; a first rating is undone to no rating at all. It would take the owner's
+    # confirmation away, or bring one back with nobody confirming, so it takes his voice when either side is confirmed
+    # (#55); an agent alone undoes only a suggestion.
     def unrate(before, prov: nil, source: nil, occurred_on: nil)
       before = before.to_h.symbolize_keys
+      require_owner_gate(:scored, :unrate_gate) if [ rating, before ].any? { confirmed_rating?(it) }
 
       transaction do
         prior = rating
@@ -138,6 +141,13 @@ module Opportunities
           track_event :status_changed, prov:, source:, occurred_on:, particulars: { before:, after: status, reason: reason.to_s.squish.presence }.compact
         end
       end
+    end
+
+    # The inverse of a move (ADR-0003). One side of every move is a stage only the owner chooses, so taking a move back is
+    # his, even when it lands on ideia, where an agent may still move one by name (#55).
+    def restore_status(before, reason:, **provenance)
+      require_owner_gate(:status_changed, :status_gate)
+      change_status(before, reason:, **provenance)
     end
 
     # Brain 2's `opportunity evidence`: one more source that backs the opportunity. Each source is kept once, and every

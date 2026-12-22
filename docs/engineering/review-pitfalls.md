@@ -251,6 +251,11 @@ Entries 41 to 48 come from the night of 2026-12-16.
     recorded "moved" rows by id. A later merge deleted and recreated a row (new id), so undoing the chain in order
     seated the wrong person (P3-10). The chain test includes a step whose later operation hits the drop-and-recreate
     path, then undoes in order and compares with the world before.
+56a. **An inverse is a second way into the act.** `confirm_ice` and `confirm_due` asked for the owner's voice and their
+    inverses, declared `as: :fact`, did not: an agent alone took his confirmation away with `events.undo`, and undoing
+    his undo confirmed the value with no owner (#55). For every inverse ask what stands now **and** what would come back;
+    if only the owner may set either, the inverse asks for his voice. Test the undo and the redo, as an agent alone and
+    as an unattended run, against the owner's own act.
 
 ## Commands, params and presence (continued)
 

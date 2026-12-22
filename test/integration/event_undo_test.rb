@@ -3,13 +3,13 @@ require "test_helper"
 # Desfazer (E-11, D-07, P3-05) over requests: the command `events.undo` for every presence, the refusals in the owner's
 # words, the toast that carries the request's events, and the drawer's entries.
 class EventUndoTest < ActionDispatch::IntegrationTest
-  include TestExtension, QueryCounting
+  include TestExtension, QueryCounting, McpCalls
 
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
     "agente-leitura" => { client_id: "claude-code", scopes: %w[ read ] },
     "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
-    "auto-sync" => { client_id: "auto-sync", scopes: %w[ read write ] }
+    "auto-sync" => { client_id: "auto-sync", scopes: %w[ read write ], presence: "unattended" }
   }.freeze
   QUOTE = "pode desfazer, sim"
 
@@ -62,6 +62,61 @@ class EventUndoTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_predicate closing, :undone?
     assert_equal [ "task_reopened", QUOTE, "o card voltou" ], Event.order(:id).last.then { [ it.action, it.quote, it.particulars["reason"] ] }
+  end
+
+  # #55: what the owner confirmed, taken away or brought back by an undo, is his on every face. What the call answers is
+  # the refusal in his words, and nothing is written.
+  CONFIRMED = {
+    "his confirmed ICE" => [ -> { opportunities_opportunities(:levain_automatico) }, [ ->(it) { it.confirm_ice } ], "ICE confirmado de OPP-0092" ],
+    "his own rating" => [ -> { opportunities_opportunities(:encomendas) }, [ ->(it) { it.rate(impact: 4, confidence: 3, ease: 5) } ], "ICE confirmado de OPP-0091" ],
+    "his undo of a confirmed ICE" => [ -> { opportunities_opportunities(:levain_automatico) }, [ ->(it) { it.confirm_ice }, ->(it) { it.events.last.undo } ], "ICE confirmado de OPP-0092" ],
+    "his confirmed due" => [ -> { tasks(:orcamento_forno) }, [ ->(it) { it.confirm_due } ], "prazo firme de TASK-0903" ],
+    "his undo of a confirmed due" => [ -> { tasks(:orcamento_forno) }, [ ->(it) { it.confirm_due }, ->(it) { it.events.last.undo } ], "prazo firme de TASK-0903" ],
+    "his move of an opportunity" => [ -> { opportunities_opportunities(:encomendas) }, [ ->(it) { it.change_status("ideia") }, ->(it) { it.change_status("triagem") } ], "mover OPP-0091 de estágio é decisão do dono" ]
+  }.freeze
+
+  CONFIRMED.each do |name, (record, acts, words)|
+    test "refuses the undo of #{name} from an agent alone and an unattended run, over JSON and over MCP, and takes it relayed" do
+      record = instance_exec(&record)
+      acts.each { |act| acting_as(:owner) { act.call(record.reload) } }
+      event = record.events.order(:id).last
+      before = [ record.reload.attributes, event.undo_state ]
+      sourced = { prov: "observado", source: "SRC-0001" }
+      codes = { "agente" => "gate_required", "auto-sync" => "forbidden_presence" }
+
+      assert_no_difference -> { Event.where.not(eventable_type: "AccessToken").count } do
+        codes.each do |token, code|
+          undo_as token, event, sourced
+          assert_response :forbidden
+          assert_undo_refused response.parsed_body, code, (words if token == "agente")
+        end
+
+        { write: "gate_required", unattended: "forbidden_presence" }.each do |kind, code|
+          body, failed = mcp_call("brain_events", { action: "undo", params: { event_id: event.id, **sourced } }, token: mcp_token(kind))
+          assert failed
+          assert_undo_refused body, code, (words if kind == :write)
+        end
+      end
+      assert_equal before, [ record.reload.attributes, event.reload.undo_state ]
+
+      undo_as "agente-relay", event, { quote: QUOTE }
+      assert_response :success
+      assert_predicate event, :undone?
+      assert_equal [ event.id, QUOTE ], record.events.order(:id).last.values_at(:undoes_event_id, :quote)
+    end
+  end
+
+  test "lets an agent alone undo its own suggested ICE and its own suggested due" do
+    sourced = { prov: "observado", source: "SRC-0001" }
+    opportunity, task = opportunities_opportunities(:encomendas), tasks(:orcamento_forno)
+    acting_as(:agent) { opportunity.rate(impact: 4, confidence: 2, ease: 3, reason: "três pedidos perdidos", **sourced) }
+    acting_as(:agent) { task.suggest_due("2026-12-19", reason: "o caio-demo adiou", **sourced) }
+
+    [ opportunity, task ].each do |record|
+      undo_as "agente", record.events.sole, sourced
+      assert_response :success
+    end
+    assert_equal [ nil, Date.new(2026, 12, 16), true ], [ opportunity.reload.score, task.reload.due_on, task.due_suggested ]
   end
 
   test "refuses a token that only reads, and an unattended run's undo of what the owner must be present for" do
@@ -328,6 +383,14 @@ class EventUndoTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def assert_undo_refused(body, code, words)
+      message = body.dig("error", "message")
+
+      assert_equal code, body.dig("error", "code")
+      assert_match words, message if words
+      assert_no_match(/_|translation missing/i, message.split(": ", 2).last, "the words after the action name no key")
+    end
+
     # Turns the test extension on in a request that recorded these many notes first (as a write of many events does),
     # and answers how many events the request recorded in all: the notes, the activation's and its door's.
     def activate_after_notes(count)

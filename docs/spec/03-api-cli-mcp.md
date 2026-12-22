@@ -56,8 +56,10 @@ One command layer with three faces (F-01). The design and its reasons are in
   model declared (`Event#undo`, [`02`](02-domain-model.md) §3) and answers the events the inverse recorded. Params: `reason`,
   `prov`, `source` (the undoer's provenance, which an agent must state) and `together` (earlier events of the same change,
   undone with it, newest first; at most 50, `maxItems`). It answers only the events this call recorded. It is a `fact`
-  at the layer: the inverse's own class decides in the model, so the catalog's `presence` row is the layer's, not the
-  inverse's. It is **its own inverse**, the one command allowed to name itself: the undo of an undo is the same command
+  at the layer: the inverse's own class decides in the model, and an undo that takes away or brings back what only the
+  owner may set (a confirmed ICE, a firm due…, [`02`](02-domain-model.md) §3) asks for his voice there (#55), so the
+  catalog's `presence` row is the layer's, not the inverse's. It is **its own inverse**, the one command allowed to
+  name itself: the undo of an undo is the same command
   on the event the undo recorded (a redo), so the history reads both ways (`UndoDeclaredTest::SELF_INVERSE`). Its refusals are `validation` with the reason: already undone, changed since (the stack
   rule), irreversible with its PT-BR reason, or no inverse. The HTML face answers a redirect back with a toast, a refusal
   and anything else the inverse refused alike (a PT-BR line, never an error page or an action code).

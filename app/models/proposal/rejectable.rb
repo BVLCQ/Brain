@@ -40,8 +40,10 @@ module Proposal::Rejectable
     end
   end
 
-  # The inverse of a reopening: expired again when it had expired, else rejected again, with the reason it had.
+  # The inverse of a reopening: expired again when it had expired, else rejected again, with the reason it had. Expiring
+  # is anyone's, but the reopening it takes back was the owner's, so it is his either way (#55).
   def restore_before_reopen(event, **provenance)
+    require_owner_gate(:reopened, :owner_only)
     before = event.particulars.fetch("before")
     reason = before["reason"].presence || event.undo_reason
 

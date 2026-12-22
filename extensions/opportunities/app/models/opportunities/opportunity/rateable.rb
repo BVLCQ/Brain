@@ -37,6 +37,11 @@ module Opportunities
         { impact:, confidence:, ease:, suggested: (ice_suggested if score), reason: ice_reason }
       end
 
+      # A whole rating nobody marked as a suggestion: the owner's.
+      def confirmed_rating?(rating)
+        rating.values_at(:impact, :confidence, :ease).all? && !rating[:suggested]
+      end
+
       def axis_score(axis, value)
         number = value.is_a?(Integer) ? value : (Integer(value, 10) if value.is_a?(String) && value.strip.match?(/\A[0-9]+\z/))
         number&.in?(Opportunity::Rubric::RANGE) ? number : refuse_to(:scored, :ice_invalid, field: axis, axis:, value: value.inspect)

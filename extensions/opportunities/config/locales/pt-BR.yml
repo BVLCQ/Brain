@@ -217,6 +217,7 @@ pt-BR:
       source_required: "%{action}: a evidência precisa da fonte"
       ice_invalid: "%{action}: %{axis} deve ser inteiro de 1 a 5 (recebido %{value}) — o que cada nota significa está na rubrica do ICE"
       ice_gate: "%{action}: confirmar o ICE sugerido de %{code} é do dono, na sessão dele ou repassada com a fala dele"
+      unrate_gate: "%{action}: desfazer ou refazer um ICE confirmado de %{code} é do dono, na sessão dele ou repassado com a fala dele"
       nothing_suggested: "%{action}: %{code} não tem ICE sugerido para confirmar"
       promotion_gate: "%{action}: promover %{code} muda a estrutura do plano e exige a aprovação do dono, na sessão dele ou repassada com a fala dele"
       level_invalid: "%{action}: diga o nível da promoção — %{levels}"

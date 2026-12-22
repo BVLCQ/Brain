@@ -2,7 +2,7 @@ require "test_helper"
 
 # Due dates (G-09): a firm due, or the agent's suggestion with its reason, purple until the owner confirms it.
 class Task::DueableTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include TaskTestHelper, UndoVoice
 
   test "sets a firm due from the owner, whatever was there" do
     task = tasks(:orcamento_forno)
@@ -109,6 +109,44 @@ class Task::DueableTest < ActiveSupport::TestCase
 
     assert_equal [ Date.new(2026, 12, 16), true ], [ task.due_on, task.due_suggested ]
     assert_equal %w[ task_due_confirmed task_due_restored ], task.events.order(:id).pluck(:action)
+  end
+
+  # #55: a firm due, taken away or brought back, needs the owner's voice whichever side of the change holds it.
+  {
+    "his confirmation" => [ :orcamento_forno, [ ->(it) { it.confirm_due } ] ],
+    "his undo of his confirmation" => [ :orcamento_forno, [ ->(it) { it.confirm_due }, ->(it) { it.events.last.undo } ] ],
+    "the due he set where there was none" => [ :das, [ ->(it) { it.clear_due if it.due_on }, ->(it) { it.set_due("2026-12-20") } ] ],
+    "the due he set over a suggestion" => [ :orcamento_forno, [ ->(it) { it.set_due("2026-12-20") } ] ],
+    "his clearing of a firm due" => [ :forno, [ ->(it) { it.clear_due } ] ]
+  }.each do |name, (fixture, acts)|
+    test "refuses an agent alone and an unattended run the undo of #{name}, and lets the owner and his relay both ways" do
+      task = tasks(fixture)
+      acts.each { |act| acting_as(:owner) { act.call(task.reload) } }
+
+      assert_owner_undoes_alone task,
+        "task_due_restored: desfazer ou refazer a mudança de um prazo firme de #{task.code} é do dono, na sessão dele ou repassado com a fala dele"
+    end
+  end
+
+  test "lets an agent alone and an unattended run undo a suggestion that replaced none, or another suggestion" do
+    task = tasks(:forno)
+    acting_as(:owner) { task.clear_due }
+    %w[ 2026-12-17 2026-12-19 ].each { |on| acting_as(:agent) { task.suggest_due(on, reason: "o bombeiro visita", **provenance_of(:agent)) } }
+    first, second = task.events.where(action: "task_due_suggested").order(:id).to_a
+
+    acting_as(:agent) { second.undo(**provenance_of(:agent)) }
+    assert_equal [ Date.new(2026, 12, 17), true ], [ task.reload.due_on, task.due_suggested ]
+    acting_as(:unattended) { first.undo(**provenance_of(:unattended)) }
+    assert_equal [ nil, false ], [ task.reload.due_on, task.due_suggested ]
+  end
+
+  # Taking the suggestion back would leave the due firm, with nobody confirming it.
+  test "refuses an agent the undo of its own suggestion when a firm due would come back" do
+    task = tasks(:forno)
+    acting_as(:agent) { task.suggest_due("2026-12-17", reason: "o bombeiro visita", **provenance_of(:agent)) }
+
+    assert_refuses_undo task, task.events.sole
+    assert task.reload.due_suggested
   end
 
   test "restores only the due changes of the same task" do

@@ -3,7 +3,7 @@ require "test_helper"
 # Brain 2's `proposal add`, `proposal reject`, its states and schema rules (test_review_core.py, test_review_queue.py),
 # and the rule that a rejected proposal comes back only with new evidence (spec/07 §3).
 class ProposalTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include TaskTestHelper, UndoVoice
 
   AGENT = { prov: "observado", source: "SRC-0001" }.freeze
 
@@ -168,6 +168,17 @@ class ProposalTest < ActiveSupport::TestCase
     assert_equal [ "aberta", nil, nil ], [ proposal.status, proposal.reason, proposal.closed_on ]
     assert_equal({ "reason" => "a chaminé foi conferida", "before" => { "status" => "rejeitada", "reason" => "ainda falta conferir a chaminé" } },
       proposal.events.sole.particulars)
+  end
+
+  # #55's sweep: reopening is the owner's, so taking it back is his, though expiring by name is anyone's.
+  test "refuses an agent alone and an unattended run the undo of the owner's reopening, whatever it reopened" do
+    { vitrine_no_plano: :expire, fechar_forno_rejeitada: nil }.each do |fixture, settle|
+      proposal = proposals(fixture)
+      acting_as(:agent) { proposal.public_send(settle, reason: "a reforma foi adiada", prov: "observado") } if settle
+      acting_as(:owner) { proposal.reopen(reason: "voltou") }
+
+      assert_owner_undoes_alone proposal, "proposal_reopened: aprovação/gate é do dono, com a fala literal dele"
+    end
   end
 
   test "reopens a proposal the sweep settled, never one the owner accepted" do

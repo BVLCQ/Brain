@@ -122,3 +122,24 @@ item expanded in full with its gate inline"). The interpretation, which the owne
    answered; D-09 and spec/02 let the agent and the owner keep talking in the thread, so the composer stays while the
    question is open or answered, and goes once the agent applied the answer or it was discarded. If overruled: the
    composer goes once the question is answered, as the pick draws it.
+
+## Amendment (#55, interpretation, 2026-12-22)
+
+`confirm_ice` and `confirm_due` asked for the owner's voice, and their inverses, which record facts, did not. So an agent
+alone could take the owner's confirmation away through `events.undo`, and undoing his own undo it could confirm a value
+with no owner at all. The interpretation, which the owner can overrule:
+
+1. **Undo never gets around the voice the act needed.** An inverse asks for the owner's voice, in person or relayed,
+   when either side of the change is something only he may set: the value that stands now, or the value that would come
+   back. An agent alone gets `gate_required`, an unattended run `forbidden_presence`, and nothing is written. The inverse
+   stays a fact in the registry; it asks on the values, as only they say whose word is at stake.
+2. **Where it applies:** an opportunity's ICE (`unrate`) and stage (`restore_status`: one side of every move is past
+   `ideia`), a task's due date (`restore_due`), a win the owner took out (`Win.restore`), and a proposal he reopened
+   (`restore_before_reopen`).
+3. **An agent alone still undoes its own suggestion**, unless it replaced a confirmed value: taking it back would confirm
+   that value again with nobody confirming.
+4. **What it leaves alone.** An inverse that only withdraws a consent stays open to any presence, as the command it
+   mirrors is: turning a door or developer mode off, turning an extension off. So do the records anyone may write and
+   change by name (a note, a mark on a deliverable, a decision, dropping or reopening a question). And an agent's plain
+   `rate`, `suggest_due` or `clear_due` over a confirmed value is still allowed, as spec/02 says; whether it should be is
+   Q-39.

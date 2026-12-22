@@ -4,7 +4,7 @@ require "test_helper"
 # state.Opportunity): the status machine, ICE suggested then confirmed, the declared gain and the process link that
 # `enhances: processes` brings.
 class Opportunities::OpportunityTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include TaskTestHelper, UndoVoice
 
   test "adds an opportunity in ideia, numbered and recorded with its provenance" do
     opportunity = acting_as(:owner) do
@@ -282,6 +282,59 @@ class Opportunities::OpportunityTest < ActiveSupport::TestCase
     assert_equal [ 60, true, reason ], [ opportunity.reload.score, opportunity.ice_suggested, opportunity.ice_reason ]
   end
 
+  # #55: the owner's word on an ICE, taken away or brought back, needs his voice whichever side of the change holds it.
+  # name => [ the fixture, the owner's acts; the last event is the one undone ]
+  CONFIRMED_ICE = {
+    "the owner's confirmation" => [ :levain_automatico, [ ->(it) { it.confirm_ice } ] ],
+    "the owner's own rating" => [ :encomendas, [ ->(it) { it.rate(impact: 1, confidence: 1, ease: 1) } ] ],
+    "the owner's undo of his confirmation" => [ :levain_automatico, [ ->(it) { it.confirm_ice }, ->(it) { it.events.last.undo } ] ],
+    "the owner's undo of his own rating" => [ :encomendas, [ ->(it) { it.rate(impact: 5, confidence: 5, ease: 5) }, ->(it) { it.events.last.undo } ] ]
+  }.freeze
+
+  CONFIRMED_ICE.each do |name, (fixture, acts)|
+    test "refuses an agent alone and an unattended run the undo of #{name}, and lets the owner and his relay both ways" do
+      opportunity = opportunities_opportunities(fixture)
+      acts.each { |act| acting_as(:owner) { act.call(opportunity.reload) } }
+
+      assert_owner_undoes_alone opportunity, "opportunity_scored: desfazer ou refazer um ICE confirmado de #{opportunity.code} é do dono, na sessão dele ou repassado com a fala dele"
+    end
+  end
+
+  test "lets an agent alone and an unattended run undo a suggestion that replaced none, or another suggestion" do
+    opportunity = opportunities_opportunities(:encomendas)
+    first = acting_as(:agent) { suggest_ice(opportunity, ease: 3) }
+    second = acting_as(:agent) { suggest_ice(opportunity, ease: 2) }
+
+    acting_as(:agent) { second.undo(**provenance_of(:agent)) }
+    assert_equal [ 24, true ], [ opportunity.reload.score, opportunity.ice_suggested ]
+    acting_as(:unattended) { first.undo(**provenance_of(:unattended)) }
+    assert_equal [ nil, false ], [ opportunity.reload.score, opportunity.ice_suggested ]
+  end
+
+  # Taking the suggestion back would leave the ICE confirmed, with nobody confirming it.
+  test "refuses an agent the undo of its own suggestion when a confirmed ICE would come back" do
+    opportunity = opportunities_opportunities(:encomendas)
+    acting_as(:owner) { opportunity.rate(impact: 5, confidence: 3, ease: 3) }
+
+    assert_refuses_undo opportunity, acting_as(:agent) { suggest_ice(opportunity, ease: 1) }
+    assert opportunity.reload.ice_suggested
+  end
+
+  # #55's sweep: a stage past ideia is the owner's, so taking his move back to ideia is not an agent's undo.
+  {
+    "his move out of ideia" => [ ->(it) { it.change_status("triagem") } ],
+    "his dropping of an idea" => [ ->(it) { it.change_status("descartada", reason: "repetida") } ],
+    "his undo of an idea added" => [ ->(it) { it.events.last.undo } ],
+    "his undo of a move out of ideia" => [ ->(it) { it.change_status("triagem") }, ->(it) { it.events.last.undo } ]
+  }.each do |name, acts|
+    test "refuses an agent alone and an unattended run the undo of the owner's stages: #{name}" do
+      opportunity = acting_as(:agent) { add_in("ideia", **provenance_of(:agent)) }
+      acts.each { |act| acting_as(:owner) { act.call(opportunity.reload) } }
+
+      assert_owner_undoes_alone opportunity, "opportunity_status_changed: o agente só registra a ideia; mover #{opportunity.code} de estágio é decisão do dono, na sessão dele ou repassada com a fala dele"
+    end
+  end
+
   test "refuses the undo of an evidenced source and of a promotion, each with its reason in words" do
     opportunity = opportunities_opportunities(:levain_automatico)
     acting_as(:owner) { extensions(:opportunities).turn_on }
@@ -299,5 +352,9 @@ class Opportunities::OpportunityTest < ActiveSupport::TestCase
   private
     def add_in(status, **provenance)
       Opportunities::Opportunity.add(title: "Forno novo #{status}", area: "producao", status:, reason: nil, **provenance)
+    end
+
+    def suggest_ice(opportunity, ease:)
+      opportunity.rate(impact: 4, confidence: 2, ease:, reason: "três pedidos perdidos em dezembro", **provenance_of(:agent))
     end
 end
