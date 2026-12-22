@@ -47,12 +47,35 @@ Every door has the following:
 
 1. Brain computes the payload and stores it, and the owner approves it.
 2. Brain starts the agent with the payload and **only that door's tools** allowed. Presence follows
-   [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md), and a run is unattended only where §7 allows it.
+   [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)'s door row, held by the runner itself and never left to the
+   caller: the owner runs it, and so does an agent relaying his literal yes (`ok`, `aprovo`), as it relayed the
+   approval; an agent alone is `gate_required`, nobody present and the system's own steps `forbidden_presence` (D-10).
+   An approval in force is no voice — the retry needs it as much as the first run — and a run is unattended only where
+   §7 allows it.
 3. The agent reports what it did (IDs, links). Brain stores the report as data, never as markup.
-4. Where the tools allow it, the agent reads the result back, and Brain compares it with the payload.
+4. Where the tools allow it, the agent reads the result back, in the same run, and Brain compares it with the
+   payload: a Drive file's size (`get_file_metadata`) with the content's bytes, and its text
+   (`download_file_content`) with the content (P0-07 rule 1: the call succeeded every time, and one write stored half
+   the document). The run answers `ok` only when every compare matches; the read-back text is never stored, only its
+   digest and the sizes. The compare is exact, so a false `falhou` is chosen over a false `ok`: a content the server
+   normalises, or the agent mangles in its copy of the read-back, fails every time, and the one retry repeats it — such
+   a content ends at the owner's hand.
 
-A failed run leaves the record `falhou`, with the agent's message and a retry. A door whose tools the connector lacks
-stays off, and Conexões › Google gives the reason.
+**The run's record** (P6-01b). Each run is one `Doors::Attempt`, an immutable row written when the agent has
+answered: the door, the payload's kind and digest (the approval's: the prompt is built from the approved payload
+alone, so what leaves is what the owner saw), the agent and the tools it ran with, the agent's report and the
+harness's refusals as data, the read-back's comparison, the verdict and the attempt it retries. The payload is a
+mapping with a `kind` the runner knows (`drive_file`); one it does not know refuses before anything starts.
+
+A failed run leaves the record `falhou`, with the agent's message and a retry. The retry is a NEW run under the same
+approval and payload, never a silent second write: its prompt names the file the failed attempt reported and asks the
+agent to trash it before writing again (a Drive `create` is not idempotent, J-09); a failed attempt that reported no
+file refuses the retry, and the owner checks Drive himself. An attempt is retried once, and the retry claims it
+before the agent starts — the check that nobody took it up and the run itself hold the attempt's lock together, as
+Auto-sync's starters hold their kind's — so two presses racing cannot both write: the second finds the first's row
+before anything starts. A door whose tools the connector lacks stays off, and
+Conexões › Google gives the reason. The egress register's row for a door run (what left, when, through which door,
+approved by whom) is P6-01c's.
 
 ## 3. Foco: Google Calendar (J-01)
 

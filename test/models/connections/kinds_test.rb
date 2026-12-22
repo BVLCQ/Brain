@@ -112,6 +112,18 @@ class Connections::KindsTest < ActiveSupport::TestCase
     assert_empty @machine.calls.select { it.argv.first.end_with?("/hermes") }, "nothing ran"
   end
 
+  test "start_probe starts one run and answers nil while a probe is unfinished, judging it inside the start's transaction" do
+    run = acting_as(:owner) { Connections::Kinds.start_probe }
+    assert_equal "connection_probe", run.kind
+    assert run.queued?
+
+    assert_nil acting_as(:owner) { Connections::Kinds.start_probe }, "a second press starts nothing"
+    assert_equal 1, Run.where(kind: "connection_probe").count
+
+    acting_as(:owner) { run.update!(status: Run::STATUSES[:failed]) }
+    assert acting_as(:owner) { Connections::Kinds.start_probe }.queued?, "once the first ended, Sondar starts again"
+  end
+
   private
     def probe_result(answer)
       document = { "type" => "result", "subtype" => "success", "session_id" => "3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d",

@@ -1,19 +1,37 @@
-# The door run through the agent (spec/06 §2, N-07; P4-12): the Core starts the restricted agent with only that door's
+# The door run through the agent (spec/06 §2, N-07; P4-12, P6-01b): the Core starts the restricted agent with only that door's
 # tools allowed (ADR-0007 §3), never Brain's own list beside them. The payload is already approved on its exact content
-# (ADR-0003) and the prompt carries it; what the agent reports back, the egress register and the comparison with the
-# payload are the door's own (spec/06 §2 steps 3–4, with the doors as they land, P6-01). The door is open only with the
-# owner's consent and its extension on (O-07); an agent door whose declaration registered no tools is refused before
-# anything starts, and so is a door of an extension that is off. The first connected harness Brain can restrict runs
-# it, as Auto-sync's agent step does (F-08, L-11).
+# (ADR-0003): the approval is verified on it here, and the prompt is built from the payload alone, so what leaves is
+# exactly what the owner saw. What the agent reports back is stored as data, never trusted: a `Doors::Attempt`, one
+# immutable row per run (Doors::Attempt.read), `ok` only when the agent exited cleanly and the read-back compared with
+# the payload (P0-07 rule 1). The door is open only with the owner's consent and its extension on (O-07); a door whose
+# declaration registered no tools is refused before anything starts, and so is a door of an extension that is off, one
+# whose last ok probe lacks a declared tool (P6-01a), and one whose tools cannot read its write back. The first
+# connected harness Brain can restrict runs it, as Auto-sync's agent step does (F-08, L-11).
 class Doors::AgentRun
+  # What the autonomy policy's refusal names: the run of an attempt, as its events do (`attempt_succeeded`).
+  ACTION = "attempt_run"
+
   class << self
-    # Runs `prompt` through the agent with exactly `door`'s declared tools. `token` is the run's own (an AccessToken
-    # minted for this run, in a file only the owner reads); nil refuses, for the door's presence rules are the caller's
-    # to hold (ADR-0003: a run is unattended only where the door's declaration allows). Answers the session's result,
-    # as Harness::Session does.
-    def call(door, prompt:, token:, session: nil, harness: nil)
+    # Runs the approved `payload` through `door`'s agent with exactly the door's declared tools, and answers the
+    # attempt it stores. `payload` is the exact content the owner approved (a mapping with a `kind` Doors::Attempt
+    # knows): `Approval.verify` refuses a run without the owner's yes on it, or with one for another content, and the
+    # attempt carries the approval's digest. `token` is the run's own (an AccessToken minted for this run, in a file only
+    # the owner reads); nil refuses. `retry_of` is a failed attempt whose file the new run replaces before writing
+    # (Doors::Attempt#retry); the payload must be the one it ran under. `prov` and `source` are the attempt's event's,
+    # for a voice that must state them.
+    def call(door, payload:, token:, harness: nil, session: nil, retry_of: nil, prov: nil, source: nil)
       setting = DoorSetting.find_by(door: door.to_s)
       raise Brain::Error::NotFound, I18n.t("configurations.doors.refusals.unknown") unless setting&.extension
+
+      # Who runs a door (spec/06 §2 step 2, D-10): ADR-0003's door row, held here and never left to the caller — the
+      # owner, or an agent relaying him; an agent alone is `gate_required`, nobody present and the system's own steps
+      # `forbidden_presence`. The relay carries the owner's literal yes, as it does to approve the payload at all
+      # (spec/06 §2, the approval row; Approval.refuse_unless_literal, the rule the gate's relay answer goes by too): a
+      # door run is an owner-approved write, and an approval in force is no voice — the retry needs it as much as the
+      # first run. Refused before anything is read of the payload, and before any run or row.
+      Autonomy::Policy.authorize("door", action: ACTION)
+      Approval.refuse_unless_literal if Current.voice == "relay"
+
       raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.closed", door: setting.title), field: "door") unless setting.open?
       raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.no_token"), field: "door") if token.blank?
 
@@ -27,14 +45,86 @@ class Doors::AgentRun
         raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.missing_tools", door: setting.title, tools: missing.join(", ")), field: "door")
       end
 
-      run_for(harness, prompt:, token:, session:, tools:)
+      payload = payload.deep_stringify_keys if payload.is_a?(Hash)
+      unless payload.is_a?(Hash) && Doors::Attempt::KINDS.key?(payload["kind"]) && Doors::Attempt::REQUIRED.fetch(payload["kind"], []).all? { payload[it].is_a?(String) && payload[it].present? }
+        raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.payload_kind"), field: "payload")
+      end
+      refuse_unreadable_write(setting, tools, payload["kind"])
+
+      approval = Approval.verify(setting, payload:)
+      refuse_retry(setting, tools, payload, retry_of) if retry_of
+
+      harness ||= Harness.order(:id).to_a.select(&:connected?).find { it.agent.restrictable? }
+      raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.no_agent"), field: "door") unless harness
+
+      # The retry's claim (spec/06 §2, J-09): the check that nobody took the attempt up and the run itself hold the
+      # attempt's lock together (Run::Lock, as AutoSync's starters hold their kind's), so two presses racing cannot both
+      # pass the check and write twice — the second finds the first's row before anything starts. The unique `retry_of_id`
+      # stands behind it still; the row and its event are written together when the agent has answered, as before.
+      with_claim_on(retry_of) do
+        refuse_retried(retry_of) if retry_of
+        result = run_the_agent(harness, prompt_for(payload, retry_of:), token:, session:, tools:)
+        Doors::Attempt.read(result, door: setting, payload:, approval:, harness:, tools:, retry_of:, prov:, source:)
+      end
     end
 
     private
-      def run_for(harness, prompt:, token:, session:, tools:)
-        harness ||= Harness.order(:id).to_a.select(&:connected?).find { it.agent.restrictable? }
-        raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.no_agent"), field: "door") unless harness
+      # Where the tools allow the read-back (spec/06 §2 step 4): a write whose kind is compared with its payload needs
+      # the tools that read it back, by operation, in the door's list — without them the agent cannot confirm what the
+      # connector stored, and the run refuses before anything starts.
+      def refuse_unreadable_write(setting, tools, kind)
+        missing = Doors::Attempt::KINDS.fetch(kind).reject { |operation| tools.any? { it.end_with?("__#{operation}") } }
+        if missing.any?
+          raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.no_read_back_tools", door: setting.title, tools: missing.join(", ")), field: "door")
+        end
+      end
 
+      # The retry is a NEW run with the same payload, never a silent second write (spec/06 §2): of an attempt that
+      # failed, with the payload it ran under (its digest says so), on the same door; the failed attempt named the file
+      # it left, for a Drive create is not idempotent and the prompt asks the agent to trash that file before writing
+      # again (J-09); and the door lists the tool that trashes. That nobody took it up yet is judged under the claim
+      # (refuse_retried), never before it.
+      def refuse_retry(setting, tools, payload, retry_of)
+        unless retry_of.falhou?
+          raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.retry_succeeded"), field: "door")
+        end
+
+        unless retry_of.payload_digest == Approval.digest(payload) && retry_of.door == setting.door
+          raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.retry_changed"), field: "payload")
+        end
+
+        unless retry_of.file_id
+          raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.retry_unnamed"), field: "door")
+        end
+
+        unless tools.any? { it.end_with?("__#{Doors::Attempt::RETRY_TOOL}") }
+          raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.no_trash_tool", door: setting.title), field: "door")
+        end
+      end
+
+      # Under the claim: no run took this attempt up yet — the unique `retry_of_id` is the database's word on it.
+      def refuse_retried(retry_of)
+        if Doors::Attempt.exists?(retry_of_id: retry_of.id)
+          raise Brain::Error::Validation.new(I18n.t("doors.agent_run.refusals.retried"), field: "door")
+        end
+      end
+
+      # A retry holds its attempt's lock (Run::Lock.hold_kind, one starter at a time per key) across the claim and the
+      # run; a first run claims nothing. The key names the attempt, so the file is never a run's (`Run::Lock.ids` reads
+      # run ids alone), and it is held outside any run's execution — flock is per open file description, and a hold
+      # nested in itself would wait for itself (Run::Lock).
+      def with_claim_on(retry_of, &)
+        retry_of ? Run::Lock.hold_kind("attempt-#{retry_of.id}", &) : yield
+      end
+
+      # The prompt, built from the payload alone: the kind's instructions, the payload's JSON verbatim, and before
+      # them, for a retry, what the failed attempt left.
+      def prompt_for(payload, retry_of:)
+        instructions = I18n.t("doors.agent_run.prompts.#{payload["kind"]}", payload: JSON.pretty_generate(payload))
+        retry_of ? "#{I18n.t("doors.agent_run.prompts.retry", attempt: retry_of.id, id: retry_of.file_id, reason: retry_of.message)}\n\n#{instructions}" : instructions
+      end
+
+      def run_the_agent(harness, prompt, token:, session:, tools:)
         Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, token:, session:, tools:)
       rescue Harness::Refused => refused
         raise Brain::Error::Validation.new(Harness::Kinds.message_for(refused), field: "door")

@@ -1,0 +1,95 @@
+require "test_helper"
+
+# The door run's record (P6-01b, spec/06 §2): an immutable row, written with its event in one transaction, whose
+# verdict comes from reading the agent's answer as data — tolerant of the prose around the document, strict of its
+# shape, bounded on agent-controlled text — and never from trusting it. The judgements the runner test does not reach
+# from outside: the cap on the answer's scan, a read-back with no content to compare, and what a row refuses to be.
+class Doors::AttemptTest < ActiveSupport::TestCase
+  include ConnectedAgent
+
+  SESSION = "3f2a9c1e-7b4d-4e8a-9c2d-5e8f1a2b3c4d"
+  CONTENT = "Broa de milho\n".freeze
+  PAYLOAD = { "kind" => "drive_file", "title" => "Fornadas", "content" => CONTENT }.freeze
+
+  setup do
+    @machine = @harness_machine
+    @machine.install_program("claude-code")
+    connect_agent
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ drive ]) }
+    @drive = DoorSetting.find_by!(door: "drive")
+    acting_as(:owner) { @approval = Approval.grant(@drive, via: "ui", payload: PAYLOAD) }
+  end
+
+  test "writes the row and its event in one transaction, and nothing when the event is refused" do
+    result = ok_result(JSON.generate({ "status" => "ok", "file" => { "id" => "F1", "size" => CONTENT.bytesize, "text" => CONTENT } }))
+
+    attempt = nil
+    assert_difference -> { Doors::Attempt.count } => 1, -> { Event.where(action: "attempt_succeeded").count } => 1 do
+      acting_as(:owner) { attempt = Doors::Attempt.read(result, door: @drive, payload: PAYLOAD, approval: @approval, harness: harnesses(:claude_code), tools: @drive.tools) }
+    end
+    assert_equal "Doors::Attempt", attempt.events.sole.eventable_type
+
+    # An agent's fact must state where it comes from (Eventable): refused, the row goes with the event.
+    assert_no_difference -> { Doors::Attempt.count } do
+      acting_as(:agent) { assert_raises(Brain::Error::Validation) { Doors::Attempt.read(result, door: @drive, payload: PAYLOAD, approval: @approval, harness: harnesses(:claude_code), tools: @drive.tools) } }
+    end
+  end
+
+  test "is never changed once written" do
+    attempt = read_ok
+    assert attempt.readonly?
+    assert_raises(ActiveRecord::ReadOnlyRecord) { attempt.update!(status: "falhou") }
+    assert_raises(ActiveRecord::ReadOnlyRecord) { attempt.destroy }
+    assert attempt.reload.ok?
+  end
+
+  test "refuses a row without a door, a digest, an approval, an agent, a known status or presence, or with a list that is not one" do
+    base = { door: "drive", kind: "drive_file", payload_digest: "abc", presence: "owner", status: "ok", harness: harnesses(:claude_code), approval: @approval,
+      tools: @drive.tools, report: {}, denials: [], read_back: {} }
+    assert Doors::Attempt.new(base).valid?
+
+    { door: nil, kind: nil, payload_digest: nil, presence: "visitante", status: "talvez", harness: nil, approval: nil, tools: "mcp__x", report: [], denials: [ 1 ],
+      read_back: [] }.each do |field, value|
+      assert_not Doors::Attempt.new(base.merge(field => value)).valid?, "#{field} = #{value.inspect}"
+    end
+  end
+
+  test "reads no document out of an answer that pads it past the scan's cap, and none out of an invalid encoding" do
+    padding = "x" * (Doors::Attempt::SCAN_MAX + 10)
+    result = ok_result("#{padding}#{JSON.generate({ "status" => "ok", "file" => { "id" => "F1", "size" => CONTENT.bytesize, "text" => CONTENT } })}")
+    attempt = read(result)
+    assert attempt.falhou?
+    assert_equal I18n.t("doors.agent_run.failures.unreadable"), attempt.message
+
+    attempt = read(ok_result("#{JSON.generate({ "status" => "ok", "file" => { "id" => "F1", "size" => CONTENT.bytesize, "text" => CONTENT } })}\xff\xfe".dup.force_encoding(Encoding::UTF_8)))
+    assert attempt.falhou?, "an answer that is not UTF-8 is no answer"
+  end
+
+  test "answers falhou when the read-back is not a whole size and a text, or names no file" do
+    attempt = read(ok_result(JSON.generate({ "status" => "ok", "file" => { "id" => "F1", "size" => "41128 bytes", "text" => CONTENT } })))
+    assert attempt.falhou?, "a size that is not a whole number"
+    assert_equal I18n.t("doors.agent_run.failures.no_read_back"), attempt.message
+
+    attempt = read(ok_result(JSON.generate({ "status" => "ok", "file" => { "id" => "F1", "size" => CONTENT.bytesize, "text" => CONTENT.lines } })))
+    assert attempt.falhou?, "a text that is not a string"
+
+    attempt = read(ok_result(JSON.generate({ "status" => "ok", "file" => { "size" => CONTENT.bytesize, "text" => CONTENT } })))
+    assert attempt.falhou?, "a read-back that names no file is no read-back"
+    assert_nil attempt.file_id
+    assert_not attempt.retryable?
+  end
+
+  private
+    def read(result, payload: PAYLOAD)
+      acting_as(:owner) { Doors::Attempt.read(result, door: @drive, payload:, approval: @approval, harness: harnesses(:claude_code), tools: @drive.tools) }
+    end
+
+    def read_ok
+      read(ok_result(JSON.generate({ "status" => "ok", "file" => { "id" => "F1", "size" => CONTENT.bytesize, "text" => CONTENT } })))
+    end
+
+    # A session's result whose `text` is the agent's answer (Harness::Session::Result).
+    def ok_result(text)
+      Harness::Session::Result.new(ok: true, session: SESSION, denials: [], exit_code: 0, timed_out: false, text:)
+    end
+end

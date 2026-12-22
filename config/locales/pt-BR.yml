@@ -2987,6 +2987,8 @@ pt-BR:
       approval_withdrawn: "retirou %{record}"
       area_added: "adicionou %{record}"
       area_revised: "editou %{record}"
+      attempt_failed: "não concluiu o envio pela porta"
+      attempt_succeeded: "enviou pela porta e leu de volta igual"
       artifact_removed: "removeu %{record}"
       artifact_written: "escreveu %{record}"
       decision_made: "registrou a decisão %{record}"
@@ -3126,6 +3128,12 @@ pt-BR:
     # either changed nothing or could not get back by itself (`rollback`, as Atualização says it). A live job's step that
     # failed after the job was canceled stopped nothing, as the cancel had (`canceled`, Run#finish).
     variants:
+      attempt_failed:
+        retry:
+          "true": "não concluiu o novo envio pela porta"
+      attempt_succeeded:
+        retry:
+          "true": "enviou de novo pela porta e leu de volta igual"
       harness_disconnected:
         kept:
           server: "desconectou %{agent} e revogou o token; o servidor do Brain ficou na configuração do agente, que não se deixou editar"
@@ -3841,6 +3849,45 @@ pt-BR:
         no_agent: "Nenhum agente conectado em Agentes: a sondagem não corre."
         timed_out: "O agente não respondeu a tempo: a sondagem parou. Tente de novo."
         exit: "O agente saiu com o código %{code} antes de responder: a sondagem parou. Tente de novo."
+  # A door run through the agent (P6-01b, spec/06 §2, ADR-0007): the prompt, built from the approved payload alone
+  # (the payload's JSON verbatim, and the read-back asked in the same run — P0-07 rule 1), what Brain says when it
+  # refuses to start one, and what it says when a run fails — Brain's words, never what the agent printed (L-07).
+  doors:
+    agent_run:
+      prompts:
+        drive_file: >-
+          Escreva no Google Drive o arquivo descrito abaixo, exatamente como está: com a ferramenta create_file, o
+          título e o conteúdo dados, sem resumir, sem reescrever e sem omitir linha nenhuma do conteúdo. Depois de
+          escrever, leia o resultado de volta: chame get_file_metadata no arquivo criado e anote o tamanho (size) que
+          ele reportar, em bytes; chame download_file_content no mesmo arquivo e copie o texto que ele devolver,
+          inteiro. Responda com um documento JSON e nada além dele, na forma {"status": "ok", "file": {"id": "o id do
+          arquivo criado", "link": "o link do arquivo", "size": <o tamanho que get_file_metadata reportou>, "text":
+          "<o texto que download_file_content devolveu>"}}. Se não conseguir escrever o arquivo nem ler o resultado de
+          volta, responda {"status": "falhou", "message": "o que impediu"}.
+
+          O arquivo:
+
+          %{payload}
+        retry: >-
+          Uma tentativa anterior (%{attempt}) escreveu o arquivo %{id} e ficou incompleta: %{reason} Antes de escrever
+          de novo, mande esse arquivo para a lixeira com trash_file, para não ficarem dois; depois escreva, leia de
+          volta e responda como pedido abaixo.
+      refusals:
+        payload_kind: "A porta corre com um conteúdo na forma que o Brain conhece (um arquivo do Drive, com título e conteúdo): nada foi iniciado."
+        no_read_back_tools: "%{door}: sem %{tools} na lista de ferramentas, o agente não lê a escrita de volta e o Brain não confirma o que o Drive guardou. Nada foi iniciado."
+        retry_changed: "A nova tentativa usa exatamente o conteúdo que a tentativa anterior aprovou: este é outro. Mostre o novo ao dono e aprove de novo."
+        retry_succeeded: "A nova tentativa é de uma tentativa que falhou: esta deu certo, e o Brain não escreve de novo o que o Drive já guardou."
+        retry_unnamed: "A tentativa anterior não reportou o arquivo que escreveu: o Brain não repete a escrita, para não deixar dois arquivos. Confira no Drive e exclua o que houver, e envie de novo."
+        no_trash_tool: "%{door}: sem trash_file na lista de ferramentas, o agente não troca o arquivo que ficou incompleto: nada foi iniciado."
+        retried: "Esta tentativa já teve a sua nova tentativa."
+      failures:
+        timed_out: "O agente não respondeu a tempo: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."
+        exit: "O agente saiu com o código %{code} antes de confirmar a escrita: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."
+        unreadable: "A resposta do agente não trouxe o resultado como um documento JSON: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."
+        agent_failed: "O agente parou antes de confirmar a escrita. Envie de novo."
+        no_read_back: "O agente não leu o arquivo de volta: nada confirma o que o Drive guardou. Confira no Drive antes de enviar de novo."
+        size_mismatch: "O Drive guardou %{found} bytes de %{expected}: o arquivo ficou incompleto. Tente de novo."
+        text_mismatch: "O Drive guardou outro conteúdo: o texto lido de volta não é o que foi enviado. Tente de novo."
   configurations:
     memory:
       show:

@@ -10,7 +10,6 @@ class UndoDeclaredTest < ActiveSupport::TestCase
   SELF_INVERSE = %w[ events.undo ].freeze
 
   MODELS = Rails.root.join("app/models")
-  CONCERNS = MODELS.join("concerns")
 
   test "declares the class of every verb the Core records" do
     undeclared = recorded.reject { |model, verb| model.declared_acts.key?(verb) }
@@ -63,6 +62,9 @@ class UndoDeclaredTest < ActiveSupport::TestCase
     assert_includes recorded, [ Original, "captured" ]
     assert_includes recorded, [ Approval, "granted" ]
     assert_includes recorded, [ Extension, "removed" ]
+    # A namespaced model's verbs are its own, not its namespace's (`doors/attempt.rb` → Doors::Attempt).
+    assert_includes recorded, [ Doors::Attempt, "succeeded" ]
+    assert_includes recorded, [ Doors::Attempt, "failed" ]
     assert_includes recorded, [ Goal, "added" ]
     assert_includes recorded, [ Project, "added" ]
     %w[ revised removed progress_declared progress_retracted ].each do |verb|
@@ -113,18 +115,25 @@ class UndoDeclaredTest < ActiveSupport::TestCase
     end
 
     def models_of(path)
-      if path.to_s.start_with?(CONCERNS.to_s)
-        concern = path.relative_path_from(CONCERNS).to_s.delete_suffix(".rb").camelize.constantize
-        core_models.select { it.include?(concern) }
+      constant = constant_of(path)
+      if constant.is_a?(Class)
+        [ constant ]
       else
-        [ path.relative_path_from(MODELS).to_s.split("/").first.delete_suffix(".rb").camelize.constantize ]
+        # A concern, under concerns/ or beside its model (Extension::Switchable): every Core model that includes it.
+        core_models.select { it.include?(constant) }
       end
     end
 
+    # The Core's models with events, each the constant its file defines.
     def core_models
-      @core_models ||= sources.keys.reject { it.to_s.start_with?(CONCERNS.to_s) }
-        .map { it.relative_path_from(MODELS).to_s.split("/").first.delete_suffix(".rb").camelize.constantize }
-        .uniq.select { it.is_a?(Class) && it.include?(Eventable) }
+      @core_models ||= sources.keys.filter_map { constant_of(it) }.uniq.select { it.is_a?(Class) && it.include?(Eventable) }
+    end
+
+    # The constant a model file defines (Zeitwerk's rule: the path is the name), a top-level model's
+    # (`task.rb` → Task) or a namespaced one's (`doors/attempt.rb` → Doors::Attempt); a concern under concerns/ is
+    # named without that folder (`concerns/eventable.rb` → Eventable).
+    def constant_of(path)
+      path.relative_path_from(MODELS).to_s.delete_prefix("concerns/").delete_suffix(".rb").camelize.constantize
     end
 
     def eventable(receiver)

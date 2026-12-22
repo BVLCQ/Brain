@@ -70,8 +70,9 @@ class Approval < ApplicationRecord
       end
     end
 
+    # What an approval's words call the record: its code, or the name a door has on Portas, or its class and id.
     def label_of(approvable)
-      approvable.try(:code) || "#{approvable.class.name}##{approvable.id}"
+      approvable.try(:code) || approvable.try(:title) || "#{approvable.class.name}##{approvable.id}"
     end
 
     # The relayed answer is the owner's literal yes, or `gate_required`: a gate asks it before the act, as granting does.
