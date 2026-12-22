@@ -177,7 +177,8 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
 
     @harness_machine.answer = ->(_call) { agent_result }
     run = acting_as(:owner) { AutoSync.start_now }.tap(&:execute_now)
-    assert_equal [ "feito", "O agente rodou a atualização até o fim." ], run.reload.steps.find { it.key == "agent" }.then { [ it.state, it.message ] }
+    assert_equal [ "feito", "O agente rodou a atualização até o fim; nenhuma fonte ligada para ler." ],
+      run.reload.steps.find { it.key == "agent" }.then { [ it.state, it.message ] }
     assert AccessToken.find_by!(name: "Auto-sync run-#{run.id}").revoked?
 
     @harness_machine.answer = ->(_call) { FakeHarnessMachine::SILENT }
@@ -205,6 +206,56 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
       run.reload.steps.find { it.key == "agent" }.then { [ it.state, it.message ] }
     assert_empty @harness_machine.calls.select { it.argv.first.end_with?("/claude") }
     assert AccessToken.find_by!(name: "Auto-sync run-#{run.id}").revoked?
+  end
+
+  test "reports the reads of the run: fails in Saúde's words when nothing pulled, passes naming the missed ones on a partial read, and tells the sources out of the count as nothing to read" do
+    @harness_machine.install_program("claude-code")
+    connect_agent
+    Extension.create!(name: "slack", version: "1.0.0", enabled: true)
+    extensions(:google).update!(enabled: true)
+    sources = acting_as(:owner) do
+      [ Source.add(kind: "slack", key: "slack-padaria", window: "2d"), Source.add(kind: "gmail", key: "caixa-da-padaria", window: "3d") ]
+    end
+
+    # A clean exit that pulled nothing: the round says so, and Saúde's words are the step's.
+    @harness_machine.answer = ->(_call) { agent_result }
+    run = acting_as(:owner) { AutoSync.start_now }.tap(&:execute_now)
+    agent = run.reload.steps.find { it.key == "agent" }
+    assert_equal [ "falhou", "A rotina rodou e não trouxe nada das fontes: caixa-da-padaria e slack-padaria." ], [ agent.state, agent.message ]
+    assert run.succeeded?, "an isolated round goes on past the silent step"
+    assert_equal({ "pulled" => [], "missed" => %w[ caixa-da-padaria slack-padaria ] }, run.arguments["reading"])
+
+    # A partial read, reported the way the agent reports (`brain_sources.report`) while the round runs.
+    @harness_machine.answer = ->(_call) {
+      acting_as(:agent) { sources.first.report(outcome: "novidades", prov: "observado") }
+      agent_result
+    }
+    run = acting_as(:owner) { AutoSync.start_now }.tap(&:execute_now)
+    agent = run.reload.steps.find { it.key == "agent" }
+    assert_equal [ "feito", "O agente rodou a atualização, mas não leu: caixa-da-padaria." ], [ agent.state, agent.message ]
+    assert_equal({ "pulled" => [ "slack-padaria" ], "missed" => [ "caixa-da-padaria" ] }, run.arguments["reading"])
+
+    # A full read: the ✓ of before.
+    @harness_machine.answer = ->(_call) {
+      acting_as(:agent) do
+        sources.first.report(outcome: "novidades", prov: "observado")
+        sources.last.report(outcome: "sem_novidade", prov: "observado")
+      end
+      agent_result
+    }
+    run = acting_as(:owner) { AutoSync.start_now }.tap(&:execute_now)
+    assert_equal [ "feito", "O agente rodou a atualização até o fim." ],
+      run.reload.steps.find { it.key == "agent" }.then { [ it.state, it.message ] }
+
+    # The kinds that leave no trace when nothing changed never hold the step hostage, whatever they did.
+    acting_as(:owner) do
+      Source.add(kind: "github", key: "bvlcq-brain")
+      sources.each { it.revise(enabled: false) }
+    end
+    @harness_machine.answer = ->(_call) { agent_result }
+    run = acting_as(:owner) { AutoSync.start_now }.tap(&:execute_now)
+    assert_equal [ "feito", "O agente rodou a atualização até o fim; nenhuma fonte ligada para ler." ],
+      run.reload.steps.find { it.key == "agent" }.then { [ it.state, it.message ] }
   end
 
   test "keeps the token a token the routine may do with: read and write, never relay, gone in four hours, minted by the system alone" do

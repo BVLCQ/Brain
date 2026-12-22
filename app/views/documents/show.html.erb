@@ -17,6 +17,7 @@
 
 <%= link_to t(".back"), documents_path, class: "link link-hover mb-2 inline-block text-sm text-muted" %>
 <%= render "layouts/shell/page_header", title: "#{reading.code} · #{reading.title}", purpose: document_reader_line(reading) %>
+<%= render "runs/run", run: @inbox_dump if @inbox_dump %>
 
 <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
   <div class="flex min-w-0 flex-col gap-4">
@@ -91,7 +92,17 @@
           <p class="mb-2 text-xs text-muted"><%= t(".untrusted") %></p>
           <div class="leading-relaxed" data-summary><%= agent_text(summary) %></div>
         <% else %>
-          <p class="rounded-box bg-base-200 p-4" data-summary-empty><%= t(".no_summary") %></p>
+          <%# The original waits in the inbox: "Pedir ao agente agora" (P4-11b) asks for the summary now, the dump the
+              next Auto-sync round would run. %>
+          <div class="rounded-box bg-base-200 p-4 flex flex-col gap-2" data-summary-empty>
+            <p><%= t(".no_summary") %></p>
+            <% if reading.original.inbox? && @dump_active.nil? %>
+              <div>
+                <%= hotkey_button_to t(".ask_agent_now"), documents_dump_path, key: "a", class: "btn btn-sm",
+                  form: { class: "contents" }, data: { command: "inbox-agent-run" } %>
+              </div>
+            <% end %>
+          </div>
         <% end %>
       </div>
     </div>

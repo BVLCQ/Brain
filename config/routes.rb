@@ -270,6 +270,7 @@ Rails.application.routes.draw do
   # original's text in slices, its artifact, and marking it processed or discarding it.
   scope "documentos", module: :documents, as: :documents do
     resource :inbox, only: :show, path: "caixa"
+    resource :dump, only: :create, path: "processamento"
     resources :snapshots, only: :create, path: "instantaneos"
   end
 

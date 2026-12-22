@@ -12,6 +12,8 @@ pt-BR:
       none_connected: "nenhum agente conectado em Agentes"
       unrestrictable: "%{agent} está conectado, mas não pode rodar sozinho. %{reason}"
       done: "O agente rodou a atualização até o fim."
+      done_partial: "O agente rodou a atualização, mas não leu: %{sources}."
+      done_no_sources: "O agente rodou a atualização até o fim; nenhuma fonte ligada para ler."
       asked:
         one: "O agente rodou e deixou 1 pergunta para você na Revisão."
         other: "O agente rodou e deixou %{count} perguntas para você na Revisão."
@@ -61,6 +63,7 @@ pt-BR:
         failures:
           timed_out: "O agente não respondeu a tempo. O que ele gravou fica; a próxima rodada segue de lá."
           exit: "O agente parou antes do fim. O que ele gravou fica."
+          silent: "A rotina rodou e não trouxe nada das fontes: %{sources}."
   preferences:
     refusals:
       auto_sync_owner_only: "%{action}: a rotina do Auto-sync é do dono; mude com ele presente, ou cite as palavras dele"

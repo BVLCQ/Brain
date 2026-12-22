@@ -1,0 +1,80 @@
+{
+  "name": "P4-11b-mobile",
+  "seed": "bin/rails demo:reset (the bakery: SRC-0005, the Slack channel read, waits in the inbox; no agent connected in the demo). Start Solid Queue with SOLID_QUEUE_IN_PUMA=1 beside a plain bin/rails server, so the dump run executes. Run after P4-11b.json on the same demo, at a phone's width.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/documentos"
+    },
+    {
+      "wait_for": "[data-inbox]"
+    },
+    {
+      "expect_text": "Caixa de entrada"
+    },
+    {
+      "expect_text": "SRC-0005"
+    },
+    {
+      "expect_text": "Pedir ao agente agora"
+    },
+    {
+      "screenshot": "p4-11b-m-documentos-caixa"
+    },
+    {
+      "click": "button[data-command=inbox-agent-run]"
+    },
+    {
+      "wait_for": "section[data-controller=live-job]",
+      "timeout": 15000
+    },
+    {
+      "wait_for": "[data-run-state=concluido]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "agente indisponível: nenhum agente conectado em Agentes"
+    },
+    {
+      "screenshot": "p4-11b-m-dump-concluido"
+    },
+    {
+      "goto": "/documentos/SRC-0005?aba=resumo"
+    },
+    {
+      "wait_for": "[data-summary-empty]"
+    },
+    {
+      "expect_text": "Ainda sem resumo. O agente escreve o resumo e os fatos na próxima rodada do Auto-sync."
+    },
+    {
+      "screenshot": "p4-11b-m-leitor-sem-resumo"
+    },
+    {
+      "goto": "/configuracoes/saude"
+    },
+    {
+      "wait_for": "[data-health-in-order]"
+    },
+    {
+      "click": "[data-health-in-order] summary"
+    },
+    {
+      "expect_text": "Auto-sync"
+    },
+    {
+      "expect_text": "A última rodada do Auto-sync não pede nada de você."
+    },
+    {
+      "screenshot": "p4-11b-m-saude-em-ordem"
+    }
+  ]
+}

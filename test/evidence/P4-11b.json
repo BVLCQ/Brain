@@ -1,0 +1,96 @@
+{
+  "name": "P4-11b",
+  "seed": "bin/rails demo:reset (the bakery: SRC-0005, the Slack channel read, waits in the inbox; no agent connected in the demo). Start Solid Queue with SOLID_QUEUE_IN_PUMA=1 beside a plain bin/rails server, so the dump run executes: no agent means the agent step is quick (agente indisponível, G-06). Desktop first; the mobile pass is P4-11b-mobile.json, run after this one on the same demo.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/documentos"
+    },
+    {
+      "wait_for": "[data-inbox]"
+    },
+    {
+      "expect_text": "Caixa de entrada"
+    },
+    {
+      "expect_text": "SRC-0005"
+    },
+    {
+      "expect_text": "Pedir ao agente agora"
+    },
+    {
+      "screenshot": "p4-11b-documentos-caixa"
+    },
+    {
+      "click": "button[data-command=inbox-agent-run]"
+    },
+    {
+      "wait_for": "section[data-controller=live-job]",
+      "timeout": 15000
+    },
+    {
+      "expect_text": "Processamento da caixa de entrada"
+    },
+    {
+      "wait_for": "[data-run-state=concluido]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "agente indisponível: nenhum agente conectado em Agentes"
+    },
+    {
+      "screenshot": "p4-11b-documentos-dump-concluido"
+    },
+    {
+      "goto": "/documentos/SRC-0005?aba=resumo"
+    },
+    {
+      "wait_for": "[data-summary-empty]"
+    },
+    {
+      "expect_text": "Ainda sem resumo. O agente escreve o resumo e os fatos na próxima rodada do Auto-sync."
+    },
+    {
+      "screenshot": "p4-11b-leitor-sem-resumo"
+    },
+    {
+      "click": "[data-summary-empty] button"
+    },
+    {
+      "wait_for": "[data-run-state=concluido]",
+      "timeout": 30000
+    },
+    {
+      "expect_text": "agente indisponível: nenhum agente conectado em Agentes"
+    },
+    {
+      "screenshot": "p4-11b-leitor-dump-concluido"
+    },
+    {
+      "goto": "/configuracoes/saude"
+    },
+    {
+      "wait_for": "[data-health-in-order]"
+    },
+    {
+      "click": "[data-health-in-order] summary"
+    },
+    {
+      "expect_text": "Auto-sync"
+    },
+    {
+      "expect_text": "A última rodada do Auto-sync não pede nada de você."
+    },
+    {
+      "screenshot": "p4-11b-saude-em-ordem"
+    }
+  ]
+}

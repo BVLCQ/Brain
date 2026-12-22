@@ -11,7 +11,7 @@ class Health::ChecksTest < ActiveSupport::TestCase
     connect_agent "claude-code"
     findings = Health::Checks.all
 
-    assert_equal %w[ instance database storage disk originals agents sources clock service update ], findings.first(10).map(&:check)
+    assert_equal %w[ instance database storage disk originals agents sources auto_sync clock service ], findings.first(10).map(&:check)
     assert_equal Time.current, findings.first.checked_at
     findings.first(10).each { assert_equal "ok", it.level, "#{it.check}: #{it.cause}" }
     findings.each { assert_no_match %r{/Users|/home|\bbin/}, it.cause, it.check }
@@ -212,6 +212,43 @@ class Health::ChecksTest < ActiveSupport::TestCase
     Source.create!(kind: "jira", key: "FORNO", window: "7d", consecutive_failures: 3)
     finding = assert_finding(Health::Checks.sources, "aviso", "1 fonte falhou nas últimas leituras seguidas: jira FORNO.")
     assert_equal [ nil, "sources" ], [ finding.repair, finding.link ]
+  end
+
+  # --- auto_sync (P4-11b) ---------------------------------------------------------------------------------------------
+
+  test "says nothing of the last round while it does not ask for a fix, and with no round at all" do
+    assert_finding Health::Checks.auto_sync, "ok", "A última rodada do Auto-sync não pede nada de você."
+
+    acting_as(:owner) { AutoSync.start_now }.tap do |round|
+      round.update!(status: Run::STATUSES[:succeeded], finished_at: Time.current)
+    end
+    assert_finding Health::Checks.auto_sync, "ok", "A última rodada do Auto-sync não pede nada de você."
+  end
+
+  test "names the round that read nothing, with the sources it missed, and sends the owner to Rotina" do
+    round = acting_as(:owner) { AutoSync.start_now }
+    round.steps.find { it.key == "agent" }.fail_with("A rotina rodou e não trouxe nada das fontes: slack-padaria e caixa-da-padaria.")
+    round.record_reading(pulled: [], missed: %w[ caixa-da-padaria slack-padaria ])
+    round.update!(status: Run::STATUSES[:succeeded], finished_at: Time.current)
+
+    finding = assert_finding(Health::Checks.auto_sync, "aviso",
+      "A última rodada do Auto-sync rodou e não trouxe nada das fontes: caixa-da-padaria e slack-padaria. " \
+      "Sincronizar agora roda de novo, com ou sem agente.")
+    assert_equal [ nil, "routine" ], [ finding.repair, finding.link ]
+  end
+
+  test "lets the round that failed for another reason alone, and a later round clear the card" do
+    round = acting_as(:owner) { AutoSync.start_now }
+    round.steps.find { it.key == "agent" }.fail_with("O agente não respondeu a tempo. O que ele gravou fica; a próxima rodada segue de lá.")
+    round.update!(status: Run::STATUSES[:succeeded], finished_at: Time.current)
+    # The words are the run's, on Rotina: this check only speaks for the round that read nothing.
+    assert_finding Health::Checks.auto_sync, "ok", "A última rodada do Auto-sync não pede nada de você."
+
+    later = acting_as(:owner) { AutoSync.start_now }
+    later.steps.find { it.key == "agent" }.fail_with("A rotina rodou e não trouxe nada das fontes: slack-padaria.")
+    later.record_reading(pulled: [], missed: [ "slack-padaria" ])
+    later.update!(status: Run::STATUSES[:succeeded], finished_at: Time.current)
+    assert_finding Health::Checks.auto_sync, "aviso", /não trouxe nada das fontes: slack-padaria/
   end
 
   # --- clock, service -----------------------------------------------------------------------------------------------

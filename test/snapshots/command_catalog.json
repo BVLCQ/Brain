@@ -1136,6 +1136,32 @@
       "ui": true
     },
     {
+      "name": "inbox.agent_run",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/processamento",
+      "summary": "Pede ao agente conectado para processar a caixa de entrada agora (Pedir ao agente agora), com as mesmas restrições da rodada do Auto-sync: só as ferramentas do Brain, sem terminal, sem bandeira de atalho. O dono presente, ou retransmitido com as palavras dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "inbox.archive",
       "owner": "core",
       "method": "POST",

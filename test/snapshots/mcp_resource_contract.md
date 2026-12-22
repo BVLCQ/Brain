@@ -115,6 +115,14 @@ Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de 
 
 ## brain_inbox
 
+### `brain_inbox.agent_run`
+
+Pede ao agente conectado para processar a caixa de entrada agora (Pedir ao agente agora), com as mesmas restrições da rodada do Auto-sync: só as ferramentas do Brain, sem terminal, sem bandeira de atalho. O dono presente, ou retransmitido com as palavras dele.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: nenhum
+
 ### `brain_inbox.archive`
 
 Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo.

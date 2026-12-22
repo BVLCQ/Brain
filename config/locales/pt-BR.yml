@@ -1336,6 +1336,7 @@ pt-BR:
       originals: "Originais"
       agents: "Agentes"
       sources: "Fontes"
+      auto_sync: "Auto-sync"
       clock: "Relógio e fuso"
       service: "Serviço de login"
       update: "Atualização"
@@ -1422,6 +1423,9 @@ pt-BR:
         failing:
           one: "1 fonte falhou nas últimas leituras seguidas: %{sources}."
           other: "%{count} fontes falharam nas últimas leituras seguidas: %{sources}."
+      auto_sync:
+        ok: "A última rodada do Auto-sync não pede nada de você."
+        silent: "A última rodada do Auto-sync rodou e não trouxe nada das fontes: %{sources}. Sincronizar agora roda de novo, com ou sem agente."
       clock:
         ok: "%{zone}, o fuso da máquina."
         fallback: "O Brain não achou o fuso da máquina e usa %{zone}: as datas podem cair um dia antes ou depois. Ajuste o fuso nas configurações do sistema."
@@ -3850,6 +3854,7 @@ pt-BR:
           ok: "Tudo em ordem. Uma linha por checagem, com o botão que conserta."
         fix_safe: "Corrigir tudo o que é seguro"
         recheck: "Checar de novo"
+        sync_now: "Sincronizar agora"
         checked: "checado %{when}"
         open: "Abrir %{section}"
         extension: "extensão %{name}"

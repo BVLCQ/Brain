@@ -1,0 +1,44 @@
+# "Pedir ao agente agora" (P4-11b; spec/07 §2 with §5's limits): the inbox's dump, its words, the command's summary and
+# the buttons the caixa and the reader show.
+pt-BR:
+  inbox_dump:
+    # What closes the prompt the run sends: the pipeline's rules are the prompt `dump` (past the cap Brain sends whole,
+    # so the agent asks for it at Brain's MCP server or reads it from its installed skill), and the run's id, so the
+    # agent's questions carry it for a later answer.
+    prompt: "O seu trabalho agora é a esteira da caixa de entrada de Documentos: siga o prompt dump, servido pelo servidor MCP do Brain (prompts/get, name: dump), um passe por original, do primeiro passo ao recibo.\n\nId deste pedido: %{run}. Uma dúvida nova vira brain_review.ask, com run %{run}."
+    refusals:
+      running: "O agente já está na caixa de entrada: espere ele terminar."
+    steps:
+      agent:
+        empty: "A caixa de entrada está vazia: nada a processar agora."
+    agent:
+      token_name: "Caixa de entrada %{run}"
+      unavailable: "agente indisponível: %{reason}"
+      done:
+        one: "O agente rodou na caixa de entrada; 1 original segue na caixa."
+        other: "O agente rodou na caixa de entrada; %{count} originais seguem na caixa."
+      done_empty: "O agente rodou na caixa de entrada; a caixa ficou vazia."
+      asked:
+        one: "O agente rodou e deixou 1 pergunta para você na Revisão."
+        other: "O agente rodou e deixou %{count} perguntas para você na Revisão."
+  runs:
+    kinds:
+      inbox_dump:
+        title: "Processamento da caixa de entrada"
+        steps:
+          agent: "Agente"
+        failures:
+          timed_out: "O agente não respondeu a tempo. O que ele gravou fica; peça de novo."
+          exit: "O agente parou antes do fim. O que ele gravou fica; peça de novo."
+  commands:
+    summaries:
+      inbox:
+        agent_run: "Pede ao agente conectado para processar a caixa de entrada agora (Pedir ao agente agora), com as mesmas restrições da rodada do Auto-sync: só as ferramentas do Brain, sem terminal, sem bandeira de atalho. O dono presente, ou retransmitido com as palavras dele."
+  documents:
+    inbox:
+      ask_agent_now: "Pedir ao agente agora"
+    show:
+      ask_agent_now: "Pedir ao agente agora"
+    dumps:
+      create:
+        asked: "O agente vai processar a caixa de entrada agora; o andamento fica na caixa e em Atividade."

@@ -22,7 +22,8 @@
   <% if @tab == "todos" %>
     <%= render "documents/originals", rows: @rows, kind: @kind, kinds: @kinds, total: @total %>
   <% else %>
-    <%= render "documents/inbox", rows: @rows %>
+    <%= render "runs/run", run: @inbox_dump if @inbox_dump %>
+    <%= render "documents/inbox", rows: @rows, active: @dump_active %>
   <% end %>
 <% end %>
 

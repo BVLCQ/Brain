@@ -5,6 +5,8 @@ require "application_system_test_case"
 # out of the original on the left of its Original and Resumo tabs, and "Mostrar na pasta" by click and by key; axe in
 # both themes.
 class DocumentsTest < ApplicationSystemTestCase
+  include ActiveJob::TestHelper, ConnectedAgent
+
   setup do
     travel_to Time.utc(2026, 12, 14, 15)
     decisions(:forno_misto).update!(source: "SRC-0901")
@@ -75,6 +77,40 @@ class DocumentsTest < ApplicationSystemTestCase
       assert_text "o arquivo não está na pasta"
     end
     assert_empty @launched
+  end
+
+  test "asks the agent for the inbox now, from the caixa and from the reader, and follows the job on the page" do
+    @harness_machine.install_program("claude-code")
+    connect_agent
+    inbox = Original.inbox.count
+    assert_operator inbox, :>, 0
+
+    visit documents_path
+    assert_selector "[data-inbox] [data-document]", count: 2
+
+    click_button "Pedir ao agente agora"
+    assert_selector "section[data-controller=live-job] h2", text: "Processamento da caixa de entrada"
+    assert_no_selector "button[data-command=inbox-agent-run]"
+    # The run's stream first, so the step's broadcasts reach the page while it follows.
+    assert_selector "section[data-controller=live-job] turbo-cable-stream-source[connected]", visible: :all
+    assert_no_selector "html[aria-busy]", visible: :all
+    perform_enqueued_jobs
+    assert_selector "section[data-controller=live-job] [data-run-state=concluido]"
+    assert_selector "section[data-controller=live-job] li[data-step=agent][data-state=feito]"
+    assert_text I18n.t("inbox_dump.agent.done", count: inbox)
+    assert_selector "button[data-command=inbox-agent-run]", text: "Pedir ao agente agora"
+
+    # The reader's summary-less original asks the same, by its key too, and the card follows the run that answers it.
+    visit document_path("SRC-0904", aba: "resumo")
+    assert_selector "[data-summary-empty] button", text: "Pedir ao agente agora"
+    find("body").send_keys("a")
+    assert_selector "section[data-controller=live-job] h2", text: "Processamento da caixa de entrada"
+    assert_selector "section[data-controller=live-job] [role=status]", text: "na fila"
+    assert_no_selector "[data-summary-empty] button"
+    assert_selector "section[data-controller=live-job] turbo-cable-stream-source[connected]", visible: :all
+    assert_no_selector "html[aria-busy]", visible: :all
+    perform_enqueued_jobs
+    assert_selector "section[data-controller=live-job] [data-run-state=concluido]"
   end
 
   %w[light dark].each do |scheme|

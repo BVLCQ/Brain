@@ -43,7 +43,7 @@ module Health::Checks
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
   def all
-    [ instance, database, storage, disk, originals, agents, sources, clock, service, update, memory, *natives, *extensions ]
+    [ instance, database, storage, disk, originals, agents, sources, auto_sync, clock, service, update, memory, *natives, *extensions ]
   end
 
   # The data folder: there, and the owner's alone (0700, spec/08 §2 step 4). A checkout has none of its own.
@@ -138,6 +138,21 @@ module Health::Checks
       finding :sources, "aviso", :failing, count: failing.size, sources: failing.map { "#{it.kind} #{it.key}" }.to_sentence, link: "sources"
     else
       finding :sources, "ok", :ok, count: sources.count
+    end
+  end
+
+  # The Auto-sync round that read nothing (P4-11b, spec/07 §5): the last round's agent step failed on the pull
+  # accounting, and the card names what it missed, with Sincronizar agora on it — never an agent probe, which passes
+  # even with no connector — and Rotina one click away. Every other outcome of the last round needs nothing here:
+  # its steps say so on Rotina, and a failed read in a row is the sources check above.
+  def auto_sync
+    round = AutoSync.last_round
+    missed = round&.arguments&.dig("reading", "missed")
+
+    if round&.steps&.find { it.key == "agent" }&.failed? && missed.present?
+      finding :auto_sync, "aviso", :silent, sources: missed.to_sentence, link: "routine"
+    else
+      finding :auto_sync, "ok", :ok
     end
   end
 

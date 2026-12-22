@@ -1,10 +1,18 @@
 <%# The inbox (spec/07 §2): the originals that arrived and still wait for the agent's summary, the newest first, each
-    with where it stands. j/k walk them and ↵ opens one in the reader. %>
+    with where it stands. j/k walk them and ↵ opens one in the reader. While nothing runs, "Pedir ao agente agora"
+    (P4-11b) asks the connected agent for the inbox now, the dump the next Auto-sync round would run; while it runs,
+    its card above follows it live. %>
 <section class="card card-border bg-base-100" aria-labelledby="inbox-title" data-inbox>
   <div class="card-body gap-1">
-    <h2 id="inbox-title" class="flex items-center gap-2 text-lg font-semibold">
-      <%= t(".title") %> <span class="badge badge-ghost badge-sm text-xs"><%= rows.size %></span>
-    </h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 id="inbox-title" class="flex items-center gap-2 flex-1 text-lg font-semibold">
+        <%= t(".title") %> <span class="badge badge-ghost badge-sm text-xs"><%= rows.size %></span>
+      </h2>
+      <% if active.nil? && rows.any? %>
+        <%= hotkey_button_to t(".ask_agent_now"), documents_dump_path, key: "a", class: "btn btn-primary btn-sm",
+          form: { class: "contents" }, data: { command: "inbox-agent-run" } %>
+      <% end %>
+    </div>
     <p class="text-xs text-muted"><%= t(".text") %></p>
 
     <% if rows.empty? %>

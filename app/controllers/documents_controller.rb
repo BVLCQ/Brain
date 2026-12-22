@@ -15,9 +15,13 @@ class DocumentsController < ApplicationController
     @kinds = listing.kinds
     @rows = @tab == "todos" ? listing.all : listing.inbox
     @total = listing.total if @tab == "todos"
+    @inbox_dump, @dump_active = InboxDump.last, InboxDump.active if @tab == "caixa"
   end
 
   def show
     @reading = Original::Reading.new(params[:id], tab: params[:aba])
+    @dump_active = InboxDump.active
+    # The card is the dump's news while it runs and an hour past its end; an older one is the caixa's alone.
+    @inbox_dump = @dump_active || InboxDump.ended_within(InboxDump::NEWS_WINDOW)
   end
 end

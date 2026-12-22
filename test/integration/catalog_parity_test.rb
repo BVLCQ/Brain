@@ -115,6 +115,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "settings.auto_sync_time_remove" => -> { acting_as(:owner) { Preference.current.add_auto_sync_time("07:40") } unless AutoSync::Settings.current.times.include?("07:40"); "/configuracoes/rotina" },
     "settings.source_add" => "/configuracoes/fontes/nova", "settings.source_update" => "/configuracoes/fontes", "settings.source_remove" => "/configuracoes/fontes",
     "settings.repository_add" => "/configuracoes/repositorios", "settings.repository_remove" => "/configuracoes/repositorios",
+    "inbox.agent_run" => "/documentos",
     "settings.door_on" => "/configuracoes/portas?porta=backup", "settings.door_off" => "/configuracoes/portas?porta=exports",
     "settings.theme_set" => "/configuracoes/aparencia"
   }.freeze

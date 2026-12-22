@@ -33,6 +33,12 @@
               <%= button_to repair.label, settings_health_finding_fix_path(finding.check), class: "btn btn-primary btn-sm",
                 form: { class: "contents" }, data: { command: "health-fix", safe: repair.safe? } %>
             <% end %>
+            <%# The round that read nothing is Sincronizar agora's to fix, never an agent probe's: the button is the
+                same command Rotina's page header runs, and it follows the round there. %>
+            <% if finding.check == "auto_sync" %>
+              <%= hotkey_button_to t(".sync_now"), settings_routine_auto_sync_round_path, key: "a", class: "btn btn-primary btn-sm",
+                form: { class: "contents" }, data: { command: "auto-sync-run" } %>
+            <% end %>
             <% if (setting = health_link(finding)) %>
               <%= link_to t(".open", section: t(setting.label)), setting.path, class: "btn btn-ghost btn-sm" %>
             <% end %>

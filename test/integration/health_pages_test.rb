@@ -26,7 +26,7 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     assert_select "article[data-check=disk] .badge", text: "erro"
     assert_select "article[data-check=instance] [data-checked-at]", text: "checado agora"
     assert_select "article[data-check=instance] button[data-command=health-fix][data-safe=true]", text: "Reparar"
-    assert_select "[data-health-in-order]:not([open]) summary", text: /9 checagens em ordem/
+    assert_select "[data-health-in-order]:not([open]) summary", text: /10 checagens em ordem/
     assert_select "button[data-command=health-fix-safe][aria-keyshortcuts=f]", text: "Corrigir tudo o que é seguro"
     assert_select "button[data-command=health-recheck][aria-keyshortcuts=r]", text: "Checar de novo"
     assert_select "form[data-turbo=false] button[data-command=support-bundle][aria-keyshortcuts=s]", text: "Pacote de suporte"
@@ -77,6 +77,27 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     assert_select "#{within_card} a[href='/configuracoes/agentes']", text: "Abrir Agentes"
     assert_select "#{within_card} button", count: 0
     assert_no_match @harness_machine.root, response.body
+    assert_no_broken_text
+  end
+
+  # P4-11b: the round that read nothing, in plain words, with Sincronizar agora on the card — never an agent probe —
+  # and Rotina one click away.
+  test "shows the round that read nothing in a card whose button is Sincronizar agora, and sends the owner to Rotina" do
+    round = acting_as(:owner) { AutoSync.start_now }
+    round.steps.find { it.key == "agent" }.fail_with("A rotina rodou e não trouxe nada das fontes: slack-padaria.")
+    round.record_reading(pulled: [], missed: [ "slack-padaria" ])
+    round.update!(status: Run::STATUSES[:succeeded], finished_at: Time.current)
+    sign_in_as_owner
+
+    get settings_health_path
+
+    within_card = "[data-health-problems] article[data-check=auto_sync]"
+    assert_select "#{within_card} h2", text: "Auto-sync"
+    assert_select "#{within_card} p",
+      text: /\AA última rodada do Auto-sync rodou e não trouxe nada das fontes: slack-padaria\. Sincronizar agora roda de novo, com ou sem agente\.\z/
+    assert_select "form[action=?] button[data-command=auto-sync-run][aria-keyshortcuts=a]", settings_routine_auto_sync_round_path,
+      text: "Sincronizar agora"
+    assert_select "#{within_card} a[href='/configuracoes/rotina']", text: "Abrir Rotina"
     assert_no_broken_text
   end
 

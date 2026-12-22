@@ -395,6 +395,9 @@ them, the live job's steps, how the last update ended, and Novidades.
     skill, with what drifted worded per agent and a link to Agentes (P4-08d, spec/07 §6); a daily job runs the checks
     too (`Harness::DriftCheckJob`);
   - sources (failing reads in a row, as Visão geral counts them);
+  - auto-sync (P4-11b): the round that read nothing — the last round's agent step failed on the pull accounting
+    (spec/07 §5) — a warning naming the sources it missed, whose card offers Sincronizar agora, never an agent probe,
+    and sends the owner to Rotina;
   - clock and time zone (the machine's own, never a fallback);
   - the login service (when its file is gone there is no fix: the row sends the owner to the icon, and to his agent to
     reinstall);
