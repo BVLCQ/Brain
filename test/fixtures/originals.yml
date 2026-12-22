@@ -27,6 +27,7 @@ slack_forno:
   code: SRC-0904
   kind: slack
   status: inbox
+  origin: instantaneo
   captured_at: 2026-12-14 08:00:00 -03:00
   sha256: <%= sha.("slack-forno-e-farinha.md") %>
   key: slack-forno-e-farinha
