@@ -81,7 +81,7 @@ records: [opportunity_folder]
 doors:
   opportunity_drive:
     via: agent
-    tools_from: google
+    tools: [drive_folder_create, docs_write]   # only these, on every run (ADR-0007)
     approval:
       sync: on_enable
       close: per_item_exact_payload
@@ -100,7 +100,12 @@ there, one of `memory`, `sources`, `portfolio`, `calendar`, `reports`, `operatio
 default). The permissions the turn-on dialog sums (R3) are generated from `reads`, `records`, `doors`, `routines`,
 `egress` and `outbound`, never written by hand.
 Each door in `doors` is a mapping whose `approval` lists the actions that need one, each `per_item_exact_payload`
-(O-07, R7): any other mode, a door without one, or an empty one refuses the manifest. An action the door runs that is
+(O-07, R7): any other mode, a door without one, or an empty one refuses the manifest. `via` is where the door runs:
+`agent` (the default), whose `tools` list is what the Core's runner allows the agent on every run — at least one, and
+only what the door declared ([ADR-0007](../adr/0007-google-through-the-agents-connector.md), P4-12) — or `local`, on
+this machine, which declares none. The fields of the actions a door runs (`interactive_only:`, `undo:`) land with the
+door runner that runs them (P6-01); until then they refuse the manifest, which is read strictly. An action the door
+runs that is
 not listed has no gate of its own and follows its ruling: an interactive-only one (the §4 example's `rename`, J-08) or
 one declared under `unattended:` ([`ADR-0003`](../adr/0003-autonomy-approvals-and-undo.md) Amendment, Foco's
 `remove_closed`, P-11). The one standing approval a ruling names is `opportunity_drive`'s `sync: on_enable` (J-05,
@@ -139,9 +144,19 @@ the structural gate, each level with its `PlanChange`). `brain2_import` alone al
 `Brain::Extensions.snapshot` keeps what an extension read from outside as an original (G-02), `git_repos` alone reaches
 the followed repositories through `Brain::Extensions::Repositories` (list them, ask whether a folder is forbidden, record
 a fetch) until `Repository` moves into it, and a door's extension lists the door's own sources through
-`Brain::Extensions::Sources.list_for_door` ([`06`](06-doors.md) §7). A `routine` registers with its class and one of the
-extension's own commands, and the Core runs it with `Brain::Extensions.routine(name, key)`, as the extension, inside that
-command (ADR-0019 item 7). A record type's refusals and owner gates are worded from its
+`Brain::Extensions::Sources.list_for_door` ([`06`](06-doors.md) §7). A `routine` registers with its class and one of
+the extension's own commands, and the Core runs it with `Brain::Extensions.routine(name, key)`, as the extension, inside that
+command (ADR-0019 item 7); one declared `in: auto_sync` is a step of the round, after the agent's, in dependency order,
+labelled by `runs.kinds.auto_sync.steps.<extension>_<routine>` in its own locale (P4-12, spec/07 §5). A `skill`
+registers from one Markdown file of the extension's own, `mcp/prompts/<key>.md` with the frontmatter `Brain::SkillPack`
+reads: one source for the MCP prompt the server serves while the extension is on and for the agent skill (F-07, O-05).
+A `resource` registers at the extension's own point: an address under `brain://` the Core does not hold, its
+description from its own locale, and a class of its own that answers the text — listed and served only while the
+extension is on, as `brain://rubric/ice` is by `opportunities` (P4-12). A `source_kind` registers a kind on Fontes
+(N-02) with the read tools its sources start with, whether it is read on change, and the hard signal its reads feed —
+one of the closed list, or none (G-03, G-07). An `export_kind` registers a kind of export (spec/06 §4) with its label
+and the builder class of its own. A door is the manifest's alone: the loader registers it with its `via` and tools,
+and no engine registers one. A record type's refusals and owner gates are worded from its
 extension's own locale scope (`opportunities.refusals`). Each registration keeps the
 rules of its point:
 

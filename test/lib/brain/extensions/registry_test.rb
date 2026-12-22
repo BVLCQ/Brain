@@ -9,7 +9,7 @@ class Brain::Extensions::RegistryTest < ActiveSupport::TestCase
 
   test "names every point of spec/11 §3 and the event subscription" do
     assert_equal %i[ record_type command nav_item page record_tab home_block jump_action review_item_kind skill routine
-      source_kind door export_kind memory_provider health_check settings_panel wizard_step import_entry subscription ],
+      source_kind door export_kind resource memory_provider health_check settings_panel wizard_step import_entry subscription ],
       Brain::Extensions::Registry::POINTS
   end
 

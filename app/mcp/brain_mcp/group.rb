@@ -33,10 +33,13 @@ module BrainMcp
     DESCRIBE = "describe"
 
     class << self
-      # Every group of the Core's commands, by name.
+      # Every group of the moment: the Core's, by its area's tool, and, while an extension is on (O-05), one
+      # `brain_<extension>` with its served commands (P4-12). The name is the extension's alone to take: the loader
+      # refuses one named like a Core area or a read tool (R13), and the constructor refuses one of Brain 2's tools.
       def all
-        entries = Brain::Commands::Catalog.entries.select { it.owner == "core" }
-        entries.group_by { tool_for(it) }.map { |name, list| new(name, list) }.sort_by(&:name)
+        core = Brain::Commands::Catalog.entries.select { it.owner == "core" }
+        groups = core.group_by { tool_for(it) }.map { |name, list| new(name, list) }
+        extension_groups(groups)
       end
 
       # The tools a call sees: `tools/list` shows the groups with an action the caller may call, with only those actions;
@@ -54,6 +57,17 @@ module BrainMcp
         def tool_for(entry)
           area = entry.name.split(".").first
           TOOLS.fetch(area) { raise Unmapped, "#{entry.name}: the area #{area} has no MCP group in BrainMcp::Group::TOOLS" }
+        end
+
+        # The extensions' groups, each named after its extension, in the order the extensions were turned on and, within
+        # one, the commands' own order. An extension with no served command has no group to show.
+        def extension_groups(groups)
+          Brain::Extensions.slots(:command).select { it.attributes[:with] }
+            .group_by(&:extension)
+            .each do |extension, commands|
+              groups << new("brain_#{extension}", commands.map { Brain::Commands::Catalog.entry_of(ExtensionCommand.new(it)) })
+            end
+          groups.sort_by(&:name)
         end
     end
 

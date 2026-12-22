@@ -1,0 +1,20 @@
+# A test-only extension (P4-12). It is never shipped: it depends on `batches`, whose routine must run before its own
+# (spec/07 §5, spec/11 §5.7), and declares the door the Core runs through the agent with only its declared tools.
+name: encomendas
+version: "1.0.0"
+requires_brain: ">=3.0 <4"
+title: "Encomendas"
+summary: "Anota as encomendas da loja e manda para a tabela as que saem para entrega."
+category: operations
+requires:
+  batches: ">=1.0 <2"
+doors:
+  encomendas:
+    via: agent
+    tools:
+      - balcao_list_orders
+      - balcao_mark_sent
+    approval:
+      send: per_item_exact_payload
+routines:
+  - {name: pack, in: auto_sync}

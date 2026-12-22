@@ -127,7 +127,8 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 
 - **Steps owned by extensions.** Step 2 belongs to `git_repos`, step 4 to `focus` and step 5 to the memory provider
   (`hindsight`). A step whose extension is off is skipped and says so. Extensions add their own routines after step 3,
-  in dependency order ([`11`](11-extensions.md) §5), under the same limits.
+  in dependency order ([`11`](11-extensions.md) §5), under the same limits (P4-12: each an isolated, idempotent step
+  of its own, labelled by the extension's locale, skipped with the reason while its extension is off).
 - **Limits** (D-10). The run token cannot write owner events, approvals, publications, sends or calendar entries.
   The one calendar write is step 4's declared door action (`unattended: [remove_closed]` in the `focus` manifest,
   P-11): a read run then a delete run, only Brain's marked events whose start is still in the future.

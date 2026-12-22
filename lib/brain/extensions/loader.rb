@@ -39,9 +39,19 @@ module Brain
 
           engine = engine_of(manifest, dir)
           @registry.add(manifest, engine:)
-          engine.register_points(Points.new(@registry, manifest)) if engine.respond_to?(:register_points)
+          engine.register_points(Points.new(@registry, manifest, root: dir)) if engine.respond_to?(:register_points)
+          register_doors(manifest)
           check_records(manifest)
           check_memory_provider(manifest)
+        end
+
+        # The doors an extension declares (N-07, spec/06 §2), registered with where they run and the tools their agent
+        # may use: the Core runs them, so the runner reads the declaration from the registry, never from the extension.
+        # A door's name is taken once (R13).
+        def register_doors(manifest)
+          manifest.doors.each do |door, fields|
+            @registry.register(:door, extension: manifest.name, key: door, via: fields.fetch("via", "agent"), tools: fields.fetch("tools", []).freeze)
+          end
         end
 
         # `extensions/<name>/lib/<name>/engine.rb`, defining `<Name>::Engine` rooted in that same folder.

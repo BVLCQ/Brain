@@ -5,6 +5,18 @@ module TestExtension
   FIXTURES = Rails.root.join("test/fixtures/files/extensions")
   NAME = "batches"
 
+  # The fixtures' own PT-BR, on the load path once: the loader refuses a round routine without the words of its step
+  # (P4-12), and the tests that load the fixtures directly (the loader's, the switch's) never include this concern.
+  def self.load_fixture_locales
+    locales = FIXTURES.glob("*/config/locales/*.yml").map(&:to_s)
+    unless (locales - I18n.load_path).empty?
+      I18n.load_path.concat(locales)
+      I18n.reload!
+    end
+  end
+
+  load_fixture_locales
+
   extend ActiveSupport::Concern
 
   included do
@@ -14,6 +26,8 @@ module TestExtension
 
   def load_test_extension
     @official_registry = Brain::Extensions.registry
+    TestExtension.load_fixture_locales
+
     Brain::Extensions.registry = Brain::Extensions::Registry.new.tap do |registry|
       loader = Brain::Extensions::Loader.new(registry)
       loader.load(Rails.root.join(Brain::Extensions::OFFICIAL))
@@ -21,11 +35,7 @@ module TestExtension
     end
 
     FIXTURES.glob("#{NAME}/app/models/#{NAME}/*.rb").sort.each { require it }
-    locales = FIXTURES.glob("#{NAME}/config/locales/*.yml").map(&:to_s)
-    unless (locales - I18n.load_path).empty?
-      I18n.load_path.concat(locales)
-      I18n.reload!
-    end
+    FIXTURES.glob("encomendas/app/models/encomendas/*.rb").sort.each { require it }
 
     create_batches_table
     @test_extension = Extension.create!(name: NAME, version: "1.0.0")

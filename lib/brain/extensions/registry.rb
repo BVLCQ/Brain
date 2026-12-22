@@ -6,7 +6,7 @@ module Brain
     # it first: two extensions never share a command, a nav item or a record type.
     class Registry
       POINTS = %i[ record_type command nav_item page record_tab home_block jump_action review_item_kind skill routine
-        source_kind door export_kind memory_provider health_check settings_panel wizard_step import_entry subscription ].freeze
+        source_kind door export_kind resource memory_provider health_check settings_panel wizard_step import_entry subscription ].freeze
 
       # Extension codes are padded like the Core's long ones (`OPP-0012`).
       CODE_WIDTH = 4

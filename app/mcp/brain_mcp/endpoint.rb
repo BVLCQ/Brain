@@ -75,16 +75,19 @@ module BrainMcp
         end
 
         def build_transport
+          # The hook reads the prompts of the moment for every request (P4-12), so it needs the server; the gem merges
+          # the configuration it is handed into a copy of its own, so the hook is set on the server's copy, after the
+          # server is built (a hook handed in the constructor would see nil, a writer on ours, nothing at all).
+          configuration = MCP::Configuration.new(validate_tool_call_arguments: false)
           server = MCP::Server.new(
             name: Brain::Constants::MCP_SERVER_NAME,
             version: Brain::Constants::VERSION,
             instructions: instructions,
             prompts: Prompts.all,
-            # The command layer judges every param, in PT-BR, as the JSON face does; the gem checks only the call's shape.
-            configuration: MCP::Configuration.new(validate_tool_call_arguments: false, around_request: method(:handling).to_proc)
+            configuration: configuration
           )
-          # The gem asks this list for `tools/list` and to resolve a `tools/call`, handing over the params alone; the method
-          # comes from `handling`, so a list whose params name a tool is still the token's list.
+          server.configuration.around_request = request_hook(server)
+
           server.tools_list_handler do |_params, server_context:|
             tools_for(Access.from(server_context&.auth_info), calling: handling?(MCP::Methods::TOOLS_CALL))
           end
@@ -100,6 +103,19 @@ module BrainMcp
             serve_subscriptions_listen: false,
             token_verifier: Brain::BearerAuth.verifier
           )
+        end
+
+        # The hook around every request: the method it serves, for `handling`, and the prompts of the moment (P4-12).
+        # The gem serves a fixed list, built once; an extension turned on (or off) must show its skill (or take it out)
+        # at the next call, without a restart, so every request reads the list again, by name as the gem keeps it —
+        # the tools and the resources do the same through their own handlers.
+        def request_hook(server)
+          lambda do |data, &handler|
+            handling(data) do
+              server.prompts = Prompts.all.index_by(&:name_value)
+              handler.call
+            end
+          end
         end
     end
   end

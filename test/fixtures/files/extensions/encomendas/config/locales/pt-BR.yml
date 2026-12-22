@@ -1,0 +1,13 @@
+pt-BR:
+  encomendas:
+    doors:
+      encomendas:
+        name: "Tabela de encomendas"
+        does: "Manda as encomendas para a tabela da loja, pelo conector do agente."
+    commands:
+      pack: "Fecha as encomendas do dia."
+  runs:
+    kinds:
+      auto_sync:
+        steps:
+          encomendas_pack: "Encomendas do dia"

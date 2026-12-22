@@ -114,7 +114,7 @@ How to change it:
 | P4-10 | 4 | [The questions loop](checklists/P4-10.md) | UI | Sim — revisao A, pergunta L | P4-03 P4-08 | D-09 |
 | P4-11a | 4 | [Auto-sync, part a: the routine, its settings and Rotina's card](checklists/P4-11.md) (part b is P4-11b) | UI | Sim — cfg-rotina B | P4-08 P4-10 | D-10, F-08, G-05, G-06, L-11 |
 | P4-11b | 4 | Auto-sync, part b: what the agent step reports, Saúde's words, and "Pedir ao agente agora" | UI | Sim — cfg-saude D, documentos B | P4-11a | D-10, F-08, G-05, G-06 |
-| P4-12 | 4 | Agent and service extension points | code | — | P3-02 P4-03 P4-05 P4-11b | N-07, F-03, F-07, G-03 |
+| P4-12 | 4 | [Agent and service extension points](checklists/P4-12.md) | code | — | P3-02 P4-03 P4-05 P4-11b | N-07, F-03, F-07, G-03 |
 | P4-13 | 4 | Source extensions | code | — | P4-07 P4-09 P4-12 P4-07b P4-09b | G-03, G-07, N-02 |
 | P4-14 | 4 | The extension matrix in CI | code | — | P3-02 P1-07 P4-12 | N-07, N-10 |
 | P4-15 | 4 | End to end and the report | code | — | P4-01 P4-02 P4-03 P4-04 P4-04a P4-04b P4-05 P4-06 P4-07 P4-08 P4-09 P4-10 P4-12 P4-13 P4-14 P4-07b P4-08d P4-09b P4-11b | G-01 |

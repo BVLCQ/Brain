@@ -27,9 +27,9 @@ class Harness::Session
     # restricted, is not connected or is not on this machine. The working folder, token file included, goes once the run
     # is over, however it ended; a crash that never lets the ensure run is the boot sweep's
     # (Run.remove_finished_work_dirs, AccessToken.revoke_ended_run_tokens).
-    def run(harness, prompt:, url:, session: nil, token: nil, run: nil)
+    def run(harness, prompt:, url:, session: nil, token: nil, run: nil, tools: nil)
       work_dir = Harness.machine.work_dir
-      restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:, token_file: (File.join(work_dir, TOKEN_FILE) if token))
+      restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:, token_file: (File.join(work_dir, TOKEN_FILE) if token), allowed: tools)
 
       begin
         restriction.write_config

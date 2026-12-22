@@ -349,7 +349,7 @@ class Brain2::Writer
     end
 
     def write_source(source)
-      return adjust(source["key"], "source_kind_unknown", kind: source["kind"]) unless Source::KINDS.include?(source["kind"])
+      return adjust(source["key"], "source_kind_unknown", kind: source["kind"]) unless Source.kinds.include?(source["kind"])
 
       record = Source.new(source.slice("kind", "key", "window", "enabled"))
       unless record.read_on_change? || readable_window?(record.window)

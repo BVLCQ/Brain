@@ -56,6 +56,40 @@ class Harness::RestrictionTest < ActiveSupport::TestCase
     assert_equal @machine.environment.merge("CLAUDE_CONFIG_DIR" => config_dir), restriction.env
   end
 
+  test "hands a door run exactly the tools its declaration registered, and nothing of Brain's own list" do
+    program = @machine.install_program("claude-code")
+    @harness.rules_file.write(%w[ Read ])
+    restriction = Harness::Restriction.new(@harness, prompt: "Cria a pasta da encomenda.", url: URL, work_dir: @work_dir,
+      allowed: %w[ mcp__google__drive_folder_create ])
+
+    allowed = restriction.argv[11...restriction.argv.index("--permission-mode")]
+    assert_equal %w[ mcp__google__drive_folder_create ], allowed, "the door's tools alone, named as the agent knows them"
+    assert_not_includes allowed, "mcp__brain3__brain_tasks"
+    assert_not_includes allowed, "Read", "no allow rule rides with a door's tools"
+    assert_equal program, restriction.argv.first
+  end
+
+  test "refuses a door run with no tool to hand" do
+    @machine.install_program("claude-code")
+
+    error = assert_raises(Harness::Refused) do
+      Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, allowed: [])
+    end
+    assert_equal :door_tools, error.reason
+  end
+
+  test "refuses a door run handed one of Brain's own tools, by this Brain's name or Brain 2's read-tool shape" do
+    @machine.install_program("claude-code")
+    [ %w[ mcp__brain3__brain_tasks mcp__brain3__brain_settings ], %w[ mcp__google__create_event mcp__brain2__brain_query ],
+      %w[ mcp__other__brain_read ] ].each do |tools|
+      restriction = Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, allowed: tools)
+
+      error = assert_raises(Harness::Refused, tools.inspect) { restriction.argv }
+      assert_equal :door_tools_brain, error.reason
+    end
+    assert I18n.exists?(:door_tools_brain, scope: "harnesses.refusals")
+  end
+
   test "resumes a session by its id, and refuses one that does not read as a session" do
     @machine.install_program("claude-code")
     argv = Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, session: SESSION).argv

@@ -9,7 +9,7 @@ class Sources::ReportsController < ApplicationController
     params: {
       # The source's key, as `inbox.snapshot_save` takes it; not `key`, which the CLI refuses as a secret's flag.
       source_key: { type: :string, required: true, max: 64 },
-      kind: { type: :string, enum: Source::KINDS },
+      kind: { type: :string, max: 40 },
       outcome: { type: :string, required: true, enum: Source::OUTCOMES },
       error: { type: :string, max: 2_000 }
     }.merge(Brain::Commands::Declaration::PROVENANCE),

@@ -40,16 +40,21 @@ module Brain
       SETTINGS_ROOT = "/configuracoes"
       CONSTANT = /\A[A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*\z/
       IMPORT_TYPE = /\A[a-z_]+\.[a-z_]+\z/
+      # A resource's address (spec/03 §5): Brain's scheme, and nothing that could reach another one.
+      URI = %r{\Abrain://[a-z0-9][a-z0-9\-/]*\z}
+      # An agent tool's name, a door's and a source kind's alike (Brain 2's connector tools).
+      TOOL_NAME = /\A[a-z][a-z0-9_.-]{0,63}\z/
 
       # ADR-0003's classes, plus reads; and the gate kinds of spec/03 §1.
       KINDS = %w[ read fact autonomous owner_act door ].freeze
       GATES = %w[ none confirm exact_payload structural reason typed_consent ].freeze
 
-      attr_reader :manifest
+      attr_reader :manifest, :root
 
-      def initialize(registry, manifest)
+      def initialize(registry, manifest, root: nil)
         @registry = registry
         @manifest = manifest
+        @root = root
       end
 
       # A model and its code prefix (R13): declared in the manifest's records, and never a prefix already taken. Its table
@@ -240,18 +245,82 @@ module Brain
 
       # A routine of the manifest's `routines`, which the Core runs (Brain::Extensions.routine): Auto-sync's step the
       # extension owns, or a Core command that runs it on demand (P4-07: git_repos' fetch). Its class, the extension's
-      # own, is called with no arguments as the extension, inside `command`, one of the extension's own (R5).
+      # own, is called with no arguments as the extension, inside `command`, one of the extension's own (R5). A routine
+      # of the round names the step the owner reads in its own locale
+      # (`runs.kinds.auto_sync.steps.<extension>_<key>`), checked once the app's texts are loaded (AutoSync's
+      # after_initialize: at boot's first prepare they are not on yet).
       def routine(key, with:, command:)
         unless Manifest::KEY.match?(key.to_s) && own_class?(with) && COMMAND.match?(command.to_s) && command.to_s.start_with?("#{manifest.name}.") &&
             manifest.routines.any? { it["name"] == key.to_s }
           refuse :point_invalid, field: "routine", key: key.to_s, point: point_name(:routine)
         end
-
         register :routine, key.to_s, with: with.to_s, command: command.to_s
       end
 
+      # The extension's skill (F-07): one Markdown file of its own — `mcp/prompts/<key>.md`, the frontmatter
+      # `Brain::SkillPack` reads — is both the MCP prompt the server serves and the body the agent skill installs, so
+      # the two cannot drift. Served only while the extension is on (O-05); its name is never the Core's or another
+      # extension's (R13).
+      def skill(key)
+        key = key.to_s
+        unless Manifest::KEY.match?(key) && Brain::SkillPack::NAME.match?(key)
+          refuse :point_invalid, field: "skill", key:, point: point_name(:skill)
+        end
+        refuse :name_taken, field: "skill", key:, owner: I18n.t("extensions.core") if Brain::SkillPack.find(key)
+
+        path = root&.join("mcp", "prompts", "#{key}.md")
+        refuse :point_invalid, field: "skill", key:, point: point_name(:skill) unless path&.file?
+
+        prompt = Brain::SkillPack.prompt(path.to_s)
+        refuse :point_invalid, field: "skill", key: key.to_s, point: point_name(:skill) unless prompt.name == key.to_s
+
+        register :skill, key.to_s, prompt: prompt
+      end
+
+      # A resource of the extension's own (spec/03 §5): an address under `brain://` the Core does not hold, its
+      # description in the extension's locale, and a class of its own that answers the text, called while the
+      # extension is on. The lookup is whole, so nothing of the address ever reaches a file or a query.
+      def resource(key, uri:, description:, read:)
+        unless Manifest::KEY.match?(key.to_s) && URI.match?(uri.to_s) && LOCALE_KEY.match?(description.to_s) && own_class?(read)
+          refuse :point_invalid, field: "resource", key: key.to_s, point: point_name(:resource)
+        end
+        refuse :uri_taken, field: "uri", key: key.to_s, uri: uri.to_s if uri_taken?(uri.to_s)
+
+        register :resource, key.to_s, uri: uri.to_s, description: description.to_s, read: read.to_s
+      end
+
+      # A kind on Fontes (G-03, N-02): the read tools its sources start with, whether it is read on change instead of
+      # by window (spec/07 §7), and the hard signal its reads feed — one of the closed list, or none (G-07). Its name
+      # is never the Core's or another extension's kind (R13).
+      def source_kind(key, read_tools: [], signal: nil, on_change: false)
+        unless Manifest::KEY.match?(key.to_s) && ::Source::KEY.match?(key.to_s) && tools_are_names?(read_tools) &&
+            (signal.nil? || ::Evidence::KINDS.include?(signal.to_s)) && on_change.in?([ true, false ]) &&
+            ::Source::KINDS.exclude?(key.to_s)
+          refuse :point_invalid, field: "source_kind", key: key.to_s, point: point_name(:source_kind)
+        end
+
+        register :source_kind, key.to_s, read_tools: read_tools.map(&:to_s).freeze, signal: signal&.to_s, on_change: on_change == true
+      end
+
+      # A kind of export (spec/06 §4): its label in the extension's locale and the class of its own that builds it.
+      # The Core's exports (P6-03) run it, as Markdown and as HTML, wherever its kind goes.
+      def export_kind(key, label:, build:)
+        unless Manifest::KEY.match?(key.to_s) && LOCALE_KEY.match?(label.to_s) && own_class?(build)
+          refuse :point_invalid, field: "export_kind", key: key.to_s, point: point_name(:export_kind)
+        end
+
+        register :export_kind, key.to_s, label: label.to_s, build: build.to_s
+      end
+
+      # A door is declared in the manifest alone (N-07): the loader registers it from there, so an engine never
+      # registers one here.
+      def door(key, **)
+        refuse :point_invalid, field: "door", key: key.to_s, point: point_name(:door)
+      end
+
       (Registry::POINTS - %i[ record_type command nav_item page record_tab home_block jump_action review_item_kind
-        settings_panel health_check wizard_step subscription memory_provider import_entry routine ]).each do |point|
+        settings_panel health_check wizard_step subscription memory_provider import_entry routine skill resource
+        source_kind export_kind door ]).each do |point|
         define_method(point) { |key, **attributes| register(point, key.to_s, **attributes) }
       end
 
@@ -319,6 +388,16 @@ module Brain
 
         def import_types?(types)
           types.is_a?(Array) && types.any? && types.all? { it.is_a?(String) && IMPORT_TYPE.match?(it) } && types.uniq.size == types.size
+        end
+
+        def tools_are_names?(tools)
+          tools.is_a?(Array) && tools.all? { it.is_a?(String) && TOOL_NAME.match?(it) } && tools.uniq.size == tools.size
+        end
+
+        # The Core's own addresses, and another extension's: whoever registered first holds the URI (R13). The Core's
+        # list is held once, where its table builds it from (Resources::CORE_URIS).
+        def uri_taken?(uri)
+          BrainMcp::Resources::CORE_URIS.include?(uri) || @registry.entries(:resource).any? { it.attributes[:uri] == uri }
         end
 
         def register(point, key, **attributes)

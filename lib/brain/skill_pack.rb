@@ -59,17 +59,10 @@ module Brain
       prompt.pointer? ? prompt.body : "#{prompt.body.rstrip}\n\n#{rules}"
     end
 
-    def read(relative)
-      File.read(File.join(ROOT, relative), encoding: Encoding::UTF_8).then do |text|
-        raise Invalid, "#{relative} is not UTF-8" unless text.valid_encoding?
-
-        text.delete("\r")
-      end
-    end
-
     def prompt(path)
+      path = path.to_s
       relative = path.delete_prefix("#{ROOT}/")
-      match = FRONTMATTER.match(read(relative)) or raise Invalid, "#{relative} has no frontmatter"
+      match = FRONTMATTER.match(read_file(path)) or raise Invalid, "#{relative} has no frontmatter"
       meta = YAML.safe_load(match[1])
       raise Invalid, "#{relative}: the frontmatter is not a map" unless meta.is_a?(Hash)
 
@@ -82,6 +75,18 @@ module Brain
       raise Invalid, "#{relative}: only name, description and argument" unless (meta.keys - %w[ name description argument ]).empty?
 
       Prompt.new(name:, description:, argument:, body: match[2].strip + "\n")
+    end
+
+    def read(relative)
+      read_file(File.join(ROOT, relative))
+    end
+
+    def read_file(path)
+      File.read(path, encoding: Encoding::UTF_8).then do |text|
+        raise Invalid, "#{path.delete_prefix("#{ROOT}/")} is not UTF-8" unless text.valid_encoding?
+
+        text.delete("\r")
+      end
     end
   end
 end

@@ -71,8 +71,16 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
       "capabilities" => [ [ "Bake" ] ],
       "exports" => [ [ "batch" ] ],
       "records" => [ "batch", [ "Batch" ], %w[ batch batch ] ],
-      "doors" => [ [ "batch_drive" ] ],
-      "routines" => [ [ "count_batches" ], [ { "in" => "auto_sync" } ] ],
+      "doors" => [ [ "batch_drive" ], { "batch_board" => { "via" => "agent", "approval" => { "post" => "per_item_exact_payload" } } },
+        { "batch_board" => { "tools" => [ "board_post" ] } },
+        { "batch_board" => { "via" => "local", "tools" => [ "board_post" ], "approval" => { "post" => "per_item_exact_payload" } } },
+        { "batch_board" => { "via" => "agent", "tools" => [], "approval" => { "post" => "per_item_exact_payload" } } },
+        { "batch_board" => { "via" => "agent", "tools" => [ "Board Post" ], "approval" => { "post" => "per_item_exact_payload" } } },
+        { "batch_board" => { "via" => "agent", "tools" => [ "board_post", "board_post" ], "approval" => { "post" => "per_item_exact_payload" } } },
+        { "batch_board" => { "via" => "carro", "tools" => [ "board_post" ], "approval" => { "post" => "per_item_exact_payload" } } },
+        { "batch_board" => { "via" => "local", "tools" => [], "interactive_only" => [ "post" ], "approval" => { "post" => "per_item_exact_payload" } } } ],
+      "routines" => [ [ "count_batches" ], [ { "in" => "auto_sync" } ], [ { "name" => "count_batches", "in" => "agora" } ],
+        [ { "name" => "count_batches", "at" => "06:00" } ], [ { "name" => "count_batches", "in" => "auto_sync" }, { "name" => "count_batches" } ] ],
       "egress" => [ "api.example.com", [ "http://api.example.com" ], [ "https://api.example.com" ], [ "api.example.com/v1" ] ],
       "outbound" => [ "memory.server", [ "memory.vault" ], [ "door.google" ], [ "extension.Caderno" ], %w[ memory.server memory.server ], [ 3 ], [ nil ] ]
     }.each do |field, values|
@@ -96,25 +104,51 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
     assert_equal doors, parse(MINIMAL.merge("doors" => doors)).doors
   end
 
+  test "refuses a door that declares one of Brain's own tools as its agent's (ADR-0007)" do
+    # The declaration the review proved end to end: the names resolve in a door run, whose config registers
+    # Brain's own MCP server, so an unattended run would gain Brain's tools by declaration.
+    doors = { "encomendas" => { "via" => "agent", "tools" => [ "mcp__brain3__brain_tasks", "mcp__brain3__brain_settings" ],
+      "approval" => { "send" => "per_item_exact_payload" } } }
+    error = assert_raises(Brain::Extensions::Refused) { parse(MINIMAL.merge("doors" => doors)) }
+    assert_equal "doors", error.details[:field]
+    assert_equal :door_tool_brain, error.reason
+    assert_includes error.message, "mcp__brain3__brain_tasks"
+
+    # Brain 2's read tools, behind another server's name, are the same shape and refused too.
+    [ "mcp__brain2__brain_query", "mcp__b2__brain_read" ].each do |tool|
+      doors = { "encomendas" => { "via" => "agent", "tools" => [ tool ], "approval" => { "send" => "per_item_exact_payload" } } }
+      refused = assert_raises(Brain::Extensions::Refused, tool) { parse(MINIMAL.merge("doors" => doors)) }
+      assert_equal :door_tool_brain, refused.reason
+      assert_includes refused.message, tool
+    end
+
+    # The honest negative: a connector tool by another server's name still passes.
+    connector = { "encomendas" => { "via" => "agent", "tools" => [ "mcp__github__get_issue", "balcao_list_orders" ],
+      "approval" => { "send" => "per_item_exact_payload" } } }
+    assert_equal connector, parse(MINIMAL.merge("doors" => connector)).doors
+  end
+
   test "lets only the door a ruling names keep a standing approval, as J-05 does for the Drive folders' sync" do
-    doors = { "opportunity_drive" => { "via" => "agent", "approval" => { "sync" => "on_enable", "close" => "per_item_exact_payload" } } }
+    doors = { "opportunity_drive" => { "via" => "agent", "tools" => [ "drive_folder_create", "docs_write" ],
+      "approval" => { "sync" => "on_enable", "close" => "per_item_exact_payload" } } }
     assert_equal doors, parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => doors), true).doors
 
     assert_refused("doors") { parse(MINIMAL.merge("doors" => doors), true) }
     assert_refused("doors") do
-      parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => { "opportunity_drive" => { "approval" => { "close" => "on_enable" } } }), true)
+      parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => { "opportunity_drive" => { "via" => "agent",
+        "tools" => [ "drive_folder_create" ], "approval" => { "close" => "on_enable" } } }), true)
     end
   end
 
   test "grants no standing approval to a manifest that is not an official extension's, whatever its name (R7)" do
-    doors = { "opportunity_drive" => { "via" => "agent", "approval" => { "sync" => "on_enable" } } }
+    doors = { "opportunity_drive" => { "via" => "agent", "tools" => [ "drive_folder_create" ], "approval" => { "sync" => "on_enable" } } }
 
     assert_refused("doors") { parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => doors)) }
     assert_refused("doors") { parse(MINIMAL.merge("name" => "opportunity_drive", "doors" => doors), false) }
   end
 
   test "fails closed on anything that is not true, even a keyword the positional argument swallows" do
-    doors = { "opportunity_drive" => { "via" => "agent", "approval" => { "sync" => "on_enable" } } }
+    doors = { "opportunity_drive" => { "via" => "agent", "tools" => [ "drive_folder_create" ], "approval" => { "sync" => "on_enable" } } }
     document = MINIMAL.merge("name" => "opportunity_drive", "doors" => doors)
 
     assert_refused("doors") { Brain::Extensions::Manifest.parse(document, official: false) }

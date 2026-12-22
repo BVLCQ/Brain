@@ -11,7 +11,9 @@
 class Source < ApplicationRecord
   include Eventable, Refusable
 
-  # Each kind is registered by an extension (N-02); until the extension core lands (P1-05), they are listed here.
+  # The Core's kinds (spec/07 §7). Each kind is registered by an extension (N-02): the loaded extensions' kinds join
+  # these, with their default read tools and the hard signal they feed (P4-12, spec/11 §3), and P4-13 moves the Core's
+  # into their extensions. The Core list stays until then.
   KINDS = %w[ gmail gcal slack jira drive drive-doc github granola ].freeze
   READ_ON_CHANGE = %w[ drive-doc github ].freeze
   # The extension that reads each kind (spec/07 §7), by which Fontes groups them (the owner's pick C of `cfg-fontes`).
@@ -53,13 +55,39 @@ class Source < ApplicationRecord
   # A door listed one of its own sources (spec/06 §7): the owner's consent is the door's switch; he takes it off.
   acts :listed, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { remove(prov:, source:) }
 
-  validates :kind, inclusion: { in: KINDS }
+  validates :kind, inclusion: { in: ->(_) { kinds } }
   validates :key, presence: true, uniqueness: { scope: :kind }
   validates :consecutive_failures, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :window_within_reach, unless: :read_on_change?
   validate :read_tools_are_a_list
 
   class << self
+    # Every kind Fontes knows: the Core's, and those the loaded extensions registered — on or off, so a source of an
+    # extension that went off is still a valid row, its events read, its undo whole (R14). What the extension being off
+    # stops is the read (`extension_on?`), never the record.
+    def kinds
+      KINDS | Brain::Extensions.registry.entries(:source_kind).map(&:key)
+    end
+
+    # The kinds Fontes offers now: the Core's, and those of the extensions that are on — what the form lists and the
+    # commands' schemas name (O-05). A kind of an extension that is off stays known (`kinds`), for the rows it has;
+    # none new is taken while it is off.
+    def offered_kinds
+      KINDS | Brain::Extensions.slots(:source_kind).map(&:key)
+    end
+
+    # The extensions Fontes groups its sources by (the owner's pick C of `cfg-fontes`): the Core's mapping, then those
+    # of the loaded extensions that registered a kind.
+    def extensions
+      (EXTENSIONS.values | Brain::Extensions.registry.entries(:source_kind).map(&:extension)).uniq
+    end
+
+    # The read tools a source of this kind starts with, when its listing gives none: the kind's registered default. A
+    # kind the Core holds starts with none, as it always has.
+    def default_tools(kind)
+      entry = Brain::Extensions.registry.entries(:source_kind).find { it.key == kind.to_s }
+      entry ? entry.attributes[:read_tools] : []
+    end
     # Brain 2's `watch add`, validated before anything is written: a kind an extension reads, a key, and a window for a
     # windowed kind (a week when none is given).
     def add(kind:, key:, window: nil, read_tools: [], prov: nil, source: nil)
@@ -113,11 +141,12 @@ class Source < ApplicationRecord
       # A source to put on Fontes, every check made before anything is written, named for the event it will record.
       def listing(verb, kind:, key:, window: nil, read_tools: [], id: nil)
         kind, key = kind.to_s.squish, key.to_s.squish
-        raise refusal(verb, :kind_invalid, field: :kind, value: kind.first(40), kinds: KINDS.join(", ")) unless KINDS.include?(kind)
+        raise refusal(verb, :kind_invalid, field: :kind, value: kind.first(40), kinds: kinds.join(", ")) unless kinds.include?(kind)
         raise refusal(verb, :key_invalid, field: :key, value: key.first(80)) unless KEY.match?(key)
         raise refusal(verb, :key_taken, field: :key, key:) if exists?(kind:, key:)
 
-        record = new(id:, kind:, key:, read_tools: clean_tools(read_tools))
+        tools = clean_tools(read_tools).presence || default_tools(kind)
+        record = new(id:, kind:, key:, read_tools: tools)
         record.window = record.read_on_change? ? nil : (window.to_s.squish.presence || DEFAULT_WINDOW)
         record.tap { it.refuse_invalid(verb) }
       end
@@ -133,11 +162,12 @@ class Source < ApplicationRecord
   end
 
   def read_on_change?
-    kind.in?(READ_ON_CHANGE)
+    kind.in?(READ_ON_CHANGE) || registered&.attributes&.dig(:on_change) == true
   end
 
+  # The extension that reads its kind: the Core's mapping, or the one that registered the kind (N-02).
   def extension
-    EXTENSIONS[kind]
+    EXTENSIONS[kind] || registered&.then { it.extension }
   end
 
   # Whether the extension that reads its kind is on: an extension that is off reads nothing (spec/11 §5.2).
@@ -196,6 +226,11 @@ class Source < ApplicationRecord
     end
 
     self
+  end
+
+  # The registration of a kind an extension declared, or nil for one of the Core's.
+  def registered
+    Brain::Extensions.registry.entries(:source_kind).find { it.key == kind }
   end
 
   # Two failed reads in a row, the escalation Saúde shows (spec/07 §7).

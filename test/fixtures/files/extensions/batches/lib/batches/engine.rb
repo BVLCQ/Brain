@@ -16,6 +16,12 @@ module Batches
       ext.command "batches.list", summary: "batches.commands.list", kind: "read",
         with: "Batches::Listing", path: "/batches/list", params: { limit: :integer }, example: { limit: 2 },
         ui: "batches.commands.no_ui.list"
+      ext.command "batches.count", summary: "batches.commands.count", kind: "read"
+      ext.routine :count_batches, with: "Batches::Count", command: "batches.count"
+      ext.source_kind :balcao, read_tools: %w[ balcao_read ], signal: "owner_said"
+      ext.export_kind :prateleira, label: "batches.exports.prateleira", build: "Batches::Export"
+      ext.resource :notas, uri: "brain://batches/notas", description: "batches.resources.notas", read: "Batches::Notes"
+      ext.skill :oven
       ext.nav_item :batches, label: "batches.nav.label", path: "/fornadas"
       ext.page :batches, path: "/fornadas", title: "batches.nav.label", template: "batches/pages/shelf", with: "Batches::Shelf"
       ext.record_tab :fornadas, on: "GOAL", label: "batches.tab.label", template: "batches/tabs/goal", with: "Batches::Shelf"

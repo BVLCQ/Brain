@@ -6,7 +6,6 @@ module Opportunities
 
     def self.register_points(ext)
       ext.record_type :opportunity, model: "Opportunities::Opportunity", prefix: "OPP"
-
       ext.command "opportunities.add", summary: "opportunities.commands.add", kind: "fact", inverse: "opportunities.status"
       ext.command "opportunities.update", summary: "opportunities.commands.update", kind: "fact", inverse: "opportunities.update"
       ext.command "opportunities.rename", summary: "opportunities.commands.rename", kind: "fact", inverse: "opportunities.rename"
@@ -18,6 +17,10 @@ module Opportunities
       ext.command "opportunities.promote", summary: "opportunities.commands.promote", kind: "owner_act", gate: "structural",
         irreversible: "opportunities.irreversible.promote"
       ext.command "opportunities.rubric", summary: "opportunities.commands.rubric", kind: "read"
+
+      # The resource the extension serves itself (P4-12, spec/11 §3): `brain://rubric/ice`, what an agent reads to score
+      # (P4-05), at its own registered point — listed and served only while the extension is on (O-05).
+      ext.resource :rubric_ice, uri: "brain://rubric/ice", description: "opportunities.resources.rubric_ice", read: "Opportunities::Rubric"
 
       # Portfólio (spec/04 §4, P2-13): area 5 of the sidebar, its tabs at `/portfolio?aba=`, an opportunity at
       # `/portfolio/OPP-0012`, and the opportunities a goal aims at as a tab of the goal's page.

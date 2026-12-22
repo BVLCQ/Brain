@@ -26,7 +26,12 @@ class Brain::Extensions::SlotsTest < ActiveSupport::TestCase
   end
 
   test "asks nothing of the database for a point no loaded extension registers" do
-    assert_equal 0, queries_in { Brain::Extensions.slots(:door) }
+    # `resource` has a registrant while the `opportunities` extension is loaded (P4-12); without one, the slots ask no
+    # query at all.
+    Brain::Extensions.registry.forget("opportunities")
+    Brain::Extensions.registry.forget("batches")
+
+    assert_equal 0, queries_in { Brain::Extensions.slots(:resource) }
   end
 
   test "lists the extensions in the order they were last turned on" do

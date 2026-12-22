@@ -183,4 +183,79 @@ class SourceTest < ActiveSupport::TestCase
     assert_equal [ "kind", true ], [ error.details[:field], error.message.include?("jira, slack") ]
     assert_equal jira, Source.for_key("slack-padaria", kind: "jira")
   end
+
+  # -- the kinds an extension registers (P4-12, N-02) -------------------------------------------------------------------
+
+  test "takes a source of a kind a loaded extension registered, starting with the kind's read tools" do
+    registry = Brain::Extensions.registry
+    registry.register(:source_kind, extension: "caderno", key: "caderno_loja", read_tools: %w[ caderno_read ].freeze,
+      signal: "owner_said", on_change: false)
+    Extension.create!(name: "caderno", version: "1.0.0", enabled: true)
+
+    source = acting_as(:owner) { Source.add(kind: "caderno_loja", key: "caderno-da-loja") }
+
+    assert_includes Source.kinds, "caderno_loja"
+    assert_equal [ "caderno", %w[ caderno_read ] ], [ source.extension, source.read_tools ]
+    assert source.extension_on?, "the kind's extension is on, so the source is read"
+    assert_equal "7d", source.window, "a kind of its own is windowed like the Core's"
+
+    clean = acting_as(:owner) { Source.add(kind: "caderno_loja", key: "caderno-outro", read_tools: %w[ own_tool ]) }
+    assert_equal %w[ own_tool ], clean.read_tools, "what the listing gives wins over the kind's default"
+  ensure
+    Brain::Extensions.registry.forget("caderno")
+  end
+
+  test "keeps a source of a registered kind valid while its extension is off, and leaves it out of the read" do
+    registry = Brain::Extensions.registry
+    registry.register(:source_kind, extension: "caderno", key: "caderno_loja", read_tools: [].freeze, signal: nil, on_change: false)
+    Extension.create!(name: "caderno", version: "1.0.0")
+    source = acting_as(:owner) { Source.add(kind: "caderno_loja", key: "caderno-da-loja") }
+
+    error = assert_raises(Brain::Error::Validation) do
+      source.report(outcome: "novidades")
+    end
+    assert error.message.include?("caderno"), "an off extension's source is not read"
+
+    acting_as(:owner) { Extension.find_by!(name: "caderno").update!(enabled: true) }
+    acting_as(:owner) { source.report(outcome: "novidades") }
+    assert source.reload.last_pulled_at
+  ensure
+    Brain::Extensions.registry.forget("caderno")
+  end
+
+  test "offers only the kinds of the extensions that are on, and keeps an off one's kind known" do
+    registry = Brain::Extensions.registry
+    registry.register(:source_kind, extension: "caderno", key: "caderno_loja", read_tools: [].freeze, signal: nil, on_change: false)
+    Extension.create!(name: "caderno", version: "1.0.0", enabled: true)
+
+    assert_includes Source.offered_kinds, "caderno_loja"
+
+    acting_as(:owner) { Extension.find_by!(name: "caderno").turn_off }
+
+    assert_includes Source.kinds, "caderno_loja", "the kind stays known for the rows it has (R14)"
+    assert_not_includes Source.offered_kinds, "caderno_loja", "an off extension's kind leaves the form's list (O-05)"
+  ensure
+    Brain::Extensions.registry.forget("caderno")
+  end
+
+  test "refuses a kind no loaded extension reads, whatever its window" do
+    error = assert_raises(Brain::Error::Validation) do
+      acting_as(:owner) { Source.add(kind: "balcao", key: "balcao-padaria") }
+    end
+
+    assert_equal "kind", error.details[:field]
+    assert error.message.include?("gmail"), "the words name the kinds there are"
+  end
+
+  test "names a registered kind where a read is reported, and reads it on change when the kind says so" do
+    registry = Brain::Extensions.registry
+    registry.register(:source_kind, extension: "caderno", key: "caderno_vivo", read_tools: [].freeze, signal: "meeting_happened", on_change: true)
+
+    source = acting_as(:owner) { Source.add(kind: "caderno_vivo", key: "caderno-vivo") }
+    assert source.read_on_change?
+    assert_nil source.since
+    assert_equal "meeting_happened", Brain::Extensions.registry.entries(:source_kind).sole.attributes[:signal]
+  ensure
+    Brain::Extensions.registry.forget("caderno")
+  end
 end

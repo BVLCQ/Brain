@@ -301,6 +301,8 @@ pt-BR:
       not_connected: "%{agent} não está conectado: conecte antes."
       no_token: "%{agent} está sem token ativo: desconecte e conecte de novo."
       gone: "Este agente não está mais em Agentes."
+      door_tools: "A porta não declarou ferramenta nenhuma para o agente: nada foi iniciado."
+      door_tools_brain: "A porta declarou uma ferramenta do próprio Brain entre as suas: nada foi iniciado."
       other: "O Brain não conseguiu terminar este passo. Nada além do que tem ✓ foi feito."
   events:
     refusals:
@@ -773,6 +775,7 @@ pt-BR:
       wizard_step: "etapa da configuração"
       import_entry: "entrada de importação"
       subscription: "inscrição em evento"
+      resource: "recurso"
     categories:
       memory: "Memória"
       sources: "Fontes"
@@ -805,6 +808,7 @@ pt-BR:
       manifest_unreadable: "Manifesto de extensão ilegível (%{reason})."
       manifest_not_mapping: "O manifesto da extensão precisa ser um mapa de campos."
       manifest_invalid: "Extensão %{extension}: o campo %{field} do manifesto é inválido."
+      door_tool_brain: "Extensão %{extension}: a porta declara uma ferramenta do próprio Brain ('%{tool}') entre as suas — ferramenta de porta é do conector, nunca do Brain."
       folder_mismatch: "Extensão %{extension}: a pasta tem outro nome que o do manifesto."
       engine_missing: "Extensão %{extension}: falta o engine da extensão, ou ele não está na pasta dela."
       name_taken: "Já existe uma extensão chamada %{extension}."
@@ -847,6 +851,8 @@ pt-BR:
       command_area: "Extensão %{extension}: '%{area}' já é uma área de comandos do Core."
       command_unknown: "O comando '%{command}' não está no catálogo."
       routine_unknown: "Extensão %{extension}: não registra a rotina '%{routine}'. Nada foi feito."
+      routine_label_missing: "Extensão %{extension}: a rotina '%{routine}' do Auto-sync não tem o nome do passo em %{key}, no seu próprio arquivo de textos."
+      uri_taken: "Extensão %{extension}: o endereço %{uri} já é do Core ou de outra extensão."
       snapshot_too_long: "Extensão %{extension}: o snapshot passa de %{limit} bytes. Nada foi gravado."
       command_foreign: "Extensão %{extension}: o comando '%{command}' precisa ter o nome da própria extensão — ela não registra comandos do Core nem de outra extensão."
       door_gate: "Extensão %{extension}: a porta '%{command}' precisa mostrar ao dono o conteúdo exato que sai."
@@ -3455,7 +3461,6 @@ pt-BR:
         documento: "O que o artefato de um documento contém."
         nota: "O que o artefato de uma nota contém."
         conector: "O que o artefato do que um conector trouxe contém."
-      rubric_ice: "A rubrica do ICE: o que cada nota quer dizer em cada eixo."
       not_found: "Este recurso não consta no Brain."
     contract:
       title: "Contrato do Brain"
@@ -4231,6 +4236,12 @@ pt-BR:
         agents: "Agente: %{names}"
         no_agent: "Nenhum agente conectado. Conecte um em"
     doors:
+      refusals:
+        unknown: "Não há porta declarada com este nome."
+        closed: "%{door} está fechada: ligue-a em Portas, com a extensão dela ligada."
+        no_tools: "%{door} não declarou as ferramentas do agente: nada foi iniciado."
+        no_agent: "Nenhum agente conectado em Agentes: a porta não corre."
+        no_token: "A porta corre com um token da rodada dela, nunca com o seu."
       show:
         title: "Portas"
         purpose: "Cada porta leva algo para fora da máquina; nenhuma envia sem você."

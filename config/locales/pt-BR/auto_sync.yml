@@ -25,6 +25,9 @@ pt-BR:
         left: "%{problem} Fica para a Saúde: o Brain não instala nada sozinho."
       repositories:
         "off": "extensão %{extension} desligada: nada a buscar"
+      routine:
+        "off": "extensão %{extension} desligada: nada a rodar"
+        done: "Rotina de %{extension} concluída."
       focus:
         not_built: "A extensão de foco ainda não faz parte desta versão: nada a tirar da agenda."
       memory:

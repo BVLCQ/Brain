@@ -4453,17 +4453,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "maxLength": 10000,
-            "enum": [
-              "gmail",
-              "gcal",
-              "slack",
-              "jira",
-              "drive",
-              "drive-doc",
-              "github",
-              "granola"
-            ]
+            "maxLength": 40
           },
           "name": {
             "type": "string",
@@ -4660,17 +4650,7 @@
           },
           "kind": {
             "type": "string",
-            "maxLength": 10000,
-            "enum": [
-              "gmail",
-              "gcal",
-              "slack",
-              "jira",
-              "drive",
-              "drive-doc",
-              "github",
-              "granola"
-            ]
+            "maxLength": 40
           },
           "outcome": {
             "type": "string",

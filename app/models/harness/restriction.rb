@@ -24,6 +24,10 @@ class Harness::Restriction
   CONFIG_FILE = "brain-mcp.json"
   # A prompt Brain sends is capped as every text a command takes is (spec/03).
   PROMPT_MAX = 10_000
+  # The tool names a door's list may never carry: Brain's own — the door run's config registers Brain's server, so
+  # they would resolve in the run — by this Brain's prefix, or by the `brain_*` shape Brain 2's read tools carry
+  # behind another server's name. The manifest refuses them at load; this is the run's own second door.
+  BRAIN_TOOLS = /\Amcp__(?:#{Regexp.escape(Brain::Constants::MCP_SERVER_NAME)}__|[a-z0-9_-]+__brain_)/
   # Claude Code's session ids (UUIDs), as its output names them. The first character is a letter or a digit, never the
   # dash an agent's own output might lead with (`--dangerously-skip-permissions` reads as a "session" otherwise, and a
   # resume would put it in the argv after `--resume`).
@@ -32,17 +36,20 @@ class Harness::Restriction
   attr_reader :harness, :prompt, :session, :work_dir, :url, :token_file
 
   # `session` is the id a former run learned (`--resume`); nil starts a session. `token_file` is the file Brain's server
-  # reads the agent's token from; nil is the harness's own.
-  def initialize(harness, prompt:, url:, work_dir:, session: nil, token_file: nil)
+  # reads the agent's token from; nil is the harness's own. `allowed` is the tool list a door run hands the agent
+  # (P4-12, spec/06 §2: only that door's tools); nil is Brain's own tool list, what every run but a door's gets.
+  def initialize(harness, prompt:, url:, work_dir:, session: nil, token_file: nil, allowed: nil)
     raise Harness::Refused.new(:cannot_restrict) unless harness.agent.restrictable?
     raise Harness::Refused.new(:not_connected) unless harness.connected?
     raise Harness::Refused.new(:session_invalid) if session.present? && !SESSION.match?(session.to_s)
+    raise Harness::Refused.new(:door_tools) if allowed.is_a?(Array) && allowed.blank?
 
     @harness, @url, @work_dir = harness, url, work_dir
     @prompt = prompt.to_s
     raise Harness::Refused.new(:prompt_invalid) if @prompt.blank? || @prompt.length > PROMPT_MAX
     @session = session.presence
     @token_file = token_file&.to_s
+    @allowed = allowed
   end
 
   # The agent's program, by its absolute path, on the PATH Brain reads; nil when it is not on this machine.
@@ -78,12 +85,21 @@ class Harness::Restriction
     File.open(config_path, "w", 0o600) { it.write(JSON.pretty_generate({ "mcpServers" => { Harness::Registration::NAME => server.entry } })) }
   end
 
-  # What Claude Code may call: Brain's tools by their MCP names, and the harness's allow rules (Harness::RulesFile). A door
-  # is never among them: a restricted run never applies one (spec/07 §5), and the opportunity door's closing tool is never
-  # in an unattended allow-list.
+  # What the agent may call. A door run (P4-12): exactly the tools its declaration registered, named as the agent
+  # knows them (the connector's, `mcp__google__create_event`), and nothing beside them — no Brain tool, no allow rule
+  # (spec/06 §2: only that door's tools). Every other restricted run: Brain's tools by their MCP names, and the
+  # harness's allow rules (Harness::RulesFile). A door is never among them: a restricted run never applies one
+  # (spec/07 §5), and the opportunity door's closing tool is never in an unattended allow-list.
   def allowed_tools
-    tools = BrainMcp::Group.all.map(&:name) + BrainMcp::Group::READ_TOOLS - %w[ brain_doors ]
-    tools.map { "mcp__#{Harness::Registration::NAME}__#{it}" } + harness.allow_rules
+    if @allowed
+      tools = @allowed.map(&:to_s)
+      raise Harness::Refused.new(:door_tools_brain) if tools.any? { it.match?(BRAIN_TOOLS) }
+
+      tools
+    else
+      tools = BrainMcp::Group.all.map(&:name) + BrainMcp::Group::READ_TOOLS - %w[ brain_doors ]
+      tools.map { "mcp__#{Harness::Registration::NAME}__#{it}" } + harness.allow_rules
+    end
   end
 
   private

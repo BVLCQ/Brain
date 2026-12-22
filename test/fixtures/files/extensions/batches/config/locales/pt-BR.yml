@@ -10,6 +10,7 @@ pt-BR:
       bake: "Registra uma fornada."
       discard: "Descarta uma fornada."
       list: "Lista as fornadas da prateleira."
+      count: "Conta as fornadas da prateleira."
       no_ui:
         bake: "a fornada se registra pela prateleira, não por um botão"
         discard: "descartar é pelo agente do dono"
@@ -37,3 +38,19 @@ pt-BR:
     wizard:
       label: "Fornadas"
       text: "As fornadas aparecem em Fornadas."
+    exports:
+      prateleira: "A prateleira de fornadas, em Markdown e em HTML"
+    resources:
+      notas: "As notas da prateleira: o que o caderno do balcão anotou."
+  runs:
+    kinds:
+      auto_sync:
+        steps:
+          batches_count_batches: "Fornadas do dia"
+  forms:
+    settings:
+      source_add:
+        fields:
+          kind:
+            options:
+              balcao: "Caderno do balcão"

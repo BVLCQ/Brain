@@ -2,28 +2,37 @@ require "mcp"
 
 module BrainMcp
   # The resources (spec/03 §5): `brain://contract`, generated from the catalog; the extraction templates by kind, from
-  # Brain::SkillPack (the files `brain skill install` writes too); and the ICE rubric, read from its single source in the
-  # `opportunities` extension and listed only while that extension is on (P4-12 moves it to the extension's own point).
+  # Brain::SkillPack (the files `brain skill install` writes too); and those the loaded extensions registered at their
+  # own point (P4-12, spec/11 §3), each listed and served only while its extension is on (O-05). An extension's reader
+  # is a class of its own, called through its registration — never a Core table of its records.
   #
-  # A read looks its URI up, whole, in a fixed table: nothing of the URI ever reaches a path or a query, and a URI the
-  # table does not hold is refused with a message that does not repeat it.
+  # A read looks its URI up, whole, in the table of the moment: nothing of the URI ever reaches a path or a query, and a
+  # URI the table does not hold is refused with a message that does not repeat it.
   module Resources
     MIME = "text/markdown"
-    RUBRIC = "brain://rubric/ice"
     TEMPLATE = "brain://templates/extraction/%s"
+
+    # The Core's own addresses, held once: the table builds from them, and the loader refuses an extension's resource
+    # at any of them (P4-12, R13).
+    CORE_URIS = [ Contract::URI, *Brain::SkillPack::EXTRACTION_KINDS.map { format(TEMPLATE, it) } ].freeze
 
     Entry = Data.define(:uri, :name, :description, :extension, :reader)
 
     module_function
 
+    # The Core's own resources, then every loaded extension's: the table the read looks up, whole. The contract an agent
+    # meets (Endpoint.snapshot) is this table, so it names an extension's resource even while the extension is off.
     def entries
       [ Entry.new(uri: Contract::URI, name: "contract", description: I18n.t("mcp.resources.contract"), extension: nil, reader: -> { Contract.markdown }),
         *Brain::SkillPack::EXTRACTION_KINDS.map do |kind|
           Entry.new(uri: format(TEMPLATE, kind), name: "extraction_#{kind}", description: I18n.t("mcp.resources.extraction.#{kind}"), extension: nil,
             reader: -> { Brain::SkillPack.extraction_templates.fetch(kind) })
         end,
-        Entry.new(uri: RUBRIC, name: "rubric_ice", description: I18n.t("mcp.resources.rubric_ice"), extension: "opportunities",
-          reader: -> { "Opportunities::Opportunity::Rubric".constantize.as_markdown }) ]
+        *Brain::Extensions.registry.entries(:resource).map do |entry|
+          attributes = entry.attributes
+          Entry.new(uri: attributes[:uri], name: entry.key, description: I18n.t(attributes[:description]), extension: entry.extension,
+            reader: -> { attributes[:read].constantize.call })
+        end ]
     end
 
     # The resources served now: an extension's only while it is on.

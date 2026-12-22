@@ -13,8 +13,10 @@ module BrainMcp
 
     module_function
 
+    # The prompts of the moment (F-07, P4-12): Brain 2's skills from their files, then the skills of the extensions
+    # that are on (O-05), each from its own one file — the same source `Brain::Extensions.slots(:skill)` reads.
     def all
-      Brain::SkillPack.prompts.map { build(it) }
+      [ *Brain::SkillPack.prompts.map { build(it) }, *Brain::Extensions.slots(:skill).map { build(it.attributes[:prompt]) } ]
     end
 
     def build(prompt)

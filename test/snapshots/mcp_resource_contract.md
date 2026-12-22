@@ -805,7 +805,7 @@ Põe uma fonte na lista de Fontes (G-03): tipo, nome curto (name), janela (12h, 
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
-- Parâmetros: `kind` (gmail | gcal | slack | jira | drive | drive-doc | github | granola, obrigatório), `name` (texto, obrigatório), `window` (texto), `read_tools` (lista)
+- Parâmetros: `kind` (texto, obrigatório), `name` (texto, obrigatório), `window` (texto), `read_tools` (lista)
 
 ### `brain_settings.source_remove`
 
@@ -847,7 +847,7 @@ Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a jan
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `source_key` (texto, obrigatório), `kind` (gmail | gcal | slack | jira | drive | drive-doc | github | granola), `outcome` (novidades | sem_novidade | falhou, obrigatório), `error` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `source_key` (texto, obrigatório), `kind` (texto), `outcome` (novidades | sem_novidade | falhou, obrigatório), `error` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_sources.repos_fetch`
 

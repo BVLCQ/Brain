@@ -23,17 +23,60 @@ class Brain::Extensions::LoaderTest < ActiveSupport::TestCase
   test "loads the test-only extension's manifest, engine and points" do
     Brain::Extensions::Loader.new(@registry).load(ROOT)
 
-    assert_equal %w[ batches caderno intruder ], @registry.manifests.map(&:name)
+    assert_equal %w[ batches caderno encomendas intruder ], @registry.manifests.map(&:name)
     assert_equal "Batches::Engine", @registry.engine("batches").name
     assert_equal [ [ "batch", "BATCH" ] ], @registry.entries(:record_type).map { [ it.key, it.attributes[:prefix] ] }
-    assert_equal %w[ batches.bake batches.discard batches.list ], @registry.entries(:command).map(&:key)
+    assert_equal %w[ batches.bake batches.discard batches.list batches.count encomendas.pack ], @registry.entries(:command).map(&:key)
     assert_equal [ [ "batches", "/fornadas" ] ], @registry.entries(:nav_item).map { [ it.key, it.attributes[:path] ] }
     assert_equal [ [ "task_closed", "Batches::ClosedTaskWatcher" ] ],
       @registry.entries(:subscription).map { [ it.attributes[:action], it.attributes[:to] ] }
-    assert @registry.entries(:command).all? { it.extension == "batches" }
+    assert @registry.entries(:command).all? { %w[ batches encomendas ].include?(it.extension) }
     assert_equal [ [ "batches", "Batches::Importer", %w[ batch.baked ] ] ],
       @registry.entries(:import_entry).map { [ it.extension, it.attributes[:to], it.attributes[:types] ] }
     assert_equal [ [ "caderno", "Caderno::Provider" ] ], @registry.memory_providers.map { [ it.extension, it.attributes[:provider] ] }
+  end
+
+  test "registers every declared door with where it runs and the tools its agent may use" do
+    Brain::Extensions::Loader.new(@registry).load(ROOT)
+
+    board = @registry.entries(:door).find { it.key == "batch_board" }
+    assert_equal [ "batches", "local", [] ], [ board.extension, board.attributes[:via], board.attributes[:tools] ]
+
+    table = @registry.entries(:door).find { it.key == "encomendas" }
+    assert_equal [ "encomendas", "agent", %w[ balcao_list_orders balcao_mark_sent ] ],
+      [ table.extension, table.attributes[:via], table.attributes[:tools] ]
+  end
+
+  test "refuses a door that declares no tool for its agent, and one the same name twice" do
+    root = Pathname(Dir.mktmpdir)
+    root.join("rolls").mkpath
+    root.join("rolls/extension.yml").write({ "name" => "rolls", "version" => "1.0.0", "requires_brain" => ">=3.0 <4",
+      "doors" => { "rolls_table" => { "via" => "agent", "approval" => { "send" => "per_item_exact_payload" } } } }.to_yaml)
+
+    error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Loader.new(@registry).load(root) }
+    assert_equal :manifest_invalid, error.reason
+    assert_equal "doors", error.details[:field]
+    FileUtils.rm_rf(root.join("rolls"))
+
+    root.join("venda/lib/venda").mkpath
+    root.join("venda/extension.yml").write({ "name" => "venda", "version" => "1.0.0", "requires_brain" => ">=3.0 <4",
+      "doors" => { "encomendas" => { "via" => "agent", "tools" => [ "venda_mark" ], "approval" => { "send" => "per_item_exact_payload" } } } }.to_yaml)
+    root.join("venda/lib/venda/engine.rb").write(<<~RUBY)
+      module Venda
+        class Engine < ::Rails::Engine
+          isolate_namespace Venda
+
+          def self.register_points(ext) = nil
+        end
+      end
+    RUBY
+    Brain::Extensions::Loader.new(@registry).load(ROOT)
+    error = assert_raises(Brain::Extensions::Refused) { Brain::Extensions::Loader.new(@registry).load(root) }
+    assert_equal :point_taken, error.reason
+    assert_match(/'encomendas' .* registrado por encomendas/, error.message)
+  ensure
+    FileUtils.rm_rf root
+    Object.send(:remove_const, :Venda) if defined?(Venda)
   end
 
   test "numbers a record of a registered type in its own sequence and records its event" do

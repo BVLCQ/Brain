@@ -23,8 +23,12 @@ module Brain
         end
 
         # Its JSON path with the record filled in from the params, checked to reach this command's own controller action:
-        # a code that tried to reach another path is refused before anything is dispatched.
+        # a code that tried to reach another path is refused before anything is dispatched. An extension command's needs
+        # no lookup (P3-02): its address is the catch-all route whose constraint is the registry, and the registry holds
+        # it only while the command is routed — the dispatch answers through the command layer's own refusals.
         def json_path(params)
+          return "#{path}.json" if declaration.controller_path == "extension_commands"
+
           filled = path.gsub(/:(\w+)/) { segment(params, $1) } + ".json"
           routed = Rails.application.routes.recognize_path(filled, method: verb)
 
@@ -106,6 +110,12 @@ module Brain
 
         def as_json(*)
           { "commands" => entries.map(&:as_json) }
+        end
+
+        # An extension command's entry (P3-02, P4-12): the verb and address it declared, at the catch-all route whose
+        # constraint is the registry itself. Its `json_path` needs no lookup: the route holds no segment of its own.
+        def entry_of(command)
+          Entry.new(declaration: command.declaration, verb: command.verb.upcase, path: command.path)
         end
 
         private

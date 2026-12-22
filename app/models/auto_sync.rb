@@ -12,6 +12,11 @@
 module AutoSync
   KIND = "auto_sync"
 
+  # The round's steps the spec fixes on extensions (spec/07 §5): step 2 is `git_repos`' fetch, step 4 `focus`'s and
+  # step 5 the memory provider's. An extension that owns one of them contributes no extra step of its own; every other
+  # routine declared `in: auto_sync` is a step after the agent's, in dependency order (spec/11 §5.7, P4-12).
+  OWNED_STEPS = { "git_repos" => :repositories, "focus" => :focus, "hindsight" => :memory }.freeze
+
   class << self
     # The kind of a round, defined when the app is prepared (config/initializers/auto_sync.rb), so `Run.start` knows it
     # before anything else loads this file. The steps in the spec's order, each with the words it ends with
@@ -22,12 +27,53 @@ module AutoSync
         step(:services, idempotent: true) { AutoSync::Steps.services }
         step(:repositories, idempotent: true, owner: "git_repos") { AutoSync::Steps.repositories }
         step(:agent) { |run| AutoSync::Agent.run(run) }
+        AutoSync.extension_routines.each do |extension, routine|
+          step(:"#{extension}_#{routine}", idempotent: AutoSync.routine_idempotent?(extension, routine), owner: extension) { AutoSync::Steps.routine(extension, routine) }
+        end
         step(:focus, idempotent: true, owner: "focus") { AutoSync::Steps.focus }
         step(:memory, idempotent: true, owner: "hindsight") { AutoSync::Steps.memory }
         step(:exports, idempotent: true) { AutoSync::Steps.exports }
         step(:backup, idempotent: true) { AutoSync::Steps.backup }
         step(:brief, idempotent: true) { AutoSync::Steps.brief }
         step(:update, idempotent: true) { AutoSync::Steps.update }
+      end
+    end
+
+    # The routines the loaded extensions added to the round (P4-12), each after what it depends on, ties by name: the
+    # resolver's order over every loaded extension, not only those that are on — a step of an extension that is off
+    # runs as skipped, with the reason, like every step whose owner is away.
+    def extension_routines
+      order = Brain::Extensions::Resolver.new(Brain::Extensions.registry.manifests).order
+
+      order.flat_map do |name|
+        next [] if OWNED_STEPS.key?(name)
+
+        Brain::Extensions.registry.manifest(name).routines
+          .select { it["in"] == "auto_sync" }
+          .map { [ name, it["name"] ] }
+      end
+    end
+
+    # Whether a routine's step may run again after a crash in its middle (Run::Kind's `idempotent`): the command the
+    # routine runs inside decides (spec/03 §1, the catalog's kinds) — a `read` finds its own work done and does no
+    # more, so it is; one that writes (a `fact`, an owner act, `autonomous`) is not, so a crashed one stops as failed
+    # for the owner to decide, like the Core's own non-idempotent steps. A routine whose command is not in the
+    # registry is on the safe side too: not idempotent.
+    def routine_idempotent?(extension, key)
+      entry = Brain::Extensions.registry.entries(:routine).find { it.extension == extension.to_s && it.key == key.to_s }
+      command = entry && Brain::Extensions.registry.command(entry.attributes[:command])
+      command&.attributes[:kind] == "read"
+    end
+
+    # Every routine of the round has the words of its step in its own locale (B-11): without them the owner would read
+    # the key. The app's texts are not on yet at the first prepare of a boot (they load after the initializers), so
+    # the check runs once the app is up, where a routine without its words stops the boot, as the loader would.
+    def check_step_labels
+      extension_routines.each do |extension, routine|
+        key = "runs.kinds.auto_sync.steps.#{extension}_#{routine}"
+        next if I18n.exists?(key, I18n.default_locale)
+
+        raise Brain::Extensions::Refused.new(:routine_label_missing, field: "routine", extension:, routine:, key:)
       end
     end
 

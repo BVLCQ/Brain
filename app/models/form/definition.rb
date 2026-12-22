@@ -87,7 +87,7 @@ class Form::Definition
     end
 
     def default_input(spec)
-      if spec[:enum] then :select
+      if spec[:enum] || spec[:choices] then :select
       elsif spec[:type].in?(%i[ integer number ]) then :number
       elsif spec[:max].to_i > 400 then :textarea
       else :text
@@ -98,8 +98,13 @@ class Form::Definition
       spec[:max] || (Brain::Commands::Declaration::MAX_LENGTH if spec[:type].in?(%i[ string strings ]))
     end
 
+    # The choices of a list: the schema's `enum` when it names them, else `choices` — what the command offers now,
+    # read at the moment the form is drawn (P4-12: the kinds of the extensions that are on), which the schema leaves
+    # out, so the catalog the agents read never varies with an extension.
     def choices_for(param, spec)
-      spec[:enum].map { [ word(param, "options.#{it}", it.to_s), it.to_s ] }
+      offered = spec[:enum] || spec[:choices]
+      offered = offered.call if offered.respond_to?(:call)
+      offered.map { [ word(param, "options.#{it}", it.to_s), it.to_s ] }
     end
 
     def selected_of(spec, value)

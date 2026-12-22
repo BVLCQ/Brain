@@ -12,10 +12,19 @@ class McpToolListTest < ActionDispatch::IntegrationTest
   end
 
   test "matches the contract snapshot" do
+    # The contract is the officials': the round's test extension is taken out of the registry for the comparison, as
+    # the catalog's snapshot test does on the Core's commands alone.
+    Brain::Extensions.registry = @official_registry
     expected = Rails.root.join(BrainMcp::Endpoint::SNAPSHOT).read
 
     assert_equal expected, "#{JSON.pretty_generate(BrainMcp::Endpoint.snapshot)}\n",
       "the MCP contract changed: run `bin/rails mcp:snapshot` and commit the snapshot with the change"
+  ensure
+    Brain::Extensions.registry = Brain::Extensions::Registry.new.tap do |registry|
+      loader = Brain::Extensions::Loader.new(registry)
+      loader.load(Rails.root.join(Brain::Extensions::OFFICIAL))
+      loader.load(Rails.root.join("test/fixtures/files/extensions"))
+    end
   end
 
   test "groups every Core command in exactly one tool, under the area's name, with no read tool's name and no describe" do
@@ -154,11 +163,27 @@ class McpToolListTest < ActionDispatch::IntegrationTest
     assert_equal "Nenhuma ação em brain_tasks para esta conexão.", body["summary"]
   end
 
-  test "keeps extension commands out of the groups until their own task (P4-12)" do
+  test "groups the extension's served commands under its own tool, only while it is on (O-05, F-03)" do
     turn_on_test_extension
 
+    tools = mcp_tools(token: mcp_token(:write)).index_by { it["name"] }
+    assert tools.key?("brain_batches"), "the extension's group is on the list while it is on"
+    assert_equal %w[ describe bake discard list ], actions_of(mcp_tools(token: mcp_token(:write)))["brain_batches"]
+    assert_equal false, tools["brain_batches"].dig("annotations", "readOnlyHint"), "a write of the extension's is a write"
+
+    body, error = mcp_call("brain_batches", { action: "describe" }, token: mcp_token(:write))
+    assert_not error
+    assert_equal %w[ batches.bake batches.discard batches.list ], body.dig("data", "actions").pluck("name")
+    assert_equal "/batches/bake", body.dig("data", "actions").find { it["name"] == "batches.bake" }["path"]
+
+    body, error = mcp_call("brain_batches", { action: "list", params: { limit: 1 } }, token: mcp_token(:write))
+    assert_not error
+    assert body["ok"], "the dispatch reaches the command layer's own face"
+
+    acting_as(:owner) { @test_extension.reload.turn_off }
     assert_not_includes mcp_tools(token: mcp_token(:write)).pluck("name"), "brain_batches"
-    assert BrainMcp::Group.all.flat_map { it.actions.values }.all? { it.owner == "core" }
+    mcp_rpc "tools/call", { name: "brain_batches", arguments: { action: "describe" } }, token: mcp_token(:write), id: 4
+    assert response.parsed_body["error"], "with the extension off, the group is no group"
   end
 
   test "answers the server's name, version and instructions on initialize, with no session" do

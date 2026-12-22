@@ -187,6 +187,8 @@ pt-BR:
     irreversible:
       evidence: "a evidência só se acumula: cada fonte vista fica registrada"
       promote: "o nó criado fica no plano; tirá-lo é remover o nó no Planejamento, enquanto ele não tiver histórico"
+    resources:
+      rubric_ice: "A rubrica do ICE: o que cada nota quer dizer em cada eixo."
     promotion:
       reason: "promoção de %{code}: %{title}"
     refusals:

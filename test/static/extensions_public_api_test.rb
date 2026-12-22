@@ -35,7 +35,7 @@ class ExtensionsPublicApiTest < ActiveSupport::TestCase
   end
 
   test "accepts the test-only extensions, which use the public API only" do
-    assert_empty offences_under(FIXTURES).grep(/\A(?:batches|caderno)\//)
+    assert_empty offences_under(FIXTURES).grep(/\A(?:batches|caderno|encomendas)\//)
   end
 
   test "scans the test-only memory provider and import entry" do

@@ -35,6 +35,17 @@ module AutoSync::Steps
         count: readings.size, news: counts.fetch("novidades", 0), quiet: counts.fetch("sem_novidade", 0), failed: counts.fetch("falhou", 0))
     end
 
+    # 3. The extension routines the loaded extensions added to the round (P4-12, spec/07 §5): each after the agent's,
+    #    in dependency order, run as its extension inside the command it names (R5); skipped while its extension is
+    #    off, with the words for it.
+    def routine(extension, key)
+      title = Brain::Extensions.registry.manifest(extension)&.title || extension
+      raise Run::Skipped, I18n.t("auto_sync.steps.routine.off", extension: title) unless Brain::Extensions.on?(extension)
+
+      Brain::Extensions.routine(extension, key)
+      I18n.t("auto_sync.steps.routine.done", extension: title)
+    end
+
     # 4. Foco: the `focus` extension's (P6-02, the one calendar write of P-11), not built yet.
     def focus
       raise Run::Skipped, I18n.t("auto_sync.steps.focus.not_built")

@@ -1,9 +1,10 @@
 require "test_helper"
 
-# The prompts and resources of /mcp (F-07, spec/03 §5, P4-05): Brain 2's skills as prompts, from the same files the agent
-# skill is installed from, and the resources an agent reads to use Brain: `brain://contract`, generated from the catalog
-# and snapshotted; the extraction templates; and the ICE rubric while the `opportunities` extension is on. A resource is
-# looked up whole, so no URI reaches a file, and a refusal never repeats what was asked.
+# The prompts and resources of /mcp (F-07, spec/03 §5, P4-05): Brain 2's skills as prompts, from the same files the
+# agent skill is installed from, and the resources an agent reads to use Brain: `brain://contract`, generated from the
+# catalog and snapshotted; the extraction templates; and the ICE rubric at the `opportunities` extension's own
+# registered point (P4-12). A resource is looked up whole, so no URI reaches a file, and a refusal never repeats what
+# was asked. The extensions' own skills and resources are the next file's (extension_skills_resources_test.rb).
 class McpPromptsResourcesTest < ActionDispatch::IntegrationTest
   include McpCalls
 

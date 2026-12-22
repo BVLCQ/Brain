@@ -50,6 +50,13 @@ class DoorSetting < ApplicationRecord
     self.class.declared[door]
   end
 
+  # The tools the door's agent may use, as its declaration registered them (P4-12, spec/06 §2): nil for one of the
+  # Core's — a door run of theirs hands the runner its own tools (P6-01) — and none for one that runs on this machine.
+  def tools
+    entry = Brain::Extensions.registry.entries(:door).find { it.key == door }
+    entry&.attributes[:tools]
+  end
+
   # The door's name: the Core's from Portas, an extension's from its own locale.
   def title
     if extension

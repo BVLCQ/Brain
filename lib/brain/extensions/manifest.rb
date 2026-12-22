@@ -16,6 +16,22 @@ module Brain
 
       # Every run of an extension's door is approved item by item on its exact payload (O-07, R7, ADR-0003).
       APPROVAL = "per_item_exact_payload"
+      # Where a door runs (spec/06 §2): through the agent — which declares at least the tool it may use (ADR-0007:
+      # the owner keeps the tool list for each door) — or on this machine, which carries none. `tools_from:` and the
+      # fields of the actions a door runs land with the door runner that runs them (P6-01).
+      DOOR_FIELDS = %w[ via tools approval ].freeze
+      VIA = %w[ agent local ].freeze
+      TOOL = /\A[a-z][a-z0-9_-]{0,63}\z/
+      # A door's tools are the connector's (ADR-0007): never one of Brain's own MCP tools — by this Brain's server's
+      # name (`mcp__brain3__*`), or by the `brain_*` shape another server serves them under (Brain 2's read tools).
+      # The door run's config registers Brain's own MCP server, so a declaration that named one would resolve in the
+      # run and hand an unattended agent Brain's tools.
+      BRAIN_TOOL = /\Amcp__(?:#{Regexp.escape(Constants::MCP_SERVER_NAME)}__|[a-z0-9_-]+__brain_)/
+      # Where a routine runs: Auto-sync's round (spec/07 §5), after its step 3, in dependency order. A routine with
+      # no `in` runs only when something asks for it (P4-07: `brain_sources.repos_fetch`). A routine's own schedule
+      # lands when the first routine needs one.
+      ROUTINE_FIELDS = %w[ name in ].freeze
+      ROUTINE_INS = %w[ auto_sync ].freeze
 
       # The standing approvals a ruling names, by extension and door, each action with its mode (R7): J-05 and spec/06
       # door 6 approve the Drive folders' sync once, when the door is switched on. No other door may declare one, and no
@@ -68,7 +84,7 @@ module Brain
         @reads = read("reads", []) { it.is_a?(Array) && it.all?(String) }
         @records = read("records", []) { list_of?(it, KEY) && it.uniq.size == it.size }
         @doors = read("doors", {}) { doors?(it) }
-        @routines = read("routines", []) { it.is_a?(Array) && it.all? { |routine| routine.is_a?(Hash) && KEY.match?(routine["name"].to_s) } }
+        @routines = read("routines", []) { routines?(it) }
         @egress = read("egress", []) { list_of?(it, HOST) }
         @outbound = read("outbound", []) { outbound_purposes?(it) }
 
@@ -99,12 +115,37 @@ module Brain
           value.is_a?(Array) && value.all? { it.is_a?(String) && pattern.match?(it) }
         end
 
-        # Each door a mapping with its approval: every action it runs, each approved item by item on its exact payload,
-        # or by the standing approval a ruling names for it.
+        # Each door a mapping with where it runs, the tools its agent may use, and its approval: every action it runs,
+        # each approved item by item on its exact payload, or by the standing approval a ruling names for it. A door
+        # through the agent declares at least one tool (ADR-0007); one that runs here declares none. A field it does
+        # not know refuses the manifest: it would say more than the Core runs.
         def doors?(value)
           value.is_a?(Hash) && value.all? do |door, fields|
-            KEY.match?(door.to_s) && fields.is_a?(Hash) && approval?(door.to_s, fields["approval"])
+            KEY.match?(door.to_s) && fields.is_a?(Hash) && approval?(door.to_s, fields["approval"]) &&
+              fields.keys.all? { |field| DOOR_FIELDS.include?(field.to_s) } && via?(fields) && tools?(fields)
           end
+        end
+
+        def via?(fields)
+          VIA.include?(fields.fetch("via", "agent"))
+        end
+
+        def tools?(fields)
+          tools = fields["tools"]
+          if fields.fetch("via", "agent") == "agent"
+            tools.is_a?(Array) && tools.any? && tools.all? { |tool| door_tool?(tool) } && tools.uniq.size == tools.size
+          else
+            tools.nil?
+          end
+        end
+
+        # One of a door's tools: a connector tool's name — never one of Brain's own, which fails the manifest at
+        # load, naming the tool (the door run's own config registers Brain's server, so the name would resolve there).
+        def door_tool?(tool)
+          return false unless tool.is_a?(String) && TOOL.match?(tool)
+          raise Refused.new(:door_tool_brain, field: "doors", extension: @document["name"].to_s.presence || "?", tool:) if BRAIN_TOOL.match?(tool)
+
+          true
         end
 
         def approval?(door, approval)
@@ -112,6 +153,14 @@ module Brain
 
           approval.is_a?(Hash) && approval.any? &&
             approval.all? { |action, mode| KEY.match?(action.to_s) && [ APPROVAL, standing[action.to_s] ].compact.include?(mode) }
+        end
+
+        # Each routine its name, and where it runs when it says: a name is declared once.
+        def routines?(value)
+          value.is_a?(Array) && value.all? do |routine|
+            routine.is_a?(Hash) && KEY.match?(routine["name"].to_s) && routine.keys.all? { |field| ROUTINE_FIELDS.include?(field.to_s) } &&
+              (routine["in"].nil? || ROUTINE_INS.include?(routine["in"]))
+          end && value.map { it["name"] }.uniq.size == value.size
         end
 
         # The Outbound purposes the extension may call through Brain::Extensions.request, each on Outbound's closed list.
