@@ -3,8 +3,9 @@ require "test_helper"
 # The egress register (P1-16, H-06, spec/01 §7): when, purpose, host, bytes out and payload class, never the content;
 # a row is never changed once written.
 class EgressEntryTest < ActiveSupport::TestCase
-  test "keeps when, purpose, host, classification, the decision, bytes out and payload class, and nothing else" do
-    assert_equal %w[ id purpose host classification allowed bytes_out payload_class created_at ].sort, EgressEntry.column_names.sort
+  test "keeps when, purpose, host, classification, the decision, bytes out and payload class, and a door run's columns, and nothing else" do
+    assert_equal %w[ id purpose host classification allowed bytes_out payload_class created_at
+      door kind payload_digest presence tools harness_id approval_id ].sort, EgressEntry.column_names.sort
   end
 
   test "takes a purpose from the closed list only" do

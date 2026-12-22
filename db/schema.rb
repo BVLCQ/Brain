@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_140500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_150000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -253,8 +253,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_140500) do
     t.string "message"
     t.integer "retry_of_id"
     t.datetime "created_at", null: false
+    t.integer "egress_entry_id"
     t.index ["approval_id"], name: "index_doors_attempts_on_approval_id"
     t.index ["door", "created_at"], name: "index_doors_attempts_on_door_and_created_at"
+    t.index ["egress_entry_id"], name: "index_doors_attempts_on_egress_entry_id"
     t.index ["harness_id"], name: "index_doors_attempts_on_harness_id"
     t.index ["retry_of_id"], name: "index_doors_attempts_on_retry_of_id", unique: true
   end
@@ -272,13 +274,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_140500) do
 
   create_table "egress_entries", force: :cascade do |t|
     t.string "purpose", null: false
-    t.string "host", null: false
+    t.string "host"
     t.string "classification", null: false
     t.boolean "allowed", null: false
     t.integer "bytes_out", default: 0, null: false
     t.string "payload_class", null: false
     t.datetime "created_at", null: false
+    t.string "door"
+    t.string "kind"
+    t.string "payload_digest"
+    t.string "presence"
+    t.json "tools", default: [], null: false
+    t.integer "harness_id"
+    t.integer "approval_id"
+    t.index ["approval_id"], name: "index_egress_entries_on_approval_id"
     t.index ["created_at"], name: "index_egress_entries_on_created_at"
+    t.index ["door"], name: "index_egress_entries_on_door"
+    t.index ["harness_id"], name: "index_egress_entries_on_harness_id"
     t.index ["purpose"], name: "index_egress_entries_on_purpose"
   end
 
@@ -810,9 +822,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_140500) do
   add_foreign_key "doc_links", "sources", column: "watched_source_id"
   add_foreign_key "doors_attempts", "approvals"
   add_foreign_key "doors_attempts", "doors_attempts", column: "retry_of_id"
+  add_foreign_key "doors_attempts", "egress_entries"
   add_foreign_key "doors_attempts", "harnesses"
   add_foreign_key "duplicate_pairs", "tasks"
   add_foreign_key "duplicate_pairs", "tasks", column: "other_id"
+  add_foreign_key "egress_entries", "approvals"
+  add_foreign_key "egress_entries", "harnesses"
   add_foreign_key "events", "events", column: "undoes_event_id"
   add_foreign_key "evidences", "originals"
   add_foreign_key "involvements", "people"
