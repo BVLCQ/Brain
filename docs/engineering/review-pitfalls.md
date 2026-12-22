@@ -293,3 +293,46 @@ runs the three probes before the push.
     amendment, `:107`).
     - Quote in the PR body the lines of the ADR or ruling the change touches; a reading that takes them a new way
       becomes an ADR item in the same PR (entry 45).
+
+## UI and live updates (continued)
+
+63. **A server-side hook on `receive`/`add` proves the command ran, not that the stream registered.**
+    `Channel::Streams#stream_from` posts the pubsub registration to the event loop and sends its confirmation from
+    that posted task, and the test adapter `Test < Async` adds a second hop, so a write right after `add` was dropped
+    in silence by `SubscriberMap#broadcast` (the flake of #1, found again in PR #2's review).
+    - Wait for `confirm_subscription`'s frame before the first write to a stream the test just drove:
+      `test/system/live_updates_test.rb:197` does (`queues[:confirmed]`); a hook on `receive` or `add` is no wait.
+    - The browser's `turbo-cable-stream-source[connected]` marks that same frame (Action Cable runs the
+      subscription's `connected` callback on `confirm_subscription`), so `assert_page_settled` waits the same fact.
+64. **A view rebuilding a catalog tag by hand passes the pk where the model keys by code.** `planning/show.html.erb`
+    rendered `proj:#{@project.id}` and `people/show.html.erb` `pessoa:#{@person.id}`, while `PlanningTree::ProjectNode`
+    keys a project by its code (`app/models/planning_tree.rb:76`) and `People#find` a person by the slug
+    (`app/models/people.rb:23`): a real record's dossier never matched its tag, and the system tests stayed green
+    because none asserted the tag line (PR #11's evidence capture).
+    - The tag comes from the one naming place, `Memory::MentalModels.tag_for` (through `Memory::Dossier#tag`,
+      `app/models/memory/dossier.rb:61`), as the model id comes from `id_for`; a view never spells a tag.
+    - Every screen that renders one asserts it: `test/system/memory_reading_test.rb:45` (`pessoa:marina-demo`) and
+      `:129` (`proj:PROJ-91`).
+
+## Delivery and tests (continued, 2026-12-22)
+
+65. **An evidence scenario written against fixture codes 404s on the demo.** PR #11's scenario, and PR #3's `Retomar
+    agora` on a question seeded `aplicada`, named `test/fixtures`' records. Scenarios run against a server after
+    `bin/rails demo:reset` ([`live-testing.md`](live-testing.md) §2), whose records are the bakery's (`GOAL-1`…
+    `GOAL-3`, `PROJ-1`…`PROJ-5`, the `-demo` slugs, as `test/evidence/p3-09.json` names them), never the fixtures'
+    (`PROJ-91`).
+    - Write a scenario's URLs and expected texts from the demo seed, and run it once against the evidence server
+      before the commit (the builder brief already asks; this entry is the reason).
+66. **CI checks out the PR's own head, not a merge ref.** `.forgejo/workflows/ci.yml:44` checks out the event's ref,
+    which on this Forgejo is `refs/pull/<n>/head` (`data-gate.yml:43` attests the same sha), so a PR's CI proves its
+    head as it stands, not a merge with today's main. After `Gemfile.lock` is bumped on main (`966117f`, rubyzip 3.9.0:
+    bundler-audit failed every CI run since GHSA-fmhr-2h97-2qjq), every open PR is rebased onto main, never amended: a
+    PR carrying its own lock change conflicts at the rebase-merge and attests a lock main no longer has.
+    - After a lock bump on main, rebase the open PRs and let their CI run again; never copy main's lock into a lane
+      or run `bundle update` there.
+67. **A migration that adds a column to a table whose test pins its column list ships that pin in the migration PR.**
+    `test/models/egress_entry_test.rb:7` pins `EgressEntry.column_names` exactly, so the egress columns P6-01c adds
+    turn the migration PR's own CI red unless the pin travels with it, and a migration PR merges first (A-14), ahead
+    of the code that could otherwise carry the fix.
+    - A migration PR that changes a pinned table's columns updates the pin in the same PR; `rg column_names test`
+      names the pins before the migration is written.

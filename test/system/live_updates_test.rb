@@ -224,6 +224,8 @@ class LiveUpdatesTest < ApplicationSystemTestCase
         define_method(:receive) { |message| super(message).tap { queues[:received] << true if message.include?('"subscribe"') } }
 
         # The registration's own confirmation, which the event loop sends once the subscriber is in the pubsub's map.
+        # Action Cable runs the subscription's `connected` callback on this same frame: it is what sets the source's
+        # `connected` attribute, so the browser's wait and this one wait the same fact.
         define_method(:transmit) do |cable_message|
           super(cable_message).tap { queues[:confirmed] << true if cable_message[:type] == "confirm_subscription" }
         end
