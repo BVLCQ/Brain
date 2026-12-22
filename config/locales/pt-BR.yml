@@ -3419,7 +3419,12 @@ pt-BR:
       brain_actions: "Ações (TASK-####). list: mine|waiting|watching. Por padrão só abertas."
       brain_timeline: "Linha do tempo: o que aconteceu (dias para trás) e prazos (dias à frente)."
       brain_wins: "Conquistas por semana: entregas, entregáveis concluídos, ações fechadas."
+      portfolio_overview: "Portfólio de processos e oportunidades: áreas, funil por status, matriz impacto × facilidade, ranking por ICE (top 10) e lacunas. Números calculados pelo Brain."
+      process: "Ficha de um processo (PROC-####): responsável, executores, recorrência, horas/mês, playbook, dores, lacunas, oportunidades ligadas."
+      opportunity: "Ficha de uma oportunidade (OPP-####): problema, sugestão, ICE (e se é só sugerido), status e histórico, evidências, projeto/goal. Com rubric=true, devolve também o rubric do ICE (o que cada nota significa) para pontuar com evidência."
+      opportunities: "Oportunidades, filtráveis por status e área (id, nome ou alias), da maior para a menor pontuação."
       brain_read: "Lê o texto de um documento do Brain, até 60 mil caracteres: pelo código do original, pelo nome do arquivo ou pelo caminho do Brain 2 (PROCESSED/…, RAW/…)."
+      not_on: "a extensão %{extension} está desligada: %{tool} não consta"
       params:
         query: "O que procurar."
         limit: "O máximo de resultados (1 a 200; 20 por padrão)."
@@ -3435,6 +3440,9 @@ pt-BR:
         days_ahead: "Quantos dias à frente (0 a 45; 30 por padrão; limitado à janela da linha do tempo)."
         weeks: "Quantas semanas (1 a 8; 4 por padrão)."
         path: "O código do original, o nome do arquivo ou o caminho do Brain 2."
+        rubric: "Devolve também o rubric do ICE (o que cada nota significa)."
+        status: "O estágio do funil (ideia, triagem, priorizada…)."
+        area: "A área: id, nome ou alias."
     prompts:
       request: "## O pedido do dono"
       errors:
@@ -3461,9 +3469,11 @@ pt-BR:
       read_tools:
         title: "Ferramentas de leitura do Brain 2"
         body: >-
-          As ferramentas de leitura mantêm os nomes e as saídas do Brain 2. Cada uma recebe só os parâmetros abaixo, e
+          As ferramentas de leitura mantêm as saídas do Brain 2. Cada uma recebe só os parâmetros abaixo, e
           devolve o dado direto, sem envelope; uma recusa vem no envelope, com o código e o motivo. Toda presença lê, com o
           escopo read. «Não consta» é uma resposta válida: cite a fonte e a proveniência de cada fato, nunca invente.
+          As quatro do portfólio (portfolio_overview, process, opportunity, opportunities) só aparecem com as extensões
+          Oportunidades e Processos ligadas; chamada com uma delas desligada, a ferramenta não consta.
       scope: "escopo %{needed}"
       kinds:
         read: "leitura"

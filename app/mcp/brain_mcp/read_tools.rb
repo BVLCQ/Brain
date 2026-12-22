@@ -8,30 +8,38 @@ module BrainMcp
   # the next; a refusal is a tool error in F-06's one shape, never Brain 2's `{"erro": …}` dict. The answer itself is
   # Brain 2's, bare: no envelope, as JSON escaped for a terminal (Brain::SafeJson).
   #
-  # Not here: `brain_health`, which is P4-03's group (`brain_health.checks`); `brain_query` (P4-04a) and the portfolio's
-  # four tools (P4-04b). Every name is reserved from the groups by BrainMcp::Group::READ_TOOLS.
+  # Not here: `brain_health`, which is P4-03's group (`brain_health.checks`); `brain_query` is P4-04a's. Every name is
+  # reserved from the groups by BrainMcp::Group::READ_TOOLS. The portfolio's four tools (`portfolio_overview`,
+  # `process`, `opportunity`, `opportunities`) are P4-04b's: they read the `opportunities` and `processes` extensions'
+  # records and are listed only while each one is on (spec/11); a call to one whose extension is off is `not_found`,
+  # as a command of an extension that is off is.
   module ReadTools
     S = { "type" => "string" }
     I = { "type" => "integer" }
     B = { "type" => "boolean" }
 
-    Definition = Data.define(:name, :params, :required, :reader)
+    Definition = Data.define(:name, :params, :required, :reader, :extension)
 
     # The lists a task sits on (Task::LISTS), as `brain_actions` filters them and declares in its schema.
     LISTS = Task::LISTS.freeze
     LISTS_KIND = { "type" => "string", "enum" => LISTS }.freeze
 
-    # In Brain 2's order (mcp_server.py TOOLS), its params and their types as it declared them.
+    # In Brain 2's order (mcp_server.py TOOLS), its params and their types as it declared them. The portfolio's four
+    # are the extensions' (`extension`), the Core's nine have none.
     DEFINITIONS = [
-      Definition.new(name: "brain_overview", params: {}, required: [], reader: :overview),
-      Definition.new(name: "brain_search", params: { "query" => S, "limit" => I }, required: %w[ query ], reader: :search),
-      Definition.new(name: "brain_project", params: { "id" => S }, required: %w[ id ], reader: :project),
-      Definition.new(name: "brain_person", params: { "name" => S }, required: %w[ name ], reader: :person),
-      Definition.new(name: "brain_decisions", params: { "project" => S, "person" => S, "since" => S }, required: [], reader: :decisions),
-      Definition.new(name: "brain_actions", params: { "list" => LISTS_KIND, "project" => S, "owner" => S, "include_closed" => B }, required: [], reader: :actions),
-      Definition.new(name: "brain_timeline", params: { "days_back" => I, "days_ahead" => I }, required: [], reader: :timeline),
-      Definition.new(name: "brain_wins", params: { "weeks" => I }, required: [], reader: :wins),
-      Definition.new(name: "brain_read", params: { "path" => S }, required: %w[ path ], reader: :read)
+      Definition.new(name: "brain_overview", params: {}, required: [], reader: :overview, extension: nil),
+      Definition.new(name: "brain_search", params: { "query" => S, "limit" => I }, required: %w[ query ], reader: :search, extension: nil),
+      Definition.new(name: "brain_project", params: { "id" => S }, required: %w[ id ], reader: :project, extension: nil),
+      Definition.new(name: "brain_person", params: { "name" => S }, required: %w[ name ], reader: :person, extension: nil),
+      Definition.new(name: "brain_decisions", params: { "project" => S, "person" => S, "since" => S }, required: [], reader: :decisions, extension: nil),
+      Definition.new(name: "brain_actions", params: { "list" => LISTS_KIND, "project" => S, "owner" => S, "include_closed" => B }, required: [], reader: :actions, extension: nil),
+      Definition.new(name: "brain_timeline", params: { "days_back" => I, "days_ahead" => I }, required: [], reader: :timeline, extension: nil),
+      Definition.new(name: "brain_wins", params: { "weeks" => I }, required: [], reader: :wins, extension: nil),
+      Definition.new(name: "portfolio_overview", params: {}, required: [], reader: :portfolio_overview, extension: "opportunities"),
+      Definition.new(name: "process", params: { "id" => S }, required: %w[ id ], reader: :process, extension: "processes"),
+      Definition.new(name: "opportunity", params: { "id" => S, "rubric" => B }, required: %w[ id ], reader: :opportunity, extension: "opportunities"),
+      Definition.new(name: "opportunities", params: { "status" => S, "area" => S }, required: [], reader: :opportunities, extension: "opportunities"),
+      Definition.new(name: "brain_read", params: { "path" => S }, required: %w[ path ], reader: :read, extension: nil)
     ].freeze
 
     # What Brain 2 read when a param was absent.
@@ -61,13 +69,16 @@ module BrainMcp
         DEFINITIONS.find { it.name == name.to_s }
       end
 
-      # The tools a token sees: every one on a call, so a token without `read` is refused in the command layer's words
-      # (not the gem's unknown tool), else only those it holds the scope for. Every presence may read.
+      # The tools a token sees: every one on a call, so a refusal reaches the command layer's words — the scope's, or,
+      # for the portfolio's four, the not_found of an extension that is off (O-05) — and, on a list, only those the
+      # token holds the scope for, each portfolio tool only while its extension is on. Every presence may read.
       def tools_for(access, calling: false)
         if access.nil? || !(calling || access.scopes.include?("read"))
           []
-        else
+        elsif calling
           DEFINITIONS.map { tool(it) }
+        else
+          DEFINITIONS.select { it.extension.nil? || Brain::Extensions.on?(it.extension) }.map { tool(it) }
         end
       end
 
@@ -103,11 +114,15 @@ module BrainMcp
         { type: "object", properties:, additionalProperties: false }
       end
 
-      # One call, judged before anything is read: the scope, then the params, each by its type (Brain 2's schema was
-      # declared, not checked; here an unknown or mistyped param is `usage`, as every command's is).
+      # One call, judged before anything is read: the scope, then the extension (a tool of an extension that is off is
+      # no tool, whoever cached the list: O-05), then the params, each by its type (Brain 2's schema was declared, not
+      # checked; here an unknown or mistyped param is `usage`, as every command's is).
       def call(access, definition, arguments)
         if access.nil? || !access.scopes.include?("read")
           raise Brain::Error::ForbiddenPresence.new(I18n.t("brain.errors.scope_required", needed: "read"))
+        end
+        if definition.extension && !Brain::Extensions.on?(definition.extension)
+          raise Brain::Error::NotFound.new(I18n.t("mcp.read_tools.not_on", tool: definition.name, extension: definition.extension))
         end
 
         params = judge(definition, arguments)
@@ -299,6 +314,62 @@ module BrainMcp
         { weeks: weeks.weeks.first(params.fetch("weeks", DEFAULTS["weeks"])), last_30d: weeks.last_30d, deliveries: Win::Log.new.rows.first(DELIVERIES_SHOWN) }
       end
 
+      # ── the portfolio's tools, in Brain 2's order ───────────────────────────────────────────────────────────────
+
+      # Brain 2's `_portfolio_overview`: the counts, the areas with their processes and opportunities, the funnel, the
+      # matrix, the ten best by ICE and the gaps. What `processes` adds — the counts' process lines, each area's
+      # processes and the process gaps — is answered only while that extension is on (spec/11 §5.2): a list would
+      # claim what is not known.
+      def portfolio_overview(_params)
+        opportunities = Opportunities::Opportunity.includes(:events).order(:code).to_a
+        rows = Opportunities::Row.for(opportunities, docs: docs_by_code(opportunities), progress: progress_by_code(opportunities))
+          .index_by { it[:id] }
+        gaps = Opportunities::Gaps.new(processes: (process_gaps if Brain::Extensions.on?("processes")), today: Current.today).to_h
+        portfolio = Opportunities::Portfolio.new
+
+        { counts: portfolio.overview.slice(:opportunities, :prioritized, :processes).merge(gaps: gaps[:total]),
+          areas: area_rows(opportunities), funnel: portfolio.funnel, matrix: Opportunities::Matrix.new.quadrants,
+          ranking: portfolio.ranking.first(10).filter_map { rows.fetch(it, nil) }
+            .map { it.slice(:id, :title, :area, :status, :score, :ice_suggested, :quadrant) },
+          gaps: }
+      end
+
+      # Brain 2's `_process`: the process's ficha, with its documents, its gaps and the opportunities that would
+      # improve it. While `opportunities` is off, those are not answers: nil, as the opportunity ficha's `process` is
+      # while `processes` is — an empty list would claim nothing would improve it.
+      def process(params)
+        process = Processes::Process.find_by(code: Codes.parse(params.fetch("id").to_s))
+        raise Brain::Error::NotFound.new(I18n.t("mcp.read_tools.not_found", record: "processo", id: params["id"])) unless process
+
+        Processes::Row.new(process, events: process.events.sort_by(&:id), docs: docs_by_code([ process ]).fetch(process.code, []),
+          opportunities: opportunity_codes_of(process.code)).to_h
+      end
+
+      # Brain 2's `_opportunity`: the opportunity's ficha; with `rubric`, also what each ICE score means, from the
+      # rubric's one source, under Brain 2's keys.
+      def opportunity(params)
+        opportunity = Opportunities::Opportunity.find_by(code: Codes.parse(params.fetch("id").to_s))
+        raise Brain::Error::NotFound.new(I18n.t("mcp.read_tools.not_found", record: "oportunidade", id: params["id"])) unless opportunity
+
+        row = Opportunities::Row.new(opportunity, events: opportunity.events.sort_by(&:id),
+          docs: docs_by_code([ opportunity ]).fetch(opportunity.code, []),
+          progress: progress_by_code([ opportunity ]).fetch(opportunity.project_code, nil)).to_h
+        params["rubric"] ? row.merge(ice_rubric:) : row
+      end
+
+      # Brain 2's `_opportunities`: every opportunity, filtered by stage and by an area (its id, name or one of its
+      # aliases), the highest ICE first, without its status history, documents or notes. A stage or an area nothing
+      # matches answers nothing, as Brain 2's exact compares did.
+      def opportunities(params)
+        scope = Opportunities::Opportunity.includes(:events).order(:code)
+        scope = scope.where(status: params["status"]) if params.key?("status")
+        records = scope.to_a
+        rows = Opportunities::Row.for(records, docs: docs_by_code(records), progress: progress_by_code(records))
+        rows = rows.select { it[:area].in?(area_ids_of(params["area"])) } if params.key?("area")
+
+        rows.sort_by { [ -(it[:score] || 0), it[:id] ] }.map { it.except(:status_history, :docs, :notes) }
+      end
+
       # Brain 2's `_read`: a text Brain holds, up to sixty thousand characters. The path names an original by its code,
       # by its file's name or by the path Brain 2 kept it at (RAW/…, PROCESSED/…); nothing of it reaches a folder.
       def read(params)
@@ -347,6 +418,71 @@ module BrainMcp
         # Brain 2's health dict: the level, its label and the reason (Brain's Health also names where a goal's came from).
         def health_of(health)
           { level: health.level, label: health.label, reason: health.reason }
+        end
+
+        # The gaps of every active process, each with whether a playbook document is linked (DocLink's), in code order.
+        def process_gaps
+          processes = Processes::Process.active.order(:code).to_a
+          playbooks = DocLink.where(target_code: processes.map(&:code), kind: "playbook").pluck(:target_code).to_set
+          processes.map do |process|
+            Opportunities::Gaps::Process.new(id: process.code, area: process.area_slug,
+              gaps: process.registration_gaps(playbook: playbooks.include?(process.code)))
+          end
+        end
+
+        # The opportunities that would improve a process, in code order; nil while `opportunities` is off, as the
+        # opportunity ficha's `process` is while `processes` is.
+        def opportunity_codes_of(code)
+          if Brain::Extensions.on?("opportunities")
+            Opportunities::Opportunity.where(process_code: code).order(:code).pluck(:code)
+          end
+        end
+
+        # Brain 2's `areas`: every area, with the active processes and the opportunities each holds, the processes only
+        # while that extension is on.
+        def area_rows(opportunities)
+          by_area = opportunities.group_by(&:area_slug).transform_values(&:size)
+          processes = Brain::Extensions.on?("processes") ? Processes::Process.active.group(:area_slug).count : nil
+
+          Area.order(:id).map do |area|
+            row = { id: area.slug, name: area.name, aliases: area.aliases, note: area.note }
+            row[:processes] = processes.fetch(area.slug, 0) if processes
+            row.merge(opportunities: by_area.fetch(area.slug, 0))
+          end
+        end
+
+        # Brain 2's area compare: the areas whose id, name or one of their aliases folds to the same text. Several match
+        # all of them; none matches nothing (the call answers [], never a refusal).
+        def area_ids_of(value)
+          key = Folding.fold(value)
+          Area.select { key.in?([ it.slug, it.name, *it.aliases ].map { Folding.fold(it) }) }.map(&:slug)
+        end
+
+        # Brain 2's `_doc`: the documents linked to processes and opportunities, as Brain 2 kept them, by each record's
+        # code. Brain never read one, so `read` is null, and the day is the day the link was made.
+        def docs_by_code(records)
+          DocLink.where(target_code: records.map(&:code)).order(:linked_on, :id).group_by(&:target_code)
+            .transform_values { |links| links.map { doc_of(it) } }
+        end
+
+        def doc_of(link)
+          { "ref" => link.ref, "kind" => link.kind, "title" => link.title, "date" => link.linked_on, "watch" => link.watch, "read" => nil }
+        end
+
+        # Brain 2's plan.progress of the projects the opportunities were promoted into (PlanNode#progress).
+        def progress_by_code(records)
+          Project.where(code: records.filter_map(&:project_code).uniq).index_by(&:code).transform_values(&:progress)
+        end
+
+        # Brain 2's ice_rubric.as_dict, from the rubric's one source (the extension's Rubric), under Brain 2's keys.
+        def ice_rubric
+          rubric = Opportunities::Opportunity::Rubric.to_h
+
+          { success_measures: rubric[:success_measures], principles: rubric[:principles],
+            axes: rubric[:axes].to_h do |name, axis|
+              [ name, { name: axis[:name], question: axis[:question], extra_col: axis[:extra_column], links_col: axis[:links_column],
+                rules: axis[:rules], levels: axis[:levels].map { it.slice(:n, :label, :criterion, :anchor, :link) } } ]
+            end }
         end
     end
   end

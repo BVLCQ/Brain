@@ -54,6 +54,16 @@ module Processes
       end
     end
 
+    # Brain 2's portfolio.process_gaps: what an active process's registration is missing, in his order. Whether a
+    # playbook document is linked is the Core's fact (DocLink); the rest of the registration is this row's.
+    def registration_gaps(playbook: false)
+      gaps = []
+      gaps << "sem playbook" unless playbook
+      gaps << "sem responsável" if owner_slug.blank?
+      gaps << "sem recorrência/duração" if recurrence.blank? || duration_minutes.nil? || runs_per_month.nil?
+      gaps
+    end
+
     def active?
       status == ACTIVE
     end

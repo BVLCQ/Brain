@@ -71,6 +71,23 @@ def outputs(instance_dir: Path, brain2_dir: Path, now_iso: str = DEFAULT_NOW) ->
         calls.append(("brain_person", {"name": person}))
     calls.append(("brain_project", {"id": "PROJ-9999"}))
     calls.append(("brain_person", {"name": "ninguém"}))
+    # The portfolio's four (P4-04b): one call per process and opportunity, the overview, the list with its filters, and
+    # the rubric beside a scored ficha; the unknown ids are refused as not_found here.
+    calls.append(("portfolio_overview", {}))
+    for proc in sorted(b.state.processes):
+        calls.append(("process", {"id": proc}))
+    for oid in sorted(b.state.opportunities):
+        calls.append(("opportunity", {"id": oid}))
+    calls.append(("process", {"id": "PROC-9999"}))
+    calls.append(("opportunity", {"id": "OPP-9999"}))
+    calls.append(("opportunities", {}))
+    calls.append(("opportunities", {"status": "triagem"}))
+    calls.append(("opportunities", {"area": "producao"}))
+    calls.append(("opportunities", {"area": "Cozinha"}))
+    calls.append(("opportunities", {"status": "nada que exista"}))
+    scored = next((oid for oid in sorted(b.state.opportunities) if b.state.opportunities[oid].score), None)
+    if scored:
+        calls.append(("opportunity", {"id": scored, "rubric": True}))
     calls.append(("brain_read", {"path": "PLANNING/goals.md"}))
     calls.append(("brain_read", {"path": "RAW/2026/01/01/nada.md"}))
     for art in sorted(b.state.artifacts.values(), key=lambda it: it.id):

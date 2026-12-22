@@ -122,4 +122,24 @@ class Processes::ProcessTest < ActiveSupport::TestCase
   test "finds a process by any form of its code" do
     assert_equal processes_processes(:levain), Processes::Process.find_by_code!("proc-91")
   end
+
+  test "answers what its registration is missing, in Brain 2's order, the playbook handed in" do
+    assert_equal [ "sem playbook" ], processes_processes(:levain).registration_gaps,
+      "owner, recurrence and duration are all there"
+
+    assert_equal [ "sem playbook", "sem responsável" ], process.tap { it.owner_slug = nil }.registration_gaps
+    assert_equal [ "sem playbook", "sem recorrência/duração" ], process.tap { it.recurrence = nil }.registration_gaps
+    assert_equal [ "sem playbook", "sem recorrência/duração" ], process.tap { it.duration_minutes = nil }.registration_gaps
+    assert_equal [ "sem playbook", "sem recorrência/duração" ], process.tap { it.recurrence = "sob-demanda"; it.per_month = nil }.registration_gaps,
+      "a counted recurrence needs its count"
+    assert_equal [ "sem playbook", "sem responsável", "sem recorrência/duração" ],
+      process.tap { it.owner_slug = nil; it.recurrence = nil }.registration_gaps, "Brain 2's order, one line each"
+    assert_equal [], process.registration_gaps(playbook: true), "a linked playbook is the caller's fact (DocLink)"
+  end
+
+  private
+    # A fresh read, so each tap mutates its own copy.
+    def process
+      Processes::Process.find_by(code: "PROC-0091")
+    end
 end

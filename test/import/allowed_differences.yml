@@ -283,3 +283,24 @@
   brain3: The plan is no file (not_found; brain_overview and brain_planning.tree read it); a PROCESSED/… path reads the original the artifact was written from, its own text.
   reason: Active Record is the truth (ADR-0001) and originals live in Active Storage (ADR-0006); the artifact's summary is its record's, not a rendering.
   keys: { section: brain_read, values: [ text ] }
+
+- id: read-tools-portfolio-files
+  query: BrainMcp::ReadTools.process, portfolio_overview, opportunities (P4-04b)
+  brain2: A process's ficha carries files, the vault paths behind its doc links and the notes linked to its id.
+  brain3: No files; the links themselves travel in docs, and each artifact's code opens its document in the reader.
+  reason: linked-files-notes; Brain has no vault (ADR-0006) and no notes linked by record id.
+  keys: { section: process, missing: [ files ] }
+
+- id: read-tools-opportunity-files
+  query: BrainMcp::ReadTools.opportunity (P4-04b)
+  brain2: An opportunity's ficha carries files, as a process's does; its last_activity moves with its documents' events (doc.* touches the record); the rubric's rules name the product («o cérebro não estima»).
+  brain3: No files (linked-files-notes); last_activity is its own last event's day, the documents' activity living on their links (DocLink's own history), as the page reads it (P2-13); the rules are the opportunities extension's rubric (L-06, one source), which names Brain.
+  reason: linked-files-notes; the page's reading of the record's history is its own events; the rubric is the extension's one wording, written for Brain (P4-05).
+  keys: { section: opportunity, missing: [ files ], values: [ rules, last_activity ] }
+
+- id: read-tools-opportunities
+  query: BrainMcp::ReadTools.opportunities (P4-04b)
+  brain2: Each listed opportunity is its ficha without the status history, the documents and the notes, and carries files.
+  brain3: The same list without those three, and without files (linked-files-notes); last_activity as the ficha's.
+  reason: The ficha's own differences (read-tools-opportunity-files), through the list.
+  keys: { section: opportunities, missing: [ files ], values: [ last_activity ] }

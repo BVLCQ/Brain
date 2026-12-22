@@ -292,9 +292,9 @@ A code the CLI does not know (a newer Brain's) exits 1.
   a memory limit and a short statement execution deadline (so a runaway or recursive `SELECT` fails cleanly instead of
   hanging `/mcp` or the CLI), over views that keep Brain 2's table names where they can.
 - **How P4-04 built them** (`app/mcp/brain_mcp/read_tools.rb`; ADR-0002's amendment "how P4-04 built Brain 2's read
-  tools"). Nine are served: `brain_overview`, `brain_search`, `brain_project`, `brain_person`, `brain_decisions`,
-  `brain_actions`, `brain_timeline`, `brain_wins`, `brain_read`; `brain_query` is P4-04a's and the portfolio's four are
-  P4-04b's.
+  tools"). Thirteen are served: `brain_overview`, `brain_search`, `brain_project`, `brain_person`, `brain_decisions`,
+  `brain_actions`, `brain_timeline`, `brain_wins`, `portfolio_overview`, `process`, `opportunity`, `opportunities`,
+  `brain_read`; `brain_query` is P4-04a's.
   - Each is one MCP tool under its Brain 2 name, description and schema (no `required`, as the groups), read-only by its
     hints, listed to a token that holds `read` whatever its presence; a call without the scope is `forbidden_presence`.
     They are not catalog commands: each reads the query object its page is built from, with `Counts`, `Task::Row` and
@@ -309,6 +309,14 @@ A code the CLI does not know (a newer Brain's) exits 1.
   - `brain_read` reads an original (the text `inbox.extract_text` slices, cut at 60 000 characters) by its code, its
     file's name or the path Brain 2 kept it at (`RAW/…` through the capture event, `PROCESSED/…` through the artifact
     written from it); nothing of the argument reaches a folder.
+  - The portfolio's four (P4-04b) read the `processes` and `opportunities` extensions' records: `portfolio_overview`,
+    `opportunity` and `opportunities` while `opportunities` is on (its page is the portfolio's), `process` while
+    `processes` is; a call to one whose extension is off is `not_found`, as a command of an extension that is off is
+    (O-05). What `processes` adds — the counts' process lines, each area's processes, the gaps
+    `areas_without_process` and a process's `gaps`, the process an opportunity names — shows only while it is on
+    (spec/11 §5.2). The gaps are `Opportunities::Gaps`; the fichas are the extensions' rows
+    (`Opportunities::Row`, `Processes::Row`), and the rubric answers from `Opportunities::Opportunity::Rubric`, the
+    one source, under Brain 2's keys.
   - `brain://contract` lists them under "Ferramentas de leitura do Brain 2"; the snapshot holds the tool list per token.
   - `test/import/read_tools_oracle_test.rb` holds their outputs to Brain 2's own on its demo and the seeds, but for the
     differences `test/import/allowed_differences.yml` lists with their reasons.

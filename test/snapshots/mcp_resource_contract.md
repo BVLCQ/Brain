@@ -8,7 +8,7 @@ Cada ferramenta recebe action e params; a action describe lista as ações que a
 
 ## Ferramentas de leitura do Brain 2
 
-As ferramentas de leitura mantêm os nomes e as saídas do Brain 2. Cada uma recebe só os parâmetros abaixo, e devolve o dado direto, sem envelope; uma recusa vem no envelope, com o código e o motivo. Toda presença lê, com o escopo read. «Não consta» é uma resposta válida: cite a fonte e a proveniência de cada fato, nunca invente.
+As ferramentas de leitura mantêm as saídas do Brain 2. Cada uma recebe só os parâmetros abaixo, e devolve o dado direto, sem envelope; uma recusa vem no envelope, com o código e o motivo. Toda presença lê, com o escopo read. «Não consta» é uma resposta válida: cite a fonte e a proveniência de cada fato, nunca invente. As quatro do portfólio (portfolio_overview, process, opportunity, opportunities) só aparecem com as extensões Oportunidades e Processos ligadas; chamada com uma delas desligada, a ferramenta não consta.
 
 ### `brain_overview`
 
@@ -65,6 +65,34 @@ Conquistas por semana: entregas, entregáveis concluídos, ações fechadas.
 
 - escopo read · leitura
 - Parâmetros: `weeks` (inteiro)
+
+### `portfolio_overview`
+
+Portfólio de processos e oportunidades: áreas, funil por status, matriz impacto × facilidade, ranking por ICE (top 10) e lacunas. Números calculados pelo Brain.
+
+- escopo read · leitura
+- Parâmetros: nenhum
+
+### `process`
+
+Ficha de um processo (PROC-####): responsável, executores, recorrência, horas/mês, playbook, dores, lacunas, oportunidades ligadas.
+
+- escopo read · leitura
+- Parâmetros: `id` (texto, obrigatório)
+
+### `opportunity`
+
+Ficha de uma oportunidade (OPP-####): problema, sugestão, ICE (e se é só sugerido), status e histórico, evidências, projeto/goal. Com rubric=true, devolve também o rubric do ICE (o que cada nota significa) para pontuar com evidência.
+
+- escopo read · leitura
+- Parâmetros: `id` (texto, obrigatório), `rubric` (sim ou não)
+
+### `opportunities`
+
+Oportunidades, filtráveis por status e área (id, nome ou alias), da maior para a menor pontuação.
+
+- escopo read · leitura
+- Parâmetros: `status` (texto), `area` (texto)
 
 ### `brain_read`
 

@@ -320,7 +320,7 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
 
   test "never writes: a read runs under the write guard, with Current set from the token and put back after" do
     BrainMcp::ReadTools.define_singleton_method(:write_something) { |_params| Task.create!(title: "Escrita de leitura", owner: Person.owner, list: "mine", opened_on: Current.today) }
-    definition = BrainMcp::ReadTools::Definition.new(name: "brain_overview", params: {}, required: [], reader: :write_something)
+    definition = BrainMcp::ReadTools::Definition.new(name: "brain_overview", params: {}, required: [], reader: :write_something, extension: nil)
     access = BrainMcp::Access.new(token: "", scopes: %w[ read ], presence: "unattended")
 
     assert_raises(ActiveRecord::ReadOnlyError) { BrainMcp::ReadTools.call(access, definition, {}) }
@@ -337,15 +337,207 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
   end
 
   test "keeps every read tool's name reserved from the groups, in Brain 2's list, and named in brain://contract" do
-    assert_equal %w[ brain_overview brain_search brain_project brain_person brain_decisions brain_actions brain_timeline brain_wins brain_read ], BrainMcp::ReadTools.names
+    assert_equal %w[ brain_overview brain_search brain_project brain_person brain_decisions brain_actions brain_timeline brain_wins
+      portfolio_overview process opportunity opportunities brain_read ], BrainMcp::ReadTools.names
     assert_empty BrainMcp::ReadTools.names - BrainMcp::Group::READ_TOOLS
     assert_empty BrainMcp::Group.all.map(&:name) & BrainMcp::ReadTools.names
 
     mcp_rpc "resources/read", { uri: "brain://contract" }, token: mcp_token(:read), id: 4
     contract = response.parsed_body.dig("result", "contents", 0, "text")
     assert_includes contract, "### `brain_overview`\n\n#{I18n.t("mcp.read_tools.brain_overview")}"
+    assert_includes contract, "### `process`\n\n#{I18n.t("mcp.read_tools.process")}"
+    assert_includes contract, "### `opportunities`\n\n#{I18n.t("mcp.read_tools.opportunities")}"
     assert_includes contract, "`list` (mine | waiting | watching)"
     assert_includes contract, "sem envelope"
+  end
+
+  # ── the portfolio's tools (P4-04b) ────────────────────────────────────────────────────────────────────────────
+
+  test "lists the portfolio's tools only while their extension is on, and refuses a call to one that is off" do
+    names = -> { mcp_tools(token: mcp_token(:read)).pluck("name") }
+
+    assert_empty names.call & %w[ portfolio_overview process opportunity opportunities ]
+    body, error = mcp_call("process", { id: "PROC-0091" }, token: mcp_token(:read))
+    assert error
+    assert_equal({ "ok" => false, "error" => { "code" => "not_found",
+      "message" => I18n.t("mcp.read_tools.not_on", tool: "process", extension: "processes") } }, body)
+
+    acting_as(:owner) { extensions(:opportunities).turn_on }
+    assert_includes names.call, "portfolio_overview"
+    assert_equal %w[ opportunities opportunity ], names.call & %w[ opportunity opportunities process ]
+    assert_not_includes names.call, "process"
+
+    acting_as(:owner) { extensions(:processes).turn_on }
+    assert_includes names.call, "process"
+  end
+
+  test "answers portfolio_overview with Brain 2's shape: the counts, the areas, the funnel, the matrix, the ranking and the gaps" do
+    acting_as(:owner) { extensions(:opportunities).turn_on; extensions(:processes).turn_on }
+    body, error = mcp_call("portfolio_overview", {}, token: mcp_token(:read))
+
+    assert_not error
+    assert_equal %w[ counts areas funnel matrix ranking gaps ], body.keys
+    assert_equal({ "opportunities" => 2, "prioritized" => 1, "processes" => 2, "gaps" => 5 }, body["counts"])
+    assert_equal({ "financeiro" => 0, "producao" => 1, "atendimento" => 1 }, body["areas"].map { [ it["id"], it["opportunities"] ] }.to_h)
+    assert_equal({ "id" => "producao", "name" => "Produção", "aliases" => [ "cozinha", "forno" ], "note" => nil, "processes" => 1,
+      "opportunities" => 1 }, body["areas"].find { it["id"] == "producao" })
+    assert_equal [ "ideia", "triagem", "priorizada", "em-andamento", "piloto", "validando", "entregue", "em-espera", "descartada" ],
+      body["funnel"].keys, "Brain 2's funnel order"
+    assert_equal({ "triagem" => 1, "priorizada" => 1 }, body["funnel"].select { |_, count| count.positive? })
+    assert_equal({ "ganho rápido" => [ "OPP-0092" ], "aposta" => [], "preencher depois" => [], "evitar" => [] }, body["matrix"])
+    assert_equal [ { "id" => "OPP-0092", "title" => "Lembrete automático do levain", "area" => "producao", "status" => "priorizada",
+      "score" => 60, "ice_suggested" => true, "quadrant" => "ganho rápido" } ], body["ranking"]
+    assert_equal({ "areas_without_process" => [ "atendimento" ],
+      "processes" => [ { "id" => "PROC-0091", "gaps" => [ "sem playbook" ] }, { "id" => "PROC-0092", "gaps" => [ "sem playbook" ] } ],
+      "no_ice" => [ "OPP-0091" ], "ice_suggested" => [ "OPP-0092" ], "stale" => [], "total" => 5 }, body["gaps"])
+  end
+
+  test "answers portfolio_overview with the processes' lines only while processes is on" do
+    acting_as(:owner) { extensions(:opportunities).turn_on }
+    body, = mcp_call("portfolio_overview", {}, token: mcp_token(:read))
+
+    assert_equal({ "opportunities" => 2, "prioritized" => 1, "gaps" => 2 }, body["counts"], "no process count is known")
+    assert_not_includes body["areas"].first.keys, "processes"
+    assert_equal({ "no_ice" => [ "OPP-0091" ], "ice_suggested" => [ "OPP-0092" ], "stale" => [], "total" => 2 }, body["gaps"])
+  end
+
+  test "answers portfolio_overview with an empty portfolio: zeros, empty quadrants, the registration gaps" do
+    acting_as(:owner) do
+      extensions(:opportunities).turn_on
+      extensions(:processes).turn_on
+      Opportunities::Opportunity.find_each(&:destroy!)
+    end
+    body, = mcp_call("portfolio_overview", {}, token: mcp_token(:read))
+
+    assert_equal({ "opportunities" => 0, "prioritized" => 0, "processes" => 2, "gaps" => 3 }, body["counts"])
+    assert_equal({ "ganho rápido" => [], "aposta" => [], "preencher depois" => [], "evitar" => [] }, body["matrix"])
+    assert_equal [], body["ranking"]
+    assert_equal({ "areas_without_process" => [ "atendimento" ],
+      "processes" => [ { "id" => "PROC-0091", "gaps" => [ "sem playbook" ] }, { "id" => "PROC-0092", "gaps" => [ "sem playbook" ] } ],
+      "no_ice" => [], "ice_suggested" => [], "stale" => [], "total" => 3 }, body["gaps"])
+  end
+
+  test "answers process with Brain 2's ficha, its gaps and the opportunities that would improve it" do
+    acting_as(:owner) { extensions(:opportunities).turn_on; extensions(:processes).turn_on }
+    body, error = mcp_call("process", { id: "PROC-0091" }, token: mcp_token(:read))
+
+    assert_not error
+    assert_equal %w[ added area docs duration_min executor_names executors gaps hours_month id io last_activity maturity notes
+      opportunities owner owner_name pains per_month playbook prov recurrence retired_reason source status title tools ],
+      body.keys.sort
+    assert_equal({ "id" => "PROC-0091", "title" => "Alimentar o levain", "area" => "producao", "status" => "ativo", "owner" => "heitor-demo",
+      "owner_name" => "Heitor-demo", "executors" => [ "heitor-demo", "marina-demo" ], "executor_names" => [ "Heitor-demo", "Marina-demo" ],
+      "recurrence" => "diaria", "per_month" => nil, "duration_min" => 30, "hours_month" => 21.0, "tools" => [], "io" => nil, "pains" => [],
+      "maturity" => nil, "notes" => [], "docs" => [], "playbook" => nil, "gaps" => [ "sem playbook" ], "retired_reason" => nil,
+      "source" => "painel", "prov" => "declarado", "added" => nil, "last_activity" => nil, "opportunities" => [ "OPP-0092" ] }, body)
+
+    body, = mcp_call("process", { id: "PROC-0092" }, token: mcp_token(:read))
+    assert_equal 6.0, body["hours_month"], "8 runs on demand × 45 min × at least 1 executor"
+    assert_equal [], body["opportunities"], "no opportunity improves it"
+
+    body, error = mcp_call("process", { id: "PROC-9999" }, token: mcp_token(:read))
+    assert error
+    assert_equal({ "ok" => false, "error" => { "code" => "not_found", "message" => "processo PROC-9999 não consta" } }, body)
+  end
+
+  test "answers process with opportunities nil while opportunities is off" do
+    acting_as(:owner) { extensions(:processes).turn_on }
+    body, error = mcp_call("process", { id: "PROC-0091" }, token: mcp_token(:read))
+
+    assert_not error
+    assert_nil body["opportunities"], "nil, not []: with the extension off nothing is known, not nothing to improve"
+  end
+
+  test "answers opportunity with Brain 2's ficha, the rubric beside it when asked, and the process while processes is on" do
+    acting_as(:owner) { extensions(:opportunities).turn_on; extensions(:processes).turn_on }
+    body, error = mcp_call("opportunity", { id: "OPP-0092" }, token: mcp_token(:read))
+
+    assert_not error
+    assert_equal %w[ added area by confidence deliverable deliverable_title docs ease evidence evidence_count gain goal goal_title
+      hours_saved ice_reason ice_suggested id impact kind kind_label last_activity notes people people_names problem process
+      project project_progress project_title promoted prov quadrant score source status status_history suggestion title ],
+      body.keys.sort
+    assert_equal({ "id" => "OPP-0092", "kind_label" => "Melhoria de processo", "status" => "priorizada", "impact" => 3,
+      "confidence" => 4, "ease" => 5, "score" => 60, "ice_suggested" => true, "ice_reason" => "o caderno do forno mostra três perdas no mês",
+      "quadrant" => "ganho rápido", "process" => "PROC-0091", "promoted" => "", "status_history" => [], "notes" => [], "docs" => [],
+      "people" => [], "evidence" => [ "SRC-0001" ], "evidence_count" => 1, "by" => nil, "added" => nil, "last_activity" => nil },
+      body.slice(*%w[ id kind_label status impact confidence ease score ice_suggested ice_reason quadrant process promoted
+        status_history notes docs people evidence evidence_count by added last_activity ]))
+    assert_not_includes body.keys, "ice_rubric"
+
+    body, = mcp_call("opportunity", { id: "OPP-0092", rubric: true }, token: mcp_token(:read))
+    rubric = body["ice_rubric"]
+    assert_equal %w[ success_measures principles axes ], rubric.keys
+    assert_equal [ "a", "horas economizadas e processos redesenhados" ], rubric["success_measures"].first
+    impact = rubric["axes"]["impact"]
+    assert_equal({ "name" => "Impacto", "question" => "Quanto isso move o ponteiro se der certo?", "extra_col" => "Redução de horas/mês",
+      "links_col" => "Vínculo com o seu sucesso" }, impact.slice("name", "question", "extra_col", "links_col"), "Brain 2's keys")
+    assert_equal [ 5, 4, 3, 2, 1 ], impact["levels"].map { it["n"] }
+    assert_equal %w[ n label criterion anchor link ], impact["levels"].first.keys
+
+    body, = mcp_call("opportunity", { id: "OPP-0091" }, token: mcp_token(:read))
+    assert_nil body["quadrant"], "no ICE, no quadrant"
+    assert_nil body["process"], "nothing improves it"
+
+    body, error = mcp_call("opportunity", { id: "OPP-9999" }, token: mcp_token(:read))
+    assert error
+    assert_equal({ "ok" => false, "error" => { "code" => "not_found", "message" => "oportunidade OPP-9999 não consta" } }, body)
+  end
+
+  test "answers opportunities with Brain 2's rows, the highest ICE first, filtered by stage and by an area's any name" do
+    acting_as(:owner) { extensions(:opportunities).turn_on; extensions(:processes).turn_on }
+    body, error = mcp_call("opportunities", {}, token: mcp_token(:read))
+
+    assert_not error
+    assert_equal [ "OPP-0092", "OPP-0091" ], body.map { it["id"] }, "60 before no score"
+    assert_equal %w[ added area by confidence deliverable deliverable_title ease evidence evidence_count gain goal goal_title
+      hours_saved ice_reason ice_suggested id impact kind kind_label last_activity people people_names problem process
+      project project_progress project_title promoted prov quadrant score source status suggestion title ],
+      body.first.keys.sort, "the ficha without its status history, documents or notes"
+
+    assert_equal [ "OPP-0091" ], ids_of("opportunities", { status: "triagem" })
+    assert_equal [], ids_of("opportunities", { status: "não existe" }), "a stage nothing holds answers nothing"
+    assert_equal [ "OPP-0092" ], ids_of("opportunities", { area: "producao" })
+    assert_equal [ "OPP-0092" ], ids_of("opportunities", { area: "Cozinha" }), "an alias, folded"
+    assert_equal [], ids_of("opportunities", { area: "nada" })
+  end
+
+  test "answers the portfolio's tools to every presence that reads" do
+    acting_as(:owner) { extensions(:opportunities).turn_on; extensions(:processes).turn_on }
+
+    %i[ read write relay unattended ].each do |kind|
+      body, error = mcp_call("opportunities", {}, token: mcp_token(kind))
+
+      assert_not error, kind.to_s
+      assert_equal [ "OPP-0092", "OPP-0091" ], body.map { it["id"] }
+    end
+  end
+
+  test "escapes every control in the portfolio's answers, so agent text never drives a terminal" do
+    acting_as(:owner) do
+      extensions(:opportunities).turn_on
+      extensions(:processes).turn_on
+      Opportunities::Opportunity.add(title: "Pão de queijo anotado", area: "producao", kind: "melhoria-de-processo",
+        problem: "Pão#{0x2028.chr(Encoding::UTF_8)}de#{0x2029.chr(Encoding::UTF_8)}queijo#{0x85.chr(Encoding::UTF_8)}#{27.chr}[31mvermelho#{11.chr} a nota",
+        prov: "declarado")
+    end
+
+    mcp_rpc "tools/call", { name: "opportunities", arguments: { area: "producao" } }, token: mcp_token(:read), id: 3
+    text = response.parsed_body.dig("result", "content", 0, "text")
+
+    assert_no_match /[\u2028\u2029\u0085\e\v]/, text
+    problem = JSON.parse(text).find { it["title"] == "Pão de queijo anotado" }["problem"]
+    assert_equal "Pão\u2028de\u2029queijo\u0085\e[31mvermelho\v a nota", problem, "a decoder reads the same text back"
+  end
+
+  test "refuses the portfolio's tools' unknown, missing and mistyped params as usage" do
+    acting_as(:owner) { extensions(:opportunities).turn_on; extensions(:processes).turn_on }
+
+    assert_usage({ extra: 1 }, "portfolio_overview", "param_unknown", "extra")
+    assert_usage({}, "process", "param_missing", "id")
+    assert_usage({ id: "OPP-0092", rubric: "sim" }, "opportunity", "param_type", "rubric", type: "boolean")
+    assert_usage({ id: "P" * 10_001 }, "opportunity", "param_too_long", "id", max: 10_000)
+    assert_usage({ area: 1 }, "opportunities", "param_type", "area", type: "string")
   end
 
   private

@@ -63,6 +63,11 @@ module Opportunities
       quadrant_key(opportunity.impact, opportunity.ease) if opportunity.score
     end
 
+    # Brain 2's quadrant(o): the quadrant's name, or nil while impact or ease is missing — the score may still be.
+    def quadrant_label_of(opportunity)
+      quadrant(opportunity.impact, opportunity.ease) if opportunity.impact && opportunity.ease
+    end
+
     private
       def open
         @open ||= Opportunity.where.not(status: Opportunity::CLOSED).order(:code).to_a
