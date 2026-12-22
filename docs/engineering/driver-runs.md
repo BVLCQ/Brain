@@ -78,7 +78,7 @@ Once the lock is yours, if `~/.cache/brain/handoff.md` exists, read it. It lists
 
 Invoke the skill `/<plugin>:build-nuvem-app` with the argument `brain`, and follow it. Before dispatching anything, read these from the repo's main branch (`git -C ~/Github/Brain fetch -q origin` first, then read at origin/main):
 - `docs/plan/ROADMAP-TASKS.md`: the work list. A plan task is a row, done when main has a commit with its `Task:` trailer; Forgejo issues are for bugs and exact changes the owner describes (A-14, amended).
-- `docs/engineering/workflow.md` §1: the driver rules. They cover order by unblocking, folding follow-ups, the lane caps (3 by day, 5 between 22:00 and 08:00), the ~5-Opus-agent cap counting reviewers and fixers, models per lane type, migration PRs outside the 3-PR cap, the lane gates, and the two PR hazards.
+- `docs/engineering/workflow.md` §1: the driver rules. They cover order by unblocking, folding follow-ups, the lane caps (3 by day, 5 between 22:00 and 08:00), the ~5-Opus-agent cap counting reviewers and fixers, models per lane type, migration PRs outside the 4-PR cap, the lane gates, and the two PR hazards.
 - `docs/engineering/agent-briefs/`: builder.md, reviewer.md and evidence.md. Hand the matching brief to every subagent.
 - `docs/product/decisions.md`: the rulings, A-16 to A-19 included. They win every conflict.
 - `docs/engineering/review-pitfalls.md`.

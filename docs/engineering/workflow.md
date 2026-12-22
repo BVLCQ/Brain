@@ -22,7 +22,7 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
    scope.
    - A task with a migration or a data-model change is a scope of its own.
    - Split a scope that would take hours into two or three sub-scopes.
-   - At most three PRs are in flight (A-16). Migration-only PRs do not count toward that cap (A-18).
+   - At most four PRs are in flight (A-16, amended 2026-12-22). Migration-only PRs do not count toward that cap (A-18).
    - **Lane gates** (A-19): a lane runs the tests of the area it changed plus `bin/rails test test/static`, then
      pushes. It never runs `bin/ci`: the full suite runs once, in Forgejo CI. A-16's two machine-wide `bin/ci` slots
      are retired, since a local `bin/ci` uses every core and concurrent gates slowed each other from about 15 minutes
@@ -34,7 +34,7 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
      migration or data-model scope, as its own commit (`Trivial:`, or `Task:` if it is a plan task) in that lane's PR, and
      the issue or the row says where it went. With no such lane by the end of the phase, it takes its own lane.
    - **Lanes** (A-16): up to three at a time by day, up to five between 22:00 and 08:00 when there is ready work. A
-     lane is not a PR: lanes past the third build and pre-review, and open their PR only when one of the three PR
+     lane is not a PR: lanes past the fourth build and pre-review, and open their PR only when one of the four PR
      slots frees.
    - **Agents** (A-16, A-17): builders and fixers run on Opus 5.5; effort high for security, the owner's data on disk,
      the command layer and extensions' runtime, lighter for UI-only and docs-only work. Pass the model and the effort
@@ -65,7 +65,8 @@ reviewer and merge check, a GitHub mirror and a Dokku preview (A-11 … A-15,
      minutes, never ends while its subagents run, and leaves every lane pushed and every verdict recorded.
      `~/.cache/brain/driver.lock` (stale after 3 hours) allows one driver at a time. The hourly background runs of
      A-18 are retired.
-   - **Migration-only PRs** (A-18) do not count toward the three PRs in flight; every other PR keeps A-16's cap.
+   - **Migration-only PRs** (A-18) do not count toward the PRs in flight (four since 2026-12-22); every other PR
+     keeps A-16's cap.
    - **Hot shared files** (A-18, issue #300): `config/locales/pt-BR.yml` becomes `config/locales/pt-BR/<area>.yml`,
      `test/test_helper.rb` loads `test/support/*.rb` by glob, and the shared test registries split per area, after the
      in-flight Phase 3 write PRs merge.

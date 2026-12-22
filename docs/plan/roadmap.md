@@ -50,7 +50,7 @@ flowchart LR
 - One goal per phase, in this order ([`../MASTER-PROMPT.md`](../MASTER-PROMPT.md) §8). Inside a phase, the builder may
   run independent tasks side by side, as the phase file's dependencies allow.
 - On the local pipeline (A-14, [ADR-0009](../adr/0009-delivery-through-the-local-pipeline.md)):
-  - at most three PRs are in flight (A-16);
+  - at most four PRs are in flight (A-16);
   - the main builder session forms the scopes and owns git, and its children never commit, push or open PRs;
   - the pipeline's merge check merges, in dependency order.
 - Never two agents on the same task.

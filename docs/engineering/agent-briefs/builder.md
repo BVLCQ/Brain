@@ -68,7 +68,7 @@ capture". PRs with no UI include a short terminal transcript of the main behavio
 - Never touch ports 8790 (the owner's installed Brain), 8787 (Brain 2), 8105 (the AI-Builder platform's deployed Brain, the live copy of `main` the deployer serves) or 1234 (LM Studio: never stop it, never load or unload its models), the owner's data dirs, his Hindsight containers or the platform services. Never use, stop or kill any of them.
 
 ## Do NOT open the PR
-PR slots are capped at three (A-16); the driver opens it. Instead write the PR body to `/tmp/brain-<item>/pr-body.md`
+PR slots are capped at four (A-16); the driver opens it. Instead write the PR body to `/tmp/brain-<item>/pr-body.md`
 with these sections: Summary · Change guide · Verification (real commands and their real output) · UI evidence table
 (file names from your evidence folder; the driver uploads) · Scope table (items delivered, each commit's sha) ·
 Pitfalls touched · Ambiguities and the reading taken · Reference apps cited. Add the Jira card key if

@@ -76,6 +76,8 @@ Brain differs from the platform's other apps in four ways:
      *(2026-12-19, A-19: the driver is a harness session the Claude app starts about every 4 hours, no longer an hourly
      background run; lanes run their area's tests and `test/static` before pushing, the two `bin/ci` slots are retired,
      and only Forgejo's CI runs the whole suite.)*
+     *(2026-12-22, A-16 amended: up to four PRs are in flight once the CI runner has a second slot; migration-only PRs
+     still do not count (A-18); see [`decisions.md`](../product/decisions.md), A-16.)*
      *(2026-12-19, A-19 amended: no schedule starts the driver; the owner opens each session.)*
    - **UI tasks.** Before any code, the issue gets four variations, built from the app's compiled CSS, with
      screenshots at 1440×900 and 390×844 and a recommendation. Direction A of the mockups is the baseline. The copy is
