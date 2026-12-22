@@ -257,3 +257,10 @@ Entries 41 to 48 come from the night of 2026-12-16.
     sonia-demo's title in the `.db` file; `Current.quote` was written on an immutable Event and in the log of a key
     request. Before the PR, for every field that carries the owner's text or a secret, list where it can be copied
     (Event, log, filtered params, WAL, MCP answer) and test with a known secret.
+59. **A dependency bump is a behaviour change to every hook on that dependency.** pdf-reader 2.17.0 (the 2026-12
+    advisories) widened `Filter.with` to a third argument and started inflating with a block; `Original::PdfText`'s
+    `CappedInflate` skipped its counted path whenever a block was given, so a 129 MB bomb decoded whole under the
+    128 MB budget while the gem's folder of unit tests stayed green — the guard lived in `test/integration`.
+    Before a bump of a gem the app hooks (prepended modules, `prepend`ed singleton classes, monkey-patched
+    globals), `grep` the gem's changelog for signature changes, run the integration suite, and plant the
+    hostile input the hook exists for.

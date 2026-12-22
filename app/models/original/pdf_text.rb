@@ -47,21 +47,31 @@ class Original::PdfText
     end
   end
 
-  # Zlib's inflate, counted chunk by chunk while a PDF is being read on this thread.
+  # Zlib's inflate, counted chunk by chunk while a PDF is being read on this thread. Both
+  # forms: the one-shot call (no block, the decoded string comes back) and the streaming one
+  # (a block — pdf-reader 2.17.0 inflates this way to hold its own 200 MB ceiling, which is
+  # the second belt; this thread's budget is the tighter one).
   module CappedInflate
     def inflate(*arguments, &block)
       budget = Thread.current[BUDGET_KEY]
-      return super if budget.nil? || block
+      return super if budget.nil?
 
-      decoded = "".b
-      super(*arguments) { |chunk| budget.spend(chunk.bytesize); decoded << chunk }
-      decoded
+      if block
+        super(*arguments) { |chunk| budget.spend(chunk.bytesize); block.call(chunk) }
+      else
+        decoded = "".b
+        super(*arguments) { |chunk| budget.spend(chunk.bytesize); decoded << chunk }
+        decoded
+      end
     end
   end
 
   # pdf-reader's filters (PDF::Reader::Filter.with), counted while a PDF is being read on this thread.
   module CappedFilters
-    def with(name, options = {})
+    # 2.17.0 widened `with` to take the gem's own output ceiling (`max_bytes`, 200 MB by
+    # default, the fix for the 2026-12 advisories). It is forwarded untouched: it is the gem's
+    # belt; the thread's budget is the tighter one that this class promises.
+    def with(name, options = {}, max_bytes = PDF::Reader::Filter::MAX_OUTPUT_BYTES)
       filter = super
       budget = Thread.current[BUDGET_KEY]
 
