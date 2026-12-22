@@ -171,7 +171,10 @@ Entries keep their numbers, so a new one in an earlier section goes here.
 40. **Let the page settle before you read it whole.** The run page asks for a refresh once its stream first
     confirms; under load that morph was still under way when axe looked, and axe read Turbo's `aria-busy` on `<html>`
     (#292). Wait on the DOM before a whole-page check: the live streams connected, then `html[aria-busy]` gone
-    (`assert_page_settled`, which `axe_violations` calls).
+    (`assert_page_settled`, which `axe_violations` calls). A settle wait checks an instant, and the audit reads a
+    window: a refresh heard after the wait still starts one inside it (#22), so `axe_violations` settles again after
+    the audit and drops the flag's own finding only where a watch saw it pass through and the post-settle proved it
+    cleared — a flag that never clears still fails (the waits sit above the bound a loaded runner guards, pitfall 30).
 
 ## Delivery and tests (continued, 2026-12-17)
 

@@ -98,7 +98,10 @@ Brain 3 keeps.
     text that JavaScript writes included: the page's `innerText` and the attributes `assert_no_broken_text` reads;
   - anything but one `h1`, or a visible heading that skips a level (spec/04 §8);
   - axe-core AA violations (`axe_violations`, `test/support/axe_assertions.rb`: it injects the `axe.min.js` bundled in
-    the `axe-core-api` gem through the driver and runs the WCAG 2.0–2.2 A and AA rules);
+    the `axe-core-api` gem through the driver and runs the WCAG 2.0–2.2 A and AA rules). The audit reads a settled
+    page and settles again after itself (#22): Turbo's `aria-busy` on `<html>` is watched across the audit, and its
+    own finding is dropped only when a navigation really passed through and the flag cleared — one that never clears
+    still fails. The settled waits sit above the bound a loaded runner guards (pitfall 30);
   - a console error, read from Chrome's log (`goog:loggingPrefs`), which a page's refused resource or policy writes
     too;
   - an empty state with no next step: every `data-empty` element (the `empty_state` helper) holds a non-blank

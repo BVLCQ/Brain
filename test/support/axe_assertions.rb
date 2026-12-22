@@ -4,13 +4,37 @@
 module AxeAssertions
   WCAG_AA = %w[wcag2a wcag2aa wcag21a wcag21aa wcag22aa].freeze
 
+  # The settle deadline (pitfall 30): the bound it guards is a loaded runner's stream confirm, visit fetch and morph
+  # (#40, #22), the one live_updates_test's socket queues wait 10 for too. A flag that never clears waits this out
+  # and fails, so the deadline stays strict.
+  SETTLE_WAIT = 10
+
   RUN = <<~'JS'
     const done = arguments[arguments.length - 1]
-    axe.run(document, { runOnly: { type: "tag", values: arguments[0] }, resultTypes: ["violations"] })
-      .then((results) => done(results.violations.map((violation) =>
-        `${violation.id} (${violation.impact}): ${violation.help}\n` +
-        violation.nodes.map((node) => `  ${node.target.join(" ")}: ${node.failureSummary}`).join("\n"))))
-      .catch((error) => done([`axe failed: ${error}`]))
+    const html = document.documentElement
+    // Turbo keeps <html> aria-busy while a navigation is in flight, and one may start between the settle wait above
+    // and this audit: a card whose stream is heard after the wait asks for the page again, so the wait checks an
+    // instant where the audit reads a window (#22). Watch the flag across the audit; back in Ruby, axe_violations
+    // settles the page again afterwards, so the flag's own finding is dropped only when the watch really saw it pass
+    // through and that settled assertion proved it cleared — a flag that never clears fails there instead.
+    let busy = html.hasAttribute("aria-busy")
+    const watcher = new MutationObserver(() => { if (html.hasAttribute("aria-busy")) busy = true })
+    watcher.observe(html, { attributes: true, attributeFilter: [ "aria-busy" ] })
+    axe.run(document, { runOnly: { type: "tag", values: arguments[0] }, resultTypes: [ "violations" ] })
+      .then((results) => {
+        watcher.disconnect()
+        const violations = results.violations.flatMap((violation) => {
+          const nodes = violation.nodes.filter((node) =>
+            !(busy && violation.id === "aria-allowed-attr" && node.target.join(" ") === "html" &&
+              `${violation.help}\n${node.failureSummary}`.includes("aria-busy")))
+          return nodes.length
+            ? [ `${violation.id} (${violation.impact}): ${violation.help}\n` +
+                nodes.map((node) => `  ${node.target.join(" ")}: ${node.failureSummary}`).join("\n") ]
+            : []
+        })
+        done({ busy, violations })
+      })
+      .catch((error) => done({ busy, violations: [ `axe failed: ${error}` ] }))
   JS
 
   def self.script
@@ -29,18 +53,23 @@ module AxeAssertions
     assert_empty violations, "axe-core #{tags.join(', ')} on #{page.current_path}:\n#{violations.join("\n")}"
   end
 
-  # The page's violations, each with its rule, impact and the elements that break it, once the page has settled.
+  # The page's violations, each with its rule, impact and the elements that break them, once the page has settled
+  # before the audit and again after it (#22): what axe read is what the page keeps.
   def axe_violations(tags: WCAG_AA)
     assert_page_settled
     page.execute_script(AxeAssertions.script) unless page.evaluate_script("typeof window.axe === 'object'")
-    page.evaluate_async_script(RUN, tags)
+    violations = page.evaluate_async_script(RUN, tags)["violations"]
+    assert_page_settled
+    violations
   end
 
-  # The page as it stays, waited for on the DOM (#292). A live job's card asks for the page again once its stream first
-  # confirms (live_job), so a card still following waits for its stream; that refresh starts in the same task that marks
-  # the stream connected, and Turbo marks <html> aria-busy until the morph renders, which axe would read.
+  # The page as it stays, waited for on the DOM (#292, #22). A live job's card asks for the page again once its stream
+  # first confirms (live_job), so a card still following waits for its stream; that refresh starts in the same task
+  # that marks the stream connected, and Turbo marks <html> aria-busy until the morph renders, which axe would read.
+  # The deadline sits above that bound (pitfall 30); a flag that never clears waits it out and fails here.
   def assert_page_settled
-    assert_no_selector "[data-controller~=live-job][data-live-job-following-value=true] turbo-cable-stream-source:not([connected])", visible: :all
-    assert_no_selector "html[aria-busy]", visible: :all
+    assert_no_selector "[data-controller~=live-job][data-live-job-following-value=true] " \
+      "turbo-cable-stream-source:not([connected])", visible: :all, wait: SETTLE_WAIT
+    assert_no_selector "html[aria-busy]", visible: :all, wait: SETTLE_WAIT
   end
 end

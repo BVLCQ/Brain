@@ -118,16 +118,21 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     press "s"
     assert_selector "#toasts", text: "Sincronizando agora: o andamento fica em Última rodada e em Atividade."
     run = Run.where(kind: "auto_sync").sole
-    assert_selector "#run_#{run.id} [data-run-state]", text: /na fila|rodando/
-    assert_selector "#run_#{run.id} li.step[data-step=agent]", text: "Agente"
+    # The card and its steps ride the run's stream (Run#broadcast_progress): under a loaded runner the stock 2 s
+    # budget is below the bound it guards (#40). A stream that never delivers still fails this — the card never comes.
+    assert_selector "#run_#{run.id} [data-run-state]", text: /na fila|rodando/, wait: 10
+    assert_selector "#run_#{run.id} li.step[data-step=agent]", text: "Agente", wait: 10
     assert_no_selector "[data-empty]", text: "O Auto-sync ainda não rodou."
 
     perform_enqueued_jobs
-    assert_selector "#run_#{run.id} [data-run-state=concluido]"
-    assert_selector "#run_#{run.id} li.step[data-step=services][data-state=feito][data-content='✓']"
-    assert_selector "#run_#{run.id} li.step[data-step=agent][data-state=aviso][data-content='!'] [data-step-message]", text: "agente indisponível: nenhum agente conectado em Agentes"
-    assert_selector "#run_#{run.id} li.step[data-step=repositories][data-state=pulado][data-content='–']"
-    assert_selector "#run_#{run.id} li.step[data-step=update][data-state=feito]", text: /Brain na versão mais nova\./
+    # Each step's resolution is its own broadcast, and the card's refresh morphs behind them, one delivery each
+    # under load (#40). A step that never ends still fails its wait.
+    assert_selector "#run_#{run.id} [data-run-state=concluido]", wait: 10
+    assert_selector "#run_#{run.id} li.step[data-step=services][data-state=feito][data-content='✓']", wait: 10
+    assert_selector "#run_#{run.id} li.step[data-step=agent][data-state=aviso][data-content='!'] [data-step-message]",
+      text: "agente indisponível: nenhum agente conectado em Agentes", wait: 10
+    assert_selector "#run_#{run.id} li.step[data-step=repositories][data-state=pulado][data-content='–']", wait: 10
+    assert_selector "#run_#{run.id} li.step[data-step=update][data-state=feito]", text: /Brain na versão mais nova\./, wait: 10
     assert_selector "#run_#{run.id} [data-command=run-retry]", count: 0
     assert_no_axe_violations
   end
