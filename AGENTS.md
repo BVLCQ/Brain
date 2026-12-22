@@ -125,7 +125,9 @@ The full guide is [`docs/engineering/workflow.md`](docs/engineering/workflow.md)
   apps are the bar for our pull requests, in code style and in architecture.
 - **Before calling work done:**
   1. Review your own diff. Write findings as `file:line`, the harm, and the minimal fix. Fix the blockers and review
-     again.
+     again. Run the three probes every pre-review runs (`review-pitfalls.md` 60–62): the callers of every changed
+     method, with nil and omitted; the case of every path or basename a refusal compares; the ADR or ruling lines
+     the change touches, quoted in the PR body.
   2. For a UI change, commit the evidence scenario (`test/evidence/<task-id>.json`); the driver captures it after the
      review approves (below).
 - **Scope.** Never change things outside the task's scope without flagging it first.

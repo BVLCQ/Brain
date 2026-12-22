@@ -269,3 +269,27 @@ Entries 41 to 48 come from the night of 2026-12-16.
     Before a bump of a gem the app hooks (prepended modules, `prepend`ed singleton classes, monkey-patched
     globals), `grep` the gem's changelog for signature changes, run the integration suite, and plant the
     hostile input the hook exists for.
+
+## The pre-review (2026-12-22)
+
+Entries 60 to 62 are the three classes cycle 1's reviews kept finding (10 of 24 verdicts were REJECT, #40): first-time
+edges a quick probe would have shown, not repeated pitfalls. The pre-review (AGENTS.md, "Before calling work done")
+runs the three probes before the push.
+
+60. **Every caller of a changed method.** `Memory::Runtime::Machine#run` built `Process.spawn`'s options as
+    `**{ chdir: chdir.to_s }.compact`, which turned a nil `chdir` into `""`, and every existing caller passed none (11
+    calls in the tests alone): each program run Brain started raised `Errno::ENOENT`, and `CI / test` was red on that
+    head (P4-10; the fix stands at `app/models/memory/runtime/machine.rb:107`, `chdir&.to_s`).
+    - Grep the callers of every method whose signature or keyword handling changed, and run each one with the argument
+      nil and with it omitted, before the push.
+61. **Case-insensitive paths on macOS.** `Harness::AllowRule#judge_bash` compared basenames case-sensitively while
+    APFS is case-insensitive, so `/BIN/BASH` passed a denylist that listed `bash` (P4-10; the fix stands at
+    `app/models/harness/allow_rule.rb:92`, the basename downcased).
+    - Lower-case both sides of any path or basename comparison meant to refuse something, and test the refused name
+      in another case.
+62. **The PR against its ADR or ruling.** P3-11a's served extension command drifted from ADR-0002's P3-02 amendment
+    ("registered is not served", `docs/adr/0002-the-json-api-is-the-command-layer.md:104`), and 7 of the 10 REJECT
+    bodies named a docs or checklist mismatch. The PR closed it by writing its reading into the ADR (the P3-11a
+    amendment, `:107`).
+    - Quote in the PR body the lines of the ADR or ruling the change touches; a reading that takes them a new way
+      becomes an ADR item in the same PR (entry 45).
