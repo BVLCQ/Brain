@@ -141,6 +141,8 @@ Rails.application.routes.draw do
     resource :repositories, only: :show, path: "repositorios"
     resources :repository_entries, only: %i[ create destroy ], path: "repositorios", constraints: { id: /\d+/ }
     resource :connections, only: :show, path: "conexoes"
+    # Sondar (spec/06 §4, P6-01a): the owner's live job that asks the agent for its connector's Google tools.
+    resource :connection_probe, only: :create, path: "conexoes/sondagem", controller: "connection_probes"
     # Portas (spec/06 §2, P3-13): each door's switch. Turning one on is the owner's consent, behind the confirm gate.
     resource :doors, only: :show, path: "portas"
     scope "portas/:door", constraints: { door: /[a-z][a-z0-9_]{1,39}/ }, as: :door do

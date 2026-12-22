@@ -1,0 +1,12 @@
+pt-BR:
+  google:
+    doors:
+      calendar:
+        name: "Agenda"
+        does: "Cria, muda, apaga e relê os eventos do Brain na sua agenda, com as ferramentas de Agenda do conector do seu agente."
+      drive:
+        name: "Drive"
+        does: "Cria as pastas e os arquivos do Brain no Drive, confere o que gravou lendo de volta, e desfaz indo para a lixeira."
+      docs:
+        name: "Docs"
+        does: "Cria e reescreve os documentos do Brain no Google Docs, lê o que gravou e desfaz na lixeira do Drive."

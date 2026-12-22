@@ -1,0 +1,152 @@
+require "test_helper"
+
+# The probe of a connection (P6-01a, spec/06 §4, ADR-0007, P0-07): the agent's answer parsed tolerantly and stored as
+# data, one immutable row per probe; the capabilities read from the stored inputs, never from the connector's name; a
+# door's availability judged by the last ok probe's list; and the boundaries — unicode in a name and an input stored
+# whole, an empty tool list still ok, a rambling answer capped, no control character kept.
+class Connections::ProbeTest < ActiveSupport::TestCase
+  test "reads the document whole out of the prose and fences around it, skipping what is no tool" do
+    answer = %(Claro! Aqui está:\n\n```json\n{"tools": [ {"name": "mcp__claude_ai_Google_Drive__create_file",
+      "inputs": ["title", "textContent"]}, {"name": "mcp__claude_ai_Google_Calendar__create_event", "inputs": []},
+      {"nome": "sem name"}, "uma string", 42 ]}\n```\n\nEspero que ajude!)
+
+    probe = Connections::Probe.read(answer, connection: "google")
+
+    assert probe.ok?
+    assert_equal [ "mcp__claude_ai_Google_Drive__create_file", "mcp__claude_ai_Google_Calendar__create_event" ], probe.tool_names
+    assert_equal [ "title", "textContent" ], probe.tools.first["inputs"]
+    assert_empty probe.tools.second["inputs"]
+  end
+
+  test "reads a falhou row when the answer carries no tools list, with Brain's words and none of the agent's" do
+    probe = Connections::Probe.read("Não sei do que você está falando, mas vou te contar uma história longa…", connection: "google")
+
+    assert_not probe.ok?
+    assert_equal "falhou", probe.status
+    assert_empty probe.tools
+    assert_equal I18n.t("connections.probe.failures.unreadable"), probe.message
+    assert_not_includes probe.message, "história"
+  end
+
+  test "stores unicode line separators whole in a name and an input" do
+    probe = Connections::Probe.read(%({"tools": [{"name": "mcp__claude_ai_Google_Drive__update_file x  ",
+      "inputs": ["content   file"] }]}), connection: "google")
+
+    assert probe.ok?
+    assert_equal "mcp__claude_ai_Google_Drive__update_file x  ", probe.tools.first["name"]
+    assert_equal [ "content   file" ], probe.tools.first["inputs"]
+  end
+
+  test "keeps no control character and nothing over the caps" do
+    answer = %({"tools": [ {"name": "bad\\u0000name"}, {"name": "#{"m" * 200}"}, {"name": "ok", "inputs": ["bad\\u0007input"]},
+      {"name": "ok", "inputs": ["#{"i" * 80}"]} ]} #{"{\"tools\": [{\"name\": \"overflow\"}]}" * 100})
+
+    probe = Connections::Probe.read(answer, connection: "google")
+
+    assert probe.ok?
+    assert_equal [ "ok", "ok" ], probe.tool_names, "no name with a control character, none over the cap; the overflow answer is capped away"
+    assert_equal [ [], [] ], probe.tools.map { |tool| tool["inputs"] }, "no input with a control character, none over the cap"
+  end
+
+  test "judges a multi-MB brace-padded answer in bounded time, and an answer that pads the document past the scan cap is no answer" do
+    # 300 unclosed braces just inside the cap, the document beyond it: uncapped, every brace scans the whole
+    # multi-MB answer (O(n²) over agent-controlled text, the review of PR #33); capped, the work ends with the cap.
+    answer = "#{"x" * 980_000}#{"{" * 300}#{"x" * 1_300_000}" + %({"tools": [{"name": "mcp__claude_ai_Google_Calendar__create_event"}]})
+
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    probe = Connections::Probe.read(answer, connection: "google")
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+    assert_operator elapsed, :<, 2.0, "the scan is capped: a multi-MB answer is judged in bounded time"
+    assert_equal "falhou", probe.status, "a document past the scan cap is no answer Brain reads"
+    assert_equal I18n.t("connections.probe.failures.unreadable"), probe.message
+  end
+
+  test "a probe run still queued or running keeps the connection's Sondar disabled; a finished one or another connection's does not" do
+    assert_not Connections::Probe.probe_active?
+
+    acting_as(:owner) { Run.start(:connection_probe, arguments: { connection: "google" }) }
+    run = Run.find_by!(kind: "connection_probe")
+    assert Connections::Probe.probe_active?, "the queued probe run keeps Sondar disabled"
+
+    acting_as(:owner) { run.update!(status: Run::STATUSES[:succeeded]) }
+    assert_not Connections::Probe.probe_active?, "a finished probe run frees Sondar"
+
+    acting_as(:owner) { Run.start(:connection_probe, arguments: { connection: "outro" }) }
+    assert_not Connections::Probe.probe_active?, "another connection's unfinished run is not this connection's"
+  end
+
+  test "reads an empty tool list as an ok probe that found nothing" do
+    probe = Connections::Probe.read(%({"tools": []}), connection: "google")
+
+    assert probe.ok?
+    assert_empty probe.tool_names
+  end
+
+  test "the capabilities come from the stored inputs, never from the connector's or the agent's name" do
+    probe = Connections::Probe.read(%({"tools": [
+      {"name": "mcp__claude_ai_Google_Drive__update_file", "inputs": ["fileId", "etag"]},
+      {"name": "mcp__claude_ai_Google_Calendar__create_event", "inputs": ["summary", "startTime"]} ]}), connection: "google")
+
+    assert_not probe.capability?("replace_file_content"), "no content input on update_file, as P0-07 recorded"
+    assert_not probe.capability?("private_event_mark"), "no extendedProperties on create_event, as P0-07 recorded"
+
+    renamed = Connections::Probe.read(%({"tools": [{"name": "mcp__outro_servidor_Drive__update_file", "inputs": ["content"]}]}), connection: "google")
+
+    assert renamed.capability?("replace_file_content"), "the same input under another connector's name carries it"
+  end
+
+  test "a door is available when the last ok probe lists every tool, unavailable with the missing ones, unprobed with no ok probe" do
+    setting = DoorSetting.new(door: "drive", enabled: true)
+    DoorSetting.declared # warm the registry
+    tools = setting.tools
+    assert_not_empty tools, "the drive door declares its tools"
+
+    ok = Connections::Probe.create!(connection: "google", status: "ok",
+      tools: tools.map { |name| { "name" => name, "inputs" => [] } })
+    assert_equal [ :available, nil ], ok.availability_of(setting)
+
+    falhou = Connections::Probe.create!(connection: "google", status: "falhou", tools: [], message: "a resposta não veio")
+    assert_equal [ :failed, "a resposta não veio" ], falhou.availability_of(setting)
+
+    fewer = Connections::Probe.create!(connection: "google", status: "ok",
+      tools: tools.first(2).map { |name| { "name" => name, "inputs" => [] } })
+    state, missing = fewer.availability_of(setting)
+    assert_equal :unavailable, state
+    assert_equal tools.drop(2).join(", "), missing
+
+    assert_equal [ :unprobed, nil ], Connections::Probe.new(status: "ok", tools: []).availability_of(setting)
+  end
+
+  test "the door runner's guard names the tools a successful probe no longer finds, and refuses nothing without one" do
+    setting = DoorSetting.new(door: "drive")
+    tools = setting.tools
+    missing = Connections::Probe.create!(connection: "google", status: "ok",
+      tools: tools.first(1).map { |name| { "name" => name, "inputs" => [] } })
+
+    assert_equal tools.drop(1), Connections::Probe.missing_tools(tools, "google")
+    assert_nil Connections::Probe.missing_tools(tools, "encomendas"), "a connection never probed judges nothing"
+
+    Connections::Probe.create!(connection: "google", status: "falhou", tools: [])
+    assert_nil Connections::Probe.missing_tools(tools, "google"), "the newest probe failed: its connection's state is unknown, and it judges nothing"
+
+    Connections::Probe.create!(connection: "google", status: "ok", tools: tools.map { |name| { "name" => name, "inputs" => [] } })
+    assert_nil Connections::Probe.missing_tools(tools, "google")
+  end
+
+  test "a row is never changed once written" do
+    probe = Connections::Probe.create!(connection: "google", status: "ok", tools: [ { "name" => "mcp__claude_ai_Google_Docs__update_doc", "inputs" => [] } ])
+
+    assert probe.readonly?
+    assert_raises(ActiveRecord::ReadOnlyRecord) { probe.update!(status: "falhou") }
+  end
+
+  test "a probe of a connection is a slug of an extension's own, and its status is ok or falhou" do
+    probe = Connections::Probe.new(connection: "Google!", status: "talvez", tools: [])
+
+    assert_not probe.valid?
+    assert probe.errors.where(:connection).present?
+    assert probe.errors.where(:status).present?
+    assert_empty probe.errors.where(:tools)
+  end
+end

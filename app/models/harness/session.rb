@@ -14,9 +14,11 @@ class Harness::Session
   RUN_FILE = "run.id"
 
   # `ok`: the agent exited cleanly. `session`: the id its output named, or nil. `denials`: what it was denied
-  # (Harness::AllowRule::Denial), each once. `exit_code`, `timed_out`: how it ended.
-  Result = Data.define(:ok, :session, :denials, :exit_code, :timed_out) do
-    def self.failed(exit_code: nil, timed_out: false) = new(ok: false, session: nil, denials: [], exit_code:, timed_out:)
+  # (Harness::AllowRule::Denial), each once. `exit_code`, `timed_out`: how it ended. `text`: the answer the output's
+  # document carries in its `result` — what a run that asked the agent a question reads (the probe of a connection,
+  # P6-01a); empty for every other judgement.
+  Result = Data.define(:ok, :session, :denials, :exit_code, :timed_out, :text) do
+    def self.failed(exit_code: nil, timed_out: false) = new(ok: false, session: nil, denials: [], exit_code:, timed_out:, text: "")
   end
 
   class << self
@@ -69,44 +71,53 @@ class Harness::Session
           Result.failed(exit_code: result.code, timed_out: result.timed_out)
         else
           document = document_in(result.out)
-          Result.new(ok: true, session: session_in(document), denials: denials_in(document), exit_code: result.code, timed_out: false)
+          Result.new(ok: true, session: session_in(document), denials: denials_in(document), exit_code: result.code, timed_out: false,
+            text: answer_in(document))
         end
       end
 
       private
-        # The document, whole (pretty-printed) or as the line that carries it among others.
-        def document_in(out)
-          text = out.to_s
-          return nil unless text.valid_encoding?
 
-          [ text, *text.lines ].filter_map { parse(it) }.find { it.is_a?(Hash) && it["type"] == "result" }
-        end
+      # The document, whole (pretty-printed) or as the line that carries it among others.
+      def document_in(out)
+        text = out.to_s
+        return nil unless text.valid_encoding?
 
-        def parse(text)
-          JSON.parse(text)
-        rescue JSON::ParserError
-          nil
-        end
+        [ text, *text.lines ].filter_map { parse(it) }.find { it.is_a?(Hash) && it["type"] == "result" }
+      end
 
-        def session_in(document)
-          session = document&.dig("session_id")
-          session if session.is_a?(String) && Harness::Restriction::SESSION.match?(session)
-        end
+      def parse(text)
+        JSON.parse(text)
+      rescue JSON::ParserError
+        nil
+      end
 
-        def denials_in(document)
-          Array(document&.dig("permission_denials")).first(DENIAL_MAX).filter_map do |denial|
-            tool = denial&.dig("tool_name")
-            next unless readable?(tool)
+      # What the agent answered, as it wrote it: the document's `result`, a string when there is one. It is the
+      # agent's own text, untrusted — whoever reads it parses it as data, never as markup.
+      def answer_in(document)
+        answer = document&.dig("result")
+        answer.is_a?(String) ? answer : ""
+      end
 
-            input = denial["tool_input"]
-            Harness::AllowRule::Denial.new(tool:, detail: (input["command"] if readable?(input.is_a?(Hash) && input["command"])))
-          end.uniq { [ it.tool, it.detail ] }
-        end
+      def session_in(document)
+        session = document&.dig("session_id")
+        session if session.is_a?(String) && Harness::Restriction::SESSION.match?(session)
+      end
 
-        # A tool's name or a command Brain reads whole: text, within the rule's length, with no control character.
-        def readable?(text)
-          text.is_a?(String) && text.present? && text.length <= Harness::AllowRule::MAX_LENGTH && !text.match?(Harness::AllowRule::UNPRINTABLE)
-        end
+      def denials_in(document)
+        Array(document&.dig("permission_denials")).first(DENIAL_MAX).filter_map do |denial|
+          tool = denial&.dig("tool_name")
+          next unless readable?(tool)
+
+          input = denial["tool_input"]
+          Harness::AllowRule::Denial.new(tool:, detail: (input["command"] if readable?(input.is_a?(Hash) && input["command"])))
+        end.uniq { [ it.tool, it.detail ] }
+      end
+
+      # A tool's name or a command Brain reads whole: text, within the rule's length, with no control character.
+      def readable?(text)
+        text.is_a?(String) && text.present? && text.length <= Harness::AllowRule::MAX_LENGTH && !text.match?(Harness::AllowRule::UNPRINTABLE)
+      end
     end
   end
 end

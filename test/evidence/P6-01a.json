@@ -1,0 +1,19 @@
+{
+  "name": "P6-01a",
+  "viewports": ["desktop", "mobile"],
+  "themes": ["light"],
+  "seed": "bin/rails demo:reset, then, on the capture server's checkout, before the capture: bin/rails runner 'Current.set(presence: \"owner\", via: \"ui\") { Extension.turn_on(\"google\", consent: %w[calendar drive docs]) }; tools = %w[ mcp__claude_ai_Google_Calendar__create_event mcp__claude_ai_Google_Calendar__update_event mcp__claude_ai_Google_Calendar__delete_event mcp__claude_ai_Google_Calendar__get_event mcp__claude_ai_Google_Drive__create_file mcp__claude_ai_Google_Drive__get_file_metadata mcp__claude_ai_Google_Drive__download_file_content mcp__claude_ai_Google_Drive__trash_file mcp__claude_ai_Google_Docs__read_doc mcp__claude_ai_Google_Docs__update_doc ]; Connections::Probe.create!(connection: \"google\", status: \"ok\", tools: tools.map { |name| { \"name\" => name, \"inputs\" => [] } })'. The demo has no connected agent, so the Sondar click runs and fails with Brain's words: that state is part of the evidence.",
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/configuracoes/conexoes" },
+    { "expect_text": "Google, pelo seu agente" },
+    { "expect_text": "disponível" },
+    { "expect_text": "As ferramentas do Google na última sondagem" },
+    { "expect_text": "As portas do Google" },
+    { "screenshot": "p6-01a-conexoes-sondado" },
+    { "click": "role=button[name='Sondar de novo']" },
+    { "wait_for": "[data-run-state=falhou]", "timeout": 30000 },
+    { "expect_text": "Nenhum agente conectado em Agentes: a sondagem não corre." },
+    { "screenshot": "p6-01a-sondagem-falhou" }
+  ]
+}

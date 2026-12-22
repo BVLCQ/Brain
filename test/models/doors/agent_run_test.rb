@@ -71,6 +71,22 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
     assert_equal "A porta corre com um token da rodada dela, nunca com o seu.", error.message
   end
 
+  test "refuses a run whose connection's last probe no longer lists a declared tool, and runs when it lists every one" do
+    tools = DoorSetting.find_by!(door: "encomendas").tools
+    Connections::Probe.create!(connection: "encomendas", status: "ok", tools: [ { "name" => tools.first, "inputs" => [] } ])
+
+    error = assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("encomendas", prompt: "x", token: issue_run_token) }
+    assert_equal "Tabela de encomendas: o conector não tem mais #{tools.drop(1).join(", ")}. Sonde de novo em Conexões › Google: nada foi iniciado.", error.message
+    assert_empty @machine.calls.select { it.argv.first.end_with?("/claude") }, "nothing started"
+
+    Connections::Probe.create!(connection: "encomendas", status: "ok",
+      tools: tools.map { |name| { "name" => name, "inputs" => [] } })
+    result = Doors::AgentRun.call("encomendas", prompt: "Marca as que saíram", token: issue_run_token)
+
+    assert result.ok
+    assert_allowed_only(@machine.calls.last)
+  end
+
   private
     def agent_result(denials: [], session: SESSION, ok: true, timed_out: false)
       document = { "type" => "result", "subtype" => "success", "session_id" => session, "is_error" => !ok, "permission_denials" => denials }

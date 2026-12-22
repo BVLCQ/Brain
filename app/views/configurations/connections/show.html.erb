@@ -1,21 +1,143 @@
-<%# Conexões (ADR-0007): Google only through the agent's own connector. Brain holds no Google client, token or key. %>
+<%# Conexões (ADR-0007), the owner's pick C of `cfg-conexoes` ("Lista e detalhe"): the connection on the left, with its
+    state; the chosen one whole on the right. Brain holds no Google client, token or key (J-01): what Brain knows of
+    the connector is the probe's stored answer — each door's availability with its reason, the tools with the inputs
+    the probe read, and the capability notes those inputs carry, never the connector's name (P0-07). The doors'
+    switches are Portas' (one editor per fact): this screen only says whether each door can run. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="connections-google">
-  <div class="card-body gap-3">
-    <div class="flex flex-wrap items-center gap-2">
-      <h2 id="connections-google" class="flex-1 text-lg font-semibold"><%= t(".google") %></h2>
-      <span class="badge badge-sm badge-outline"><%= t(".through_agent") %></span>
+<%# The connection's own state, for the list and the card %>
+<% if !@google_on %>
+  <% point, state = "warning", t(".state.off") %>
+<% elsif @probe.nil? %>
+  <% point, state = "warning", t(".state.unprobed") %>
+<% elsif !@probe.ok? %>
+  <% point, state = "warning", t(".state.failed") %>
+<% elsif @doors.any? { |door| @probe.availability_of(door).first == :unavailable } %>
+  <% point, state = "warning", t(".state.missing") %>
+<% else %>
+  <% point, state = "success", t(".state.ok") %>
+<% end %>
+<% badge_of = { available: "badge-success", unavailable: "badge-warning", unprobed: "badge-ghost", failed: "badge-warning" } %>
+
+<div class="flex flex-col gap-4 md:flex-row md:items-start">
+  <nav aria-label="<%= t(".connections") %>" class="shrink-0 md:w-72">
+    <ul class="menu w-full rounded-box border border-base-300 bg-base-100">
+      <li>
+        <%= link_to settings_connections_path(ver: "google"), class: "menu-active", aria: { current: "page" } do %>
+          <span class="status shrink-0 status-<%= point %>" aria-hidden="true"></span>
+          <span class="flex-1"><%= t(".google") %></span>
+          <span class="text-xs"><%= state %></span>
+        <% end %>
+      </li>
+    </ul>
+  </nav>
+
+  <section class="card flex-1 border border-base-300 bg-base-100" aria-labelledby="connection-google" data-connection="google">
+    <div class="card-body gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="connection-google" class="flex-1 text-lg font-semibold"><%= t(".google") %></h2>
+        <span class="badge badge-sm badge-outline"><%= t(".through_agent") %></span>
+      </div>
+
+      <% if @google_on %>
+        <p class="text-sm"><%= t(".google_note") %></p>
+        <% if @agent_names.any? %>
+          <p class="text-sm text-muted"><%= t(".agents", names: @agent_names.join(", ")) %></p>
+        <% else %>
+          <p class="text-sm text-muted">
+            <%= t(".no_agent") %>
+            <%= link_to t(".agents_link"), settings_agents_path, class: "link" %>
+          </p>
+        <% end %>
+
+        <section aria-labelledby="connection-doors">
+          <h3 id="connection-doors" class="text-sm font-semibold"><%= t(".doors") %></h3>
+          <ul class="flex flex-col" data-connection-doors>
+            <% @doors.each do |door| %>
+              <% door_state, detail = @probe ? @probe.availability_of(door) : [ :unprobed, nil ] %>
+              <li class="flex flex-col gap-1 border-t border-base-300 py-3 first:border-t-0 first:pt-0" data-door="<%= door.door %>" data-door-state="<%= door_state %>">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-medium"><%= door.title %></span>
+                  <span class="badge badge-sm badge-soft <%= badge_of[door_state] %>"><%= t(".door_state.#{door_state}") %></span>
+                </div>
+                <p class="text-sm"><%= door.purpose %></p>
+                <% reason =
+                  if door_state == :available
+                    t(".reason.available", probed_on: settings_time(@probe.created_at))
+                  elsif door_state == :unavailable
+                    t(".reason.missing", tools: detail)
+                  elsif door_state == :failed
+                    t(".reason.failed", message: detail)
+                  else
+                    t(".reason.unprobed")
+                  end %>
+                <p class="text-sm text-muted"><%= reason %></p>
+                <%# What the inputs say this connector cannot do (P0-07), in plain words — detected from the probe's
+                    stored inputs, never from the connector's or the agent's name. %>
+                <% note = { "calendar" => "private_event_mark", "drive" => "replace_file_content", "docs" => "replace_file_content" }[door.door] %>
+                <% if note && @probe&.ok? && !@probe.capability?(note) %>
+                  <p class="text-xs text-warning"><%= t(".note.#{note}") %></p>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+
+        <% if @probe&.ok? %>
+          <section aria-labelledby="connection-tools">
+            <h3 id="connection-tools" class="text-sm font-semibold">
+              <%= t(".tools") %>
+              <span class="text-xs font-normal text-muted"><%= settings_time(@probe.created_at) %></span>
+            </h3>
+            <% if @probe.tools.empty? %>
+              <p class="text-sm text-muted"><%= t(".tools_empty") %></p>
+            <% else %>
+              <div class="overflow-x-auto">
+                <table class="table table-sm" data-connection-tools>
+                  <thead>
+                    <tr>
+                      <th scope="col"><%= t(".tool_table.tool") %></th>
+                      <th scope="col"><%= t(".tool_table.inputs") %></th>
+                      <th scope="col"><%= t(".tool_table.used_by") %></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% @probe.tools.each do |tool| %>
+                      <tr data-tool="<%= tool["name"] %>">
+                        <td class="break-all font-medium"><%= tool["name"] %></td>
+                        <td><%= tool["inputs"].size %></td>
+                        <td class="text-sm text-muted">
+                          <%= @doors.select { |door| door.tools.to_a.include?(tool["name"]) }.map(&:title).join(", ").presence || t(".tool_table.none") %>
+                        </td>
+                      </tr>
+                    <% end %>
+                  </tbody>
+                </table>
+              </div>
+            <% end %>
+          </section>
+        <% elsif @probe %>
+          <p class="text-sm text-warning" data-probe-failed><%= t(".reason.failed", message: @probe.message) %></p>
+        <% else %>
+          <p class="text-sm text-muted"><%= t(".unprobed_teach") %></p>
+        <% end %>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <%# While a probe run of this connection is unfinished, the control is disabled: the key presses nothing,
+              and a second run never starts (the prototype's `iniciar` refuses one, E-12). %>
+          <%= hotkey_button_to @probe ? t(".probe_again") : t(".probe"), settings_connection_probe_path, key: "s",
+            class: "btn btn-sm btn-primary", form: { class: "contents" }, data: { command: "connection-probe" }, disabled: @probe_active %>
+        </div>
+        <%= render "runs/run", run: @probe_run if @probe_run %>
+      <% else %>
+        <div role="alert" class="alert alert-soft alert-warning text-sm">
+          <span>
+            <%= t(".off_alert") %>
+            <%= link_to t(".extensions_link"), settings_extensions_path, class: "link" %>
+          </span>
+        </div>
+      <% end %>
     </div>
-    <p class="text-sm"><%= t(".google_note") %></p>
-    <% if @agent_names.any? %>
-      <p class="text-sm text-muted"><%= t(".agents", names: @agent_names.join(", ")) %></p>
-    <% else %>
-      <p class="text-sm text-muted">
-        <%= t(".no_agent") %>
-        <%= link_to t("nav.settings.agents"), settings_agents_path, class: "link" %>
-      </p>
-    <% end %>
-  </div>
-</section>
+  </section>
+</div>

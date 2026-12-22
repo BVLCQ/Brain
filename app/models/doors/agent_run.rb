@@ -20,6 +20,13 @@ class Doors::AgentRun
       tools = setting.tools
       raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.no_tools", door: setting.title), field: "door") if tools.blank?
 
+      # The probe's verdict stands in the run (P6-01a, spec/06 §2): a connection whose last ok probe no longer lists
+      # a declared tool refuses the run, with the tools named — they cannot vanish between probe and run unnoticed.
+      # A connection never probed, or whose probe failed, is not judged here; the exact-payload approval still is.
+      if (missing = Connections::Probe.missing_tools(tools, setting.extension))
+        raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.missing_tools", door: setting.title, tools: missing.join(", ")), field: "door")
+      end
+
       run_for(harness, prompt:, token:, session:, tools:)
     end
 

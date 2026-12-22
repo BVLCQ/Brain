@@ -189,12 +189,12 @@ class DoneAlonePageTest < ActionDispatch::IntegrationTest
     close_alone(:agent, tasks(:forno), evidences(:forno_conferido))
 
     get activity_done_alone_path
-    assert_select "[data-signal-sources-off]", text: "Repositórios Git desligada: esse sinal parou de chegar, e o que ele fecharia vira proposta em Revisão."
-    assert_select "[data-signal-sources-off]", text: /Google/, count: 0
+    assert_select "[data-signal-sources-off]", text: "Repositórios Git, Granola ou Google Agenda, pelo agente desligada: esse sinal parou de chegar, e o que ele fecharia vira proposta em Revisão."
 
     acting_as(:owner) { Extension.turn_on("git_repos") }
     get activity_done_alone_path
-    assert_select "[data-signal-sources-off]", 0
+    assert_select "[data-signal-sources-off]", text: /Granola ou Google Agenda, pelo agente desligada/
+    assert_select "[data-signal-sources-off]", text: /Repositórios Git/, count: 0
   end
 
   test "reads the page in as many queries however many changes it lists" do

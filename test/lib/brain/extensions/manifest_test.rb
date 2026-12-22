@@ -122,10 +122,29 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
       assert_includes refused.message, tool
     end
 
+    # The review of PR #33 proved the case variants slipped past the lowercase-anchored refusal: the connector's
+    # names carry capitals, and a capital changes no letter of the name Brain refuses.
+    [ "MCP__brain3__brain_tasks", "mcp__Brain3__brain_tasks", "mcp__X__brain_tasks" ].each do |tool|
+      doors = { "encomendas" => { "via" => "agent", "tools" => [ tool ], "approval" => { "send" => "per_item_exact_payload" } } }
+      refused = assert_raises(Brain::Extensions::Refused, tool) { parse(MINIMAL.merge("doors" => doors)) }
+      assert_equal :door_tool_brain, refused.reason, tool
+      assert_includes refused.message, tool
+    end
+
     # The honest negative: a connector tool by another server's name still passes.
     connector = { "encomendas" => { "via" => "agent", "tools" => [ "mcp__github__get_issue", "balcao_list_orders" ],
       "approval" => { "send" => "per_item_exact_payload" } } }
     assert_equal connector, parse(MINIMAL.merge("doors" => connector)).doors
+  end
+
+  test "lets a door declare the connector's tools under the agent's own names, capitals included (P6-01a)" do
+    google = { "calendar" => { "via" => "agent", "tools" => [ "mcp__claude_ai_Google_Calendar__create_event",
+      "mcp__claude_ai_Google_Calendar__delete_event" ], "approval" => { "apply" => "per_item_exact_payload" } } }
+    assert_equal google, parse(MINIMAL.merge("doors" => google)).doors
+
+    # A space is still no name, whatever its case.
+    spaced = { "calendar" => { "via" => "agent", "tools" => [ "Google Calendar create" ], "approval" => { "apply" => "per_item_exact_payload" } } }
+    assert_refused("doors") { parse(MINIMAL.merge("doors" => spaced)) }
   end
 
   test "lets only the door a ruling names keep a standing approval, as J-05 does for the Drive folders' sync" do

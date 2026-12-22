@@ -8,8 +8,8 @@ class Extension::InstalledListTest < ActiveSupport::TestCase
   test "files the officials by category, in the categories' order, and the others after them" do
     list = Extension::InstalledList.new
 
-    assert_equal [ [ "memory", %w[ hindsight ] ], [ "sources", %w[ git_repos ] ], [ "portfolio", %w[ opportunities processes ] ], [ "operations", %w[ encomendas batches ] ],
-      [ "install", %w[ brain2_import ] ], [ "other", %w[ caderno google intruder opportunity_drive reports ] ] ],
+    assert_equal [ [ "memory", %w[ hindsight ] ], [ "sources", %w[ google git_repos ] ], [ "portfolio", %w[ opportunities processes ] ], [ "operations", %w[ encomendas batches ] ],
+      [ "install", %w[ brain2_import ] ], [ "other", %w[ caderno intruder opportunity_drive reports ] ] ],
       list.officials_by_category.map { |category, cards| [ category, cards.map(&:name) ] }
     assert_equal %w[ recall_lite ], list.others.map(&:name)
   end
@@ -36,8 +36,8 @@ class Extension::InstalledListTest < ActiveSupport::TestCase
   test "gives every error the control that fixes it" do
     @test_extension.update!(last_error: "não religou depois da atualização")
     assert_equal [ [ "não religou depois da atualização", :turn_on ] ], card("batches").errors.map { [ it.message, it.fix ] }
-    assert_equal [ [ "Não carregou: esta versão do Brain não traz o código dela.", :update ] ], card("google").errors.map { [ it.message, it.fix ] }
-    assert_not card("google").switchable?
+    assert_equal [ [ "Não carregou: esta versão do Brain não traz o código dela.", :update ] ], card("reports").errors.map { [ it.message, it.fix ] }
+    assert_not card("reports").switchable?
 
     turn_on_test_extension
     assert_empty card("batches").errors, "turning it on again clears the error"

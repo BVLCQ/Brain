@@ -143,14 +143,14 @@ keep their own Renomear and Apagar without a key: j/k walk the rows and ↵ open
 
 Configurações' pages that act declare theirs too:
 
-| Key | Saúde | Instância | Atualização e Novidades |
-|---|---|---|---|
-| `f` | Corrigir tudo o que é seguro | — | — |
-| `r` | Checar de novo | — | — |
-| `s` | Pacote de suporte | Pacote de suporte | — |
-| `u` | — | Desinstalar… (opens the gate; its own submit is mouse-only) | — |
-| `p` | — | — | Procurar atualização |
-| `a` | Sincronizar agora (only while the auto_sync card warns) | — | Atualizar agora (only while a version waits) |
+| Key | Saúde | Instância | Atualização e Novidades | Conexões |
+|---|---|---|---|---|
+| `f` | Corrigir tudo o que é seguro | — | — | — |
+| `r` | Checar de novo | — | — | — |
+| `s` | Pacote de suporte | Pacote de suporte | — | Sondar as ferramentas (Sondar de novo once a probe stands; disabled while a probe run is unfinished) |
+| `u` | — | Desinstalar… (opens the gate; its own submit is mouse-only) | — | — |
+| `p` | — | — | Procurar atualização | — |
+| `a` | Sincronizar agora (only while the auto_sync card warns) | — | Atualizar agora (only while a version waits) | — |
 
 Agentes (P4-08, the owner's pick C) has, on the agent its detail shows, `o` (Conectar), `p` (Testar agora) and `d`
 (Desconectar, which asks the browser's confirmation first). The live job's card it embeds keeps its `t`, `c` and `x`, so

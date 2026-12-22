@@ -28,6 +28,9 @@ class LocalesTest < ActiveSupport::TestCase
   # Refusable builds its scope from the model's name ("#{model_name.collection}.refusals"), so the parent never appears
   # as a literal: a key there is in use when its own name is.
   BUILT_SCOPES = /\.refusals\z/
+  # DoorSetting composes an extension door's words as "#{extension}.doors.#{door}.name|does" (P4-12, P6-01a), from the
+  # declarations the loader registered — the code never names one literally.
+  EXTENSION_DOORS = /\A[a-z][a-z0-9_]*\.doors\.[a-z][a-z0-9_]*\.(?:name|does)\z/
 
   # Keys built from an event's own data, whose names are no word of the code: an irreversible act's reason is under the
   # action the event records (`access_token_revoked`; undoable_test asks that each declaration has its own, and no other),
@@ -124,7 +127,7 @@ class LocalesTest < ActiveSupport::TestCase
     def used?(key)
       parent, _, leaf = key.rpartition(".")
 
-      key.match?(FRAMEWORK) || key.match?(BUILT_FROM_EVENTS) || named?(key) || interpolated?(key) ||
+      key.match?(FRAMEWORK) || key.match?(BUILT_FROM_EVENTS) || key.match?(EXTENSION_DOORS) || named?(key) || interpolated?(key) ||
         (words.include?(leaf) && (key.match?(ACTIVE_RECORD) || parent.match?(BUILT_SCOPES) || scope_names.include?(parent) || named?(parent)))
     end
 

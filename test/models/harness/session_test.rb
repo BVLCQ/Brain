@@ -64,6 +64,16 @@ class Harness::SessionTest < ActiveSupport::TestCase
     assert_equal 50, Harness::Session::Output.read(many).denials.size
   end
 
+  test "carries the agent's answer text whole for the run that asked a question (P6-01a), and nothing for one that didn't" do
+    answer = %({"tools": [{"name": "mcp__claude_ai_Google_Drive__create_file", "inputs": ["title"]}]})
+    answered = RESULT.merge("result" => answer)
+    parsed = Harness::Session::Output.read(result_with(JSON.generate(answered)))
+
+    assert_equal answered["result"], parsed.text
+    assert_equal "", Harness::Session::Output.read(result_with(JSON.generate(RESULT))).text, "no answer, no text"
+    assert_equal "", Harness::Session::Output.read(result_with("partial output", ok: false, timed_out: true)).text, "a failed run keeps nothing it printed"
+  end
+
   test "fails in plain words when the agent times out or does not exit cleanly, keeping nothing it printed" do
     timed_out = result_with("partial output", ok: false, timed_out: true)
     parsed = Harness::Session::Output.read(timed_out)

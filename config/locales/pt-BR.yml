@@ -303,6 +303,7 @@ pt-BR:
       gone: "Este agente não está mais em Agentes."
       door_tools: "A porta não declarou ferramenta nenhuma para o agente: nada foi iniciado."
       door_tools_brain: "A porta declarou uma ferramenta do próprio Brain entre as suas: nada foi iniciado."
+      no_tools_unsupported: "Sondar sem ferramenta nenhuma ainda não roda neste agente: nada foi iniciado."
       other: "O Brain não conseguiu terminar este passo. Nada além do que tem ✓ foi feito."
   events:
     refusals:
@@ -3609,6 +3610,10 @@ pt-BR:
         title: "Testar o agente"
         steps:
           probe: "Chamar o Brain pelo registro do agente"
+      connection_probe:
+        title: "Sondar as ferramentas do Google"
+        steps:
+          probe: "Perguntar ao agente, sem ferramenta nenhuma permitida, e guardar a lista como dados"
       memory_install:
         title: "Instalar a memória local"
         steps:
@@ -3822,6 +3827,20 @@ pt-BR:
           errors:
             one: "1 extensão com erro · %{on} de %{total} ligadas"
             other: "%{count} extensões com erro · %{on} de %{total} ligadas"
+  # A probe of a connection (P6-01a, ADR-0007): the question the agent's own connector answers, stored as data, and
+  # what Brain says when the probe itself fails — Brain's words, never what the agent printed.
+  connections:
+    probe:
+      prompt: >-
+        Liste as ferramentas do conector Google que você pode chamar, e as entradas de cada uma. Responda com um
+        documento JSON e nada além dele, na forma {"tools": [{"name": "o nome exato com que você chama a ferramenta",
+        "inputs": ["cada entrada que a declaração da ferramenta nomeia"]}]}. Não chame ferramenta nenhuma: esta é só
+        uma leitura da sua lista de ferramentas.
+      failures:
+        unreadable: "A resposta do agente não trouxe a lista de ferramentas como um documento JSON. Tente de novo."
+        no_agent: "Nenhum agente conectado em Agentes: a sondagem não corre."
+        timed_out: "O agente não respondeu a tempo: a sondagem parou. Tente de novo."
+        exit: "O agente saiu com o código %{code} antes de responder: a sondagem parou. Tente de novo."
   configurations:
     memory:
       show:
@@ -4244,11 +4263,45 @@ pt-BR:
       show:
         title: "Conexões"
         purpose: "As conexões com fora: o Google, pelo seu agente."
-        google: "Google"
+        connections: "Conexões"
+        google: "Google, pelo seu agente"
         through_agent: "pelo conector do agente"
-        google_note: "O Brain nunca entra no Google. Agenda, Drive e Docs passam pelo conector do seu agente, uma porta aprovada por vez."
+        google_note: "O Brain não guarda login, token nem chave do Google. Cada leitura e escrita vai pelo conector Google do seu agente, uma porta aprovada por vez."
         agents: "Agente: %{names}"
-        no_agent: "Nenhum agente conectado. Conecte um em"
+        agents_link: "Agentes"
+        extensions_link: "Ligar em Extensões"
+        no_agent: "Nenhum agente conectado. Conecte um que tenha o conector Google em"
+        state:
+          "off": "extensão desligada"
+          unprobed: "ainda não sondado"
+          failed: "a sondagem falhou"
+          missing: "faltam ferramentas"
+          ok: "ferramentas encontradas"
+        doors: "As portas do Google"
+        door_state:
+          available: "disponível"
+          unavailable: "indisponível"
+          unprobed: "ainda não sondado"
+          failed: "sondagem falhou"
+        reason:
+          unprobed: "Sonde as ferramentas para o Brain saber o que o conector tem."
+          failed: "A última sondagem falhou: %{message}"
+          missing: "O conector não tem mais: %{tools}. Se o seu agente ganhou o conector, sonde de novo."
+          available: "As ferramentas da porta estão no conector, pela sondagem de %{probed_on}."
+        note:
+          replace_file_content: "Este conector não reescreve o conteúdo de um arquivo no lugar: a exportação em Markdown vai como Doc, reescrita pelas ferramentas de Docs, e a HTML por uma pasta do Drive para desktop."
+          private_event_mark: "Este conector não grava propriedade privada num evento: a marca do Brain vai na descrição (brain:FOCUS-####)."
+        tools: "As ferramentas do Google na última sondagem"
+        tools_empty: "A sondagem não achou ferramentas do Google no conector. Confira em Agentes se o seu agente tem o conector Google, e sonde de novo."
+        tool_table:
+          tool: "Ferramenta"
+          inputs: "Entradas"
+          used_by: "Usada por"
+          none: "nenhuma porta ainda"
+        unprobed_teach: "Sem a lista de ferramentas, as portas que usam o Google ficam fora. Confira se o seu agente tem o conector Google em Agentes, e sonde."
+        probe: "Sondar as ferramentas"
+        probe_again: "Sondar de novo"
+        off_alert: "A extensão Google está desligada: as portas dela (Agenda, Drive e Docs) estão fora. "
     doors:
       refusals:
         unknown: "Não há porta declarada com este nome."
@@ -4256,6 +4309,7 @@ pt-BR:
         no_tools: "%{door} não declarou as ferramentas do agente: nada foi iniciado."
         no_agent: "Nenhum agente conectado em Agentes: a porta não corre."
         no_token: "A porta corre com um token da rodada dela, nunca com o seu."
+        missing_tools: "%{door}: o conector não tem mais %{tools}. Sonde de novo em Conexões › Google: nada foi iniciado."
       show:
         title: "Portas"
         purpose: "Cada porta leva algo para fora da máquina; nenhuma envia sem você."
@@ -4288,6 +4342,10 @@ pt-BR:
       gate:
         door: "Ligar %{door}: %{does}"
         runs: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato."
+    connection_probes:
+      create:
+        started: "Sondando as ferramentas do Google pelo seu agente. Pode sair desta tela."
+        already_running: "A sondagem já está rodando: espere ela terminar."
     themes:
       update:
         done: "Tema: %{theme}."

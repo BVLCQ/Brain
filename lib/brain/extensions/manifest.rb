@@ -21,12 +21,17 @@ module Brain
       # fields of the actions a door runs land with the door runner that runs them (P6-01).
       DOOR_FIELDS = %w[ via tools approval ].freeze
       VIA = %w[ agent local ].freeze
-      TOOL = /\A[a-z][a-z0-9_-]{0,63}\z/
+      # A connector tool's name is the agent's own (ADR-0007 §4, P0-07 §2): the `google` doors declare
+      # `mcp__claude_ai_Google_Calendar__create_event`, capitals included — a shape one of Brain's tools never has,
+      # and `BRAIN_TOOL` still refuses those by their own shape. A space is still no name.
+      TOOL = /\A[A-Za-z][A-Za-z0-9_-]{0,63}\z/
       # A door's tools are the connector's (ADR-0007): never one of Brain's own MCP tools — by this Brain's server's
       # name (`mcp__brain3__*`), or by the `brain_*` shape another server serves them under (Brain 2's read tools).
+      # The match is case-insensitive: the connector's names carry capitals, and a capital changes no letter of the
+      # name Brain refuses (`MCP__brain3__brain_tasks` is the same tool as its lowercase spelling).
       # The door run's config registers Brain's own MCP server, so a declaration that named one would resolve in the
       # run and hand an unattended agent Brain's tools.
-      BRAIN_TOOL = /\Amcp__(?:#{Regexp.escape(Constants::MCP_SERVER_NAME)}__|[a-z0-9_-]+__brain_)/
+      BRAIN_TOOL = /\Amcp__(?:#{Regexp.escape(Constants::MCP_SERVER_NAME)}__|[a-z0-9_-]+__brain_)/i
       # Where a routine runs: Auto-sync's round (spec/07 §5), after its step 3, in dependency order. A routine with
       # no `in` runs only when something asks for it (P4-07: `brain_sources.repos_fetch`). A routine's own schedule
       # lands when the first routine needs one.

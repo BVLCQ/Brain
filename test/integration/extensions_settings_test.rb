@@ -24,8 +24,11 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
       assert_select "a[role=switch][aria-checked=false][href=?]", new_settings_extension_activation_path("batches")
     end
     assert_select "article[data-extension=processes] form[action=?] button[role=switch][aria-checked=false]", settings_extension_activation_path("processes")
-    assert_select "article[data-extension=google] button[role=switch][disabled]"
-    assert_select "article[data-extension=google] [data-extension-error=update] a[href=?]", settings_update_path
+    assert_select "article[data-extension=google] a[role=switch][aria-checked=false][href=?]", new_settings_extension_activation_path("google")
+    assert_select "article[data-extension=google] [data-extension-door=calendar]", text: /Agenda · ainda sem o seu consentimento/
+    assert_select "article[data-extension=google] [data-extension-door=docs]", text: /Docs · ainda sem o seu consentimento/
+    assert_select "article[data-extension=reports] button[role=switch][disabled]"
+    assert_select "article[data-extension=reports] [data-extension-error=update] a[href=?]", settings_update_path
     assert_select "[data-developer-mode=off] a[aria-keyshortcuts=m][href=?]", settings_developer_mode_path, text: "Abrir o modo desenvolvedor"
     assert_select "[data-developer-mode] input[name=typed], [data-developer-mode] input[name='gate[typed]']", { count: 0 }, "the switch lives on Modo desenvolvedor only (one editor per fact)"
   end

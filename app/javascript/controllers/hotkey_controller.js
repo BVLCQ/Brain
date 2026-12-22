@@ -47,6 +47,8 @@ export default class extends Controller {
   }
 
   get #isClickable() {
-    return getComputedStyle(this.element).pointerEvents !== "none"
+    // A disabled control is no control (the Sondar press while a probe run is unfinished): the key does nothing.
+    return !this.element.disabled && this.element.getAttribute("aria-disabled") !== "true" &&
+      getComputedStyle(this.element).pointerEvents !== "none"
   }
 }

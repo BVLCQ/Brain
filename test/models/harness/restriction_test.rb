@@ -78,16 +78,41 @@ class Harness::RestrictionTest < ActiveSupport::TestCase
     assert_equal :door_tools, error.reason
   end
 
+  test "runs with no tool at all when the run asks for none (P6-01a): no --allowedTools, dontAsk stays" do
+    @machine.install_program("claude-code")
+    restriction = Harness::Restriction.new(@harness, prompt: "Liste as ferramentas.", url: URL, work_dir: @work_dir, allowed: Harness::Restriction::NO_TOOLS)
+
+    argv = restriction.argv
+    assert_not_includes argv, "--allowedTools"
+    assert_equal [ "--permission-mode", "dontAsk" ], argv.last(2)
+    (Harness::Restriction::BYPASS_FLAGS).each { |flag| assert_not_includes argv, flag }
+  end
+
   test "refuses a door run handed one of Brain's own tools, by this Brain's name or Brain 2's read-tool shape" do
     @machine.install_program("claude-code")
     [ %w[ mcp__brain3__brain_tasks mcp__brain3__brain_settings ], %w[ mcp__google__create_event mcp__brain2__brain_query ],
-      %w[ mcp__other__brain_read ] ].each do |tools|
+      %w[ mcp__other__brain_read ], %w[ MCP__brain3__brain_tasks ], %w[ mcp__Brain3__brain_read ], %w[ mcp__X__brain_tasks ] ].each do |tools|
       restriction = Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, allowed: tools)
 
       error = assert_raises(Harness::Refused, tools.inspect) { restriction.argv }
       assert_equal :door_tools_brain, error.reason
     end
     assert I18n.exists?(:door_tools_brain, scope: "harnesses.refusals")
+  end
+
+  test "runs the tool-less probe on claude-code, and refuses it on a harness that cannot run one yet (P6-01a)" do
+    @machine.install_program("claude-code")
+    restriction = Harness::Restriction.new(@harness, prompt: "x", url: URL, work_dir: @work_dir, allowed: Harness::Restriction::NO_TOOLS)
+    assert_not_includes restriction.argv, "--allowedTools", "claude-code runs it: the flag omitted whole, dontAsk denies the rest"
+
+    program = @machine.install_program("hermes")
+    harness = Harness.of("hermes").tap { it.mcp_registered = true }
+    refused = assert_raises(Harness::Refused) do
+      Harness::Restriction.new(harness, prompt: "x", url: URL, work_dir: @work_dir, allowed: Harness::Restriction::NO_TOOLS)
+    end
+    assert_equal :no_tools_unsupported, refused.reason
+    assert_equal I18n.t("harnesses.refusals.no_tools_unsupported"), Harness::Kinds.message_for(refused), "the owner reads Brain's words"
+    assert_empty @machine.calls.select { it.argv.first == program }, "nothing started"
   end
 
   test "resumes a session by its id, and refuses one that does not read as a session" do

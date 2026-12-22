@@ -52,7 +52,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
-    configurations/agent_config_folders#update configurations/agent_scopes#update
+    configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.

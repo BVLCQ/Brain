@@ -26,12 +26,22 @@ class Harness::Restriction
   PROMPT_MAX = 10_000
   # The tool names a door's list may never carry: Brain's own — the door run's config registers Brain's server, so
   # they would resolve in the run — by this Brain's prefix, or by the `brain_*` shape Brain 2's read tools carry
-  # behind another server's name. The manifest refuses them at load; this is the run's own second door.
-  BRAIN_TOOLS = /\Amcp__(?:#{Regexp.escape(Brain::Constants::MCP_SERVER_NAME)}__|[a-z0-9_-]+__brain_)/
+  # behind another server's name. The match is case-insensitive: a capital changes no letter of the name Brain
+  # refuses (`MCP__brain3__brain_tasks` is the same tool as its lowercase spelling). The manifest refuses them at
+  # load; this is the run's own second door.
+  BRAIN_TOOLS = /\Amcp__(?:#{Regexp.escape(Brain::Constants::MCP_SERVER_NAME)}__|[a-z0-9_-]+__brain_)/i
   # Claude Code's session ids (UUIDs), as its output names them. The first character is a letter or a digit, never the
   # dash an agent's own output might lead with (`--dangerously-skip-permissions` reads as a "session" otherwise, and a
   # resume would put it in the argv after `--resume`).
   SESSION = /\A[A-Za-z0-9][A-Za-z0-9-]{7,63}\z/
+  # No tool at all: the argv carries no `--allowedTools`, and `dontAsk` denies every call, recording the denial. A
+  # run that asks a question about the agent's own connectors — the probe of a connection (P6-01a) — never reaches
+  # Google, not even to read, and has no business reading Brain either. A door never runs this way: one without its
+  # tools is refused (`door_tools`), here and in the door runner. Only claude-code can run it: a harness whose argv
+  # cannot say "no tools" (Hermes today: `-t` would mount Brain's whole toolset, and its output is not the JSON
+  # result document the answer is read from) is refused before anything starts, until a toolset-less run exists
+  # there (the fix round of PR #33; the run itself is left to P6-01b or its own row).
+  NO_TOOLS = :none
 
   attr_reader :harness, :prompt, :session, :work_dir, :url, :token_file
 
@@ -47,6 +57,7 @@ class Harness::Restriction
     @harness, @url, @work_dir = harness, url, work_dir
     @prompt = prompt.to_s
     raise Harness::Refused.new(:prompt_invalid) if @prompt.blank? || @prompt.length > PROMPT_MAX
+    raise Harness::Refused.new(:no_tools_unsupported) if allowed == NO_TOOLS && harness.agent_kind != "claude-code"
     @session = session.presence
     @token_file = token_file&.to_s
     @allowed = allowed
@@ -67,7 +78,7 @@ class Harness::Restriction
 
     case harness.agent_kind
     when "claude-code" then [ program, "-p", prompt, "--output-format", "json", "--strict-mcp-config", "--mcp-config", config_path,
-      "--tools", "", "--allowedTools", *allowed_tools, "--permission-mode", "dontAsk", *resume_flags ]
+      "--tools", "", *allowed_flags, "--permission-mode", "dontAsk", *resume_flags ]
     when "hermes" then [ program, "chat", "-Q", "--oneshot", "--ignore-rules", "-t", "mcp-#{Harness::Registration::NAME}", *resume_flags, "-q", prompt ]
     end
   end
@@ -87,11 +98,14 @@ class Harness::Restriction
 
   # What the agent may call. A door run (P4-12): exactly the tools its declaration registered, named as the agent
   # knows them (the connector's, `mcp__google__create_event`), and nothing beside them — no Brain tool, no allow rule
-  # (spec/06 §2: only that door's tools). Every other restricted run: Brain's tools by their MCP names, and the
-  # harness's allow rules (Harness::RulesFile). A door is never among them: a restricted run never applies one
-  # (spec/07 §5), and the opportunity door's closing tool is never in an unattended allow-list.
+  # (spec/06 §2: only that door's tools). `NO_TOOLS` (P6-01a): the flag is omitted whole, so `dontAsk` denies every
+  # call. Every other restricted run: Brain's tools by their MCP names, and the harness's allow rules
+  # (Harness::RulesFile). A door is never among them: a restricted run never applies one (spec/07 §5), and the
+  # opportunity door's closing tool is never in an unattended allow-list.
   def allowed_tools
-    if @allowed
+    if @allowed == NO_TOOLS
+      []
+    elsif @allowed
       tools = @allowed.map(&:to_s)
       raise Harness::Refused.new(:door_tools_brain) if tools.any? { it.match?(BRAIN_TOOLS) }
 
@@ -105,5 +119,10 @@ class Harness::Restriction
   private
     def resume_flags
       session ? [ "--resume", session ] : []
+    end
+
+    def allowed_flags
+      tools = allowed_tools
+      tools.empty? ? [] : [ "--allowedTools", *tools ]
     end
 end
