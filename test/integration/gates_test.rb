@@ -91,17 +91,22 @@ class GatesTest < ActionDispatch::IntegrationTest
     # The `processes` extension's Aposentar (P3-11a): an owner act behind the reason gate, served at the Core's door
     # (ExtensionCommandsController), its form the extension's page.
     "processes.retire" => { command: "processes.retire", gate: "reason", alone: "gate_required", path: "/processes/retire",
-      body: { code: "PROC-0092" }, real: true, done: -> { Processes::Process.find_by_code!("PROC-0092").status == "aposentado" } }
+      body: { code: "PROC-0092" }, real: true, done: -> { Processes::Process.find_by_code!("PROC-0092").status == "aposentado" } },
+    # The `opportunities` extension's Promover (P3-11b): an owner act behind the structural gate, at the same door,
+    # whose dialog shows the diff the promotion makes and writes every level's PlanChange with the owner's approval.
+    "opportunities.promote" => { command: "opportunities.promote", gate: "structural", alone: "gate_required", path: "/opportunities/promote",
+      body: { code: "OPP-0091", level: "goal" }, real: true, done: -> { Opportunities::Opportunity.find_by_code!("OPP-0091").promoted? } }
   }.freeze
 
   # The catalog's gated commands, each with the gate it declares, read from the rows above: a gated command with no row
   # fails the test below, so every one has its request test here.
   CATALOG = GATES.values.select { it[:real] }.to_h { [ it[:command], it[:gate] || GATES.key(it) ] }.freeze
 
-  # A second record of Heitor-demo, for the merge's rows; and the processes' extension on, whose Aposentar is a real row.
+  # A second record of Heitor-demo, for the merge's rows; and the portfolio extensions on, whose gated commands are
+  # real rows.
   setup do
     acting_as(:owner) { Person.add(name: "Heitor-demo", slug: "heitor-demo-2") }
-    acting_as(:owner) { extensions(:processes).turn_on }
+    acting_as(:owner) { extensions(:processes).turn_on; extensions(:opportunities).turn_on }
   end
 
   test "keeps a request test here for every gated command of the catalog" do

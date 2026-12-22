@@ -4,7 +4,9 @@
 class Form::Options
   Option = Data.define(:value, :label, :hint)
 
-  SOURCES = %w[ people projects deliverables areas tasks ].freeze
+  # `processes` is the `processes` extension's records, through the public export (spec/11 §5.2), offered only while
+  # the extension is on: what an opportunity links its improving process by (P3-11b).
+  SOURCES = %w[ people projects deliverables areas tasks goals processes ].freeze
   LIMIT = 8
 
   class << self
@@ -18,6 +20,8 @@ class Form::Options
       when "deliverables" then deliverables(query, project)
       when "areas" then matching(Area.order(:slug), query) { option(it.slug, it.name, it.slug) }
       when "tasks" then matching(Task.active.includes(:owner).order(:code), query) { option_of("tasks", it) }
+      when "goals" then matching(Goal.order(:id), query) { option(it.code, it.title, it.horizon_on&.iso8601) }
+      when "processes" then matching(exported_processes, query) { option(it["code"], it["title"], it["area_slug"]) }
       end.first(LIMIT)
     end
 
@@ -33,6 +37,12 @@ class Form::Options
     # Whether the owner's text already is someone, as a name, a slug or an alias: then "nova pessoa" would only repeat them.
     def known_person?(text)
       Person.candidates_for(text).any? { |person| person.names.any? { Folding.fold(it) == Folding.fold(text) } }
+    end
+
+    # The `processes` extension's exported records, active ones first; empty while it is off (spec/11 §5.2).
+    def exported_processes
+      records = Brain::Extensions.records("processes.process")
+      records.select { it["status"] == "ativo" } + records.reject { it["status"] == "ativo" }
     end
 
     private
@@ -76,6 +86,8 @@ class Form::Options
         when "deliverables" then Deliverable.find_by(code: Codes.parse(value))
         when "areas" then Area.find_by(slug: value)
         when "tasks" then Task.find_by(code: Codes.parse(value))
+        when "goals" then Goal.find_by(code: Codes.parse(value))
+        when "processes" then exported_processes.find { it["code"] == (Codes.parse(value) || value) }
         end
       end
 
@@ -86,6 +98,8 @@ class Form::Options
         when "deliverables" then option(record.code, record.title, record.project.title)
         when "areas" then option(record.slug, record.name, record.slug)
         when "tasks" then option(record.code, record.title, record.owner.name)
+        when "goals" then option(record.code, record.title, record.horizon_on&.iso8601)
+        when "processes" then option(record["code"], record["title"], record["area_slug"])
         end
       end
 

@@ -17,8 +17,16 @@ class PlanChange < ApplicationRecord
 
   class << self
     # The structural gate. Nobody present is refused (D-10); an agent alone, or the system, is sent to the owner.
+    # Inside a served command of an extension it judges the caller (`Brain::Extensions.command_caller`), as the
+    # command's own gate admitted them (P3-11b).
     def gate(action)
-      if Current.presence == "unattended"
+      caller = Brain::Extensions.command_caller
+
+      if caller&.fetch(:presence) == "unattended"
+        raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action:)
+      elsif caller
+        raise Brain::Error::GateRequired, I18n.t("planning.refusals.structural", action:) unless caller.fetch(:voice).in?(%w[ owner relay ])
+      elsif Current.presence == "unattended"
         raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action:)
       elsif !Current.owner_voice?
         raise Brain::Error::GateRequired, I18n.t("planning.refusals.structural", action:)
@@ -35,10 +43,14 @@ class PlanChange < ApplicationRecord
       where(id: Event.where(id: event_ids).filter_map { it.particulars["plan_change_id"] }).chronologically
     end
 
-    # Approved by whoever Current says is speaking: the gate has already let only the owner's voice through.
+    # Approved by whoever Current says is speaking: the gate has already let only the owner's voice through. Inside a
+    # served command the approval keeps the caller (their presence, their words, their actor), never the extension.
     def record(node:, kind:, diff:, reason:, evidence: nil)
+      caller = Brain::Extensions.command_caller
       create!(node_code: node.code, kind:, diff:, reason:, evidence: evidence.presence, changed_on: Current.today,
-        approval_presence: Current.presence, approval_quote: Current.quote, approval_actor: Current.actor_name)
+        approval_presence: caller&.fetch(:presence) || Current.presence,
+        approval_quote: caller&.fetch(:quote) || Current.quote,
+        approval_actor: caller ? caller.fetch(:actor_name) : Current.actor_name)
     end
   end
 

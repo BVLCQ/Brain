@@ -1,9 +1,19 @@
 <%# Portfólio (spec/04 §4, P2-13), inside the Core's page header: an opportunity's own page at /portfolio/OPP-…, or
-    the tabs, each at ?aba= (Processos is the `processes` extension's page). Read-only until P3-11. %>
+    the tabs, each at ?aba= (Processos is the `processes` extension's page). The writes (P3-11b) go through the
+    extension's commands at the Core's one door: Nova oportunidade (n) over the board's tab, and an opportunity's page
+    carries Editar, Renomear and Promover in its header. Read-only tabs (Visão geral, Matriz, Mapa, Áreas) stay as
+    P2-13 built them. %>
 <% if page.is_a?(Opportunities::Opportunity::Page) %>
   <%= render "opportunities/pages/opportunity", page: %>
 <% else %>
   <% tab = page.tab(params[:aba]) %>
+  <% if tab == "oportunidades" && page.board.any? %>
+    <% content_for :page_actions do %>
+      <%= hotkey_link_to extension_command_path("opportunities/add"), key: "n", class: "btn btn-primary btn-sm", data: { command: "opportunity-new" } do %>
+        <%= t("opportunities.board.actions.new") %>
+      <% end %>
+    <% end %>
+  <% end %>
   <%= render "opportunities/pages/tabs", tabs: page.tabs, active: tab %>
   <div data-portfolio-tab="<%= tab %>">
     <% case tab %>

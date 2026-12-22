@@ -93,11 +93,12 @@ How to change it:
 | P3-10 | 3 | Records writes | UI | Sim — pessoas C, pessoa D, decisoes C, conquistas D, linha D | P3-04 | K-03 |
 | P3-11a | 3 | [Portfólio writes, part a: processes](checklists/P3-11.md) (in the `processes` extension: add, update, retire behind the reason gate and reinstate, each with its undo; the extensions' commands get their forms and gates through the Core's one door) (part b is P3-11b) | UI | Sim — processos C | P3-04 P3-02 | K-02 |
 | P3-11b | 3 | [Portfólio writes, part b: opportunities](checklists/P3-11.md) (in the `opportunities` extension: add, update, status with laterals needing a reason, score suggest or confirm, promote through the structural gate) and doc link and unlink | UI | Sim — portfolio A, oportunidades A, oportunidade A, matriz D, mapa A, areas B | P3-11a | K-02 |
+| P3-11c | 3 | [Portfólio writes, part c: doc links](checklists/P3-11.md) (`docs.link`, `docs.unlink` on both faces, the public read of a record's links, the Arquivos › Ligar of `oportunidade` A; the `areas` B screen's writes, if any — O-01 says none) | UI | Sim — oportunidade A, areas B | P3-11b | K-02 |
 | P3-12 | 3 | Documentos writes | UI | Sim — documentos B, leitor C | P3-04 | E-16 |
 | P3-13 | 3 | Configurações writes | UI | Sim — cfg-visao C, cfg-perfil B, cfg-instancia D, cfg-aparencia C | P3-04 | B-12, B-14, C-10, G-03, M-05, O-01, O-09 |
 | P3-14 | 3 | Configurações › Extensões (installed) | UI | Sim — ext-instaladas B, ext-cadeia A, ext-desligar B, ext-off A | P1-06 P2-12 | N-05, N-09, O-05, O-06, O-07 |
 | P3-15 | 3 | "O que o agente fez sozinho" and the drawer | UI | Sim — atividade D, sozinho A | P3-05 | D-03, E-10 |
-| P3-16 | 3 | Parity suites and the report | code | — | P3-01 P3-02 P3-03 P3-04 P3-05 P3-06 P3-07 P3-08 P3-09 P3-10 P3-11a P3-11b P3-12 P3-13 P3-14 P3-15 | E-02, F-01, M-02 |
+| P3-16 | 3 | Parity suites and the report | code | — | P3-01 P3-02 P3-03 P3-04 P3-05 P3-06 P3-07 P3-08 P3-09 P3-10 P3-11a P3-11b P3-11c P3-12 P3-13 P3-14 P3-15 | E-02, F-01, M-02 |
 | P4-01 | 4 | Tokens, presence and relay | code | — | P3-01 | D-06, D-07, D-10, F-03, F-04, L-02 |
 | P4-02 | 4 | The `brain` CLI | code | — | P4-01 | F-02, F-06 |
 | P4-03 | 4 | The MCP server | code | — | P4-01 | F-01, F-03 |

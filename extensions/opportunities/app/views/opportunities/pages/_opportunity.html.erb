@@ -1,7 +1,22 @@
 <%# An opportunity's page, the owner's pick A of `oportunidade` ("Ficha com painel lateral"): its fields, its ICE and its
-    history on the left; its promotion into the plan and where it came from on the right. Editing, moving, scoring and
-    promoting are P3-11's. %>
+    history on the left; its promotion into the plan and where it came from on the right. Its writes (P3-11b) go through
+    the extension's commands at the Core's one door: Editar (e), Renomear (r) and Promover (p) in the header, Confirmar
+    (c) and Dar notas (i) in the ICE block, and Reforçar com fonte (f) on the sheet — each with its Desfazer in the
+    toast, the promotion's apart (irreversible). %>
 <% opportunity = page.opportunity %>
+<% content_for :page_actions do %>
+  <%= hotkey_link_to extension_command_form_path("opportunities/update", code: opportunity.code), key: "e", class: "btn btn-sm", data: { command: "opportunity-edit" } do %>
+    <%= t("opportunities.page.actions.edit") %>
+  <% end %>
+  <%= hotkey_link_to extension_command_form_path("opportunities/rename", code: opportunity.code), key: "r", class: "btn btn-ghost btn-sm", data: { command: "opportunity-rename" } do %>
+    <%= t("opportunities.page.actions.rename") %>
+  <% end %>
+  <% if !opportunity.promoted? && !opportunity.status.in?(Opportunities::Opportunity::CLOSED) %>
+    <%= hotkey_link_to extension_command_form_path("opportunities/promote", code: opportunity.code), key: "p", class: "btn btn-primary btn-sm", data: { command: "opportunity-promote" } do %>
+      <%= t("opportunities.page.actions.promote") %>
+    <% end %>
+  <% end %>
+<% end %>
 <nav class="breadcrumbs mb-1 py-0 text-sm" aria-label="<%= t("opportunities.page.breadcrumb") %>">
   <ul>
     <li><%= link_to t("opportunities.portfolio.title"), "/portfolio" %></li>
@@ -96,21 +111,29 @@
               <dd data-people><%= safe_join(page.people.map { link_to it.title, "/pessoas/#{it.code}", class: "link link-hover" }, ", ") %></dd>
             </div>
           <% end %>
-          <% if opportunity.evidence.any? %>
-            <div>
-              <dt class="text-xs text-muted"><%= t("opportunities.page.fields.evidence") %></dt>
-              <dd class="flex flex-wrap items-center gap-1" data-evidence>
-                <% opportunity.evidence.each do |source| %>
-                  <% if source.start_with?("SRC-") %>
-                    <%= link_to source, "/documentos/#{source}", class: "b-code" %>
-                  <% else %>
-                    <span class="badge badge-sm badge-ghost"><%= source %></span>
-                  <% end %>
+          <div>
+            <dt class="text-xs text-muted"><%= t("opportunities.page.fields.evidence") %></dt>
+            <dd class="flex flex-wrap items-center gap-1" data-evidence>
+              <% opportunity.evidence.each do |source| %>
+                <% if source.start_with?("SRC-") %>
+                  <%= link_to source, "/documentos/#{source}", class: "b-code" %>
+                <% else %>
+                  <span class="badge badge-sm badge-ghost"><%= source %></span>
                 <% end %>
+              <% end %>
+              <% if opportunity.evidence.any? %>
                 <span class="text-xs text-muted"><%= t("opportunities.page.evidence_count", count: opportunity.evidence_count) %></span>
-              </dd>
-            </div>
-          <% end %>
+              <% else %>
+                <span class="text-muted"><%= t("opportunities.page.no_evidence") %></span>
+              <% end %>
+              <%# One more source that backs the opportunity (P3-11b), through the extension's command: its form opens
+                  over this page. %>
+              <%= hotkey_link_to extension_command_form_path("opportunities/evidence", code: opportunity.code), key: "f",
+                class: "btn btn-ghost btn-xs", data: { command: "opportunity-evidence" } do %>
+                <%= t("opportunities.page.actions.evidence") %>
+              <% end %>
+            </dd>
+          </div>
         </dl>
       </div>
     </section>

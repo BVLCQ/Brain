@@ -44,6 +44,9 @@ class ExtensionCommand
   def verb = entry.attributes[:verb]
   def path = entry.attributes[:path]
 
+  # The extension's class that runs the command (its forms' words, its gate's preview).
+  def handler = with_class
+
   def on?
     Brain::Extensions.on?(extension)
   end

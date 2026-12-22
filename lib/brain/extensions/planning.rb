@@ -33,15 +33,26 @@ module Brain
 
       # Adds a node at `level` under its parent (nothing for a goal, a goal for a project, a project for a deliverable),
       # in the caller's transaction. `why` is a new goal's; `owner`, a new project's.
+      #
+      # Inside a served command the Core's structural gate is asked, and keeps, the caller's voice and words, as the
+      # command's own gate admitted them (P3-11b): `PlanChange.gate` refuses an agent alone and an unattended run as it
+      # would a Core write, and the `PlanChange` keeps the owner's approval. The nodes' own events still name the
+      # extension as their actor (R7), with the caller's presence and provenance; outside a served command nothing is
+      # lent.
       def add(level, title:, under: nil, why: nil, owner: nil, reason: nil, evidence: nil)
-        node_of(
-          case level.to_s
-          when "goal" then ::Goal.add(title:, why:, reason:, evidence:)
-          when "project" then ::Goal.find_node(under).add_project(title:, owner:, reason:, evidence:)
-          when "deliverable" then ::Project.find_node(under).plan_deliverable(title:, reason:, evidence:)
-          else raise ArgumentError, "unknown plan level: #{level.inspect}"
-          end
-        )
+        caller = ::Brain::Extensions.command_caller
+        grown = -> do
+          node_of(
+            case level.to_s
+            when "goal" then ::Goal.add(title:, why:, reason:, evidence:)
+            when "project" then ::Goal.find_node(under).add_project(title:, owner:, reason:, evidence:)
+            when "deliverable" then ::Project.find_node(under).plan_deliverable(title:, reason:, evidence:)
+            else raise ArgumentError, "unknown plan level: #{level.inspect}"
+            end
+          )
+        end
+
+        caller ? ::Current.set(lent_voice: caller.fetch(:voice), quote: caller.fetch(:quote), &grown) : grown.call
       end
 
       private

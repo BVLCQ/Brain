@@ -109,7 +109,11 @@ class FormsTest < ActionDispatch::IntegrationTest
     get form_options_path("areas", q: "produ")
     assert_select "li[data-value=producao]"
 
-    get "/formularios/opcoes/goals"
+    # The plan's goals and the processes extension's records (P3-11b) are sources too; an unknown one is not found.
+    get form_options_path("goals", q: "sustos")
+    assert_select "li[data-value=GOAL-91]"
+
+    get "/formularios/opcoes/wins"
     assert_response :not_found
   end
 

@@ -119,11 +119,18 @@ module Brain
       end
 
       # Runs the block as the extension that owns the command running now (P3-02): a served command's class acts with its
-      # own identity, so every rule of §5.4 judges it, whoever called. The caller's voice and words are kept for
-      # `speaking_for`, which lends them to the command's own records only.
+      # own identity, so every rule of §5.4 judges it, whoever called. The caller's voice, words, presence and actor are
+      # kept for `speaking_for`, which lends the voice to the command's own records only, and for `command_caller`,
+      # which hands them to the Core's structural gate when the command grows the plan.
       def serving(command, &)
-        caller = { voice: ::Current.voice, quote: ::Current.quote }
+        caller = { voice: ::Current.voice, quote: ::Current.quote, presence: ::Current.presence, actor_name: ::Current.actor_name }
         ::Current.set(caller_voice: caller) { acting_as(command.extension) { run(command.key, &) } }
+      end
+
+      # Who called the served command running now ({ voice:, quote:, presence:, actor_name: }), or nil outside one:
+      # the Core's structural gate judges and records the caller (PlanChange), as the command's own gate admitted them.
+      def command_caller
+        ::Current.caller_voice if ::Current.command
       end
 
       # Runs the block (a record's `track_event`) in the voice of the caller of the served command running now, when the

@@ -18,6 +18,7 @@ const KNOWN_STEP_KEYS = new Set([
   "press",
   "hold",
   "fill",
+  "select",
   "value",
   "expect_text",
   "expect_url",
@@ -187,6 +188,8 @@ async function runPass({ browser, side, url, viewportName, theme, recordVideo, o
       } else if (step.click) {
         await page.locator(step.click).first().click({ timeout });
         await waitForTurboSettle(page);
+      } else if (step.select) {
+        await page.locator(step.select).first().selectOption(String(step.value ?? ""), { timeout });
       } else if (step.fill) {
         if (typeof step.fill === "string") {
           await page.locator(step.fill).first().fill(String(step.value ?? ""), { timeout });

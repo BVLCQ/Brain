@@ -1,5 +1,7 @@
 <%# An opportunity's ICE: its three scores, each with its rubric level, the product out of 125 and its quadrant; a
-    suggested ICE in pink with the agent's reason until the owner confirms it (U15). %>
+    suggested ICE in pink with the agent's reason, until the owner confirms it (U15) — Confirmar (c) takes it as it
+    stands, and Dar notas (i) opens the three axes against the rubric, the form of the score command (P3-11b). The
+    score itself is the model's: no field of any form takes it (K-02). %>
 <% opportunity = page.opportunity %>
 <div class="flex flex-col gap-3" data-ice-block="<%= opportunity.ice_suggested && opportunity.score ? "suggested" : (opportunity.score ? "confirmed" : "none") %>">
   <% if opportunity.score %>
@@ -22,9 +24,21 @@
           <span class="font-semibold text-sug-score"><%= t("opportunities.ice.suggested_by") %></span>
           <% if opportunity.ice_reason.present? %> · <%= t("opportunities.ice.reason", reason: opportunity.ice_reason) %><% end %>
         </span>
+        <%# The owner's yes to the suggestion (K-02): the same score command, with confirm. %>
+        <%= hotkey_button_to t("opportunities.ice.confirm"), extension_command_path("opportunities/score"), key: "c",
+          method: :post, params: { code: opportunity.code, confirm: "true" }, class: "btn btn-primary btn-sm",
+          data: { command: "opportunity-ice-confirm" } %>
       </div>
+    <% end %>
+    <%= hotkey_link_to extension_command_form_path("opportunities/score", code: opportunity.code), key: "i",
+      class: "btn btn-ghost btn-sm self-start", data: { command: "opportunity-ice-axes" } do %>
+      <%= t("opportunities.ice.axes") %>
     <% end %>
   <% else %>
     <p class="text-muted"><%= t("opportunities.ice.waiting") %></p>
+    <%= hotkey_link_to extension_command_form_path("opportunities/score", code: opportunity.code), key: "i",
+      class: "btn btn-ghost btn-sm self-start", data: { command: "opportunity-ice-axes" } do %>
+      <%= t("opportunities.ice.axes") %>
+    <% end %>
   <% end %>
 </div>

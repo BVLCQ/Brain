@@ -1,0 +1,281 @@
+{
+  "name": "P3-11b-mobile",
+  "description": "P3-11b at a phone's width (390×844): the same flow as P3-11b.json on the same reset bakery demo (K-02; the owner's picks A of `portfolio`, A of `oportunidades` and A of `oportunidade`): the board with Nova oportunidade and its cards' Mover and Editar, the dialog over the board, an opportunity registered and landed on its page with the toast, the card's mover without Em andamento, the mover's reason asked, Editar and Renomear, the ICE block with Confirmar and Dar notas, Reforçar com fonte, and Promover through the structural gate's dialog.",
+  "seed": "bin/rails demo:reset (the bakery, with OPP-0001 in Ideia, OPP-0002 with a suggested ICE; the portfolio extensions are on), then start the server after the reset.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/portfolio?aba=oportunidades"
+    },
+    {
+      "wait_for": "[data-opportunity] [data-command='opportunity-card-move']"
+    },
+    {
+      "expect_text": "Nova oportunidade"
+    },
+    {
+      "expect_text": "Fora do fluxo"
+    },
+    {
+      "screenshot": "p3-11b-quadro-com-nova-oportunidade"
+    },
+    {
+      "click": "header a[href='/opportunities/add']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open]"
+    },
+    {
+      "expect_text": "Registrar oportunidade"
+    },
+    {
+      "screenshot": "p3-11b-dialogo-nova-oportunidade"
+    },
+    {
+      "fill": "[data-field=title] input",
+      "value": "Fila do balcão no app"
+    },
+    {
+      "fill": "[data-field=area] input[role=combobox]",
+      "value": "ate"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "click": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "fill": "[data-field=problem] textarea",
+      "value": "os pedidos do balcão ficam no caderno"
+    },
+    {
+      "screenshot": "p3-11b-nova-oportunidade-preenchida"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "[data-opportunity-page]"
+    },
+    {
+      "expect_text": "registrada."
+    },
+    {
+      "expect_text": "Desfazer"
+    },
+    {
+      "screenshot": "p3-11b-oportunidade-registrada"
+    },
+    {
+      "click": "header a[data-command='opportunity-edit']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Editar"
+    },
+    {
+      "screenshot": "p3-11b-dialogo-editar"
+    },
+    {
+      "click": "dialog#form-dialog[open] a[data-dialog-target=dismiss]"
+    },
+    {
+      "wait_for": "[data-opportunity-page]"
+    },
+    {
+      "goto": "/portfolio?aba=oportunidades"
+    },
+    {
+      "wait_for": "[data-opportunity] [data-command='opportunity-card-move']"
+    },
+    {
+      "click": "[data-opportunity] [data-command='opportunity-card-move']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Mover"
+    },
+    {
+      "screenshot": "p3-11b-dialogo-mover"
+    },
+    {
+      "select": "[data-field=status] select",
+      "value": "em-espera"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] [data-field-error], dialog#form-dialog[open] [data-form-error]"
+    },
+    {
+      "expect_text": "o estágio 'Em espera' pede o motivo"
+    },
+    {
+      "screenshot": "p3-11b-mover-pede-o-motivo"
+    },
+    {
+      "fill": "[data-field=reason] textarea",
+      "value": "depois das festas"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts"
+    },
+    {
+      "expect_text": "movida de estágio."
+    },
+    {
+      "screenshot": "p3-11b-oportunidade-movida"
+    },
+    {
+      "goto": "/portfolio/OPP-0002"
+    },
+    {
+      "wait_for": "[data-ice-block=suggested]"
+    },
+    {
+      "expect_text": "Sugerido pelo agente"
+    },
+    {
+      "expect_text": "Confirmar"
+    },
+    {
+      "screenshot": "p3-11b-ice-sugerido"
+    },
+    {
+      "click": "[data-ice-suggested] [data-command='opportunity-ice-confirm']"
+    },
+    {
+      "wait_for": "#toasts"
+    },
+    {
+      "expect_text": "ICE anotado."
+    },
+    {
+      "screenshot": "p3-11b-ice-confirmado"
+    },
+    {
+      "click": "[data-command='opportunity-ice-axes']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Notas do ICE"
+    },
+    {
+      "screenshot": "p3-11b-dialogo-notas-do-ice"
+    },
+    {
+      "click": "dialog#form-dialog[open] a[data-dialog-target=dismiss]"
+    },
+    {
+      "wait_for": "[data-ice-block]"
+    },
+    {
+      "click": "[data-command='opportunity-evidence']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Reforçar"
+    },
+    {
+      "fill": "[data-field=source] textarea",
+      "value": "caderno do balcão, dezembro"
+    },
+    {
+      "screenshot": "p3-11b-dialogo-reforcar"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts"
+    },
+    {
+      "expect_text": "reforçada com uma fonte."
+    },
+    {
+      "screenshot": "p3-11b-oportunidade-reforcada"
+    },
+    {
+      "goto": "/portfolio/OPP-0001"
+    },
+    {
+      "wait_for": "[data-opportunity-page='OPP-0001']"
+    },
+    {
+      "expect_text": "Promover"
+    },
+    {
+      "click": "header a[data-command='opportunity-promote']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Promover OPP-0001 ao plano"
+    },
+    {
+      "screenshot": "p3-11b-dialogo-promover"
+    },
+    {
+      "select": "[data-field=level] select",
+      "value": "goal"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]"
+    },
+    {
+      "expect_text": "Mudança estrutural"
+    },
+    {
+      "expect_text": "novo objetivo: "
+    },
+    {
+      "screenshot": "p3-11b-portao-estrutural"
+    },
+    {
+      "fill": "dialog#gate-dialog[open] textarea[name=reason]",
+      "value": "o primeiro ponto precisa disto antes da reforma"
+    },
+    {
+      "click": "dialog#gate-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts"
+    },
+    {
+      "expect_text": "promovida ao plano."
+    },
+    {
+      "expect_text": "Promovida ao plano"
+    },
+    {
+      "screenshot": "p3-11b-oportunidade-promovida"
+    }
+  ],
+  "assertions_note": "Each shot waits for its own state and asserts page text before the capture, so the capture judges itself."
+}

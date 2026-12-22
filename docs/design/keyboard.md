@@ -131,6 +131,13 @@ process is active, and `o` (Trazer de volta) once it is retired. The maturity bu
 have no key: one per process, so the edit is the button itself, a Tab away, and Desfazer in its toast (⌘Z) takes the
 change back.
 
+Portfólio's opportunities (P3-11b, the picks A of `oportunidades` and `oportunidade`) have `n` (Nova oportunidade) on
+the board's tab. An opportunity's page has `e` (Editar), `r` (Renomear, the title's own command and event), `p`
+(Promover, which opens the promotion's form; its submit then passes the structural gate's dialog, ⌘↵), `c` (Confirmar
+o ICE, the suggestion as it stands) and `i` (Dar notas do ICE, the three axes against the rubric), and `f` (Reforçar
+com fonte). The board's cards carry Mover and Editar with no key: one pair per card, so j/k and ↵ walk and open, and
+the record's page carries the keys above.
+
 A live job's card (P3-06, spec/04 §6), on the run's page (`/execucoes/:id`), has `t` (Tentar de novo, on a failed
 step), `c` (Continuar, on an interrupted run) and `x` (Cancelar o job, while the run is unfinished). The tasks that embed
 the card on another page declare its keys there with that page's own, so none clashes (a task's page already has `t`,

@@ -94,4 +94,61 @@ class Opportunities::PromotionTest < ActiveSupport::TestCase
 
     assert_equal "em-andamento", opportunity.status
   end
+
+  # The served command's path (P3-11b): inside `Brain::Extensions.serving`, the Core's structural gate is asked, and
+  # keeps, the caller's voice (open point 7 of the checklist), while the nodes' own events still name the extension
+  # (R7). Direct calls (above) keep the plain Core behaviour.
+  test "through the served command, the gate keeps the owner's approval and the nodes' events name the extension" do
+    opportunity = opportunities_opportunities(:encomendas)
+    entry = Brain::Extensions.registry.command("opportunities.promote")
+    acting_as(:owner) { extensions(:opportunities).turn_on }
+
+    acting_as(:owner) do
+      data = Brain::Extensions.serving(entry) do
+        Opportunities::Promote.call({ "code" => opportunity.code, "level" => "project", "goal" => "GOAL-91", "reason" => "vale um projeto" })
+      end
+
+      assert_equal "project", data["level"]
+      assert_equal "em-andamento", opportunity.reload.status
+      added = Event.find_by(action: "project_added")
+      assert_equal [ "extension", "opportunities", "owner", nil ], added.values_at(:actor_kind, :actor_name, :presence, :quote)
+      change = PlanChange.find_by(node_code: added.code)
+      assert_equal [ "owner", nil, nil ], change.approval.values_at(:presence, :quote, :actor)
+      assert_equal added.code, data["node"]
+    end
+  end
+
+  test "through the served command, a relay's words reach the PlanChange and the node's event, never the extension's name" do
+    opportunity = opportunities_opportunities(:encomendas)
+    entry = Brain::Extensions.registry.command("opportunities.promote")
+    acting_as(:owner) { extensions(:opportunities).turn_on }
+
+    acting_as(:relay) do
+      Brain::Extensions.serving(entry) do
+        Opportunities::Promote.call({ "code" => opportunity.code, "goal" => "GOAL-91", "reason" => "vale um projeto" })
+      end
+
+      change = PlanChange.sole
+      assert_equal [ "agent", "pode registrar", "claude-code" ], change.approval.values_at(:presence, :quote, :actor)
+      added = Event.find_by(action: "project_added")
+      assert_equal [ "extension", "pode registrar" ], added.values_at(:actor_kind, :quote)
+    end
+  end
+
+  test "through the served command, an agent alone and an unattended run are refused with nothing written" do
+    opportunity = opportunities_opportunities(:encomendas)
+    entry = Brain::Extensions.registry.command("opportunities.promote")
+    acting_as(:owner) { extensions(:opportunities).turn_on }
+
+    assert_raises(Brain::Error::GateRequired) do
+      acting_as(:agent) { Brain::Extensions.serving(entry) { Opportunities::Promote.call({ "code" => opportunity.code, "level" => "goal" }) } }
+    end
+    assert_raises(Brain::Error::ForbiddenPresence) do
+      acting_as(:unattended) { Brain::Extensions.serving(entry) { Opportunities::Promote.call({ "code" => opportunity.code, "level" => "goal" }) } }
+    end
+
+    assert_empty PlanChange.all
+    assert_empty Event.where(action: %w[ goal_added project_added deliverable_added opportunity_promoted ])
+    assert_equal [ "triagem", nil ], [ opportunity.reload.status, opportunity.promoted_level ]
+  end
 end

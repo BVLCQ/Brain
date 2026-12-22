@@ -73,7 +73,7 @@ class Form::Definition
 
       Form::Field.new(name: param, input:, label: word(param, "label", param.humanize),
         hint: word(param, "hint"), placeholder: word(param, "placeholder"),
-        required: spec[:required] == true, max: max_of(spec), choices:, source: spec[:source]&.to_s, multiple: spec[:type] == :strings && input != :list,
+        required: spec[:required] == true, max: max_of(spec), min: spec.fetch(:min, 1), step: spec.fetch(:step, 1), choices:, source: spec[:source]&.to_s, multiple: spec[:type] == :strings && input != :list,
         value: spec[:type] == :strings ? (input == :list ? Array(value).join(", ") : Array(value)) : value.to_s.presence,
         original: Array(originals[param]).then { spec[:type] == :strings ? (input == :list ? it.join(", ") : it) : it.first.to_s.presence }, selected: input == :combobox ? selected_of(spec, value) : [],
         error: @field_errors[param], preview: (Form::Preview.read(input == :due ? "due" : "effort", value) if input.in?(%i[ due effort ])))
@@ -99,12 +99,12 @@ class Form::Definition
       spec[:max] || (Brain::Commands::Declaration::MAX_LENGTH if spec[:type].in?(%i[ string strings ]))
     end
 
-    # The choices of a list: the schema's `enum` when it names them, else `choices` — what the command offers now,
-    # read at the moment the form is drawn (P4-12: the kinds of the extensions that are on), which the schema leaves
-    # out, so the catalog the agents read never varies with an extension.
+    # The choices of a list: what the command offers now, read at the moment the form is drawn (a `choices` lambda may
+    # take the values, so a select can follow the record the form names — the mover's stages, P3-11b), else the
+    # schema's `enum`. The catalog the agents read holds the enum and never varies with a record or an extension.
     def choices_for(param, spec)
-      offered = spec[:enum] || spec[:choices]
-      offered = offered.call if offered.respond_to?(:call)
+      offered = spec[:choices] || spec[:enum]
+      offered = offered.respond_to?(:call) ? (offered.parameters.empty? ? offered.call : offered.call(values)) : offered
       offered.map { [ word(param, "options.#{it}", it.to_s), it.to_s ] }
     end
 

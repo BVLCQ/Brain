@@ -30,8 +30,8 @@ class ProcessesWritesTest < ActionDispatch::IntegrationTest
 
     assert_equal({ "processes.add" => [ "POST", "/processes/add", "none", true ], "processes.update" => [ "PATCH", "/processes/update", "none", true ],
       "processes.retire" => [ "POST", "/processes/retire", "reason", true ], "processes.reinstate" => [ "POST", "/processes/reinstate", "none", true ] }, entries)
-    assert_equal %w[ opportunities.add opportunities.evidence opportunities.promote opportunities.rename opportunities.rubric
-      opportunities.score opportunities.status opportunities.update ], Brain::Commands::Catalog.unserved - %w[ batches.count encomendas.pack git_repos.fetch ]
+    # The `opportunities` extension's writes are P3-11b's, served at the same door; the rubric stays a resource.
+    assert_equal %w[ opportunities.rubric ], Brain::Commands::Catalog.unserved.select { it.start_with?("opportunities") }
 
     acting_as(:owner) { extensions(:processes).turn_off }
     assert_empty Brain::Commands::Catalog.entries.select { it.owner == "processes" }
@@ -382,8 +382,10 @@ class ProcessesWritesTest < ActionDispatch::IntegrationTest
 
   # A post from a stale page, refused by the model itself: the form comes back over the page with the owner's words for
   # its title and its submit, and the refusal above (pitfall 9). No GET shows retire's or reinstate's form first, so
-  # this is the one place their words are drawn. A retire with a ticket in hand, for a process retired meanwhile, is
-  # refused before the gate is asked: the ticket is not taken.
+  # this is the one place their words are drawn. The valid ticket handed to a retire of a process retired meanwhile
+  # takes no Approval either way — `Gateable` grants it only after an event records, inside the gate's transaction, so
+  # a model refusal never burns a ticket; what the reorder changed (P3-11a's nit 4) is only what a non-owner voice
+  # reads: "já está aposentado", not `gate_required` for an act that cannot happen.
   test "answers a post from a stale page for a process already back or already retired with the form back in the owner's words, taking no ticket" do
     sign_in
     process = processes_processes(:levain)

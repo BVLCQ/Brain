@@ -103,12 +103,22 @@ class McpPromptsResourcesTest < ActionDispatch::IntegrationTest
     assert_no_match(/translation missing/i, contract)
   end
 
-  test "keeps extension commands out of the contract, whichever are on" do
-    before = BrainMcp::Contract.markdown
-    acting_as(:owner) { extensions(:opportunities).turn_on }
+  # P3-02 put an extension's commands in the catalog while it is on; P3-11a and P3-11b serve them, so the contract
+  # (F-01, the one command layer) lists them while it is on and loses them while it is off — never whichever are on.
+  test "serves an extension's commands in the contract while it is on, and drops them while it is off" do
+    acting_as(:owner) { extensions(:opportunities).turn_off }
+    off = BrainMcp::Contract.markdown
 
-    assert_equal before, BrainMcp::Contract.markdown
-    assert_not_includes before, "opportunities."
+    assert_not_includes off, "brain_opportunities"
+    assert_not_includes off, I18n.t("opportunities.commands.add")
+
+    acting_as(:owner) { extensions(:opportunities).turn_on }
+    on = BrainMcp::Contract.markdown
+
+    assert_not_equal off, on
+    assert_includes on, "### `brain_opportunities.add`"
+    assert_includes on, I18n.t("opportunities.commands.add")
+    assert_includes on, "`status` (ideia | triagem | priorizada | em-andamento | piloto | validando | entregue | em-espera | descartada)"
   end
 
   test "reads each extraction template from the file the agent skill installs" do

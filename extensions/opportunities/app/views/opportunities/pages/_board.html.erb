@@ -35,6 +35,15 @@
                         class: "badge badge-sm badge-dash font-mono", title: t("opportunities.board.process") %>
                     <% end %>
                   </div>
+                  <%# The card's writes (P3-11b), through the extension's commands at the Core's one door: the mover opens
+                      the status form (whose select offers no em-andamento while the record was not promoted) and Editar
+                      the update form, each over this page. One per card, so no key of their own (keyboard.md §3). %>
+                  <div class="card-actions justify-end">
+                    <%= link_to t("opportunities.board.actions.move"), extension_command_form_path("opportunities/status", code: opportunity.code),
+                      class: "btn btn-ghost btn-xs", data: { command: "opportunity-card-move" } %>
+                    <%= link_to t("opportunities.board.actions.edit"), extension_command_form_path("opportunities/update", code: opportunity.code),
+                      class: "btn btn-ghost btn-xs", data: { command: "opportunity-card-edit" } %>
+                  </div>
                 </div>
               </article>
             <% end %>

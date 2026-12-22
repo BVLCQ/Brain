@@ -1761,6 +1761,7 @@ pt-BR:
     preview:
       goal_added: "novo objetivo: %{title}"
       project_added: "novo projeto sob %{goal}: %{title}"
+      deliverable_added: "novo entregável sob %{project}: %{title}"
       field: "%{field}: %{value}"
     reasons:
       goal_added: "novo goal"
@@ -2217,6 +2218,10 @@ pt-BR:
       source_update:
         title: "Editar %{key}"
         submit: "Salvar a fonte"
+      # Tirar's form is drawn when its post is refused, which no page opens first (forms_server_side_test holds it).
+      source_remove:
+        title: "Tirar a fonte"
+        submit: "Tirar"
     plan:
       add_deliverable:
         open: "Novo entregável"
@@ -2302,6 +2307,17 @@ pt-BR:
             hint: "De 0 a 100. Fica ao lado do progresso calculado, nunca no lugar dele."
           note:
             label: "Nota"
+      # Remove's and Retirar's forms are drawn when a post of theirs is refused (a stale page, a node with history),
+      # which no page opens first (forms_server_side_test holds their words).
+      remove_goal:
+        title: "Remover o objetivo do plano"
+        submit: "Remover"
+      remove_project:
+        title: "Remover o projeto do plano"
+        submit: "Remover"
+      retract_progress:
+        title: "Retirar o progresso declarado"
+        submit: "Retirar"
     deliveries:
       fields:
         title:

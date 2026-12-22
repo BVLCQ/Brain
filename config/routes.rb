@@ -301,7 +301,7 @@ Rails.application.routes.draw do
   # combobox. Both only read.
   scope "formularios" do
     get "previa", to: "form_previews#show", as: :form_preview
-    get "opcoes/:source", to: "form_options#show", as: :form_options, constraints: { source: /people|projects|deliverables|areas|tasks/ }
+    get "opcoes/:source", to: "form_options#show", as: :form_options, constraints: { source: /people|projects|deliverables|areas|tasks|goals|processes/ }
   end
 
   # Routed recall and the dossier (spec/05 §4, §6): what an agent asks Brain, read from the records and the memory banks.

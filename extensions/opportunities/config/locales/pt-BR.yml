@@ -54,6 +54,10 @@ pt-BR:
         reason: "motivo: %{reason}"
       legend: "ICE em rosa: sugerido pelo agente, até você confirmar. O agente só cria em Ideia."
       process: "vem de Processos"
+      actions:
+        new: "Nova oportunidade"
+        move: "Mover"
+        edit: "Editar"
     ice:
       none: "sem ICE"
       score: "ICE %{impact}·%{confidence}·%{ease} = %{score}"
@@ -64,6 +68,8 @@ pt-BR:
       waiting: "Ainda sem ICE."
       suggested_by: "Sugerido pelo agente"
       reason: "Por quê: %{reason}"
+      confirm: "Confirmar"
+      axes: "Dar notas"
     matrix:
       title: "Matriz"
       plane: "Impacto × facilidade das oportunidades abertas"
@@ -125,6 +131,12 @@ pt-BR:
         deliverable: "entregável"
       not_promoted: "Ainda não foi promovida. Promover cria um nó no plano, passa pelo portão estrutural e a move para Em andamento."
       closed: "Fechada: não se promove."
+      no_evidence: "nenhuma ainda"
+      actions:
+        edit: "Editar"
+        rename: "Renomear"
+        promote: "Promover"
+        evidence: "Reforçar com fonte"
       prov: "Proveniência"
       source: "Fonte"
       fields:
@@ -213,6 +225,8 @@ pt-BR:
       deliverable_takes_project: "%{action}: a promoção a entregável pede só o projeto de destino"
       target_missing: "%{action}: %{value} não existe no plano (%{level})"
       already_promoted: "%{action}: %{code} já foi promovida (%{where})"
+      score_missing: "%{action}: dê as três notas do ICE — impacto, confiança e facilidade — ou confirme a sugestão"
+      score_confirmed: "%{action}: confirmar não leva notas: elas já estão na sugestão"
     rubric:
       formula: "ICE = impacto × confiança × facilidade · 1–5 por eixo · score 1–125 (o Brain calcula)."
       success_measures_label: "Medidas de sucesso que o ICE reflete"
@@ -347,3 +361,139 @@ pt-BR:
       opportunity_revised: "editou %{record}"
       opportunity_scored: "deu o ICE de %{record}"
       opportunity_status_changed: "mudou o estágio de %{record}"
+  # Why an irreversible event does not go back (ADR-0003): the drawer reads these, never the declaration's own words.
+  events:
+    undo:
+      irreversible:
+        opportunity_evidenced: "a evidência só se acumula: cada fonte vista fica registrada"
+        opportunity_promoted: "o nó criado fica no plano; tirá-lo é remover o nó no Planejamento, enquanto ele não tiver histórico"
+  # The words of the commands' forms on the owner's page (P3-11b; Form::Definition reads `forms.<command>`), of the
+  # toast after each one, and of the structural gate's dialog (Gate::Dialog).
+  forms:
+    opportunities:
+      fields:
+        title:
+          label: "Título"
+          placeholder: "Ex.: Encomendas de Natal pelo site"
+        area:
+          label: "Área"
+          hint: "Digite para buscar. As áreas se criam e se editam em Configurações › Perfil › Áreas."
+        kind:
+          label: "Tipo"
+          options:
+            melhoria-de-processo: "Melhoria de processo"
+            novo-processo: "Novo processo"
+            estruturante: "Estruturante"
+        problem:
+          label: "Problema"
+          placeholder: "O que dói hoje, e para quem"
+        suggestion:
+          label: "Sugestão"
+          placeholder: "O que mudar, em uma linha que o dono julgue"
+        gain:
+          label: "Ganho"
+          placeholder: "O que melhora, em palavras"
+        hours_saved:
+          label: "Horas por mês a ganhar"
+          hint: "Declarado por você; o Brain nunca estima."
+        goal:
+          label: "Objetivo"
+          hint: "O goal do plano a que a oportunidade mira, antes de qualquer promoção."
+        people:
+          label: "Pessoas"
+          hint: "Quem traz ou sofre o problema."
+        process:
+          label: "Processo"
+          hint: "Só com a extensão Processos ligada: o processo que a oportunidade melhora."
+        status:
+          label: "Estágio"
+          hint: "Em andamento só pela promoção ao plano. Em espera e Descartada pedem o motivo."
+          options:
+            ideia: "Ideia"
+            triagem: "Triagem"
+            priorizada: "Priorizada"
+            em-andamento: "Em andamento"
+            piloto: "Piloto"
+            validando: "Validando"
+            entregue: "Entregue"
+            em-espera: "Em espera"
+            descartada: "Descartada"
+        reason:
+          label: "Motivo"
+        source:
+          label: "Fonte"
+          placeholder: "SRC-0002, reunião do balcão, planilha de dezembro"
+        level:
+          label: "Nível"
+          hint: "O nó que a promoção cria no plano: um goal novo, um projeto sob um goal ou um entregável sob um projeto."
+          options:
+            goal: "Novo objetivo"
+            project: "Projeto sob um objetivo"
+            deliverable: "Entregável sob um projeto"
+        project:
+          label: "Projeto"
+          hint: "Só para a promoção a entregável: o projeto que recebe o entregável."
+        impact:
+          label: "Impacto"
+          hint: "Quanto isso move o ponteiro se der certo."
+          options:
+            "1": "1 · cosmético (<5h)"
+            "2": "2 · ganho pequeno (5–10h)"
+            "3": "3 · melhora relevante (10–20h)"
+            "4": "4 · ganho claro (20–40h)"
+            "5": "5 · muda resultado (>40h)"
+        confidence:
+          label: "Confiança"
+          hint: "Quão sustentado está o impacto e a viabilidade."
+          options:
+            "1": "1 · palpite"
+            "2": "2 · só relato"
+            "3": "3 · uma fonte boa"
+            "4": "4 · várias fontes"
+            "5": "5 · documento ou piloto"
+        ease:
+          label: "Facilidade"
+          hint: "Quão barato e rápido é fazer."
+          options:
+            "1": "1 · trimestres e riscos"
+            "2": "2 · um trimestre"
+            "3": "3 · cerca de um mês"
+            "4": "4 · 1–2 semanas"
+            "5": "5 · dias"
+        code:
+          label: "Oportunidade"
+      add:
+        title: "Nova oportunidade"
+        submit: "Registrar oportunidade"
+        done: "%{code} registrada."
+      update:
+        title: "Editar %{code}"
+        submit: "Salvar"
+        done: "%{code} atualizada."
+        unchanged: "Nada mudou em %{code}."
+      rename:
+        title: "Renomear %{code}"
+        submit: "Renomear"
+        done: "%{code} renomeada."
+        unchanged: "Nada mudou em %{code}."
+      status:
+        title: "Mover %{code}"
+        submit: "Mover"
+        done: "%{code} movida de estágio."
+        unchanged: "Nada mudou em %{code}."
+      score:
+        title: "Notas do ICE de %{code}"
+        submit: "Dar notas"
+        done: "%{code}: ICE anotado."
+      evidence:
+        title: "Reforçar %{code} com uma fonte"
+        submit: "Reforçar"
+        done: "%{code} reforçada com uma fonte."
+      promote:
+        title: "Promover %{code} ao plano"
+        submit: "Promover"
+        done: "%{code} promovida ao plano."
+  gates:
+    acts:
+      opportunities:
+        promote: "Promover esta oportunidade ao plano: o nó criado fica no plano e a oportunidade vai para Em andamento"

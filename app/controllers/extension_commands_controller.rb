@@ -80,7 +80,9 @@ class ExtensionCommandsController < ApplicationController
     # only what changed (U11); a refused one comes back with what the owner typed.
     def form_definition(values: nil, error: nil)
       edit = served.edits?
-      values ||= edit ? served.form_values(params) : {}
+      # A form that is not an edit opens with the code the request names, so its record-aware choices (the mover's
+      # stages, P3-11b) follow the record; an edit opens with the record's values, the code included.
+      values ||= edit ? served.form_values(params) : { "code" => record_code }.compact
 
       Form::Definition.new(served.declaration, url: served.path, method: served.verb.to_sym, back: page_path, values:, changed_only: edit,
         title_values: { code: record_code })
@@ -90,6 +92,31 @@ class ExtensionCommandsController < ApplicationController
     # What the browser posted, as text, the browser's own keys left out.
     def typed
       request.request_parameters.except(*Commandable::FORM_KEYS).to_h.stringify_keys
+    end
+
+    # A structural command of an extension (a promotion, P3-11b) shows the diff its handler words from what will run
+    # (P3-09's way), in place of one line per param; the approval binds it together with the record as it stands, so a
+    # record that changes after the dialog opened refuses the ticket.
+    def gate_preview
+      if structural?
+        served.handler.preview_lines(@checked_params)
+      else
+        super
+      end
+    end
+
+    def gate_payload
+      structural? ? super.merge("record" => record_bound, "lines" => gate_preview) : super
+    end
+
+    def structural?
+      served&.on? && action_name == "call" && declared_command.gate == "structural"
+    rescue Brain::Error::GateRequired
+      false
+    end
+
+    def record_bound
+      Brain::Extensions.find_record(@checked_params["code"]) || @checked_params["code"]
     end
 
     # The page under the form: the record's when the params name a code, else the extension's first page.

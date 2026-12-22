@@ -10,7 +10,8 @@ module Opportunities
     WHY_LENGTH = 160
 
     included do
-      owner_acts :promoted
+      acts :promoted, as: :owner_act,
+        irreversible: "o nó criado fica no plano; tirá-lo é remover o nó no Planejamento, enquanto ele não tiver histórico"
     end
 
     def promoted?
@@ -20,10 +21,12 @@ module Opportunities
     # `level` may be left out: a goal means a project under it, a project a deliverable under it. Promoting is
     # irreversible here: the node stays in the plan, and the owner removes it there while it has no history.
     def promote(level: nil, goal: nil, project: nil, title: nil, reason: nil, evidence: nil, occurred_on: nil)
-      require_owner_gate(:promoted, :promotion_gate)
+      # What the model refuses, it refuses before the owner's gate is asked (P3-11a's reading 4): a level or a target
+      # the plan does not have needs nobody's yes, so whoever asks reads it as it is.
       level = promotion_level(level, goal, project)
       under = promotion_target(level, goal, project)
       refuse_to(:promoted, :already_promoted, where: [ deliverable_code, project_code, goal_code ].compact.join(" · ")) if promoted?
+      require_owner_gate(:promoted, :promotion_gate)
 
       transaction do
         node = Brain::Extensions::Planning.add(level, under:, title: title.to_s.strip.presence || self.title, why: problem.to_s.squish.first(WHY_LENGTH).presence,

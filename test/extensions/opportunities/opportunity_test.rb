@@ -213,6 +213,89 @@ class Opportunities::OpportunityTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::Validation) { acting_as(:owner) { opportunity.add_evidence(source: " ") } }
   end
 
+  # The undo registry (ADR-0003, E-11): each verb's inverse, as the catalog declares the commands'. The toast's
+  # Desfazer runs the same inverses; an agent alone answers to the inverse's own class (an owner act is `gate_required`).
+  test "undoes an added opportunity out of the flow to descartada, and the redo brings it back to ideia" do
+    opportunity = acting_as(:owner) { Opportunities::Opportunity.add(title: "Fila do balcão no app", area: "atendimento") }
+    event = opportunity.events.sole
+
+    acting_as(:owner) { event.undo }
+
+    assert_equal "descartada", opportunity.reload.status
+    undo = opportunity.events.order(:id).last
+    assert_equal [ "opportunity_status_changed", "ideia", "descartada", event.id ],
+      [ undo.action, undo.particulars["before"], undo.particulars["after"], undo.undoes_event_id ]
+    assert_match(/desfeito/, undo.particulars["reason"])
+
+    acting_as(:owner) { undo.reload.undo }
+
+    assert_equal "ideia", opportunity.reload.status
+    assert_equal "opportunity_status_changed", opportunity.events.order(:id).last.action
+  end
+
+  test "refuses an agent alone the undo of an added opportunity, whose inverse is an owner act" do
+    opportunity = acting_as(:owner) { Opportunities::Opportunity.add(title: "Fila do balcão no app", area: "atendimento") }
+
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { opportunity.events.sole.undo } }
+    assert_equal "ideia", opportunity.reload.status
+  end
+
+  test "undoes a revision back to the state its event recorded, and nothing more" do
+    opportunity = opportunities_opportunities(:encomendas)
+    acting_as(:owner) { opportunity.revise(problem: "pedidos por mensagem também", hours_saved: 12.5) }
+    event = opportunity.events.order(:id).last
+
+    acting_as(:owner) { event.undo }
+
+    assert_equal [ "as encomendas de Natal chegam por telefone e se perdem no caderno do balcão", nil ],
+      [ opportunity.reload.problem, opportunity.hours_saved ]
+    undo = opportunity.events.order(:id).last
+    assert_equal [ { "problem" => "pedidos por mensagem também", "hours_saved" => 12.5 },
+      { "problem" => opportunity.problem, "hours_saved" => nil } ], [ undo.particulars["before"], undo.particulars["after"] ]
+  end
+
+  test "undoes a rename, a move and a rating to the state its event recorded" do
+    opportunity = opportunities_opportunities(:encomendas)
+
+    acting_as(:owner) { opportunity.rename("Encomendas de Natal pelo site") }
+    acting_as(:owner) { opportunity.events.order(:id).last.undo }
+    assert_equal "Encomendas de Natal por mensagem", opportunity.reload.title
+
+    acting_as(:owner) { opportunity.change_status("priorizada") }
+    acting_as(:owner) { opportunity.events.order(:id).last.undo }
+    assert_equal "triagem", opportunity.reload.status
+
+    acting_as(:owner) { opportunity.rate(impact: 4, confidence: 3, ease: 5) }
+    acting_as(:owner) { opportunity.events.order(:id).last.undo }
+    assert_equal [ nil, nil, nil, nil ], [ opportunity.reload.impact, opportunity.confidence, opportunity.ease, opportunity.score ]
+  end
+
+  test "undoes the owner's confirm back to the suggestion it took, with the agent's reason" do
+    opportunity = opportunities_opportunities(:levain_automatico)
+    reason = opportunity.ice_reason
+
+    acting_as(:owner) { opportunity.confirm_ice }
+    assert_not opportunity.ice_suggested
+
+    acting_as(:owner) { opportunity.events.order(:id).last.undo }
+
+    assert_equal [ 60, true, reason ], [ opportunity.reload.score, opportunity.ice_suggested, opportunity.ice_reason ]
+  end
+
+  test "refuses the undo of an evidenced source and of a promotion, each with its reason in words" do
+    opportunity = opportunities_opportunities(:levain_automatico)
+    acting_as(:owner) { extensions(:opportunities).turn_on }
+    acting_as(:owner) { opportunity.add_evidence(source: "SRC-0002") }
+
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { opportunity.events.find_by(action: "opportunity_evidenced").undo } }
+    assert_match(/acumula/, error.message)
+
+    acting_as(:owner) { opportunities_opportunities(:encomendas).promote(goal: "GOAL-91") }
+    promoted = opportunities_opportunities(:encomendas).events.find_by(action: "opportunity_promoted")
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { promoted.undo } }
+    assert_match(/plano/, error.message)
+  end
+
   private
     def add_in(status, **provenance)
       Opportunities::Opportunity.add(title: "Forno novo #{status}", area: "producao", status:, reason: nil, **provenance)

@@ -27,6 +27,26 @@ up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what
 icon's click apply an update) was answered on 2026-12-16 (under "Answered"). Q-37 came up building Configurações ›
 Agentes (P4-08c), and is the owner's: it decides when relayed approvals get their limit.
 
+### Q-38 Does `processes.reinstate` take the reason gate? (2026-12-22)
+
+ADR-0003 class 3 names dropping **or reopening with a reason** as the gated, undoable owner act, and mandates that its
+inverse be declared. The Core's inverse of a reasoned drop, `actions.reopen`, is an owner act behind the `reason` gate.
+The P3-11a checklist mapped Trazer de volta (`o`) to Tarefas' Reabrir, and the review of PR #38 read `reinstate` as the
+same class of act — yet it shipped gate-less (`opportunities` question aside, this is the `processes` extension's
+command), because the Core's owner acts that change nothing but presence (`actions.park`,
+`settings.profile_update`) also declare no gate, and the autonomy boundary holds either way: an agent alone gets
+`gate_required`, a relay needs the owner's words, and the reason stays in the history only when he gave one.
+
+| Option | Trade-off |
+|---|---|
+| **A** `gate: :reason`, like `actions.reopen`: the dialog asks the motivo and keeps it in the event | matches ADR-0003's "reopen with a reason" and the checklist's mapping of `o`; one dialog more on a rare act ← **recommended** |
+| **B** Gate-less as shipped: the owner's click is his yes, no motivo asked | one step less; the return is recorded without his words, as park and profile_update are |
+
+**Default until the owner answers:** B, as shipped in P3-11a. The question's reading is ADR-0003 class 3 and the
+P3-11a checklist's open point 5 (`o` mapped to Reabrir); the autonomy boundary that holds meanwhile — an agent alone is
+refused `gate_required` and a relay must carry the owner's words — is tested in
+`test/integration/processes_writes_test.rb`.
+
 ### Q-37 Which task builds "Aprovações retransmitidas"? (2026-12-18)
 
 ADR-0003 (Consequences, item 4) promises a setting under Configurações › Agentes, on by default, that limits relayed

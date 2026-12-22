@@ -41,7 +41,28 @@ class Form::OptionsTest < ActiveSupport::TestCase
     acting_as(:owner) { 10.times { |n| Person.add(name: "Padeiro Teste #{(97 + n).chr}") } }
 
     assert_equal 8, Form::Options.search("people", "padeiro").size
-    assert_raises(ArgumentError) { Form::Options.search("goals", "x") }
+    assert_raises(ArgumentError) { Form::Options.search("wins", "x") }
+  end
+
+  test "offers the plan's goals by code or title, with the horizon as the hint" do
+    options = Form::Options.search("goals", "sustos")
+
+    assert_equal [ "GOAL-91" ], options.map(&:value)
+    assert_equal [ "2027-03-31" ], options.map(&:hint)
+    assert_includes Form::Options.search("goals", "parceria").map(&:value), "GOAL-92"
+  end
+
+  test "offers the processes extension's records only while it is on, active ones first" do
+    assert_empty Form::Options.search("processes", ""), "off, no options: the link is set only while the extension is on"
+
+    acting_as(:owner) { extensions(:processes).turn_on }
+    options = Form::Options.search("processes", "")
+
+    assert_includes options.map(&:value), "PROC-0091"
+    assert options.map(&:hint).all?
+
+    acting_as(:owner) { extensions(:processes).turn_off }
+    assert_empty Form::Options.search("processes", "")
   end
 
   test "reads a hostile query as text: a regular expression, a quote, emoji and U+2028" do

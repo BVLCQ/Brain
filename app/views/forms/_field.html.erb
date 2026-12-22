@@ -36,7 +36,7 @@
       <%= field.preview.ok? ? "→ #{field.preview.label}" : (field.preview.label unless silent) %>
     </p>
   <% when :number %>
-    <%= number_field_tag field.param(form.scope), field.value, id:, min: 1, step: 1, class: "input w-full", required: field.required,
+    <%= number_field_tag field.param(form.scope), field.value, id:, min: field.min, step: field.step, class: "input w-full", required: field.required,
       data: { form_field: field.name }, aria: { describedby: described, invalid: field.error.present? || nil } %>
   <% else %>
     <%= text_field_tag field.param(form.scope), field.value, id:, maxlength: field.max, placeholder: field.placeholder, autocomplete: "off",

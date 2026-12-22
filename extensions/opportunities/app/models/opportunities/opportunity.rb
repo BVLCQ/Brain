@@ -18,8 +18,22 @@ module Opportunities
     PROCESSES = "processes"
     LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
     EDITABLE = %i[ area process kind problem suggestion gain hours_saved goal people ].freeze
+    # What the events record as its state, and what a revert puts back.
+    STATE_FIELDS = %w[ area process kind problem suggestion gain hours_saved goal people ].freeze
 
     facts :added, :evidenced
+    # Each verb's class and inverse (ADR-0003, the undo registry), as the catalog declares the commands': the undo of an
+    # added opportunity is its way out of the flow (descartada, with the undo's reason; the redo brings it back to
+    # ideia), of a revision the state before it, of a rename the title before, of a move the stage before, and of a
+    # rating the axes, the suggestion and the reason before. Evidence only accumulates, and the promotion's node stays
+    # in the plan: both are irreversible, with their reasons in the locale.
+    acts :added, as: :fact, undo: ->(event, **provenance) { change_status("descartada", reason: event.undo_reason, **provenance) }
+    acts :revised, as: :fact, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
+    acts :renamed, as: :fact, undo: ->(event, **provenance) { rename(event.particulars["before"], **provenance) }
+    acts :status_changed, as: :fact, undo: ->(event, **provenance) { change_status(event.particulars["before"], reason: event.undo_reason, **provenance) }
+    acts :scored, as: :fact, undo: ->(event, **provenance) { unrate(event.particulars["before"], **provenance) }
+    acts :evidenced, as: :fact, irreversible: "a evidência só se acumula: cada fonte vista fica registrada"
+    # `promoted` is declared beside the promotion itself (Opportunity::Promotable).
 
     validates :title, :area_slug, presence: true
     validates :status, inclusion: { in: STATUSES }
@@ -82,6 +96,37 @@ module Opportunities
       end
     end
 
+    # The inverse of a revision (ADR-0003): the fields an `opportunity_revised` event changed, back to the state it
+    # recorded before it. A revision's undo restores only what that event records; a field changed since stays.
+    def revert(before, prov: nil, source: nil, occurred_on: nil)
+      fields = before.to_h.transform_keys(&:to_s).slice(*STATE_FIELDS)
+
+      transaction do
+        prior = state.transform_keys(&:to_s)
+        assign_state(fields)
+        save!
+
+        after = state.transform_keys(&:to_s)
+        changed = fields.keys.select { |field| prior[field] != after[field] }
+        track_event :revised, prov:, source:, occurred_on:, particulars: { before: prior.slice(*changed), after: after.slice(*changed) } if changed.any?
+      end
+    end
+
+    # The inverse of a rating (ADR-0003): the axes, the suggestion flag and the reason an `opportunity_scored` event
+    # recorded as its `before` go back; a first rating is undone to no rating at all.
+    def unrate(before, prov: nil, source: nil, occurred_on: nil)
+      before = before.to_h.symbolize_keys
+
+      transaction do
+        prior = rating
+        restore_rating(before)
+        save!
+
+        after = rating
+        track_event :scored, prov:, source:, occurred_on:, particulars: { before: prior.compact.presence, after: after.compact }.compact if prior != after
+      end
+    end
+
     # Brain 2's `opportunity status`. A move to where it already is records nothing. Its inverse is the move back.
     def change_status(status, reason: nil, prov: nil, source: nil, occurred_on: nil)
       status = next_status(:status_changed, status, reason)
@@ -118,7 +163,9 @@ module Opportunities
       status = status.to_s
       refuse_to(verb, :status_invalid, field: :status, value: status, statuses: STATUSES.join(", ")) unless status.in?(STATUSES)
       refuse_to(verb, :promotion_required, field: :status) if status == PROMOTED && !promoted?
-      refuse_to(verb, :reason_required, field: :reason, status:) if status.in?(LATERALS) && reason.blank?
+      # The refusal names the stage as the owner reads it (pitfall 9): the same label the select and the cards show,
+      # from the one source (`opportunities.stages`), never the raw enum key.
+      refuse_to(verb, :reason_required, field: :reason, status: I18n.t(status, scope: "opportunities.stages")) if status.in?(LATERALS) && reason.blank?
       require_owner_gate(verb, :status_gate) unless status == FIRST
       status
     end
@@ -141,6 +188,28 @@ module Opportunities
     end
 
     private
+      # Puts back a state the events recorded (revert): each field already as the row keeps it.
+      def assign_state(fields)
+        self.area_slug = fields["area"] if fields.key?("area")
+        self.process_code = fields["process"] if fields.key?("process")
+        self.kind = fields["kind"] if fields.key?("kind")
+        self.problem = fields["problem"] if fields.key?("problem")
+        self.suggestion = fields["suggestion"] if fields.key?("suggestion")
+        self.gain = fields["gain"] if fields.key?("gain")
+        self.hours_saved = fields["hours_saved"] if fields.key?("hours_saved")
+        self.goal_code = fields["goal"] if fields.key?("goal")
+        self.people = fields["people"] if fields.key?("people")
+      end
+
+      # Puts back a rating the events recorded (unrate): the axes, the suggestion flag and its reason, or none of them.
+      def restore_rating(before)
+        self.impact = before[:impact]
+        self.confidence = before[:confidence]
+        self.ease = before[:ease]
+        self.ice_suggested = before.fetch(:suggested, false)
+        self.ice_reason = before[:reason]
+      end
+
       # Another extension's record, by its code, only while that extension is on (spec/11 §5.4).
       def linkable_process(verb, value)
         if value.present?
