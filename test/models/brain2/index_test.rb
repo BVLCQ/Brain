@@ -12,9 +12,6 @@ class Brain2::IndexTest < ActiveSupport::TestCase
   teardown do
     @connection&.close
     @connection = nil
-    # The raw face's resolved library outlives a test otherwise: under the suite's random order one test's
-    # resolution — or one test's forcing — must never be the next test's state (PR #26's CI proved the leak).
-    Brain2::Index::RawSql.remove_instance_variable(:@library) if Brain2::Index::RawSql.instance_variable_defined?(:@library)
   end
 
   test "answers Brain 2's entity fiches over the views and the tables Brain holds" do
@@ -128,179 +125,54 @@ class Brain2::IndexTest < ActiveSupport::TestCase
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, :<, 30, "the deadline, not a hang"
   end
 
-  test "answers Brain 2's bombs inside sqlite, before a byte reaches ruby" do
-    # The Fiddle path: the raw face resolves its own library here, so the cap is set inside sqlite. Where a Ruby
-    # cannot resolve one — CI by design — this skips by name: the gem fallback answers the same bombs through the
-    # total (its own tests below), each platform asserts what its path can prove, and no CI run asserts RSS.
-    skip "Fiddle path: no libsqlite3/Fiddle here — the gem fallback is the tested path" unless Brain2::Index::RawSql.library
+  test "trims a value past Brain 2's cap and marks the row" do
+    marker = I18n.t("mcp.read_tools.query.value_cut")
+    row = Brain2::Index.query_sql("SELECT randomblob(9000000) AS v").sole
 
-    {
-      "SELECT randomblob(200000000) AS bomb" => "the 200 MB bomb",
-      "SELECT randomblob(1000000000) AS bomb" => "the 1 GB bomb"
-    }.each do |stmt, what|
-      rss_before = rss_kb
-      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      error = assert_raises(Brain::Error::Usage, what) { Brain2::Index.query_sql(stmt) }
-
-      assert_equal I18n.t("mcp.read_tools.query.sql_heavy"), error.message, what
-      assert_equal "usage", error.code, what
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
-      assert_operator elapsed, :<, 10, "#{what}: refused at the deadline, not after materialising"
-      assert_operator rss_kb - rss_before, :<, 50_000, "#{what}: the process does not grow (50 MB)"
-    end
+    assert_operator row["v"].bytesize, :<, Brain2::Index::VALUE_LIMIT, "the value never travels whole"
+    assert_equal marker, row["v"].first(marker.length), "the cell is the marker (compared as a prefix, never a blob in a diff)"
+    assert row["truncated"], "the row says it was cut"
   end
 
-  test "trims a value past Brain 2's cap when the raw connection cannot be driven" do
-    with_library(nil) do
-      assert_equal({ "1" => 1 }, Brain2::Index.query_sql("SELECT 1").sole, "the gem connection reads")
-
-      marker = I18n.t("mcp.read_tools.query.value_cut")
-      row = Brain2::Index.query_sql("SELECT randomblob(9000000) AS v").sole
-      assert_operator row["v"].bytesize, :<, Brain2::Index::VALUE_LIMIT, "the value never travels whole"
-      assert_equal marker, row["v"].first(marker.length), "the cell is the marker (compared as a prefix, never a blob in a diff)"
-      assert row["truncated"], "the row says it was cut"
-    end
-  end
-
-  test "cuts an answer past the total bytes and says so, on the raw connection" do
-    # The RSS bound is the Fiddle path's, and runs where the face drives: the fetch stops between the cells, so
-    # the growth stays near the total (41 MB at the caps' multiplication, macOS probe, 2026-12). Where no library
-    # resolves — CI by design — this skips by name, and no CI run asserts RSS: the cut itself is what every
-    # platform proves, on the fallback's own tests below.
-    skip "Fiddle path: no libsqlite3/Fiddle here — the gem fallback is the tested path" unless Brain2::Index::RawSql.library
-    {
-      <<~SQL => "100 rows of one 8 MB blob each (the row cap times the value cap)",
+  test "cuts an answer past the total bytes, before the rows are all here" do
+    # `sql_heavy` is raised exactly when the running total passes TOTAL_LIMIT, so the error itself is the proof the
+    # cut fired. No RSS bound here: what sqlite holds inside its own step is the documented residual (Brain2::Index).
+    error = assert_raises(Brain::Error::Usage) do
+      Brain2::Index.query_sql(<<~SQL)
         WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt WHERE x < 100)
         SELECT randomblob(8388608) AS bomb FROM cnt
       SQL
-      <<~SQL => "500 rows of one 8 MB blob each (the caps at their full multiplication)"
-        WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt WHERE x < 500)
-        SELECT randomblob(8388608) AS bomb FROM cnt
-      SQL
+    end
+
+    assert_equal I18n.t("mcp.read_tools.query.sql_heavy"), error.message
+    assert_equal "usage", error.code
+  end
+
+  test "answers a single mega-value and a wide row as too heavy, never as rows" do
+    # SQLite builds each of these whole inside its one step before the total judges it: the bound SQLITE_LIMIT_LENGTH
+    # gave and the gem has no face for (issue #75 holds what is left). What is sure is that none travels.
+    {
+      "SELECT randomblob(200000000) AS bomb" => "the 200 MB bomb",
+      "SELECT randomblob(1000000000) AS bomb" => "the 1 GB bomb",
+      "SELECT #{(0...200).map { |i| "zeroblob(8388608) AS c#{i}" }.join(", ")}" => "the 200-column row"
     }.each do |stmt, what|
-      rss_before = rss_kb
-      t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       error = assert_raises(Brain::Error::Usage, what) { Brain2::Index.query_sql(stmt) }
 
       assert_equal I18n.t("mcp.read_tools.query.sql_heavy"), error.message, what
       assert_equal "usage", error.code, what
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
-      assert_operator elapsed, :<, 10, "#{what}: inside the deadline's margin, not after materialising"
-      # Measured on the Fiddle path (macOS probe, 2026-12): the cut leaves about two kept rows and one step's
-      # buffer here — 41 MB — never the 800 MB the caps multiply to.
-      assert_operator rss_kb - rss_before, :<, 64_000, "#{what}: the process does not grow (64 MB)"
     end
   end
 
-  test "cuts a single wide row at the third cell, before it is all here" do
-    # The same rule, one row of 200 blob columns: the fetch stops at the third cell (16 MiB + one value), so the row
-    # is never handed to Ruby whole — it answered :ok with 1.6 GB at the head the review rejected. What no fetch loop
-    # can bound is sqlite itself: the whole row is materialised inside the one native sqlite3_step call (~460 MB on
-    # macOS, ~540 MB on the Linux probe, freed at finalize), a call neither the progress handler nor this loop can
-    # interrupt; the only bound that could, the hard heap limit, is process-wide and would bind ActiveRecord's own
-    # connections, so it is not used. The Fiddle path is forced; where a Ruby cannot drive it, the gem fallback
-    # answers the same statement sql_heavy through the total — its own test below, without this residual's bound.
-    skip "Fiddle path: no libsqlite3/Fiddle here — the gem fallback is the tested path" unless Brain2::Index::RawSql.library
-    stmt = "SELECT #{(0...200).map { |i| "zeroblob(8388608) AS c#{i}" }.join(", ")}"
-    rss_before = rss_kb
-    t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    error = assert_raises(Brain::Error::Usage) { Brain2::Index.query_sql(stmt) }
-
-    assert_equal I18n.t("mcp.read_tools.query.sql_heavy"), error.message
-    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, :<, 10, "inside the deadline's margin"
-    assert_operator rss_kb - rss_before, :<, 700_000, "the row is never whole in ruby (sqlite's own step holds it)"
+  test "answers an empty text cell" do
+    assert_equal({ "x" => "" }, Brain2::Index.query_sql("SELECT '' AS x").sole)
   end
 
-  test "cuts the total on the gem fallback too, before the rows are all here" do
-    # Forced to the fallback on every platform, CI's own path: `sql_heavy` is raised exactly when the running
-    # total passes TOTAL_LIMIT, so the error itself is the proof the cut fired — the rows are never all here.
-    # No RSS bound here on purpose: nothing on CI asserts RSS (the growth residual is the Fiddle path's own
-    # test, on the macOS dev gates; on the fallback sqlite's own step owns it, as the bombs' test below says).
-    with_library(nil) do
-      error = assert_raises(Brain::Error::Usage) do
-        Brain2::Index.query_sql(<<~SQL)
-          WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt WHERE x < 100)
-          SELECT randomblob(8388608) AS bomb FROM cnt
-        SQL
-      end
+  test "answers a statement that cannot run in sqlite's own words, without the statement" do
+    # The gem's message carries the statement, whose own words ("abort" here) would be read as a limit's.
+    error = assert_raises(Brain::Error::Usage) { Brain2::Index.query_sql("SELECT abort FROM fornadas_que_nao_existem") }
 
-      assert_equal I18n.t("mcp.read_tools.query.sql_heavy"), error.message
-      assert_equal "usage", error.code
-    end
-  end
-
-  test "answers the same bombs on the gem fallback, past the total, never as rows" do
-    # The bombs' guarantees on the path that cannot set the cap inside sqlite: the fetch loop stops at the total, so
-    # none of them travels as rows or as a whole value. What sqlite itself materialises inside its own step — a
-    # single mega-value, a wide row — is the documented residual and is deliberately NOT asserted here: that growth
-    # is the gem connection's to own, bounded by Brain 2's own soft heap limit instead. The fallback is forced at
-    # the memo seam, so this runs on every platform, with Fiddle or without.
-    with_library(nil) do
-      {
-        "SELECT randomblob(200000000) AS bomb" => "the 200 MB bomb",
-        "SELECT randomblob(1000000000) AS bomb" => "the 1 GB bomb",
-        "SELECT #{(0...200).map { |i| "zeroblob(8388608) AS c#{i}" }.join(", ")}" => "the 200-column row"
-      }.each do |stmt, what|
-        error = assert_raises(Brain::Error::Usage, what) { Brain2::Index.query_sql(stmt) }
-
-        assert_equal I18n.t("mcp.read_tools.query.sql_heavy"), error.message, what
-        assert_equal "usage", error.code, what
-      end
-    end
-  end
-
-  test "boots on a Ruby without Fiddle and answers on the gem connection's fallback" do
-    # The release tarball's Ruby may carry no Fiddle at all (the install job could not even build the gem), so the
-    # loader seam answers false and this boot resolves no library. The seam — never `require` itself, and never the
-    # file reloaded: under the suite's random order a Kernel#require stub and a reload leaked into other tests
-    # (PR #26's CI, the already-initialized-constant warnings and the TypeError that masked the real error at the
-    # restore). The announcement the real LoadError logs rides the same memo — the nil is kept — so the fallback is
-    # announced once per process, not per statement, without this test needing to read the log.
-    without_fiddle do |consulted|
-      raw = Brain2::Index::RawSql
-      assert_nil raw.library, "a Ruby without Fiddle resolves no library"
-      assert_nil raw.library, "the nil is kept, not resolved again"
-      assert_equal 1, consulted.call, "the loader seam is consulted once per process"
-
-      path = ActiveRecord::Base.connection_db_config.configuration_hash.fetch(:database).to_s
-      assert_nil raw.run(path, "SELECT 1"), "the raw face answers nothing on it"
-      assert_equal({ "1" => 1 }, Brain2::Index.query_sql("SELECT 1").sole, "the gem connection answers the statement")
-
-      marker = I18n.t("mcp.read_tools.query.value_cut")
-      row = Brain2::Index.query_sql("SELECT randomblob(9000000) AS v").sole
-      assert_operator row["v"].bytesize, :<, Brain2::Index::VALUE_LIMIT, "the value never travels whole"
-      assert_equal marker, row["v"].first(marker.length), "the cell is the marker"
-      assert row["truncated"], "the row says it was cut"
-
-      # The bombs at the caps' multiplication still answer through the fallback's TOTAL_LIMIT, never as rows.
-      error = assert_raises(Brain::Error::Usage) do
-        Brain2::Index.query_sql(<<~SQL)
-          WITH RECURSIVE cnt(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt WHERE x < 100)
-          SELECT randomblob(8388608) AS bomb FROM cnt
-        SQL
-      end
-      assert_equal I18n.t("mcp.read_tools.query.sql_heavy"), error.message
-      assert_equal "usage", error.code
-    end
-  end
-
-  test "closes the handle a failed open may still hand back" do
-    library = Brain2::Index::RawSql.library # the face loads Fiddle itself, lazily — Ruby 4.0's bundled gem, off the default gems
-    skip "Fiddle path: no libsqlite3/Fiddle here — the gem fallback is the tested path" unless library
-    handle = 0xBEEF # any marker: non-null, so the C API's close-on-failure rule applies to it
-    closed = []
-    open_v2 = Fiddle::Closure::BlockCaller.new(Fiddle::TYPE_INT, [ Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP ]) do |_path, holder, _flags, _vfs|
-      Fiddle::Pointer.new(holder.to_i, Fiddle::SIZEOF_VOIDP)[0, Fiddle::SIZEOF_VOIDP] = [ handle ].pack("Q<")
-      1 # not SQLITE_OK — and still a handle out, the case the C API says to close
-    end
-    close_v2 = Fiddle::Closure::BlockCaller.new(Fiddle::TYPE_INT, [ Fiddle::TYPE_VOIDP ]) { |it| closed << it.to_i; 0 }
-    stub = Struct.new(:open_v2, :close_v2).new(open_v2, close_v2)
-
-    with_library(stub) do
-      assert_nil Brain2::Index::RawSql.run("definitely/not/here.sqlite3", "SELECT 1"),
-        "a failed open answers nil, the caller's trim fallback takes over"
-      assert_equal [ handle ], closed, "the out-handle is closed, not dropped"
-    end
+    assert_equal I18n.t("mcp.read_tools.query.sql_failed", message: "no such table: fornadas_que_nao_existem"), error.message
+    assert_equal "usage", error.code
   end
 
   test "refuses anything but one read statement" do
@@ -381,39 +253,6 @@ class Brain2::IndexTest < ActiveSupport::TestCase
   end
 
   private
-    # Forces the raw face's path for the block by seeding the memo `library` keeps: `nil` is the gem fallback
-    # (no library resolves), a resolved Library struct is the Fiddle path. No method is ever swapped — nothing
-    # can leak past the block, and the teardown resets the memo again.
-    def with_library(value)
-      raw = Brain2::Index::RawSql
-      memoized = raw.instance_variable_defined?(:@library)
-      saved = raw.instance_variable_get(:@library) if memoized
-      raw.instance_variable_set(:@library, value)
-      yield
-    ensure
-      if memoized
-        raw.instance_variable_set(:@library, saved)
-      else
-        raw.remove_instance_variable(:@library) if raw.instance_variable_defined?(:@library)
-      end
-    end
-
-    # Boots the raw face on a Ruby without Fiddle: the loader seam itself answers false, and the block yields how
-    # many times the seam was consulted. Never a Kernel#require stub and never the file reloaded — under the
-    # suite's random order those leaked into other tests (PR #26's CI), and the restore's TypeError masked the
-    # error that had actually fired.
-    def without_fiddle
-      raw = Brain2::Index::RawSql
-      saved = raw.method(:load_fiddle)
-      resolutions = 0
-      raw.define_singleton_method(:load_fiddle) { resolutions += 1; false }
-      raw.remove_instance_variable(:@library) if raw.instance_variable_defined?(:@library)
-      yield -> { resolutions }
-    ensure
-      raw.define_singleton_method(:load_fiddle, saved)
-      raw.remove_instance_variable(:@library) if raw.instance_variable_defined?(:@library)
-    end
-
     # The tool's read-only connection, opened once and closed at the teardown.
     def connection
       @connection ||= SQLite3::Database.new(ActiveRecord::Base.connection_db_config.configuration_hash.fetch(:database).to_s,
@@ -423,10 +262,5 @@ class Brain2::IndexTest < ActiveSupport::TestCase
         db.results_as_hash = true
         db.statement_timeout = Brain2::Index::DEADLINE_MS
       end
-    end
-
-    # This process's resident set, in KB, from `ps` (macOS and Linux answer the same): what the bombs must not move.
-    def rss_kb
-      Integer(`ps -o rss= -p #{Process.pid}`.strip)
     end
 end

@@ -303,15 +303,16 @@ A code the CLI does not know (a newer Brain's) exits 1.
     `Win::Log` added for Brain 2's shapes, and answers Brain 2's output bare (no envelope), as `Brain::SafeJson`.
   - `brain_query` (P4-04a) reads Brain 2's index shapes over `Brain2::Index`: the entity and person fiches, the
     action filters, and one SQL statement over the index views of [`02`](02-domain-model.md) §4. The fiches and the
-    filters run on Brain's read-only connection (`readonly: true`, `PRAGMA query_only = ON`); the raw SQL runs on a
-    connection of its own (`Brain2::Index::RawSql`, opened through Fiddle because the sqlite3 gem exposes no limit
-    face and its bundled build hides the symbols), where the caps are sqlite's own and bind before anything reaches
-    Ruby: 500 rows at most (the wrapper's `LIMIT`), values at most Brain 2's 8 MB (`SQLITE_LIMIT_LENGTH`, so
-    `randomblob(1000000000)` dies inside SQLite — `SQLITE_TOOBIG` — before a byte is allocated), one answer's bytes
-    at most 16 MiB in total (Brain 2 had no total bound: his row and value caps multiply; the fetch loop stops the
-    moment the running total passes it, before the next row or cell is read, on both the Fiddle and the gem paths)
-    and a three-second statement deadline (a progress handler), so a runaway or recursive `SELECT` fails as `usage`
-    instead of hanging /mcp or the CLI. One statement only (`SELECT` or a leading `WITH`, where Brain 2 took `SELECT`
+    filters run on Brain's read-only connection (`readonly: true`, `PRAGMA query_only = ON`), and so does the raw SQL,
+    through the `sqlite3` gem like every other connection in Brain's process (ADR-0001's amendment, issue #74): 500
+    rows at most (the wrapper's `LIMIT`), values at most Brain 2's 8 MB (past it the cell becomes a marker and the row
+    says `truncated`, never silently), one answer's bytes at most 16 MiB in total (Brain 2 had no total bound: his row
+    and value caps multiply; the fetch loop stops at the first row that passes it) and a three-second statement
+    deadline (a progress handler), so a runaway or recursive `SELECT` fails as `usage` instead of hanging /mcp or the
+    CLI. **What these bounds do not reach (issue #75):** the gem has no face for `SQLITE_LIMIT_LENGTH`, so a value, up
+    to SQLite's own limit of 1 GB, or a wide row is built whole before the caps judge it; the deadline is not looked at
+    inside one long function call; and Ruby's lock is held while SQLite works, so the rest of Brain waits for the
+    statement. One statement only (`SELECT` or a leading `WITH`, where Brain 2 took `SELECT`
     alone; the `WITH`'s main query — the word after the CTE bodies — must be a read, so `WITH c AS (SELECT 1) REPLACE
     INTO actions` is refused as `usage`, not a parse error), nothing of Brain 2's forbidden words (`insert`, `update`,
     `delete`, `drop`, `attach`, `detach`, `pragma`, `create`, `alter`, `vacuum`, `reindex`) in it — read on the raw
@@ -323,9 +324,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
     `main.`-qualifying or comment-splitting (`cred/**/entials`) refuses, and a literal or comment naming the table is
     data, not a read. The rest of the reach is the reading taken: a statement may name Brain's own tables and the
     Solid Queue internals — ledger and machinery rows, no secrets among them; the checklist P4-04 keeps the
-    inventory. Where no sqlite3 library can be driven, the gem connection runs the statement instead, and its fetch
-    loop stops at the same total and trims a value past the cap: the cell becomes a marker and the row says
-    `truncated`, never silently. An entity or person nothing answers to is Brain 2's success dict; the fiches' day is
+    inventory. An entity or person nothing answers to is Brain 2's success dict; the fiches' day is
     the machine's, bound, where Brain 2 froze its index's day at update.
   - A refusal is F-06's: `not_found` for a record that is not there (Brain 2's words), `ambiguous` with the candidates
     for a name several people answer to, `usage` for an unknown, missing or mistyped param, judged as the command layer

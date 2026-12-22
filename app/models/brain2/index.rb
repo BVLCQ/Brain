@@ -5,11 +5,17 @@
 # "Brain 2's index views"), all through one read-only SQLite connection — `readonly: true` with `PRAGMA query_only =
 # ON`, so a query never writes — at Brain 2's limits: a row cap, an 8 MB value cap, a total cap on one answer's bytes
 # (Brain 2 had none: his row and value caps multiply), a soft heap limit and a statement deadline, so a runaway or a
-# too-large answer fails cleanly instead of hanging /mcp or the CLI. The raw `sql` face runs on its own connection
-# (Brain2::Index::RawSql) so the value cap is SQLITE_LIMIT_LENGTH, set and honoured inside SQLite before any byte is
-# handed to Ruby, and so the fetch itself stops the moment the answer's total passes the cap; Brain 2 opened its index
-# file `mode=ro` and set `query_only` on it; Brain opens its own file the same way, the way Brain::Updater::Snapshot
-# and Health::Machine open a database.
+# too-large answer fails cleanly instead of hanging /mcp or the CLI. Brain 2 opened its index file `mode=ro` and set
+# `query_only` on it; Brain opens its own file the same way, the way Brain::Updater::Snapshot and Health::Machine open
+# a database.
+#
+# Every connection here is the sqlite3 gem's, the one library Active Record uses. A second SQLite in this process
+# (P4-04a drove one through Fiddle for the raw `sql`) loses committed rows: POSIX locks are the process's, so closing
+# either library's connection drops the other's locks (issue #74; test/static/one_sqlite_library_test.rb holds it).
+# The gem has no face for SQLITE_LIMIT_LENGTH, so the raw `sql` lost three bounds with the second library: a value, or
+# a wide row, is built whole (up to SQLite's own 1 GB a value) before the caps judge it; the total is judged between
+# rows and no longer between cells; and Ruby's lock is held while SQLite works. A bound that needs another SQLite needs
+# another process.
 module Brain2
   module Index
     # Brain 2's index.py: QUERY_LIMIT, BUSY_TIMEOUT_MS, SQL_DEADLINE_S, SQL_HEAP_LIMIT and SQL_VALUE_LIMIT.
@@ -19,14 +25,14 @@ module Brain2
     HEAP_LIMIT = 128 * 1024 * 1024
     VALUE_LIMIT = 8 * 1024 * 1024
 
-    # The most bytes one answer may hand over, on both fetch paths (the fix round's second blocker). Brain 2 had no
-    # total bound — his 500-row and 8 MB-value caps multiply to four gigabytes — so the number is Brain's: twice the
-    # value cap, one maximal value and its row still answer while their multiplication cannot, and 16 MiB is as much
-    # of an agent's answer as SafeJson should carry. Past it the tool says the answer was too large (`sql_heavy`).
+    # The most bytes one answer may hand over (P4-04a's fix round, the second blocker). Brain 2 had no total bound —
+    # his 500-row and 8 MB-value caps multiply to four gigabytes — so the number is Brain's: twice the value cap, one
+    # maximal value and its row still answer while their multiplication cannot, and 16 MiB is as much of an agent's
+    # answer as SafeJson should carry. Past it the tool says the answer was too large (`sql_heavy`).
     TOTAL_LIMIT = 16 * 1024 * 1024
 
-    # The fallback's fetch loop breaks this way when the answer's bytes pass TOTAL_LIMIT; query_sql_fallback maps it
-    # to `sql_heavy`. Internal control flow, never a face of its own.
+    # The fetch loop breaks this way when the answer's bytes pass TOTAL_LIMIT; select_rows maps it to `sql_heavy`.
+    # Internal control flow, never a face of its own.
     TotalExceeded = Class.new(StandardError)
 
     # query_actions' own LIMIT, and the first hundred the MCP tool took from its answer.
@@ -126,16 +132,13 @@ module Brain2
       end
 
       # Brain 2's query_sql: one read statement only, its rows capped by the wrapper's LIMIT, its values by Brain 2's
-      # 8 MB SQLITE_LIMIT_LENGTH and their sum by the total cap. A word of FORBIDDEN refuses the statement (read on
-      # the raw text, as Brain 2 read it), and so does a second one after the trailing semicolons — Brain 2 read
-      # `SELECT` only; here a leading `WITH` reads like any other SELECT (the task's reading), its main verb judged
+      # 8 MB and their sum by the total cap. A word of FORBIDDEN refuses the statement (read on the raw text, as
+      # Brain 2 read it), and so does a second one after the trailing semicolons — Brain 2 read `SELECT` only; here a leading `WITH` reads like any other SELECT (the task's reading), its main verb judged
       # where sqlite's grammar puts the query: the word after the CTE bodies' closing paren, so `WITH c AS (SELECT 1)
       # REPLACE INTO actions` is refused and not a parse error. A statement naming a secret-bearing table is refused
       # in the same breath (ADR-0004 item 3), the verb and the name judged on the cleaned copy noise_free makes. The
-      # statement runs on its own read-only connection (Brain2::Index::RawSql), where the caps and the deadline live;
-      # only where no sqlite3 library answers does the gem connection run it, stopping at the total and trimming a
-      # value past the cap in the fetch loop. The wrapper keeps the statement on lines of its own, so a trailing
-      # comment in it cannot swallow the wrapping `)` and the LIMIT.
+      # wrapper keeps the statement on lines of its own, so a trailing comment in it cannot swallow the wrapping `)` and
+      # the LIMIT.
       def query_sql(stmt)
         stmt = stmt.strip.rstrip(";")
         if stmt.include?(";") || stmt.match?(FORBIDDEN) || names_a_secret_table?(stmt)
@@ -143,20 +146,14 @@ module Brain2
         end
         raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_refused"), field: "sql") unless main_verb(noise_free(stmt))
 
-        wrapped = "SELECT * FROM (\n#{stmt}\n) LIMIT #{ROW_LIMIT}"
-        status, payload = RawSql.run(database_path, wrapped)
-        return query_sql_fallback(wrapped) unless status
-
-        raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_heavy"), field: "sql") if status == :heavy
-        raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_failed", message: payload), field: "sql") if status == :failed
-        payload
+        select_rows("SELECT * FROM (\n#{stmt}\n) LIMIT #{ROW_LIMIT}")
       end
 
       private
-        # The gem-connection path, where no sqlite3 library could be driven (RawSql answered nil): Brain 2's heap
-        # limit, his word-matched errors, and a fetch loop that stops the moment the answer's bytes pass the total
-        # cap and trims a value past the 8 MB cap — replaced by a marker, the row marked, never silently.
-        def query_sql_fallback(wrapped)
+        # The statement's rows: Brain 2's heap limit, his word-matched errors, and a fetch loop that stops the moment
+        # the answer's bytes pass the total cap and trims a value past the 8 MB cap — replaced by a marker, the row
+        # marked, never silently.
+        def select_rows(wrapped)
           with_connection do |db|
             previous_heap = db.get_first_value("PRAGMA soft_heap_limit")
             db.execute("PRAGMA soft_heap_limit=#{HEAP_LIMIT}")
@@ -173,10 +170,10 @@ module Brain2
             raise Brain::Error::Usage.new(I18n.t("mcp.read_tools.query.sql_heavy"), field: "sql")
           rescue SQLite3::Exception => error
             # Brain 2's _sql_too_heavy: the words its own messages had, telling a statement past its limits from one
-            # that merely cannot run.
-            low = error.message.downcase
+            # that merely cannot run. SQLite's words are `to_s`; the gem's `message` appends the statement itself.
+            low = error.to_s.downcase
             heavy = [ "interrupted", "abort", "out of memory", "too big", "string or blob" ].any? { low.include?(it) }
-            raise Brain::Error::Usage.new(heavy ? I18n.t("mcp.read_tools.query.sql_heavy") : I18n.t("mcp.read_tools.query.sql_failed", message: error.message), field: "sql")
+            raise Brain::Error::Usage.new(heavy ? I18n.t("mcp.read_tools.query.sql_heavy") : I18n.t("mcp.read_tools.query.sql_failed", message: error.to_s), field: "sql")
           ensure
             unless previous_heap.nil?
               begin

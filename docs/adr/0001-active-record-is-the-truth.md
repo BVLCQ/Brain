@@ -55,3 +55,22 @@ every read a projection. The A-01 ruling asks for the opposite.
   event. A test enumerates the domain methods and fails when one records none.
 - If the owner wants true event sourcing after all, the events table already holds everything a replay needs from
   the switch on. Superseding this ADR would cost a fold port, not a data migration.
+
+## Amendment (2026-12-22, issue #74): one SQLite library in Brain's process
+
+1. **Only the `sqlite3` gem opens a database inside Brain's process.** It is the library Active Record uses. POSIX file
+   locks belong to the process, not to the connection, so a second copy of SQLite that closes the file drops the locks
+   the first one holds. The next process that opens and closes the file then folds and deletes the write-ahead log
+   under the app, and what the app commits afterwards is lost, with `integrity_check` still answering ok. SQLite lists
+   it in "How To Corrupt An SQLite Database File". P4-04a's `brain_query` drove a second library through Fiddle, and it
+   lost 20 of 23 committed rows in the reproduction.
+2. **What the second library was there for is given up in this process.** `SQLITE_LIMIT_LENGTH` refused a value over
+   8 MB before SQLite built it, the 16 MiB total was judged between the cells of a row, and Ruby's lock was free while
+   SQLite worked. On the gem's connection a value or a wide row is built whole first, the total is judged between rows,
+   and the rest of Brain waits for the statement. The refusals, the 500 rows, the 8 MB marker, the 16 MiB total and the
+   three-second deadline stay (spec/03 §5).
+3. **A bound that needs another SQLite needs another process**, one killed at its deadline and sharing nothing with the
+   server. Issue #75 decides whether `brain_query` gets one.
+
+`test/models/brain2/one_sqlite_test.rb` holds the committed rows through a raw query, a second process and a kill;
+`test/static/one_sqlite_library_test.rb` refuses a native SQLite loaded from `app/`, `lib/`, `config/` or `extensions/`.

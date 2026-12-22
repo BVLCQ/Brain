@@ -93,6 +93,13 @@ governs the updater; the rules below are what the reviews demanded of any code t
 19. **Deletion needs Brain's own mark.**
     - An uninstall could `rm -rf` any folder whose name was typed (#248).
     - Require the files only Brain makes (`master.key`, `credentials.yml.enc`), plus `deletable?` on every path.
+15a. **One SQLite library per process.** `brain_query` opened the live database with a second SQLite, loaded through
+    Fiddle, to set a limit the gem has no face for (#26). POSIX locks are the process's, so closing one library's
+    connection dropped the other's locks, and committed rows were lost with `integrity_check` still ok (#74).
+    - Open a database in Brain's process through the `sqlite3` gem alone; what needs another SQLite runs in a process
+      of its own (ADR-0001's amendment). `test/static/one_sqlite_library_test.rb` holds it.
+    - The same rule covers a plain `File.open`, `cp` or `read` of a live database file: its close drops the locks too.
+    - A test of data on disk needs a second process and a `kill -9`; one process sees its own rows whatever was lost.
 
 ## Processes, files and the network
 
