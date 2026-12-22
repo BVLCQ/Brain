@@ -145,6 +145,11 @@ governs the updater; the rules below are what the reviews demanded of any code t
 33a. **The browser's locale is the machine's too.** CI's Chromium is en-US, so a time field has 12 hours, and
     "12:00" typed over its preset "08:00 AM" sent 00:00; the Mac's 24-hour field passed (P3-13). Fill a time or date
     field with a `Time` or `Date`, which Capybara sets as the value, never with a string it types.
+33b. **A recurring schedule is tested by its computed hour.** The test held `every day at 12:15am`, and Solid Queue read it
+    in UTC: in a UTC-3 zone the job ran at 21:15 and lost most of a day's usage each day (#83).
+    - Ask Solid Queue for the next runs in a zone that is not UTC, across a change of the clock;
+      `test/models/recurring_schedule_test.rb` does, and fails on a daily job it has no hour for.
+    - A daily job that loses data when it is missed needs a look of its own: Solid Queue never makes up a missed hour.
 
 ## Delivery
 

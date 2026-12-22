@@ -4,6 +4,11 @@
 # retention. It runs once a day, as the system, from config/recurring.yml, and asks the provider only through
 # the memory contract (`usage`), one day at a time — it never writes a token the server did not record.
 #
+# The day's run is at 00:15 in the machine's zone (`fold_today`). When that is missed — the computer asleep, Brain
+# closed, the server not answering, a day whose clock skips 00:15 — the look every 5 minutes, and the one at each
+# start, runs it as soon as it can (`catch_up`). Either way the day is folded once: the two share a lock, and a run
+# the server answered notes its day.
+#
 # Every run folds the day that has just closed first, and takes the server's retention window from its
 # answer; then it folds every day the server still holds, whole or trimmed, from the oldest day any run has
 # proven (the swept-since mark below) — or the window's start, when that is older — up to yesterday. The
@@ -31,6 +36,15 @@ class Memory::UsageFold
   # conservatively — the next sweep proves the days again.
   WATERMARK = "memory.usage_fold.swept_since"
 
+  # The machine's day of the last run the server answered. Volatile too (no event): lost, the day's run only reads the
+  # server again and changes nothing.
+  LAST_RUN = "memory.usage_fold.last_run_on"
+
+  # How long after midnight a day's run counts as missed: its 00:15, and ten minutes to finish.
+  MISSED_AFTER = 25.minutes
+
+  LOCK = "usage-fold"
+
   # How the read fails on the way: the server down, Outbound refusing, the connection refused or reset, a
   # timeout, a closed socket. The run stops and the next one folds what was missed.
   UNREACHABLE = [ Timeout::Error, SystemCallError, SocketError, IOError ].freeze
@@ -38,6 +52,16 @@ class Memory::UsageFold
   class << self
     def fold(now: Current.time, provider: Memory.provider, setup: MemorySetup.current)
       new(now:, provider:, setup:).fold
+    end
+
+    # The day's run, unless it already ran: whoever comes second, in this process or another, waits and finds it done.
+    def fold_today(now: Current.time)
+      Run::Lock.hold_kind(LOCK) { fold(now:) unless Rails.cache.read(LAST_RUN) == now.to_date }
+    end
+
+    # The day's run if 00:15 went by without it. A run the server did not answer noted nothing, so it is tried again.
+    def catch_up(now: Current.time)
+      fold_today(now:) if now >= now.beginning_of_day + MISSED_AFTER
     end
 
     # The oldest day a fold has proven: every day from it to the run's own yesterday was read or already
@@ -101,6 +125,7 @@ class Memory::UsageFold
         Memory::UsageFold.mark_swept(since)
       end
     end
+    Rails.cache.write(LAST_RUN, @now.to_date)
   rescue MemoryProvider::Unavailable, Brain::Extensions::Refused, Outbound::Refused, *UNREACHABLE => error
     Rails.error.report(error, handled: true, context: { usage_fold: true })
   end
@@ -139,10 +164,12 @@ class Memory::UsageFold
       ((@now.beginning_of_day - (retention_days || WINDOW_DAYS).days).to_date)...yesterday
     end
 
-    # The day's window as instants, in the machine's zone: from @now's own midnight carried back to the day's.
+    # The day's window as instants, in the machine's zone: from its first moment to the next day's. It is reached from
+    # noon, which every day has: where the clock changes at midnight, a day can begin at 01:00, and carrying that hour
+    # to the days around it would move an hour of calls between them.
     def period_of(day)
-      start = @now.beginning_of_day - (@now.to_date - day).days
-      start...start + 1.day
+      noon = @now.change(hour: 12) - (@now.to_date - day).days
+      noon.beginning_of_day...(noon + 1.day).beginning_of_day
     end
 
     def yesterday

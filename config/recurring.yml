@@ -9,6 +9,9 @@
 #     priority: 2
 #     schedule: at 5am every day
 
+# An hour here is the machine's (config.solid_queue.time_zone, B-14), and test/models/recurring_schedule_test.rb computes
+# it for every daily job.
+
 production:
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
@@ -38,3 +41,8 @@ production:
   memory_usage_fold:
     class: Memory::UsageFoldJob
     schedule: every day at 12:15am
+  # Looks whether the fold above was missed (the computer asleep or Brain closed at 00:15, the server not up yet, a day
+  # whose clock skipped the hour), and runs it once (Memory::UsageFold.catch_up): the server keeps a call for one day.
+  memory_usage_catch_up:
+    class: Memory::UsageCatchUpJob
+    schedule: every 5 minutes

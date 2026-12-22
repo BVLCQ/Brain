@@ -131,7 +131,10 @@ The full spec is [`03-api-cli-mcp.md`](03-api-cli-mcp.md), and the reasoning is
 
 ## 6. Background work
 
-There is one schedule (`config/recurring.yml`) and no OS units besides the login service (G-05, B-09):
+There is one schedule (`config/recurring.yml`) and no OS units besides the login service (G-05, B-09). Its hours are the
+machine's (B-14): `config.solid_queue.time_zone` is `Brain::MachineZone.zone`, what `Current.zone` reads, taken once at
+boot. Solid Queue never makes up an hour it missed, so a job that must not lose a day looks for it itself, as Auto-sync
+and the usage fold do:
 
 | Job | When | Notes |
 |---|---|---|
@@ -143,6 +146,7 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
 | `Run::ExecutionJob` | when a command starts a live job, and on Tentar de novo or Continuar | runs a `Run`'s unfinished steps in order, holding the run's lock ([`04`](04-ui.md) §6, P3-06) |
 | `Update::Check` | daily and whenever the app icon is clicked | [`08`](08-install-and-operations.md) §5 |
 | `Harness::DriftCheckJob` | daily | runs Saúde's checks as the system, so each connected agent is read back from its home ([`07`](07-agents-and-pipeline.md) §6) |
+| `Memory::UsageFold` | daily at 00:15; a missed run at the next start, or at the next look, every 5 minutes | the memory server's usage into Brain's own table, before the server deletes it ([`05`](05-memory.md) §7) |
 | `Services::Watch` | every 5 minutes | each extension's services (the memory runtime, [`05`](05-memory.md) §1); starts Brain's own stopped memory server again; otherwise a Health warning |
 
 ## 7. Everything that leaves the machine

@@ -23,6 +23,7 @@ Bundler.require(*Rails.groups)
 Dir[File.expand_path("../extensions/*/lib/*/engine.rb", __dir__)].sort.each { require it }
 
 require_relative "../lib/brain/constants"
+require_relative "../lib/brain/machine_zone"
 
 module Brain
   class Application < Rails::Application
@@ -46,6 +47,12 @@ module Brain
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # The hours of config/recurring.yml are the machine's (B-14), as Current.zone is: without this, Solid Queue reads
+    # them in `config.time_zone`, UTC (issue #83). Read once, at boot; a machine that changes zone changes it at the
+    # next start.
+    config.solid_queue.time_zone = Brain::MachineZone.zone
+
     config.i18n.default_locale = :"pt-BR"
     config.i18n.available_locales = [ :"pt-BR", :en ]
 

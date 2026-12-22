@@ -75,7 +75,7 @@ class Current < ActiveSupport::CurrentAttributes
   end
 
   def zone
-    super || self.zone = machine_zone
+    super || self.zone = Brain::MachineZone.zone
   end
 
   def time
@@ -85,20 +85,4 @@ class Current < ActiveSupport::CurrentAttributes
   def today
     time.to_date
   end
-
-  private
-    def machine_zone
-      ActiveSupport::TimeZone[zone_name_from_env] || ActiveSupport::TimeZone[zone_name_from_localtime] ||
-        ActiveSupport::TimeZone[Time.now.utc_offset] || ActiveSupport::TimeZone["UTC"]
-    end
-
-    def zone_name_from_env
-      ENV["TZ"].to_s.delete_prefix(":")
-    end
-
-    def zone_name_from_localtime
-      File.readlink("/etc/localtime")[%r{zoneinfo/(.+)\z}, 1].to_s
-    rescue SystemCallError
-      ""
-    end
 end

@@ -5,7 +5,7 @@ require "test_helper"
 # written once — running the fold again changes nothing — and every day the server still holds that the table
 # lacks is folded, so the days missed while Brain was off come back with it.
 class Memory::UsageFoldTest < ActiveSupport::TestCase
-  include MachineZone
+  include ActiveJob::TestHelper, MachineZone
 
   MemoryProvider = Brain::Extensions::MemoryProvider
   Price = MemoryProvider::Price
@@ -284,7 +284,122 @@ class Memory::UsageFoldTest < ActiveSupport::TestCase
     assert_equal [ "memory_usage_fold" ], schedule.keys.grep(/fold/), "the fold is registered once"
   end
 
+  # Issue #83: the server deletes a call after a day, so a run the machine slept through cannot wait for the next one.
+  test "runs a fold the day missed at the first look, once" do
+    # Asleep from before midnight to 08:00. The server swept to its own line, so the hours before 08:00 on the 20th are
+    # gone; the rest is saved now, and an hour later there would be less.
+    @fake.retention_days = 1
+    @fake.now = at("2026-12-21 08:00")
+    @fake.record_llm_requests("brain", calls_of("2026-12-20"))
+
+    travel_to at("2026-12-21 08:00")
+    2.times { Memory::UsageCatchUpJob.perform_now }
+
+    assert_equal 16, Memory::Usage.where(day: Date.new(2026, 12, 20)).sum(:calls), "every call the server still held"
+    assert_reads(1) { "the second look" }
+
+    @fake.now = at("2026-12-21 14:00")
+    travel_to at("2026-12-21 14:00")
+    Memory::UsageCatchUpJob.perform_now
+    Memory::UsageFoldJob.perform_now
+    assert_reads(1) { "a late timer of the 00:15 run finds the day done" }
+    assert_equal 16, Memory::Usage.sum(:calls)
+  end
+
+  test "leaves the day to its 00:15 run, and folds a quiet day once too" do
+    @fake.record_llm_requests("brain", [])
+
+    travel_to at("2026-12-21 00:24")
+    Memory::UsageFold.catch_up
+    assert_reads(0) { "too early to call it missed" }
+
+    travel_to at("2026-12-21 00:25")
+    2.times { Memory::UsageFold.catch_up }
+    assert_reads(1) { "a day without calls writes no row, and is done all the same" }
+
+    travel_to at("2026-12-22 00:15")
+    Memory::UsageFold.fold_today
+    Memory::UsageFold.catch_up
+    assert_reads(1, day: "2026-12-21") { "the next day has its own run" }
+  end
+
+  test "looks again until the server answers" do
+    @fake.record_llm_requests("brain", calls_of("2026-12-20"))
+    travel_to at("2026-12-21 07:00")
+    stub_request(:any, FakeHindsight::ROOT).to_raise(Errno::ECONNREFUSED)
+    Memory::UsageCatchUpJob.perform_now
+    stub_request(:any, FakeHindsight::ROOT).to_return(status: 500, body: "{}")
+    assert_nothing_raised { Memory::UsageCatchUpJob.perform_now }
+    assert_empty Memory::Usage.all
+
+    stub_request(:any, FakeHindsight::ROOT).to_rack(@fake)
+    Memory::UsageCatchUpJob.perform_now
+
+    assert_equal 24, Memory::Usage.sum(:calls)
+  end
+
+  test "folds once when two look at the same time" do
+    entered, go = Queue.new, Queue.new
+    stub_request(:any, FakeHindsight::ROOT).to_rack(->(env) { entered << true; go.pop; @fake.call(env) })
+    @fake.record_llm_requests("brain", calls_of("2026-12-20"))
+    travel_to at("2026-12-21 09:00")
+
+    first = Thread.new { Memory::UsageFold.catch_up }
+    entered.pop
+    second = Thread.new { Memory::UsageFold.catch_up }
+    assert_nil second.join(0.3), "the second waits for the first"
+    go.close
+    [ first, second ].each { it.join(30) }
+
+    assert_reads(1) { "the second found the day done" }
+    assert_equal 24, Memory::Usage.sum(:calls)
+  end
+
+  test "folds a day whose clock skips 00:15" do
+    # Chile moves its clock from 00:00 to 01:00 on 6 September 2026, so Solid Queue's next 00:15 is the 7th's.
+    ENV["TZ"] = "America/Santiago"
+    Current.reset
+    @fake.record_llm_requests("brain", calls_of("2026-09-05"))
+
+    travel_to at("2026-09-06 01:24")
+    Memory::UsageFold.catch_up
+    assert_empty Memory::Usage.all
+
+    travel_to at("2026-09-06 01:25")
+    Memory::UsageFold.catch_up
+    assert_equal({ Date.new(2026, 9, 5) => 24 }, Memory::Usage.group(:day).sum(:calls))
+
+    # The 6th begins at 01:00: 23 hours of its own, and none of the 7th's.
+    @fake.record_llm_requests("brain", calls_of("2026-09-06").reject { it[:started_at].start_with?("2026-09-07") } + calls_of("2026-09-07"))
+    travel_to at("2026-09-08 00:15")
+    Memory::UsageFold.fold_today
+    assert_equal({ Date.new(2026, 9, 5) => 24, Date.new(2026, 9, 6) => 23, Date.new(2026, 9, 7) => 24 }, Memory::Usage.group(:day).sum(:calls))
+  end
+
+  test "looks every 5 minutes, and whenever Solid Queue starts" do
+    entry = YAML.safe_load_file(Rails.root.join("config/recurring.yml")).dig("production", "memory_usage_catch_up")
+    assert_equal({ "class" => "Memory::UsageCatchUpJob", "schedule" => "every 5 minutes" }, entry)
+
+    assert_enqueued_with job: Memory::UsageCatchUpJob do
+      SolidQueue::Worker.lifecycle_hooks[:start].each { it.call(nil) }
+    end
+  end
+
   private
+    def at(time)
+      Current.zone.parse(time)
+    end
+
+    # One call an hour, all through a day of the machine's zone.
+    def calls_of(date)
+      Array.new(24) { |hour| trace(operation: "retain", model: "claude-haiku-5-5", started_at: (at("#{date} 00:30") + hour.hours).iso8601, input: 10, output: 5) }
+    end
+
+    # How many times a fold read the day from the server's memory bank.
+    def assert_reads(count, day: "2026-12-20")
+      assert_requested(:get, %r{/banks/brain/llm-requests}, times: count) { |request| request.uri.query_values["start_date"].to_s.start_with?(day) }
+    end
+
     # A registry entry of a provider whose class answers as the given stub does.
     def provider_of(klass)
       Struct.new(:attributes).new({ provider: "Memory::UsageFoldTest::#{klass.name.demodulize}" })

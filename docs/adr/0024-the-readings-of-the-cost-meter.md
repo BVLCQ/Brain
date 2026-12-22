@@ -103,3 +103,17 @@ is no proof. `MemoryProvider::UsageLog` says so (`trimmed?`, `whole?`): the fold
 holds and sets no mark over it, and the meter says its reading begins on the day the line falls on. The mark lifts
 to the window's begin whenever a retention is named, proven run or not, so a capped or failing streak still
 expires a poisoned mark. Items 2 and 4–6 stand unchanged.
+
+## Amendment — a missed fold runs as soon as it can (2026-12-22, issue #83)
+
+The P5-09b amendment's "just after midnight" is 00:15 in the machine's zone, and was not: Solid Queue read the schedule
+in UTC, so in a UTC-3 zone the fold ran at 21:15, when the server's one day of record no longer held most of the day it was
+to fold. `config.solid_queue.time_zone` is now the machine's zone. A run missed at 00:15 cannot wait for the next one
+either, as the server goes on deleting: `Memory::UsageFold.catch_up` looks when Solid Queue starts and every 5 minutes,
+and from 00:25 on runs the day's fold if no run the server answered is noted for that day. The note is a cache entry like
+the swept-since mark (lost, the run only reads again), and a lock makes the second of two starters find the day done.
+
+What the server deleted before the look is lost all the same: a computer that wakes at 08:00 saves yesterday from about
+08:00 on.
+- *Fallback:* ask the server to keep more than one day (item 1's Compose pin), which costs its database's space and
+  makes a night asleep lose nothing.
