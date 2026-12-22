@@ -52,6 +52,9 @@ class SettingsWritesSystemTest < ApplicationSystemTestCase
       click_button "Salvar"
     end
     assert_selector "#toasts", text: "Pessoas ficou sem tecla."
+    # The save streams its refresh of the page (#45): the header's node is one the morph replaces —
+    # settle before focusing the page to press its key (#40).
+    assert_page_settled
     focus_page
     press "7"
     assert_current_path settings_number_keys_path

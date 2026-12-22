@@ -51,9 +51,16 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
   test "sets the dark theme from Aparência, kept on every page" do
     emulate_color_scheme("light")
     visit settings_appearance_path
+    # A committed change refreshes every open page over the owner's stream, and the refresh is a visit
+    # that morphs the whole body (#45): acting on a node it replaced dies with a stale-node transport
+    # error. Turbo holds <html> aria-busy until a refresh's morph renders, so settle before acting (#40).
+    assert_page_settled
     within("[data-theme-card=dark]") { click_button "Usar" }
 
     assert_selector "#toasts", text: "Tema: escuro."
+    # The pick's own write streams a refresh of the page behind the answer (#45): the card showing the
+    # pick is the refreshed control the owner waits for — wait on it before reading the theme (#40).
+    assert_selector "[data-theme-card=dark][data-current]"
     assert_equal "brain-dark", page.evaluate_script("document.documentElement.dataset.theme")
     visit root_path
     assert_equal "brain-dark", page.evaluate_script("document.documentElement.dataset.theme")
@@ -73,6 +80,9 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     assert_selector "[data-next-round=scheduled]", text: /Próxima rodada: .+03:40 \(20 min antes do primeiro turno\)\./
     assert_selector "[data-day-line='1'] [data-marked]", count: 1
 
+    # The switch's write streams its refresh of the card (#45): the switch and the next round above are
+    # the refreshed render, and the suggestion button is a node that morph replaces — settle first (#40).
+    assert_page_settled
     click_button "Antes do primeiro turno (03:40)"
     assert_selector "#toasts", text: "Auto-sync também às 03:40."
     assert_selector "[data-auto-sync-time='03:40'] button[aria-label='Tirar 03:40']"
@@ -96,6 +106,9 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     assert_selector "#toasts", text: "Auto-sync também às 07:40."
     assert_selector "[data-auto-sync-time='07:40']"
 
+    # The add's write streams its refresh of the card (#45): the badge above is the refreshed render,
+    # and the form's nodes are ones the morph replaces — settle before filling it again (#40).
+    assert_page_settled
     within("[data-auto-sync-time-form]") do
       fill_in "Novo horário", with: Time.utc(2026, 12, 14, 7, 40)
       click_button "Acrescentar horário"
@@ -103,6 +116,7 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     assert_selector "#toasts", text: "07:40 já está na lista"
     assert_selector "[data-auto-sync-time]", count: 1
 
+    assert_page_settled
     find("[data-auto-sync-time='07:40'] button[aria-label='Tirar 07:40']").click
     assert_selector "#toasts", text: "Horário 07:40 tirado."
     assert_no_selector "[data-auto-sync-time]"

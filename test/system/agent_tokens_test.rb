@@ -17,6 +17,9 @@ class AgentTokensSystemTest < ApplicationSystemTestCase
     assert_no_checked_field "Escrita"
     click_button "Criar token"
 
+    # The create streams its refresh of the page (#45): the panel's nodes are ones the morph replaces,
+    # and the token is read off one of them — settle before reaching into it (#40).
+    assert_page_settled
     within("[data-issued-token='Codex no notebook']") do
       field = find("input[type=password]", visible: true)
       assert_equal AccessToken.sole, AccessToken.authenticate(field.value)

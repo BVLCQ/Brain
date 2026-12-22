@@ -128,6 +128,9 @@ class AgentConnectionsSystemTest < ApplicationSystemTestCase
     # An agent not connected has no hook to miss.
     assert_no_selector "[data-agent-hook=missing]"
 
+    # The disconnect streams its refresh of the page (#45): the header's node is one the morph
+    # replaces — settle before focusing the page to press its key (#40).
+    assert_page_settled
     find("main h1").click
     send_keys "o"
     assert_selector "#toasts", text: "Conectando o Claude Code: você pode sair desta tela."

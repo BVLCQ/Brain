@@ -177,7 +177,12 @@ Entries keep their numbers, so a new one in an earlier section goes here.
     (`assert_page_settled`, which `axe_violations` calls). A settle wait checks an instant, and the audit reads a
     window: a refresh heard after the wait still starts one inside it (#22), so `axe_violations` settles again after
     the audit and drops the flag's own finding only where a watch saw it pass through and the post-settle proved it
-    cleared — a flag that never clears still fails (the waits sit above the bound a loaded runner guards, pitfall 30).
+    clears — a flag that never clears still fails (the waits sit above the bound a loaded runner guards, pitfall 30).
+    - An **act** waits the same way: a control a stream-driven morph can replace settles before it is acted on —
+      `assert_page_settled`, then the refreshed control showing its new state, before the `click_button` on Aparência's
+      theme card (`settings_writes_b_test`) — else chromedriver dies mid-click on the replaced node with the stale-node
+      transport error "Node with given id does not belong to the document" (#45). Acts in a `data-live-keep`/`data-live-stay`
+      region (dialogs, the drawer, a toast) need none: the morph keeps those nodes.
 
 ## Delivery and tests (continued, 2026-12-17)
 
