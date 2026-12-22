@@ -135,4 +135,35 @@ class MemoryCostTest < ActionDispatch::IntegrationTest
       assert_select "p.text-sm", text: "Custo não estimado em 1 linha, sem preço medido: o total não é o custo inteiro do mês."
     end
   end
+
+  test "reads Brain's own usage record first, and the decider's calls priced in it" do
+    # The fold already holds the 14th; today's calls are the server's to answer. A call Brain made itself to
+    # the hosted decider on the 16th is priced by the snapshot its row carries, and the register's entries of
+    # calls stay where they belong: the audit log.
+    Memory::Usage.create!(day: Date.new(2026, 12, 14), source: "server", kind: "llm", operation: "retain", model: "claude-haiku-5-5",
+      calls: 4, input_tokens: 4_000, output_tokens: 2_000, recorded: "tokens", price_input: 0.1, price_output: 0.5,
+      price_source: "https://platform.claude.com/docs/en/about-claude/pricing", price_measured_on: Date.new(2026, 12, 21))
+    Memory::Usage.create!(day: Date.new(2026, 12, 16), source: "decider", kind: "decider", operation: "same_task", model: "gpt-6-luna",
+      calls: 2, input_tokens: 1_900, output_tokens: 80, recorded: "tokens", price_input: 0.1, price_output: 0.5,
+      price_source: "https://developers.openai.com/api/docs/pricing", price_measured_on: Date.new(2026, 12, 21))
+    EgressEntry.create!(purpose: "memory.decider", host: "api.openai.com", classification: "remote", allowed: true,
+      bytes_out: 120, payload_class: "owner_text", created_at: "2026-12-16T10:00:00+00:00")
+    get dev_session_path
+
+    get settings_memory_cost_path(format: :json)
+
+    assert_response :success
+    data = response.parsed_body["data"]
+    assert_equal "measured", data["state"]
+    assert_equal %w[ llm decider ], data["rows"].map { it["kind"] }
+    assert_equal [ 4, 2 ], data["rows"].map { it["calls"] }
+    assert_equal %w[ 0.0014 0.0002 ], data["rows"].map { it["cost"] }
+    assert_requested :get, %r{/banks/brain/llm-requests\?} do |request|
+      URI.decode_www_form(request.uri.query).to_h["start_date"] == "2026-12-15T00:00:00-03:00"
+    end
+
+    get settings_memory_cost_path
+    assert_select "turbo-frame#memory_cost tr[data-cost-row=decider][data-cost-priced=yes]"
+    assert_select "turbo-frame#memory_cost [data-cost-total]", text: /US\$ 0,0016/
+  end
 end

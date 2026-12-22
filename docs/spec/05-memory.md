@@ -430,19 +430,23 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   [ADR-0024](../adr/0024-the-readings-of-the-cost-meter.md)): the calendar month in the
   machine's zone, by operation and model, in US dollars, computed by the model from recorded usage and the provider's
   measured prices (`Hindsight::Prices`: what each provider's own pricing page said, with the date it was read; never
-  fetched, never typed, a model it does not hold unpriced). The usage is the memory server's own record of the model
-  calls it made for both banks (`llm-requests`: LLM, embeddings, rerank and decision calls, with the tokens it
-  counted), which Brain asks the server to keep for 35 days (`HINDSIGHT_API_LLM_TRACE_RETENTION_DAYS`; a 31-day month,
-  with margin), plus the calls Brain makes itself to the decider, counted from the egress register: a local one costs
-  nothing, and a hosted one's tokens are not recorded yet, so its line says "custo não estimado" until P5-09b records
-  them in Brain's own usage record, the `memory_usages` table (its migration ships alone, first): the day, the source —
-  the decider's call, one row per call, or the server's record folded in daily — the tokens, the model, and the price
-  snapshot each row was computed at. The server's own cost figure is never read. Every line shows its calls, its tokens and the price it was
-  computed at, with the provider's page and the date; a line with no measured price says "custo não estimado", and the
-  total then says it is partial. A server that keeps less of its record than the month so far says since when the
-  reading covers; one that does not answer shows no number in its place; memory off, or nothing that can cost, reads
-  zero. The card loads on its own into the screen, so the page never waits for the server. There is no cap and nothing
-  blocks (H-01).
+  fetched, never typed, a model it does not hold unpriced). The usage is **Brain's own record**, the `memory_usages`
+  table (P5-09b): the calls Brain makes itself to the decider, one row per call with the tokens the wire gave (a call
+  that came back without a verdict is recorded as a call only, and a refused one is not a call), and the memory
+  server's own record of the model calls it made for both banks (`llm-requests`: LLM, embeddings, rerank and decision
+  calls, with the tokens it counted), folded into the table once a day (`Memory::UsageFold`, as the system, at 00:15 in
+  the machine's zone): a day is written once — running the fold again changes nothing — and every complete day the
+  server still holds that the table lacks is folded, so the days missed while Brain was off come back with it. Each
+  row keeps the price snapshot it was priced at — the rates, the page and the date — so a later change to the catalog
+  never rewrites what a past day cost. The meter reads the table first and asks the server only for the days after
+  the newest folded one; the server's trace retention stays at its default (one day), since the table, not the server,
+  holds the month — an absence longer than the server still holds loses the days it deleted, and the reading says
+  where it reaches. The server's own cost figure is never read. Every line shows its calls, its tokens and the price
+  it was computed at, with the provider's page and the date; a line with no measured price says "custo não estimado",
+  and the total then says it is partial. A reading that does not reach the month's first day says since when it
+  covers; the server down with the table answered still reads, and says so; one with nothing yet shows no number in
+  its place; memory off, or nothing that can cost, reads zero. The card loads on its own into the screen, so the
+  page never waits for the server. There is no cap and nothing blocks (H-01).
 - **Servidor** shows the version, "atualizar" (export the bank first via `POST /v1/default/banks/{id}/transfer/export`, then roll back via `transfer/import?mode=restore` on failure; `GET /export` exports only the bank template) and "reparar".
 
 Every apply on this screen is a live job.

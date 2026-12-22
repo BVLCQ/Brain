@@ -63,6 +63,84 @@ class Memory::DeciderTest < ActiveSupport::TestCase
     assert_equal [ "no", "uma é compra", "hindsight" ], [ verdict.answer, verdict.reason, verdict.provider ]
   end
 
+  # P5-09b: one row of Brain's own usage per call, with the tokens the wire gave and the price taken with it.
+  test "records the hosted call with its tokens and the catalog's snapshot" do
+    decider_on
+    stub_request(:post, SYSTEMONE).to_return(body: JSON.generate(
+      answers: { same_task: { answer: "yes", reason: "mesma vistoria" } }, usage: { prompt_tokens: 950, completion_tokens: 40 }))
+
+    verdict = Memory::Decider.new.same_task?(tasks(:forno_novo), tasks(:forno))
+
+    assert verdict.yes?
+    row = Memory::Usage.sole
+    assert_equal [ "decider", "decider", "same_task", "hs-decide-1-flash", 1, 950, 40, "tokens" ],
+      [ row.source, row.kind, row.operation, row.model, row.calls, row.input_tokens, row.output_tokens, row.recorded ]
+    assert_equal BigDecimal("0.02"), row.price_input, "the hosted line is priced by the snapshot taken with the call"
+    assert_equal "https://hindsight.ai/pricing", row.price_source
+  end
+
+  # The wire's block is sanitized before it becomes a row: a zero-zero or a negative counts nothing readable,
+  # so the row records a call only — never a silent zero priced free, and no RecordInvalid out of ask.
+  test "records a wire's unusable usage block as a call only, and never prices it" do
+    decider_on
+    stub_request(:post, SYSTEMONE).to_return(body: JSON.generate(
+      answers: { same_task: { answer: "yes" } }, usage: { prompt_tokens: 0, completion_tokens: 0 }))
+
+    Memory::Decider.new.same_task?(tasks(:forno_novo), tasks(:forno))
+
+    row = Memory::Usage.sole
+    assert_equal [ "calls", 0, 0 ], [ row.recorded, row.input_tokens, row.output_tokens ],
+      "a block that vouches for nothing readable is a call only, never a priced zero"
+    assert_nil row.to_line.cost, "the meter reads the line unestimated, not free"
+
+    Memory::Usage.delete_all
+    stub_request(:post, SYSTEMONE).to_return(body: JSON.generate(
+      answers: { same_task: { answer: "no" } }, usage: { prompt_tokens: -5, completion_tokens: 40 }))
+
+    Memory::Decider.new.same_task?(tasks(:forno_novo), tasks(:forno))
+
+    assert_equal [ "calls", 0, 0 ], [ Memory::Usage.sole.recorded, Memory::Usage.sole.input_tokens, Memory::Usage.sole.output_tokens ],
+      "a block with a negative side is none at all — a wire that lies on one side is not trusted on the other, and RecordInvalid never escapes ask"
+  end
+
+  test "records the local call as priced local, whatever it recorded" do
+    machine = local_decider.decider_installed!
+    stub_request(:post, "http://127.0.0.1:8870/v1/systemone")
+      .to_return(body: JSON.generate(answers: { same_task: { answer: "no" } }, usage: { input_tokens: 5, output_tokens: 1 }))
+
+    Memory::Decider.new.same_task?(tasks(:forno_novo), tasks(:forno))
+
+    row = Memory::Usage.sole
+    assert_equal BigDecimal(0), row.price_input, "a slot on this machine costs nothing, whatever the wire counted"
+    assert_nil row.price_source
+    assert_equal [ 5, 1, "tokens" ], [ row.input_tokens, row.output_tokens, row.recorded ]
+  ensure
+    teardown_machine(machine)
+  end
+
+  test "records a call that failed after leaving as a call without tokens, and a refused one not at all" do
+    decider_on
+    stub_request(:post, SYSTEMONE).to_raise(Errno::ECONNREFUSED)
+    assert_raises(Memory::Decider::Unavailable) { Memory::Decider.new.same_task?(tasks(:forno_novo), tasks(:forno)) }
+
+    failed = Memory::Usage.sole
+    assert_equal [ "calls", 0, "hs-decide-1-flash" ], [ failed.recorded, failed.input_tokens, failed.model ],
+      "the call may have spent tokens that cannot be read: it counts, unestimated"
+
+    Memory::Usage.delete_all
+    stub_request(:any, /.*/)
+    Credential.find_by!(key: "memory.decider").destroy!
+    assert_raises(Memory::Decider::Unavailable) { Memory::Decider.new.same_task?(tasks(:forno_novo), tasks(:forno)) }
+
+    assert_empty Memory::Usage.all, "a refused call — the key missing — never left the machine, and is not a call"
+  end
+
+  test "records nothing when no decider is on" do
+    assert_raises(Memory::Decider::Unavailable) { Memory::Decider.new.same_task?(tasks(:forno_novo), tasks(:forno)) }
+
+    assert_empty Memory::Usage.all
+  end
+
   test "raises Unavailable, in PT-BR, when no decider is on, or the one on is down, refused or malformed" do
     error = assert_raises(Memory::Decider::Unavailable) { Memory::Decider.new.same_task?(tasks(:forno_novo), tasks(:forno)) }
     assert_match "decisor", error.message

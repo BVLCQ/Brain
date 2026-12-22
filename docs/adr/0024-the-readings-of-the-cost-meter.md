@@ -63,3 +63,22 @@ Hindsight 1.3.0 (the pinned image) records every model call it makes, LLM, embed
 - A month with more calls than the meter reads at once (40 pages of 500) says its total covers the first ones.
 - Brain 2's subscription case ("custo incluído no plano") waits for a subscription slot (P5-01); none is offered.
 - The rebuild preview (P5-03) estimates at the LLM slot's measured price, and says "custo não estimado" without one.
+
+## Amendment — P5-09b takes the fallback (2026-12-23)
+
+Items 1 and 3's fallback is now the record. Brain folds the server's record of its model calls into its own
+`memory_usages` table once a day (`Memory::UsageFold`, as the system, just after midnight), one row per day,
+kind of call, operation and model, each row carrying the price snapshot it was priced at; and `Memory::Decider`
+records each call it makes itself as one row, with the tokens the wire gave (the OpenAI wire gives `usage`; the
+systemone shape stays unpinned, and a call that came back without a verdict is recorded as a call only). The
+meter reads the table first and asks the server only for the days after the newest folded one.
+
+With the table holding the month, Compose no longer pins `HINDSIGHT_API_LLM_TRACE_RETENTION_DAYS: "35"` — the
+server keeps its default (one day), and the fold covers the days it still holds. The reading this amendment
+names: the fold back-fills every complete day in the server's retention window, so Brain being off loses
+nothing the server still holds; an absence longer than the window loses the days the server deleted, and the
+meter's coverage line says where its reading reaches. A proof lives only as long as the window: once the
+swept-since mark sits older than the window's begin, the server has deleted the days it named and their
+emptiness answers no proof — a proven run lifts the mark to the window's begin, and never sinks it below —
+so the meter says its reading is short instead of claiming the lost days whole. The egress register stops
+feeding the meter (it stays the audit log of calls). Items 2 and 4–6 stand unchanged.

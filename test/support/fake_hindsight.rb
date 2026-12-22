@@ -25,7 +25,7 @@ class FakeHindsight
   REFRESHED_AT = "2026-12-14T09:30:00+00:00"
 
   attr_reader :banks, :knowledge_banks, :archives, :llm_requests
-  attr_accessor :holding, :retention_days
+  attr_accessor :holding, :retention_days, :now
 
   def initialize(nearest: false)
     @banks = {}
@@ -158,7 +158,7 @@ class FakeHindsight
       if (rows = @llm_requests[id])
         window = rows.select do |row|
           started = Time.iso8601(row[:started_at])
-          (from = time_param(request, "start_date")).nil? || (started >= from && ((until_ = time_param(request, "end_date")).nil? || started < until_))
+          held?(started) && readable?(started, request)
         end.sort_by { it[:started_at] }.reverse
         limit, offset = request.GET.fetch("limit", 500).to_i, request.GET.fetch("offset", 0).to_i
 
@@ -166,6 +166,20 @@ class FakeHindsight
       else
         missing "Bank"
       end
+    end
+
+    # A server that keeps `retention_days` answers only the calls it still holds: rows older than its window
+    # are deleted, and the emptiness it then answers is the honest answer (pitfall 31 — the fake must model
+    # the loss, not answer any window blindly). The window runs from the server's own clock, which a test
+    # sets (`now=`), never from the client's query window.
+    def held?(started)
+      @retention_days.nil? || @now.nil? || started >= @now - @retention_days.days
+    end
+
+    # The client's query window: from `start_date` (inclusive) until `end_date` (exclusive), as the client asks.
+    def readable?(started, request)
+      from, until_ = time_param(request, "start_date"), time_param(request, "end_date")
+      (from.nil? || started >= from) && (until_.nil? || started < until_)
     end
 
     def time_param(request, name)

@@ -1,9 +1,11 @@
 # The monthly cost meter (P5-09, H-01, spec/05 §7; Brain 2's `memory cost`): what the memory cost this month, by
 # operation, in US dollars, computed here from recorded usage and the provider's measured prices. Nothing in it is an
-# input or the LLM's own figure: the memory provider answers what its server recorded (MemoryProvider#usage) and the
-# price of each model (MemoryProvider::Price, Hindsight::Prices), and the cost is tokens × price. The decider Brain
-# calls itself is counted from the egress register, which holds every call and no token: a local one costs nothing,
-# and a hosted one says "custo não estimado" until P5-09b records its tokens.
+# input or the LLM's own figure: the usage comes from Brain's own record (Memory::Usage, P5-09b) — the decider's calls
+# Brain makes itself, one row per call with the tokens the wire gave, and the memory server's record of its calls,
+# folded in daily — and the price of each line is the snapshot its rows were recorded at (MemoryProvider::Price,
+# Hindsight::Prices); the cost is tokens × price. The meter asks the server's trace only for the days after the newest
+# folded one, so the month survives Brain being off and the server's short retention. The egress register stays the
+# audit log of calls and is no longer read here.
 #
 # The month is the calendar month in the machine's zone (B-14). A state says how the reading went, and a state never
 # shows a number in place of one it could not compute:
@@ -11,21 +13,18 @@
 # - `off`: memory is none; nothing runs and nothing costs;
 # - `local`: the server did not answer and nothing that runs can cost (every slot is on this machine): zero is a
 #   certainty, not a reading;
-# - `measured`: the rows, their costs and their total, `complete` only when every row is priced and every call read;
-# - `unavailable`: the server did not answer and something can cost;
+# - `measured`: the rows, their costs and their total, `complete` only when every row is priced, every call read and
+#   the reading reaches the month's first day — the table answered alone still measures, and says so;
+# - `unavailable`: nothing could be read and something can cost;
 # - `unsupported`: the provider on does not record its usage.
 #
-# A server that keeps less than the month so far of its record says so through `covered_since`, and the reading is not
-# complete before that day. The server is asked whenever memory runs, so a slot the owner turned cloud and back this
-# month is still counted; the call is listed in the egress register, as every call is.
+# A reading that does not reach the month's first day says so through `covered_since`, and is not complete before
+# that day. The server is asked whenever memory runs, so a slot the owner turned cloud and back this month is still
+# counted; the call is listed in the egress register, as every call is.
 class Memory::CostMeter
   STATES = %w[ off local measured unavailable unsupported ].freeze
 
   CURRENCY = "USD"
-
-  # The decider's calls, as the egress register holds them: the purpose they leave under and the question they ask.
-  DECIDER_PURPOSE = "memory.decider"
-  DECIDER_QUESTION = "same_task"
 
   # The rows in the order the card lists them: what the LLM wrote first, then the vectors, the reranker, the server's
   # own decisions and the decider Brain calls.
@@ -43,6 +42,7 @@ class Memory::CostMeter
     @month = now.beginning_of_month
     @period = @month...@month.next_month
     @rows, @retention_days, @complete = [], nil, true
+    @folded, @live_rows, @live_read = [], [], false
     @mode = @setup.mode
     @state = read
   end
@@ -60,20 +60,28 @@ class Memory::CostMeter
     rows.sum(&:requests)
   end
 
-  # Whether the total is the whole month's cost: every call was read, every row has a price, and the server's record
-  # reaches back to the first day of the month. Nothing that cannot cost needs estimating.
+  # Whether the total is the whole month's cost: every call was read — the table's days and the trace of the days
+  # after them (a trace that failed to read leaves the reading short) —, every row has a price, and the reading
+  # reaches the first day of the month. Nothing that cannot cost needs estimating.
   def complete?
     if state == "measured"
-      complete && rows.all?(&:cost) && covered_since.nil?
+      @complete && rows.all?(&:cost) && covered_since.nil?
     else
       %w[ off local ].include?(state)
     end
   end
 
-  # The first day the server's record still reaches, when it keeps less than the month so far.
+  # The first day the reading still reaches, when it does not reach the month's first day: a day the live trace
+  # begins on that sits after the newest folded one is a gap — a day lost between the fold and the trace —, and
+  # otherwise the reading starts where the fold's proof and the table's oldest day begin.
   def covered_since
-    if retention_days && (since = @now - retention_days.days) > @month
-      since.to_date
+    reach = live_reach
+    latest = Memory::Usage.newest_server_day
+    if reach && reach > @month.to_date && (latest.nil? || reach > latest + 1)
+      reach
+    else
+      start = [ Memory::UsageFold.swept_since, Memory::Usage.oldest_server_day, reach ].compact.min
+      start if start && start > @month.to_date
     end
   end
 
@@ -104,38 +112,52 @@ class Memory::CostMeter
 
   private
     def read
-      if mode == "none"
-        "off"
-      elsif (metering = provider_class).nil?
-        "unsupported"
-      elsif !metering.respond_to?(:usage)
-        "unsupported"
+      return "off" if @mode == "none"
+
+      metering = provider_class
+      return "unsupported" if metering.nil? || !metering.respond_to?(:usage)
+
+      @folded = Memory::Usage.monthly_lines(@period)
+      read_live(metering)
+
+      if @live_read || @folded.any?
+        # The table's lines and the trace's fold into one another where they name the same price snapshot: the
+        # same leaf at two snapshots (the catalog moved between the fold and now) reads as two lines, each
+        # priced at its own.
+        @rows = (@folded + @live_rows).group_by(&:key).values.map { it.reduce(:merge) }
+          .sort_by { |row| [ KIND_ORDER.index(row.kind) || KIND_ORDER.size, row.operation.to_s, row.model ] }
+        "measured"
       else
-        measured(metering.usage(period: @period, setup: @setup.snapshot))
+        @setup.egress.empty? ? "local" : "unavailable"
       end
+    end
+
+    # The trace of the days the table does not hold yet. A server that does not answer, or one that answers outside
+    # the contract, leaves the reading to the table: it measures what it holds and is not complete.
+    def read_live(metering)
+      log = metering.usage(period: live_period, setup: @setup.snapshot)
+      raise MemoryProvider::Unavailable, "#{metering} answered a #{log.class} to usage" unless log.is_a?(MemoryProvider::UsageLog)
+
+      @retention_days, @complete, @live_rows, @live_read = log.retention_days, log.complete, log.rows, true
     rescue MemoryProvider::Unavailable, Brain::Extensions::Refused, Outbound::Refused, *NETWORK_ERRORS => error
       Rails.error.report(error, handled: true, context: { cost_meter: true })
-      @setup.egress.empty? ? "local" : "unavailable"
+      @complete = false
     end
 
-    def measured(log)
-      unless log.is_a?(MemoryProvider::UsageLog)
-        raise MemoryProvider::Unavailable, "#{provider_class} answered a #{log.class} to usage"
+    # The server is asked only for what is not folded yet: the days after the newest folded one, from its next
+    # midnight in the machine's zone to the month's end — the whole month when nothing is folded yet.
+    def live_period
+      start = @month
+      if (latest = Memory::Usage.newest_server_day) && latest >= @month.to_date
+        start = @month + (latest - @month.to_date + 1).days
       end
 
-      @retention_days, @complete = log.retention_days, log.complete
-      @rows = (log.rows + decider_rows).sort_by { |row| [ KIND_ORDER.index(row.kind) || KIND_ORDER.size, row.operation.to_s, row.model ] }
-
-      "measured"
+      start...(@period.end)
     end
 
-    # The calls Brain made to the decider this month, from the register: local ones cost nothing, hosted ones are not
-    # estimated, as the register never holds a token. A refused call is not a call.
-    def decider_rows
-      EgressEntry.where(purpose: DECIDER_PURPOSE, allowed: true, created_at: @period).group(:classification).count.map do |place, calls|
-        MemoryProvider::Usage.new(kind: "decider", operation: DECIDER_QUESTION, model: @setup.model_of("decider"), requests: calls,
-          input_tokens: 0, output_tokens: 0, price: place == "local" ? MemoryProvider::Price.local : nil, recorded: "calls")
-      end
+    # The day the live trace still reaches, when it was read and keeps less than everything.
+    def live_reach
+      (@now - @retention_days.days).to_date if @live_read && @retention_days
     end
 
     def provider_class

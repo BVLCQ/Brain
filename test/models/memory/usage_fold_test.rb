@@ -1,0 +1,250 @@
+require "test_helper"
+
+# The daily fold (P5-09b, spec/05 §7): the server's record of its model calls lands in Brain's own table, one
+# row per day, kind of call, operation and model, with the price snapshot taken as it was folded. A day is
+# written once — running the fold again changes nothing — and every day the server still holds that the table
+# lacks is folded, so the days missed while Brain was off come back with it.
+class Memory::UsageFoldTest < ActiveSupport::TestCase
+  include MachineZone
+
+  MemoryProvider = Brain::Extensions::MemoryProvider
+  Price = MemoryProvider::Price
+
+  # A provider that meters, but whose reading of a day is never whole (past the reading's cap, say): it
+  # answers the day's rows and says the reading is not complete.
+  class CappedProvider
+    def self.attributes = { provider: name }
+
+    def self.usage(**)
+      MemoryProvider::UsageLog.new(rows: [ MemoryProvider::Usage.new(kind: "llm", operation: "retain", model: "modelo-capado",
+        requests: 1, input_tokens: 1, output_tokens: 1, price: nil) ], retention_days: 35, complete: false)
+    end
+  end
+
+  # A memory provider on that records no usage at all.
+  class Unmetered; end
+
+  setup do
+    extensions(:hindsight).update!(enabled: true)
+    @fake = FakeHindsight.new
+    stub_request(:any, FakeHindsight::ROOT).to_rack(@fake)
+    MemorySetup.create!(mode: "full", providers: { "llm" => "anthropic", "embeddings" => "openai" })
+    # The fold's swept-since mark is a cache entry; the test store is Null, so the tests hold their own.
+    @original_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+  end
+
+  teardown do
+    Rails.cache = @original_cache
+  end
+
+  test "folds the day that closed into the table, one row per kind, operation and model, priced as read" do
+    @fake.record_llm_requests("brain", [
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T08:00:00+00:00", input: 1_000, output: 500),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T09:00:00+00:00", input: 2_000, output: 1_000),
+      trace(operation: "reflect", model: "claude-haiku-5-5", started_at: "2026-12-20T10:00:00+00:00", input: 500, output: 250),
+      trace(operation: "retain", scope: "embedding_document", model: "text-embedding-bge-m3", started_at: "2026-12-20T11:00:00+00:00", input: 5_000, output: 0),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-21T09:00:00+00:00", input: 9_999, output: 9_999)
+    ])
+
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"))
+
+    rows = Memory::Usage.where(source: "server").order(:day, :kind, :operation)
+    assert_equal [
+      [ Date.new(2026, 12, 20), "embedding", "retain", "text-embedding-bge-m3", 1, 5_000, 0 ],
+      [ Date.new(2026, 12, 20), "llm", "reflect", "claude-haiku-5-5", 1, 500, 250 ],
+      [ Date.new(2026, 12, 20), "llm", "retain", "claude-haiku-5-5", 2, 3_000, 1_500 ]
+    ], rows.map { [ it.day, it.kind, it.operation, it.model, it.calls, it.input_tokens, it.output_tokens ] }
+    assert rows.all? { it.recorded == "tokens" }
+    assert_equal "https://platform.claude.com/docs/en/about-claude/pricing", rows.second.price_source, "the snapshot taken as it was folded"
+    assert_equal Hindsight::Prices::MEASURED_ON, rows.second.price_measured_on
+    assert_equal BigDecimal("0.1"), rows.third.price_input
+    assert_nil Memory::Usage.where(source: "server", day: Date.new(2026, 12, 21)).first, "the day still open is not folded"
+    assert_equal Date.new(2026, 12, 20), Memory::Usage.newest_server_day
+  end
+
+  test "changes nothing when it runs again" do
+    @fake.record_llm_requests("brain", [ trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T08:00:00+00:00", input: 1_000, output: 500) ])
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"))
+    before = Memory::Usage.order(:id).map { [ it.day, it.fold_key, it.calls, it.input_tokens, it.price_source ] }
+
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 12, 0, 0, "-03:00"))
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 22, 0, 15, 0, "-03:00"))
+
+    assert_equal before, Memory::Usage.order(:id).map { [ it.day, it.fold_key, it.calls, it.input_tokens, it.price_source ] },
+      "a day is written once; the fold of the 22nd folds only its own yesterday"
+  end
+
+  test "folds the days Brain was off, as far back as the server still holds them" do
+    # Brain off from the 17th to the 19th, back at one past midnight on the 20th: the run folds its own
+    # yesterday (the 19th) and the window back to the 15th, which still holds the missed 17th and 18th.
+    @fake.retention_days = 5
+    @fake.now = Time.new(2026, 12, 20, 0, 15, 0, "-03:00")
+    @fake.record_llm_requests("brain", [
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-16T10:00:00+00:00", input: 1_000, output: 500),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-17T10:00:00+00:00", input: 1_100, output: 550),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-18T10:00:00+00:00", input: 1_200, output: 600),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-19T10:00:00+00:00", input: 1_300, output: 650)
+    ])
+
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 20, 0, 15, 0, "-03:00"))
+
+    assert_equal [ Date.new(2026, 12, 16), Date.new(2026, 12, 17), Date.new(2026, 12, 18), Date.new(2026, 12, 19) ],
+      Memory::Usage.where(source: "server").order(:day).pluck(:day), "the back-fill covers the missed days"
+    assert_equal Date.new(2026, 12, 15), Memory::UsageFold.swept_since, "the sweep proved down to the window's start"
+  end
+
+  test "folds only what the server still holds, never the days beyond its window" do
+    @fake.retention_days = 1
+    @fake.now = Time.new(2026, 12, 21, 0, 15, 0, "-03:00")
+    @fake.record_llm_requests("brain", [
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-18T10:00:00+00:00", input: 1_000, output: 500),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T10:00:00+00:00", input: 1_000, output: 500)
+    ])
+
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"))
+
+    assert_equal [ Date.new(2026, 12, 20) ], Memory::Usage.where(source: "server").pluck(:day).uniq,
+      "the 18th is beyond the server's one-day window: not ours to claim"
+  end
+
+  test "does not claim the days a missed fold night lost, once the server's window has moved past them" do
+    # The reviewer's scenario: the mark primed on 19 November (its steady state after a month-wide sweep),
+    # the machine off at 00:15 while December's calls happened, the server keeping its default one day. Only
+    # the 19th is still there to fold; the deleted days answer empty and complete, and their emptiness is no
+    # proof — the mark lifts to the window's begin, so the meter says where its reading reaches.
+    @fake.retention_days = 1
+    @fake.now = Time.new(2026, 12, 20, 0, 15, 0, "-03:00")
+    Memory::UsageFold.mark_swept(Date.new(2026, 11, 19))
+    @fake.record_llm_requests("brain", [
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-02T10:00:00+00:00", input: 1_000, output: 500),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-18T10:00:00+00:00", input: 2_000, output: 1_000),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-19T10:00:00+00:00", input: 1_300, output: 650)
+    ])
+
+    Memory::UsageFold.fold(now: @fake.now)
+
+    assert_equal [ Date.new(2026, 12, 19) ], Memory::Usage.where(source: "server").pluck(:day).uniq,
+      "only the day the server still holds folds; the deleted ones come back empty"
+    assert_equal Date.new(2026, 12, 19), Memory::UsageFold.swept_since,
+      "the proof of 19 November expired with the server's window: the mark lifts to the window's begin"
+
+    meter = Memory::CostMeter.new(now: Time.new(2026, 12, 20, 12, 0, 0, "-03:00"))
+
+    assert_equal Date.new(2026, 12, 19), meter.covered_since, "the meter says where its reading reaches"
+    assert_not meter.complete?, "the days the missed nights lost are short, never claimed whole"
+    assert_equal BigDecimal("0.000455"), meter.total, "the month's total is the one day the server held, not a whole month"
+  end
+
+  test "never sinks the mark below the window's begin when the server's retention grows" do
+    # The mark sat at the 21st under the default one-day window; the owner then gives the server a month of
+    # retention, and the run's window reaches back to 17 November — days the one-day server deleted long ago,
+    # which now answer empty and complete. Their emptiness is no proof: the mark stays where it was.
+    @fake.retention_days = 35
+    @fake.now = Time.new(2026, 12, 22, 0, 15, 0, "-03:00")
+    @fake.record_llm_requests("brain", [ trace(operation: "retain", model: "claude-haiku-5-5",
+      started_at: "2026-12-21T10:00:00+00:00", input: 1_000, output: 500) ])
+    Memory::UsageFold.mark_swept(Date.new(2026, 12, 21))
+
+    Memory::UsageFold.fold(now: @fake.now)
+
+    assert_equal [ Date.new(2026, 12, 21) ], Memory::Usage.where(source: "server").pluck(:day).uniq
+    assert_equal Date.new(2026, 12, 21), Memory::UsageFold.swept_since,
+      "the deleted days inside the grown window answer empty: their emptiness never lowers the proof"
+  end
+
+  test "keeps the month's last day when it runs just after midnight, in the machine's zone" do
+    @fake.record_llm_requests("brain", [
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-31T23:30:00-03:00", input: 1_000, output: 500),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2027-01-01T02:30:00+00:00", input: 10, output: 10)
+    ])
+    travel_to Time.new(2027, 1, 1, 0, 15, 0, "-03:00")
+
+    Memory::UsageFold.fold
+
+    assert_equal [ Date.new(2026, 12, 31) ], Memory::Usage.where(source: "server").pluck(:day).uniq,
+      "just after midnight on 1 January in the UTC-3 zone, the day that closed is 31 December, and the trace of 02:30 UTC belongs to the open day"
+  end
+
+  test "folds a day with no calls into nothing, and stays a no-op for it" do
+    @fake.record_llm_requests("brain", [ trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T08:00:00+00:00", input: 1_000, output: 500) ])
+
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"))
+
+    assert_equal 1, Memory::Usage.count
+    assert_equal Date.new(2026, 12, 20), Memory::Usage.newest_server_day
+    assert_equal Date.new(2026, 11, 19), Memory::UsageFold.swept_since, "the sweep proved the window, the quiet day among it, and holds no row for it"
+  end
+
+  test "writes a unicode model name as it read it, and the meter reads it back" do
+    @fake.record_llm_requests("brain", [ trace(operation: "retain", model: "modelo-nômade 🛠", started_at: "2026-12-20T08:00:00+00:00", input: 1_000, output: 500) ])
+
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"))
+
+    row = Memory::Usage.sole
+    assert_equal "modelo-nômade 🛠", row.model
+    assert_equal "modelo-nômade 🛠", Memory::Usage.monthly_lines(Time.new(2026, 12, 1, 0, 0, 0, "-03:00")...Time.new(2027, 1, 1, 0, 0, 0, "-03:00")).sole.model
+  end
+
+  test "waits for a day read past the cap, and never writes it short" do
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"), provider: provider_of(CappedProvider))
+
+    assert_empty Memory::Usage.all, "an incomplete day waits: its tail may still be readable"
+    assert_nil Memory::UsageFold.swept_since, "a run that could not prove its days proves none"
+  end
+
+  test "does nothing when memory is off, and asks nothing when its provider cannot meter" do
+    MemorySetup.current.update!(mode: "none")
+
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"))
+
+    assert_empty Memory::Usage.all
+    assert_not_requested :get, %r{/llm-requests}
+
+    MemorySetup.current.update!(mode: "full")
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"), provider: provider_of(Unmetered))
+
+    assert_empty Memory::Usage.all
+    assert_not_requested :get, %r{/llm-requests}
+  end
+
+  test "stays silent when the server does not answer, and the next run folds what was missed" do
+    stub_request(:any, FakeHindsight::ROOT).to_raise(Errno::ECONNREFUSED)
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"))
+    assert_empty Memory::Usage.all
+    assert_nil Memory::UsageFold.swept_since
+
+    stub_request(:any, FakeHindsight::ROOT).to_rack(@fake)
+    @fake.record_llm_requests("brain", [ trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T08:00:00+00:00", input: 1_000, output: 500) ])
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 22, 0, 15, 0, "-03:00"))
+
+    assert_equal [ Date.new(2026, 12, 20) ], Memory::Usage.where(source: "server").pluck(:day).uniq,
+      "the missed 20th folds on the run that could read; the 21st held no calls and holds no row"
+    assert_equal Date.new(2026, 11, 20), Memory::UsageFold.swept_since
+  end
+
+  test "the job folds as the system would, and the schedule names it once" do
+    @fake.record_llm_requests("brain", [ trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T08:00:00+00:00", input: 1_000, output: 500) ])
+
+    Current.set(presence: "owner", actor_kind: "owner") { Memory::UsageFoldJob.new.perform }
+
+    assert_equal 1, Memory::Usage.count, "the recurring job folds like the fold itself"
+
+    schedule = YAML.safe_load_file(Rails.root.join("config/recurring.yml")).fetch("production")
+    entry = schedule.fetch("memory_usage_fold")
+    assert_equal "Memory::UsageFoldJob", entry.fetch("class")
+    assert_equal "every day at 12:15am", entry.fetch("schedule")
+    assert_equal [ "memory_usage_fold" ], schedule.keys.grep(/fold/), "the fold is registered once"
+  end
+
+  private
+    # A registry entry of a provider whose class answers as the given stub does.
+    def provider_of(klass)
+      Struct.new(:attributes).new({ provider: "Memory::UsageFoldTest::#{klass.name.demodulize}" })
+    end
+
+    # A recorded call, as Hindsight 1.3 lists it.
+    def trace(operation:, model:, started_at:, scope: nil, input:, output:)
+      { id: SecureRandom.uuid, operation:, scope:, model:, status: "success", started_at:, input_tokens: input, output_tokens: output }
+    end
+end

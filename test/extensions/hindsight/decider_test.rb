@@ -15,9 +15,9 @@ class Hindsight::DeciderTest < ActiveSupport::TestCase
   MemoryProvider = Brain::Extensions::MemoryProvider
 
   # A `/v1/systemone` server: it checks the key, and answers each question it was asked with `answer`, or with
-  # something that is not JSON.
+  # something that is not JSON. It may carry a `usage` block, as the wires do.
   class FakeSystemOne
-    attr_accessor :answer
+    attr_accessor :answer, :usage
     attr_reader :requests
 
     def initialize(answer, key: KEY)
@@ -29,14 +29,16 @@ class Hindsight::DeciderTest < ActiveSupport::TestCase
     def call(env)
       request = Rack::Request.new(env)
       body = JSON.parse(request.body.read)
-      @requests << { path: request.path_info, url: request.url, authorization: env["HTTP_AUTHORIZATION"], body: }
+      @requests << { path: request.path_info, url: request.url, authorization: request.env["HTTP_AUTHORIZATION"], body: }
 
       if env["HTTP_AUTHORIZATION"] != "Bearer #{@key}"
         [ 401, { "content-type" => "application/json" }, [ JSON.generate(detail: "invalid key") ] ]
       elsif answer == :malformed
         [ 200, { "content-type" => "text/html" }, [ "<html>manutenção</html>" ] ]
       else
-        [ 200, { "content-type" => "application/json" }, [ JSON.generate(answers: body.fetch("questions").transform_values { answer }) ] ]
+        payload = { answers: body.fetch("questions").transform_values { answer } }
+        payload[:usage] = usage if usage
+        [ 200, { "content-type" => "application/json" }, [ JSON.generate(payload) ] ]
       end
     end
   end
@@ -82,6 +84,47 @@ class Hindsight::DeciderTest < ActiveSupport::TestCase
       fake.answer = answer
       assert_equal expected, Hindsight::Decider.new.decide(question("hindsight")).answer, answer.inspect
     end
+  end
+
+  test "carries the tokens the wire gives, on either spelling, and none when it gives no usage" do
+    fake = mount(SYSTEMONE, answer: { answer: "yes" }).tap { it.usage = { input_tokens: 11, output_tokens: 3 } }
+    verdict = Hindsight::Decider.new.decide(question("hindsight"))
+    assert_equal [ 11, 3 ], [ verdict.input_tokens, verdict.output_tokens ]
+
+    fake.usage = { prompt_tokens: 950, completion_tokens: 40 }
+    verdict = Hindsight::Decider.new.decide(question("hindsight"))
+    assert_equal [ 950, 40 ], [ verdict.input_tokens, verdict.output_tokens ], "OpenAI's spelling is read the same"
+
+    fake.usage = nil
+    assert_nil Hindsight::Decider.new.decide(question("hindsight")).input_tokens, "a wire that gives no usage answers none"
+
+    # A block is usage only when both sides are non-negative integers and at least one counted something:
+    # anything else vouches for nothing readable, and answers none — never a guessed zero priced free.
+    fake.usage = { prompt_tokens: 0, completion_tokens: 0 }
+    verdict = Hindsight::Decider.new.decide(question("hindsight"))
+    assert_nil verdict.input_tokens, "a zero-zero block counted nothing readable"
+    assert_nil verdict.output_tokens
+
+    fake.usage = { prompt_tokens: -5, completion_tokens: 40 }
+    verdict = Hindsight::Decider.new.decide(question("hindsight"))
+    assert_nil verdict.input_tokens, "a negative is no count"
+    assert_nil verdict.output_tokens
+
+    fake.usage = { prompt_tokens: 700, completion_tokens: nil }
+    assert_nil Hindsight::Decider.new.decide(question("hindsight")).output_tokens, "a one-sided block is none"
+
+    fake.usage = { prompt_tokens: "700", completion_tokens: 25.5 }
+    verdict = Hindsight::Decider.new.decide(question("hindsight"))
+    assert_nil verdict.input_tokens, "a word is not a count, and is never read by to_i as 700"
+    assert_nil verdict.output_tokens, "a fraction is not a count"
+
+    @memory.update!(providers: { "decider" => "openai" })
+    stub_request(:post, OPENAI).to_return(body: JSON.generate(
+      choices: [ { index: 0, message: { role: "assistant", content: JSON.generate(answer: "no") } } ],
+      usage: { prompt_tokens: 700, completion_tokens: 25 }))
+
+    verdict = Hindsight::Decider.new.decide(question("openai"))
+    assert_equal [ 700, 25 ], [ verdict.input_tokens, verdict.output_tokens ]
   end
 
   test "asks Typesafe on the same wire, at its own host" do

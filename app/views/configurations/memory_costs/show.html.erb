@@ -12,7 +12,7 @@
     <p class="text-sm"><%= @meter.note %></p>
 
     <% if @meter.covered_since %>
-      <p class="text-xs text-muted" data-cost-coverage><%= t("settings.memory.cost.covered_since", days: @meter.retention_days, date: @meter.covered_since.strftime("%d/%m")) %></p>
+      <p class="text-xs text-muted" data-cost-coverage><%= t("settings.memory.cost.covered_since", date: @meter.covered_since.strftime("%d/%m")) %></p>
     <% end %>
     <% if @meter.truncated? %>
       <p class="text-xs text-muted" data-cost-truncated><%= t("settings.memory.cost.truncated") %></p>

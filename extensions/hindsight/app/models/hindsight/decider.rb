@@ -38,9 +38,9 @@ class Hindsight::Decider
   def decide(question)
     slot = question.slot
     wire = WIRES.fetch(slot.provider) { raise Unavailable, I18n.t("hindsight.decider.wire_unknown", provider: slot.provider) }
-    answer, reason = wire == "openai" ? ask_openai(question) : ask_systemone(question)
+    answer, reason, usage = wire == "openai" ? ask_openai(question) : ask_systemone(question)
 
-    Verdict.new(answer:, reason:, provider: slot.provider, model: slot.model)
+    Verdict.new(answer:, reason:, provider: slot.provider, model: slot.model, **tokens_of(usage))
   end
 
   private
@@ -49,7 +49,8 @@ class Hindsight::Decider
         model: question.slot.model, state: state_of(question),
         questions: { question.kind => { type: QUESTION_TYPE, instructions: I18n.t(question.kind, scope: "hindsight.decider.questions") } })
 
-      read(field(answers, "answers", question.kind))
+      answer, reason = read(field(answers, "answers", question.kind))
+      [ answer, reason, field(answers, "usage") ]
     end
 
     def ask_openai(question)
@@ -60,9 +61,26 @@ class Hindsight::Decider
           { role: "user", content: state_of(question) }
         ])
 
-      read(JSON.parse(field(completion, "choices", 0, "message", "content").to_s))
+      answer, reason = read(JSON.parse(field(completion, "choices", 0, "message", "content").to_s))
+      [ answer, reason, field(completion, "usage") ]
     rescue JSON::ParserError
       raise Unavailable, I18n.t("hindsight.decider.malformed")
+    end
+
+    # The tokens the wire gave (P5-09b): OpenAI names them prompt and completion; the systemone shape is not
+    # pinned yet, so both spellings are read. A block is usage only when both sides are non-negative integers
+    # and at least one counted something — a zero-zero, a one-sided or an unusable block is a wire that
+    # vouches for nothing readable, and answers none: a guessed zero would price the call free.
+    def tokens_of(usage)
+      input = usage.is_a?(Hash) ? usage["prompt_tokens"] || usage["input_tokens"] : nil
+      output = usage.is_a?(Hash) ? usage["completion_tokens"] || usage["output_tokens"] : nil
+      return {} unless count?(input) && count?(output) && (input.positive? || output.positive?)
+
+      { input_tokens: input, output_tokens: output }
+    end
+
+    def count?(value)
+      value.is_a?(Integer) && value >= 0
     end
 
     # The two tasks, one line each: code, title and people.

@@ -13,7 +13,7 @@ pt-BR:
         calls:
           one: "%{count} chamada"
           other: "%{count} chamadas"
-        covered_since: "O servidor de memória guarda %{days} dias do registro: esta conta cobre desde %{date}."
+        covered_since: "A leitura cobre desde %{date}: o que veio antes não está mais registrado."
         truncated: "Este mês tem mais chamadas do que o Brain lê de uma vez: a conta cobre as primeiras."
         columns:
           operation: "Operação"

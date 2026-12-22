@@ -112,17 +112,29 @@ module Brain
         end
       end
 
-      # The decider's answer: `yes` or `no`, its reason when it gave one, and which provider and model answered.
-      Verdict = Data.define(:answer, :reason, :provider, :model) do
-        def initialize(answer:, reason:, provider:, model:)
+      # The decider's answer: `yes` or `no`, its reason when it gave one, which provider and model answered, and
+      # the tokens the wire gave (P5-09b), nil when it gave none — so the hosted line gets priced and a wire
+      # whose shape Brain does not know stays "custo não estimado". Only a non-negative integer is a count: a
+      # negative, a fraction or a word is a wire vouching for nothing, never a guessed `to_i` away from zero
+      # (a "12" read as 12, a free call). The tokens live in Brain's own usage record (Memory::Usage), never in
+      # the immutable events.
+      Verdict = Data.define(:answer, :reason, :provider, :model, :input_tokens, :output_tokens) do
+        def initialize(answer:, reason:, provider:, model:, input_tokens: nil, output_tokens: nil)
           raise ArgumentError, "a verdict is yes or no, not #{answer.inspect}" unless ANSWERS.include?(answer.to_s)
 
-          super(answer: -answer.to_s, reason: reason.presence&.then { -it.to_s }, provider: -provider.to_s, model: model&.then { -it.to_s })
+          super(answer: -answer.to_s, reason: reason.presence&.then { -it.to_s }, provider: -provider.to_s, model: model&.then { -it.to_s },
+            input_tokens: tokens(input_tokens), output_tokens: tokens(output_tokens))
         end
 
         def yes?
           answer == "yes"
         end
+
+        private
+
+          def tokens(value)
+            value if value.is_a?(Integer) && value >= 0
+          end
       end
 
       # What the server's LLM answered a question from the memory bank (`reflect`): its text, which is not yet a fact.
@@ -208,10 +220,13 @@ module Brain
           end
         end
 
-        # What makes two lines the same line: the call, the model, what was recorded and what prices it. Comparable
-        # throughout, so a month's lines sort by it.
+        # What makes two lines the same line: the call, the model, what was recorded and the price snapshot that
+        # prices it — the snapshot whole (its source, its rates and the day it was measured), so the same leaf at
+        # two snapshots reads as two lines, each priced at its own, never the first's. The strings keep the key
+        # nil-free, so it stays comparable throughout; Comparable, so a month's lines sort by it.
         def key
-          [ kind, operation.to_s, model, recorded, price&.source.to_s, price&.local? == true ]
+          [ kind, operation.to_s, model, recorded, price&.source.to_s, price&.local? == true,
+            price&.input.to_s, price&.output.to_s, price&.request.to_s, price&.measured_on.to_s ]
         end
 
         def merge(other)

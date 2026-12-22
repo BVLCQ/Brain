@@ -24,9 +24,10 @@ class HindsightComposeTest < ActiveSupport::TestCase
     assert_equal "${HINDSIGHT_API_RERANKER_PROVIDER:-rrf}", env["HINDSIGHT_API_RERANKER_PROVIDER"]
     assert_equal "false", env["HINDSIGHT_ENABLE_CP"]
     assert_equal "brain3-hindsight", env["HINDSIGHT_API_WORKER_ID"]
-    # P5-09: the cost meter reads a month of the server's own record of its model calls, which it keeps for one day by
-    # default; a month is 31 days, so the pin covers it with margin, in the container whatever the setup.
-    assert_equal "35", env["HINDSIGHT_API_LLM_TRACE_RETENTION_DAYS"]
+    # P5-09b: Brain folds the server's record of its model calls into its own usage table once a day, so the
+    # month no longer needs the server to keep it: the retention variable stays at the server's default (one
+    # day), and the compose file pins none.
+    assert_not env.key?("HINDSIGHT_API_LLM_TRACE_RETENTION_DAYS")
 
     volumes = compose.fetch("volumes").keys
     assert_includes volumes, "brain3-hindsight-data"

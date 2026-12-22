@@ -7,6 +7,9 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   # A Credential's value is write-only (ADR-0004). Listed here, it is filtered before the model is ever loaded.
   "credential.value",
+  # The usage record's token counts (P5-09b) are counts, not secrets: matched whole, so `token` alone stays
+  # filtered and the ledger's rows read as they were written.
+  /\Ainput_tokens\z/, /\Aoutput_tokens\z/,
   # brain_query's statement (P4-04a): the agent's SQL may quote the owner's words in a literal, and it is never a
   # fact Brain records — the log needs none of it. Matched whole, so only a parameter named sql goes.
   /\Asql\z/,

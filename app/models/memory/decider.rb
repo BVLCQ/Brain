@@ -44,14 +44,45 @@ class Memory::Decider
   end
 
   private
+    # The decider's verdict, one call recorded (P5-09b): the row is bookkeeping of the call itself, like the
+    # egress register's, and records it whether the merge that followed committed or rolled back — the call
+    # was made either way. A refused call never left the machine and is not a call; a call that came back
+    # without a verdict is recorded as a call only. The decision's events keep the verdict's word; the tokens
+    # live only here.
     def ask(*subjects)
       raise Unavailable, I18n.t("memory.decider.none") unless available?
 
-      deciding_provider.decide(question(subjects)).tap do |verdict|
-        raise Unavailable, I18n.t("memory.decider.malformed") unless verdict.is_a?(MemoryProvider::Verdict)
-      end
-    rescue MemoryProvider::Unavailable, Brain::Extensions::Refused, Outbound::Refused, Run::Failure, *NETWORK_ERRORS => error
-      raise Unavailable, I18n.t("memory.decider.unavailable", reason: error.message)
+      provider_class = deciding_provider
+      asked = question(subjects)
+      verdict =
+        begin
+          provider_class.decide(asked).tap do |answer|
+            raise Unavailable, I18n.t("memory.decider.malformed") unless answer.is_a?(MemoryProvider::Verdict)
+          end
+        rescue Brain::Extensions::Refused, Outbound::Refused => error
+          raise Unavailable, I18n.t("memory.decider.unavailable", reason: error.message)
+        rescue MemoryProvider::Unavailable, Run::Failure, *NETWORK_ERRORS => error
+          Memory::Usage.record_decider_failure(model: slot_model, price: price_of(provider_class, slot_model), at: Current.time)
+          raise Unavailable, I18n.t("memory.decider.unavailable", reason: error.message)
+        end
+
+      Memory::Usage.record_decider_call(verdict, price: price_of(provider_class, verdict.model), at: Current.time)
+      verdict
+    end
+
+    # The model the slot would have answered with, for the row of a call that came back without one.
+    def slot_model
+      @setup.snapshot.slots.fetch("decider").model
+    end
+
+    # The price the row records (P5-09b): a slot that runs on this machine costs nothing whatever it
+    # recorded; otherwise the provider's measured catalog, or none — never a guess, so the line stays
+    # "custo não estimado" when no price is known.
+    def price_of(provider_class, model)
+      slot = @setup.snapshot.slots.fetch("decider")
+      return MemoryProvider::Price.local if slot.local && slot.model == model
+
+      provider_class.respond_to?(:price) ? provider_class.price(model) : nil
     end
 
     def hosted?

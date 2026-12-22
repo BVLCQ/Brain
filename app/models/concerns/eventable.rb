@@ -85,7 +85,9 @@ module Eventable
     # A relayed act records how the owner's words came in (ADR-0003's `approved_via`, D-06): the CLI or MCP.
     particulars = particulars.merge(via: Current.via) if Current.voice == "relay" && Current.via
     particulars = particulars.merge(evidence_id: evidence.id) if evidence
-    particulars = particulars.merge(verdict: verdict.to_h) if verdict
+    # The verdict's word rides the event; its tokens do not (P5-09b): they are the usage record's, and events
+    # are immutable and go into every backup.
+    particulars = particulars.merge(verdict: verdict.to_h.except(:input_tokens, :output_tokens)) if verdict
     events.create! action:, code: (code if respond_to?(:code)), particulars:, prov:, source:,
       occurred_on: occurred_on || Current.today, undoes_event: Current.undoing,
       presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, quote: (Current.quote if self.class.keeps_quotes)
