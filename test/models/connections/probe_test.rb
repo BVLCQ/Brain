@@ -3,7 +3,10 @@ require "test_helper"
 # The probe of a connection (P6-01a, spec/06 §4, ADR-0007, P0-07): the agent's answer parsed tolerantly and stored as
 # data, one immutable row per probe; the capabilities read from the stored inputs, never from the connector's name; a
 # door's availability judged by the last ok probe's list; and the boundaries — unicode in a name and an input stored
-# whole, an empty tool list still ok, a rambling answer capped, no control character kept.
+# whole, an empty tool list still ok, a rambling answer capped, no control character kept. The scan cap is asserted by
+# its mechanism, never by a wall clock (review-pitfalls.md 30: a wall-clock bound on this machine flakes with load,
+# not with the code — the bound here read 2.41 s and 3.55 s under a parallel lane and failed three full gates,
+# apps/brain #39); a real budget belongs in test/performance/, not in the suite.
 class Connections::ProbeTest < ActiveSupport::TestCase
   test "reads the document whole out of the prose and fences around it, skipping what is no tool" do
     answer = %(Claro! Aqui está:\n\n```json\n{"tools": [ {"name": "mcp__claude_ai_Google_Drive__create_file",
@@ -48,16 +51,29 @@ class Connections::ProbeTest < ActiveSupport::TestCase
     assert_equal [ [], [] ], probe.tools.map { |tool| tool["inputs"] }, "no input with a control character, none over the cap"
   end
 
-  test "judges a multi-MB brace-padded answer in bounded time, and an answer that pads the document past the scan cap is no answer" do
+  test "reads a document that closes just inside the scan cap" do
+    # The scan of an answer works on the first SCAN_MAX characters only (the fix round of PR #33): a document that
+    # closes inside the cap is still an answer, however long the padding before it is.
+    document = %({"tools": [{"name": "mcp__claude_ai_Google_Calendar__create_event"}]})
+    answer = "x" * (Connections::Probe::SCAN_MAX - document.length) + document
+
+    probe = Connections::Probe.read(answer, connection: "google")
+
+    assert probe.ok?, "a document that closes inside the scan cap is read, whatever the padding before it"
+    assert_equal [ "mcp__claude_ai_Google_Calendar__create_event" ], probe.tool_names
+  end
+
+  test "judges a multi-MB brace-padded answer in work bounded by the scan cap, and a document padded past the cap is no answer" do
     # 300 unclosed braces just inside the cap, the document beyond it: uncapped, every brace scans the whole
     # multi-MB answer (O(n²) over agent-controlled text, the review of PR #33); capped, the work ends with the cap.
+    # The falhou below is the proof the cap fired — uncapped, the padded document would parse and the probe be ok.
+    # No wall clock is asserted here (review-pitfalls.md 30, apps/brain #39): the cap is the mechanism, pinned from
+    # both sides — a document that closes inside the cap reads, one padded past it does not — and a real budget
+    # belongs in test/performance/, not in the suite.
     answer = "#{"x" * 980_000}#{"{" * 300}#{"x" * 1_300_000}" + %({"tools": [{"name": "mcp__claude_ai_Google_Calendar__create_event"}]})
 
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     probe = Connections::Probe.read(answer, connection: "google")
-    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
 
-    assert_operator elapsed, :<, 2.0, "the scan is capped: a multi-MB answer is judged in bounded time"
     assert_equal "falhou", probe.status, "a document past the scan cap is no answer Brain reads"
     assert_equal I18n.t("connections.probe.failures.unreadable"), probe.message
   end

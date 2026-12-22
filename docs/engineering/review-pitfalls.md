@@ -123,6 +123,9 @@ governs the updater; the rules below are what the reviews demanded of any code t
 30. **No wall-clock assertions.** This machine reaches load 65 with parallel lanes (#254, #262). Assert query counts or
     behaviour. If a timeout is unavoidable, the deadline must sit **above** the bound it guards, so a runner that waits
     out its deadline fails (#254).
+    ProbeTest's "judged in bounded time" read 2.41 s and 3.55 s while passing alone every time, and failed three full
+    gates (#39): assert the mechanism instead — its scan cap, pinned from both sides — and leave real budgets to
+    `test/performance/`.
 31. **Fakes must model reality.**
     - Stub openers exited without children, so the pipe hang passed (#236).
     - Query counts skipped cached reads, so "0 queries" proved nothing (#238, #240).
