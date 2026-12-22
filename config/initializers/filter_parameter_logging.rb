@@ -7,6 +7,9 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   # A Credential's value is write-only (ADR-0004). Listed here, it is filtered before the model is ever loaded.
   "credential.value",
+  # brain_query's statement (P4-04a): the agent's SQL may quote the owner's words in a literal, and it is never a
+  # fact Brain records — the log needs none of it. Matched whole, so only a parameter named sql goes.
+  /\Asql\z/,
   # The launcher's one-time sign-in code (spec/01 §8), matched whole so other codes (TASK-0146) stay in the log.
   /\Acode\z/,
   # An /ask conversation's text (P-14: a deleted conversation leaves no copy, the log included): the question in a

@@ -101,6 +101,13 @@ Lê o texto de um documento do Brain, até 60 mil caracteres: pelo código do or
 - escopo read · leitura
 - Parâmetros: `path` (texto, obrigatório)
 
+### `brain_query`
+
+Consultas estruturadas pelo índice SQLite (estado exato: prazo, atraso, quem deve): entity (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), person (id ou alias), actions (filtros), ou sql (SELECT somente-leitura, ≤500 linhas).
+
+- escopo read · leitura
+- Parâmetros: `entity` (texto), `person` (texto), `sql` (texto), `open` (sim ou não), `overdue` (sim ou não), `project` (texto)
+
 ## brain_commands
 
 ### `brain_commands.list`

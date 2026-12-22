@@ -81,6 +81,8 @@ class ReadToolsOracleTest < ActiveSupport::TestCase
         compare_refusal(name, arguments, brain2["result"] || { "erro" => brain2["error"] }, brain3)
       elsif name == "brain_search"
         compare_search(arguments, brain2["result"], brain3)
+      elsif name == "brain_query"
+        compare_query(arguments, brain2["result"], brain3)
       elsif name == "brain_read" && arguments["path"].start_with?("PLANNING/")
         assert_equal "not_found", brain3.dig("error", "code"), "the plan is no file in Brain (read-tools-read)"
       else
@@ -96,11 +98,28 @@ class ReadToolsOracleTest < ActiveSupport::TestCase
     end
 
     # Brain 2's `erro` and `ambiguo` dicts are F-06's `not_found` and `ambiguous` here (the checklist's reading); the words
-    # are compared where Brain 2's are kept whole (a project that is not there).
+    # are compared where Brain 2's are kept whole (a project that is not there). brain_query's refusals — a write, a
+    # second statement, a pragma, an attach, a statement past the deadline — are `usage`, the command layer's word.
     def compare_refusal(name, arguments, brain2, brain3)
-      code = brain2.key?("ambiguo") ? "ambiguous" : "not_found"
+      code = brain2.key?("ambiguo") ? "ambiguous" : name == "brain_query" ? "usage" : "not_found"
       differ "#{name} #{arguments}: a refusal", code, brain3.dig("error", "code")
       differ "#{name} #{arguments}: the refusal's words", brain2["erro"], brain3.dig("error", "message") if name == "brain_project" && brain2["erro"]
+    end
+
+    # brain_query (P4-04a): the answers over Brain 2's index tables and Brain's views, walked together like any
+    # other output. Two readings: Brain 2's aliases also folded each person's own name into the table, and Brain's
+    # view holds only the other names — the own-name rows of Brain 2's answer go; and a person fiche's aliases are
+    # compared in Brain's folded-form order, Brain 2's having been its Python set's iteration.
+    def compare_query(arguments, brain2, brain3)
+      if arguments["sql"].to_s.include?("FROM aliases")
+        own = Person.pluck(:name).map { Folding.fold(it) }
+        brain2 = Array(brain2).reject { own.include?(it["alias_fold"]) }
+      elsif arguments.key?("person") && brain2.is_a?(Hash)
+        brain2 = { **brain2, "aliases" => Array(brain2["aliases"]).sort }
+        brain3 = { **brain3, "aliases" => Array(brain3["aliases"]).sort }
+      end
+
+      compare_tree("brain_query", "", brain2, brain3)
     end
 
     # The hits both indexes hold, as sets of kind and title (an artifact is named by its path there and its original's

@@ -312,6 +312,47 @@
         }
       },
       {
+        "name": "brain_query",
+        "description": "Consultas estruturadas pelo índice SQLite (estado exato: prazo, atraso, quem deve): entity (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), person (id ou alias), actions (filtros), ou sql (SELECT somente-leitura, ≤500 linhas).",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "entity": {
+              "type": "string",
+              "description": "O código da entidade (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), em qualquer forma aceita."
+            },
+            "person": {
+              "type": "string",
+              "description": "O id ou alias da pessoa."
+            },
+            "sql": {
+              "type": "string",
+              "description": "Uma instrução SELECT (ou WITH) somente-leitura, até 500 linhas."
+            },
+            "open": {
+              "type": "boolean",
+              "description": "Só as ações abertas (o padrão; false traz todas)."
+            },
+            "overdue": {
+              "type": "boolean",
+              "description": "Só as ações atrasadas."
+            },
+            "project": {
+              "type": "string",
+              "description": "O código do projeto, em qualquer forma aceita."
+            }
+          },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
         "name": "brain_read",
         "description": "Lê o texto de um documento do Brain, até 60 mil caracteres: pelo código do original, pelo nome do arquivo ou pelo caminho do Brain 2 (PROCESSED/…, RAW/…).",
         "inputSchema": {
@@ -929,6 +970,47 @@
             "id": {
               "type": "string",
               "description": "O código do registro, em qualquer forma aceita (PROJ-3, P3)."
+            }
+          },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_query",
+        "description": "Consultas estruturadas pelo índice SQLite (estado exato: prazo, atraso, quem deve): entity (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), person (id ou alias), actions (filtros), ou sql (SELECT somente-leitura, ≤500 linhas).",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "entity": {
+              "type": "string",
+              "description": "O código da entidade (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), em qualquer forma aceita."
+            },
+            "person": {
+              "type": "string",
+              "description": "O id ou alias da pessoa."
+            },
+            "sql": {
+              "type": "string",
+              "description": "Uma instrução SELECT (ou WITH) somente-leitura, até 500 linhas."
+            },
+            "open": {
+              "type": "boolean",
+              "description": "Só as ações abertas (o padrão; false traz todas)."
+            },
+            "overdue": {
+              "type": "boolean",
+              "description": "Só as ações atrasadas."
+            },
+            "project": {
+              "type": "string",
+              "description": "O código do projeto, em qualquer forma aceita."
             }
           },
           "additionalProperties": false
@@ -1712,6 +1794,47 @@
         }
       },
       {
+        "name": "brain_query",
+        "description": "Consultas estruturadas pelo índice SQLite (estado exato: prazo, atraso, quem deve): entity (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), person (id ou alias), actions (filtros), ou sql (SELECT somente-leitura, ≤500 linhas).",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "entity": {
+              "type": "string",
+              "description": "O código da entidade (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), em qualquer forma aceita."
+            },
+            "person": {
+              "type": "string",
+              "description": "O id ou alias da pessoa."
+            },
+            "sql": {
+              "type": "string",
+              "description": "Uma instrução SELECT (ou WITH) somente-leitura, até 500 linhas."
+            },
+            "open": {
+              "type": "boolean",
+              "description": "Só as ações abertas (o padrão; false traz todas)."
+            },
+            "overdue": {
+              "type": "boolean",
+              "description": "Só as ações atrasadas."
+            },
+            "project": {
+              "type": "string",
+              "description": "O código do projeto, em qualquer forma aceita."
+            }
+          },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
         "name": "brain_read",
         "description": "Lê o texto de um documento do Brain, até 60 mil caracteres: pelo código do original, pelo nome do arquivo ou pelo caminho do Brain 2 (PROCESSED/…, RAW/…).",
         "inputSchema": {
@@ -2451,6 +2574,47 @@
             "id": {
               "type": "string",
               "description": "O código do registro, em qualquer forma aceita (PROJ-3, P3)."
+            }
+          },
+          "additionalProperties": false
+        },
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_query",
+        "description": "Consultas estruturadas pelo índice SQLite (estado exato: prazo, atraso, quem deve): entity (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), person (id ou alias), actions (filtros), ou sql (SELECT somente-leitura, ≤500 linhas).",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "entity": {
+              "type": "string",
+              "description": "O código da entidade (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), em qualquer forma aceita."
+            },
+            "person": {
+              "type": "string",
+              "description": "O id ou alias da pessoa."
+            },
+            "sql": {
+              "type": "string",
+              "description": "Uma instrução SELECT (ou WITH) somente-leitura, até 500 linhas."
+            },
+            "open": {
+              "type": "boolean",
+              "description": "Só as ações abertas (o padrão; false traz todas)."
+            },
+            "overdue": {
+              "type": "boolean",
+              "description": "Só as ações atrasadas."
+            },
+            "project": {
+              "type": "string",
+              "description": "O código do projeto, em qualquer forma aceita."
             }
           },
           "additionalProperties": false

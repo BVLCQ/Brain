@@ -20,7 +20,14 @@ from pathlib import Path
 
 DEFAULT_NOW = "2026-12-01T12:00:00-03:00"
 
-# The fixed calls: each tool with Brain 2's defaults, and with a filter.
+# The fixed calls: each tool with Brain 2's defaults, and with a filter; brain_query over the index views (P4-04a).
+# The oracle reads the views whose names Brain keeps for Brain 2 (`actions`, `deliveries`, `aliases`, `planning`,
+# `processes`, `opportunities`, `edges`); the fiches of the entities whose names are Brain's own tables answer
+# through the entity calls below. Left out, with their reasons: `is_overdue` in SQL (Brain 2 froze it at index
+# time, the view is read-time — the fiches and the actions list bind the day), the artifact edges (Brain names an
+# artifact by its original's code where Brain 2 named it by the vault path), and raw SQL against `people`,
+# `decisions`, `questions` and `proposals` (Brain's own tables: the names hold Brain's columns). The refusals come
+# too: a write, two statements, a pragma and an attach; and the runaway SELECT, cut by each side's own deadline.
 CALLS = [
     ("brain_overview", {}),
     ("brain_search", {"query": "forno"}),
@@ -35,6 +42,23 @@ CALLS = [
     ("brain_timeline", {"days_back": 7, "days_ahead": 7}),
     ("brain_wins", {}),
     ("brain_wins", {"weeks": 2}),
+    ("brain_query", {}),
+    ("brain_query", {"sql": "SELECT id, title, status, list, owner, project, deliverable, priority, due, is_open FROM actions ORDER BY id"}),
+    ("brain_query", {"sql": "SELECT id, title, closed, last_activity, is_open, is_blocked FROM actions WHERE is_open = 1 ORDER BY id"}),
+    ("brain_query", {"sql": "SELECT id, title, date, ref, result, impact FROM deliveries ORDER BY id"}),
+    ("brain_query", {"sql": "SELECT person_id FROM aliases WHERE alias_fold = 'mari-demo'"}),
+    ("brain_query", {"sql": "SELECT id, kind, parent, title, status, due, done, weight, progress FROM planning ORDER BY id"}),
+    ("brain_query", {"sql": "SELECT id, title, area, hours_month FROM processes ORDER BY id"}),
+    ("brain_query", {"sql": "SELECT id, title, area, status, ice, ice_suggested FROM opportunities ORDER BY id"}),
+    ("brain_query", {"sql": "SELECT src, rel, dst FROM edges WHERE rel NOT LIKE 'artifact%' ORDER BY src, rel, dst"}),
+    ("brain_query", {"sql": "DELETE FROM actions"}),
+    ("brain_query", {"sql": "SELECT 1; SELECT 2"}),
+    ("brain_query", {"sql": "PRAGMA table_info(actions)"}),
+    ("brain_query", {"sql": "ATTACH DATABASE 'x' AS y"}),
+    ("brain_query", {"sql": "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT COUNT(*) FROM c"}),
+    ("brain_query", {"entity": "TASK-9999"}),
+    ("brain_query", {"entity": "nada"}),
+    ("brain_query", {"person": "ninguém"}),
 ]
 
 
@@ -97,6 +121,26 @@ def outputs(instance_dir: Path, brain2_dir: Path, now_iso: str = DEFAULT_NOW) ->
         if (b.inst.vault / raw).is_file():
             calls.append(("brain_read", {"path": raw}))
             break
+
+    # brain_query (P4-04a): one fiche per prefix the instance holds, the owner's fiche, the actions of the first
+    # project, and an entity with no table of its own (the last event). Feedbacks keep no Brain records, so no FB
+    # fiche is asked: Brain 2 answered theirs from a table Brain does not hold.
+    for records in (b.state.actions, b.state.decisions, b.state.deliveries, b.state.processes, b.state.opportunities,
+                    b.state.questions, b.state.proposals):
+        if records:
+            calls.append(("brain_query", {"entity": sorted(records)[0]}))
+    if b.plan.goals:
+        calls.append(("brain_query", {"entity": sorted(b.plan.goals)[0]}))
+    if b.plan.projects:
+        calls.append(("brain_query", {"entity": sorted(b.plan.projects)[0]}))
+        calls.append(("brain_query", {"project": sorted(b.plan.projects)[0]}))
+    deliverables = sorted(it for it in b.plan.deliverables if "." in it)
+    if deliverables:
+        calls.append(("brain_query", {"entity": deliverables[0]}))
+    for mid in sorted(b.state.messages)[:2]:
+        calls.append(("brain_query", {"entity": mid}))
+    if b.state.people:
+        calls.append(("brain_query", {"person": sorted(b.state.people)[0]}))
 
     return {"now": now_iso, "calls": [
         {"name": name, "arguments": args, "output": _call(mcp_server, name, args)} for name, args in calls

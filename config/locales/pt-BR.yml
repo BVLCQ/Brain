@@ -3431,6 +3431,14 @@ pt-BR:
       opportunities: "Oportunidades, filtráveis por status e área (id, nome ou alias), da maior para a menor pontuação."
       brain_read: "Lê o texto de um documento do Brain, até 60 mil caracteres: pelo código do original, pelo nome do arquivo ou pelo caminho do Brain 2 (PROCESSED/…, RAW/…)."
       not_on: "a extensão %{extension} está desligada: %{tool} não consta"
+      # Brain 2's words for brain_query (F-05); the wrapper also takes a leading WITH, the task's reading.
+      brain_query: "Consultas estruturadas pelo índice SQLite (estado exato: prazo, atraso, quem deve): entity (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), person (id ou alias), actions (filtros), ou sql (SELECT somente-leitura, ≤500 linhas)."
+      query:
+        event_only: "entidade sem tabela própria — último evento"
+        sql_refused: "Uma instrução SELECT (ou WITH) apenas, sem ; extra — a leitura é somente-leitura."
+        sql_heavy: "Tempo ou memória esgotados: a consulta passou do limite (a leitura é somente-leitura)."
+        sql_failed: "A consulta não rodou: %{message}"
+        value_cut: "valor maior que 8 MB cortado"
       params:
         query: "O que procurar."
         limit: "O máximo de resultados (1 a 200; 20 por padrão)."
@@ -3438,6 +3446,12 @@ pt-BR:
         name: "O nome, alias ou e-mail da pessoa."
         project: "O código do projeto, em qualquer forma aceita."
         person: "O slug da pessoa que decidiu."
+        brain_query:
+          person: "O id ou alias da pessoa."
+        entity: "O código da entidade (TASK/DEC/WIN/PROC/OPP/GOAL/PROJ), em qualquer forma aceita."
+        sql: "Uma instrução SELECT (ou WITH) somente-leitura, até 500 linhas."
+        open: "Só as ações abertas (o padrão; false traz todas)."
+        overdue: "Só as ações atrasadas."
         since: "A data mínima (AAAA-MM-DD)."
         list: "A lista: mine, waiting ou watching."
         owner: "O slug de quem deve a ação."

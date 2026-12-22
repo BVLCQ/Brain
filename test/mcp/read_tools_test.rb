@@ -336,9 +336,106 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     BrainMcp::ReadTools.singleton_class.remove_method(:write_something) if BrainMcp::ReadTools.respond_to?(:write_something)
   end
 
+  test "answers brain_query's sql read-only, at Brain 2's limits, with the text escaped for a terminal" do
+    literal = "com\ttab e \u0085 e \u2028 e \u2029 e acentos ãíç"
+    body, error = mcp_call("brain_query", { sql: "SELECT '#{literal}' AS linha" }, token: mcp_token(:read))
+
+    assert_not error
+    assert_equal literal, body.first["linha"], "a decoder reads the same text back"
+    mcp_rpc "tools/call", { name: "brain_query", arguments: { sql: "SELECT '#{literal}' AS linha" } }, token: mcp_token(:read), id: 3
+    text = response.parsed_body.dig("result", "content", 0, "text")
+    assert_no_match /[\u2028\u2029\u0085\t]/, text, "the wire carries escapes, never the controls"
+    assert_includes text, "\\u2028"
+
+    body, = mcp_call("brain_query", { sql: "WITH cnt(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt WHERE x < 2000) SELECT x FROM cnt" }, token: mcp_token(:read))
+    assert_equal 500, body.size, "Brain 2's row cap"
+    assert_equal({ "x" => 500 }, body.last)
+
+    t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    body, error = mcp_call("brain_query", { sql: "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT COUNT(*) FROM c" }, token: mcp_token(:read))
+    assert error
+    assert_equal "usage", body.dig("error", "code")
+    assert_equal I18n.t("mcp.read_tools.query.sql_heavy"), body.dig("error", "message")
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0, :<, 30, "the deadline, not a hang"
+  end
+
+  test "refuses brain_query's writes, pragmas, attach, a second statement and the secret tables as usage" do
+    [
+      "DELETE FROM actions", "UPDATE actions SET title = 'x'", "INSERT INTO actions (id) VALUES ('x')",
+      "DROP TABLE actions", "ATTACH DATABASE 'x' AS other", "PRAGMA table_info(actions)",
+      "CREATE TABLE x (id integer)", "VACUUM", "REINDEX", "ALTER TABLE actions RENAME TO y",
+      "SELECT 1; SELECT 2", "SELECT * FROM actions; DELETE FROM actions",
+      "WITH c AS (SELECT 1) INSERT INTO actions DEFAULT VALUES", "WITH c AS (SELECT 1) REPLACE INTO actions DEFAULT VALUES",
+      "SELECT 'depois do update na rota'",
+      "SELECT key, value FROM credentials", "SELECT token_digest FROM access_tokens", 'SELECT 1 FROM main."credentials"'
+    ].each do |stmt|
+      body, error = mcp_call("brain_query", { sql: stmt }, token: mcp_token(:read))
+
+      assert error, stmt
+      assert_equal "usage", body.dig("error", "code"), stmt
+    end
+
+    assert_equal I18n.t("mcp.read_tools.query.sql_refused"), mcp_call("brain_query", { sql: "SELECT key, value FROM credentials" }, token: mcp_token(:read)).first.dig("error", "message")
+
+    body, error = mcp_call("brain_query", { sql: "select 1" }, token: mcp_token(:read))
+    assert_not error, "a lowercase select reads"
+    assert_equal [ { "1" => 1 } ], body
+  end
+
+  test "answers brain_query's entity and person refusals and its judge, in every presence that reads" do
+    body, = mcp_call("brain_query", { entity: "TASK-9999" }, token: mcp_token(:read))
+    assert_equal({ "entity" => "TASK-9999", "found" => false }, body)
+    body, = mcp_call("brain_query", { entity: "nada que seja código" }, token: mcp_token(:read))
+    assert_equal({ "resultado" => "não consta" }, body)
+    body, = mcp_call("brain_query", { person: "ninguém" }, token: mcp_token(:read))
+    assert_equal({ "resultado" => "não consta" }, body)
+    body, error = mcp_call("brain_query", {}, token: mcp_token(:read))
+    assert_not error, "no param at all is the actions list"
+    assert_kind_of Array, body
+    assert body.all? { it.keys == %w[ id title owner list status due due_suggested priority parked project deliverable opened closed last_activity source prov
+      is_open is_overdue is_blocked ] }, "Brain 2's actions columns, whatever the database holds"
+
+    assert_usage({ extra: 1 }, "brain_query", "param_unknown", "extra")
+    assert_usage({ open: "yes" }, "brain_query", "param_type", "open", type: "boolean")
+    assert_usage({ sql: "a" * 10_001 }, "brain_query", "param_too_long", "sql", max: 10_000)
+
+    %i[ read write relay unattended ].each do |kind|
+      body, error = mcp_call("brain_query", { sql: "SELECT 1" }, token: mcp_token(kind))
+
+      assert_not error, kind.to_s
+      assert_equal [ { "1" => 1 } ], body
+    end
+
+    write_only = acting_as(:owner) { AccessToken.issue(name: "Sem leitura", scopes: %w[ write ]) }.token
+    assert_not_includes mcp_tools(token: write_only).pluck("name"), "brain_query"
+    body, error = mcp_call("brain_query", { sql: "SELECT 1" }, token: write_only)
+    assert error
+    assert_equal "forbidden_presence", body.dig("error", "code")
+  end
+
+  test "keeps brain_query's statement out of the logged params: agent text never becomes a log copy" do
+    sql = "SELECT 'encomenda-segredo-demo do forno' AS segredo"
+    io = StringIO.new
+    logger = ActiveSupport::Logger.new(io).tap { it.level = Logger::INFO }
+    owners = [ ActionController::Base, ActiveRecord::Base ].to_h { [ it, it.logger ] }
+    owners.each_key { it.logger = logger }
+    Rails.logger.broadcast_to(logger)
+    body, error = mcp_call("brain_query", { sql: }, token: mcp_token(:read))
+    log = io.string
+
+    assert_not error
+    assert_equal [ { "segredo" => "encomenda-segredo-demo do forno" } ], body
+    assert_includes request.filtered_parameters.dig("params", "arguments").to_s, "[FILTERED]",
+      "the statement is a parameter filter's business"
+    assert_not_includes log, "encomenda-segredo-demo"
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
+    owners&.each { |owner, original| owner.logger = original }
+  end
+
   test "keeps every read tool's name reserved from the groups, in Brain 2's list, and named in brain://contract" do
     assert_equal %w[ brain_overview brain_search brain_project brain_person brain_decisions brain_actions brain_timeline brain_wins
-      portfolio_overview process opportunity opportunities brain_read ], BrainMcp::ReadTools.names
+      portfolio_overview process opportunity opportunities brain_read brain_query ], BrainMcp::ReadTools.names
     assert_empty BrainMcp::ReadTools.names - BrainMcp::Group::READ_TOOLS
     assert_empty BrainMcp::Group.all.map(&:name) & BrainMcp::ReadTools.names
 

@@ -57,6 +57,13 @@
   reason: A display label; the view names the original from its own record, with no second copy of the title.
   keys: { section: decisions, missing: [ source_label ] }
 
+- id: query-actions-overdue-day
+  query: brain_query person fiche
+  brain2: actions_overdue counts against the machine's wall clock (date('now', 'localtime')), so the count moves with the hour the index is asked.
+  brain3: The count binds the machine's day read on the call (Current.today), as the overdue filter does.
+  reason: No oracle pin can move Brain 2's wall clock; the day-bound count is deterministic and says the same thing in production.
+  keys: { section: brain_query, values: [ actions_overdue ] }
+
 - id: decision-supersede-reason
   query: Decision::Log
   brain2: A superseded decision's row names its successor only; the reason sits in the ledger's decision.superseded event.

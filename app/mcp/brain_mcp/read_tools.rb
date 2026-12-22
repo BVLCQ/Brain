@@ -8,11 +8,11 @@ module BrainMcp
   # the next; a refusal is a tool error in F-06's one shape, never Brain 2's `{"erro": …}` dict. The answer itself is
   # Brain 2's, bare: no envelope, as JSON escaped for a terminal (Brain::SafeJson).
   #
-  # Not here: `brain_health`, which is P4-03's group (`brain_health.checks`); `brain_query` is P4-04a's. Every name is
-  # reserved from the groups by BrainMcp::Group::READ_TOOLS. The portfolio's four tools (`portfolio_overview`,
-  # `process`, `opportunity`, `opportunities`) are P4-04b's: they read the `opportunities` and `processes` extensions'
-  # records and are listed only while each one is on (spec/11); a call to one whose extension is off is `not_found`,
-  # as a command of an extension that is off is.
+  # Not here: `brain_health`, which is P4-03's group (`brain_health.checks`). Every name is reserved from the groups by
+  # BrainMcp::Group::READ_TOOLS. The portfolio's four tools (`portfolio_overview`, `process`, `opportunity`,
+  # `opportunities`) are P4-04b's: they read the `opportunities` and `processes` extensions' records and are listed
+  # only while each one is on (spec/11); a call to one whose extension is off is `not_found`, as a command of an
+  # extension that is off is.
   module ReadTools
     S = { "type" => "string" }
     I = { "type" => "integer" }
@@ -25,7 +25,7 @@ module BrainMcp
     LISTS_KIND = { "type" => "string", "enum" => LISTS }.freeze
 
     # In Brain 2's order (mcp_server.py TOOLS), its params and their types as it declared them. The portfolio's four
-    # are the extensions' (`extension`), the Core's nine have none.
+    # are the extensions' (`extension`), the Core's ten have none.
     DEFINITIONS = [
       Definition.new(name: "brain_overview", params: {}, required: [], reader: :overview, extension: nil),
       Definition.new(name: "brain_search", params: { "query" => S, "limit" => I }, required: %w[ query ], reader: :search, extension: nil),
@@ -39,7 +39,10 @@ module BrainMcp
       Definition.new(name: "process", params: { "id" => S }, required: %w[ id ], reader: :process, extension: "processes"),
       Definition.new(name: "opportunity", params: { "id" => S, "rubric" => B }, required: %w[ id ], reader: :opportunity, extension: "opportunities"),
       Definition.new(name: "opportunities", params: { "status" => S, "area" => S }, required: [], reader: :opportunities, extension: "opportunities"),
-      Definition.new(name: "brain_read", params: { "path" => S }, required: %w[ path ], reader: :read, extension: nil)
+      Definition.new(name: "brain_read", params: { "path" => S }, required: %w[ path ], reader: :read, extension: nil),
+      Definition.new(name: "brain_query",
+        params: { "entity" => S, "person" => S, "sql" => S, "open" => B, "overdue" => B, "project" => S },
+        required: [], reader: :query, extension: nil)
     ].freeze
 
     # What Brain 2 read when a param was absent.
@@ -105,10 +108,14 @@ module BrainMcp
       end
 
       # Brain 2's `_schema`: its properties and nothing else. No `required`, as the groups' schemas: a call without a
-      # required param is refused by `judge`, in the command layer's words, not the gem's.
+      # required param is refused by `judge`, in the command layer's words, not the gem's. A param's words are the
+      # tool's own when it has them (brain_query's `person` is an id or alias, not a decider's slug), else the
+      # param's shared ones.
       def input_schema(definition)
         properties = definition.params.to_h do |name, spec|
-          [ name, spec.merge("description" => I18n.t(name, scope: "mcp.read_tools.params", default: nil)).compact ]
+          description = I18n.t(name, scope: "mcp.read_tools.params.#{definition.name}", default: nil) ||
+            I18n.t(name, scope: "mcp.read_tools.params", default: nil)
+          [ name, spec.merge("description" => description).compact ]
         end
 
         { type: "object", properties:, additionalProperties: false }
@@ -408,6 +415,12 @@ module BrainMcp
           candidates: named.map(&:code)) if named.many?
 
         named.first
+      end
+
+      # Brain 2's `_query_index` (P4-04a): Brain2::Index answers, at its limits — the views of spec/02 §4, the
+      # read-only connection, the row cap, the memory limit and the statement deadline.
+      def query(params)
+        Brain2::Index.call(params)
       end
 
       def written_from(path)

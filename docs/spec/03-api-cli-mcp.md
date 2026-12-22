@@ -292,13 +292,39 @@ A code the CLI does not know (a newer Brain's) exits 1.
   a memory limit and a short statement execution deadline (so a runaway or recursive `SELECT` fails cleanly instead of
   hanging `/mcp` or the CLI), over views that keep Brain 2's table names where they can.
 - **How P4-04 built them** (`app/mcp/brain_mcp/read_tools.rb`; ADR-0002's amendment "how P4-04 built Brain 2's read
-  tools"). Thirteen are served: `brain_overview`, `brain_search`, `brain_project`, `brain_person`, `brain_decisions`,
+  tools"). Fourteen are served: `brain_overview`, `brain_search`, `brain_project`, `brain_person`, `brain_decisions`,
   `brain_actions`, `brain_timeline`, `brain_wins`, `portfolio_overview`, `process`, `opportunity`, `opportunities`,
-  `brain_read`; `brain_query` is P4-04a's.
+  `brain_read`, `brain_query`.
   - Each is one MCP tool under its Brain 2 name, description and schema (no `required`, as the groups), read-only by its
     hints, listed to a token that holds `read` whatever its presence; a call without the scope is `forbidden_presence`.
     They are not catalog commands: each reads the query object its page is built from, with `Counts`, `Task::Row` and
     `Win::Log` added for Brain 2's shapes, and answers Brain 2's output bare (no envelope), as `Brain::SafeJson`.
+  - `brain_query` (P4-04a) reads Brain 2's index shapes over `Brain2::Index`: the entity and person fiches, the
+    action filters, and one SQL statement over the index views of [`02`](02-domain-model.md) §4. The fiches and the
+    filters run on Brain's read-only connection (`readonly: true`, `PRAGMA query_only = ON`); the raw SQL runs on a
+    connection of its own (`Brain2::Index::RawSql`, opened through Fiddle because the sqlite3 gem exposes no limit
+    face and its bundled build hides the symbols), where the caps are sqlite's own and bind before anything reaches
+    Ruby: 500 rows at most (the wrapper's `LIMIT`), values at most Brain 2's 8 MB (`SQLITE_LIMIT_LENGTH`, so
+    `randomblob(1000000000)` dies inside SQLite — `SQLITE_TOOBIG` — before a byte is allocated), one answer's bytes
+    at most 16 MiB in total (Brain 2 had no total bound: his row and value caps multiply; the fetch loop stops the
+    moment the running total passes it, before the next row or cell is read, on both the Fiddle and the gem paths)
+    and a three-second statement deadline (a progress handler), so a runaway or recursive `SELECT` fails as `usage`
+    instead of hanging /mcp or the CLI. One statement only (`SELECT` or a leading `WITH`, where Brain 2 took `SELECT`
+    alone; the `WITH`'s main query — the word after the CTE bodies — must be a read, so `WITH c AS (SELECT 1) REPLACE
+    INTO actions` is refused as `usage`, not a parse error), nothing of Brain 2's forbidden words (`insert`, `update`,
+    `delete`, `drop`, `attach`, `detach`, `pragma`, `create`, `alter`, `vacuum`, `reindex`) in it — read on the raw
+    statement, a word inside a string literal included. A statement naming a secret-bearing table is refused as
+    `usage` (ADR-0004 item 3: a secret is never read back through any face): `credentials` (the owner's secrets,
+    encrypted at rest — the values never leave, not even as ciphertext) and `access_tokens` (the token digests). The
+    name is judged on the statement with each string literal a placeholder and the comments gone, so a `--` inside a
+    literal cannot hide the reference after it, quoting (`"credentials"`, `` `credentials` ``, `[credentials]`),
+    `main.`-qualifying or comment-splitting (`cred/**/entials`) refuses, and a literal or comment naming the table is
+    data, not a read. The rest of the reach is the reading taken: a statement may name Brain's own tables and the
+    Solid Queue internals — ledger and machinery rows, no secrets among them; the checklist P4-04 keeps the
+    inventory. Where no sqlite3 library can be driven, the gem connection runs the statement instead, and its fetch
+    loop stops at the same total and trims a value past the cap: the cell becomes a marker and the row says
+    `truncated`, never silently. An entity or person nothing answers to is Brain 2's success dict; the fiches' day is
+    the machine's, bound, where Brain 2 froze its index's day at update.
   - A refusal is F-06's: `not_found` for a record that is not there (Brain 2's words), `ambiguous` with the candidates
     for a name several people answer to, `usage` for an unknown, missing or mistyped param, judged as the command layer
     judges a command's, each in its bounds (1 to 8 weeks, a timeline window of 0 to 90 days back and 0 to 45 ahead,
