@@ -274,6 +274,31 @@ class Hindsight::ClientTest < ActiveSupport::TestCase
     assert_equal [ [ "memory.server", "none" ], [ "memory.server", "none" ] ], register.map { it.values_at(0, 5) }
   end
 
+  # apps/brain #37: the recorded answer of Hindsight 1.3.0 (test/vcr_cassettes/hindsight/llm_requests.yml, pinned in
+  # docs/reports/hindsight.md §3): the envelope the client reads, a page the server trims to its most, and the 404 a
+  # bank it does not hold answers — the call the client builds is the one the cassette recorded.
+  test "reads the recorded llm-requests answer of Hindsight 1.3.0: the envelope, the page it trims, and a bank it lacks" do
+    VCR.use_cassette("hindsight/llm_requests") do
+      wide = { start_date: Time.new(2026, 12, 19, 0, 0, 0, "-03:00"), end_date: Time.new(2026, 12, 23, 0, 0, 0, "-03:00") }
+      old = { start_date: Time.new(2026, 12, 17, 0, 0, 0, "-03:00"), end_date: Time.new(2026, 12, 18, 0, 0, 0, "-03:00") }
+
+      page = @client.llm_requests(BANK, **wide)
+      assert_equal %w[bank_id items limit offset retention_days total], page.keys.sort, "the envelope the provider reads, as the server names it"
+      assert_equal [ "brain", 0, 500, 0, [], 1 ], page.values_at("bank_id", "total", "limit", "offset", "items", "retention_days")
+      assert_equal page, @client.llm_requests(BANK, **old),
+        "a window entirely outside the server's one-day retention answers as empty, and as whole, as any other: nothing says it was trimmed"
+
+      assert_equal [ 2, 0 ], @client.llm_requests(BANK, **wide, limit: 2, offset: 0).values_at("limit", "offset"), "the page asked is the page echoed"
+      assert_equal [ 2, 2 ], @client.llm_requests(BANK, **wide, limit: 2, offset: 2).values_at("limit", "offset")
+      assert_equal 500, @client.llm_requests(BANK, **wide, limit: 501)["limit"], "a page above the server's most is trimmed to 500"
+
+      missing = assert_raises(Hindsight::Client::Failed) { @client.llm_requests(KNOWLEDGE, **wide) }
+      assert_equal [ 404, "Bank 'brain-knowledge' not found" ], [ missing.status, missing.detail ]
+    end
+
+    assert_register "hindsight/llm_requests", %w[ none none none none none none ]
+  end
+
   private
     def mount_fake
       FakeHindsight.new.tap { stub_request(:any, FakeHindsight::ROOT).to_rack(it) }

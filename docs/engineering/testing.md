@@ -155,14 +155,19 @@ Brain 3 keeps.
 
 - Unit tests use VCR cassettes of Hindsight's API. Flows (sync, rebuild, repair) run against a fake Hindsight Rack
   app.
-  - The cassettes are P0-05's (`test/vcr_cassettes/hindsight/`), replayed with VCR's strict matcher (method, URI and
+  - The cassettes are P0-05's and apps/brain #37's (`test/vcr_cassettes/hindsight/`; each one's calls are listed
+    in [`docs/reports/hindsight.md`](../reports/hindsight.md) §6), replayed with VCR's strict matcher (method, URI and
     body), so the client builds each JSON body in the recorded key order; a drifted key order shows up as "unhandled
-    request". `test/integration/hindsight_contract_test.rb` keeps replaying them by hand, unchanged.
+    request". `test/integration/hindsight_contract_test.rb` keeps replaying them by hand, unchanged, and
+    `test/extensions/hindsight/client_test.rb` through the client.
   - The fake is `FakeHindsight` (`test/support/fake_hindsight.rb`): stateful and in memory, mounted with
     `stub_request(:any, FakeHindsight::ROOT).to_rack(FakeHindsight.new)`, so calls still go through `Outbound` and the
     egress register. It answers the verified endpoints plus the transfer restore; its archive is JSON standing in for
     Hindsight's ZIP. Set `holding` and an asynchronous retain waits, counted in the bank's `pending_operations`, until
-    `settle` applies it or `drop` loses it, as a failed operation does.
+    `settle` applies it or `drop` loses it, as a failed operation does. `retention_days` with `now=` name a server
+    that deletes its record as the real one does (docs/reports/hindsight.md §3): a call older than the retention back
+    from `now` is gone before the reading. They go together — one without the other raises, so the any-window fake
+    cannot come back by omission.
   - Client tests (`test/extensions/hindsight/client_test.rb`) assert one `EgressEntry` per call: `memory.server`,
     `127.0.0.1`, `local`, allowed, the body's bytes and its payload class.
   - Sync tests (`test/models/memory/sync_test.rb`, `corpus_test.rb`, `test/extensions/hindsight/provider_test.rb`) run

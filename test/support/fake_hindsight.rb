@@ -151,29 +151,40 @@ class FakeHindsight
       end
     end
 
-    # The record of a bank's model calls, in Hindsight 1.3's shape: the calls that started in the window the client
-    # asks (from `start_date`, until `end_date`), most recent first, a page of `limit` from `offset`, with how many
-    # days the server keeps of them (`retention_days`, nil for forever).
+    # The record of a bank's model calls, in Hindsight 1.3's recorded shape (test/vcr_cassettes/hindsight/llm_requests.yml):
+    # the calls that started in the window the client asks (from `start_date`, until `end_date`), most recent first, a
+    # page of `limit` (50 by default, 500 at most: the server trims it) from `offset`, with how many days the server
+    # keeps of them (`retention_days`, nil for forever). A bank the server does not hold is a 404 in the recorded words.
     def llm_requests_of(id, request)
       if (rows = @llm_requests[id])
+        pair_retention_with_clock!
         window = rows.select do |row|
           started = Time.iso8601(row[:started_at])
           held?(started) && readable?(started, request)
         end.sort_by { it[:started_at] }.reverse
-        limit, offset = request.GET.fetch("limit", 500).to_i, request.GET.fetch("offset", 0).to_i
+        limit, offset = [ request.GET.fetch("limit", 50).to_i, 500 ].min, request.GET.fetch("offset", 0).to_i
 
         answer 200, bank_id: id, total: window.size, limit:, offset:, items: window[offset, limit] || [], retention_days:
       else
-        missing "Bank"
+        answer 404, detail: "Bank '#{id}' not found"
       end
     end
 
-    # A server that keeps `retention_days` answers only the calls it still holds: rows older than its window
-    # are deleted, and the emptiness it then answers is the honest answer (pitfall 31 — the fake must model
-    # the loss, not answer any window blindly). The window runs from the server's own clock, which a test
-    # sets (`now=`), never from the client's query window.
+    # A server that keeps `retention_days` has deleted the calls older than its window, and the emptiness it then
+    # answers is the honest answer (pitfall 31 — the fake must model the loss, not answer any window blindly). The
+    # real server sweeps hourly and drops every call older than its retention back from its own clock
+    # (docs/reports/hindsight.md §3); the fake takes the worst case, the line as of `now`, which the test sets.
     def held?(started)
-      @retention_days.nil? || @now.nil? || started >= @now - @retention_days.days
+      @retention_days.nil? || started >= @now - @retention_days.days
+    end
+
+    # The retention and the clock go together: a retention named without the clock would read as "holds everything",
+    # the any-window fake by omission, and a clock without a retention trims nothing. A test that sets one without
+    # the other fails here, in words, before any row is answered.
+    def pair_retention_with_clock!
+      if (@retention_days.nil?) != (@now.nil?)
+        raise ArgumentError, "FakeHindsight: retention_days and now= go together — the server's window runs on its own clock"
+      end
     end
 
     # The client's query window: from `start_date` (inclusive) until `end_date` (exclusive), as the client asks.

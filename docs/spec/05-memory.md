@@ -435,8 +435,10 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   that came back without a verdict is recorded as a call only, and a refused one is not a call), and the memory
   server's own record of the model calls it made for both banks (`llm-requests`: LLM, embeddings, rerank and decision
   calls, with the tokens it counted), folded into the table once a day (`Memory::UsageFold`, as the system, at 00:15 in
-  the machine's zone): a day is written once — running the fold again changes nothing — and every complete day the
-  server still holds that the table lacks is folded, so the days missed while Brain was off come back with it. Each
+  the machine's zone): a day is written once — running the fold again changes nothing — and every day the server
+  still holds that the table lacks is folded, so the days missed while Brain was off come back with it; a day the
+  server's retention trimmed at its head is folded as read and is no proof, so the reading reaches it partially
+  ([ADR-0024](../adr/0024-the-readings-of-the-cost-meter.md), the `llm-requests` cassette). Each
   row keeps the price snapshot it was priced at — the rates, the page and the date — so a later change to the catalog
   never rewrites what a past day cost. The meter reads the table first and asks the server only for the days after
   the newest folded one; the server's trace retention stays at its default (one day), since the table, not the server,

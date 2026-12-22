@@ -1,7 +1,8 @@
 # 0024 — The readings of the cost meter
 
-**Status:** accepted (interpretation of H-01, H-07, spec/05 §2 and §7, P5-09). The owner may overrule any item; each
-names its fallback.
+**Status:** accepted (interpretation of H-01, H-07, spec/05 §2 and §7, P5-09), amended below on 2026-12-23 (P5-09b, the
+fold) and on 2026-12-22 (apps/brain #37, the `llm-requests` cassette and the trim rule). The owner may overrule any
+item; each names its fallback.
 
 ## Context
 
@@ -82,3 +83,23 @@ swept-since mark sits older than the window's begin, the server has deleted the 
 emptiness answers no proof — a proven run lifts the mark to the window's begin, and never sinks it below —
 so the meter says its reading is short instead of claiming the lost days whole. The egress register stops
 feeding the meter (it stays the audit log of calls). Items 2 and 4–6 stand unchanged.
+
+## Amendment — the `llm-requests` cassette pins the trim (2026-12-22, apps/brain #37)
+
+Item 1's "no 1.3 recording holds `llm-requests` yet" is answered: `test/vcr_cassettes/hindsight/llm_requests.yml`
+holds the endpoint's live answer at the pinned digest, and `docs/reports/hindsight.md` §3 is its row. The shape
+Brain reads is the server's — `items`, `total`, `limit`, `offset` and `retention_days`, the integers as integers,
+the list newest first, a page of 500 at most, and a 404 in the server's own words for a bank it does not hold. No
+item could be recorded without loading a model in LM Studio, which is never an agent's act, so an item's fields
+are cited there from the pinned image's source rather than from a recording.
+
+What no recording could show on a fresh server and the server's source does: the record is deleted by an hourly
+sweep, every call older than `retention_days` back from the sweep's own clock, and an answer counts the survivors
+alone — a day the sweep trimmed at its head reads as complete with fewer rows, and a window wholly outside the
+retention answers as empty, and as whole, as an empty day. So Brain's `complete` (every page read) is no proof of
+a day, and the amendment above reads with this correction: a day whose first minutes fall before the line — the
+window's begin day, at the 00:15 schedule under the one-day default — folds as read, **reaches, partially**, and
+is no proof. `MemoryProvider::UsageLog` says so (`trimmed?`, `whole?`): the fold keeps what such a day still
+holds and sets no mark over it, and the meter says its reading begins on the day the line falls on. The mark lifts
+to the window's begin whenever a retention is named, proven run or not, so a capped or failing streak still
+expires a poisoned mark. Items 2 and 4–6 stand unchanged.

@@ -5,14 +5,19 @@
 # the memory contract (`usage`), one day at a time — it never writes a token the server did not record.
 #
 # Every run folds the day that has just closed first, and takes the server's retention window from its
-# answer; then it folds every complete day from the oldest day any run has proven (the swept-since mark
-# below) — or the window's start, when that is older — up to yesterday. The days missed while Brain was off
-# come back with it, as far back as the server still holds them. A proof older than the window has expired
-# with the server's deletions: the mark then lifts to the window's begin, and the meter says its reading is
-# short. A day is written once: re-running a day
+# answer; then it folds every day the server still holds, whole or trimmed, from the oldest day any run has
+# proven (the swept-since mark below) — or the window's start, when that is older — up to yesterday. The
+# days missed while Brain was off come back with it, as far back as the server still holds them. A proof
+# older than the window has expired with the server's deletions: the mark then lifts to the window's begin,
+# and the meter says its reading is short. A day is written once: re-running a day
 # changes nothing, and a day with no calls writes no rows and is read again, harmlessly, on the next sweep. A
 # day read past the reading's cap is not written — its tail may still be there, and a partial day would read
 # as whole; the next run folds it whole or the meter says its reading is short.
+#
+# The server deletes its record as it goes (Hindsight sweeps hourly and drops every call older than its
+# retention), and its answer counts the survivors alone: a day whose first minutes fall before that line folds
+# as read — what it still holds is real, and tomorrow it is gone — but is no proof, and the run proves nothing
+# before the first day it read whole. The reading reaches such a day partially (docs/reports/hindsight.md §3).
 class Memory::UsageFold
   MemoryProvider = Brain::Extensions::MemoryProvider
 
@@ -47,9 +52,9 @@ class Memory::UsageFold
       Rails.cache.write(WATERMARK, day) if held.nil? || day < held
     end
 
-    # The one writer that raises the mark, and only to the retention window's begin: a proven run found the
-    # held proof older than the window — expired with the server's deletions — so it moves up to where the
-    # server can still be asked.
+    # The one writer that raises the mark, and only to the retention window's begin: the held proof is older
+    # than the window — expired with the server's deletions — so it moves up to where the server can still be
+    # asked.
     def lift_swept_since(day)
       held = swept_since
       Rails.cache.write(WATERMARK, day) if !held.nil? && day > held
@@ -69,26 +74,31 @@ class Memory::UsageFold
 
     yesterday_log = fold_day(yesterday)
     if yesterday_log
-      window = window_of(yesterday_log.retention_days)
+      retention = yesterday_log.retention_days
+      window = window_of(retention)
       held = Memory::UsageFold.swept_since
       sweep = [ held, window.begin ].compact.min
-      proven = yesterday_log.complete
+      # The days the run could not read whole — cut by the reading's cap, or trimmed at the head by the server's
+      # retention — and the latest of them: the run proves the days after it, and none before.
+      unproven = []
+      unproven << yesterday unless whole?(yesterday_log, yesterday)
       (sweep...yesterday).each do |day|
         log = fold_day(day)
-        proven &&= log.nil? || log.complete
+        unproven << day if log && !whole?(log, day)
       end
+      since = unproven.max&.next_day || sweep
 
-      # The mark advances only over days the run proved: read whole, or already held as the table's rows. And
-      # a named retention bounds the proof: a mark older than the window has expired — the server deleted
-      # those days, so the emptiness it now answers for them is no proof — and lifts to the window's begin;
-      # a proven run never sinks it below that either, whatever window a re-configured server names. The
-      # meter reads the mark and says its reading is short, never claiming the lost days whole.
-      if proven
-        if yesterday_log.retention_days
-          held ? Memory::UsageFold.lift_swept_since(window.begin) : Memory::UsageFold.mark_swept(window.begin)
-        else
-          Memory::UsageFold.mark_swept(sweep)
-        end
+      if retention
+        # A named retention bounds any proof, proven run or not: a mark older than the window has expired with
+        # the server's deletions, and the emptiness it now answers for those days is no proof — so it lifts to
+        # the window's begin even on a capped or failing streak, and never sinks below that either, whatever
+        # window a re-configured server names. The window's first proof starts where the run read whole: its
+        # begin day may have lost its head to the server's sweep, and is no proof. The meter reads the mark and
+        # says its reading is short, never claiming the lost days whole.
+        Memory::UsageFold.lift_swept_since(window.begin)
+        Memory::UsageFold.mark_swept(since) if held.nil? && since <= yesterday
+      elsif since <= yesterday
+        Memory::UsageFold.mark_swept(since)
       end
     end
   rescue MemoryProvider::Unavailable, Brain::Extensions::Refused, Outbound::Refused, *UNREACHABLE => error
@@ -100,9 +110,18 @@ class Memory::UsageFold
       provider_class&.respond_to?(:usage) || false
     end
 
-    # One day into the table: skipped when it is already there, otherwise read whole and written once. A day
-    # with no calls writes no rows, so it reads again on the next sweep and stays a no-op. The log comes back
-    # for its retention days; nil when the day needed no reading.
+    # Whether the day was read whole: every page the server still holds of it, and nothing of it trimmed away
+    # before the reading. A day already held as the table's rows is whole.
+    def whole?(log, day)
+      log.whole?(period_of(day), now: @now)
+    end
+
+    # One day into the table: skipped when it is already there, otherwise read and written once when the
+    # server answered every page it still holds of the day — a day the server trimmed at its head is written
+    # as read, minus the calls it deleted, though it is no proof (the log reads partial); a day cut by the
+    # reading's cap is not written, as its tail may still be readable. A day with no calls writes no rows, so
+    # it reads again on the next sweep and stays a no-op. The log comes back for its retention days; nil when
+    # the day needed no reading.
     def fold_day(day)
       return nil if Memory::Usage.exists?(source: "server", day: day)
 

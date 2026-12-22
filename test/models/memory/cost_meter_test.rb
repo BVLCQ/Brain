@@ -176,12 +176,36 @@ class Memory::CostMeterTest < ActiveSupport::TestCase
       price: Hindsight::Prices.for("claude-haiku-5-5")
     @fake.record_llm_requests("brain", [])
     @fake.retention_days = 1
+    @fake.now = Time.new(2026, 12, 21, 12, 0, 0, "-03:00")
 
     meter = Memory::CostMeter.new(now: Time.new(2026, 12, 21, 12, 0, 0, "-03:00"))
 
     # The trace covers the 20th on; the 19th is in neither the table nor the trace: the reading says where it
     # reaches, and it is not complete.
     assert_equal Date.new(2026, 12, 20), meter.covered_since
+    assert_not meter.complete?
+  end
+
+  # apps/brain #37: the fold is one night behind under the one-day default, and the mark and the table prove the early
+  # month. The live window begins at the missed day's midnight, the server's line falls inside it at noon, and the
+  # answer holds that day's calls from noon on only: the reading says it begins on that day, whatever the table
+  # proved, and is not complete.
+  test "says where the reading begins when the server's retention cuts the live window, whatever the table proved" do
+    folded_day Date.new(2026, 12, 19), operation: "retain", model: "claude-haiku-5-5", calls: 4, input: 4_000, output: 2_000,
+      price: Hindsight::Prices.for("claude-haiku-5-5")
+    Memory::UsageFold.mark_swept(Date.new(2026, 12, 1))
+    @fake.retention_days = 1
+    @fake.now = Time.new(2026, 12, 21, 12, 0, 0, "-03:00")
+    @fake.record_llm_requests("brain", [
+      call(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T13:30:00+00:00", input: 999, output: 999),
+      call(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T16:00:00+00:00", input: 100, output: 50)
+    ])
+
+    meter = Memory::CostMeter.new(now: @fake.now)
+
+    assert_equal [ 5, 4_100, 2_050 ], [ meter.calls, meter.rows.sole.input_tokens, meter.rows.sole.output_tokens ],
+      "the folded day and the call the server still holds of the missed one; its morning is gone"
+    assert_equal Date.new(2026, 12, 20), meter.covered_since, "the reading begins where the line fell, though the mark and the table reach the month's start"
     assert_not meter.complete?
   end
 

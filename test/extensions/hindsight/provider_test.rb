@@ -215,10 +215,12 @@ class Hindsight::ProviderTest < ActiveSupport::TestCase
     end
   end
 
-  # P5-09: the server's own record of its model calls, folded and priced for the cost meter.
+  # P5-09: the server's own record of its model calls, folded and priced for the cost meter. The fake's retention and
+  # clock go together: the server keeps 35 days as of the test's own noon.
   test "answers the period's recorded calls folded by kind, operation and model, priced from the catalog or local" do
     MemorySetup.create!(mode: "full", providers: { "llm" => "anthropic" })
     @fake.retention_days = 35
+    @fake.now = Time.new(2026, 12, 18, 12, 0, 0, "-03:00")
     @fake.record_llm_requests("brain", [
       trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-14T10:00:00+00:00", input: 1_200, output: 300, cost_usd: 99),
       trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-15T10:00:00+00:00", input: 800, output: 200),
@@ -262,6 +264,48 @@ class Hindsight::ProviderTest < ActiveSupport::TestCase
     assert_not log.complete
     assert_equal beyond - 1, log.rows.sole.requests, "every page but the one past the cap"
     assert_requested :get, %r{\Ahttp://127\.0\.0\.1:8890/v1/default/banks/brain/llm-requests\?}, times: Hindsight::Provider::USAGE_PAGES_MAX
+  end
+
+  # apps/brain #37: the server deletes its record as it goes (docs/reports/hindsight.md §3) and its answer counts the
+  # survivors alone, so a period that begins before the server's line reads complete with fewer rows: the log says the
+  # period was trimmed, and is no whole reading of it.
+  test "reads a period the server's retention cut as complete in its pages but not whole, keeping the calls it still holds" do
+    @fake.retention_days = 1
+    @fake.now = Time.new(2026, 12, 21, 12, 0, 0, "-03:00")
+    @fake.record_llm_requests("brain", [
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T13:30:00+00:00", input: 1_000, output: 500),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T16:00:00+00:00", input: 2_000, output: 1_000)
+    ])
+    # The line is 12:00 on the 20th in the zone: the 10:30 call is deleted, the 13:00 one held.
+    cut = Time.new(2026, 12, 19, 0, 0, 0, "-03:00")...Time.new(2026, 12, 21, 0, 0, 0, "-03:00")
+    from_the_line = Time.new(2026, 12, 20, 12, 0, 0, "-03:00")...Time.new(2026, 12, 21, 0, 0, 0, "-03:00")
+
+    log = Hindsight::Provider.usage(period: cut, setup: MemorySetup.current.snapshot)
+
+    assert log.complete, "every page the server still holds of the period was read"
+    assert log.trimmed?(cut, now: @fake.now), "the period begins a day and a half before the server's line"
+    assert_not log.whole?(cut, now: @fake.now), "so the reading reaches it partially, whatever its pages say"
+    assert_equal [ 2_000 ], log.rows.map(&:input_tokens), "the call the server deleted is gone; the one it holds is kept"
+    assert_equal 1, log.retention_days
+
+    whole = Hindsight::Provider.usage(period: from_the_line, setup: MemorySetup.current.snapshot)
+
+    assert_not whole.trimmed?(from_the_line, now: @fake.now)
+    assert whole.whole?(from_the_line, now: @fake.now), "a window from the line on is a whole reading"
+    assert_not Brain::Extensions::MemoryProvider::UsageLog.new(rows: []).trimmed?(cut, now: @fake.now), "a server that keeps everything trims nothing"
+  end
+
+  test "refuses the fake that names a retention without its clock, and the other way round" do
+    @fake.record_llm_requests("brain", [ trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-14T10:00:00+00:00", input: 1, output: 1) ])
+    @fake.retention_days = 1
+
+    error = assert_raises(ArgumentError) { Hindsight::Provider.usage(period: december, setup: MemorySetup.current.snapshot) }
+    assert_match(/retention_days and now= go together/, error.message, "the any-window fake cannot come back by omission")
+
+    @fake.retention_days = nil
+    @fake.now = Time.new(2026, 12, 18, 12, 0, 0, "-03:00")
+
+    assert_raises(ArgumentError) { Hindsight::Provider.usage(period: december, setup: MemorySetup.current.snapshot) }
   end
 
   test "counts a bank the server does not hold as nothing recorded, and a server that does not answer as unavailable" do

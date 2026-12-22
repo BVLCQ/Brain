@@ -29,7 +29,7 @@ and loopback port `127.0.0.1:8890:8888` (with `HINDSIGHT_ENABLE_CP=false` so por
 
 ## 3. Verified Hindsight 1.3.0 API
 
-Every endpoint below was exercised live against `1.3.0-slim` backed by LM Studio (`text-embedding-bge-m3`) on `127.0.0.1:18888`, then recorded into sanitised VCR cassettes under `test/vcr_cassettes/hindsight/`.
+Every endpoint below was exercised live against `1.3.0-slim` backed by LM Studio (`text-embedding-bge-m3`) on `127.0.0.1:18888`, then recorded into sanitised VCR cassettes under `test/vcr_cassettes/hindsight/`. The `llm-requests` row was added on 2026-12-22 (apps/brain #37), recorded live against the same digest under the development project `brain-dev` on `127.0.0.1:18890` (`bin/memory-dev`), with no bank but an empty `brain`.
 
 | Capability | Method & path | HTTP status | Measured latency | Verified behaviour & quirks |
 |---|---|---|---|---|
@@ -47,6 +47,14 @@ Every endpoint below was exercised live against `1.3.0-slim` backed by LM Studio
 | Knowledge bank delete | `DELETE /v1/default/knowledge-banks/brain-knowledge/documents/{doc_id}` | `200` | `4.9 ms` | Deletes the stored reference document |
 | Template export | `GET /v1/default/banks/brain/export` | `200` | `9.3 ms` | Exports bank configuration/template JSON only (**not** documents) |
 | Data export & restore | `POST /v1/default/banks/brain/transfer/export` + `POST /v1/default/banks/brain/transfer/import?mode=restore&target_bank_id=...` | `202` → `200` | `6.6 ms` queue, `0.23 s` worker | Exports `brain-bank.zip` (`7.0 KB`, 8 documents + bank config); `transfer/import` with `mode=restore&target_bank_id=brain-imported` restored all 8 documents and 56 temporal links into a fresh bank and answered recall identically |
+| LLM request traces | `GET /v1/default/banks/{bank}/llm-requests?start_date=…&end_date=…&limit=…&offset=…` | `200`; `404` for a bank the server does not hold | `8–10 ms` (empty bank) | Answers `{bank_id, total, limit, offset, items, retention_days}`: `total`, `limit`, `offset` and `retention_days` are integers, `items` a list, newest first. `retention_days` is the server's setting (`1` by default, `null` for forever), named whatever window was asked. `limit` is `50` by default and trimmed to `500` (asked `501`, answered `500`); `offset` is echoed. The window filters `started_at >= start_date` and `< end_date`. **Nothing in an answer says a call of the asked window was deleted**: a window entirely outside the retention answers `total: 0, items: []` exactly as an empty day inside it, and a day the server trimmed at its head answers its survivors with `total` counting them alone — it reads complete with fewer rows. The deletion is the server's sweep, hourly by default (`HINDSIGHT_API_RETENTION_SWEEP_INTERVAL_SECONDS = 3600`; `engine/maintenance.py` `_purge_expired("llm_requests", "started_at", days)` drops every call with `started_at < now_utc − retention_days`), so the line sits between nothing and an hour before `now − retention_days`. No item could be recorded without loading a model in LM Studio, which is never an agent's act: an item's fields are as the pinned image declares them in `engine/llm_trace.py` (`LLMRequestEntry`): `id`, `bank_id`, `operation`, `scope`, `trace_id`, `span_id`, `parent_span_id`, `provider`, `model`, `status`, `started_at` (an ISO string), `ended_at`, `duration_ms`, `input_tokens`, `output_tokens`, `cached_tokens`, `thoughts_tokens`, `total_tokens` (each token count `int | null`), `input`, `output`, `error`, `llm_info`, `metadata`; `operation`, `scope` and `model` may be null. Brain reads `operation`, `scope`, `model`, `started_at`, `input_tokens` and `output_tokens`. Cassette: `test/vcr_cassettes/hindsight/llm_requests.yml`. |
+
+**The trim rule, as Brain reads it ([ADR-0024](../adr/0024-the-readings-of-the-cost-meter.md)):** the server has no
+`complete`; Brain's is "every page the server still holds was read", and a trimmed window passes it. So the Core asks
+the log `trimmed?(period, now:)` — the period begins before `now − retention_days` — and `whole?(period, now:)`, which
+withholds the proof: the fold keeps what a trimmed day still holds and proves nothing by it, and the meter says its
+reading begins on the day the line falls on. The fake Hindsight (`test/support/fake_hindsight.rb`) models the worst
+case, the line as of its own clock, and refuses a retention named without one.
 
 **Reranker finding on `1.3.0-slim`:** Leaving `HINDSIGHT_API_RERANKER_PROVIDER` unset selects `local` (`hindsight-ai/hs-rerank-1`) and **crashes container startup (exit 3)** with `ImportError: sentence-transformers is required for LocalSTCrossEncoder`. Brain 3 therefore sets `HINDSIGHT_API_RERANKER_PROVIDER=${HINDSIGHT_API_RERANKER_PROVIDER:-rrf}` by default on `1.3.0-slim`, matching Brain 2's measured choice. Local `hs-rerank-1` remains available only if the full `:1.3.0` image (~2.0 GB compressed) or a remote reranker slot (`cohere`, `tei`, `openrouter`, etc.) is selected.
 
@@ -94,5 +102,6 @@ Sanitised VCR cassettes recorded from the `portuguese` run live in `test/vcr_cas
 - `bank_lifecycle.yml` (`PUT /banks/brain`, `PATCH /config`, `POST /memories`, `GET /stats`, `POST /memories/recall`, `DELETE /documents/{id}`, `GET /documents/{id}` 404)
 - `knowledge_bank.yml` (`POST /knowledge-banks`, `POST /ingest`, `POST /search`, `DELETE /documents/{id}`)
 - `bank_export_transfer.yml` (`GET /export`, `POST /transfer/export`)
+- `llm_requests.yml` (apps/brain #37, 2026-12-22: `GET /llm-requests` for a window reaching before the retention line and for one entirely outside it, two pages of two, a limit of 501 trimmed to 500, and the 404 of a bank the server does not hold; no item, for the reason §3 names)
 
-Replayed offline with `record: :none` in `test/integration/hindsight_contract_test.rb`, alongside static Compose invariants in `test/static/hindsight_compose_test.rb`.
+Replayed offline with `record: :none` in `test/integration/hindsight_contract_test.rb` (the raw calls, as recorded) and `test/extensions/hindsight/client_test.rb` (through `Hindsight::Client`), alongside static Compose invariants in `test/static/hindsight_compose_test.rb`.

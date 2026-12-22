@@ -19,8 +19,10 @@
 # - `unsupported`: the provider on does not record its usage.
 #
 # A reading that does not reach the month's first day says so through `covered_since`, and is not complete before
-# that day. The server is asked whenever memory runs, so a slot the owner turned cloud and back this month is still
-# counted; the call is listed in the egress register, as every call is.
+# that day. A live window the server's retention cuts through — the fold is behind, or has never run — is read
+# from the cut on only, and the day it falls on is where the reading says it begins. The server is asked whenever
+# memory runs, so a slot the owner turned cloud and back this month is still counted; the call is listed in the
+# egress register, as every call is.
 class Memory::CostMeter
   STATES = %w[ off local measured unavailable unsupported ].freeze
 
@@ -43,6 +45,7 @@ class Memory::CostMeter
     @period = @month...@month.next_month
     @rows, @retention_days, @complete = [], nil, true
     @folded, @live_rows, @live_read = [], [], false
+    @live_cut = false
     @mode = @setup.mode
     @state = read
   end
@@ -72,12 +75,13 @@ class Memory::CostMeter
   end
 
   # The first day the reading still reaches, when it does not reach the month's first day: a day the live trace
-  # begins on that sits after the newest folded one is a gap — a day lost between the fold and the trace —, and
-  # otherwise the reading starts where the fold's proof and the table's oldest day begin.
+  # begins on that sits after the newest folded one is a gap — a day lost between the fold and the trace —, a day
+  # the server's retention cut through is read from the cut on only, and otherwise the reading starts where the
+  # fold's proof and the table's oldest day begin.
   def covered_since
     reach = live_reach
     latest = Memory::Usage.newest_server_day
-    if reach && reach > @month.to_date && (latest.nil? || reach > latest + 1)
+    if reach && reach > @month.to_date && (latest.nil? || reach > latest + 1 || @live_cut)
       reach
     else
       start = [ Memory::UsageFold.swept_since, Memory::Usage.oldest_server_day, reach ].compact.min
@@ -133,12 +137,15 @@ class Memory::CostMeter
     end
 
     # The trace of the days the table does not hold yet. A server that does not answer, or one that answers outside
-    # the contract, leaves the reading to the table: it measures what it holds and is not complete.
+    # the contract, leaves the reading to the table: it measures what it holds and is not complete. The window is
+    # read as cut when the server's retention line falls inside it (MemoryProvider::UsageLog#trimmed?): the
+    # answer holds the calls from the line on only.
     def read_live(metering)
       log = metering.usage(period: live_period, setup: @setup.snapshot)
       raise MemoryProvider::Unavailable, "#{metering} answered a #{log.class} to usage" unless log.is_a?(MemoryProvider::UsageLog)
 
       @retention_days, @complete, @live_rows, @live_read = log.retention_days, log.complete, log.rows, true
+      @live_cut = log.trimmed?(live_period, now: @now)
     rescue MemoryProvider::Unavailable, Brain::Extensions::Refused, Outbound::Refused, *NETWORK_ERRORS => error
       Rails.error.report(error, handled: true, context: { cost_meter: true })
       @complete = false
@@ -155,7 +162,9 @@ class Memory::CostMeter
       start...(@period.end)
     end
 
-    # The day the live trace still reaches, when it was read and keeps less than everything.
+    # The day the live trace still reaches, when it was read and the server keeps less than everything: the
+    # server's trim line, `now` minus its retention, as a day. The fold's days prove themselves; the live window
+    # answers only from this line on.
     def live_reach
       (@now - @retention_days.days).to_date if @live_read && @retention_days
     end

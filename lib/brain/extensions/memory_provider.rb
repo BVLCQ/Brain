@@ -235,11 +235,28 @@ module Brain
       end
 
       # The usage a provider recorded for a period: its lines, how many days the provider keeps of that record
-      # (`retention_days`, nil when it keeps everything), and whether `complete` holds every call of the period (false
-      # when the reading stopped at a cap, so the Core says the total is partial).
+      # (`retention_days`, nil when it keeps everything), and whether `complete` holds every call the provider
+      # still has of the period (false when the reading stopped at a cap, so the Core says the total is partial).
+      # What the provider deleted of the period before the reading is not in `complete`: the answer counts nothing
+      # of it, so the Core asks `trimmed?` and `whole?` with its own clock.
       UsageLog = Data.define(:rows, :retention_days, :complete) do
         def initialize(rows:, retention_days: nil, complete: true)
           super(rows: rows.map(&:itself), retention_days: retention_days&.to_i, complete: complete == true)
+        end
+
+        # Whether the provider's retention trimmed the period before it was read: one that begins before
+        # `retention_days` back from `now` reaches into what the provider deletes (Hindsight sweeps its record
+        # hourly and deletes every call older than its retention: docs/reports/hindsight.md §3), and the answer
+        # counts the survivors alone, reading as complete with fewer rows. The reading reaches such a period only
+        # partially.
+        def trimmed?(period, now:)
+          !retention_days.nil? && period.begin < now - retention_days.days
+        end
+
+        # Whether the log is a whole reading of the period: every page was read, and nothing of the period was
+        # trimmed away. The fold keeps what a partial reading holds and proves nothing by it.
+        def whole?(period, now:)
+          complete && !trimmed?(period, now:)
         end
       end
     end

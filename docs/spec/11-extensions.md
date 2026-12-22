@@ -238,7 +238,9 @@ rules of its point:
   `recorded`, `price`), folded by kind of call, operation and model, each priced with a `Price` (`input` and `output`
   per million tokens, `request` per call, `source`, `measured_on`) from the extension's own measured catalog, or
   `Price.local` when the `Setup` runs that slot's model on this machine, or nil when no price is known; the log says
-  how many days the server keeps (`retention_days`) and whether it is `complete`. The Core computes every cost from
+  how many days the server keeps (`retention_days`) and whether it is `complete` (every page the server still holds
+  was read), and answers `trimmed?(period, now:)` — the period begins before what the server keeps — and
+  `whole?(period, now:)`, since an answer counts nothing of what the server deleted. The Core computes every cost from
   the tokens and the price (the `Usage`'s `cost`); a server's own figure is never read, and a line priced per token
   but recorded by calls alone has none. A provider that holds prices may also answer `price(model)`, which the
   rebuild preview estimates with ([`05`](05-memory.md) §2). A provider whose server does not answer raises

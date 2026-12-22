@@ -110,7 +110,40 @@ class HindsightContractTest < ActiveSupport::TestCase
     end
   end
 
+  # apps/brain #37: the `llm-requests` row of docs/reports/hindsight.md §3, recorded live on 1.3.0 at the pinned digest
+  # (test/vcr_cassettes/hindsight/llm_requests.yml): the envelope with how many days the server keeps, a window outside
+  # the retention answering as whole as any other, the page the server trims to its most, and the 404 of a bank it does
+  # not hold. No item could be recorded without loading a model in LM Studio, which is never an agent's act: the item's
+  # fields are read from the pinned image's source (§3).
+  test "lists the recorded llm-requests answer: the envelope, an empty window outside the retention, the page it trims, and a bank it lacks" do
+    VCR.use_cassette("hindsight/llm_requests") do
+      page = request_json(:get, llm_requests("brain", "2026-12-19T00:00:00-03:00", "2026-12-23T00:00:00-03:00"))
+      assert_equal 200, page[:code]
+      assert_equal %w[bank_id items limit offset retention_days total], page[:body].keys.sort
+      assert_equal [ "brain", 0, 500, 0, [], 1 ], page[:body].values_at("bank_id", "total", "limit", "offset", "items", "retention_days")
+      assert_instance_of String, page[:body]["bank_id"]
+      %w[total limit offset retention_days].each { |field| assert_instance_of Integer, page[:body][field], field }
+      assert_instance_of Array, page[:body]["items"]
+
+      old = request_json(:get, llm_requests("brain", "2026-12-17T00:00:00-03:00", "2026-12-18T00:00:00-03:00"))
+      assert_equal [ 200, page[:body] ], [ old[:code], old[:body] ],
+        "a window entirely outside the one-day retention answers as empty, and as whole, as any other: nothing says it was trimmed"
+
+      assert_equal [ 2, 0 ], request_json(:get, llm_requests("brain", "2026-12-19T00:00:00-03:00", "2026-12-23T00:00:00-03:00", limit: 2))[:body].values_at("limit", "offset")
+      assert_equal [ 2, 2 ], request_json(:get, llm_requests("brain", "2026-12-19T00:00:00-03:00", "2026-12-23T00:00:00-03:00", limit: 2, offset: 2))[:body].values_at("limit", "offset")
+      assert_equal 500, request_json(:get, llm_requests("brain", "2026-12-19T00:00:00-03:00", "2026-12-23T00:00:00-03:00", limit: 501))[:body]["limit"],
+        "the server trims a page above its most"
+
+      missing = request_json(:get, llm_requests("brain-knowledge", "2026-12-19T00:00:00-03:00", "2026-12-23T00:00:00-03:00"))
+      assert_equal [ 404, { "detail" => "Bank 'brain-knowledge' not found" } ], [ missing[:code], missing[:body] ]
+    end
+  end
+
   private
+    # The path Hindsight::Client#llm_requests builds, query string key for key.
+    def llm_requests(bank, start_date, end_date, limit: 500, offset: 0)
+      "/v1/default/banks/#{bank}/llm-requests?#{URI.encode_www_form(start_date:, end_date:, limit:, offset:)}"
+    end
 
   def request_json(verb, path, payload = nil)
     uri = URI.join(BASE_URI, path)

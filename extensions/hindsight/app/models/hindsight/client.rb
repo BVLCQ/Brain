@@ -78,9 +78,11 @@ module Hindsight
 
     # The server's own record of the model calls it made for a bank (P5-09): each LLM, embedding, rerank or decision
     # call with the tokens it counted, that started from `start_date` (inclusive) until `end_date` (exclusive), most
-    # recent first, a page of `limit` (500 at most) from `offset`. The answer also says how many days of that record
-    # the server keeps (`retention_days`, nil for forever), which the meter words as its coverage. No 1.3 recording
-    # holds `llm-requests` yet: the shape comes from the 1.3.0 client's models; record a cassette on the next live run.
+    # recent first, a page of `limit` (500 at most: the server trims more) from `offset`. The answer also says how
+    # many days of that record the server keeps (`retention_days`, nil for forever), which the meter words as its
+    # coverage. Its shape is recorded in test/vcr_cassettes/hindsight/llm_requests.yml and pinned in
+    # docs/reports/hindsight.md §3: a bank the server does not hold answers 404, and nothing in an answer says
+    # how much of the asked window the server already deleted.
     def llm_requests(bank, start_date:, end_date:, limit: 500, offset: 0)
       query = URI.encode_www_form(start_date: start_date.iso8601, end_date: end_date.iso8601, limit:, offset:)
       get "#{bank_path(bank)}/llm-requests?#{query}"

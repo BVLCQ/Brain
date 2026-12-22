@@ -11,13 +11,20 @@ class Memory::UsageFoldTest < ActiveSupport::TestCase
   Price = MemoryProvider::Price
 
   # A provider that meters, but whose reading of a day is never whole (past the reading's cap, say): it
-  # answers the day's rows and says the reading is not complete.
+  # answers the day's rows and says the reading is not complete, under the retention the test names (35 days
+  # unless it sets another).
   class CappedProvider
+    @retention_days = 35
+
+    class << self
+      attr_accessor :retention_days
+    end
+
     def self.attributes = { provider: name }
 
     def self.usage(**)
       MemoryProvider::UsageLog.new(rows: [ MemoryProvider::Usage.new(kind: "llm", operation: "retain", model: "modelo-capado",
-        requests: 1, input_tokens: 1, output_tokens: 1, price: nil) ], retention_days: 35, complete: false)
+        requests: 1, input_tokens: 1, output_tokens: 1, price: nil) ], retention_days:, complete: false)
     end
   end
 
@@ -36,6 +43,7 @@ class Memory::UsageFoldTest < ActiveSupport::TestCase
 
   teardown do
     Rails.cache = @original_cache
+    CappedProvider.retention_days = 35
   end
 
   test "folds the day that closed into the table, one row per kind, operation and model, priced as read" do
@@ -91,7 +99,8 @@ class Memory::UsageFoldTest < ActiveSupport::TestCase
 
     assert_equal [ Date.new(2026, 12, 16), Date.new(2026, 12, 17), Date.new(2026, 12, 18), Date.new(2026, 12, 19) ],
       Memory::Usage.where(source: "server").order(:day).pluck(:day), "the back-fill covers the missed days"
-    assert_equal Date.new(2026, 12, 15), Memory::UsageFold.swept_since, "the sweep proved down to the window's start"
+    assert_equal Date.new(2026, 12, 16), Memory::UsageFold.swept_since,
+      "the window's first proof starts on the first day read whole: the 15th may have lost its head to the server's line"
   end
 
   test "folds only what the server still holds, never the days beyond its window" do
@@ -191,6 +200,44 @@ class Memory::UsageFoldTest < ActiveSupport::TestCase
 
     assert_empty Memory::Usage.all, "an incomplete day waits: its tail may still be readable"
     assert_nil Memory::UsageFold.swept_since, "a run that could not prove its days proves none"
+  end
+
+  # apps/brain #37, the review of PR #35: a mark poisoned under another retention must not survive a streak that never
+  # proves a day — the server has deleted the days the mark names, and their emptiness answers no proof.
+  test "lifts an expired mark on a run that names a retention, though it proved nothing" do
+    # The mark primed on 19 November under a server that now keeps one day: every day it names is deleted, and the
+    # capped run proves nothing — and still the mark lifts to the window's begin, the day before the run.
+    Memory::UsageFold.mark_swept(Date.new(2026, 11, 19))
+    CappedProvider.retention_days = 1
+
+    Memory::UsageFold.fold(now: Time.new(2026, 12, 21, 0, 15, 0, "-03:00"), provider: provider_of(CappedProvider))
+
+    assert_equal Date.new(2026, 12, 20), Memory::UsageFold.swept_since, "lifted to the window's begin, the run's own yesterday"
+    assert_empty Memory::Usage.all, "nothing was written: a capped day waits"
+  end
+
+  # apps/brain #37, the sliver row: at the 00:15 schedule under the one-day default the server's line falls a quarter
+  # hour into the day that just closed, and the server has deleted everything before it (docs/reports/hindsight.md §3).
+  test "folds a day the server trimmed at its head as read, and proves nothing by it" do
+    # The line is 00:15 on the 20th in the zone: the 00:05 call is gone before the fold reads the day.
+    @fake.retention_days = 1
+    @fake.now = Time.new(2026, 12, 21, 0, 15, 0, "-03:00")
+    @fake.record_llm_requests("brain", [
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T03:05:00+00:00", input: 9_999, output: 9_999),
+      trace(operation: "retain", model: "claude-haiku-5-5", started_at: "2026-12-20T13:00:00+00:00", input: 1_000, output: 500)
+    ])
+
+    Memory::UsageFold.fold(now: @fake.now)
+
+    assert_equal [ [ Date.new(2026, 12, 20), "llm", "retain", "claude-haiku-5-5", 1, 1_000, 500 ] ],
+      Memory::Usage.where(source: "server").map { [ it.day, it.kind, it.operation, it.model, it.calls, it.input_tokens, it.output_tokens ] },
+      "the day folds minus the call the server deleted before the reading: what it still holds is real, and tomorrow it is gone"
+    assert_nil Memory::UsageFold.swept_since, "a day read partially is no proof: the run sets no mark"
+
+    meter = Memory::CostMeter.new(now: Time.new(2026, 12, 21, 12, 0, 0, "-03:00"))
+
+    assert_equal Date.new(2026, 12, 20), meter.covered_since, "the meter says its reading reaches the folded day, and no further"
+    assert_not meter.complete?, "the month is not claimed whole on a day the server trimmed"
   end
 
   test "does nothing when memory is off, and asks nothing when its provider cannot meter" do
