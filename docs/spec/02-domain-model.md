@@ -712,6 +712,27 @@ by their codes (spec/11 §5.4).
   `remote`), allowed, bytes out, payload class (`none`, `metadata`, `owner_text`) and when. It never holds the
   content, and a row never changes once written.
 
+### Brain 2's index views (P4-04a)
+
+Brain 2 answered `brain_query`'s SQL from its derived index (`FRESH/_index/brain.sqlite`). Brain holds the same facts
+in its own tables, and keeps Brain 2's SQL reads alive with views named after its index tables, created by their
+migration and carried in `db/schema.rb`:
+
+| View (Brain 2's table) | Reads | Notes |
+|---|---|---|
+| `actions` | `tasks` | the owner's slug, the closed day (a closure, or the drop's event), the last activity, and Brain 2's `is_open`, `is_overdue` and `is_blocked`; `is_overdue` is read-time (a view cannot hold a day), while `Brain2::Index` binds the machine's day as Brain 2's queries did |
+| `deliveries` | `wins` | whatever the win cites, by its code |
+| `aliases` | `person_aliases` | `alias_fold` → the person's slug; Brain 2 also held each person's own folded name, which Brain folds against `people` in the tool |
+| `planning` | `goals`, `projects`, `deliverables` | one row per node, with the progress by weight of the deliverables not cancelled |
+| `processes` | `processes_processes` | Brain 2's `hours_month` from the runs a month, and the rest as `data` JSON |
+| `opportunities` | `opportunities_opportunities` | the ICE the scores make, and `data` JSON |
+| `edges` | `deciders`, `involvements`, `task_blocks`, `wins`, `decisions`, `artifact_people`, `artifacts` | Brain 2's relations, from the tables Brain holds them in; an artifact is named by its original's code |
+
+Brain 2's other index tables keep no view: `decisions`, `people`, `artifacts`, `proposals`, `questions` and `events`
+are Brain's own tables (a SQLite view never shadows one), and answer through `Brain2::Index`'s own queries, in Brain
+2's shapes; `meta`, `fts` and `fts_docs` were the derived search index (Brain searches with `Search::Query`), and
+`feedbacks` has no Brain records — the importer keeps them as history events.
+
 ## 5. Search
 
 An SQLite FTS5 index covers codes, titles, bodies, extracted text and people. It folds accents and follows Brain
