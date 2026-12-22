@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_070100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -375,6 +375,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_070100) do
     t.json "base_urls", default: {}, null: false
     t.json "slot_models", default: {}, null: false
     t.boolean "mental_models", default: false, null: false
+  end
+
+  create_table "memory_usages", force: :cascade do |t|
+    t.date "day", null: false
+    t.string "source", null: false
+    t.string "kind", null: false
+    t.string "operation"
+    t.string "model", null: false
+    t.integer "calls", default: 1, null: false
+    t.integer "input_tokens", default: 0, null: false
+    t.integer "output_tokens", default: 0, null: false
+    t.string "recorded", null: false
+    t.string "fold_key"
+    t.decimal "price_input", precision: 12, scale: 6
+    t.decimal "price_output", precision: 12, scale: 6
+    t.decimal "price_request", precision: 12, scale: 6
+    t.string "price_source"
+    t.date "price_measured_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["day"], name: "index_memory_usages_on_day"
+    t.index ["fold_key"], name: "index_memory_usages_on_fold_key", unique: true, where: "fold_key IS NOT NULL"
   end
 
   create_table "narratives", force: :cascade do |t|

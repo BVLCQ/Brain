@@ -435,7 +435,9 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   counted), which Brain asks the server to keep for 35 days (`HINDSIGHT_API_LLM_TRACE_RETENTION_DAYS`; a 31-day month,
   with margin), plus the calls Brain makes itself to the decider, counted from the egress register: a local one costs
   nothing, and a hosted one's tokens are not recorded yet, so its line says "custo não estimado" until P5-09b records
-  them. The server's own cost figure is never read. Every line shows its calls, its tokens and the price it was
+  them in Brain's own usage record, the `memory_usages` table (its migration ships alone, first): the day, the source —
+  the decider's call, one row per call, or the server's record folded in daily — the tokens, the model, and the price
+  snapshot each row was computed at. The server's own cost figure is never read. Every line shows its calls, its tokens and the price it was
   computed at, with the provider's page and the date; a line with no measured price says "custo não estimado", and the
   total then says it is partial. A server that keeps less of its record than the month so far says since when the
   reading covers; one that does not answer shows no number in its place; memory off, or nothing that can cost, reads
