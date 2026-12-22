@@ -7,8 +7,8 @@ class PlanOrderTest < ActiveSupport::TestCase
   PHASES_DIR = Rails.root.join("docs/plan/phases")
   # A task's id, its part's letter included (`P4-11b`, `P4-08d`).
   TASK_ID = /P\d+-\d+[a-z]?/
-  # The Core door runner is built in P6-01 (docs/spec/06-doors.md; phase-6-doors.md).
-  DOOR_RUNNER_TASK = "P6-01"
+  # The Core door runner is built in P6-01a (docs/spec/06-doors.md; phase-6-doors.md).
+  DOOR_RUNNER_TASK = "P6-01a"
   # The agent and service extension points, where an extension's door gets its declared tools.
   AGENT_POINTS_TASK = "P4-12"
   DOOR_RUN = /\bdoors?\s+runs?\b/i

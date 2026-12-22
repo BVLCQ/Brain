@@ -21,7 +21,9 @@ How to change it:
 - **A task split into PRs** (A-17 (4)) keeps one row for what already merged under the task's own trailer, and each
   part still to build gets a row of its own, the task id plus a letter (`P4-08d`). The part's commits carry
   `Task: P4-08d`, and its PR title starts with `P4-08d`. A task that later tasks need whole is a dependency through its
-  last part.
+  last part. A part that merged under a lettered trailer is the row with that letter (`P6-01a`), never the bare id:
+  a row is done only by a commit carrying its own id, so a bare row over a lettered trailer reads as open and holds
+  back everything that depends on it.
 - **Forma:** `code`, `UI` (a screen the owner picked in the prototype, P-01), `migration` (ships alone, A-14), `docs`,
   or `owner` (the owner does it; the builder reports it and works on other rows).
 - **Tela:** `Sim — <screen> <pick>` from [`../prototipo/escolhas.js`](../prototipo/escolhas.js), as the prototype's
@@ -135,16 +137,16 @@ How to change it:
 | P5-09b | 5 | The cost meter, part b: Brain's own usage record, the decider's tokens in it (its migration ships alone, first) ([checklist](checklists/P5-09.md)) | code | — | P5-09 | H-01, H-07 |
 | P5-10 | 5 | The Memória screen and the eval | UI | Sim — cfg-memoria C | P5-01 P5-02 P5-03 P5-04 P5-05 P5-06 P5-07 P5-08 P5-09 P5-07c | L-14 |
 | P5-11 | 5 | Report | docs | — | P5-10 | — |
-| P6-01 | 6 | Google through the agent, part A: the `google` extension — the probe that reads the agent's Google tools' inputs (not the connector's name), the owner's tool list per door (calendar, drive, docs), availability with reason and the Conexões screen ([checklist](checklists/P6-01.md); part B is P6-01b) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
-| P6-01b | 6 | Google through the agent, part B: the door run end to end — the approved payload handed over exactly, the result stored as data, the Drive read-back compared with the payload, `falhou` with a retry, a refused tool recorded (its table ships alone, first) ([checklist](checklists/P6-01.md); part C is P6-01c) | code | — | P6-01 P4-12 | J-01, J-03, J-05, F-08 |
-| P6-01c | 6 | Google through the agent, part C: the egress register for door runs and the consent fingerprint ([checklist](checklists/P6-01.md)) | code | — | P6-01 P6-01b P4-12 | J-01, J-03, J-05, F-08 |
-| P6-02 | 6 | Foco (the `focus` extension) | UI | Sim — foco A | P6-01 P4-12 P4-13 | B-14, D-10, J-01, P-11 |
-| P6-03 | 6 | Exports | code | — | P6-01 | E-18, J-03, K-05 |
+| P6-01a | 6 | Google through the agent, part A: the `google` extension — the probe that reads the agent's Google tools' inputs (not the connector's name), the owner's tool list per door (calendar, drive, docs), availability with reason and the Conexões screen ([checklist](checklists/P6-01.md); part B is P6-01b) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
+| P6-01b | 6 | Google through the agent, part B: the door run end to end — the approved payload handed over exactly, the result stored as data, the Drive read-back compared with the payload, `falhou` with a retry, a refused tool recorded (its table ships alone, first) ([checklist](checklists/P6-01.md); part C is P6-01c) | code | — | P6-01a P4-12 | J-01, J-03, J-05, F-08 |
+| P6-01c | 6 | Google through the agent, part C: the egress register for door runs and the consent fingerprint ([checklist](checklists/P6-01.md)) | code | — | P6-01a P6-01b P4-12 | J-01, J-03, J-05, F-08 |
+| P6-02 | 6 | Foco (the `focus` extension) | UI | Sim — foco A | P6-01a P4-12 P4-13 | B-14, D-10, J-01, P-11 |
+| P6-03 | 6 | Exports | code | — | P6-01a | E-18, J-03, K-05 |
 | P6-04 | 6 | Goal export folders | UI | Sim — planejamento F, goal B | P6-03 | C-09 |
-| P6-05 | 6 | Backup and restore | UI | Sim — cfg-backup B | P6-01 | C-11, J-04, N-12 |
-| P6-06 | 6 | Opportunity folders and one-pagers (the `opportunity_drive` extension: `requires` `opportunities` and `google`, declares its door) | UI | Sim — drive-pastas B | P6-01 P1-14 P4-12 | J-05, J-08, N-07 |
+| P6-05 | 6 | Backup and restore | UI | Sim — cfg-backup B | P6-01a | C-11, J-04, N-12 |
+| P6-06 | 6 | Opportunity folders and one-pagers (the `opportunity_drive` extension: `requires` `opportunities` and `google`, declares its door) | UI | Sim — drive-pastas B | P6-01a P1-14 P4-12 | J-05, J-08, N-07 |
 | ~~P6-07~~ | 6 | ~~Feedback as GitHub issues~~ (dropped by P-07) | — | — | — | P-07 |
-| P6-08 | 6 | Portas and Privacidade | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01 P6-01b P6-01c P6-02 P6-03 P6-04 P6-05 P6-06 | H-06, J-07 |
+| P6-08 | 6 | Portas and Privacidade | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02 P6-03 P6-04 P6-05 P6-06 | H-06, J-07 |
 | P6-09 | 6 | Report | docs | — | P6-08 | — |
 | P7-01 | 7 | Declarative runtime | UI | Sim — relatorios E, encomendas A | P4-12 | N-03, R1, R10, R11 |
 | P7-02 | 7 | `reports` as the first declarative extension | UI | Sim — relatorios E, encomendas A | P7-01 P6-03 | K-03, N-02, O-03 |
