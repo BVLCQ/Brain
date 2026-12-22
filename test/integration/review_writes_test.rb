@@ -130,6 +130,10 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
         token_post batch_acceptance_path, { codes: }.merge(extra), scopes:, presence:
       end
       assert_equal code, response.parsed_body.dig("error", "code"), [ presence, extra ].inspect
+      if presence == "agent" && extra.any?
+        assert_equal "review.accept_batch: exige a resposta literal do dono ('ok' ou 'aprovo') — recebido 'pode aceitar'",
+          response.parsed_body.dig("error", "message"), "the refusal names the act the relay would have carried"
+      end
     end
   end
 

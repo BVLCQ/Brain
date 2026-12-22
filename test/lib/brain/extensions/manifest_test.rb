@@ -182,6 +182,8 @@ class Brain::Extensions::ManifestTest < ActiveSupport::TestCase
 
   test "keeps the Outbound purposes the extension declares" do
     assert_equal %w[ memory.server extension.batches ], parse(MINIMAL.merge("outbound" => %w[ memory.server extension.batches ])).outbound
+    # A door run's purpose names a row of the egress register, never a call an extension could declare (P6-01c).
+    assert_refused("outbound") { parse(MINIMAL.merge("outbound" => %w[ door.drive ])) }
   end
 
   test "accepts https hosts as bare names" do

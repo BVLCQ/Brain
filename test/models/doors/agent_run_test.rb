@@ -338,7 +338,7 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
       unattended: [ Brain::Error::ForbiddenPresence, "attempt_run: proibido no noturno — exige o dono presente (aprovação/envio/publicação)" ],
       system: [ Brain::Error::ForbiddenPresence, "attempt_run: o sistema não abre uma porta sozinho — precisa da aprovação do dono" ],
       agent: [ Brain::Error::GateRequired, "attempt_run: o que sai da máquina precisa da aprovação do dono" ],
-      relay: [ Brain::Error::GateRequired, "approval_granted: exige a resposta literal do dono ('ok' ou 'aprovo') — recebido 'pode registrar'" ]
+      relay: [ Brain::Error::GateRequired, "attempt_run: exige a resposta literal do dono ('ok' ou 'aprovo') — recebido 'pode registrar'" ]
     }
     refused.each do |who, (code, message)|
       error = acting_as(who) { assert_raises(code, who.to_s) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token, **provenance_of(who)) } }
@@ -385,13 +385,221 @@ class Doors::AgentRunTest < ActiveSupport::TestCase
   end
 
   test "refuses a door that declares no tools for its agent" do
-    acting_as(:owner) { @test_extension.turn_on }
-    acting_as(:owner) { DoorSetting.create!(door: "batch_board", enabled: true) }
+    acting_as(:owner) { @test_extension.turn_on(consent: %w[ batch_board ]) }
     error = acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("batch_board", payload: PAYLOAD, token: run_token) } }
     assert_equal "Quadro de fornadas não declarou as ferramentas do agente: nada foi iniciado.", error.message
   end
 
+  test "declares the run in the egress register before the agent starts, and the attempt names the row" do
+    approve(PAYLOAD)
+    seen = nil
+    @machine.answer = lambda do |_call|
+      seen = EgressEntry.door_runs.pluck(:id)
+      answer_written(PAYLOAD)
+    end
+
+    attempt = acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) }
+    row = EgressEntry.door_runs.sole
+    assert_equal [ row.id ], seen, "the row was there when the agent started"
+
+    assert_equal [ "door.drive", "drive", "drive_file", "remote" ], [ row.purpose, row.door, row.kind, row.classification ]
+    assert_nil row.host, "Brain opened no connection: the connector's traffic belongs to the agent (ADR-0007)"
+    assert_equal @approval.payload_digest, row.payload_digest
+    assert_equal harnesses(:claude_code), row.harness
+    assert_equal @drive.tools, row.tools
+    assert_equal @approval, row.approval
+    assert_equal "owner", row.presence
+    assert_equal agent_calls.last.argv[2].bytesize, row.bytes_out, "the size of what was handed over"
+    assert_not_includes row.attributes.values.compact.map(&:to_s), CONTENT, "the register keeps the digest, never the content"
+    assert_equal row, attempt.reload.egress_entry, "the attempt names its register row"
+  end
+
+  test "lists a run the agent never finished, one that exited badly or timed out, and the attempt names its row" do
+    approve(PAYLOAD)
+
+    [ answer_text("", ok: false, code: 1), FakeHarnessMachine::SILENT ].each do |answer|
+      @machine.answer = ->(_call) { answer }
+      attempt = acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) }
+
+      assert attempt.falhou?
+      assert_equal EgressEntry.door_runs.last, attempt.reload.egress_entry, "a run that failed is listed too"
+    end
+    assert_equal 2, EgressEntry.door_runs.count
+  end
+
+  test "never starts inside a caller's transaction, which would take the register's row back with it" do
+    approve(PAYLOAD)
+    token = run_token
+
+    acting_as(:owner) do
+      ActiveRecord::Base.transaction do
+        assert_raises(ArgumentError) { Doors::AgentRun.call("drive", payload: PAYLOAD, token:) }
+      end
+    end
+    assert_empty agent_calls, "nothing started"
+    assert_empty EgressEntry.door_runs
+  end
+
+  test "a run the session itself refuses writes no register row: a prompt too long, an agent gone from this machine, a session or a token that is none" do
+    long = PAYLOAD.merge("content" => "é" * Harness::Restriction::PROMPT_MAX)
+    approve(long)
+    approve(PAYLOAD)
+    refused = { prompt_invalid: { payload: long }, session_invalid: { session: "--yolo" }, token: { token: "não é um token" }, program_missing: {} }
+
+    refused.each do |reason, given|
+      @machine.path = "" if reason == :program_missing
+      error = acting_as(:owner) { assert_raises(Brain::Error::Validation, reason.to_s) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token, **given) } }
+      assert_equal reason, error.cause.reason, "refused by the session, and for this reason"
+    end
+    assert_empty agent_calls, "nothing started"
+    assert_empty EgressEntry.door_runs, "a row with no attempt means an agent that started, never a refusal"
+  end
+
+  test "refuses a run whose declaration changed after the consent, and runs again once the owner authorizes again" do
+    approve(PAYLOAD)
+    old = swap_declaration("drive", tools: @drive.tools + [ "mcp__claude_ai_Google_Drive__share_file" ])
+
+    assert @drive.consent_changed?
+    assert_not @drive.open?
+    error = acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
+    assert_equal "A declaração da porta Drive mudou desde o seu consentimento (as ferramentas ou a aprovação dela): autorize de novo em Portas para executar. Nada foi iniciado.", error.message
+    assert_empty agent_calls, "nothing started"
+    assert_empty EgressEntry.door_runs, "no register row"
+    assert_not Doors::Attempt.exists?, "no attempt"
+
+    # The owner authorizes again, in Portas: the same act records again, on the declaration as it stands now.
+    acting_as(:owner) { @drive.reload.turn_on }
+    assert @drive.reload.open?
+    assert_equal 2, @drive.events.where(action: "door_setting_enabled").count, "the re-consent is recorded again"
+    @machine.answer = ->(_call) { answer_written(PAYLOAD) }
+    assert acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) }.ok?
+  ensure
+    restore_declaration(old) if old
+  end
+
+  test "takes a null fingerprint as no consent, until the owner consents again" do
+    approve(PAYLOAD)
+    @drive.update!(declaration_fingerprint: nil)
+
+    assert_not @drive.consent_changed?, "a null fingerprint is no consent, not a change"
+    assert @drive.consent_void?
+    assert_not @drive.open?
+    error = acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
+    assert_equal "A porta Drive não tem o seu consentimento registrado: autorize-a em Portas para executar. Nada foi iniciado.", error.message
+    assert_empty agent_calls
+    assert_empty EgressEntry.door_runs
+
+    acting_as(:owner) { @drive.reload.turn_on }
+    assert @drive.reload.open?
+    @machine.answer = ->(_call) { answer_written(PAYLOAD) }
+    assert acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) }.ok?
+  end
+
+  test "refuses a run whose declaration changed in where it runs or in its approval modes, as one whose tools changed" do
+    approve(PAYLOAD)
+    old = nil
+
+    [ { via: "local" }, { approval: { "apply" => "standing" } }, { approval: { "apply" => "per_item_exact_payload", "send" => "per_item_exact_payload" } } ].each do |change|
+      restore_declaration(old) if old
+      old = swap_declaration("drive", **change)
+      assert @drive.consent_changed?, change.inspect
+      error = acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
+      assert_match(/mudou desde o seu consentimento/, error.message, change.inspect)
+    end
+    assert_empty agent_calls, "nothing started"
+    assert_empty EgressEntry.door_runs, "no register row"
+  ensure
+    restore_declaration(old) if old
+  end
+
+  test "the register row stands when Brain is stopped mid-run, on the first run and on a retry, and the claim is let go" do
+    approve(PAYLOAD)
+    died = ->(_call) { raise Interrupt }
+    @machine.answer = died
+
+    # A first run the agent never answered: the prompt left the machine all the same, and the row says so.
+    assert_raises(Interrupt) { acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
+    first = EgressEntry.door_runs.sole
+    assert_equal agent_calls.last.argv[2].bytesize, first.bytes_out, "the size of the prompt that left"
+    assert_nil Doors::Attempt.find_by(egress_entry: first), "no attempt: the agent never answered"
+    assert_equal [ @approval, @approval.payload_digest, "drive" ], [ first.approval, first.payload_digest, first.door ],
+      "what a later run needs to see that this one may have written"
+
+    # A retry holds its attempt's claim (Run::Lock.hold_kind: a flock, never a transaction) across the run: the claim
+    # rolls nothing back when the run dies inside it.
+    @machine.answer = ->(_call) { answer_written(PAYLOAD, size: 10) }
+    failed = acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) }
+    assert failed.retryable?
+    @machine.answer = died
+    assert_raises(Interrupt) { acting_as(:owner) { failed.retry(payload: PAYLOAD, token: run_token) } }
+    retry_row = EgressEntry.door_runs.last
+    assert_not_equal first, retry_row
+    assert_equal 3, EgressEntry.door_runs.count, "the first run, the failed one and the retry are all listed"
+    assert_nil Doors::Attempt.find_by(egress_entry: retry_row), "the retry never answered either"
+    assert_not Doors::Attempt.exists?(retry_of_id: failed.id), "the attempt is not taken up by a run that died"
+
+    # The claim went with the run: the owner's next press is not blocked, and runs under its own row.
+    @machine.answer = ->(_call) { answer_written(PAYLOAD) }
+    assert acting_as(:owner) { failed.retry(payload: PAYLOAD, token: run_token) }.ok?
+    assert_equal 4, EgressEntry.door_runs.count
+    assert_not_equal retry_row, Doors::Attempt.find_by!(retry_of_id: failed.id).egress_entry, "the dead retry's row is no attempt's"
+  end
+
+  test "a refused run writes no register row and starts no agent" do
+    other = PAYLOAD.merge("content" => "#{CONTENT}- mais uma linha\n")
+
+    # Who runs, before anything: nobody but the owner's voice.
+    acting_as(:agent) { assert_raises(Brain::Error::GateRequired) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
+    acting_as(:unattended) { assert_raises(Brain::Error::ForbiddenPresence) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
+
+    # The owner, refused in turn: no token; a payload that is not the approved one; a closed door.
+    acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: nil) } }
+    acting_as(:owner) { assert_raises(Brain::Error::GateRequired) { Doors::AgentRun.call("drive", payload: other, token: run_token) } }
+    acting_as(:owner) { Extension.find_by!(name: "google").turn_off }
+    acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
+    acting_as(:owner) { Extension.turn_on("google") }
+
+    # A void consent, each way it goes void.
+    @drive.update!(declaration_fingerprint: nil)
+    acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
+    @drive.update!(declaration_fingerprint: "0" * 64)
+    acting_as(:owner) { assert_raises(Brain::Error::Validation) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) } }
+
+    assert_empty agent_calls, "nothing started"
+    assert_empty EgressEntry.door_runs, "no register row"
+    assert_not Doors::Attempt.exists?, "no attempt"
+
+    # Under the claim too: a second retry of one attempt is refused before its row.
+    @drive.update!(declaration_fingerprint: @drive.fingerprint)
+    approve(PAYLOAD)
+    @machine.answer = ->(_call) { answer_written(PAYLOAD, size: 10) }
+    failed = acting_as(:owner) { Doors::AgentRun.call("drive", payload: PAYLOAD, token: run_token) }
+    @machine.answer = ->(_call) { answer_written(PAYLOAD) }
+    acting_as(:owner) { failed.retry(payload: PAYLOAD, token: run_token) }
+    assert_equal 2, EgressEntry.door_runs.count
+    acting_as(:owner) { assert_raises(Brain::Error::Validation) { failed.retry(payload: PAYLOAD, token: run_token) } }
+    assert_equal 2, EgressEntry.door_runs.count, "the refused retry declared nothing"
+    assert_equal 2, agent_calls.size, "and started nothing"
+  end
+
   private
+    # The declaration the tests change: the registry holds the loader's registrations, frozen — the test swaps the
+    # door's entry the way the loader would after a manifest change, and puts the old one back.
+    def swap_declaration(door, tools: nil, via: nil, approval: nil)
+      registry = Brain::Extensions.registry
+      old = registry.entries(:door).find { it.key == door }
+      registry.entries(:door).reject! { it.equal?(old) }
+      registry.register(:door, extension: old.extension, key: door, via: via || old.attributes[:via],
+        tools: tools || old.attributes[:tools], approval: approval || old.attributes[:approval])
+      old
+    end
+
+    def restore_declaration(old)
+      registry = Brain::Extensions.registry
+      registry.entries(:door).reject! { it.key == old.key }
+      registry.entries(:door) << old
+    end
+
     def approve(payload)
       acting_as(:owner) { @approval = Approval.grant(@drive, via: "ui", payload:) }
     end

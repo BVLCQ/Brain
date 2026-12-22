@@ -24,7 +24,7 @@ class Reviews::BatchAcceptancesController < ApplicationController
     if Current.voice == "owner" && tickets.empty?
       gate_page? ? show_batch_gate : raise(Brain::Error::GateRequired, t("gates.refusals.required", action: declared_command.name))
     else
-      Approval.refuse_unless_literal if Current.voice == "relay"
+      Approval.refuse_unless_literal(action: declared_command.name) if Current.voice == "relay"
       accept
     end
   end

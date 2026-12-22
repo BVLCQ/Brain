@@ -5,8 +5,11 @@ require "test_helper"
 # Sondar as a live job, the extension-off alert. The screen's structure is asserted as DOM; the agent's answer is
 # escaped, never html_safe; unicode line separators in a tool's name come out whole.
 class ConnectionsTest < ActionDispatch::IntegrationTest
+  include QueryCounting
+
   # A tool name carrying the separators ERB must keep whole, as data (U+2028, U+2029, U+0085).
   SEPARED_NAME = "mcp__claude_ai_Google_Docs__update_doc x y z".freeze
+  JSON_HEADERS = { "Content-Type" => "application/json", "Accept" => "application/json" }.freeze
 
   setup do
     sign_in_as_owner
@@ -29,6 +32,146 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
     assert_select "[data-command=connection-probe][aria-keyshortcuts=s]", text: "Sondar as ferramentas"
     assert_select "table[data-connection-tools]", count: 0
     assert_select "[data-connection=google]", text: /não guarda login, token nem chave do Google/
+    assert_select "table[data-connection-register]", count: 0
+    assert_select "[data-register-empty]", text: /Nada saiu pelo conector ainda/
+  end
+
+  test "shows the register's door runs for this connection: what left, which door, which agent, whose yes, never the content" do
+    acting_as(:owner) do
+      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
+      EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: Approval.digest("conteúdo aprovado"),
+        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "drive").tools, approval:, bytes_out: 421)
+      EgressEntry.record_door_run(door: "calendar", kind: "drive_file", payload_digest: Approval.digest("outro"),
+        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "calendar").tools, approval:, bytes_out: 90)
+    end
+
+    get settings_connections_path
+
+    assert_response :success
+    assert_select "table[data-connection-register] tr[data-egress-door=drive]" do
+      assert_select "td", text: "Drive"
+      assert_select "td", text: "Claude Code"
+      assert_select "td", text: "um arquivo no Drive"
+      assert_select "td.font-mono", text: /\A\h{12}…\z/
+      assert_select "td", text: "421 bytes"
+      assert_select "td", text: "você"
+    end
+    assert_select "table[data-connection-register] tr[data-egress-door=calendar]"
+    assert_select "table[data-connection-register] tbody tr", count: 2
+    assert_not_includes response.body, "conteúdo aprovado", "the register keeps the digest, never the content"
+  end
+
+  test "names a door whose consent the declaration left behind, beside its availability" do
+    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: nil)
+    DoorSetting.find_by!(door: "docs").update!(declaration_fingerprint: "h" * 64)
+
+    get settings_connections_path
+
+    assert_response :success
+    assert_select "li[data-door=drive] p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
+    assert_select "li[data-door=docs] p[data-door-consent=changed]", text: /mudou depois do seu consentimento/
+    assert_select "li[data-door=calendar] p[data-door-consent]", count: 0
+  end
+
+  test "the register answers the read face: settings.egress, the calls and the door runs apart, for a token with read" do
+    approval = nil
+    acting_as(:owner) do
+      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
+      EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: Approval.digest("conteúdo aprovado"),
+        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "drive").tools, approval:, bytes_out: 421)
+    end
+    entry = EgressEntry.create!(purpose: "memory.embeddings", host: "api.forno-demo.com", classification: "remote",
+      allowed: true, bytes_out: 12, payload_class: "owner_text")
+
+    token_get settings_privacy_egress_entries_path, scopes: %w[ read ]
+
+    assert_response :success
+    rows = response.parsed_body["data"]["entries"]
+    assert_equal 2, rows.size, "the newest first"
+    call = rows.find { it["purpose"] == "memory.embeddings" }
+    assert_equal [ entry.host, "remote", true, 12, "owner_text" ], call.values_at("host", "classification", "allowed", "bytes_out", "payload_class")
+    assert_match(/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})\z/, call["when"], "an ISO 8601 time in the zone the request reads")
+    assert_equal entry.created_at.change(usec: 0), Time.iso8601(call["when"]), "the same instant the row was written"
+    assert_not call.key?("door"), "a call's row carries no door columns"
+    assert_not call.key?("approval"), "nor an approval"
+    run = rows.find { it["purpose"] == "door.drive" }
+    assert_equal [ "drive", "drive_file", "Claude Code", "owner", 421, approval.id ], run.values_at("door", "kind", "agent", "presence", "bytes_out", "approval")
+    assert_equal Approval.digest("conteúdo aprovado"), run["digest"]
+    assert_equal DoorSetting.find_by!(door: "drive").tools, run["tools"]
+    assert_nil run["host"]
+    assert_not run.key?("classification"), "a door run names no host and no classification of a call's"
+    assert_not_includes response.body, "conteúdo aprovado", "never the content"
+    assert_equal "As 2 linhas mais novas do registro de saídas, que mostra no máximo 100.", response.parsed_body["summary"]
+  end
+
+  test "the read face is bounded: a register of hundreds of rows answers the 100 newest, the newest first, and says how many" do
+    acting_as(:owner) do
+      EgressEntry.create!(purpose: "memory.embeddings", host: "api.forno-demo.com", classification: "remote", allowed: true, bytes_out: 1, payload_class: "none")
+      150.times do |index|
+        EgressEntry.create!(purpose: "memory.embeddings", host: "api.forno-demo.com", classification: "remote", allowed: true,
+          bytes_out: index + 2, payload_class: "none")
+      end
+      EgressEntry.create!(purpose: "memory.embeddings", host: "api.forno-demo.com", classification: "remote", allowed: true, bytes_out: 999, payload_class: "none")
+    end
+
+    token_get settings_privacy_egress_entries_path, scopes: %w[ read ]
+
+    assert_response :success
+    rows = response.parsed_body["data"]["entries"]
+    assert_equal 152, EgressEntry.count
+    assert_equal 100, rows.size, "never the register whole"
+    assert_equal 999, rows.first["bytes_out"], "the newest row first"
+    assert_equal 53, rows.last["bytes_out"], "the hundredth newest"
+    assert_not_includes rows.pluck("bytes_out"), 1, "the oldest row is past the bound"
+    assert_equal "As 100 linhas mais novas do registro de saídas, que mostra no máximo 100.", response.parsed_body["summary"]
+
+    # Privacidade's page reads the same rows, bounded the same way.
+    sign_in_as_owner
+    get settings_privacy_path
+    assert_select "table tbody tr[data-egress]", 100
+  end
+
+  test "reads the register's rows in a constant number of queries, however many door runs it lists, on Privacidade, its read face and Conexões" do
+    acting_as(:owner) do
+      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
+      [ "drive", "calendar" ].each do |door|
+        EgressEntry.record_door_run(door:, kind: "drive_file", payload_digest: Approval.digest(door), harness: Harness.of("claude-code"),
+          tools: DoorSetting.find_by!(door:).tools, approval:, bytes_out: 421)
+      end
+    end
+    sign_in_as_owner
+
+    few = { privacy: queries_in { get settings_privacy_path }, connections: queries_in { get settings_connections_path },
+      egress: queries_in { token_get settings_privacy_egress_entries_path, scopes: %w[ read ] } }
+
+    acting_as(:owner) do
+      other = Approval.grant(DoorSetting.find_by!(door: "calendar"), via: "ui", payload: "outro")
+      12.times do |index|
+        EgressEntry.record_door_run(door: %w[ drive calendar docs ][index % 3], kind: "drive_file", payload_digest: Approval.digest(index.to_s),
+          harness: Harness.of("claude-code"), tools: %w[ mcp__claude_ai_Google_Drive__create_file ], approval: other, bytes_out: 90)
+      end
+    end
+
+    many = { privacy: queries_in { get settings_privacy_path }, connections: queries_in { get settings_connections_path },
+      egress: queries_in { token_get settings_privacy_egress_entries_path, scopes: %w[ read ] } }
+
+    assert_equal few, many, "no query per row: the agent each door run names is read at once"
+
+    get settings_connections_path
+    assert_select "table[data-connection-register] tbody tr", 10, "Conexões lists the newest ten, not the fourteen"
+  end
+
+  test "the read face answers HTML with 406, every presence that may read, and no token without the scope" do
+    get settings_privacy_egress_entries_path
+    assert_response :not_acceptable, "ui: false: the owner's face is the pages, never a form"
+
+    %w[ owner agent unattended system ].each do |presence|
+      token_get(settings_privacy_egress_entries_path, scopes: %w[ read ], presence:)
+      assert_response :success, presence
+    end
+
+    token_get settings_privacy_egress_entries_path, scopes: %w[ write ]
+    assert_response :forbidden, "a token without read reads nothing"
   end
 
   test "shows each door's availability with its reason, and the probed tools with their inputs, after a probe" do
@@ -140,5 +283,11 @@ class ConnectionsTest < ActionDispatch::IntegrationTest
   private
     def sign_in_as_owner
       get dev_session_path
+    end
+
+    def token_get(path, scopes:, presence: "agent")
+      Brain::BearerAuth.with_tokens("t" => { scopes:, presence: }) do
+        get "#{path}.json", headers: JSON_HEADERS.merge("Authorization" => "Bearer t")
+      end
     end
 end

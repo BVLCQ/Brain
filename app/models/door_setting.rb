@@ -13,7 +13,7 @@ class DoorSetting < ApplicationRecord
   LISTED = (DOORS - %w[ feedback ]).freeze
 
   acts :enabled, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
-  acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_on(prov:, source:) }
+  acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_back_on(prov:, source:) }
 
   # A door is checked against the doors loaded now when its setting is first saved. A saved one stays valid when its
   # extension is no longer loaded, so turning it off, and undoing that, still work.
@@ -53,8 +53,41 @@ class DoorSetting < ApplicationRecord
   # The tools the door's agent may use, as its declaration registered them (P4-12, spec/06 §2): nil for one of the
   # Core's — a door run of theirs hands the runner its own tools (P6-01) — and none for one that runs on this machine.
   def tools
-    entry = Brain::Extensions.registry.entries(:door).find { it.key == door }
-    entry&.attributes[:tools]
+    entry&.attributes&.fetch(:tools)
+  end
+
+  # The declaration the consent carries the fingerprint of (reading 18): what the registry registers for the door —
+  # the extension that declares it, so another one with the same door and tools never inherits the consent, where it
+  # runs, the tools, the actions' approval modes — digested as an approval digests a payload, its shape
+  # canonical: hash keys sorted (Approval.digest), and the tools as the set they are, sorted, for the allow-list the
+  # restriction hands the agent has no order the owner consented to — a reorder is no change, a tool added or taken
+  # out is. The runner runs by this registration, so the hashed shape and the enforced shape cannot drift; a field the
+  # door runner takes over later (P6-02's `unattended:`) joins the registration and so the fingerprint with it.
+  def declaration
+    entry&.attributes&.slice(:via, :tools, :approval)&.merge(extension: entry.extension, tools: Array(tools).sort)
+  end
+
+  def fingerprint
+    Approval.digest(declaration) if declaration
+  end
+
+  # Whether the consent in force matches the declaration now (P6-01c): a null fingerprint is no consent (P4-12), and
+  # one that no longer matches is void — the declaration changed since the owner said yes. A door of the Core
+  # declares nothing, so its consent is the switch alone.
+  def consented?
+    return true unless extension
+
+    declaration_fingerprint.present? && declaration_fingerprint == fingerprint
+  end
+
+  # A consent the declaration left behind: the door is switched on, its extension on, and the stored fingerprint no
+  # longer matches (a change asks for consent again), or never existed (no consent at all).
+  def consent_void?
+    enabled && extension.present? && Brain::Extensions.on?(extension) && !consented?
+  end
+
+  def consent_changed?
+    consent_void? && declaration_fingerprint.present?
   end
 
   # The door's name: the Core's from Portas, an extension's from its own locale.
@@ -75,14 +108,29 @@ class DoorSetting < ApplicationRecord
     end
   end
 
-  # Whether a run may pass: the owner's consent, and the door's extension on. A door neither the Core's nor a loaded
-  # extension's is closed.
+  # Whether a run may pass: the owner's consent on the declaration in force (a changed declaration voids it), and the
+  # door's extension on. A door neither the Core's nor a loaded extension's is closed.
   def open?
-    enabled && (extension ? Brain::Extensions.on?(extension) : DOORS.include?(door))
+    enabled && (extension ? Brain::Extensions.on?(extension) && consented? : DOORS.include?(door))
   end
 
-  # A switch already where it is asked to be records nothing, as Preference#set_theme does.
+  # The owner's consent, written here alone (reading 19): a door not yet on takes the fingerprint of the declaration
+  # as it stands now; one on, whose consent the declaration left behind (a change, or the null fingerprint of a
+  # consent given before the column), is consented to again, and the act is recorded again. A switch already where it
+  # is asked to be records nothing, as Preference#set_theme does.
   def turn_on(prov: nil, source: nil)
+    transaction do
+      unless enabled && consented?
+        update!(enabled: true, declaration_fingerprint: fingerprint)
+        track_event :enabled, prov:, source:, particulars: { door: }
+      end
+    end
+  end
+
+  # The undo of a turning off (reading 22): the switch comes back with the consent as it was, never a new one. An undo
+  # passes no gate and shows nothing of the declaration, so a consent the declaration left behind meanwhile comes back
+  # void, and Portas asks for it again. An owner act all the same: it can open the door.
+  def turn_back_on(prov: nil, source: nil)
     transaction do
       unless enabled
         update!(enabled: true)
@@ -101,6 +149,11 @@ class DoorSetting < ApplicationRecord
   end
 
   private
+    # The door's registration (P4-12): the manifest's alone, read from the registry.
+    def entry
+      Brain::Extensions.registry.entries(:door).find { it.key == door }
+    end
+
     def destinations_are_a_list
       errors.add(:destinations, :invalid) unless destinations.is_a?(Array) && destinations.all? { it.is_a?(String) && it.present? }
     end

@@ -148,7 +148,11 @@ Rails.application.routes.draw do
     scope "portas/:door", constraints: { door: /[a-z][a-z0-9_]{1,39}/ }, as: :door do
       resource :switch, only: %i[ create destroy ], path: "chave", controller: "door_switches"
     end
-    resource :privacy, only: :show, path: "privacidade", controller: "privacy"
+    resource :privacy, only: :show, path: "privacidade", controller: "privacy" do
+      # The register's read face (P6-01c, spec/01 §7): `settings.egress` for the CLI and the MCP, JSON only — the
+      # owner's face is this page and Conexões › Google, never a form.
+      resources :egress_entries, only: :index, path: "egresso", controller: "privacy"
+    end
     resource :backup, only: :show, path: "backup", controller: "backup"
     # Atualização e Novidades (B-08, B-15, P8-05): look for a new version, and apply it, the owner's act.
     resource :update, only: :show, path: "atualizacao", controller: "update" do

@@ -366,6 +366,38 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
     assert_equal "Backup desligada.", flash[:notice]
   end
 
+  test "authorizes a door again from Portas behind the same confirm gate, in words of its own, and sends an agent alone to the owner" do
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ drive ]) }
+    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: nil)
+    sign_in_as_owner
+
+    post settings_door_switch_path("drive"), headers: PAGE.merge("Referer" => "http://127.0.0.1/configuracoes/portas?porta=drive")
+    assert_response :unprocessable_content
+    assert_match %r{data-gate="confirm"}, response.body
+    assert_match "Cada envio por ela ainda espera a sua aprovação do conteúdo exato.", response.body
+    assert DoorSetting.find_by!(door: "drive").consent_void?, "nothing is consented without the ticket"
+
+    post settings_door_switch_path("drive"), params: { gate: { ticket: response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1] } }, headers: PAGE
+    assert_redirected_to settings_doors_path(porta: "drive")
+    drive = DoorSetting.find_by!(door: "drive")
+    assert drive.open?
+    assert_equal drive.fingerprint, drive.declaration_fingerprint, "the consent is of the declaration now"
+    assert_equal "Drive autorizada de novo, como declarada agora. Cada envio ainda passa por você.", flash[:notice]
+
+    # An agent alone asking the same act is sent to the owner, and the stale consent stays as it was.
+    drive.update!(declaration_fingerprint: "0" * 64)
+    as_token("escrita", :post, "/configuracoes/portas/drive/chave.json", { prov: "observado", source: "SRC-0001" })
+    assert_refused "gate_required"
+    assert_equal "0" * 64, DoorSetting.find_by!(door: "drive").declaration_fingerprint
+    assert_not DoorSetting.find_by!(door: "drive").open?
+
+    # Nor through events.undo: the turning off he recorded is not an agent's to take back.
+    acting_as(:owner) { drive.reload.turn_off }
+    as_token("escrita", :post, "/eventos/#{drive.events.order(:id).last.id}/desfazer.json", { prov: "observado", source: "SRC-0001" })
+    assert_refused "gate_required"
+    assert_not DoorSetting.find_by!(door: "drive").enabled
+  end
+
   test "refuses a door Portas does not list, and lets an unattended run turn none on" do
     sign_in_as_owner
     post "/configuracoes/portas/feedback/chave.json", params: {}.to_json, headers: { "Content-Type" => "application/json" }

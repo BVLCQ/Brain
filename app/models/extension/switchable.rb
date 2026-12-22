@@ -113,7 +113,9 @@ module Extension::Switchable
       end
     end
 
-    # The doors of the chain the owner consents to now, among those never consented: any other door is refused.
+    # The doors of the chain the owner consents to now: those never consented, and those whose earlier consent the
+    # declaration left behind (P6-01c: a void consent is asked again, as a missing one is). Any other door is refused,
+    # and a door consented to before is not touched — it comes back with its extension (O-07).
     def consent_to_doors(chain, doors, prov:, source:)
       declared = DoorSetting.declared.select { |_door, extension| chain.include?(extension) }.keys
 
@@ -121,7 +123,7 @@ module Extension::Switchable
         raise Brain::Extensions::Refused.new(:door_foreign, field: "consent", extension: name, door: foreign)
       end
 
-      DoorSetting.of(doors.uniq).reject(&:enabled).each { it.turn_on(prov:, source:) }
+      DoorSetting.of(doors.uniq).reject { it.enabled && it.consented? }.each { it.turn_on(prov:, source:) }
     end
 
     # The rows for these names, in their order, with this very record among them.

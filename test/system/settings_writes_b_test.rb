@@ -48,6 +48,31 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     assert DoorSetting.find_by!(door: "backup").enabled
   end
 
+  test "shows a door whose consent the declaration left behind, and authorizes it again with l through the same confirm gate" do
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ drive ]) }
+    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: nil)
+
+    visit settings_doors_path(porta: "drive")
+    within("[data-door-detail=drive]") do
+      assert_selector "p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
+      assert_selector "button[data-command=door-on][aria-keyshortcuts=l]", text: "Autorizar de novo"
+      assert_selector "button[data-command=door-off][aria-keyshortcuts=d]", text: "Desligar a porta"
+    end
+    assert_no_axe_violations
+
+    focus_page
+    press "l"
+    assert_selector "dialog#gate-dialog[open]", text: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato."
+    press "a"
+    assert_selector "#toasts", text: "Drive autorizada de novo, como declarada agora."
+    within("[data-door-detail=drive]") do
+      assert_no_selector "p[data-door-consent]"
+      assert_no_selector "button[data-command=door-on]"
+      assert_selector "button[data-command=door-off]", text: "Desligar a porta"
+    end
+    assert DoorSetting.find_by!(door: "drive").open?
+  end
+
   test "sets the dark theme from Aparência, kept on every page" do
     emulate_color_scheme("light")
     visit settings_appearance_path

@@ -68,7 +68,7 @@ class McpToolListTest < ActionDispatch::IntegrationTest
       "brain_inbox" => %w[ describe extract_text list ],
       "brain_memory" => %w[ describe conversations_list cost dossier model_show models_list recall reflect ], "brain_probes" => %w[ describe list ],
       "brain_review" => %w[ describe queue ], "brain_runs" => %w[ describe show ],
-      "brain_settings" => %w[ describe show ], "brain_sources" => %w[ describe list ] }, actions_of(tools).compact_blank)
+      "brain_settings" => %w[ describe egress show ], "brain_sources" => %w[ describe list ] }, actions_of(tools).compact_blank)
     assert tools.all? { it.dig("annotations", "readOnlyHint") == true && it.dig("annotations", "destructiveHint") == false }
     assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }
   end

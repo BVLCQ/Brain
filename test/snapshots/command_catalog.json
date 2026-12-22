@@ -4033,6 +4033,32 @@
       "ui": true
     },
     {
+      "name": "settings.egress",
+      "owner": "core",
+      "method": "GET",
+      "path": "/configuracoes/privacidade/egresso",
+      "summary": "Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou.",
+      "kind": "read",
+      "gate": "none",
+      "requires": "read",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": null,
+      "irreversible": null,
+      "example": {},
+      "ui": "é a leitura do agente sobre o que saiu da máquina: o dono vê o registro em Configurações › Privacidade e o que saiu pelo conector em Conexões › Google"
+    },
+    {
       "name": "settings.number_key_reset",
       "owner": "core",
       "method": "DELETE",

@@ -59,18 +59,19 @@ class Extension::Activation
     Extension::Permissions.new(turning_on.map { registry.manifest(it) }).lines
   end
 
-  # The doors of what turns on: those never consented, which the owner is asked about now, and those he consented to
-  # before, which come back as they were.
+  # The doors of what turns on: those the owner is asked about now, and those he consented to before, which come back
+  # as they were. A consent the declaration left behind (P6-01c: changed, or never registered) is asked about again
+  # like one never given, for the earlier consent does not come back: only the owner's yes makes it stand.
   def doors
     @doors ||= DoorSetting.of(DoorSetting.declared.select { |_door, extension| turning_on.include?(extension) }.keys)
   end
 
   def asked_doors
-    doors.reject(&:enabled)
+    doors.reject { it.enabled && it.consented? }
   end
 
   def restored_doors
-    doors.select(&:enabled)
+    doors.select { it.enabled && it.consented? }
   end
 
   def immediate?

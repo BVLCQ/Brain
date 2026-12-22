@@ -46,7 +46,9 @@ class GateTest < ActiveSupport::TestCase
     # Who else may act at all is the command's class (the layer's policy, the model's checks), never the gate's.
     %i[ agent unattended system ].each { |who| assert_nil acting_as(who) { gate.admit(ticket:) }, who }
     assert_nil Current.set(presence: "agent", actor_name: "claude-code", quote: "ok") { gate.admit }
-    assert_raises(Brain::Error::GateRequired) { Current.set(presence: "agent", actor_name: "claude-code", quote: "pode") { gate.admit } }
+    error = assert_raises(Brain::Error::GateRequired) { Current.set(presence: "agent", actor_name: "claude-code", quote: "pode") { gate.admit } }
+    assert_equal "fixtures.door_sync: exige a resposta literal do dono ('ok' ou 'aprovo') — recebido 'pode'", error.message,
+      "the relay refusal names the command the gate guards, never another act"
   end
 
   test "asks a reason gate's reason of every voice, and approves nothing for an agent alone" do

@@ -718,6 +718,14 @@ Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação.
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `door` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+### `brain_settings.egress`
+
+Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou.
+
+- escopo read · leitura · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: nenhum
+
 ### `brain_settings.number_key_reset`
 
 Devolve a uma página a tecla que o Brain dá a ela.

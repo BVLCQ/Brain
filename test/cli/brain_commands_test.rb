@@ -72,6 +72,22 @@ class BrainCommandsTest < ActiveSupport::TestCase
     end
   end
 
+  test "reads the egress register, a door run by its digest and never its content" do
+    with_server do |url|
+      approval = Current.set(presence: "owner", via: "ui") { Approval.grant(tasks(:forno), via: "ui", payload: "conteúdo aprovado") }
+      Current.set(presence: "owner") do
+        EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: approval.payload_digest, harness: harnesses(:claude_code), tools: [], approval:, bytes_out: 421)
+      end
+
+      status, out, err = brain("settings", "egress", "--quiet", env: { "BRAIN_URL" => url, "BRAIN_TOKEN" => @token })
+
+      assert status.success?, err
+      row = JSON.parse(out)["entries"].first
+      assert_equal [ "drive", 421, approval.payload_digest, approval.id ], row.values_at("door", "bytes_out", "digest", "approval")
+      assert_not_includes out, "conteúdo aprovado"
+    end
+  end
+
   test "shows the call --dry-run would make, and sends nothing but the catalog's read" do
     with_server do |url|
       save_config(url:, token: @token)

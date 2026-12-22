@@ -43,6 +43,9 @@ class Doors::Attempt < ApplicationRecord
   belongs_to :approval
   belongs_to :harness
   belongs_to :retry_of, class_name: "Doors::Attempt", optional: true
+  # The run's declaration in the egress register (P6-01c), written before the agent started: the attempt names it.
+  # nil only on attempts written before the register carried door runs.
+  belongs_to :egress_entry, optional: true
 
   validates :door, :kind, :payload_digest, :status, presence: true
   validates :status, inclusion: { in: STATUSES }
@@ -55,8 +58,8 @@ class Doors::Attempt < ApplicationRecord
     # up. The answer is the agent's text: parsed tolerantly (prose and fences around the document are fine), judged
     # strictly (a `status`, and for a written file the id, the size and the text it read back), and never trusted:
     # `ok` only when the agent exited cleanly and every compare matches.
-    def read(result, door:, payload:, approval:, harness:, tools:, retry_of: nil, prov: nil, source: nil)
-      new(door: door.door, kind: payload.fetch("kind"), payload_digest: approval.payload_digest, approval:, harness:, tools:,
+    def read(result, door:, payload:, approval:, harness:, tools:, retry_of: nil, prov: nil, source: nil, egress_entry: nil)
+      new(door: door.door, kind: payload.fetch("kind"), payload_digest: approval.payload_digest, approval:, harness:, tools:, egress_entry:,
         presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name, session: result.session,
         retry_of:, **judgement(result, payload.fetch("content"))).tap do |attempt|
         attempt.transaction do

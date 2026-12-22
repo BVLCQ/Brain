@@ -31,10 +31,14 @@
     <% card.doors.each do |door| %>
       <p class="text-xs" data-extension-door="<%= door.door %>">
         <span class="text-muted"><%= t("configurations.extensions.card.door") %></span> <%= door.title %> ·
-        <% if door.enabled && card.on %>
+        <%# The consent is of the declaration in force (P6-01c): a door switched on whose declaration changed after the
+            owner's yes — or whose consent was never registered — is not consented, and Portas asks again. %>
+        <% if door.enabled && door.consented? && card.on %>
           <%= t("configurations.extensions.card.door_consented") %>
-        <% elsif door.enabled %>
+        <% elsif door.enabled && door.consented? %>
           <%= t("configurations.extensions.card.door_kept") %>
+        <% elsif door.enabled %>
+          <%= t("configurations.extensions.card.door_consent_void") %>
         <% else %>
           <%= t("configurations.extensions.card.door_not_consented") %>
         <% end %>

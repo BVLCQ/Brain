@@ -38,6 +38,22 @@ module SettingsHelper
     end
   end
 
+  # What a row of the egress register was for, in the owner's words (Privacidade). A door run whose door has no words of
+  # its own here says the name its extension gives it, or that the extension is gone: never the register's own key.
+  def settings_egress_purpose(entry)
+    words = t("configurations.privacy.show.purposes.#{entry.purpose}", default: "")
+
+    if words.present?
+      words
+    elsif entry.door_run? && DoorSetting.declared.key?(entry.door)
+      t("configurations.privacy.show.purposes.door_named", door: DoorSetting.new(door: entry.door).title)
+    elsif entry.door_run?
+      t("configurations.privacy.show.purposes.door_gone")
+    else
+      entry.purpose
+    end
+  end
+
   # When the next Auto-sync round starts, in words (Rotina): today, tomorrow or the weekday, the time, and whether it is
   # the default (before the first shift); a round due now is a catch-up of a missed time. With none coming, why.
   def settings_next_auto_sync(next_round, enabled:)

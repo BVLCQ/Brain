@@ -1,0 +1,29 @@
+{
+  "name": "P6-01c-mobile",
+  "description": "P6-01c at a phone's width (390×844): the same screens as P6-01c.json on the same demo — Conexões › Google's register, Portas' Autorizar de novo on the door whose consent the declaration left behind, Privacidade's worded door runs, and the Extensões card's consent words — read at the width the owner holds in his hand.",
+  "seed": "After P6-01c.json, on the same demo: the Google doors consented, the probe listing their tools, two door runs in the register and the Docs door's consent left behind. Nothing more is seeded here.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    { "goto": "/dev/session" },
+    { "goto": "/configuracoes/conexoes" },
+    { "expect_text": "O que saiu pelo conector" },
+    { "expect_text": "um arquivo no Drive" },
+    { "expect_text": "421 bytes" },
+    { "expect_text": "mudou depois do seu consentimento" },
+    { "screenshot": "p6-01c-conexoes-registro" },
+    { "goto": "/configuracoes/portas?porta=docs" },
+    { "expect_text": "Autorizar de novo" },
+    { "expect_text": "mudou depois do seu consentimento" },
+    { "screenshot": "p6-01c-portas-reautorizar" },
+    { "goto": "/configuracoes/privacidade" },
+    { "expect_text": "Registro de saídas" },
+    { "expect_text": "pelo conector do agente Claude Code" },
+    { "screenshot": "p6-01c-privacidade-registro" }
+  ]
+}

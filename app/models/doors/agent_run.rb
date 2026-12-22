@@ -20,6 +20,10 @@ class Doors::AgentRun
     # (Doors::Attempt#retry); the payload must be the one it ran under. `prov` and `source` are the attempt's event's,
     # for a voice that must state them.
     def call(door, payload:, token:, harness: nil, session: nil, retry_of: nil, prov: nil, source: nil)
+      # The register's row must outlive a run that dies (P6-01c): inside a caller's transaction it would roll back with it,
+      # and the database's write lock would be held for as long as the agent takes.
+      raise ArgumentError, "a door run never starts inside a transaction: its egress row must outlive it" if ActiveRecord::Base.current_transaction.open?
+
       setting = DoorSetting.find_by(door: door.to_s)
       raise Brain::Error::NotFound, I18n.t("configurations.doors.refusals.unknown") unless setting&.extension
 
@@ -30,8 +34,13 @@ class Doors::AgentRun
       # door run is an owner-approved write, and an approval in force is no voice — the retry needs it as much as the
       # first run. Refused before anything is read of the payload, and before any run or row.
       Autonomy::Policy.authorize("door", action: ACTION)
-      Approval.refuse_unless_literal if Current.voice == "relay"
+      Approval.refuse_unless_literal(action: ACTION) if Current.voice == "relay"
 
+      # The consent is of the declaration in force (P6-01c, the P4-12 hand-off): a declaration that changed since the
+      # owner said yes voids it, and a null fingerprint is no consent — refused with Brain's words asking for consent
+      # again, before anything is read of the payload, started or written. A door neither consented nor on is closed.
+      raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.consent_changed", door: setting.title), field: "door") if setting.consent_changed?
+      raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.consent_missing", door: setting.title), field: "door") if setting.consent_void?
       raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.closed", door: setting.title), field: "door") unless setting.open?
       raise Brain::Error::Validation.new(I18n.t("configurations.doors.refusals.no_token"), field: "door") if token.blank?
 
@@ -63,8 +72,18 @@ class Doors::AgentRun
       # stands behind it still; the row and its event are written together when the agent has answered, as before.
       with_claim_on(retry_of) do
         refuse_retried(retry_of) if retry_of
-        result = run_the_agent(harness, prompt_for(payload, retry_of:), token:, session:, tools:)
-        Doors::Attempt.read(result, door: setting, payload:, approval:, harness:, tools:, retry_of:, prov:, source:)
+        # The run is declared in the egress register before the agent starts (P6-01c, ADR-0007), as every `Outbound`
+        # call's row goes before its request: what left (the payload's digest and kind, never its content), when,
+        # through which door, on which agent, with which tools, under which approval and whose yes. The prompt's size
+        # is the size of what was handed over. It is written once the session refuses nothing more, so a row with no
+        # attempt always means an agent that started and never answered. The attempt names the row.
+        prompt = prompt_for(payload, retry_of:)
+        egress = nil
+        result = run_the_agent(harness, prompt, token:, session:, tools:) do
+          egress = EgressEntry.record_door_run(door: setting.door, kind: payload.fetch("kind"), payload_digest: approval.payload_digest,
+            harness:, tools:, approval:, bytes_out: prompt.bytesize)
+        end
+        Doors::Attempt.read(result, door: setting, payload:, approval:, harness:, tools:, retry_of:, prov:, source:, egress_entry: egress)
       end
     end
 
@@ -124,8 +143,8 @@ class Doors::AgentRun
         retry_of ? "#{I18n.t("doors.agent_run.prompts.retry", attempt: retry_of.id, id: retry_of.file_id, reason: retry_of.message)}\n\n#{instructions}" : instructions
       end
 
-      def run_the_agent(harness, prompt, token:, session:, tools:)
-        Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, token:, session:, tools:)
+      def run_the_agent(harness, prompt, token:, session:, tools:, &starting)
+        Harness::Session.run(harness, prompt:, url: Harness.machine.base_url, token:, session:, tools:, &starting)
       rescue Harness::Refused => refused
         raise Brain::Error::Validation.new(Harness::Kinds.message_for(refused), field: "door")
       end

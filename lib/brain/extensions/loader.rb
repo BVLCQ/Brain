@@ -45,12 +45,14 @@ module Brain
           check_memory_provider(manifest)
         end
 
-        # The doors an extension declares (N-07, spec/06 §2), registered with where they run and the tools their agent
-        # may use: the Core runs them, so the runner reads the declaration from the registry, never from the extension.
-        # A door's name is taken once (R13).
+        # The doors an extension declares (N-07, spec/06 §2), registered with where they run, the tools their agent
+        # may use and the actions' approval modes (the P4-12 hand-off: the consent carries this declaration's
+        # fingerprint, DoorSetting#fingerprint). The Core runs them, so the runner reads the declaration from the
+        # registry, never from the extension. A door's name is taken once (R13).
         def register_doors(manifest)
           manifest.doors.each do |door, fields|
-            @registry.register(:door, extension: manifest.name, key: door, via: fields.fetch("via", "agent"), tools: fields.fetch("tools", []).freeze)
+            @registry.register(:door, extension: manifest.name, key: door, via: fields.fetch("via", "agent"),
+              tools: fields.fetch("tools", []).freeze, approval: fields.fetch("approval", {}).freeze)
           end
         end
 

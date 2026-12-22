@@ -73,6 +73,14 @@
                     t(".reason.unprobed")
                   end %>
                 <p class="text-sm text-muted"><%= reason %></p>
+                <%# The consent is of the declaration in force (P6-01c): a door whose declaration changed after the
+                    owner's yes — or whose consent is not registered — cannot run until he authorizes it again in
+                    Portas. Brain's words here say so beside the availability. %>
+                <% if door.consent_changed? %>
+                  <p class="text-sm text-warning" data-door-consent="changed"><%= t(".door_consent_changed") %></p>
+                <% elsif door.consent_void? %>
+                  <p class="text-sm text-warning" data-door-consent="missing"><%= t(".door_consent_missing") %></p>
+                <% end %>
                 <%# What the inputs say this connector cannot do (P0-07), in plain words — detected from the probe's
                     stored inputs, never from the connector's or the agent's name. %>
                 <% note = { "calendar" => "private_event_mark", "drive" => "replace_file_content", "docs" => "replace_file_content" }[door.door] %>
@@ -130,6 +138,46 @@
             class: "btn btn-sm btn-primary", form: { class: "contents" }, data: { command: "connection-probe" }, disabled: @probe_active %>
         </div>
         <%= render "runs/run", run: @probe_run if @probe_run %>
+
+        <%# The register's door runs for this connection (P6-01c, ADR-0007, reading 16): what left, when, through
+            which door, on which agent, with whose yes — the digest, never the content. The register whole is
+            Privacidade's; the connector's traffic with Google is the agent's (ADR-0007), and the note says so. %>
+        <section aria-labelledby="connection-register">
+          <h3 id="connection-register" class="text-sm font-semibold"><%= t(".register") %></h3>
+          <p class="text-sm text-muted"><%= t(".register_note") %></p>
+          <% if @register.any? %>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="connection-register">
+              <table class="table table-sm" data-connection-register>
+                <thead>
+                  <tr>
+                    <th scope="col"><%= t(".register_columns.when") %></th>
+                    <th scope="col"><%= t(".register_columns.door") %></th>
+                    <th scope="col"><%= t(".register_columns.agent") %></th>
+                    <th scope="col"><%= t(".register_columns.what") %></th>
+                    <th scope="col"><%= t(".register_columns.digest") %></th>
+                    <th scope="col"><%= t(".register_columns.size") %></th>
+                    <th scope="col"><%= t(".register_columns.approved_by") %></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% @register.each do |row| %>
+                    <tr data-egress-door="<%= row.door %>">
+                      <td class="whitespace-nowrap text-muted"><%= settings_time(row.created_at) %></td>
+                      <td><%= @doors.find { it.door == row.door }.title %></td>
+                      <td><%= row.harness&.name %></td>
+                      <td><%= t(".register_kind.#{row.kind}") %></td>
+                      <td class="font-mono text-xs"><%= row.payload_digest.first(12) %>…</td>
+                      <td class="whitespace-nowrap"><%= t("configurations.privacy.show.bytes", count: row.bytes_out) %></td>
+                      <td><%= t(".approved_by.#{row.presence}") %></td>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+          <% else %>
+            <p class="text-sm text-muted" data-register-empty><%= t(".register_empty") %></p>
+          <% end %>
+        </section>
       <% else %>
         <div role="alert" class="alert alert-soft alert-warning text-sm">
           <span>

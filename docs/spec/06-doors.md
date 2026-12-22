@@ -74,8 +74,17 @@ file refuses the retry, and the owner checks Drive himself. An attempt is retrie
 before the agent starts — the check that nobody took it up and the run itself hold the attempt's lock together, as
 Auto-sync's starters hold their kind's — so two presses racing cannot both write: the second finds the first's row
 before anything starts. A door whose tools the connector lacks stays off, and
-Conexões › Google gives the reason. The egress register's row for a door run (what left, when, through which door,
-approved by whom) is P6-01c's.
+Conexões › Google gives the reason. The egress register's row for a door run — what left (the payload's digest and
+kind, never its content), when, through which door, on which agent, with which tools, under which approval and whose
+yes — is written before the agent starts, and the attempt names it; the row names no host, for Brain opened no
+connection (P6-01c, [ADR-0007](../adr/0007-google-through-the-agents-connector.md)). The consent a door switch
+writes carries the declaration's fingerprint (the extension's name, `via`/`tools`/`approval`), hashed canonically — the tools as the set
+they are, so a reorder is no change and a tool added or taken out is one; a declaration that changed voids the
+consent, a null fingerprint is no consent, and the same switch, asked again, consents again (P6-01c). A void consent is
+asked about wherever a door is consented to: Portas' Autorizar de novo, the extension's activation dialog (the door is
+asked about as one never consented, never listed as restored). The undo of a turning off is no consent: it passes no
+gate, so the switch comes back with the consent as it was, and one the declaration left behind meanwhile stays void
+until the owner authorizes it again.
 
 ## 3. Foco: Google Calendar (J-01)
 

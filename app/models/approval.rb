@@ -76,12 +76,14 @@ class Approval < ApplicationRecord
     end
 
     # The relayed answer is the owner's literal yes, or `gate_required`: a gate asks it before the act, as granting does.
-    def refuse_unless_literal
+    # `action` names the act the relay would have carried, so the refusal speaks of it — `approval_granted` for a
+    # grant, the command's name for a gate's, the run's action for a door run's — never a wrong verb.
+    def refuse_unless_literal(action: "approval_granted")
       answer = Current.quote.to_s.squish.downcase
 
       if WORDS.exclude?(answer)
         received = answer.length <= ECHO_LIMIT ? I18n.t("approvals.refusals.received", value: answer) : I18n.t("approvals.refusals.received_other")
-        raise Brain::Error::GateRequired, I18n.t("approvals.refusals.literal", action: "approval_granted", received:)
+        raise Brain::Error::GateRequired, I18n.t("approvals.refusals.literal", action:, received:)
       end
     end
 

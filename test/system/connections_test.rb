@@ -85,6 +85,28 @@ class ConnectionsSystemTest < ApplicationSystemTestCase
     assert_no_axe_violations
   end
 
+  test "shows what left through the connection, and the door whose consent the declaration left behind" do
+    acting_as(:owner) do
+      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
+      EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: Approval.digest("conteúdo aprovado"),
+        harness: Harness.of("claude-code"), tools: DoorSetting.find_by!(door: "drive").tools, approval:, bytes_out: 421)
+    end
+    DoorSetting.find_by!(door: "docs").update!(declaration_fingerprint: nil)
+
+    visit settings_connections_path
+
+    within("[data-connection-register]") do
+      assert_selector "tr[data-egress-door=drive]", text: "Claude Code"
+      assert_selector "td", text: "421 bytes"
+      assert_selector "td", text: "você"
+      assert_no_text "conteúdo aprovado"
+    end
+    within("li[data-door=docs]") do
+      assert_selector "p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
+    end
+    assert_no_axe_violations
+  end
+
   private
     # A reload would wipe this; a morph keeps it.
     def mark_the_page

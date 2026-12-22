@@ -3280,6 +3280,7 @@ pt-BR:
         write: "o resumo é escrito pelo agente; o dono o lê no Início"
       settings:
         profile_propose: "quem propõe é o agente; o dono vê a proposta no Perfil e a aplica ou descarta lá"
+        egress: "é a leitura do agente sobre o que saiu da máquina: o dono vê o registro em Configurações › Privacidade e o que saiu pelo conector em Conexões › Google"
       forms:
         preview: "é a nota ao lado de um campo de data ou de duração nos formulários: não tem página própria"
       inbox:
@@ -3392,6 +3393,7 @@ pt-BR:
         repository_remove: "Para de acompanhar um repositório."
         door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato."
         door_off: "Desliga uma porta; qualquer presença pode desligar."
+        egress: "Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou."
         theme_set: "Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro)."
       probes:
         list: "Lista os itens da sonda de comandos."
@@ -4367,10 +4369,33 @@ pt-BR:
         probe: "Sondar as ferramentas"
         probe_again: "Sondar de novo"
         off_alert: "A extensão Google está desligada: as portas dela (Agenda, Drive e Docs) estão fora. "
+        door_consent_changed: "A declaração desta porta mudou depois do seu consentimento: autorize de novo em Portas para ela voltar a executar."
+        door_consent_missing: "Esta porta não tem o seu consentimento registrado: autorize-a em Portas para ela voltar a executar."
+        register: "O que saiu pelo conector"
+        register_note: "Cada execução de porta fica no registro de saídas: o que saiu é o conteúdo que você aprovou, identificado pelo digest, e o tráfego com o Google é do conector do seu agente."
+        register_empty: "Nada saiu pelo conector ainda. Cada execução de porta aparece aqui, com o digest do que você aprovou."
+        register_columns:
+          when: "Quando"
+          door: "Porta"
+          agent: "Agente"
+          what: "O que foi"
+          digest: "Digest"
+          size: "Tamanho"
+          approved_by: "Aprovado por"
+        register_kind:
+          drive_file: "um arquivo no Drive"
+        approved_by:
+          owner: "você"
+          agent: "o agente, com o seu sim"
+          unattended: "a rotina"
+          system: "o sistema"
+          extension: "a extensão"
     doors:
       refusals:
         unknown: "Não há porta declarada com este nome."
         closed: "%{door} está fechada: ligue-a em Portas, com a extensão dela ligada."
+        consent_changed: "A declaração da porta %{door} mudou desde o seu consentimento (as ferramentas ou a aprovação dela): autorize de novo em Portas para executar. Nada foi iniciado."
+        consent_missing: "A porta %{door} não tem o seu consentimento registrado: autorize-a em Portas para executar. Nada foi iniciado."
         no_tools: "%{door} não declarou as ferramentas do agente: nada foi iniciado."
         no_agent: "Nenhum agente conectado em Agentes: a porta não corre."
         no_token: "A porta corre com um token da rodada dela, nunca com o seu."
@@ -4395,13 +4420,18 @@ pt-BR:
           other: "%{count} destinos"
         "on": "ligada"
         "off": "desligada"
+        void: "espera a sua autorização"
         note: "Toda porta começa desligada."
         turn_on: "Ligar a porta"
         turn_off: "Desligar a porta"
+        turn_on_again: "Autorizar de novo"
         contract: "Ligar é o seu consentimento. Cada envio por ela ainda espera a sua aprovação do conteúdo exato, fica no registro e tem Desfazer, ou diz por que não volta."
+        consent_changed: "A declaração desta porta mudou depois do seu consentimento: autorize de novo para ela voltar a executar."
+        consent_missing: "Esta porta não tem o seu consentimento registrado: autorize-a para ela voltar a executar."
     door_switches:
       create:
         done: "%{door} ligada. Cada envio ainda passa por você."
+        renewed: "%{door} autorizada de novo, como declarada agora. Cada envio ainda passa por você."
       destroy:
         done: "%{door} desligada."
       gate:
@@ -4445,6 +4475,11 @@ pt-BR:
             models_catalog: "lista de modelos"
           door:
             github: "porta do GitHub"
+            calendar: "porta do Google Agenda"
+            drive: "porta do Google Drive"
+            docs: "porta do Google Docs"
+          door_named: "porta %{door}"
+          door_gone: "porta de uma extensão que não está mais aqui"
           update:
             check: "procurar atualização"
             download: "baixar atualização"
@@ -4455,6 +4490,8 @@ pt-BR:
         classifications:
           local: "nesta máquina"
           remote: "fora da máquina"
+        connector: "pelo conector do agente %{agent}"
+        connector_unknown: "desconhecido"
         bytes:
           one: "1 byte"
           other: "%{count} bytes"
@@ -4465,6 +4502,11 @@ pt-BR:
         allowed: "enviado"
         refused: "recusado"
         empty: "Nada saiu desta máquina ainda."
+      index:
+        summary:
+          zero: "O registro de saídas está vazio."
+          one: "A única linha do registro de saídas."
+          other: "As %{count} linhas mais novas do registro de saídas, que mostra no máximo %{max}."
     backup:
       show:
         title: "Backup"
@@ -4613,6 +4655,7 @@ pt-BR:
         door: "Porta:"
         door_consented: "consentida"
         door_kept: "consentida, guardada até você ligar de novo"
+        door_consent_void: "sem o seu consentimento em vigor: autorize de novo em Portas"
         door_not_consented: "ainda sem o seu consentimento"
         waiting:
           one: "1 item espera você na Revisão"

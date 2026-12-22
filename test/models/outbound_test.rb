@@ -110,7 +110,7 @@ class OutboundTest < ActiveSupport::TestCase
     stub_request(:any, /.*/)
 
     [
-      [ "door.google", "https://www.googleapis.com/calendar", {} ], [ "memória", "https://api.forno-demo.com", {} ],
+      [ "door.google", "https://www.googleapis.com/calendar", {} ], [ "door.drive", "https://www.googleapis.com/drive", {} ], [ "memória", "https://api.forno-demo.com", {} ],
       [ "memory.llm", "https://api.forno-demo.com", { method: :trace } ], [ "memory.llm", "ftp://api.forno-demo.com", {} ],
       [ "memory.llm", "file:///etc/hosts", {} ], [ "memory.llm", "/v1/chat", {} ], [ "memory.llm", "https:///v1", {} ]
     ].each do |purpose, url, options|

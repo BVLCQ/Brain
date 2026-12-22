@@ -122,6 +122,60 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
     assert_select "tr[data-egress=remote]", text: /procurar atualização.*example\.com/m
   end
 
+  test "Privacidade words a door run's row: the connector carried it, never a host of Brain's own" do
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[drive]) }
+    harness = Harness.first
+    acting_as(:owner) do
+      approval = Approval.grant(DoorSetting.find_by!(door: "drive"), via: "ui", payload: "conteúdo aprovado")
+      EgressEntry.record_door_run(door: "drive", kind: "drive_file", payload_digest: Approval.digest("conteúdo aprovado"),
+        harness:, tools: DoorSetting.find_by!(door: "drive").tools, approval:, bytes_out: 421)
+    end
+    sign_in_as_owner
+    get settings_privacy_path
+
+    assert_select "tr[data-egress-door=drive]", text: /porta do Google Drive/
+    assert_select "tr[data-egress-door=drive] span", text: /pelo conector do agente/
+    assert_select "tr[data-egress-door=drive]", text: /fora da máquina/
+    assert_not_includes response.body, "conteúdo aprovado"
+  end
+
+  test "Portas shows a door whose consent the declaration left behind, and offers to authorize it again" do
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[drive]) }
+    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: nil)
+    sign_in_as_owner
+    get settings_doors_path(porta: "drive")
+
+    assert_select "[data-door-detail=drive] p[data-door-consent=missing]", text: /não tem o seu consentimento registrado/
+    assert_select "[data-door-detail=drive] button[data-command=door-on][aria-keyshortcuts=l]", text: "Autorizar de novo"
+    assert_select "[data-door-detail=drive] button[data-command=door-off]", { count: 1 }, "he may refuse the declaration instead"
+    assert_select "[data-door-detail=drive] p[data-door-consent=changed]", count: 0
+    assert_select "[data-door-detail=drive] .badge-warning", text: "espera a sua autorização"
+    assert_select "li[data-door=drive] .status-warning", { count: 1 }, "a door that cannot run is never shown as working"
+
+    # Changed, not missing: the other void, in its own words, the same control.
+    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: "stale" * 8)
+    get settings_doors_path(porta: "drive")
+    assert_select "[data-door-detail=drive] p[data-door-consent=changed]", text: /mudou depois do seu consentimento/
+    assert_select "[data-door-detail=drive] button[data-command=door-on]", text: "Autorizar de novo"
+  end
+
+  test "Portas words a door off, consented, in the words of a first turning on, and never the void ones" do
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[drive]) }
+    sign_in_as_owner
+    get settings_doors_path(porta: "drive")
+
+    assert_select "[data-door-detail=drive] p[data-door-consent]", count: 0
+    assert_select "[data-door-detail=drive] button[data-command=door-off][aria-keyshortcuts=d]", text: "Desligar a porta"
+    assert_select "[data-door-detail=drive] button[data-command=door-on]", count: 0
+
+    # Off, with a stale stamp: closed, not void — the words of a first turning on, for Ligar consents again anyway.
+    acting_as(:owner) { DoorSetting.find_by!(door: "drive").turn_off }
+    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: "stale" * 8)
+    get settings_doors_path(porta: "drive")
+    assert_select "[data-door-detail=drive] p[data-door-consent]", { count: 0 }, "off: closed, not void; the words of a first turning on"
+    assert_select "[data-door-detail=drive] button[data-command=door-on]", text: "Ligar a porta"
+  end
+
   test "Repositórios and Instância keep paths off the screen" do
     Repository.create!(path: "/srv/forno-demo/site")
     sign_in_as_owner

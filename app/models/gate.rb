@@ -93,7 +93,7 @@ class Gate
       if kind == "typed_consent"
         refuse :typed_relayed unless Current.quote.to_s.squish.downcase == TYPED_CONSENT
       else
-        Approval.refuse_unless_literal
+        Approval.refuse_unless_literal(action: name)
       end
       require_reason reason
 

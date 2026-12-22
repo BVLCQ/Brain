@@ -192,6 +192,18 @@ There is one schedule (`config/recurring.yml`) and no OS units besides the login
     request goes, so a call that times out is listed too, and it never changes once written.
   - The payload class is what the body carries, declared by the caller: `none`, `metadata` (versions, counts, model
     names) or `owner_text` (the owner's own text).
+  - A **door run through the agent** is a row of the same register too, written by the runner before the agent starts
+    and never by `Outbound` (Brain opens no connection: the connector's traffic belongs to the agent,
+    [ADR-0007](../adr/0007-google-through-the-agents-connector.md)): purpose `door.<name>`, no host, the payload's kind
+    and digest (never its content), the door, the agent, the tools, the approval and whose yes it was. A run that dies
+    before the agent answers is listed all the same — the prompt left the machine — and one refused before the agent
+    starts is not, so a row no attempt names is an agent that started and never answered. The runner never starts inside
+    a transaction, which would take the row back with it. `door.<name>` is no `Outbound` purpose: no call carries it,
+    and no manifest declares it.
+  - The register is read on **Privacidade** and, for a connection's doors, on **Conexões › Google** (the newest ten
+    door runs), each page bounded with the agent and the approval read at once; and as the catalog command
+    `settings.egress` (CLI and MCP), which answers the **100 newest rows, newest first**, never the register whole and
+    never the content.
 - The privacy suite (`test/privacy/`) and the test helper's guard run the whole suite with real connections off: a
   request answers from a WebMock stub or a VCR cassette, or goes for real only to loopback outside a cassette, and
   every test starts from that rule again. With every door off and memory `none`, no purpose reaches a remote host.

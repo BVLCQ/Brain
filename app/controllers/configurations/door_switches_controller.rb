@@ -14,8 +14,11 @@ class Configurations::DoorSwitchesController < Configurations::BaseController
   before_action :set_door
 
   def create
+    # A door on whose consent the declaration left behind is consented to again (P6-01c): the same switch and the same
+    # gate, and the words say it was a new consent, not a first turning on.
+    renewed = @door.consent_void?
     @door.turn_on(**provenance)
-    respond_with t("configurations.door_switches.create.done", door: @door.title)
+    respond_with(renewed ? t("configurations.door_switches.create.renewed", door: @door.title) : t("configurations.door_switches.create.done", door: @door.title))
   end
 
   def destroy

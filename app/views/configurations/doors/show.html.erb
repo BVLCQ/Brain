@@ -9,11 +9,13 @@
   <nav aria-label="<%= t(".doors") %>" class="shrink-0 md:w-72">
     <ul class="menu w-full rounded-box border border-base-300 bg-base-100">
       <% @doors.each do |door| %>
+        <%# A listed door's extension is on, so a door on without its consent in force is void: never shown as working. %>
+        <% void = door.enabled && !door.consented? %>
         <li data-door="<%= door.door %>">
           <%= link_to settings_doors_path(porta: door.door), class: class_names("menu-active": door == @door), aria: { current: ("page" if door == @door) } do %>
-            <span class="<%= class_names("status shrink-0", "status-success": door.enabled, "status-neutral": !door.enabled) %>" aria-hidden="true"></span>
+            <span class="<%= class_names("status shrink-0", "status-warning": void, "status-success": door.enabled && !void, "status-neutral": !door.enabled) %>" aria-hidden="true"></span>
             <span class="flex-1"><%= door.title %></span>
-            <span class="text-xs"><%= door.enabled ? t(".on") : t(".off") %></span>
+            <span class="text-xs"><%= void ? t(".void") : (door.enabled ? t(".on") : t(".off")) %></span>
           <% end %>
         </li>
       <% end %>
@@ -21,24 +23,35 @@
   </nav>
 
   <% if @door %>
+    <% void = @door.enabled && !@door.consented? %>
     <section class="card flex-1 border border-base-300 bg-base-100" aria-labelledby="door-detail" data-door-detail="<%= @door.door %>">
       <div class="card-body gap-3">
         <div class="flex flex-wrap items-center gap-3">
           <h2 id="door-detail" class="flex-1 text-lg font-semibold"><%= @door.title %></h2>
-          <span class="<%= class_names("badge badge-sm badge-soft", "badge-success": @door.enabled, "badge-ghost": !@door.enabled) %>">
-            <%= @door.enabled ? t(".on") : t(".off") %>
+          <span class="<%= class_names("badge badge-sm badge-soft", "badge-warning": void, "badge-success": @door.enabled && !void, "badge-ghost": !@door.enabled) %>">
+            <%= void ? t(".void") : (@door.enabled ? t(".on") : t(".off")) %>
           </span>
         </div>
         <p><%= @door.purpose %></p>
+        <%# The consent is of the declaration in force (P6-01c): a door whose declaration changed after the owner's
+            yes — or whose consent is not registered — cannot run until he authorizes it again. The same switch, the
+            same gate; the act is recorded again. %>
+        <% if @door.consent_changed? %>
+          <p class="text-sm text-warning" role="note" data-door-consent="changed"><%= t(".consent_changed") %></p>
+        <% elsif void %>
+          <p class="text-sm text-warning" role="note" data-door-consent="missing"><%= t(".consent_missing") %></p>
+        <% end %>
         <p class="text-sm text-muted"><%= t(".destinations", count: @door.destinations.size) %></p>
         <p class="text-sm text-muted"><%= t(".contract") %></p>
-        <div>
+        <div class="flex flex-wrap gap-2">
+          <% if void || !@door.enabled %>
+            <%= hotkey_button_to void ? t(".turn_on_again") : t(".turn_on"), settings_door_switch_path(@door.door), key: "l", class: "btn btn-sm btn-primary", form: { class: "contents" },
+              data: { command: "door-on" } %>
+          <% end %>
+          <%# A void door runs nothing, and still turns off: he may refuse the declaration as it is now. %>
           <% if @door.enabled %>
             <%= hotkey_button_to t(".turn_off"), settings_door_switch_path(@door.door), method: :delete, key: "d", class: "btn btn-sm", form: { class: "contents" },
               data: { command: "door-off" } %>
-          <% else %>
-            <%= hotkey_button_to t(".turn_on"), settings_door_switch_path(@door.door), key: "l", class: "btn btn-sm btn-primary", form: { class: "contents" },
-              data: { command: "door-on" } %>
           <% end %>
         </div>
       </div>

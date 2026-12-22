@@ -41,11 +41,17 @@
           </thead>
           <tbody>
             <% @entries.each do |entry| %>
-              <tr data-egress="<%= entry.classification %>">
+              <tr data-egress="<%= entry.classification %>" data-egress-door="<%= entry.door if entry.door_run? %>">
                 <td class="whitespace-nowrap text-muted"><%= settings_time(entry.created_at) %></td>
-                <td><%= t(".purposes.#{entry.purpose}", default: entry.purpose) %></td>
+                <td><%= settings_egress_purpose(entry) %></td>
                 <td>
-                  <span class="font-mono text-xs"><%= entry.host %></span>
+                  <% if entry.door_run? %>
+                    <%# A door run names no host (ADR-0007): Brain opened no connection — the connector's traffic
+                        belongs to the agent. The row says the payload was bound out of the machine. %>
+                    <span class="text-xs text-muted"><%= t(".connector", agent: entry.harness&.name || t(".connector_unknown")) %></span>
+                  <% else %>
+                    <span class="font-mono text-xs"><%= entry.host %></span>
+                  <% end %>
                   <span class="block text-xs text-muted"><%= t(".classifications.#{entry.classification}") %></span>
                 </td>
                 <td class="whitespace-nowrap"><%= t(".bytes", count: entry.bytes_out) %></td>

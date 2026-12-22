@@ -28,7 +28,8 @@ class Harness::Session
     # works for, marked in the folder. Answers the Result; a refusal (Harness::Refused) when the agent cannot be
     # restricted, is not connected or is not on this machine. The working folder, token file included, goes once the run
     # is over, however it ended; a crash that never lets the ensure run is the boot sweep's
-    # (Run.remove_finished_work_dirs, AccessToken.revoke_ended_run_tokens).
+    # (Run.remove_finished_work_dirs, AccessToken.revoke_ended_run_tokens). A block runs once every refusal has passed,
+    # right before the agent starts: what must be on record of a start, and never of a refusal (Doors::AgentRun's egress row).
     def run(harness, prompt:, url:, session: nil, token: nil, run: nil, tools: nil)
       work_dir = Harness.machine.work_dir
       restriction = Harness::Restriction.new(harness, prompt:, url:, work_dir:, session:, token_file: (File.join(work_dir, TOKEN_FILE) if token), allowed: tools)
@@ -37,7 +38,9 @@ class Harness::Session
         restriction.write_config
         mark_run(work_dir, run) if run
         write_token(restriction.token_file, token) if token
-        Output.read(Harness.machine.run(restriction.argv, env: restriction.env, timeout: TIMEOUT, chdir: work_dir))
+        argv, env = restriction.argv, restriction.env
+        yield if block_given?
+        Output.read(Harness.machine.run(argv, env:, timeout: TIMEOUT, chdir: work_dir))
       ensure
         Harness.machine.remove_work_dir(work_dir)
       end

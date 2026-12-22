@@ -33,6 +33,36 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_select "[data-developer-mode] input[name=typed], [data-developer-mode] input[name='gate[typed]']", { count: 0 }, "the switch lives on Modo desenvolvedor only (one editor per fact)"
   end
 
+  test "Privacidade never shows the register's own key for a door: one of another extension by its name, one of an extension that left in words" do
+    acting_as(:owner) do
+      approval = Approval.grant(tasks(:forno), via: "ui", payload: "conteúdo aprovado")
+      %w[ batch_board porta_antiga ].each do |door|
+        EgressEntry.record_door_run(door:, kind: "drive_file", payload_digest: approval.payload_digest, harness: Harness.first, tools: [], approval:)
+      end
+    end
+    get settings_privacy_path
+
+    assert_select "tr[data-egress-door=batch_board]", text: /porta Quadro de fornadas/
+    assert_select "tr[data-egress-door=porta_antiga]", text: /porta de uma extensão que não está mais aqui/
+    assert_no_match(/>\s*door\./, response.body)
+  end
+
+  test "words a door whose consent the declaration left behind as not in force, extension on or off, and never as consented" do
+    acting_as(:owner) { Extension.turn_on("google", consent: %w[ drive calendar docs ]) }
+    DoorSetting.find_by!(door: "drive").update!(declaration_fingerprint: "stale" * 8)
+    DoorSetting.find_by!(door: "calendar").update!(declaration_fingerprint: nil)
+
+    get settings_extensions_path
+    assert_select "article[data-extension=google] [data-extension-door=drive]", text: /Drive · sem o seu consentimento em vigor: autorize de novo em Portas/
+    assert_select "article[data-extension=google] [data-extension-door=calendar]", text: /Agenda · sem o seu consentimento em vigor: autorize de novo em Portas/
+    assert_select "article[data-extension=google] [data-extension-door=docs]", text: /Docs · consentida\z/
+
+    acting_as(:owner) { Extension.find_by!(name: "google").turn_off }
+    get settings_extensions_path
+    assert_select "article[data-extension=google] [data-extension-door=drive]", text: /Drive · sem o seu consentimento em vigor: autorize de novo em Portas/
+    assert_select "article[data-extension=google] [data-extension-door=docs]", text: /Docs · consentida, guardada até você ligar de novo/
+  end
+
   test "turns the extension off and on again: its item, its records and its door's consent leave and come back" do
     post settings_extension_activation_path("batches"), params: { consent: [ "batch_board" ] }
     assert_redirected_to settings_extensions_path
