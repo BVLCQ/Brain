@@ -132,7 +132,8 @@ How to change it:
 | P5-09b | 5 | The cost meter, part b: Brain's own usage record, the decider's tokens in it (its migration ships alone, first) ([checklist](checklists/P5-09.md)) | code | — | P5-09 | H-01, H-07 |
 | P5-10 | 5 | The Memória screen and the eval | UI | Sim — cfg-memoria C | P5-01 P5-02 P5-03 P5-04 P5-05 P5-06 P5-07 P5-08 P5-09 P5-07c | L-14 |
 | P5-11 | 5 | Report | docs | — | P5-10 | — |
-| P6-01 | 6 | Google through the agent (the `google` extension; the door runner is Core) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
+| P6-01 | 6 | Google through the agent, part A: the `google` extension — the probe that reads the agent's Google tools' inputs (not the connector's name), the owner's tool list per door (calendar, drive, docs), availability with reason and the Conexões screen ([checklist](checklists/P6-01.md); part B is P6-01b) | UI | Sim — cfg-conexoes C | P0-07 P4-08 P4-11b P4-12 | J-01, J-03, J-05, F-08 |
+| P6-01b | 6 | Google through the agent, part B: the door run's read-back and Drive compare, the egress register and the consent fingerprint ([checklist](checklists/P6-01.md)) | code | — | P6-01 P4-12 | J-01, J-03, J-05, F-08 |
 | P6-02 | 6 | Foco (the `focus` extension) | UI | Sim — foco A | P6-01 P4-12 P4-13 | B-14, D-10, J-01, P-11 |
 | P6-03 | 6 | Exports | code | — | P6-01 | E-18, J-03, K-05 |
 | P6-04 | 6 | Goal export folders | UI | Sim — planejamento F, goal B | P6-03 | C-09 |
