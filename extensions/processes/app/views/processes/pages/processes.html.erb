@@ -1,5 +1,14 @@
-<%# Portfólio › Processos (spec/04 §4, P2-13), inside the Core's page header: a process's own page at
-    /portfolio/processos/PROC-…, or the bars of where the time goes beside the chosen process. Read-only until P3-11. %>
+<%# Portfólio › Processos (spec/04 §4, P2-13; the owner's pick C of `processos`), inside the Core's page header: a
+    process's own page at /portfolio/processos/PROC-…, or the bars of where the time goes beside the chosen process, with
+    Novo processo (n) in the header, the pick's action. The writes go through the extension's commands at the Core's one
+    door (P3-11a): their forms open over this page. %>
+<% unless page.is_a?(Processes::Process::Page) %>
+  <% content_for :page_actions do %>
+    <%= hotkey_link_to extension_command_path("processes/add"), key: "n", class: "btn btn-primary btn-sm", data: { command: "process-new" } do %>
+      <%= t("processes.page.actions.new") %>
+    <% end %>
+  <% end %>
+<% end %>
 <% if page.is_a?(Processes::Process::Page) %>
   <%= render "processes/pages/process", page: %>
 <% else %>

@@ -1,6 +1,20 @@
-<%# A process's page (spec/04 §4 › Record pages): every field, where it came from and its history from the events.
-    Editing and retiring are P3-11's. %>
+<%# A process's page (spec/04 §4 › Record pages): every field, where it came from and its history from the events. Its
+    writes (P3-11a) go through the extension's commands at the Core's one door: Editar (e) opens the update form over this
+    page, Aposentar (x) the reason gate's dialog, and Trazer de volta (o) the retired process's return; each with its
+    Desfazer in the toast. %>
 <% process = page.process %>
+<% content_for :page_actions do %>
+  <%= hotkey_link_to extension_command_form_path("processes/update", code: process.code), key: "e", class: "btn btn-sm", data: { command: "process-edit" } do %>
+    <%= t("processes.page.actions.edit") %>
+  <% end %>
+  <% if process.active? %>
+    <%= hotkey_button_to t("processes.page.actions.retire"), extension_command_path("processes/retire"), key: "x", method: :post,
+      params: { code: process.code }, class: "btn btn-ghost btn-sm text-error", data: { command: "process-retire" } %>
+  <% else %>
+    <%= hotkey_button_to t("processes.page.actions.reinstate"), extension_command_path("processes/reinstate"), key: "o", method: :post,
+      params: { code: process.code }, class: "btn btn-sm", data: { command: "process-reinstate" } %>
+  <% end %>
+<% end %>
 <nav class="breadcrumbs mb-1 py-0 text-sm" aria-label="<%= t("processes.page.breadcrumb") %>">
   <ul>
     <li><%= page.portfolio_on? ? link_to(t("processes.page.title"), "/portfolio") : t("processes.page.title") %></li>

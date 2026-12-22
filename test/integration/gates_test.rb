@@ -87,16 +87,21 @@ class GatesTest < ActionDispatch::IntegrationTest
       body: { into: "heitor-demo" }, scope: :merge, real: true, done: -> { Person.find_by!(slug: "heitor-demo-2").merged_into&.slug == "heitor-demo" } },
     # Portas (P3-13): turning a door on asks the owner's confirm; turning it off is a fact anyone may do.
     "settings.door_on" => { command: "settings.door_on", gate: "confirm", alone: "gate_required", scope: :door_switch, provenance: true,
-      path: "/configuracoes/portas/backup/chave", body: {}, done: -> { DoorSetting.find_by(door: "backup")&.enabled == true }, real: true }
+      path: "/configuracoes/portas/backup/chave", body: {}, done: -> { DoorSetting.find_by(door: "backup")&.enabled == true }, real: true },
+    # The `processes` extension's Aposentar (P3-11a): an owner act behind the reason gate, served at the Core's door
+    # (ExtensionCommandsController), its form the extension's page.
+    "processes.retire" => { command: "processes.retire", gate: "reason", alone: "gate_required", path: "/processes/retire",
+      body: { code: "PROC-0092" }, real: true, done: -> { Processes::Process.find_by_code!("PROC-0092").status == "aposentado" } }
   }.freeze
 
   # The catalog's gated commands, each with the gate it declares, read from the rows above: a gated command with no row
   # fails the test below, so every one has its request test here.
   CATALOG = GATES.values.select { it[:real] }.to_h { [ it[:command], it[:gate] || GATES.key(it) ] }.freeze
 
-  # A second record of Heitor-demo, for the merge's rows.
+  # A second record of Heitor-demo, for the merge's rows; and the processes' extension on, whose Aposentar is a real row.
   setup do
     acting_as(:owner) { Person.add(name: "Heitor-demo", slug: "heitor-demo-2") }
+    acting_as(:owner) { extensions(:processes).turn_on }
   end
 
   test "keeps a request test here for every gated command of the catalog" do

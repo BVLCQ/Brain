@@ -45,7 +45,7 @@ module Processes
     def history
       process.events.order(:id).to_a.reverse.map do |event|
         verb = verb_of(event)
-        Entry.new(on: event.occurred_on, verb:, detail: detail_of(verb, particulars_of(event)), who: event.actor_kind, prov: event.prov,
+        Entry.new(on: event.occurred_on, verb:, detail: detail_of(verb, particulars_of(event)), who: who_of(event), prov: event.prov,
           source: event.source)
       end
     end
@@ -63,6 +63,14 @@ module Processes
 
       def name_of(slug)
         names[slug] || slug
+      end
+
+      # A served command records with the extension as the actor, under the caller's presence (R7): the history names who
+      # drove it, the owner at his page, an agent, the Auto-sync, and the extension itself for the rest.
+      def who_of(event)
+        return event.actor_kind unless event.actor_kind == "extension"
+
+        { "owner" => "owner", "agent" => "agent", "unattended" => "autosync" }.fetch(event.presence, "extension")
       end
 
       def verb_of(event)

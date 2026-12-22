@@ -1,5 +1,10 @@
 <%# One field of a form (Form::Field), drawn by its input: the label, the control, the hint and, beside it, the server's
-    own reading of a date or a duration, or the refusal of the save. daisyUI's `fieldset` (ui-style.md §6). %>
+    own reading of a date or a duration, or the refusal of the save. daisyUI's `fieldset` (ui-style.md §6). A `hidden`
+    param (an extension's code, P3-11a) rides the form as it is, outside the changed-only walk: it is never the owner's
+    to change, and the server needs it. %>
+<% if field.input == :hidden %>
+  <%= hidden_field_tag field.param(form.scope), field.value, id: nil, data: { form_field: field.name } %>
+<% else %>
 <% id = field.dom_id(form.scope) %>
 <% described = [ ("#{id}_hint" if field.hint), ("#{id}_preview" if field.preview?), ("#{id}_error" if field.error) ].compact.join(" ").presence %>
 <% wide = field.input.in?(%i[ textarea ]) || field.name.in?(%w[ title ]) %>
@@ -45,3 +50,4 @@
     <p id="<%= id %>_error" class="text-xs text-error" role="alert" data-field-error><%= field.error %></p>
   <% end %>
 </fieldset>
+<% end %>

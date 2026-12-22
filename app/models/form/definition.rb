@@ -1,8 +1,9 @@
 # A form is the `input` of a command, rendered (E-15, L-06, spec/01 §5, spec/04): the fields come from the params a
 # command declares, in the order it declares them, with what only a page needs beside each param as extra keys of its
-# spec (`input:`, `source:`). The schema the JSON face judges ignores those keys, so a form and an agent are held to the
-# one set of params. The words (label, hint, placeholder, the choices of a list) are the locale's, under
-# `forms.<command>.<param>`, and nothing about a field is written in JavaScript.
+# spec (`input:`, `source:`). `input:` is `none` for a param no form shows (provenance), `hidden` for one the form carries
+# as it is (an extension's code), or the control's kind. The schema the JSON face judges ignores those keys, so a form and
+# an agent are held to the one set of params. The words (label, hint, placeholder, the choices of a list) are the locale's,
+# under `forms.<command>.<param>`, and nothing about a field is written in JavaScript.
 #
 #   command "actions.open", on: :create, scope: :task, params: { title: { type: :string, required: true },
 #     due: { type: :string, input: :due }, project: { type: :string, input: :combobox, source: :projects } }, …

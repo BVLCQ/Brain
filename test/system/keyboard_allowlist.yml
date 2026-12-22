@@ -43,3 +43,4 @@ theme-set: "Usar on each theme card of Aparência › Tema: one per card, so no 
 auto-sync-time-add: "Acrescentar horário on Rotina submits its form: ↵ in the time field submits it."
 auto-sync-time-remove: "Tirar on each time of Auto-sync on Rotina: one per time, so no one key; Tab reaches each."
 auto-sync-time-suggest: "Antes do primeiro turno (hh:mm) on Rotina adds the time it names, the one the field shows: ↵ in the field submits the same, and Tab reaches it."
+process-maturity: "The maturity buttons (1 to 5) on a process's detail and page: five per process, so no one key; the buttons are the fact's one editor (the pick's control), a Tab away, and Desfazer in the toast (⌘Z) takes a change back."

@@ -16,8 +16,17 @@ module Processes
     MATURITIES = (1..5)
     LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
     EDITABLE = %i[ title area owner executors recurrence per_month duration tools io pains maturity note ].freeze
+    # What the events record as its state, and what a revert puts back.
+    STATE_FIELDS = %w[ title area owner executors recurrence per_month duration_minutes tools io pains maturity notes ].freeze
 
     facts :added
+    # Each verb's class and inverse (ADR-0003, the undo registry), as the catalog declares the commands': the undo of an
+    # added process is its retirement (a record is never removed), of a revision the state before it, and retirement and
+    # reinstatement take each other back, the reason kept.
+    acts :added, as: :fact, undo: ->(event, **provenance) { retire(reason: event.undo_reason) }
+    acts :revised, as: :fact, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
+    acts :retired, as: :owner_act, undo: ->(event, **provenance) { reinstate }
+    acts :reinstated, as: :owner_act, undo: ->(event, **provenance) { retire(reason: event.particulars.dig("before", "retired_reason") || event.undo_reason) }
 
     validates :title, :area_slug, presence: true
     validates :status, inclusion: { in: STATUSES }
@@ -87,10 +96,29 @@ module Processes
       end
     end
 
+    # The inverse of a revision (ADR-0003): the fields a `process_revised` event changed, back to the state it recorded
+    # before it, the notes list included (a note the revision added goes). Refused on a retired process, as a revision is.
+    def revert(before, prov: nil, source: nil, occurred_on: nil)
+      refuse_to(:revised, :retired) unless active?
+      fields = before.to_h.transform_keys(&:to_s).slice(*STATE_FIELDS)
+
+      transaction do
+        prior = state.transform_keys(&:to_s)
+        assign_state(fields)
+        save!
+
+        after = state.transform_keys(&:to_s)
+        changed = fields.keys.select { |field| prior[field] != after[field] }
+        track_event :revised, prov:, source:, occurred_on:, particulars: { before: prior.slice(*changed), after: after.slice(*changed) } if changed.any?
+      end
+    end
+
     # Brain 2's `process retire`, as the owner's act (ADR-0003 class 3: dropping with a reason). Its inverse is reinstate.
+    # A process already retired is refused before the gate is asked: that refusal needs nobody's yes, so whoever asks
+    # reads it as it is, and is not sent to the owner's gate for an act that cannot happen.
     def retire(reason:, occurred_on: nil)
-      require_owner_gate(:retired, :gate)
       refuse_to(:retired, :retired) unless active?
+      require_owner_gate(:retired, :gate)
       reason = reason.to_s.squish.presence || refuse_to(:retired, :reason_required, field: :reason)
 
       transaction do
@@ -159,6 +187,22 @@ module Processes
 
       def clean_list(values)
         Array(values).map { it.to_s.strip }.compact_blank.uniq
+      end
+
+      # Puts back a state the events recorded (revert): each field already as the row keeps it.
+      def assign_state(fields)
+        self.title = fields["title"] if fields.key?("title")
+        self.area_slug = fields["area"] if fields.key?("area")
+        self.owner_slug = fields["owner"] if fields.key?("owner")
+        self.executor_slugs = fields["executors"] if fields.key?("executors")
+        self.recurrence = fields["recurrence"] if fields.key?("recurrence")
+        self.per_month = fields["per_month"] if fields.key?("per_month")
+        self.duration_minutes = fields["duration_minutes"] if fields.key?("duration_minutes")
+        self.tools = fields["tools"] if fields.key?("tools")
+        self.io = fields["io"] if fields.key?("io")
+        self.pains = fields["pains"] if fields.key?("pains")
+        self.maturity = fields["maturity"] if fields.key?("maturity")
+        self.notes = fields["notes"] if fields.key?("notes")
       end
   end
 end

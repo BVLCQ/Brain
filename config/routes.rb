@@ -345,6 +345,11 @@ Rails.application.routes.draw do
   # authentication, while the extension is off. Drawn before the pages' catch-all, so a command is never taken for a page.
   match "*path", to: "extension_commands#call", via: %i[ get post patch put delete ], as: :extension_command, constraints: ExtensionCommand
 
+  # The form of an extension's command that has a control on the owner's page (P3-11a), at the command's own address on a
+  # GET: the dialog over the extension's page. Same constraint source, drawn after the commands (a read's GET is its own).
+  get "*path", to: "extension_commands#form", as: :extension_command_form, format: false,
+    constraints: ->(request) { ExtensionCommand.form_at?(request) }
+
   # The pages extensions register (spec/11 §3, P2-12), and their records at `<path>/<code>`. The constraint reads the
   # registry in memory, never the database; the controller answers 404, after the owner guard, while the extension is
   # off. Drawn last, so no Core route is ever shadowed.

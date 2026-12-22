@@ -1,0 +1,171 @@
+{
+  "name": "P3-11a",
+  "description": "P3-11a The processes' writes on the bakery demo (K-02; the owner's pick C of `processos`): Processos with Novo processo, its dialog over the page, a process registered and landed on its page with the toast, Editar's dialog, the maturity buttons, Aposentar through the reason gate's dialog, and Trazer de volta. Writes on the way, so every pass starts from the reset demo.",
+  "seed": "bin/rails demo:reset (the bakery with its three processes, PROC-0001 to PROC-0003; the portfolio extensions are on), then start the server after the reset. This scenario records PROC-0004, sets its maturity to 3, retires it and brings it back; P3-11a-mobile.json runs after it, on the same demo.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/portfolio/processos"
+    },
+    {
+      "wait_for": "[data-processes] [data-process-bar='PROC-0001']"
+    },
+    {
+      "expect_text": "Onde o tempo vai"
+    },
+    {
+      "expect_text": "Novo processo"
+    },
+    {
+      "screenshot": "p3-11a-processos-com-novo-processo"
+    },
+    {
+      "click": "header a[href='/processes/add']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open]"
+    },
+    {
+      "expect_text": "As horas por mês são calculadas: duração × vezes por mês × executores."
+    },
+    {
+      "expect_text": "Criar processo"
+    },
+    {
+      "screenshot": "p3-11a-dialogo-novo-processo"
+    },
+    {
+      "fill": "[data-field=title] input",
+      "value": "Recebimento de insumos"
+    },
+    {
+      "fill": "[data-field=area] input[role=combobox]",
+      "value": "pro"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "click": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "fill": "[data-field=duration] input",
+      "value": "1h30"
+    },
+    {
+      "wait_for": "[data-form-preview=duration]:has-text('1h30')"
+    },
+    {
+      "fill": "[data-field=pains] input",
+      "value": "esquece de pesar na chegada"
+    },
+    {
+      "screenshot": "p3-11a-novo-processo-preenchido"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "expect_url": "/portfolio/processos/PROC-0004"
+    },
+    {
+      "wait_for": "[data-process-page='PROC-0004']"
+    },
+    {
+      "expect_text": "PROC-0004 registrado."
+    },
+    {
+      "expect_text": "Desfazer"
+    },
+    {
+      "screenshot": "p3-11a-processo-registrado"
+    },
+    {
+      "click": "header a[data-command='process-edit']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Editar PROC-0004"
+    },
+    {
+      "screenshot": "p3-11a-dialogo-editar"
+    },
+    {
+      "click": "dialog#form-dialog[open] a[data-dialog-target=dismiss]"
+    },
+    {
+      "wait_for": "dialog#form-dialog",
+      "state": "hidden"
+    },
+    {
+      "click": "[data-maturity] button[aria-label='Maturidade 3 de 5']"
+    },
+    {
+      "wait_for": "[data-maturity='3'] button[aria-pressed='true']"
+    },
+    {
+      "expect_text": "PROC-0004 atualizado."
+    },
+    {
+      "screenshot": "p3-11a-maturidade-tres"
+    },
+    {
+      "click": "header button[data-command='process-retire']"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]"
+    },
+    {
+      "expect_text": "Aposentar este processo: ele sai das barras e do cálculo de horas, com o motivo no histórico"
+    },
+    {
+      "expect_text": "Processo: PROC-0004"
+    },
+    {
+      "screenshot": "p3-11a-portao-do-motivo"
+    },
+    {
+      "fill": "dialog#gate-dialog[open] textarea[name='reason']",
+      "value": "o forno novo chega antes"
+    },
+    {
+      "click": "dialog#gate-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "[data-retired]"
+    },
+    {
+      "expect_text": "Aposentado: o forno novo chega antes"
+    },
+    {
+      "expect_text": "PROC-0004 aposentado."
+    },
+    {
+      "screenshot": "p3-11a-processo-aposentado"
+    },
+    {
+      "click": "header button[data-command='process-reinstate']"
+    },
+    {
+      "wait_for": "[data-retired]",
+      "state": "hidden"
+    },
+    {
+      "expect_text": "PROC-0004 voltou a ativo."
+    },
+    {
+      "screenshot": "p3-11a-processo-de-volta"
+    }
+  ]
+}

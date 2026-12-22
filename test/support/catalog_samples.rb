@@ -66,6 +66,8 @@ module CatalogSamples
   # What a command acts on that its path does not name, made once per test as the owner: the profile, and the change an
   # agent proposed to it (C-10), which the demo's fixtures leave out (a fresh install has no profile).
   SETUPS = {
+    # A retired process for the reinstate's example, as the examples run one after another (P3-11a).
+    "processes.reinstate" => -> { processes_processes(:caixa).tap { it.retire(reason: "virou máquina") unless it.status == "aposentado" } },
     "settings.profile_apply" => -> { proposed_profile },
     "settings.profile_discard" => -> { proposed_profile },
     "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") },

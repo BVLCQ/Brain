@@ -48,8 +48,18 @@
   </div>
   <div>
     <dt class="text-xs text-muted"><%= t("processes.page.fields.maturity") %></dt>
-    <dd>
-      <% if page.maturity %>
+    <dd data-maturity="<%= page.maturity %>">
+      <%# The pick's control: one to five, the current one marked; each sets it through processes.update (P3-11a). %>
+      <% if page.process.active? %>
+        <div class="join" role="group" aria-label="<%= t("processes.page.fields.maturity") %>">
+          <% Processes::Process::MATURITIES.each do |level| %>
+            <%= button_to level, extension_command_path("processes/update"), method: :patch, params: { code: page.process.code, maturity: level },
+              form_class: "contents", class: class_names("join-item btn btn-xs min-h-6 min-w-8", "btn-neutral": level == page.maturity),
+              aria: { label: t("processes.page.actions.maturity", level: level), pressed: (level == page.maturity) },
+              data: { command: "process-maturity" } %>
+          <% end %>
+        </div>
+      <% elsif page.maturity %>
         <span class="inline-flex items-center gap-1">
           <progress class="progress w-12" value="<%= page.maturity %>" max="5" aria-hidden="true"></progress>
           <span class="text-xs"><%= t("processes.page.maturity", maturity: page.maturity) %></span>

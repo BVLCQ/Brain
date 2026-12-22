@@ -125,6 +125,12 @@ and the open decision, while in force, `s` (Substituir); the win the address nam
 opens over a form's dialog (Substituir's reason, Unificar's confirm) is the one on top, so it takes the keys: `a` there
 is Aceitar, never Apelidos behind it.
 
+Portfólio › Processos (P3-11a, the owner's pick C of `processos`) has `n` (Novo processo, the page header's action). A
+process's page has `e` (Editar), `x` (Aposentar, which opens the reason gate's dialog, whose submit is ⌘↵) while the
+process is active, and `o` (Trazer de volta) once it is retired. The maturity buttons of the detail (1 to 5, the pick's)
+have no key: one per process, so the edit is the button itself, a Tab away, and Desfazer in its toast (⌘Z) takes the
+change back.
+
 A live job's card (P3-06, spec/04 §6), on the run's page (`/execucoes/:id`), has `t` (Tentar de novo, on a failed
 step), `c` (Continuar, on an interrupted run) and `x` (Cancelar o job, while the run is unfinished). The tasks that embed
 the card on another page declare its keys there with that page's own, so none clashes (a task's page already has `t`,

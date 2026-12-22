@@ -135,7 +135,7 @@ host) and `Brain::Extensions::Refused`. An extension reads the Core
 through it too: `Brain::Extensions.on?` (whether an extension is on), `Brain::Extensions.find_record` (another
 extension's record by its code, as the frozen fields its manifest exports, or nothing while that extension is off),
 `Brain::Extensions.records` (every record of another extension's type, `processes.process`, the same way, or none
-while it is off), `Brain::Extensions.minutes` (a duration as people type it), `Brain::Extensions.code` (a code in its
+while it is off), `Brain::Extensions.minutes` (a duration as people type it) and `Brain::Extensions.duration` (minutes as people type them back, for a form), `Brain::Extensions.code` (a code in its
 current form, from any accepted form, legacy ones included), `Brain::Extensions::Areas` (slugs from
 any name the Core resolves, and `all`, each area's slug and name) and `Brain::Extensions::People` (slugs from any name
 the Core resolves, and `names`, each slug's name, in one query) and `Brain::Extensions::Planning` (a node by its code, `nodes`, many at once in one query per level, and adding one behind
@@ -173,17 +173,23 @@ rules of its point:
   Core address, a page's or another command's of the same verb), `params:` (the Core's type map, `spec/03` §1),
   `example:` (the params of a valid call, which its schema must accept) and `ui:` (`true`, or the locale key of the
   reason the extension's pages have no control for it); `verb:` is `get` for a read and `post` for a write unless it
-  says `patch`, `put` or `delete`. A served command is in the catalog (`owner: <extension>`) and on the JSON face only
-  while the extension is on; the Core checks its scope, its voice and its params exactly as it does a Core command's
+  says `patch`, `put` or `delete`. A served command is in the catalog (`owner: <extension>`) while the extension is on;
+  the Core checks its scope, its voice and its params exactly as it does a Core command's
   (`Commandable`, no second path), then calls `With.call(params)` as the extension (`acting_as` and `run` in one
   transaction, §5.4), with the checked params as a Hash of text keys. The extension's own records are judged by the
   caller's presence (so the presence table holds for the command), and every other record, the Core's included, with the
   voice `extension` (R7). A `read` command's handler cannot write (`forbidden_presence`), and a result that is not a Hash
-  is refused. What it returns is the envelope's `data`. While the extension is off the address is no command: `not_found`, for a token of any scope and for
-  the owner. A command registered without `with:` is only in the registry (R5 runs it) and not in the catalog until its
+  is refused. What it returns is the envelope's `data` on the JSON face. While the extension is off the address is no command: `not_found`, for a token of any scope and for
+  the owner. A command with `ui: true` also answers the owner's page (P3-11a): `GET` of its address draws its form from
+  its declaration (`Form::Definition`, its words under `forms.<command>` of the extension's locale) over the extension's
+  page — the record's page its `code` param names, else the extension's first page — and the form's post goes through
+  the same checks and the command's gate (`Gateable`: the dialog over that page, a one-time ticket, the Approval), then
+  lands on the record's page (`data.code`) or the extension's first page with the extension's `forms.<command>.done` as
+  its toast, offering Desfazer when the events take an undo; a refusal answers the form back (422) with what was typed.
+  The `with:` class may answer `form_values(params)`, the record's values its form opens with (an edit's originals). A command registered without `with:` is only in the registry (R5 runs it) and not in the catalog until its
   task serves it. An extension is never named like an area of the Core's commands (`Points::CORE_COMMAND_AREAS`, kept equal to
-  the catalog's areas by the parity test: `command_area`); a name that is held anyway raises when the catalog is built (`DuplicateName`); a path is held once per
-  verb, and a page never takes a path a GET command holds;
+  the catalog's areas by the parity test: `command_area`); a name that is held anyway raises when the catalog is built (`DuplicateName`); a path is
+  held once per verb, and a page never takes a path a GET command holds;
 - a nav item has a locale key for its label, a path inside the app that the Core does not hold, and its section: Mais
   by default, or the numbered areas. It never declares a number key. `lib/nav.rb` gives each extension page the next
   free key of `8`, `9` and `0` in the order the extensions were turned on, read from their switches; a page keeps its

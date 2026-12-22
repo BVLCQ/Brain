@@ -104,6 +104,32 @@ Interpretations of F-01, F-02, F-06, D-06 and D-07 made while building the catal
    and out of the catalog; the parity test names each one (`NOT_YET_SERVED`) until its task serves it (P3-11).
 
 
+## Amendment: how P3-11a gave a served command its page (2026-12-22)
+
+Interpretations of F-01, E-15 and D-04 made while building the `processes` extension's writes. The owner may overrule any
+of them. The task was split in two before this lane: P3-11a serves the `processes` extension's commands and P3-11b the
+`opportunities`' (`ROADMAP-TASKS.md`); interpretation 5 of the P3-02 amendment above keeps the words it was written
+with, and its `P3-11` reads as the task's id before the split.
+
+1. **The page face goes through the same door.** A served command with `ui: true` answers the owner's page at its own
+   address: `GET /<extension>/<verb>` draws its form from the declaration (`Form::Definition`, the one form), over an
+   extension's page; the form's post is judged by `Commandable` and `Gateable` exactly as a Core command's is (the
+   schema, the gate's dialog with its ticket, the Approval `via: ui`), and the handler runs as the extension as on the
+   JSON face. There is no second path and no controller of the extension's (N-02).
+2. **The page under the dialog is the record's.** A `code` the form's params name, which the extension's record types
+   hold, opens the form over that record's page; otherwise over the extension's first page. A direct visit, a refused
+   post and the gate's dialog all render that page, so they read the same. *Fallback:* the command names its page.
+3. **The toast is the extension's, and offers Desfazer.** The door lands on the record's page (`data.code`) or the
+   extension's first page, with `forms.<command>.done` (the extension's locale; its summary when it has none), and the
+   Core's toast rule applies unchanged: Desfazer when every event of the request takes an undo.
+4. **A refusal answers the form.** On the owner's page a refused post (422) comes back as the same form over the page,
+   with what was typed and the refusal beside its field (`Form::Definition#refused`), in the owner's words (pitfall 9);
+   the JSON face keeps the whole message with the action in it.
+5. **The inverses live in the model.** `Event#undo` reads the record's `acts` (Eventable), so an extension's record type
+   declares each verb's class and inverse as a Core model does; the catalog's `inverse:` names the command, and P3-16
+   walks every pair.
+
+
 ## Amendment: how P4-03 built the MCP server (2026-12-17)
 
 Interpretations of F-01, F-03 and F-05 made while building `/mcp`. The owner may overrule any of them.

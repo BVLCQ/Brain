@@ -4,6 +4,7 @@ require "test_helper"
 # never reads one itself, and no form field is described in JavaScript or in a view by hand.
 class FormsServerSideTest < ActiveSupport::TestCase
   JS = Rails.root.glob("app/javascript/**/*.js")
+  LOCALE = :"pt-BR"
 
   test "reads no date and no duration in JavaScript" do
     found = JS.flat_map do |path|
@@ -26,6 +27,29 @@ class FormsServerSideTest < ActiveSupport::TestCase
     by_hand = views.select { it.read.match?(/form_with[^%]*data:[^%]*controller: "form"/) }
 
     assert_empty by_hand.map { it.relative_path_from(Rails.root).to_s }, "forms/_dialog is the one form: it is drawn from Form::Definition"
+  end
+
+  # The words of every form's dialog, its title and its submit, are in the locale (`forms.<command>.title|submit`, and
+  # `…only.<field>.…` for a form narrowed to one field). A form comes back after a refusal the model itself makes
+  # (`Form::Definition#refused`), which no GET needs to have shown first (a post from a stale page), so visiting the
+  # page cannot vouch for these two words: a missing one reaches the owner as a raw key (pitfall 9, #322). The registry
+  # knows an extension's forms, on or off; the Core's are the commands whose form's words the locale holds.
+  test "words the title and the submit of every command's form in pt-BR, of a narrowed one's too" do
+    words = I18n.t("forms", locale: LOCALE)
+    forms = ExtensionCommand.all.select(&:form?).map(&:declaration) +
+      Brain::Commands::Catalog.entries.map(&:declaration).select { words.dig(it.name.split(".").first.to_sym, it.name.split(".").last.to_sym).is_a?(Hash) }
+    missing = forms.flat_map do |declaration|
+      %w[ title submit ].reject { |word| I18n.exists?("forms.#{declaration.name}.#{word}", LOCALE) }.map { |word| "forms.#{declaration.name}.#{word}" }
+    end
+    narrowed = words.flat_map do |area, commands|
+      commands.is_a?(Hash) ? commands.filter_map { |verb, words| [ "#{area}.#{verb}", words[:only] ] if words.is_a?(Hash) && words[:only].is_a?(Hash) } : []
+    end
+    missing += narrowed.flat_map do |name, only|
+      only.keys.flat_map { |field| %w[ title submit ].reject { |word| I18n.exists?("forms.#{name}.only.#{field}.#{word}", LOCALE) }.map { |word| "forms.#{name}.only.#{field}.#{word}" } }
+    end
+
+    assert_not_empty forms
+    assert_empty missing, "a form's words pt-BR lacks: a refused post would show the raw key"
   end
 
   test "has the provenance params of the catalog equal to the events' provenances, none a field of a form" do

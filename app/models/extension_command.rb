@@ -26,6 +26,13 @@ class ExtensionCommand
     def matches?(request)
       find(request.request_method, "/#{request.path_parameters[:path]}").present?
     end
+
+    # Whether a GET at the request's address is the form of an extension's write command (P3-11a): the route's
+    # constraint, in memory, as `matches?` is.
+    def form_at?(request)
+      address = "/#{request.path_parameters[:path]}"
+      all.any? { it.form? && it.path == address }
+    end
   end
 
   def initialize(entry)
@@ -39,6 +46,37 @@ class ExtensionCommand
 
   def on?
     Brain::Extensions.on?(extension)
+  end
+
+  # Whether the owner's page has a form for it (P3-11a): a write with a control (`ui: true`), whose GET at its address
+  # opens the form over the extension's page.
+  def form?
+    !declaration.read? && declaration.ui
+  end
+
+  # Whether it edits a record: its class answers the values its form opens with (`form_values`, ADR-0002's amendment).
+  def edits?
+    with_class.respond_to?(:form_values)
+  end
+
+  # The record's values its edit form opens with, as the class answers them, or nothing.
+  def form_values(params)
+    edits? ? with_class.form_values(params) : {}
+  end
+
+  # The extension's first registered page: where a form with no record opens over, and where a successful post lands.
+  def first_page
+    Brain::Extensions.registry.entries(:page).find { it.extension == extension }
+  end
+
+  # Where the owner's page lands after the command ran (ADR-0002's amendment): the record's page when the handler
+  # answered a `code` the extension's page holds, else the extension's first page.
+  def landing_path(data)
+    if (code = Brain::Extensions.code(data["code"])) && (root = first_page&.attributes&.dig(:path)) && ExtensionPage.find("#{root}/#{code}")&.extension == extension
+      "#{root}/#{code}"
+    else
+      first_page&.attributes&.dig(:path)
+    end
   end
 
   # What the catalog and the command layer judge the call by, built like a Core command's.
@@ -55,7 +93,7 @@ class ExtensionCommand
   def call(params)
     ActiveRecord::Base.while_preventing_writes(declaration.read?) do
       ActiveRecord::Base.transaction(requires_new: true) do
-        Brain::Extensions.serving(entry) { entry.attributes[:with].constantize.call(params) }.tap do |result|
+        Brain::Extensions.serving(entry) { with_class.call(params) }.tap do |result|
           raise Brain::Extensions::Refused.new(:command_result, field: "command", extension:, command: name) unless result.is_a?(Hash)
         end
       end
@@ -63,4 +101,7 @@ class ExtensionCommand
   rescue ActiveRecord::ReadOnlyError
     raise Brain::Error::ForbiddenPresence, I18n.t("brain.errors.read_command_wrote", command: name)
   end
+
+  private
+    def with_class = entry.attributes[:with].constantize
 end

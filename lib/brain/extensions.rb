@@ -160,6 +160,12 @@ module Brain
         ::Effort.parse(value)
       end
 
+      # The minutes as people type them back into a field (90 → "1h30"): the Core's writing, so an extension's form
+      # shows a duration exactly as the Core's forms do (P3-11a).
+      def duration(minutes)
+        ::Effort.format(minutes)
+      end
+
       # A code in its current form, from any form Brain accepts, legacy ones included (`A-0146`, `G1`, `P3.2`, C-04); nil
       # when the value is no code. The Core's reading (Codes.parse), so no extension reads codes another way.
       def code(value)

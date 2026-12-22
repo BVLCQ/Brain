@@ -26,14 +26,20 @@ module Brain
         end
 
         # Who speaks comes from Current, which authentication sets, never from an argument (D-10, F-04): an agent or an
-        # unattended run speaking for itself.
+        # unattended run speaking for itself. Inside its own served command the record's checks see the caller's voice, as
+        # its events do (Brain::Extensions.speaking_for), so a relay's retirement passes the gate the handler's command
+        # declared (P3-11a).
         def agent_voice?
-          ::Current.agent_voice?
+          Brain::Extensions.speaking_for(self) { ::Current.agent_voice? }
         end
 
-        # The owner in person, or an agent relaying him with his words (D-06).
         def owner_voice?
-          ::Current.owner_voice?
+          Brain::Extensions.speaking_for(self) { ::Current.owner_voice? }
+        end
+
+        # The owner's gate of an owner act (Refusable), asked with the caller's voice inside the record's own command.
+        def require_owner_gate(verb, key, code: nil)
+          Brain::Extensions.speaking_for(self) { super }
         end
       end
 

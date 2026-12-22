@@ -8,8 +8,10 @@ require "test_helper"
 class OwnerGuardTest < ActionDispatch::IntegrationTest
   include QueryCounting, TestExtension
 
-  # The test-only extension is on, so its page and settings panel are owner pages to sweep too (P2-12).
+  # The test-only extension is on, so its page and settings panel are owner pages to sweep too (P2-12); so is the
+  # `processes` extension, whose command's form is an owner page (P3-11a).
   setup :turn_on_test_extension
+  setup { acting_as(:owner) { extensions(:processes).turn_on } }
 
   # The command layer's JSON face (ADR-0002): every declared command, whose controller opens its action to agents and
   # checks the token's scope and voice (Commandable). The catalog is the one list; Saúde's checks are `brain health
@@ -76,6 +78,8 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "document_processing" => { document_id: "SRC-0901" }, "document_discard" => { document_id: "SRC-0901" },
     "extension_page" => { path: "fornadas" },
     "extension_command" => { path: "batches/bake" },
+    # The form of an extension's command with a control on the owner's page (P3-11a): the processes' extension is on for it.
+    "extension_command_form" => { path: "processes/add" },
     "settings_panel" => { panel: "fornadas" },
     "new_settings_extension_activation" => { extension_name: "processes" },
     "settings_extension_activation" => { extension_name: "processes" },

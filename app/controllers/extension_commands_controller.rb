@@ -2,6 +2,12 @@
 # names is the registry's, built as a Declaration like a Core command's, so Commandable checks the token's scope, the
 # voice (Autonomy::Policy) and the params against the schema exactly as it does for a controller's own. There is no second
 # path. While the extension is off the command is no command (O-05): `not_found`, before anything is read.
+#
+# A command with a control on the owner's page (`ui: true`) answers that page here too (P3-11a, ADR-0002's amendment):
+# `GET` at its address draws its form from its declaration over the extension's page, and the form's post goes through
+# the same checks and the command's gate (Gateable), then lands on the record's page with the extension's toast. The
+# page under the dialog is the record's when the params name a `code` the extension's page holds, else the extension's
+# first page, so a direct visit, a refused post and the gate's dialog read the same.
 class ExtensionCommandsController < ApplicationController
   allow_agent_access only: :call
 
@@ -12,15 +18,32 @@ class ExtensionCommandsController < ApplicationController
         @summary = served.declaration.summary
         render layout: "command"
       end
+      format.html do
+        @data = served.call(@checked_params.deep_dup)
+        redirect_to served.landing_path(@data), status: :see_other, notice: done_line
+      end
     end
   end
 
+  # The form of a command the owner's page has a control for, over the extension's page.
+  def form
+    raise ActiveRecord::RecordNotFound, "no form at #{request.path}" unless served&.on? && served.form?
+
+    show_form(form_definition)
+  end
+
   private
+    # The command the request names: the one at its verb (the JSON face, a form's post), else the write whose form a GET
+    # at the address opens.
     def served
-      @served ||= ExtensionCommand.find(request.request_method, "/#{request.path_parameters[:path]}")
+      @served ||= ExtensionCommand.find(request.request_method, "/#{request.path_parameters[:path]}") ||
+        ExtensionCommand.all.find { it.form? && it.path == "/#{request.path_parameters[:path]}" }
     end
 
-    def declared_command = served&.declaration
+    # Only the command's call is a command (Commandable's checks, the gate): the form's GET is a page, the owner's alone.
+    def declared_command
+      served.declaration if action_name == "call" && served
+    end
 
     # The extension that is off has no command to authorize: it is not found, whoever asks (the token's scope tells
     # nothing about a command that is not there).
@@ -28,5 +51,69 @@ class ExtensionCommandsController < ApplicationController
       raise ActiveRecord::RecordNotFound, "no command at #{request.path}" unless served&.on?
 
       super
+    end
+
+    # The toast after the act: the extension's own line for it (the one for an edit that changed nothing when the
+    # handler says so), else the command's summary.
+    def done_line
+      done = I18n.t("forms.#{served.name}.done", code: @data["code"], default: served.declaration.summary)
+
+      @data["changed"] == [] ? I18n.t("forms.#{served.name}.unchanged", code: @data["code"], default: done) : done
+    end
+
+    # The owner's page answers a refusal as the same form back over its page (422), with what he typed and the refusal
+    # beside its field, in his words (Formable's way, pitfall 9); anything else is the command layer's answer.
+    def render_error(error)
+      if form_post? && served.form?
+        show_form(form_definition(values: typed, error:), status: :unprocessable_entity)
+      else
+        super
+      end
+    end
+
+    def show_form(form, status: :ok)
+      @form = form
+      render_under(status:)
+    end
+
+    # The command's form on its own address: an edit opens with the record's values (the handler answers them) and sends
+    # only what changed (U11); a refused one comes back with what the owner typed.
+    def form_definition(values: nil, error: nil)
+      edit = served.edits?
+      values ||= edit ? served.form_values(params) : {}
+
+      Form::Definition.new(served.declaration, url: served.path, method: served.verb.to_sym, back: page_path, values:, changed_only: edit,
+        title_values: { code: record_code })
+        .then { error ? it.refused(error, values:) : it }
+    end
+
+    # What the browser posted, as text, the browser's own keys left out.
+    def typed
+      request.request_parameters.except(*Commandable::FORM_KEYS).to_h.stringify_keys
+    end
+
+    # The page under the form: the record's when the params name a code, else the extension's first page.
+    def page_path
+      @page_path ||= served.first_page&.attributes&.fetch(:path).then do |root|
+        record_code ? "#{root}/#{record_code}" : root if root
+      end
+    end
+
+    # The code the request names, from the one source its face reads (pitfall 1): a GET's query, else the body.
+    def record_code
+      code = (request.get? ? request.query_parameters : request.request_parameters)[:code].presence
+      Brain::Extensions.code(code) || code if code
+    end
+
+    # Renders the extension's page as ExtensionPagesController shows it: the Core's header and the extension's template
+    # with what its `with` answers; the layout then draws the form's dialog (or the gate's) over it.
+    def render_under(status:)
+      @page = ExtensionPage.find(page_path)
+      raise ActiveRecord::RecordNotFound, "no page at #{page_path}" unless @page&.extension == served.extension
+
+      @model = @page.model
+      raise ActiveRecord::RecordNotFound, "no record #{@page.id} on #{page_path}" if @page.id && @model.nil?
+
+      render "extension_pages/show", status:
     end
 end

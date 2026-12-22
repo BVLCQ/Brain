@@ -26,7 +26,8 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   EXTENSION_DOOR = "extension_commands#call".freeze
 
   # The commands official extensions register and do not serve yet: they are in the registry for R5, with no route, so
-  # they are not in the catalog. The phase task that serves each one takes it off this list (P3-11 for the portfolio's),
+  # they are not in the catalog. The phase task that serves each one takes it off this list (P3-11a took the processes';
+  # P3-11b takes the opportunities'),
   # and the list only shrinks. The routine commands of P4-12's test extensions (`batches.count`,
   # `encomendas.pack`) and `git_repos.fetch` are the command the routine runs inside (R5): registered, never served.
   # `git_repos.fetch` is the one the Core's
@@ -36,7 +37,6 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     git_repos.fetch
     opportunities.add opportunities.evidence opportunities.promote opportunities.rename opportunities.rubric
     opportunities.score opportunities.status opportunities.update
-    processes.add processes.reinstate processes.retire processes.update
   ].freeze
 
   # Opens the owner's session: its routes are not commands, whatever their verb.
@@ -120,12 +120,18 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "settings.repository_add" => "/configuracoes/repositorios", "settings.repository_remove" => "/configuracoes/repositorios",
     "inbox.agent_run" => "/documentos",
     "settings.door_on" => "/configuracoes/portas?porta=backup", "settings.door_off" => "/configuracoes/portas?porta=exports",
-    "settings.theme_set" => "/configuracoes/aparencia"
+    "settings.theme_set" => "/configuracoes/aparencia",
+    # The `processes` extension's (P3-11a): each form over the extension's page, and the buttons of a process's page.
+    "processes.add" => "/processes/add", "processes.update" => "/processes/update?code=PROC-0092",
+    "processes.retire" => "/portfolio/processos/PROC-0091",
+    "processes.reinstate" => -> { acting_as(:owner) { processes_processes(:caixa).retire(reason: "virou máquina") }; "/portfolio/processos/PROC-0092" }
   }.freeze
 
   setup do
     CommandProbeStore.reset!
     turn_on_test_extension
+    # The processes' commands are served while the extension is on (P3-11a), so they take every check below too.
+    acting_as(:owner) { extensions(:processes).turn_on }
   end
 
   # The CLI's resolution (spec/03 §7, P4-02): the example `--help --agent` prints for each command, read back by the CLI

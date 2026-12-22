@@ -37,6 +37,12 @@ pt-BR:
       retired: "Aposentado: %{reason}"
       prov: "Proveniência"
       source: "Fonte"
+      actions:
+        new: "Novo processo"
+        edit: "Editar"
+        retire: "Aposentar…"
+        reinstate: "Trazer de volta"
+        maturity: "Maturidade %{level} de 5"
       fields:
         title: "Título"
         area: "Área"
@@ -99,3 +105,91 @@ pt-BR:
       process_reinstated: "trouxe de volta %{record}"
       process_retired: "aposentou %{record}"
       process_revised: "editou %{record}"
+  # The words of the commands' forms on the owner's page (P3-11a; Form::Definition reads `forms.<command>`), of the
+  # toast after each one, and of the reason gate's dialog (Gate::Dialog). The owner's pick C of `processos` names the
+  # first six fields as its dialog does.
+  forms:
+    processes:
+      # Both forms share the words of their fields (`forms.<area>.fields`, as the Core's do).
+      fields:
+        title:
+          label: "Nome"
+          placeholder: "Ex.: Recebimento de insumos"
+        area:
+          label: "Área"
+          hint: "Digite para buscar. As áreas se criam e se editam em Configurações › Perfil › Áreas."
+        owner:
+          label: "Dono"
+          hint: "Quem responde pelo processo."
+        recurrence:
+          label: "Frequência"
+          options:
+            diaria: "diária"
+            semanal: "semanal"
+            quinzenal: "quinzenal"
+            mensal: "mensal"
+            trimestral: "trimestral"
+            sob-demanda: "sob demanda"
+            por-evento: "por evento"
+        duration:
+          label: "Duração"
+          placeholder: "45m, 1h30"
+          hint: "As horas por mês são calculadas: duração × vezes por mês × executores."
+        executors:
+          label: "Executores"
+          hint: "Quem executa, além do dono."
+        per_month:
+          label: "Execuções por mês"
+          hint: "Só para sob demanda e por evento."
+        tools:
+          label: "Ferramentas"
+          placeholder: "planilha, caderno"
+          hint: "Separe com vírgulas."
+        io:
+          label: "Entradas e saídas"
+          placeholder: "O que entra e o que sai de cada execução"
+        pains:
+          label: "Dores"
+          placeholder: "esquece de anotar, refaz à mão"
+          hint: "Separe com vírgulas."
+        maturity:
+          label: "Maturidade"
+          options:
+            1: "1 · informal"
+            2: "2 · repetido"
+            3: "3 · descrito"
+            4: "4 · medido"
+            5: "5 · melhorado"
+        note:
+          label: "Nota"
+          placeholder: "Uma observação que fica no histórico do processo"
+        code:
+          label: "Processo"
+        reason:
+          label: "Motivo"
+      add:
+        title: "Novo processo"
+        submit: "Criar processo"
+        done: "%{code} registrado."
+      update:
+        title: "Editar %{code}"
+        submit: "Salvar"
+        done: "%{code} atualizado."
+        unchanged: "Nada mudou em %{code}."
+      # Retire's and reinstate's title and submit are drawn when a post from a stale page is refused and the form comes
+      # back; no page opens these forms first.
+      retire:
+        title: "Aposentar %{code}"
+        submit: "Aposentar"
+        done: "%{code} aposentado."
+      reinstate:
+        title: "Trazer %{code} de volta"
+        submit: "Trazer de volta"
+        done: "%{code} voltou a ativo."
+  gates:
+    acts:
+      processes:
+        retire: "Aposentar este processo: ele sai das barras e do cálculo de horas, com o motivo no histórico"
+    submits:
+      processes:
+        retire: "Aposentar"

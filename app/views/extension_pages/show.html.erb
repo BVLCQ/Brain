@@ -1,8 +1,11 @@
 <%# A page an extension registers (spec/11 §3): the Core's page header, then the extension's own template, which shows
-    what its `with` answered as `page`. %>
+    what its `with` answered as `page`. The template is drawn first, into the page's body, so it can give the header its
+    actions (`content_for :page_actions`, P3-11a) as a Core page does; the layout draws a form's dialog over the page when
+    a command's form is open (ExtensionCommandsController). %>
 <% title = t(@page.title) %>
 <% content_for :title, title %>
+<% body = capture { render template: @page.template, locals: { page: @model } } %>
 <%= render "layouts/shell/page_header", title: %>
 <div data-extension-page="<%= @page.entry.extension %>">
-  <%= render template: @page.template, locals: { page: @model } %>
+  <%= body %>
 </div>

@@ -6,7 +6,8 @@ require "test_helper"
 class OwnerRulingsDocsTest < ActiveSupport::TestCase
   DOCS = Rails.root.join("docs")
   PHASES_DIR = DOCS.join("plan/phases")
-  TASK_ID = /\AP\d+-\d+\z/
+  # A task's id, its part's letter included (`P4-11b`, `P3-11a`), as PlanOrderTest reads it.
+  TASK_ID = /\AP\d+-\d+[a-z]?\z/
 
   def setup
     @tasks = {}
@@ -39,7 +40,9 @@ class OwnerRulingsDocsTest < ActiveSupport::TestCase
   end
 
   test "areas have one editor, Configurações › Perfil › Áreas (O-01)" do
-    assert_no_match(/\bareas\b/i, @tasks.fetch("P3-11")[:do], "P3-11 still edits areas in the Portfólio")
+    %w[P3-11a P3-11b].each do |part|
+      assert_no_match(/\bareas\b/i, @tasks.fetch(part)[:do], "#{part} still edits areas in the Portfólio")
+    end
     assert_includes @tasks.fetch("P3-13")[:do], "Perfil › Áreas"
     assert_includes @tasks.fetch("P3-13")[:rulings], "O-01"
     assert_includes @tasks.fetch("P2-13")[:do], "Configurações › Perfil › Áreas"

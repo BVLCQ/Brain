@@ -113,6 +113,12 @@ class Processes::ProcessTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::Validation) { acting_as(:owner) { process.revise(title: "Outro") } }
     assert_raises(Brain::Error::Validation) { acting_as(:owner) { process.retire(reason: "de novo") } }
 
+    # A retire of a retired process is refused before the gate is asked: that refusal needs nobody's yes, so an agent
+    # alone reads it as it is, not as a command waiting at the owner's gate (review of PR #38).
+    error = assert_raises(Brain::Error::Validation) { acting_as(:agent) { process.retire(reason: "de novo") } }
+    assert_match(/já está aposentado/, error.message)
+    assert_equal "aposentado", process.reload.status
+
     acting_as(:owner) { process.reinstate }
     assert_equal [ "ativo", nil ], [ process.status, process.retired_reason ]
     assert_equal %w[ process_retired process_reinstated ], process.events.order(:id).pluck(:action)
@@ -121,6 +127,54 @@ class Processes::ProcessTest < ActiveSupport::TestCase
 
   test "finds a process by any form of its code" do
     assert_equal processes_processes(:levain), Processes::Process.find_by_code!("proc-91")
+  end
+
+  # The inverses (ADR-0003): each verb's undo is declared on the model, so the toast's Desfazer and the drawer's entry
+  # take the change back and the history holds both events.
+  test "takes a revision back to the state it recorded before it, the notes included" do
+    process = processes_processes(:caixa)
+    acting_as(:owner) { process.revise(recurrence: "semanal", duration: "1h30", note: "a contadora fecha no dia 5") }
+    revision = process.events.sole
+
+    assert_predicate revision, :undoable?
+    undone = acting_as(:owner) { revision.undo }
+
+    assert_equal [ "sob-demanda", 45, [] ], [ process.reload.recurrence, process.duration_minutes, process.notes ]
+    assert_equal({ "recurrence" => "semanal", "duration_minutes" => 90, "notes" => [ "a contadora fecha no dia 5" ] }, undone.sole.particulars["before"])
+    assert_equal [ "process_revised", revision.id ], [ undone.sole.action, undone.sole.undoes_event_id ]
+    assert revision.reload.undone?
+    assert_raises(Event::Undoable::Refused) { acting_as(:owner) { revision.undo } }
+  end
+
+  test "takes a retirement back and forth, keeping its reason, and the undo of an added process retires it" do
+    process = processes_processes(:levain)
+    acting_as(:relay) { process.retire(reason: "virou máquina") }
+    retired = process.events.order(:id).last
+
+    acting_as(:owner) { retired.undo }
+    assert_equal [ "ativo", nil, "process_reinstated" ], [ process.reload.status, process.retired_reason, process.events.order(:id).last.action ]
+
+    acting_as(:owner) { process.events.order(:id).last.undo }
+    assert_equal [ "aposentado", "virou máquina" ], [ process.reload.status, process.retired_reason ], "the reason it had comes back"
+
+    added = acting_as(:owner) { Processes::Process.add(title: "Conferir o forno", area: "producao") }
+    acting_as(:owner) { added.events.sole.undo }
+    assert_equal [ "aposentado", I18n.t("events.undo.reason", action: "process_added") ], [ added.reload.status, added.retired_reason ]
+
+    # The undo of an add is a retirement, an owner act: an agent alone meets the gate.
+    other = acting_as(:owner) { Processes::Process.add(title: "Outro", area: "producao") }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { other.events.sole.undo } }
+    assert_equal "ativo", other.reload.status
+  end
+
+  test "refuses to revert a retired process" do
+    process = processes_processes(:caixa)
+    acting_as(:owner) { process.revise(recurrence: "semanal") }
+    revision = process.events.sole
+    acting_as(:owner) { process.retire(reason: "virou máquina") }
+
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { process.revert(revision.particulars["before"]) } }
+    assert_equal "semanal", process.reload.recurrence
   end
 
   test "answers what its registration is missing, in Brain 2's order, the playbook handed in" do
