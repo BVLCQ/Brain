@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_090000) do
   create_table "access_tokens", force: :cascade do |t|
     t.integer "harness_id"
     t.string "token_digest", null: false
@@ -233,6 +233,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
     t.datetime "updated_at", null: false
     t.string "declaration_fingerprint"
     t.index ["door"], name: "index_door_settings_on_door", unique: true
+  end
+
+  create_table "doors_attempts", force: :cascade do |t|
+    t.string "door", null: false
+    t.string "kind", null: false
+    t.string "payload_digest", null: false
+    t.integer "approval_id"
+    t.integer "harness_id", null: false
+    t.json "tools", default: [], null: false
+    t.string "presence", null: false
+    t.string "actor_kind"
+    t.string "actor_name"
+    t.string "session"
+    t.json "report", default: {}, null: false
+    t.json "denials", default: [], null: false
+    t.json "read_back", default: {}, null: false
+    t.string "status", null: false
+    t.string "message"
+    t.integer "retry_of_id"
+    t.datetime "created_at", null: false
+    t.index ["approval_id"], name: "index_doors_attempts_on_approval_id"
+    t.index ["door", "created_at"], name: "index_doors_attempts_on_door_and_created_at"
+    t.index ["harness_id"], name: "index_doors_attempts_on_harness_id"
+    t.index ["retry_of_id"], name: "index_doors_attempts_on_retry_of_id", unique: true
   end
 
   create_table "duplicate_pairs", force: :cascade do |t|
@@ -783,6 +807,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
   add_foreign_key "decisions", "projects"
   add_foreign_key "deliverables", "projects"
   add_foreign_key "doc_links", "sources", column: "watched_source_id"
+  add_foreign_key "doors_attempts", "approvals"
+  add_foreign_key "doors_attempts", "doors_attempts", column: "retry_of_id"
+  add_foreign_key "doors_attempts", "harnesses"
   add_foreign_key "duplicate_pairs", "tasks"
   add_foreign_key "duplicate_pairs", "tasks", column: "other_id"
   add_foreign_key "events", "events", column: "undoes_event_id"
