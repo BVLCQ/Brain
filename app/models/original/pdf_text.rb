@@ -7,8 +7,8 @@ require "timeout"
 # Solid Queue with it, down on every read (pitfall 23).
 #
 # - What the filters decode is counted while it is decoded: Flate through a capped inflate (Zlib's chunks, counted as
-#   they come, so a bomb stops at the cap and never sits whole in memory), the rest after their own decoding, and the
-#   two whose output can dwarf their input (LZW, run-length) refused beforehand when even their input could pass the
+#   they come, so a bomb stops at the cap and never sits whole in memory), the rest after their own decoding, and those
+#   that make more than they take (EXPANSION) refused before it, when what they could make of their input would pass the
 #   cap. Past DECODED_BYTES the read stops.
 # - Pages are read one by one, by index, up to PAGES, and the text stops at CHARACTERS.
 # - The whole read stops at SECONDS.
@@ -22,9 +22,10 @@ class Original::PdfText
   # Far past a long document's content streams and fonts, and far inside what the machine holds.
   DECODED_BYTES = 128.megabytes
   SECONDS = 30
-  # The most each of these filters makes of one input byte: a 12-bit LZW code stands for up to 4 096 bytes, and a
-  # run-length pair for 128.
-  EXPANSION = { LZWDecode: 4_096, LZW: 4_096, RunLengthDecode: 128, RL: 128 }.freeze
+  # The most each of these filters makes of one input byte, by both of its names: a 12-bit LZW code stands for up to
+  # 4 096 bytes, a run-length pair for 128, and an ASCII85 `z` for 4. Hex makes half a byte, but the gem's decoder holds
+  # one String for each, about 40 bytes of memory for one of input (#57). A filter not here makes no more than it takes.
+  EXPANSION = { LZWDecode: 4_096, LZW: 4_096, RunLengthDecode: 128, RL: 128, ASCIIHexDecode: 40, AHx: 40, ASCII85Decode: 4, A85: 4 }.freeze
   FLATE = %i[ FlateDecode Fl ].freeze
 
   BUDGET_KEY = :brain_pdf_budget

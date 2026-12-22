@@ -77,9 +77,10 @@ already in a year and month folder from capture (ADR-0006), and its commands are
      failed read included. Nothing is written: `extract_text` is a read.
    - **The read has budgets** (Original::PdfText), since the file is whatever an agent saved and a few kilobytes of
      stacked filters inflate to gigabytes: at most 32 MB on disk; 128 MB decoded by the filters, counted while Zlib
-     inflates (a capped inflate, chunk by chunk, for the reading thread alone), and LZW and run-length refused when
-     even their input could pass it; pages read one by one up to 2 000; the text cut at 5 000 000 characters; 30 s in
-     all. Past any of them, or on anything the reader raises (a stack too deep, memory included), the PDF is
+     inflates (a capped inflate, chunk by chunk, for the reading thread alone), and LZW, run-length, ASCII85 and hex
+     refused before decoding when what they could make of their input would pass it (hex counts 40 bytes for each it
+     takes, the memory the gem's decoder holds, so a hex stream past about 3.3 MB is not read, #57); pages read one by one up to
+     2 000; the text cut at 5 000 000 characters; 30 s in all. Past any of them, or on anything the reader raises (a stack too deep, memory included), the PDF is
      unavailable here.
      - *Fallback:* the parse in a child process with `setrlimit`, which macOS does not enforce for memory, so it would
        bound only Linux and WSL2.

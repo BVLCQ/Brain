@@ -131,6 +131,8 @@ governs the updater; the rules below are what the reviews demanded of any code t
     - Query counts skipped cached reads, so "0 queries" proved nothing (#238, #240).
 32. **No vacuous guards.** "Some pair reached a threshold" counted pairs that never reach the pruning branch (#262).
     Plant a mutant and watch each new test go red.
+    - `assert_raises` by class cannot tell two guards that raise the same error apart: with the PDF budget planted out,
+      the 30 s limit raised the same `Unreadable` and the bomb test stayed green (#57). Assert the message too.
 33. **Time zones.** CI runs in UTC. Pin the zone with MachineZone, and run date tests in the zones testing.md names
     (UTC, `America/Sao_Paulo`, `Pacific/Kiritimati`).
 33a. **The browser's locale is the machine's too.** CI's Chromium is en-US, so a time field has 12 hours, and

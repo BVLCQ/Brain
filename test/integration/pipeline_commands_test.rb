@@ -174,7 +174,9 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
     assert_operator bomb.bytesize, :<, 100.kilobytes, "a few kilobytes on disk"
     original = capture_pdf("orcamento-bomba.pdf", bomb)
 
-    assert_raises(Original::PdfText::Unreadable) { Original::PdfText.new(Original::InFolder.new(original).path).read }
+    # The message, not only the class: the 30 s limit raises the same Unreadable, so a budget that counts nothing passed.
+    error = assert_raises(Original::PdfText::Unreadable) { Original::PdfText.new(Original::InFolder.new(original).path).read }
+    assert_match(/decoded past/, error.message)
 
     as_token("leitura") { get_json document_text_path(original) }
     assert_response :success

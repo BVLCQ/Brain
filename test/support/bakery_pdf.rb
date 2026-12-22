@@ -29,16 +29,21 @@ module BakeryPdf
 
   # A bomb: one page whose content stream is `bytes` of zeros deflated twice and written in hex, behind the stacked
   # filters `/ASCIIHexDecode /FlateDecode /FlateDecode`. A few kilobytes on disk, `bytes` once decoded. The zeros are
-  # deflated a megabyte at a time, so building it never holds them whole.
+  # deflated a megabyte at a time, so building it never holds them whole, and first at the fastest level: the second pass
+  # packs what that leaves.
   def bomb(bytes)
-    deflater, megabyte, once = Zlib::Deflate.new(Zlib::BEST_COMPRESSION), "\0".b * 1_048_576, "".b
+    deflater, megabyte, once = Zlib::Deflate.new(Zlib::BEST_SPEED), "\0".b * 1_048_576, "".b
     (bytes / megabyte.bytesize).times { once << deflater.deflate(megabyte) }
     once << deflater.finish
-    stream = "#{Zlib::Deflate.deflate(once, Zlib::BEST_COMPRESSION).unpack1("H*")}>"
 
+    filtered "#{Zlib::Deflate.deflate(once, Zlib::BEST_COMPRESSION).unpack1("H*")}>", %w[ ASCIIHexDecode FlateDecode FlateDecode ]
+  end
+
+  # One page whose content stream is `stream` as it is, behind the filters named.
+  def filtered(stream, filters)
     assemble([ "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>",
       "<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Contents 4 0 R >>",
-      "<< /Length #{stream.bytesize} /Filter [ /ASCIIHexDecode /FlateDecode /FlateDecode ] >>\nstream\n#{stream}\nendstream" ])
+      "<< /Length #{stream.bytesize} /Filter [ #{filters.map { "/#{it}" }.join(" ")} ] >>\nstream\n#{stream}\nendstream" ])
   end
 
   def assemble(objects)
