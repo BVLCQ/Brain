@@ -50,6 +50,11 @@ module Extension::Natives
       end
     end
 
+    # An extension's name as its manifest says it, one whose code is not loaded too.
+    def title_of(name)
+      (Brain::Extensions.registry.manifest(name) || manifest_of(folder.find(name)).first)&.title.presence || name
+    end
+
     # The rows whose last check or start failed, for Saúde, while developer mode is on: with it off there is nothing the
     # owner could try again.
     def failures
@@ -96,7 +101,7 @@ module Extension::Natives
     def turn_off(name, prov: nil, source: nil)
       row = Extension.native.find_by!(name: name.to_s)
       going = going_off_with(row)
-      state.update { it["on"] -= going }
+      write_file { it["on"] -= going }
       row.turn_off_native(prov:, source:)
       unload(going)
       row.reload
@@ -106,14 +111,14 @@ module Extension::Natives
     # loads at the next start. The boot file first, then the rows.
     def turn_off_all(prov: nil, source: nil)
       names = state.read["on"] | running
-      state.update { it.merge!("developer_mode" => false, "on" => [], "restore" => nil) }
+      write_file { it.merge!("developer_mode" => false, "on" => [], "restore" => nil) }
       Extension.native.on.find_each { it.turn_off_native(prov:, source:) }
       ActiveRecord.after_all_transactions_commit { unload(names) }
     end
 
     # Developer mode came on: the boot file may load native extensions again (none is on yet).
     def developer_mode_on
-      ActiveRecord.after_all_transactions_commit { state.update { it["developer_mode"] = true } }
+      ActiveRecord.after_all_transactions_commit { write_file { it["developer_mode"] = true } }
     end
 
     # After a start: the rows follow what loaded, and the boot file follows the rows. A row on whose code did not load
@@ -159,6 +164,15 @@ module Extension::Natives
       core_alone(job, on.to_a)
     end
 
+    # Once a restore is told (Backup::Restore::Beside): the boot file as the rows of the Brain that is live have it. The program that
+    # switched left `on` empty, so none of their code has run; they come back as after an update, one by one, each with its
+    # check and the migrations a copy of an older day lacks, and Brain starts again once, if there is any.
+    def follow_rows(id)
+      developer_mode = Preference.current.developer_mode
+      names = developer_mode ? Extension.native.on.order(:name).pluck(:name) : []
+      state.update { it.merge!("developer_mode" => developer_mode, "on" => [], "restore" => ({ "id" => id, "names" => names, "passed" => [] } if names.any?)) }
+    end
+
     # Steps 3 to 6 after an update, once it has ended and the Core is sound: turns the saved extensions back on one by
     # one, one each call, so a job lasts one check. Answers :waiting while the update still runs or the Core is not
     # sound, :more while some are left to check, :done otherwise.
@@ -181,11 +195,17 @@ module Extension::Natives
       end
 
       state.update { it.merge!("restore" => nil, "on" => (it["on"] | restore["passed"])) }
-      Brain::NativeExtensions.restart if restore["passed"].any?
+      if restore["passed"].any?
+        Brain::NativeExtensions.restart
+        Brain::NativeExtensions.leaving = true
+      end
       :done
     end
 
     private
+      # Between a restore's switch and its being told the file is still for the Brain it may go back to (follow_rows).
+      def write_file(&) = (state.update(&) unless Backup::Restore.arrived?(Backup::Restore.job.read))
+
       def manifest_of(found)
         return [ nil, nil ] unless found
 
@@ -210,7 +230,7 @@ module Extension::Natives
       # The row on, with its events, then the boot file.
       def load_now(row, manifest, prov:, source:)
         row.turn_on_native(manifest, prov:, source:)
-        state.update do |current|
+        write_file do |current|
           current["on"] |= [ row.name ]
           current["failed"].delete(row.name)
         end

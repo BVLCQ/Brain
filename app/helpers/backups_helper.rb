@@ -58,7 +58,7 @@ module BackupsHelper
     when "auto_sync" then settings_routine_path
     when "developer_mode" then settings_developer_mode_path
     when "source" then settings_sources_path
-    when "token" then settings_agents_path
+    when "agent", "rule" then settings_agents_path
     when "repository" then settings_repositories_path
     else settings_extensions_path
     end

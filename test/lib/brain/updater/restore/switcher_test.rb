@@ -20,6 +20,21 @@ class Brain::Updater::Restore::SwitcherTest < ActiveSupport::TestCase
     assert_equal "brain-3.0.0-#{Update.platform}", @rig.installation.current_name, "the version is not a restore's to move"
   end
 
+  test "comes up with no native extension's code, on either Brain, and leaves written which were on" do
+    { "succeeded" => {}, "failed" => { quiet: ->(_) { false } } }.each do |status, options|
+      rig = RestoreRig.new
+      boot = Brain::NativeExtensions::State.new(rig.data)
+      boot.update { it.merge!("developer_mode" => true, "on" => %w[ forno_painel ], "restore" => { "id" => "u", "names" => %w[ forno_migra ], "passed" => [] }) }
+      seen = nil
+      rig.installation.service.define_singleton_method(:restart) { seen = boot.on; super() }
+      assert_equal status, rig.prepare.switch(**options)["status"], rig.logged.inspect
+      assert_equal [ [], { "id" => rig.id, "names" => %w[ forno_painel forno_migra ], "passed" => [] } ], [ seen, boot.restore ] if status == "succeeded"
+      assert_equal [ %w[ forno_painel ], "u" ], [ seen, boot.restore["id"] ] if status == "failed" # nothing was switched yet
+    ensure
+      rig&.remove
+    end
+  end
+
   test "goes back to exactly what was there, files included, and keeps the restored Brain whole in its turn" do
     @rig.prepare.switch
     first = @rig.kept

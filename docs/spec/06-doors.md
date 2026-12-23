@@ -253,7 +253,9 @@ protects the owner: the weekly backup, which only he closes, in person or relaye
     providers' keys. Its ticket binds all of that (`Backup::Restore::Plan`): any of it changed asks again.
   - What is off today stays off; what is on in both stays on as he has it today; what the copy has off goes off, and he is told
     (`Backup::Restore::Openings`). It is written at the first start, before Brain serves, and the page names each, with why and the
-    way to turn it on. The way back is exact.
+    way to turn it on. The way back is exact. An agent counts as one, whatever tokens it had. The native extensions' boot file and
+    the agents' allow rules, which are beside the databases, follow the rows once the restore is told
+    (`Backup::Restore::Beside`); no native code runs before that.
   - The page follows the steps through the restart, and says so while the switch waits for a file of his on its way; then it says how it ended, in Saúde's words. A refusal is said beside its copy.
   - A kept Brain takes space until he lets it go (P6-05d); Brain never deletes it by itself.
 

@@ -27,7 +27,7 @@ class Uninstall
   class_attribute :launcher, default: -> { Brain::Launcher::Instance.new }
 
   # Whether a systemd user manager answers here (Linux and WSL2 with systemd).
-  class_attribute :systemd, default: -> { system("systemctl", "--user", "show-environment", out: File::NULL, err: File::NULL) }
+  class_attribute :systemd, default: -> { system("systemctl", "--user", "show-environment", out: File::NULL, err: File::NULL, close_others: true) }
 
   # A Brain script/install put on this machine; a checkout or the preview has nothing to uninstall.
   class_attribute :availability, default: -> {

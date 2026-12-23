@@ -26,11 +26,7 @@ class Harness::RulesFile
   # The rules the agent holds, each judged; an empty list when there is no file. A line that is not a rule Brain would
   # grant is left out, never run with.
   def read
-    lines.filter_map do |line|
-      Harness::AllowRule.judge(line)
-    rescue Harness::Refused
-      nil
-    end
+    judged(path)
   end
 
   # The rules, whole: `rules` are judged before anything is written, and a list Brain already gave back (read) is
@@ -49,17 +45,39 @@ class Harness::RulesFile
   end
 
   def remove(rule)
+    set_aside(aside - [ rule.to_s ])
     write(read - [ rule.to_s ])
   end
 
-  # The `agents` folder goes with the token, the last file of Brain's in it (Harness::TokenFile#remove).
+  # With those a restore set aside, first: what is left of a delete that was cut never comes back by a restore. The `agents` folder
+  # goes with the token, the last file of Brain's in it (Harness::TokenFile#remove).
   def delete
-    @home.delete(path, was: @home.read(path))
+    [ aside_path, path ].each { @home.delete(it, was: @home.read(it)) }
+  end
+
+  # After a restore (Backup::Restore::Beside): of the rules Brain knows of (`known`; nil for all), those not `granted` in the Brain
+  # that is live are set aside, in a file nothing runs with, and one that was set aside and is granted comes back.
+  def follow(granted:, known:)
+    held = read | aside
+    off = (known ? held & (known | aside) : held) - granted
+    set_aside(off)
+    write(held - off) unless read == held - off
   end
 
   private
-    def lines
+    def aside_path = "#{path}-aside"
+    def aside = judged(aside_path)
+
+    def set_aside(rules)
+      @home.write(aside_path, rules.map { "#{it}\n" }.join, was: @home.read(aside_path), mode: 0o600) unless rules == aside
+    end
+
+    def judged(path)
       content = @home.read(path).to_s
-      content.valid_encoding? ? content.lines.map(&:chomp) : []
+      (content.valid_encoding? ? content.lines.map(&:chomp) : []).filter_map do |line|
+        Harness::AllowRule.judge(line)
+      rescue Harness::Refused
+        nil
+      end
     end
 end

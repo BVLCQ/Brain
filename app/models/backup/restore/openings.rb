@@ -3,6 +3,8 @@
 # - on in both: on, with the settings of the one that leaves;
 # - on in the one that leaves and off in the one that comes: off, and he is told.
 #
+# An agent's access is the agent's, however many tokens it has had: it is on while one works, and one works after when both know it.
+#
 # On the way back the Brain that comes is his own, kept as it was: only what changed since the restore went live counts, so with
 # nothing changed it comes back exactly as it was. What changed is what differs from the marks the restore left (Closing), so
 # what the restore itself wrote is never taken for his word.
@@ -21,7 +23,9 @@ class Backup::Restore::Openings
   def rows
     @rows ||= (@arriving.openings.keys | (SET_ONCE & said.keys)).to_h do |key|
       row, today = @arriving.openings[key].to_h, said[key]
-      [ key, { **row, **today.to_h, "on" => ALWAYS.include?(key) || !!(row["on"] && today&.fetch("on")) } ]
+      after = { **row, **today.to_h, "on" => ALWAYS.include?(key) || !!(row["on"] && today&.fetch("on")) }
+      after.merge!("tokens" => both = Array(row["tokens"]) & Array(today.to_h["tokens"]), "on" => both.any?) if agent?(key)
+      [ key, after ]
     end
   end
 
@@ -38,9 +42,11 @@ class Backup::Restore::Openings
 
   # What he is told, by key. Off now and after; on now, off after; off now, on after; on, not as it was in the one that comes.
   def stays_off = named(@arriving.openings.keys.select { on?(@arriving.openings, it) && !on?(rows, it) && !on?(live, it) })
-  def goes_off = named(live.keys.select { on?(live, it) && !on?(rows, it) }.reject { it.start_with?("approval:") })
+  def goes_off = named(live.keys.select { on?(live, it) && !on?(rows, it) && !agent?(it) })
+  # Agents whose access of today does not work after, which may have had another one there.
+  def reconnect = named(live.keys.select { agent?(it) && (live[it]["tokens"] - Array(rows.dig(it, "tokens"))).any? })
   def comes_on = named(rows.keys.select { on?(rows, it) && !on?(live, it) && !ALWAYS.include?(it) })
-  def kept = named(to_write.keys.select { on?(rows, it) })
+  def kept = named(to_write.keys.select { on?(rows, it) && !agent?(it) })
 
   def kept_keys? = live.key?("memory_setup")
 
@@ -53,7 +59,7 @@ class Backup::Restore::Openings
   def self.say(names)
     names.map do |key, given|
       kind, name = key.split(":", 2)
-      name = { "door" => -> { DoorSetting.new(door: name).title }, "extension" => -> { Brain::Extensions.registry.manifest(name)&.title || name },
+      name = { "door" => -> { DoorSetting.new(door: name).title }, "extension" => -> { Extension::Natives.title_of(name) },
         "source" => -> { name.split("/", 2).last } }[kind]&.call || given
       I18n.t(kind, scope: "restores.openings", name:)
     end.uniq
@@ -67,5 +73,7 @@ class Backup::Restore::Openings
     end
 
     def on?(openings, key) = !!openings.dig(key, "on")
-    def named(keys) = keys.index_with { @arriving.names[it] || @leaving&.names&.dig(it) }
+    def agent?(key) = key.start_with?("agent:")
+    # A yes to a door's payload opens nothing by itself, and is not named to him.
+    def named(keys) = keys.reject { it.start_with?("approval:") }.index_with { @arriving.names[it] || @leaving&.names&.dig(it) }
 end

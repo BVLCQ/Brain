@@ -311,6 +311,32 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     assert_equal "succeeded", restore(copy)["status"]
   end
 
+  # The disk refuses the job's last word too, so the job goes on saying "running" in a process that lives.
+  test "on a full disk the half-made folder goes first, and the five-minute look closes the job once it is quiet" do
+    copy, today = other_copy, brain
+    jobs, write = Brain::Updater::Restore::Job, Backup::Restore::FromCopy.instance_method(:write)
+    Backup::Restore::FromCopy.define_method(:write) do |storage:, **|
+      storage.join("half").write("x")
+      jobs.define_method(:write) { |_| raise Errno::ENOSPC }
+      raise Errno::ENOSPC
+    end
+    assert_raises(Errno::ENOSPC) { restore(copy) }
+    jobs.remove_method(:write)
+
+    assert_empty restores.glob("staging-*")
+    Backup::Schedule.tick
+    assert_equal "running", Backup::Restore.job.read["status"]
+    assert_raises(Original::MoveLock::Restoring) { Original::MoveLock.refuse_a_restore }
+    travel 31.minutes
+    Backup::Schedule.tick
+    assert_equal [ "failed", "interrupted", true ], Backup::Restore.job.read.values_at("status", "reason", "settled")
+    assert_nothing_raised { Original::MoveLock.refuse_a_restore }
+    assert_equal today, brain
+  ensure
+    Backup::Restore::FromCopy.define_method(:write, write)
+    jobs.remove_method(:write) if jobs.private_method_defined?(:write, false) || jobs.method_defined?(:write, false)
+  end
+
   test "never runs beside a backup, an update or another restore, and none of them beside it" do
     copy = other_copy
     begin_it = -> { in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } }

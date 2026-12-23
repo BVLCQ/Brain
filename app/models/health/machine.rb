@@ -62,7 +62,7 @@ class Health::Machine
 
   # Bytes free on the data folder's disk, or nil when the system does not say.
   def free_bytes
-    out, status = Open3.capture2("df", "-Pk", data_dir.to_s)
+    out, status = Open3.capture2("df", "-Pk", data_dir.to_s, close_others: true)
     out.lines.last.split[3].to_i * 1024 if status.success? && out.lines.size > 1
   rescue SystemCallError
     nil

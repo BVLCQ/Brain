@@ -205,12 +205,15 @@ who sets the folder, and which copies Brain may delete. The options of each choi
 
 25. **What is open after a switch** (P6-05c; `Backup::Restore::Side#openings`, `Backup::Restore::Openings`). An opening is what makes
     Brain read, send, run or answer by itself: a door and a yes to its payload, Auto-sync, the weekly copy, a source, a repository,
-    an extension, memory with its mental models, developer mode, an agent's token. One table has them all, with his settings of each,
+    an extension, memory with its mental models, developer mode, an agent's access, a permission he gave one for good. One table has them all, with his settings of each,
     and `test/static/restore_coverage_test.rb` fails for an event, a command or a yes-or-no column that is not in it.
     - **Off today: off**, whatever the copy says. **On in both: on, with today's settings** (hours, a source's window, a door's
       consent, memory's providers with their keys as stored, so no key meets another provider). **On today and off in the copy: off**,
       and he is told, with that reason. The copies' folder and hours, and memory's settings, are always today's. What today's Brain
       never set, as on a new computer, comes off and with the copy's settings.
+    - **An agent's access is the agent's, not a token's.** It is on while any of its tokens works, however many were revoked as its
+      scopes changed or it connected again. Of the tokens, those both Brains know work after; one with none of today's left is told
+      apart, to be connected again.
     - **The way back is exact.** The restore's event (`restore_kept_closed`) keeps a mark of each opening as it left them. Going back,
       only one that differs from its mark now was changed since, and goes along; a second restore carries it. What the restore wrote
       itself is therefore never read as his word.
@@ -229,6 +232,19 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     - *Fallback:* a typed word, as Desinstalar's.
 27. **The page says a kept Brain is there, its space, and Voltar, for each one kept.** What is off is said for 30 days, by its reason,
     or until he turns it on.
+28. **What is not in the databases and decides what runs follows the rows of the Brain that is live, there and back**
+    (`Backup::Restore::Beside`), once the restore is told and not before, as until then the switch may go back.
+    - **The native extensions' boot file** (`extensions-dev.json`): the program that switches empties it once Brain is stopped, so
+      neither Brain comes up with native code. Once told it is written from the rows, and those that are on come back as after an
+      update: one by one, checked, with the migrations a copy of an older day lacks, and one restart if there is any. A second
+      look in the process that waits for that restart does nothing, or it would turn off what has not loaded yet.
+    - **The agents' allow rules** (`~/.config/brain/agents/<agent>.rules`): one granted since the copy is set aside in a file beside
+      it, and comes back with the Brain that granted it. One he took back is in no file, so no copy brings it back, and its
+      question in that copy is closed. A line he wrote by hand stays.
+    - **Left as they are, this computer's and not a Brain's:** an agent's token file, server entry, hook and skill (its token decides,
+      and Saúde says what drifted); the memory runtime's port and image and the local decider's folder (memory's settings are
+      today's, so they fit); the port, `service.env`, the login service, the instance's key.
+    - *Fallback:* everything native off after a switch, and he is told.
 
 ## Consequences
 

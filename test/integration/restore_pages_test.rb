@@ -19,7 +19,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     assert_includes shown, "A cópia: #{copy.name}, de #{at(copy.moment)}."
     assert_includes shown, "O Brain de hoje tem e ele não: 2 tarefas."
     assert_includes shown, "1 registro que mudou depois volta a ser como era."
-    assert_match(/Estes agentes ele não conhece.*agente-demo/, shown.join("\n"))
+    assert_includes shown, "O acesso que estes agentes têm hoje não vale nesse Brain, e você os conecta de novo em Agentes: agente-demo."
     %w[ keeps restarts keys ].each { assert_includes shown, I18n.t(it, scope: "restores.gate") }
     assert_nil Backup::Restore.job.read, "nothing before his yes"
 

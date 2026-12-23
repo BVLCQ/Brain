@@ -19,12 +19,18 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     "extension:hindsight" => [ -> { Extension.turn_on("hindsight") }, -> { Extension.find_by!(name: "hindsight").turn_off } ],
     "source:slack/padaria" => [ -> { Source.add(kind: "slack", key: "padaria") }, -> { Source.find_by!(key: "padaria").remove }, -> { Source.find_by!(key: "padaria").revise(window: "2d") } ],
     "repository" => [ -> { Repository.create!(path: "/srv/receitas-demo") }, -> { Repository.find_by!(path: "/srv/receitas-demo").remove } ],
-    "token" => [ -> { AccessToken.issue(name: "agente-demo", scopes: %w[ read write ]) }, -> { AccessToken.find_by!(name: "agente-demo").revoke } ]
+    "rule" => [ -> { denial.respond(answer: "liberar sempre") }, -> { denial.retract_answer(reason: "não precisa mais") } ],
+    "agent" => [ -> { AccessToken.issue(name: "agente-demo", scopes: %w[ read write ]) }, -> { AccessToken.find_by!(name: "agente-demo").revoke } ]
   }.freeze
 
   def self.door(name) = DoorSetting.of([ name ]).first
+  def self.claude = Harness.find_by!(slug: "claude-code")
+  def self.denial = Question.where(kind: "permissao").order(:id).last
 
   setup do
+    AccessToken.where(harness: self.class.claude).delete_all
+    run = Run.create!(kind: "question_resume", status: "concluido", presence: "owner", actor_kind: "owner", arguments: { "harness" => self.class.claude.id, "question" => "ASK-1" })
+    Question.record_denials([ Harness::AllowRule::Denial.new(tool: "Read", detail: nil) ], run:)
     @all_off = another_brain
     in_person { OPENINGS.each_value { |open, _| self.class.class_exec(&open) } }
     MemorySetup.create!(**HOSTED)
@@ -61,7 +67,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     in_person { OPENINGS.each_value { |_, close| self.class.class_exec(&close) } }
     going_live(today) do |told|
       assert_empty open_now
-      assert_equal OPENINGS.keys.sort, told["goes_off"].keys.map { plain(it) }.sort
+      assert_equal OPENINGS.keys.sort, told.values_at("goes_off", "reconnect").flat_map(&:keys).map { plain(it) }.sort
       assert_empty told["stays_off"]
     end
   end
@@ -88,6 +94,39 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
         assert_equal @on - [ "door:exports" ], open_now
         assert_equal %w[ 06:00 09:00 ], AutoSync::Settings.current.times
       end
+    end
+  end
+
+  test "an agent is on while one of its tokens works: scopes changed since, connected again, and truly revoked" do
+    in_person { AccessToken.issue(scopes: %w[ read write ], harness: self.class.claude) }
+    copy = another_brain
+    again = -> { AccessToken.issue(scopes: %w[ read ], harness: claude); claude.access_tokens.active.order(:id).first.revoke }
+    today = changed(&again)
+    going_live(today, arriving: copy) do |told|
+      assert_equal [ {}, { "agent:claude-code" => claude_name } ], told.values_at("stays_off", "reconnect")
+      assert_empty told["goes_off"]
+      assert_not_includes open_now, "agent:claude-code"
+      assert_equal [ "reconnect" ], Backup::Restore::Closing.standing.keys
+
+      restored = another_brain
+      going_live(restored, arriving: today, back: true) { assert_equal rows(today), rows }
+      # Connected again on the restored Brain, its file has that token: today's own does not work any more, and he is told.
+      in_person { AccessToken.issue(scopes: %w[ read ], harness: self.class.claude) }
+      assert_empty Backup::Restore::Closing.standing
+      going_live(another_brain, arriving: today, back: true) { |back| assert_equal [ [ "agent:claude-code" ], {} ], [ back["reconnect"].keys, back["stays_off"] ] }
+    end
+
+    going_live(changed { claude.access_tokens.active.each(&:revoke) }, arriving: copy) do |told|
+      assert_equal [ { "agent:claude-code" => claude_name }, {} ], told.values_at("stays_off", "reconnect")
+    end
+  end
+
+  test "of two terminals of one name, keeps the one both know and says the other has to come back" do
+    copy = another_brain
+    today = changed { AccessToken.issue(name: "agente-demo", scopes: %w[ read ]) }
+    going_live(today, arriving: copy) do |told|
+      assert_equal [ {}, [ "agente-demo" ] ], [ told["stays_off"], told["reconnect"].values ]
+      assert_equal 1, AccessToken.active.where(name: "agente-demo").count
     end
   end
 
@@ -125,6 +164,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
   end
 
   test "opens nothing on a computer that never had it, and keeps the copy's own settings for when he does" do
+    self.class.denial.update!(answer: nil)
     fresh = another_brain { [ DoorSetting, Extension, Source, Repository, AccessToken, MemorySetup, Credential ].each(&:delete_all); Preference.delete_all }
     going_live(fresh) do
       assert_empty open_now
@@ -148,7 +188,8 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
 
   test "keeps a withdrawn yes to a door withdrawn, and never writes a token's digest or a repository's folder" do
     Approval.create!(approvable: DoorSetting.find_by!(door: "exports"), presence: "owner", via: "ui", payload_digest: "a")
-    going_live(another_brain { in_person { Approval.active.where(approvable_type: "DoorSetting").sole.withdraw } }) do
+    going_live(another_brain { in_person { Approval.active.where(approvable_type: "DoorSetting").sole.withdraw } }) do |told|
+      assert_empty told.values_at("stays_off", "goes_off", "reconnect").flat_map(&:keys).grep(/approval/)
       assert_empty Approval.active.where(approvable_type: "DoorSetting")
       assert_no_match(%r{/srv/receitas-demo|#{AccessToken.find_by!(name: "agente-demo").token_digest}}, Backup::Restore::Closing.last.particulars.to_json)
     end
@@ -198,7 +239,7 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
     PRESENCE_CASES.keys.without(:system, :owner, :relay).each do |who|
       acting_as(who) do
         [ -> { Preference.current.keep_auto_sync({}, source: "x") }, -> { Preference.current.keep_backup({}, source: "x") }, -> { Source.find_by!(key: "padaria").keep(enabled: true, source: "x") },
-          -> { DoorSetting.find_by!(door: "exports").keep(on: true, consent: "x", source: "x") }, -> { MemorySetup.current.keep({}, keys: {}, source: "x") }, -> { Repository.sole.remove } ].each do |write|
+          -> { DoorSetting.find_by!(door: "exports").keep(on: true, consent: "x", source: "x") }, -> { MemorySetup.current.keep({}, keys: {}, source: "x") }, -> { Repository.sole.remove }, -> { self.class.denial.take_rule_back(source: "x") } ].each do |write|
           assert_raises(Brain::Error::GateRequired, Brain::Error::ForbiddenPresence, who.to_s, &write)
         end
       end
@@ -206,7 +247,8 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
   end
 
   private
-    def plain(key) = key.sub(/\A(token|repository):.*/, "\\1")
+    def claude_name = self.class.claude.name
+    def plain(key) = key.sub(/\A(agent|rule|repository):.*/, "\\1")
     def open_now = Backup::Restore::Side.live.openings.select { |key, row| row["on"] && Backup::Restore::Openings::ALWAYS.exclude?(key) }.keys
     def rows(file = nil) = file ? Backup::Restore::Side.at(file, &:openings) : Backup::Restore::Side.live.openings
     def changed(&change) = another_brain { in_person { self.class.class_exec(&change) } }

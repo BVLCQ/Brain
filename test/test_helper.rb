@@ -136,7 +136,7 @@ module HealthMachine
       Health::Checks.machine = Health::Machine.new
       Memory::Runtime.machine = RefusingRuntimeMachine.new
       Uninstall.launcher = -> { Brain::Launcher::Instance.new }
-      Brain::NativeExtensions.data_dir = Brain::NativeExtensions.restarter = nil
+      Brain::NativeExtensions.data_dir = Brain::NativeExtensions.restarter = Brain::NativeExtensions.leaving = nil
     end
   end
 end

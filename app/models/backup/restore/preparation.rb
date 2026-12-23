@@ -161,9 +161,11 @@ class Backup::Restore::Preparation
     # Nothing changed: the step that stopped it says so, and what was being made goes.
     def give_up(reason, detail)
       Rails.logger.warn("restore refused (#{reason}): #{detail}")
+      # First, as it may be what filled the disk the job is written on. A job that still cannot be is closed by the five-minute
+      # look (Restore::Reconciliation).
+      FileUtils.rm_rf(staging) if @state["id"].to_s.match?(/\A\h+\z/)
       current = @job.read&.fetch("steps")&.find { |_, step| step["state"] == "running" }&.first
       @job.step(current, :failed) if current
-      FileUtils.rm_rf(staging) if @state["id"].to_s.match?(/\A\h+\z/)
       @job.finish(:failed, reason:, rollback: "none")
       Backup::Restore.settle_later
     end

@@ -30,12 +30,15 @@ module Backup::Restore::Outcome
         if applied
           Backup::Restore::Closing.settle(state)
           begin_on_these_databases(state)
+          Backup::Restore::Beside.follow(state)
         end
         tell_once(verb, state) { take_the_servers_account(state) if applied }
         asked = applied && ask_for_a_sync(state)
         Search::RebuildJob.perform_later if applied
         job.update { |ended| ended.merge!("settled" => true, "memory" => asked || nil) }
         Run.requeue_waiting
+        # Those the switch left out of the start come back, in whichever Brain it is.
+        Extension::NativesJob.perform_later if Extension::Natives.state.restore
       end
       job.read
     end

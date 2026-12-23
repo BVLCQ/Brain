@@ -140,7 +140,7 @@ class Backup::Folder
 
   # Bytes free where the copies go, or nil when the system does not say.
   def free_bytes
-    out, status = Open3.capture2("df", "-Pk", to_s, err: File::NULL)
+    out, status = Open3.capture2("df", "-Pk", to_s, err: File::NULL, close_others: true)
     kilobytes = out.lines.last.to_s[/\s\d+\s+\d+\s+(-?\d+)\s+\d+%/, 1]
     kilobytes.to_i * 1024 if status.success? && kilobytes
   rescue SystemCallError

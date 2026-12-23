@@ -15,7 +15,7 @@ module Brain
         if File.readable?(LINUX)
           File.read(LINUX).strip
         else
-          out = IO.popen([ "/usr/sbin/sysctl", "-n", "kern.boottime" ], err: File::NULL, &:read)
+          out = IO.popen([ "/usr/sbin/sysctl", "-n", "kern.boottime" ], err: File::NULL, close_others: true, &:read)
           out[/sec\s*=\s*(\d+)/, 1]
         end
       rescue SystemCallError, IOError

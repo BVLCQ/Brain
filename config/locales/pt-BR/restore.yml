@@ -44,6 +44,7 @@ pt-BR:
       health: "O Brain restaurado não passou na checagem de saúde."
       interrupted: "Ela foi interrompida no meio (o computador desligou ou a sessão foi encerrada)."
       unexpected: "Algo inesperado aconteceu."
+    rule_taken_back: "Uma restauração deixou esta permissão desligada, como no Brain que estava aqui antes. Se o agente precisar dela, a pergunta volta."
     openings:
       door: "a porta %{name}"
       approval: "uma aprovação de porta"
@@ -53,7 +54,8 @@ pt-BR:
       memory_setup: "a memória, com os provedores e as chaves dela"
       source: "a fonte %{name}"
       repository: "o repositório %{name}"
-      token: "o acesso de %{name}"
+      agent: "o acesso de %{name}"
+      rule: "a permissão %{name}"
       backup_settings: "a pasta e o horário das cópias"
     # What the gate says, a line each (Backup::Restore::Plan).
     gate:
@@ -96,7 +98,7 @@ pt-BR:
       goes_off: "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: %{what}. Você liga de novo quando quiser."
       comes_on: "Está desligado hoje e volta ligado, como estava nesse Brain: %{what}."
       stays_set: "Continua do jeito que está hoje, e não como era nesse Brain: %{what}."
-      reconnect: "Estes agentes ele não conhece, e você conecta de novo em Agentes: %{agents}."
+      reconnect: "O acesso que estes agentes têm hoje não vale nesse Brain, e você os conecta de novo em Agentes: %{agents}."
       keeps: "Antes da troca, o Brain faz uma cópia do de hoje. Depois dela, o de hoje fica guardado inteiro neste computador, e o botão Voltar para a anterior, nesta tela, o traz de volta."
       restarts: "No fim o Brain fecha e abre sozinho, e esta tela espera por ele. O que estiver em andamento para."
       keys_today: "As chaves de provedores da memória continuam as de hoje. Em outro computador, você cola as chaves e conecta os agentes de novo."
@@ -161,7 +163,7 @@ pt-BR:
     submits:
       backup:
         restore: "Restaurar esta cópia"
-        go_back: "Voltar para o anterior"
+        go_back: "Voltar para a anterior"
   configurations:
     backup:
       show:
@@ -185,6 +187,7 @@ pt-BR:
         closed:
           stays_off: "Desligado antes da troca, continua desligado. Ligue de novo se quiser:"
           goes_off: "Estava ligado antes da troca e ficou desligado, porque não estava ligado no Brain que entrou. Ligue de novo se quiser:"
+          reconnect: "O acesso que estes agentes tinham antes da troca não vale no Brain que entrou. Conecte de novo:"
           unread: "Ficou desligado, porque não deu para ler o que estava ligado antes da troca. Ligue de novo se quiser:"
         set: "Ficou como você tinha antes da troca, e não como era no Brain que entrou: %{what}."
         kept: "Guardado: o Brain que estava aqui até %{at}. Ocupa %{size}, e o Brain não o apaga."

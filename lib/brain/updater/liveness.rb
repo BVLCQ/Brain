@@ -9,7 +9,7 @@ module Brain
     # nothing outside its own folder.
     module Liveness
       # The process state `ps` prints. The launcher hands in its own runner's, bounded by its deadline.
-      PS = ->(pid) { IO.popen([ "ps", "-o", "stat=", "-p", pid.to_s ], err: File::NULL, &:read) }
+      PS = ->(pid) { IO.popen([ "ps", "-o", "stat=", "-p", pid.to_s ], err: File::NULL, close_others: true, &:read) }
 
       module_function
 

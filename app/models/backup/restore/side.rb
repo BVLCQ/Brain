@@ -61,13 +61,13 @@ class Backup::Restore::Side
 
   # In the order they are written: the folder of the copies before the consent to it.
   def openings
-    @openings ||= { **settings, **doors, **extensions, **sources, **repositories, **tokens, **approvals }
+    @openings ||= { **settings, **doors, **extensions, **sources, **repositories, **agents, **rules, **approvals }
   end
 
   # The name of each one whose key does not say it.
   def names
-    @names ||= token_rows.to_h { [ "token:#{self.class.mark_of(it["token_digest"])}", it["agent"].presence || it["name"] ] }
-      .merge(repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", File.basename(it["path"]) ] })
+    @names ||= token_rows.to_h { [ agent_key(it), it["agent"].presence || it["name"] ] }
+      .merge(repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", File.basename(it["path"]) ] }, rule_rows.to_h { |key, rule, agent| [ key, "#{rule} (#{agent})" ] })
   end
 
   # Memory's keys as they are stored, encrypted: they go with its settings, so no key ever meets another provider.
@@ -128,12 +128,19 @@ class Backup::Restore::Side
 
     def repositories = repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", { "on" => true } ] }
 
-    # An Auto-sync run's own token ends with its run. A token's scopes never change: another choice is another token.
-    def tokens
+    # Each agent with its tokens that work; an Auto-sync run's own ends with its run. A terminal's has no agent but its name.
+    def agents
       now = Time.current.utc.strftime("%Y-%m-%d %H:%M:%S")
-      token_rows.select { it["presence"] == "agent" }
-        .to_h { [ "token:#{self.class.mark_of(it["token_digest"])}", switch(it, it["revoked_at"].nil? && (it["expires_at"].nil? || it["expires_at"] > now)) ] }
+      token_rows.group_by { agent_key(it) }.transform_values do |rows|
+        working = rows.select { it["revoked_at"].nil? && (it["expires_at"].nil? || it["expires_at"] > now) }
+        { "on" => working.any?, "tokens" => working.map { self.class.mark_of(it["token_digest"]) }.sort }
+      end
     end
+
+    def agent_key(row) = "agent:#{row["slug"] || "/#{row["name"]}"}"
+
+    # What he let an agent do for good ("liberar sempre", Question::Answerable).
+    def rules = rule_rows.to_h { |key,| [ key, { "on" => true } ] }
 
     # His yes to one exact payload of a door: it opens nothing by itself, and one he withdrew must not count again.
     def approvals
@@ -143,6 +150,16 @@ class Backup::Restore::Side
     def repository_rows = @repository_rows ||= rows("SELECT path FROM repositories")
 
     def token_rows
-      @token_rows ||= rows("SELECT access_tokens.*, harnesses.name AS agent FROM access_tokens LEFT JOIN harnesses ON harnesses.id = access_tokens.harness_id")
+      @token_rows ||= rows("SELECT access_tokens.*, harnesses.name AS agent, harnesses.slug FROM access_tokens LEFT JOIN harnesses ON harnesses.id = access_tokens.harness_id WHERE presence = 'agent'")
+    end
+
+    # [ key, rule, agent ] of each one that stands: his last answer names it, and its run the agent.
+    def rule_rows
+      @rule_rows ||= rows(<<~SQL, Question::ALLOW_ALWAYS).filter_map { |row| (rule = bag(row["said"])["rule"]) && [ "rule:#{row["slug"]}/#{rule}", rule, row["agent"] ] }
+        SELECT harnesses.slug, harnesses.name AS agent,
+          (SELECT particulars FROM events WHERE eventable_type = 'Question' AND eventable_id = questions.id AND action = 'question_answered' ORDER BY id DESC LIMIT 1) AS said
+        FROM questions JOIN runs ON questions.run = 'run-' || runs.id JOIN harnesses ON harnesses.id = json_extract(runs.arguments, '$.harness')
+        WHERE questions.answer = ?
+      SQL
     end
 end

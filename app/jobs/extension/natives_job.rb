@@ -9,11 +9,20 @@ class Extension::NativesJob < ApplicationJob
   # room to spare should a worker die holding it.
   limits_concurrency to: 1, key: "native_extensions", duration: (Brain::NativeExtensions::Check::TIMEOUT * 5).seconds
 
+  # Until a restore of the owner's data is told, neither the rows nor the boot file is known to be the one that stays.
   def perform(first_try = Time.current.iso8601)
+    return if Brain::NativeExtensions.leaving # the start that comes looks by itself
+    return look_again(first_try) if Backup::Restore.unsettled?
+
     Extension::Natives.sync_now
     case Extension::Natives.restore_now
     when :more then self.class.perform_later(first_try)
-    when :waiting then self.class.set(wait: 30.seconds).perform_later(first_try) if Time.iso8601(first_try) > Extension::Natives::RESTORE_PATIENCE.ago
+    when :waiting then look_again(first_try)
     end
   end
+
+  private
+    def look_again(first_try)
+      self.class.set(wait: 30.seconds).perform_later(first_try) if Time.iso8601(first_try) > Extension::Natives::RESTORE_PATIENCE.ago
+    end
 end

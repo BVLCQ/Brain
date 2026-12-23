@@ -129,7 +129,7 @@ class Backup::Restore::Plan
 
     # The Core's by name, the extensions' together: their words are their own. "Nothing" is said only when no table differs.
     def losses
-      return ([ say(:nothing_gone) ] unless incomplete) if @gone.empty? && @returns.zero? && @changed.zero? && @together.empty? && @openings.goes_off.empty?
+      return ([ say(:nothing_gone) ] unless incomplete) if @gone.empty? && @returns.zero? && @changed.zero? && @together.empty? && @openings.goes_off.empty? && @openings.reconnect.empty?
 
       core, others = @gone.partition { |table, _| COUNTED.include?(table) }.map(&:to_h)
       parts = core.map { |table, count| say("records.#{table}", count:) }
@@ -139,10 +139,10 @@ class Backup::Restore::Plan
         (say(:together, what: @together.sort.map { say("together_names.#{it}") }.to_sentence) if @together.any?) ]
     end
 
-    # An agent whose token only today's Brain knows is connected again, not turned on.
+    # An agent whose access of today does not work there is connected again, not turned on.
     def switches
-      agents, off = @openings.goes_off.partition { |key, _| key.start_with?("token:") }.map(&:to_h)
-      [ *{ stays_off: @openings.stays_off, goes_off: off, comes_on: @openings.comes_on, stays_set: @openings.kept }
+      agents = @openings.reconnect
+      [ *{ stays_off: @openings.stays_off, goes_off: @openings.goes_off, comes_on: @openings.comes_on, stays_set: @openings.kept }
         .map { |line, names| say(line, what: Backup::Restore::Openings.say(names).to_sentence) if names.any? },
         (say(:reconnect, agents: agents.values.uniq.sort.to_sentence) if agents.any?) ]
     end

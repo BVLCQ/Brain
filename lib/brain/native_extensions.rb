@@ -31,6 +31,8 @@ module Brain
 
     class << self
       attr_writer :data_dir, :restarter
+      # Set once what was turned back on waits for the start this process was asked for: its code is not here to be judged.
+      attr_accessor :leaving
 
       # The data folder: the installed Brain's, or a checkout's own storage/ (spec/01 §3).
       def data_dir

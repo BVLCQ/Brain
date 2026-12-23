@@ -27,10 +27,10 @@ class Backup::Restore::Closing
       end
     end
 
-    # What the last restore left off and is off still, for a while after it, by why: stays_off, goes_off, unread.
+    # What the last restore left off and is off still, for a while after it, by why: stays_off, goes_off, reconnect, unread.
     def standing
       open = Backup::Restore::Side.live.openings if told.any?
-      told.slice("stays_off", "goes_off", "unread").transform_values { |names| names.reject { |key, _| open.dig(key, "on") } }.compact_blank
+      told.slice("stays_off", "goes_off", "reconnect", "unread").transform_values { |names| names.reject { |key, _| open.dig(key, "on") } }.compact_blank
     end
 
     # What the last one said, for that while.
@@ -39,15 +39,16 @@ class Backup::Restore::Closing
     # The event of the last one, or nil.
     def last = Event.where(action: ACTION).order(:id).last
 
+    # The Brain that this restore took the place of, read whole, or nil when it cannot be.
+    def the_one_that_left(state)
+      Backup::Restore::Side.at(Backup::Restore.directory.join("kept-#{state["id"]}", "storage", Backup::Restore::Preparation.primary), &:remember)
+    rescue SQLite3::Exception, SystemCallError => error
+      Rails.error.report(error, handled: true)
+      nil
+    end
+
     private
       def due?(state) = Backup::Restore.arrived?(state) && last&.particulars.to_h["restore"] != state["id"]
-
-      def the_one_that_left(state)
-        Backup::Restore::Side.at(Backup::Restore.directory.join("kept-#{state["id"]}", "storage", Backup::Restore::Preparation.primary), &:remember)
-      rescue SQLite3::Exception, SystemCallError => error
-        Rails.error.report(error, handled: true)
-        nil
-      end
 
       # A kind with no settings is written only to close it.
       def write(key, row, leaving)
@@ -62,10 +63,13 @@ class Backup::Restore::Closing
         when "extension" then turn_off name
         when "source" then Source.find_by!(**%i[ kind key ].zip(name.split("/", 2)).to_h).keep(enabled: on, **chosen.symbolize_keys, source:)
         when "repository" then Repository.find { Backup::Restore::Side.mark_of(it.path) == name }.remove(source:)
-        when "token" then AccessToken.active.find { Backup::Restore::Side.mark_of(it.token_digest) == name }.revoke(source:)
+        when "agent" then revoke Backup::Restore::Side.live.openings.dig(key, "tokens") - chosen["tokens"]
+        when "rule" then Question.where(answer: Question::ALLOW_ALWAYS).select { it.grant == name }.each { it.take_rule_back(source:) }
         when "approval" then Approval.active.find { it.created_at_before_type_cast.to_s == name }.withdraw(source:)
         end
       end
+
+      def revoke(marks) = AccessToken.active.select { Backup::Restore::Side.mark_of(it.token_digest).in?(marks) }.each { it.revoke(source: SOURCE) }
 
       # One that depended on another may be off already.
       def turn_off(extension)
@@ -74,7 +78,7 @@ class Backup::Restore::Closing
       end
 
       def tell(state, openings, unread:)
-        off = { (unread ? :unread : :stays_off) => openings.stays_off, goes_off: openings.goes_off }
+        off = { (unread ? :unread : :stays_off) => openings.stays_off, goes_off: openings.goes_off, reconnect: openings.reconnect }
         Event.create! action: ACTION, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today,
           presence: "system", actor_kind: "system", particulars: { restore: state["id"], **off, kept: openings.kept.keys, any: off.values.any?(&:any?),
             words: openings.words, left: Backup::Restore::Side.live.openings.transform_values { Backup::Restore::Side.mark_of(it) } }

@@ -6,12 +6,12 @@ class RestoreCoverageTest < ActiveSupport::TestCase
   PLAN = Backup::Restore::Plan
 
   # The kind of opening (Backup::Restore::Side#openings) each event changes. By its start: every event of that record.
-  OPENED_BY = { "door_setting_" => "door", "extension_" => "extension", "source_" => "source", "repository_" => "repository", "access_token_" => "token", "harness_" => "token",
+  OPENED_BY = { "door_setting_" => "door", "extension_" => "extension", "source_" => "source", "repository_" => "repository", "access_token_" => "agent", "harness_" => "agent", "question_" => "rule",
     "approval_" => "approval", "memory_setup_" => "memory_setup", "preference_auto_sync_changed" => "auto_sync", "preference_backup_changed" => "backup_settings",
     "preference_developer_mode_" => "developer_mode" }.freeze
   # Those that open nothing: a record's, how the app looks, and Brain's own work. A watched link's source is the opening.
   OPENS_NOTHING = %w[ area_ artifact_ attempt_ conversation_ decision_ deliverable_ doc_ evidence_ goal_ health_ narrative_ opportunity_ original_ person_ process_
-    profile_ project_ proposal_ question_ restore_ run_ shift_ task_ uninstall_ update_ win_ preference_number_keys_changed preference_theme_changed ].freeze
+    profile_ project_ proposal_ restore_ run_ shift_ task_ uninstall_ update_ win_ preference_number_keys_changed preference_theme_changed ].freeze
   SETTINGS_OPEN = { "settings.door_" => "door", "settings.source_" => "source", "settings.repository_" => "repository", "settings.auto_sync_" => "auto_sync",
     "settings.developer_mode_" => "developer_mode", "settings.credential_set" => "memory_setup" }.freeze
   SETTINGS_OPEN_NOTHING = %w[ settings.area_ settings.egress settings.number_key_ settings.profile_ settings.shift_ settings.show settings.theme_set ].freeze
@@ -40,7 +40,10 @@ class RestoreCoverageTest < ActiveSupport::TestCase
     kinds.each { assert I18n.exists?("restores.openings.#{it}"), it }
 
     Rails.application.eager_load!
-    types = ApplicationRecord.descendants.reject(&:abstract_class?).select { it.include?(Eventable) && it.name && !it.name.match?(/Test/) }.map(&:table_name)
+    # What Brain ships: other tests of this process define records of their own.
+    shipped = %w[ app/ extensions/ ].map { Rails.root.join(it).to_s }
+    types = ApplicationRecord.descendants.reject(&:abstract_class?).select { it.include?(Eventable) && it.name && Object.const_source_location(it.name)&.first.to_s.start_with?(*shipped) }.map(&:table_name)
+    assert_empty %w[ tasks opportunities_opportunities ] - types
     assert_empty types - connection.tables
     assert_empty Dir[Rails.root.join("app/models/**/*.rb")].flat_map { File.read(it).scan(/eventable_type: ([A-Z][\w:]+)\.name/) }.flatten - PLAN::NO_RECORD
   end
@@ -64,6 +67,9 @@ class RestoreCoverageTest < ActiveSupport::TestCase
         Source.create!(kind: "slack", key: "cobertura", window: "7d")
         Repository.create!(path: "/srv/cobertura-demo")
         AccessToken.create!(name: "agente-demo", scopes: %w[ read ])
+        run = Run.create!(kind: "question_resume", status: "concluido", presence: "owner", actor_kind: "owner", arguments: { "harness" => harnesses(:claude_code).id })
+        question = Question.record_denials([ Harness::AllowRule::Denial.new(tool: "Read", detail: nil) ], run:).sole
+        Current.set(presence: "owner", via: "ui") { question.respond(answer: Question::ALLOW_ALWAYS) }
         Preference.current.tap { it.auto_sync = { "enabled" => true } }.save!
         Backup::Restore::Side.live.openings.keys.map { it.split(":").first }.uniq
       end

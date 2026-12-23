@@ -5,6 +5,7 @@ require_relative "job"
 require_relative "leftovers"
 require_relative "moves"
 require_relative "swap"
+require_relative "../../native_extensions"
 
 module Brain
   module Updater
@@ -94,6 +95,7 @@ module Brain
           def run
             stop
             alone
+            leave_native_code_out
             switch
             start
             health
@@ -112,6 +114,20 @@ module Brain
             # Until when it was the owner's Brain: nothing is written on it any more.
             @left_at = Time.now.utc.iso8601(3)
             @job.update { it["left_at"] = @left_at }
+          end
+
+          # The native extensions' boot file is beside the databases and not in them: emptied, so the Brain that comes up is the
+          # Core alone and nothing the other one had off runs. Which come back is said once the restore is told
+          # (Backup::Restore::Beside); in today's Brain, should it come back, the ones that were on.
+          def leave_native_code_out
+            boot = NativeExtensions::State.new(@instance.data_dir, durable: @durable)
+            return if boot.on.empty?
+
+            boot.update do |state|
+              pending = state["restore"].to_h.values_at("names", "passed").flatten.compact
+              state["restore"] = { "id" => @job.read["id"], "names" => state["on"] | pending, "passed" => [] }
+              state["on"] = []
+            end
           end
 
           def switch
