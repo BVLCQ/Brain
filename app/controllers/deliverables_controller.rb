@@ -13,10 +13,10 @@ class DeliverablesController < ApplicationController
   }.freeze
 
   # Facts anyone present may state, but never an unattended run (Deliverable's `owner_acts`): the contract says so.
-  command "plan.add_deliverable", on: :create, kind: :fact, scope: :deliverable, ui: true, inverse: "plan.set_deliverable", attended: true,
+  command "plan.add_deliverable", on: :create, kind: :fact, owner_word: :guarded, scope: :deliverable, ui: true, inverse: "plan.set_deliverable", attended: true,
     params: FIELDS.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { title: "Contrato do fornecedor assinado", due: "20/12", weight: 2, source: "conversa de 14/12" }
-  command "plan.revise_deliverable", on: :update, kind: :fact, scope: :deliverable, ui: true, inverse: "events.undo", attended: true,
+  command "plan.revise_deliverable", on: :update, kind: :fact, owner_word: :guarded, scope: :deliverable, ui: true, inverse: "events.undo", attended: true,
     params: FIELDS.transform_values { it.except(:required, :default) }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { due: "22/12", weight: 3, source: "conversa de 15/12" }
 

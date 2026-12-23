@@ -6,7 +6,7 @@
 class Tasks::MovesController < ApplicationController
   include TaskScoped
 
-  command "actions.move", on: :create, kind: :fact, inverse: "events.undo", scope: :task, ui: true,
+  command "actions.move", on: :create, kind: :fact, owner_word: :guarded, inverse: "events.undo", scope: :task, ui: true,
     params: { column: { type: :string, enum: Task::Movable::COLUMNS, required: true } }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { column: "fazendo" }
 

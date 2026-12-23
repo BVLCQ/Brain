@@ -3,7 +3,7 @@
 class Configurations::ProfileProposalsController < Configurations::BaseController
   include RefusedOnPage
 
-  command "settings.profile_propose", on: :create, kind: :fact, scope: :proposal, ui: false,
+  command "settings.profile_propose", on: :create, kind: :fact, owner_word: :guarded, scope: :proposal, ui: false,
     irreversible: true, params: Configurations::ProfilesController::FIELDS.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { role: "sócio-padeiro e responsável pela expansão", source: "SRC-0001" }
   command "settings.profile_discard", on: :destroy, kind: :owner_act, ui: true, inverse: "events.undo", example: {}

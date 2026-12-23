@@ -8,7 +8,7 @@ class Sources::RepositoryFetchesController < ApplicationController
 
   EXTENSION = "git_repos"
 
-  command "sources.repos_fetch", on: :create, kind: :fact, irreversible: true, ui: false, params: {}, example: {}
+  command "sources.repos_fetch", on: :create, kind: :fact, owner_word: "fetches the repositories he follows, and follows none", irreversible: true, ui: false, params: {}, example: {}
 
   def create
     unless Brain::Extensions.on?(EXTENSION)

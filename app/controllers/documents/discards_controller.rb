@@ -3,7 +3,7 @@
 class Documents::DiscardsController < ApplicationController
   include JsonOnly
 
-  command "inbox.discard", on: :create, kind: :fact, inverse: "events.undo", ui: false,
+  command "inbox.discard", on: :create, kind: :fact, owner_word: :guarded, inverse: "events.undo", ui: false,
     params: { reason: { type: :string, required: true, max: 1_000 } }.merge(Brain::Commands::Declaration::PROVENANCE),
     example: { reason: "manual repetido: o mesmo do forno antigo" }
 

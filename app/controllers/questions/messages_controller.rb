@@ -4,7 +4,7 @@
 class Questions::MessagesController < ApplicationController
   include ReviewWrites
 
-  command "questions.reply", on: :create, kind: :fact, irreversible: true, ui: true,
+  command "questions.reply", on: :create, kind: :fact, owner_word: "adds a message to the thread, and is no answer", irreversible: true, ui: true,
     params: { body: { type: :string, required: true, max: 10_000, input: :textarea }, **Brain::Commands::Declaration::PROVENANCE },
     example: { body: "É o caio-demo, o da reforma do salão." }
 

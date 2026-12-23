@@ -5,7 +5,7 @@
 # `proposals.propose` (the `create` face) is where an agent that may not act goes instead (ADR-0003: a guess, or what only
 # the owner changes back, D-11): it opens the proposal, or adds what it says anew to the open one that asks the same.
 class ProposalsController < ApplicationController
-  command "proposals.propose", on: :create, kind: :fact, agent_only: true, inverse: "events.undo", ui: false,
+  command "proposals.propose", on: :create, kind: :fact, owner_word: :guarded, agent_only: true, inverse: "events.undo", ui: false,
     params: {
       kind: { type: :string, required: true, enum: Proposal::PROPOSABLE }, summary: { type: :string, max: 500 },
       target: { type: :string, max: 40 }, into: { type: :string, max: 40 }, evidence: { type: :string, max: 2_000 },

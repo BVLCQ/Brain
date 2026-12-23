@@ -4,7 +4,7 @@
 class Questions::DropsController < ApplicationController
   include ReviewWrites
 
-  command "questions.drop", on: :create, kind: :fact, gate: :reason, inverse: "events.undo", ui: true, attended: true,
+  command "questions.drop", on: :create, kind: :fact, owner_word: :guarded, gate: :reason, inverse: "events.undo", ui: true, attended: true,
     params: { reason: { type: :string, max: 2_000 }, **Brain::Commands::Declaration::PROVENANCE },
     example: { reason: "já resolvido na reunião de sexta" }
 

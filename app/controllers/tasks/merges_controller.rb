@@ -6,7 +6,7 @@
 class Tasks::MergesController < ApplicationController
   include ReviewWrites
 
-  command "actions.merge", on: :create, kind: :owner_act, gate: :confirm, inverse: "events.undo", ui: true,
+  command "actions.merge", on: :create, kind: :owner_act, owner_word: :guarded, gate: :confirm, inverse: "events.undo", ui: true,
     params: { into: { type: :string, required: true, max: 40 }, title: { type: :string, max: 300 }, reason: { type: :string, max: 2_000 },
       **Brain::Commands::Declaration::PROVENANCE },
     example: { into: "TASK-0902" }

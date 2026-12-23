@@ -5,7 +5,7 @@
 class Configurations::DeveloperModesController < Configurations::BaseController
   command "settings.developer_mode_on", on: :create, kind: :owner_act, gate: :typed_consent, inverse: "settings.developer_mode_off",
     ui: true, example: {}
-  command "settings.developer_mode_off", on: :destroy, kind: :fact, irreversible: true, ui: true, example: {}
+  command "settings.developer_mode_off", on: :destroy, kind: :fact, owner_word: "closes, the safe side (ADR-0003): only he turns it on", irreversible: true, ui: true, example: {}
 
   def show
     @developer_mode = Preference.current.developer_mode

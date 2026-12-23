@@ -5,7 +5,7 @@
 class People::AliasesController < ApplicationController
   include Formable, PersonPage
 
-  command "people.alias", on: :update, kind: :fact, scope: :aliases, ui: true, inverse: "events.undo",
+  command "people.alias", on: :update, kind: :fact, owner_word: :guarded, scope: :aliases, ui: true, inverse: "events.undo",
     params: {
       add: { type: :strings, input: :list, max_items: 50 },
       remove: { type: :strings, input: :list, max_items: 50 }

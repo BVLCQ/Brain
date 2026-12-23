@@ -8,7 +8,7 @@ class NarrativesController < ApplicationController
   # Brain 2's limit for a note (notes.py: 200 000 characters).
   BODY_LIMIT = 200_000
 
-  command "notes.write", on: :create, kind: :fact, scope: :narrative, ui: false, irreversible: true,
+  command "notes.write", on: :create, kind: :fact, owner_word: "adds a text beside the ones before, which stay", scope: :narrative, ui: false, irreversible: true,
     params: {
       kind: { type: :string, required: true, enum: Narrative::KINDS },
       body: { type: :string, required: true, max: BODY_LIMIT },

@@ -2,7 +2,7 @@
 # smallest live proof of the layer. Its declarations are the first two entries of the catalog.
 class CommandProbesController < ApplicationController
   command "probes.list", on: :index, kind: :read, example: {}, ui: true
-  command "probes.create", on: :create, kind: :fact, scope: :command_probe, ui: true,
+  command "probes.create", on: :create, kind: :fact, owner_word: "the example command of development and test, which holds nothing of his", scope: :command_probe, ui: true,
     params: { title: { type: :string, required: true }, note: :string },
     irreversible: true,
     example: { title: "Conferir o forno", note: "Revisar a temperatura antes da primeira fornada" }

@@ -174,6 +174,8 @@ rules of its point:
   `example:` (the params of a valid call, which its schema must accept) and `ui:` (`true`, or the locale key of the
   reason the extension's pages have no control for it); `verb:` is `get` for a read and `post` for a write unless it
   says `patch`, `put` or `delete`. A served command is in the catalog (`owner: <extension>`) while the extension is on;
+  a served one an agent may call says in `owner_word:` which decision of the owner's it could take back (D-11,
+  `spec/03` §1), which the suite asks of every official extension;
   the Core checks its scope, its voice and its params exactly as it does a Core command's
   (`Commandable`, no second path), then calls `With.call(params)` as the extension (`acting_as` and `run` in one
   transaction, §5.4), with the checked params as a Hash of text keys. The extension's own records are judged by the
@@ -346,7 +348,8 @@ namespace, or through `constantize`, `const_get`, `send` and the like.
   A chain that brings a memory provider first turns off the provider that is on, with whatever requires it by name
   (§4). Turning on then never acts from the switch alone: the dialog lists the provider that goes off, and what goes
   with it, before the chain, and counts their pending Revisão items, which leave the queue (O-06). Unattended runs
-  cannot turn extensions on.
+  cannot turn extensions on, and an agent alone does not turn on one the owner turned off, nor a chain that needs it
+  (D-11): he does, or the agent relays his words.
 - **Turning off** (`Extension#turn_off`) first turns off whatever is on and would lose something it requires: a
   requirement, or the last provider of its capability. What only enhanced it stays on. Each switch records
   `extension_disabled`, naming the dependency that caused it. Every presence can turn extensions off, so the kill

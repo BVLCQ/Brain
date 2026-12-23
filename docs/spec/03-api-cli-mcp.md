@@ -40,6 +40,10 @@ One command layer with three faces (F-01). The design and its reasons are in
     which the gate requires;
   - the inverse command (for undo), or `irreversible: true` with its reason in the locale (`commands.irreversible.<name>`); a command that writes declares exactly one (R11),
     and one that only reads, neither;
+  - `owner_word`: which decision of the owner's an agent alone or an unattended run could take back by it (D-11):
+    `:guarded` when there is one and the model stops it, or in words why there is none. A command that writes and that an
+    agent may call has one, and one without it fails the suite, which names the command and the file to answer in; it
+    is not served in the catalog;
   - its owner: `core`, or the extension that registered it ([`11`](11-extensions.md) §3). An extension's commands are in
     the catalog, at the addresses they declared, only while the extension is on, with the same fields and the same checks
     as the Core's; while it is off they are no commands (`not_found`, O-05). From Phase 4 the CLI and the MCP tool groups

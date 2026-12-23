@@ -5,7 +5,7 @@
 class Sources::ReportsController < ApplicationController
   include JsonOnly
 
-  command "sources.report", on: :create, kind: :fact, irreversible: true, ui: false,
+  command "sources.report", on: :create, kind: :fact, owner_word: "records what a read saw: which sources are read is his, and one he took off takes no report", irreversible: true, ui: false,
     params: {
       # The source's key, as `inbox.snapshot_save` takes it; not `key`, which the CLI refuses as a secret's flag.
       source_key: { type: :string, required: true, max: 64 },

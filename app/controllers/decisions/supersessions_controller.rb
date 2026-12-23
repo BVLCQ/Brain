@@ -10,7 +10,7 @@
 class Decisions::SupersessionsController < ApplicationController
   include Formable
 
-  command "decisions.supersede", on: :create, kind: :fact, gate: :reason, scope: :supersession, ui: true, inverse: "events.undo",
+  command "decisions.supersede", on: :create, kind: :fact, owner_word: :guarded, gate: :reason, scope: :supersession, ui: true, inverse: "events.undo",
     params: {
       title: { type: :string, max: 300 },
       rationale: { type: :string, max: 2_000, input: :textarea },

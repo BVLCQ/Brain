@@ -22,7 +22,12 @@ module Brain
     # alone would allow (a question's discard, D-09: the model refuses it too); the catalog and the tool list say so.
     # `agent_only` is the other way round: a command only an agent, Auto-sync or the system may call, which its class alone
     # would let the owner (a question's asking and its applied record, D-09: the model refuses him too).
-    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key, :attended, :agent_only)
+    #
+    # `owner_word` answers, beside the command, which decision of the owner's an agent alone or an unattended run could take
+    # back by it (D-11): `:guarded` when there is one and the model stops it, which a row of an owner_word*_test.rb
+    # proves, or, in words, why it can take back nothing. A command that writes and that an agent may call has one
+    # (owner_word_sweep_test.rb); an owner act's class answers for it.
+    class Declaration < Data.define(:name, :controller_path, :action, :kind, :gate, :inverse, :irreversible, :params, :scope, :example, :ui, :owner, :summary_key, :irreversible_key, :no_ui_key, :attended, :agent_only, :owner_word)
       NAME = /\A[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+\z/
       # A text param is as long as this unless it says `max:`: no param takes a body of megabytes (spec/03 §1).
       MAX_LENGTH = 10_000
@@ -46,7 +51,7 @@ module Brain
       }.freeze
 
       def self.build(name, controller_path:, action:, kind:, example:, ui:, gate: :none, inverse: nil, irreversible: false, params: {}, scope: nil, owner: "core",
-        summary_key: nil, irreversible_key: nil, no_ui_key: nil, attended: false, agent_only: false)
+        summary_key: nil, irreversible_key: nil, no_ui_key: nil, attended: false, agent_only: false, owner_word: nil)
         kind, gate = kind.to_s, gate.to_s
         raise ArgumentError, "#{name}: a name is <area>.<verb>" unless NAME.match?(name.to_s)
         raise ArgumentError, "#{name}: kind is one of #{KINDS.join(", ")}" unless KINDS.include?(kind)
@@ -55,6 +60,7 @@ module Brain
         raise ArgumentError, "#{name}: a command that writes declares its inverse, or why it is irreversible (R11, irreversible: true, the reason in the locale)" if kind != "read" && inverse.present? == (irreversible == true)
         raise ArgumentError, "#{name}: ui is true, or false and the reason there is no control is in the locale" unless ui == true || ui == false
         raise ArgumentError, "#{name}: the example is the params of a valid call" unless example.is_a?(Hash)
+        raise ArgumentError, "#{name}: owner_word is :guarded, or why the command takes nothing of the owner's back" unless owner_word.nil? || owner_word == :guarded || owner_word.is_a?(String) && owner_word.present?
         params = normalize(name, params)
         if Gate::REASONED.include?(gate) && !(params.dig("reason", :type) == :string && !params.dig("reason", :required))
           raise ArgumentError, "#{name}: a #{gate} gate asks for a reason: declare reason: { type: :string } (the gate requires it, so the owner's dialog can ask it)"
@@ -63,7 +69,7 @@ module Brain
         new(name: name.to_s, controller_path:, action: action.to_s, kind:, gate:, inverse: inverse&.to_s, irreversible:,
           params:, scope: scope&.to_s, example: example.deep_stringify_keys.freeze, ui:, owner: owner.to_s,
           summary_key: summary_key&.to_s, irreversible_key: irreversible_key&.to_s, no_ui_key: no_ui_key&.to_s, attended: attended == true,
-          agent_only: agent_only == true)
+          agent_only: agent_only == true, owner_word:)
       end
 
       def self.normalize(name, params)

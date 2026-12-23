@@ -10,7 +10,7 @@ class ConversationsController < ApplicationController
   RECENT = 3
 
   command "memory.conversations_list", on: :index, kind: :read, ui: true, example: {}
-  command "memory.ask", on: :create, kind: :fact, irreversible: true, ui: true,
+  command "memory.ask", on: :create, kind: :fact, owner_word: "asks, in a conversation of its own", irreversible: true, ui: true,
     params: { question: { type: :string, required: true, max: Memory::QUESTION_MAX }, conversation: { type: :integer },
       reflect: { type: :boolean } },
     example: { question: "o que está atrasado?" }

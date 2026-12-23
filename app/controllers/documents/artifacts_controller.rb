@@ -8,7 +8,7 @@
 class Documents::ArtifactsController < ApplicationController
   include JsonOnly
 
-  command "inbox.artifact_write", on: :create, kind: :fact, inverse: "events.undo", ui: false,
+  command "inbox.artifact_write", on: :create, kind: :fact, owner_word: :guarded, inverse: "events.undo", ui: false,
     params: {
       kind: { type: :string, required: true, enum: Artifact::KINDS + Artifact::KIND_SPELLINGS.keys },
       title: { type: :string, required: true, max: 300 },

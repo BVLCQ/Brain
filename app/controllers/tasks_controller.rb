@@ -26,11 +26,11 @@ class TasksController < ApplicationController
   # Why an agent suggests the date it gives (G-09): the owner's own date is firm and has none, so no form shows it.
   DUE_REASON = { due_reason: { type: :string, max: 1_000, input: :none } }.freeze
 
-  command "actions.open", on: :create, kind: :fact, scope: :task, ui: true, inverse: "events.undo",
+  command "actions.open", on: :create, kind: :fact, owner_word: :guarded, scope: :task, ui: true, inverse: "events.undo",
     params: FIELDS.merge(DUE_REASON, Brain::Commands::Declaration::PROVENANCE),
     example: { title: "Ligar para a farinheira", list: "mine", due: "sex", effort: "30m", project: "PROJ-91", priority: "alta",
       source: "conversa de 14/12" }
-  command "actions.update", on: :update, kind: :fact, scope: :task, ui: true, inverse: "events.undo",
+  command "actions.update", on: :update, kind: :fact, owner_word: :guarded, scope: :task, ui: true, inverse: "events.undo",
     params: FIELDS.transform_values { it.except(:required, :default) }.merge(DUE_REASON, Brain::Commands::Declaration::PROVENANCE),
     example: { due: "20/12", effort: "1h30" }
 

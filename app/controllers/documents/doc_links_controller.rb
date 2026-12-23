@@ -19,9 +19,9 @@ class Documents::DocLinksController < ApplicationController
     ref: { type: :string, required: true, max: DocLink::REF_MAX, input: :hidden }
   }.merge(Brain::Commands::Declaration::PROVENANCE).freeze
 
-  command "docs.link", on: :create, kind: :fact, scope: :doc_link, ui: true, inverse: "events.undo",
+  command "docs.link", on: :create, kind: :fact, owner_word: :guarded, scope: :doc_link, ui: true, inverse: "events.undo",
     params: LINK, example: { target: "PROC-0091", kind: "playbook", ref: "https://docs.google.com/document/d/1AbCdEfGhI/edit", title: "O manual do forno" }
-  command "docs.unlink", on: :destroy, kind: :fact, scope: :doc_link, ui: true, inverse: "events.undo",
+  command "docs.unlink", on: :destroy, kind: :fact, owner_word: :guarded, scope: :doc_link, ui: true, inverse: "events.undo",
     params: UNLINK, example: { target: "PROC-0091", ref: "https://docs.google.com/document/d/1AbCdEfGhI/edit" }
 
   def new

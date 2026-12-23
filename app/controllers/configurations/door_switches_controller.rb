@@ -10,7 +10,7 @@ class Configurations::DoorSwitchesController < Configurations::BaseController
   # alone that tries to turn one on meets the owner's gate, not a missing source. The scope is not `door`, the path's.
   command "settings.door_on", on: :create, kind: :owner_act, gate: :confirm, inverse: "settings.door_off", scope: :door_switch, ui: true,
     params: Brain::Commands::Declaration::PROVENANCE, example: {}
-  command "settings.door_off", on: :destroy, kind: :fact, inverse: "settings.door_on", scope: :door_switch, ui: true,
+  command "settings.door_off", on: :destroy, kind: :fact, owner_word: :guarded, inverse: "settings.door_on", scope: :door_switch, ui: true,
     params: Brain::Commands::Declaration::PROVENANCE, example: {}
 
   before_action :set_door

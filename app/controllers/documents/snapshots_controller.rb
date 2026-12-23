@@ -11,7 +11,7 @@ class Documents::SnapshotsController < ApplicationController
   # Brain 2 had no cap on a snapshot; a busy Slack channel's week runs to a few hundred thousand characters.
   CONTENT_LIMIT = 5_000_000
 
-  command "inbox.snapshot_save", on: :create, kind: :fact, inverse: "events.undo", ui: false,
+  command "inbox.snapshot_save", on: :create, kind: :fact, owner_word: "the same content finds the original as he left it, discarded included; another content is another original", inverse: "events.undo", ui: false,
     params: {
       source_key: { type: :string, required: true, max: 200 },
       content: { type: :string, required: true, max: CONTENT_LIMIT },

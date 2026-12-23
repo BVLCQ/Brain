@@ -5,7 +5,7 @@
 class PeopleController < ApplicationController
   include Formable, PersonPage
 
-  command "people.add", on: :create, kind: :fact, scope: :person, ui: true, irreversible: true,
+  command "people.add", on: :create, kind: :fact, owner_word: "someone he merged still answers by their name and slug, so adding them again is refused as taken", scope: :person, ui: true, irreversible: true,
     params: {
       name: { type: :string, required: true, max: 200 },
       slug: { type: :string, max: Person::SLUG_LIMIT },
@@ -17,7 +17,7 @@ class PeopleController < ApplicationController
     example: { name: "Fulana de Tal", aliases: [ "Fu" ], role: "contadora", relation: "fornecedora", source: "reunião de 14/12" }
   # Editar: who they are. The other names they answer to are Apelidos' (one editor per fact), and the owner's own name,
   # role and e-mail are his profile's (C-10).
-  command "people.update", on: :update, kind: :fact, scope: :person, ui: true, inverse: "events.undo",
+  command "people.update", on: :update, kind: :fact, owner_word: :guarded, scope: :person, ui: true, inverse: "events.undo",
     params: {
       name: { type: :string, max: 200 },
       role: { type: :string, max: 200 },

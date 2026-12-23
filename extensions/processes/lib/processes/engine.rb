@@ -9,10 +9,10 @@ module Processes
 
       # Served on both faces (P3-11a): the JSON face for agents, and the owner's page for the four, whose GET opens the
       # form over the extension's page (ADR-0002's amendment).
-      ext.command "processes.add", summary: "processes.commands.add", kind: "fact", inverse: "processes.retire",
+      ext.command "processes.add", summary: "processes.commands.add", kind: "fact", owner_word: :guarded, inverse: "processes.retire",
         with: "Processes::Add", path: "/processes/add", params: Fields::ADD.merge(Fields::PROVENANCE), ui: true,
         example: { title: "Recebimento de insumos", area: "producao", owner: "heitor-demo", recurrence: "semanal", duration: "1h" }
-      ext.command "processes.update", summary: "processes.commands.update", kind: "fact", inverse: "processes.update",
+      ext.command "processes.update", summary: "processes.commands.update", kind: "fact", owner_word: :guarded, inverse: "processes.update",
         with: "Processes::Edit", path: "/processes/update", verb: :patch, params: Fields::UPDATE.merge(Fields::PROVENANCE), ui: true,
         example: { code: "PROC-0092", recurrence: "mensal" }
       ext.command "processes.retire", summary: "processes.commands.retire", kind: "owner_act", gate: "reason", inverse: "processes.reinstate",

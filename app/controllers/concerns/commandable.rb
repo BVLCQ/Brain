@@ -1,7 +1,7 @@
 # The command layer's controller side (spec/03, ADR-0002): an action declares itself a command, and answers its JSON
 # face in the one envelope, with the one error mapping.
 #
-#   command "probes.create", on: :create, kind: :fact, irreversible: "…", params: { title: { type: :string, required: true } },
+#   command "probes.create", on: :create, kind: :fact, owner_word: "the example command of development and test, which holds nothing of his", irreversible: "…", params: { title: { type: :string, required: true } },
 #     scope: :command_probe, example: { title: "Conferir o forno" }, ui: true
 #
 # A declared action is open to agents (a token on the JSON face), and before it reads anything the concern checks, in

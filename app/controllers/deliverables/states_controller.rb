@@ -8,7 +8,7 @@
 class Deliverables::StatesController < ApplicationController
   include Formable, PlanningPage
 
-  command "plan.set_deliverable", on: :update, kind: :fact, scope: :deliverable, ui: true, inverse: "events.undo",
+  command "plan.set_deliverable", on: :update, kind: :fact, owner_word: :guarded, scope: :deliverable, ui: true, inverse: "events.undo",
     params: {
       state: { type: :string, required: true, enum: Deliverable::STATES, input: :select },
       on: { type: :string, input: :due, max: 100 },

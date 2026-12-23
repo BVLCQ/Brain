@@ -98,7 +98,7 @@ class ExtensionCommand
       kind: entry.attributes[:kind], gate: entry.attributes[:gate], inverse: entry.attributes[:inverse],
       irreversible: entry.attributes[:irreversible].present?, params: entry.attributes[:params], example: entry.attributes[:example],
       ui: entry.attributes[:ui] == true, summary_key: entry.attributes[:summary], irreversible_key: entry.attributes[:irreversible].presence,
-      no_ui_key: (entry.attributes[:ui] unless entry.attributes[:ui] == true))
+      no_ui_key: (entry.attributes[:ui] unless entry.attributes[:ui] == true), owner_word: entry.attributes[:owner_word])
   end
 
   # Runs the extension's class with the checked params, as the command and as its extension (R5, spec/11 §5.4, R7), in one

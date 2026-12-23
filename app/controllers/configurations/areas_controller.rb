@@ -11,11 +11,11 @@ class Configurations::AreasController < Configurations::BaseController
     note: { type: :string, max: 2_000, input: :textarea }
   }.freeze
 
-  command "settings.area_add", on: :create, kind: :fact, scope: :area, ui: true, irreversible: true,
+  command "settings.area_add", on: :create, kind: :fact, owner_word: "an area is never removed, so there is none of his to bring back", scope: :area, ui: true, irreversible: true,
     params: { name: FIELDS[:name].merge(required: true), slug: { type: :string, max: Area::SLUG_LIMIT }, aliases: FIELDS[:aliases], note: FIELDS[:note] }
       .merge(Brain::Commands::Declaration::PROVENANCE),
     example: { name: "Pós-venda", aliases: [ "encomendas" ] }
-  command "settings.area_update", on: :update, kind: :fact, scope: :area, ui: true, inverse: "events.undo",
+  command "settings.area_update", on: :update, kind: :fact, owner_word: :guarded, scope: :area, ui: true, inverse: "events.undo",
     params: FIELDS.merge(Brain::Commands::Declaration::PROVENANCE), example: { aliases: [ "cozinha", "forno", "fornada" ] }
 
   def new

@@ -4,7 +4,7 @@
 class Tasks::NotDuplicatesController < ApplicationController
   include ReviewWrites
 
-  command "actions.not_dup", on: :create, kind: :fact, gate: :reason, inverse: "events.undo", ui: true,
+  command "actions.not_dup", on: :create, kind: :fact, owner_word: :guarded, gate: :reason, inverse: "events.undo", ui: true,
     params: { other: { type: :string, required: true, max: 40 }, reason: { type: :string, max: 2_000 }, **Brain::Commands::Declaration::PROVENANCE },
     example: { other: "TASK-0904", reason: "uma é o cardápio de Natal, a outra o imposto do mês" }
 

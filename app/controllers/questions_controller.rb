@@ -6,7 +6,7 @@
 # `questions.ask` (the `create` face) is the agent's side of the loop (spec/07 §4, D-09): only an agent, Auto-sync or
 # the system asks, with the provenance of what it read, and an agent's `allow:` context never plants a rule.
 class QuestionsController < ApplicationController
-  command "questions.ask", on: :create, kind: :fact, agent_only: true, inverse: "questions.drop", ui: false,
+  command "questions.ask", on: :create, kind: :fact, owner_word: :guarded, agent_only: true, inverse: "questions.drop", ui: false,
     params: {
       text: { type: :string, required: true, max: Question::TEXT_MAX }, options: { type: :strings, max_items: 12, max: 200 },
       context: { type: :strings, max_items: 20, max: 100 }, kind: { type: :string, enum: Question::KINDS },

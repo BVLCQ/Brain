@@ -4,7 +4,7 @@
 class Documents::ProcessingsController < ApplicationController
   include JsonOnly
 
-  command "inbox.archive", on: :create, kind: :fact, inverse: "events.undo", ui: false,
+  command "inbox.archive", on: :create, kind: :fact, owner_word: :guarded, inverse: "events.undo", ui: false,
     params: Brain::Commands::Declaration::PROVENANCE, example: {}
 
   def create

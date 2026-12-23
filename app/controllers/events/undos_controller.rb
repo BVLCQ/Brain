@@ -6,7 +6,7 @@
 # the layer and an agent that reopens what it closed alone meets the gate there; an unattended run meets the same cell
 # the inverse has for it.
 class Events::UndosController < ApplicationController
-  command "events.undo", on: :create, kind: :fact, inverse: "events.undo", ui: true,
+  command "events.undo", on: :create, kind: :fact, owner_word: :guarded, inverse: "events.undo", ui: true,
     params: { reason: :string, prov: { type: :string, enum: Event::PROVENANCES }, source: :string, together: { type: :strings, max_items: Event::Undoable::TOGETHER_MAX } },
     example: {}
 
