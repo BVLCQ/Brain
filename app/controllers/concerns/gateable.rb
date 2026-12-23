@@ -17,6 +17,11 @@
 #   gate_destination  where it goes (default: the method and the path, which names the record)
 #   gate_preview      the lines the dialog shows of it (default: one per param, named as its form names it, with no before
 #                     and after: a `structural` command, P3-09, overrides it with the diff of what it changes)
+#   gate_words        the act and when it asks, where the command's own words are false for one of its records
+#   prepare_gated_act what must be ready before the transaction takes SQLite's one write lock (default: nothing). It
+#                     decides nothing: the gate asks inside the transaction, on a payload worked out there. A move, whose
+#                     files take long to copy, asks a gate of its own first, only to know whether to copy (P3-12c)
+#   answer_gated_act  the answer, for an act whose outcome is known only after its commit (default: the action's own)
 #
 # A door (Phase 6) overrides `gate_payload` and `gate_destination` with its draft, and its action only records the draft
 # and starts its run after commit, so nothing leaves inside the act the approval binds.
@@ -46,6 +51,7 @@ module Gateable
 
     def through_gate(&action)
       gate = nil
+      prepare_gated_act
 
       ApplicationRecord.transaction do
         # Worked out in here, so what the ticket is compared with is what the act then finds (#60).
@@ -54,6 +60,7 @@ module Gateable
         @gate_admitted = true
         act_through(gate, nonce, &action)
       end
+      answer_gated_act
     rescue Brain::Error::GateRequired => refusal
       raise if gate.nil? || @gate_admitted || !gate_page?
 
@@ -113,6 +120,12 @@ module Gateable
     # The act and when it asks, for a command whose own words are false for one of its records (`act:`, `when_text:`).
     def gate_words
       {}
+    end
+
+    def prepare_gated_act
+    end
+
+    def answer_gated_act
     end
 
     # The owner's page answers the gate with its dialog; his JSON face, and anyone else's call, with the refusal.

@@ -1,7 +1,7 @@
 require "test_helper"
 
-# What a drop takes and what it never does (P3-12): one path per file, worked out once, and one list of refusals,
-# asked of every path typed and every file walked, by the real path and in any case.
+# What a drop takes and what it never does (P3-12c): one path per file, worked out once, and one list of refusals for the
+# copy and the move, asked of every path typed and every file walked, by the real path and in any case.
 class Original::Drop::PlanTest < ActiveSupport::TestCase
   include DropFixtures
 
@@ -25,7 +25,7 @@ class Original::Drop::PlanTest < ActiveSupport::TestCase
     drop_file(@folder.join("outro/pasta/dentro.md"))
     File.symlink(@folder.join("outro/pasta"), @folder.join("casa/link"))
 
-    assert_raises(Brain::Error::Validation) { drop("#{@folder}/casa/link/../nota.md") }
+    assert_raises(Brain::Error::Validation) { drop("#{@folder}/casa/link/../nota.md", move: true) }
 
     assert_equal [ "a de casa", "a de outro" ], [ @folder.join("casa/nota.md").read, @folder.join("outro/nota.md").read ]
   end
@@ -42,13 +42,13 @@ class Original::Drop::PlanTest < ActiveSupport::TestCase
   end
 
   test "keeps the spaces of a name, and drops only a blank line" do
-    spaced = drop_file("#{@folder}/nota.md ", "com espaço")
-    drop_file(@folder.join("nota.md"), "sem espaço")
+    spaced, plain = drop_file("#{@folder}/nota.md ", "com espaço"), drop_file(@folder.join("nota.md"), "sem espaço")
 
-    result = drop("", "  ", "\u0085", spaced)
+    result = drop("", "  ", "\u0085", spaced, move: true)
 
     assert_equal [ spaced.to_s ], result.captured.map(&:source)
-    assert_equal "com espaço", stored(result.captured.sole.original).read, "and not the file beside it, whose name has no space"
+    assert_not spaced.exist?
+    assert plain.exist?, "the file beside it, whose name has no space, stays"
   end
 
   test "takes a file once, by its real path, however it is typed" do
@@ -78,7 +78,7 @@ class Original::Drop::PlanTest < ActiveSupport::TestCase
     @folder.join("trancada").chmod(0o000)
     skip "root reads every file" if closed.readable?
 
-    result = drop(@folder, @folder.join("trancada/dentro.md"))
+    result = drop(@folder, @folder.join("trancada/dentro.md"), move: true)
 
     assert_equal [ good.to_s ], result.captured.map(&:source)
     assert_equal [ closed, @folder.join("trancada"), @folder.join("trancada/dentro.md") ].map(&:to_s).sort, result.failed.sort
@@ -89,7 +89,7 @@ class Original::Drop::PlanTest < ActiveSupport::TestCase
     gone, kept = drop_file(@folder.join("a.md")), drop_file(@folder.join("b.md"))
 
     result = acting_as(:owner) do
-      Original::Drop.new(paths: [ @folder.to_s ]).tap { gone.delete }.record
+      Original::Drop.new(paths: [ @folder.to_s ], move: true).tap { gone.delete }.record
     end
 
     assert_equal [ [ kept.to_s ], [ gone.to_s ] ], [ result.captured.map(&:source), result.failed ]
@@ -121,14 +121,17 @@ class Original::Drop::PlanTest < ActiveSupport::TestCase
 
   # --- the list of refusals -------------------------------------------------------------------------------------------
 
+  # Both commands ask the same plan, so each refusal is tried through both.
   def assert_refused(path, why)
-    assert path.to_s.start_with?(@folder.to_s), "only a synthetic file is ever dropped"
-    error = assert_raises(Brain::Error::Validation, path.to_s) { drop(path) }
-    assert_match why, error.message
-    assert_equal "paths", error.details[:field]
+    assert path.to_s.start_with?(@folder.to_s), "only a synthetic file is ever dropped: a refusal that fails would take it"
+    [ false, true ].each do |move|
+      error = assert_raises(Brain::Error::Validation, "#{path} (move: #{move})") { drop(path, move:) }
+      assert_match why, error.message
+      assert_equal "paths", error.details[:field]
+    end
   end
 
-  # A real place of this machine is only ever asked of the plan, which copies nothing.
+  # A real place of this machine is only ever asked of the plan, which writes and takes nothing.
   def assert_never_planned(path, why)
     assert_match why, assert_raises(Brain::Error::Validation, path.to_s) { plan(path) }.message
   end
@@ -228,8 +231,10 @@ class Original::Drop::PlanTest < ActiveSupport::TestCase
       drop_file(@folder.join("solto/nota.md"))
 
       opened = opened_paths do
-        links.each { |link| assert_never_planned link, /é do próprio Brain/ }
-        assert_equal links.map(&:to_s), plan(@folder.join("solto")).withheld
+        [ false, true ].each do |move|
+          links.each { |link| assert_match "é do próprio Brain", assert_raises(Brain::Error::Validation) { Original::Drop::Plan.new([ link.to_s ], move:) }.message }
+          assert_equal links.map(&:to_s), Original::Drop::Plan.new([ @folder.join("solto").to_s ], move:).withheld
+        end
       end
 
       assert_includes opened, @folder.join("solto/nota.md").to_s, "what it opens is seen"
@@ -239,7 +244,7 @@ class Original::Drop::PlanTest < ActiveSupport::TestCase
 
   test "opens nothing when the file the plan saw is another by then" do
     file = drop_file(@folder.join("nota.md"))
-    dropping = acting_as(:owner) { Original::Drop.new(paths: [ file.to_s ]) }
+    dropping = acting_as(:owner) { Original::Drop.new(paths: [ file.to_s ], move: true) }
     File.rename(drop_file(@folder.join("outra.md"), "outra coisa"), file)
 
     opened = opened_paths { acting_as(:owner) { dropping.record } }
@@ -268,7 +273,7 @@ class Original::Drop::PlanTest < ActiveSupport::TestCase
     drop_file(@folder.join("projeto/.env"))
     drop_file(@folder.join("projeto/.git/config"))
 
-    result = drop(@folder.join("projeto"))
+    result = drop(@folder.join("projeto"), move: true)
 
     assert_equal [ [ kept.to_s ], [ key.to_s, pem.to_s ], 2 ], [ result.captured.map(&:source), result.withheld.sort, result.hidden ]
     assert [ key, pem ].all?(&:exist?)

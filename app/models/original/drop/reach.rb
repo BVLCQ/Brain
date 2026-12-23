@@ -1,12 +1,13 @@
-# What a drop never takes (E-16, P3-12), asked of every path the owner typed and of every folder and file the walk meets,
-# always by the real path (through every link, in the name's own case).
+# What a drop never takes, copied or moved (E-16, P3-12), asked of every path the owner typed and of every folder and file
+# the walk meets, always by the real path (through every link, in the name's own case).
 #
 # The places are the ones Brain never reads as a repository (Repository.forbidden_reason: the disk's root, the home
 # folder, the system's folders, the home's private ones, Brain's own folders and any folder that holds them), with the
 # rest of what is Brain's: its data folder, its files, its databases and its keys. To them a drop adds what holds secrets
 # wherever it lies: a hidden file or folder (`.git`, `.env`, `.ssh`), a key or credentials file by its name, and a file
 # that opens as a private key (in its first 64 KB, since the plan does not read whole files). An agent relaying the owner
-# reads what a drop brings, so a key that could be dropped could be read.
+# reads what a drop brings, so a key that could be dropped could be read. And it never takes a file that a move or an undo
+# is at work on, or left halfway, under a name of Brain's (Original::MoveLeftover): one may hold half a file.
 class Original::Drop::Reach
   SECRET_NAME = /\A(?:
     master\.key | .*\.yml\.enc |
@@ -29,13 +30,14 @@ class Original::Drop::Reach
     @own_files = own_files.to_set
   end
 
-  # Why a drop takes nothing from this path (`:root`, `:home`, `:brain`, `:private`, `:hidden` or `:secret`), or nil. A
-  # backslash is a letter of a name here, never Windows' separator, so a name cannot climb out of its folder with it.
+  # Why a drop takes nothing from this path (`:root`, `:home`, `:brain`, `:private`, `:hidden`, `:secret` or `:moving`),
+  # or nil. A backslash is a letter of a name here, never Windows' separator, so a name cannot climb out of its folder
+  # with it.
   def reason(path)
     path = path.to_s.tr("\\", "_")
 
     Repository.forbidden_reason(path, home: @home, own: @own) || (:hidden if path.split("/").any? { it.start_with?(".") }) ||
-      (:secret if SECRET_NAME.match?(File.basename(path)))
+      (:secret if SECRET_NAME.match?(File.basename(path))) || (:moving if Original::MoveLeftover.name?(File.basename(path)))
   end
 
   # Whether a file is one of Brain's databases or keys under another name (a hard link has no other sign). Asked of a

@@ -125,6 +125,10 @@ and the open decision, while in force, `s` (Substituir); the win the address nam
 opens over a form's dialog (Substituir's reason, Unificar's confirm) is the one on top, so it takes the keys: `a` there
 is Aceitar, never Apelidos behind it.
 
+Documentos' drop zone (P3-12c, the owner's pick B of `documentos`) has `o` (Copiar: the original stays) and `m` (Mover para o
+Brain), which choose what Enviar does; `c` is a live job's Continuar on the same page. The move's gate has the gate's own
+`a`.
+
 Portfólio › Processos (P3-11a, the owner's pick C of `processos`) has `n` (Novo processo, the page header's action). A
 process's page has `e` (Editar), `x` (Aposentar, which opens the reason gate's dialog, whose submit is ⌘↵) while the
 process is active, and `o` (Trazer de volta) once it is retired. The maturity buttons of the detail (1 to 5, the pick's)

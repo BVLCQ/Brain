@@ -1,12 +1,24 @@
-<%# The drop zone (E-16, P3-12; the owner's pick B of `documentos`): the paths of files and folders on this machine, one per
-    line, copied into Brain (`inbox.capture`). Every file stays where it is. The paths stay as he typed them when the page
-    comes back (data-turbo-permanent, which a visit and a live refresh both keep): after a refusal, or a change from
-    another tab. %>
+<%# The drop zone (E-16, P3-12, P3-12c; the owner's pick B of `documentos`): the paths of files and folders on this machine,
+    one per line, copied or moved at the owner's choice. A copy (`inbox.capture`) leaves every file where it is; a move
+    (`inbox.move`) is his act behind the confirm gate, whose dialog names every file it will take from its place. The one
+    form posts where the choice says (the drop_zone controller), and to the copy without it. The paths and the choice stay
+    as he left them when the page comes back (data-turbo-permanent, which a visit and a live refresh both keep): a move he
+    cancels in its dialog, a refusal, a change from another tab. The token is the session's, not one path's, since the form
+    has two. %>
 <section id="drop-zone" class="card card-border bg-base-100" aria-labelledby="drop-zone-title" data-controller="drop-zone" data-drop data-turbo-permanent>
   <div class="card-body gap-2">
     <h2 id="drop-zone-title" class="text-lg font-semibold"><%= t(".title") %></h2>
     <p class="text-xs text-muted"><%= t(".text") %></p>
-    <%= form_with url: documents_captures_path, data: { action: "submit->drop-zone#fill" } do %>
+    <div class="flex flex-wrap gap-3 text-sm" role="radiogroup" aria-label="<%= t(".mode") %>">
+      <% { copy: [ documents_captures_path, "o" ], move: [ documents_moves_path, "m" ] }.each do |mode, (path, key)| %>
+        <label class="label cursor-pointer gap-2">
+          <%= radio_button_tag "drop-mode", mode, mode == :copy, class: "radio radio-sm",
+            **hotkey_options(key, data: { drop_zone_target: "mode", url: path }, aria: { label: t(".#{mode}") }) %>
+          <span><%= t(".#{mode}") %></span>
+        </label>
+      <% end %>
+    </div>
+    <%= form_with url: documents_captures_path, authenticity_token: form_authenticity_token, data: { action: "submit->drop-zone#fill" } do %>
       <div class="flex flex-wrap items-end gap-2">
         <div class="min-w-60 flex-1">
           <label for="drop-paths" class="label pb-0 text-xs text-muted"><%= t(".paths_label") %></label>

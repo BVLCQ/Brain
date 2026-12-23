@@ -23,15 +23,24 @@ class Events::UndosController < ApplicationController
       return redirect_back_or_to(root_path, status: :see_other, alert: refusal_line(error))
     end
 
+    @not_returned = Original.not_returned(@undone)
     @what = events.sort_by(&:id).reverse.map { helpers.activity_what(it) }.to_sentence
 
     respond_to do |format|
-      format.html { redirect_back_or_to root_path, status: :see_other, notice: t(".done", what: @what) }
+      format.html { @not_returned.any? ? report_not_returned : redirect_back_or_to(root_path, status: :see_other, notice: t(".done", what: @what)) }
       format.json
     end
   end
 
   private
+    # A move taken back whose files could not all go to their places (P3-12c): the toast says how many and which
+    # originals have their copies, and Documentos names each one, with why.
+    def report_not_returned
+      flash[:drop_report] = Original::Drop::Report.keep("not_returned" => { "count" => @not_returned.size, "items" => @not_returned })
+      redirect_to documents_path, status: :see_other,
+        notice: t("events.undos.create.not_returned", count: @not_returned.size, codes: @not_returned.pluck("code").to_sentence)
+    end
+
     # The owner's words for what stopped the undo, never an error page or an action code: a refusal says why, and
     # anything else the inverse raised (a validation of its own, a record gone) says it could not be undone.
     def refusal_line(error)

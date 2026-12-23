@@ -12,13 +12,13 @@ module Original::Discardable
     validates :discard_reason, presence: true, if: :discarded?
   end
 
-  def discard(reason:, prov: nil, source: nil, occurred_on: nil)
+  def discard(reason:, prov: nil, source: nil, occurred_on: nil, particulars: {})
     refuse_to(:discarded, :reason_required, field: :reason) if reason.blank?
     refuse_to(:discarded, :not_in_inbox, status:) unless inbox?
 
     transaction do
       update!(status: "descartado", discard_reason: reason)
-      track_event :discarded, particulars: { reason: }, prov:, source:, occurred_on:
+      track_event :discarded, particulars: { reason: }.merge(particulars), prov:, source:, occurred_on:
     end
   end
 

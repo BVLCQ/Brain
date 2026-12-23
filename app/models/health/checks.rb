@@ -46,7 +46,8 @@ module Health::Checks
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
   def all
-    [ instance, database, storage, disk, originals, agents, sources, auto_sync, clock, service, update, backup, memory, *natives, *extensions ]
+    [ instance, database, storage, disk, originals, moves, agents, sources, auto_sync, clock, service, update, backup, memory, *natives,
+      *extensions ]
   end
 
   # The data folder: there, and the owner's alone (0700, spec/08 §2 step 4). A checkout has none of its own.
@@ -113,6 +114,19 @@ module Health::Checks
       finding :originals, "aviso", :strays, count: strays.size, files: named_strays(strays)
     else
       finding :originals, "ok"
+    end
+  end
+
+  # A move, or its undo, cut halfway leaves a file of the owner's folder under a name of Brain's (P3-12c): his own file, on
+  # its way out, or Brain's draft of one on its way back. Each is named with the name it has now, never with its folder.
+  def moves
+    drafts, files = Original::MoveLeftover.all.partition(&:draft?)
+
+    if files.empty? && drafts.empty?
+      finding :moves, "ok"
+    else
+      said = { left: files, drafts: }.reject { |_, leftovers| leftovers.empty? }
+      Finding.new(check: :moves, level: "aviso", cause: said.map { |reason, leftovers| leftover_words(reason, leftovers) }.join(" "), reason: said.keys.first, fix: "moves")
     end
   end
 
@@ -313,6 +327,11 @@ module Health::Checks
     def named_strays(strays)
       names = strays.first(STRAYS_NAMED).map { Original::Drop.shown(it) }
       strays.size > names.size ? "#{names.join(", ")} #{I18n.t("documents.drop_report.more", count: strays.size - names.size)}" : names.to_sentence
+    end
+
+    def leftover_words(reason, leftovers)
+      files = leftovers.map { I18n.t(it.draft? ? "health.checks.moves.draft" : "health.checks.moves.file", name: it.name, name_now: it.name_now, code: it.original.code) }.to_sentence
+      I18n.t(reason, scope: "health.checks.moves", count: leftovers.size, files:)
     end
 
     def database_name(name)

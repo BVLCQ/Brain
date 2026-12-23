@@ -39,7 +39,8 @@ Each entry names the trap, where it bit (PR), and the rule.
 7b. **A gate binds what the act writes, not what the record exports.** The promotion's ticket bound the exported fields, so
    an agent swapped the `problem` that becomes the new goal's why behind the owner's open dialog, which never showed it
    (#60).
-   - The dialog, the ticket and the act read one value, worked out inside the act's transaction.
+   - The dialog, the ticket and the act read one value, worked out inside the act's transaction. What must be ready before
+     it (`prepare_gated_act`, a move's copies) decides nothing: work the value out again inside, and compare the two.
    - Test each part of it changing while the dialog is open, and something unrelated changing too, which must pass.
 
 ## One writer and history
@@ -438,3 +439,24 @@ runs the three probes before the push.
     no cost. When they differ, there are two methods, each named for its safe side, and the broad one is worked out from
     the strict one.
     - An act that takes something's place names what left, in the toast and in the answer.
+
+## The owner's files (2026-12-23)
+
+77. **What cannot be rolled back runs after the commit that counts.** A move deleted the files "after the row", and the row
+    was still uncommitted, because the gate's transaction holds the whole action: a kill left neither.
+    - Use `ApplicationRecord.current_transaction.after_commit`, once SQLite says the commit is on the disk, and build the
+      answer after it (`Gateable#answer_gated_act`). Prove the order with a real SIGKILL.
+78. **Never delete by a name others can write to.** Between the check and the delete the file was rewritten, replaced or
+    swapped for a link. Rename it to a private name in the same folder, check it there, then delete it; and put a file in
+    place with `File.link`, which refuses a taken name, never with a look and then a write.
+79. **A ticket binds what the dialog showed, not what the owner typed.** A folder's path stayed the same while its files
+    changed. Bind the resolved list in `gate_payload`, and show all of it: "e mais 20" is a consent to what nobody saw.
+80. **A commit makes the act visible before its side effect is done.** An undo that came in between found the owner's file
+    still in its place, answered that it was back, and the move then deleted it (PR #53, after three rounds of locks).
+    - Take one lock before the commit and keep it until the last side effect; whoever would undo it takes the same lock
+      before the first look, not before the first write. Lock something neither side replaces.
+    - Write the states of the thing against every act that can meet it, as a table, and test each pair
+      (`Original::MoveStatesTest`). Every one of that move's blockers was a pair nobody had tried.
+81. **A file is more than its content.** On macOS a font can have no content and all of itself in the resource fork, and
+    tags and comments are attributes. Before deleting a file that was "stored", ask what of it was not: leave it, or say it
+    before he confirms.

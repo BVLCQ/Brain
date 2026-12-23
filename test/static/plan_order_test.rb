@@ -56,6 +56,14 @@ class PlanOrderTest < ActiveSupport::TestCase
     end
   end
 
+  # The report of Phase 3 counts every command of the phase, so no part of a split task is left out of what it waits for.
+  test "the parity report waits for every task of its phase before it" do
+    before = @tasks.keys.select { |id| id.match?(/\AP3-\d+[a-z]?\z/) && id[/-(\d+)/, 1].to_i < 16 }
+
+    assert_includes before, "P3-12b"
+    assert_empty before - @tasks.fetch("P3-16")[:depends]
+  end
+
   test "phase numbers are the order of execution" do
     @tasks.each do |id, task|
       phase, number, part = position(id)

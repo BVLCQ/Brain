@@ -11,9 +11,9 @@ class Health::ChecksTest < ActiveSupport::TestCase
     connect_agent "claude-code"
     findings = Health::Checks.all
 
-    assert_equal %w[ instance database storage disk originals agents sources auto_sync clock service ], findings.first(10).map(&:check)
+    assert_equal %w[ instance database storage disk originals moves agents sources auto_sync clock service ], findings.first(11).map(&:check)
     assert_equal Time.current, findings.first.checked_at
-    findings.first(10).each { assert_equal "ok", it.level, "#{it.check}: #{it.cause}" }
+    findings.first(11).each { assert_equal "ok", it.level, "#{it.check}: #{it.cause}" }
     findings.each { assert_no_match %r{/Users|/home|\bbin/}, it.cause, it.check }
   end
 

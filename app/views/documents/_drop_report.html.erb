@@ -1,9 +1,10 @@
-<%# What a drop brought back beyond the toast's line (E-16, P3-12): the files whose bytes Brain already has, never stored
-    again, with the original that has each one's bytes, and what was left out, and why. Every path is data: escaped, with
-    the letters that hide written out. The dialog keeps the pick's Ligar ao existente (the drop ends, pointing at each
-    original) and Cancelar o envio (the same Desfazer the toast offers); originals that were discarded have a way back, the
-    undo of what discarded them; the pick's Guardar mesmo assim has nothing it
-    could store (the checklist's reading 2). It is read once, so a live refresh leaves it on the page until he acts. %>
+<%# What a drop brought back beyond the toast's line (E-16, P3-12), or the undo of a move (P3-12c): the files whose bytes
+    Brain already has, never stored again and never taken from their place, with the original that has each one's bytes;
+    what was left out, and why; and, of a move, the files that did not leave their place or did not go back to it. Every
+    path is data: escaped, with the letters that hide written out. The dialog keeps the pick's Ligar ao existente (the
+    drop ends, pointing at each original) and Cancelar o envio (the same Desfazer the toast offers); originals that
+    were discarded have a way back, the undo of what discarded them; the pick's Guardar mesmo assim has nothing it could
+    store (the checklist's reading 2). It is read once, so a live refresh leaves it on the page until he acts. %>
 <div id="drop-report" data-live-until-asked role="alert" class="alert alert-soft alert-warning alert-vertical items-stretch gap-2 mb-4 text-start" data-drop-report>
   <% report.each do |list, found| %>
     <p class="font-semibold"><%= t(".titles.#{list}", count: found["count"]) %></p>
@@ -17,6 +18,11 @@
             <%= record_code(item["code"], item["title"]) %>
           <% when "discarded", "restored", "changed" %>
             <%= record_code(item["code"], item["title"]) %>
+          <% when "parked" %>
+            <span class="text-xs text-muted break-all"><%= t(".parked_as", name: item["name"]) %></span>
+          <% when "not_returned" %>
+            <span class="text-xs text-muted"><%= t(".whys.#{item["why"]}") %></span>
+            <%= record_code(item["code"]) %>
           <% end %>
         </li>
       <% end %>

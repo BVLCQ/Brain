@@ -16,10 +16,10 @@
       <%= t("gates.dialog.destination", destination: dialog.destination) %> ·
       <%= t("gates.dialog.digest") %> <span class="font-mono" data-gate-digest><%= dialog.short_digest %></span>
     </p>
-    <pre class="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" data-gate-payload><%= dialog.payload_text %></pre>
+    <pre class="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" tabindex="0" data-gate-payload><%= dialog.payload_text %></pre>
     <p class="text-xs text-muted"><%= t("gates.dialog.editing_cancels") %></p>
   <% elsif dialog.preview.any? %>
-    <pre class="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" data-gate-preview><%= dialog.preview.join("\n") %></pre>
+    <pre class="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" tabindex="0" data-gate-preview><%= dialog.preview.join("\n") %></pre>
   <% end %>
 
   <%= form_with url: dialog.url, method: dialog.method.downcase.to_sym, class: "flex flex-col gap-3" do |form| %>

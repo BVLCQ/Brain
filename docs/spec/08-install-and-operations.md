@@ -392,6 +392,9 @@ them, the live job's steps, how the last update ended, and Novidades.
   - storage: a database left both at the data folder's root and in `storage/` (issue #218, §2 step 4);
   - disk: free space on the data folder's disk (aviso under 2 GB, erro under 500 MB);
   - originals;
+  - moves (P3-12c): a file of the owner's folders that a cut move, or its undo, left under a name of Brain's (aviso, with
+    the file's name and the one it has now, never the folder). One that is still under way is not named. His own file is said to be whole, and Brain's draft of one
+    to be a draft;
   - agents: connected, each read back from its home as Conectar left it, its token, Brain's server, the CLI and the
     skill, with what drifted worded per agent and a link to Agentes (P4-08d, spec/07 §6); a daily job runs the checks
     too (`Harness::DriftCheckJob`);
@@ -428,12 +431,16 @@ them, the live job's steps, how the last update ended, and Novidades.
     back under a running Brain is unsafe, so the kept copy is the way back, with Brain closed, and Saúde's text says
     where it is;
   - originals, «Procurar e devolver»: finds the renamed file by its bytes and puts it back; its undo moves it back;
+  - moves, «Devolver o nome»: gives a file on its way out its own name back, unless another file has it, and removes
+    Brain's draft of one on its way back. It is not safe, as it changes names in the owner's folders, and
+    irreversible: the file is where he left it and Brain keeps its copy;
   - service, «Ligar de novo»: enables a systemd unit turned off;
   - storage, «Guardar o antigo à parte»: moves the root's copy into `storage-set-aside/<time>/`; its undo brings it
     back.
 
   Safe means the fix deletes nothing, writes over nothing of the owner's and needs no decision of his. Every fix above
-  is safe except database's and storage's, and "Corrigir tudo o que é seguro" runs only the safe fixes of the checks that ask for one.
+  is safe except database's, storage's and moves', and "Corrigir tudo o que é seguro" runs only the safe fixes of the
+  checks that ask for one.
   A check with no fix of its own (agents, sources) links to the screen that fixes it. The disk's and the clock's fixes
   are the owner's system's own (free space, the zone setting), so their rows say so: a cache Brain cleared would free
   no disk. A fix the system refuses (a folder's permissions, a rename) says so in plain words, and nothing is deleted.

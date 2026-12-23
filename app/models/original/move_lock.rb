@@ -1,0 +1,77 @@
+# One act at a time on a moved file's place (P3-12c): the move, from before its commit until its files have left; the undo,
+# from before it looks at the place until it has ended; and Saúde's fix. Each changes what is there, and none can tell by
+# looking that another is halfway: between the commit and the leaving, the owner's file looks as if it had never moved.
+#
+# The lock is a file of Brain's own corner, named by the move's mark, which the captured event keeps. So every side finds
+# the same one, whatever becomes of the original's stored file (filed under another kind, stored again). The system frees
+# a dead holder's, in any thread or process.
+#
+# It cannot deadlock with SQLite's one write lock, or with another of these: nobody ever waits for it. Taken, the answer is
+# nil, at once. The move and the undo take theirs first and the write lock after, always in that order; Saúde's fix, which
+# runs in a transaction, asks with the write lock held, and what it cannot have it leaves alone.
+class Original::MoveLock
+  FOLDER = "travas"
+  LEAVING = "saindo"
+  # A lock file older than this, if nobody holds it, is a dead holder's.
+  KEPT_FOR = 1.day
+
+  class << self
+    # The lock, or nil when another act has it. `leaving` says so to whoever is refused.
+    def take(mark, leaving: false)
+      folder.mkpath
+
+      loop do
+        file = File.open(folder.join(mark), File::RDWR | File::CREAT, 0o600)
+        return file.close unless file.flock(File::LOCK_EX | File::LOCK_NB)
+        return new(file).tap { it.say(leaving) } if current?(file)
+
+        # Its last holder took the file away between the two lines.
+        file.close
+      end
+    end
+
+    # Whether the move itself has it: its files are still on their way out.
+    def leaving?(mark)
+      folder.join(mark).read == LEAVING
+    rescue SystemCallError
+      false
+    end
+
+    # The files dead holders left.
+    def sweep
+      folder.glob("*").each { |file| take(file.basename.to_s)&.release if file.mtime < KEPT_FOR.ago }
+    rescue SystemCallError
+      nil
+    end
+
+    private
+      def folder
+        Original::Shelf.workroom.join(FOLDER)
+      end
+
+      def current?(file)
+        File.identical?(file, file.path)
+      end
+  end
+
+  def initialize(file)
+    @file = file
+  end
+
+  def mark = File.basename(@file.path)
+
+  def say(leaving)
+    @file.truncate(0)
+    @file.write(LEAVING) if leaving
+    @file.flush
+  end
+
+  # The file goes while it is still locked, so nobody takes a lock whose name is about to go.
+  def release
+    File.delete(@file.path) unless @file.closed?
+  rescue SystemCallError
+    nil
+  ensure
+    @file.close
+  end
+end

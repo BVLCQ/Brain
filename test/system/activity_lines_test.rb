@@ -65,7 +65,9 @@ class ActivityLinesSystemTest < ApplicationSystemTestCase
         session.process entry.verb.downcase.to_sym, "#{path}.json", params: example_for(entry).to_json,
           headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{token}" }
       else
-        body = entry.gate == "none" ? example_for(entry) : example_for(entry).merge(gate_answer(entry, path).deep_stringify_keys)
+        # The gate's two posts answer on the same payload: the ticket's digest is minted from the body the act will
+        # carry, which for a command whose example names this machine's things is the test's own sample (P3-12c).
+        body = entry.gate == "none" ? example_for(entry) : example_for(entry).merge(gate_answer(entry, path, example_for(entry)).deep_stringify_keys)
         session.process entry.verb.downcase.to_sym, "#{path}.json", params: body.to_json, headers: { "Content-Type" => "application/json" }
       end
       assert_includes 200..299, session.response.status, "#{entry.name}: #{session.response.body}"
@@ -82,8 +84,8 @@ class ActivityLinesSystemTest < ApplicationSystemTestCase
 
     # What the owner answers a gated command's gate with, as catalog_parity_test does: the ticket of the dialog his page
     # gets for the same call, the typed "ok" and a reason.
-    def gate_answer(entry, path)
-      session.process entry.verb.downcase.to_sym, path, params: entry.example, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+    def gate_answer(entry, path, mint_with)
+      session.process entry.verb.downcase.to_sym, path, params: mint_with, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
       ticket = session.response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
       # A batch's dialog carries one ticket per item (P3-08), each under its code.
       tickets = session.response.body.scan(/name="gate\[tickets\]\[([^\]]+)\]" value="([^"]+)"/).to_h

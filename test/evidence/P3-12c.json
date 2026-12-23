@@ -1,0 +1,32 @@
+{
+  "name": "p3-12c-documentos-mover-mesa",
+  "description": "The drop zone's move on Documentos (P3-12c, the owner's pick B): the choice Mover; the gate's dialog, which says the files leave their place and names all fourteen, the link and the key that stay, with Aceitar on the screen; the files moved; and Desfazer, which puts them back.",
+  "seed": "On the head server's checkout, before the capture and with that server stopped (the reset replaces the database's file under it): bin/rails demo:reset, then: rm -rf /tmp/brain-evidence-move/mesa && mkdir -p /tmp/brain-evidence-move/mesa/contratos && for n in $(seq 1 14); do printf 'Contrato movido %s (mesa)' $n > /tmp/brain-evidence-move/mesa/contratos/contrato-$n.txt; done && ln -s contrato-1.txt /tmp/brain-evidence-move/mesa/contratos/atalho && printf 'uma chave' > /tmp/brain-evidence-move/mesa/contratos/master.key",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/documentos"},
+    {"wait_for": "[data-drop]"},
+    {"click": "[data-drop] label:has-text('Mover para o Brain')"},
+    {"fill": "#drop-paths", "value": "/tmp/brain-evidence-move/mesa/contratos"},
+    {"screenshot": "p3-12c-zona-mover"},
+    {"click": "[data-drop] button:has-text('Enviar')"},
+    {"wait_for": "dialog#gate-dialog[open]", "timeout": 20000},
+    {"expect_text": "Os arquivos abaixo saem do lugar deles neste computador"},
+    {"expect_text": "contrato-14.txt do lugar dele"},
+    {"expect_text": "(link ou arquivo especial)"},
+    {"screenshot": "p3-12c-confirmar"},
+    {"click": "dialog#gate-dialog button:has-text('Aceitar')"},
+    {"wait_for": "#toasts :text('14 originais movidos para o Brain.')", "timeout": 30000},
+    {"screenshot": "p3-12c-movidos"},
+    {"click": "#toasts button:has-text('Desfazer')"},
+    {"wait_for": "#toasts :text('Desfeito')", "timeout": 30000},
+    {"screenshot": "p3-12c-devolvidos"}
+  ]
+}

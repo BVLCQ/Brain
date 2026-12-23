@@ -385,12 +385,25 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     bytes has put there or used since. A file already there with the same bytes and no row is used as it is, and stays if
     the save fails. A full disk makes SQLite end the transaction itself, and the rollback runs all the same
     (`config/initializers/sqlite_rollback.rb`, #109).
-  - **The drop (`Original::Drop`, P3-12).** The owner copies files and folders of his machine, by their whole paths, and
-    each stays where it is; moving them comes with P3-12c. The plan gives each file one real path; a link, a special file,
-    a hidden name, a key and every folder Brain never reads (`Original::Drop::Reach`: `Repository.forbidden_reason` plus
-    Brain's own data) are left out or refused. The copies are made and checked before the transaction, in
+  - **The drop (`Original::Drop`, P3-12, P3-12c).** The owner copies or moves files and folders of his machine, by their
+    whole paths. The plan gives each file one real path, and is what the move's gate binds; a link, a special file, a hidden
+    name, a key and every folder Brain never reads (`Original::Drop::Reach`: `Repository.forbidden_reason` plus Brain's own
+    data) are left out or refused, for the copy as for the move. The copies are made and checked before the transaction, in
     `files/.entrada/`, and at most 50 files and 1 GB come at once. The original's day is the file's, and its origin
-    `copiado`.
+    `copiado` or `movido`.
+    - A moved file leaves its place only after the outermost commit is on the disk, by a checkpoint of SQLite's that was
+      not busy (`Original::Shelf::Disk`): renamed in its folder to `saindo-para-o-brain-<mark>`, read again, and deleted
+      only if it is still what Brain stored, with no bytes beside it. A file with a resource fork is never moved
+      (`forked`). One that changed keeps its place (`left_behind`), or, when another file took its name, the private one
+      (`parked`).
+    - The captured event keeps `moved_from` and `moved` (the mark, the permissions, the modification time). Its undo
+      writes the file beside its place (`voltando-do-brain-<mark>`) and links it in, so nothing there is ever written
+      over; it asks for the owner's voice, and names a file that could not go back (`Original::Return`).
+    - One act at a time: the move holds each file's lock from before its commit until the last file has left, and the undo
+      from before it looks at the place until it has ended (`Original::MoveLock`). An undo that comes meanwhile is refused
+      at once, with nothing touched. Every state and act is in the [checklist](../plan/checklists/P3-12.md).
+    - Either private name still on the disk with no lock held is a cut move: Saúde names it and settles it
+      ([`08`](08-install-and-operations.md) §6).
   - **Immutability.** The file is never replaced, detached or purged, and `sha256`, `key` and `content_hash` are
     never rewritten.
 - **Snapshots** (`Original.snapshot`, G-02; Brain 2's `snapshot`):

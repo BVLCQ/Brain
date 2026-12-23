@@ -108,6 +108,19 @@ Health::Fix.define :originals, safe: true,
   { "moves" => moves } if moves.any?
 end
 
+# Not safe: it changes names in the owner's own folders. It deletes nothing of his: a file on its way out gets its own name
+# back, unless another took it, and Brain's unfinished draft of one on its way back goes.
+Health::Fix.define :moves, safe: false,
+    irreversible: "the owner's file has its own name again, where he left it, and Brain keeps its copy" do |_machine|
+  leftovers = Original::MoveLeftover.all
+  next if leftovers.empty?
+
+  settled = leftovers.select(&:settle)
+  raise Brain::Error::Validation.new(I18n.t("health.fixes.moves_occupied"), field: "check") if settled.empty?
+
+  { "originals" => settled.map { it.original.code }.uniq }
+end
+
 # Not safe: it sets aside a copy of the owner's databases, which only he decides.
 Health::Fix.define :storage, safe: false,
     undo: ->(event, machine: Health::Checks.machine, **) { track("health_storage_undone", particulars: event.particulars).then { machine.storage_location.restore!(event.particulars["moves"]) } } do |machine|

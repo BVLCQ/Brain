@@ -10,12 +10,17 @@ class Original < ApplicationRecord
 
   STATUSES = %w[ inbox processed descartado ].freeze
 
-  # How it came into Brain (E-16): the owner sent it, the drop copied it, or an agent snapshotted it.
-  ORIGINS = %w[ enviado copiado instantaneo ].freeze
+  # How it came into Brain (E-16): the owner sent it, the drop copied or moved it, or an agent snapshotted it.
+  ORIGINS = %w[ enviado copiado movido instantaneo ].freeze
 
   acts :captured, as: :fact, undo: ->(event, **provenance) {
     keep_what_the_owner_did(event, :discarded)
-    discard(reason: event.undo_reason, **provenance)
+
+    if moved?(event)
+      move_back(event, **provenance)
+    else
+      discard(reason: event.undo_reason, **provenance)
+    end
   }
 
   # An original is never destroyed by the domain, so nothing purges its file with it.
@@ -59,10 +64,19 @@ class Original < ApplicationRecord
       find_by!(sha256:).with_whole_file(io)
     end
 
+    # What the owner is told of an undo: each moved file that did not go back to its place, why, and the original that
+    # has its copy.
+    def not_returned(events)
+      events.select { it.particulars["move_back_refused"] }
+        .map { { "path" => it.particulars["move_back_refused"], "why" => it.particulars["move_back_reason"], "code" => it.code } }
+    end
+
     private
-      def create_captured(prov: nil, source: nil, **attributes)
+      def create_captured(particulars: {}, prov: nil, source: nil, **attributes)
         transaction do
-          create!(**attributes).tap { it.track_event :captured, prov:, source:, particulars: it.state }
+          create!(**attributes).tap do |original|
+            original.track_event :captured, prov:, source:, particulars: original.state.merge(particulars)
+          end
         end
       end
 

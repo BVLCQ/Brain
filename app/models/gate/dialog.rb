@@ -17,8 +17,10 @@ class Gate::Dialog
     I18n.t("gates.kinds.#{kind}.name")
   end
 
+  # When the gate asks: the command's own words for one whose act is not what the kind's sentence says (a move takes files
+  # from their place on this computer), else the kind's.
   def when_text
-    @when_text || I18n.t("gates.kinds.#{kind}.when")
+    @when_text || I18n.t("gates.whens.#{name}", default: I18n.t("gates.kinds.#{kind}.when"))
   end
 
   # The act, as the owner reads it: the command's own words for the dialog, else its summary.

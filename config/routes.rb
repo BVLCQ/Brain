@@ -282,6 +282,7 @@ Rails.application.routes.draw do
     resource :dump, only: :create, path: "processamento"
     resources :snapshots, only: :create, path: "instantaneos"
     resources :captures, only: :create, path: "capturas"
+    resources :moves, only: :create, path: "movimentos"
   end
 
   # The agent's side of Fontes (`brain_sources`, spec/07 §7, P4-07): what to read and from when, how each read went, and

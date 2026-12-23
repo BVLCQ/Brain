@@ -4,8 +4,8 @@
 module Original::Shelf
   CHUNK = 1.megabyte
 
-  # What flushes a file and a folder, the updater's; a test replaces it with a spy to prove the order.
-  mattr_accessor :durable, default: Brain::Updater::Durable.new
+  # What flushes a file, a folder and a commit; a test replaces it with a spy to prove the order.
+  mattr_accessor :durable, default: Disk.new
 
   class << self
     # Brain's own corner of the originals' folder, on the same disk. A dot keeps it out of the folder the owner browses,

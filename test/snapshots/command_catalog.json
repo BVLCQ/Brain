@@ -1685,6 +1685,62 @@
       "ui": "é a fila que o agente processa: o dono vê a caixa de entrada em Documentos"
     },
     {
+      "name": "inbox.move",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/movimentos",
+      "summary": "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, movendo: cada arquivo sai do lugar só depois de a cópia conferir byte a byte, e o desfazer, que também é do dono, o devolve com o conteúdo, a data e as permissões; etiquetas, comentários e outros atributos do sistema se perdem, e um arquivo com resource fork fica no lugar (forked). Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que saiu, o que ficou no lugar (left_behind) e o que não veio.",
+      "kind": "owner_act",
+      "gate": "confirm",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "paths": [
+          "/Users/voce/Documentos/contratos-antigos"
+        ]
+      },
+      "ui": true
+    },
+    {
       "name": "inbox.snapshot_save",
       "owner": "core",
       "method": "POST",

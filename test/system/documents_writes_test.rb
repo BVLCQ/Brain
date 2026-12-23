@@ -1,8 +1,8 @@
 require "application_system_test_case"
 
-# The drop zone in a real browser (P3-12, E-16; the owner's pick B of `documentos`): the synthetic drop, which is a file, a
-# nested folder, a symlink and a duplicate of bytes Brain already has; Desfazer taking it back; the caixa page with axe in
-# both themes and at a phone's width.
+# The drop zone in a real browser (P3-12, P3-12c, E-16; the owner's pick B of `documentos`): the synthetic drop, which is a
+# file, a nested folder, a symlink and a duplicate of bytes Brain already has, copied and moved; the move confirmed on the
+# very files, and Desfazer taking either back; the caixa page with axe in both themes and at a phone's width.
 class DocumentsWritesSystemTest < ApplicationSystemTestCase
   include DropFixtures
 
@@ -69,16 +69,94 @@ class DocumentsWritesSystemTest < ApplicationSystemTestCase
     assert File.exist?("#{@tree}/com espaço.txt ")
   end
 
-  # The page never offers what it does not do yet: a move is P3-12c's.
-  test "offers one thing, to copy, with no choice to make" do
+  test "moves behind the confirm gate on the exact paths, and Desfazer takes the file back" do
     visit documents_path
 
     within "[data-drop]" do
-      assert_text "cada arquivo fica onde está"
-      assert_no_field type: "radio"
-      assert_button count: 1
+      fill_in "drop-paths", with: @tree.join("contrato.txt").to_s
+      choose "Mover para o Brain"
+      click_button "Enviar"
     end
-    assert_no_text(/mover/i)
+
+    assert_selector "dialog#gate-dialog[open][data-gate=confirm]"
+    within "dialog#gate-dialog" do
+      assert_text "leva #{@tree.join("contrato.txt")} do lugar dele"
+      assert_no_text "nota.txt" # the dialog names exactly what it takes
+      assert_button "Aceitar"
+      click_button "Aceitar"
+    end
+
+    assert_selector "#toasts", text: "1 original movido para o Brain."
+    assert_not File.exist?(@tree.join("contrato.txt").to_s), "the confirmed source is taken away"
+    assert_selector "[data-inbox] [data-document]", count: 4
+
+    click_button "Desfazer"
+    assert_selector "#toasts", text: /Desfeito/, wait: 10
+    assert File.exist?(@tree.join("contrato.txt").to_s), "Desfazer moves the file back"
+  end
+
+  test "posts where the choice says, copying by default, and each choice has its key" do
+    visit documents_path
+    assert_checked_field "Copiar (o original fica onde está)"
+    find("main h1").click
+    page.driver.browser.action.send_keys("m").perform
+    assert_checked_field "Mover para o Brain"
+    page.driver.browser.action.send_keys("o").perform
+    assert_checked_field "Copiar (o original fica onde está)"
+    page.driver.browser.action.send_keys("m").perform
+
+    within "[data-drop]" do
+      fill_in "drop-paths", with: @tree.join("contrato.txt").to_s
+      click_button "Enviar"
+    end
+    assert_selector "dialog#gate-dialog[open][data-gate=confirm]"
+    within "dialog#gate-dialog" do
+      click_link "Cancelar"
+    end
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert File.exist?(@tree.join("contrato.txt").to_s), "Cancelar writes nothing"
+    assert_kept_in_the_zone
+
+    within("[data-drop]") { click_button "Enviar" }
+    assert_selector "dialog#gate-dialog[open]"
+    send_keys :escape
+    assert_no_selector "dialog#gate-dialog[open]"
+    assert_kept_in_the_zone
+
+    # What he sends next is what the field says then, never the paths of the move he cancelled; a space in a name stays.
+    File.write("#{@tree}/com espaço.txt ", "o nome termina num espaço")
+    within "[data-drop]" do
+      choose "Mover para o Brain"
+      fill_in "drop-paths", with: "\n#{@tree}/com espaço.txt \n   \n"
+      click_button "Enviar"
+    end
+    within "dialog#gate-dialog[open]" do
+      assert_text "leva #{@tree}/com espaço.txt do lugar dele", normalize_ws: true
+      assert_no_text "contrato.txt"
+      click_button "Aceitar"
+    end
+    assert_selector "#toasts", text: "1 original movido para o Brain."
+    assert_not File.exist?("#{@tree}/com espaço.txt ")
+  end
+
+  test "tells the owner in the dialog that the files leave their place, names all fifty, and passes axe-core" do
+    50.times { File.write(@tree.join("anotações", "#{it}-#{"arquivo de nome comprido " * 4}.txt"), "texto #{it}") }
+    @tree.join("anotações/nota.txt").delete
+    visit documents_path
+
+    within "[data-drop]" do
+      choose "Mover para o Brain"
+      fill_in "drop-paths", with: @tree.join("anotações").to_s
+      click_button "Enviar"
+    end
+
+    within "dialog#gate-dialog[open]" do
+      assert_selector "[data-gate-when]", text: "Os arquivos abaixo saem do lugar deles neste computador"
+      assert_no_text "O efeito fica dentro do Brain"
+      assert_equal 50, find("[data-gate-preview]").text.scan("do lugar dele").size
+      assert_button "Aceitar"
+    end
+    assert_no_axe_violations
   end
 
   # A drop in another tab refreshes this page, and the report was read once: it stays until he acts here.
@@ -118,6 +196,14 @@ class DocumentsWritesSystemTest < ApplicationSystemTestCase
       assert_no_axe_violations
     end
   end
+
+  private
+    def assert_kept_in_the_zone
+      within "[data-drop]" do
+        assert_field "drop-paths", with: @tree.join("contrato.txt").to_s
+        assert_checked_field "Mover para o Brain"
+      end
+    end
 end
 
 # The drop zone at a phone's width (E-21): the zone, the report and the inbox stay on the screen.
@@ -144,5 +230,19 @@ class DocumentsWritesMobileSystemTest < MobileSystemTestCase
     assert_selector "[data-inbox] [data-document]", count: 3
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     assert_no_axe_violations
+
+    # The move's dialog, its fifty lines and its button too.
+    50.times { File.write(@tree.join("#{it}-#{"comprido" * 12}.txt"), "texto #{it}") }
+    @tree.join("contrato.txt").delete
+    within "[data-drop]" do
+      choose "Mover para o Brain"
+      fill_in "drop-paths", with: @tree.to_s
+      click_button "Enviar"
+    end
+    within("dialog#gate-dialog[open]") { assert_equal 50, find("[data-gate-preview]").text.scan("do lugar dele").size }
+    assert_operator page.evaluate_script("document.querySelector('#gate-dialog .modal-box').getBoundingClientRect().right"), :<=, 390
+    within("dialog#gate-dialog[open]") { click_button "Aceitar" }
+    assert_selector "#toasts", text: "50 originais movidos para o Brain.", wait: 60
+    assert_empty @tree.children
   end
 end

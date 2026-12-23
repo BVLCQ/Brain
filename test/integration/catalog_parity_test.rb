@@ -67,6 +67,10 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   # stays a route: the test below holds each to both.
   TOKEN_DOORS = %w[ hooks/recalls#create ].freeze
 
+  # A command whose page has one form for two, and a choice beside it that says where the form posts: Documentos' Copiar
+  # and Mover (DocumentsWritesSystemTest presses each).
+  CHOSEN = %w[ inbox.move ].freeze
+
   # Where the HTML face has the control that sends a command that writes: the page, and the form it posts.
   CONTROLS = {
     "probes.create" => "/command_probes",
@@ -95,7 +99,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "actions.park" => -> { path_for(Brain::Commands::Catalog.find("actions.park")).delete_suffix("/depois") },
     "actions.unpark" => "/tarefas/TASK-0905", "actions.confirm_due" => "/tarefas/TASK-0903",
     "actions.move" => "/tarefas",
-    "inbox.capture" => "/documentos",
+    "inbox.capture" => "/documentos", "inbox.move" => "/documentos",
     "settings.developer_mode_off" => -> { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }; "/configuracoes/extensoes/modo-desenvolvedor" },
     # Revisão's (P3-08): the open item's decision, a question's own page, and a duplicate pair, which a task like
     # TASK-0908 makes (the newer code leaves, the older stays).
@@ -272,8 +276,12 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
         page = instance_exec(&page) if page.respond_to?(:call)
         action = path_for(entry)
         get page
-        assert_select "form[action=?][method=post]", action
-        assert_select "form[action=?] [type=submit]", action
+        if CHOSEN.include?(entry.name)
+          assert_select "input[type=radio][data-url=?]", action
+        else
+          assert_select "form[action=?][method=post]", action
+          assert_select "form[action=?] [type=submit]", action
+        end
       end
     end
   end
@@ -307,8 +315,10 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     # What the owner answers a gated command's gate with (P3-04): the ticket of the dialog his page gets for the same
     # call, the typed "ok" and a reason. Every gated command takes them; test/integration/gates_test.rb tries each
     # refused without them.
+    # The gate's two posts answer on the same payload: the ticket is minted from the body the act will carry, which
+    # for a command whose example names this machine's things is the test's own sample (P3-12c).
     def gate_answer(entry)
-      process entry.verb.downcase.to_sym, path_for(entry), params: entry.example, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+      process entry.verb.downcase.to_sym, path_for(entry), params: example_for(entry), headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
       assert_response :unprocessable_content, "#{entry.name}: the gate's dialog"
       ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
       # A batch's dialog carries one ticket per item (P3-08), each under its code.

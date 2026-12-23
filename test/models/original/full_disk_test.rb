@@ -30,13 +30,15 @@ class Original::FullDiskTest < ActiveSupport::TestCase
     raised = ->(&act) { act.() && "nothing" rescue Brain::DiskRefusal === $! ? "refused" : "#{$!.class}: #{$!.message}" }
   RUBY
 
-  test "a capture, a snapshot and a copy that SQLite has no room for leave no file and no row, and are stored once there is room" do
+  test "a capture, a snapshot, a copy and a move that SQLite has no room for leave no file, no row and no lock, and are stored once there is room" do
     found = child_result(FULL + <<~'RUBY')
       File.write(folder + "/longo.md", "um contrato")
+      File.write(folder + "/levar.md", "um contrato que sai do lugar")
       saves = {
         capture: ->(name) { Original.capture(io: StringIO.new(name), filename: "ata.md") },
         snapshot: ->(name) { Original.snapshot(key: "slack-obra", content: name) },
-        copy: ->(_) { Original.drop(paths: [ folder + "/longo.md" ]) }
+        copy: ->(_) { Original.drop(paths: [ folder + "/longo.md" ]) },
+        move: ->(_) { Original.drop(paths: [ folder + "/levar.md" ], move: true) }
       }
       # Whether SQLite's write lock is held at each delete of a placed file, as another connection finds it.
       locks = []
@@ -64,13 +66,14 @@ class Original::FullDiskTest < ActiveSupport::TestCase
         room.()
         [ "#{save} #{way}", [ said, Original.count - rows, files.() ] ]
       end
+      kept = File.read(folder + "/levar.md")
       owner.() { saves.each { |name, save| save.(name.to_s) } }
-      puts "RESULT#{JSON.generate(answers:, whole: Original.last(3).map(&:file_whole?), files: files.().size, locks:)}"
+      puts "RESULT#{JSON.generate(answers:, whole: Original.last(4).map(&:file_whole?), files: files.().size, locks:, kept:, left: Dir.children(folder))}"
     RUBY
 
     assert_equal [ [ "refused", 0, [] ] ], found["answers"].values.uniq, found["answers"]
-    assert_equal [ [ true ] * 3, 3 ], found.values_at("whole", "files")
-    assert_equal [ "held" ] * 9, found["locks"], "taken back under the lock, a savepoint's too"
+    assert_equal [ [ true ] * 4, 4, "um contrato que sai do lugar", [ "longo.md" ] ], found.values_at("whole", "files", "kept", "left")
+    assert_equal [ "held" ] * 12, found["locks"], "taken back under the lock, a savepoint's too"
   end
 
   # The drop's page, a command whose page has no words of its own for a refusal, and a form, which keeps what he typed;

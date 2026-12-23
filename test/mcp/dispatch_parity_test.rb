@@ -81,8 +81,9 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   # has: the repository's folder, a clone made for the test.
   BODIES = {
     "settings.repository_add" => -> { { "path" => clone_folder("forno-e-farinha") } },
-    # The drop (P3-12): a file of its own on this machine.
-    "inbox.capture" => -> { { "paths" => [ drop_file(drop_folder.join("amostra-mcp-captura.txt")).to_s ] } }
+    # The drop's two (P3-12c): a file of its own on this machine, which the copy captures and the move takes away.
+    "inbox.capture" => -> { { "paths" => [ sample_file("amostra-mcp-captura.txt") ] } },
+    "inbox.move" => -> { { "paths" => [ sample_file("amostra-mcp-movimento.txt") ] } }
   }.freeze
 
   # What a command acts on that its path does not name: the profile, which the demo's fixtures leave out, and the change
@@ -418,6 +419,11 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     def group_of(entry)
       group = BrainMcp::Group.all.find { it.actions.value?(entry) }
       [ group.name, group.actions.key(entry) ]
+    end
+
+    # A file on this machine for a drop's example, with bytes of its own.
+    def sample_file(name)
+      drop_file(drop_folder.join(name)).to_s
     end
 
     # The command's own example, with the record its path names and the provenance an agent's fact states (C-05).

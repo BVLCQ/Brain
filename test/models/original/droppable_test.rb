@@ -1,10 +1,13 @@
 require "test_helper"
 
-# The inbox drop (E-16, P3-12): the owner's files and folders on this machine, copied; a symlink is skipped and named,
-# never followed; a hidden file is left out of a folder walk; bytes Brain already has are the duplicate dialog's, never
-# stored again. The drop is the owner's act at the model too: an agent asks, an unattended run never.
+# The inbox drop (E-16, P3-12, P3-12c): the owner's files and folders on this machine, copied or moved; a symlink is skipped
+# and named, never followed; a hidden file is left out of a folder walk; bytes Brain already has are the duplicate dialog's,
+# never stored again and never taken; and a move takes the file away only after its copy verifies, with Desfazer bringing
+# it back. The drop is the owner's act at the model too: an agent asks, an unattended run never.
 class Original::DroppableTest < ActiveSupport::TestCase
   include TaskTestHelper, DropFixtures
+
+  TEXT = "# Ata da reforma da padaria"
 
   # A synthetic drop's tree: a file at the root, a nested folder, two links, a hidden file, and the bytes of a file
   # planted before the drop (a duplicate).
@@ -200,7 +203,7 @@ class Original::DroppableTest < ActiveSupport::TestCase
 
     error = assert_no_difference([ -> { Original.count }, -> { Event.count } ]) { assert_raises(Brain::Error::Validation) { drop(folder) } }
 
-    assert_match(/o disco recusou a gravação; nada foi trazido\z/, error.message)
+    assert_match(/o disco recusou a gravação; nada foi trazido, e nenhum arquivo saiu do lugar\z/, error.message)
     assert_equal before, stored_files
   end
 
@@ -213,27 +216,29 @@ class Original::DroppableTest < ActiveSupport::TestCase
     assert_equal 0o600, stored(original.reload).stat.mode & 0o777
   end
 
-  test "stores the file of a known original again when it is gone, and says so" do
-    file = drop_file(drop_folder.join("nota.md"))
-    original = drop(file).captured.sole.original
-    stored(original).delete
+  [ false, true ].each do |move|
+    test "stores the file of a known original again on a #{move ? "move" : "copy"}, says so, and leaves the source" do
+      file = drop_file(drop_folder.join("ata.md"), TEXT)
+      original = known(TEXT).tap { stored(it).delete }
 
-    result = drop(file)
+      result = drop(file, move:)
 
-    assert_equal [ [], [], [ original.code ] ], [ result.captured, result.duplicates, result.restored.pluck("code") ]
-    assert_equal file.read, stored(original).read
-    assert_equal [ original.code ], drop(file).duplicates.pluck("code"), "now it is true that Brain has it"
-  end
+      assert_equal [ [], [], [ original.code ] ], [ result.captured, result.duplicates, result.restored.pluck("code") ]
+      assert_equal [ TEXT, TEXT ], [ stored(original).read, file.read ]
+      assert_equal [ original.code ], drop(file, move:).duplicates.pluck("code"), "now it is true that Brain has it"
+      assert file.exist?, "and a duplicate stays too"
+    end
 
-  test "names a known original whose file was changed by hand, and writes nothing over it" do
-    file = drop_file(drop_folder.join("nota.md"))
-    original = drop(file).captured.sole.original
-    stored(original).write("mudada à mão")
+    test "names a known original whose file was changed, on a #{move ? "move" : "copy"}, and touches neither" do
+      file = drop_file(drop_folder.join("ata.md"), TEXT)
+      original = known(TEXT)
+      stored(original).write("# Ata mudada")
 
-    result = drop(file)
+      result = drop(file, move:)
 
-    assert_equal [ [], [], [], [ original.code ] ], [ result.captured, result.duplicates, result.restored, result.changed.pluck("code") ]
-    assert_equal "mudada à mão", stored(original).read
+      assert_equal [ [], [], [], [ original.code ] ], [ result.captured, result.duplicates, result.restored, result.changed.pluck("code") ]
+      assert_equal [ "# Ata mudada", TEXT ], [ stored(original).read, file.read ]
+    end
   end
 
   test "sweeps the copies a drop that was cut left, a day on, and no other" do
@@ -246,6 +251,43 @@ class Original::DroppableTest < ActiveSupport::TestCase
     assert_equal [ false, true, true ], [ old, fresh, report ].map(&:exist?)
   ensure
     FileUtils.rm_rf([ old, fresh, report ])
+  end
+
+  test "moves a file only after the copy verifies, and Desfazer takes it back" do
+    file = drop_file(drop_folder.join("para-mover/nota.md"), "# Nota da obra")
+
+    result = acting_as(:owner) { Original.drop(paths: [ file.dirname.to_s ], move: true) }
+    taken = result.captured.sole
+
+    assert_equal "movido", taken.original.origin
+    assert_not file.exist?, "the verified source is taken away"
+    assert file.dirname.directory?, "the folder itself stays"
+    assert_equal file.to_s, taken.source
+    event = taken.original.events.where(action: "original_captured").sole
+    assert_equal file.to_s, event.particulars["moved_from"]
+
+    acting_as(:owner) { Event.undo_together([ event ]) }
+
+    assert_nil taken.original.key, "a drop is no snapshot: it has no key of one"
+    assert_equal "# Nota da obra", File.read(file), "the undo moves the file back"
+    assert_equal "descartado", taken.original.reload.status
+    undo_event = taken.original.events.where(action: "original_discarded").sole
+    assert_equal file.to_s, undo_event.particulars["moved_back"]
+  end
+
+  test "a move whose copy does not verify leaves the file where it was, and stores nothing" do
+    file = drop_file(drop_folder.join("contrato.pdf"), "Contrato da reforma")
+    spy = DurableSpy.new
+    spy.before_file = ->(path) { File.write(path, "o disco gravou outra coisa") if path.include?("/.entrada/") }
+
+    before = stored_files
+    result = with_durable(spy) { drop(file, move: true) }
+
+    assert_empty result.captured
+    assert_equal [ file.to_s ], result.failed
+    assert file.exist?, "an unverified copy never takes the source away"
+    assert_empty Original.where(origin: "movido"), "a copy that does not verify stores no row"
+    assert_equal before, stored_files, "and leaves no file"
   end
 
   test "refuses more files than one undoable change takes back" do
@@ -301,4 +343,9 @@ class Original::DroppableTest < ActiveSupport::TestCase
     end
     assert_match "original_captured", error.message
   end
+
+  private
+    def known(text)
+      acting_as(:owner) { Original.capture(io: StringIO.new(text), filename: "ata.md") }
+    end
 end

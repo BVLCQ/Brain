@@ -1,5 +1,5 @@
-# What a drop tells the owner beyond the toast's one line, kept on the server while the redirect goes
-# round: fifty paths do not fit the session's cookie, so the flash carries only this id (P3-12). It is the owner's alone
+# What a drop, or the undo of a move, tells the owner beyond the toast's one line, kept on the server while the redirect
+# goes round: fifty paths do not fit the session's cookie, so the flash carries only this id (P3-12). It is the owner's alone
 # (0600) and read once, since it holds the paths of his files; one nobody read goes at the next look at Documentos an hour on.
 class Original::Drop::Report
   FOLDER = "relatorios"

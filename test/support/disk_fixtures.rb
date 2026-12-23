@@ -19,10 +19,18 @@ module DiskFixtures
     Seam.on(object, method, after: true, &block)
   end
 
+  # The disk of a test that rolls its rows back: nothing is ever committed, and SQLite copies no log inside a transaction.
+  # Original::MoveCrashTest runs the real one, in a process of its own.
+  class UncommittedDisk < Original::Shelf::Disk
+    def commit = nil
+  end
+
   # The flushes of the originals' files, noting what reached the disk and in what order, among whatever else a test notes
-  # in `log`.
-  class DurableSpy < Brain::Updater::Durable
+  # in `log`. `before_file` runs before a file's flush and `before_commit` before the commit's, as a bad disk or another
+  # program would.
+  class DurableSpy < UncommittedDisk
     attr_reader :log
+    attr_accessor :before_file, :before_commit
 
     def initialize(log = [])
       super()
@@ -30,7 +38,14 @@ module DiskFixtures
     end
 
     def file(path)
+      before_file&.call(path.to_s)
       log << [ :file, path.to_s ]
+      super
+    end
+
+    def commit
+      before_commit&.call
+      log << [ :commit, nil ]
       super
     end
 

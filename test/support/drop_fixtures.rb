@@ -23,8 +23,12 @@ module DropFixtures
     end
   end
 
-  def drop(*paths, as: :owner)
-    acting_as(as) { Original.drop(paths: paths.map(&:to_s)) }
+  def drop(*paths, move: false, as: :owner)
+    acting_as(as) { Original.drop(paths: paths.map(&:to_s), move:) }
+  end
+
+  def captured_event(drop)
+    drop.captured.sole.original.events.find_by!(action: "original_captured")
   end
 
   # A database SQLite has open, which Brain takes for its own while the block runs. It is on the drop's disk, since a hard

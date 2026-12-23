@@ -6,7 +6,7 @@ class Health::FixTest < ActiveSupport::TestCase
   include TaskTestHelper
 
   test "declares the undo, or why there is none, of every fix, never both" do
-    assert_equal %w[ database instance memory originals service storage ], Health::Fix.registry.keys.sort
+    assert_equal %w[ database instance memory moves originals service storage ], Health::Fix.registry.keys.sort
 
     Health::Fix.registry.each_value do |fix|
       assert_equal "owner_act", fix.act.kind, fix.check

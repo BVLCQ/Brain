@@ -5,7 +5,7 @@ require "test_helper"
 # commands (GateFixtures); typed consent on the real command that asks it. A gated command of the catalog has its row in
 # CATALOG below, which a test keeps equal to the catalog, so a Phase 3 task that adds one adds its request test here.
 class GatesTest < ActionDispatch::IntegrationTest
-  include GateFixtures
+  include GateFixtures, DropFixtures
 
   # A Turbo form submit from a page of Brain's, as the owner's browser sends one.
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/tarefas" }.freeze
@@ -88,6 +88,11 @@ class GatesTest < ActionDispatch::IntegrationTest
     # Portas (P3-13): turning a door on asks the owner's confirm; turning it off is a fact anyone may do.
     "settings.door_on" => { command: "settings.door_on", gate: "confirm", alone: "gate_required", scope: :door_switch, provenance: true,
       path: "/configuracoes/portas/backup/chave", body: {}, done: -> { DoorSetting.find_by(door: "backup")&.enabled == true }, real: true },
+    # Documentos (P3-12c): the drop's move, confirmed on the very files it takes from their place. Each test's setup makes
+    # its own file and puts its path here.
+    "inbox.move" => { command: "inbox.move", gate: "confirm", alone: "gate_required", scope: :document, provenance: true,
+      path: "/documentos/movimentos", body: { paths: [] },
+      done: -> { Original.exists?(origin: "movido", status: "inbox") && GATES["inbox.move"][:body][:paths].none? { |path| File.exist?(path) } }, real: true },
     # The `processes` extension's Aposentar (P3-11a): an owner act behind the reason gate, served at the Core's door
     # (ExtensionCommandsController), its form the extension's page.
     "processes.retire" => { command: "processes.retire", gate: "reason", alone: "gate_required", path: "/processes/retire",
@@ -107,6 +112,7 @@ class GatesTest < ActionDispatch::IntegrationTest
   setup do
     acting_as(:owner) { Person.add(name: "Heitor-demo", slug: "heitor-demo-2") }
     acting_as(:owner) { extensions(:processes).turn_on; extensions(:opportunities).turn_on }
+    GATES["inbox.move"][:body][:paths].replace([ drop_file(drop_folder.join("contrato.txt"), "Contrato da reforma da padaria").to_s ])
   end
 
   test "keeps a request test here for every gated command of the catalog" do

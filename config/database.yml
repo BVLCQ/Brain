@@ -13,10 +13,15 @@ default: &default
 # with zeros what every delete and update frees, so a purged conversation leaves no copy in the file: neither its last
 # row nor the images a rename or a discard replaced (P-14, ADR-0015). The queue, cache and cable databases hold no text
 # of the owner's that must vanish, and their constant deletes would pay the extra writes for nothing.
+#
+# `checkpoint_fullfsync` makes each copy of the log into the file reach the drive itself on macOS, where a plain fsync
+# stops at the drive's cache (elsewhere it changes nothing): a move takes the owner's file away only once its row is there
+# (Original::Shelf::Disk).
 default_primary: &primary
   <<: *default
   pragmas:
     secure_delete: true
+    checkpoint_fullfsync: true
 
 # Development keeps Solid Queue's jobs and Solid Cable's messages in their own files, as production does: bin/dev runs
 # Solid Queue inside Puma (issue #280), and live updates cross processes.

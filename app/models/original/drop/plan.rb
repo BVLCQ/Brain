@@ -1,36 +1,39 @@
-# What a drop of these paths takes, as the walk finds them, with nothing written (E-16, P3-12). The copies are then made of
-# these very files, never of the paths again.
+# What a drop of these paths takes, as the walk finds them, with nothing written (E-16, P3-12, P3-12c). The move's dialog
+# shows it and its ticket binds it; the copies are then made of these very files, never of the paths again.
 #
 # Every file has one path, worked out once, here: the owner's, whole from the disk's root and as he typed it (a space in
-# a name is the name's), read through the links of its folders. So what is shown and what is read is one file. A path with
-# `.` or `..` in it is refused, because the system and a reader disagree on where it leads past a link. A link is never
-# followed: it is looked at as itself, with no slash after it, skipped and named.
+# a name is the name's), read through the links of its folders. So what is shown, read, recorded and taken away is one
+# file. A path with `.` or `..` in it is refused, because the system and a reader disagree on where it leads past a link.
+# A link is never followed: it is looked at as itself, with no slash after it, skipped and named.
 class Original::Drop::Plan
   # One drop is one change, and one change is what Desfazer takes back together. A bigger folder comes in parts.
   MAX_FILES = Event::Undoable::TOGETHER_MAX
-  # What one drop copies inside the owner's click: each byte is read twice, copied and then read back, and 1 GB took 4 to
-  # 6 s on a Mac.
+  # What one drop copies inside the owner's click: each byte is read twice, copied and then read back, and twice more
+  # before a moved file leaves. 1 GB took a copy 4 to 6 s on a Mac, and a move 9 to 18 s.
   MAX_BYTES = 1.gigabyte
   # The most names the walk looks at, so a folder of a million empty folders ends too.
   MAX_NAMES = 2_000
 
   # The words of each of Reach's reasons.
-  REFUSALS = { root: :path_root, home: :path_home, brain: :path_inside_brain, private: :path_private, hidden: :path_hidden, secret: :path_secret }.freeze
+  REFUSALS = { root: :path_root, home: :path_home, brain: :path_inside_brain, private: :path_private, hidden: :path_hidden, secret: :path_secret,
+    moving: :path_moving }.freeze
 
   # `skipped` are the links and the special files (a socket, a device), `missing` the paths that are not there,
   # `unreadable` what the system does not let Brain read, `withheld` what a folder holds that a drop never takes
-  # (Reach), and `hidden` how many hidden names a folder had.
-  attr_reader :files, :skipped, :missing, :unreadable, :withheld, :hidden
+  # (Reach), `forked` the files a move leaves because Brain would not keep all of their bytes (Original::Drop.forked?),
+  # and `hidden` how many hidden names a folder had.
+  attr_reader :files, :skipped, :missing, :unreadable, :withheld, :forked, :hidden
 
-  def initialize(paths)
+  def initialize(paths, move: false)
     given = Array(paths).map(&:to_s).reject { it.scrub.match?(/\A[[:space:]]*\z/) }.uniq
     refuse :paths_blank if given.empty?
 
-    @files, @skipped, @missing, @unreadable, @withheld, @hidden, @names = {}, [], [], [], [], 0, 0
+    @move = move
+    @files, @skipped, @missing, @unreadable, @withheld, @forked, @hidden, @names = {}, [], [], [], [], [], 0, 0
     @reach = Original::Drop::Reach.new
     given.each { take(it) }
     @files = @files.values.sort_by(&:path)
-    [ @skipped, @missing, @unreadable, @withheld ].each(&:uniq!)
+    [ @skipped, @missing, @unreadable, @withheld, @forked ].each(&:uniq!)
     refuse :too_many_bytes, max: MAX_BYTES / 1.gigabyte if @files.sum(&:size) > MAX_BYTES
   end
 
@@ -110,6 +113,8 @@ class Original::Drop::Plan
         typed ? refuse(:path_inside_brain, path: shown(typed)) : @withheld << path
       elsif @reach.secret_bytes?(entry.name, head(entry))
         typed ? refuse(:path_secret, path: shown(typed)) : @withheld << path
+      elsif @move && Original::Drop.forked?(path)
+        @forked << path
       else
         @files[path] = entry
         refuse :too_many_files, max: MAX_FILES if @files.size > MAX_FILES

@@ -160,12 +160,12 @@ class ConversationTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::NotFound) { Conversation.restore }
   end
 
-  test "runs the primary database with SQLite's secure delete on, in every environment" do
-    assert_equal 1, Conversation.connection.select_value("PRAGMA secure_delete")
+  test "runs the primary database with SQLite's secure delete and the full flush of its log on, in every environment" do
+    assert_equal [ 1, 1 ], %w[ secure_delete checkpoint_fullfsync ].map { Conversation.connection.select_value("PRAGMA #{it}") }
 
     %w[ development test production ].each do |env|
       config = ActiveRecord::Base.configurations.configs_for(env_name: env, name: "primary")
-      assert_equal true, config.configuration_hash.dig(:pragmas, "secure_delete"), env
+      assert_equal [ true, true ], config.configuration_hash[:pragmas].values_at("secure_delete", "checkpoint_fullfsync"), env
     end
   end
 

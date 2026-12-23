@@ -134,6 +134,9 @@ module HealthMachine
   end
 end
 
+# A test's rows are rolled back, so there is no commit for a move to flush before it takes a file.
+Original::Shelf.durable = DiskFixtures::UncommittedDisk.new
+
 module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers

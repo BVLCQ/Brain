@@ -43,10 +43,10 @@
   }
 
   /*
-   * Secondary text is Brain 2's muted token. daisyUI mixes table heads and stat labels at 60% of the text colour,
-   * which reads 4.49:1 on white, under AA (axe-core, E-19); muted is 6.96:1 light and 6.11:1 dark.
+   * Secondary text is Brain 2's muted token. daisyUI mixes table heads, stat labels and form labels at 60% of the
+   * text colour, which reads 4.49:1 on white, under AA (axe-core, E-19); muted is 6.96:1 light and 6.11:1 dark.
    */
-  :where(.table thead, .table tfoot, .stat-title, .stat-desc) {
+  :where(.table thead, .table tfoot, .stat-title, .stat-desc, .label) {
     @apply text-muted;
   }
 
@@ -59,6 +59,18 @@
   /* An open dialog dims the page with Brain 2's light backdrop, never a blur (U14). */
   :where(.modal:is(.modal-open, [open], :popover-open, :target)) {
     background-color: var(--brain-backdrop);
+  }
+
+  /* A modal dialog covers the screen it opened over (E-21). The browser sizes a modal dialog by its content, and one
+     long path line in a gate's answer pushed the sheet wider and taller than the phone, its Aceitar beyond reach; the
+     sheet's own max-width and the grid's centring still shape it inside the screen. The viewport units hold the sheet
+     to the screen where a percentage resolved against the content's own extent (the phone's keyboard and bars
+     included, dvh). */
+  dialog.modal {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
   }
 
   /* Every page in the shell has one width, the content column's (ui-style.md §5, the owner's P-19). daisyUI reserves

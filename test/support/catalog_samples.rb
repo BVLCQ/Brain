@@ -91,13 +91,20 @@ module CatalogSamples
   # has: the repository's folder, a clone made for the test.
   BODIES = {
     "settings.repository_add" => -> { { "path" => clone_folder("forno-e-farinha") } },
-    # The drop (P3-12): a file of its own on this machine.
-    "inbox.capture" => -> { { paths: [ drop_file(drop_folder.join("amostra-captura.txt")).to_s ] } }
+    # The drop's two (P3-12c): a file of its own on this machine, which the copy captures and the move takes away.
+    "inbox.capture" => -> { { paths: [ sample_file("amostra-captura.txt") ] } },
+    "inbox.move" => -> { { paths: [ sample_file("amostra-movimento.txt") ] } }
   }.freeze
 
   private
     def example_for(entry)
       (body = BODIES[entry.name]) ? instance_exec(&body) : entry.example
+    end
+
+    # A file on this machine for a drop's example, with bytes of its own. One per name for the whole test: the gate's
+    # two posts must name the very same file (the ticket binds it), so the example cannot make a new one on each call.
+    def sample_file(name)
+      (@sample_files ||= {})[name] ||= drop_file(drop_folder.join(name)).to_s
     end
 
     # An original in the inbox whose artifact is written, waiting to be marked processed.

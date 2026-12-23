@@ -32,8 +32,14 @@ module Event::Undoable
 
   class_methods do
     # Undoes these events as one change, the newest first, all or none: what one request recorded comes back whole.
+    # What an inverse has to do before it (#prepare_undo) runs outside the transaction, so SQLite's one write lock never
+    # waits on a big file.
     def undo_together(events, reason: nil, **provenance)
+      # The oldest first, whoever asks, so of two undos of the same events one always gets through.
+      events.sort_by(&:id).each(&:prepare_undo)
       transaction { events.sort_by(&:id).reverse.flat_map { it.undo(reason:, **provenance) } }
+    ensure
+      events.each(&:discard_prepared_undo)
     end
 
     # Whether the change holds: no undo of it stands. An undo stands unless it was undone itself, so the answer follows
@@ -123,6 +129,19 @@ module Event::Undoable
     end
   end
 
+  # What the record prepared for the undo of this event, if it had anything to: an object its inverse uses, and that is
+  # discarded once the undo ended, used or not. Nothing is prepared for an undo that would be refused.
+  attr_reader :prepared_undo
+
+  def prepare_undo
+    @prepared_undo = (eventable.prepare_undo(self) if eventable_id && eventable.respond_to?(:prepare_undo) && undo_refusal.nil?)
+  end
+
+  def discard_prepared_undo
+    @prepared_undo&.discard
+    @prepared_undo = nil
+  end
+
   # The reason an inverse that asks for one (reopen, drop, reinstate…) records.
   def undo_reason
     @undo_reason.presence || I18n.t("events.undo.reason", action:)
@@ -182,14 +201,15 @@ module Event::Undoable
     eventable_type&.safe_constantize.try(:act_of, action)
   end
 
+  # An inverse's own refusal, worded as the ones here are.
+  def refuse_undo_with(key, **interpolations)
+    raise Refused.new(key, I18n.t(key, scope: "events.undo.refusals", action:, **interpolations), why: interpolations[:why])
+  end
+
   private
     def refuse_undo
       if (key = undo_refusal)
         refuse_undo_with key, why: irreversible_reason
       end
-    end
-
-    def refuse_undo_with(key, **interpolations)
-      raise Refused.new(key, I18n.t(key, scope: "events.undo.refusals", action:, **interpolations), why: interpolations[:why])
     end
 end

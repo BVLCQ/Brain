@@ -1,7 +1,7 @@
 {
   "name": "p3-12-documentos-escrever-mesa",
-  "description": "The drop zone on Documentos' inbox (P3-12, the owner's pick B): the zone, which only copies; a drop's report, with the duplicate, the link and the key left out; the caixa with fourteen files brought at once; a refused path in the toast, with what he typed still in the zone; and a drop taken back with Desfazer.",
-  "seed": "On the head server's checkout, before the capture: bin/rails demo:reset, then: rm -rf /tmp/brain-evidence-drop/mesa && mkdir -p /tmp/brain-evidence-drop/mesa/contratos /tmp/brain-evidence-drop/mesa/repetidos /tmp/brain-evidence-drop/mesa/volta && for n in $(seq 1 14); do printf 'Contrato %s da reforma (mesa)' $n > /tmp/brain-evidence-drop/mesa/contratos/contrato-$n.txt; done && cp db/demo/originals/reuniao-numeros.md /tmp/brain-evidence-drop/mesa/repetidos/duplicata.md && printf 'A reformar a coifa primeiro (mesa)' > /tmp/brain-evidence-drop/mesa/repetidos/nota.txt && ln -s nota.txt /tmp/brain-evidence-drop/mesa/repetidos/atalho && printf 'uma chave' > /tmp/brain-evidence-drop/mesa/repetidos/master.key && printf 'Orçamento da coifa (mesa)' > /tmp/brain-evidence-drop/mesa/volta/orcamento.txt",
+  "description": "The drop zone on Documentos' inbox (P3-12, the owner's pick B): the zone, copying as it is chosen first; a drop's report, with the duplicate, the link and the key left out; the caixa with fourteen files brought at once; a refused path in the toast, with what he typed still in the zone; and a drop taken back with Desfazer.",
+  "seed": "On the head server's checkout, before the capture and with that server stopped (the reset replaces the database's file under it): bin/rails demo:reset, then: rm -rf /tmp/brain-evidence-drop/mesa && mkdir -p /tmp/brain-evidence-drop/mesa/contratos /tmp/brain-evidence-drop/mesa/repetidos /tmp/brain-evidence-drop/mesa/volta && for n in $(seq 1 14); do printf 'Contrato %s da reforma (mesa)' $n > /tmp/brain-evidence-drop/mesa/contratos/contrato-$n.txt; done && cp db/demo/originals/reuniao-numeros.md /tmp/brain-evidence-drop/mesa/repetidos/duplicata.md && printf 'A reformar a coifa primeiro (mesa)' > /tmp/brain-evidence-drop/mesa/repetidos/nota.txt && ln -s nota.txt /tmp/brain-evidence-drop/mesa/repetidos/atalho && printf 'uma chave' > /tmp/brain-evidence-drop/mesa/repetidos/master.key && printf 'Orçamento da coifa (mesa)' > /tmp/brain-evidence-drop/mesa/volta/orcamento.txt",
   "viewports": [
     "desktop"
   ],
@@ -14,7 +14,7 @@
     {"goto": "/documentos"},
     {"wait_for": "[data-drop]"},
     {"expect_text": "Trazer do computador"},
-    {"expect_text": "cada arquivo fica onde está"},
+    {"expect_text": "Copiar (o original fica onde está)"},
     {"screenshot": "p3-12-zona"},
     {"fill": "#drop-paths", "value": "/tmp/brain-evidence-drop/mesa/repetidos"},
     {"click": "[data-drop] button:has-text('Enviar')"},

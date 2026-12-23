@@ -326,6 +326,8 @@ pt-BR:
         irreversible: "%{action}: não se desfaz — %{why}"
         already_undone: "%{action}: já foi desfeito"
         superseded: "%{action}: o registro mudou depois disso; desfazer escreveria por cima da mudança mais nova"
+        still_leaving: "%{action}: o arquivo de %{code} ainda está saindo do lugar; nada mudou, tente de novo em um instante"
+        coming_back: "%{action}: o arquivo de %{code} já está sendo devolvido ao lugar por outro desfazer; nada mudou"
       irreversible:
         question_replied: "a conversa é o registro do que foi dito; ela não se apaga"
         question_applied: "ela registra o que foi feito com a resposta: cada mudança que fez se desfaz por conta própria"
@@ -347,17 +349,23 @@ pt-BR:
         health_instance_repaired: "a pasta de dados volta a ser só sua; o Brain nunca a abre para outros"
         health_database_repaired: "a reconstrução reescreve o banco sob o Brain em uso, que não aceita um arquivo posto de volta: a cópia guardada antes dela, na pasta storage-set-aside, ao lado de storage, é o caminho de volta, com o Brain fechado"
         health_service_repaired: "o serviço de login é como o Brain abre quando você entra; Desinstalar é o que o remove"
+        health_moves_repaired: "o arquivo já está de volta com o nome dele, e o Brain segue com a cópia"
         health_memory_repaired: "o conserto é um job ao vivo: Cancelar o job o para antes do próximo passo, e o que cada passo fez fica feito"
         uninstall_started: "instalar de novo traz de volta o serviço, o ícone, o comando e as versões; os dados apagados só voltam de um backup"
         update_started: "voltar à versão anterior perderia o que foi escrito depois da atualização; a versão anterior e uma cópia dos dados de antes dela ficam guardadas até a próxima atualização dar certo, e Configurações › Atualização e Novidades conta o que houve"
     undos:
       create:
         done: "Desfeito: %{what}."
+        not_returned:
+          one: "Desfeito, mas 1 arquivo não voltou ao lugar: a cópia dele está no Brain, em %{codes}."
+          other: "Desfeito, mas %{count} arquivos não voltaram ao lugar: as cópias estão no Brain, em %{codes}."
       refused:
         not_undoable: "Isto não tem como ser desfeito."
         irreversible: "Isto não se desfaz: %{why}."
         already_undone: "Isto já foi desfeito."
         superseded: "Isto mudou depois: desfaça primeiro o que veio depois."
+        still_leaving: "O arquivo ainda está saindo do lugar. Nada mudou: espere um instante e desfaça de novo."
+        coming_back: "Isto já está sendo desfeito: o arquivo está voltando ao lugar dele."
         failed: "Não deu para desfazer isto: o registro não aceitou voltar como era. Nada mudou."
   memory:
     documents:
@@ -691,6 +699,12 @@ pt-BR:
         submit: "Confirmar"
         shows: "o que muda ou o que sai, e para onde; você digita ok"
         records: "o consentimento no ajuste e no evento, e a aprovação"
+    # A command whose act is not what its gate's own sentence says.
+    whens:
+      inbox:
+        move: "Os arquivos abaixo saem do lugar deles neste computador e passam a ficar no Brain, que guarda o conteúdo, o nome, a data e as permissões. As etiquetas, os comentários e os outros atributos que o sistema põe num arquivo se perdem, e o Desfazer não os devolve. Confira um por um e aceite."
+      questions:
+        resume: "O agente volta a trabalhar neste computador com a sua resposta: confira e aceite."
     dialog:
       destination: "destino: %{destination}"
       digest: "digest"
@@ -727,6 +741,8 @@ pt-BR:
         drop: "Descartar a pergunta"
       review:
         accept_batch: "Aceitar estas propostas, cada uma com a sua aprovação"
+      inbox:
+        move: "Mover para o Brain e tirar os arquivos do lugar deles, cada um depois de a cópia conferir"
       runs:
         cancel: "Cancelar o job"
       settings:
@@ -1215,8 +1231,10 @@ pt-BR:
       too_many_files: "%{action}: são mais de %{max} arquivos de uma vez; traga em partes de até %{max}"
       too_many_names: "%{action}: essas pastas têm mais de %{max} nomes; traga uma parte de cada vez"
       too_many_bytes: "%{action}: os arquivos passam de %{max} GB de uma vez; traga em partes, e deixe fora do Brain um arquivo maior que isso"
-      not_kept: "%{action}: o disco recusou a gravação; nada foi trazido"
+      path_moving: "%{action}: %{path} é um arquivo que o Brain está movendo, ou deixou no meio do caminho; a Saúde diz qual é e devolve o nome dele"
+      not_kept: "%{action}: o disco recusou a gravação; nada foi trazido, e nenhum arquivo saiu do lugar"
       owner_only: "%{action}: trazer arquivos para a caixa de entrada é do dono; um agente pergunta antes"
+      return_owner_only: "%{action}: devolver um arquivo movido ao lugar dele neste computador é do dono; um agente pergunta antes"
       undo_owner_only: "%{action}: o que o dono fez com %{code} só ele desfaz; um agente pergunta antes"
       file_changed: "%{action}: o conteúdo é o de %{code}, mas o arquivo dele na pasta do Brain foi mudado à mão; nada foi gravado por cima. Guarde esse arquivo em outro lugar e envie de novo"
       not_stored: "%{action}: o disco recusou a gravação e nada foi guardado; envie de novo quando houver espaço"
@@ -1334,18 +1352,31 @@ pt-BR:
     # The zone's own words (the partial's scope) and what the drop answers (the controller's).
     drop_zone:
       title: "Trazer do computador"
-      text: "Os caminhos dos arquivos ou das pastas nesta máquina, um por linha. O Brain guarda uma cópia, e cada arquivo fica onde está."
+      text: "Os caminhos dos arquivos ou das pastas nesta máquina, um por linha."
+      mode: "Copiar ou mover"
+      copy: "Copiar (o original fica onde está)"
+      move: "Mover para o Brain"
       paths_label: "Os caminhos, um por linha"
       paths_placeholder: "uma pasta ou um arquivo deste computador"
       submit: "Enviar"
-      hints: "Links simbólicos, arquivos ocultos e chaves ficam de fora. O Brain confere se o original já existe."
+      hints: "Links simbólicos, arquivos ocultos e chaves ficam de fora. Nada sai do lugar sem confirmação. O Brain confere se o original já existe."
     drop:
       captured:
         one: "1 original na caixa de entrada."
         other: "%{count} originais na caixa de entrada."
+      moved:
+        one: "1 original movido para o Brain."
+        other: "%{count} originais movidos para o Brain."
       only_duplicates:
         one: "O conteúdo já estava no Brain: nada foi gravado de novo."
         other: "%{count} já estavam no Brain: nada foi gravado de novo."
+      moved_some: "%{moved} %{stayed}"
+      stayed:
+        one: "1 arquivo não saiu do lugar, e o Brain tem a cópia dele."
+        other: "%{count} arquivos não saíram do lugar, e o Brain tem a cópia de cada um."
+      none_left:
+        one: "O Brain guardou a cópia, mas o arquivo não saiu do lugar."
+        other: "O Brain guardou %{count} cópias, mas nenhum arquivo saiu do lugar."
       restored:
         one: "O arquivo de 1 original faltava no Brain e foi guardado de novo."
         other: "Os arquivos de %{count} originais faltavam no Brain e foram guardados de novo."
@@ -1354,6 +1385,21 @@ pt-BR:
         other: "%{count} já estavam no Brain, em originais descartados: nada foi gravado de novo."
       nothing: "Nada trazido: não havia o que trazer nesses caminhos."
       nothing_but: "Nada trazido: veja o motivo de cada um."
+    move:
+      preview_file: "leva %{path} do lugar dele"
+      preview_nothing: "nenhum arquivo novo para levar"
+      preview_left_out_more:
+        one: "e mais 1 que fica"
+        other: "e mais %{count} que ficam"
+      preview_hidden:
+        one: "fica 1 arquivo ou pasta de nome oculto"
+        other: "ficam %{count} arquivos ou pastas de nome oculto"
+      left_out:
+        skipped: "fica: %{path} (link ou arquivo especial)"
+        withheld: "fica: %{path} (do sistema, de chave, ou no meio de outro movimento)"
+        forked: "fica: %{path} (tem uma parte que só o macOS lê, o resource fork, e o Brain não a guardaria)"
+        missing: "não está neste computador: %{path}"
+        failed: "o sistema não deixa ler: %{path}"
     drop_report:
       titles:
         duplicates:
@@ -1363,17 +1409,26 @@ pt-BR:
           one: "Este original já está no Brain, mas foi descartado: não está na caixa de entrada"
           other: "%{count} originais já estão no Brain, mas foram descartados: não estão na caixa de entrada"
         restored:
-          one: "O Brain conhecia este original, mas o arquivo dele faltava: foi guardado de novo"
-          other: "O Brain conhecia estes %{count} originais, mas os arquivos deles faltavam: foram guardados de novo"
+          one: "O Brain conhecia este original, mas o arquivo dele faltava: foi guardado de novo, e o seu ficou no lugar"
+          other: "O Brain conhecia estes %{count} originais, mas os arquivos deles faltavam: foram guardados de novo, e os seus ficaram no lugar"
         changed:
-          one: "O arquivo deste original na pasta do Brain foi mudado à mão e não confere; nada foi gravado por cima"
-          other: "Os arquivos destes %{count} originais na pasta do Brain foram mudados à mão e não conferem; nada foi gravado por cima"
+          one: "O arquivo deste original na pasta do Brain foi mudado à mão e não confere; nada foi gravado, e o seu ficou no lugar"
+          other: "Os arquivos destes %{count} originais na pasta do Brain foram mudados à mão e não conferem; nada foi gravado, e os seus ficaram no lugar"
         skipped:
           one: "Link ou arquivo especial ignorado"
           other: "%{count} links ou arquivos especiais ignorados"
         withheld:
-          one: "Deixado de fora: é do sistema, ou guarda uma chave"
-          other: "%{count} deixados de fora: são do sistema, ou guardam chaves"
+          one: "Deixado de fora: é do sistema, guarda uma chave, ou está no meio de um movimento"
+          other: "%{count} deixados de fora: são do sistema, guardam chaves, ou estão no meio de um movimento"
+        forked:
+          one: "Este arquivo ficou no lugar e não veio: tem uma parte que só o macOS lê (resource fork), e o Brain não a guardaria. Copiar traz só o conteúdo comum"
+          other: "%{count} arquivos ficaram no lugar e não vieram: têm uma parte que só o macOS lê (resource fork), e o Brain não a guardaria. Copiar traz só o conteúdo comum"
+        left_behind:
+          one: "Este arquivo ficou no lugar, porque mudou ou o sistema não deixou tirar; o Brain tem a cópia"
+          other: "%{count} arquivos ficaram no lugar, porque mudaram ou o sistema não deixou tirar; o Brain tem as cópias"
+        parked:
+          one: "Este arquivo ficou na pasta dele com outro nome; a Saúde do Brain o devolve"
+          other: "%{count} arquivos ficaram na pasta deles com outro nome; a Saúde do Brain os devolve"
         missing:
           one: "Este caminho não está neste computador"
           other: "%{count} caminhos não estão neste computador"
@@ -1383,7 +1438,18 @@ pt-BR:
         failed:
           one: "Este caminho não foi trazido: o sistema não deixou ler, ou o arquivo mudou no meio"
           other: "%{count} caminhos não foram trazidos: o sistema não deixou ler, ou os arquivos mudaram no meio"
+        not_returned:
+          one: "Este arquivo não voltou ao lugar; a cópia dele está no Brain"
+          other: "%{count} arquivos não voltaram ao lugar; a cópia de cada um está no Brain"
       same_bytes: "tem o mesmo conteúdo de"
+      parked_as: "agora se chama %{name}"
+      whys:
+        occupied: "já há outra coisa nesse lugar; a cópia está em"
+        elsewhere: "a pasta dele agora passa por um link; a cópia está em"
+        copy_missing: "o arquivo sumiu da pasta do Brain; veja a Saúde e"
+        copy_damaged: "a cópia não confere com a que chegou; veja"
+        no_links: "esse disco não deixa devolvê-lo sem arriscar outro arquivo; a cópia está em"
+        not_written: "o sistema não deixou gravar lá; a cópia está em"
       more:
         one: "e mais 1"
         other: "e mais %{count}"
@@ -1448,6 +1514,7 @@ pt-BR:
       storage: "Lugar do banco de dados"
       disk: "Disco"
       originals: "Originais"
+      moves: "Arquivos movidos"
       agents: "Agentes"
       sources: "Fontes"
       auto_sync: "Auto-sync"
@@ -1502,6 +1569,16 @@ pt-BR:
         strays:
           one: "1 arquivo na pasta dos originais não é de nenhum original: %{files}. Pode ser de um envio cortado no meio, ou posto ali à mão. Se você precisa dele, copie-o para outra pasta e traga-o por Documentos; se não, apague-o."
           other: "%{count} arquivos na pasta dos originais não são de nenhum original: %{files}. Podem ser de envios cortados no meio, ou postos ali à mão. Se você precisa deles, copie-os para outra pasta e traga-os por Documentos; se não, apague-os."
+      moves:
+        ok: "Nenhum arquivo seu ficou no meio de um caminho entre a pasta dele e o Brain."
+        left:
+          one: "O Brain parou no meio de mover 1 arquivo seu, que está inteiro, na mesma pasta, com outro nome: %{files}. O conserto devolve o nome dele, se nenhum outro arquivo o tiver tomado."
+          other: "O Brain parou no meio de mover %{count} arquivos seus, que estão inteiros, na mesma pasta, com outro nome: %{files}. O conserto devolve o nome de cada um, se nenhum outro arquivo o tiver tomado."
+        drafts:
+          one: "O Brain parou no meio de devolver 1 arquivo e deixou 1 rascunho dele na mesma pasta: %{files}. O conserto apaga o rascunho. O Brain tem a cópia do arquivo e, se ele ainda não voltou, o Desfazer da mudança o traz."
+          other: "O Brain parou no meio de devolver %{count} arquivos e deixou %{count} rascunhos deles nas mesmas pastas: %{files}. O conserto apaga os rascunhos. O Brain tem a cópia de cada arquivo e, se um deles ainda não voltou, o Desfazer da mudança o traz."
+        file: "%{name} (agora %{name_now}; a cópia é %{code})"
+        draft: "%{name} (o rascunho é %{name_now}; a cópia é %{code})"
       agents:
         ok:
           one: "%{agents} conectado."
@@ -1579,9 +1656,11 @@ pt-BR:
         database: "Reparar"
         storage: "Guardar o antigo à parte"
         originals: "Procurar e devolver"
+        moves: "Devolver o nome"
         service: "Ligar de novo"
         memory: "Reparar"
       nothing: "%{check}: não há o que consertar agora."
+      moves_occupied: "Outro arquivo já tem o nome, ou o disco não deixa devolvê-lo sem arriscar outro arquivo. Nada mudou na pasta."
       service_refused: "O sistema não religou o serviço de login."
       copy_refused:
         unreadable: "O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e o arquivo do banco %{database} não se lê mais como banco de dados. Refazer os índices não resolve isso. Feche o Brain, copie a pasta storage inteira para outro lugar e restaure um backup."
@@ -3186,6 +3265,7 @@ pt-BR:
       health_originals_undone: "tirou de novo os arquivos de originais devolvidos"
       health_service_repaired: "ligou de novo o serviço de login"
       health_memory_repaired: "iniciou o conserto da memória local"
+      health_moves_repaired: "devolveu o nome dos arquivos que um movimento cortado deixou"
       health_storage_repaired: "guardou à parte o banco de dados antigo"
       health_storage_undone: "trouxe de volta o banco de dados guardado à parte"
       memory_setup_changed: "mudou a configuração da memória"
@@ -3514,6 +3594,7 @@ pt-BR:
         artifact_write: "Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável), o texto que você transcreveu de um áudio, vídeo ou PDF escaneado, e os fatos do original (facts: cada um um comando, como actions.open ou decisions.add, com os parâmetros dele), tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original."
         archive: "Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo."
         capture: "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, copiando: cada arquivo fica onde está, e o mesmo conteúdo não é gravado de novo. Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que veio e o que não veio."
+        move: "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, movendo: cada arquivo sai do lugar só depois de a cópia conferir byte a byte, e o desfazer, que também é do dono, o devolve com o conteúdo, a data e as permissões; etiquetas, comentários e outros atributos do sistema se perdem, e um arquivo com resource fork fica no lugar (forked). Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que saiu, o que ficou no lugar (left_behind) e o que não veio."
         discard: "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa."
       sources:
         list: "Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê."
