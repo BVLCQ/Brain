@@ -201,3 +201,19 @@ that an agent alone never changes back what he confirmed (Q-39, A). How it is re
    `Task::Dueable#due_turned_down?` alone decides it. A new reason, or another date, may be put to him. If overruled:
    any date may be suggested again.
 5. **The system's own steps are not an agent's**: they may still set a date, as before. Nothing does today.
+
+## Amendment (#102, part 2, interpretation, 2026-12-23)
+
+Items 3 and 5 of part 1 left gated acts that bound less than they wrote. The interpretation, which the owner can overrule:
+
+1. **Every gated command says what its ticket binds**: a plan (`Gateable#gate_plan`), something of its own (a move's files, a
+   door's declaration), or its params alone, with why that is enough. A test holds each to its answer, extensions included.
+2. **A gated act that settles other proposals lists them**, as a merge does. An act with no gate does not: closing or
+   editing a task says it in the toast, and Desfazer takes it back.
+3. **`people.merge` binds every record that moves**, so a task given to the duplicate while the dialog was open asks again.
+   What the survivor already has is no part of it. If overruled: it binds the fields and the counts only.
+4. **Resuming an answered question uses the answer it has**, whatever the call carries, and the gate shows that one.
+5. **An extension's plan is worked out as the extension, where the database refuses writes.** A plan that is missing, has no
+   lines to show or no `to_h` to bind is refused: before, the gate fell back to the params alone.
+6. **`review.queue` gives the plan's lines to every token that reads it**, worked out as the owner's act. It holds only text
+   of records those tokens read already.

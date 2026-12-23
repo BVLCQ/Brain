@@ -896,6 +896,8 @@ pt-BR:
       secret_missing: "Extensão %{extension}: falta a chave de '%{slot}' — informe-a em Configurações › Memória. Nada saiu."
       secret_host: "Extensão %{extension}: a chave de '%{slot}' só vai, por https, ao provedor escolhido para ele, e não a '%{host}'. Nada saiu."
       command_result: "Extensão %{extension}: o comando '%{command}' precisa devolver um mapa de dados."
+      command_plan: "Extensão %{extension}: o comando '%{command}' não disse o que vai gravar, então o portão não tem o que mostrar. Nada foi gravado."
+      command_plan_wrote: "Extensão %{extension}: o comando '%{command}' tentou gravar antes do sim do dono. Nada foi gravado."
       command_area: "Extensão %{extension}: '%{area}' já é uma área de comandos do Core."
       command_unknown: "O comando '%{command}' não está no catálogo."
       routine_unknown: "Extensão %{extension}: não registra a rotina '%{routine}'. Nada foi feito."
@@ -1101,6 +1103,7 @@ pt-BR:
       not_moved: "Tarefa %{code} já está em %{column}."
     gates:
       drop: "%{code} · %{title} sai do quadro e das contagens. O motivo fica no histórico, e Desfazer a traz de volta."
+      drop_duplicate: "Fica como duplicada de %{code} · %{title}."
       reopen: "%{code} · %{title} volta a ficar aberta. O motivo fica no histórico."
     refusals:
       mine_is_yours: "%{action}: lista mine é sua (%{me}), mas o dono é %{person} — o que outra pessoa deve a você é lista waiting"
@@ -1156,11 +1159,6 @@ pt-BR:
       owner: "%{name} (responsável)"
       suggested: "%{day}, sugerido"
       dropped: "%{from} é descartada (estava %{status}), motivo: %{reason}"
-      settles: "encerra também a proposta %{code} (%{what}) %{ends}"
-      ends:
-        made: "como aceita: é o que esta união faz"
-        accepted: "como aceita, mas sem aplicar o que ela propõe"
-        rejected: "como rejeitada"
     duplicates:
       suspected: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, repita informando as candidatas julgadas"
       judged_on_open: "julgada diferente ao abrir"
@@ -1799,6 +1797,13 @@ pt-BR:
       create:
         rejected: "Proposta %{code} rejeitada. A mesma proposta só volta com evidência nova."
         preview: "%{code} · %{summary}"
+    # An open proposal that another act settles, as that act's gate shows it (Proposal::Settlement).
+    settlement:
+      line: "encerra também a proposta %{code} (%{what}) %{ends}"
+      ends:
+        made: "como aceita: é o que este ato faz"
+        accepted: "como aceita, mas sem aplicar o que ela propõe"
+        rejected: "como rejeitada"
     effects:
       task: "%{code} (%{title})"
       close: "Fechar %{target}"
@@ -1880,6 +1885,9 @@ pt-BR:
       gate:
         question: "Pergunta: %{text}"
         answer: "Resposta: %{answer}"
+        stored: "Resposta já dada: %{answer}"
+        rule: "Libera sempre para o %{agent}: %{rule}"
+        resumes: "O %{agent} retoma a sessão dele com esta resposta."
     messages:
       create:
         sent: "Mensagem enviada ao agente em %{code}."
@@ -2030,6 +2038,7 @@ pt-BR:
     preview:
       goal_added: "novo objetivo: %{title}"
       project_added: "novo projeto sob %{goal}: %{title}"
+      under_goal: "objetivo de destino: %{code} “%{title}”, %{status}"
       deliverable_added: "novo entregável sob %{project}: %{title}"
       field: "%{field}: %{value}"
     reasons:
@@ -2412,7 +2421,21 @@ pt-BR:
             label: "Por que são a mesma pessoa"
             placeholder: "Opcional"
         preview:
+          from: "Sai: %{name} (%{slug})"
           into: "Fica: %{name} (%{slug})"
+          filled: "Preenche o que falta em quem fica: %{fields}"
+          fields:
+            role: "papel"
+            relation: "relação"
+            email: "e-mail"
+          records: "%{kind}: %{codes}"
+          kinds:
+            tasks: "tarefas de que é dona"
+            involved: "tarefas em que participa"
+            projects: "projetos que lidera"
+            decisions: "decisões que tomou"
+            documents: "documentos que a citam"
+          more: "%{codes} e mais %{count}"
           moves: "Vão junto: %{tasks} tarefa(s), %{decisions} decisão(ões), %{documents} documento(s), %{projects} projeto(s)"
           aliases: "Viram apelidos: %{names}"
           why: "Por quê: %{why}"

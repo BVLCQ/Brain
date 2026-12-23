@@ -97,16 +97,8 @@ class ExtensionCommandsController < ApplicationController
     # A gated command whose class works out what it will write (a promotion, #60) shows that and binds that, from the one
     # plan: anything it would write, or rests on, that changed after the dialog opened refuses the ticket, and nothing else
     # does. Gateable asks for the payload inside the transaction the act runs in, so nothing changes between the two.
-    def gate_payload
-      gate_plan ? super.merge("plan" => gate_plan.to_h) : super
-    end
-
-    def gate_preview
-      gate_plan ? gate_plan.lines.map { Gate::Dialog.shown(it) } : super
-    end
-
     def gate_plan
-      @gate_plan ||= served.plan(@checked_params)
+      served.plan(@checked_params)
     end
 
     # The page under the form: the record's when the params name a code, else the extension's first page.

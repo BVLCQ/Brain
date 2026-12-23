@@ -13,9 +13,10 @@
 # an action that recorded nothing changed nothing, and nothing was approved.
 #
 # A controller may say what the dialog binds and shows, for a command whose payload is not its params (a door's):
-#   gate_payload      what will run (default: the checked params, but the reason the gate asks). A command that writes more
-#                     than its params adds the plan of it, the one value the dialog prints, the ticket binds and the act
-#                     writes (#60, #102: Task::Merge)
+#   gate_plan         for a command that writes, or settles, more than its params say: the plan of it, worked out once and
+#                     written nowhere, whose `lines` the dialog prints and whose `to_h` the ticket binds (#60, #102:
+#                     Task::Merge, or a Gate::Plan). GatesTest makes every gated command say which it is
+#   gate_payload      what will run (default: the checked params, but the reason the gate asks, and the plan)
 #   gate_destination  where it goes (default: the method and the path, which names the record)
 #   gate_preview      the lines the dialog shows of it (default: one per param, named as its form names it, with no before
 #                     and after: a `structural` command, P3-09, overrides it with the diff of what it changes)
@@ -133,8 +134,17 @@ module Gateable
       { ticket: answer["ticket"].presence, typed: answer["typed"], reason: @checked_params["reason"] }
     end
 
+    def gate_plan
+      nil
+    end
+
+    # Worked out once a request, so the lines and the ticket are of one value.
+    def planned
+      @planned ||= gate_plan
+    end
+
     def gate_payload
-      carried_params
+      planned ? carried_params.merge("plan" => planned.to_h) : carried_params
     end
 
     # The params the dialog shows and carries: all but the reason of a gate that asks one, which is its answer.
@@ -147,9 +157,9 @@ module Gateable
       "#{request.request_method} #{request.path.delete_suffix(".#{params[:format]}")}"
     end
 
-    # None by default: the dialog shows one line per param, each named as the command's form names it.
+    # The plan's lines; with no plan, none: the dialog shows one line per param, each named as the command's form names it.
     def gate_preview
-      nil
+      planned&.lines&.map { Gate::Dialog.shown(it) }
     end
 
     # The act and when it asks, for a command whose own words are false for one of its records (`act:`, `when_text:`).

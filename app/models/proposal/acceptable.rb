@@ -75,10 +75,16 @@ module Proposal::Acceptable
 
   # What accepting it would write, written nowhere (Proposal::Acceptance), or the refusal: what the model refuses needs
   # nobody's yes. `deciding` are the codes of the proposals a batch decides before this one.
-  def acceptance_plan(deciding: [])
+  # Accepting is the owner's, so it is worked out as his act whoever asks (`review.queue`).
+  def acceptance_plan(effort: nil, deciding: [])
     refuse_unacceptable
+    decided = { deciding: [ code, *deciding ], by_owner: true }
 
-    Proposal::Acceptance.new(effect: acceptance, merge: (target.merge_plan(into:, reason: summary, deciding: [ code, *deciding ]) if kind == "unificar-acao" && target && into))
+    if kind == "unificar-acao" && target && into
+      Proposal::Acceptance.new(effect: acceptance, merge: target.merge_plan(into:, reason: summary, **decided))
+    else
+      Proposal::Acceptance.new(effect: acceptance, settlements: target ? settled_by_effect(effort, except: decided[:deciding], by_owner: true) : [])
+    end
   end
 
   def accept(how: nil, effort: nil, prov: nil, source: nil, occurred_on: nil)
@@ -112,6 +118,17 @@ module Proposal::Acceptable
     def refuse_unacceptable
       refuse_to(:accepted, :not_open, status:) unless pending?
       refuse_to(:accepted, :target_closed, target: target.code, status: target.status) if target_closed?
+    end
+
+    # What `apply_effect` will settle, by what it does to the task. An effort it has already records nothing.
+    def settled_by_effect(effort, **act)
+      case kind
+      when "fechar-acao" then target.settled_by_closing(**act)
+      when "descartar-acao" then target.settled_by_dropping(duplicate_of: into, **act)
+      when "mudar-prazo" then target.settled_by_touching(dues: { target => due_on }, **act)
+      when "reestimar" then effort && Effort.parse(effort) == target.effort_minutes ? [] : target.settled_by_touching(**act)
+      else []
+      end
     end
 
     def apply_effect(how:, effort:, **provenance)

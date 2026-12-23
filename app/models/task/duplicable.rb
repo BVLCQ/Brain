@@ -70,11 +70,11 @@ module Task::Duplicable
   # What merging this duplicate into the task that stays would write, written nowhere (Task::Merge), or the refusal: a
   # pair that cannot be merged needs nobody's yes. `deciding` are the codes of the proposals decided by then, the one being
   # accepted first, which it does not settle.
-  def merge_plan(into:, title: nil, reason: nil, deciding: [])
+  def merge_plan(into:, title: nil, reason: nil, **act)
     keep = self.class.find_task(into)
     refuse_merge_pair(keep)
 
-    Task::Merge.plan(self, keep, title: title.presence, reason: reason.presence || I18n.t("tasks.duplicates.merged_reason", code: keep.code), deciding:)
+    Task::Merge.plan(self, keep, title: title.presence, reason: reason.presence || I18n.t("tasks.duplicates.merged_reason", code: keep.code), **act)
   end
 
   # This task is the duplicate; `into` stays and takes what `merge_plan` says, worked out in the transaction that writes

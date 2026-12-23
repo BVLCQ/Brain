@@ -166,7 +166,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   role and e-mail are his profile's (C-10), never edited here. A merged person is edited on its survivor: Editar and
   Apelidos open there, and an edit sent to the merged slug is refused (`merged_person`). A new name another person
   answers to is kept with the same warning as a shared alias.
-- **Merging people is an owner act, and it is undoable** (`Person::Mergeable`, Brain 2's `state._merge_person`):
+- **Merging people is an owner act, and it is undoable** (`Person::Mergeable`, Brain 2's `state._merge_person`; its
+  `merge_plan`, a `Person::Merge`, works out what it writes first, which the gate shows and binds, #102):
   `dup.merge(into:, reason:)` turns the duplicate's name, slug, e-mail and aliases into the survivor's aliases (one the
   survivor already answers to stays behind with the merged row, and an e-mail that fills the survivor's blank e-mail is
   not an alias too), fills the survivor's blank role, relation and e-mail (not the owner's), and moves the duplicate's

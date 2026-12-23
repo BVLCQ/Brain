@@ -107,6 +107,28 @@ class GatesTest < ActionDispatch::IntegrationTest
   # fails the test below, so every one has its request test here.
   CATALOG = GATES.values.select { it[:real] }.to_h { [ it[:command], it[:gate] || GATES.key(it) ] }.freeze
 
+  # What the ticket of each gated command binds beside its params (ADR-0003, #102): a new one says which it is here, or the
+  # tests below fail, and they hold each to what it says.
+  #
+  # `plan`: it writes, settles or rests on more than its params, so its `gate_plan` works that out: shown and bound as one.
+  PLANNED = %w[
+    actions.merge actions.not_dup actions.drop actions.reopen proposals.accept review.accept_batch people.merge questions.resume questions.retract_answer
+    plan.add_goal plan.revise_goal plan.close_goal plan.remove_goal plan.add_project plan.revise_project plan.close_project plan.remove_project
+    opportunities.promote
+  ].freeze
+  # It binds something of its own, which its controller shows: the key it adds.
+  OWN = { "inbox.move" => "files", "settings.door_on" => "declaration" }.freeze
+  # It writes what its params say, to the record its address names, and nothing else: why that is enough.
+  PARAMS_ONLY = {
+    "settings.developer_mode_on" => "a switch: the words he types are the whole of it",
+    "runs.cancel" => "it stops the run its address names, whose title never changes",
+    "proposals.reject" => "it writes his reason; what a proposal asks never changes",
+    "questions.answer" => "it writes the answer he gives; a question's text, and the rule in its context, never change",
+    "questions.drop" => "it writes his reason; a question's text never changes",
+    "decisions.supersede" => "it writes the new decision he typed, or the code he gave, and his reason",
+    "processes.retire" => "it writes the stage and his reason on the process its code names"
+  }.freeze
+
   # A second record of Heitor-demo, for the merge's rows; and the portfolio extensions on, whose gated commands are
   # real rows.
   setup do
@@ -119,6 +141,30 @@ class GatesTest < ActionDispatch::IntegrationTest
     gated = Brain::Commands::Catalog.entries.reject { it.gate == "none" }.to_h { [ it.name, it.gate ] }
 
     assert_equal gated, CATALOG, "a gated command without its row here: add it to GATES, with real: true"
+  end
+
+  test "makes every gated command say what its ticket binds, the extensions' that are off too" do
+    gated = Brain::Commands::Catalog.entries.reject { it.gate == "none" }.map(&:name) |
+      ExtensionCommand.all.reject { it.declaration.gate == "none" }.map(&:name)
+
+    assert_equal gated.sort, [ *PLANNED, *OWN.keys, *PARAMS_ONLY.keys ].sort,
+      "a gated command that does not say what it binds: PLANNED with a `gate_plan` when it writes more than its params, else PARAMS_ONLY with why"
+    structural = Brain::Commands::Catalog.entries.select { it.gate == "structural" }.map(&:name)
+    assert_empty structural - PLANNED, "a structural gate always shows its plan"
+  end
+
+  GATES.select { |_, call| call[:real] }.each do |row, call|
+    test "binds what #{row} says it does, and no less" do
+      gates = as_owner(row) { gates_built { open_gate(row, call) } }
+      extra = gates.map { it.payload.stringify_keys.except("code").keys - Brain::Commands::Catalog.find(call[:command]).declaration.params.keys.map(&:to_s) }.uniq
+
+      expected = PLANNED.include?(call[:command]) ? [ "plan" ] : [ OWN[call[:command]] ].compact
+      assert_equal [ expected ], extra
+      if expected == [ "plan" ]
+        gates.each { |gate| assert gate.payload.stringify_keys["plan"].to_h.any? }
+        assert_select "[data-gate-preview]", text: /\S/
+      end
+    end
   end
 
   test "names each row's command, and the gate it declares" do
@@ -526,6 +572,16 @@ class GatesTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # The gates the request built, in order.
+    def gates_built
+      built, make = [], Gate.method(:new)
+      Gate.define_singleton_method(:new) { |*args, **options| make.call(*args, **options).tap { built << it } }
+      yield
+      built
+    ensure
+      Gate.singleton_class.remove_method(:new)
+    end
+
     # How many transactions were open each time the request looked a record up by its code.
     def transactions_finding(model)
       depths, find = [], model.method(:find_by_code!)

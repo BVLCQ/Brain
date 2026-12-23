@@ -34,16 +34,9 @@ class People::MergesController < ApplicationController
       @record = Person.find_by!(slug: params[:person_id])
     end
 
-    # What the gate shows before the owner confirms: who stays, and what goes to them.
-    def gate_preview
-      survivor = Person.resolve(@checked_params["into"])
-      moving = @record.merge_preview(survivor)
-
-      [ t("forms.people.merge.preview.into", name: survivor.name, slug: survivor.slug),
-        t("forms.people.merge.preview.moves", tasks: moving[:tasks] + moving[:involvements], decisions: moving[:decisions],
-          documents: moving[:documents], projects: moving[:projects]),
-        (t("forms.people.merge.preview.aliases", names: moving[:aliases].join(", ")) if moving[:aliases].any?),
-        (t("forms.people.merge.preview.why", why: @checked_params["why"]) if @checked_params["why"].present?) ].compact
+    # Who goes and who stays, and everything that goes to them: shown, bound and written as one (Person::Merge).
+    def gate_plan
+      @record.merge_plan(@checked_params["into"], reason: @checked_params["why"])
     end
 
     def merge_form(values: {})

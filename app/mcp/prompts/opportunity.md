@@ -60,7 +60,9 @@ Percorra as oportunidades em `ideia` **sem ICE** (`opportunities`) e, para cada 
 Promover cria um nó do plano no **nível escolhido**: um projeto num goal, um entregável num projeto, ou um goal novo. As
 oportunidades do mesmo processo podem, cada uma, virar um entregável do mesmo projeto.
 
-1. Mostre ao dono o que a promoção cria, e onde.
+1. Mostre ao dono, por inteiro, o que a promoção cria e onde: o nível, o título, o destino pelo título e estado dele, o
+   dono de um projeto novo e, num goal novo, o **por quê** (o começo do problema da oportunidade, até 160 caracteres). Se
+   ela mirava outro goal, diga que deixa de mirar.
 2. Só com a resposta literal dele ("ok", "aprovo"): `brain_portfolio.promote`, com o nível, o destino e o `quote`. O
    Brain cria o nó, registra a promoção e põe a oportunidade em andamento.
 3. Nunca numa rodada automática. Silêncio não é aprovação.

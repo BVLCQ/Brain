@@ -10,12 +10,12 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
   SHOWN = %i[ title link due people blocked_by blocks ].freeze
 
   class << self
-    def plan(duplicate, keep, title:, reason:, deciding: [])
+    def plan(duplicate, keep, title:, reason:, deciding: [], by_owner: Current.owner_voice?)
       from, into = side(duplicate), side(keep)
       result = result(from, into, title)
       dues = Task::DUE_FIELDS.map(&:to_sym).all? { result[it] == into[it] } ? {} : { keep => result[:due_on] }
 
-      new(from:, into:, result:, leaving: duplicate.status, reason:, settles: settles(duplicate, keep, dues, except: deciding))
+      new(from:, into:, result:, leaving: duplicate.status, reason:, settles: settles(duplicate, keep, dues:, except: deciding, by_owner:))
     end
 
     private
@@ -26,21 +26,10 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
       end
 
       # The merge records an event on the task that stays, on the duplicate it drops, and on each task whose blocker moves.
-      def settles(duplicate, keep, dues, except:)
+      def settles(duplicate, keep, **act)
         tasks = [ duplicate, keep, *duplicate.unblocks.active.excluding(keep) ]
 
-        Proposal.settled_by(tasks, leaving: { duplicate => "descartada" }, touching: [ keep ], dues:, except:).map do |proposal, outcome|
-          { code: proposal.code, effect: proposal.effect, summary: proposal.summary, ends: ending(proposal, outcome, duplicate, keep, dues) }
-        end
-      end
-
-      # An accepted proposal is not one whose change was made, unless it asked for this very merge, or for the date the
-      # merge gives.
-      def ending(proposal, outcome, duplicate, keep, dues)
-        if outcome == "rejeitada" then :rejected
-        elsif [ proposal.target, proposal.into ] == [ duplicate, keep ] || (proposal.kind == "mudar-prazo" && dues.key?(proposal.target)) then :made
-        else :accepted
-        end
+        Proposal::Settlement.of(tasks, leaving: { duplicate => "descartada" }, touching: [ keep ], into: keep, merging: true, **act)
       end
 
       def person(person) = { slug: person.slug, name: person.name }
@@ -93,7 +82,7 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
   # neither has is left out. Then each proposal the merge settles, and how it ends.
   def lines
     [ words(:into, from: from[:code], into: into[:code]), *SHOWN.filter_map { field_line(it) },
-      words(:dropped, from: from[:code], status: status(leaving), reason:), *settles.map { settled_line(it) } ]
+      words(:dropped, from: from[:code], status: status(leaving), reason:), *settles.map(&:line) ]
   end
 
   private
@@ -108,12 +97,6 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
       if stays || leaves
         words(:field, field: words(field), into: into[:code], stays: stays || words(:none), from: from[:code], leaves: leaves || words(:none), ends: ends || words(:none))
       end
-    end
-
-    # The effect of an update holds its summary already.
-    def settled_line(proposal)
-      what = proposal[:effect].include?(proposal[:summary]) ? proposal[:effect] : "#{proposal[:effect]}: #{quoted(proposal[:summary])}"
-      words(:settles, code: proposal[:code], what:, ends: words(proposal[:ends], scope: "tasks.merge_plan.ends"))
     end
 
     def value(field, side)
@@ -133,5 +116,5 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
 
     def quoted(text) = text.presence && "“#{text}”"
     def status(status) = I18n.t(status, scope: "agent_text.statuses")
-    def words(key, scope: "tasks.merge_plan", **values) = I18n.t(key, scope:, **values)
+    def words(key, **values) = I18n.t(key, scope: "tasks.merge_plan", **values)
 end

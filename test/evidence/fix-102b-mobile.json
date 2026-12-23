@@ -1,0 +1,124 @@
+{
+  "name": "fix-102b-mobile",
+  "description": "#102, part 2, at a phone's width (390×844): what each gate shows is what its act writes and settles. Merging two people, adding a project under a goal, dropping a task that has open proposals, accepting a closing that settles another proposal, and the answers of a question an agent resumes with. Nothing is approved.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Harness.find_by!(slug: \"claude-code\").update!(mcp_registered: true); Current.set(presence: \"agent\", actor_name: \"claude-code\") { t = Task.find_by_code!(\"TASK-0011\"); Proposal.propose(kind: \"atualizar-acao\", summary: \"Mudar o prazo para março\", target: t, prov: \"observado\", source: \"SRC-0001\"); Proposal.propose(kind: \"fechar-acao\", summary: \"Os três orçamentos já chegaram\", target: t, prov: \"observado\", source: \"SRC-0001\") }', then start the server. The first line only marks Claude Code as connected in this database, so the question can be resumed: never click Conectar or an answer in it, which would reach the machine's own agent.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/pessoas/marina-demo/unificacao/nova"
+    },
+    {
+      "wait_for": "dialog[open][data-form-dialog='people.merge']"
+    },
+    {
+      "fill": "#merge_into",
+      "value": "Heitor"
+    },
+    {
+      "click": "dialog[open] [role=option]:not([hidden])"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "Sai: Marina-demo (marina-demo)"
+    },
+    {
+      "expect_text": "Preenche o que falta em quem fica: e-mail “marina-demo@example.com”"
+    },
+    {
+      "screenshot": "fix-102b-unificar-pessoa"
+    },
+    {
+      "goto": "/planejamento/GOAL-3/projetos/novo"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] #project_title"
+    },
+    {
+      "fill": "#project_title",
+      "value": "Feira de produtores em janeiro"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "objetivo de destino: GOAL-3 “Parceria com produtores locais”, ativo"
+    },
+    {
+      "screenshot": "fix-102b-novo-projeto"
+    },
+    {
+      "goto": "/tarefas/TASK-0011"
+    },
+    {
+      "click": "[data-command=task-drop]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "encerra também a proposta PROP-0004"
+    },
+    {
+      "screenshot": "fix-102b-descartar"
+    },
+    {
+      "goto": "/revisao?item=PROP-0005"
+    },
+    {
+      "click": "[data-review-item='PROP-0005'] [data-command=review-accept]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "encerra também a proposta PROP-0004"
+    },
+    {
+      "screenshot": "fix-102b-aceitar-fechamento"
+    },
+    {
+      "goto": "/revisao/ASK-0003"
+    },
+    {
+      "wait_for": "[data-option-rule]"
+    },
+    {
+      "expect_text": "Libera sempre para o Claude Code: mcp__github__get_issue"
+    },
+    {
+      "expect_text": "O Claude Code retoma a sessão dele com esta resposta."
+    },
+    {
+      "screenshot": "fix-102b-pergunta"
+    }
+  ]
+}

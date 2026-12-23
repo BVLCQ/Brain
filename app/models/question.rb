@@ -206,13 +206,25 @@ class Question < ApplicationRecord
   # never an agent alone, never Auto-sync. Answers the run. The prompt is built in the step (Harness::Kinds), never kept
   # on the run: the owner's answer lives on the question alone.
   def resume(answer: nil, url:, prov: nil, source: nil)
+    transaction do
+      plan = resumption(answer:)
+      respond(answer: plan.answer, prov:, source:) unless plan.stored
+      Run.start(:question_resume, arguments: { question: code, harness: plan.harness, session: plan.session, url: }, prov:, source:)
+    end
+  end
+
+  # What resuming with `answer` would do, written nowhere (Question::Resumption), or the refusal, before the owner is asked:
+  # first of who may not.
+  # A question that already has its answer resumes with that one, whatever is given.
+  def resumption(answer: nil)
     require_owner_gate(:answered, :answer_owner_only)
     refuse_resumable(:answered)
+    refuse_to(:answered, :answer_required, field: :answer) if pending? && answer.blank?
+    answer = self.answer unless pending?
+    harness = run_record.harness
 
-    transaction do
-      respond(answer:, prov:, source:) if pending?
-      Run.start(:question_resume, arguments: { question: code, harness: run_record.harness.id, session: run_record.session, url: }, prov:, source:)
-    end
+    Question::Resumption.new(text: AgentText.new(text, tags: {}).line, answer:, stored: !pending?, rule: (rule_for(answer) if pending?),
+      agent: harness.name, harness: harness.id, session: run_record.session)
   end
 
   # What the resumed agent is told (PT-BR, as the prompts it reads): the run's id, the question and the owner's answer,

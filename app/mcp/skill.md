@@ -24,6 +24,9 @@ dá o catálogo de onde ele sai. Um recurso `brain://templates/extraction/<tipo>
 `templates/extraction/<tipo>.md` desta pasta. A rubrica do ICE é o recurso `brain://rubric/ice`, com a extensão de
 oportunidades ligada.
 
+Antes de repassar o "ok" do dono a um item de `brain_review.queue`, mostre a ele **todas** as linhas do `plan` do item: é o
+que o aceite grava e as outras propostas que encerra. O "ok" vale para o que ele leu.
+
 ## O que fazer, por pedido
 
 Cada fluxo abaixo é um arquivo em `prompts/`, nesta pasta. Leia o do pedido antes de agir.

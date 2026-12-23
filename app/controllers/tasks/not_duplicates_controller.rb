@@ -22,7 +22,9 @@ class Tasks::NotDuplicatesController < ApplicationController
       @other = Task.find_by_code!(Codes.parse(params[:other]) || params[:other])
     end
 
-    def gate_preview
-      [ t("tasks.not_duplicates.create.preview", code: @task.code, title: @task.title, other: @other.code, other_title: @other.title) ]
+    # The two titles he judges, and the open proposals about this task that judging settles.
+    def gate_plan
+      Gate::Plan.new(lines: [ t("tasks.not_duplicates.create.preview", code: @task.code, title: @task.title, other: @other.code, other_title: @other.title),
+        *@task.settled_by_touching.map(&:line) ])
     end
 end

@@ -24,9 +24,8 @@ class Questions::ResumptionsController < ApplicationController
       @question = Question.find_by!(code: Codes.parse(params[:question_id]))
     end
 
-    # What the gate's dialog shows: the question, and the answer that will be given, if one is.
-    def gate_preview
-      [ t("questions.answers.gate.question", text: AgentText.new(@question.text, tags: {}).line),
-        (t("questions.answers.gate.answer", answer: params[:answer]) if params[:answer].present?) ].compact
+    # The question, the answer it resumes with, given or already there, the rule that grants and the agent it wakes.
+    def gate_plan
+      @question.resumption(answer: params[:answer])
     end
 end

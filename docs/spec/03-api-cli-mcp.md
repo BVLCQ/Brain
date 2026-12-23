@@ -294,6 +294,10 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_settings` | `show`, `update` (B-12), `credentials_set` (write-only), `egress` (the register, P6-01c: the 100 newest rows, newest first — the calls and the door runs, never the content). P3-13's commands: `settings.show`, `profile_update`, `profile_propose`, `profile_apply`, `profile_discard`, `area_add`, `area_update`, `number_key_set`, `number_key_reset`, `credential_set`, `shift_add`, `shift_remove`, `source_add`, `source_update`, `source_remove`, `repository_add`, `repository_remove`, `door_on`, `door_off`, `theme_set` |
 | `brain_health` | `checks`, `fix` (safe fixes) |
 
+`brain_review.queue` gives each item a `plan`: every line the owner's gate would show him of what his yes writes and settles
+(#102), or null when a yes alone approves nothing (a question, a door, an extension's item) or the act would be refused. An
+agent that relays his yes shows him those lines first.
+
 - **Extensions add tool groups** (`brain_<extension>`), prompts and resources through their extension points. A group
   is listed only while its extension is on. `brain_portfolio` is served by the `processes` and `opportunities`
   extensions, and each door's actions in `brain_doors` come from the extension that owns the door. The Core serves the

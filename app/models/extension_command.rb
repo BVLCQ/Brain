@@ -46,9 +46,15 @@ class ExtensionCommand
 
   # What a gated command would write with these params, as its class works it out (`plan`, spec/11 §4): its `lines` are
   # what the gate's dialog shows, its `to_h` is what the ticket binds. Nil for one that writes only its params, whose gate
-  # shows and binds those; a structural one always answers it.
+  # shows and binds those; a structural one always answers it. It is worked out as the extension, like the call, and where
+  # every write is refused: what it wrote would stay, with the owner's name on it and never shown.
   def plan(params)
-    with_class.plan(params) if declaration.gate == "structural" || with_class.respond_to?(:plan)
+    if declaration.gate == "structural" || with_class.respond_to?(:plan)
+      plan = ActiveRecord::Base.while_preventing_writes { Brain::Extensions.serving(entry) { with_class.try(:plan, params) } }
+      plan.tap { refuse(:command_plan) unless plan?(it) }
+    end
+  rescue ActiveRecord::ReadOnlyError
+    refuse :command_plan_wrote
   end
 
   def on?
@@ -101,7 +107,7 @@ class ExtensionCommand
     ActiveRecord::Base.while_preventing_writes(declaration.read?) do
       ActiveRecord::Base.transaction(requires_new: true) do
         Brain::Extensions.serving(entry) { with_class.call(params) }.tap do |result|
-          raise Brain::Extensions::Refused.new(:command_result, field: "command", extension:, command: name) unless result.is_a?(Hash)
+          refuse(:command_result) unless result.is_a?(Hash)
         end
       end
     end
@@ -110,5 +116,14 @@ class ExtensionCommand
   end
 
   private
+    # Without lines to show or values to bind, the gate would fall back to the params, and approve what nobody read.
+    def plan?(plan)
+      plan.respond_to?(:to_h) && plan.respond_to?(:lines) && plan.lines.is_a?(Array) && plan.lines.any? && plan.lines.all? { it.is_a?(String) && it.present? }
+    end
+
+    def refuse(reason)
+      raise Brain::Extensions::Refused.new(reason, field: "command", extension:, command: name)
+    end
+
     def with_class = entry.attributes[:with].constantize
 end

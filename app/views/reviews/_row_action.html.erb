@@ -9,7 +9,7 @@
 <% when "ask" %>
   <%= link_to t("reviews.rows.answer"), entry.path, class: "btn btn-ghost btn-xs", aria: { label: t("reviews.rows.answer_item", item: item.code) } %>
 <% when "dupe" %>
-  <% leaving, staying = review_merge(record) %>
+  <% leaving, staying = record.leaving_and_staying %>
   <%= button_to t("reviews.rows.merge"), task_merge_path(leaving), params: { into: staying.code }, class: "btn btn-ghost btn-xs", form: { class: "contents" },
     aria: { label: t("reviews.rows.merge_item", leaving: leaving.code, staying: staying.code) }, data: { command: "review-row-accept" } %>
 <% when "proposal" %>

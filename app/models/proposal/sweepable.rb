@@ -27,9 +27,10 @@ module Proposal::Sweepable
     # What an act about to run will settle, by the sweep's own rule and written nowhere (Task::Merge): each open proposal
     # about the tasks it records an event on, with the outcome it will have. `leaving` is the status the act leaves a task
     # in, `touching` the tasks it changes and `dues` the date it leaves each task whose date it changes with, both of which
-    # count only when the owner is the one who acts. `except` are the codes of those already decided by then.
-    def settled_by(tasks, leaving: {}, touching: [], dues: {}, except: [])
-      touching, dues = [], {} unless Current.owner_voice?
+    # count only when the owner is the one who acts (`by_owner`; an agent that reads the queue is shown what the owner's
+    # yes would do). `except` are the codes of those already decided by then.
+    def settled_by(tasks, leaving: {}, touching: [], dues: {}, except: [], by_owner: Current.owner_voice?)
+      touching, dues = [], {} unless by_owner
 
       swept(about(tasks)).where.not(code: except).filter_map do |proposal|
         outcome = proposal.outcome(leaving:, touching:, dues:)

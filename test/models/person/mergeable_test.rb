@@ -165,11 +165,20 @@ class Person::MergeableTest < ActiveSupport::TestCase
   end
 
   test "counts what a merge would move, for the owner's dialog" do
-    preview = @marina_demo.merge_preview("heitor-demo")
+    acting_as(:owner) do
+      plan = @marina_demo.merge_plan("heitor-demo")
 
-    assert_equal [ 1, 1, 1, 2, 1 ], preview.values_at(:tasks, :involvements, :decisions, :documents, :projects)
-    assert_equal [ "Marina-demo", "Mari-demo" ], preview[:aliases], "the e-mail fills Heitor-demo's blank one instead"
-    assert_includes @marina_demo.merge_preview("sonia-demo")[:aliases], "marina-demo@example.com"
+      assert_equal [ 1, 1, 1, 2, 1 ], [ plan.tasks, *plan.codes.values_at(:involved, :decisions, :documents), plan.projects ].map(&:size)
+      assert_equal [ [ "Marina-demo" ], [ "Mari-demo" ] ], [ plan.aliases_added, plan.aliases_moved.values ], "the e-mail fills Heitor-demo's blank one instead"
+      assert_includes @marina_demo.merge_plan("sonia-demo").aliases_added, "marina-demo@example.com"
+    end
+  end
+
+  test "names the first records that move and counts the others" do
+    acting_as(:owner) { 25.times { |n| tasks(:centeio).dup.tap { it.assign_attributes(code: "TASK-#{2000 + n}", owner: @marina_demo, list: "waiting") }.save! } }
+
+    line = acting_as(:owner) { @marina_demo.merge_plan("heitor-demo").lines }.grep(/tarefas de que é dona/).sole
+    assert_match(/\Atarefas de que é dona: (TASK-\d+, ){19}TASK-\d+ e mais 6\z/, line)
   end
 
   # -- a chain: Caio-demo merges into Sônia-demo, then Sônia-demo into Heitor-demo -------------------------------------------

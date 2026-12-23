@@ -37,7 +37,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
       open_gate command
 
       # Unir settles the pair's own open proposal; accepting it is the act itself.
-      own = "encerra também a proposta #{@proposal.code} (Unificar TASK-0904 (Conferir o DAS de novembro) em TASK-0901: “A mesma vistoria”) como aceita: é o que esta união faz"
+      own = "encerra também a proposta #{@proposal.code} (Unificar TASK-0904 (Conferir o DAS de novembro) em TASK-0901: “A mesma vistoria”) como aceita: é o que este ato faz"
       assert_equal [ *SHOWN, "TASK-0904 é descartada (estava aberta), motivo: #{REASONS[command]}", *(own if command == "actions.merge") ], merge_lines
       confirm command
       assert_response :see_other
@@ -68,7 +68,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     "an agent proposed another due for the duplicate" => [ -> { agent { @from.suggest_due(Date.new(2026, 12, 15), reason: "a festa", **PROV) } },
       /\Aencerra também a proposta PROP-\d+ \(Mudar o prazo de TASK-0904 para 15\/12\/2026, no lugar de 16\/12\/2026 · TASK-0904 \([^)]+\)\) como rejeitada\z/ ],
     "an agent proposed the due this merge gives" => [ -> { agent { @into.suggest_due(Date.new(2026, 12, 16), reason: "a festa", **PROV) } },
-      /\(Mudar o prazo de TASK-0901 para 16\/12\/2026, no lugar de 18\/12\/2026 · TASK-0901 \([^)]+\)\) como aceita: é o que esta união faz\z/ ],
+      /\(Mudar o prazo de TASK-0901 para 16\/12\/2026, no lugar de 18\/12\/2026 · TASK-0901 \([^)]+\)\) como aceita: é o que este ato faz\z/ ],
     "an agent proposed a due this merge does not give" => [ -> { agent { @into.suggest_due(Date.new(2026, 12, 21), reason: "a festa", **PROV) } }, /para 21\/12\/2026, .* como rejeitada\z/ ],
     "he took the due off and an agent suggested one" => [ -> { owner { @from.clear_due } && agent { @from.suggest_due(Date.new(2026, 12, 15), reason: "a festa", **PROV) } }, /TASK-0904 15\/12\/2026, sugerido: “a festa” → fica com 18\/12\/2026/ ],
     "the duplicate got another person" => [ -> { agent { @from.involve("marina-demo", **PROV) } }, /TASK-0904 Sônia-demo \(responsável\), Marina-demo/ ],

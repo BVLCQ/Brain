@@ -17,6 +17,19 @@ class ReviewQueue
       super
     end
 
+    # What the owner's yes to it writes and settles, worked out as his act whoever reads it: the open item prints its
+    # lines and its control's ticket binds it (#102), and a relaying agent shows them to him. Nil for an item no yes
+    # approves by itself (a question, a door, an extension's), and for one the model would refuse.
+    def plan
+      if kind == "dupe"
+        record.merge_plan
+      elsif kind == "proposal" && !door
+        record.acceptance_plan
+      end
+    rescue Brain::Error::Validation
+      nil
+    end
+
     # The gate the owner's decision goes through (spec/04 §5): a door's exact payload, a plan change's structural gate,
     # a question's answer, a duplicate pair's merge or keep, a confirmation that only records his yes for a proposal
     # whose acceptance changes nothing, and a plain confirmation for the other proposals and for an extension's items.

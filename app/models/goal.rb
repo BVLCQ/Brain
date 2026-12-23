@@ -61,12 +61,14 @@ class Goal < ApplicationRecord
     end
   end
 
-  # What adding a project under this goal would record, written nowhere (Goal.addition).
+  # What adding a project under this goal would record, written nowhere (Goal.addition). The goal is named as it stands: the
+  # owner approves where the project goes too.
   def project_addition(title:, owner: nil)
     title = Project.planned_title(:added, title)
     owner = owner.presence && Person.resolve(owner)
 
     PlanChange::Draft.new(diff: nil, lines: [ I18n.t("planning.preview.project_added", goal: code, title:),
+      I18n.t("planning.preview.under_goal", code:, title: self.title, status: I18n.t(status, scope: "agent_text.statuses")),
       *self.class.preview_lines({ owner: owner&.slug }.compact) ])
   end
 

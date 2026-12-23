@@ -36,6 +36,18 @@ class DuplicatePair < ApplicationRecord
     end
   end
 
+  # The pair as Revisão decides it: the newer task (the higher number) leaves, or is judged against the older one, which
+  # stays.
+  def leaving_and_staying
+    [ task, other ].sort_by { Codes.split(it.code).last }.reverse
+  end
+
+  # What Unir writes (Task::Merge), as the owner's act.
+  def merge_plan
+    leaving, staying = leaving_and_staying
+    leaving.merge_plan(into: staying, by_owner: true)
+  end
+
   # The unjudged pair as a Revisão item (E-09): merged or kept apart one by one, never in a batch.
   def review_item
     ReviewQueue::Item.new(kind: "dupe", code: "DUPE:#{task.code}:#{other.code}",

@@ -48,12 +48,11 @@ module Question::Answerable
     # The rule this answer grants, or nil: \"liberar sempre\" (Brain 2's word), on a question that has a rule to grant,
     # written to the harness that was denied. An agent's question, or any other answer, grants nothing.
     def grant_rule(answer)
-      rule = allow_rule if answer == Question::ALLOW_ALWAYS
-      harness = run_record&.harness
-      return nil unless rule && harness
+      rule_for(answer)&.tap { run_record.harness.rules_file.add(it) }
+    end
 
-      harness.rules_file.add(rule)
-      rule
+    def rule_for(answer)
+      allow_rule if answer == Question::ALLOW_ALWAYS && run_record&.harness
     end
 
     def revoke_rule(rule)

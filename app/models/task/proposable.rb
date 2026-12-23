@@ -12,4 +12,19 @@ module Task::Proposable
   def track_event(...)
     super.tap { Proposal.sweep(Proposal.about(self)) }
   end
+
+  # What each act on this task will settle (Proposal::Settlement), for its gate to say. Closing also writes a note on each
+  # open task this one blocks, which sweeps that task's proposals.
+  def settled_by_closing(**act)
+    Proposal::Settlement.of([ self, *unblocks.active ], leaving: { self => "fechada" }, **act)
+  end
+
+  def settled_by_dropping(duplicate_of: nil, **act)
+    Proposal::Settlement.of([ self ], leaving: { self => "descartada" }, into: duplicate_of, **act)
+  end
+
+  # An act that leaves it open, as it is or reopened.
+  def settled_by_touching(**act)
+    Proposal::Settlement.of([ self ], leaving: { self => open? ? status : "aberta" }, touching: [ self ], **act)
+  end
 end

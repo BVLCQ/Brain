@@ -39,7 +39,15 @@ class Questions::AnswersController < ApplicationController
     # What the gate's dialog shows: the question, and the answer that will be given or taken back. Both are text an
     # agent or the owner wrote, escaped where the dialog shows them.
     def gate_preview
-      answer = action_name == "create" ? params[:answer] : @question.answer
+      gate_lines(action_name == "create" ? params[:answer] : @question.answer).map { Gate::Dialog.shown(it) }
+    end
+
+    # The answer given is a param; the one taken back is the question's, so the ticket binds it as shown.
+    def gate_plan
+      Gate::Plan.new(lines: gate_lines(@question.answer)) if action_name == "destroy" && @question.answer
+    end
+
+    def gate_lines(answer)
       [ t("questions.answers.gate.question", text: AgentText.new(@question.text, tags: {}).line), t("questions.answers.gate.answer", answer:) ]
     end
 end

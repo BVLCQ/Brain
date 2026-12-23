@@ -140,12 +140,18 @@
         <ul class="flex flex-col gap-0.5 px-2" aria-label="<%= t(".options") %>">
           <% @question.options.each_with_index do |option, index| %>
             <% letter = question_option_letter(index) %>
+            <% plan = @question.resumption(answer: option) if @resumable %>
             <li data-option="<%= option %>">
-              <%= button_to answer_path, params: { answer: option, "gate[ticket]" => inline_gate_ticket(answer_controller, answer_path, answer: option) },
+              <%= button_to answer_path, params: { answer: option, "gate[ticket]" => inline_gate_ticket(answer_controller, answer_path, **{ answer: option, plan: plan&.to_h }.compact) },
                 form: { class: "contents" }, class: "flex w-full cursor-pointer items-baseline gap-3 rounded-field px-3 py-2 text-left hover:bg-base-200",
                 **hotkey_options(question_option_key(index), data: { command: question_option_key(index) ? "answer-option" : "answer-option-more" }) do %>
                 <span class="w-4 shrink-0 font-mono text-sm text-muted" aria-hidden="true"><%= letter %></span>
-                <span class="min-w-0 flex-1"><%= option %></span>
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span><%= option %></span>
+                  <% if plan&.rule_line %>
+                    <span class="text-xs text-muted wrap-anywhere" data-option-rule><%= Gate::Dialog.shown(plan.rule_line) %></span>
+                  <% end %>
+                </span>
               <% end %>
             </li>
           <% end %>
@@ -173,7 +179,7 @@
           <%= link_to t(".skip"), reviews_path, class: "btn btn-ghost btn-xs" %>
           <%= hotkey_button_to t(".drop"), question_drop_path(@question), key: "x", class: "btn btn-ghost btn-xs", form: { class: "contents" },
             data: { command: "question-drop" } %>
-          <p class="min-w-0 flex-1 text-right text-xs text-muted" data-gate-rule><%= t("reviews.gates.answer") %></p>
+          <p class="min-w-0 flex-1 text-right text-xs text-muted" data-gate-rule><%= t("reviews.gates.answer") %><% if @resumable %> <%= t("questions.answers.gate.resumes", agent: @question.run_record.harness.name) %><% end %></p>
         </footer>
       </section>
     <% else %>

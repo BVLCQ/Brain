@@ -34,26 +34,24 @@ module Person::Mergeable
 
   # This person is the duplicate; `into` (any name the resolver takes) stays. Returns the survivor.
   def merge(into:, reason: nil, prov: nil, source: nil, occurred_on: nil)
-    self.class.require_owner_gate(:merged, :merge_owner_only)
-    survivor = self.class.resolve(into)
-    refuse_merge(survivor)
-
-    survivor.transaction do
-      moved = move_everything_to(survivor)
+    transaction do
+      plan = merge_plan(into, reason:)
+      survivor = Person.find_by!(slug: plan.into[:slug])
+      moved = move_everything_to(survivor, plan)
       update!(merged_into: survivor)
-      survivor.track_event :merged, prov:, source:, occurred_on:, particulars: { from: slug, into: survivor.slug, reason: reason.presence, **moved }.compact
+      survivor.track_event :merged, prov:, source:, occurred_on:, particulars: { from: slug, into: survivor.slug, reason: plan.why, **moved }.compact
       survivor
     end
   end
 
-  # What a merge into `survivor` would move, counted for the owner's dialog before he confirms.
-  def merge_preview(survivor)
-    survivor = self.class.resolve(survivor)
+  # What merging into `into` would write, written nowhere (Person::Merge), or the refusal, before anyone is asked: first of
+  # who may not.
+  def merge_plan(into, reason: nil)
+    self.class.require_owner_gate(:merged, :merge_owner_only)
+    survivor = self.class.resolve(into)
+    refuse_merge(survivor)
 
-    { tasks: Task.where(owner_id: id).count, involvements: Involvement.where(person_id: id).count, decisions: Decider.where(person_id: id).count,
-      documents: ArtifactPerson.where(person_id: id).count, projects: Project.where(owner_id: id).count,
-      aliases: names.reject { |name| name.length > Person::NAME_LIMIT || name == filling_email(survivor) || survivor.names.any? { Folding.fold(it) == Folding.fold(name) } }
-        .uniq { Folding.fold(it) } }
+    Person::Merge.plan(self, survivor, why: reason.presence)
   end
 
   # On the survivor: takes the merge of `from` back. What moved comes back while it still points at the survivor; what
@@ -91,61 +89,27 @@ module Person::Mergeable
       raise Event::Undoable::Refused.new(:superseded, message)
     end
 
-    def move_everything_to(survivor)
-      aliases_moved, aliases_added = move_aliases_to(survivor)
-      filled = fill_blanks_of(survivor)
-      tasks = Task.where(owner_id: id).order(:id).ids
-      Task.where(id: tasks).update_all(owner_id: survivor.id)
-      projects = Project.where(owner_id: id).order(:id).ids
-      Project.where(id: projects).update_all(owner_id: survivor.id)
-      joins = JOINS.to_h { |table, (model, record)| [ table, move_rows(model, record, survivor) ] }
-
-      { aliases_moved:, aliases_added:, filled:, tasks:, projects:, **joins }.compact_blank
-    end
-
-    # The duplicate's aliases move to the survivor, but one the survivor already answers to, which stays behind with the
-    # merged row; then its name, slug and e-mail become aliases of the survivor, unless the survivor answers to them or
-    # they are longer than an alias may be (an e-mail can be): the merged row, which resolves to the survivor, keeps those.
-    # An e-mail that fills the survivor's blank e-mail is not an alias too: Apelidos would drop it as the person's own.
-    def move_aliases_to(survivor)
-      known = survivor.names.map { Folding.fold(it) }.to_set
-      moving = aliases.reject { known.include?(it.folded_name) }
-      moving.each { it.update!(person: survivor) }
-      known.merge(moving.map(&:folded_name))
-
-      added = [ name, slug, (email unless filling_email(survivor)) ].compact_blank.uniq { Folding.fold(it) }
-        .reject { known.include?(Folding.fold(it)) || it.length > Person::NAME_LIMIT }
-        .map { survivor.aliases.create!(name: it).id }
+    # Writes the plan, and answers what the event keeps of it.
+    #
+    # A row of the duplicate moves to the survivor, unless the survivor already sits on that record: then the row goes, and
+    # the record is kept, so unmerge can sit the duplicate there again. Both are kept as records, never as row ids: a later
+    # merge can drop the moved row and its undo seat the survivor again on a new row (Y into X, X into S, then both undone
+    # in order), and the older undo must still find X's seat on that record.
+    def move_everything_to(survivor, plan)
+      aliases.where(id: plan.aliases_moved.keys).each { it.update!(person: survivor) }
+      added = plan.aliases_added.map { survivor.aliases.create!(name: it).id }
       aliases.reset
       survivor.aliases.reset
-      [ moving.map(&:id), added ]
-    end
+      survivor.update!(plan.filled) if plan.filled.any?
+      Task.where(id: plan.tasks.keys).update_all(owner_id: survivor.id)
+      Project.where(id: plan.projects.keys).update_all(owner_id: survivor.id)
 
-    # The duplicate's e-mail, when the merge writes it into the survivor's blank one.
-    def filling_email(survivor)
-      email.presence unless survivor.owner? || survivor.email.present?
-    end
-
-    def fill_blanks_of(survivor)
-      return {} if survivor.owner?
-
-      FILLED_FIELDS.to_h { [ it, self[it] ] }.select { |field, value| value.present? && survivor[field].blank? }.tap do |filled|
-        survivor.update!(filled) if filled.any?
+      JOINS.each do |table, (model, record)|
+        rows = model.where(person_id: id)
+        rows.where(record => Array(plan.joins[table]["dropped"])).delete_all
+        rows.where(record => Array(plan.joins[table]["moved"])).update_all(person_id: survivor.id)
       end
-    end
-
-    # A row of the duplicate moves to the survivor, unless the survivor already sits on that record: then the row goes,
-    # and the record is kept, so unmerge can sit the duplicate there again. Both are kept as records, never as row ids:
-    # a later merge can drop the moved row and its undo seat the survivor again on a new row (Y into X, X into S, then
-    # both undone in order), and the older undo must still find X's seat on that record.
-    def move_rows(model, record, survivor)
-      rows = model.where(person_id: id).order(:id).to_a
-      taken = model.where(person_id: survivor.id, record => rows.map { it[record] }).pluck(record).to_set
-      dropped, moving = rows.partition { taken.include?(it[record]) }
-
-      model.where(id: dropped.map(&:id)).delete_all
-      model.where(id: moving.map(&:id)).update_all(person_id: survivor.id)
-      { "moved" => moving.map { it[record] }, "dropped" => dropped.map { it[record] } }.compact_blank.presence
+      { **plan.particulars, aliases_added: added }.compact_blank
     end
 
     def move_back(duplicate, moved)

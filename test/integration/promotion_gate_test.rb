@@ -252,11 +252,64 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
     Opportunities::Promote.define_singleton_method(:plan) { |params| Goal.add(title: "Escondido no plano"); original.call(params) }
     get dev_session_path
 
-    assert_no_difference(-> { Goal.count }) do
-      assert_raises(ActiveRecord::ReadOnlyError) { post "/opportunities/promote", params: LEVELS[:goal], headers: PAGE }
+    assert_no_difference(-> { Goal.count }) { post "/opportunities/promote", params: LEVELS[:goal], headers: PAGE }
+    assert_response :unprocessable_content
+    assert_select "dialog#form-dialog", text: /tentou gravar antes do sim do dono/
+    assert_select "dialog#gate-dialog", count: 0
+  ensure
+    Opportunities::Promote.define_singleton_method(:plan, original)
+  end
+
+  # Behind the ticket the act may write, and its plan still may not: a goal it added there would be the owner's, unread.
+  test "refuses a plan that writes, or that does not say what the act writes, whoever calls" do
+    open_gate LEVELS[:goal]
+    relay, original = mcp_token(:relay), Opportunities::Promote.method(:plan)
+    half = Data.define(:lines)
+    bad = { "nil" => ->(_) { }, "a hash" => ->(_) { { title: "x" } }, "no values to bind" => ->(_) { Class.new { def lines = [ "x" ]; undef_method :to_s }.new },
+      "no lines" => ->(_) { half.new(lines: []) }, "a blank line" => ->(_) { half.new(lines: [ " " ]) }, "a line that is no text" => ->(_) { half.new(lines: [ 1 ]) },
+      "a write" => ->(params) { Goal.add(title: "Escondido no plano"); original.call(params) } }
+
+    bad.each do |name, plan|
+      Opportunities::Promote.define_singleton_method(:plan, &plan)
+
+      assert_no_difference([ -> { Goal.count }, -> { Event.count }, -> { Approval.count } ], name) do
+        confirm_json LEVELS[:goal]
+        assert_match(/não disse o que vai gravar|tentou gravar antes do sim/, response.parsed_body.dig("error", "message"), name)
+        body, error = mcp_call("brain_opportunities", { action: "promote", params: LEVELS[:goal].merge(reason: REASON), quote: "ok" }, token: relay)
+        assert error, name
+        assert_equal "validation", body.dig("error", "code"), name
+      end
     end
   ensure
     Opportunities::Promote.define_singleton_method(:plan, original)
+  end
+
+  test "works out the plan as the extension it belongs to" do
+    original, as = Opportunities::Promote.method(:plan), nil
+    Opportunities::Promote.define_singleton_method(:plan) { |params| as = Current.acting_extension; original.call(params) }
+
+    open_gate LEVELS[:goal]
+    assert_equal "opportunities", as
+  ensure
+    Opportunities::Promote.define_singleton_method(:plan, original)
+  end
+
+  test "says which goal the opportunity stops aiming at, binds it, and keeps it in the event" do
+    @opportunity.update!(goal_code: "GOAL-92")
+    line = "deixa de mirar GOAL-92 “#{goals(:produtores).title}”, o objetivo de até agora"
+    { goal: true, project: true, deliverable: true }.each_key { |level| open_gate(LEVELS[level]) && assert_includes(shown, line) }
+    open_gate LEVELS[:project].merge(goal: "GOAL-92")
+    assert shown.none?(/deixa de mirar/), "it lands where it aimed"
+
+    open_gate LEVELS[:project]
+    @opportunity.update!(goal_code: "GOAL-93")
+    assert_nothing_promoted { confirm LEVELS[:project] }
+    assert shown.any?(/deixa de mirar GOAL-93/)
+
+    @ticket = ticket_in
+    confirm LEVELS[:project]
+    assert_equal "GOAL-91", @opportunity.reload.goal_code
+    assert_equal "GOAL-93", @opportunity.events.find_by!(action: "opportunity_promoted").particulars["aimed"]
   end
 
   # -- agents, over MCP ------------------------------------------------------------------------------------------------------

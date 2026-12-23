@@ -1,12 +1,12 @@
 module Opportunities
   # What promoting an opportunity writes, worked out before anything is written (Opportunity::Promotable#promotion), frozen:
   # the node (its level, title, why and owner), the node it goes under as it stands now, the evidence, and the stage it
-  # leaves and lands on. It is the one source of the three things that must agree (ADR-0003, #60): `lines` is what the
+  # leaves and lands on, and the goal it aimed at when it lands in another. It is the one source of the three things that must agree (ADR-0003, #60): `lines` is what the
   # gate's dialog shows, `to_h` is what the owner's ticket binds, and `promote` writes these values and no others.
   # `problem_size` is how long the problem is, since a longer one is cut into the why.
-  class Opportunity::Promotion < Data.define(:code, :level, :under, :title, :why, :problem_size, :owner, :evidence, :from, :to)
+  class Opportunity::Promotion < Data.define(:code, :level, :under, :title, :why, :problem_size, :owner, :evidence, :from, :to, :aimed)
     def lines
-      [ node_line, under_line, why_line, cut_line, field_line(:owner, owner), words(:stage, code:, from: stage(from), to: stage(to)),
+      [ node_line, under_line, aimed_line, why_line, cut_line, field_line(:owner, owner), words(:stage, code:, from: stage(from), to: stage(to)),
         (words(:evidence, evidence:) if evidence) ].compact
     end
 
@@ -18,6 +18,10 @@ module Opportunities
 
       def under_line
         words((level == "project" ? :under_goal : :under_project), code: under.code, title: under.title, status: under.status, goal: under.goal) if under
+      end
+
+      def aimed_line
+        words(:aimed, code: aimed.code, title: aimed.title) if aimed
       end
 
       def why_line

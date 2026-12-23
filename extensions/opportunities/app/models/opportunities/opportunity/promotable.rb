@@ -31,7 +31,7 @@ module Opportunities
       Opportunity::Promotion.new(code:, level:, under:, title: self.class.clean_title(:promoted, title.to_s.strip.presence || self.title),
         why: problem&.first(WHY_LENGTH)&.strip.presence, problem_size: problem&.size,
         owner: (Brain::Extensions::People.resolve("eu") if level == "project"), evidence: evidence.presence,
-        from: status, to: Opportunity::PROMOTED)
+        from: status, to: Opportunity::PROMOTED, aimed: aimed_elsewhere(level, under))
     end
 
     # Writes the promotion as it is worked out now: behind the command's gate, in the transaction that compared it with the
@@ -46,7 +46,8 @@ module Opportunities
           reason: reason.presence || I18n.t("opportunities.promotion.reason", code:, title:), evidence: planned.evidence)
 
         update!(promoted_level: planned.level, goal_code: node.goal, project_code: node.project, deliverable_code: (node.code if planned.level == "deliverable"), status: planned.to)
-        track_event :promoted, occurred_on:, particulars: { level: planned.level, node: node.code, goal: node.goal, project: node.project, before: planned.from, after: status }.compact
+        track_event :promoted, occurred_on:, particulars: { level: planned.level, node: node.code, goal: node.goal, project: node.project, before: planned.from, after: status,
+          aimed: planned.aimed&.code }.compact
       end
       self
     end
@@ -55,6 +56,11 @@ module Opportunities
       def promotion_level(level, goal, project)
         level = level.presence&.to_s || (project.present? ? "deliverable" : ("project" if goal.present?))
         level.in?(LEVELS) ? level : refuse_to(:promoted, :level_invalid, field: :level, levels: LEVELS.join(", "))
+      end
+
+      # The goal it aimed at until now, when the promotion puts it in another: it is overwritten, so the owner is told.
+      def aimed_elsewhere(level, under)
+        Brain::Extensions::Planning.node(goal_code) if goal_code && (level == "goal" || under.goal != goal_code)
       end
 
       # The parent the new node goes under, as Brain 2's _promote checks it: none for a goal, an existing goal for a

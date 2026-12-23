@@ -48,15 +48,7 @@ class Tasks::MergesController < ApplicationController
     end
 
     # What the merge writes: shown, bound and written as one (Task::Merge).
-    def gate_payload
-      super.merge("plan" => plan.to_h)
-    end
-
-    def gate_preview
-      plan.lines.map { Gate::Dialog.shown(it) }
-    end
-
-    def plan
-      @plan ||= @task.merge_plan(into: @into, title: params[:title], reason: params[:reason])
+    def gate_plan
+      @task.merge_plan(into: @into, title: params[:title], reason: params[:reason])
     end
 end

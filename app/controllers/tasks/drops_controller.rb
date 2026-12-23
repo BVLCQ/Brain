@@ -23,7 +23,11 @@ class Tasks::DropsController < ApplicationController
   end
 
   private
-    def gate_preview
-      [ t("tasks.gates.drop", code: @task.code, title: @task.title) ]
+    # What he drops, as what duplicate if one is named, and the open proposals it settles.
+    def gate_plan
+      other = Task.find_task(params.dig(:task, :duplicate_of)) if params.dig(:task, :duplicate_of).present?
+
+      Gate::Plan.new(lines: [ t("tasks.gates.drop", code: @task.code, title: @task.title),
+        (t("tasks.gates.drop_duplicate", code: other.code, title: other.title) if other), *@task.settled_by_dropping(duplicate_of: other).map(&:line) ].compact)
     end
 end

@@ -48,13 +48,9 @@ module StructuralChange
 
     # The node as it stands and the lines the dialog showed of the change (a removal's names what goes with it), beside
     # what the call carries: the approval holds for this diff only, and a child added since refuses the ticket.
-    def gate_payload
-      node = structural_node
-      structural_action? && node ? super.merge("node" => node.state.as_json, "lines" => structural_draft.lines) : super
-    end
-
-    def gate_preview
-      structural_action? ? structural_draft.lines : super
+    # An addition has no node: its lines name the goal it goes under, by its title and status, and its owner (#102).
+    def gate_plan
+      structural_action? ? Gate::Plan.new(lines: structural_draft.lines, rests_on: structural_node&.state) : super
     end
 
     # Cancelar goes back to the page the change was asked from, under the form, never to the form it would reopen.

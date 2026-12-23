@@ -40,8 +40,8 @@
       </div>
     <% end %>
   <% when "dupe" %>
-    <% leaving, staying = review_merge(record) %>
-    <% if (plan = review_plan(item)) %>
+    <% leaving, staying = record.leaving_and_staying %>
+    <% if (plan = item.plan) %>
       <%= render "reviews/merge_plan", label: t("reviews.actions.merge_effect_label"), lines: plan.lines %>
     <% end %>
     <div class="flex flex-wrap items-center gap-2">
@@ -62,9 +62,9 @@
     <div class="flex flex-wrap items-end gap-2">
       <% unless item.door %>
         <% accept_path = proposal_acceptance_path(record) %>
-        <% plan = review_plan(item) unless record.needs_effort? || record.kind == "fechar-acao" %>
-        <% if plan&.merge %>
-          <%= render "reviews/merge_plan", label: nil, lines: plan.merge.lines %>
+        <% plan = item.plan unless record.needs_effort? || record.kind == "fechar-acao" %>
+        <% if plan && plan.lines.many? %>
+          <%= render "reviews/merge_plan", label: nil, lines: plan.lines.drop(1) %>
         <% end %>
         <% if record.kind.in?(%w[ fechar-acao reestimar ]) %>
           <%= form_with url: accept_path, method: :post, class: "flex flex-wrap items-end gap-2", data: { review_accept: item.code } do %>
