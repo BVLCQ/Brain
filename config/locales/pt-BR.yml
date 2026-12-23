@@ -1196,6 +1196,8 @@ pt-BR:
   originals:
     refusals:
       kind_invalid: "%{action}: tipo inválido: %{value} (use %{kinds})"
+      file_changed: "%{action}: o conteúdo é o de %{code}, mas o arquivo dele na pasta do Brain foi mudado à mão; nada foi gravado por cima. Guarde esse arquivo em outro lugar e envie de novo"
+      not_stored: "%{action}: o disco recusou a gravação e nada foi guardado; envie de novo quando houver espaço"
       reason_required: "%{action}: motivo obrigatório"
       not_in_inbox: "%{action}: %{code} não está na inbox (%{status})"
       already_in_inbox: "%{action}: %{code} já está na inbox"

@@ -375,12 +375,20 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     `github`, `granola`, or a kind's own name; a `drive-…-meet-…` transcript is `meetings`), then the extension. The
     caller may name the kind instead, and `reclassify` corrects it later (its own inverse).
   - **Dedupe (E-16).** Bytes Brain already has find the original that has them. It comes back unchanged, and
-    nothing is recorded; the database refuses a second row with the same `sha256`.
+    nothing is recorded; the database refuses a second row with the same `sha256`. Its stored file is read first: one
+    that is missing, or that a full disk cut, is stored again from the bytes in hand, and one changed by hand is never
+    written over, so the call is refused and nothing is said to be stored (`Original::Restorable`, apps/brain #86).
+  - **A save that fails leaves no original (#86).** New bytes are written in `files/.entrada/`, flushed, and put in their
+    place inside the transaction of their row and event, their folders flushed before it commits (`Original::Shelf`). A
+    disk that refuses any of it is refused in words. A rollback takes out the very file the save placed, by its inode
+    and with the write lock held, so it never takes one that another save of the same bytes has put there since.
   - **Immutability.** The file is never replaced, detached or purged, and `sha256`, `key` and `content_hash` are
     never rewritten.
 - **Snapshots** (`Original.snapshot`, G-02; Brain 2's `snapshot`):
   - The content is hashed without its `_pull:` lines and the blank space around it.
-  - A pull whose hash is the key's last pull is silence: nothing is written or recorded.
+  - A pull whose hash is the key's last pull is silence: nothing is written or recorded, once that pull's file was read
+    and is whole. If it is not, the same bytes are stored for it again, and a pull that differs only in its header is
+    captured as one of its own (#86).
   - Other content is captured, with the same dedupe, so content seen before under any key finds its original.
   - The kind comes from the prefix (the key's first word by default), and is `connectors` when the prefix names no
     kind (ADR-0006 §5).

@@ -387,3 +387,11 @@ runs the three probes before the push.
     - Whatever decides, compares or answers by a text gets it whole or not at all (`AgentText::Cleaning.whole`), and what
       it does with nil is the careful path: a proposal, the record's code, a note that a part is missing.
     - Cleaning that only drops words is for a display, and says so where the reader would act on it.
+
+## The owner's data on disk (continued, 2026-12-22)
+
+70. **A row is not a file.** Active Storage uploads after the commit, so a full disk left an original with no file, and the
+    same bytes sent again were answered as already stored (#86). Put the bytes in place before the row commits
+    (`Original.capture`), and read the stored file and compare its sha256 before saying it is there.
+    - A rollback takes out only what that save placed, by device and inode, and with SQLite's write lock held: by its key
+      alone it deleted the file another save of the same bytes had just put there, whose row then named nothing.

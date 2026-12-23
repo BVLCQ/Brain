@@ -189,6 +189,21 @@ class Health::FixTest < ActiveSupport::TestCase
     FileUtils.rm_f(renamed)
   end
 
+  test "never writes over a file the owner has put, since the fix, where the original was found" do
+    stored = Pathname(ActiveStorage::Blob.service.path_for(originals(:manual_forno).file.key))
+    renamed = stored.dirname.join("manual renomeado.md")
+    bytes = stored.binread
+    File.rename(stored, renamed)
+    event = acting_as(:owner) { Health::Fix[:originals].run(@health_machine) }
+    renamed.write("a lista nova do dono")
+
+    acting_as(:owner) { event.undo }
+
+    assert_equal [ "a lista nova do dono", bytes ], [ renamed.read, stored.binread ]
+  ensure
+    FileUtils.rm_f(renamed)
+  end
+
   test "leaves the folder as it is when the missing file is nowhere in it, and never takes another original's file" do
     File.delete(ActiveStorage::Blob.service.path_for(originals(:manual_forno).file.key))
 

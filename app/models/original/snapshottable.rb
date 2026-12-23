@@ -21,7 +21,9 @@ module Original::Snapshottable
 
       content_hash = content_hash_of(content)
 
-      if (last_pull = where(key:).order(:id).last)&.content_hash == content_hash
+      # Silence says Brain has this content, so the last pull's file is read before it is said (apps/brain #86). One that is
+      # gone is stored again by `capture` when these are its bytes; when only the header differs, this pull is a new one.
+      if (last_pull = where(key:).order(:id).last)&.content_hash == content_hash && last_pull.file_whole?
         last_pull
       else
         captured_at ||= Current.time

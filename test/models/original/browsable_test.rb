@@ -144,6 +144,20 @@ class Original::BrowsableTest < ActiveSupport::TestCase
     assert_equal "2026/12/documents/planta-da-reforma.md", original.reload.file.key
   end
 
+  # The row points at the copy before the old file goes (apps/brain #86), so a run cut between the two loses nothing.
+  test "keeps the old file when the row cannot be pointed at the copy, and the next run finishes the move" do
+    original = originals(:planta_reforma)
+    old_key, bytes = original.file.key, original.file.download
+    original.file.blob.define_singleton_method(:update_columns) { |**| raise ActiveRecord::StatementInvalid, "database is locked" }
+
+    assert_raises(ActiveRecord::StatementInvalid) { original.move_to_folder }
+
+    assert_equal old_key, Original.find(original.id).file.key
+    assert_equal bytes, File.binread(ActiveStorage::Blob.service.path_for(old_key))
+    assert_equal :moved, Original.find(original.id).move_to_folder
+    assert_equal bytes, Original.find(original.id).file.download
+  end
+
   test "keeps the old file when its copy does not match the sha256" do
     original = originals(:planta_reforma)
     old_key = original.file.key

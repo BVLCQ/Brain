@@ -5,6 +5,8 @@ require "test_helper"
 # transcription in one transaction, and marking an original processed or discarding it. Each is held to every presence:
 # the owner, an agent alone, an agent relaying him, an unattended run, and a token that only reads.
 class PipelineCommandsTest < ActionDispatch::IntegrationTest
+  include DiskFixtures
+
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
     "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
@@ -325,6 +327,28 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
       assert_response status, body.inspect
       assert_equal [ code, field ], response.parsed_body["error"].values_at("code", "field"), body.inspect
     end
+  end
+
+  # apps/brain #86: an unattended run whose save failed was told, on the next one, that Brain already had it.
+  test "tells an unattended run that a full disk kept nothing, stores the pull it sends again, and stores it once more when its file is lost" do
+    body = { source_key: "slack-confeitaria", prefix: "slack", content: "marina-demo: acabou o fermento" }
+    just_before(IO, :copy_stream) { |*| raise Errno::ENOSPC }
+
+    assert_no_difference [ -> { Original.count }, -> { Event.count } ] do
+      as_token("auto-sync") { post_json documents_snapshots_path, body }
+    end
+    assert_response :unprocessable_entity
+    assert_match "o disco recusou a gravação e nada foi guardado", response.parsed_body["error"]["message"]
+
+    as_token("auto-sync") { post_json documents_snapshots_path, body }
+    assert_response :created
+    original = Original.find_by!(code: response.parsed_body["data"]["code"])
+    assert original.file_whole?
+
+    File.delete(ActiveStorage::Blob.service.path_for(original.file.key))
+    as_token("auto-sync") { post_json documents_snapshots_path, body }
+    assert_response :ok
+    assert_equal [ original.code, true ], [ response.parsed_body["data"]["code"], original.file_whole? ]
   end
 
   test "refuses a snapshot to a token that only reads" do

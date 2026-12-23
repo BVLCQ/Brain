@@ -4,7 +4,7 @@
 # until the agent writes its artifact and marks it processed, or until someone discards it with a reason (spec/07 §2).
 class Original < ApplicationRecord
   include Codeable, Eventable, Memorable, Refusable
-  include Browsable, Classifiable, Discardable, Processable, Snapshottable, Transcribable
+  include Browsable, Classifiable, Discardable, Processable, Restorable, Snapshottable, Transcribable
 
   self.code_prefix = "SRC"
 
@@ -27,23 +27,32 @@ class Original < ApplicationRecord
 
   class << self
     # Brain 2's inbox drop and `seed folder` (E-16): the file is stored as it is, in its year and month's folder, and
-    # bytes Brain already has find the original that has them, which comes back unchanged and records nothing. The kind
-    # comes from the name unless the caller read the content and knows better.
+    # bytes Brain already has find the original that has them, which comes back unchanged and records nothing; if its
+    # own file is missing or was cut, these bytes are stored for it (Restorable). New bytes are whole on the disk before
+    # the row that names them commits, so a save that fails leaves no original (apps/brain #86). The kind comes from the
+    # name unless the caller read the content and knows better.
     def capture(io:, filename:, kind: nil, captured_at: nil, reference: false, extracted_text: nil, key: nil, content_hash: nil,
       prov: "doc", source: nil)
       kind = kind.nil? ? classify(filename) : known_kind(:captured, kind)
       captured_at ||= Current.time
       sha256 = sha256_of(io)
 
-      find_by(sha256:) || transaction do
-        file = { io:, filename:, key: browsable_key(filename:, kind:, captured_at:, sha256:) }
+      if (existing = find_by(sha256:))
+        existing.with_whole_file(io)
+      else
+        store_first(io) do |whole|
+          file_key = browsable_key(filename:, kind:, captured_at:, sha256:)
+          file = ActiveStorage::Blob.build_after_unfurling(key: file_key, io:, filename:)
+          Original::Shelf.place(whole, file_key)
 
-        create!(kind:, captured_at:, sha256:, reference:, extracted_text:, key:, content_hash:, file:).tap do |original|
-          original.track_event :captured, prov:, source:, particulars: original.state
+          create!(kind:, captured_at:, sha256:, reference:, extracted_text:, key:, content_hash:, file:).tap do |original|
+            original.track_event :captured, prov:, source:, particulars: original.state
+          end
         end
       end
     rescue ActiveRecord::RecordNotUnique
-      find_by!(sha256:)
+      # Another capture of the same bytes got there first, and its file is read before anyone is told it is stored.
+      find_by!(sha256:).with_whole_file(io)
     end
 
     private
