@@ -12,6 +12,7 @@ class PlansGateTest < ActionDispatch::IntegrationTest
   REASON = "decidido hoje"
   SETTLED = /\Aencerra também a proposta PROP-\d+ \(Atualizar TASK-\d+ \([^)]+\): Mudar o prazo\) como %s\z/
   ENDS = { applied: "aceita, mas sem aplicar o que ela propõe", rejected: "rejeitada" }.freeze
+  GRANTED = "Libera sempre para o Claude Code, sem perguntar de novo: só a ferramenta get_issue do servidor github, com qualquer conteúdo (regra mcp__github__get_issue)"
   PROPOSED = ->(code, ends) { [ -> { propose(code) }, Regexp.new(format(SETTLED.source, ENDS.fetch(ends))) ] }
 
   # [ the call: its path, the key its form nests the params under, the params, and whether its gate asks a reason; the MCP
@@ -48,12 +49,28 @@ class PlansGateTest < ActionDispatch::IntegrationTest
     "questions.resume" => { path: "/revisao/ASK-0904/retomada", params: { answer: "liberar sempre" }, tool: [ "brain_review", "resume", { question_id: "ASK-0904" }.merge(PROV) ],
       done: -> { Run.where(kind: "question_resume").any? { it.arguments["question"] == "ASK-0904" } },
       shown: [ "Pergunta: O agente não pôde usar mcp__github__get_issue (sem detalhe). Liberar sempre?", "Resposta: liberar sempre",
-        "Libera sempre para o Claude Code: mcp__github__get_issue", "O Claude Code retoma a sessão dele com esta resposta." ],
+        GRANTED, "O Claude Code retoma a sessão dele com esta resposta." ],
       changes: {
         "the question was answered with something else" => [ -> { owner { questions(:github_issue).respond(answer: "não liberar") } }, "Resposta já dada: não liberar" ],
         "the agent's session became another" => [ -> { Run.find(9107).record_session("11111111-1111-4111-8111-111111111111") }, /retoma a sessão/ ]
       },
       unrelated: -> { owner { questions(:empreiteiro).respond(answer: "caio-demo") } } },
+    "questions.answer" => { path: "/revisao/ASK-0904/resposta", params: { answer: "liberar sempre" }, tool: [ "brain_review", "answer", { question_id: "ASK-0904" } ],
+      done: -> { questions(:github_issue).reload.answer == "liberar sempre" && harnesses(:claude_code).allow_rules.include?("mcp__github__get_issue") },
+      shown: [ "Pergunta: O agente não pôde usar mcp__github__get_issue (sem detalhe). Liberar sempre?", "Resposta: liberar sempre", GRANTED ],
+      changes: { "the rule in its context became another" => [ -> { questions(:github_issue).update_column(:context, [ "allow:Bash(git:*)" ]) }, /todo comando git, não só o que foi negado, inclusive git push \(regra Bash\(git:\*\)\)/ ] },
+      unrelated: -> { owner { questions(:empreiteiro).respond(answer: "caio-demo") } } },
+    "questions.retract_answer" => { path: "/revisao/ASK-0904/resposta", method: :delete, before: -> { owner { questions(:github_issue).respond(answer: "liberar sempre") } }, params: {}, reason: true,
+      tool: [ "brain_review", "retract_answer", { question_id: "ASK-0904" } ],
+      done: -> { questions(:github_issue).reload.pending? && harnesses(:claude_code).allow_rules.empty? },
+      shown: [ "Resposta: liberar sempre", "Tira do Claude Code o que esta resposta liberou: só a ferramenta get_issue do servidor github, com qualquer conteúdo (regra mcp__github__get_issue)" ],
+      changes: { "another answer of his granted the same rule" => [ -> { same_denial_again }, /\AO Claude Code continua com só a ferramenta get_issue/ ] },
+      unrelated: -> { owner { questions(:empreiteiro).respond(answer: "caio-demo") } } },
+    "decisions.supersede" => { path: "/decisoes/DEC-0903/substituicao", scope: :supersession, params: { by: "DEC-0901" }, reason: true, tool: [ "brain_records", "supersede", { decision_id: "DEC-0903" }.merge(PROV) ],
+      done: -> { Decision.find_by_code!("DEC-0903").superseded? }, shown: [ /\ADeixa de valer: DEC-0903 “.+”\z/, /\ANo lugar dela: DEC-0901 “.+”\z/ ],
+      changes: { "the one that replaces it was renamed" => [ -> { Decision.find_by_code!("DEC-0901").update_column(:title, "Título do agente") }, /DEC-0901 “Título do agente”/ ],
+        "the one replaced was renamed" => [ -> { Decision.find_by_code!("DEC-0903").update_column(:title, "Título do agente") }, /Deixa de valer: DEC-0903 “Título do agente”/ ] },
+      unrelated: -> { propose("TASK-0901") } },
     "actions.drop" => { path: "/tarefas/TASK-0904/descarte", scope: :task, params: { duplicate_of: "TASK-0901" }, reason: true, tool: [ "brain_tasks", "drop", { task_id: "TASK-0904" } ],
       done: -> { tasks(:das).reload.dropped? },
       shown: [ /\ATASK-0904 · Conferir o DAS de novembro sai do quadro/, "Fica como duplicada de TASK-0901 · Conferir o forno a lenha." ],
@@ -72,13 +89,13 @@ class PlansGateTest < ActionDispatch::IntegrationTest
       done: -> { tasks(:das).reload.closed? }, shown: [ /\ASe aceitar: Fechar TASK-0904/, /pago hoje/ ],
       changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :rejected) }, unrelated: -> { propose("TASK-0901") } },
     "proposals.accept, a drop" => { path: "/revisao/PROP-0990/aceite", params: {}, asks: "descartar-acao", tool: [ "brain_review", "accept", { proposal_id: "PROP-0990" } ],
-      done: -> { tasks(:das).reload.dropped? }, shown: [ /\ASe aceitar: Descartar TASK-0904 .* como duplicada de TASK-0901/ ],
+      done: -> { tasks(:das).reload.dropped? }, shown: [ /\ASe aceitar: Descartar TASK-0904 .* como duplicada de TASK-0901/, "Motivo que fica na tarefa: Como a ata diz" ],
       changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :rejected) }, unrelated: -> { propose("TASK-0901") } },
     "proposals.accept, a reestimate" => { path: "/revisao/PROP-0990/aceite", params: { effort: "3h" }, asks: "reestimar", tool: [ "brain_review", "accept", { proposal_id: "PROP-0990" } ],
       done: -> { tasks(:das).reload.effort_minutes == 180 }, shown: [ /\ASe aceitar: Atualizar TASK-0904/, /3h/ ],
       changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :applied) }, unrelated: -> { propose("TASK-0901") } },
     "review.accept_batch" => { path: "/revisao/aceite-em-lote", params: { codes: %w[ PROP-0990 ] }, asks: "fechar-acao", tool: [ "brain_review", "accept_batch", {} ],
-      done: -> { tasks(:das).reload.closed? }, shown: [ /\APROP-0990 · Fechar TASK-0904/ ],
+      done: -> { tasks(:das).reload.closed? }, shown: [ /\APROP-0990 · Fechar TASK-0904/, "Como foi: Como a ata diz" ],
       changes: { "an agent proposed a change to it" => PROPOSED.("TASK-0904", :rejected) }, unrelated: -> { propose("TASK-0901") } }
   }.freeze
 
@@ -121,12 +138,12 @@ class PlansGateTest < ActionDispatch::IntegrationTest
       tool, action, record = command[:tool]
       params = record.merge(command[:params]).merge(command[:reason] ? { reason: REASON } : {})
 
-      if name != "actions.not_dup" # a fact, which anyone may record
+      unless name.in?(%w[ actions.not_dup decisions.supersede ]) # a fact, which anyone may record
         assert_nothing_done(command) { mcp_call(tool, { action:, params: params.merge(@answer) }, token: write) }
         assert_nothing_done(command) { mcp_call(tool, { action:, params: }, token: write) }
       end
 
-      gates = gates_built { assert_not mcp_call(tool, { action:, params:, quote: "ok" }, token: relay).last }
+      gates = gates_built { mcp_call(tool, { action:, params:, quote: "ok" }, token: relay).then { |body, error| assert_not error, body.inspect } }
       assert instance_exec(&command[:done])
       assert gates.last.payload.key?("plan")
       assert Approval.last.binds?(gates.last.bound)
@@ -136,7 +153,7 @@ class PlansGateTest < ActionDispatch::IntegrationTest
   test "carries each option of a resumable question's page to its act in one click, with what it grants beside it, and asks again when that changed" do
     get dev_session_path
     get "/revisao/ASK-0904"
-    assert_select "li[data-option='liberar sempre'] [data-option-rule]", text: "Libera sempre para o Claude Code: mcp__github__get_issue"
+    assert_select "li[data-option='liberar sempre'] [data-option-rule]", text: GRANTED
     assert_select "li[data-option='não liberar'] [data-option-rule]", count: 0
     assert_select "[data-gate-rule]", text: /O Claude Code retoma a sessão dele com esta resposta\./
     ticket = css_select("li[data-option='não liberar'] input[name='gate[ticket]']").sole["value"]
@@ -144,6 +161,37 @@ class PlansGateTest < ActionDispatch::IntegrationTest
 
     assert_no_difference(-> { Run.count }) { post "/revisao/ASK-0904/retomada", params: { answer: "não liberar", gate: { ticket: } }, headers: PAGE }
     assert_includes shown, "Resposta já dada: liberar sempre"
+  end
+
+  # He grants every git command with a yes to one: wherever he can, he reads it first, and then the gate asks (PR #136's review).
+  test "says beside the option how wide the rule is, and opens the gate for it, when the agent cannot be resumed" do
+    line = "Libera sempre para o Claude Code, sem perguntar de novo: todo comando git, não só o que foi negado, inclusive git push (regra Bash(git:*))"
+    ask = denied("git status --short")
+    harnesses(:claude_code).update!(mcp_registered: false, cli_installed: false, skill_installed: false, hook_installed: false)
+    get dev_session_path
+
+    get "/revisao/#{ask.code}"
+    assert_select "li[data-option='liberar sempre'] [data-option-rule]", text: line
+    assert_select "li[data-option='liberar sempre'] input[name='gate[ticket]']", count: 0
+    assert_select "li[data-option='não liberar'] input[name='gate[ticket]']", count: 1
+    get reviews_path(item: ask.code)
+    assert_select "[data-answer-option] [data-option-rule]", count: 1, text: line
+
+    assert_no_difference(-> { Approval.count }) { post "/revisao/#{ask.code}/resposta", params: { answer: "liberar sempre" }, headers: PAGE }
+    assert_equal [ "Pergunta: O agente não pôde usar Bash (git status --short). Liberar sempre?", "Resposta: liberar sempre", line ], shown
+    post "/revisao/#{ask.code}/resposta", params: { answer: "liberar sempre", **answer_in }, headers: PAGE
+    assert_equal [ "Bash(git:*)" ], harnesses(:claude_code).allow_rules
+
+    items = mcp_call("brain_review", { action: "queue", params: {} }, token: mcp_token(:relay)).first.dig("data", "items").index_by { it["code"] }
+    assert_equal GRANTED, items["ASK-0904"]["plan"].last
+  end
+
+  test "names the decision a new one replaces, and says when none does" do
+    get dev_session_path
+    post "/decisoes/DEC-0903/substituicao", params: { supersession: { title: "Fechar às 13h", rationale: "a ata" } }, headers: PAGE
+    assert_equal [ "No lugar dela, uma decisão nova: “Fechar às 13h”", "Por quê da nova: a ata" ], shown.drop(1)
+    post "/decisoes/DEC-0903/substituicao", params: { supersession: { reason: "" } }, headers: PAGE
+    assert_equal "Nenhuma decisão fica no lugar dela.", shown.last
   end
 
   test "prints beside an open item's Aceitar the other proposals it settles" do
@@ -200,6 +248,17 @@ class PlansGateTest < ActionDispatch::IntegrationTest
       agent { Proposal.propose(kind: "atualizar-acao", summary: "Mudar o prazo", target: code, evidence: "ata #{@opened += 1}", **PROV) }
     end
 
+    # A question Brain asks of a command the agent was denied, as a run records it.
+    def denied(command)
+      Question.record_denials([ Harness::AllowRule::Denial.new(tool: "Bash", detail: command) ], run: Run.find(9107)).sole
+    end
+
+    # The rule of ASK-0904, granted by another question's answer too.
+    def same_denial_again
+      twin = Question.record_denials([ Harness::AllowRule::Denial.new(tool: "mcp__github__get_issue", detail: "BRAIN-1") ], run: Run.find(9107)).sole
+      owner { twin.respond(answer: "liberar sempre") }
+    end
+
     # The proposal a row accepts, about TASK-0904.
     def accepted(kind)
       agent { Proposal.propose(kind:, summary: "Como a ata diz", target: tasks(:das), into: (tasks(:forno) if kind == "descartar-acao"), **PROV) }
@@ -208,17 +267,18 @@ class PlansGateTest < ActionDispatch::IntegrationTest
 
     def open_gate(command)
       accepted(command[:asks]) if command[:asks]
+      instance_exec(&command[:before]) if command[:before]
       get dev_session_path
-      post command[:path], params: body_of(command, reason: false), headers: PAGE
+      process command[:method] || :post, command[:path], params: body_of(command, reason: false), headers: PAGE
       assert_response :unprocessable_content
       @answer = answer_in
     end
 
-    def confirm(command) = post(command[:path], params: body_of(command).merge(@answer), headers: PAGE)
+    def confirm(command) = process(command[:method] || :post, command[:path], params: body_of(command).merge(@answer), headers: PAGE)
 
     def confirm_json(command)
       flat = command[:params].merge(command[:reason] ? { reason: REASON } : {})
-      post "#{command[:path]}.json", params: flat.merge(@answer).to_json, headers: { "Content-Type" => "application/json" }
+      process command[:method] || :post, "#{command[:path]}.json", params: flat.merge(@answer).to_json, headers: { "Content-Type" => "application/json" }
     end
 
     def body_of(command, reason: command[:reason])

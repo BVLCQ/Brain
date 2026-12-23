@@ -5,7 +5,8 @@
 #
 # \"Liberar sempre\" on a `permissao` question born from a recorded denial grants its rule to the agent that was denied
 # (spec/07 §4; Question#allow_rule): the rule is judged again and written to the harness's rules file in the answer's own
-# transaction, and the event names it, so the retraction takes it back.
+# transaction, and the event names it, so the retraction takes it back, unless something else had granted it too. How wide
+# the rule is, he is told before he answers (Question::Grant).
 module Question::Answerable
   extend ActiveSupport::Concern
 
@@ -24,9 +25,9 @@ module Question::Answerable
 
     transaction do
       free = options.empty? || options.exclude?(answer)
-      rule = grant_rule(answer)
+      rule, held = grant_rule(answer)
       update!(status: "respondida", answer:, free:, answered_on: occurred_on || Current.today)
-      track_event :answered, particulars: { answer:, free:, rule: }.compact, prov:, source:, occurred_on:
+      track_event :answered, particulars: { answer:, free:, rule:, rule_held: held }.compact, prov:, source:, occurred_on:
     end
   end
 
@@ -37,18 +38,46 @@ module Question::Answerable
     refuse_open_twin(:answer_retracted)
 
     transaction do
+      plan = retraction
       before = { answer:, free:, answered_on: answered_on.iso8601 }
       update!(status: "aberta", answer: nil, free: false, answered_on: nil)
-      revoke_rule(granted_rule)
+      revoke_rule(plan.grant.rule) if plan.effect == :taken
       track_event :answer_retracted, particulars: { reason:, before: }, prov:, source:, occurred_on:
     end
   end
 
+  # What answering with `answer` would write, written nowhere, or the refusal.
+  def answering(answer:)
+    refuse_to(:answered, :answer_required, field: :answer) if answer.blank?
+    refuse_to(:answered, :not_open, status:) unless pending?
+
+    Question::Answering.new(text: AgentText.new(text, tags: {}).line, answer:, grant: grant_for(answer), effect: :given)
+  end
+
+  # What taking the answer back would write, written nowhere, or the refusal.
+  def retraction
+    refuse_to(:answer_retracted, :not_answered, status:) unless status == "respondida"
+    grant = (rule = granted_rule) && run_record&.harness && Question::Grant.new(rule:, agent: run_record.harness.name)
+
+    Question::Answering.new(text: AgentText.new(text, tags: {}).line, answer:, grant:, effect: (rule_stays?(rule) ? :kept : :taken if grant))
+  end
+
+  # What this answer lets the agent do from then on (Question::Grant), or nil: most grant nothing.
+  def grant_for(answer)
+    (rule = rule_for(answer)) && Question::Grant.new(rule:, agent: run_record.harness.name)
+  end
+
   private
     # The rule this answer grants, or nil: \"liberar sempre\" (Brain 2's word), on a question that has a rule to grant,
-    # written to the harness that was denied. An agent's question, or any other answer, grants nothing.
+    # written to the harness that was denied, and whether the harness had it already. An agent's question, or any other
+    # answer, grants nothing.
     def grant_rule(answer)
-      rule_for(answer)&.tap { run_record.harness.rules_file.add(it) }
+      if (rule = rule_for(answer))
+        file = run_record.harness.rules_file
+        held = file.read.include?(rule)
+        file.add(rule)
+        [ rule, held || nil ]
+      end
     end
 
     def rule_for(answer)
@@ -62,5 +91,14 @@ module Question::Answerable
     # The rule the standing answer granted, as its event says.
     def granted_rule
       events.where(action: "question_answered").order(:id).last&.particulars&.dig("rule")
+    end
+
+    # Whether the rule outlives this answer: another standing answer of his grants it too, or no answer was the first to
+    # grant it, so the agent had it from elsewhere.
+    def rule_stays?(rule)
+      others = Question.where(status: %w[ respondida aplicada ], answer: Question::ALLOW_ALWAYS).where.not(id:)
+      grants = Event.where(action: "question_answered").where("json_extract(particulars, '$.rule') = ?", rule)
+
+      others.any? { it.allow_rule == rule && it.run_record&.harness == run_record.harness } || grants.where("json_extract(particulars, '$.rule_held') IS NULL").none?
     end
 end

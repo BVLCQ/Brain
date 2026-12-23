@@ -18,13 +18,16 @@ class ReviewQueue
     end
 
     # What the owner's yes to it writes and settles, worked out as his act whoever reads it: the open item prints its
-    # lines and its control's ticket binds it (#102), and a relaying agent shows them to him. Nil for an item no yes
-    # approves by itself (a question, a door, an extension's), and for one the model would refuse.
+    # lines and its control's ticket binds it (#102), and a relaying agent shows them to him. A question's is what "liberar
+    # sempre" grants. Nil for an item no yes approves by itself (any other question, a door, an extension's), and for one
+    # the model would refuse.
     def plan
       if kind == "dupe"
         record.merge_plan
       elsif kind == "proposal" && !door
         record.acceptance_plan
+      elsif kind == "ask" && record.grant_for(Question::ALLOW_ALWAYS)
+        record.answering(answer: Question::ALLOW_ALWAYS)
       end
     rescue Brain::Error::Validation
       nil

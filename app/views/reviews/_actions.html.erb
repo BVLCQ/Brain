@@ -20,7 +20,12 @@
           <% record.options.each_with_index do |option, index| %>
             <label class="flex cursor-pointer items-center gap-2 text-sm" data-answer-option>
               <%= radio_button_tag "answer", option, index.zero?, class: "radio radio-sm", id: "review-answer-#{index}" %>
-              <span><%= option %></span>
+              <span class="flex min-w-0 flex-col">
+                <span><%= option %></span>
+                <% if (grant = record.grant_for(option)) %>
+                  <span class="text-xs text-muted wrap-anywhere" data-option-rule><%= Gate::Dialog.shown(grant.given) %></span>
+                <% end %>
+              </span>
             </label>
           <% end %>
         </fieldset>

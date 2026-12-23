@@ -60,6 +60,19 @@ class Decisions::SupersessionsController < ApplicationController
       successor ? t("forms.decisions.supersede.done", code: @record.code, by: successor.code) : t("forms.decisions.supersede.retired", code: @record.code)
     end
 
+    # The decision that leaves, by its title, and what takes its place: the one he typed, one Brain has, or none.
+    def gate_plan
+      given = submitted(:create)
+      by = given[:by].presence && Decision.find_decision(given[:by])
+      successor = if given[:title].present? then t("forms.decisions.supersede.gate.by_new", title: given[:title])
+      elsif by then t("forms.decisions.supersede.gate.by", code: by.code, title: by.title)
+      else t("forms.decisions.supersede.gate.by_none")
+      end
+
+      Gate::Plan.new(lines: [ t("forms.decisions.supersede.gate.leaves", code: @record.code, title: @record.title), successor,
+        (t("forms.decisions.supersede.gate.rationale", rationale: given[:rationale]) if given[:title].present? && given[:rationale].present?) ].compact)
+    end
+
     def supersede_form(values: {})
       form_for(:create, url: decision_supersession_path(@record), back: decision_path(@record), values:, title_values: { code: @record.code })
     end

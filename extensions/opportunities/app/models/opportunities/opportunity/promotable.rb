@@ -47,7 +47,7 @@ module Opportunities
 
         update!(promoted_level: planned.level, goal_code: node.goal, project_code: node.project, deliverable_code: (node.code if planned.level == "deliverable"), status: planned.to)
         track_event :promoted, occurred_on:, particulars: { level: planned.level, node: node.code, goal: node.goal, project: node.project, before: planned.from, after: status,
-          aimed: planned.aimed&.code }.compact
+          aimed: planned.aimed&.fetch(:code) }.compact
       end
       self
     end
@@ -58,9 +58,10 @@ module Opportunities
         level.in?(LEVELS) ? level : refuse_to(:promoted, :level_invalid, field: :level, levels: LEVELS.join(", "))
       end
 
-      # The goal it aimed at until now, when the promotion puts it in another: it is overwritten, so the owner is told.
+      # The goal it aimed at until now, when the promotion puts it in another: it is overwritten, so the owner is told, by its
+      # code alone when the plan holds it no more.
       def aimed_elsewhere(level, under)
-        Brain::Extensions::Planning.node(goal_code) if goal_code && (level == "goal" || under.goal != goal_code)
+        { code: goal_code, title: Brain::Extensions::Planning.node(goal_code)&.title }.freeze if goal_code && (level == "goal" || under.goal != goal_code)
       end
 
       # The parent the new node goes under, as Brain 2's _promote checks it: none for a goal, an existing goal for a

@@ -295,7 +295,7 @@ A code the CLI does not know (a newer Brain's) exits 1.
 | `brain_health` | `checks`, `fix` (safe fixes) |
 
 `brain_review.queue` gives each item a `plan`: every line the owner's gate would show him of what his yes writes and settles
-(#102), or null when a yes alone approves nothing (a question, a door, an extension's item) or the act would be refused. An
+(#102), or null when a yes alone approves nothing (a question that grants no rule, a door, an extension's item) or the act would be refused. An
 agent that relays his yes shows him those lines first.
 
 - **Extensions add tool groups** (`brain_<extension>`), prompts and resources through their extension points. A group

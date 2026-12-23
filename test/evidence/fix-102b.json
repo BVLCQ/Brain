@@ -112,7 +112,7 @@
       "wait_for": "[data-option-rule]"
     },
     {
-      "expect_text": "Libera sempre para o Claude Code: mcp__github__get_issue"
+      "expect_text": "só a ferramenta get_issue do servidor github, com qualquer conteúdo (regra mcp__github__get_issue)"
     },
     {
       "expect_text": "O Claude Code retoma a sessão dele com esta resposta."

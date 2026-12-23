@@ -26,7 +26,24 @@ and is technical; work continues on its default. Q-34 (the clickable prototype) 
 up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what a number on Início means. Q-36 (does the
 icon's click apply an update) was answered on 2026-12-16 (under "Answered"). Q-37 came up building Configurações ›
 Agentes (P4-08c), and is the owner's: it decides when relayed approvals get their limit. Q-40 came up building the
-backup (P6-05a) and was answered on 2026-12-23 (under "Answered").
+backup (P6-05a) and was answered on 2026-12-23 (under "Answered"). Q-41 came up in the review of the gates (#102, PR
+#136), and is the owner's: it decides how much an agent may do after one yes.
+
+### Q-41 How much does "liberar sempre" let the agent do? (2026-12-23)
+
+An agent tries a command, Brain stops it and asks you. When you answer "liberar sempre", Brain writes a rule, and the rule
+is wider than what the agent tried: for `git status --short` it is `Bash(git:*)`, which allows every `git` command, `git
+push` included. Until now no screen said so. The dialog, the option and the queue say it now, in words; how wide the rule
+is has not changed. A tool of a server (`mcp__github__get_issue`) is already only that tool.
+
+| Option | Trade-off |
+|---|---|
+| **A** For a program with subcommands, the program and its first word: `Bash(git status:*)`, as `./program word` already does | your yes covers what you read; the agent asks again for `git log` ← **recommended** |
+| **B** The whole program, as today: `Bash(git:*)` | fewer questions; one yes to `git status` also allows `git push` |
+| **C** Only the exact command: `Bash(git status --short)` | the least it can be; almost every new command asks |
+
+**Default until the owner answers:** B, as today, now said in the dialog. The rules already granted stay as they are under
+any answer; "Desfazer a resposta" takes one back.
 
 ### Q-38 Does `processes.reinstate` take the reason gate? (2026-12-22)
 

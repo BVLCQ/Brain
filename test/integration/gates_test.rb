@@ -112,22 +112,29 @@ class GatesTest < ActionDispatch::IntegrationTest
   #
   # `plan`: it writes, settles or rests on more than its params, so its `gate_plan` works that out: shown and bound as one.
   PLANNED = %w[
-    actions.merge actions.not_dup actions.drop actions.reopen proposals.accept review.accept_batch people.merge questions.resume questions.retract_answer
+    actions.merge actions.not_dup actions.drop actions.reopen proposals.accept review.accept_batch people.merge questions.answer questions.resume questions.retract_answer
     plan.add_goal plan.revise_goal plan.close_goal plan.remove_goal plan.add_project plan.revise_project plan.close_project plan.remove_project
-    opportunities.promote
+    decisions.supersede opportunities.promote
   ].freeze
   # It binds something of its own, which its controller shows: the key it adds.
   OWN = { "inbox.move" => "files", "settings.door_on" => "declaration" }.freeze
-  # It writes what its params say, to the record its address names, and nothing else: why that is enough.
+  # It writes what its params say, to the record its address names, and nothing else: why that is enough, the columns it
+  # writes and the event's keys that hold what the dialog does not show, and every address it can act on here, where the test below runs it and compares.
   PARAMS_ONLY = {
-    "settings.developer_mode_on" => "a switch: the words he types are the whole of it",
-    "runs.cancel" => "it stops the run its address names, whose title never changes",
-    "proposals.reject" => "it writes his reason; what a proposal asks never changes",
-    "questions.answer" => "it writes the answer he gives; a question's text, and the rule in its context, never change",
-    "questions.drop" => "it writes his reason; a question's text never changes",
-    "decisions.supersede" => "it writes the new decision he typed, or the code he gave, and his reason",
-    "processes.retire" => "it writes the stage and his reason on the process its code names"
+    "settings.developer_mode_on" => [ "a switch: the words he types are the whole of it", %w[ preferences.developer_mode ], -> { Preference.current.save! && [ [ "/configuracoes/extensoes/modo-desenvolvedor" ] ] } ],
+    "runs.cancel" => [ "it stops the run its address names, whose title never changes, and the step an interruption left half done waits again",
+      %w[ runs.status runs.finished_at run_steps.state run_steps.started_at event.kind event.step ],
+      -> { Run.all.reject { it.finished? }.map { [ "/execucoes/#{it.id}/cancelamento" ] } } ],
+    "proposals.reject" => [ "it writes his reason; what a proposal asks never changes", %w[ proposals.closed_on proposals.reason proposals.status ],
+      -> { Proposal.pending.map { [ "/revisao/#{it.code}/rejeicao" ] } } ],
+    "questions.drop" => [ "it writes his reason; a question's text never changes", %w[ questions.drop_reason questions.status ],
+      -> { Question.where(status: %w[ aberta respondida ]).map { [ "/revisao/#{it.code}/descarte" ] } } ],
+    "processes.retire" => [ "it writes the stage and his reason on the process its code names", %w[ processes_processes.retired_reason processes_processes.status ],
+      -> { Processes::Process.where.not(status: "aposentado").map { [ "/processes/retire", { code: it.code } ] } } ]
   }.freeze
+
+  # The states these acts lead to, which their names say.
+  STATES = %w[ rejeitada descartada aposentado cancelado canceled ].freeze
 
   # A second record of Heitor-demo, for the merge's rows; and the portfolio extensions on, whose gated commands are
   # real rows.
@@ -163,6 +170,33 @@ class GatesTest < ActionDispatch::IntegrationTest
       if expected == [ "plan" ]
         gates.each { |gate| assert gate.payload.stringify_keys["plan"].to_h.any? }
         assert_select "[data-gate-preview]", text: /\S/
+      end
+    end
+  end
+
+  PARAMS_ONLY.each do |command, (why, columns, addresses)|
+    test "writes with #{command}, on every record it can act on, no more than its dialog and its answer here say" do
+      assert_predicate why, :present?
+      row, given = GATES.find { |_, call| call[:command] == command }.first, "um motivo digitado agora"
+      acts = instance_exec(&addresses)
+      assert_predicate acts, :any?
+
+      acts.each do |path, body|
+        ApplicationRecord.transaction(requires_new: true) do
+          as_owner(row) do
+            post path, params: body || {}, headers: PAGE
+            shown = css_select("dialog#gate-dialog").text
+            rows, last = every_row, Event.maximum(:id).to_i
+            post path, params: { **body.to_h, **(reasoned(row).any? ? { reason: given } : {}), gate: { ticket: ticket_in, typed: "ok" } }, headers: PAGE
+            assert_response :redirect, path
+
+            assert_empty written_since(rows).keys - columns, "#{path} writes what its answer in PARAMS_ONLY does not say"
+            unsaid = Event.where(id: last.succ..).where.not(action: "approval_granted").flat_map { texts_in(it.particulars.except("before", *columns.filter_map { |name| name[/\Aevent\.(.+)/, 1] })) }
+              .reject { |text| shown.include?(text) || text == given || text.in?(STATES) }
+            assert_empty unsaid, "#{path} records what its dialog does not show"
+          end
+          raise ActiveRecord::Rollback
+        end
       end
     end
   end
@@ -572,6 +606,33 @@ class GatesTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # Every row of the database but what each act leaves of itself: its events, its approval, and the counters.
+    def every_row
+      kept_out = %w[ events approvals id_sequences schema_migrations ar_internal_metadata ]
+      (ApplicationRecord.connection.tables - kept_out).to_h do |table|
+        [ table, ApplicationRecord.connection.select_all("SELECT rowid AS row_key, * FROM #{ApplicationRecord.connection.quote_table_name(table)}").index_by { it["row_key"] } ]
+      end
+    end
+
+    # The columns that hold something else now, as `table.column`, but the time a row changed: a new row is all of its.
+    def written_since(before)
+      every_row.each_with_object({}) do |(table, rows), written|
+        rows.each do |key, row|
+          row.each { |column, value| written["#{table}.#{column}"] = value if value != before[table].dig(key, column) && column.exclude?("updated_at") }
+        end
+        written["#{table} (gone)"] = true if (before[table].keys - rows.keys).any?
+      end
+    end
+
+    def texts_in(value)
+      case value
+      when Hash then value.values.flat_map { texts_in(it) }
+      when Array then value.flat_map { texts_in(it) }
+      when String then [ value ]
+      else []
+      end
+    end
+
     # The gates the request built, in order.
     def gates_built
       built, make = [], Gate.method(:new)

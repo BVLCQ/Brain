@@ -21,7 +21,7 @@ module Opportunities
       end
 
       def aimed_line
-        words(:aimed, code: aimed.code, title: aimed.title) if aimed
+        words((aimed[:title] ? :aimed : :aimed_gone), **aimed) if aimed
       end
 
       def why_line

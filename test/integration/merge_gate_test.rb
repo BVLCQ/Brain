@@ -259,12 +259,12 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     close = agent { Proposal.propose(kind: "fechar-acao", summary: "Feito", target: tasks(:centeio), **PROV) }
     get dev_session_path
     post "/revisao/#{close.code}/aceite", headers: PAGE
-    assert_equal [ "Se aceitar: Fechar TASK-0905 (Testar fermentação natural de centeio)" ], shown
+    assert_equal [ "Se aceitar: Fechar TASK-0905 (Testar fermentação natural de centeio)", "Como foi: Feito" ], shown
     answer = answer_in
     agent { tasks(:centeio).revise({ title: "Título do agente" }, **PROV) }
 
     assert_no_difference(-> { Approval.count }) { post "/revisao/#{close.code}/aceite", params: answer, headers: PAGE }
-    assert_equal [ "Se aceitar: Fechar TASK-0905 (Título do agente)" ], shown
+    assert_equal [ "Se aceitar: Fechar TASK-0905 (Título do agente)", "Como foi: Feito" ], shown
     assert close.reload.pending?
   end
 

@@ -312,6 +312,33 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
     assert_equal "GOAL-93", @opportunity.events.find_by!(action: "opportunity_promoted").particulars["aimed"]
   end
 
+  test "says a goal the plan holds no more by its code alone" do
+    @opportunity.update!(goal_code: "GOAL-77")
+    open_gate LEVELS[:project]
+
+    assert_includes shown, "deixa de mirar GOAL-77, que não está mais no plano"
+  end
+
+  # Read once, where writes are refused: a plan whose lines wrote only when they were read again, or changed behind the same
+  # values, passed (PR #136's review).
+  test "refuses a plan that writes as its lines are read, and binds the lines beside its values" do
+    original = Opportunities::Promote.method(:plan)
+    late = Class.new { def lines = Goal.add(title: "Escondido") && [ "x" ]; def to_h = {} }
+    Opportunities::Promote.define_singleton_method(:plan) { |_| late.new }
+    get dev_session_path
+    assert_no_difference([ -> { Goal.count }, -> { Event.count } ]) { post "/opportunities/promote", params: LEVELS[:goal], headers: PAGE }
+    assert_select "dialog#form-dialog", text: /tentou gravar antes do sim do dono/
+
+    said = Data.define(:lines) { def to_h = {} }
+    Opportunities::Promote.define_singleton_method(:plan) { |_| said.new(lines: [ "uma coisa" ]) }
+    open_gate LEVELS[:goal]
+    Opportunities::Promote.define_singleton_method(:plan) { |_| said.new(lines: [ "outra coisa" ]) }
+    assert_nothing_promoted { confirm LEVELS[:goal] }
+    assert_equal [ "outra coisa" ], shown
+  ensure
+    Opportunities::Promote.define_singleton_method(:plan, original)
+  end
+
   # -- agents, over MCP ------------------------------------------------------------------------------------------------------
 
   test "gives an agent alone nothing for the owner's ticket over MCP" do
@@ -330,7 +357,7 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
   test "binds a relayed yes over MCP to what the promotion writes" do
     relay = mcp_token(:relay)
     params = LEVELS[:project].merge(reason: REASON)
-    planned = @opportunity.promotion(level: "project", goal: "GOAL-91").to_h
+    planned = @opportunity.promotion(level: "project", goal: "GOAL-91").then { { lines: it.lines, rests_on: it.to_h.as_json } }
 
     body, error = mcp_call("brain_opportunities", { action: "promote", params:, quote: "ok" }, token: relay)
 

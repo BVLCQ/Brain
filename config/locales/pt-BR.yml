@@ -1794,6 +1794,7 @@ pt-BR:
         effort_required: "%{code} reestima o esforço: diga o novo esforço (90m · 2h · 1h30) para aceitar."
         preview:
           effect: "Se aceitar: %{effect}"
+          reason: "Motivo que fica na tarefa: %{reason}"
           how: "Como foi: %{how}"
           effort: "Novo esforço: %{effort}"
     rejections:
@@ -1889,8 +1890,16 @@ pt-BR:
         question: "Pergunta: %{text}"
         answer: "Resposta: %{answer}"
         stored: "Resposta já dada: %{answer}"
-        rule: "Libera sempre para o %{agent}: %{rule}"
+        rule: "Libera sempre para o %{agent}, sem perguntar de novo: %{allows} (regra %{rule})"
+        rule_taken: "Tira do %{agent} o que esta resposta liberou: %{allows} (regra %{rule})"
+        rule_kept: "O %{agent} continua com %{allows} (regra %{rule}): não foi só esta resposta que liberou."
         resumes: "O %{agent} retoma a sessão dele com esta resposta."
+      # What a rule covers, in words (Question::Grant).
+      grant:
+        program: "todo comando %{program}, com qualquer argumento, não só o que foi negado"
+        program_such_as: "todo comando %{program}, não só o que foi negado, inclusive %{example}"
+        tool: "só a ferramenta %{tool} do servidor %{server}, com qualquer conteúdo"
+        reading: "a ferramenta %{tool}, em qualquer arquivo que ele alcance"
     messages:
       create:
         sent: "Mensagem enviada ao agente em %{code}."
@@ -2468,6 +2477,12 @@ pt-BR:
         open: "Substituir"
         title: "Substituir %{code}"
         submit: "Substituir"
+        gate:
+          leaves: "Deixa de valer: %{code} “%{title}”"
+          by: "No lugar dela: %{code} “%{title}”"
+          by_new: "No lugar dela, uma decisão nova: “%{title}”"
+          by_none: "Nenhuma decisão fica no lugar dela."
+          rationale: "Por quê da nova: %{rationale}"
         done: "%{code} foi substituída por %{by}. O histórico fica."
         retired: "%{code} deixou de valer. O histórico fica."
         title_or_by: "Substitua por uma decisão nova (title) ou por uma já registrada (by), não pelas duas."

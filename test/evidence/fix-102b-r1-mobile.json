@@ -1,0 +1,83 @@
+{
+  "name": "fix-102b-r1-mobile",
+  "description": "#102, part 2, the review's round at a phone's width (390×844): what \"liberar sempre\" grants, beside the option, in the gate, in Revisão and when it is taken back; and the reason a drop writes. Nothing is approved.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Question.class_eval { private def grant_rule(answer) = [ rule_for(answer), nil ] }; ask = ->(command) { Question.record_denials([ Harness::AllowRule::Denial.new(tool: \"Bash\", detail: command) ], run: Question.find_by!(code: \"ASK-0003\").run_record).sole }; ask.(\"git status --short\"); done = ask.(\"gh pr view 12\"); Current.set(presence: \"owner\") { done.respond(answer: \"liberar sempre\") }; Current.set(presence: \"agent\", actor_name: \"claude-code\") { t = Task.find_by_code!(\"TASK-0011\"); Proposal.propose(kind: \"descartar-acao\", summary: \"A prefeitura já fez os três orçamentos\", target: t, into: Task.find_by_code!(\"TASK-0003\"), prov: \"observado\", source: \"SRC-0001\") }', then start the server. The first line keeps the seed from writing a rule in the machine's own agent folder: never confirm an answer in this scenario, which would.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/revisao/ASK-0004"
+    },
+    {
+      "wait_for": "[data-option-rule]"
+    },
+    {
+      "expect_text": "todo comando git, não só o que foi negado, inclusive git push (regra Bash(git:*))"
+    },
+    {
+      "screenshot": "fix-102b-r1-opcao"
+    },
+    {
+      "click": "li[data-option='liberar sempre'] button"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "Libera sempre para o Claude Code, sem perguntar de novo"
+    },
+    {
+      "screenshot": "fix-102b-r1-liberar"
+    },
+    {
+      "goto": "/revisao?item=ASK-0004"
+    },
+    {
+      "wait_for": "[data-answer-option] [data-option-rule]"
+    },
+    {
+      "screenshot": "fix-102b-r1-revisao"
+    },
+    {
+      "goto": "/revisao/ASK-0005"
+    },
+    {
+      "click": "[data-command=answer-retract]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "Tira do Claude Code o que esta resposta liberou"
+    },
+    {
+      "screenshot": "fix-102b-r1-desfazer"
+    },
+    {
+      "goto": "/revisao?item=PROP-0004"
+    },
+    {
+      "wait_for": "[data-review-item='PROP-0004'] [data-merge-effect]"
+    },
+    {
+      "expect_text": "Motivo que fica na tarefa: A prefeitura já fez os três orçamentos"
+    },
+    {
+      "screenshot": "fix-102b-r1-descartar"
+    }
+  ]
+}

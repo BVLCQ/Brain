@@ -217,3 +217,8 @@ Items 3 and 5 of part 1 left gated acts that bound less than they wrote. The int
    lines to show or no `to_h` to bind is refused: before, the gate fell back to the params alone.
 6. **`review.queue` gives the plan's lines to every token that reads it**, worked out as the owner's act. It holds only text
    of records those tokens read already.
+7. **What "liberar sempre" grants is said wherever he can grant it** (PR #136's review): the dialog, the option on the page
+   and in Revisão, and the queue. When the agent cannot be resumed the option opens the gate instead of acting at once. How
+   wide the rule is stays his to say (Q-41).
+8. **Taking an answer back takes its rule back only when nothing else granted it**: another standing answer of his, or a
+   rule the agent had before any answer.

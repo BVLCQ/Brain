@@ -140,16 +140,18 @@
         <ul class="flex flex-col gap-0.5 px-2" aria-label="<%= t(".options") %>">
           <% @question.options.each_with_index do |option, index| %>
             <% letter = question_option_letter(index) %>
-            <% plan = @question.resumption(answer: option) if @resumable %>
+            <% plan = @resumable ? @question.resumption(answer: option) : @question.answering(answer: option) %>
+            <%# Beside the option, always, what it lets the agent do from then on. An answer that only grants opens the gate. %>
+            <% ticket = inline_gate_ticket(answer_controller, answer_path, answer: option, plan: plan.to_h) if @resumable || plan.grant.nil? %>
             <li data-option="<%= option %>">
-              <%= button_to answer_path, params: { answer: option, "gate[ticket]" => inline_gate_ticket(answer_controller, answer_path, **{ answer: option, plan: plan&.to_h }.compact) },
+              <%= button_to answer_path, params: { answer: option, "gate[ticket]" => ticket }.compact,
                 form: { class: "contents" }, class: "flex w-full cursor-pointer items-baseline gap-3 rounded-field px-3 py-2 text-left hover:bg-base-200",
                 **hotkey_options(question_option_key(index), data: { command: question_option_key(index) ? "answer-option" : "answer-option-more" }) do %>
                 <span class="w-4 shrink-0 font-mono text-sm text-muted" aria-hidden="true"><%= letter %></span>
                 <span class="flex min-w-0 flex-1 flex-col">
                   <span><%= option %></span>
-                  <% if plan&.rule_line %>
-                    <span class="text-xs text-muted wrap-anywhere" data-option-rule><%= Gate::Dialog.shown(plan.rule_line) %></span>
+                  <% if plan.grant %>
+                    <span class="text-xs text-muted wrap-anywhere" data-option-rule><%= Gate::Dialog.shown(plan.grant.given) %></span>
                   <% end %>
                 </span>
               <% end %>

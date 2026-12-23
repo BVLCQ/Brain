@@ -1,0 +1,27 @@
+# What "liberar sempre" lets an agent do from then on, in the owner's words, beside the rule itself (D-09, spec/07 §4). The
+# rule is wider than what was denied (`git status --short` is answered by every `git` command), so every place where he can
+# grant it or take it back says how wide: the dialogs, the option on the page and in Revisão, and the queue an agent reads.
+Question::Grant = Data.define(:rule, :agent) do
+  # A command of the program he may not expect a yes to cover. They name what is allowed, never what to type (L-07).
+  def self.examples = { "git" => "git push", "gh" => "gh pr merge", "npm" => "npm publish", "docker" => "docker rm" }
+
+  def given = words(:rule, agent:, allows:, rule:)
+  def taken = words(:rule_taken, agent:, allows:, rule:)
+  def kept = words(:rule_kept, agent:, allows:, rule:)
+
+  private
+    # A program with every argument it takes, one tool of one server, or a reading tool on any file: the shapes a rule may
+    # have (Harness::AllowRule).
+    def allows
+      if (program = rule[/\ABash\((.+):\*\)\z/, 1])
+        example = self.class.examples[File.basename(program)]
+        example ? words(:program_such_as, program:, example:, scope: "grant") : words(:program, program:, scope: "grant")
+      elsif (match = Harness::AllowRule::MCP.match(rule))
+        words(:tool, tool: match[2], server: match[1], scope: "grant")
+      else
+        words(:reading, tool: rule, scope: "grant")
+      end
+    end
+
+    def words(key, scope: "gate", **values) = I18n.t(key, scope: "questions.answers.#{scope}", **values)
+end

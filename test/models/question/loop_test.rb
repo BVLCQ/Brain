@@ -172,6 +172,31 @@ class Question::LoopTest < ActiveSupport::TestCase
     assert_equal [ "mcp__github__get_issue" ], @harness.allow_rules, "the undo of the retraction grants it again"
   end
 
+  # `git status` and `git log` are two questions and one rule: it leaves with the last answer that grants it.
+  test "takes a rule back only with the last of his answers that granted it, and never one the agent had from elsewhere" do
+    asked = ->(command) { Question.record_denials([ Harness::AllowRule::Denial.new(tool: "Bash", detail: command) ], run: runs(:resumed_agent)).sole }
+    first, second = asked.("git status"), asked.("git log")
+    acting_as(:owner) { [ first, second ].each { it.respond(answer: "liberar sempre") } }
+
+    acting_as(:owner) { first.retract_answer(reason: "me enganei") }
+    assert_equal [ "Bash(git:*)" ], @harness.allow_rules
+    acting_as(:owner) { second.retract_answer(reason: "me enganei") }
+    assert_empty @harness.allow_rules
+
+    @harness.rules_file.add("Bash(ls:*)")
+    listed = asked.("ls -la")
+    acting_as(:owner) { listed.respond(answer: "liberar sempre"); listed.retract_answer(reason: "me enganei") }
+    assert_equal [ "Bash(ls:*)" ], @harness.allow_rules
+  end
+
+  test "says in words what each shape of rule lets the agent do" do
+    { "Bash(git:*)" => "todo comando git, não só o que foi negado, inclusive git push", "Bash(/usr/bin/gh:*)" => "todo comando /usr/bin/gh, não só o que foi negado, inclusive gh pr merge",
+      "Bash(./bin/rails test:*)" => "todo comando ./bin/rails test, com qualquer argumento, não só o que foi negado", "mcp__github__get_issue" => "só a ferramenta get_issue do servidor github, com qualquer conteúdo",
+      "Read" => "a ferramenta Read, em qualquer arquivo que ele alcance" }.each do |rule, words|
+      assert_equal "Libera sempre para o Codex, sem perguntar de novo: #{words} (regra #{Harness::AllowRule.judge(rule)})", Question::Grant.new(rule:, agent: "Codex").given
+    end
+  end
+
   test "grants nothing on another answer, from another kind, or from a rule Brain refuses" do
     question = questions(:github_issue)
     acting_as(:owner) { question.respond(answer: "não liberar") }

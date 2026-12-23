@@ -105,6 +105,19 @@ class Proposal::SettlementTest < ActiveSupport::TestCase
     assert_equal [ Date.new(2026, 12, 16), true ], [ keep.reload.due_on, keep.due_suggested ]
   end
 
+  test "lists nothing for a date the task has already" do
+    acting_as(:owner) { @dup.set_due("2026-12-21") }
+    first, second = [ "a festa", "a feira" ].map do |why|
+      acting_as(:agent) { Proposal.propose(kind: "mudar-prazo", summary: "Mudar o prazo", target: @dup, due_on: Date.new(2026, 12, 21), evidence: why, **AGENT) }
+    end
+
+    acting_as(:owner) do
+      assert_empty first.acceptance_plan.settles
+      first.accept
+    end
+    assert second.reload.pending?
+  end
+
   # Closing writes a note on each open task it blocked, which sweeps that one's proposals too: one he touched and reopened
   # is settled again. Too rare for the random rounds.
   test "lists what a closing settles about a task it blocks" do

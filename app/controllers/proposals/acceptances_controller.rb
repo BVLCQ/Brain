@@ -39,7 +39,7 @@ class Proposals::AcceptancesController < ApplicationController
 
     # What accepting it writes and settles, beside what the form adds (Proposal::Acceptance).
     def gate_plan
-      @proposal.acceptance_plan(effort: params[:effort].presence)
+      @proposal.acceptance_plan(how: params[:how].presence, effort: params[:effort].presence)
     end
 
     # What the gate's dialog shows: what accepting it does, and what the form adds to it.
@@ -47,7 +47,6 @@ class Proposals::AcceptancesController < ApplicationController
       effect, *rest = super
 
       [ t("proposals.acceptances.create.preview.effect", effect:), *rest,
-        (t("proposals.acceptances.create.preview.how", how: params[:how]) if params[:how].present?),
         (t("proposals.acceptances.create.preview.effort", effort: params[:effort]) if params[:effort].present?) ].compact
     end
 end

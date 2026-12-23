@@ -193,7 +193,8 @@ rules of its point:
   extension's records refuse is refused there, before the owner is asked. The Core shows each line on its own, with any
   invisible character by its code (`[U+202E]`). `plan` runs as the extension, with every write refused by the database,
   and `lines` is a list of texts, at least one and none blank; `to_h` holds plain values (text, numbers, dates, lists,
-  maps) that come out the same each time they are worked out, or no ticket would ever match. A plan that is missing or
+  maps) that come out the same each time they are worked out, or no ticket would ever match. Lines and values are
+  read once, there, and the ticket binds both. A plan that is missing or
   breaks any of this is refused, and nothing is asked or written (#102). A command registered without `with:` is only in the registry (R5 runs it) and not in the catalog until its
   task serves it. An extension is never named like an area of the Core's commands (`Points::CORE_COMMAND_AREAS`, kept equal to
   the catalog's areas by the parity test: `command_area`); a name that is held anyway raises when the catalog is built (`DuplicateName`); a path is

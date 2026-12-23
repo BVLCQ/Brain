@@ -213,6 +213,7 @@ pt-BR:
         under_goal: "objetivo de destino: %{code} “%{title}”, %{status}"
         under_project: "projeto de destino: %{code} “%{title}”, %{status}, no objetivo %{goal}"
         aimed: "deixa de mirar %{code} “%{title}”, o objetivo de até agora"
+        aimed_gone: "deixa de mirar %{code}, que não está mais no plano"
         why_cut: "o problema tem %{size} caracteres: só os %{kept} primeiros viram o por quê"
         stage: "estágio de %{code}: %{from} → %{to}"
         evidence: "evidência: %{evidence}"

@@ -47,11 +47,11 @@ class ExtensionCommand
   # What a gated command would write with these params, as its class works it out (`plan`, spec/11 §4): its `lines` are
   # what the gate's dialog shows, its `to_h` is what the ticket binds. Nil for one that writes only its params, whose gate
   # shows and binds those; a structural one always answers it. It is worked out as the extension, like the call, and where
-  # every write is refused: what it wrote would stay, with the owner's name on it and never shown.
+  # every write is refused: what it wrote would stay, with the owner's name on it and never shown. Its lines and values are
+  # read there, once, into a Gate::Plan: nothing of the extension's runs after the guard, and the ticket binds the lines too.
   def plan(params)
     if declaration.gate == "structural" || with_class.respond_to?(:plan)
-      plan = ActiveRecord::Base.while_preventing_writes { Brain::Extensions.serving(entry) { with_class.try(:plan, params) } }
-      plan.tap { refuse(:command_plan) unless plan?(it) }
+      ActiveRecord::Base.while_preventing_writes { Brain::Extensions.serving(entry) { read_plan(with_class.try(:plan, params)) } }
     end
   rescue ActiveRecord::ReadOnlyError
     refuse :command_plan_wrote
@@ -117,8 +117,12 @@ class ExtensionCommand
 
   private
     # Without lines to show or values to bind, the gate would fall back to the params, and approve what nobody read.
-    def plan?(plan)
-      plan.respond_to?(:to_h) && plan.respond_to?(:lines) && plan.lines.is_a?(Array) && plan.lines.any? && plan.lines.all? { it.is_a?(String) && it.present? }
+    def read_plan(plan)
+      refuse(:command_plan) unless plan.respond_to?(:to_h) && plan.respond_to?(:lines)
+      lines = plan.lines
+      refuse(:command_plan) unless lines.is_a?(Array) && lines.any? && lines.all? { it.is_a?(String) && it.present? }
+
+      Gate::Plan.new(lines: lines.map(&:dup), rests_on: plan.to_h.as_json)
     end
 
     def refuse(reason)
