@@ -8,7 +8,7 @@ require "test_helper"
 # the record was not promoted, and the model refuses the move for every caller — mirrored on both faces. The score is
 # the model's: no request carries one, and confirming is the owner's word on the suggestion.
 class OpportunitiesWritesTest < ActionDispatch::IntegrationTest
-  include QueryCounting
+  include GateLines, QueryCounting
 
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
@@ -536,8 +536,8 @@ class OpportunitiesWritesTest < ActionDispatch::IntegrationTest
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_match %r{<turbo-stream action="update" target="gate">}, response.body
     assert_match %r{<dialog id="gate-dialog"[^>]+data-gate="structural"[^>]+data-gate-command="opportunities\.promote"}, response.body
-    assert_match %r{data-gate-act[^>]*>Promover esta oportunidade ao plano}, response.body
-    assert_match(/novo projeto sob GOAL-91: Encomendas pelo site/, response.body, "the dialog shows the diff the promotion makes")
+    assert_match(/Promover esta oportunidade ao plano/, Nokogiri::HTML(response.body).css("[data-gate-act]").text)
+    assert gate_lines_shown.any?(/novo projeto sob GOAL-91: “Encomendas pelo site”/), "the dialog shows the diff the promotion makes"
     assert_match(/reason/, response.body)
 
     ticket = ticket_in

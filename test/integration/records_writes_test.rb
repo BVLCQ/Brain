@@ -4,6 +4,8 @@ require "test_helper"
 # given aliases and merged, and the agents' narratives, each a command with its two faces, held to every presence:
 # the owner, an agent relaying his words, an agent alone and an unattended run.
 class RecordsWritesTest < ActionDispatch::IntegrationTest
+  include GateLines
+
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
     "agente-relay" => { client_id: "claude-code", scopes: %w[ read write relay ] },
@@ -257,8 +259,8 @@ class RecordsWritesTest < ActionDispatch::IntegrationTest
     post person_merge_path("caio-demo"), params: { merge: { into: "heitor-demo", why: "registrado duas vezes" } }, headers: PAGE
     assert_response :unprocessable_content
     assert_match %r{data-gate="confirm"}, response.body
-    assert_match "Fica: Heitor-demo (heitor-demo)", response.body
-    assert_match "Viram apelidos: Caio-demo", response.body
+    assert_includes gate_lines_shown, "Fica: “Heitor-demo” (heitor-demo)"
+    assert_includes gate_lines_shown, "Viram apelidos: “Caio-demo”"
     assert_nil people(:caio_demo).reload.merged_into
 
     post person_merge_path("caio-demo"), params: { merge: { into: "heitor-demo", why: "registrado duas vezes" }, gate: { ticket: ticket_in } }, headers: PAGE

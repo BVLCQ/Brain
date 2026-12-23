@@ -23,7 +23,7 @@
               <span class="flex min-w-0 flex-col">
                 <span><%= option %></span>
                 <% if (grant = record.grant_for(option)) %>
-                  <span class="text-xs text-muted wrap-anywhere" data-option-rule><%= Gate::Dialog.shown(grant.given) %></span>
+                  <span class="text-xs text-muted wrap-anywhere" data-option-rule><%= gate_line(grant.given) %></span>
                 <% end %>
               </span>
             </label>

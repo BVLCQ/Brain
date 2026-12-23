@@ -17,6 +17,6 @@ class Tasks::ReopeningsController < ApplicationController
   private
     # What he reopens, and the open proposals it settles.
     def gate_plan
-      Gate::Plan.new(lines: [ t("tasks.gates.reopen", code: @task.code, title: @task.title), *@task.settled_by_touching.map(&:line) ])
+      Gate::Plan.new(lines: [ Gate::Line.say("tasks.gates.reopen", code: Gate::Line.id(@task.code), title: @task.title), *@task.settled_by_touching.map(&:line) ])
     end
 end

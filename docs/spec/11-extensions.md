@@ -190,9 +190,11 @@ rules of its point:
   A gated command that writes more than its params answers `plan(params)`, and a `structural` one always does (#60): what
   `call` would write with those params and the records it rests on, worked out with nothing written, as a frozen value
   whose `lines` the gate's dialog shows, whose `to_h` the ticket binds, and which `call` itself writes from. What the
-  extension's records refuse is refused there, before the owner is asked. The Core shows each line on its own, with any
-  invisible character by its code (`[U+202E]`). `plan` runs as the extension, with every write refused by the database,
-  and `lines` is a list of texts, at least one and none blank; `to_h` holds plain values (text, numbers, dates, lists,
+  extension's records refuse is refused there, before the owner is asked. Each line is made with
+  `Brain::Extensions.line(key, **values)`: a sentence of the extension's locale, whose values are shown between quotation
+  marks they cannot end, but a code, a slug or a status given as `Brain::Extensions.word(value)`. The Core shows them under
+  a line that says they are the extension's (#72). `plan` runs as the extension, with every write refused by the database,
+  and `lines` is a list of those lines, at least one and none blank; `to_h` holds plain values (text, numbers, dates, lists,
   maps) that come out the same each time they are worked out, or no ticket would ever match. Lines and values are
   read once, there, and the ticket binds both. A plan that is missing or
   breaks any of this is refused, and nothing is asked or written (#102). A command registered without `with:` is only in the registry (R5 runs it) and not in the catalog until its

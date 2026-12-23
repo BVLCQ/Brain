@@ -6,6 +6,7 @@ require "test_helper"
 # that, and the act writes it. Whatever of it changes while the dialog, or Revisão's open item, is on screen brings the
 # gate back with nothing written; whatever is no part of a merge lets the ticket through.
 class MergeGateTest < ActionDispatch::IntegrationTest
+  include GateLines
   include McpCalls, TaskTestHelper
 
   PROV = { prov: "observado", source: "SRC-0001" }.freeze
@@ -26,7 +27,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     "título: TASK-0901 “Conferir o forno a lenha” · TASK-0904 “Conferir o DAS de novembro” → fica com “Conferir o forno a lenha”",
     "link: TASK-0901 (vazio) · TASK-0904 “https://forno.example/vistoria” → fica com “https://forno.example/vistoria”",
     "prazo: TASK-0901 18/12/2026 · TASK-0904 16/12/2026 → fica com 16/12/2026",
-    "pessoas: TASK-0901 Você (demo) (responsável) · TASK-0904 Sônia-demo (responsável), Heitor-demo → fica com Você (demo) (responsável), Heitor-demo, Sônia-demo",
+    "pessoas: TASK-0901 “Você (demo)” (responsável) · TASK-0904 “Sônia-demo” (responsável), “Heitor-demo” → fica com “Você (demo)” (responsável), “Heitor-demo”, “Sônia-demo”",
     "bloqueada por: TASK-0901 (vazio) · TASK-0904 TASK-0903 “Receber o orçamento do forno novo” → fica com TASK-0903 “Receber o orçamento do forno novo”",
     "bloqueia: TASK-0901 (vazio) · TASK-0904 TASK-0902 “Encomendar o forno novo” → fica com TASK-0902 “Encomendar o forno novo”" ].freeze
   REASONS = { "actions.merge" => "unificada em TASK-0901", "proposals.accept" => "A mesma vistoria", "review.accept_batch" => "A mesma vistoria" }.freeze
@@ -37,8 +38,8 @@ class MergeGateTest < ActionDispatch::IntegrationTest
       open_gate command
 
       # Unir settles the pair's own open proposal; accepting it is the act itself.
-      own = "encerra também a proposta #{@proposal.code} (Unificar TASK-0904 (Conferir o DAS de novembro) em TASK-0901: “A mesma vistoria”) como aceita: é o que este ato faz"
-      assert_equal [ *SHOWN, "TASK-0904 é descartada (estava aberta), motivo: #{REASONS[command]}", *(own if command == "actions.merge") ], merge_lines
+      own = "encerra também a proposta #{@proposal.code} (Unificar TASK-0904 em TASK-0901: “A mesma vistoria”) como aceita: é o que este ato faz"
+      assert_equal [ *SHOWN, "TASK-0904 é descartada (estava aberta), motivo: “#{REASONS[command]}”", *(own if command == "actions.merge") ], merge_lines
       confirm command
       assert_response :see_other
 
@@ -66,22 +67,22 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     "the duplicate's due changed" => [ -> { owner { @from.set_due(Date.new(2026, 12, 15)) } }, /→ fica com 15\/12\/2026/ ],
     "the due of the task that stays changed" => [ -> { owner { @into.set_due(Date.new(2026, 12, 15)) } }, /prazo: TASK-0901 15\/12\/2026/ ],
     "an agent proposed another due for the duplicate" => [ -> { agent { @from.suggest_due(Date.new(2026, 12, 15), reason: "a festa", **PROV) } },
-      /\Aencerra também a proposta PROP-\d+ \(Mudar o prazo de TASK-0904 para 15\/12\/2026, no lugar de 16\/12\/2026 · TASK-0904 \([^)]+\)\) como rejeitada\z/ ],
+      /\Aencerra também a proposta PROP-\d+ \(“Mudar o prazo de TASK-0904 para 15\/12\/2026”, no lugar de 16\/12\/2026 · TASK-0904\) como rejeitada\z/ ],
     "an agent proposed the due this merge gives" => [ -> { agent { @into.suggest_due(Date.new(2026, 12, 16), reason: "a festa", **PROV) } },
-      /\(Mudar o prazo de TASK-0901 para 16\/12\/2026, no lugar de 18\/12\/2026 · TASK-0901 \([^)]+\)\) como aceita: é o que este ato faz\z/ ],
-    "an agent proposed a due this merge does not give" => [ -> { agent { @into.suggest_due(Date.new(2026, 12, 21), reason: "a festa", **PROV) } }, /para 21\/12\/2026, .* como rejeitada\z/ ],
+      /\(“Mudar o prazo de TASK-0901 para 16\/12\/2026”, no lugar de 18\/12\/2026 · TASK-0901\) como aceita: é o que este ato faz\z/ ],
+    "an agent proposed a due this merge does not give" => [ -> { agent { @into.suggest_due(Date.new(2026, 12, 21), reason: "a festa", **PROV) } }, /para 21\/12\/2026”, .* como rejeitada\z/ ],
     "he took the due off and an agent suggested one" => [ -> { owner { @from.clear_due } && agent { @from.suggest_due(Date.new(2026, 12, 15), reason: "a festa", **PROV) } }, /TASK-0904 15\/12\/2026, sugerido: “a festa” → fica com 18\/12\/2026/ ],
-    "the duplicate got another person" => [ -> { agent { @from.involve("marina-demo", **PROV) } }, /TASK-0904 Sônia-demo \(responsável\), Marina-demo/ ],
-    "the task that stays got a person the duplicate has too" => [ -> { agent { @into.involve("heitor-demo", **PROV) } }, /TASK-0901 Você \(demo\) \(responsável\), Heitor-demo ·/ ],
-    "the duplicate got another owner" => [ -> { agent { @from.edit(owner: "caio-demo", **PROV) } }, /TASK-0904 Caio-demo \(responsável\)/ ],
+    "the duplicate got another person" => [ -> { agent { @from.involve("marina-demo", **PROV) } }, /TASK-0904 “Sônia-demo” \(responsável\), “Marina-demo”/ ],
+    "the task that stays got a person the duplicate has too" => [ -> { agent { @into.involve("heitor-demo", **PROV) } }, /TASK-0901 “Você \(demo\)” \(responsável\), “Heitor-demo” ·/ ],
+    "the duplicate got another owner" => [ -> { agent { @from.edit(owner: "caio-demo", **PROV) } }, /TASK-0904 “Caio-demo” \(responsável\)/ ],
     "the duplicate got another blocker" => [ -> { agent { @from.add_blocker("TASK-0905", **PROV) } }, /→ fica com TASK-0903 “[^”]+”, TASK-0905/ ],
     "the task that stays got a blocker" => [ -> { agent { @into.add_blocker("TASK-0905", **PROV) } }, /bloqueada por: TASK-0901 TASK-0905/ ],
     "the duplicate blocks another task" => [ -> { agent { tasks(:centeio).add_blocker(@from, **PROV) } }, /bloqueia: .* → fica com TASK-0902 “[^”]+”, TASK-0905/ ],
     "a task the duplicate blocks was closed" => [ -> { owner { tasks(:forno_novo).close(how: "chegou") } }, /TASK-0902 “[^”]+” \(feita\)/ ],
     "the two came to block each other" => [ -> { agent { @into.add_blocker(@from, **PROV) } }, /bloqueada por: TASK-0901 TASK-0904 .* → fica com TASK-0903/ ],
     "an agent proposed a change to the duplicate" => [ -> { about("atualizar-acao", @from, "Mudar o prazo para março") },
-      /\Aencerra também a proposta PROP-\d+ \(Atualizar TASK-0904 \(Conferir o DAS de novembro\): Mudar o prazo para março\) como rejeitada\z/ ],
-    "an agent proposed closing the duplicate" => [ -> { about("fechar-acao", @from, "Já pago") }, /\(Fechar TASK-0904 \([^)]+\): “Já pago”\) como rejeitada\z/ ],
+      /\Aencerra também a proposta PROP-\d+ \(Atualizar TASK-0904: “Mudar o prazo para março”\) como rejeitada\z/ ],
+    "an agent proposed closing the duplicate" => [ -> { about("fechar-acao", @from, "Já pago") }, /\(Fechar TASK-0904: “Já pago”\) como rejeitada\z/ ],
     "the duplicate was started" => [ -> { agent { @from.edit(status: "fazendo", **PROV) } }, /estava fazendo/ ]
   }.freeze
 
@@ -175,9 +176,9 @@ class MergeGateTest < ActionDispatch::IntegrationTest
       kept = [ about("atualizar-acao", @into, "Trocar o dono"), about("reestimar", @into, "Leva 3h"), about("fechar-acao", tasks(:forno_novo), "Já chegou") ]
       open_gate command
 
-      assert_equal [ "encerra também a proposta #{update.code} (Atualizar TASK-0904 (Conferir o DAS de novembro): Mudar o prazo para março) como rejeitada",
-        "encerra também a proposta #{close.code} (Fechar TASK-0904 (Conferir o DAS de novembro): “Já conferido”) como rejeitada",
-        "encerra também a proposta #{other.code} (Descartar TASK-0904 (Conferir o DAS de novembro) como duplicada de TASK-0905: “Repetida”) como aceita, mas sem aplicar o que ela propõe" ], merge_lines.last(3)
+      assert_equal [ "encerra também a proposta #{update.code} (Atualizar TASK-0904: “Mudar o prazo para março”) como rejeitada",
+        "encerra também a proposta #{close.code} (Fechar TASK-0904: “Já conferido”) como rejeitada",
+        "encerra também a proposta #{other.code} (Descartar TASK-0904 como duplicada de TASK-0905: “Repetida”) como aceita, mas sem aplicar o que ela propõe" ], merge_lines.last(3)
 
       # Closed by its author in between, and then one whose words changed: each asks again.
       agent { close.expire(reason: "me enganei", **PROV) }
@@ -229,7 +230,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     get dev_session_path
     post path_of("actions.merge"), params: { into: "TASK-0901", title: "Vistoria do forno", reason: "é a mesma visita" }, headers: PAGE
     assert_includes merge_lines[1], "→ fica com “Vistoria do forno”"
-    assert_includes merge_lines, "TASK-0904 é descartada (estava aberta), motivo: é a mesma visita"
+    assert_includes merge_lines, "TASK-0904 é descartada (estava aberta), motivo: “é a mesma visita”"
 
     fields = css_select("input[type=hidden]").filter_map { [ it["name"], it["value"] ] if it["name"] }.to_h
     post path_of("actions.merge"), params: URI.encode_www_form(fields), headers: PAGE
@@ -250,7 +251,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     @into.update_column(:status, "fechada")
     assert_nothing_merged { confirm "review.accept_batch" }
     assert_response :unprocessable_content
-    assert_equal [ "#{@proposal.code} · TASK-0904 e TASK-0901 precisam estar abertas" ], shown
+    assert_equal [ "#{@proposal.code} · “TASK-0904 e TASK-0901 precisam estar abertas”" ], shown
     get reviews_path(item: @proposal.code)
     assert_select "form[action='#{path_of("proposals.accept")}'] input[name='gate[ticket]']", count: 0
   end
@@ -259,12 +260,12 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     close = agent { Proposal.propose(kind: "fechar-acao", summary: "Feito", target: tasks(:centeio), **PROV) }
     get dev_session_path
     post "/revisao/#{close.code}/aceite", headers: PAGE
-    assert_equal [ "Se aceitar: Fechar TASK-0905 (Testar fermentação natural de centeio)", "Como foi: Feito" ], shown
+    assert_equal [ "Se aceitar: Fechar TASK-0905 (“Testar fermentação natural de centeio”)", "Como foi: “Feito”" ], shown
     answer = answer_in
     agent { tasks(:centeio).revise({ title: "Título do agente" }, **PROV) }
 
     assert_no_difference(-> { Approval.count }) { post "/revisao/#{close.code}/aceite", params: answer, headers: PAGE }
-    assert_equal [ "Se aceitar: Fechar TASK-0905 (Título do agente)", "Como foi: Feito" ], shown
+    assert_equal [ "Se aceitar: Fechar TASK-0905 (“Título do agente”)", "Como foi: “Feito”" ], shown
     assert close.reload.pending?
   end
 
@@ -290,7 +291,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     close = about("fechar-acao", @from, "Já conferido")
     codes = [ @proposal.code, close.code ]
     open_batch codes
-    assert_includes shown, "  encerra também a proposta #{close.code} (Fechar TASK-0904 (Conferir o DAS de novembro): “Já conferido”) como rejeitada"
+    assert_includes shown, "encerra também a proposta #{close.code} (Fechar TASK-0904: “Já conferido”) como rejeitada"
     assert_equal "#{close.code} · #{@proposal.code}, deste mesmo lote, a encerra antes: fica de fora", shown.last
 
     assert_difference(-> { Approval.count }, 1) { post_batch codes }
@@ -400,9 +401,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
       { gate: tickets.any? ? { tickets: } : { ticket: response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1] } }
     end
 
-    def shown
-      CGI.unescapeHTML(response.body[%r{<pre[^>]*data-gate-preview[^>]*>(.*?)</pre>}m, 1].to_s).split("\n")
-    end
+    def shown = gate_lines_shown
 
     # The merge's own lines, whatever the command says before them.
     def merge_lines

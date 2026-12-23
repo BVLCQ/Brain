@@ -11,7 +11,7 @@
   <p class="text-xs text-muted" data-gate-when><%= dialog.when_text %></p>
   <p class="font-medium" data-gate-act><%= dialog.act %></p>
   <% if dialog.warning %>
-    <div role="note" class="alert alert-soft alert-warning text-sm" data-gate-warning><span class="min-w-0 wrap-anywhere"><%= dialog.warning %></span></div>
+    <div role="note" class="alert alert-soft alert-warning text-sm" data-gate-warning><span class="min-w-0 wrap-anywhere"><%= gate_line(dialog.warning) %></span></div>
   <% end %>
 
   <% if dialog.exact_payload? %>
@@ -19,10 +19,13 @@
       <%= t("gates.dialog.destination", destination: dialog.destination) %> ·
       <%= t("gates.dialog.digest") %> <span class="font-mono" data-gate-digest><%= dialog.short_digest %></span>
     </p>
-    <pre class="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" tabindex="0" data-gate-payload><%= dialog.payload_text %></pre>
+    <ul class="max-h-72 overflow-auto rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" tabindex="0" data-gate-payload>
+      <% dialog.payload_lines.each do |line| %><li class="b-line whitespace-pre-wrap"><%= line %></li>
+<% end %></ul>
     <p class="text-xs text-muted"><%= t("gates.dialog.editing_cancels") %></p>
   <% elsif dialog.preview.any? %>
-    <pre class="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" tabindex="0" data-gate-preview><%= dialog.preview.join("\n") %></pre>
+    <%= render "gates/lines", lines: dialog.preview, tabindex: 0, data: { gate_preview: true },
+      class: "flex max-h-[min(24rem,40dvh)] flex-col gap-1 overflow-auto rounded-box border border-base-300 bg-base-200 p-3 font-mono text-xs" %>
   <% end %>
 
   <%= form_with url: dialog.url, method: dialog.method.downcase.to_sym, class: "flex flex-col gap-3" do |form| %>

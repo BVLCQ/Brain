@@ -6,7 +6,7 @@ require "test_helper"
 # is added, edited and its state set, none of it structural. The owner declares a progress beside the computed one and
 # retracts it. The gate's whole presence matrix for every structural command is test/integration/gates_test.rb's.
 class PlanningWritesTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, MachineZone
+  include GateLines, TaskTestHelper, MachineZone
 
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/planejamento" }.freeze
   JSON_HEADERS = { "Content-Type" => "application/json" }.freeze
@@ -35,7 +35,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
       post goals_path, params: { goal: given }, headers: PAGE
     end
     assert_response :unprocessable_content
-    assert_equal [ "novo objetivo: Encomendas para festas", "horizonte: 2027-06-30", "por quê: as festas pagam o forno novo" ], preview_lines
+    assert_equal [ "novo objetivo: “Encomendas para festas”", "horizonte: 2027-06-30", "por quê: “as festas pagam o forno novo”" ], preview_lines
 
     assert_difference [ -> { Goal.count }, -> { PlanChange.count }, -> { Approval.count } ], +1 do
       post goals_path, params: { goal: given.merge(reason: REASON), gate: { ticket: ticket_in } }, headers: PAGE
@@ -62,7 +62,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
       process verb, path, params: params.deep_merge(scope => { reason: REASON }).merge(gate: { ticket: ticket_in }), headers: PAGE
 
       assert_response :see_other, code
-      assert_equal [ PlanChange.last.diff ], shown, code
+      assert_equal [ PlanChange.last.diff ], shown.map { it.delete("“”") }, code
       assert_equal [ code, REASON ], [ PlanChange.last.node_code, PlanChange.last.reason ]
     end
 
@@ -90,7 +90,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
   test "binds what a removal takes with it: a child added after the dialog opened refuses the ticket and shows it" do
     delete goal_path("GOAL-93"), headers: PAGE
     ticket = ticket_in
-    assert_equal [ "GOAL-93 goal removido: Abrir o segundo ponto da Forno & Farinha (com 1 item dentro: PROJ-94)" ], preview_lines
+    assert_equal [ "GOAL-93 goal removido: “Abrir o segundo ponto da Forno & Farinha” (com 1 item dentro: PROJ-94)" ], preview_lines
 
     added = Current.set(presence: "owner") { goals(:segundo_ponto).add_project(title: "Alugar o ponto", reason: "outra aba") }
 
@@ -99,7 +99,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_content
     assert_match %r{o conteúdo mudou}, response.body
-    assert_equal [ "GOAL-93 goal removido: Abrir o segundo ponto da Forno & Farinha (com 2 itens dentro: PROJ-94, #{added.code})" ], preview_lines
+    assert_equal [ "GOAL-93 goal removido: “Abrir o segundo ponto da Forno & Farinha” (com 2 itens dentro: PROJ-94, #{added.code})" ], preview_lines
   end
 
   test "says nothing changed, records nothing and asks no reason when an edit or a close changes nothing" do
@@ -165,7 +165,7 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
 
   test "removes a goal without history with what is inside it, keeping its change in the plan's history" do
     delete goal_path("GOAL-93"), headers: PAGE
-    assert_equal [ "GOAL-93 goal removido: Abrir o segundo ponto da Forno & Farinha (com 1 item dentro: PROJ-94)" ], preview_lines
+    assert_equal [ "GOAL-93 goal removido: “Abrir o segundo ponto da Forno & Farinha” (com 1 item dentro: PROJ-94)" ], preview_lines
 
     delete goal_path("GOAL-93"), params: { goal: { reason: REASON }, gate: { ticket: ticket_in } }, headers: PAGE
     assert_redirected_to planning_path
@@ -371,6 +371,6 @@ class PlanningWritesTest < ActionDispatch::IntegrationTest
     # The lines the gate's dialog shows of the change, as the owner reads them.
     def preview_lines
       assert_match %r{<dialog id="gate-dialog"[^>]+data-gate="structural"}, response.body
-      CGI.unescapeHTML(response.body[%r{<pre[^>]*data-gate-preview>(.*?)</pre>}m, 1].to_s).split("\n")
+      gate_lines_shown
     end
 end

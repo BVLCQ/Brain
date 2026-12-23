@@ -15,5 +15,5 @@ Proposal::Acceptance = Data.define(:effect, :merge, :settlements, :how, :reason)
   def settles = settlements.map(&:code)
 
   private
-    def words(key, **values) = I18n.t(key, scope: "proposals.acceptances.create.preview", **values)
+    def words(key, **values) = Gate::Line.say("proposals.acceptances.create.preview.#{key}", **values)
 end

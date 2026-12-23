@@ -123,7 +123,7 @@ class RunsPageTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select "dialog#gate-dialog[data-gate=confirm]" do
       assert_select "[data-gate-act]", text: "Cancelar o job"
-      assert_select "[data-gate-preview]", text: /«Job de demonstração» para antes do próximo passo/
+      assert_select "[data-gate-preview]", text: /“Job de demonstração” para antes do próximo passo/
     end
     assert_not runs(:queued_demo).reload.canceled?
 

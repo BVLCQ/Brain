@@ -39,6 +39,6 @@ class Configurations::DeveloperModesController < Configurations::BaseController
 
     # What the gate's dialog shows of it: what turning it on lets run.
     def gate_preview
-      [ t("configurations.developer_modes.gate.preview") ]
+      [ Gate::Line.say("configurations.developer_modes.gate.preview") ]
     end
 end

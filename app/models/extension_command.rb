@@ -120,9 +120,9 @@ class ExtensionCommand
     def read_plan(plan)
       refuse(:command_plan) unless plan.respond_to?(:to_h) && plan.respond_to?(:lines)
       lines = plan.lines
-      refuse(:command_plan) unless lines.is_a?(Array) && lines.any? && lines.all? { it.is_a?(String) && it.present? }
+      refuse(:command_plan) unless lines.is_a?(Array) && lines.any? && lines.all? { it.is_a?(Gate::Line) && !it.blank? }
 
-      Gate::Plan.new(lines: lines.map(&:dup), rests_on: plan.to_h.as_json)
+      Gate::Plan.new(lines: lines.dup, rests_on: plan.to_h.as_json)
     end
 
     def refuse(reason)

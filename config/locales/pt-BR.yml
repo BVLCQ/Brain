@@ -694,6 +694,17 @@ pt-BR:
     esc: "Esc"
     submit_key: "⌘↵"
   gates:
+    # How a line sets apart what somebody else wrote (Gate::Line).
+    line:
+      param: "%{label}: %{value}"
+      cut: "mostra %{shown} de %{size} caracteres"
+      marked:
+        one: "1 caractere marcado entre [ ]"
+        other: "%{count} caracteres marcados entre [ ]"
+      blanks: "[%{count} espaços]"
+      extension: "A extensão %{extension} diz o que vai gravar:"
+      extension_act: "Extensão %{extension}: %{act}"
+      extension_effect: "a extensão %{extension} diz: %{effect}"
     kinds:
       confirm:
         name: "Confirmar"
@@ -1176,6 +1187,8 @@ pt-BR:
       blocked_by: "bloqueada por"
       blocks: "bloqueia"
       owner: "%{name} (responsável)"
+      blocker: "%{code} %{title}"
+      closed_blocker: "%{code} %{title} (%{status})"
       suggested: "%{day}, sugerido"
       dropped: "%{from} é descartada (estava %{status}), motivo: %{reason}"
     # A task the owner ended, asked for again by an agent (Task::OpenableAgain).
@@ -2079,7 +2092,7 @@ pt-BR:
     preview:
       goal_added: "novo objetivo: %{title}"
       project_added: "novo projeto sob %{goal}: %{title}"
-      under_goal: "objetivo de destino: %{code} “%{title}”, %{status}"
+      under_goal: "objetivo de destino: %{code} %{title}, %{status}"
       deliverable_added: "novo entregável sob %{project}: %{title}"
       field: "%{field}: %{value}"
     reasons:
@@ -2465,6 +2478,7 @@ pt-BR:
           from: "Sai: %{name} (%{slug})"
           into: "Fica: %{name} (%{slug})"
           filled: "Preenche o que falta em quem fica: %{fields}"
+          field: "%{field} %{value}"
           fields:
             role: "papel"
             relation: "relação"
@@ -2479,6 +2493,7 @@ pt-BR:
           more: "%{codes} e mais %{count}"
           moves: "Vão junto: %{tasks} tarefa(s), %{decisions} decisão(ões), %{documents} documento(s), %{projects} projeto(s)"
           aliases: "Viram apelidos: %{names}"
+          aliases_kept: "Não se movem, porque quem fica já responde por eles: %{names}"
           why: "Por quê: %{why}"
     decisions:
       add:
@@ -2507,9 +2522,9 @@ pt-BR:
         title: "Substituir %{code}"
         submit: "Substituir"
         gate:
-          leaves: "Deixa de valer: %{code} “%{title}”"
-          by: "No lugar dela: %{code} “%{title}”"
-          by_new: "No lugar dela, uma decisão nova: “%{title}”"
+          leaves: "Deixa de valer: %{code} %{title}"
+          by: "No lugar dela: %{code} %{title}"
+          by_new: "No lugar dela, uma decisão nova: %{title}"
           by_none: "Nenhuma decisão fica no lugar dela."
           rationale: "Por quê da nova: %{rationale}"
         done: "%{code} foi substituída por %{by}. O histórico fica."
@@ -3961,7 +3976,7 @@ pt-BR:
       blank_title: "O título é obrigatório."
   runs:
     gate:
-      cancel: "«%{title}» para antes do próximo passo. Cancelar não se desfaz."
+      cancel: "%{title} para antes do próximo passo. Cancelar não se desfaz."
     unknown_kind: "Job que esta versão do Brain não conhece"
     interrupted_step: "O Brain parou no meio deste passo, e nenhum processo está rodando este job."
     states:

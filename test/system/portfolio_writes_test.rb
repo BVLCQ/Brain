@@ -158,7 +158,7 @@ class PortfolioWritesTest < ApplicationSystemTestCase
     assert_selector "dialog#gate-dialog[open] h2", text: "Mudança estrutural"
     assert_selector "dialog#gate-dialog[open] [data-gate-act]", text: /Promover esta oportunidade ao plano/
     within("dialog#gate-dialog[open]") do
-      assert_text "novo projeto sob GOAL-91: Encomendas de Natal por mensagem"
+      assert_text "novo projeto sob GOAL-91: “Encomendas de Natal por mensagem”"
       assert_text "objetivo de destino: GOAL-91 “Primeiro ponto sem sustos”, ativo"
       assert_text "estágio de OPP-0091: Triagem → Em andamento"
     end

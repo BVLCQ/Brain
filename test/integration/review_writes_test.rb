@@ -251,13 +251,13 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
 
     get reviews_path(item: update)
     assert_select "li[aria-current=true][data-review=?] article[data-gate=record]", update do
-      assert_select "p", text: /Se aceitar: só registra o seu sim, nada muda por aqui \(a proposta: Atualizar TASK-0901 \(.+\): Trocar o responsável/
+      assert_select "p", text: /Se aceitar: só registra o seu sim, nada muda por aqui \(a proposta: Atualizar TASK-0901 \(“.+”\): “Trocar o responsável/
       assert_select "[data-gate-rule]", text: "Aceitar só registra o seu sim; nada muda por aqui."
     end
     ticket = css_select("form[action='/revisao/#{update}/aceite'] input[name='gate[ticket]']").sole["value"]
 
     post proposal_acceptance_path(other), headers: PAGE
-    assert_select "[data-gate-preview]", text: /Se aceitar: só registra o seu sim, nada muda por aqui \(a proposta: Pensar num forno/
+    assert_select "[data-gate-preview]", text: /Se aceitar: só registra o seu sim, nada muda por aqui \(a proposta: “Pensar num forno/
     post batch_acceptance_path, params: { codes: [ update, other ] }, headers: PAGE
     [ update, other ].each { assert_select "[data-gate-preview]", text: /#{it} · só registra o seu sim, nada muda por aqui/ }
 
@@ -282,7 +282,7 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     post proposal_acceptance_path("PROP-0901"), params: { effort: "2h" }, headers: PAGE
 
-    assert_select "[data-gate-preview]", text: /Novo esforço: 2h/
+    assert_select "[data-gate-preview]", text: /Novo esforço: “2h”/
     post proposal_acceptance_path("PROP-0901"), params: { effort: "2h", gate: { ticket: ticket_in } }, headers: PAGE
 
     assert Proposal.find_by!(code: "PROP-0901").accepted?
@@ -362,14 +362,14 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
 
     post question_answer_path("ASK-0901"), params: { answer: "não sei", gate: { ticket: } }, headers: PAGE
     assert_response :unprocessable_content
-    assert_select "[data-gate-preview]", text: /Resposta: não sei/
+    assert_select "[data-gate-preview]", text: /Resposta: “não sei”/
     assert Question.find_by!(code: "ASK-0901").pending?
   end
 
   test "takes a free answer in the owner's words through the dialog, unicode separators kept" do
     sign_in_as_owner
     post question_answer_path("ASK-0901"), params: { answer: UNICODE }, headers: PAGE
-    assert_select "[data-gate-preview]", text: /Resposta: a farinha/
+    assert_select "[data-gate-preview]", text: /Resposta: “a farinha/
 
     post question_answer_path("ASK-0901"), params: { answer: UNICODE, gate: { ticket: ticket_in } }, headers: PAGE
     question = Question.find_by!(code: "ASK-0901")
@@ -443,7 +443,7 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
 
     sign_in_as_owner
     post question_drop_path("ASK-0901"), headers: PAGE
-    assert_select "dialog[data-gate=reason] [data-gate-preview]", text: /Quem é "o empreiteiro"\?/
+    assert_select "dialog[data-gate=reason] [data-gate-preview]", text: /Quem é \["\]o empreiteiro\["\]\?” \(2 caracteres marcados/
     post question_drop_path("ASK-0901"), params: { reason: "já resolvido na reunião", gate: { ticket: ticket_in } }, headers: PAGE
     assert_equal [ "descartada", "já resolvido na reunião" ], Question.find_by!(code: "ASK-0901").then { [ it.status, it.drop_reason ] }
 

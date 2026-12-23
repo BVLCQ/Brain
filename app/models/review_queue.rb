@@ -163,11 +163,16 @@ class ReviewQueue
           raise ArgumentError, "#{entry.extension} puts #{item.code} in Revisão, which is not a code of its own record types"
         end
 
-        Item.new(kind: entry.key, code: item.code, title: item.title, why: item.why, effect: item.effect, prov: item.prov,
+        Item.new(kind: entry.key, code: item.code, title: item.title, why: item.why, effect: item.door ? item.effect : extension_effect(entry.extension, item.effect), prov: item.prov,
           source: item.source, occurred_on: item.occurred_on, batch_acceptable: false, door: item.door, record: nil, label:)
       end
     rescue StandardError => error
       Rails.error.report(error, handled: true, context: { extension: entry.extension, review_item_kind: entry.key })
       []
+    end
+
+    # What his yes would do, in the extension's words, said to be the extension's. A door's is its exact payload.
+    def extension_effect(extension, effect)
+      Gate::Line.say("gates.line.extension_effect", extension: Brain::Extensions.registry.manifest(extension)&.title || extension, effect:) if effect.present?
     end
 end

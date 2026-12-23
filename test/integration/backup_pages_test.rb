@@ -300,7 +300,7 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
       form = css_select("#backup-folder-note").text.squish
 
       [ gate, card, form ].each do |text|
-        assert_includes text.downcase, words.downcase.sub("essa", text == form ? "esta" : "essa")
+        assert_includes text.delete("“”").downcase, words.downcase.sub("essa", text == form ? "esta" : "essa")
         assert_no_match(/não sobe|conta nenhuma|ficam no disco/, text)
       end
       assert_includes gate, "cada backup que você pedir ainda apaga as mais antigas"

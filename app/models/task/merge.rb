@@ -94,8 +94,8 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
   # What the owner reads: each field of the two tasks as it stands, and what the one that stays ends up with. A field
   # neither has is left out. Then each proposal the merge settles, and how it ends.
   def lines
-    [ words(:into, from: from[:code], into: into[:code]), *SHOWN.filter_map { field_line(it) },
-      words(:dropped, from: from[:code], status: status(leaving), reason:), *settles.map(&:line) ]
+    [ words(:into, from: code(from), into: code(into)), *SHOWN.filter_map { field_line(it) },
+      words(:dropped, from: code(from), status: status(leaving), reason:), *settles.map(&:line) ]
   end
 
   private
@@ -108,26 +108,31 @@ class Task::Merge < Data.define(:from, :into, :result, :leaving, :reason, :settl
       stays, leaves, ends = [ into, from, result ].map { value(field, it) }
 
       if stays || leaves
-        words(:field, field: words(field), into: into[:code], stays: stays || words(:none), from: from[:code], leaves: leaves || words(:none), ends: ends || words(:none))
+        words(:field, field: words(field), into: code(into), stays: stays || words(:none), from: code(from), leaves: leaves || words(:none), ends: ends || words(:none))
       end
     end
 
     def value(field, side)
       case field
-      when :title, :link then quoted(side[field])
+      when :title, :link then side[field].presence
       when :due then due(side)
-      when :people then [ words(:owner, name: side[:owner][:name]), *(side[:people] - [ side[:owner] ]).pluck(:name) ].join(", ")
-      else side[field].map { [ it[:code], quoted(it[:title]), ("(#{status(it[:status])})" if it[:status]) ].compact.join(" ") }.join(", ").presence
+      when :people then Gate::Line.join([ words(:owner, name: side[:owner][:name]), *(side[:people] - [ side[:owner] ]).pluck(:name) ])
+      else Gate::Line.join(side[field].map { blocker(it) }) if side[field].any?
       end
+    end
+
+    def blocker(task)
+      task[:status] ? words(:closed_blocker, code: code(task), title: task[:title], status: status(task[:status])) : words(:blocker, code: code(task), title: task[:title])
     end
 
     def due(side)
-      if (day = side[:due_on]&.strftime("%d/%m/%Y"))
-        side[:due_suggested] ? [ words(:suggested, day:), quoted(side[:due_reason]) ].compact.join(": ") : [ day, quoted(side[:due_reason]) ].compact.join(", ")
+      if (day = side[:due_on])
+        day = words(:suggested, day:) if side[:due_suggested]
+        side[:due_reason].present? ? Gate::Line.join([ day, side[:due_reason] ], side[:due_suggested] ? ": " : ", ") : Gate::Line.join([ day ])
       end
     end
 
-    def quoted(text) = text.presence && "“#{text}”"
-    def status(status) = I18n.t(status, scope: "agent_text.statuses")
-    def words(key, **values) = I18n.t(key, scope: "tasks.merge_plan", **values)
+    def code(task) = Gate::Line.id(task[:code])
+    def status(status) = Gate::Line.say("agent_text.statuses.#{status}")
+    def words(key, **values) = Gate::Line.say("tasks.merge_plan.#{key}", **values)
 end

@@ -215,6 +215,7 @@ Each tuning has a comment with its reason. Add one only for a defect or a Brain 
 The expected members, each built only when it is needed (P2-01 shipped `b-code` only):
 
 - `b-code`: the code chip;
+- `b-line`: a line of a gate, whose wrapped text hangs under it; `b-theirs`: what somebody else wrote inside one (#72);
 - `b-prov`: provenance chip tuning;
 - `b-board`, `b-column`: the boards;
 - `b-week`: the focus week grid;

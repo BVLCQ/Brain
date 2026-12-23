@@ -223,8 +223,8 @@ class Question < ApplicationRecord
     answer = self.answer unless pending?
     harness = run_record.harness
 
-    Question::Resumption.new(text: AgentText.new(text, tags: {}).line, answer:, stored: !pending?, grant: (grant_for(answer) if pending?),
-      agent: harness.name, harness: harness.id, session: run_record.session)
+    Question::Resumption.new(text:, answer:, stored: !pending?, grant: (grant_for(answer) if pending?),
+      kind: harness.agent.kind, harness: harness.id, session: run_record.session)
   end
 
   # What the resumed agent is told (PT-BR, as the prompts it reads): the run's id, the question and the owner's answer,

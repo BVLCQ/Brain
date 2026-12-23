@@ -1,12 +1,8 @@
 <%# What the owner's yes writes and settles beyond the item's effect, as the gate's dialog says it: a merge's act, then each
     field of the two tasks as it stands and what the one that stays ends up with (Task::Merge); or the other proposals an
     acceptance settles. The control below carries the ticket that binds exactly this. %>
-<% act, *fields = review_plan_lines(lines) %>
+<% act, *fields = lines %>
 <div class="flex w-full min-w-0 flex-col gap-1 text-sm wrap-anywhere" data-merge-effect>
-  <p><% if label %><span class="text-muted"><%= label %></span><% end %> <%= act %></p>
-  <ul class="flex flex-col gap-0.5 text-xs text-muted">
-    <% fields.each do |field| %>
-      <li><%= field %></li>
-    <% end %>
-  </ul>
+  <p><% if label %><span class="text-muted"><%= label %></span><% end %> <%= gate_line(act) %></p>
+  <%= render "gates/lines", lines: fields, class: "flex flex-col gap-1 text-xs text-muted" if fields.any? %>
 </div>

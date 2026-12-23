@@ -7,9 +7,9 @@ json.data do
     json.code item.code
     json.title item.title
     json.why item.why
-    json.effect item.effect
+    json.effect item.effect&.to_s
     # Every line the gate would show him of what his yes does; an agent that relays it shows him all of them first.
-    json.plan item.plan&.lines&.map { Gate::Dialog.shown(it) }
+    json.plan item.plan&.lines&.map(&:to_s)
     json.prov item.prov
     json.source item.source
     json.occurred_on item.occurred_on&.iso8601

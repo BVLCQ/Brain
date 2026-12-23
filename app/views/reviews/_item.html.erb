@@ -53,9 +53,11 @@
     <% end %>
   <% elsif item.gate == "exact_payload" %>
     <p class="text-sm text-muted"><%= t("reviews.item.effect") %></p>
-    <p class="whitespace-pre-line rounded-field border border-base-300 bg-base-100 p-2 text-sm" data-payload><%= item.effect %></p>
+    <ul class="rounded-field border border-base-300 bg-base-100 p-2 text-sm" data-payload>
+      <% Gate::Line.payload(item.effect).each do |line| %><li class="b-line min-h-5"><%= gate_line(line) %></li>
+<% end %></ul>
   <% elsif item.effect.present? %>
-    <p class="text-sm"><span class="text-muted"><%= t("reviews.item.effect") %></span> <%= item.effect %></p>
+    <p class="text-sm"><span class="text-muted"><%= t("reviews.item.effect") %></span> <%= gate_line(item.effect) %></p>
   <% end %>
 
   <% if deciding %>

@@ -23,6 +23,16 @@
   .b-keycap {
     @apply pointer-events-none fixed z-50 -translate-x-3/4 -translate-y-1/2 shadow-sm;
   }
+
+  /* A line of what a gate asks (gates/_lines): only its first row starts at the edge, the others hang under it. */
+  .b-line {
+    @apply pl-4 -indent-4 wrap-anywhere;
+  }
+
+  /* What somebody else wrote, inside a line of Brain's: its own box, on every row it takes. */
+  .b-theirs {
+    @apply rounded-selector bg-base-300 box-decoration-clone px-1;
+  }
 }
 
 /*

@@ -177,7 +177,7 @@ class Person::MergeableTest < ActiveSupport::TestCase
   test "names the first records that move and counts the others" do
     acting_as(:owner) { 25.times { |n| tasks(:centeio).dup.tap { it.assign_attributes(code: "TASK-#{2000 + n}", owner: @marina_demo, list: "waiting") }.save! } }
 
-    line = acting_as(:owner) { @marina_demo.merge_plan("heitor-demo").lines }.grep(/tarefas de que é dona/).sole
+    line = acting_as(:owner) { @marina_demo.merge_plan("heitor-demo").lines.map(&:to_s) }.grep(/tarefas de que é dona/).sole
     assert_match(/\Atarefas de que é dona: (TASK-\d+, ){19}TASK-\d+ e mais 6\z/, line)
   end
 

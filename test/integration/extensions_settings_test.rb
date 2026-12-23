@@ -78,7 +78,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_select "dialog#extension-deactivation" do
       assert_select "h2", text: "Desligar Fornadas?"
       assert_select "[data-extension-waiting='1'] p.font-medium", text: "1 item espera você"
-      assert_select "[data-extension-waiting] li", text: /BATCH-0003\s+Conferir a fornada de broa/
+      assert_select "[data-extension-waiting] li", text: /BATCH-0003\s+“Conferir a fornada de broa”/
       assert_select "[data-extension-door-kept=batch_board]", text: /Quadro de fornadas fica com o seu consentimento/
       assert_select "form[action=?] button[type=submit]", settings_extension_deactivation_path("batches"), text: /Desligar/
     end
@@ -167,7 +167,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
     assert_select "dialog#extension-activation" do
       assert_select "p", text: "Ela substitui o provedor de memória ligado, que será desligado:"
       assert_select "[data-extension-waiting='1'] p.font-medium", text: "1 item espera você"
-      assert_select "[data-extension-waiting] li", count: 1, text: /BATCH-0003\s+Conferir a fornada de broa/
+      assert_select "[data-extension-waiting] li", count: 1, text: /BATCH-0003\s+“Conferir a fornada de broa”/
       assert_select "[data-extension-waiting] li .b-code", text: "BATCH-0003"
     end
   end

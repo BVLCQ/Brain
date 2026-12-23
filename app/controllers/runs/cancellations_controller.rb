@@ -14,6 +14,6 @@ class Runs::CancellationsController < ApplicationController
   private
     # What the gate's dialog shows: the job, and that cancelling it is for good.
     def gate_preview
-      [ t("runs.gate.cancel", title: @run.title) ]
+      [ Gate::Line.say("runs.gate.cancel", title: @run.title) ]
     end
 end

@@ -54,7 +54,7 @@ class QuestionsLoopTest < ApplicationSystemTestCase
     press "r"
 
     assert_selector "dialog#gate-dialog[data-gate=confirm]" do
-      assert_selector "[data-gate-preview]", text: "Pergunta: Qual farinha usar no teste de centeio?"
+      assert_selector "[data-gate-preview]", text: "Pergunta: “Qual farinha usar no teste de centeio?”"
     end
     within("dialog#gate-dialog") { click_button "Aceitar" }
 

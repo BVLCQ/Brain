@@ -55,11 +55,6 @@ module ReviewsHelper
     Gate.new(controller.command_declarations.fetch("create"), payload: payload.stringify_keys, destination: "POST #{path}").ticket
   end
 
-  # The gate's own words for a plan's lines, so the open item and the dialog read the same.
-  def review_plan_lines(lines)
-    lines.map { Gate::Dialog.shown(it) }
-  end
-
   def reviews_purpose(total)
     total.positive? ? t("reviews.index.purpose", count: total) : t("reviews.index.purpose_empty")
   end

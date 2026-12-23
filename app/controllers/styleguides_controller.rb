@@ -31,6 +31,6 @@ class StyleguidesController < ApplicationController
       words = "styleguides.sections.portoes.examples.#{kind}"
 
       Gate::Dialog.new(gate, ticket: "", params: {}, scope: nil, url: styleguide_path, method: "GET", back: "#portoes",
-        preview: (I18n.t("#{words}.preview") if I18n.exists?("#{words}.preview")), id: "portao-#{kind.to_s.dasherize}", act: I18n.t("#{words}.act"))
+        preview: (I18n.t("#{words}.preview").map { Gate::Line.new(parts: [ it ]) } if I18n.exists?("#{words}.preview")), id: "portao-#{kind.to_s.dasherize}", act: I18n.t("#{words}.act"))
     end
 end

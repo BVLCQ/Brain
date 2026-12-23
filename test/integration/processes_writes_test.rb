@@ -427,8 +427,8 @@ class ProcessesWritesTest < ActionDispatch::IntegrationTest
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_match %r{<turbo-stream action="update" target="gate">}, response.body
     assert_match %r{<dialog id="gate-dialog"[^>]+data-gate="reason"[^>]+data-gate-command="processes\.retire"}, response.body
-    assert_match %r{data-gate-act[^>]*>Aposentar este processo}, response.body
-    assert_match %r{<pre[^>]+data-gate-preview[^>]*>Processo: PROC-0091</pre>}, response.body, "the dialog names the record"
+    assert_match %r{data-gate-act[^>]*>Extensão “Processos”: “Aposentar este processo}, response.body
+    assert_equal [ "A extensão “Processos” diz o que vai gravar:", "Processo: PROC-0091" ], css_select("[data-gate-preview] li").map(&:text), "the dialog names the record"
 
     ticket = ticket_in
     [ nil, "", "   ", "\u00a0", "\u0085", "\u2028" ].each do |blank|

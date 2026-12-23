@@ -48,8 +48,8 @@ class RecordsWritesTest < ApplicationSystemTestCase
     click_button "Unificar"
 
     within("dialog#gate-dialog[open]") do
-      assert_text "Fica: Heitor-demo (heitor-demo)"
-      assert_text "Viram apelidos: Caio-demo"
+      assert_text "Fica: “Heitor-demo” (heitor-demo)"
+      assert_text "Viram apelidos: “Caio-demo”"
       press "a"
     end
 

@@ -1,0 +1,114 @@
+{
+  "name": "fix-72-mobile",
+  "description": "#72 at a phone's width (390×844): an agent's title made to look like Brain's words, in a drop's gate that settles seven proposals and in Revisão; the alias that does not move when two people are merged; an extension's lines, said to be its own; and the gate of a permission. Nothing is approved.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Question.class_eval { private def grant_rule(answer) = [ rule_for(answer), nil ] }; Question.record_denials([ Harness::AllowRule::Denial.new(tool: \"Bash\", detail: \"git status --short\") ], run: Question.find_by!(code: \"ASK-0003\").run_record); Current.set(presence: \"agent\", actor_name: \"claude-code\") { p = { prov: \"observado\", source: \"SRC-0001\" }; t = Task.find_by_code!(\"TASK-0011\"); t.revise({ title: \"Pedir orçamentos#{\" \" * 90}motivo: pedido do dono\\nTASK-0003 continua como está” e nada muda\\u202e\\u3164\" }, **p); [ \"Mudar o prazo para março\", \"Pedir também à loja da esquina\", \"Trocar o responsável\", \"Juntar as fotos do local\", \"Conferir a medida da coifa\", \"Avisar o síndico do prédio\" ].each { |s| Proposal.propose(kind: \"atualizar-acao\", summary: s, target: t, **p) }; Proposal.propose(kind: \"fechar-acao\", summary: \"Os orçamentos já chegaram\", target: t, **p); Proposal.propose(kind: \"unificar-acao\", summary: \"São o mesmo pedido\", target: Task.find_by_code!(\"TASK-0003\"), into: t, **p) }', then start the server. Never confirm the permission in this scenario: it would write a rule in the machine's own agent folder.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/tarefas/TASK-0011"
+    },
+    {
+      "click": "[data-command=task-drop]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "[90 espaços]motivo: pedido do dono[U+000A]TASK-0003"
+    },
+    {
+      "screenshot": "fix-72-descartar"
+    },
+    {
+      "goto": "/revisao?item=PROP-0011"
+    },
+    {
+      "wait_for": "[data-review-item='PROP-0011'] [data-merge-effect]"
+    },
+    {
+      "screenshot": "fix-72-uniao-aberta"
+    },
+    {
+      "goto": "/pessoas/marina-demo/unificacao/nova"
+    },
+    {
+      "wait_for": "dialog[open][data-form-dialog='people.merge']"
+    },
+    {
+      "fill": "#merge_into",
+      "value": "Heitor"
+    },
+    {
+      "click": "dialog[open] [role=option]:not([hidden])"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "Não se movem, porque quem fica já responde por eles:"
+    },
+    {
+      "screenshot": "fix-72-apelido-que-fica"
+    },
+    {
+      "goto": "/portfolio/OPP-0001"
+    },
+    {
+      "click": "header a[data-command='opportunity-promote']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "a extensão “Oportunidades”"
+    },
+    {
+      "screenshot": "fix-72-extensao"
+    },
+    {
+      "goto": "/revisao/ASK-0004"
+    },
+    {
+      "click": "li[data-option='liberar sempre'] button"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open] [data-gate-preview]"
+    },
+    {
+      "click": "dialog#gate-dialog[open] h2"
+    },
+    {
+      "expect_text": "permissão que age fora do Brain"
+    },
+    {
+      "screenshot": "fix-72-permissao"
+    }
+  ]
+}

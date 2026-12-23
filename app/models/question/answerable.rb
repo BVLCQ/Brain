@@ -51,20 +51,20 @@ module Question::Answerable
     refuse_to(:answered, :answer_required, field: :answer) if answer.blank?
     refuse_to(:answered, :not_open, status:) unless pending?
 
-    Question::Answering.new(text: AgentText.new(text, tags: {}).line, answer:, grant: grant_for(answer), effect: :given)
+    Question::Answering.new(text:, answer:, grant: grant_for(answer), effect: :given)
   end
 
   # What taking the answer back would write, written nowhere, or the refusal.
   def retraction
     refuse_to(:answer_retracted, :not_answered, status:) unless status == "respondida"
-    grant = (rule = granted_rule) && run_record&.harness && Question::Grant.new(rule:, agent: run_record.harness.name)
+    grant = (rule = granted_rule) && run_record&.harness && Question::Grant.new(rule:, kind: run_record.harness.agent.kind)
 
-    Question::Answering.new(text: AgentText.new(text, tags: {}).line, answer:, grant:, effect: (rule_stays?(rule) ? :kept : :taken if grant))
+    Question::Answering.new(text:, answer:, grant:, effect: (rule_stays?(rule) ? :kept : :taken if grant))
   end
 
   # What this answer lets the agent do from then on (Question::Grant), or nil: most grant nothing.
   def grant_for(answer)
-    (rule = rule_for(answer)) && Question::Grant.new(rule:, agent: run_record.harness.name)
+    (rule = rule_for(answer)) && Question::Grant.new(rule:, kind: run_record.harness.agent.kind)
   end
 
   private

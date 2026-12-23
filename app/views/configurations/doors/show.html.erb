@@ -44,7 +44,7 @@
         <%# The backup runs alone once it is on, so its contract is its own (Backup::Consent), the one its gate shows. %>
         <% if @door.door == Backup::KIND %>
           <ul class="flex list-disc flex-col gap-1 pl-5 text-sm text-muted" data-door-contract="backup">
-            <% Backup::Consent.new.lines.each do |line| %><li class="break-words"><%= line %></li><% end %>
+            <% Backup::Consent.new.lines.each do |line| %><li class="break-words"><%= gate_line(line) %></li><% end %>
           </ul>
         <% else %>
           <p class="text-sm text-muted"><%= t(".destinations", count: @door.destinations.size) %></p>

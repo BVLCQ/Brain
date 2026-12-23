@@ -58,8 +58,8 @@ class ProposalPageTest < ActionDispatch::IntegrationTest
     acting_as(:owner) { tasks(:forno).reload.set_due("2026-12-23") }
     sign_in_as_owner
 
-    { accepted => "Mudar o prazo de TASK-0901 para 21/12/2026, no lugar de 18/12/2026 · TASK-0901 (Conferir o forno a lenha)",
-      refused => "Mudar o prazo de TASK-0901 para 22/12/2026 · TASK-0901 (Conferir o forno a lenha)" }.each do |proposal, effect|
+    { accepted => "“Mudar o prazo de TASK-0901 para 21/12/2026, no lugar de 18/12/2026 · TASK-0901 (Conferir o forno a lenha)”",
+      refused => "“Mudar o prazo de TASK-0901 para 22/12/2026” · TASK-0901 (“Conferir o forno a lenha”)" }.each do |proposal, effect|
       get proposal_path(proposal.code)
       assert_select "article[data-review-item=#{proposal.code}] p", text: "Se aceitar: #{effect}"
     end

@@ -53,7 +53,7 @@ class Configurations::DoorSwitchesController < Configurations::BaseController
 
     # What the gate's dialog shows: the door, what it does, and that each run is still approved on its payload.
     def gate_preview
-      consent&.lines || [ t("configurations.door_switches.gate.door", door: @door.title, does: @door.purpose), t("configurations.door_switches.gate.runs") ]
+      consent&.lines || [ Gate::Line.say("configurations.door_switches.gate.door", door: @door.title, does: @door.purpose), Gate::Line.say("configurations.door_switches.gate.runs") ]
     end
 
     def gate_words

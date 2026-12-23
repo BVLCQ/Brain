@@ -39,7 +39,7 @@ class ReviewWritesTest < ApplicationSystemTestCase
     focus_page
     press "u"
     within("dialog#gate-dialog[open][data-gate=reason]") do
-      assert_selector "[data-gate-preview]", text: "Resposta: caio-demo"
+      assert_selector "[data-gate-preview]", text: "Resposta: “caio-demo”"
       fill_in "Motivo (obrigatório)", with: "era o empreiteiro da obra vizinha"
       click_on "Desfazer a resposta"
     end
@@ -55,7 +55,7 @@ class ReviewWritesTest < ApplicationSystemTestCase
     fill_in "Sua resposta, com as suas palavras", with: "é o irmão do caio-demo"
     within("[data-free-answer]") { click_on "Responder" }
     within("dialog#gate-dialog[open][data-gate=confirm]") do
-      assert_selector "[data-gate-preview]", text: "Resposta: é o irmão do caio-demo"
+      assert_selector "[data-gate-preview]", text: "Resposta: “é o irmão do caio-demo”"
       click_on "Responder"
     end
 
@@ -109,7 +109,7 @@ class ReviewWritesTest < ApplicationSystemTestCase
     press "x"
 
     within("dialog#gate-dialog[open][data-gate=reason]") do
-      assert_selector "[data-gate-preview]", text: "PROP-0902 · Incluir a vitrine nova no projeto da reforma"
+      assert_selector "[data-gate-preview]", text: "PROP-0902 · “Incluir a vitrine nova no projeto da reforma”"
       fill_in "Motivo (obrigatório)", with: "a vitrine fica para 2027"
       click_on "Rejeitar"
     end
@@ -199,7 +199,7 @@ class ReviewWritesTest < ApplicationSystemTestCase
       click_on "Responder"
     end
     within("dialog#gate-dialog[open][data-gate=confirm]") do
-      assert_selector "[data-gate-preview]", text: "Resposta: não sei"
+      assert_selector "[data-gate-preview]", text: "Resposta: “não sei”"
       click_on "Responder"
     end
 
@@ -216,7 +216,7 @@ class ReviewWritesTest < ApplicationSystemTestCase
     within("li[data-need=PROP-0902]") { click_on "Aceitar" }
     within("dialog#gate-dialog[open][data-gate=confirm]") do
       assert_selector "[data-gate-preview]",
-        text: "Se aceitar: só registra o seu sim, nada muda por aqui (a proposta: Mudar plano: Incluir a vitrine nova no projeto da reforma)"
+        text: "Se aceitar: só registra o seu sim, nada muda por aqui (a proposta: Mudar plano: “Incluir a vitrine nova no projeto da reforma”)"
       click_on "Aceitar"
     end
 

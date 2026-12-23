@@ -6,42 +6,44 @@ module Opportunities
   # `problem_size` is how long the problem is, since a longer one is cut into the why.
   class Opportunity::Promotion < Data.define(:code, :level, :under, :title, :why, :problem_size, :owner, :evidence, :from, :to, :aimed)
     def lines
-      [ node_line, under_line, aimed_line, why_line, cut_line, field_line(:owner, owner), words(:stage, code:, from: stage(from), to: stage(to)),
-        (words(:evidence, evidence:) if evidence) ].compact
+      [ node_line, under_line, aimed_line, why_line, cut_line, owner_line, say(:stage, code: word(code), from: stage(from), to: stage(to)),
+        (say(:evidence, evidence:) if evidence) ].compact
     end
 
     private
       # The plan's own words for the new node, as Planejamento's dialogs say it.
       def node_line
-        I18n.t("planning.preview.#{level}_added", title:, goal: under&.code, project: under&.code)
+        parent = word(under.code) if under
+        line("planning.preview.#{level}_added", title:, goal: parent, project: parent)
       end
 
       def under_line
-        words((level == "project" ? :under_goal : :under_project), code: under.code, title: under.title, status: under.status, goal: under.goal) if under
+        say((level == "project" ? :under_goal : :under_project), code: word(under.code), title: under.title, status: word(under.status), goal: under.goal && word(under.goal)) if under
       end
 
       def aimed_line
-        words((aimed[:title] ? :aimed : :aimed_gone), **aimed) if aimed
+        say((aimed[:title] ? :aimed : :aimed_gone), code: word(aimed[:code]), title: aimed[:title]) if aimed
       end
 
       def why_line
-        field_line(:why, why)
+        field_line(:why, why) if why
       end
 
       def cut_line
-        words(:why_cut, size: problem_size, kept: why.size) if why && why.size < problem_size
+        say(:why_cut, size: problem_size, kept: why.size) if why && why.size < problem_size
+      end
+
+      def owner_line
+        field_line(:owner, word(owner)) if owner
       end
 
       def field_line(field, value)
-        I18n.t("planning.preview.field", field: I18n.t(field, scope: "planning.diff.fields"), value:) if value
+        line("planning.preview.field", field: line("planning.diff.fields.#{field}"), value:)
       end
 
-      def stage(status)
-        I18n.t(status, scope: "opportunities.stages")
-      end
-
-      def words(key, **values)
-        I18n.t(key, scope: "opportunities.promotion.preview", **values)
-      end
+      def stage(status) = line("opportunities.stages.#{status}")
+      def say(key, **values) = line("opportunities.promotion.preview.#{key}", **values)
+      def line(...) = Brain::Extensions.line(...)
+      def word(value) = Brain::Extensions.word(value)
   end
 end

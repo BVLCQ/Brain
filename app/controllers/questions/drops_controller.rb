@@ -22,6 +22,6 @@ class Questions::DropsController < ApplicationController
     end
 
     def gate_preview
-      [ t("questions.answers.gate.question", text: AgentText.new(@question.text, tags: {}).line) ]
+      [ Gate::Line.say("questions.answers.gate.question", text: @question.text) ]
     end
 end

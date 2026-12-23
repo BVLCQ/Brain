@@ -46,7 +46,7 @@ class Proposals::AcceptancesController < ApplicationController
     def gate_preview
       effect, *rest = super
 
-      [ t("proposals.acceptances.create.preview.effect", effect:), *rest,
-        (t("proposals.acceptances.create.preview.effort", effort: params[:effort]) if params[:effort].present?) ].compact
+      [ Gate::Line.say("proposals.acceptances.create.preview.effect", effect:), *rest,
+        (Gate::Line.say("proposals.acceptances.create.preview.effort", effort: params[:effort]) if params[:effort].present?) ].compact
     end
 end

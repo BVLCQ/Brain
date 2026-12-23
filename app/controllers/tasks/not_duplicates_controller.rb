@@ -24,7 +24,8 @@ class Tasks::NotDuplicatesController < ApplicationController
 
     # The two titles he judges, and the open proposals about this task that judging settles.
     def gate_plan
-      Gate::Plan.new(lines: [ t("tasks.not_duplicates.create.preview", code: @task.code, title: @task.title, other: @other.code, other_title: @other.title),
+      Gate::Plan.new(lines: [ Gate::Line.say("tasks.not_duplicates.create.preview", code: Gate::Line.id(@task.code), title: @task.title, other: Gate::Line.id(@other.code),
+        other_title: @other.title),
         *@task.settled_by_touching.map(&:line) ])
     end
 end

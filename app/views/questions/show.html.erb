@@ -151,7 +151,7 @@
                 <span class="flex min-w-0 flex-1 flex-col">
                   <span><%= option %></span>
                   <% if plan.grant %>
-                    <span class="text-xs text-muted wrap-anywhere" data-option-rule><%= Gate::Dialog.shown(plan.grant.given) %></span>
+                    <span class="text-xs text-muted wrap-anywhere" data-option-rule><%= gate_line(plan.grant.given) %></span>
                   <% end %>
                 </span>
               <% end %>

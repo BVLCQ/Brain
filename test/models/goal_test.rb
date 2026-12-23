@@ -260,7 +260,7 @@ class GoalTest < ActiveSupport::TestCase
     assert_match %r{goal_removed: GOAL-91 tem histórico}, error.message
 
     assert_equal "GOAL-93 goal removido: Abrir o segundo ponto da Forno & Farinha (com 1 item dentro: PROJ-94)", goals(:segundo_ponto).removal.diff
-    assert_equal [ "novo objetivo: Feira", "horizonte: 2027-01-31" ], Goal.addition(title: "Feira", horizon: "2027-01-31").lines
+    assert_equal [ "novo objetivo: “Feira”", "horizonte: 2027-01-31" ], Goal.addition(title: "Feira", horizon: "2027-01-31").lines.map(&:to_s)
     assert_empty Event.all
   end
 

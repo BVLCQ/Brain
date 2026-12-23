@@ -64,13 +64,13 @@ class Decisions::SupersessionsController < ApplicationController
     def gate_plan
       given = submitted(:create)
       by = given[:by].presence && Decision.find_decision(given[:by])
-      successor = if given[:title].present? then t("forms.decisions.supersede.gate.by_new", title: given[:title])
-      elsif by then t("forms.decisions.supersede.gate.by", code: by.code, title: by.title)
-      else t("forms.decisions.supersede.gate.by_none")
+      successor = if given[:title].present? then Gate::Line.say("forms.decisions.supersede.gate.by_new", title: given[:title])
+      elsif by then Gate::Line.say("forms.decisions.supersede.gate.by", code: Gate::Line.id(by.code), title: by.title)
+      else Gate::Line.say("forms.decisions.supersede.gate.by_none")
       end
 
-      Gate::Plan.new(lines: [ t("forms.decisions.supersede.gate.leaves", code: @record.code, title: @record.title), successor,
-        (t("forms.decisions.supersede.gate.rationale", rationale: given[:rationale]) if given[:title].present? && given[:rationale].present?) ].compact)
+      Gate::Plan.new(lines: [ Gate::Line.say("forms.decisions.supersede.gate.leaves", code: Gate::Line.id(@record.code), title: @record.title), successor,
+        (Gate::Line.say("forms.decisions.supersede.gate.rationale", rationale: given[:rationale]) if given[:title].present? && given[:rationale].present?) ].compact)
     end
 
     def supersede_form(values: {})

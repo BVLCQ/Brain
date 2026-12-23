@@ -69,24 +69,24 @@ class Documents::MovesController < ApplicationController
       left_out = @found.lists.flat_map { |list, items| left_out_lines(list, items) }
       one_way = @found.plan.one_way
       files = @found.plan.files.map(&:path).map do |path|
-        t(one_way.include?(path) ? "documents.move.preview_one_way" : "documents.move.preview_file", path: Original::Drop.shown(path))
+        Gate::Line.say(one_way.include?(path) ? "documents.move.preview_one_way" : "documents.move.preview_file", path: path.to_s)
       end
-      hidden = (t("documents.move.preview_hidden", count: @found.hidden) if @found.hidden.positive?)
+      hidden = (Gate::Line.say("documents.move.preview_hidden", count: @found.hidden) if @found.hidden.positive?)
 
-      [ *(files.presence || t("documents.move.preview_nothing")), *left_out, *hidden ]
+      [ *(files.presence || Gate::Line.say("documents.move.preview_nothing")), *left_out, hidden ].compact
     end
 
     # Said before he confirms, and with the disk's name: what Desfazer cannot take back.
     def gate_warning
       if (one_way = @found.plan.one_way).any?
-        disks = one_way.map { @found.plan.volumes[it].name }.uniq.to_sentence
-        t("documents.move.one_way", count: one_way.size, disks:)
+        disks = one_way.map { @found.plan.volumes[it].name }.uniq
+        Gate::Line.say("documents.move.one_way", count: one_way.size, disks:)
       end
     end
 
     def left_out_lines(list, items)
-      shown = items.first(Original::Drop::LISTED).map { t("documents.move.left_out.#{list}", path: Original::Drop.shown(it)) }
-      items.size > shown.size ? [ *shown, t("documents.move.preview_left_out_more", count: items.size - shown.size) ] : shown
+      shown = items.first(Original::Drop::LISTED).map { Gate::Line.say("documents.move.left_out.#{list}", path: it.to_s) }
+      items.size > shown.size ? [ *shown, Gate::Line.say("documents.move.preview_left_out_more", count: items.size - shown.size) ] : shown
     end
 
     # What happened, counted after the commit: the files that left, and those whose copy Brain has and that did not.

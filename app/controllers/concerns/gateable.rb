@@ -159,7 +159,7 @@ module Gateable
 
     # The plan's lines; with no plan, none: the dialog shows one line per param, each named as the command's form names it.
     def gate_preview
-      planned&.lines&.map { Gate::Dialog.shown(it) }
+      planned&.lines
     end
 
     # The act and when it asks, for a command whose own words are false for one of its records (`act:`, `when_text:`).

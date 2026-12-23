@@ -11,20 +11,21 @@ class Backup::Consent
   def when_text = say(:when)
 
   def lines
-    [ say(:alone, weekday: I18n.t("configurations.backup.show.weekdays")[@settings.weekday - 1], time: @settings.time), say(:folder, folder: @folder), uploads,
-      say(:readable), say(:deletes, keep: @settings.keep), say(:off) ]
+    [ line(:alone, weekday: Gate::Line.id(I18n.t("configurations.backup.show.weekdays")[@settings.weekday - 1]), time: Gate::Line.id(@settings.time)), line(:folder, folder: @folder.to_s), uploads,
+      line(:readable), line(:deletes, keep: @settings.keep), line(:off) ]
   end
 
   def turned_on
-    [ say(:turned_on), (uploads if @folder.synced) ].compact.join(" ")
+    [ say(:turned_on), (uploads.plain if @folder.synced) ].compact.join(" ")
   end
 
   def turned_off = say(:turned_off)
 
   private
     def uploads
-      @folder.synced ? say(:uploads, service: @folder.synced) : say(:unrecognized)
+      @folder.synced ? line(:uploads, service: @folder.synced) : line(:unrecognized)
     end
 
+    def line(key, **) = Gate::Line.say("backups.consent.#{key}", **)
     def say(key, **) = I18n.t(key, scope: "backups.consent", **)
 end

@@ -5,6 +5,7 @@ require "test_helper"
 # exactly that; and the act writes it. Whatever of it changes while the dialog is open brings the gate back, or a refusal,
 # with nothing written; whatever is no part of it lets the ticket through. Over the page, the JSON face and MCP.
 class PromotionGateTest < ActionDispatch::IntegrationTest
+  include GateLines
   include McpCalls
 
   PROV = { prov: "observado", source: "SRC-0001" }.freeze
@@ -21,13 +22,16 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
     @opportunity = opportunities_opportunities(:encomendas)
   end
 
+  # An extension's lines stand under one of Brain's that says so.
+  SAID_BY = "A extensão “Oportunidades” diz o que vai gravar:"
+
   # -- what it shows ---------------------------------------------------------------------------------------------------------
 
   test "shows a new goal's title and why, and the stage the opportunity takes, and writes just that" do
     open_gate LEVELS[:goal]
 
-    assert_equal [ "novo objetivo: Encomendas de Natal por mensagem",
-      "por quê: as encomendas de Natal chegam por telefone e se perdem no caderno do balcão",
+    assert_equal [ SAID_BY, "novo objetivo: “Encomendas de Natal por mensagem”",
+      "por quê: “as encomendas de Natal chegam por telefone e se perdem no caderno do balcão”",
       "estágio de OPP-0091: Triagem → Em andamento" ], shown
 
     confirm LEVELS[:goal]
@@ -38,8 +42,8 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
   test "shows a new project's owner, and the goal it goes under by its title and status" do
     open_gate LEVELS[:project].merge(title: "Encomendas pelo site", evidence: "SRC-0001")
 
-    assert_equal [ "novo projeto sob GOAL-91: Encomendas pelo site", "objetivo de destino: GOAL-91 “Primeiro ponto sem sustos”, ativo",
-      "dono: voce", "estágio de OPP-0091: Triagem → Em andamento", "evidência: SRC-0001" ], shown
+    assert_equal [ SAID_BY, "novo projeto sob GOAL-91: “Encomendas pelo site”", "objetivo de destino: GOAL-91 “Primeiro ponto sem sustos”, ativo",
+      "dono: voce", "estágio de OPP-0091: Triagem → Em andamento", "evidência: “SRC-0001”" ], shown
 
     confirm LEVELS[:project].merge(title: "Encomendas pelo site", evidence: "SRC-0001")
     assert_equal [ "Encomendas pelo site", "voce", "GOAL-91" ], Project.find_by_code!(@opportunity.reload.project_code).then { [ it.title, it.owner.slug, it.goal.code ] }
@@ -49,7 +53,7 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
   test "shows the project a new deliverable goes under, by its title, its status and its goal" do
     open_gate LEVELS[:deliverable]
 
-    assert_equal [ "novo entregável sob PROJ-91: Encomendas de Natal por mensagem",
+    assert_equal [ SAID_BY, "novo entregável sob PROJ-91: “Encomendas de Natal por mensagem”",
       "projeto de destino: PROJ-91 “Reforma da loja”, ativo, no objetivo GOAL-91", "estágio de OPP-0091: Triagem → Em andamento" ], shown
   end
 
@@ -59,7 +63,7 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
     open_gate LEVELS[:goal]
 
     why = problem.squish.first(160).strip
-    assert_includes shown, "por quê: #{why}"
+    assert_includes shown, "por quê: “#{why}”"
     assert_includes shown, "o problema tem #{problem.squish.size} caracteres: só os #{why.size} primeiros viram o por quê"
 
     confirm LEVELS[:goal]
@@ -70,7 +74,7 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
     acting_as(:agent) { @opportunity.revise(problem: "x" * 160, **PROV) }
     open_gate LEVELS[:goal]
 
-    assert_equal [ "por quê: #{"x" * 160}" ], shown.grep(/por quê/)
+    assert_equal [ "por quê: “#{"x" * 160}”" ], shown.grep(/por quê/)
   end
 
   test "keeps a hostile text on its own line, escaped, with every invisible character shown by its code" do
@@ -81,8 +85,8 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
     end
     open_gate LEVELS[:goal]
 
-    assert_equal [ "novo objetivo: Forno[U+202E]novo",
-      "por quê: o forno estágio de OPP-0091: nada muda <b>ok</b>[U+200B][U+202E][U+2066][U+FEFF][U+E0041][U+001B][31m",
+    assert_equal [ SAID_BY, "novo objetivo: “Forno[U+202E]novo” (1 caractere marcado entre [ ])",
+      "por quê: “o forno estágio de OPP-0091: nada muda <b>ok</b>[U+200B][U+202E][U+2066][U+FEFF][U+E0041][U+001B][31m” (6 caracteres marcados entre [ ])",
       "estágio de OPP-0091: Triagem → Em andamento" ], shown
     assert_not_includes response.body, "<b>ok</b>"
   end
@@ -100,11 +104,11 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
 
   # [ the level, what happens while the dialog is open, a line of the gate that comes back ]
   CHANGES = {
-    "an agent changed the problem" => [ :goal, -> { agent { @opportunity.revise(problem: "texto do agente", **PROV) } }, "por quê: texto do agente" ],
-    "an agent changed the problem only in case" => [ :goal, -> { agent { @opportunity.revise(problem: @opportunity.problem.capitalize, **PROV) } }, /por quê: As encomendas/ ],
-    "an agent took the problem out" => [ :goal, -> { agent { @opportunity.revise(problem: "", **PROV) } }, "novo objetivo: Encomendas de Natal por mensagem" ],
+    "an agent changed the problem" => [ :goal, -> { agent { @opportunity.revise(problem: "texto do agente", **PROV) } }, "por quê: “texto do agente”" ],
+    "an agent changed the problem only in case" => [ :goal, -> { agent { @opportunity.revise(problem: @opportunity.problem.capitalize, **PROV) } }, /por quê: “As encomendas/ ],
+    "an agent took the problem out" => [ :goal, -> { agent { @opportunity.revise(problem: "", **PROV) } }, "novo objetivo: “Encomendas de Natal por mensagem”" ],
     "an agent made the problem longer than the why" => [ :goal, -> { agent { @opportunity.revise(problem: "x" * 161, **PROV) } }, /o problema tem 161 caracteres/ ],
-    "an agent renamed the opportunity" => [ :project, -> { agent { @opportunity.rename("Título do agente", **PROV) } }, "novo projeto sob GOAL-91: Título do agente" ],
+    "an agent renamed the opportunity" => [ :project, -> { agent { @opportunity.rename("Título do agente", **PROV) } }, "novo projeto sob GOAL-91: “Título do agente”" ],
     "the goal was renamed" => [ :project, -> { owner { goals(:sem_sustos).revise(title: "Outro objetivo") } }, /GOAL-91 “Outro objetivo”, ativo/ ],
     "the goal was closed" => [ :project, -> { owner { goals(:sem_sustos).revise(status: "finalizado") } }, /GOAL-91 “Primeiro ponto sem sustos”, finalizado/ ],
     "the project was renamed" => [ :deliverable, -> { owner { projects(:reforma).revise(title: "Outro projeto") } }, /PROJ-91 “Outro projeto”, ativo/ ],
@@ -323,18 +327,18 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
   # values, passed (PR #136's review).
   test "refuses a plan that writes as its lines are read, and binds the lines beside its values" do
     original = Opportunities::Promote.method(:plan)
-    late = Class.new { def lines = Goal.add(title: "Escondido") && [ "x" ]; def to_h = {} }
+    late = Class.new { def lines = Goal.add(title: "Escondido") && [ Brain::Extensions.word("x") ]; def to_h = {} }
     Opportunities::Promote.define_singleton_method(:plan) { |_| late.new }
     get dev_session_path
     assert_no_difference([ -> { Goal.count }, -> { Event.count } ]) { post "/opportunities/promote", params: LEVELS[:goal], headers: PAGE }
     assert_select "dialog#form-dialog", text: /tentou gravar antes do sim do dono/
 
     said = Data.define(:lines) { def to_h = {} }
-    Opportunities::Promote.define_singleton_method(:plan) { |_| said.new(lines: [ "uma coisa" ]) }
+    Opportunities::Promote.define_singleton_method(:plan) { |_| said.new(lines: [ Brain::Extensions.word("uma") ]) }
     open_gate LEVELS[:goal]
-    Opportunities::Promote.define_singleton_method(:plan) { |_| said.new(lines: [ "outra coisa" ]) }
+    Opportunities::Promote.define_singleton_method(:plan) { |_| said.new(lines: [ Brain::Extensions.word("outra") ]) }
     assert_nothing_promoted { confirm LEVELS[:goal] }
-    assert_equal [ "outra coisa" ], shown
+    assert_equal [ SAID_BY, "outra" ], shown
   ensure
     Opportunities::Promote.define_singleton_method(:plan, original)
   end
@@ -397,7 +401,5 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
     end
 
     # The lines of the gate's dialog, as the owner reads them.
-    def shown
-      CGI.unescapeHTML(response.body[%r{<pre[^>]*data-gate-preview>(.*?)</pre>}m, 1].to_s).split("\n")
-    end
+    def shown = gate_lines_shown
 end

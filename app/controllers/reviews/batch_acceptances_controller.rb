@@ -127,7 +127,7 @@ class Reviews::BatchAcceptancesController < ApplicationController
 
         @codes.index_with do |code|
           if settled[code]
-            Item.out(code, t("reviews.batch_acceptances.create.preview.settled", by: settled[code]))
+            Item.out(code, Gate::Line.say("reviews.batch_acceptances.create.preview.settled", by: Gate::Line.id(settled[code])))
           else
             item_of(code, found[code], deciding:).tap do |item|
               deciding.push(code, *item.settles) if item.in_batch?
@@ -148,7 +148,7 @@ class Reviews::BatchAcceptancesController < ApplicationController
         Item.new(code:, lines: plan.lines, bound: plan.to_h, settles: plan.settles)
       end
     rescue Brain::Error::Validation => error
-      Item.out(code, owner_words(error.message), bound: error.message)
+      Item.out(code, Gate::Line.theirs(owner_words(error.message)), bound: error.message)
     end
 
     # The owner's tickets, one per item, under the body's `gate` key; only his session carries them (Gateable#gate_answer).
@@ -173,22 +173,22 @@ class Reviews::BatchAcceptancesController < ApplicationController
     # Each item with what accepting it writes, a merge's lines under it.
     def batch_preview
       items.each_value.flat_map do |item|
-        first, *rest = item.lines.map { Gate::Dialog.shown(it) }
-        [ "#{item.code} · #{first}", *rest.map { "  #{it}" } ]
+        first, *rest = item.lines
+        [ Gate::Line.join([ Gate::Line.id(item.code), first ], " · "), *rest.map(&:under) ]
       end
     end
 
     def left_out(proposal)
       if proposal.nil?
-        t("reviews.batch_acceptances.create.preview.not_proposal")
+        Gate::Line.say("reviews.batch_acceptances.create.preview.not_proposal")
       elsif proposal.door?
-        t("proposals.batch.rejected_door")
+        Gate::Line.say("proposals.batch.rejected_door")
       elsif proposal.needs_effort?
-        t("proposals.batch.rejected_kind")
+        Gate::Line.say("proposals.batch.rejected_kind")
       elsif !proposal.pending?
-        t("reviews.batch_acceptances.create.preview.not_open", status: proposal.status)
+        Gate::Line.say("reviews.batch_acceptances.create.preview.not_open", status: Gate::Line.id(proposal.status))
       elsif proposal.target_closed?
-        t("reviews.batch_acceptances.create.preview.target_closed", target: proposal.target.code, status: proposal.target.status)
+        Gate::Line.say("reviews.batch_acceptances.create.preview.target_closed", target: Gate::Line.id(proposal.target.code), status: Gate::Line.id(proposal.target.status))
       end
     end
 end

@@ -305,3 +305,19 @@ of what he decides:
    one he put on stays.
 10. **What he left as it was is no word of his.** Some events keep a record's whole state; only the fields that his
     edit changed are his.
+
+## Amendment (#72 and #102, part 3, interpretation, 2026-12-23)
+
+What the owner approves he must be able to read. The interpretation, which he can overrule:
+
+1. **A gate's line is Brain's words with values in it** (`Gate::Line`), and a value is whatever somebody else wrote: an agent,
+   an import, an extension, he himself. It is always inside “ ”, which it cannot end. Only a single word Brain gives (a code, a
+   slug, a status) is bare.
+2. **A title may still hold a line break.** Refusing it would lose words of an import or of an agent, and close only one of
+   the ways. If overruled: `Task` refuses it, as an opportunity's title does.
+3. **What could deceive is written out, never removed**: breaks, controls, directions, invisible characters, quotation marks,
+   runs of blanks, piles of accents. A value over 500 characters shows its start and its end. Both are said after the
+   quotation, and the ticket binds the whole value.
+4. **An extension's words are said to be the extension's**: the act, the lines under it, and its items' effect in Revisão.
+   Its button's label is still its own.
+5. **An act already done keeps the sentence it was done with**: the plan's history and the events hold the plain text.

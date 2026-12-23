@@ -31,9 +31,9 @@ class ReviewQueueTest < ActiveSupport::TestCase
 
     assert_equal [ "proposal", "Encomendar o forno novo leva 2h com a visita do fornecedor",
       "Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido",
-      "Atualizar TASK-0902 (Encomendar o forno novo): Encomendar o forno novo leva 2h com a visita do fornecedor",
+      "Atualizar TASK-0902 (“Encomendar o forno novo”): “Encomendar o forno novo leva 2h com a visita do fornecedor”",
       "observado", "SRC-0001", Date.new(2026, 12, 11), false, false, proposals(:reestimar_forno_novo) ],
-      proposal.to_h.values_at(:kind, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
+      proposal.with(effect: proposal.effect.to_s).to_h.values_at(:kind, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
     assert_equal [ false, true ], [ door.batch_acceptable, door.door ]
 
     assert_equal [ "ask", "Quem é \"o empreiteiro\"?", "contexto: SRC-0001", nil, false, false ],

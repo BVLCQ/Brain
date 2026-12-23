@@ -27,7 +27,7 @@ class Tasks::DropsController < ApplicationController
     def gate_plan
       other = Task.find_task(params.dig(:task, :duplicate_of)) if params.dig(:task, :duplicate_of).present?
 
-      Gate::Plan.new(lines: [ t("tasks.gates.drop", code: @task.code, title: @task.title),
-        (t("tasks.gates.drop_duplicate", code: other.code, title: other.title) if other), *@task.settled_by_dropping(duplicate_of: other).map(&:line) ].compact)
+      Gate::Plan.new(lines: [ Gate::Line.say("tasks.gates.drop", code: Gate::Line.id(@task.code), title: @task.title),
+        (Gate::Line.say("tasks.gates.drop_duplicate", code: Gate::Line.id(other.code), title: other.title) if other), *@task.settled_by_dropping(duplicate_of: other).map(&:line) ].compact)
     end
 end

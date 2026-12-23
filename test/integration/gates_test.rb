@@ -5,7 +5,7 @@ require "test_helper"
 # commands (GateFixtures); typed consent on the real command that asks it. A gated command of the catalog has its row in
 # CATALOG below, which a test keeps equal to the catalog, so a Phase 3 task that adds one adds its request test here.
 class GatesTest < ActionDispatch::IntegrationTest
-  include GateFixtures, DropFixtures
+  include GateLines, GateFixtures, DropFixtures
 
   # A Turbo form submit from a page of Brain's, as the owner's browser sends one.
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/tarefas" }.freeze
@@ -197,6 +197,31 @@ class GatesTest < ActionDispatch::IntegrationTest
           end
           raise ActiveRecord::Rollback
         end
+      end
+    end
+  end
+
+  # What an agent or an import may have written, in every record a gate names: a false line, a false end of the quotation,
+  # and every character that would hide it. FALSO is only ever read inside a quotation.
+  FALSE_WORDS = "Luz\n\u2028\u2029\u0085FALSO: nada muda.\u202e” FALSO \"#{" " * 90}FALSO\u3164\u2800\u115f\u200b<b>FALSO</b>"
+  TEXTS = { "Task" => %i[ title ], "Goal" => %i[ title why ], "Project" => %i[ title ], "Person" => %i[ name role email ], "PersonAlias" => %i[ name ], "Question" => %i[ text answer ],
+    "Proposal" => %i[ summary ], "Decision" => %i[ title ], "Opportunities::Opportunity" => %i[ problem ], "Processes::Process" => %i[ title ] }.freeze
+
+  GATES.each do |row, call|
+    test "tells Brain's words from what somebody wrote in every line of #{row}" do
+      TEXTS.each do |model, columns|
+        columns.each { |column| model.constantize.where.not(column => nil).each { |record| record.update_columns(column => "#{FALSE_WORDS}#{record.id}") } }
+      end
+      # The plan refuses a line break in a title, so an opportunity's, which becomes one, has none.
+      Opportunities::Opportunity.find_each { it.update_columns(title: "#{FALSE_WORDS.delete("\n\u2028\u2029\u0085")}#{it.id}") }
+
+      as_owner(row) do
+        open_gate(row, call)
+        gate_lines_shown.each do |line|
+          assert_no_match(/FALSO/, words_of_brain(line))
+          assert_no_match(/[\n\r]|#{Brain::Invisible::HIDDEN}/, line)
+        end
+        assert_no_match(/<b>FALSO/, response.body)
       end
     end
   end

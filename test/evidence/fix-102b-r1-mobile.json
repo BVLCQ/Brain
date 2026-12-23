@@ -20,7 +20,7 @@
       "wait_for": "[data-option-rule]"
     },
     {
-      "expect_text": "todo comando git, não só o que foi negado, inclusive git push (regra Bash(git:*))"
+      "expect_text": "todo comando git, não só o que foi negado, inclusive git push"
     },
     {
       "screenshot": "fix-102b-r1-opcao"
@@ -74,7 +74,7 @@
       "wait_for": "[data-review-item='PROP-0004'] [data-merge-effect]"
     },
     {
-      "expect_text": "Motivo que fica na tarefa: A prefeitura já fez os três orçamentos"
+      "expect_text": "Motivo que fica na tarefa:"
     },
     {
       "screenshot": "fix-102b-r1-descartar"

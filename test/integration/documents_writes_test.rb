@@ -5,7 +5,7 @@ require "test_helper"
 # model call, and every presence is held to it: the owner, in person or relayed; an agent alone and an unattended run
 # never point Brain at paths.
 class DocumentsWritesTest < ActionDispatch::IntegrationTest
-  include DropFixtures
+  include GateLines, DropFixtures
 
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
@@ -76,7 +76,7 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
     post documents_moves_path, params: { document: { paths: [ @nota.to_s ] } }, headers: PAGE
     assert_response :unprocessable_content
     assert_select "dialog#gate-dialog[data-gate=confirm]"
-    assert_select "[data-gate-preview]", text: /leva #{@nota}/
+    assert_select "[data-gate-preview]", text: /leva “#{@nota}”/
     assert_select "[data-gate-act]", text: /Mover para o Brain/
     assert_select "[data-gate-when]", text: "Os arquivos abaixo saem do lugar deles neste computador e passam a ficar no Brain, que guarda o conteúdo, o nome, a data e as permissões. As etiquetas, os comentários e os outros atributos que o sistema põe num arquivo se perdem, e o Desfazer não os devolve. Confira um por um e aceite."
     ticket = response.body[/name="gate\[ticket\]" value="([^"]+)"/, 1]
@@ -285,7 +285,7 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
       assert_select "[data-gate-error]", text: /mudou/
       assert_empty DropFixtures::Seam::HOOKS, "a copy had been made"
       there = @folder.glob("**/*").select(&:file?)
-      assert_equal there.map { "leva #{it} do lugar dele" }.sort, css_select("[data-gate-preview]").text.lines.map(&:strip).grep(/\Aleva /).sort
+      assert_equal there.map { "leva “#{it}” do lugar dele" }.sort, gate_lines_shown.grep(/\Aleva /).sort
 
       accept fresh_ticket, @folder
       assert_redirected_to documents_path
@@ -349,7 +349,7 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
 
     assert_nothing_written { accept ticket, @nota }
     assert_response :unprocessable_content
-    assert_select "[data-gate-preview]", text: /leva #{@nota} do lugar dele/
+    assert_select "[data-gate-preview]", text: /leva “#{@nota}” do lugar dele/
 
     DropFixtures::Seam::HOOKS.clear
     accept fresh_ticket, @nota
@@ -390,13 +390,13 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
 
     ticket_for(folder, folder.join("ausente.md"))
 
-    lines = css_select("[data-gate-preview]").text.lines.map(&:strip)
-    assert_equal files.map { "leva #{it} do lugar dele" }.sort, lines.grep(/arquivo-\d+\.txt do lugar/).sort
-    assert_includes lines, "leva #{folder}/vai\\u000Aleva \\u202Eoutro.txt do lugar dele"
+    lines = gate_lines_shown
+    assert_equal files.map { "leva “#{it}” do lugar dele" }.sort, lines.grep(/arquivo-\d+\.txt” do lugar/).sort
+    assert_includes lines, "leva “#{folder}/vai[U+000A]leva [U+202E]outro.txt” (2 caracteres marcados entre [ ]) do lugar dele"
     assert_equal 50, lines.grep(/\Aleva /).size
-    assert_includes lines, "fica: #{folder}/atalho (link ou arquivo especial)"
-    assert_includes lines, "fica: #{key} (do sistema, de chave, ou no meio de outro movimento)"
-    assert_includes lines, "não está neste computador: #{folder}/ausente.md"
+    assert_includes lines, "fica: “#{folder}/atalho” (link ou arquivo especial)"
+    assert_includes lines, "fica: “#{key}” (do sistema, de chave, ou no meio de outro movimento)"
+    assert_includes lines, "não está neste computador: “#{folder}/ausente.md”"
     assert_includes lines, "fica 1 arquivo ou pasta de nome oculto"
   end
 
@@ -407,9 +407,9 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
     on_a_stick do
       ticket = ticket_for(@nota)
       warning = css_select("[data-gate-warning]").text
-      assert_match "O Desfazer não devolve 1 destes arquivos. Ele está no disco PENDRIVE, e o formato desse disco", warning
+      assert_match "O Desfazer não devolve 1 destes arquivos. Ele está no disco “PENDRIVE”, e o formato desse disco", warning
       assert_match "vai existir só no Brain. Se quer que ele continue no disco, cancele e escolha Copiar.", warning
-      assert_equal "leva #{@nota} do lugar dele, sem volta: vai existir só no Brain", css_select("[data-gate-preview]").text.lines.first.strip
+      assert_equal "leva “#{@nota}” do lugar dele, sem volta: vai existir só no Brain", gate_lines_shown.first
 
       accept ticket, @nota
       assert_not @nota.exist?
@@ -543,7 +543,7 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
 
     on_a_stick do
       ticket = ticket_for(@folder)
-      assert_match "fica: #{empty} (está vazio, e o formato desse disco não deixa o Brain tirá-lo com segurança)", css_select("[data-gate-preview]").text
+      assert_match "fica: “#{empty}” (está vazio, e o formato desse disco não deixa o Brain tirá-lo com segurança)", css_select("[data-gate-preview]").text
       accept ticket, @folder
       follow_redirect!
       assert_select "[data-empty]", text: empty.to_s
@@ -758,7 +758,7 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
 
     ticket = ticket_for(@folder)
     assert_select "[data-gate-when]", text: /As etiquetas, os comentários e os outros atributos que o sistema põe num arquivo se perdem, e o Desfazer não os devolve/
-    assert_select "[data-gate-preview]", text: /leva #{@nota} do lugar dele\nfica: #{font} \(tem uma parte que só o macOS lê, o resource fork/
+    assert_select "[data-gate-preview]", text: /leva “#{@nota}” do lugar dele\s+fica: “#{font}” \(tem uma parte que só o macOS lê, o resource fork/
     accept ticket, @folder
     follow_redirect!
     assert_select "[data-forked]", text: font.to_s

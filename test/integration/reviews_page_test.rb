@@ -32,7 +32,7 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
         assert_select "p", text: "Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido"
       end
       assert_select "p", text: /Evidência:\s+SRC-0001/
-      assert_select "p", text: /Se aceitar: Atualizar TASK-0902 \(Encomendar o forno novo\)/
+      assert_select "p", text: /Se aceitar: Atualizar TASK-0902 \(“Encomendar o forno novo”\)/
       assert_select "[data-gate-rule]", text: "Aceitar aplica o efeito; rejeitar pede um motivo."
       assert_select "a[href=?]", "/revisao/PROP-0901", text: "Abrir a proposta"
     end

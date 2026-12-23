@@ -32,12 +32,14 @@ class Goal < ApplicationRecord
       horizon_on = DueDate.parse(horizon)
       fields = { horizon: horizon_on&.iso8601, why: why.to_s.strip.presence }.compact
 
-      PlanChange::Draft.new(diff: nil, lines: [ I18n.t("planning.preview.goal_added", title:), *preview_lines(fields) ])
+      PlanChange::Draft.new(diff: nil, lines: [ Gate::Line.say("planning.preview.goal_added", title:), *preview_lines(fields) ])
     end
 
     # One line per field the new node is given: `horizonte: 2027-03-31`.
     def preview_lines(fields)
-      fields.map { |field, value| I18n.t("planning.preview.field", field: I18n.t(field, scope: "planning.diff.fields"), value:) }
+      fields.map do |field, value|
+        Gate::Line.say("planning.preview.field", field: Gate::Line.say("planning.diff.fields.#{field}"), value: field == :why ? value : Gate::Line.id(value))
+      end
     end
 
     # The inverse of a removal (PlanNode#remove): the goal as the event kept it, under a new code, with its status.
@@ -67,8 +69,8 @@ class Goal < ApplicationRecord
     title = Project.planned_title(:added, title)
     owner = owner.presence && Person.resolve(owner)
 
-    PlanChange::Draft.new(diff: nil, lines: [ I18n.t("planning.preview.project_added", goal: code, title:),
-      I18n.t("planning.preview.under_goal", code:, title: self.title, status: I18n.t(status, scope: "agent_text.statuses")),
+    PlanChange::Draft.new(diff: nil, lines: [ Gate::Line.say("planning.preview.project_added", goal: Gate::Line.id(code), title:),
+      Gate::Line.say("planning.preview.under_goal", code: Gate::Line.id(code), title: self.title, status: Gate::Line.say("agent_text.statuses.#{status}")),
       *self.class.preview_lines({ owner: owner&.slug }.compact) ])
   end
 

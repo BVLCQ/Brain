@@ -148,7 +148,7 @@ class Proposal < ApplicationRecord
   # What accepting it does, in plain words (Brain 2's review._proposal_diff); once accepted, what it did, as its event
   # keeps it: the task has changed since.
   def effect
-    (accepted_effect if accepted?) || effect_now
+    (accepted_effect if accepted?) || effect_line.plain
   end
 
   def accepted_effect
@@ -162,13 +162,29 @@ class Proposal < ApplicationRecord
   # What accepting it does, as the owner reads it before he accepts ("Se aceitar: …"): its effect, or, for a kind whose
   # acceptance changes nothing, that it only records his yes, with what the agent proposed.
   def acceptance
-    records_only? ? I18n.t("proposals.effects.recorded", effect:) : effect
+    line = accepted? && accepted_effect ? Gate::Line.theirs(accepted_effect) : effect_line
+    records_only? ? Gate::Line.say("proposals.effects.recorded", effect: line) : line
   end
 
-  # The proposal as a Revisão item (E-09, spec/04 §5). Doors are never accepted in a batch (D-08), nor a reestimate,
+  # What it asks, as a line of Brain's with the agent's texts in it, its task by code and title, or by code alone.
+  def effect_line(titled: true)
+    task = target && (titled ? Gate::Line.say("proposals.effects.task", code: Gate::Line.id(target.code), title: target.title) : Gate::Line.id(target.code))
+
+    case kind
+    when "fechar-acao" then target && effect_text(:close, task)
+    when "descartar-acao" then target && effect_text(into ? :drop_duplicate : :drop, task)
+    when "unificar-acao" then target && into && effect_text(:merge, task)
+    when "atualizar-acao", "reestimar" then target && effect_text(:update, task)
+    when "mudar-prazo" then target && effect_text(due_effect, task)
+    when "mudar-plano" then effect_text(:plan, task)
+    when "framework" then effect_text(:issue, task)
+    end || Gate::Line.theirs(summary)
+  end
+
+  # The proposal as a Revisão item (E-09, spec/04 §5); a door's effect is its exact payload, whole and as it is. Doors are never accepted in a batch (D-08), nor a reestimate,
   # which takes the new effort with it.
   def review_item
-    ReviewQueue::Item.new(kind: "proposal", code:, title: summary, why: evidence, effect: acceptance, prov:, source:,
+    ReviewQueue::Item.new(kind: "proposal", code:, title: summary, why: evidence, effect: door? ? effect : acceptance, prov:, source:,
       occurred_on: proposed_on, batch_acceptable: !door? && !needs_effort?, door: door?, record: self)
   end
 
@@ -185,18 +201,6 @@ class Proposal < ApplicationRecord
   end
 
   private
-    def effect_now
-      case kind
-      when "fechar-acao" then target && effect_text(:close)
-      when "descartar-acao" then target && effect_text(into ? :drop_duplicate : :drop)
-      when "unificar-acao" then target && into && effect_text(:merge)
-      when "atualizar-acao", "reestimar" then target && effect_text(:update)
-      when "mudar-prazo" then target && effect_text(due_effect)
-      when "mudar-plano" then effect_text(:plan)
-      when "framework" then effect_text(:issue)
-      end || summary
-    end
-
     # A date no longer waiting is no longer in place of anything: the task's date is another by now.
     def due_effect
       if pending?
@@ -206,8 +210,8 @@ class Proposal < ApplicationRecord
       end
     end
 
-    def effect_text(key)
-      I18n.t(key, scope: "proposals.effects", target: target && I18n.t("proposals.effects.task", code: target.code, title: target.title),
-        into: into&.code, summary:, title: issue_title, body: issue_body, due: target&.due_on&.strftime("%d/%m/%Y"))
+    def effect_text(key, task)
+      Gate::Line.say("proposals.effects.#{key}", target: task,
+        into: into && Gate::Line.id(into.code), summary:, title: issue_title, body: issue_body, due: target&.due_on)
     end
 end

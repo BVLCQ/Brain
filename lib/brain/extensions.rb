@@ -179,6 +179,14 @@ module Brain
         ::Codes.parse(value)
       end
 
+      # A line of what a gated command would write, for its `plan` (spec/11 §4, #72): `key` is the sentence in the
+      # extension's locale, `values` what goes in it, each shown as a text somebody wrote unless it is a `word` or another
+      # line. The Core's own Gate::Line, so the owner reads an extension's plan by the same rule as Brain's.
+      def line(key, **values) = ::Gate::Line.say(key, **values)
+
+      # A code, a slug or a status, shown bare in a `line`. What is not one word is shown as somebody's text all the same.
+      def word(value) = ::Gate::Line.id(value.to_s)
+
       # Writes Brain 2 records through extension `name`'s import entry (spec/09): `by` is the importing extension
       # (`brain2_import`), and every event written, the switch-on included, names it as an `import` actor. The extension
       # and its chain are turned on first, as the system's own step. Nothing is written when a record's type is one the

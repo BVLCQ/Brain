@@ -111,7 +111,7 @@ class TaskWritesTest < ApplicationSystemTestCase
 
     send_keys "x"
     within("dialog#gate-dialog[open][data-gate=reason]") do
-      assert_selector "[data-gate-preview]", text: "TASK-0901 · Conferir o forno a lenha sai do quadro e das contagens."
+      assert_selector "[data-gate-preview]", text: "TASK-0901 · “Conferir o forno a lenha” sai do quadro e das contagens."
       fill_in "Motivo (obrigatório)", with: "a reforma troca o forno"
       find_field("Motivo (obrigatório)").send_keys [ :control, :enter ]
     end

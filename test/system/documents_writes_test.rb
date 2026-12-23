@@ -80,7 +80,7 @@ class DocumentsWritesSystemTest < ApplicationSystemTestCase
 
     assert_selector "dialog#gate-dialog[open][data-gate=confirm]"
     within "dialog#gate-dialog" do
-      assert_text "leva #{@tree.join("contrato.txt")} do lugar dele"
+      assert_text "leva “#{@tree.join("contrato.txt")}” do lugar dele"
       assert_no_text "nota.txt" # the dialog names exactly what it takes
       assert_button "Aceitar"
       click_button "Aceitar"
@@ -131,7 +131,7 @@ class DocumentsWritesSystemTest < ApplicationSystemTestCase
       click_button "Enviar"
     end
     within "dialog#gate-dialog[open]" do
-      assert_text "leva #{@tree}/com espaço.txt do lugar dele", normalize_ws: true
+      assert_text "leva “#{@tree}/com espaço.txt ” do lugar dele", normalize_ws: true
       assert_no_text "contrato.txt"
       click_button "Aceitar"
     end
@@ -241,7 +241,7 @@ class DocumentsWritesMobileSystemTest < MobileSystemTestCase
         click_button "Enviar"
       end
       within "dialog#gate-dialog[open]" do
-        assert_selector "[data-gate-warning]", text: "O Desfazer não devolve 50 destes arquivos. Eles estão no disco PENDRIVE"
+        assert_selector "[data-gate-warning]", text: "O Desfazer não devolve 50 destes arquivos. Eles estão no disco “PENDRIVE”"
         assert_equal 50, find("[data-gate-preview]").text.scan("do lugar dele, sem volta").size
       end
       assert_operator page.evaluate_script("document.querySelector('#gate-dialog .modal-box').getBoundingClientRect().right"), :<=, 390

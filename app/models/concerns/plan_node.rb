@@ -14,6 +14,8 @@ module PlanNode
   # Nor is the owner's approval of a change (the gate's, P3-04, which names the event it approves, and so the node's code):
   # what it approves is history, or shaping the tree, on its own.
   APPROVAL_ACTIONS = %w[ approval_granted approval_withdrawn ].freeze
+  # The fields of a node that hold a text somebody wrote; the others hold a word of Brain's, a date or a slug.
+  TEXTS = %i[ title why export_folder ].freeze
   LINE_BREAK = /[\r\n\u0085\u2028\u2029]/
 
   included do
@@ -91,9 +93,9 @@ module PlanNode
     revised = dup.tap { it.send(:assign_revision, changes) }
     before, after = state, revised.state
     changed = before.keys.reject { before[it] == after[it] }
-    lines = changed.map { I18n.t("planning.diff.change", field: I18n.t(it, scope: "planning.diff.fields"), before: shown(before[it]), after: shown(after[it])) }
+    changes = changed.map { Gate::Line.say("planning.diff.change", field: Gate::Line.say("planning.diff.fields.#{it}"), before: shown(it, before[it]), after: shown(it, after[it])) }
 
-    PlanChange::Draft.new(diff: (I18n.t("planning.diff.revised", code:, changes: lines.join("; ")) if changed.any?),
+    PlanChange::Draft.of((Gate::Line.say("planning.diff.revised", code: Gate::Line.id(code), changes: Gate::Line.join(changes, "; ")) if changed.any?),
       before: before.slice(*changed), after: after.slice(*changed))
   end
 
@@ -117,10 +119,10 @@ module PlanNode
     refuse_plan(:removed, :has_history) if history?
 
     inside = subtree_codes - [ code ]
-    diff = I18n.t("planning.diff.removed", code:, kind: I18n.t(model_name.element, scope: "planning.kinds"), title:)
-    diff += I18n.t("planning.diff.removed_inside", count: inside.size, codes: inside.join(", ")) if inside.any?
+    line = Gate::Line.say("planning.diff.removed", code: Gate::Line.id(code), kind: Gate::Line.say("planning.kinds.#{model_name.element}"), title:)
+    line = Gate::Line.join([ line, Gate::Line.say("planning.diff.removed_inside", count: inside.size, codes: inside.map { Gate::Line.id(it) }) ], "") if inside.any?
 
-    PlanChange::Draft.new(diff:, before: state)
+    PlanChange::Draft.of(line, before: state)
   end
 
   # What happened to the node or to what lives inside it, or cites them: a task, a decision, a win, a document, a
@@ -183,8 +185,11 @@ module PlanNode
       status.in?(STATUSES) ? status : refuse_plan(:revised, :status_invalid, field: :status, value:, statuses: STATUSES.join(", "))
     end
 
-    def shown(value)
-      value.presence || I18n.t("planning.empty")
+    # A field's value in a diff: a title, a why and a folder are text he or an agent wrote; the others, Brain's own words.
+    def shown(field, value)
+      if value.blank? then Gate::Line.say("planning.empty")
+      else field.to_sym.in?(PlanNode::TEXTS) ? value.to_s : Gate::Line.id(value.to_s)
+      end
     end
 
     def subtree_codes

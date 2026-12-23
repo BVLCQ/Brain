@@ -190,10 +190,10 @@ class Question::LoopTest < ActiveSupport::TestCase
   end
 
   test "says in words what each shape of rule lets the agent do" do
-    { "Bash(git:*)" => "todo comando git, não só o que foi negado, inclusive git push", "Bash(/usr/bin/gh:*)" => "todo comando /usr/bin/gh, não só o que foi negado, inclusive gh pr merge",
-      "Bash(./bin/rails test:*)" => "todo comando ./bin/rails test, com qualquer argumento, não só o que foi negado", "mcp__github__get_issue" => "só a ferramenta get_issue do servidor github, com qualquer conteúdo",
+    { "Bash(git:*)" => "todo comando git, não só o que foi negado, inclusive git push", "Bash(/usr/bin/gh:*)" => "todo comando “/usr/bin/gh”, não só o que foi negado, inclusive gh pr merge",
+      "Bash(./bin/rails test:*)" => "todo comando “./bin/rails test”, com qualquer argumento, não só o que foi negado", "mcp__github__get_issue" => "só a ferramenta get_issue do servidor github, com qualquer conteúdo",
       "Read" => "a ferramenta Read, em qualquer arquivo que ele alcance" }.each do |rule, words|
-      assert_equal "Libera sempre para o Codex, sem perguntar de novo: #{words} (regra #{Harness::AllowRule.judge(rule)})", Question::Grant.new(rule:, agent: "Codex").given
+      assert_equal "Libera sempre para o Codex, sem perguntar de novo: #{words} (regra #{Gate::Line.id(Harness::AllowRule.judge(rule))})", Question::Grant.new(rule:, kind: "codex").given.to_s
     end
   end
 
