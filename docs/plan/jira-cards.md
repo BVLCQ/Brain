@@ -89,7 +89,9 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P3-09 | Planejamento (escrita) com portão estrutural | criar, mudar e fechar goal com diff e motivo |
 | P3-10 | Registros (escrita): decisões, conquistas, pessoas, notas | testes por fluxo verdes |
 | P3-11 | Portfólio (escrita) | status, ICE e promoção com as recusas do Brain 2 |
-| P3-12 | Documentos: soltar arquivos e pastas, nota rápida | copiar ou mover; aviso de duplicado |
+| P3-12 | Documentos: trazer arquivos e pastas (copiar) | cada arquivo fica onde está; aviso de duplicado; chaves e links de fora |
+| P3-12b | Documentos: nota rápida, descartar com motivo e marcar como visto | testes por fluxo verdes |
+| P3-12c | Documentos: mover arquivos para o Brain | a confirmação mostra cada arquivo; nenhum se perde, nem num corte; Desfazer devolve |
 | P3-13 | Configurações (escrita) | perfil, rotina, fontes, repositórios, portas e aparência |
 | P3-14 | Tela Extensões (instaladas) | ligar, desligar e permissões somadas |
 | P3-15 | "O que o agente fez sozinho" e gaveta completa | cada família de comando gera sua linha em português simples |

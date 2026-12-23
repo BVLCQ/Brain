@@ -382,6 +382,12 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     place inside the transaction of their row and event, their folders flushed before it commits (`Original::Shelf`). A
     disk that refuses any of it is refused in words. A rollback takes out the very file the save placed, by its inode
     and with the write lock held, so it never takes one that another save of the same bytes has put there since.
+  - **The drop (`Original::Drop`, P3-12).** The owner copies files and folders of his machine, by their whole paths, and
+    each stays where it is; moving them comes with P3-12c. The plan gives each file one real path; a link, a special file,
+    a hidden name, a key and every folder Brain never reads (`Original::Drop::Reach`: `Repository.forbidden_reason` plus
+    Brain's own data) are left out or refused. The copies are made and checked before the transaction, in
+    `files/.entrada/`, and at most 50 files and 1 GB come at once. The original's day is the file's, and its origin
+    `copiado`.
   - **Immutability.** The file is never replaced, detached or purged, and `sha256`, `key` and `content_hash` are
     never rewritten.
 - **Snapshots** (`Original.snapshot`, G-02; Brain 2's `snapshot`):
@@ -398,6 +404,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - `process` needs the original's artifact.
   - `discard` needs a reason and leaves only the inbox.
   - `return_to_inbox` undoes either.
+  - What the owner did to an original (captured, discarded, processed, returned, reclassified, transcribed), in person or
+    relayed, only he undoes, and so for his undo of any of these: an agent alone gets `gate_required`, an unattended run
+    `forbidden_presence` (his ruling of 2026-12-22, #70). An agent undoes its own.
 - **The agent's transcription** (G-11, N-11; `Original::Transcribable`, P4-06). Brain does not transcribe: the agent
   sends the text of an audio or video with its artifact (`write_artifact`, one transaction with `Artifact.write`).
   `transcribe` keeps it as the original's extracted text (`original_transcribed`); a different second text is refused,

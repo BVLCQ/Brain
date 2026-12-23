@@ -174,6 +174,14 @@ Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entre
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `document_id` (o código do registro, no caminho), `kind` (reuniao | documento | nota | conector | reunião, obrigatório), `title` (texto, obrigatório), `summary` (texto), `people` (lista), `projects` (lista), `deliverable` (texto), `occurred_on` (texto), `text` (texto), `facts` (lista), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+### `brain_inbox.capture`
+
+Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, copiando: cada arquivo fica onde está, e o mesmo conteúdo não é gravado de novo. Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que veio e o que não veio.
+
+- escopo write · ato do dono · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
+- Parâmetros: `paths` (lista, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ### `brain_inbox.discard`
 
 Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa.

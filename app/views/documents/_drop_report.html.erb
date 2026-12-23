@@ -1,0 +1,34 @@
+<%# What a drop brought back beyond the toast's line (E-16, P3-12): the files whose bytes Brain already has, never stored
+    again, with the original that has each one's bytes, and what was left out, and why. Every path is data: escaped, with
+    the letters that hide written out. The dialog keeps the pick's Ligar ao existente (the drop ends, pointing at each
+    original) and Cancelar o envio (the same Desfazer the toast offers); the pick's Guardar mesmo assim has nothing it
+    could store (the checklist's reading 2). It is read once, so a live refresh leaves it on the page until he acts. %>
+<div id="drop-report" data-live-until-asked role="alert" class="alert alert-soft alert-warning alert-vertical items-stretch gap-2 mb-4 text-start" data-drop-report>
+  <% report.each do |list, found| %>
+    <p class="font-semibold"><%= t(".titles.#{list}", count: found["count"]) %></p>
+    <ul class="flex flex-col text-sm">
+      <% found["items"].each do |item| %>
+        <li class="flex flex-wrap items-center gap-2 border-t border-line-soft py-1" data-<%= list.dasherize %>>
+          <span class="min-w-40 flex-1 break-all"><%= Original::Drop.shown(item.is_a?(Hash) ? item["path"] : item) %></span>
+          <% case list %>
+          <% when "duplicates" %>
+            <span class="text-xs text-muted"><%= t(".same_bytes") %></span>
+            <%= record_code(item["code"], item["title"]) %>
+          <% when "restored", "changed" %>
+            <%= record_code(item["code"], item["title"]) %>
+          <% end %>
+        </li>
+      <% end %>
+      <% if found["count"] > found["items"].size %>
+        <li class="border-t border-line-soft py-1 text-muted"><%= t(".more", count: found["count"] - found["items"].size) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <div class="flex flex-wrap gap-2">
+    <%= link_to report.key?("duplicates") ? t(".link_existing") : t(".dismiss"), documents_path, class: "btn btn-sm btn-primary" %>
+    <% if (undo = Array(flash[:undo])).any? %>
+      <%= button_to t(".cancel_drop"), event_undo_path(undo.last), params: { together: undo[0...-1] }, class: "btn btn-sm",
+        form: { class: "contents" }, data: { command: "undo" } %>
+    <% end %>
+  </div>
+</div>

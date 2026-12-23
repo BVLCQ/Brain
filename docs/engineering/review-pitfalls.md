@@ -395,3 +395,10 @@ runs the three probes before the push.
     (`Original.capture`), and read the stored file and compare its sha256 before saying it is there.
     - A rollback takes out only what that save placed, by device and inode, and with SQLite's write lock held: by its key
       alone it deleted the file another save of the same bytes had just put there, whose row then named nothing.
+71. **The flash is a 4 KB cookie.** Twelve paths overflowed it after the act was done. A list goes to the server and its
+    id to the flash (`Original::Drop::Report`).
+72. **`rescue_from` writes the refusal in the log.** Rails logs the message of every error it handles, so a refusal that
+    names the owner's path put it there though the param was filtered. Answer it before it gets that far
+    (`Documents::CapturesController`), and look for the path in the whole log, not only in the params' line.
+73. **A second name is a second file to a path check.** A hard link to Brain's own database passes every rule about places.
+    Compare device and inode, from the stat, before anything opens the file (`Original::Drop::Reach`, #89).

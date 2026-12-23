@@ -1196,6 +1196,20 @@ pt-BR:
   originals:
     refusals:
       kind_invalid: "%{action}: tipo inválido: %{value} (use %{kinds})"
+      paths_blank: "%{action}: diga o que trazer: o caminho de um arquivo ou de uma pasta"
+      path_not_whole: "%{action}: %{path} não é um caminho inteiro; escreva desde a raiz do disco, sem ponto nem ponto-ponto no meio"
+      path_inside_brain: "%{action}: %{path} é do próprio Brain, ou uma pasta que o contém; traga arquivos seus de fora dele"
+      path_root: "%{action}: %{path} é o disco inteiro; traga uma pasta ou um arquivo de dentro dele"
+      path_home: "%{action}: %{path} é a sua pasta pessoal inteira; traga uma pasta ou um arquivo de dentro dela"
+      path_private: "%{action}: %{path} fica numa pasta do sistema ou de configurações, que o Brain nunca lê"
+      path_hidden: "%{action}: %{path} é oculto, ou fica numa pasta oculta, onde moram configurações e chaves; o Brain não traz nada de lá"
+      path_secret: "%{action}: %{path} é um arquivo de chave ou de credencial; o Brain não guarda chaves como originais"
+      too_many_files: "%{action}: são mais de %{max} arquivos de uma vez; traga em partes de até %{max}"
+      too_many_names: "%{action}: essas pastas têm mais de %{max} nomes; traga uma parte de cada vez"
+      too_many_bytes: "%{action}: os arquivos passam de %{max} GB de uma vez; traga em partes, e deixe fora do Brain um arquivo maior que isso"
+      not_kept: "%{action}: o disco recusou a gravação; nada foi trazido"
+      owner_only: "%{action}: trazer arquivos para a caixa de entrada é do dono; um agente pergunta antes"
+      undo_owner_only: "%{action}: o que o dono fez com %{code} só ele desfaz; um agente pergunta antes"
       file_changed: "%{action}: o conteúdo é o de %{code}, mas o arquivo dele na pasta do Brain foi mudado à mão; nada foi gravado por cima. Guarde esse arquivo em outro lugar e envie de novo"
       not_stored: "%{action}: o disco recusou a gravação e nada foi guardado; envie de novo quando houver espaço"
       reason_required: "%{action}: motivo obrigatório"
@@ -1285,13 +1299,62 @@ pt-BR:
       all_tab: "Todos os originais"
       empty:
         title: "Nenhum original ainda"
-        text: "Os originais chegam quando o agente guarda uma reunião, um documento ou um snapshot, ou quando você importa o Brain 2. Cada um ganha um código SRC e abre no leitor, com o original e o resumo."
+        text: "Os originais chegam quando você traz um arquivo ou uma pasta para a zona acima, quando o agente guarda um snapshot, ou quando você importa o Brain 2. Cada um ganha um código SRC e abre no leitor, com o original e o resumo."
       media: "Áudio e vídeo: o agente transcreve com as ferramentas dele e devolve o texto; o Brain guarda o original e o texto."
     inbox:
       title: "Caixa de entrada"
       text: "Originais que chegaram e ainda não viraram resumo. O Auto-sync processa sozinho."
       list: "Caixa de entrada, os mais novos primeiro"
       empty: "✓ Caixa vazia: tudo o que chegou já foi lido pelo agente."
+    # The zone's own words (the partial's scope) and what the drop answers (the controller's).
+    drop_zone:
+      title: "Trazer do computador"
+      text: "Os caminhos dos arquivos ou das pastas nesta máquina, um por linha. O Brain guarda uma cópia, e cada arquivo fica onde está."
+      paths_label: "Os caminhos, um por linha"
+      paths_placeholder: "uma pasta ou um arquivo deste computador"
+      submit: "Enviar"
+      hints: "Links simbólicos, arquivos ocultos e chaves ficam de fora. O Brain confere se o original já existe."
+    drop:
+      captured:
+        one: "1 original na caixa de entrada."
+        other: "%{count} originais na caixa de entrada."
+      only_duplicates:
+        one: "O conteúdo já estava no Brain: nada foi gravado de novo."
+        other: "%{count} já estavam no Brain: nada foi gravado de novo."
+      restored:
+        one: "O arquivo de 1 original faltava no Brain e foi guardado de novo."
+        other: "Os arquivos de %{count} originais faltavam no Brain e foram guardados de novo."
+      nothing: "Nada trazido: os caminhos não tinham arquivos novos."
+    drop_report:
+      titles:
+        duplicates:
+          one: "Este original já está no Brain"
+          other: "%{count} originais já estão no Brain"
+        restored:
+          one: "O Brain conhecia este original, mas o arquivo dele faltava: foi guardado de novo"
+          other: "O Brain conhecia estes %{count} originais, mas os arquivos deles faltavam: foram guardados de novo"
+        changed:
+          one: "O arquivo deste original na pasta do Brain foi mudado à mão e não confere; nada foi gravado por cima"
+          other: "Os arquivos destes %{count} originais na pasta do Brain foram mudados à mão e não conferem; nada foi gravado por cima"
+        skipped:
+          one: "Link ou arquivo especial ignorado"
+          other: "%{count} links ou arquivos especiais ignorados"
+        withheld:
+          one: "Deixado de fora: é do sistema, ou guarda uma chave"
+          other: "%{count} deixados de fora: são do sistema, ou guardam chaves"
+        missing:
+          one: "Este caminho não está neste computador"
+          other: "%{count} caminhos não estão neste computador"
+        failed:
+          one: "Este caminho não foi trazido: o sistema não deixou ler, ou o arquivo mudou no meio"
+          other: "%{count} caminhos não foram trazidos: o sistema não deixou ler, ou os arquivos mudaram no meio"
+      same_bytes: "tem o mesmo conteúdo de"
+      more:
+        one: "e mais 1"
+        other: "e mais %{count}"
+      dismiss: "Fechar o aviso"
+      link_existing: "Ligar ao existente"
+      cancel_drop: "Cancelar o envio"
     originals:
       filter: "Filtrar por tipo"
       every_kind: "Todos"
@@ -3373,6 +3436,7 @@ pt-BR:
         snapshot_save: "Guarda o que você leu de uma fonte, antes de usar, sob a chave estável da fonte. Conteúdo igual à última leitura da chave não grava nada; o mesmo conteúdo já guardado devolve o original que o tem."
         artifact_write: "Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável), o texto que você transcreveu de um áudio, vídeo ou PDF escaneado, e os fatos do original (facts: cada um um comando, como actions.open ou decisions.add, com os parâmetros dele), tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original."
         archive: "Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo."
+        capture: "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, copiando: cada arquivo fica onde está, e o mesmo conteúdo não é gravado de novo. Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que veio e o que não veio."
         discard: "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa."
       sources:
         list: "Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê."

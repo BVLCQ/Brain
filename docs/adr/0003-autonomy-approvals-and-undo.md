@@ -135,7 +135,8 @@ with no owner at all. The interpretation, which the owner can overrule:
    stays a fact in the registry; it asks on the values, as only they say whose word is at stake.
 2. **Where it applies:** an opportunity's ICE (`unrate`) and stage (`restore_status`: one side of every move is past
    `ideia`), a task's due date (`restore_due`), a win the owner took out (`Win.restore`), and a proposal he reopened
-   (`restore_before_reopen`).
+   (`restore_before_reopen`). So does every inverse of an original when the act it undoes was the owner's, his undo of
+   one included (his ruling of 2026-12-22, #70).
 3. **An agent alone still undoes its own suggestion**, unless it replaced a confirmed value: taking it back would confirm
    that value again with nobody confirming.
 4. **What it leaves alone.** An inverse that only withdraws a consent stays open to any presence, as the command it

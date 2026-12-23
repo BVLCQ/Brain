@@ -158,6 +158,8 @@ module Original::Browsable
       key = self.class.browsable_key(filename: blob[:filename], kind:, captured_at:, sha256:)
 
       blob.open { |file| blob.service.upload(key, file, checksum: blob.checksum) }
+      # A file only the owner could read stays only his (P3-12).
+      File.chmod(File.stat(blob.service.path_for(old_key)).mode & 0o777, blob.service.path_for(key))
 
       if self.class.stored_sha256(key) == sha256
         # Where the file lies is the storage's, not a fact of the original: it records no event (C-06 holds for the

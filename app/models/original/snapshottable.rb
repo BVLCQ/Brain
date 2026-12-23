@@ -32,7 +32,7 @@ module Original::Snapshottable
         kind ||= Original::Classifiable::SNAPSHOT_PREFIXES.key?(prefix) ? classify(filename) : "connectors"
 
         capture io: StringIO.new(content.end_with?("\n") ? content : "#{content}\n"), filename:, kind:, captured_at:, key:,
-          content_hash:, prov:, source:
+          content_hash:, origin: "instantaneo", prov:, source:
       end
     end
 

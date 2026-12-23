@@ -16,6 +16,7 @@ class DocumentsController < ApplicationController
     @rows = @tab == "todos" ? listing.all : listing.inbox
     @total = listing.total if @tab == "todos"
     @inbox_dump, @dump_active = InboxDump.last, InboxDump.active if @tab == "caixa"
+    @drop_report = Original::Drop::Report.take(flash[:drop_report])
   end
 
   def show

@@ -2,6 +2,7 @@
 # record, given or made once per test as the owner. The catalog's parity test and the activity's every-family test run
 # each command's own example at these addresses.
 module CatalogSamples
+  include DropFixtures
   include GitFixtures
   include FullMemory
 
@@ -85,7 +86,9 @@ module CatalogSamples
   # A body other than the command's own example, for a command whose example names something only the owner's machine
   # has: the repository's folder, a clone made for the test.
   BODIES = {
-    "settings.repository_add" => -> { { "path" => clone_folder("forno-e-farinha") } }
+    "settings.repository_add" => -> { { "path" => clone_folder("forno-e-farinha") } },
+    # The drop (P3-12): a file of its own on this machine.
+    "inbox.capture" => -> { { paths: [ drop_file(drop_folder.join("amostra-captura.txt")).to_s ] } }
   }.freeze
 
   private

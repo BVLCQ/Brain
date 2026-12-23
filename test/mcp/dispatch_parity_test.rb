@@ -6,7 +6,7 @@ require "test_helper"
 # tool reaches the domain any other way: a code that tries another path, an action the token may not call and a param
 # the schema refuses all stop where the JSON face stops them.
 class McpDispatchParityTest < ActionDispatch::IntegrationTest
-  include McpCalls, FullMemory
+  include DropFixtures, McpCalls, FullMemory
 
   # The owner's literal yes: a relayed owner act whose gate takes the owner's answer needs one (P3-04).
   QUOTE = "ok"
@@ -80,7 +80,9 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   # A body other than the command's own example, for a command whose example names something only the owner's machine
   # has: the repository's folder, a clone made for the test.
   BODIES = {
-    "settings.repository_add" => -> { { "path" => clone_folder("forno-e-farinha") } }
+    "settings.repository_add" => -> { { "path" => clone_folder("forno-e-farinha") } },
+    # The drop (P3-12): a file of its own on this machine.
+    "inbox.capture" => -> { { "paths" => [ drop_file(drop_folder.join("amostra-mcp-captura.txt")).to_s ] } }
   }.freeze
 
   # What a command acts on that its path does not name: the profile, which the demo's fixtures leave out, and the change

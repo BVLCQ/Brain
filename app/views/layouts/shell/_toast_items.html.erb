@@ -1,5 +1,7 @@
 <% flash.each do |kind, message| %>
-  <% next if kind.to_s == "undo" %>
+  <%# What the toast's Desfazer takes back, and the id of a drop's report, which Documentos shows (P3-12). %>
+  <% next if kind.to_s.in?(%w[ undo drop_report ]) %>
+  <% next unless message.is_a?(String) %>
   <div class="<%= kind.to_s == "alert" ? "alert alert-error" : "alert" %>" data-controller="toast" data-live-stay>
     <span><%= message %></span>
     <% if kind.to_s == "notice" && (undo = Array(flash[:undo])).any? %>

@@ -268,7 +268,7 @@ Rails.application.routes.draw do
   resources :narratives, only: :create, path: "resumos"
   resource :timeline, only: :show, path: "linha-do-tempo"
 
-  # Documentos and the reader (spec/04 §4, E-17), read-only until P3 adds sending and discarding: an original opens at
+  # Documentos and the reader (spec/04 §4, E-17): an original opens at
   # its code (Nav.record_path), on its Original or Resumo tab (`aba`). "Mostrar na pasta" (O-08) and Baixar act on its
   # file only.
   #
@@ -278,6 +278,7 @@ Rails.application.routes.draw do
     resource :inbox, only: :show, path: "caixa"
     resource :dump, only: :create, path: "processamento"
     resources :snapshots, only: :create, path: "instantaneos"
+    resources :captures, only: :create, path: "capturas"
   end
 
   # The agent's side of Fontes (`brain_sources`, spec/07 §7, P4-07): what to read and from when, how each read went, and

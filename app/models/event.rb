@@ -32,6 +32,11 @@ class Event < ApplicationRecord
     persisted? || super
   end
 
+  # Whether the owner did it: in person, or through an agent with his words, and never an extension under his presence.
+  def by_owner?
+    actor_kind != "extension" && (presence == "owner" || (presence == "agent" && quote.present?))
+  end
+
   # The hard signal an autonomous change rested on.
   def evidence
     Evidence.find_by(id: particulars["evidence_id"]) if particulars["evidence_id"]

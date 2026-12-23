@@ -1,0 +1,21 @@
+<%# The drop zone (E-16, P3-12; the owner's pick B of `documentos`): the paths of files and folders on this machine, one per
+    line, copied into Brain (`inbox.capture`). Every file stays where it is. The paths stay as he typed them when the page
+    comes back (data-turbo-permanent, which a visit and a live refresh both keep): after a refusal, or a change from
+    another tab. %>
+<section id="drop-zone" class="card card-border bg-base-100" aria-labelledby="drop-zone-title" data-controller="drop-zone" data-drop data-turbo-permanent>
+  <div class="card-body gap-2">
+    <h2 id="drop-zone-title" class="text-lg font-semibold"><%= t(".title") %></h2>
+    <p class="text-xs text-muted"><%= t(".text") %></p>
+    <%= form_with url: documents_captures_path, data: { action: "submit->drop-zone#fill" } do %>
+      <div class="flex flex-wrap items-end gap-2">
+        <div class="min-w-60 flex-1">
+          <label for="drop-paths" class="label pb-0 text-xs text-muted"><%= t(".paths_label") %></label>
+          <textarea id="drop-paths" rows="2" class="textarea textarea-sm w-full" data-drop-zone-target="paths"
+            placeholder="<%= t(".paths_placeholder") %>" autocomplete="off" spellcheck="false"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm"><%= t(".submit") %></button>
+      </div>
+      <p class="mt-1 text-xs text-muted"><%= t(".hints") %></p>
+    <% end %>
+  </div>
+</section>

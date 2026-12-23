@@ -5,6 +5,8 @@ import { Controller } from "@hotwired/stimulus"
 // - a part marked data-live-keep (the activity drawer, the phone's menu, the dialogs) is left alone, unless it is marked
 //   data-live-fresh-on-submit and the page is the answer to the owner's own submit of a form inside it (a form refused over
 //   its dialog shows its refusal; the jump menu's search form, which submits as he types, is not one of these);
+// - a part the server says once (data-live-until-asked, a drop's report) stays until the page is the answer to something he
+//   did, a form he sent or a link he followed;
 // - a toast (data-live-stay) may turn into the next one, but only the owner takes it away;
 // - nothing opened on the page (a <details>, a dialog, an expanded control) closes, and the item j/k selected stays on
 //   its record: every navigable row has an id, so the morph pairs it with its own fresh render, not its position;
@@ -17,7 +19,8 @@ export default class extends Controller {
     const { target, detail } = event
     if (!(target instanceof Element)) return
 
-    if ((target.hasAttribute("data-live-keep") && !this.#answersSubmitIn(target)) || (target.hasAttribute("data-live-stay") && !detail.newElement)) {
+    if ((target.hasAttribute("data-live-keep") && !this.#answersSubmitIn(target)) || (target.hasAttribute("data-live-stay") && !detail.newElement) ||
+      (target.hasAttribute("data-live-until-asked") && !this.sentForm && !this.followed)) {
       event.preventDefault()
     }
   }
@@ -39,6 +42,10 @@ export default class extends Controller {
     this.answered = false
   }
 
+  follow() {
+    this.followed = true
+  }
+
   answer() {
     if (this.sentForm) this.answered = true
   }
@@ -50,6 +57,7 @@ export default class extends Controller {
   loaded() {
     this.sentForm = null
     this.answered = false
+    this.followed = false
   }
 
   // Private

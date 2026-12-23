@@ -93,6 +93,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "actions.park" => -> { path_for(Brain::Commands::Catalog.find("actions.park")).delete_suffix("/depois") },
     "actions.unpark" => "/tarefas/TASK-0905", "actions.confirm_due" => "/tarefas/TASK-0903",
     "actions.move" => "/tarefas",
+    "inbox.capture" => "/documentos",
     "settings.developer_mode_off" => -> { acting_as(:owner) { Preference.current.turn_on_developer_mode(typed: "ok") }; "/configuracoes/extensoes/modo-desenvolvedor" },
     # Revisão's (P3-08): the open item's decision, a question's own page, and a duplicate pair, which a task like
     # TASK-0908 makes (the newer code leaves, the older stays).

@@ -1,13 +1,16 @@
 <%# Documentos, the owner's pick B of `documentos` ("Abas: Caixa de entrada · Todos"): the page opens on the inbox,
     where what is new is; every original, the newest first, sits on the other tab with a filter by kind. Each row is one
-    document (L-05) and opens in the reader. The drop zone, Pedir ao agente agora, the duplicate notice and Novos, ainda
-    não vistos arrive with P3's writes. %>
+    document (L-05) and opens in the reader. The drop zone copies the owner's files and folders (E-16, P3-12), and
+    what it says of them comes back over the tabs; Pedir ao agente agora is P4-11b's; Novos, ainda não vistos arrives
+    with P3-12b. %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"),
   purpose: t(".purpose", inbox: @counts[:inbox], originals: t(".originals", count: @counts[:all])) %>
 
+<%= render "documents/drop_report", report: @drop_report if @drop_report %>
 <% if @counts[:all].zero? %>
-  <section class="card card-border max-w-2xl bg-base-100" aria-labelledby="documents-empty-title" data-documents-empty data-empty>
+  <%= render "documents/drop_zone" %>
+  <section class="card card-border max-w-2xl bg-base-100 mt-4" aria-labelledby="documents-empty-title" data-documents-empty data-empty>
     <div class="card-body gap-2">
       <h2 id="documents-empty-title" class="text-lg font-semibold"><%= t(".empty.title") %></h2>
       <p data-next-step><%= t(".empty.text") %></p>
@@ -22,6 +25,7 @@
   <% if @tab == "todos" %>
     <%= render "documents/originals", rows: @rows, kind: @kind, kinds: @kinds, total: @total %>
   <% else %>
+    <%= render "documents/drop_zone" %>
     <%= render "runs/run", run: @inbox_dump if @inbox_dump %>
     <%= render "documents/inbox", rows: @rows, active: @dump_active %>
   <% end %>

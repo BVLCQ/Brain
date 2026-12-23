@@ -1,0 +1,41 @@
+{
+  "name": "p3-12-documentos-escrever-celular",
+  "description": "The drop zone on Documentos' inbox (P3-12, the owner's pick B): the zone, which only copies; a drop's report, with the duplicate, the link and the key left out; the caixa with fourteen files brought at once; a refused path in the toast, with what he typed still in the zone; and a drop taken back with Desfazer.",
+  "seed": "On the head server's checkout, before the capture: bin/rails demo:reset, then: rm -rf /tmp/brain-evidence-drop/celular && mkdir -p /tmp/brain-evidence-drop/celular/contratos /tmp/brain-evidence-drop/celular/repetidos /tmp/brain-evidence-drop/celular/volta && for n in $(seq 1 14); do printf 'Contrato %s da reforma (celular)' $n > /tmp/brain-evidence-drop/celular/contratos/contrato-$n.txt; done && cp db/demo/originals/reuniao-numeros.md /tmp/brain-evidence-drop/celular/repetidos/duplicata.md && printf 'A reformar a coifa primeiro (celular)' > /tmp/brain-evidence-drop/celular/repetidos/nota.txt && ln -s nota.txt /tmp/brain-evidence-drop/celular/repetidos/atalho && printf 'uma chave' > /tmp/brain-evidence-drop/celular/repetidos/master.key && printf 'Orçamento da coifa (celular)' > /tmp/brain-evidence-drop/celular/volta/orcamento.txt",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/documentos"},
+    {"wait_for": "[data-drop]"},
+    {"expect_text": "Trazer do computador"},
+    {"expect_text": "cada arquivo fica onde está"},
+    {"screenshot": "p3-12-zona"},
+    {"fill": "#drop-paths", "value": "/tmp/brain-evidence-drop/celular/repetidos"},
+    {"click": "[data-drop] button:has-text('Enviar')"},
+    {"wait_for": "[data-drop-report]", "timeout": 20000},
+    {"expect_text": "tem o mesmo conteúdo de"},
+    {"expect_text": "repetidos/atalho"},
+    {"expect_text": "repetidos/master.key"},
+    {"screenshot": "p3-12-relatorio-da-entrega"},
+    {"fill": "#drop-paths", "value": "/tmp/brain-evidence-drop/celular/contratos"},
+    {"click": "[data-drop] button:has-text('Enviar')"},
+    {"wait_for": "#toasts :text('14 originais na caixa de entrada.')", "timeout": 30000},
+    {"screenshot": "p3-12-caixa-depois-do-envio"},
+    {"fill": "#drop-paths", "value": "/tmp/brain-evidence-drop/celular/repetidos/master.key"},
+    {"click": "[data-drop] button:has-text('Enviar')"},
+    {"wait_for": "#toasts :text('é um arquivo de chave ou de credencial')", "timeout": 20000},
+    {"screenshot": "p3-12-caminho-recusado"},
+    {"fill": "#drop-paths", "value": "/tmp/brain-evidence-drop/celular/volta/orcamento.txt"},
+    {"click": "[data-drop] button:has-text('Enviar')"},
+    {"wait_for": "#toasts :text('1 original na caixa de entrada.')", "timeout": 20000},
+    {"click": "#toasts button:has-text('Desfazer')"},
+    {"wait_for": "#toasts :text('Desfeito')", "timeout": 20000},
+    {"screenshot": "p3-12-desfeito"}
+  ]
+}

@@ -25,5 +25,7 @@ Rails.application.config.filter_parameters += [
   /\Aquestion\z/, /\Aanswer\z/, /\A(?:previous_)?title\z/, /\Aq\z/, /\Aquote\z/,
   # A coding agent's prompt as its recall hook hands it (P5-06): the owner's words to the agent, with the folder it
   # ran in and the transcript it was reading, which are the machine's paths. Matched whole, like the rest.
-  /\Aprompt\z/, /\Acwd\z/, /\Atranscript_path\z/
+  /\Aprompt\z/, /\Acwd\z/, /\Atranscript_path\z/,
+  # The files and folders the owner drops (P3-12), by their paths on his machine.
+  /\Apaths\z/
 ]

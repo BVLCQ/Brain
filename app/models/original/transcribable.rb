@@ -14,8 +14,14 @@ module Original::Transcribable
   TEXT_LIMIT = 5_000_000
 
   included do
-    acts :transcribed, as: :fact, undo: ->(_event, **provenance) { forget_transcription(**provenance) }
-    acts :transcription_forgotten, as: :fact, undo: ->(event, **provenance) { transcribe(event.particulars["text"], **provenance) }
+    acts :transcribed, as: :fact, undo: ->(event, **provenance) {
+      keep_what_the_owner_did(event, :transcription_forgotten)
+      forget_transcription(**provenance)
+    }
+    acts :transcription_forgotten, as: :fact, undo: ->(event, **provenance) {
+      keep_what_the_owner_did(event, :transcribed)
+      transcribe(event.particulars["text"], **provenance)
+    }
   end
 
   # Keeps the agent's text for the original, recorded with its provenance; the same text again records nothing.

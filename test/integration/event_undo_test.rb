@@ -67,6 +67,17 @@ class EventUndoTest < ActionDispatch::IntegrationTest
   # #55: what the owner confirmed, taken away or brought back by an undo, is his on every face. What the call answers is
   # the refusal in his words, and nothing is written.
   CONFIRMED = {
+    # The originals' inverses (his ruling, #70): what he did there, and what he undid.
+    "his discard of an original" => [ -> { originals(:slack_forno) }, [ ->(it) { it.discard(reason: "ruído") } ], "o que o dono fez com SRC-0904 só ele desfaz" ],
+    "his undo of a discard" => [ -> { originals(:slack_forno) }, [ ->(it) { it.discard(reason: "ruído") }, ->(it) { it.events.last.undo } ], "o que o dono fez com SRC-0904 só ele desfaz" ],
+    "his copy of a file" => [ -> { acting_as(:owner) { Original.capture(io: StringIO.new("nota do dono"), filename: "nota.md", origin: "copiado") } }, [], "o que o dono fez com SRC-" ],
+    "a copy he cancelled" => [ -> { acting_as(:owner) { Original.capture(io: StringIO.new("nota do dono"), filename: "nota.md", origin: "copiado") } }, [ ->(it) { it.events.last.undo } ], "o que o dono fez com SRC-" ],
+    "his undo of an agent's capture" => [ -> { acting_as(:agent) { Original.capture(io: StringIO.new("trazido"), filename: "nota.md", prov: "doc", source: "SRC-0901") } }, [ ->(it) { it.events.last.undo } ], "o que o dono fez com SRC-" ],
+    "his return of a processed original" => [ -> { originals(:reuniao_obra) }, [ ->(it) { it.return_to_inbox } ], "o que o dono fez com SRC-0901 só ele desfaz" ],
+    "his mark of an original as processed" => [ -> { originals(:reuniao_obra) }, [ ->(it) { it.return_to_inbox }, ->(it) { it.process } ], "o que o dono fez com SRC-0901 só ele desfaz" ],
+    "his kind for an original" => [ -> { originals(:slack_forno) }, [ ->(it) { it.reclassify(kind: "notes") } ], "o que o dono fez com SRC-0904 só ele desfaz" ],
+    "his transcription" => [ -> { transcribable }, [ ->(it) { it.transcribe("bom dia") } ], "o que o dono fez com SRC-" ],
+    "a transcription he took away" => [ -> { transcribable }, [ ->(it) { it.transcribe("bom dia") }, ->(it) { it.forget_transcription } ], "o que o dono fez com SRC-" ],
     "his confirmed ICE" => [ -> { opportunities_opportunities(:levain_automatico) }, [ ->(it) { it.confirm_ice } ], "ICE confirmado de OPP-0092" ],
     "his own rating" => [ -> { opportunities_opportunities(:encomendas) }, [ ->(it) { it.rate(impact: 4, confidence: 3, ease: 5) } ], "ICE confirmado de OPP-0091" ],
     "his undo of a confirmed ICE" => [ -> { opportunities_opportunities(:levain_automatico) }, [ ->(it) { it.confirm_ice }, ->(it) { it.events.last.undo } ], "ICE confirmado de OPP-0092" ],
@@ -103,6 +114,31 @@ class EventUndoTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_predicate event, :undone?
       assert_equal [ event.id, QUOTE ], record.events.order(:id).last.values_at(:undoes_event_id, :quote)
+    end
+  end
+
+  test "takes what an agent did with the owner's words for his, and an extension's act for its own" do
+    original = originals(:slack_forno)
+    acting_as(:relay) { original.discard(reason: "ruído") }
+
+    undo_as "agente", original.events.sole, { prov: "observado", source: "SRC-0901" }
+
+    assert_equal [ "gate_required", "descartado" ], [ response.parsed_body.dig("error", "code"), original.reload.status ]
+    assert_not Event.new(presence: "owner", actor_kind: "extension").by_owner?
+    assert_not Event.new(presence: "agent", actor_kind: "agent").by_owner?
+  end
+
+  test "lets an agent alone and an unattended run undo their own work on an original, and bring it back" do
+    sourced = { prov: "observado", source: "SRC-0901" }
+
+    { agent: "agente", unattended: "auto-sync" }.each do |who, token|
+      original = acting_as(who) { Original.capture(io: StringIO.new("trazido por #{who}"), filename: "nota.md", **sourced) }
+
+      %w[ descartado inbox ].each do |status|
+        undo_as token, original.events.order(:id).last, sourced
+        assert_response :success
+        assert_equal status, original.reload.status
+      end
     end
   end
 
@@ -383,6 +419,11 @@ class EventUndoTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # An original whose words only an agent, or the owner, can write.
+    def transcribable
+      acting_as(:owner) { Original.capture(io: StringIO.new("som"), filename: "recado.m4a") }
+    end
+
     def assert_undo_refused(body, code, words)
       message = body.dig("error", "message")
 

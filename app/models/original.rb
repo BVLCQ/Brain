@@ -4,13 +4,19 @@
 # until the agent writes its artifact and marks it processed, or until someone discards it with a reason (spec/07 §2).
 class Original < ApplicationRecord
   include Codeable, Eventable, Memorable, Refusable
-  include Browsable, Classifiable, Discardable, Processable, Restorable, Snapshottable, Transcribable
+  include Browsable, Classifiable, Discardable, Droppable, Processable, Restorable, Snapshottable, Transcribable
 
   self.code_prefix = "SRC"
 
   STATUSES = %w[ inbox processed descartado ].freeze
 
-  acts :captured, as: :fact, undo: ->(event, **provenance) { discard(reason: event.undo_reason, **provenance) }
+  # How it came into Brain (E-16): the owner sent it, the drop copied it, or an agent snapshotted it.
+  ORIGINS = %w[ enviado copiado instantaneo ].freeze
+
+  acts :captured, as: :fact, undo: ->(event, **provenance) {
+    keep_what_the_owner_did(event, :discarded)
+    discard(reason: event.undo_reason, **provenance)
+  }
 
   # An original is never destroyed by the domain, so nothing purges its file with it.
   has_one_attached :file, dependent: false
@@ -18,9 +24,10 @@ class Original < ApplicationRecord
 
   has_search index: :searchable, async: false, serializer: :search_document
 
-  attr_readonly :sha256, :key, :content_hash
+  attr_readonly :sha256, :key, :content_hash, :origin
 
   validates :status, inclusion: { in: STATUSES }
+  validates :origin, inclusion: { in: ORIGINS }
   validates :captured_at, :sha256, presence: true
   validate :file_attached
   validate :file_kept, on: :update
@@ -32,7 +39,7 @@ class Original < ApplicationRecord
     # the row that names them commits, so a save that fails leaves no original (apps/brain #86). The kind comes from the
     # name unless the caller read the content and knows better.
     def capture(io:, filename:, kind: nil, captured_at: nil, reference: false, extracted_text: nil, key: nil, content_hash: nil,
-      prov: "doc", source: nil)
+      origin: "enviado", prov: "doc", source: nil)
       kind = kind.nil? ? classify(filename) : known_kind(:captured, kind)
       captured_at ||= Current.time
       sha256 = sha256_of(io)
@@ -44,10 +51,7 @@ class Original < ApplicationRecord
           file_key = browsable_key(filename:, kind:, captured_at:, sha256:)
           file = ActiveStorage::Blob.build_after_unfurling(key: file_key, io:, filename:)
           Original::Shelf.place(whole, file_key)
-
-          create!(kind:, captured_at:, sha256:, reference:, extracted_text:, key:, content_hash:, file:).tap do |original|
-            original.track_event :captured, prov:, source:, particulars: original.state
-          end
+          create_captured(kind:, captured_at:, sha256:, reference:, extracted_text:, key:, content_hash:, origin:, file:, prov:, source:)
         end
       end
     rescue ActiveRecord::RecordNotUnique
@@ -56,6 +60,12 @@ class Original < ApplicationRecord
     end
 
     private
+      def create_captured(prov: nil, source: nil, **attributes)
+        transaction do
+          create!(**attributes).tap { it.track_event :captured, prov:, source:, particulars: it.state }
+        end
+      end
+
       def sha256_of(io)
         digest = Digest::SHA256.new
         while (chunk = io.read(1.megabyte))
@@ -91,7 +101,7 @@ class Original < ApplicationRecord
 
   # What the events record of the original.
   def state
-    { kind:, captured_at: captured_at&.iso8601, sha256:, filename: file.filename&.to_s, key:, reference:, memory_bank: }.compact
+    { kind:, captured_at: captured_at&.iso8601, sha256:, filename: file.filename&.to_s, key:, reference:, memory_bank:, origin: }.compact
   end
 
   # What search finds it by: its file's name and the text extracted from it (spec/02 §5).
@@ -100,6 +110,12 @@ class Original < ApplicationRecord
   end
 
   private
+    # What the owner did, an agent alone or an unattended run never changes back, through no undo and no undo of one (his
+    # ruling of 2026-12-22, apps/brain #70). Every inverse of an original asks this first; an agent still undoes its own.
+    def keep_what_the_owner_did(event, verb)
+      require_owner_gate(verb, :undo_owner_only) if event.by_owner?
+    end
+
     def file_attached
       errors.add(:file, :blank) unless attachment_changes["file"] || file.attached?
     end
