@@ -32,3 +32,10 @@ macOS, Linux and WSL2, with no OS keychain.
 - Losing `master.key` loses the secrets, not the data. The owner re-enters keys, and Health has a check for it.
 - `master.key`, `.env` files and the data directory are never read, printed or committed by agents (AGENTS.md
   guardrail).
+
+## Amendment (2026-12-23, P-20): no recovery key
+
+Item 5's second sentence no longer holds. The owner answered Q-40 with D: a backup has no recovery key, and the setup shows
+none. Backups still include the encrypted rows and never `master.key`. So a restore on the same computer opens them, and on
+another one the owner pastes the providers' keys again, as he does whenever `master.key` is lost. Nothing else in a copy is
+encrypted, so nothing else needs a key.

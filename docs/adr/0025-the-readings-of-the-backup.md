@@ -168,3 +168,10 @@ who sets the folder, and which copies Brain may delete. The options of each choi
 - Two Brains can share one synced folder: each counts and deletes only its own copies, and shows the other's as such.
 - A restored Brain on the same computer keeps its mark. On another computer the mark is new, so the older copies become
   another Brain's there: never deleted by it.
+
+## Amendment (2026-12-23, P-20): no recovery key
+
+The owner answered Q-40 with D, so P6-05d leaves the plan and no copy carries a sealed key. Where this record waits for one:
+
+- item 9: on another computer the pasted keys are pasted again, for good. The page already says so.
+- item 19: its fallback, signed copies, has no key to wait for. It would need one of its own.

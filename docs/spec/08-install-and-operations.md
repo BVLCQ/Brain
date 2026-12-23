@@ -224,7 +224,7 @@ conversa" (B-13):
 | O cérebro | A máquina (`maquina`) | Auto-sync times; start Brain at login | recurring schedule; login service and container runtime checks |
 | O cérebro | Instalar como app (`app`, new) | installs Brain as an app from the browser, or skips | detects the browser and shows its path; checks that the installed window opens signed in (§3, Q-12). Skipping creates no task: the step carries no information |
 | Começando | Goals e projetos (`planejamento`) | three ways, as in Brain 2: **describe** the goals in words, **upload a file** (one-pagers, plans) for the agent to read, or **build by hand** in Brain 2's tree editor (goal → project → deliverable, with the legend on every way) | files become originals; the agent's draft is shown before it lands in the tree; the owner approves the tree (structural gate) |
-| Começando | Pronto (`pronto`) | shows the backup recovery key once, with "Copiar" and "Guardei"; the setup ends only after "Guardei" (P-16) | what is on and what is off, and the first three things to do |
+| Começando | Pronto (`pronto`) | no key card and no "Guardei": the backup has no recovery key (P-20) | what is on and what is off, and the first three things to do |
 
 Onboarding in the sense of teaching the app is a separate feature and is not in this plan.
 
