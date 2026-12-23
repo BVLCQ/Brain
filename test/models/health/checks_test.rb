@@ -49,7 +49,7 @@ class Health::ChecksTest < ActiveSupport::TestCase
     @health_machine.quick_checks["queue"] = "*** in database main *** Page 7: btreeInitPage() returns error code 11"
 
     finding = assert_finding(Health::Checks.database, "erro",
-      "O banco fila de trabalhos falhou na checagem rápida. O conserto guarda antes uma cópia dele na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure a cópia ou um backup.")
+      "O banco fila de trabalhos falhou na checagem rápida. O conserto guarda antes uma cópia dele como está, com a falha, na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure a cópia ou um backup.")
     assert_equal [ "database", "broken" ], [ finding.repair.check, finding.reason ]
   end
 

@@ -74,3 +74,24 @@ every read a projection. The A-01 ruling asks for the opposite.
 
 `test/models/brain2/one_sqlite_test.rb` holds the committed rows through a raw query, a second process and a kill;
 `test/static/one_sqlite_library_test.rb` refuses a native SQLite loaded from `app/`, `lib/`, `config/` or `extensions/`.
+
+## Amendment (2026-12-22, issue #89): a live database's files are SQLite's alone
+
+1. **No code in Brain's process opens a live database file as a plain file**: not the main file, not its `-wal`, not its
+   `-shm`, for no copy, read, digest or archive. The amendment above has the reason, and it does not need a second SQLite:
+   closing any descriptor of a file drops every POSIX lock the process holds on it. Saúde's database fix copied the three
+   files with `FileUtils.cp` when SQLite refused its online backup, and 3 of 23 committed rows were left in the
+   reproduction. Reading 16 bytes of the main file alone drops its lock, and reading the `-shm` drops the other; the rows
+   go once both are gone, so neither is a safe half. Asking for a file's size or `stat` opens nothing and is harmless.
+2. **A copy of a live database is made by SQLite**, on the gem's connection: the online backup, which also copies a
+   damaged database with its damage, or `VACUUM INTO`, which refuses one. Either is one moment of the database.
+3. **A copy SQLite refuses is not made.** What needed it does not run, and the owner reads that it was refused and why.
+   A file copied around SQLite is no safety net: it is no single moment of the database, and taking it is what loses
+   rows. The fallback saved nothing either: a file whose copy SQLite refuses as unreadable is refused its REINDEX too, so
+   the fix had nothing to undo.
+4. **The backup and restore of P6-05 follow this** (spec/06 §6). A child process that shares no descriptor would be safe
+   from item 1 too, but would still need SQLite to make its copy one moment, so it adds nothing here.
+
+`test/models/health/live_database_test.rb` holds the committed rows through the fix's check, copy, refused copy and
+rebuild, a second process and a kill; `test/static/live_database_files_test.rb` refuses the side files' names in what
+Brain serves, but for the two files that work with no connection open.

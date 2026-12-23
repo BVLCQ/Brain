@@ -113,6 +113,28 @@ class Health::FixTest < ActiveSupport::TestCase
     assert_empty Event.where("action LIKE 'health_%'")
   end
 
+  # Issue #89: the copy is SQLite's or none, and the owner reads why there is none, whoever speaks for him.
+  test "runs no REINDEX when SQLite refuses the copy, and says why in the owner's words" do
+    codes = SQLite3::Constants::ErrorCode
+    {
+      codes::NOTADB => "o arquivo do banco fila de trabalhos não se lê mais como banco de dados. Refazer os índices não resolve isso. Feche o Brain",
+      codes::BUSY => "outro programa está com o banco fila de trabalhos travado",
+      codes::FULL => "o disco não tem espaço para a cópia do banco fila de trabalhos",
+      codes::CANTOPEN => "o sistema não deixou fazer a cópia do banco fila de trabalhos"
+    }.each do |code, why|
+      @health_machine.quick_checks["queue"] = "file is not a database"
+      @health_machine.define_singleton_method(:keep_copy) { |name, _folder| raise Health::Machine::CopyRefused.new(name, code) }
+
+      %i[ owner relay ].each do |who|
+        error = assert_raises(Brain::Error::Validation) { acting_as(who) { Health::Fix[:database].run(@health_machine) } }
+        assert error.message.start_with?("O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e #{why}"), error.message
+      end
+    end
+
+    assert_empty @health_machine.reindexed
+    assert_empty Event.where("action LIKE 'health_%'")
+  end
+
   test "has no undo for the database fix, and its reason names the kept copy's folder" do
     @health_machine.quick_checks["queue"] = "row 3 missing from index"
     event = acting_as(:owner) { Health::Fix[:database].run(@health_machine) }

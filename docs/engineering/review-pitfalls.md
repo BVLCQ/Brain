@@ -98,7 +98,12 @@ governs the updater; the rules below are what the reviews demanded of any code t
     connection dropped the other's locks, and committed rows were lost with `integrity_check` still ok (#74).
     - Open a database in Brain's process through the `sqlite3` gem alone; what needs another SQLite runs in a process
       of its own (ADR-0001's amendment). `test/static/one_sqlite_library_test.rb` holds it.
-    - The same rule covers a plain `File.open`, `cp` or `read` of a live database file: its close drops the locks too.
+    - The same rule covers a plain `File.open`, `cp`, `read`, digest or archive of a live database file: its close drops
+      the locks too. Saúde's database fix fell back on `FileUtils.cp` of the three files when SQLite refused the online
+      backup, and lost 20 of 23 rows (#89). Even 16 bytes of the main file drop its lock; a read of the `-shm` later
+      drops the other, and the rows go. A `stat` or a size is harmless. `test/static/live_database_files_test.rb` holds
+      the side files' names; ask of every copy, digest and folder walk whether it can reach `storage/`.
+    - A copy SQLite refuses is not made another way: say it was refused and why, and do not run what needed it.
     - A test of data on disk needs a second process and a `kill -9`; one process sees its own rows whatever was lost.
 
 ## Processes, files and the network

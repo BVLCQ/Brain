@@ -82,8 +82,10 @@ end
 
 # Not safe: a database that failed the quick check has a structural fault, and REINDEX allocates pages from the very
 # structures that may be damaged. So the owner asks for it, and a consistent copy of each broken database is kept first,
-# in storage-set-aside/<stamp>/ beside storage/. Putting the copy back means replacing a file a running Brain holds open,
-# which is unsafe, so the fix is irreversible, and the copy is the way back: Saúde's text says where it is.
+# in storage-set-aside/<stamp>/ beside storage/. When SQLite refuses that copy, nothing runs and the owner reads why: the
+# live files are never copied another way (issue #89, Health::Machine#keep_copy). Putting the copy back means replacing a
+# file a running Brain holds open, which is unsafe, so the fix is irreversible, and the copy is the way back: Saúde's text
+# says where it is.
 Health::Fix.define :database, safe: false,
     irreversible: "the rebuild rewrites the database in place under the running Brain, which cannot take a file put back " \
       "under it: the copy kept before it, in storage-set-aside/<date and time>/ beside storage/, is the owner's way back, with Brain closed" do |machine|
@@ -94,6 +96,10 @@ Health::Fix.define :database, safe: false,
   kept = broken.flat_map { machine.keep_copy(it, folder) }
   broken.each { machine.reindex(it) }
   { "databases" => broken, "copy" => folder.relative_path_from(machine.data_dir).to_s, "files" => kept }
+rescue Health::Machine::CopyRefused => error
+  Rails.error.report(error, handled: true, context: { health_fix: "database" })
+  database = I18n.t(error.database, scope: "health.databases", default: error.database.to_s)
+  raise Brain::Error::Validation.new(I18n.t(error.reason, scope: "health.fixes.copy_refused", database:), field: "check")
 end
 
 Health::Fix.define :originals, safe: true,

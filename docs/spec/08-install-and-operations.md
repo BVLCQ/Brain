@@ -412,11 +412,15 @@ them, the live job's steps, how the last update ended, and Novidades.
   unattended run is refused before anything changes. Each fix records its event, `health_<check>_repaired`, and
   declares its undo or why it has none:
   - instance, «Reparar»: makes the folder 0700;
-  - database, «Reparar»: first keeps a consistent copy of each database that failed (SQLite's online backup, else the
-    file as it lies under its exclusive lock, with its `-wal`, `-shm` and `-journal`) in
-    `storage-set-aside/<time>/`, then rebuilds its indexes. REINDEX on a structurally damaged database can overwrite
-    live pages, so this fix is not safe, and it is irreversible: a file put back under a running Brain is unsafe, so
-    the kept copy is the way back, with Brain closed, and Saúde's text says where it is;
+  - database, «Reparar»: first keeps a copy of each database that failed, made by SQLite's online backup, in
+    `storage-set-aside/<time>/`, then rebuilds its indexes. The copy is one moment of the database, with every row
+    committed before it, and carries the fault that made the check fail; the card says so. When SQLite refuses the copy,
+    or the copy does not open, nothing is kept and nothing is rebuilt, and the owner reads why: the file no longer reads
+    as a database, another program holds it, the disk is full, or the system refused. The live files are never copied
+    another way (issue #89, [ADR-0001](../adr/0001-active-record-is-the-truth.md)'s amendment). REINDEX on a
+    structurally damaged database can overwrite live pages, so this fix is not safe, and it is irreversible: a file put
+    back under a running Brain is unsafe, so the kept copy is the way back, with Brain closed, and Saúde's text says
+    where it is;
   - originals, «Procurar e devolver»: finds the renamed file by its bytes and puts it back; its undo moves it back;
   - service, «Ligar de novo»: enables a systemd unit turned off;
   - storage, «Guardar o antigo à parte»: moves the root's copy into `storage-set-aside/<time>/`; its undo brings it

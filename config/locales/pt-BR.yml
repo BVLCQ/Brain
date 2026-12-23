@@ -1377,8 +1377,8 @@ pt-BR:
           one: "O banco de dados passou na checagem rápida."
           other: "Os %{count} bancos de dados passaram na checagem rápida."
         broken:
-          one: "O banco %{databases} falhou na checagem rápida. O conserto guarda antes uma cópia dele na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure a cópia ou um backup."
-          other: "Os bancos %{databases} falharam na checagem rápida. O conserto guarda antes uma cópia de cada um na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure as cópias ou um backup."
+          one: "O banco %{databases} falhou na checagem rápida. O conserto guarda antes uma cópia dele como está, com a falha, na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure a cópia ou um backup."
+          other: "Os bancos %{databases} falharam na checagem rápida. O conserto guarda antes uma cópia de cada um como está, com a falha, na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure as cópias ou um backup."
       storage:
         ok: "Os bancos de dados estão no lugar deles, a pasta storage."
         both:
@@ -1475,6 +1475,11 @@ pt-BR:
         memory: "Reparar"
       nothing: "%{check}: não há o que consertar agora."
       service_refused: "O sistema não religou o serviço de login."
+      copy_refused:
+        unreadable: "O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e o arquivo do banco %{database} não se lê mais como banco de dados. Refazer os índices não resolve isso. Feche o Brain, copie a pasta storage inteira para outro lugar e restaure um backup."
+        busy: "O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e outro programa está com o banco %{database} travado. Feche esse programa e tente de novo."
+        full: "O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e o disco não tem espaço para a cópia do banco %{database}. Libere espaço e tente de novo."
+        refused: "O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e o sistema não deixou fazer a cópia do banco %{database}. Tente de novo ou gere o pacote de suporte."
       failed: "%{check}: o sistema recusou o conserto. Nada foi apagado; tente de novo ou gere o pacote de suporte."
   update:
     errors:

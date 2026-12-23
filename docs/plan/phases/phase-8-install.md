@@ -103,9 +103,9 @@ The clean-install jobs are green on macOS, Ubuntu and Windows with WSL2 (N-10).
   agent relaying him fix; an agent alone and an unattended run are refused before anything changes. "Corrigir tudo o
   que é seguro" runs only the safe ones; storage's and database's are not safe.
 - [x] Review of #248: the database fix (REINDEX on a structurally broken file can overwrite live pages) is not safe, and
-  keeps a consistent copy of each broken database in `storage-set-aside/<time>/` first (SQLite's online backup, else
-  the file as it lies under the exclusive lock), irreversibly, Saúde's text naming the folder; Desinstalar deletes a
-  data folder only when `master.key` and `credentials.yml.enc` are in it, and the versions folder passes the same
+  keeps a consistent copy of each broken database in `storage-set-aside/<time>/` first (SQLite's online backup, or
+  no copy and no rebuild when SQLite refuses it: issue #89), irreversibly, Saúde's text naming the folder; Desinstalar
+  deletes a data folder only when `master.key` and `credentials.yml.enc` are in it, and the versions folder passes the same
   home/root guard; the support bundle drops the installer's `message=` and names official extensions and their checks
   only; the login service's missing row points to the icon and the owner's agent, not to a terminal installer.
 - [x] Saúde as pick D: the problems in cards with their buttons, the rest in one line that opens; "Corrigir tudo o que

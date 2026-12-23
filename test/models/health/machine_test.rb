@@ -46,18 +46,59 @@ class Health::MachineTest < ActiveSupport::TestCase
     db&.close
   end
 
-  test "copies a file that is no database as it lies, with its side files, instead of refusing" do
-    bad = @data_dir.join("bad.sqlite3")
-    bad.write("isto não é um banco de dados " * 200)
-    @data_dir.join("bad.sqlite3-wal").write("wal")
+  test "keeps a copy of a database with a broken page as it is, the fault in it" do
+    broken = scratch_database("broken", rows: 2_000)
+    # A page in the middle, not the schema's.
+    File.open(broken, "r+b") { |file| file.seek(4096 * 6) && file.write("\xAB".b * 4096) }
     folder = @data_dir.join("aside")
 
-    with_databases("bad" => bad) do
-      assert_equal %w[ bad.sqlite3 bad.sqlite3-wal ], @machine.keep_copy("bad", folder).first(2)
+    with_databases("broken" => broken) do
+      assert_not_equal "ok", @machine.quick_check("broken")
+      assert_equal %w[ broken.sqlite3 ], @machine.keep_copy("broken", folder)
     end
 
-    assert_equal bad.read, folder.join("bad.sqlite3").read
-    assert_equal "wal", folder.join("bad.sqlite3-wal").read
+    # Every page but the first, whose header counts the changes of each file.
+    assert_equal broken.binread[4096..], folder.join("broken.sqlite3").binread[4096..]
+    assert_equal 1, folder.children.size
+  end
+
+  # Issue #89: no copy is better than one made around SQLite, which drops the live connections' locks.
+  test "refuses the copy of a file that reads as no database, whole or cut, and leaves nothing behind" do
+    text, cut, stub, schema = @data_dir.join("text.sqlite3"), *%w[ cut stub schema ].map { scratch_database(it, rows: 2_000) }
+    text.write("isto não é um banco de dados " * 200)
+    File.truncate(cut, 4096 * 6)
+    File.truncate(stub, 50)
+    File.open(schema, "r+b") { |file| file.seek(100) && file.write("\xAB".b * 200) }
+
+    with_databases("text" => text, "cut" => cut, "stub" => stub, "schema" => schema) do
+      %w[ text cut stub schema ].each do |name|
+        assert_not_equal "ok", @machine.quick_check(name)
+        assert_refused(:unreadable, name)
+        assert_raises(SQLite3::Exception, "what refuses the copy refuses the rebuild") { @machine.reindex(name) }
+      end
+    end
+  end
+
+  test "refuses the copy when its place cannot be written, the disk is full or another program holds the database" do
+    live = scratch_database("live", rows: 1)
+    folder = @data_dir.join("aside").tap(&:mkpath)
+    folder.join("live.sqlite3").make_symlink("/nowhere/at/all.sqlite3")
+
+    with_databases("live" => live) do
+      assert_refused(:refused, "live", folder)
+
+      holder = SQLite3::Database.new(live.to_s)
+      holder.execute("BEGIN EXCLUSIVE")
+      assert_refused(:busy, "live", folder)
+      holder.execute("ROLLBACK")
+
+      codes = SQLite3::Constants::ErrorCode
+      { codes::FULL => :full, codes::CORRUPT | (1 << 8) => :unreadable, codes::IOERR | (1 << 8) => :refused, nil => :refused }.each do |code, reason|
+        assert_equal reason, Health::Machine::CopyRefused.new("live", code).reason, code.inspect
+      end
+    ensure
+      holder&.close
+    end
   end
 
   test "reads the data folder from BRAIN_DATA_DIR, and its mode, and makes it the owner's alone" do
@@ -91,6 +132,22 @@ class Health::MachineTest < ActiveSupport::TestCase
   end
 
   private
+    def scratch_database(name, rows:)
+      @data_dir.join("#{name}.sqlite3").tap do |file|
+        database = SQLite3::Database.new(file.to_s)
+        database.execute("CREATE TABLE fornadas (nome TEXT)")
+        database.transaction { rows.times { database.execute("INSERT INTO fornadas VALUES ('pão de fermentação natural')") } }
+        database.close
+      end
+    end
+
+    def assert_refused(reason, name, folder = @data_dir.join("aside"))
+      refusal = assert_raises(Health::Machine::CopyRefused) { @machine.keep_copy(name, folder) }
+
+      assert_equal [ name, reason ], [ refusal.database, refusal.reason ]
+      assert_not folder.exist?, "a refused copy leaves nothing behind"
+    end
+
     def with_databases(databases)
       @machine.define_singleton_method(:databases) { databases }
       yield

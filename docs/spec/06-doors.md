@@ -156,6 +156,18 @@ until the owner authorizes it again.
   - A JSONL export of `events`.
   - The settings and preferences. J-04 and B-12 ask for the owner's setup, not only files.
   - A manifest of path, size and sha256.
+- **The live database's files are SQLite's alone** (issue #89, [ADR-0001](../adr/0001-active-record-is-the-truth.md)'s
+  amendment). Brain backs up while it runs, so P6-05 follows this:
+  - The snapshot is made by `VACUUM INTO`, on a connection of the `sqlite3` gem, into a file of its own. The archive,
+    the size and the sha256 of the manifest read **that file**, never the live one.
+  - No code opens, reads, copies, digests or archives a live `*.sqlite3`, `-wal` or `-shm` as a plain file, so none
+    walks `<data>/` or `<data>/storage/` whole: the archive names what goes in (the snapshot, `<data>/files/`, the rest
+    of the list above).
+  - The snapshot counts only once it opens and passes `integrity_check`. When SQLite refuses it (`VACUUM INTO` stops at
+    a damaged page) or the check fails, the backup failed and says so. There is no second way to copy, and the older
+    copies stay: a failed run prunes none.
+  - Restore writes the snapshot into the new data directory before any connection opens it there, and switches with
+    Brain stopped. It never writes over, or renames, a database file a running Brain holds open.
 - **Secrets.** Encrypted credentials go in, but `master.key` does not
   ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)).
 - **When.** Weekly, and on demand, into the owner-configured local backup folder (`<data>/backups` by default). Brain

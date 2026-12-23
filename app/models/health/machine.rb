@@ -2,6 +2,24 @@
 # SQLite files, the clock's zone, the login service and the logs. Tests hand Health::Checks a fake with the same methods,
 # as the launcher's tests hand it a fake runner, so no test reads this machine's disk, service or zone.
 class Health::Machine
+  # SQLite made no copy of a database, so nothing may rewrite it. `reason` is why: :unreadable (the file no longer reads
+  # as a database), :busy (another program holds it), :full (no room for the copy) or :refused (anything else).
+  class CopyRefused < StandardError
+    REASONS = {
+      SQLite3::Constants::ErrorCode::NOTADB => :unreadable, SQLite3::Constants::ErrorCode::CORRUPT => :unreadable,
+      SQLite3::Constants::ErrorCode::BUSY => :busy, SQLite3::Constants::ErrorCode::LOCKED => :busy,
+      SQLite3::Constants::ErrorCode::FULL => :full
+    }.freeze
+
+    attr_reader :database, :reason
+
+    # SQLite's extended codes keep the plain one in their low byte.
+    def initialize(database, code)
+      @database, @reason = database, REASONS.fetch(code.to_i & 0xff, :refused)
+      super("SQLite refused the copy of the #{database} database (code #{code.inspect}, #{reason})")
+    end
+  end
+
   # The databases of the current environment, by name: the file each one is.
   def databases
     ActiveRecord::Base.configurations.configs_for(env_name: Rails.env).to_h { [ it.name, Pathname(it.database).expand_path(Rails.root) ] }
@@ -59,22 +77,24 @@ class Health::Machine
 
   # A copy of one database, made before a fix rewrites it, in `folder` (made if missing, the owner's alone), under the
   # file's own name; never over a file already there. SQLite's online backup API copies it page by page, so the copy is
-  # consistent even with Brain writing, and a structural fault does not stop it. Only when SQLite refuses (a file that is
-  # no database, a page it cannot read) is the file copied as it lies, with its -wal, -shm and -journal, while this
-  # connection holds the database's exclusive lock, so no writer changes them meanwhile. It answers the files written;
-  # when it cannot copy, it raises and the fix does not run.
+  # one moment of the database even with Brain writing, and a structural fault does not stop it: the copy has it too.
+  # It answers the files written; when SQLite refuses, it leaves nothing behind and raises, and the fix does not run.
+  #
+  # The live file, its -wal and its -shm are never opened as plain files here, not even to save what SQLite refuses:
+  # closing one drops the locks Active Record's connections hold, and committed rows are lost (issue #89, ADR-0001). Nor
+  # is there anything to save it from: with no copy the fix rewrites nothing.
   def keep_copy(name, folder)
-    source = databases.fetch(name)
     folder.mkpath
     folder.chmod(0o700)
-    target = folder.join(source.basename)
+    target = folder.join(databases.fetch(name).basename)
     raise Errno::EEXIST, target.basename.to_s if target.exist?
 
-    backup_to(source, target)
+    backup_to(name, target)
     [ target.basename.to_s ]
-  rescue SQLite3::Exception
-    FileUtils.rm_f(target)
-    copy_locked(source, folder)
+  rescue CopyRefused
+    FileUtils.rm_f([ target, "#{target}-journal" ])
+    folder.rmdir if folder.empty?
+    raise
   end
 
   # Rebuilds a database's indexes from its rows: what a quick check most often finds broken, and nothing to lose.
@@ -144,40 +164,25 @@ class Health::Machine
   end
 
   private
-    def backup_to(source, target)
-      origin = SQLite3::Database.new(source.to_s, readonly: true)
+    def backup_to(name, target)
+      origin = SQLite3::Database.new(databases.fetch(name).to_s, readonly: true)
       origin.busy_timeout = 5_000
       copy = SQLite3::Database.new(target.to_s)
       backup = SQLite3::Backup.new(copy, "main", origin, "main")
-      # step answers SQLite's result code and raises nothing: only DONE is a whole copy.
+      # step answers SQLite's result code and raises nothing: only DONE is a whole copy. A file cut inside its first page,
+      # or with a broken schema, answers DONE too, so the copy counts only once it opens and names its tables.
       code = backup.step(-1)
-      raise SQLite3::Exception, "backup of #{source.basename} stopped with code #{code}" unless code == SQLite3::Constants::ErrorCode::DONE
+      raise CopyRefused.new(name, code) unless code == SQLite3::Constants::ErrorCode::DONE
+
+      backup.finish
+      backup = nil
+      copy.execute("SELECT name FROM sqlite_master")
+    rescue SQLite3::Exception => error
+      raise CopyRefused.new(name, error.code)
     ensure
       backup&.finish
       copy&.close
       origin&.close
-    end
-
-    def copy_locked(source, folder)
-      database = SQLite3::Database.new(source.to_s)
-      database.busy_timeout = 5_000
-      begin
-        database.execute("BEGIN EXCLUSIVE")
-      rescue SQLite3::NotADatabaseException, SQLite3::CorruptException
-        # SQLite cannot read it, so nothing running can be writing it through SQLite either: copy it as it lies.
-      end
-      [ "", "-wal", "-shm", "-journal" ].filter_map do |suffix|
-        file = Pathname("#{source}#{suffix}")
-        next unless file.file?
-
-        target = folder.join(file.basename)
-        raise Errno::EEXIST, target.basename.to_s if target.exist?
-
-        FileUtils.cp(file, target)
-        target.basename.to_s
-      end
-    ensure
-      database&.close
     end
 
     def with_database(name, readonly: false, &)

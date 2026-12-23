@@ -1,0 +1,20 @@
+{
+  "name": "fix-89",
+  "seed": "After bin/rails demo:reset, start this worktree's server and open /dev/session once (development checks its migrations on the first page, and answers 500 when a database is already broken). Then, with the server up, cut the checkout's own live-updates database from the head worktree, so SQLite no longer reads it: ruby -e 'File.truncate(\"storage/development_cable.sqlite3\", 8192)'. Afterwards stop the server, delete storage/development_cable.sqlite3* and run bin/rails db:prepare.",
+  "viewports": ["desktop"],
+  "themes": ["light"],
+  "steps": [
+    { "goto": "/dev/session" },
+
+    { "goto": "/configuracoes/saude" },
+    { "click": "role=button[name='Checar de novo']" },
+    { "wait_for": "[data-health-problems] article[data-check=database]" },
+    { "expect_text": "O banco atualizações ao vivo falhou na checagem rápida. O conserto guarda antes uma cópia dele como está, com a falha, na pasta storage-set-aside" },
+    { "screenshot": "fix-89-saude-banco-falhou" },
+
+    { "click": "css=article[data-check=database] button" },
+    { "expect_text": "O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e o arquivo do banco atualizações ao vivo não se lê mais como banco de dados." },
+    { "wait_for": "[data-health-problems] article[data-check=database]" },
+    { "screenshot": "fix-89-saude-copia-recusada" }
+  ]
+}
