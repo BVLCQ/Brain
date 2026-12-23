@@ -483,6 +483,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     else `rejeitada` (dropped, or changed by the owner and left open); `atualizar-acao` is `aceita` when the owner
     changed it, `rejeitada` when it closed first; a duplicate kind is `aceita` when the duplicate was dropped (merged
     included), `rejeitada` when it closed or the task that stays closed first. An agent's own change settles nothing.
+    `Proposal.settled_by` answers, by the same rule and before anything is written, what an act will settle: a merge's
+    plan lists those proposals, each with how it ends, and settles no other (#102).
   - `acceptance_plan` works out what accepting does, written nowhere (#102): the effect, and for `unificar-acao` the
     merge's plan. A proposal no longer open, or whose task is closed, is refused there, before the owner is asked.
   - Batch accept works only for proposals and writes one event per item (D-08). A door (a `framework` proposal, or

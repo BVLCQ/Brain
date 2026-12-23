@@ -20,15 +20,33 @@ module Proposal::Sweepable
   class_methods do
     # Supersedes what is obsolete among the open proposals in scope, and returns them.
     def sweep(scope = all)
-      scope.pending.where(kind: SWEPT_KINDS).includes(:target, :into).order(:code).filter_map(&:sweep)
+      swept(scope).filter_map(&:sweep)
     end
+
+    # What an act about to run will settle, by the sweep's own rule and written nowhere (Task::Merge): each open proposal
+    # about the tasks it records an event on, with the outcome it will have. `leaving` is the status the act leaves a task
+    # in, and `touching` the tasks it changes, which counts only when the owner is the one who acts. `except` are the codes
+    # of those already decided by then.
+    def settled_by(tasks, leaving: {}, touching: [], except: [])
+      touching = [] unless Current.owner_voice?
+
+      swept(about(tasks)).where.not(code: except).filter_map do |proposal|
+        outcome = proposal.outcome(leaving:, touching:)
+        [ proposal, outcome ] if outcome
+      end
+    end
+
+    private
+      def swept(scope)
+        scope.pending.where(kind: SWEPT_KINDS).includes(:target, :into).order(:code)
+      end
   end
 
   # Supersedes this proposal, as the system, when what the owner did settled it. Returns it, or nil.
   def sweep
-    reason, outcome = obsolescence if pending?
+    if pending? && (outcome = self.outcome)
+      reason = obsolescence
 
-    if reason
       Current.set(presence: "system", actor_kind: nil, actor_name: nil, quote: nil) do
         transaction do
           update!(status: outcome, reason:, closed_on: Current.today)
@@ -39,42 +57,59 @@ module Proposal::Sweepable
     end
   end
 
+  # How the sweep ends this proposal, or nil when nothing settled it: the one rule, for the tasks as they stand or as an act
+  # about to run will leave them (`settled_by`).
+  def outcome(leaving: {}, touching: [])
+    ends, stays = [ target, into ].map { leaving.fetch(it, it.status) if it }
+
+    if kind.in?(Proposal::DUPLICATE_KINDS)
+      duplicate_outcome(ends, stays) if ends && stays
+    elsif kind.in?(SWEPT_KINDS) && ends
+      task_outcome(ends, touching)
+    end
+  end
+
   private
-    # [reason, outcome] when the owner settled the proposal.
+    def duplicate_outcome(ends, stays)
+      if !ends.in?(Task::OPEN_STATUSES)
+        ends == "descartada" ? "aceita" : "rejeitada"
+      elsif !stays.in?(Task::OPEN_STATUSES)
+        "rejeitada"
+      end
+    end
+
+    def task_outcome(ends, touching)
+      if !ends.in?(Task::OPEN_STATUSES)
+        kind == "fechar-acao" && ends == "fechada" ? "aceita" : "rejeitada"
+      elsif owner_touch || (opening && target.in?(touching))
+        kind == "atualizar-acao" ? "aceita" : "rejeitada"
+      end
+    end
+
+    # Why the proposal is settled, as its event and its page say it.
     def obsolescence
-      if kind.in?(Proposal::DUPLICATE_KINDS)
-        duplicate_obsolescence
-      elsif kind.in?(SWEPT_KINDS) && target
-        task_obsolescence
-      end
-    end
-
-    def duplicate_obsolescence
-      if target && into
-        if !target.open?
-          [ I18n.t("proposals.sweep.closed", code: target.code, status: target.status, on: ""), target.dropped? ? "aceita" : "rejeitada" ]
-        elsif !into.open?
-          [ I18n.t("proposals.sweep.kept_closed", code: into.code, status: into.status), "rejeitada" ]
-        end
-      end
-    end
-
-    def task_obsolescence
-      if !target.open?
-        on = target.closure ? I18n.t("proposals.sweep.closed_on", date: target.closure.closed_on.iso8601) : ""
-        done = kind == "fechar-acao" && target.closed?
-        [ I18n.t("proposals.sweep.closed", code: target.code, status: target.status, on:), done ? "aceita" : "rejeitada" ]
-      elsif (touch = owner_touch)
-        [ I18n.t("proposals.sweep.owner_touched", code: target.code, seq: touch.id), kind == "atualizar-acao" ? "aceita" : "rejeitada" ]
+      if target.open? && kind.in?(Proposal::DUPLICATE_KINDS)
+        I18n.t("proposals.sweep.kept_closed", code: into.code, status: into.status)
+      elsif target.open?
+        I18n.t("proposals.sweep.owner_touched", code: target.code, seq: owner_touch.id)
+      else
+        closure = target.closure unless kind.in?(Proposal::DUPLICATE_KINDS)
+        on = closure ? I18n.t("proposals.sweep.closed_on", date: closure.closed_on.iso8601) : ""
+        I18n.t("proposals.sweep.closed", code: target.code, status: target.status, on:)
       end
     end
 
     # The owner's latest change to the target since the proposal was opened: in his session, or relayed with his words.
     # An agent's own change, or the system's, settles nothing.
     def owner_touch
-      if (opened = events.where(action: "proposal_opened").minimum(:id))
-        later = target.events.where(id: opened.succ..)
+      if opening
+        later = target.events.where(id: opening.succ..)
         later.where(presence: "owner").or(later.where(presence: "agent").where.not(quote: [ nil, "" ])).order(:id).last
       end
+    end
+
+    # The event that opened it, by its id: only a change after it settles anything.
+    def opening
+      @opening ||= events.where(action: "proposal_opened").minimum(:id)
     end
 end

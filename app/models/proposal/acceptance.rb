@@ -4,5 +4,6 @@
 # batch.
 Proposal::Acceptance = Data.define(:effect, :merge) do
   def lines = [ effect, *merge&.lines ]
+  def settles = merge ? merge.settles.pluck(:code) : []
   def to_h = { effect:, merge: merge&.to_h }
 end

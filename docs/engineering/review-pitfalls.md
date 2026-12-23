@@ -43,6 +43,8 @@ Each entry names the trap, where it bit (PR), and the rule.
      it (`prepare_gated_act`, a move's copies) decides nothing: work the value out again inside, and compare the two.
    - So is the record it is worked out from. One a `before_action` loads before that transaction, or a query the request's
      cache answers, is already old: the rename that came between took the old ticket (#102).
+   - What the act sets off is part of what it writes: a merge settled other open proposals that its dialog never named
+     (#102). Ask the code that does it what it would do, never a second copy of its rule.
    - Where the owner acts on an open item with no dialog, that item is the gate: it prints the same value.
    - Test each part of it changing while the dialog is open, and something unrelated changing too, which must pass.
 

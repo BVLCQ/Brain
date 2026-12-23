@@ -74,11 +74,11 @@ module Proposal::Acceptable
   end
 
   # What accepting it would write, written nowhere (Proposal::Acceptance), or the refusal: what the model refuses needs
-  # nobody's yes.
-  def acceptance_plan
+  # nobody's yes. `deciding` are the codes of the proposals a batch decides before this one.
+  def acceptance_plan(deciding: [])
     refuse_unacceptable
 
-    Proposal::Acceptance.new(effect: acceptance, merge: (target.merge_plan(into:, reason: summary) if kind == "unificar-acao" && target && into))
+    Proposal::Acceptance.new(effect: acceptance, merge: (target.merge_plan(into:, reason: summary, deciding: [ code, *deciding ]) if kind == "unificar-acao" && target && into))
   end
 
   def accept(how: nil, effort: nil, prov: nil, source: nil, occurred_on: nil)

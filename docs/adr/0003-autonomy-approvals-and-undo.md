@@ -171,8 +171,16 @@ merge took the duplicate's link, due date, people and blockers. The interpretati
    `unificar-acao` proposal, and the batch. The plan holds, for both tasks, the title, link, due date, owner, people,
    blockers and blocked tasks as they stand, even one that changes nothing in the result (the duplicate's link when the
    other has its own): the owner decides on both, so a change to either asks again. The duplicate's status and the reason
-   it is dropped for are in it too. Notes, effort, priority, list and project are not.
+   it is dropped for are in it too. Notes, effort, priority, list and project are not. The system's notes a merge writes (on
+   the task that stays, "unificada com…", and on each task whose blocker moves) are not listed: they hold only values the
+   dialog already shows.
 2. **A batch is approved as he read it.** If any item changed since the dialog opened, the whole batch asks again and names
    it. If overruled: only the changed item is left out, and the others are accepted.
-3. **The act's transaction starts before the record is read**, not after, for every gated command.
-4. **`people.merge`, `plan.add_project` and `questions.resume` still bind their params only**: part 2 of #102.
+3. **The proposals a merge settles are part of its plan.** The sweep (spec/02) goes on settling the open proposals about the
+   tasks a merge touches; the plan lists each of them and how it ends, by the sweep's own rule, but the one being accepted.
+   One opened, closed or changed in between asks again. An `aceita` that made no change says so: "sem aplicar o que ela
+   propõe". In a batch, one that an earlier item settles is shown as left out, and one accepted earlier is not listed. The
+   other acts that settle proposals (closing, dropping, editing a task) do not list them. If overruled: a merge settles
+   them unsaid again, as those do.
+4. **The act's transaction starts before the record is read**, not after, for every gated command.
+5. **`people.merge`, `plan.add_project` and `questions.resume` still bind their params only**: part 2 of #102.

@@ -1141,6 +1141,11 @@ pt-BR:
       owner: "%{name} (responsável)"
       suggested: "%{day}, sugerido"
       dropped: "%{from} é descartada (estava %{status}), motivo: %{reason}"
+      settles: "encerra também a proposta %{code} (%{what}) %{ends}"
+      ends:
+        made: "como aceita: é o que esta união faz"
+        accepted: "como aceita, mas sem aplicar o que ela propõe"
+        rejected: "como rejeitada"
     duplicates:
       suspected: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, repita informando as candidatas julgadas"
       judged_on_open: "julgada diferente ao abrir"
@@ -2965,7 +2970,9 @@ pt-BR:
         failed_more: "%{items} e mais %{count}"
         summary: "%{accepted} aceitas, %{failed} de fora."
         changed: "%{action}: mudou depois que o portão abriu: %{items}. Nada foi aceito — confira de novo o lote e aprove de novo"
+        settled: "%{by}, deste mesmo lote, já a encerrou como %{status}"
         preview:
+          settled: "%{by}, deste mesmo lote, a encerra antes: fica de fora"
           not_proposal: "não é uma proposta: fica de fora do lote"
           not_open: "não está aberta (%{status}): fica de fora"
           target_closed: "%{target} já está %{status}: fica de fora"

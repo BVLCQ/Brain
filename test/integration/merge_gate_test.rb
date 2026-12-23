@@ -36,7 +36,9 @@ class MergeGateTest < ActionDispatch::IntegrationTest
       before = [ @into, @from ].map { it.reload.attributes.except("updated_at") }
       open_gate command
 
-      assert_equal [ *SHOWN, "TASK-0904 é descartada (estava aberta), motivo: #{REASONS[command]}" ], merge_lines
+      # Unir settles the pair's own open proposal; accepting it is the act itself.
+      own = "encerra também a proposta #{@proposal.code} (Unificar TASK-0904 (Conferir o DAS de novembro) em TASK-0901: “A mesma vistoria”) como aceita: é o que esta união faz"
+      assert_equal [ *SHOWN, "TASK-0904 é descartada (estava aberta), motivo: #{REASONS[command]}", *(own if command == "actions.merge") ], merge_lines
       confirm command
       assert_response :see_other
 
@@ -72,6 +74,9 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     "the duplicate blocks another task" => [ -> { agent { tasks(:centeio).add_blocker(@from, **PROV) } }, /bloqueia: .* → fica com TASK-0902 “[^”]+”, TASK-0905/ ],
     "a task the duplicate blocks was closed" => [ -> { owner { tasks(:forno_novo).close(how: "chegou") } }, /TASK-0902 “[^”]+” \(feita\)/ ],
     "the two came to block each other" => [ -> { agent { @into.add_blocker(@from, **PROV) } }, /bloqueada por: TASK-0901 TASK-0904 .* → fica com TASK-0903/ ],
+    "an agent proposed a change to the task that stays" => [ -> { about("atualizar-acao", @into, "Mudar o prazo para março") },
+      /\Aencerra também a proposta PROP-\d+ \(Atualizar TASK-0901 \(Conferir o forno a lenha\): Mudar o prazo para março\) como aceita, mas sem aplicar o que ela propõe\z/ ],
+    "an agent proposed closing the duplicate" => [ -> { about("fechar-acao", @from, "Já pago") }, /\(Fechar TASK-0904 \([^)]+\): “Já pago”\) como rejeitada\z/ ],
     "the duplicate was started" => [ -> { agent { @from.edit(status: "fazendo", **PROV) } }, /estava fazendo/ ]
   }.freeze
 
@@ -108,6 +113,12 @@ class MergeGateTest < ActionDispatch::IntegrationTest
         @into.add_note("Pedir lenha.", **PROV)
         tasks(:centeio).revise({ title: "Testar centeio" }, **PROV)
       end
+    },
+    "proposals a merge does not settle were opened" => -> {
+      about("reestimar", @into, "Leva 3h")
+      about("mudar-plano", @from, "Entrar no projeto da reforma")
+      about("fechar-acao", tasks(:centeio), "Já testado")
+      propose("TASK-0905", "TASK-0901")
     }
   }.freeze
 
@@ -152,6 +163,35 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     end
   end
 
+  COMMANDS.each do |command|
+    test "says each proposal #{command} settles and how it ends, settles those alone, and asks again when one of them changes" do
+      update, close = about("atualizar-acao", @into, "Mudar o prazo para março"), about("fechar-acao", @into, "Já conferido")
+      other = agent { Proposal.propose(kind: "descartar-acao", summary: "Repetida", target: @from, into: tasks(:centeio), **PROV) }
+      kept = [ about("reestimar", @into, "Leva 3h"), about("fechar-acao", tasks(:forno_novo), "Já chegou") ]
+      open_gate command
+
+      assert_equal [ "encerra também a proposta #{update.code} (Atualizar TASK-0901 (Conferir o forno a lenha): Mudar o prazo para março) como aceita, mas sem aplicar o que ela propõe",
+        "encerra também a proposta #{close.code} (Fechar TASK-0901 (Conferir o forno a lenha): “Já conferido”) como rejeitada",
+        "encerra também a proposta #{other.code} (Descartar TASK-0904 (Conferir o DAS de novembro) como duplicada de TASK-0905: “Repetida”) como aceita, mas sem aplicar o que ela propõe" ], merge_lines.last(3)
+
+      # Closed by its author in between, and then one whose words changed: each asks again.
+      agent { close.expire(reason: "me enganei", **PROV) }
+      assert_nothing_merged { confirm command }
+      assert_response :unprocessable_content
+      assert merge_lines.none?(/#{close.code}/)
+      @answer = answer_in
+      update.update_column(:summary, "Mudar o prazo para abril")
+      assert_nothing_merged { confirm command }
+      assert merge_lines.any?(/#{update.code} .*Mudar o prazo para abril/)
+
+      @answer = answer_in
+      confirm command
+      assert @from.reload.merged?
+      assert_equal %w[ aceita obsoleta aceita ], [ update, close, other ].map { it.reload.status }
+      assert kept.all? { it.reload.pending? }
+    end
+  end
+
   test "opens the gate again when what Revisão's open item showed changed, for a proposal and for a duplicate pair" do
     get dev_session_path
     keep = owner { Task.open(title: "Limpar o forno a lenha") }
@@ -184,7 +224,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     get dev_session_path
     post path_of("actions.merge"), params: { into: "TASK-0901", title: "Vistoria do forno", reason: "é a mesma visita" }, headers: PAGE
     assert_includes merge_lines[1], "→ fica com “Vistoria do forno”"
-    assert_equal "TASK-0904 é descartada (estava aberta), motivo: é a mesma visita", merge_lines.last
+    assert_includes merge_lines, "TASK-0904 é descartada (estava aberta), motivo: é a mesma visita"
 
     fields = css_select("input[type=hidden]").filter_map { [ it["name"], it["value"] ] if it["name"] }.to_h
     post path_of("actions.merge"), params: URI.encode_www_form(fields), headers: PAGE
@@ -241,6 +281,61 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     assert [ @from, tasks(:centeio) ].all? { it.reload.merged? }
   end
 
+  test "says which item of the batch settles another, and leaves that one out as settled, with nothing to approve again" do
+    close = about("fechar-acao", @into, "Já conferido")
+    codes = [ @proposal.code, close.code ]
+    open_batch codes
+    assert_includes shown, "  encerra também a proposta #{close.code} (Fechar TASK-0901 (Conferir o forno a lenha): “Já conferido”) como rejeitada"
+    assert_equal "#{close.code} · #{@proposal.code}, deste mesmo lote, a encerra antes: fica de fora", shown.last
+
+    assert_difference(-> { Approval.count }, 1) { post_batch codes }
+    assert @from.reload.merged?
+    assert_equal "Ficou de fora 1 item: #{close.code} (#{@proposal.code}, deste mesmo lote, já a encerrou como rejeitada).", flash[:alert]
+  end
+
+  test "says the same to a relaying agent, and of a merge that an item before it made impossible" do
+    close = about("fechar-acao", @into, "Já conferido")
+    body, = mcp_call("brain_review", { action: "accept_batch", params: { codes: [ close.code, @proposal.code ] }, quote: "ok" }, token: mcp_token(:relay))
+
+    assert_equal [ close.code ], body.dig("data", "accepted"), body.inspect
+    assert_equal "#{close.code}, deste mesmo lote, já a encerrou como rejeitada", body.dig("data", "failed").sole["error"]
+    assert_not @from.reload.merged?
+  end
+
+  test "accepts in one batch a proposal and, after it, the merge that would have settled it" do
+    update = about("atualizar-acao", @into, "Mudar o prazo para março")
+    codes = [ update.code, @proposal.code ]
+    open_batch codes
+    assert shown.none?(/encerra também/), "it is decided before the merge's turn"
+
+    assert_difference(-> { Approval.count }, 2) { post_batch codes }
+    assert_nil flash[:alert]
+    assert @from.reload.merged?
+  end
+
+  test "names the first item of the batch that settles another, and accepts the later merge that would have settled it too" do
+    both = agent { Proposal.propose(kind: "descartar-acao", summary: "Repetida", target: @from, into: tasks(:centeio), **PROV) }
+    codes = [ @proposal.code, propose("TASK-0905", "TASK-0908").code, both.code ]
+    open_batch codes
+    assert_equal 1, shown.count { it.include?("encerra também a proposta #{both.code}") }
+    assert_equal "#{both.code} · #{@proposal.code}, deste mesmo lote, a encerra antes: fica de fora", shown.last
+
+    assert_difference(-> { Approval.count }, 2) { post_batch codes }
+    assert [ @from, tasks(:centeio) ].all? { it.reload.merged? }
+    assert_equal "Ficou de fora 1 item: #{both.code} (#{@proposal.code}, deste mesmo lote, já a encerrou como aceita).", flash[:alert]
+  end
+
+  test "leaves the merge out when the item before it, which it left unsaid, was not accepted after all" do
+    update = about("atualizar-acao", @into, "Mudar o prazo para março")
+    codes = [ update.code, @proposal.code ]
+    open_batch codes
+    @answer[:gate][:tickets][update.code] = "vencido"
+
+    assert_nothing_merged { post_batch codes }
+    assert [ update, @proposal ].all? { it.reload.pending? }
+    assert_match(/#{@proposal.code} \(o conteúdo mudou/, flash[:alert])
+  end
+
   test "leaves out an item that another of the same batch changed under it, and says so" do
     other = propose("TASK-0905", "TASK-0901")
     codes = [ @proposal.code, other.code ]
@@ -256,6 +351,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
   private
     def agent(&) = acting_as(:agent, &)
     def owner(&) = acting_as(:owner, &)
+    def about(kind, target, summary) = agent { Proposal.propose(kind:, summary:, target:, **PROV) }
     def propose(target, into) = agent { Proposal.propose(kind: "unificar-acao", summary: "A mesma tarefa", target:, into:, **PROV) }
 
     def path_of(command)

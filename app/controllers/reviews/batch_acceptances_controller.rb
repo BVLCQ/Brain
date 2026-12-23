@@ -17,8 +17,12 @@ class Reviews::BatchAcceptancesController < ApplicationController
   MAX_ITEMS = 50
   # The refused items the owner's toast names; it counts the rest.
   FAILED_NAMED = 3
-  # An item as the dialog has it: its lines, and what its ticket binds of them. One value, so the two never differ.
-  Item = Data.define(:code, :lines, :bound)
+  # An item as the dialog has it: its lines, what its ticket binds of them, and the proposals accepting it settles. One
+  # value, so they never differ.
+  Item = Data.define(:code, :lines, :bound, :settles) do
+    def self.out(code, reason, bound: reason) = new(code:, lines: [ reason ], bound:, settles: nil)
+    def in_batch? = !settles.nil?
+  end
 
   command "review.accept_batch", on: :create, kind: :owner_act, gate: :confirm, irreversible: true, ui: true,
     params: { codes: { type: :strings, max_items: MAX_ITEMS, max: 40, input: :list } }, example: { codes: %w[ PROP-0902 ] }
@@ -49,6 +53,7 @@ class Reviews::BatchAcceptancesController < ApplicationController
     end
 
     def accept
+      @open = Proposal.pending.where(code: @codes).pluck(:code)
       Proposal.accept_batch(@codes) { |proposal, &acceptance| approve(proposal, &acceptance) }
     end
 
@@ -89,6 +94,7 @@ class Reviews::BatchAcceptancesController < ApplicationController
     # relayed yes, then the act, then the approval of its event. A ticket that does not hold refuses this item alone.
     def approve(proposal)
       if Current.owner_voice?
+        refuse_settled(proposal)
         gate = gate_for(item_of(proposal.code, proposal))
         nonce = gate.admit(ticket: tickets[proposal.code])
         raise Brain::Error::GateRequired, t("gates.refusals.used", action: gate.name) if nonce && Approval.exists?(nonce:)
@@ -98,27 +104,51 @@ class Reviews::BatchAcceptancesController < ApplicationController
       end
     end
 
+    # Open when the batch began, and settled since by an item before it: nobody can approve it again.
+    def refuse_settled(proposal)
+      if proposal.code.in?(@open) && !proposal.pending?
+        settled = proposal.events.where(action: "proposal_superseded").maximum(:id)
+        by = Event.where(action: "proposal_accepted", id: ...settled).order(:id).last.code
+        raise Brain::Error::Validation, t("reviews.batch_acceptances.create.settled", by:, status: proposal.status)
+      end
+    end
+
     # One item's gate: this command, at this address, for this code and all the dialog says of it.
     def gate_for(item)
       Gate.new(declared_command, payload: { "code" => item.code, "plan" => item.bound }, destination: gate_destination)
     end
 
-    # The items as they stood when the request first asked, in the codes' order.
+    # The items as they stood when the request first asked, each as the batch will find it at its turn, in the codes' order:
+    # those before it, and what they settle, are decided, and one that an item before it settles stays out.
     def items
-      @items ||= Proposal.includes(:target, :into).where(code: @codes).index_by(&:code).then { |found| @codes.index_with { item_of(it, found[it]) } }
+      @items ||= begin
+        found = Proposal.includes(:target, :into).where(code: @codes).index_by(&:code)
+        deciding, settled = [], {}
+
+        @codes.index_with do |code|
+          if settled[code]
+            Item.out(code, t("reviews.batch_acceptances.create.preview.settled", by: settled[code]))
+          else
+            item_of(code, found[code], deciding:).tap do |item|
+              deciding.push(code, *item.settles) if item.in_batch?
+              item.settles&.each { settled[it] = code }
+            end
+          end
+        end
+      end
     end
 
     # What accepting the item writes (Proposal::Acceptance), or, for one that stays out, why, as Proposal.accept_batch and
     # Proposal#accept will refuse it.
-    def item_of(code, proposal)
+    def item_of(code, proposal, deciding: [])
       if (reason = left_out(proposal))
-        Item.new(code:, lines: [ reason ], bound: reason)
+        Item.out(code, reason)
       else
-        plan = proposal.acceptance_plan
-        Item.new(code:, lines: plan.lines, bound: plan.to_h)
+        plan = proposal.acceptance_plan(deciding:)
+        Item.new(code:, lines: plan.lines, bound: plan.to_h, settles: plan.settles)
       end
     rescue Brain::Error::Validation => error
-      Item.new(code:, lines: [ owner_words(error.message) ], bound: error.message)
+      Item.out(code, owner_words(error.message), bound: error.message)
     end
 
     # The owner's tickets, one per item, under the body's `gate` key; only his session carries them (Gateable#gate_answer).
