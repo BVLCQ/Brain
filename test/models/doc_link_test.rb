@@ -205,7 +205,7 @@ class DocLinkTest < ActiveSupport::TestCase
     acting_as(:owner) { Event.undo_together(Event.find(recorded)) }
     assert_equal [ true, source.id ], DocLink.sole.values_at(:watch, :watched_source_id)
     acting_as(:owner) { DocLink.sole.unlink }
-    assert_empty Source.all, "it came back as the link's, as it was"
+    assert_equal source.id, Source.sole.id, "he asked for the source back, so it is his, and no unlink takes it"
 
     acting_as(:owner) { watch }
     acting_as(:owner) { Source.sole.events.where(action: "source_added").last.undo }
@@ -258,6 +258,104 @@ class DocLinkTest < ActiveSupport::TestCase
       end
       assert_empty DocLink.all
     end
+  end
+
+  test "keeps the owner's source when he undoes only the link's event after taking it off Fontes, and a source he asked back" do
+    acting_as(:owner) do
+      Source.add(kind: "drive-doc", key: LISTED)
+      watch(ref: LISTED)
+      Source.sole.remove
+      last_link_event.undo
+      assert DocLink.sole.watch
+      DocLink.sole.unlink
+    end
+    assert_equal LISTED, Source.sole.key, "he had put it there himself, before any link"
+
+    acting_as(:owner) do
+      watch
+      Source.find_by!(key: DRIVE_ID).remove
+      Event.where(action: "source_removed").last.undo
+      DocLink.sole.unlink
+      watch
+      DocLink.sole.unlink
+    end
+    assert Source.exists?(key: DRIVE_ID), "he asked for it by itself, with no link watching: it is his"
+  end
+
+  test "reads the owner's last word, never an agent's later act on another spelling of the document" do
+    view, by = PLAYBOOK.sub("edit", "view"), provenance_of(:agent)
+    acting_as(:agent) { DocLink.link(target: "PROC-0091", kind: "outro", ref: view, **by) }
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: PLAYBOOK) }
+    assert_equal [ PLAYBOOK ], DocLink.pluck(:ref), "one document, one link, as it was last written"
+    assert_kept(view) { |provenance| DocLink.standing("PROC-0091", view).unlink(**provenance) }
+
+    acting_as(:owner) { DocLink.sole.unlink }
+    assert_nil DocLink.standing("PROC-0091", view)
+    assert_kept(view) { |provenance| DocLink.link(target: "PROC-0091", kind: "outro", ref: view, **provenance) }
+
+    # A second row of the document, as an import may bring one: the agent may take it off, which is what the owner
+    # wants, but not write on it, and its own unlink says nothing of his.
+    second = DocLink.create!(target_code: "PROC-0091", kind: "outro", ref: view, linked_on: Current.today)
+    assert_kept(view) { |provenance| DocLink.link(target: "PROC-0091", kind: "planilha", ref: view, **provenance) }
+    acting_as(:agent) { second.unlink(**by) }
+    assert_kept(PLAYBOOK) { |provenance| DocLink.link(target: "PROC-0091", kind: "outro", ref: PLAYBOOK, **provenance) }
+  end
+
+  test "keeps the owner's Brain 2 links and unlinks, and leaves an agent's its own" do
+    [ [ "owner", "doc.unlinked", "SRC-0901" ], [ "owner", "doc.linked", "SRC-0902" ], [ "agent", "doc.linked", "SRC-0903" ] ].each do |by, type, ref|
+      link = DocLink.create!(target_code: "PROC-0091", kind: "outro", ref:, linked_on: Current.today) if type == "doc.linked"
+      acting_as(:owner) do
+        Event.create!(action: "v2_#{type.tr(".", "_")}", eventable: link, code: "PROC-0091", occurred_on: Current.today, presence: "owner",
+          actor_kind: "import", actor_name: "brain2_import", particulars: { "v2" => { "by" => by, "data" => { "target" => "PROC-0091", "ref" => ref } } })
+      end
+    end
+    DocLink.create!(target_code: "PROC-0091", kind: "outro", ref: "SRC-0904", linked_on: Current.today)
+
+    assert_kept("taken off") { |by| DocLink.link(target: "PROC-0091", kind: "outro", ref: "src-901", **by) }
+    assert_kept("linked") { |by| DocLink.find_by!(ref: "SRC-0902").unlink(**by) }
+    assert_kept("no event says whose") { |by| DocLink.find_by!(ref: "SRC-0904").unlink(**by) }
+    acting_as(:agent) { DocLink.find_by!(ref: "SRC-0903").unlink(**provenance_of(:agent)) }
+    assert_equal %w[ SRC-0902 SRC-0904 ], DocLink.order(:id).pluck(:ref)
+  end
+
+  test "puts a link back with the day it was linked, in its place on the list" do
+    acting_as(:owner) { %w[ SRC-0901 SRC-0902 ].each { DocLink.link(target: "PROC-0091", kind: "outro", ref: it) } }
+    acting_as(:owner) { DocLink.find_by!(ref: "SRC-0901").unlink }
+    travel 3.days do
+      acting_as(:owner) { last_link_event.undo }
+    end
+
+    assert_equal %w[ SRC-0901 SRC-0902 ], Brain::Extensions::Docs.of("PROC-0091").map(&:ref)
+    assert_equal [ Date.new(2026, 12, 14) ], DocLink.distinct.pluck(:linked_on)
+  end
+
+  test "takes a document off once, when two calls read the same link" do
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "SRC-0901") }
+    first, second = DocLink.sole, DocLink.sole
+
+    acting_as(:owner) { first.unlink }
+    assert_raises(ActiveRecord::RecordNotFound) { acting_as(:owner) { second.unlink } }
+    assert_equal 1, Event.where(action: "doc_unlinked").count
+  end
+
+  test "refuses a ref nobody could read, one with a control character, and one longer than a page's address takes" do
+    unreadable = [ "\u200B", "\u2060\uFEFF", "\u00AD", "\u200E", "\u{E0041}", "\u3164", "\u2800", "\uFE0F" ]
+    [ *unreadable, "SRC\u0000-0901x", "a\nb", "a\u009Bb", "ã" * 1_001 ].each do |ref|
+      error = assert_raises(Brain::Error::Validation, ref.dump.first(40)) { acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref:) } }
+      assert_no_match(/translation missing/i, error.message)
+    end
+
+    assert acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "ã" * 1_000) }
+    link = acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "SRC-0901", title: "\u200B\u200E") }
+    assert_equal "SRC-0901", link.label, "a title with nothing to read is no name"
+  end
+
+  test "needs the record's extension on to unlink, as to link" do
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "SRC-0901") }
+    acting_as(:owner) { extensions(:processes).turn_off }
+
+    assert_raises(Brain::Error::Validation) { acting_as(:owner) { DocLink.sole.unlink } }
+    assert_equal 1, DocLink.count
   end
 
   test "refuses to put back a link whose document was linked again since" do

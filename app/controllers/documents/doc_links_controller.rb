@@ -74,12 +74,12 @@ class Documents::DocLinksController < ApplicationController
       code && (Brain::Extensions.code(code) || code)
     end
 
-    # The link the unlink names: by the record's canonical code and the exact ref, stripped as `link` strips it.
+    # The link the unlink names: by the record's canonical code and any spelling of the document.
     def find_link(target = form_target, ref = params[:ref])
       code = Brain::Extensions.code(target.to_s)
       raise ActiveRecord::RecordNotFound, "no link on #{target.inspect}" unless code && ref.present?
 
-      DocLink.find_by!(target_code: code, ref: ref.to_s.strip)
+      DocLink.standing(code, ref) || raise(ActiveRecord::RecordNotFound, "no link of #{ref.inspect} on #{code}")
     end
 
     # The record's page the form opens over and lands back on: the extension's first page holds its records at

@@ -170,6 +170,12 @@ class DocsWritesMobileTest < MobileSystemTestCase
       assert_selector "[data-docs-list] a", text: "Desligar"
       assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, "a long address stays on its row of #{code}'s page"
     end
+    visit "/documentos/ligar/OPP-0091"
+    find("[data-field=ref] input[role=combobox]").set(long)
+    assert_selector "[role=listbox] [role=option]", text: "ligar este endereço"
+    label = page.evaluate_script("(() => { const s = document.querySelector('[role=listbox] [role=option] span'); const o = s.closest('[role=option]'); return [s.getBoundingClientRect().width <= o.clientWidth, getComputedStyle(s).textOverflow] })()")
+    assert_equal [ true, "ellipsis" ], label, "a long address ends in an ellipsis inside its option"
+
     visit "/documentos/desligar/OPP-0091?#{{ ref: long }.to_query}"
     assert_selector "dialog[open] h2", text: "Desligar o documento de OPP-0091"
     assert_equal true, page.evaluate_script("(() => { const box = document.querySelector('dialog[open] .modal-box'); return box.scrollWidth <= box.clientWidth })()"),

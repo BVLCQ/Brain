@@ -86,6 +86,12 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
     as_token("agente") { post_json "/documentos/ligar", { target: "TASK-0901", kind: "outro", ref: "SRC-0901", **PROV } }
     assert_equal "validation", response.parsed_body.dig("error", "code"), "a Core record is no target"
 
+    { "SRC\u0000-0901" => /caractere de controle/, "\u200B" => /diga onde está o documento/, "ã" * 1_001 => /passa de 2000 bytes/ }.each do |ref, words|
+      as_token("agente") { post_json "/documentos/ligar", { target: "OPP-0091", kind: "outro", ref:, **PROV } }
+      assert_equal [ "validation", "ref" ], response.parsed_body["error"].values_at("code", "field")
+      assert_match words, response.parsed_body.dig("error", "message")
+    end
+
     as_token("agente") { post_json "/documentos/ligar", { target: "PROC-0091", kind: "playbook", ref: "SRC-0901", watch: true, **PROV } }
     assert_match(/acompanhar pede um documento do Drive/, response.parsed_body.dig("error", "message"))
     assert_empty DocLink.all
@@ -135,6 +141,32 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
       Event.where(eventable_type: %w[ DocLink Source ]).order(:id).last(2).map { [ it.action, it.quote ] }.sort
   end
 
+  test "keeps an original the owner took off however an agent writes its code, over JSON and MCP" do
+    sign_in
+    post "/documentos/ligar", params: { target: "OPP-0091", kind: "outro", ref: "SRC-0901" }, headers: PAGE
+    delete "/documentos/desligar", params: { target: "OPP-0091", ref: "src-901" }, headers: PAGE
+    assert_redirected_to "/portfolio/OPP-0091"
+    assert_empty DocLink.all, "his own page takes any spelling too"
+
+    [ "SRC-0901", "src-901", "SRC-901", "/documentos/SRC-0901" ].each do |ref|
+      assert_kept_from_agents(/o dono desligou este documento/) { |via| via.call("link", "/documentos/ligar", :post, { target: "OPP-0091", kind: "outro", ref: }) }
+    end
+  end
+
+  test "keeps the source the owner had added when he undoes only the link's event from the history" do
+    listed = "1abcdefghijklmnop"
+    source = acting_as(:owner) { Source.add(kind: "drive-doc", key: listed) }
+    sign_in
+    post "/documentos/ligar", params: { target: "OPP-0091", kind: "playbook", ref: listed, watch: "true" }, headers: PAGE
+    delete settings_source_entry_path(source), headers: PAGE
+    assert_empty Source.all
+
+    post event_undo_path(event_id: Event.where(action: "doc_linked").last.id), headers: PAGE
+    assert_equal [ source.id, true ], [ Source.sole.id, DocLink.sole.watch ]
+    delete "/documentos/desligar", params: { target: "OPP-0091", ref: listed }, headers: PAGE
+    assert_equal [ [ source.id ], 0 ], [ Source.ids, DocLink.count ]
+  end
+
   test "watches from the owner's form, the toast's Desfazer taking the link and its source, and Fontes' Tirar the other way" do
     sign_in
     post "/documentos/ligar", params: { target: "OPP-0091", kind: "playbook", ref: DRIVE_PLAYBOOK, watch: "true" }, headers: PAGE
@@ -155,7 +187,7 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
 
     delete "/documentos/desligar", params: { target: "OPP-0091", ref: DRIVE_PLAYBOOK }, headers: PAGE
     follow_redirect!
-    assert_empty Source.all
+    assert_equal source.id, Source.sole.id, "he asked for it back, so it is his: the unlink leaves it"
     undo_from_toast
     assert_equal [ source.id, true ], [ Source.sole.id, DocLink.sole.watch ]
   end
@@ -421,7 +453,12 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
   end
 
   test "answers the forms and the commands with not_found while the record's extension is off, and for a code that names nothing" do
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "SRC-0902") }
     acting_as(:owner) { extensions(:processes).turn_off }
+    as_token("agente-relay") { delete "/documentos/desligar.json", params: { target: "PROC-0091", ref: "SRC-0902", quote: "pode tirar" }.to_json, headers: token_headers }
+    assert_response :unprocessable_content, "an unlink reaches the record no more than a link does (O-05)"
+    assert_match(/não é um processo nem uma oportunidade/, response.parsed_body.dig("error", "message"))
+    assert_equal 1, DocLink.count
     sign_in
 
     get "/documentos/ligar/PROC-0091"

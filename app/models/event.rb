@@ -32,9 +32,14 @@ class Event < ApplicationRecord
     persisted? || super
   end
 
-  # Whether the owner did it: in person, or through an agent with his words, and never an extension under his presence.
+  # Whether the owner did it: in person, or through an agent with his words. An extension speaks for itself under whatever
+  # presence drove it (R7), and a Brain 2 event in the voice it had there (`by`), whoever ran the import.
   def by_owner?
-    actor_kind != "extension" && (presence == "owner" || (presence == "agent" && quote.present?))
+    if (imported = particulars["v2"])
+      imported["by"] == "owner"
+    else
+      actor_kind != "extension" && (presence == "owner" || (presence == "agent" && quote.present?))
+    end
   end
 
   # The hard signal an autonomous change rested on.

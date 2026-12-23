@@ -45,6 +45,34 @@ class Brain2Import::ImportV2Test < ActiveSupport::TestCase
     assert_equal 8, result[:events].values.sum
   end
 
+  test "ties a watched link to the source Brain 2 kept for it, and holds what the owner linked and took off there" do
+    playbook = "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit"
+    watch = <<~TOML
+      [[source]]
+      key = "playbook-proc-0001"
+      kind = "drive-doc"
+    TOML
+    import instance([
+      owner_added, event(2, "area.added", id: "producao", data: { "name" => "Produção" }),
+      event(3, "process.added", id: "PROC-0001", data: { "title" => "Fornada da manhã", "area" => "producao", "owner" => "voce", "recurrence" => "diaria" }),
+      event(4, "doc.linked", id: "PROC-0001", data: { "target" => "PROC-0001", "kind" => "playbook", "ref" => playbook, "watch" => true }),
+      event(5, "doc.linked", id: "PROC-0001", data: { "target" => "PROC-0001", "kind" => "outro", "ref" => "https://example.com/a" }),
+      event(6, "doc.unlinked", id: "PROC-0001", data: { "target" => "PROC-0001", "ref" => "https://example.com/a" })
+    ], watch_toml: watch)
+
+    assert_equal [ Source.sole ], DocLink.watched.map(&:watched_source)
+    [ playbook, "https://example.com/a/" ].each do |ref|
+      assert_raises(Brain::Error::GateRequired, ref) { acting_as(:agent) { DocLink.link(target: "PROC-0001", kind: "outro", ref:, prov: "observado", source: "chat") } }
+    end
+
+    acting_as(:owner) { Source.sole.remove }
+    assert_equal [ false, nil ], DocLink.sole.values_at(:watch, :watched_source_id)
+    acting_as(:owner) { Event.where(action: "doc_linked").last.undo }
+    assert_equal [ true, "playbook-proc-0001" ], [ DocLink.sole.watch, DocLink.sole.watched_source.key ]
+    acting_as(:owner) { DocLink.sole.unlink }
+    assert_equal "playbook-proc-0001", Source.sole.key, "no event says a link made it, so it is his"
+  end
+
   test "writes the artifacts on the originals copied from RAW, the profile and the plan changes, naming sources by the original" do
     folder = instance([
       owner_added,

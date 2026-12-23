@@ -45,8 +45,6 @@ class Source < ApplicationRecord
 
   # The kind of a watched document (DocLink), keyed by its Drive id, which is no short name of the owner's (KEY).
   WATCHED_KIND = "drive-doc"
-  # The events that put a source on Fontes: the last one says whose it is.
-  LISTINGS = %w[ source_added source_listed ].freeze
 
   # The door that creates its own sources, and their kinds (spec/06 §7): the opportunity door's root folder and each
   # registered one-pager.
@@ -149,27 +147,17 @@ class Source < ApplicationRecord
       found.first
     end
 
-    # The record whose link put this source on Fontes, by the event that last listed it (up to `before`); nil when the
-    # owner or a door did, or when no event says: only what a link is known to have made goes with it.
-    def maker_of(id, before: nil)
-      listings = Event.where(eventable_type: polymorphic_name, eventable_id: id, action: LISTINGS)
-      listings = listings.where(id: ...before.id) if before
-      listings.order(:id).last&.particulars&.dig("link")
-    end
-
     private
       # A removed source, undone: the same source again on its own row (ids are never reused, AUTOINCREMENT), so its
       # earlier events still reach it, as it was, its read history starting over.
-      #
-      # Whose it is comes back too: one a link had made and the owner took off is the link's again. One that went with its
-      # link and that he puts back by itself is his from then on: he asked for the source, with no link to hold it.
+      # Whoever had made it, he asked for the source itself, so it is his from then on (DocLink::OwnerWord).
       def restore(event, prov: nil, source: nil)
         require_owner_gate(:added, :owner_only)
-        link = maker_of(event.eventable_id, before: event) unless event.particulars.key?("link")
-        bring_back(event, link:, prov:, source:)
+        bring_back(event, prov:, source:)
       end
 
-      def bring_back(event, link:, prov:, source:)
+      # A source as it was when this event took it off, on its own row; `link` names the record when a link's undo asks.
+      def bring_back(event, prov:, source:, link: nil)
         state = event.particulars.fetch("source")
         record = listing(:added, **state.slice("kind", "key", "window", "read_tools").symbolize_keys, id: event.eventable_id, short: false)
         record.enabled = state.fetch("enabled", true) == true
@@ -311,7 +299,7 @@ class Source < ApplicationRecord
 
   # Whether it is on Fontes only because a link watches its document.
   def made_by_link?
-    self.class.maker_of(id).present?
+    DocLink::OwnerWord.link_made?(self)
   end
 
   # A link stopped watching it (DocLink): the source a link made goes with the last one, and one the owner or a door

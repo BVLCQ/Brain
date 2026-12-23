@@ -456,7 +456,7 @@ Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado)
 
 ### `brain_portfolio.link`
 
-Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Vigiar (watch) um playbook ou um one-pager do Drive põe uma fonte em Fontes, relida quando o documento muda: é do dono, ou de quem cita as palavras dele. O mesmo ref no mesmo registro é ligado uma vez; ligar de novo toma o lugar do anterior. Um agente sozinho não troca o que o dono ligou, nem liga de novo o que ele desligou.
+Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Vigiar (watch) um playbook ou um one-pager do Drive põe uma fonte em Fontes, relida quando o documento muda: é do dono, ou de quem cita as palavras dele. O mesmo documento no mesmo registro é ligado uma vez, escrito de qualquer jeito (src-901 é o SRC-0901; os endereços e o id de um documento do Drive são um só); ligar de novo toma o lugar do anterior. Um agente sozinho não troca o que o dono ligou, nem liga de novo o que ele desligou.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode

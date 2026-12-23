@@ -40,8 +40,13 @@ class Brain2::Writer
     def write_doc_links(records)
       Brain2::Fold.new(records.select { it.type.to_s.start_with?("doc.") }).doc_links.each_value do |link|
         DocLink.create!(target_code: link["target"], kind: link["kind"], ref: link["ref"], title: link["title"].presence, watch: link["watch"],
-          linked_on: link["date"] || Current.today)
+          watched_source: (watched_source_of(link) if link["watch"]), linked_on: link["date"] || Current.today)
       end
+    end
+
+    # The source Brain 2 kept for a watched link, by the key it gave one (`playbook-proc-0003`), or by the document's id.
+    def watched_source_of(link)
+      Source.where(kind: Source::WATCHED_KIND).find_by(key: [ "#{link["kind"]}-#{link["target"].downcase}", DocLink::Ref.drive_id(link["ref"]) ].compact)
     end
 
     # Brain 2 names a source by its vault path, RAW or PROCESSED; Brain names it by the original's code (E-17).

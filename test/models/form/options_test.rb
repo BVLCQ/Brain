@@ -135,6 +135,7 @@ class Form::OptionsTest < ActiveSupport::TestCase
     assert_equal [ [ url, url, "ligar este endereço" ] ], Form::Options.search("originals", " #{url}\n").map { it.to_h.values }
     assert_equal [ drive_id ], Form::Options.search("originals", drive_id).map(&:value)
 
+    assert_empty Form::Options.search("originals", "https://exemplo.com/#{"ã" * 1_000}"), "the cap is in bytes"
     longest = "https://exemplo.com/".ljust(DocLink::REF_MAX, "a")
     assert_equal [ longest ], Form::Options.search("originals", longest).map(&:value)
     [ "#{longest}a", "javascript:alert(1)", "data:text/html,<b>", "file:///etc/passwd", "forno-que-nao-existe", "https://", "https://a b",

@@ -132,7 +132,7 @@ class Form::Options
       # The address the owner pasted, offered as it is when no original answers to it: what Ligar takes besides an
       # original, and the only thing it can watch (a Drive document). One longer than a link holds is not offered cut.
       def address_option(text)
-        if text.length <= DocLink::REF_MAX && (ADDRESS.match?(text) || DRIVE_ID.match?(text))
+        if text.bytesize <= DocLink::REF_MAX && (ADDRESS.match?(text) || DRIVE_ID.match?(text))
           option(text, text, I18n.t("form_options.show.address"))
         end
       end

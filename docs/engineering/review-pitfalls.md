@@ -419,5 +419,10 @@ runs the three probes before the push.
 
 74. **Find-or-create, then delete when unused, deletes what someone else made.** A watched document link took the owner's
     own source for its own (`find_or_create_by!`) and destroyed it on unlink, since no other link watched it (#71). A row
-    a feature shares with the owner says who made it (here its last listing event), and only the maker's own goes. Test
-    every order of make, share, release, undo and redo with a row the owner made first.
+    a feature shares with the owner says who made it, over its whole history and not its last event, and in doubt it is
+    his.
+75. **"The owner's last word" read as "the last event".** An agent's own unlink, on another spelling of the document, hid
+    the owner's and opened the way back (PR #99). Read the last event in his voice, compare the record and never its
+    spelling (`src-901` is `SRC-0901`), and count the import's events. Four cases of this one rule were found by hand,
+    one review at a time: a rule over a history is stated in one place and tested with generated sequences of acts, a
+    fixed seed, asserting it after every step (`test/models/doc_link/owner_word_test.rb`).

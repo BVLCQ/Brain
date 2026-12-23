@@ -633,20 +633,24 @@ by their codes (spec/11 §5.4).
     declared hours, a plain structure and the Markdown tables.
 - `DocLink` attaches playbooks and documents (kinds `playbook`, `one-pager`, `planilha`, `artefato`, `apresentacao`,
   `pasta`, `fontes`, `fonte`, `outro`) to a process or an opportunity, held by its code and found through the public
-  extension API, so its extension must be on. The same ref on a target is linked once, the newer link taking its
-  place. Linking and unlinking record `doc_linked` and `doc_unlinked`, each undone by the other, on the link's own row.
+  extension API, so its extension must be on, to unlink as to link. The same document on a target is linked once,
+  however its ref is written (`DocLink::Ref`), the newer link taking its place; the ref is kept as written, at most 2,000
+  bytes, with something to read in it and no control character. Linking and unlinking record `doc_linked` and `doc_unlinked`, each undone by the other, on the link's own row.
   - A **watched** link, a `playbook` or `one-pager` in Drive, is a `drive-doc` source on Fontes keyed by the document's
     id, so the watchers re-read it when it changes and send it to the knowledge bank (spec/07). What Brain reads is the
     owner's, so watching takes his voice, in person or relayed (#71): `gate_required` for an agent alone,
     `forbidden_presence` for an unattended run, and either may link the document unwatched.
   - A source the link put on Fontes records its own `source_added`, whose `link` names the record, and its own
-    `source_removed` when the last link that watched it goes. One the owner or a door listed is never the link's to
-    take: only a source whose last listing names a link goes. The link's undo brings its source back on its own row, as
-    it last stood. When the owner takes a watched source off Fontes, its links stay and watch nothing, and his undo puts
-    both back.
-  - What the owner linked, or took off, is his word (his ruling of 2026-12-22, #70): an agent alone or an unattended run
-    neither changes, unlinks nor links it back, by the command, `events.undo` or a redo, whatever address of the same
-    Drive document it gives. Each still changes and undoes what it linked itself.
+    `source_removed` when the last link that watched it goes. Only a source that nobody but links ever listed goes: one
+    the owner or a door ever put there, one he asked back, and one no event explains stay. The link's undo brings its
+    source back on its own row, as it last stood, and an undone unlink keeps the day the document was linked. When the
+    owner takes a watched source off Fontes, its links stay and watch nothing, and his undo puts both back, the source
+    his from then on.
+  - What the owner last said of a document on a record is his word (his ruling of 2026-12-22, #70): an agent alone or an
+    unattended run neither changes, unlinks nor links it back, by the command, `events.undo` or a redo, whatever spelling
+    of the same document it gives and whatever it did itself since. His Brain 2 links and unlinks count
+    (`v2_doc_linked`, `v2_doc_unlinked`). Each still changes and undoes what it linked itself. The rule lives in
+    `DocLink::OwnerWord` ([ADR-0019](../adr/0019-the-readings-of-sources.md) items 15–19).
 
 ### Doors' records
 

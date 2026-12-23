@@ -1,7 +1,7 @@
 # 0019 — The readings of sources
 
 **Status:** accepted (interpretation of G-03 as amended by N-02, G-04, spec/07 §7, spec/06 §7 and spec/03 §5; items 1–6
-from P4-07 part A, items 7–13 from part B, items 14–17 from #71). The owner may overrule any item, and each one names its fallback.
+from P4-07 part A, items 7–13 from part B, items 14–19 from #71). The owner may overrule any item, and each one names its fallback.
 
 ## Context
 
@@ -98,15 +98,28 @@ overrule:
     to link the document unwatched or to bring his words. No proposal is opened: no kind of proposal lists a source
     today, and the refusal is the smaller of the two.
     - *Fallback:* a proposal kind of its own, which his yes turns into the watched link.
-15. **The events say whose a source is; there is no column for it.** Each listing is an event, events are never changed,
-    and a row's id is never reused, so the last `source_added` or `source_listed` of a source tells who put it there: a
-    link's names its record (`link`). A source with no such event is taken for the owner's, and stays. A link's source
-    goes only when that says a link made it and no other link watches it.
+15. **The events say whose a source is; there is no column for it, and in doubt it is the owner's.** Each listing is an
+    event and events are never changed, so every `source_added`, `source_listed` and `source_removed` of the document's
+    source is read, whichever row held it: a link's listing names its record (`link`). A link's source goes with the last
+    link only when every listing it ever had was a link's. One the owner or a door ever listed, one he ever asked back,
+    or one no event explains (an import's) stays (`DocLink::OwnerWord.link_made?`).
     - *Fallback:* an `origin` column on `sources`, filled from the same events.
-16. **A source comes back whose it was.** The link's undo brings its source back as the link's, on its own row, as it last
-    stood (off stays off). When the owner puts back by itself, from the history, a source that went with its link, he
-    asked for the source: it is his, and no unlink takes it.
-    - *Fallback:* it stays the link's, and goes with the next unlink.
+16. **A source comes back on its own row, as it last stood** (off stays off). When a link's undo brings it, it is whose
+    it was. When the owner asks for the source itself, by undoing its own event or with the toast's Desfazer after Tirar,
+    it is his from then on, whoever had made it, and no unlink takes it.
+    - *Fallback:* one a link had made stays the link's, and goes with the next unlink.
 17. **Tirar on Fontes works on a watched source.** Its links stay, watching nothing, each with its own event, and the
     toast's Desfazer puts source and links back together. Before, the database refused the act.
     - *Fallback:* refuse Tirar while a link watches the source, and name the record.
+18. **The rule, in one sentence** (`DocLink::OwnerWord`): what the owner last said of a document on a record stands until
+    he says otherwise, and a source he ever put, or asked back, on Fontes is his, so nobody else's act changes the one
+    and no link's act takes the other. His last word is the last event in *his* voice, never the newest event; a Brain 2
+    event speaks in the voice it had there (`by`). A link no event explains counts as his.
+    - *Fallback:* a link no event explains may be changed by an agent, as one of its own.
+19. **One document has one canonical form** (`DocLink::Ref`), and sameness is asked there and nowhere else: a code in any
+    spelling or as its page's address, a Drive document's id from any of its addresses (escaped, `ID=`, inside a
+    redirect), and a page's address without what does not change the page (case of the host, http, the default port, a
+    last slash, `utm_`, the query's order, a plain fragment). The link keeps the ref as it was written, and what a reader
+    cannot see in it (`Brain::Invisible`) tells no two apart. What Brain cannot know without asking the outside is
+    another document: a shortener, a Drive shortcut, a copy.
+    - *Fallback:* only codes and Drive ids are compared, and every other address is itself.
