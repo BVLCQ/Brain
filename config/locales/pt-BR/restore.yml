@@ -97,6 +97,7 @@ pt-BR:
       stays_off: "Continua desligado, como está hoje: %{what}."
       goes_off: "Está ligado hoje e fica desligado, porque não estava ligado nesse Brain: %{what}. Você liga de novo quando quiser."
       comes_on: "Está desligado hoje e volta ligado, como estava nesse Brain: %{what}."
+      unread_rules: "O Brain não consegue ler o arquivo com as permissões que você deu a %{agents}. Ele fica como está, e não dá para dizer quais valem depois: veja em Agentes."
       stays_set: "Continua do jeito que está hoje, e não como era nesse Brain: %{what}."
       reconnect: "O acesso que estes agentes têm hoje não vale nesse Brain, e você os conecta de novo em Agentes: %{agents}."
       reconnect_some: "Destes nomes, que têm mais de um acesso, parte não vale nesse Brain, e você conecta de novo em Agentes o que parar: %{agents}."

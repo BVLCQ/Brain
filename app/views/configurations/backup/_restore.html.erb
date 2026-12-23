@@ -33,12 +33,12 @@
           <p><%= t(".closed.#{why}") %></p>
           <ul class="list-disc pl-5">
             <% names.each do |key, name| %>
-              <li class="break-words"><%= link_to Backup::Restore::Openings.say({ key => name }).first.upcase_first, restore_opening_path(key), class: "link" %></li>
+              <li class="wrap-anywhere"><%= link_to gate_line(Backup::Restore::Openings.lines(key => name).sole), restore_opening_path(key), class: "link inline-block first-letter:uppercase" %></li>
             <% end %>
           </ul>
         </div>
       <% end %>
-      <% if restore.set.any? %><p class="break-words" data-restore-set><%= t(".set", what: Backup::Restore::Openings.say(restore.set).to_sentence) %></p><% end %>
+      <% if restore.set.any? %><p class="wrap-anywhere" data-restore-set><%= gate_line(Gate::Line.say("configurations.backup.restore.set", what: Gate::Line.join(Backup::Restore::Openings.lines(restore.set)))) %></p><% end %>
       <% if restore.kept.any? %>
         <%# As the copies below: the keys walk them once the focus is in the list, and the newest starts selected. %>
         <ul class="flex flex-col gap-3" data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate" data-navigable-list-selection-attribute-value="data-selected"

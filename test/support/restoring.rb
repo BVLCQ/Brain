@@ -140,6 +140,7 @@ module Restoring
     before = look.call.to_h { [ it, File.binread(it) ] }
     yield
   ensure
+    Harness::RulesFile.folder(@harness_machine.home).then { File.chmod(0o700, it) if File.directory?(it) }
     look.call.each { FileUtils.rm_rf(it) unless before.key?(it) && File.file?(it) }
     before.each { |path, content| File.binwrite(path, content) }
   end

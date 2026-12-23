@@ -16,7 +16,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     end
 
     open_gate copy: copy.name
-    assert_includes shown, "A cópia: #{copy.name}, de #{at(copy.moment)}."
+    assert_includes shown, "A cópia: “#{copy.name}”, de #{at(copy.moment)}."
     assert_includes shown, "O Brain de hoje tem e ele não: 2 tarefas."
     assert_includes shown, "1 registro que mudou depois volta a ser como era."
     assert_includes shown, "O acesso que estes agentes têm hoje não vale nesse Brain, e você os conecta de novo em Agentes: “agente-demo”."
@@ -139,7 +139,7 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     open_gate copy: copy.name
     assert_select "[data-gate-preview] bdi.b-theirs", text: "“forno”"
     assert_not_includes words_of_brain(shown.join("\n")), "Nenhum registro seu falta"
-    assert_includes shown, "A cópia: #{copy.name}, de #{at(copy.moment)}."
+    assert_includes shown, "A cópia: “#{copy.name}”, de #{at(copy.moment)}."
     assert_equal "a permissão Read (“Claude da padaria”)", Backup::Restore::Openings.lines("rule:claude-code/Read" => "Claude da padaria").sole.to_s
   end
 
@@ -272,10 +272,10 @@ class RestorePagesTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
     get settings_backup_path
     assert_select "[data-restore-closed=stays_off] a", 2
-    assert_select "[data-restore-closed=stays_off] a[href='#{settings_doors_path(porta: "exports")}']", text: /A porta /
-    assert_select "[data-restore-closed=stays_off] a[href='#{settings_routine_path}']", text: "O Auto-sync"
+    assert_select "[data-restore-closed=stays_off] a[href='#{settings_doors_path(porta: "exports")}']", text: /a porta /
+    assert_select "[data-restore-closed=stays_off] a[href='#{settings_routine_path}']", text: "o Auto-sync"
     assert_select "[data-restore-closed=goes_off]", text: /Estava ligado antes da troca/ do
-      assert_select "a[href$='porta=focus']", text: "A porta Foco na agenda"
+      assert_select "a[href$='porta=focus']", text: "a porta Foco na agenda"
     end
     assert_select "[data-restore-set]", text: /a pasta e o horário das cópias/
     get "/atividade"

@@ -144,7 +144,8 @@ class Backup::Restore::Plan
       [ *{ stays_off: @openings.stays_off, goes_off: @openings.goes_off, comes_on: @openings.comes_on, stays_set: @openings.kept }
         .map { |line, names| say(line, what: sentence(Backup::Restore::Openings.lines(names))) if names.any? },
         *{ reconnect: @openings.reconnect, reconnect_some: @openings.reconnect_some }
-          .map { |line, agents| say(line, agents: sentence(agents.values.uniq.sort)) if agents.any? } ]
+          .map { |line, agents| say(line, agents: sentence(agents.values.uniq.sort)) if agents.any? },
+        (say(:unread_rules, agents: sentence(@openings.unread_rules.sort)) if @openings.unread_rules.any?) ]
     end
 
     # Memory's keys go with its settings: today's, when he has any.

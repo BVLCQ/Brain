@@ -126,7 +126,15 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
       DocLink.create!(target_code: "PROC-0091", kind: "outro", ref: "https://forno.example/x", title: "x", linked_on: Current.today)
       Question.find_by!(code: "ASK-0905").update_columns(status: "aplicada", how: "x")
       Original.where(status: "inbox").where.not(id: @inbox).first.update_columns(status: "descartado", discard_reason: "x")
+      after_a_restore
       poison_every_text
+    end
+
+    # Backup as a restore leaves it, with a Brain to go back to, and in its event the names that others gave.
+    def after_a_restore
+      Backup::Restore.directory.join("kept-0123456789ab").then { |kept| %w[ storage files ].each { kept.join(it).mkpath } }
+      Event.create!(action: Backup::Restore::Closing::ACTION, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today, presence: "system", actor_kind: "system",
+        particulars: { stays_off: { "agent:x" => "x" }, goes_off: { "source:slack/x" => nil }, kept: [], left: {}, words: {} })
     end
 
     def poison_every_text

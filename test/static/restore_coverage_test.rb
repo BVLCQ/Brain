@@ -13,7 +13,7 @@ class RestoreCoverageTest < ActiveSupport::TestCase
   OPENS_NOTHING = %w[ area_ artifact_ attempt_ conversation_ decision_ deliverable_ doc_ evidence_ goal_ health_ narrative_ opportunity_ original_ person_ process_
     profile_ project_ proposal_ restore_ run_ shift_ task_ uninstall_ update_ win_ preference_number_keys_changed preference_theme_changed ].freeze
   SETTINGS_OPEN = { "settings.door_" => "door", "settings.source_" => "source", "settings.repository_" => "repository", "settings.auto_sync_" => "auto_sync",
-    "settings.developer_mode_" => "developer_mode", "settings.credential_set" => "memory_setup" }.freeze
+    "settings.developer_mode_" => "developer_mode", "settings.credential_set" => "memory_setup", "settings.rule_withdraw" => "rule" }.freeze
   SETTINGS_OPEN_NOTHING = %w[ settings.area_ settings.egress settings.number_key_ settings.profile_ settings.shift_ settings.show settings.theme_set ].freeze
   # Every yes-or-no column that is a switch of his, and those that are not.
   SWITCHES = { "door_settings.enabled" => "door", "extensions.enabled" => "extension", "sources.enabled" => "source", "preferences.developer_mode" => "developer_mode",

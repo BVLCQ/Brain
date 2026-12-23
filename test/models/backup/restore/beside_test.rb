@@ -54,7 +54,7 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     Extension::NativesJob.perform_now
     assert Extension.find_by!(name: "forno_painel").enabled, "a second look before Brain starts again does not turn it off"
     assert_equal [ %w[ enable forno_painel ] ], @checks.map { it.first(2) }
-    assert_equal "a extensão Painel do forno", Backup::Restore::Openings.say("extension:forno_painel" => nil).sole, "by its own name with its code not loaded"
+    assert_equal "a extensão “Painel do forno”", Backup::Restore::Openings.lines("extension:forno_painel" => nil).sole.to_s, "by its own name with its code not loaded"
   end
 
   test "what he turns on before the restore is told is in his Brain at once, and in the file only once it is told" do
@@ -146,8 +146,7 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     assert_empty Backup::Restore::Closing.last.particulars["stays_off"]
 
     read = grant("Read").tap { it.update!(status: "aplicada") } # which no answer can take back any more
-    today = another_brain { Event.create!(action: "harness_rules_withdrawn", eventable: @harness, particulars: { agent: @harness.name, rules: [ "Read" ] }, prov: "sistema", source: "x", occurred_on: Date.current, presence: "owner", actor_kind: "owner") }
-    @harness.rules_file.remove("Read")
+    today = another_brain { in_person { @harness.withdraw_rule("Read") } } # which takes it out of the file too
     follow today
     assert_equal %w[ Glob ], @harness.allow_rules
     assert_equal "descartada", read.reload.status
@@ -165,7 +164,7 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     ApplicationRecord.transaction(requires_new: true) do
       become_today.call
       assert_equal [ "rule:claude-code/Grep" ], back.call.comes_on.keys
-      File.delete("#{@harness.rules_file.path}-aside") # as Desconectar does
+      @harness.rules_file.delete # as Desconectar does
       assert_equal [ [], [ "rule:claude-code/Grep" ] ], [ back.call.comes_on.keys, back.call.stays_off.keys ]
       follow restored, back: true
       assert_empty @harness.allow_rules

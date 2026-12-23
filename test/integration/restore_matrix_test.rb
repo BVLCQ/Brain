@@ -63,10 +63,16 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
 
   FILES.each do |file, row|
     test "#{file}: they answer whatever is in it, with the rule granted or not" do
-      [ row[:known], row[:gone], row[:other], nil, :folder ].product([ ROWS["rule"][:given], nil ]).each do |content, today|
+      # Root reads a closed folder.
+      closed = (:closed if file.start_with?("agents") && !Process.uid.zero?)
+      [ row[:known], row[:gone], row[:other], nil, :folder, *closed ].product([ ROWS["rule"][:given], nil ]).each do |content, today|
         with_the_files_as_they_are do
-          put = -> { instance_exec(&row[:path]).tap { |path| FileUtils.rm_rf(path); path.dirname.mkpath; content == :folder ? path.mkpath : (path.binwrite(content) if content) } }
-          cell("#{file}, #{content.inspect}, #{today ? "granted" : "not granted"}", nil, today, before: put)
+          put = -> do
+            instance_exec(&row[:path]).tap { |path| FileUtils.rm_rf(path); path.dirname.mkpath; content == :folder ? path.mkpath : (path.binwrite(content) if content.is_a?(String)) }
+              .then { it.dirname.chmod(0) if content == :closed }
+          end
+          unread = "não consegue ler o arquivo com as permissões que você deu a Claude Code" if today && file.start_with?("agents") && content.in?(%i[ folder closed ])
+          cell("#{file}, #{content.inspect}, #{today ? "granted" : "not granted"}", nil, today, before: put, says: unread)
         ensure
           FileUtils.rm_rf(instance_exec(&row[:path]))
         end
@@ -80,7 +86,7 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
       Backup::Restore::Closing.settle(switched_from(today))
       assert_not Source.find_by!(kind: "jornal").enabled
       opens "refused"
-      assert_includes page_said, "A fonte forno"
+      assert_includes page_said, "a fonte forno"
     end
   end
 
@@ -89,7 +95,7 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
     Event.create!(action: Backup::Restore::Closing::ACTION, eventable_type: "Backup::Restore", prov: "sistema", source: "painel", occurred_on: Current.today, presence: "system", actor_kind: "system",
       particulars: { restore: "x", stays_off: { "campainha:da frente" => nil, "door:forno_alerta" => nil }, goes_off: { "sino" => "o sino da porta" }, kept: [ "letreiro" ], left: {}, words: {} })
     opens "another version"
-    [ "Campainha:da frente", "A porta forno_alerta", "O sino da porta", "letreiro" ].each { assert_includes page_said, it }
+    [ "campainha:da frente", "a porta forno_alerta", "o sino da porta", "letreiro" ].each { assert_includes page_said, it }
   end
 
   test "has a row for each kind of opening" do
@@ -99,7 +105,7 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
   private
     # What the copy holds and what today's Brain holds, each put in this process's Brain by its block: the gate of the restore is
     # asked in today's, and the page and the way back in the restored one.
-    def cell(name, in_copy, in_today, names: [], before: -> { })
+    def cell(name, in_copy, in_today, names: [], before: -> { }, says: nil)
       copied = with_the_files_as_they_are { another_brain { fill(in_copy) } }
       # The agents' files are the computer's: the Brain that is restored finds them as today's left them.
       granted = []
@@ -109,7 +115,10 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
 
       in_a_brain(in_today) do
         before.call
-        assert_includes gate(copy: @copy.name, of: name), only, name if only
+        # With his copies' folder on a disk that is gone the copy is not there either, which is said in its place.
+        next assert_match(/pasta/, refusal(copy: @copy.name, of: name), name) unless Backup::Settings.current.folder == folder.to_s
+        said = gate(copy: @copy.name, of: name)
+        [ *only, *says ].each { assert_includes said, it, name }
       end
       in_a_brain(in_copy) do
         rules.write(granted)
@@ -143,7 +152,7 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
     def opens(name)
       get settings_backup_path
       assert_response :success, name
-      @page = css_select("section[data-restore]").text.squish
+      @page = css_select("section[data-restore]").text.squish.delete("“”")
       assert_select "button[data-command=restore-back]", { minimum: 1 }, name
       get settings_backup_path(format: :json)
       assert_response :success, name
@@ -159,6 +168,12 @@ class RestoreMatrixTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_entity, of
       assert_select "dialog#gate-dialog", 1, of
       gate_lines_shown.join("\n").delete("“”")
+    end
+
+    def refusal(of:, **params)
+      post settings_backup_restore_path, params:, headers: PAGE
+      assert_response :unprocessable_entity, of
+      css_select("[data-restore-refusal]").text
     end
 
     def sql(statement) = ApplicationRecord.connection.execute(statement)

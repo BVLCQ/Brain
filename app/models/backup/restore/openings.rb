@@ -51,8 +51,11 @@ class Backup::Restore::Openings
   def comes_on = named(rows.keys.select { on?(rows, it) && !on?(live, it) && !ALWAYS.include?(it) })
   def kept = named(to_write.keys.select { on?(rows, it) && !agent?(it) })
 
+  # The agents whose permissions nobody can tell, as their file is closed to Brain: they are in none of the lists.
+  def unread_rules = [ rows, live ].flat_map(&:keys).uniq.select { unread?(it) }.map { name_of(it) }.uniq
+
   # A yes to a door's payload opens nothing by itself, and is not named to him.
-  def named(keys) = keys.reject { it.start_with?("approval:") }.index_with { @arriving.names[it] || @leaving&.names&.dig(it) }
+  def named(keys) = keys.reject { it.start_with?("approval:") || unread?(it) }.index_with { name_of(it) }
 
   def kept_keys? = live.key?("memory_setup")
 
@@ -74,9 +77,6 @@ class Backup::Restore::Openings
       Gate::Line.say("restores.openings.#{kind}", **values)
     end.uniq
   end
-
-  # The same on a page, where nothing is asked.
-  def self.say(names) = lines(names).map(&:plain)
 
   # The Core's doors have Brain's own names, an extension's the one it declares, and one that nobody here declares only its own.
   def self.door(name)
@@ -103,8 +103,13 @@ class Backup::Restore::Openings
       slug, rule = key.delete_prefix("rule:").split("/", 2)
       ((@held ||= {})[slug] ||= Harness::RulesFile.new(slug:, home: Harness.machine.home).held).include?(rule)
     rescue Harness::Refused
+      (@unread ||= Set.new) << "rule:#{slug}/"
       false
     end
+
+    def unread?(key) = @unread&.any? { key.start_with?(it) }
+
+    def name_of(key) = @arriving.names[key] || @leaving&.names&.dig(key)
 
     def cut_off = live.keys.select { agent?(it) && (live[it]["tokens"] - Array(rows.dig(it, "tokens"))).any? }
     def agent?(key) = key.start_with?("agent:")
