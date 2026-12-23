@@ -62,7 +62,7 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     end
 
     assert_selector "[data-card=#{task.code}] [data-card-title]", text: "<script>window.pwned=2</script> Calibrar as balanças"
-    within("#activity tbody tr", text: "Abriu #{task.code}") { assert_selector "[data-activity-who]", text: %(Agente <img src=x onerror="window.pwned=1">) }
+    within("#activity tbody tr", text: "Abriu #{task.code}") { assert_selector "[data-activity-who]", text: %(Agente “<img src=x onerror=["]window.pwned=1["]>”) }
     assert_no_selector "#activity img, [data-board] script", visible: :all
     assert_nil page.evaluate_script("window.pwned")
   end
