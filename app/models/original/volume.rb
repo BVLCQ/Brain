@@ -18,8 +18,8 @@ Original::Volume = Data.define(:mount, :born) do
       new(mount: root.to_s, born: (born(root) unless root.root?))
     end
 
-    # The disk an event kept (#to_h, read back from its JSON).
-    def from(kept) = new(**kept.symbolize_keys)
+    # The disk an event kept (#to_h, read back from its JSON); nil for a move recorded before events kept it.
+    def from(kept) = (new(**kept.symbolize_keys) if kept.present?)
 
     # Whether the disk of an open file gives one file two names, which is how a file goes back without ever writing over
     # another (Original::Return). exFAT and FAT do not, and there the system has no other way that fails when the name is

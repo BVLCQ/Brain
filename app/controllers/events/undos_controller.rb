@@ -17,6 +17,9 @@ class Events::UndosController < ApplicationController
 
     begin
       @undone = Event.undo_together(events, reason: params[:reason].presence, **provenance)
+    rescue Event::Undoable::Halfway => error
+      raise if request.format.json?
+      return report_halfway(error)
     rescue Brain::Error, ActiveRecord::RecordNotFound => error
       # The JSON face answers in F-06's shape, with the action in it; the owner's page in a toast (L-07).
       raise if request.format.json?
@@ -39,6 +42,14 @@ class Events::UndosController < ApplicationController
       flash[:drop_report] = Original::Drop::Report.keep("not_returned" => { "count" => @not_returned.size, "items" => @not_returned })
       redirect_to documents_path, status: :see_other,
         notice: t("events.undos.create.not_returned", count: @not_returned.size, codes: @not_returned.pluck("code").to_sentence)
+    end
+
+    # An undo that stopped after some files were back: how many, in the toast, and each one of them, on Documentos.
+    def report_halfway(error)
+      lists = { "returned" => error.returned, "not_returned" => error.left }.reject { |_, items| items.empty? }
+      flash[:drop_report] = Original::Drop::Report.keep(lists.transform_values { { "count" => it.size, "items" => it } })
+      counts = { returned: t("events.undos.create.returned", count: error.returned.size), left: t("events.undos.create.left", count: error.left.size) }
+      redirect_to documents_path, status: :see_other, alert: t(error.key, scope: "events.undos.refused", **counts)
     end
 
     # The owner's words for what stopped the undo, never an error page or an action code: a refusal says why, and

@@ -339,6 +339,21 @@ class Original::Drop::DepartureTest < ActiveSupport::TestCase
     assert_empty result.left_behind
   end
 
+  test "never lists a file that stayed, or that waits under another name, as one that left for good" do
+    parked, changed, left = %w[ a.md b.md c.md ].map { drop_file(@folder.join(it), "nota #{it}") }
+
+    result = on_a_stick do
+      with_durable(DurableSpy.new) do |spy|
+        spy.before_commit = -> { changed.write("mudou") }
+        just_before(File, :delete) { parked.write("outra nota") && raise(Errno::EPERM) }
+        drop(parked, changed, left, move: true)
+      end
+    end
+
+    assert_equal [ [ parked.to_s ], [ changed.to_s ], [ left.to_s ] ], [ result.parked.pluck("path"), result.left_behind, result.one_way ]
+    assert result.parked.sole["by_hand"], "and he gives that one its name back, since Brain has no way to there"
+  end
+
   test "keeps a file of a folder that no longer takes writes" do
     dropping = acting_as(:owner) { Original::Drop.new(paths: [ @file.to_s ], move: true).tap(&:stage) }
     @folder.chmod(0o500)

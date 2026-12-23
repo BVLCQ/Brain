@@ -12,14 +12,15 @@ module Original::Droppable
     end
 
     # The original of a verified copy, with its file in its place. Its day is the file's own, as Brain 2's folder import
-    # had it. A moved one's event keeps what gives the file back: its place and the disk that is on, its permissions and its
-    # time, and the mark that names it while it leaves or returns.
-    def capture_copy(copy, mark: nil, volume: nil, prov: nil, source: nil)
+    # had it. A moved one's event keeps what gives the file back: its place, the disk that is on and whether it can take a
+    # file back (`one_way`), its permissions and its time, and the mark that names it while it leaves or returns.
+    def capture_copy(copy, mark: nil, volume: nil, one_way: false, prov: nil, source: nil)
       entry = copy.entry
       kind, captured_at = classify(entry.name), entry.mtime
       key = browsable_key(filename: entry.name, kind:, captured_at:, sha256: copy.sha256)
       stored = copy.place(key)
-      moved = ({ moved_from: entry.path, moved: { mark:, mode: entry.mode.to_s(8), mtime_ns: entry.mtime_ns, volume: volume.to_h } } if mark)
+      moved = ({ moved_from: entry.path,
+        moved: { mark:, mode: entry.mode.to_s(8), mtime_ns: entry.mtime_ns, volume: volume.to_h, one_way: } } if mark)
 
       original = create_captured(kind:, captured_at:, sha256: copy.sha256, origin: mark ? "movido" : "copiado", file: copy.blob(key),
         particulars: moved.to_h, prov:, source:)

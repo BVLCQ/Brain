@@ -26,7 +26,7 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     assert_select "article[data-check=disk] .badge", text: "erro"
     assert_select "article[data-check=instance] [data-checked-at]", text: "checado agora"
     assert_select "article[data-check=instance] button[data-command=health-fix][data-safe=true]", text: "Reparar"
-    assert_select "[data-health-in-order]:not([open]) summary", text: /11 checagens em ordem/
+    assert_select "[data-health-in-order]:not([open]) summary", text: /12 checagens em ordem/
     assert_select "button[data-command=health-fix-safe][aria-keyshortcuts=f]", text: "Corrigir tudo o que é seguro"
     assert_select "button[data-command=health-recheck][aria-keyshortcuts=r]", text: "Checar de novo"
     assert_select "form[data-turbo=false] button[data-command=support-bundle][aria-keyshortcuts=s]", text: "Pacote de suporte"

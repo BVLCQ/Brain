@@ -246,9 +246,25 @@ class DocumentsWritesMobileSystemTest < MobileSystemTestCase
       end
       assert_operator page.evaluate_script("document.querySelector('#gate-dialog .modal-box').getBoundingClientRect().right"), :<=, 390
       assert_no_axe_violations
+
+      within("dialog#gate-dialog[open]") { click_button "Aceitar" }
+      assert_selector "#toasts", text: "50 originais movidos para o Brain.", wait: 60
     end
-    within("dialog#gate-dialog[open]") { click_button "Aceitar" }
-    assert_selector "#toasts", text: "50 originais movidos para o Brain.", wait: 60
     assert_empty @tree.children
+  end
+
+  test "breaks a disk's long name in the dialog, so none of the warning is cut" do
+    visit documents_path
+
+    on_a_stick("PENDRIVE" * 20) do
+      within "[data-drop]" do
+        choose "Mover para o Brain"
+        fill_in "drop-paths", with: @tree.join("contrato.txt").to_s
+        click_button "Enviar"
+      end
+      assert_selector "[data-gate-warning]", text: "PENDRIVE" * 20
+      cut = page.evaluate_script("(() => { const box = document.querySelector('[data-gate-warning]'); return box.firstElementChild.getBoundingClientRect().right > box.getBoundingClientRect().right || box.scrollWidth > box.clientWidth })()")
+      assert_not cut, "the warning runs past its box"
+    end
   end
 end

@@ -475,3 +475,6 @@ runs the three probes before the push.
 84. **A path is not a place.** With a disk unplugged, its folder may still be there on another disk, and `mkdir_p` makes the
     rest: the write succeeds, and is hidden when the disk is back. Keep which disk it was (`Original::Volume`), and compare
     before writing there.
+85. **A rollback does not reach the disk.** An undo of five moved files put three back, met one that could not be undone,
+    rolled its rows back and said "Nada mudou". Ask every item of a batch before the first write outside the database, ask
+    again with the write lock held, and for what can still fail in the middle, answer what was done and what was not.

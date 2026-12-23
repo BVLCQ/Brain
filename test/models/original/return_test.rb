@@ -222,6 +222,17 @@ class Original::ReturnTest < ActiveSupport::TestCase
     DropFixtures::Disks.other = nil
   end
 
+  # Moves recorded before the event kept the disk.
+  test "gives back a file whose event names no disk, comparing none" do
+    event = move("# Nota")
+    kept = event.particulars
+    event.define_singleton_method(:particulars) { kept.merge("moved" => kept["moved"].except("volume", "one_way")) }
+
+    acting_as(:owner) { Event.undo_together([ event ]) }
+
+    assert_equal "# Nota", @file.read
+  end
+
   # --- two at once, and one cut ---------------------------------------------------------------------------------------
 
   test "takes away the draft of an undo that was cut, and gives the file back" do

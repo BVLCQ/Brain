@@ -441,10 +441,7 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
     with_another_disk_in_the_place { post event_undo_path(event.id) }
     assert_equal "O disco de onde o arquivo saiu não está no lugar dele: está desligado, ou com outro nome. Nada mudou: ligue o disco e desfaça de novo.", flash[:alert]
 
-    acting_as(:agent) do
-      original.write_artifact(kind: "documento", title: "Resumo", prov: "observado", source: original.code)
-      original.reload.process(prov: "observado", source: original.code)
-    end
+    processed_as_agent original
     post event_undo_path(event.id)
     assert_equal "O agente já processou #{original.code}. Nada mudou: em Atividade, desfaça primeiro “processou #{original.code}”, e depois isto.", flash[:alert]
     as_token("agente-relay") { post_json event_undo_path(event.id), quote: "desfaz" }
@@ -456,6 +453,135 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", event_undo_path(done.id)
     [ done, event ].each { post event_undo_path(it.id) }
     assert_equal "# Nota da obra", @nota.read
+  end
+
+  # Three files went back to the folder while the answer said "Nada mudou" (PR #111's second review).
+  test "puts no file back when one of the move cannot be undone, and all of them once it can" do
+    sign_in
+    files = Array.new(4) { drop_file(@folder.join("#{it}.md"), "nota #{it}") }
+    accept ticket_for(*files), *files
+    events = Original.where(origin: "movido").order(:id).map { it.events.sole }
+    processed = events.second.eventable
+    processed_as_agent processed
+
+    undo_all = -> { post event_undo_path(events.last), params: { together: events[0...-1].map(&:id) } }
+    assert_no_difference(-> { Event.count }) { undo_all.() }
+    assert_match "O agente já processou #{processed.code}. Nada mudou:", flash[:alert]
+    assert_empty files.select(&:exist?)
+
+    post event_undo_path(processed.events.find_by!(action: "original_processed"))
+    undo_all.()
+    assert_equal files.map { [ it, "nota #{it.basename(".md")}" ] }, files.map { [ it, it.read ] }
+  end
+
+  test "says which files went back and which did not when their disk goes away in the middle, and ends it once it is in" do
+    sign_in
+    files = Array.new(3) { drop_file(@folder.join("#{it}.md"), "nota #{it}") }
+    accept ticket_for(*files), *files
+    events = Original.where(origin: "movido").order(:id).map { it.events.sole }
+    codes = events.map(&:code)
+    pull_out = -> { just_after(File, :link) { |*| disks { DropFixtures::Disks.other = Original::Volume.new(mount: "/Volumes/OUTRO", born: 2) } } }
+
+    pull_out.()
+    assert_no_difference(-> { Event.count }) { post event_undo_path(events.last), params: { together: events[0...-1].map(&:id) } }
+    DropFixtures::Disks.other = nil
+    assert_equal [ files.last ], files.select(&:exist?)
+    assert_equal "O desfazer parou no meio: 1 arquivo voltou ao lugar, e 2 não voltaram. O Brain ainda tem a cópia de todos: em Atividade, desfaça de novo cada um, e o que já voltou fica como está.", flash[:alert]
+    follow_redirect!
+    assert_select "[data-returned]", text: /#{files.last}\s+#{codes.last}/
+    assert_select "[data-not-returned]", count: 2
+    assert_select "[data-not-returned]", text: /#{files.second}\s+o disco dele não está no lugar; a cópia está em\s+#{codes.second}/
+    assert_select "[data-not-returned]", text: /#{files.first}\s+o desfazer parou antes dele; a cópia está em\s+#{codes.first}/
+
+    files.last.delete
+    pull_out.()
+    as_token("agente-relay") { post_json event_undo_path(events.last), together: events[0...-1].map { it.id.to_s }, quote: "desfaz" }
+    DropFixtures::Disks.other = nil
+    assert_response :unprocessable_content
+    assert_match "o desfazer parou no meio: voltou ao lugar #{codes.last}; não voltou #{codes.first} e #{codes.second};", response.parsed_body["error"]["message"]
+
+    sign_in
+    post event_undo_path(events.last), params: { together: events[0...-1].map(&:id) }
+    assert_match(/\ADesfeito: /, flash[:notice])
+    assert_equal files.map { "nota #{it.basename(".md")}" }, files.map(&:read)
+  ensure
+    DropFixtures::Disks.other = nil
+  end
+
+  test "says that a file went back when only the undo's own record could not be written" do
+    sign_in
+    accept ticket_for(@nota), @nota
+    event = Original.find_by!(origin: "movido").events.sole
+
+    just_after(File, :link) { |*| just_before(I18n, :t) { |*| raise SQLite3::FullException, "database or disk is full" } }
+    post event_undo_path(event)
+
+    assert_equal "# Nota da obra", @nota.read
+    assert_equal "1 arquivo voltou ao lugar, mas o Brain não conseguiu registrar isso. Ele ainda tem a cópia: em Atividade, desfaça de novo, e o que já voltou fica como está.", flash[:alert]
+    post event_undo_path(event)
+    assert_match(/\ADesfeito: /, flash[:notice])
+  end
+
+  test "promises no way back to a disk that is unplugged and could not take the file anyway" do
+    sign_in
+    on_a_stick { accept ticket_for(@nota), @nota }
+    event = Original.find_by!(origin: "movido").events.sole
+
+    with_another_disk_in_the_place do
+      post event_undo_path(event)
+      assert_equal "O disco de onde o arquivo saiu não está no lugar dele: está desligado, ou com outro nome. Nada mudou. O formato desse disco também não deixa o Brain devolver o arquivo: ele está no Brain, em #{event.code}.", flash[:alert]
+      as_token("agente-relay") { post_json event_undo_path(event), quote: "desfaz" }
+      assert_no_match(/tente de novo|ligue/, response.parsed_body["error"]["message"])
+    end
+  end
+
+  # Such a disk gives an empty file another number when it is renamed, so Brain would take it for another file and leave it
+  # under its own name for it (PR #111's second review).
+  test "leaves an empty file of a stick in its place under its own name, and says so before and after" do
+    sign_in
+    empty = drop_file(@folder.join("vazio.txt"), "")
+
+    on_a_stick do
+      ticket = ticket_for(@folder)
+      assert_match "fica: #{empty} (está vazio, e o formato desse disco não deixa o Brain tirá-lo com segurança)", css_select("[data-gate-preview]").text
+      accept ticket, @folder
+      follow_redirect!
+      assert_select "[data-empty]", text: empty.to_s
+      assert_equal [ empty ], @folder.children
+
+      as_token("agente-relay") { post_json documents_moves_path, paths: [ empty.to_s ], quote: "ok" }
+      assert_equal [ [], [ empty.to_s ] ], response.parsed_body["data"].values_at("captured", "empty")
+    end
+
+    as_token("agente-relay") { post_json documents_moves_path, paths: [ empty.to_s ], quote: "ok" }
+    assert_empty @folder.children, "any other disk lets it go"
+  end
+
+  test "asks him to rename a file that a stick kept under another name, and does not send him to Saúde for it" do
+    sign_in
+    waits = ->(stick) do
+      file = drop_file(@folder.join("a-#{stick}.md"), "nota #{stick}")
+      ticket = ticket_for(file)
+      just_before(File, :delete) { file.write("outra nota") && raise(Errno::EPERM) }
+      accept ticket, file
+      follow_redirect!
+      css_select("[data-parked]").text.squish
+    end
+
+    assert_match(/agora se chama saindo-para-o-brain-\h{16}; a Saúde do Brain devolve o nome\z/, waits.(false))
+    assert_match(/agora se chama saindo-para-o-brain-\h{16}; o formato do disco não deixa o Brain devolver o nome: renomeie você, na pasta\z/, on_a_stick { waits.(true) })
+  end
+
+  test "opens the dialog again when a file turns out to be one Desfazer cannot take back" do
+    sign_in
+    ticket = ticket_for(@nota)
+    assert_select "[data-gate-warning]", count: 0
+
+    on_a_stick { accept ticket, @nota }
+
+    assert_response :unprocessable_content
+    assert_select "[data-gate-warning]", text: /O Desfazer não devolve 1 destes arquivos/
+    assert @nota.exist?
   end
 
   test "says why in the page's toast when the gate cannot even show the move" do
@@ -792,6 +918,13 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def processed_as_agent(original)
+      acting_as(:agent) do
+        original.write_artifact(kind: "documento", title: "Resumo", prov: "observado", source: original.code)
+        original.reload.process(prov: "observado", source: original.code)
+      end
+    end
+
     # Every file as it was, no row of any kind, and no copy left in Brain's own corner. What a hook changed meanwhile is the
     # owner's, so a file is compared by what it holds after it.
     def assert_nothing_written(&)

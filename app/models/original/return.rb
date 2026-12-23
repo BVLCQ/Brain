@@ -13,14 +13,14 @@ class Original::Return
 
   # Why the file did not go back; `:in_place` is a file with these very bytes already there, which needs nothing, and
   # `:still_leaving` or `:coming_back` the move, or another undo of it, that has not ended, and `:disk_away` a disk that is
-  # not the one the file left: this one touched nothing.
+  # not the one the file left (`:stick_away` one that could not take the file back anyway): this one touched nothing.
   attr_reader :refusal
 
   def initialize(original, event)
     moved = event.particulars["moved"]
     @event = event
     @original, @path, @mode, @mtime_ns = original, Pathname(event.particulars["moved_from"]), moved["mode"].to_i(8), moved["mtime_ns"]
-    @mark, @volume = moved["mark"], Original::Volume.from(moved["volume"])
+    @mark, @volume, @one_way = moved["mark"], Original::Volume.from(moved["volume"]), moved["one_way"]
     @draft = @path.dirname.join(self.class.name_of(@mark))
   end
 
@@ -40,7 +40,18 @@ class Original::Return
   end
 
   # Another act has the file, or its disk is unplugged: the undo is refused, and is good once that is over.
-  def for_now? = refusal.in?(%i[ still_leaving coming_back disk_away ])
+  def for_now? = refusal.in?(%i[ still_leaving coming_back disk_away stick_away ])
+
+  # Whether this undo put the file in its place, whatever became of its rows.
+  def placed? = @placed
+
+  # Whether the file is there, put by this undo or by one before it that was cut.
+  def returned? = placed? || refusal == :in_place
+
+  # What the owner is told of the file when the undo stopped halfway, as Original.not_returned says it when it ended.
+  def report
+    { "path" => @path.to_s, "why" => (refusal || :not_tried).to_s, "code" => @original.code }
+  end
 
   # Whether the file is back in its place.
   def place
@@ -90,12 +101,13 @@ class Original::Return
     end
 
     # The place is free and is still where it was: on the same disk, or what is written there would be hidden when that one
-    # is plugged in again; and with no link anywhere on the way there, which would take the file elsewhere.
+    # is plugged in again; and with no link anywhere on the way there, which would take the file elsewhere. An event with
+    # no disk kept says nothing of it, and none is compared.
     def obstacle
       folder = nearest_folder
 
-      if straight?(folder) && Original::Volume.of(folder) != @volume
-        :disk_away
+      if @volume && straight?(folder) && Original::Volume.of(folder) != @volume
+        @one_way ? :stick_away : :disk_away
       elsif (stat = lstat(@path))
         same_bytes?(stat) ? :in_place : :occupied
       elsif !straight?(folder)
@@ -144,6 +156,7 @@ class Original::Return
       return :not_written unless @ready.same_file?(File.lstat(@draft))
 
       File.link(@draft, @path)
+      @placed = true
       take_draft_away
       flush_folder
       nil

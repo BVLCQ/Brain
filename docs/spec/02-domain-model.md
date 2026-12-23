@@ -116,8 +116,11 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     undo is itself undone, and the change it took back stands again: "undone" is *some undo of it still stands*,
     followed down the chain, so the history reads both ways. Whatever the chain (e1, e2, undo e2, undo e1, then the
     undo of either undo), each undo applies only to the newest standing state, and what the history says stands is what
-    the record holds. An event of another record never supersedes. `Event.undo_together` takes what one request recorded back as one change, the newest first, all or
-    none; the events of a request do not supersede each other.
+    the record holds. An event of another record never supersedes. `Event.undo_together` takes what one request recorded
+    back as one change, the newest first, all or none; the events of a request do not supersede each other. It asks
+    every event before any inverse runs, because an inverse may write outside the database (a moved file goes back),
+    where no rollback reaches. One that still fails once a file is back says which are and which are not
+    (`Event::Undoable::Halfway`), and asking again ends it.
   - **Who undoes.** Undo is not a class of its own: the inverse's class decides, for whoever undoes (above). The owner
     undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts allow,
     with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an unattended run
@@ -402,7 +405,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
       with nothing changed, while the disk in that place is not the one the file left (`Original::Volume`), and, once the
       agent has processed the original, with what to undo first.
     - exFAT and FAT give a file one name only, so an undo cannot take a file back to one: the move's dialog says so before
-      he confirms, with the files and their disk, and `move`'s answer lists them (`one_way`).
+      he confirms, with the files and their disk, and `move`'s answer lists them (`one_way`). An empty file there, which
+      such a disk renumbers when it is renamed, stays in its place and is named (`empty`).
     - One act at a time: the move holds each file's lock from before its commit until the last file has left, and the undo
       from before it looks at the place until it has ended (`Original::MoveLock`). An undo that comes meanwhile is refused
       at once, with nothing touched. Every state and act is in the [checklist](../plan/checklists/P3-12.md).

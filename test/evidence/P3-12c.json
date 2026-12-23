@@ -1,7 +1,7 @@
 {
   "name": "p3-12c-documentos-mover-mesa",
   "description": "The drop zone's move on Documentos (P3-12c, the owner's pick B): the choice Mover; the gate's dialog, which says the files leave their place and names all fourteen, the link and the key that stay, with Aceitar on the screen; the files moved; Desfazer, which puts them back; and the dialog for a file on a real exFAT stick, which says before he confirms that Desfazer cannot take it back there and that Copiar keeps it. The stick is a disk image, so this runs on a Mac; eject it after the capture (diskutil eject PENDRIVE).",
-  "seed": "On the head server's checkout, before the capture and with that server stopped (the reset replaces the database's file under it): bin/rails demo:reset, then: (diskutil eject PENDRIVE || true) && rm -rf /tmp/brain-evidence-move/mesa && mkdir -p /tmp/brain-evidence-move/mesa/contratos && for n in $(seq 1 14); do printf 'Contrato movido %s (mesa)' $n > /tmp/brain-evidence-move/mesa/contratos/contrato-$n.txt; done && ln -s contrato-1.txt /tmp/brain-evidence-move/mesa/contratos/atalho && printf 'uma chave' > /tmp/brain-evidence-move/mesa/contratos/master.key && hdiutil create -size 20m -fs ExFAT -volname PENDRIVE /tmp/brain-evidence-move/mesa/pendrive.dmg && hdiutil attach -nobrowse /tmp/brain-evidence-move/mesa/pendrive.dmg && printf 'Fotos do forno (mesa)' > /Volumes/PENDRIVE/fotos.txt",
+  "seed": "On the head server's checkout, which is in a neutral folder (/private/tmp/forno-farinha/brain, so no page shows this machine's home), before the capture and with that server stopped (the reset replaces the database's file under it): bin/rails demo:reset, then: (diskutil eject PENDRIVE || true) && rm -rf /private/tmp/forno-farinha/mover/mesa && mkdir -p /private/tmp/forno-farinha/mover/mesa/contratos && for n in $(seq 1 14); do printf 'Contrato movido %s (mesa)' $n > /private/tmp/forno-farinha/mover/mesa/contratos/contrato-$n.txt; done && ln -s contrato-1.txt /private/tmp/forno-farinha/mover/mesa/contratos/atalho && printf 'uma chave' > /private/tmp/forno-farinha/mover/mesa/contratos/master.key && hdiutil create -size 20m -fs ExFAT -volname PENDRIVE /private/tmp/forno-farinha/mover/mesa/pendrive.dmg && hdiutil attach -nobrowse /private/tmp/forno-farinha/mover/mesa/pendrive.dmg && printf 'Fotos do forno (mesa)' > /Volumes/PENDRIVE/fotos.txt",
   "viewports": [
     "desktop"
   ],
@@ -14,7 +14,7 @@
     {"goto": "/documentos"},
     {"wait_for": "[data-drop]"},
     {"click": "[data-drop] label:has-text('Mover para o Brain')"},
-    {"fill": "#drop-paths", "value": "/tmp/brain-evidence-move/mesa/contratos"},
+    {"fill": "#drop-paths", "value": "/private/tmp/forno-farinha/mover/mesa/contratos"},
     {"screenshot": "p3-12c-zona-mover"},
     {"click": "[data-drop] button:has-text('Enviar')"},
     {"wait_for": "dialog#gate-dialog[open]", "timeout": 20000},

@@ -330,6 +330,9 @@ pt-BR:
         still_leaving: "%{action}: o arquivo de %{code} ainda está saindo do lugar; nada mudou, tente de novo em um instante"
         coming_back: "%{action}: o arquivo de %{code} já está sendo devolvido ao lugar por outro desfazer; nada mudou"
         disk_away: "%{action}: o disco de onde o arquivo de %{code} saiu não está no lugar dele (desligado, ou com outro nome); nada mudou, ligue-o e tente de novo"
+        stick_away: "%{action}: o disco de onde o arquivo de %{code} saiu não está no lugar dele (desligado, ou com outro nome); nada mudou; o formato desse disco também não deixa devolver o arquivo, que está no Brain"
+        halfway: "events.undo: o desfazer parou no meio: voltou ao lugar %{returned}; não voltou %{left}; o Brain ainda tem a cópia de todos, e desfazer de novo termina, sem mexer no que já voltou"
+        halfway_all: "events.undo: voltou ao lugar %{returned}, mas o Brain não conseguiu registrar isso; ele ainda tem a cópia, e desfazer de novo termina, sem mexer no que já voltou"
         processed_since: "%{action}: %{code} já foi processado; nada mudou: desfaça primeiro o processamento (original_processed), depois isto"
       irreversible:
         question_replied: "a conversa é o registro do que foi dito; ela não se apaga"
@@ -362,6 +365,12 @@ pt-BR:
         not_returned:
           one: "Desfeito, mas 1 arquivo não voltou ao lugar: a cópia dele está no Brain, em %{codes}."
           other: "Desfeito, mas %{count} arquivos não voltaram ao lugar: as cópias estão no Brain, em %{codes}."
+        returned:
+          one: "1 arquivo voltou ao lugar"
+          other: "%{count} arquivos voltaram ao lugar"
+        left:
+          one: "1 não voltou"
+          other: "%{count} não voltaram"
       refused:
         not_undoable: "Isto não tem como ser desfeito."
         irreversible: "Isto não se desfaz: %{why}."
@@ -370,6 +379,9 @@ pt-BR:
         still_leaving: "O arquivo ainda está saindo do lugar. Nada mudou: espere um instante e desfaça de novo."
         coming_back: "Isto já está sendo desfeito: o arquivo está voltando ao lugar dele."
         disk_away: "O disco de onde o arquivo saiu não está no lugar dele: está desligado, ou com outro nome. Nada mudou: ligue o disco e desfaça de novo."
+        stick_away: "O disco de onde o arquivo saiu não está no lugar dele: está desligado, ou com outro nome. Nada mudou. O formato desse disco também não deixa o Brain devolver o arquivo: ele está no Brain, em %{code}."
+        halfway: "O desfazer parou no meio: %{returned}, e %{left}. O Brain ainda tem a cópia de todos: em Atividade, desfaça de novo cada um, e o que já voltou fica como está."
+        halfway_all: "%{returned}, mas o Brain não conseguiu registrar isso. Ele ainda tem a cópia: em Atividade, desfaça de novo, e o que já voltou fica como está."
         processed_since: "O agente já processou %{code}. Nada mudou: em Atividade, desfaça primeiro “processou %{code}”, e depois isto."
         failed: "Não deu para desfazer isto: o registro não aceitou voltar como era. Nada mudou."
   memory:
@@ -1407,6 +1419,7 @@ pt-BR:
         skipped: "fica: %{path} (link ou arquivo especial)"
         withheld: "fica: %{path} (do sistema, de chave, ou no meio de outro movimento)"
         forked: "fica: %{path} (tem uma parte que só o macOS lê, o resource fork, e o Brain não a guardaria)"
+        empty: "fica: %{path} (está vazio, e o formato desse disco não deixa o Brain tirá-lo com segurança)"
         missing: "não está neste computador: %{path}"
         failed: "o sistema não deixa ler: %{path}"
     drop_report:
@@ -1432,12 +1445,15 @@ pt-BR:
         forked:
           one: "Este arquivo ficou no lugar e não veio: tem uma parte que só o macOS lê (resource fork), e o Brain não a guardaria. Copiar traz só o conteúdo comum"
           other: "%{count} arquivos ficaram no lugar e não vieram: têm uma parte que só o macOS lê (resource fork), e o Brain não a guardaria. Copiar traz só o conteúdo comum"
+        empty:
+          one: "Este arquivo vazio ficou no lugar e não veio: o formato do disco dele não deixa o Brain tirá-lo com segurança. Copiar o traz"
+          other: "%{count} arquivos vazios ficaram no lugar e não vieram: o formato do disco deles não deixa o Brain tirá-los com segurança. Copiar os traz"
         left_behind:
           one: "Este arquivo ficou no lugar, porque mudou ou o sistema não deixou tirar; o Brain tem a cópia"
           other: "%{count} arquivos ficaram no lugar, porque mudaram ou o sistema não deixou tirar; o Brain tem as cópias"
         parked:
-          one: "Este arquivo ficou na pasta dele com outro nome; a Saúde do Brain o devolve"
-          other: "%{count} arquivos ficaram na pasta deles com outro nome; a Saúde do Brain os devolve"
+          one: "Este arquivo ficou na pasta dele com outro nome"
+          other: "%{count} arquivos ficaram na pasta deles com outro nome"
         missing:
           one: "Este caminho não está neste computador"
           other: "%{count} caminhos não estão neste computador"
@@ -1447,17 +1463,24 @@ pt-BR:
         failed:
           one: "Este caminho não foi trazido: o sistema não deixou ler, ou o arquivo mudou no meio"
           other: "%{count} caminhos não foram trazidos: o sistema não deixou ler, ou os arquivos mudaram no meio"
+        returned:
+          one: "Este arquivo voltou ao lugar"
+          other: "%{count} arquivos voltaram ao lugar"
         not_returned:
           one: "Este arquivo não voltou ao lugar; a cópia dele está no Brain"
           other: "%{count} arquivos não voltaram ao lugar; a cópia de cada um está no Brain"
       same_bytes: "tem o mesmo conteúdo de"
-      parked_as: "agora se chama %{name}"
+      parked_as: "agora se chama %{name}; a Saúde do Brain devolve o nome"
+      parked_by_hand: "agora se chama %{name}; o formato do disco não deixa o Brain devolver o nome: renomeie você, na pasta"
       whys:
         occupied: "já há outra coisa nesse lugar; a cópia está em"
         elsewhere: "a pasta dele agora passa por um link; a cópia está em"
         copy_missing: "o arquivo sumiu da pasta do Brain; veja a Saúde e"
         copy_damaged: "a cópia não confere com a que chegou; veja"
         no_links: "o formato desse disco não deixa devolvê-lo com segurança; a cópia está em"
+        disk_away: "o disco dele não está no lugar; a cópia está em"
+        stick_away: "o disco dele não está no lugar, e o formato não deixa devolvê-lo; a cópia está em"
+        not_tried: "o desfazer parou antes dele; a cópia está em"
         not_written: "o sistema não deixou gravar lá; a cópia está em"
       more:
         one: "e mais 1"
@@ -3606,7 +3629,7 @@ pt-BR:
         artifact_write: "Grava o artefato de um original (tipo, título, resumo, pessoas, projetos, entregável), o texto que você transcreveu de um áudio, vídeo ou PDF escaneado, e os fatos do original (facts: cada um um comando, como actions.open ou decisions.add, com os parâmetros dele), tudo de uma vez: se uma parte é recusada, nada fica gravado. Um artefato por original."
         archive: "Marca um original como processado depois do artefato: ele sai da caixa de entrada. Sem artefato, é recusado; descarte com um motivo."
         capture: "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, copiando: cada arquivo fica onde está, e o mesmo conteúdo não é gravado de novo. Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que veio e o que não veio."
-        move: "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, movendo: cada arquivo sai do lugar só depois de a cópia conferir byte a byte, e o desfazer, que também é do dono, o devolve com o conteúdo, a data e as permissões, se o disco dele estiver ligado; num disco exFAT ou FAT (quase todo pendrive) o desfazer não o devolve, e o arquivo passa a existir só no Brain (one_way): diga isso ao dono antes, e que copiar (capture) o deixa no disco; etiquetas, comentários e outros atributos do sistema se perdem, e um arquivo com resource fork fica no lugar (forked). Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que saiu, o que ficou no lugar (left_behind) e o que não veio."
+        move: "Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, movendo: cada arquivo sai do lugar só depois de a cópia conferir byte a byte, e o desfazer, que também é do dono, o devolve com o conteúdo, a data e as permissões, se o disco dele estiver ligado; num disco exFAT ou FAT (quase todo pendrive) o desfazer não o devolve, e o arquivo passa a existir só no Brain (one_way): diga isso ao dono antes, e que copiar (capture) o deixa no disco; etiquetas, comentários e outros atributos do sistema se perdem, e um arquivo com resource fork fica no lugar (forked), como um arquivo vazio de um disco exFAT ou FAT (empty). Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que saiu, o que ficou no lugar (left_behind) e o que não veio."
         discard: "Tira um original da caixa de entrada sem artefato, com o motivo (repetido, ruído, leitura vazia). O original fica; o desfazer o devolve à caixa."
       sources:
         list: "Lista as fontes a ler (ligadas, de uma extensão ligada): de onde cada leitura começa (since, epoch, jql, hours, e o porquê), calculado pelo Brain, e as ferramentas de leitura de cada uma. As que ficam de fora vêm à parte, com o motivo. Fonte que não está aqui não se lê."

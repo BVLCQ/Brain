@@ -40,10 +40,8 @@ module DropFixtures
     def links?(file) = one_name ? false : super
   end
 
-  STICK = { mount: "/Volumes/PENDRIVE", born: 1 }.freeze
-
-  def on_a_stick
-    disks { Disks.other, Disks.one_name = Original::Volume.new(**STICK), true }
+  def on_a_stick(name = "PENDRIVE")
+    disks { Disks.other, Disks.one_name = Original::Volume.new(mount: "/Volumes/#{name}", born: 1), true }
     yield
   ensure
     disks { Disks.other, Disks.one_name = nil, nil }

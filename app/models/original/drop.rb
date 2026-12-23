@@ -57,7 +57,7 @@ class Original::Drop
 
   attr_reader :plan, :captured, :duplicates, :discarded, :restored, :changed, :no_room, :parked
 
-  delegate :skipped, :missing, :withheld, :forked, :hidden, to: :plan
+  delegate :skipped, :missing, :withheld, :forked, :empty, :hidden, to: :plan
 
   def initialize(paths:, move: false)
     Original.require_owner_gate(:captured, :owner_only)
@@ -70,9 +70,10 @@ class Original::Drop
 
   def move? = @move
 
-  # What the move's ticket binds: every file, by its path and what tells it from any other.
+  # What the move's ticket binds: every file, by its path and what tells it from any other, and whether it leaves for good.
   def manifest
-    plan.files.map(&:to_h)
+    one_way = plan.one_way
+    plan.files.map { it.to_h.merge(one_way: one_way.include?(it.path)) }
   end
 
   # Copies the files, before the transaction: one that cannot be copied is named, and the others come. The file of each
@@ -126,13 +127,13 @@ class Original::Drop
     captured.map(&:source) & plan.one_way - left_behind - parked.map { it["path"] }
   end
 
-  def ok? = [ changed, missing, failed, no_room, withheld, forked, left_behind, parked ].all?(&:empty?)
+  def ok? = [ changed, missing, failed, no_room, withheld, forked, empty, left_behind, parked ].all?(&:empty?)
 
   # What the answer names, both faces', each list capped with its whole count beside.
   def lists
     { "duplicates" => duplicates, "discarded" => discarded, "restored" => restored, "changed" => changed, "skipped" => skipped,
-      "withheld" => withheld, "forked" => forked, "missing" => missing, "no_room" => no_room, "failed" => failed,
-      "left_behind" => left_behind, "parked" => parked }.reject { |_, items| items.empty? }
+      "withheld" => withheld, "forked" => forked, "empty" => empty, "missing" => missing, "no_room" => no_room,
+      "failed" => failed, "left_behind" => left_behind, "parked" => parked }.reject { |_, items| items.empty? }
   end
 
   private
@@ -158,7 +159,8 @@ class Original::Drop
         settle(copy, existing)
       else
         mark = @locks[copy]&.mark
-        original, stored = ApplicationRecord.transaction(requires_new: true) { Original.capture_copy(copy, mark:, volume: plan.volumes[copy.entry.path], prov:, source:) }
+        disk = { volume: plan.volumes[copy.entry.path], one_way: plan.one_way.include?(copy.entry.path) }
+        original, stored = ApplicationRecord.transaction(requires_new: true) { Original.capture_copy(copy, mark:, **disk, prov:, source:) }
         @captured << Captured.new(original:, source: copy.entry.path)
         @leaving << Departure.new(copy.entry, sha256: copy.sha256, mark:, stored:) if mark
         stored
@@ -203,7 +205,7 @@ class Original::Drop
       captured.zip(@leaving) do |taken, departure|
         case departure.run
         when :gone then @gone << taken.source
-        when :aside then @parked << { "path" => taken.source, "name" => departure.aside_name }
+        when :aside then @parked << { "path" => taken.source, "name" => departure.aside_name, "by_hand" => plan.one_way.include?(taken.source) }
         end
       end
     rescue StandardError => error

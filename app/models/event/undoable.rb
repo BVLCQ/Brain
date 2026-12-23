@@ -24,6 +24,23 @@ module Event::Undoable
     end
   end
 
+  # An undo that put files of the owner's back and then failed. Its rows are rolled back and the files are not, so it says
+  # which are in their place and which are not, as each prepared undo tells it (`report`), and asking again ends it.
+  class Halfway < Refused
+    attr_reader :returned, :left
+
+    def initialize(prepared)
+      returned, left = prepared.partition(&:returned?)
+      @returned, @left = returned.map(&:report), left.map(&:report)
+      key = @left.any? ? :halfway : :halfway_all
+
+      super(key, I18n.t(key, scope: "events.undo.refusals", returned: codes(@returned), left: codes(@left)))
+    end
+
+    private
+      def codes(reports) = reports.pluck("code").sort.to_sentence
+  end
+
   included do
     has_many :undone_by, class_name: "Event", foreign_key: :undoes_event_id, inverse_of: :undoes_event
   end
@@ -35,10 +52,24 @@ module Event::Undoable
     # Undoes these events as one change, the newest first, all or none: what one request recorded comes back whole.
     # What an inverse has to do before it (#prepare_undo) runs outside the transaction, so SQLite's one write lock never
     # waits on a big file.
+    #
+    # An inverse may write outside the database, where no rollback reaches, so every event is asked whether it can be
+    # undone before any inverse runs: first before a file is prepared, and again once nobody else can write a row.
     def undo_together(events, reason: nil, **provenance)
       # The oldest first, whoever asks, so of two undos of the same events one always gets through.
-      events.sort_by(&:id).each(&:prepare_undo)
-      transaction { events.sort_by(&:id).reverse.flat_map { it.undo(reason:, **provenance) } }
+      events = events.sort_by(&:id)
+      refuse_together(events)
+      events.each(&:prepare_undo)
+      transaction do
+        refuse_together(events)
+        events.reverse.flat_map { it.undo(reason:, **provenance) }
+      end
+    rescue StandardError => error
+      prepared = events.filter_map(&:prepared_undo)
+      raise unless prepared.any?(&:placed?)
+
+      Rails.logger.error("An undo stopped halfway (#{AfterCommit.causes(error).join(", ")})")
+      raise Halfway.new(prepared)
     ensure
       events.each(&:discard_prepared_undo)
     end
@@ -96,6 +127,10 @@ module Event::Undoable
     end
 
     private
+      def refuse_together(events)
+        events.reverse_each { it.refuse_undo(ignoring: events.map(&:id)) }
+      end
+
       # The undos of these events down every chain ({ id => [ ids of its undos ] }), and whether an event holds: no undo
       # of it holds.
       def undo_chains(ids)
@@ -130,12 +165,13 @@ module Event::Undoable
     end
   end
 
-  # What the record prepared for the undo of this event, if it had anything to: an object its inverse uses, and that is
-  # discarded once the undo ended, used or not. Nothing is prepared for an undo that would be refused.
+  # What the record prepared for the undo of this event, if it had anything to: an object its inverse uses, that says
+  # what it did outside the database (`placed?`, `returned?`, `report`), and that is discarded once the undo ended, used
+  # or not. Nothing is prepared for an undo that would be refused.
   attr_reader :prepared_undo
 
   def prepare_undo
-    @prepared_undo = (eventable.prepare_undo(self) if eventable_id && eventable.respond_to?(:prepare_undo) && undo_refusal.nil?)
+    @prepared_undo = (eventable.prepare_undo(self) if eventable_id && eventable.respond_to?(:prepare_undo))
   end
 
   def discard_prepared_undo
@@ -177,17 +213,18 @@ module Event::Undoable
     declared_act&.undo.present?
   end
 
-  # Why #undo refuses, as a key of `events.undo.refusals`, or nil when it would not refuse.
-  def undo_refusal
+  # Why #undo refuses, as a key of `events.undo.refusals`, or nil when it would not refuse. `ignoring` are events that go
+  # with this one and are undone before it: what they did to it does not count.
+  def undo_refusal(ignoring: [])
     act = declared_act
 
     if act&.irreversible
       :irreversible
     elsif act&.undo.nil?
       :not_undoable
-    elsif undone?
+    elsif undone? && undone_by.where(id: ignoring).none?
       :already_undone
-    elsif superseded?
+    elsif superseded?(ignoring:)
       :superseded
     end
   end
@@ -208,11 +245,10 @@ module Event::Undoable
     raise Refused.new(key, message, why: interpolations[:why], record: code)
   end
 
-  private
-    def refuse_undo
-      if (key = undo_refusal)
-        key = :processed_since if key == :superseded && eventable.try(:processed_since?, self)
-        refuse_undo_with key, why: irreversible_reason
-      end
+  def refuse_undo(ignoring: [])
+    if (key = undo_refusal(ignoring:))
+      key = :processed_since if key == :superseded && eventable.try(:processed_since?, self)
+      refuse_undo_with key, why: irreversible_reason
     end
+  end
 end

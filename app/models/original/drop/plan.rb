@@ -21,8 +21,10 @@ class Original::Drop::Plan
   # `skipped` are the links and the special files (a socket, a device), `missing` the paths that are not there,
   # `unreadable` what the system does not let Brain read, `withheld` what a folder holds that a drop never takes
   # (Reach), `forked` the files a move leaves because Brain would not keep all of their bytes (Original::Drop.forked?),
-  # and `hidden` how many hidden names a folder had.
-  attr_reader :files, :skipped, :missing, :unreadable, :withheld, :forked, :hidden
+  # `empty` the files with nothing in them that a move leaves on a disk like a USB stick's (exFAT, FAT), which gives such a
+  # file another number when it is renamed, so nobody could tell it from another file on its way out, and `hidden` how
+  # many hidden names a folder had.
+  attr_reader :files, :skipped, :missing, :unreadable, :withheld, :forked, :empty, :hidden
 
   # Of a move, the disk each file is on, by the file's path; and the files that Desfazer could not take back to theirs
   # (Original::Volume.links?), which the dialog says before he confirms.
@@ -35,12 +37,12 @@ class Original::Drop::Plan
     refuse :paths_blank if given.empty?
 
     @move = move
-    @files, @skipped, @missing, @unreadable, @withheld, @forked, @hidden, @names = {}, [], [], [], [], [], 0, 0
+    @files, @skipped, @missing, @unreadable, @withheld, @forked, @empty, @hidden, @names = {}, [], [], [], [], [], [], 0, 0
     @volumes, @one_way = {}, []
     @reach = Original::Drop::Reach.new
     given.each { take(it) }
     @files = @files.values.sort_by(&:path)
-    [ @skipped, @missing, @unreadable, @withheld, @forked ].each(&:uniq!)
+    [ @skipped, @missing, @unreadable, @withheld, @forked, @empty ].each(&:uniq!)
     refuse :too_many_bytes, max: MAX_BYTES / 1.gigabyte if @files.sum(&:size) > MAX_BYTES
   end
 
@@ -122,6 +124,8 @@ class Original::Drop::Plan
         typed ? refuse(:path_secret, path: shown(typed)) : @withheld << path
       elsif @move && Original::Drop.forked?(path)
         @forked << path
+      elsif entry.size.zero? && @one_way.include?(path)
+        @empty << path
       else
         @volumes[path] = Original::Volume.of(path) if @move
         @files[path] = entry

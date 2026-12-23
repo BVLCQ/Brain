@@ -30,7 +30,11 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
     # The agent does its work on the original while the file is on its way out.
     processed: ->(act) { during_move(->(_) { just_before(File, :delete) { |*| instance_exec(&ACTS[:process]) } }) && act.call },
     disk_out: ->(act) { move && disk_out { act.call } },
-    copy_gone: ->(act) { move && copy_gone { act.call } }
+    # The same of a stick whose format takes no file back (exFAT, FAT).
+    stick_out: ->(act) { on_a_stick { move } && disk_out { act.call } },
+    copy_gone: ->(act) { move && copy_gone { act.call } },
+    # The file went back, and the undo's rows found no room.
+    halfway: ->(act) { move && halfway && act.call }
   }.freeze
 
   ACTS = {
@@ -55,32 +59,32 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
     undo: { committed: :still_leaving, leaving: :still_leaving, stayed: :done, parked: :done, gone: :done,
       coming_back: :coming_back, back_uncommitted: :coming_back, draft_left: :done, back_draft_left: :done,
       back: :already_undone, not_returned: :already_undone, processed: :processed_since, disk_out: :disk_away,
-      copy_gone: :done },
+      copy_gone: :done, stick_out: :stick_away, halfway: :done },
     redo: { back: :done, not_returned: :done },
     discard: { committed: :done, leaving: :done, stayed: :done, parked: :done, gone: :done, coming_back: :done,
       draft_left: :done, back_draft_left: :done, back: :refused, not_returned: :refused, processed: :refused,
-      disk_out: :done, copy_gone: :done },
+      disk_out: :done, copy_gone: :done, stick_out: :done, halfway: :done },
     reclassify: { committed: :done, leaving: :done, stayed: :done, parked: :done, gone: :done, coming_back: :done,
       draft_left: :done, back_draft_left: :done, back: :done, not_returned: :done, processed: :done, disk_out: :done,
-      copy_gone: :done },
+      copy_gone: :done, stick_out: :done, halfway: :done },
     process: { committed: :done, leaving: :done, stayed: :done, parked: :done, gone: :done, coming_back: :done,
       draft_left: :done, back_draft_left: :done, back: :refused, not_returned: :refused, processed: :refused,
-      disk_out: :done, copy_gone: :done },
+      disk_out: :done, copy_gone: :done, stick_out: :done, halfway: :done },
     copy: { committed: "duplicates", leaving: "missing", stayed: "duplicates", parked: "missing", gone: "missing",
       coming_back: "missing", draft_left: "missing", back_draft_left: "duplicates", back: "discarded",
-      not_returned: "missing", processed: "missing", disk_out: "missing", copy_gone: "missing" },
+      not_returned: "missing", processed: "missing", disk_out: "missing", copy_gone: "missing", stick_out: "missing", halfway: "duplicates" },
     move: { committed: "duplicates", leaving: "missing", stayed: "duplicates", parked: "missing", gone: "missing",
       coming_back: "missing", draft_left: "missing", back_draft_left: "duplicates", back: "discarded",
-      not_returned: "missing", processed: "missing", disk_out: "missing", copy_gone: "missing" },
+      not_returned: "missing", processed: "missing", disk_out: "missing", copy_gone: "missing", stick_out: "missing", halfway: "duplicates" },
     move_folder: { committed: "duplicates", leaving: "withheld", stayed: "duplicates", parked: "withheld", gone: nil,
       coming_back: "withheld", draft_left: "withheld", back_draft_left: "duplicates withheld", back: "discarded",
-      not_returned: nil, processed: nil, disk_out: "missing", copy_gone: nil },
+      not_returned: nil, processed: nil, disk_out: "missing", copy_gone: nil, stick_out: "missing", halfway: "duplicates" },
     fix: { committed: :nothing, leaving: :nothing, stayed: :nothing, parked: :done, gone: :nothing, coming_back: :nothing,
       draft_left: :done, back_draft_left: :done, back: :nothing, not_returned: :nothing, processed: :nothing,
-      disk_out: :nothing, copy_gone: :nothing },
+      disk_out: :nothing, copy_gone: :nothing, stick_out: :nothing, halfway: :nothing },
     check: { committed: "ok", leaving: "ok", stayed: "ok", parked: "aviso", gone: "ok", coming_back: "ok",
       back_uncommitted: "ok", draft_left: "aviso", back_draft_left: "aviso", back: "ok", not_returned: "ok",
-      processed: "ok", disk_out: "ok", copy_gone: "ok" }
+      processed: "ok", disk_out: "ok", copy_gone: "ok", stick_out: "ok", halfway: "ok" }
   }.freeze
 
   setup do
@@ -165,6 +169,11 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
       File.rename(stick, @folder)
     end
 
+    def halfway
+      just_after(File, :link) { |*| just_before(I18n, :t) { |*| raise SQLite3::FullException } }
+      assert_raises(Event::Undoable::Halfway) { undo }
+    end
+
     # Brain's own copy goes missing while `act` runs, and is put back where its row says (Saúde's fix for a missing file).
     def copy_gone
       kept = drop_folder.join("copia").tap { FileUtils.cp(stored(@original), it) }
@@ -212,7 +221,12 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
     end
 
     # Whatever happened, the owner undoes it: Saúde's fix first, as a person would, then each change, the newest first.
+    # A stick here is this very disk, which has another name while the test says so, and does take its file back.
     def assert_comes_home
+      captured.particulars.dig("moved", "one_way") ? on_a_stick { come_home } : come_home
+    end
+
+    def come_home
       instance_exec(&ACTS[:fix])
       refused = @original.events.where("json_extract(particulars, '$.move_back_refused') IS NOT NULL").find { Event.standing?(it.id) }
       20.times do
