@@ -95,7 +95,7 @@ module Task::Duplicable
   def merge_or_propose(into:, title: nil, reason: nil, evidence: nil, prov: nil, source: nil, occurred_on: nil, decider: nil, judgement: nil)
     if Current.voice == "agent"
       keep = self.class.find_task(into)
-      judgement ||= judge_duplicate(keep, decider: decider || Memory::Decider.new)
+      judgement ||= judge_duplicate(keep, prov:, source:, decider: decider || Memory::Decider.new)
       verdict = judgement.verdict
 
       transaction do
@@ -119,10 +119,12 @@ module Task::Duplicable
   end
 
   # Asks the decider whether this task duplicates `into`, writing nothing but the call's own rows (EgressEntry,
-  # Memory::Usage). A pair that cannot be merged is refused before anything of it leaves the machine.
-  def judge_duplicate(into, decider: Memory::Decider.new)
+  # Memory::Usage). What would be refused whatever it answers, a pair that cannot be merged or a call that states no
+  # provenance, is refused before anything leaves the machine.
+  def judge_duplicate(into, prov: nil, source: nil, decider: Memory::Decider.new)
     keep = self.class.find_task(into)
     refuse_merge_pair(keep)
+    refuse_unsourced(:merged, "task_merged", prov, source)
     asked = asked_about(keep)
 
     if decider.available?

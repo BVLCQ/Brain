@@ -30,7 +30,7 @@ class Tasks::MergesController < ApplicationController
     def hold_gate(&)
       if Current.voice == "agent"
         set_tasks
-        @judgement = @task.judge_duplicate(@into)
+        @judgement = @task.judge_duplicate(@into, **provenance)
       end
 
       super

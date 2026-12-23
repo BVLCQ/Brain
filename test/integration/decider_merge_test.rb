@@ -80,15 +80,42 @@ class DeciderMergeTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "asks nothing of a pair that cannot be merged, of a relay, of the owner or of an unattended run" do
-    asked = stub_request(:post, SYSTEMONE).to_return(body: self.class.answer("yes"))
+  # Known before the decider is asked, so nothing leaves for a merge that no answer could let through: [ what is wrong,
+  # the params, the token's kind, the code of the refusal ].
+  REFUSED = {
+    "no provenance" => [ -> { }, { prov: nil }, :write, "validation" ],
+    "a provenance that is none" => [ -> { }, { prov: "chute" }, :write, "usage" ],
+    "a task into itself" => [ -> { }, { into: "TASK-0904" }, :write, "validation" ],
+    "a task that is not there" => [ -> { }, { into: "TASK-9999" }, :write, "not_found" ],
+    "a closed duplicate" => [ -> { @dup.update_column(:status, "fechada") }, {}, :write, "validation" ],
+    "a closed task that stays" => [ -> { @keep.update_column(:status, "fechada") }, {}, :write, "validation" ],
+    "an unattended run" => [ -> { }, {}, :unattended, "forbidden_presence" ],
+    "a token that only reads" => [ -> { }, {}, :read, "forbidden_presence" ]
+  }.freeze
+  TOKENS = { write: { scopes: %w[ read write ], presence: "agent" }, unattended: { scopes: %w[ read write ], presence: "unattended" },
+    read: { scopes: %w[ read ], presence: "agent" } }.freeze
 
-    mcp_call("brain_tasks", { action: "merge", params: PAIR.merge(into: "TASK-0904") }, token: @token)
-    mcp_call("brain_tasks", { action: "merge", params: PAIR }, token: mcp_token(:unattended))
-    mcp_call("brain_tasks", { action: "merge", params: PAIR }, token: mcp_token(:read))
+  REFUSED.each do |name, (wrong, params, kind, code)|
+    test "sends the decider nothing of a merge refused anyway, over MCP and JSON: #{name}" do
+      asked = stub_request(:post, SYSTEMONE).to_return(body: self.class.answer("yes"))
+      token = mcp_token(kind)
+      instance_exec(&wrong)
+
+      assert_no_difference([ -> { EgressEntry.count }, -> { Memory::Usage.count }, -> { Event.count }, -> { Proposal.count } ]) do
+        mcp, = mcp_call("brain_tasks", { action: "merge", params: PAIR.merge(params).compact }, token:)
+        merge_over_json(params, **TOKENS.fetch(kind))
+        assert_equal [ code, code ], [ mcp, response.parsed_body ].map { it.dig("error", "code") }, [ mcp, response.body ].inspect
+      end
+      assert_not_requested asked
+    end
+  end
+
+  test "asks nothing for the owner or a relay, who need no decider" do
+    asked = stub_request(:post, SYSTEMONE).to_return(body: self.class.answer("no"))
+
     get dev_session_path
     post task_merge_path("TASK-0904"), params: { into: "TASK-0902" }
-    assert_not @dup.reload.merged?
+    assert_response :unprocessable_content
     mcp_call("brain_tasks", { action: "merge", params: PAIR, quote: "ok" }, token: mcp_token(:relay))
     assert @dup.reload.merged?
 
@@ -101,9 +128,9 @@ class DeciderMergeTest < ActionDispatch::IntegrationTest
       @body, = mcp_call("brain_tasks", { action: "merge", params: PAIR }, token: @token)
     end
 
-    def merge_over_json
-      Brain::BearerAuth.with_tokens("t" => { scopes: %w[ read write ], presence: "agent" }) do
-        post "#{task_merge_path("TASK-0904")}.json", params: PAIR.except(:task_id).to_json,
+    def merge_over_json(params = {}, **token)
+      Brain::BearerAuth.with_tokens("t" => TOKENS[:write].merge(token)) do
+        post "#{task_merge_path("TASK-0904")}.json", params: PAIR.except(:task_id).merge(params).compact.to_json,
           headers: { "Content-Type" => "application/json", "Authorization" => "Bearer t" }
       end
     end
