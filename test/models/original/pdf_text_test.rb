@@ -1,99 +1,181 @@
 require "test_helper"
 
-# The PDF read's memory budget (ADR-0018 item 8, #57) at its edge: a filter that makes more than it takes is refused
-# before it decodes a byte. The whole read, its bomb and its answer over the JSON face are in
-# test/integration/pipeline_commands_test.rb.
+# The PDF's reader and the limits kept on it from outside (ADR-0026, #68). What the reader could do is played by programs
+# written here, each in place of bin/brain-pdf-text; the files that broke Brain are made by BakeryPdf and read by the real one.
+# Nothing here says how long anything takes: only what comes out, and that nothing is left alive.
 class Original::PdfTextTest < ActiveSupport::TestCase
-  BUDGET = Original::PdfText::DECODED_BYTES
+  READER = Original::PdfText
+  # What a reader does first: it says it is ready, and waits for the word.
+  READY = "$stdout.sync = true; puts 'ready'; $stdin.gets\n"
 
-  # Every name pdf-reader's Filter.with takes, and how many bytes of the budget one of its input counts for.
-  FILTERS = { ASCIIHexDecode: 40, AHx: 40, ASCII85Decode: 4, A85: 4, LZWDecode: 4_096, LZW: 4_096, RunLengthDecode: 128, RL: 128,
-    CCITTFaxDecode: 1, CCF: 1, DCTDecode: 1, DCT: 1, JBIG2Decode: 1, JPXDecode: 1, FlateDecode: nil, Fl: nil }.freeze
+  setup do
+    @folder = Dir.mktmpdir("brain-pdf")
+    @limits = %i[ seconds memory wait script ].index_with { READER.public_send(it) }
+  end
 
-  # The gem's decoder, seen: it counts the calls and decodes nothing.
-  class Decoder
-    attr_reader :calls
+  teardown do
+    @limits.each { |name, value| READER.public_send("#{name}=", value) }
+    FileUtils.rm_rf(@folder)
+  end
 
-    def filter(_data)
-      @calls = calls.to_i + 1
-      ""
+  test "reads an ordinary compressed PDF, accents and pages, in a process that is gone afterwards" do
+    assert_match(/Orçamento da reforma.*\n\n.*Página 2/m, read(BakeryPdf.bytes(BakeryPdf::BUDGET)))
+    assert_gone
+    assert_equal "a fornada", read(BakeryPdf.page(Zlib::Deflate.deflate("BT /F1 12 Tf 72 700 Td (a fornada) Tj ET"), filters: "/FlateDecode"))
+    assert_equal "", read(BakeryPdf.bytes(BakeryPdf::SCAN))
+  end
+
+  test "says that a damaged file is unreadable, and by whose word" do
+    error = assert_raises(READER::Unreadable) { read("%PDF-1.4\nnada") }
+    assert_equal [ :unreadable, "unreadable: PDF::Reader::MalformedPDFError" ], [ error.why, error.message ]
+  end
+
+  test "kills the reader on the memory it takes, for each of the files that took a gigabyte" do
+    { far_apart: BakeryPdf.far_apart, predicted: BakeryPdf.predicted, bomb: BakeryPdf.bomb }.each do |name, bytes|
+      assert_operator bytes.bytesize, :<, 1.megabyte, name
+      assert_killed_for(:memory, name) { read(bytes) }
     end
   end
 
-  # Rails' one-second Regexp.timeout stopped a large hex stream by chance, by how fast the machine is; the budget does not
-  # need it.
-  test "refuses a hex stream past the budget before it is decoded, whatever Regexp.timeout is" do
-    stream = "20" * (BUDGET / 40 / 2) + "20>"
+  test "kills it on the memory it asks for, before it is touched" do
+    READER.seconds = 5
+    play "asked_for = IO::Buffer.new(1_073_741_824, IO::Buffer::MAPPED); sleep"
+    assert_killed_for(:memory) { read }
+  end
 
-    [ nil, 1.0, 60.0 ].product(%w[ ASCIIHexDecode AHx ]).each do |timeout, name|
-      decoder = Decoder.new
+  test "kills it on its time, though one number holds the whole interpreter" do
+    READER.seconds = 0.5
+    assert_killed_for(:time) { read(BakeryPdf.long_number) }
+  end
 
-      with_regexp_timeout(timeout) do
-        decoding_with(PDF::Reader::Filter::AsciiHex, decoder) do
-          error = assert_raises(Original::PdfText::Unreadable, "#{name}, #{timeout.inspect}") { read(BakeryPdf.filtered(stream, [ name ])) }
-          assert_equal "a stream that could decode past the budget", error.message
-        end
-      end
-      assert_nil decoder.calls, "#{name} was decoded before it was refused (Regexp.timeout #{timeout.inspect})"
+  test "does not count the time it takes to start as the file's" do
+    READER.seconds = 0.3
+    play "print 'text 2\nok'", first: "sleep 1; "
+    assert_equal "ok", read
+  end
+
+  test "never cuts a text in silence: one too long is not read" do
+    play "print 'text 9999999\n'; loop { print 'x' * 100_000 }"
+    assert_killed_for(:too_long) { read }
+    READER.script = @limits[:script]
+    assert_equal "too_long", assert_raises(READER::Unreadable) { read(BakeryPdf.far_apart(6_000_000)) }.message, "by the reader's own count"
+  end
+
+  test "believes no answer that is not whole" do
+    [ "print 'text 10\nmetade'", "print 'qualquer coisa'", "print ''", "Process.kill(:ABRT, $$); sleep" ].each do |answer|
+      play answer
+      assert_equal :unreadable, assert_raises(READER::Unreadable, answer) { read }.why
     end
   end
 
-  test "reads a hex stream inside the budget" do
-    stream = "BT ET".unpack1("H*")
+  test "does not blame the file for a reader that was stopped, did not start, cannot be measured or finds another at work" do
+    interrupted = -> { assert_raises(READER::Interrupted) { read }.message }
 
-    %w[ ASCIIHexDecode AHx ].each { |name| assert_equal "", read(BakeryPdf.filtered("#{stream}>", [ name ])), name }
+    play "Process.kill(:KILL, $$); sleep"
+    assert_equal "the reader was stopped", interrupted.call
+    play "", first: "exit; "
+    assert_equal "the reader did not start", interrupted.call
+    play "sleep"
+    blind = Class.new(READER) { def measure = @looked ? nil : (@looked = [ 1, 1 ]) }
+    asked = blind.new(File.join(@folder, "arquivo.pdf"))
+    assert_equal "the reader could not be measured", assert_raises(READER::Interrupted) { asked.read }.message
+    @reader = asked.instance_variable_get(:@reader)
+    assert_gone
+    assert_equal "Errno::ENOENT", assert_raises(READER::Interrupted) { READER.new(File.join(@folder, "nada.pdf")).read }.message
+
+    READER.wait = 0.01
+    READER::TURN.push(true)
+    assert_equal "another PDF is being read", interrupted.call
+  ensure
+    READER::TURN.clear
   end
 
-  # A stream may stack its filters under any of their names, and each is counted on its own.
-  test "refuses a hex or an ASCII85 stream past the budget anywhere in a stack of filters" do
-    hex = Zlib::Deflate.deflate("20" * (BUDGET / 40 / 2 + 1), Zlib::BEST_SPEED)
-    zeros = Zlib::Deflate.deflate("z" * (BUDGET / 4), Zlib::BEST_SPEED)
+  test "gives it nothing of Brain's: no environment, no path, no other descriptor" do
+    ENV["FORNADA_DEMO"] = "da padaria"
+    port = TCPServer.new("127.0.0.1", 0).tap { it.close_on_exec = false }
+    play <<~RUBY
+      held = begin; IO.for_fd(#{port.fileno}, autoclose: false); true; rescue SystemCallError; false; end
+      said = [ ENV.keys.sort, ARGV, held ].inspect
+      print "text \#{said.bytesize}\\n\#{said}"
+    RUBY
+    said = read
 
-    { [ hex, %w[ Fl AHx ] ] => PDF::Reader::Filter::AsciiHex, [ hex, %w[ FlateDecode ASCIIHexDecode Fl ] ] => PDF::Reader::Filter::AsciiHex,
-      [ zeros, %w[ Fl A85 ] ] => PDF::Reader::Filter::Ascii85, [ zeros, %w[ FlateDecode ASCII85Decode LZW ] ] => PDF::Reader::Filter::Ascii85 }.each do |(stream, names), filter|
-      decoder = Decoder.new
-
-      decoding_with(filter, decoder) do
-        error = assert_raises(Original::PdfText::Unreadable, names.join(" ")) { read(BakeryPdf.filtered(stream, names)) }
-        assert_equal "a stream that could decode past the budget", error.message
-      end
-      assert_nil decoder.calls, names.join(" ")
-    end
+    assert_no_match(/FORNADA_DEMO|PATH|HOME|SECRET|RAILS|BUNDLE|GEM/, said)
+    assert_no_match(/#{Regexp.escape(@folder)}/, said)
+    assert said.end_with?(", false]"), said
+  ensure
+    ENV.delete("FORNADA_DEMO")
+    port&.close
   end
 
-  # Flate is counted as it inflates (CappedInflate), so it has no factor. A name the gem learns with a bump and this table
-  # does not hold would count as 1:1 without anyone deciding it (review pitfall 59).
-  test "counts every filter name the gem takes" do
-    known = File.read(PDF::Reader::Filter.method(:with).super_method.source_location.first)[/def self\.with.*?^    end/m].scan(/when (.+?) *then/).flatten
-      .flat_map { it.scan(/:(\w+)/) }.flatten.map(&:to_sym)
+  test "leaves no reader when who asked is stopped in the middle" do
+    asking = at_work { Thread.new { read } }
+    asking.kill.join
+    assert_gone
+    assert_empty READER::TURN
+  end
 
-    assert_equal FILTERS.keys.sort, known.sort
-    assert_equal FILTERS.select { |_, factor| factor.to_i > 1 }, Original::PdfText::EXPANSION
-    assert_equal FILTERS.select { |_, factor| factor.nil? }.keys, Original::PdfText::FLATE
+  # Killed, Brain runs no line of its own: the system closes its end of the keeper's pipe.
+  test "leaves no reader when Brain itself is killed" do
+    brain = <<~RUBY
+      held, leash = IO.pipe
+      said, pids = IO.pipe
+      Process.spawn("/bin/sh", "-c", ARGV[0], "keeper", "/bin/sleep", "600", in: held, out: File::NULL, err: pids, 3 => File::NULL, 4 => File::NULL, close_others: true, pgroup: true)
+      $stdout.puts said.gets
+      $stdout.flush
+      sleep
+    RUBY
+    out, theirs = IO.pipe
+    pid = Process.spawn(RbConfig.ruby, "--disable=gems", "-e", brain, READER::KEEPER, out: theirs, close_others: true)
+    @reader = Integer(out.gets, 10)
+    assert alive?(@reader)
+
+    Process.kill(:KILL, pid)
+    Process.wait(pid)
+    assert_gone
   end
 
   private
-    def read(pdf)
-      Tempfile.create([ "orcamento", ".pdf" ], binmode: true) do |file|
-        file.write(pdf)
-        file.flush
-        Original::PdfText.new(file.path).read
-      end
+    def read(bytes = "%PDF-1.4")
+      path = File.join(@folder, "arquivo.pdf").tap { File.binwrite(it, bytes) }
+      asked = READER.new(path)
+      asked.read
+    ensure
+      @reader = asked&.instance_variable_get(:@reader)
     end
 
-    # Puts the decoder in place of the gem's for the block.
-    def decoding_with(filter, decoder)
-      filter.define_singleton_method(:new) { |*| decoder }
-      yield
-    ensure
-      filter.singleton_class.remove_method(:new)
+    # A program in the reader's place.
+    def play(program, first: "")
+      READER.script = File.join(@folder, "leitor.rb").tap { File.write(it, first + READY + program) }
     end
 
-    def with_regexp_timeout(seconds)
-      before = Regexp.timeout
-      Regexp.timeout = seconds
-      yield
-    ensure
-      Regexp.timeout = before
+    # The block's work, once the reader in it was given the word.
+    def at_work
+      started = File.join(@folder, "comecou")
+      play "File.write(#{started.dump}, $$.to_s); sleep"
+      yield.tap { wait_until { File.size?(started) }; @reader = Integer(File.read(started), 10) }
+    end
+
+    def assert_killed_for(why, name = nil, &)
+      error = assert_raises(READER::Unreadable, name.to_s, &)
+      assert_equal [ why, "#{why}: killed" ], [ error.why, error.message ], name.to_s
+      assert_gone
+    end
+
+    def assert_gone
+      wait_until { !alive?(@reader) }
+    end
+
+    def alive?(pid)
+      Process.kill(0, pid)
+      true
+    rescue Errno::ESRCH
+      false
+    end
+
+    # As long as it takes on a slow machine: only a wait that would never end fails.
+    def wait_until
+      600.times { return if yield; sleep 0.05 }
+      flunk "it never came"
     end
 end

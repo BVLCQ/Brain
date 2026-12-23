@@ -86,7 +86,15 @@
           <% if reading.text %>
             <pre class="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed" data-original-text><%= reading.text %></pre>
           <% else %>
-            <p class="rounded-box bg-base-200 p-4" data-original-empty><%= t(reading.no_text_reason, scope: "documents.show.no_text") %></p>
+            <div class="flex flex-col gap-2 rounded-box bg-base-200 p-4" data-original-empty>
+              <p><%= t("documents.show.no_text.#{reading.no_text_reason}", **Original::Text::LIMITS.call) %></p>
+              <% if reading.no_text_reason.start_with?("pdf_") %>
+                <div>
+                  <%= hotkey_button_to t("documents.reread.label"), document_rereading_path(reading.code), key: "l", class: "btn btn-sm",
+                    form: { class: "contents" }, data: { command: "reread" } %>
+                </div>
+              <% end %>
+            </div>
           <% end %>
         <% elsif (summary = reading.summary) %>
           <p class="mb-2 text-xs text-muted"><%= t(".untrusted") %></p>

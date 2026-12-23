@@ -300,6 +300,7 @@ Rails.application.routes.draw do
     scope module: :documents, constraints: { document_id: Codes.pattern("SRC") } do
       resource :reveal, only: :create, path: "mostrar-na-pasta"
       resource :download, only: :show, path: "baixar"
+      resource :rereading, only: :create, path: "ler-de-novo"
       resource :text, only: :show, path: "texto"
       resource :artifact, only: :create, path: "artefato"
       resource :processing, only: :create, path: "processamento"

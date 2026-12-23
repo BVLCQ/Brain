@@ -6,7 +6,7 @@ require "test_helper"
 # refused whatever its presence. A read never writes, and the text it answers is escaped for a terminal. The outputs
 # are held to Brain 2's own on its demo by test/import/read_tools_oracle_test.rb.
 class McpReadToolsTest < ActionDispatch::IntegrationTest
-  include McpCalls, MachineZone, TaskTestHelper
+  include McpCalls, MachineZone, PdfReading, TaskTestHelper
 
   setup do
     BrainMcp::Endpoint.reset!
@@ -266,6 +266,21 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     assert error
     assert_equal "validation", body.dig("error", "code")
     assert_equal Original::Text.new(original).note, body.dig("error", "message"), "the reader's own words for why there is no text"
+  end
+
+  test "says that a PDF could not be read, or has no text, and never answers an empty one as read" do
+    read = ->(name, bytes) do
+      original = acting_as(:owner) { Original.capture(io: StringIO.new(bytes.b), filename: name) }
+      body, error = mcp_call("brain_read", { path: original.code }, token: mcp_token(:read))
+      [ original, error ? body.dig("error", "message") : body["text"] ]
+    end
+
+    assert_match "Orçamento da reforma", read.call("orcamento.pdf", BakeryPdf.bytes(BakeryPdf::BUDGET)).last
+    { "hostil.pdf" => [ BakeryPdf.far_apart, :pdf_memory ], "quebrado.pdf" => [ "%PDF-1.4 nada", :pdf_unreadable ], "escaneado.pdf" => [ BakeryPdf.bytes(BakeryPdf::SCAN), :scanned ] }.each do |name, (bytes, why)|
+      original, said = read.call(name, bytes)
+      assert_equal I18n.t(why, scope: "originals.text", code: original.code, **Original::Text::LIMITS.call), said
+    end
+    with_a_reader { assert_match "lê um PDF por vez", read.call("ocupado.pdf", "%PDF-1.4 outro").last }
   end
 
   test "refuses an unknown, missing or mistyped param as usage, and a number out of its bounds" do

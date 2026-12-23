@@ -5,7 +5,7 @@ require "test_helper"
 # tabs with what came out of the original, and "Mostrar na pasta", which only shows a file, says when it is gone and
 # refuses one that runs. Agent text and the original's own text are escaped, never run.
 class DocumentsPagesTest < ActionDispatch::IntegrationTest
-  include TaskTestHelper, MachineZone, QueryCounting
+  include TaskTestHelper, MachineZone, PdfReading, QueryCounting
 
   setup do
     @launched = []
@@ -38,6 +38,7 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
         -> { get document_download_path("SRC-0901"), headers: json },
         -> { post document_reveal_path("SRC-0901", format: :json), headers: bearer },
         -> { post document_reveal_path("SRC-0901"), headers: json },
+        -> { post document_rereading_path("SRC-0901"), headers: json },
         -> { get documents_path(format: :json), headers: bearer },
         -> { get document_path("SRC-0901"), headers: json }
       ].each do |request|
@@ -253,6 +254,41 @@ class DocumentsPagesTest < ActionDispatch::IntegrationTest
     assert_empty @launched
     follow_redirect!
     assert_select "#toasts .alert-error", text: /O arquivo de SRC-0905 não está mais na pasta/
+  end
+
+  test "says why a PDF was not read, and reads it again only when he asks" do
+    with_a_cache_that_outlives_a_restart do
+      pdf = capture(BakeryPdf.bytes(BakeryPdf::BUDGET), filename: "orcamento.pdf")
+      sign_in_as_owner
+      get document_path(pdf)
+      assert_select "[data-command=reread]", 0, "nobody tried to read it"
+
+      with_a_reader("$stdout.write('text 99999999'); sleep") do
+        Original::PdfText.seconds = 0.2
+        assert_equal :pdf_time, Original::Text.new(pdf).tap(&:slice).missing_reason
+      ensure
+        Original::PdfText.seconds = 30
+      end
+      get document_path(pdf)
+      assert_select "[data-original-empty]", text: /a leitura passou de 30 segundos e foi parada/
+      assert_select "button[data-command=reread][aria-keyshortcuts=l]", text: "Ler de novo"
+
+      with_a_reader { post document_rereading_path(pdf) }
+      follow_redirect!
+      assert_select "#toasts .alert-error", text: /está lendo outro PDF/
+      assert_select "[data-command=reread]", 1, "and what was known of it stays"
+
+      with_a_reader("print 'memory'") { post document_rereading_path(pdf) }
+      follow_redirect!
+      assert_select "#toasts .alert-error", text: /ainda não deu para ler/
+      assert_select "[data-original-empty]", text: /pediu mais de 256 MB de memória/
+
+      post document_rereading_path(pdf)
+      follow_redirect!
+      assert_select "#toasts", text: /o Brain leu o PDF desta vez/
+      assert_select "[data-command=reread]", 0
+      assert_match "Orçamento da reforma", Original::Text.new(pdf).slice.text
+    end
   end
 
   test "refuses to hand the system a file that runs, and still gives a copy of it" do

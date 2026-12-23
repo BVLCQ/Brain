@@ -1,0 +1,43 @@
+{
+  "name": "fix-68-mobile",
+  "description": "The same on a phone: nothing runs over 390 px.",
+  "seed": "/tmp/brain-68/seed.rb over bin/rails demo:reset: an ordinary PDF, and the 688-byte one of #68, which an agent's read already found out.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/documentos?aba=todos"
+    },
+    {
+      "wait_for": "[data-document]"
+    },
+    {
+      "click": "[data-document] a:has-text('fatura-suspeita')"
+    },
+    {
+      "wait_for": "[data-command=reread]"
+    },
+    {
+      "expect_text": "pediu mais de 256 MB de memória"
+    },
+    {
+      "screenshot": "fix-68-mobile-nao-lido"
+    },
+    {
+      "click": "[data-command=reread]"
+    },
+    {
+      "expect_text": "ainda não deu para ler"
+    },
+    {
+      "screenshot": "fix-68-mobile-ler-de-novo"
+    }
+  ]
+}

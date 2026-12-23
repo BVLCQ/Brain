@@ -21,15 +21,21 @@ class Original::Text
   PDF_TYPES = %w[ application/pdf ].freeze
   PDF_EXTENSIONS = %w[ .pdf ].freeze
   # The PDFs' texts already read, by the file's SHA-256 (an original's file is never replaced, ADR-0006 §3), so the slices
-  # of one PDF read it once, and one that could not be read (UNREADABLE) is not tried again. In this process's memory,
-  # bounded: a read command writes nothing (F-03).
+  # of one PDF read it once. In this process's memory, bounded: a read command writes nothing (F-03).
   PDF_TEXTS = ActiveSupport::Cache::MemoryStore.new(size: 64.megabytes)
-  UNREADABLE = :pdf_unavailable
+  # Why a PDF could not be read, by the same SHA-256, in the cache that outlives a restart (as Health::Report is): one that
+  # broke the reader is not read again until the owner asks (ADR-0026).
+  UNREADABLE = "originals/unreadable_pdf".freeze
 
   # The characters `blank?` reads as space (`[[:space:]]`), so that the list, which asks SQL whether there is extracted
   # text and leaves the text unread, and `extract_text`, which asks `present?`, agree on a text of spaces alone.
   BLANKS = [ 9, 10, 11, 12, 13, 32, 133, 160, 5760, *8192..8202, 8232, 8233, 8239, 8287, 12288 ].freeze
   EXTRACTED_SQL = "length(trim(coalesce(originals.extracted_text, ''), char(#{BLANKS.join(", ")}))) > 0".freeze
+
+  # The words for each of them, in the notes and on the page.
+  PDF_REASONS = { unreadable: :pdf_unreadable, memory: :pdf_memory, time: :pdf_time, too_long: :pdf_too_long }.freeze
+  # What they say of the PDF reader's limits.
+  LIMITS = -> { { seconds: Original::PdfText.seconds, memory: Original::PdfText.memory / 1.megabyte, characters: ActiveSupport::NumberHelper.number_to_delimited(Original::PdfText::CHARACTERS, delimiter: ".") } }
 
   Slice = Data.define(:text, :offset, :limit, :total, :next_offset)
 
@@ -48,14 +54,32 @@ class Original::Text
       "extracted"
     elsif file_readable?
       "file"
-    elsif pdf_readable? && (!defined?(@pdf_text) || @pdf_text.present?)
+    elsif pdf_readable? && (defined?(@pdf_text) ? @pdf_text.present? : pdf_unreadable.nil?)
       "pdf"
     end
   end
 
   # Whether the file holds words Brain reads itself (plain text, or a PDF's text), which the agent's never stand in for.
+  # It is not known while a PDF could not be read this time, and then nothing takes its place.
   def own_text?
-    file_readable? || (pdf_readable? && pdf_text.present?)
+    own = file_readable? || (pdf_readable? && pdf_text.present?)
+    raise Brain::Error::Validation.new(note, field: "text") if @pdf_interrupted
+
+    own
+  end
+
+  # Why the PDF could not be read, as it was found out before (unreadable, memory, time, too_long), or nil. It reads no PDF.
+  def pdf_unreadable
+    @pdf_unreadable = (Rails.cache.read(unreadable_key)&.to_sym if pdf?) unless defined?(@pdf_unreadable)
+    @pdf_unreadable
+  end
+
+  # The owner asks for a PDF that could not be read to be read again, whatever was found out before.
+  def read_again
+    @pdf_unreadable = nil
+    remove_instance_variable(:@pdf_text) if defined?(@pdf_text)
+    Rails.cache.delete(unreadable_key) if pdf_readable? && pdf_text
+    self
   end
 
   # The characters from `offset`, at most `limit` of them, and where the next slice starts (nil at the end). An offset
@@ -89,9 +113,9 @@ class Original::Text
     end
   end
 
-  # The reason in words for the agent, or nil when there is text.
+  # The reason in words for the agent, or nil when there is text. A PDF is known to have none only once it was read (`slice`).
   def note
-    missing_reason&.then { I18n.t(it, scope: "originals.text", code: original.code, megabytes: FILE_BYTES / 1.megabyte) }
+    missing_reason&.then { I18n.t("originals.text.#{it}", code: original.code, megabytes: FILE_BYTES / 1.megabyte, **LIMITS.call) }
   end
 
   private
@@ -168,31 +192,35 @@ class Original::Text
     def pdf_reason
       if !within_bytes?
         :too_large
-      elsif @pdf_unreadable
-        :pdf_unavailable
+      elsif @pdf_interrupted
+        :pdf_busy
+      elsif pdf_unreadable
+        PDF_REASONS.fetch(pdf_unreadable, :pdf_unreadable)
       else
         :scanned
       end
     end
 
     # The PDF's text, page after page, or nil when it cannot be read here (encrypted, damaged, a feature the reader lacks,
-    # past a budget of Original::PdfText): an honest answer, never an error. A failed read is kept too, so a PDF that
-    # broke the reader once is not read again.
+    # past a limit of Original::PdfText), which `note` says: an honest answer, never an error. What the file did to the reader
+    # is kept, so it is not read again; that it was not read this time is not.
     def pdf_text
-      unless defined?(@pdf_text)
-        text = PDF_TEXTS.fetch(original.sha256) { read_pdf }
-        @pdf_unreadable = text == UNREADABLE
-        @pdf_text = (text unless @pdf_unreadable)
-      end
-      @pdf_text
+      return @pdf_text if defined?(@pdf_text)
+
+      @pdf_interrupted = false
+      @pdf_text = (PDF_TEXTS.fetch(original.sha256) { Original::PdfText.new(in_folder.path).read } unless pdf_unreadable)
+    rescue Original::PdfText::Unreadable => error
+      Rails.logger.info("#{original.code}: the PDF could not be read (#{error.message})")
+      Rails.cache.write(unreadable_key, error.why.to_s)
+      @pdf_unreadable = error.why
+      @pdf_text = nil
+    rescue Original::PdfText::Interrupted => error
+      Rails.logger.info("#{original.code}: the PDF was not read this time (#{error.message})")
+      @pdf_interrupted = true
+      @pdf_text = nil
     end
 
-    def read_pdf
-      Original::PdfText.new(in_folder.path).read
-    rescue StandardError, SystemStackError, NoMemoryError => error
-      Rails.logger.info("#{original.code}: the PDF reader could not read the file (#{error.class})")
-      UNREADABLE
-    end
+    def unreadable_key = "#{UNREADABLE}/#{original.sha256}"
 
     def within_bytes?
       original.file.blob.byte_size <= FILE_BYTES

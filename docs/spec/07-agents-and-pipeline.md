@@ -25,7 +25,8 @@ This is the prompt `dump`, one pass per original in the inbox:
 1. `brain_inbox.list` returns the originals in the inbox; one whose artifact is written comes marked to archive
    ([ADR-0018](../adr/0018-the-readings-of-the-pipeline-tools.md) item 6). Each comes with its kind, capture time,
    whether it has text (`brain_inbox.extract_text` reads it in slices, a PDF's included), or a note to look at images
-   or frames.
+   or frames, or why a PDF could not be read. A PDF is read in a process of its own, stopped past 30 s or 256 MB, and one that
+   broke the reader is read again only when the owner asks ([ADR-0026](../adr/0026-a-pdf-is-read-in-a-process-of-its-own.md)).
 2. Classify the original, then read the extraction template for its kind (`brain://templates/extraction/<kind>`).
 3. Extract, with provenance on every fact.
    - Resolve every person with `brain_people.resolve`.

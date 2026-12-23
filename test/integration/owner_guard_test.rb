@@ -72,6 +72,7 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "win" => { id: "WIN-0901" },
     "document" => { id: "SRC-0901" },
     "document_reveal" => { document_id: "SRC-0901" },
+    "document_rereading" => { document_id: "SRC-0901" },
     "document_download" => { document_id: "SRC-0901" },
     # The pipeline's commands on an original (P4-06).
     "document_text" => { document_id: "SRC-0901" }, "document_artifact" => { document_id: "SRC-0901" },

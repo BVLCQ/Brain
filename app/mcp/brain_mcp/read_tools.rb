@@ -389,9 +389,10 @@ module BrainMcp
         raise Brain::Error::NotFound.new(I18n.t("mcp.read_tools.not_found", record: "caminho", id: path.truncate(80))) unless original
 
         text = Original::Text.new(original)
+        # Read first: only then is it known that a PDF has no text, or could not be read, and why (#68).
+        slice = text.slice(offset: 0, limit: READ_CHARS)
         raise Brain::Error::Validation.new(text.note) if text.note
 
-        slice = text.slice(offset: 0, limit: READ_CHARS)
         { path:, truncated: slice.total > READ_CHARS, text: slice.text }
       end
 

@@ -68,6 +68,9 @@ already in a year and month folder from capture (ADR-0006), and its commands are
    - **Undo:** each fact keeps its own event and its own inverse; undoing the artifact does not undo its facts.
    - *Fallback:* a wider list (every core `fact` command without a gate, Brain 2's `add` took every event type but the
      owner's), or the facts written first so the artifact can cite a person or deliverable added in the same call.
+**Superseded by [ADR-0026](0026-a-pdf-is-read-in-a-process-of-its-own.md)** for item 8's budgets and its failed reads: a PDF is now
+read in a process of its own.
+
 8. **A PDF's text is read by pdf-reader, a pure-Ruby gem** (G-11 as amended by N-11: PDF stays in the Core; N-10;
    L-12). It reads the same text from the same file on macOS, Linux and Windows, in CI too, with nothing to install;
    poppler's `pdftotext` is on no system by default, so it would have left every machine without it on the honest

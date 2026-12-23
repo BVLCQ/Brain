@@ -1351,7 +1351,11 @@ pt-BR:
       transcription: "Áudio ou vídeo: o Brain não transcreve. Transcreva com as suas ferramentas e mande o texto junto com o artefato (brain_inbox.artifact_write, text); o Brain guarda o original e o texto."
       image: "Imagem: não há texto extraído. Olhe a imagem com as suas ferramentas e escreva no artefato o que ela mostra."
       scanned: "PDF sem texto (escaneado, ou só com imagens): leia as páginas como imagem com as suas ferramentas e mande o que elas dizem junto com o artefato (brain_inbox.artifact_write, text)."
-      pdf_unavailable: "O texto do PDF %{code} está indisponível aqui: o leitor de PDF do Brain não conseguiu abri-lo (protegido por senha, danificado ou num formato que ele não lê). Leia as páginas como imagem com as suas ferramentas, ou diga isso ao dono no recibo."
+      pdf_unreadable: "O texto do PDF %{code} está indisponível aqui: o leitor de PDF do Brain não conseguiu abri-lo (protegido por senha, danificado ou num formato que ele não lê). Leia as páginas como imagem com as suas ferramentas, ou diga isso ao dono no recibo."
+      pdf_memory: "O PDF %{code} não foi lido: ele pediu mais de %{memory} MB de memória, e o Brain parou a leitura. Um PDF comum não faz isso. O Brain não tenta de novo sozinho; diga isso ao dono no recibo, que pode pedir em Documentos."
+      pdf_time: "O PDF %{code} não foi lido: a leitura passou de %{seconds} segundos, e o Brain a parou. O Brain não tenta de novo sozinho; leia as páginas como imagem com as suas ferramentas, ou diga isso ao dono no recibo, que pode pedir em Documentos."
+      pdf_too_long: "O PDF %{code} não foi lido: o texto dele passa de %{characters} caracteres. Diga isso ao dono no recibo."
+      pdf_busy: "O PDF %{code} não foi lido desta vez: o Brain lê um PDF por vez. Peça de novo daqui a pouco."
       too_large: "O arquivo de %{code} passa de %{megabytes} MB: o Brain não o lê como texto."
       not_text: "O Brain não extrai texto deste tipo de arquivo: diga isso ao dono no recibo, com o código %{code}."
     in_folder:
@@ -1425,6 +1429,12 @@ pt-BR:
       missing: "o arquivo não está na pasta"
       executable: "arquivo que roda: use Baixar"
       shown: "A pasta abriu com %{code}. O Brain só mostra o arquivo; nunca o abre nem o executa."
+    reread:
+      label: "Ler de novo"
+      read: "%{code} · o Brain leu o PDF desta vez, e o agente já pode lê-lo."
+      scanned: "%{code} · o Brain abriu o PDF, e não há texto nele: só imagens."
+      busy: "O Brain está lendo outro PDF. Peça de novo daqui a pouco."
+      failed: "%{code} · ainda não deu para ler. O motivo está na página."
     index:
       title: "Documentos"
       purpose: "%{inbox} na caixa de entrada · %{originals}. Cada original tem um código SRC e abre no leitor."
@@ -1602,6 +1612,10 @@ pt-BR:
         too_large: "Este original é grande demais para o leitor. Use Baixar para ter o arquivo inteiro."
         executable: "Este original é um arquivo que roda (programa, script ou instalador) e não tem texto extraído. Use Baixar para ter uma cópia."
         not_text: "Este original não tem texto extraído. Use Mostrar na pasta ou Baixar para vê-lo."
+        pdf_unreadable: "O Brain não conseguiu ler este PDF: ele tem senha, está danificado ou usa um formato que o Brain não lê. Use Baixar para vê-lo."
+        pdf_memory: "O Brain não leu este PDF: ele pediu mais de %{memory} MB de memória, e a leitura foi parada. Um PDF comum não faz isso; desconfie dele se não sabe de onde veio."
+        pdf_time: "O Brain não leu este PDF: a leitura passou de %{seconds} segundos e foi parada. Um documento muito longo pode fazer isso, ou o computador muito ocupado."
+        pdf_too_long: "O Brain não leu este PDF: o texto dele passa de %{characters} caracteres. Use Baixar para vê-lo."
       facts:
         title: "O que saiu daqui"
         kinds:

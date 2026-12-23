@@ -5,7 +5,7 @@ require "test_helper"
 # transcription in one transaction, and marking an original processed or discarding it. Each is held to every presence:
 # the owner, an agent alone, an agent relaying him, an unattended run, and a token that only reads.
 class PipelineCommandsTest < ActionDispatch::IntegrationTest
-  include DiskFixtures
+  include DiskFixtures, PdfReading
 
   TOKENS = {
     "agente" => { client_id: "claude-code", scopes: %w[ read write ] },
@@ -163,35 +163,38 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
   test "answers a PDF the reader cannot open with its text unavailable here, and never an error" do
     broken = capture_pdf("orcamento-quebrado.pdf", "%PDF-1.4\n#{"x" * 200}")
 
-    as_token("agente") { get_json document_text_path(broken) }
-
-    assert_response :success
-    assert_equal [ nil, "", 0 ], response.parsed_body["data"].values_at("source", "text", "total")
-    assert_equal I18n.t("originals.text.pdf_unavailable", code: broken.code), response.parsed_body.dig("data", "note")
-    assert_match "indisponível aqui", response.parsed_body.dig("data", "note")
+    assert_equal [ nil, "", 0, note_of(:pdf_unreadable, broken) ], text_of(broken)
+    assert_match "indisponível aqui", note_of(:pdf_unreadable, broken)
   end
 
-  test "stops a PDF that decodes past its budget, stacked filters and all, and answers it is unavailable here, once" do
-    bomb = BakeryPdf.bomb(Original::PdfText::DECODED_BYTES + 1.megabyte)
-    assert_operator bomb.bytesize, :<, 100.kilobytes, "a few kilobytes on disk"
-    original = capture_pdf("orcamento-bomba.pdf", bomb)
+  # The 688 bytes of #68, over the JSON face, with the limits as they are.
+  test "answers why a PDF that broke the reader was not read, and does not read it again after a restart" do
+    with_a_cache_that_outlives_a_restart do
+      hostile = capture_pdf("orcamento-de-688-bytes.pdf", BakeryPdf.far_apart)
+      assert_equal [ nil, "", 0, note_of(:pdf_memory, hostile) ], text_of(hostile)
 
-    # The message, not only the class: the 30 s limit raises the same Unreadable, so a budget that counts nothing passed.
-    error = assert_raises(Original::PdfText::Unreadable) { Original::PdfText.new(Original::InFolder.new(original).path).read }
-    assert_match(/decoded past/, error.message)
-
-    as_token("leitura") { get_json document_text_path(original) }
-    assert_response :success
-    assert_equal [ nil, "", 0 ], response.parsed_body["data"].values_at("source", "text", "total")
-    assert_equal I18n.t("originals.text.pdf_unavailable", code: original.code), response.parsed_body.dig("data", "note")
-    assert_equal Original::Text::UNREADABLE, Original::Text::PDF_TEXTS.read(original.sha256), "a failed read is kept, never tried again"
+      Original::Text::PDF_TEXTS.clear
+      with_a_reader("raise 'read again'") do
+        assert_equal note_of(:pdf_memory, hostile), text_of(hostile).last
+        as_token("leitura") { get_json documents_inbox_path }
+        listed = response.parsed_body.dig("data", "originals").find { it["code"] == hostile.code }
+        assert_equal [ nil, note_of(:pdf_memory, hostile) ], listed.values_at("text", "note"), "the list says it too"
+      end
+    end
   end
 
-  test "counts inflating for the PDF being read alone, leaving the rest of the process's inflating as it was" do
-    bytes = "\0".b * 2.megabytes
-
-    assert_equal bytes, Zlib::Inflate.new.inflate(Zlib::Deflate.deflate(bytes))
-    assert_nil Thread.current[Original::PdfText::BUDGET_KEY]
+  test "keeps nothing against a PDF that was not read this time, and lets no text take its place meanwhile" do
+    with_a_cache_that_outlives_a_restart do
+      pdf = capture_pdf("orcamento-da-reforma.pdf", BakeryPdf.bytes(BakeryPdf::BUDGET))
+      with_a_reader("Process.kill(:KILL, $$); sleep") do
+        assert_equal note_of(:pdf_busy, pdf), text_of(pdf).last
+        as_token("agente") { post_json document_artifact_path(pdf), { kind: "documento", title: "Orçamento", text: "Outras palavras.", prov: "doc" } }
+        assert_response :unprocessable_entity
+        assert_equal note_of(:pdf_busy, pdf), response.parsed_body.dig("error", "message")
+        assert_nil pdf.reload.artifact
+      end
+      assert_equal "pdf", text_of(pdf).first
+    end
   end
 
   test "refuses the agent's text for a PDF that has its own" do
@@ -504,6 +507,14 @@ class PipelineCommandsTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def text_of(original)
+      as_token("agente") { get_json document_text_path(original) }
+      assert_response :success
+      response.parsed_body["data"].values_at("source", "text", "total", "note")
+    end
+
+    def note_of(reason, original) = I18n.t(reason, scope: "originals.text", code: original.code, **Original::Text::LIMITS.call)
+
     def capture_pdf(name, bytes)
       acting_as(:owner) { Original.capture(io: StringIO.new(bytes.b), filename: name) }
     end

@@ -27,23 +27,33 @@ module BakeryPdf
     assemble(objects)
   end
 
-  # A bomb: one page whose content stream is `bytes` of zeros deflated twice and written in hex, behind the stacked
-  # filters `/ASCIIHexDecode /FlateDecode /FlateDecode`. A few kilobytes on disk, `bytes` once decoded. The zeros are
-  # deflated a megabyte at a time, so building it never holds them whole, and first at the fastest level: the second pass
-  # packs what that leaves.
-  def bomb(bytes)
-    deflater, megabyte, once = Zlib::Deflate.new(Zlib::BEST_SPEED), "\0".b * 1_048_576, "".b
-    (bytes / megabyte.bytesize).times { once << deflater.deflate(megabyte) }
-    once << deflater.finish
-
-    filtered "#{Zlib::Deflate.deflate(once, Zlib::BEST_COMPRESSION).unpack1("H*")}>", %w[ ASCIIHexDecode FlateDecode FlateDecode ]
+  # One page with this content: `filters` it goes through, their `parms`, and a crop box `crop` points wide.
+  def page(content, filters: nil, parms: nil, crop: nil)
+    assemble([ "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ]#{" /CropBox [ 0 0 #{crop} 792 ]" if crop} /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+      "<< /Length #{content.bytesize}#{" /Filter [ #{filters} ]" if filters}#{" /DecodeParms << #{parms} >>" if parms} >>\nstream\n".b + content.b + "\nendstream".b,
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>" ])
   end
 
-  # One page whose content stream is `stream` as it is, behind the filters named.
-  def filtered(stream, filters)
-    assemble([ "<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>",
-      "<< /Type /Page /Parent 2 0 R /MediaBox [ 0 0 612 792 ] /Contents 4 0 R >>",
-      "<< /Length #{stream.bytesize} /Filter [ #{filters.map { "/#{it}" }.join(" ")} ] >>\nstream\n#{stream}\nendstream" ])
+  # The files of #68, each small on disk. Two letters `columns` apart, which the reader joins with as many spaces: more of them than
+  # the issue's 300 million, which a fast machine is done with between two looks at its memory.
+  def far_apart(columns = 1_000_000_000)
+    page("BT /F1 12 Tf 1 0 0 1 0 700 Tm (a) Tj 1 0 0 1 #{columns * 6} 700 Tm (b) Tj ET", crop: columns * 7)
+  end
+
+  # One number of `digits` digits, which holds the interpreter while it is converted.
+  def long_number(digits = 40_000_000)
+    page(Zlib::Deflate.deflate("9" * digits + " 0 Td", Zlib::BEST_SPEED), filters: "/FlateDecode")
+  end
+
+  # Rows of the PNG predictor, for which the reader makes an array of numbers each.
+  def predicted(bytes = 120 * 1_048_576)
+    page(Zlib::Deflate.deflate("\0".b * bytes, Zlib::BEST_SPEED), filters: "/FlateDecode", parms: "/Predictor 12 /Columns 5")
+  end
+
+  # Zeros deflated twice.
+  def bomb(bytes = 180 * 1_048_576)
+    page(Zlib::Deflate.deflate(Zlib::Deflate.deflate("\0".b * bytes, Zlib::BEST_SPEED)), filters: "/FlateDecode /FlateDecode")
   end
 
   def assemble(objects)
