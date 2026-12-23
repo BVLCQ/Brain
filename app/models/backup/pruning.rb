@@ -12,6 +12,11 @@
 # The older ones are judged from the newest back, so of several with the same document the newest that reads back is the one
 # that stays.
 #
+# After a restore the database is older than some copies, and what is only in those has no row for the rule to see. So the
+# copies newer than the Brain it put in place (`held`, Backup::Restore.newer_copies) are not judged: they stay until the owner
+# deletes them. Their rows are of another history, where the same id may be another document, so none of them ever answers for
+# the last version of one.
+#
 # Nothing is read twice for nothing: the copy just made was read back as it was made, and when it has every document, that is
 # the whole answer. Other copies are read only for a document it does not have.
 class Backup::Pruning
@@ -24,10 +29,12 @@ class Backup::Pruning
     def in?(copy) = last ? copy.version_of?(document) : copy.has?(document)
   end
 
-  # `copies` is this Brain's own, `latest` first; `latest_read` says it was read back just now.
-  def initialize(copies, keep:, source:, latest_read: false)
-    @latest, @source, @latest_read = copies.first, source, latest_read
-    @staying, @leaving = copies.take(keep), copies.drop(keep)
+  # `copies` is this Brain's own, `latest` first; `latest_read` says it was read back just now; `held`, by name, stay.
+  def initialize(copies, keep:, source:, latest_read: false, held: [])
+    @latest, @source, @latest_read, @held = copies.first, source, latest_read, held.to_set
+    older = copies.drop(keep)
+    @leaving = older.reject { @held.include?(it.name) }
+    @staying = copies.take(keep) + (older - @leaving)
   end
 
   # The copies that may go, and the older ones that stay.
@@ -60,7 +67,7 @@ class Backup::Pruning
       made ? wanted - had_by(@latest, wanted) : wanted
     end
 
-    def had_by(copy, wanted) = wanted.select { it.in?(copy) }
+    def had_by(copy, wanted) = wanted.select { it.in?(copy) && !(it.last && @held.include?(copy.name)) }
 
     # One whose bytes a cloud took away is not read: that would bring all of it back.
     def read_back?(copy)

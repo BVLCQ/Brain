@@ -18,6 +18,15 @@ class Memory::Document < ApplicationRecord
     all.index_by { [ it.bank, it.document_id ] }
   end
 
+  # Another database's account of the server, in place of this one's: a restore changes Brain's databases and not the server,
+  # so what the server holds is what the Brain that was there says (Backup::Restore::Outcome).
+  def self.take_over(rows)
+    transaction do
+      delete_all
+      insert_all!(rows) if rows.any?
+    end
+  end
+
   # Sent again only when the bank never got this signature, or its last store failed, and never while it waits.
   def sendable?(signature, now = Time.current)
     !waiting?(now) && (self.signature != signature || state == "failed")

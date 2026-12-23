@@ -7,7 +7,7 @@
       class: class_names("input w-full font-mono text-sm", "input-error": refusal), aria: { describedby: "backup-folder-note", invalid: (true if refusal) } %>
   </label>
   <div id="backup-folder-note" class="flex flex-col gap-1 text-xs text-muted md:col-span-3">
-    <% if refusal %><p role="alert" class="text-sm text-error" data-backup-refusal><%= refusal %></p><% end %>
+    <% if refusal %><p role="alert" class="text-sm text-error" data-backup-refusal data-live-until-asked><%= refusal %></p><% end %>
     <% if (service = folder.synced) %>
       <p data-backup-synced><%= t(".synced", service:) %></p>
     <% else %>

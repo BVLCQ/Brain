@@ -101,7 +101,7 @@ wireframe's navigation (E-05, E-06) and is not a pick.
 | `cfg-fontes`, `cfg-repos` (configuracoes-1.js) | #71 P4-07 |
 | `cfg-conexoes` (configuracoes-2.js) | #91 P6-01 |
 | `cfg-portas`, `cfg-privacidade` (configuracoes-2.js) | #98 P6-08 |
-| `cfg-backup` (configuracoes-2.js) | #95 P6-05a, P6-05b |
+| `cfg-backup` (configuracoes-2.js) | #95 P6-05a, P6-05c |
 | `cfg-atualizacao` (configuracoes-2.js) | #111 P8-05 |
 | ~~`cfg-sugestoes`~~ — removed by the owner on 2026-12-15 (P-07) | ~~#97 P6-07~~ |
 | `ext-instaladas`, `ext-cadeia`, `ext-desligar`, `ext-off` (extensoes.js) | #62 P3-14 |

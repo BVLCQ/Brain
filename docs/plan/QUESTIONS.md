@@ -34,7 +34,7 @@ You ruled where the key is shown: once, in the setup's last step, with "Copiar" 
 exists: a copy carries the keys you pasted (the AI provider's, for example) encrypted, and never `master.key`, so on
 another computer they do not open without it. Neither says what the key is. Everything else in a copy, your tasks and
 documents, is not encrypted and opens without any key. Once you have written a key down it is hard to change what it does,
-so P6-05c waits for this answer.
+so P6-05d waits for this answer.
 
 | Option | Trade-off |
 |---|---|

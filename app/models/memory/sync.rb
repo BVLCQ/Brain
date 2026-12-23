@@ -12,11 +12,13 @@ class Memory::Sync
   # Writes within this window share one run.
   DEBOUNCE = 30.seconds
   DEBOUNCE_KEY = "memory/sync/request"
+  # When a run last left the server holding what Brain has, and nothing else.
+  IN_STEP_KEY = "memory/sync/in_step"
 
   Unavailable = Brain::Extensions::MemoryProvider::Unavailable
 
   # What one run did: the documents sent, confirmed and forgotten; what is still pending (never sent, changed, queued,
-  # or waiting for a retry); and the originals whose stored file was skipped.
+  # waiting for a retry, or removed and not forgotten yet); and the originals whose stored file was skipped.
   Report = Data.define(:sent, :confirmed, :forgotten, :pending, :skipped)
 
   # What a rebuild sends, shown before the owner confirms it: documents and characters per bank, the tokens the memory
@@ -59,6 +61,9 @@ class Memory::Sync
       end
     end
 
+    def in_step!(now = Time.current) = store.write(IN_STEP_KEY, now)
+    def in_step_since?(moment) = !!store.read(IN_STEP_KEY)&.after?(moment)
+
     attr_writer :store
 
     # Where the debounce keeps the last request.
@@ -87,7 +92,7 @@ class Memory::Sync
       send_pending
     end
 
-    report
+    report.tap { self.class.in_step! if @provider && it.pending.zero? }
   rescue Unavailable => error
     Rails.error.report(error, handled: true, context: { memory_sync: true })
     report
@@ -217,8 +222,8 @@ class Memory::Sync
 
     def pending_count
       if @provider
-        rows = Memory::Document.keyed
-        corpus.documents.count { |document| rows[[ document.bank, document.id ]]&.then { it.state == "stored" && it.signature == document.signature } != true }
+        rows, wanted = Memory::Document.keyed, corpus.documents.index_by { [ it.bank, it.id ] }
+        wanted.count { |key, document| rows[key]&.then { it.state == "stored" && it.signature == document.signature } != true } + (rows.keys - wanted.keys).size
       else
         0
       end

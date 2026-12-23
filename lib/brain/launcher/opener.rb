@@ -30,6 +30,25 @@ module Brain
 
       # The release this code runs from, whose locale names the sign-in page.
       LOCALE = File.expand_path("../../../config/locales/pt-BR.yml", __dir__)
+      RESTORE_LOCALE = File.expand_path("../../../config/locales/pt-BR/restore.yml", __dir__)
+
+      RESTORE_WEDGED = "Uma restauração está segurando o Brain fechado e parou de dar notícias. Ele abre quando ela terminar; se nada mudar, " \
+        "reinicie o computador e clique no ícone de novo: o Brain fica inteiro, o de antes ou o restaurado, sem apagar nada."
+      BUSY = {
+        update: "O #{Instance::NAME} está sendo atualizado agora. Não vou ligá-lo no meio da atualização; abro a tela Atualização assim que ele responder.",
+        restore: "O #{Instance::NAME} está sendo restaurado agora. Não vou ligá-lo no meio da troca; abro assim que ele responder."
+      }.freeze
+      UNFINISHED = {
+        update: "A atualização ainda não terminou. Clique no ícone de novo daqui a pouco.",
+        restore: "A restauração ainda não terminou. Clique no ícone de novo daqui a pouco."
+      }.freeze
+      # Where each one's words are, the folders it leaves, and what to say when the words cannot be read.
+      REFUSED = {
+        update: [ "update.refused", %w[ previous failed backup ],
+          "O Brain não abriu porque a última atualização não terminou. Seus dados estão em %{storage} e em %{update}; nada foi apagado." ],
+        restore: [ "restores.refused", %w[ kept staging failed ],
+          "O Brain não abriu porque a última restauração não terminou. Seus dados estão em %{data} e em %{update}; nada foi apagado." ]
+      }.freeze
 
       def initialize(instance, runner:, service:, browsers: nil, out: $stdout, err: $stderr, update_check: true, focus: true, up_timeout: 120, code_wait: 120, update_wait: 900,
                      sleeper: ->(seconds) { sleep(seconds) })
@@ -61,11 +80,11 @@ module Brain
             tell "Para abrir o navegador do Windows, instale o pacote wslu (ele traz o comando wslview)." if @instance.wsl?
             1
           end
-        elsif (job = @service.refusal)
-          tell refused_text(job)
+        elsif (what, job = @service.refusal)
+          tell refused_text(what, job)
           1
-        elsif @service.wedged_update?
-          tell wedged_text
+        elsif (what = @service.wedged)
+          tell wedged_text(what)
           1
         else
           tell "O #{Instance::NAME} não respondeu em #{@instance.base_url}. O registro dele está em #{@instance.log_file}."
@@ -74,23 +93,25 @@ module Brain
       end
 
       private
-        # true when no update is running (any more) or Brain answers anyway; false when the owner has to come back later.
+        # true when no update or restore is running (any more) or Brain answers anyway; false when the owner has to come back
+        # later.
         def wait_for_update
-          return true unless @service.updating?
+          return true unless (what = @service.switching)
 
-          @landing = :update
+          @landing = :update if what == :update
           return true if @service.up?
 
-          if @service.wedged_update?
-            tell wedged_text
+          if (stuck = @service.wedged)
+            tell wedged_text(stuck)
             return false
           end
 
-          @err.puts "O #{Instance::NAME} está sendo atualizado agora. Não vou ligá-lo no meio da atualização; abro a tela Atualização assim que ele responder."
+          @err.puts BUSY.fetch(what)
           deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @update_wait
           while @service.updating? && !@service.up?
             if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
-              tell @service.wedged_update? ? wedged_text : "A atualização ainda não terminou. Clique no ícone de novo daqui a pouco."
+              stuck = @service.wedged
+              tell stuck ? wedged_text(stuck) : UNFINISHED.fetch(what)
               return false
             end
             @sleeper.call(2)
@@ -117,22 +138,28 @@ module Brain
           @runner.spawn_detached("zenity", "--error", "--no-markup", "--title=#{Instance::NAME}", "--text=#{text}")
         end
 
-        # Why Brain stayed closed after an update it could not settle, with the folders that hold the data (config/locales/pt-BR.yml).
-        # One text per shape the renames could not settle (`refused`: no_storage, occupied, mismatch; #270), the general one
-        # for a job that names none, and a fallback of its own when the locale cannot be read.
-        def refused_text(job)
-          id = job["id"]
+        # Why Brain stayed closed after an update or a restore it could not settle, with the folders that hold the data
+        # (config/locales/pt-BR.yml). One text per shape the renames could not settle (`refused`: no_storage, occupied,
+        # mismatch; #270), the general one for a job that names none, and a fallback of its own when the locale cannot be read.
+        def refused_text(what, job)
+          scope, folders, unread = REFUSED.fetch(what)
           shape = job["refused"].to_s.match?(/\A[a-z_]+\z/) ? job["refused"] : "unknown"
-          text = [ locale_text("update.refused.#{shape}"), locale_text("update.refused.unknown") ].find { it.is_a?(String) } ||
-            "O Brain não abriu porque a última atualização não terminou. Seus dados estão em %{storage} e em %{update}; nada foi apagado."
-          text.gsub("%{storage}", @instance.data_dir.join("storage").to_s).gsub("%{update}", @instance.data_dir.join("update").to_s)
-            .gsub("%{folders}", %w[ previous failed backup ].map { "#{it}-#{id}" }.join(", "))
+          text = [ locale_text("#{scope}.#{shape}"), locale_text("#{scope}.unknown") ].find { it.is_a?(String) } || unread
+          text.gsub("%{storage}", @instance.data_dir.join("storage").to_s).gsub("%{update}", @instance.data_dir.join(what.to_s).to_s)
+            .gsub("%{data}", @instance.data_dir.to_s).gsub("%{folders}", folders.map { "#{it}-#{job["id"]}" }.join(", "))
         end
 
-        def wedged_text = locale_text("update.wedged").then { it.is_a?(String) ? it : WEDGED }
+        def wedged_text(what)
+          key, stand_in = { update: [ "update.wedged", WEDGED ], restore: [ "restores.wedged", RESTORE_WEDGED ] }.fetch(what)
+          locale_text(key).then { it.is_a?(String) ? it : stand_in }
+        end
 
         def locale_text(key)
-          YAML.safe_load_file(LOCALE).dig("pt-BR", *key.split(".")) if File.file?(LOCALE)
+          [ LOCALE, RESTORE_LOCALE ].each do |file|
+            found = YAML.safe_load_file(file).dig("pt-BR", *key.split(".")) if File.file?(file)
+            return found if found
+          end
+          nil
         rescue Psych::Exception, SystemCallError
           nil
         end

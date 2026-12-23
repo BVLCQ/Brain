@@ -31,12 +31,29 @@ class Update::Apply
 
   def self.available? = availability.call
 
+  # Starts the detached program that switches folders with Brain stopped, for an update or, with `restore`, for a restore.
+  def self.launch(*arguments) = spawner.call(program(*arguments), env: environment)
+
+  def self.environment
+    ENV.to_h.slice(*ENVIRONMENT).merge("BRAIN_DATA_DIR" => Health::Checks.machine.data_dir.to_s, "BRAIN_APP_DIR" => Update.app_dir.to_s)
+  end
+
+  # Under systemd the program runs as a unit of its own, so stopping Brain's unit does not stop it too.
+  def self.program(*arguments)
+    brain = [ RbConfig.ruby, Rails.root.join("bin/brain-updater").to_s, *arguments ]
+    return brain unless Brain::Platform.current.kind.in?(%w[ linux wsl2 ]) && systemd.call
+
+    [ "systemd-run", "--user", "--collect", "--quiet", *environment.map { "--setenv=#{it.join("=")}" }, *brain ]
+  end
+  private_class_method :environment, :program
+
   # Starts the update to the version the last check found; raises when it cannot be started, with the reason in words.
   def save
     refuse_unless_owner
     found = Update.state.available or raise Brain::Error::Validation.new(I18n.t("update.errors.nothing_new"), field: "base")
     raise Brain::Error::Validation.new(I18n.t("update.errors.unavailable"), field: "base") unless self.class.available?
     raise Brain::Error::Validation.new(I18n.t("update.errors.running"), field: "base") if Update.job.running?
+    raise Brain::Error::Validation.new(I18n.t("update.errors.restoring"), field: "base") if Backup::Restore.under_way?
 
     plan = { "version" => found["version"], "name" => Update.release_name(found["version"]), "from" => Update.installed_version,
       "package" => found["package"], "package_url" => found["package_url"], "sums_url" => found["sums_url"],
@@ -65,7 +82,7 @@ class Update::Apply
     # Native local extensions (spec/11 §8): their state saved, each pre-checked on the new release, and the next start
     # left to the Core alone. Nothing of it stops the update.
     Extension::Natives.prepare_update(job, release)
-    spawner.call(command, env: environment)
+    self.class.launch
   rescue Brain::Updater::Package::Refused => error
     refuse(job, error.reason, error.message)
   rescue Outbound::Refused, Outbound::TooManyRedirects, Outbound::TooLarge, SocketError, SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, Net::ProtocolError => error
@@ -141,16 +158,4 @@ class Update::Apply
     end
 
     attr_reader :download_dir
-
-    def environment
-      ENV.to_h.slice(*ENVIRONMENT).merge("BRAIN_DATA_DIR" => Health::Checks.machine.data_dir.to_s, "BRAIN_APP_DIR" => Update.app_dir.to_s)
-    end
-
-    # Under systemd the updater runs as a unit of its own, so stopping Brain's unit does not stop it too.
-    def command
-      brain = [ RbConfig.ruby, Rails.root.join("bin/brain-updater").to_s ]
-      return brain unless Brain::Platform.current.kind.in?(%w[ linux wsl2 ]) && systemd.call
-
-      [ "systemd-run", "--user", "--collect", "--quiet", *environment.map { "--setenv=#{it.join("=")}" }, *brain ]
-    end
 end

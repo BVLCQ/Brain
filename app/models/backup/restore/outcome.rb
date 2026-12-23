@@ -1,0 +1,78 @@
+# What the last restore came to, told once in Atividade by the Brain that runs now (as Update::Outcome tells an update's): the
+# program that switches runs without Rails, and an event of the Brain that left is in that Brain. It runs at the first start
+# after the switch, every five minutes (Backup::Schedule.tick), and before another copy or restore starts, always under the
+# backup's lock, so never twice at once.
+#
+# One that went live has three things to follow it. The search index came with its rows, whole or not (issue #112), and **is
+# written again** (Search.rebuild). The other two are the memory server's, which was not switched with the databases:
+#
+# - **the account of what that server holds** (Memory::Document) is taken from the Brain that was there. The copy's own says
+#   what it held on the copy's day: with it, a document handed since would never be forgotten;
+# - **the sync is asked for**, as a write asks for it (Memory::Sync.request_later), so the server does not go on answering with
+#   what this Brain has not. Never while memory is off in either Brain, nor to anywhere the one that was there did not send.
+module Backup::Restore::Outcome
+  VERBS = { "succeeded" => "restore_applied", "rolled_back" => "restore_rolled_back", "failed" => "restore_failed" }.freeze
+
+  class << self
+    def settle(job = Backup::Restore.job)
+      return unless job.read
+
+      # One whose program died is closed here when it never went live, or when what it put in place serves and is sound.
+      reconciliation = Brain::Updater::Restore::Reconciliation.new(data_dir: Backup::Restore.data_dir, app_dir: Update.app_dir || job.path.dirname)
+      reconciliation.close_untouched
+      reconciliation.complete_forward(version: Update.installed_version, healthy: -> { Update.sound? })
+
+      state = job.read
+      if state["settled"]
+        job.update { it["memory"] = "in_step" } if memory_behind?(state)
+      elsif (verb = VERBS[state["status"]])
+        applied = state["status"] == "succeeded"
+        take_the_servers_account(state) if applied
+        tell verb, state
+        asked = applied && ask_for_a_sync(state)
+        Search::RebuildJob.perform_later if applied
+        job.update { |ended| ended.merge!("settled" => true, "memory" => asked || nil) }
+      end
+      job.read
+    end
+
+    # Whether the memory server may still hold what this Brain has not: the sync was asked for and none has ended since with
+    # nothing left to do. Turning memory off ends it too.
+    def memory_pending?(state)
+      asked = asked_at(state) and Memory.provider.present? && !Memory::Sync.in_step_since?(asked)
+    end
+
+    private
+      def memory_behind?(state) = asked_at(state) && !memory_pending?(state)
+
+      def asked_at(state)
+        Time.iso8601(state["memory"].to_s)
+      rescue ArgumentError
+        nil
+      end
+
+      def tell(verb, state)
+        Event.create! action: verb, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today,
+          presence: "system", actor_kind: "system",
+          particulars: { at: state.dig("plan", "at"), safety: state.dig("plan", "safety"), reason: state["reason"], rollback: state["rollback"],
+                         start_failed: (true if state["start_failed"]), newer: (state.dig("plan", "newer").presence if state["status"] == "succeeded") }.compact
+      end
+
+      # Without it, Brain goes on with the copy's own account: the sync sends what it says is missing.
+      def take_the_servers_account(state)
+        kept = Backup::Restore.directory.join("kept-#{state["id"]}", "storage", Backup::Restore::Preparation.primary)
+        rows = Backup::Source.open(kept) { |was| was.prepare("SELECT * FROM memory_documents ORDER BY id") { it.execute.each_hash.to_a } }
+        Memory::Document.take_over(rows.map { it.slice(*Memory::Document.column_names).except("id") })
+      rescue SQLite3::Exception, SystemCallError => error
+        Rails.error.report(error, handled: true)
+      end
+
+      # Answers when it was asked for, or nil.
+      def ask_for_a_sync(state)
+        was, now = state.dig("plan", "memory"), Memory.reach
+        return if was.nil? || now.nil? || (now - was).any?
+
+        Time.current.utc.iso8601(3).tap { Memory::Sync.request_later }
+      end
+  end
+end

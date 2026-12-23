@@ -20,6 +20,21 @@ class SearchTest < ActiveSupport::TestCase
       %(create_virtual_table "search_records_fts", "fts5", ["code", "title", "content", "tokenize='unicode61 remove_diacritics 2'"])
   end
 
+  test "writes itself again whole: the entry never written, the old one, and none for a record that is gone" do
+    Rails.application.eager_load!
+    assert_equal ApplicationRecord.descendants.select { it.try(:_index_reflections)&.key?(:searchable) }.map(&:name).sort, Search::MODELS.sort
+    whole = entries
+    missing, old = tasks(:forno), decisions(:vespera_natal)
+    Search.index.remove(missing)
+    ActiveRecord::Base.connection.execute("UPDATE search_records_fts SET title = 'antigo' WHERE rowid = #{Search::Record.find_by!(searchable_type: "Decision", searchable_id: old.id).id}")
+    gone = Win.new(id: 987_654, title: "Ganho que não existe", code: "WIN-9999")
+    Search.index.add(gone)
+    assert_not_equal whole, entries
+
+    2.times { Search::RebuildJob.perform_now }
+    assert_equal whole, entries
+  end
+
   test "finds a record whatever the accents and the case, on either side" do
     %w[ orcamento orçamento ORÇAMENTO Orcamento ].each do |text|
       assert_includes codes_for(text), "TASK-0903", text
@@ -148,6 +163,12 @@ class SearchTest < ActiveSupport::TestCase
   end
 
   private
+    # What each record is found by.
+    def entries
+      ActiveRecord::Base.connection.select_rows("SELECT searchable_type, searchable_id, search_records_fts.code, search_records_fts.title, search_records_fts.content " \
+        "FROM search_records JOIN search_records_fts ON search_records_fts.rowid = search_records.id ORDER BY 1, 2")
+    end
+
     def found(text)
       Search::Query.new(text).records
     end

@@ -1,7 +1,8 @@
 # 0025 — The readings of the backup
 
 **Status:** accepted (interpretation of C-11, J-04, N-12, P-16, ADR-0001's amendments, ADR-0004, spec/06 §6, P6-05a). The
-owner may overrule any item; each names its fallback. The restore's readings come with P6-05b.
+owner may overrule any item; each names its fallback. Items 13 to 24 are the
+restore's engine (P6-05b); its gate, its page and what stays closed after one come with P6-05c, the recovery key with P6-05d.
 
 ## Context
 
@@ -76,7 +77,7 @@ who sets the folder, and which copies Brain may delete. The options of each choi
 9. **What is not in a copy, the page says**: what opens the pasted keys (`master.key`, and the app's own credentials file, which
    only it opens); the agents' tokens, of which the database keeps only the mark that recognises each; the code of the
    extensions the owner is writing (`extensions-dev/`); and the memory server's index, which Brain rebuilds. The rest is not
-   encrypted. Restoring the pasted keys on another computer waits for the recovery key (Q-40, P6-05c).
+   encrypted. Restoring the pasted keys on another computer waits for the recovery key (Q-40, P6-05d).
 10. **Saúde warns** when the last copy did not end or misses originals, the weekly one is over eight days old, waits for his
     consent or was turned off by somebody other than the owner, its folder takes none, or a disk kept what Brain deleted.
     All that hold are said, in one row, the worst first. A copy that misses originals is never "ok", there, on the page or in Visão geral. The weekly copy being off by his own
@@ -97,12 +98,73 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     Mesa and Documentos may go to iCloud or OneDrive, depending on the computer's settings. The same holds for the rest of the
     page: a copy is "conferida ao ser feita", not now, and "parece" kept in the cloud.
     - *Fallback:* ask macOS and each service's own settings where they are.
+13. **A restore moves two folders and nothing else**: `storage/` and `files/`, for the ones of a new data folder made beside
+    them in `<data>/restore/staging-<id>/`. The keys, the port, the copies and the app's version stay. What was live becomes
+    `<data>/restore/kept-<id>/`, whole, and only the owner lets it go.
+    - *Fallback:* the whole data folder by one rename, once nothing the switch needs lives inside it.
+14. **It is the updater's program with another cargo** (`bin/brain-updater restore`): its journal, its lock, its flushes, its
+    settling at the next start. A cut before the last rename goes back, one after it stands. It holds the updater's lock too,
+    so an update and a restore never run together.
+15. **Closed means SQLite says so.** Brain is stopped, and then each live database is asked out of WAL, which SQLite grants only
+    to a connection that has it alone, in any process. It takes its side files away itself. A connection that never closes
+    gives the restore up, and today's Brain starts again.
+    - The preparation needs room for both the copy of today's Brain and the new folder, and asks before it makes either.
+    - Meanwhile: a page open in the browser finds nobody and comes back when Brain does, an agent's call is refused by the
+      connection, a job under way is stopped as when Brain closes, and stays so in the Brain that is kept.
+    - *Fallback:* none is as sure; waiting longer is the only setting.
+16. **The way back is the same switch**, from a kept folder. Its databases are copied, so the kept ones are never migrated, and
+    its files are the kept folder's own. The restored Brain is kept in its turn.
+17. **A restored Brain that does not come up goes back by itself only while the program judges it.** Once the program is gone,
+    no later start moves aside what the owner wrote on it.
+    - *Fallback:* a way back offered by the icon when Brain does not open.
+18. **The owner in person is an argument** (`Backup::InPerson`), made only while he speaks for himself on his page, good for
+    one act, and checked again by whoever takes the job over, the detached program included. There is no command. It keeps
+    out every voice Brain hears; a program that already runs as the owner on his computer could write the job's file itself.
+    - *Fallback:* none; C-11's restore is his.
+19. **A copy is believed as far as it is checked, and no further.** Before today's Brain is copied and before anything is
+    stopped: the copy is read back whole; no name in its list or its rows may leave the store, or land in Brain's own corner of
+    it; the files of the list and of the rows are the same, one for one, but for the ones the copy says Brain had lost; every
+    byte is checked again on its way in, never through a link. A copy whose rows are lies of another kind (a task nobody wrote)
+    cannot be told from a true one: the manifest is a list, not a signature.
+    - *Fallback:* signed copies, once there is a key to sign with (Q-40).
+20. **Another version's copy.** One with a migration this version does not have is refused. An older one is migrated in the new
+    folder by this version's own `db:prepare`, in a process of its own; the copy, and a kept Brain, are never migrated. The
+    result has to have exactly this version's schema and no less history.
+21. **Only the owner's database travels.** The queue, the cache and the cable start empty after a restore and after a way back,
+    so no job that waited runs days late. The way back therefore brings back every record and every file, drafts of a cut drop
+    and files no row names included, but not the jobs that were waiting.
+    - *Fallback:* the kept queue comes back too, and its late jobs run.
+22. **The memory server is not switched, so the first start after a switch puts it in step** (`Backup::Restore::Outcome`), after
+    a way back too:
+    - Brain's own account of the server (`memory_documents`: which document it was last handed, in which version) is taken from
+      the Brain that was there, whose database is kept. The copy's says what the server held on the copy's day: with it, a
+      document handed since would never be forgotten. It is taken by the app and not in the switch, so nothing outside
+      `app/models` writes a row (C-06), and the switch only renames.
+    - Then the sync is asked for once, by the way a write asks (`Memory::Sync.request_later`). Never while memory is off in
+      either Brain, nor when the restored setup would send to a host the one that was there did not. Saúde says it while it is
+      pending. A run with something left to forget now counts it as pending and is tried again: it was not, so a server that
+      was down kept what only had to be forgotten.
+    - Until it ends, a result that names a record this Brain has not is dropped, as always (`Memory::Source`). One whose
+      record is there and changed may still say the newer text.
+    - The pages the server's LLM wrote (mental models) are written again only when the owner asks.
+    - *Fallback:* empty the account, and everything is sent again, at the owner's cost.
+23. **The search index comes with its rows, and is written again at the first start** (`Search.rebuild`), so an entry missing
+    since before the copy (issue #112) is there after a restore. Measured on the generated volume: 1.5 to 2.5 ms of CPU for
+    each entry, about three seconds for a Brain of a thousand tasks, in the background and in batches of a hundred, so no save
+    waits for it. A save made meanwhile is never undone: each batch reads and writes in one transaction.
+    - *Fallback:* leave the copy's index as it came.
+24. **The copies newer than the Brain a restore put in place stay until the owner deletes them.** What is only in them has no
+    row in that Brain's database, so item 7 alone would let them go one by one. Their names are kept with the restore's event,
+    in the database they matter to. They come on top of his number once newer copies fill it; the page marks each one, and says
+    the space they take. They never answer for the last version of a document, since after a restore the same id may be another
+    document.
+    - *Fallback:* a button that lets them go, beside the one that lets the kept Brain go (P6-05c).
 
 ## Consequences
 
 - A copy costs the whole size of the files each time. Four, eight or twelve are kept, and one more while the last ones miss
   originals. An old one is read whole once more before it is deleted.
-- P6-05b restores from these folders, and trusts a manifest no further than `Backup::Copy#verify` does.
+- A restore reads these folders, and trusts a manifest no further than `Backup::Copy#verify` does.
 - Two Brains can share one synced folder: each counts and deletes only its own copies, and shows the other's as such.
 - A restored Brain on the same computer keeps its mark. On another computer the mark is new, so the older copies become
   another Brain's there: never deleted by it.

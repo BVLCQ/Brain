@@ -2,6 +2,7 @@
 
 require "rbconfig"
 require_relative "../updater/job"
+require_relative "../updater/restore/job"
 
 module Brain
   module Launcher
@@ -12,9 +13,10 @@ module Brain
     class Service
       # `up` answers whether /up responds on the instance's port; the CLI passes it in, since the library opens no
       # connection of its own (spec/01 §7).
-      def initialize(instance, runner:, up:, job: nil, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }, sleeper: ->(seconds) { sleep(seconds) })
+      def initialize(instance, runner:, up:, job: nil, restore: nil, clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }, sleeper: ->(seconds) { sleep(seconds) })
         @instance = instance
-        @job = job || Updater::Job.new(instance.data_dir.join("update"))
+        @jobs = { update: job || Updater::Job.new(instance.data_dir.join("update")),
+          restore: restore || Updater::Restore::Job.new(instance.data_dir.join(Updater::Restore::Job::DIRECTORY)) }
         @runner = runner
         @up = up
         @clock = clock
@@ -23,21 +25,27 @@ module Brain
 
       def up? = @up.call
 
-      # An update is switching Brain's versions right now: it stops and starts the service itself, so nobody else may.
-      def updating? = @job.running?
+      # What is switching Brain's folders right now, `:update` or `:restore`, or nil: it stops and starts the service itself,
+      # so nobody else may.
+      def switching = @jobs.find { |_, job| job.running? }&.first
+      def updating? = !switching.nil?
 
-      # An updater that still holds its lock but has been quiet for long (#270): Brain stays closed until it ends.
-      def wedged_update? = @job.wedged?
+      # One that still holds its lock but has been quiet for long (#270): Brain stays closed until it ends.
+      def wedged = @jobs.find { |_, job| job.wedged? }&.first
+      def wedged_update? = !wedged.nil?
 
-      # The update that stopped Brain from opening, as its job says, or nil: it ended with a switch that renames could not
-      # settle (spec/08 §5), and Brain stays closed until the owner has looked at the folders.
+      # The switch that stopped Brain from opening, `[ :update or :restore, its job ]`, or nil: it ended with folders that
+      # renames could not settle (spec/08 §5), and Brain stays closed until the owner has looked at them.
       def refusal
-        job = @job.read
-        job if job && job["status"] == "failed" && job["rollback"] == "incomplete" && !job["settled"]
+        @jobs.each do |what, held|
+          job = held.read
+          return [ what, job ] if job && job["status"] == "failed" && job["rollback"] == "incomplete" && !job["settled"]
+        end
+        nil
       end
 
       # true once /up answers, starting the service first when it does not; false when it never answers in `timeout`, and
-      # while an update runs: a Brain started then would open the databases the update is migrating (spec/08 §5).
+      # while an update or a restore runs: a Brain started then would open the databases it is switching (spec/08 §5).
       def ensure_running(timeout:)
         up? || (!updating? && start && wait_up(timeout))
       end

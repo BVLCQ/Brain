@@ -1,0 +1,272 @@
+require "test_helper"
+
+# The switch of a restore (spec/06 §6): a new data folder takes the live one's place, databases and files together, with
+# every connection closed, and today's Brain is kept whole. Whatever does not hold leaves today's Brain as it was.
+class Brain::Updater::Restore::SwitcherTest < ActiveSupport::TestCase
+  setup { @rig = RestoreRig.new }
+  teardown { @rig.remove }
+
+  test "puts the new data folder in place, databases and files, and keeps the whole Brain that was live" do
+    @rig.prepare
+
+    state = @rig.switch
+
+    assert_equal [ "succeeded", "done" ], state.values_at("status", "journal"), @rig.logged.inspect
+    assert_equal %w[ done ] * 8, state["steps"].values.pluck("state")
+    assert_equal @rig.whole("copy"), @rig.brain
+    assert_equal @rig.whole("today"), @rig.brain(@rig.kept)
+    assert @rig.installation.service.running
+    assert_not @rig.staging.exist?, "the empty shell of the new folder is swept"
+    assert_equal "brain-3.0.0-#{Update.platform}", @rig.installation.current_name, "the version is not a restore's to move"
+  end
+
+  test "goes back to exactly what was there, files included, and keeps the restored Brain whole in its turn" do
+    @rig.prepare.switch
+    first = @rig.kept
+    @rig.prepare("today", files_from: first.basename.to_s)
+
+    state = @rig.switch
+
+    assert_equal "succeeded", state["status"], @rig.logged.inspect
+    assert_equal @rig.whole("today"), @rig.brain
+    assert_equal @rig.whole("copy"), @rig.brain(@rig.kept)
+    assert_not first.exist?, "its files are live again and its databases were copied: nothing of it is left to keep"
+  end
+
+  test "a way back that does not hold leaves the kept Brain whole, still there to go back to" do
+    @rig.prepare.switch
+    first = @rig.kept
+    @rig.prepare("today", files_from: first.basename.to_s)
+    @rig.installation.service.define_singleton_method(:restart) { installation.log << :restart; self.running = installation.log.count(:restart) > 1 }
+
+    state = @rig.switch
+
+    assert_equal [ "rolled_back", "service", "done" ], state.values_at("status", "reason", "rollback"), @rig.logged.inspect
+    assert_equal @rig.whole("copy"), @rig.brain
+    assert_equal @rig.whole("today"), @rig.brain(first)
+  end
+
+  test "puts today's Brain back when the restored one does not come up or is not sound, and keeps what was written on it" do
+    { boot: "health", health: "health" }.each do |mark, reason|
+      rig = RestoreRig.new
+      rig.prepare
+      marks = rig.installation.app_dir.join("current/.marks")
+      # Only the restored Brain is unwell: today's answers again once it is back.
+      rig.installation.service.define_singleton_method(:restart) do
+        marks.write(rig.brain == rig.whole("copy") ? mark.to_s : "")
+        SQLite3::Database.new(rig.data.join("storage/primary.sqlite3").to_s) { it.execute("INSERT INTO rows VALUES ('written after')") } if rig.brain == rig.whole("copy")
+        super()
+      end
+
+      state = rig.switch
+
+      assert_equal [ "rolled_back", reason, "done", "rolled_back", "brain-backup-x" ], state.values_at("status", "reason", "rollback", "journal", "backup"), rig.logged.inspect
+      assert_nil state["start_failed"]
+      assert_equal rig.whole("today"), rig.brain
+      assert_equal "copy|written after", rig.installation.database(dir: rig.restore.join("failed-#{rig.id}/storage"))
+      assert_not rig.kept.exist?
+    ensure
+      rig&.remove
+    end
+  end
+
+  test "gives up with nothing moved while any process still has a database open, and starts today's Brain again" do
+    @rig.prepare
+    before = inodes
+    pid, input = holding(@rig.data.join("storage/queue.sqlite3"))
+
+    state = @rig.switch
+
+    assert_equal [ "failed", "in_use", "none" ], state.values_at("status", "reason", "rollback"), @rig.logged.inspect
+    assert_nil state["journal"]
+    assert_equal before, inodes, "no live file was replaced"
+    assert @rig.installation.service.running
+  ensure
+    input&.close
+    Process.wait(pid) if pid
+    assert_equal "today|written by the last one", @rig.installation.database("queue.sqlite3"), "what it wrote is in today's Brain"
+  end
+
+  test "waits for the last connection to close, whose rows are then in the Brain it keeps" do
+    @rig.prepare
+    pid, input = holding(@rig.data.join("storage/queue.sqlite3"))
+    asked = 0
+    quiet = lambda do |folder|
+      (asked += 1) == 2 && (input.close; Process.wait(pid))
+      Brain::Updater::Snapshot.quiet(folder)
+    end
+
+    state = @rig.switch(quiet:)
+
+    assert_equal "succeeded", state["status"], @rig.logged.inspect
+    assert_equal 2, asked
+    assert_equal "today|written by the last one", @rig.installation.database("queue.sqlite3", dir: @rig.kept.join("storage"))
+    assert_equal %w[ primary.sqlite3 queue.sqlite3 ], @rig.kept.join("storage").children.map { it.basename.to_s }.sort, "SQLite took its own side files away"
+  end
+
+  test "refuses a new folder that is not a whole Brain before it stops anything" do
+    {
+      "a database missing" => -> { @rig.staged.join("queue.sqlite3").delete },
+      "one that is no database" => -> { @rig.staged.join("queue.sqlite3").binwrite("x" * 5000) },
+      "no databases at all" => -> { FileUtils.rm_rf(@rig.staged) }
+    }.each do |what, harm|
+      @rig = RestoreRig.new.prepare
+      harm.call
+
+      state = @rig.switch
+
+      assert_equal [ "failed", "new_data" ], state.values_at("status", "reason"), what
+      assert_empty @rig.installation.log, "#{what}: Brain was never stopped"
+      assert_equal @rig.whole("today"), @rig.brain, what
+    ensure
+      @rig.remove
+    end
+  end
+
+  test "moves nothing when the new files folder is missing, a link, or the kept folder's place is taken" do
+    {
+      "missing" => -> { FileUtils.rm_rf(@rig.staging.join("files")) },
+      "a link" => -> { FileUtils.mv(@rig.staging.join("files"), @rig.data.join("elsewhere")); File.symlink(@rig.data.join("elsewhere"), @rig.staging.join("files")) },
+      "taken" => -> { @rig.kept.mkpath }
+    }.each do |what, harm|
+      @rig = RestoreRig.new.prepare
+      harm.call
+      before = inodes
+
+      state = @rig.switch
+
+      assert_equal [ "failed", "none" ], state.values_at("status", "rollback"), what
+      assert_equal before, inodes, what
+      assert @rig.installation.service.running, what
+    ensure
+      @rig.remove
+    end
+  end
+
+  test "flushes the new folder whole before it moves anything, and the journal between the databases and the files" do
+    @rig.prepare
+    disk = RestoreRig::CountingDisk.new
+    job = @rig.open_job(durable: disk)
+    job.define_singleton_method(:journal!) { |state| super(state).tap { disk.done << [ :journal, state ] } }
+
+    @rig.switch(job:, durable: disk)
+
+    moves = disk.done.filter_map do |name, *args|
+      case name
+      when :tree then "flush #{File.basename(args.first)}"
+      when :journal then args.first
+      when :rename then "#{File.basename(File.dirname(args.first))}/#{File.basename(args.first)} -> #{File.basename(File.dirname(args.last))}"
+      end
+    end
+    assert_equal [ "flush staging-#{@rig.id}", "staged", "data/storage -> kept-#{@rig.id}", "staging-#{@rig.id}/storage -> data", "storage_swapped",
+      "data/files -> kept-#{@rig.id}", "staging-#{@rig.id}/files -> data", "current_swapped", "started", "done" ], moves + (@rig.job.read["journal"] == "done" ? [ "done" ] : [])
+  end
+
+  test "names no kept folder that leads anywhere else" do
+    [ "../storage", "kept-x/../..", "/tmp", "kept-", "", "kept-a\n" ].each do |name|
+      assert_raises(Brain::Updater::Swap::Unresolvable, name.inspect) do
+        Brain::Updater::Restore::Swap.new(data_dir: @rig.data, app_dir: @rig.data, id: "1", files_from: name)
+      end
+    end
+  end
+
+  test "leaves an update alone: one under way, one left to settle, and an updater at work each come first" do
+    update = Brain::Updater::Job.new(@rig.data.join("update"))
+    {
+      "under way" => -> { update.start({ "version" => "3.0.1" }) },
+      "left to settle" => -> { update.update { it.merge!("journal" => "started", "updater" => true) } },
+      "at work" => -> { update.finish(:succeeded, journal: "done"); update.hold! }
+    }.each do |what, state|
+      state.call
+      @rig.prepare
+
+      assert_equal [ "failed", "updating" ], @rig.switch.values_at("status", "reason"), what
+      assert_empty @rig.installation.log, what
+      FileUtils.rm_rf(@rig.staging)
+    end
+    update.release
+    @rig.prepare
+
+    assert_equal "succeeded", @rig.switch["status"]
+    assert_nothing_raised { update.hold! }
+  ensure
+    update&.release
+  end
+
+  test "keeps an updater out for as long as it switches" do
+    @rig.prepare
+    update = Brain::Updater::Job.new(@rig.data.join("update"))
+    held = nil
+    quiet = ->(folder) { held = assert_raises(Brain::Updater::Job::Busy) { update.hold! }; Brain::Updater::Snapshot.quiet(folder) }
+
+    assert_equal "succeeded", @rig.switch(quiet:)["status"]
+    assert held
+  end
+
+  test "refuses a job whose plan does not say the owner asked for it in person, with nothing stopped" do
+    [ nil, "owner", { "presence" => "agent", "via" => "ui" }, { "presence" => "owner", "via" => "cli" } ].each do |by|
+      @rig.prepare
+      @rig.job.update { it["plan"]["by"] = by }
+
+      assert_equal [ "failed", "not_owner" ], @rig.switch.values_at("status", "reason"), by.inspect
+      assert_empty @rig.installation.log
+      assert_equal @rig.whole("today"), @rig.brain
+    end
+  end
+
+  test "refuses a job made for another version than the one that runs, and one another program took" do
+    @rig.prepare
+    @rig.job.update { it["plan"]["name"] = "brain-3.0.9-#{Update.platform}" }
+    assert_equal [ "failed", "package" ], @rig.switch.values_at("status", "reason"), "one that is not here"
+
+    # One that is here, as an update leaves it, and does not run.
+    other = FakeRelease.new("3.0.9")
+    @rig.installation.install(other)
+    @rig.prepare
+    @rig.job.update { it["plan"].merge!("version" => "3.0.9", "name" => other.name) }
+    assert_equal [ "failed", "package" ], @rig.switch.values_at("status", "reason"), "one that does not run"
+    assert_empty @rig.installation.log
+
+    rig = RestoreRig.new.prepare
+    rig.job.update { it["updater"] = true }
+    before = rig.job.read
+    assert_equal before, rig.switch
+    assert_empty rig.installation.log
+  ensure
+    rig&.remove
+  end
+
+  test "sweeps shells and what never went live, never a whole kept Brain, a failed one or a link, and nothing after a refusal" do
+    keep = %w[ kept-whole/storage kept-whole/files failed-x/storage ]
+    go = %w[ staging-a discarded-b/storage kept-half/storage ]
+    (keep + go).each { @rig.restore.join(it).mkpath }
+    outside = @rig.data.join("outside").tap(&:mkpath)
+    File.symlink(outside, @rig.restore.join("staging-link"))
+    leftovers = Brain::Updater::Restore::Leftovers.new(@rig.restore)
+
+    refused = @rig.restore.join("refused-half").tap { it.write("") }
+    leftovers.sweep
+    (keep + go).each { assert @rig.restore.join(it).directory?, it }
+
+    refused.delete
+    leftovers.sweep
+    keep.each { assert @rig.restore.join(it).directory?, it }
+    go.each { assert_not @rig.restore.join(it.split("/").first).exist?, it }
+    assert outside.directory?
+    assert @rig.restore.join("staging-link").symlink?
+  end
+
+  private
+    def inodes = %w[ storage files ].flat_map { @rig.data.join(it).glob("**/*") }.select { it.file? && it.extname != ".sqlite3-shm" && it.extname != ".sqlite3-wal" }.sort.to_h { [ it.to_s, it.stat.ino ] }
+
+    # Another process with a database open, which has just written on it: Solid Queue's, a moment after Puma ended.
+    def holding(file)
+      ready, says = IO.pipe
+      waits, input = IO.pipe
+      script = "require 'sqlite3'; db = SQLite3::Database.new(ARGV[0]); db.execute(%q(INSERT INTO rows VALUES ('written by the last one'))); puts 'open'; $stdout.flush; $stdin.read; db.close"
+      pid = Process.spawn(RbConfig.ruby, "-e", script, file.to_s, in: waits, out: says)
+      [ waits, says ].each(&:close)
+      ready.gets
+      [ pid, input ]
+    end
+end

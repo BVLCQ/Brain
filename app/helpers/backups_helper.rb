@@ -23,11 +23,12 @@ module BackupsHelper
     end
   end
 
-  # How many there are of how many he asked for, and how many more stay for a document.
+  # How many there are of how many he asked for, and how many more stay.
   def backup_copies_title(standing, keep)
-    extra = standing.spared.size
-    scope = "configurations.backup.show"
-    extra.zero? ? t("#{scope}.copies", count: standing.kept, keep:) : t("#{scope}.copies_spared", count: extra, kept: standing.kept - extra, keep:)
+    beyond, spared = standing.beyond, standing.spared.size
+    return t("configurations.backup.show.copies", count: standing.kept, keep:) if beyond.zero?
+
+    t(beyond == spared ? "copies_spared" : "copies_beyond", scope: "configurations.backup.show", count: beyond, kept: standing.kept - beyond, keep:)
   end
 
   # Why an old copy stayed: the documents it stays for, the first by name, and those it only has the last version of.

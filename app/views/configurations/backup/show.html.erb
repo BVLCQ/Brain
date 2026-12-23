@@ -85,6 +85,7 @@
                 <%= [ (backup_age(copy.moment) if copy.moment), (t(copy.why, scope: "backups.whys") if copy.why), (backup_size(copy.bytes) if copy.bytes) ].compact.join(" · ") %>
               </p>
               <% if (spared = @standing.spared[copy.name]) %><p class="break-words text-xs" data-backup-spared><%= backup_spared_note(spared) %></p><% end %>
+              <% if (at = @standing.newer[copy.name]) %><p class="break-words text-xs" data-backup-newer><%= t(".newer", at:) %></p><% end %>
             </div>
             <%= backup_copy_badge(copy) %>
             <%= button_to t(".reveal"), settings_backup_reveal_path, params: { name: copy.name }, class: "btn btn-ghost btn-xs", form: { class: "contents" },
@@ -97,6 +98,9 @@
     <% end %>
     <% if @standing.spared.any? %>
       <p class="text-sm" data-backup-extra><%= t(".extra", count: @standing.spared.size, size: backup_size(@standing.spared_bytes)) %></p>
+    <% end %>
+    <% if @standing.newer.any? %>
+      <p class="text-sm" data-backup-newer-size><%= t(".newer_size", count: @standing.newer.size, size: backup_size(@standing.newer_bytes)) %></p>
     <% end %>
     <% if @standing.away.positive? %><p class="text-sm text-muted" data-backup-away><%= t(".away", count: @standing.away) %></p><% end %>
     <div class="flex flex-col gap-2 text-sm text-muted" data-backup-contents>

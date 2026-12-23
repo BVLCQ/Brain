@@ -1,0 +1,154 @@
+# An installed Brain in a scratch folder, with the app's own database (a copy of the test's) and files of its own, whose
+# restores run whole in this process: the first half (Backup::Restore) and the program that switches. The owner's copies go to
+# the workspace's folder. Nothing here is the owner's.
+module Restoring
+  extend ActiveSupport::Concern
+
+  included do
+    include BackupWorkspace, TaskTestHelper, ActiveJob::TestHelper
+
+    setup do
+      # A test worker's own database has a name no installed Brain's has (`test.sqlite3_3`), which the program would not see.
+      @database_name = Backup::Restore::Preparation.database_name
+      Backup::Restore::Preparation.database_name = -> { "production.sqlite3" }
+      @installation = FakeInstallation.new
+      storage = @installation.data_dir.join("storage")
+      storage.children.each(&:delete)
+      Backup::Source.open(ActiveRecord::Base.connection_db_config.database) { it.execute("VACUUM INTO ?", [ storage.join(primary).to_s ]) }
+      SQLite3::Database.new(storage.join("queue.sqlite3").to_s) { it.execute("CREATE TABLE jobs (id INTEGER)"); it.execute("INSERT INTO jobs VALUES (1)") }
+      mark_as "hoje"
+      index "hoje", storage.join(primary)
+      { "2026/12/hoje.md" => "de hoje", ".entrada/0a/parte" => "um rascunho" }.each { |path, text| files.join(path).tap { it.dirname.mkpath }.write(text) }
+      @installation.data_dir.join("master.key").write("k" * 32)
+
+      @health_machine.data_dir, @health_machine.installed = @installation.data_dir, true
+      @before = [ Update.app_dir_source, Backup::Restore.availability, Backup::Restore::Preparation.migrator, Backup::Restore::Preparation.launcher ]
+      Update.app_dir_source = -> { @installation.app_dir }
+      Backup::Restore.availability = -> { true }
+      Backup::Restore::Preparation.migrator = ->(data) { queue_of(data); true }
+      Backup::Restore::Preparation.launcher = -> { switch; true }
+      choose folder
+    end
+
+    teardown do
+      Update.app_dir_source, Backup::Restore.availability, Backup::Restore::Preparation.migrator, Backup::Restore::Preparation.launcher = @before
+      Backup::Restore::Preparation.database_name = @database_name
+      Memory::Sync.store = nil
+      @installation.remove
+    end
+  end
+
+  def primary = Backup::Restore::Preparation.primary
+  def data = @installation.data_dir
+  def files = data.join("files")
+  def restores = data.join("restore")
+
+  def in_person(&) = Current.set(presence: "owner", via: "ui", &)
+  def choose(path) = in_person { Preference.current.arrange_backup({ "folder" => path.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
+
+  # From the page to the end, as the owner asks for it.
+  def restore(copy)
+    in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) }
+    perform_enqueued_jobs
+    Backup::Restore.job.read
+  end
+
+  def go_back(name = Backup::Restore.kept.first.name)
+    in_person { Backup::Restore.back_to(name, by: Backup::InPerson.now) }
+    perform_enqueued_jobs
+    Backup::Restore.job.read
+  end
+
+  def switch(**)
+    clock = 0
+    Brain::Updater::Restore::Switcher.new(instance: @installation.launcher, job: Backup::Restore.job, service: @installation.service, rails: @installation.rails,
+      up: -> { @installation.up? }, served_version: -> { @installation.served_version }, clock: -> { clock }, sleeper: ->(seconds) { clock += seconds }, up_timeout: 1,
+      quiet_timeout: 1, durable: Brain::Updater::Durable.new(darwin: false), **).call
+  end
+
+  def queue_of(folder)
+    SQLite3::Database.new(folder.join("storage/queue.sqlite3").to_s) { it.execute("CREATE TABLE jobs (id INTEGER)") }
+  end
+
+  # Whose Brain a data folder holds: a name written in its database, its files, and how many jobs wait.
+  def brain(root = data)
+    [ Backup::Source.open(root.join("storage", primary)) { it.get_first_value("SELECT title FROM tasks ORDER BY id LIMIT 1") }, picture(root.join("files")),
+      SQLite3::Database.new(root.join("storage/queue.sqlite3").to_s, readonly: true) { |db| break db.get_first_value("SELECT COUNT(*) FROM jobs") } ]
+  end
+
+  def mark_as(name, root = data)
+    Backup::Source.open(root.join("storage", primary), readonly: false) { it.execute("UPDATE tasks SET title = ? WHERE id = (SELECT MIN(id) FROM tasks)", [ name ]) }
+  end
+
+  # The search index's keys, and its text by the row that has it, once SQLite says that the index is sound.
+  def index_of(database)
+    Backup::Source.open(copy = @workspace.join("indice-#{SecureRandom.hex(4)}.sqlite3").tap { FileUtils.cp(database, it) }, readonly: false) do |db|
+      db.execute("INSERT INTO search_records_fts (search_records_fts, rank) VALUES ('integrity-check', 1)")
+      [ db.execute("SELECT id, searchable_type, searchable_id FROM search_records ORDER BY id"),
+        db.execute("SELECT search_records_fts.code, search_records_fts.title FROM search_records_fts JOIN search_records ON search_records.id = search_records_fts.rowid ORDER BY search_records.id") ]
+    end
+  ensure
+    copy&.delete
+  end
+
+  def index(name, database)
+    Backup::Source.open(database, readonly: false) do |db|
+      db.execute("INSERT INTO search_records (searchable_type, searchable_id) VALUES ('Task', ?)", [ name ])
+      db.execute("INSERT INTO search_records_fts (rowid, code, title, content) VALUES (?, ?, ?, '')", [ db.last_insert_row_id, "TASK-#{name.upcase}", name ])
+    end
+  end
+
+  # What a database says the memory server holds, signature by document; with `held`, says that instead.
+  def memory(database, held = nil)
+    Backup::Source.open(database, readonly: held.nil?) do |db|
+      next db.execute("SELECT document_id, signature FROM memory_documents ORDER BY document_id").to_h if held.nil?
+
+      db.execute("DELETE FROM memory_documents")
+      held.each { |id, signature| db.execute("INSERT INTO memory_documents (bank, document_id, signature, state, created_at, updated_at) VALUES ('memory', ?, ?, 'stored', '2026-12-01', '2026-12-01')", [ id, signature ]) }
+    end
+  end
+
+  # What the Brain that runs now, which is this process's, says the memory server holds.
+  def memory_here(held = nil)
+    return Memory::Document.order(:document_id).pluck(:document_id, :signature).to_h if held.nil?
+
+    Memory::Document.delete_all
+    held.each { |document_id, signature| Memory::Document.create!(bank: "memory", document_id:, signature:, state: "stored") }
+  end
+
+  def turn_memory_on
+    extensions(:hindsight).update!(enabled: true)
+    Memory::Sync.store = ActiveSupport::Cache::MemoryStore.new
+  end
+
+  # A sync that left nothing to do.
+  def in_step
+    travel(1.minute)
+    Memory::Sync.in_step!
+  end
+
+  # What the Brain that starts after a switch does about it.
+  def first_start = Backup::SettleRestoreJob.perform_now
+
+  # A copy with two documents, from a Brain that says another name.
+  def other_copy
+    source
+    writing { it.execute("UPDATE tasks SET title = 'cópia' WHERE id = (SELECT MIN(id) FROM tasks)") }
+    writing { |live| 3.times { add_event(live) } }
+    index "cópia", live_path
+    add_file("2026/11/ata \u00E9.md", "da cópia")
+    add_file("chave-antiga", "com chave de antes")
+    make_copy(at: 2.days.ago)
+  end
+
+  # The copy changed by somebody who also writes its list again, so only the judging of what it says can tell.
+  def forge(copy)
+    database = copy.path.join(Backup::Copy::DATABASE)
+    list = JSON.parse(copy.path.join("manifest.json").read)
+    Backup::Source.open(database, readonly: false) { yield it, list }
+    list["entries"].find { it["path"] == Backup::Copy::DATABASE }.merge!("size" => database.size, "sha256" => Digest::SHA256.file(database).hexdigest)
+    list["rows"] = Backup::Export.rows(database)
+    copy.path.join("manifest.json").write(JSON.generate(list))
+    Backup::Copy.new(copy.path)
+  end
+end

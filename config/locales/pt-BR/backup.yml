@@ -28,6 +28,7 @@ pt-BR:
     whys:
       semanal: "semanal"
       sob-demanda: "pedido por você"
+      antes-de-restaurar: "antes de uma restauração"
     states:
       ok: "conferida ao ser feita"
       incomplete: "feita com arquivos faltando"
@@ -36,6 +37,7 @@ pt-BR:
       other: "de outro Brain"
     refusals:
       running: "Um backup já está em andamento: espere ele terminar."
+      restoring: "Uma restauração está em andamento: espere ela terminar para fazer um backup."
       settings_invalid: "Escolha o dia, um horário de 00:00 a 23:59 e quantas cópias manter (4, 8 ou 12)."
       folder_invalid: "Esse endereço de pasta não serve: ele é longo demais ou tem caracteres que não aparecem. Copie e cole de novo."
       folder_relative: "Escreva o endereço inteiro da pasta, desde o começo do disco, e não só o nome dela."
@@ -195,6 +197,13 @@ pt-BR:
         copies_spared:
           one: "Cópias guardadas (%{kept} de %{keep}, e mais 1 guardada por um documento)"
           other: "Cópias guardadas (%{kept} de %{keep}, e mais %{count} guardadas por documentos)"
+        copies_beyond:
+          one: "Cópias guardadas (%{kept} de %{keep}, e mais 1 que fica)"
+          other: "Cópias guardadas (%{kept} de %{keep}, e mais %{count} que ficam)"
+        newer: "Mais nova que o Brain de %{at}, que você pôs no lugar: pode ter o que ele não tem. Fica até você apagar a pasta dela."
+        newer_size:
+          one: "A cópia mais nova que o Brain restaurado ocupa %{size}. O Brain não a apaga: quando não precisar mais dela, apague você a pasta."
+          other: "As %{count} cópias mais novas que o Brain restaurado ocupam %{size}. O Brain não as apaga: quando não precisar mais delas, apague você as pastas."
         spared_read:
           one: "Ficou além do número no último backup porque, das cópias conferidas, só ela tinha %{names} como ele entrou no Brain, onde ele não estava inteiro."
           other: "Ficou além do número no último backup porque, das cópias conferidas, só ela tinha, como entraram no Brain, %{count} documentos que não estavam inteiros nele: %{names}."

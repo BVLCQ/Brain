@@ -141,7 +141,10 @@ The text is PT-BR, for the team. It uses no company or personal data, and the ba
 | P6-02 | Extensão Foco: agenda pelo agente (ou ICS) | plano aprovado vira blocos; evento sem marca nunca é tocado |
 | P6-03 | Exportações em Markdown e HTML interativo | arquivo abre sem internet; substituir e desfazer |
 | P6-04 | Pasta de exportação por goal | goal exportado e atualizado na pasta local |
-| P6-05 | Backup e restauração | restaurar o demo dá o mesmo estado |
+| P6-05a | Backup: a cópia, toda semana e quando você pede | a cópia é conferida antes de ser anunciada; queda ou disco cheio não deixam meia cópia |
+| P6-05b | Restauração: o motor da troca e a volta | desligado em qualquer passo, abre um Brain inteiro e diz qual |
+| P6-05c | Restauração: a confirmação e a tela | restaurar o demo dá o mesmo estado; "Voltar para a anterior" traz o que estava |
+| P6-05d | Backup: a chave de recuperação (espera a Q-40) | noutro computador, a chave abre as chaves coladas |
 | P6-06 | Extensão de pastas e one-pagers de oportunidade | Resumo sincronizado; divergência vira pergunta |
 | ~~P6-07~~ | ~~Sugestões e bugs como issues no GitHub (GitHub App)~~ — removida pelo dono em 2026-12-15 (P-07) | login por código; guarda pública recusa dado sem ecoar |
 | P6-08 | Telas Portas e Privacidade | página lista exatamente os destinos permitidos |

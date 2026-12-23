@@ -25,37 +25,43 @@
 # Any libraries that use a connection pool or another resource pool should
 # be configured to provide at least as many connections as the number of
 # threads. This includes Active Record's `pool` parameter in `database.yml`.
-# An update the updater did not finish (killed, power lost, logged out) is settled before anything else, before a database
-# opens: by renames only, judged by the journal and the boot (spec/08 §5; lib/brain/updater/reconciliation.rb says how).
-# What it cannot settle by renames is refused with a clean exit, so the service manager does not start it again and
-# again; `brain open` then explains it in plain words.
+# An update, or the switch of a restore, that did not finish (killed, power lost, logged out) is settled before anything
+# else, before a database opens: by renames only, judged by the journal and the boot (spec/08 §5, spec/06 §6;
+# lib/brain/updater/reconciliation.rb says how). What it cannot settle by renames is refused with a clean exit, so the
+# service manager does not start it again and again; `brain open` then explains an update's in plain words.
 if ENV["RAILS_ENV"] == "production" && !ENV["BRAIN_DATA_DIR"].to_s.empty?
   require_relative "../lib/brain/updater/reconciliation"
+  require_relative "../lib/brain/updater/restore/reconciliation"
   release = File.realpath(File.expand_path("..", __dir__))
   versions = File.dirname(release)
   if File.basename(versions) == "versions" && File.symlink?(File.join(File.dirname(versions), "current"))
     app_dir = File.dirname(versions)
-    begin
-      result = Brain::Updater::Reconciliation.new(data_dir: ENV["BRAIN_DATA_DIR"], app_dir:, log: ->(line) { warn "brain: #{line}" }).call
-    rescue StandardError => error
-      # A disk that refuses even the job's own file (ENOSPC, EIO) must not turn into a non-zero exit, which the service
-      # manager answers by starting Brain again and again (spec/08 §5 rule 6, #270).
-      warn "brain: not starting: the last update could not be settled now (#{error.class}: #{error.message}); the next start tries again."
-      exit 0
-    end
-    if result.action == :refused
-      warn "brain: refusing to start: the last update could not be settled by renames; look at #{File.join(ENV["BRAIN_DATA_DIR"], "update")} (nothing was deleted)."
-      exit 0
-    elsif result.action == :waiting
-      warn "brain: an update is swapping the folders right now; it starts Brain itself when it is done."
-      exit 0
-    elsif result.action == :retry
-      warn "brain: not starting: the disk refused a rename of the last update just now; the next start tries again (nothing was changed further)."
-      exit 0
-    end
+    { "update" => Brain::Updater::Reconciliation, "restore" => Brain::Updater::Restore::Reconciliation }.each do |what, settling|
+      begin
+        result = settling.new(data_dir: ENV["BRAIN_DATA_DIR"], app_dir:, log: ->(line) { warn "brain: #{what}: #{line}" }).call
+      rescue StandardError => error
+        # A disk that refuses even the job's own file (ENOSPC, EIO) must not turn into a non-zero exit, which the service
+        # manager answers by starting Brain again and again (spec/08 §5 rule 6, #270).
+        warn "brain: not starting: the last #{what} could not be settled now (#{error.class}: #{error.message}); the next start tries again."
+        exit 0
+      end
+      case result.action
+      when :refused
+        warn "brain: refusing to start: the last #{what} could not be settled by renames; look at #{File.join(ENV["BRAIN_DATA_DIR"], what)} (nothing was deleted)."
+        exit 0
+      when :waiting
+        warn "brain: #{what == "update" ? "an update" : "a restore"} is swapping the folders right now; it starts Brain itself when it is done."
+        exit 0
+      when :retry
+        warn "brain: not starting: the disk refused a rename of the last #{what} just now; the next start tries again (nothing was changed further)."
+        exit 0
+      when :rolled_back, :discarded, :forward
+        warn "brain: the last #{what} was cut short: #{{ rolled_back: "went back to what was there before", discarded: "nothing had changed", forward: "it had finished, and stands" }[result.action]}."
+      end
 
-    # This Puma runs a version `current` no longer names (the switch went back): the service starts the one it names.
-    exit 75 if result.changed? && File.realpath(File.join(app_dir, "current")) != release
+      # This Puma runs a version `current` no longer names (the switch went back): the service starts the one it names.
+      exit 75 if result.changed? && File.realpath(File.join(app_dir, "current")) != release
+    end
   end
 end
 

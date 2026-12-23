@@ -266,6 +266,53 @@ class Brain::Launcher::OpenerTest < ActiveSupport::TestCase
     holder&.release
   end
 
+  test "starts nothing while a restore switches the folders, and says so in its own words" do
+    job = Brain::Updater::Restore::Job.new(data.join("restore"))
+    job.start({ "version" => "3.0.0" })
+    runner = FakeLauncherRunner.new { |argv| argv[0] == "launchctl" }
+
+    assert_equal 1, open(:macos, runner:, up: false, update_wait: 0)
+    assert_empty runner.commands("launchctl").select { it.argv[1].in?(%w[ kickstart bootstrap ]) }
+    assert_match "está sendo restaurado agora", @err.string
+    assert_match "A restauração ainda não terminou", @err.string
+    assert_no_match(/atualiza/i, @err.string)
+
+    browsers = FakeBrowsers.new(focus: :focused)
+    assert_equal 0, open(:macos, runner:, browsers:, up: true, update_wait: 60, sleeper: ->(_) { job.finish(:succeeded) })
+    assert_no_match "to=update", browsers.asked.flatten.join(" ")
+  end
+
+  test "says in plain words, and names the folders, why Brain stayed closed after a restore it could not settle" do
+    { "no_storage" => "uma das pastas dos dados não está no lugar", "occupied" => "onde já existe outra", "mismatch" => "não são do mesmo Brain", nil => "não deu para desfazê-la sozinha",
+      "../x" => "não deu para desfazê-la sozinha" }.each do |shape, words|
+      FileUtils.rm_rf(data.join("restore"))
+      job = Brain::Updater::Restore::Job.new(data.join("restore"))
+      id = job.start({ "version" => "3.0.0" })["id"]
+      job.finish(:failed, reason: :interrupted, rollback: "incomplete", journal: "refused", **({ refused: shape } if shape).to_h)
+      @err.truncate(0)
+      @err.rewind
+
+      assert_equal 1, open(:macos, runner: FakeLauncherRunner.new { |argv| argv[0] == "launchctl" }, up: false)
+      assert_match words, @err.string, shape.inspect
+      assert_includes @err.string, "#{data.join("restore")} (as pastas kept-#{id}, staging-#{id}, failed-#{id})"
+      assert_no_match(/%\{|atualiza|mv |rm /, @err.string)
+    end
+  end
+
+  test "says a restore holds Brain closed while its quiet program still holds the lock" do
+    job = Brain::Updater::Restore::Job.new(data.join("restore"))
+    job.start({ "version" => "3.0.0" })
+    job.update { it.merge!("updater" => true, "journal" => "staged") }
+    job.path.write(JSON.generate(JSON.parse(job.path.read).merge("updated_at" => (Time.now - 2 * Brain::Updater::Job::STALE_AFTER).utc.iso8601)))
+    job.hold!
+
+    assert_equal 1, open(:macos, runner: FakeLauncherRunner.new, up: false, update_wait: 60, sleeper: ->(_) { flunk "it waited" })
+    assert_includes @err.string, I18n.t("restores.wedged")
+    assert_equal I18n.t("restores.wedged"), Brain::Launcher::Opener::RESTORE_WEDGED, "the stand-in says the same"
+  ensure
+    job&.release
+  end
+
   test "on a Linux desktop the refusal also goes to a notification, since the menu entry shows nothing of stderr" do
     job = Brain::Updater::Job.new(data.join("update"))
     job.start({ "version" => "3.0.1" })

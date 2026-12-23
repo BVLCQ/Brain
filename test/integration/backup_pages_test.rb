@@ -406,6 +406,30 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     assert_select "#backup-copies", text: "Cópias guardadas (5 de 8)"
   end
 
+  test "says which copies are newer than the Brain a restore put in place, what they take, and that only he deletes them" do
+    source
+    choose folder
+    copies = 7.times.map { |day| make_copy(at: (9 - day).days.ago) }
+    Preference.current.then { |mine| acting_as(:owner) { mine.arrange_backup(Backup::Settings.current.state.merge("keep" => 4)) } }
+    names = copies.map(&:name)
+    Event.create!(action: "restore_applied", eventable_type: "Backup::Restore", presence: "system", actor_kind: "system", occurred_on: Current.today,
+      particulars: { "at" => "01/12/2026 03:00", "newer" => [ *names.values_at(1, 2, 6), "brain-backup-2020-01-01-000000" ] })
+    sign_in_as_owner
+    get settings_backup_path
+
+    # Of the three, one is among his four and two are beyond them; one of the seven is only the next copy's to take away.
+    assert_select "#backup-copies", text: "Cópias guardadas (5 de 4, e mais 2 que ficam)"
+    assert_select "[data-backup-newer]", count: 3
+    assert_select "##{names[1]} [data-backup-newer]", text: "Mais nova que o Brain de 01/12/2026 03:00, que você pôs no lugar: pode ter o que ele não tem. Fica até você apagar a pasta dela."
+    size = ActiveSupport::NumberHelper.number_to_human_size(copies.values_at(1, 2, 6).sum(&:bytes), locale: :"pt-BR")
+    assert_select "[data-backup-newer-size]", text: "As 3 cópias mais novas que o Brain restaurado ocupam #{size}. O Brain não as apaga: quando não precisar mais delas, apague você as pastas."
+
+    FileUtils.rm_rf(copies.values_at(1, 2, 6).map(&:path))
+    get settings_backup_path
+    assert_select "[data-backup-newer], [data-backup-newer-size]", count: 0
+    assert_select "#backup-copies", text: "Cópias guardadas (4 de 4)"
+  end
+
   test "says what the form promises of a document lost or changed, and nothing of a copy that stays for good" do
     sign_in_as_owner
     get settings_backup_path

@@ -9,7 +9,7 @@
 module Backup
   KIND = "backup"
   # Why a copy was made, as its manifest keeps it.
-  WEEKLY, ASKED = "semanal", "sob-demanda"
+  WEEKLY, ASKED, BEFORE_RESTORE = "semanal", "sob-demanda", "antes-de-restaurar"
 
   # How far ahead of the clock a date may be before it is taken for one made while the clock was wrong.
   AHEAD = 1.hour
@@ -60,7 +60,9 @@ module Backup
       Autonomy::Policy.authorize("owner_act", action: "run_launched")
 
       Run::Lock.hold_kind(KIND) do
+        Restore::Outcome.settle
         raise Brain::Error::Validation.new(I18n.t("backups.refusals.running"), field: "run") if active_run
+        raise Brain::Error::Validation.new(I18n.t("backups.refusals.restoring"), field: "run") if Restore.under_way?
 
         folder = Folder.current.prepare
         start(why: ASKED, folder:, prov:, source:)
@@ -105,10 +107,10 @@ module Backup
       { terms: TERMS, folder: folder.to_s, uploads: folder.synced }
     end
 
-    # Whether a copy ended, or its door or the owner's preferences changed, from this moment to now.
+    # Whether a copy ended, a restore moved on, or the door or the owner's preferences changed, from this moment to now.
     def changed_since?(moment)
       since = moment..Time.current
-      [ Run.where(kind: KIND, finished_at: since), DoorSetting.where(door: KIND, updated_at: since), Preference.where(updated_at: since) ].any?(&:exists?)
+      [ Run.where(kind: KIND, finished_at: since), DoorSetting.where(door: KIND, updated_at: since), Preference.where(updated_at: since) ].any?(&:exists?) || Restore.job.read&.dig("updated_at").to_s.between?(moment.utc.iso8601, Time.current.utc.iso8601)
     end
 
     # This Brain's own mark on its copies, so it never deletes one another computer keeps in the same folder. Derived from

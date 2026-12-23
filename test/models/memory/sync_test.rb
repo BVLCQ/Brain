@@ -231,6 +231,32 @@ class Memory::SyncTest < ActiveSupport::TestCase
     end
   end
 
+  test "asks again for what is left to forget, and is in step only once the server holds what Brain has" do
+    Memory::Sync.store = ActiveSupport::Cache::MemoryStore.new
+    before = 1.second.ago
+    2.times { sync }
+    assert Memory::Sync.in_step_since?(before)
+
+    travel 1.minute
+    gone = 1.second.ago
+    Memory::Document.create!(bank: "memory", document_id: "SRC-9999", signature: "x", state: "stored")
+    WebMock.reset!
+    stub_request(:any, FakeHindsight::ROOT).to_timeout
+    assert_enqueued_jobs(1, only: Memory::SyncJob) { Current.set(presence: "system") { Memory::Sync.run_requested("só") } }
+    assert_equal 1, sync.pending
+    assert_not Memory::Sync.in_step_since?(gone)
+
+    stub_request(:any, FakeHindsight::ROOT).to_rack(@fake)
+    assert_equal [ 1, 0 ], sync.then { [ it.forgotten, it.pending ] }
+    assert Memory::Sync.in_step_since?(gone)
+
+    travel 1.minute
+    MemorySetup.create!(mode: "none")
+    off = 1.second.ago
+    sync
+    assert_not Memory::Sync.in_step_since?(off), "off says nothing of the server"
+  end
+
   test "asks again for what is left pending" do
     @fake.holding = true
 

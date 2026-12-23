@@ -850,6 +850,7 @@ two diacritics too (`ộ` → `o`).
 
 What P1-12 built (Brain 2's `search.py` and `index.py`):
 
+- **Written again** whole after a restore (`Search.rebuild`, [`06`](06-doors.md) §6).
 - **The index.** `search_records` holds each document's key (`searchable_type`, `searchable_id`), and
   `search_records_fts` holds its text in three fields: `code`, `title` and `content`.
 - **The searchable models.** Each one declares `has_search index: :searchable, async: false` and builds its document

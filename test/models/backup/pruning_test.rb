@@ -122,6 +122,20 @@ class Backup::PruningTest < ActiveSupport::TestCase
     assert_equal [ 2, [] ], shelf.prune(keep: 4, latest:).then { [ it.removed, it.spared ] }
   end
 
+  test "the newest copy with the last version he edited is no proof of it once damaged: the one before stays" do
+    add_file "um"
+    make_copy(at: 40.days.ago)
+    stored_path("um").write("editado à mão")
+    before, newest = make_copy(at: 39.days.ago), make_copy(at: 38.days.ago)
+    stored_path("um").delete
+    5.times { |day| make_copy(at: (30 - day).days.ago) }
+    stored_in(newest, "um").binwrite("X" * stored_in(newest, "um").size)
+
+    result = shelf.prune(keep: 4, latest: make_copy(at: 1.day.ago))
+    assert_equal [ [ newest.name, false ], [ before.name, true ] ], result.spared.first(2).map { [ it.copy.name, it.read ] }
+    assert_equal "editado à mão", stored_in(before, "um").read
+  end
+
   test "a version still in Brain, or in the copy just made, holds no older one back" do
     add_file "um"
     make_copy(at: 40.days.ago)
@@ -157,6 +171,32 @@ class Backup::PruningTest < ActiveSupport::TestCase
     assert_equal [ copies.third.name, true ], spared.map { [ it.copy.name, it.read ] }.last
     assert_equal copies.first(2).map(&:name).reverse, leaving.map(&:name)
     assert_not Backup::Copy.new(copies.last.path).bytes_away?
+  end
+
+  # After a restore the ids start again from the copy's, so row 7 there may be another document than row 7 here.
+  test "a copy newer than the restored Brain stays, answers for a document by its bytes, and never for its last version by the row" do
+    add_file "um"
+    make_copy(at: 40.days.ago)
+    stored_path("um").write("editado à mão")
+    edited = make_copy(at: 39.days.ago)
+    other = make_copy(at: 38.days.ago)
+    stored_path("um").delete
+    latest = 5.times.map { |day| make_copy(at: (30 - day).days.ago) }.last
+
+    judge = ->(held) { Backup::Pruning.new([ latest, *shelf.own.reject { it.name == latest.name } ], keep: 4, source:, held:).call.then { |leaving, spared| [ leaving.map(&:name), spared.map { it.copy.name } ] } }
+    leaving, spared = judge.call([])
+    assert_includes leaving, edited.name
+    assert_includes spared, other.name, "alone, the newer one has the last version"
+    leaving, spared = judge.call([ other.name ])
+    assert_includes spared, edited.name, "held, it is another history's, so ours stays too"
+    assert_not_includes leaving + spared, other.name
+
+    # One among his own number is of the other history all the same.
+    add_file "dois"
+    beside = make_copy(at: 2.days.ago)
+    stored_path("dois").delete
+    now = make_copy(at: 1.day.ago)
+    assert_empty Backup::Pruning.new([ now, beside ], keep: 1, source:, held: [ beside.name ]).call.flatten
   end
 
   test "keeps one copy for each document, the newest that has it, and follows a document that changed folder" do

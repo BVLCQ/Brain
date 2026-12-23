@@ -145,11 +145,12 @@ How to change it:
 | P6-03 | 6 | Exports | code | — | P6-01a | E-18, J-03, K-05 |
 | P6-04 | 6 | Goal export folders | UI | Sim — planejamento F, goal B | P6-03 | C-09 |
 | P6-05a | 6 | Backup and restore, part a: the copy, weekly and on demand | UI | Sim — cfg-backup B | P6-01a | C-11, J-04, N-12 |
-| P6-05b | 6 | Backup and restore, part b: the restore, with its way back | UI | Sim — cfg-backup B | P6-05a | C-11, J-04, N-12 |
-| P6-05c | 6 | Backup and restore, part c: the recovery key (waits for Q-40) | UI | Sim — cfg-backup B, wz-pronto B | P6-05b | P-16 |
+| P6-05b | 6 | Backup and restore, part b: the restore's engine, the switch and its way back, reached from nowhere yet | code | — | P6-05a | C-11 |
+| P6-05c | 6 | Backup and restore, part c: the restore itself, with its gate and its page | UI | Sim — cfg-backup B | P6-05b | C-11, J-04, N-12 |
+| P6-05d | 6 | Backup and restore, part d: the recovery key (waits for Q-40) | UI | Sim — cfg-backup B, wz-pronto B | P6-05c | P-16 |
 | P6-06 | 6 | Opportunity folders and one-pagers (the `opportunity_drive` extension: `requires` `opportunities` and `google`, declares its door) | UI | Sim — drive-pastas B | P6-01a P1-14 P4-12 | J-05, J-08, N-07 |
 | ~~P6-07~~ | 6 | ~~Feedback as GitHub issues~~ (dropped by P-07) | — | — | — | P-07 |
-| P6-08 | 6 | Portas and Privacidade | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02 P6-03 P6-04 P6-05a P6-05b P6-05c P6-06 | H-06, J-07 |
+| P6-08 | 6 | Portas and Privacidade | UI | Sim — cfg-portas D, cfg-privacidade B | P6-01a P6-01b P6-01c P6-02 P6-03 P6-04 P6-05a P6-05b P6-05c P6-05d P6-06 | H-06, J-07 |
 | P6-09 | 6 | Report | docs | — | P6-08 | — |
 | P7-01 | 7 | Declarative runtime | UI | Sim — relatorios E, encomendas A | P4-12 | N-03, R1, R10, R11 |
 | P7-02 | 7 | `reports` as the first declarative extension | UI | Sim — relatorios E, encomendas A | P7-01 P6-03 | K-03, N-02, O-03 |
@@ -161,7 +162,7 @@ How to change it:
 | P8-01 | 8 | Release build | code | — | P0-04 | B-08 |
 | P8-02 | 8 | The installer | UI | Sim — inst-falha C | P8-01 | B-03, B-05, B-06, B-09, B-10 |
 | P8-03 | 8 | App icon and `brain open` | code | — | P8-02 | B-03, Q-12 |
-| P8-04 | 8 | Setup wizard | UI | Sim — wz-agente C, wz-app B, wz-conectores D, wz-extensoes B, wz-inicio A, wz-maquina B, wz-memoria F, wz-plan G, wz-pronto B, wz-sobre C, wz-voce C | P8-02 P8-03 P5-01 P4-08 P3-14 P5-04 P5-10 P6-05c | B-13, N-09, Q-12, U6, U9, P-09, P-10 |
+| P8-04 | 8 | Setup wizard | UI | Sim — wz-agente C, wz-app B, wz-conectores D, wz-extensoes B, wz-inicio A, wz-maquina B, wz-memoria F, wz-plan G, wz-pronto B, wz-sobre C, wz-voce C | P8-02 P8-03 P5-01 P4-08 P3-14 P5-04 P5-10 P6-05c P6-05d | B-13, N-09, Q-12, U6, U9, P-09, P-10 |
 | P8-05 | 8 | Updates and Novidades | UI | Sim — cfg-atualizacao B | P8-03 | B-08, B-15 |
 | P8-06 | 8 | Native local extensions (developer mode) | UI | Sim — ext-dev D | P1-06 P8-05 | N-06, B-08 |
 | P8-07 | 8 | Health that fixes, support and uninstall | UI | Sim — cfg-saude D, inst-falha C | P8-02 P1-22 | B-07 |

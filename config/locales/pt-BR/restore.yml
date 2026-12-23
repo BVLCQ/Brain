@@ -1,0 +1,68 @@
+# A restore (C-11, P6-05b; spec/06 §6): what refuses one, why one stopped, what Saúde, Atividade and the icon say of it. The
+# gate's and the page's words come with them (P6-05c).
+pt-BR:
+  restores:
+    refusals:
+      agent: "Restaurar é só do dono, na tela Backup: um agente não troca o Brain, nem repassando o pedido do dono."
+      unattended: "Restaurar é só do dono, na tela Backup: nada troca o Brain sem ele presente."
+      used: "Essa confirmação já foi usada. Confirme de novo na tela Backup."
+      unavailable: "Este Brain não foi instalado nesta máquina: não há como trocar as pastas dele."
+      running: "Já há uma restauração em andamento."
+      updating: "Uma atualização está em andamento: espere ela terminar para restaurar."
+      copying: "Um backup está em andamento: espere ele terminar para restaurar."
+      copy_gone: "Essa cópia não está mais na pasta de backup, ou o Brain não consegue ler a lista dela."
+      kept_gone: "O Brain anterior não está mais guardado neste computador."
+    # Why one stopped. In all of them the Brain of today is as it was; Saúde and the page add that.
+    reasons:
+      copy_gone: "A cópia escolhida saiu da pasta de backup."
+      copy_damaged: "A cópia escolhida não bateu com a lista dela na conferência."
+      copy_hostile: "A cópia escolhida aponta para arquivos que não são dela, e foi recusada."
+      kept_gone: "O Brain anterior não está mais guardado neste computador."
+      kept_damaged: "O Brain anterior não passou na checagem."
+      newer: "Ele foi escrito por uma versão mais nova do Brain. Atualize este Brain primeiro e tente de novo."
+      no_room: "Falta espaço no disco para a cópia do Brain de hoje e para o que ia ser posto no lugar."
+      safety: "A cópia do Brain de hoje, que vem antes da troca, não pôde ser feita."
+      disk: "O disco falhou durante a preparação."
+      migration: "Os dados não passaram para o formato desta versão."
+      not_owner: "O pedido não era do dono em pessoa."
+      new_data: "A pasta de dados nova não passou na checagem."
+      package: "A versão instalada não é a que fez a preparação."
+      updating: "Uma atualização estava em andamento."
+      stop: "O Brain não parou a tempo."
+      in_use: "Um processo não largou o banco de dados a tempo."
+      service: "O Brain restaurado não ligou."
+      health: "O Brain restaurado não passou na checagem de saúde."
+      interrupted: "Ela foi interrompida no meio (o computador desligou ou a sessão foi encerrada)."
+      unexpected: "Algo inesperado aconteceu."
+    refused:
+      no_storage: "O Brain não abriu porque a última restauração foi interrompida e uma das pastas dos dados não está no lugar, em %{data}. O que a restauração guardou está em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para olhar essas pastas antes de mover qualquer uma."
+      occupied: "O Brain não abriu porque a última restauração foi interrompida e, para desfazê-la, ele teria de pôr uma pasta onde já existe outra. Seus dados estão em %{data} e em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para comparar essas pastas antes de mover qualquer uma."
+      mismatch: "O Brain não abriu porque a última restauração foi interrompida e o banco de dados e os documentos no lugar não são do mesmo Brain. Os dois estão inteiros em %{data} e em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para conferir qual banco combina com quais documentos."
+      unknown: "O Brain não abriu porque a última restauração foi interrompida e não deu para desfazê-la sozinha. Seus dados estão em %{data} e em %{update} (as pastas %{folders}); nada foi apagado. Peça ao seu agente para olhar essas pastas."
+    wedged: "Uma restauração está segurando o Brain fechado e parou de dar notícias. Ele abre quando ela terminar; se nada mudar, reinicie o computador e clique no ícone de novo: o Brain fica inteiro, o de antes ou o restaurado, sem apagar nada."
+  events:
+    undo:
+      irreversible:
+        restore_started: "o Brain que estava aqui fica guardado inteiro, e voltar para ele é outra troca, que só você faz"
+  activities:
+    missing:
+      at: "outra data"
+    actions:
+      restore_started: "começou a trocar o Brain pelo de %{at}"
+      restore_applied: "trocou o Brain pelo de %{at}"
+      restore_rolled_back: "não completou a troca pelo Brain de %{at} e voltou para o que estava aqui"
+      restore_failed: "não trocou o Brain pelo de %{at}: nada mudou"
+  health:
+    labels:
+      restore: "Restauração"
+    checks:
+      restore:
+        running: "Uma restauração está em andamento."
+        done: "Este Brain é o de %{at}. O que estava aqui antes continua guardado inteiro."
+        done_alone: "Este Brain é o de %{at}. O que estava aqui antes não está mais guardado."
+        memory_behind: "A memória ainda pode trazer coisas que este Brain não tem: ele já pediu o acerto, que roda sozinho."
+        rolled_back: "A troca pelo Brain de %{at} não se completou, e o que estava aqui voltou como era. %{why}"
+        failed: "A restauração do Brain de %{at} não foi adiante, e nada mudou. %{why}"
+        start_failed: "A restauração voltou atrás, mas o Brain não ligou sozinho depois. %{why}"
+        stuck: "A troca pelo Brain de %{at} parou perto do fim. Feche e abra o Brain para ele terminar."
+        incomplete: "A última restauração não pôde ser desfeita sozinha. Nada foi apagado: peça ao seu agente para olhar a pasta dos dados."

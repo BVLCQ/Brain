@@ -31,7 +31,14 @@ class Backup::Standing
     end.to_h
   end
 
-  # The space those copies take.
+  # The copies newer than the Brain a restore put in place, by name, with its date: they stay until the owner deletes them.
+  def newer = @newer ||= Backup::Restore.newer_copies.slice(*copies.map(&:name))
+  def newer_bytes = copies.select { newer.key?(it.name) }.sum { it.bytes.to_i }
+
+  # How many are beyond his number: for a document, or newer than that Brain.
+  def beyond = spared.size + shelf.own.drop(schedule.settings.keep).count { newer.key?(it.name) }
+
+  # The space those that stay for a document take.
   def spared_bytes = copies.select { spared.key?(it.name) }.sum { it.bytes.to_i }
 
   # Copies whose list a cloud keeps away: they count for nothing, and Brain does not delete them.

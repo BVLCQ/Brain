@@ -33,6 +33,20 @@ class Update::ApplyTest < ActiveSupport::TestCase
     assert_empty enqueued_jobs
   end
 
+  test "waits while a restore switches the folders, and starts the program that does either" do
+    Backup::Restore.job.start({ "version" => "3.0.0" })
+    assert_match "restauração", assert_raises(Brain::Error::Validation) { acting_as(:owner) { Update::Apply.new.save } }.message
+    assert_nil Update.job.read
+
+    spawned = []
+    Update::Apply.spawner = ->(argv, env:) { spawned << [ argv.last, env["BRAIN_DATA_DIR"] ] }
+    source, Update.app_dir_source = Update.app_dir_source, -> { Pathname("/app") }
+    [ [], [ "restore" ] ].each { Update::Apply.launch(*it) }
+    assert_equal [ [ Rails.root.join("bin/brain-updater").to_s, @health_machine.data_dir.to_s ], [ "restore", @health_machine.data_dir.to_s ] ], spawned
+  ensure
+    Update.app_dir_source = source if source
+  end
+
   test "the daily check runs unattended, since it only looks" do
     stub_request(:get, Update::Source::DEFAULT_URL).to_return(body: "[]")
 

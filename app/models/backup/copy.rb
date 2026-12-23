@@ -12,7 +12,7 @@ class Backup::Copy
   BESIDE = /\A\._(?=.)/
   # A list longer than this is no list of Brain's.
   MANIFEST_MAX = 64.megabytes
-  WHYS = [ Backup::WEEKLY, Backup::ASKED ].freeze
+  WHYS = [ Backup::WEEKLY, Backup::ASKED, Backup::BEFORE_RESTORE ].freeze
 
   class << self
     # SQLite's own full look at a database file nothing has open: it raises what is wrong.

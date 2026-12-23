@@ -36,6 +36,8 @@ module Health::Checks
 
   # How many files with no original a cause names.
   STRAYS_NAMED = 5
+  # How long a restore that did not hold is told.
+  RESTORE_TOLD_FOR = 7.days
 
   # The production SQLite files by the names Rails gives their databases.
   DATABASE_NAMES = { "production" => "primary", "production_cache" => "cache", "production_queue" => "queue", "production_cable" => "cable" }.freeze
@@ -46,8 +48,8 @@ module Health::Checks
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
   def all
-    [ instance, database, storage, disk, originals, moves, agents, sources, auto_sync, clock, service, update, backup, memory, *natives,
-      *extensions ]
+    [ instance, database, storage, disk, originals, moves, agents, sources, auto_sync, clock, service, update, backup, *restore, memory,
+      *natives, *extensions ]
   end
 
   # The data folder: there, and the owner's alone (0700, spec/08 §2 step 4). A checkout has none of its own.
@@ -239,6 +241,28 @@ module Health::Checks
     end
   end
 
+  # The last restore (P6-05b, spec/06 §6), in the file its program keeps: no row while there never was one. An error when a
+  # switch is left open or could not be settled, or today's Brain did not start by itself after the way back; a warning, for
+  # a week, when one went back or did not go on, and why. One that ended well says which Brain this is.
+  def restore
+    job = Backup::Restore.job
+    return unless (state = job.read)
+
+    at, why = state.dig("plan", "at"), I18n.t(state["reason"] || "unexpected", scope: "restores.reasons", default: :"restores.reasons.unexpected")
+    lately = Time.iso8601(state["updated_at"].to_s).after?(RESTORE_TOLD_FOR.ago)
+
+    if job.running? then finding :restore, "ok", :running
+    elsif state["rollback"] == "incomplete" then finding :restore, "erro", :incomplete
+    elsif state["start_failed"] && lately then finding :restore, "erro", :start_failed, why:, link: "backup"
+    elsif state["status"] == "running" && state["journal"] then finding :restore, *(sound_restore?(state) ? [ "ok", :running ] : [ "erro", :stuck ]), at:, link: "backup"
+    elsif state["status"] == "succeeded" then restored(finding(:restore, "ok", Backup::Restore.kept.any? ? :done : :done_alone, at:), state)
+    elsif state["status"] == "rolled_back" && lately then finding :restore, "aviso", :rolled_back, at:, why:, link: "backup"
+    elsif state["status"].in?(%w[ failed running ]) && lately then finding :restore, "aviso", :failed, at:, why:, link: "backup"
+    end
+  rescue ArgumentError
+    nil
+  end
+
   # The memory runtime (B-04, spec/05 §1): what Brain's watch found the last time it looked (Services::Watch), read from
   # the runtime's state file, never the machine asked again. The fix starts the job that repairs what it found.
   def memory
@@ -301,6 +325,18 @@ module Health::Checks
 
       closable = %w[ current_swapped started ].include?(job["journal"]) && job.dig("plan", "version") == Update.installed_version
       !(closable && Update.sound?)
+    end
+
+    # The memory server was not switched, and may still answer with what this Brain has not, until the sync has ended.
+    def restored(finding, state)
+      return finding unless Backup::Restore::Outcome.memory_pending?(state)
+
+      finding.with(level: "aviso", reason: "memory_behind", cause: "#{finding.cause} #{I18n.t("health.checks.restore.memory_behind")}")
+    end
+
+    # One whose program died after the last rename, which this Brain closes as done at its next look (Restore::Outcome).
+    def sound_restore?(state)
+      %w[ current_swapped started ].include?(state["journal"]) && state.dig("plan", "version") == Update.installed_version && Update.sound?
     end
 
     def finding(check, level, reason = level, fix: nil, link: nil, **details)

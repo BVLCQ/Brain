@@ -258,7 +258,8 @@ them, the live job's steps, how the last update ended, and Novidades.
      Brain runs (a release that pins another Ruby is refused, plainly: installing a Ruby is not an update's job). A folder of
      that name already there is renamed aside, never written over.
   4. The rest is `bin/brain-updater`, started detached (in its own systemd unit under systemd) from the running version,
-     which has to outlive the Brain it stops. Six rules, in this order, and nothing else is allowed on the owner's data:
+     which has to outlive the Brain it stops. The same program switches a restore ([`06`](06-doors.md) §6), and holds
+     `updater.lock` while it does. Six rules, in this order, and nothing else is allowed on the owner's data:
      1. **Never migrate the live files.** With Brain stopped, each SQLite file of `<data>/storage/` is copied by SQLite's own
         `VACUUM INTO` (read-only on the source; no `-wal` comes with the copy) into `<data>/update/staging-<job>/storage/`,
         and the whole copy is kept as `<data>/update/backup-<job>/`. The new release's `bin/rails db:prepare` runs on the
@@ -413,6 +414,9 @@ them, the live job's steps, how the last update ended, and Novidades.
   one is over eight days old, waits for the owner's consent or was turned off by somebody else, its folder takes none, or a
   disk kept what Brain deleted; the weekly copy being off by the owner is said, not warned. All that hold are said,
   in the one row.
+  The last restore's row (P6-05b) is there only once there was one: an error while a switch is left open or could not be
+  settled, a warning for a week when one went back or did not go on, and which Brain this is when it ended well, with a warning
+  until the memory server is in step with it.
 
   Then come the extensions' checks. The Hindsight and Google-tools rows arrive with the tasks that build those
   parts, through the same list or an extension's `health_check`.

@@ -51,7 +51,7 @@ module Brain
         @app_dir = Pathname(app_dir)
         @log = log
         @durable = durable
-        @job = Job.new(@data_dir.join("update"), boot:, durable:)
+        @job = open_job(boot)
       end
 
       attr_reader :job
@@ -100,6 +100,8 @@ module Brain
       end
 
       private
+        def open_job(boot) = Job.new(@data_dir.join("update"), boot:, durable: @durable)
+
         def swap_for(state) = Swap.new(data_dir: @data_dir, app_dir: @app_dir, id: state.fetch("id"), durable: @durable)
 
         # Settling holds `updater.lock`, taken without waiting, as the updater holds it for its whole life (#270): an updater

@@ -81,18 +81,13 @@ module Brain
         @version, @name, @from = plan.values_at("version", "name", "from")
         @versions = @instance.app_dir.join("versions")
         @release = @versions.join(@name)
-        @swap = Swap.new(data_dir: @instance.data_dir, app_dir: @instance.app_dir, id: state.fetch("id"), durable: @durable)
+        @swap = swap_for(state)
         @previous_target = File.readlink(current)
         @job.update { it["previous_target"] = @previous_target }
         @stopping = @live = false
 
         preflight
-        stop
-        stage
-        migrate
-        switch
-        start
-        health
+        run
         @job.complete
         prune
       rescue Failure => error
@@ -107,6 +102,18 @@ module Brain
 
       private
         def current = @instance.app_dir.join("current")
+
+        def swap_for(state) = Swap.new(data_dir: @instance.data_dir, app_dir: @instance.app_dir, id: state.fetch("id"), durable: @durable)
+
+        # From stopping Brain to judging the one that came up. A restore's switch has its own (Restore::Switcher).
+        def run
+          stop
+          stage
+          migrate
+          switch
+          start
+          health
+        end
 
         def step(name)
           @job.step(name, :running)

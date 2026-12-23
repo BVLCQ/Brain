@@ -1,0 +1,117 @@
+# frozen_string_literal: true
+
+require_relative "../applier"
+require_relative "job"
+require_relative "leftovers"
+require_relative "swap"
+
+module Brain
+  module Updater
+    module Restore
+      # The switch of a restore (spec/06 §6), on a new data folder already made, migrated and proved beside the live one. It is
+      # the updater's program with another cargo (Updater::Applier): the same lock for as long as it lives, the same journal,
+      # and the same ways out when something does not hold.
+      #
+      # 1. Judge the new data folder, and stop Brain only then.
+      # 2. Prove that no connection is left, in any process. Puma's end is no proof: Solid Queue runs in processes of its own,
+      #    forked from it, which may outlive it for a moment. SQLite is asked instead (`quiet`, Snapshot.quiet): a database
+      #    leaves WAL only for whoever has it alone. It folds its log in and takes its side files away itself, so nothing here
+      #    names, reads or copies one. A connection that never closes gives the restore up, with nothing moved.
+      # 3. Flush, then the databases and the files change places by renames, journaled before and after each.
+      # 4. Start Brain and judge it: it answers, it is this version, and its Core is sound. If not, everything goes back by
+      #    renames and today's Brain starts again as it was.
+      class Switcher < Updater::Applier
+        QUIET_TIMEOUT = 30
+
+        def initialize(quiet: ->(folder) { Snapshot.quiet(folder) }, quiet_timeout: QUIET_TIMEOUT, **)
+          super(**)
+          @quiet, @quiet_timeout = quiet, quiet_timeout
+          @update = Updater::Job.new(@instance.data_dir.join("update"))
+        end
+
+        def call
+          super
+        ensure
+          @update.release
+        end
+
+        private
+          def swap_for(state) = Swap.for(state, data_dir: @instance.data_dir, app_dir: @instance.app_dir, durable: @durable)
+
+          def preflight
+            raise Failure.new(:not_owner, "the plan does not say the owner asked for it in person") unless Job.owner?(@job.read)
+
+            super
+            raise Failure.new(:package, "current is not #{@name}") unless @previous_target == "versions/#{@name}"
+
+            keep_updates_out
+            judge_new_data
+          end
+
+          # One switch of live data at a time: an update under way or left to settle comes first, and none begins during this one.
+          def keep_updates_out
+            raise Failure.new(:updating, "an update is under way") if @update.running? || @update.unsettled?
+
+            @update.hold!
+          rescue Job::Busy
+            raise Failure.new(:updating, "an updater is at work")
+          end
+
+          # Every database Brain has now is in the new folder too, or it would start on an empty one; each is sound, with no log
+          # beside it.
+          def judge_new_data
+            missing = databases(@swap.storage) - databases(@swap.staged)
+            raise Failure.new(:new_data, "the new folder has no #{missing.join(", ")}") if missing.any?
+
+            @settle.call(@swap.staged)
+          rescue Failure
+            raise
+          rescue StandardError => error
+            raise Failure.new(:new_data, "#{error.class}: #{error.message}")
+          end
+
+          def databases(folder) = folder.children(false).map(&:to_s).grep(Snapshot::MAIN).sort
+
+          def run
+            stop
+            alone
+            switch
+            start
+            health
+          end
+
+          # Its reason is not `stop`: Brain was stopped, so giving up starts it again.
+          def alone
+            deadline = @clock.call + @quiet_timeout
+            until @quiet.call(@swap.storage)
+              raise Failure.new(:in_use, "a process still has a database open after #{@quiet_timeout}s") if @clock.call >= deadline
+
+              @sleeper.call(1)
+            end
+          end
+
+          def switch
+            step(:switch) do
+              @durable.tree(@swap.staging_root)
+              @swap.open_kept!
+              @live = true
+              @job.journal!("staged")
+              @swap.exchange!("storage")
+              @job.journal!("storage_swapped")
+              @swap.exchange!("files")
+              @job.journal!("current_swapped")
+            end
+          end
+
+          # The copy of today's Brain made before the switch, by its name.
+          def backup_name = @job.read&.dig("plan", "safety")
+
+          def prune
+            Leftovers.new(@swap.update_dir).sweep
+          rescue SystemCallError => error
+            @log.call("could not tidy up: #{error.message}")
+          end
+      end
+    end
+  end
+end

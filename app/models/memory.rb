@@ -25,6 +25,12 @@ module Memory
       end
     end
 
+    # Where memory sends what it sends: the hosts outside this machine, none for a memory that is all here; nil while it is
+    # off. A restored Brain asks for no sync that would go further than the one that was there did (Restore::Outcome).
+    def reach
+      MemorySetup.current.egress.flat_map(&:hosts).uniq if provider
+    end
+
     # The class of the provider that reflects, for reflect and the mental models (P5-07): they run in full mode only, as
     # in Brain 2, on a provider whose manifest says it reflects. Anything else is refused, in PT-BR, before anything is
     # sent.

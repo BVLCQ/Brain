@@ -1,0 +1,99 @@
+# A restore (C-11, spec/06 §6): another Brain in place of the one that runs, databases and files together, and the way back.
+# It comes from a copy in the owner's folder or from the Brain a restore before kept.
+#
+# It is one live job, a file as the update's is (Brain::Updater::Restore::Job), since the databases themselves change. Its
+# first half runs here, beside the Brain that goes on working, and nothing of that Brain changes in it (Preparation); the
+# detached program does the switch (Brain::Updater::Restore::Switcher).
+#
+# Only the owner in person starts one: he is an argument (`by:`, Backup::InPerson), and there is no command. Nothing calls it
+# yet; its gate and its page are P6-05c's.
+class Backup::Restore
+  IRREVERSIBLE = "the Brain that was there is kept whole, and going back to it is the same switch the other way, the owner's in person, not an undo"
+
+  # Why a restore stopped with nothing changed, by a key the owner's words are under (`restores.reasons`). `detail` is for the
+  # log, and never names a document.
+  class Refused < StandardError
+    attr_reader :reason
+
+    def initialize(reason, detail = nil)
+      @reason = reason.to_sym
+      super(detail || reason.to_s)
+    end
+  end
+
+  # An installed Brain, with its folders and the program beside it; a checkout has nothing to switch.
+  class_attribute :availability, default: -> { Update::Apply.available? }
+
+  class << self
+    # Its events' declarations, as Eventable's act_of answers for a model.
+    def act_of(action)
+      case action.to_s
+      when "restore_started" then Eventable::Act.new(kind: "owner_act", undo: nil, irreversible: IRREVERSIBLE, decided: false)
+      when "restore_applied", "restore_rolled_back", "restore_failed" then Eventable::Act.new(kind: "fact", undo: nil, irreversible: nil, decided: false)
+      end
+    end
+
+    def data_dir = Health::Checks.machine.data_dir
+    def directory = data_dir.join(Brain::Updater::Restore::Job::DIRECTORY)
+    def job = Brain::Updater::Restore::Job.new(directory)
+
+    def under_way? = job.running?
+
+    # What the last restore came to is told, and what follows it done, by the first start after it (config/initializers/
+    # backup.rb) and by the five-minute look, whichever comes first.
+    def settle_later(**)
+      state = job.read
+      Backup::SettleRestoreJob.set(**).perform_later if state && !state["settled"]
+    end
+
+    # The copies newer than the Brain a restore put in place, by name, with that Brain's date: what is only in them has no row
+    # in its database, so the pruning's rule does not see it. They stay until the owner deletes them.
+    def newer_copies
+      Event.where(action: "restore_applied").order(:id).each_with_object({}) do |event, copies|
+        Array(event.particulars["newer"]).each { copies[it] = event.particulars["at"] }
+      end
+    end
+
+    # The copy of this name in the owner's folder takes the place of today's Brain.
+    def from_copy(name, by:) = start(FromCopy.find(name), by:)
+
+    # "Voltar para a anterior": the Brain a restore kept, of this name (`kept`), comes back.
+    def back_to(name, by:) = start(FromKept.find(name), by:)
+
+    # The Brains restores kept, whole, newest first: what there is to go back to.
+    def kept = FromKept.all
+
+    private
+      # Starts the job and answers it. One at a time, and never beside a copy or an update.
+      def start(origin, by:)
+        raise ArgumentError, "a restore is the owner's in person (Backup::InPerson)" unless by.instance_of?(Backup::InPerson)
+
+        owner = by.spend
+        Run::Lock.hold_kind(Backup::KIND) do
+          Outcome.settle
+          refuse_for_now :unavailable unless availability.call
+          refuse_for_now :running if job.running? || job.unsettled?
+          refuse_for_now :updating if Update.job.running? || Update.job.unsettled?
+          refuse_for_now :copying if Backup.active_run
+
+          open_job(origin, owner)
+        end
+      rescue Brain::Updater::Job::Busy
+        refuse_for_now :running
+      end
+
+      def open_job(origin, owner)
+        plan = { "version" => Update.installed_version, "name" => File.basename(File.readlink(Update.app_dir.join("current"))), "by" => owner, "memory" => Memory.reach, **origin.plan }
+        job.start(plan)
+        Event.create! action: "restore_started", eventable_type: name, particulars: origin.plan.slice("at"), prov: "declarado", source: "painel",
+          occurred_on: Current.today, presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name
+        Backup::RestoreJob.perform_later
+        job.read
+      rescue StandardError
+        job.finish(:failed, reason: :unexpected)
+        raise
+      end
+
+      def refuse_for_now(key) = raise(Brain::Error::Validation.new(I18n.t(key, scope: "restores.refusals"), field: "base"))
+  end
+end

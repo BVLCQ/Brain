@@ -73,6 +73,26 @@ class SettingsWritesBSystemTest < ApplicationSystemTestCase
     assert DoorSetting.find_by!(door: "drive").open?
   end
 
+  test "keeps on Backup why a folder was refused, and what he typed, through another's write, until he saves again" do
+    visit dev_session_path
+    assert_selector "h1", text: "Início"
+    visit settings_backup_path
+    assert_text I18n.t("configurations.backup.show.weekly_off")
+    find("[data-backup-settings] summary").click
+    fill_in "backup[folder]", with: "Documentos/cópias"
+    click_button "Salvar"
+    assert_selector "[data-backup-refusal]", text: I18n.t("backups.refusals.folder_relative")
+
+    acting_as(:owner) { DoorSetting.find_or_initialize_by(door: "backup").turn_on }
+    assert_no_text I18n.t("configurations.backup.show.weekly_off")
+    assert_selector "[data-backup-refusal]", text: I18n.t("backups.refusals.folder_relative")
+    assert_field "backup[folder]", with: "Documentos/cópias"
+
+    fill_in "backup[folder]", with: ""
+    click_button "Salvar"
+    assert_no_selector "[data-backup-refusal]"
+  end
+
   test "sets the dark theme from Aparência, kept on every page" do
     emulate_color_scheme("light")
     visit settings_appearance_path

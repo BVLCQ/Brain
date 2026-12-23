@@ -1739,6 +1739,7 @@ pt-BR:
       nothing_new: "Não há versão nova para instalar. Procure uma atualização primeiro."
       unavailable: "Este Brain não foi instalado nesta máquina: não há versão para trocar."
       running: "Já há uma atualização em andamento."
+      restoring: "Uma restauração está em andamento: espere ela terminar para atualizar."
     refusals:
       agent: "Atualizar é só do dono, na tela Atualização: um agente não atualiza o Brain, nem repassando o pedido do dono."
       unattended: "Atualizar é só do dono, na tela Atualização: nada atualiza o Brain sem ele presente."

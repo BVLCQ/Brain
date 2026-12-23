@@ -53,7 +53,10 @@ module Brain
         @lock = nil
       end
 
+      # A restore's switch has its own lock and steps (Restore::Job), with the same journal and the same rules.
       def lock_path = path.dirname.join("updater.lock")
+
+      def steps = STEPS
 
       def read
         JSON.parse(path.read)
@@ -111,7 +114,7 @@ module Brain
         raise Busy, "an update is already running" if running?(now:) || unsettled?
 
         write("id" => SecureRandom.hex(6), "status" => "running", "reason" => nil, "plan" => plan, "pid" => Process.pid, "boot_id" => boot_id,
-          "started_at" => now.utc.iso8601, "updated_at" => now.utc.iso8601, "steps" => STEPS.to_h { [ it, { "state" => "pending" } ] }, "settled" => false)
+          "started_at" => now.utc.iso8601, "updated_at" => now.utc.iso8601, "steps" => steps.to_h { [ it, { "state" => "pending" } ] }, "settled" => false)
       end
 
       def step(name, state, now: Time.now)

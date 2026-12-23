@@ -8,11 +8,13 @@ module Brain
     # A consistent copy of Brain's SQLite files, made with Brain stopped (spec/08 §5 rule 1): each database goes through
     # SQLite's own `VACUUM INTO`, which reads the main file and its write-ahead log and writes one whole file with no -wal
     # beside it. The live files are opened read-only and never written. Run as a script (`ruby -rbundler/setup snapshot.rb
-    # copy <from> <to>` or `settle <folder>`) from a release's own bundle, since the updater itself has no gems.
+    # copy <from> <to>`, `settle <folder>` or `quiet <folder>`) from a release's own bundle, since the updater itself has no gems.
     module Snapshot
       Refused = Class.new(StandardError)
 
       MAIN = /\.sqlite3\z/
+      # What the script answers when a database is still open somewhere (sysexits' "try again").
+      IN_USE = 75
       SIDE = /\.sqlite3-(?:wal|shm|journal)\z/
 
       module_function
@@ -59,6 +61,20 @@ module Brain
         raise Refused, "#{left.map { it.basename }.join(", ")} left beside the migrated databases" if left.any?
       end
 
+      # Whether nobody else has a database of the folder open, in any process: SQLite lets one out of WAL only to a connection
+      # that has it alone, and then folds the log in and removes its side files itself. false when somebody does. Each goes
+      # back to WAL at Rails' next connection.
+      def quiet(folder)
+        require "sqlite3"
+        Pathname(folder).children.select { it.basename.to_s.match?(MAIN) }.each do |file|
+          mode = with(file) { it.get_first_value("PRAGMA journal_mode = DELETE") }
+          raise Refused, "#{file.basename} stayed in #{mode}" unless mode == "delete"
+        end
+        true
+      rescue SQLite3::BusyException, SQLite3::LockedException
+        false
+      end
+
       def check!(file)
         answer = with(file, readonly: true) { it.get_first_value("PRAGMA quick_check") }
         raise Refused, "#{file.basename} did not pass SQLite's quick check" unless answer == "ok"
@@ -75,7 +91,11 @@ module Brain
       if $PROGRAM_NAME == __FILE__
         begin
           verb, *arguments = ARGV
-          verb == "copy" ? copy(*arguments) : settle(*arguments)
+          case verb
+          when "copy" then copy(*arguments)
+          when "quiet" then quiet(*arguments) || exit(IN_USE)
+          else settle(*arguments)
+          end
         rescue StandardError => error
           warn "#{error.class}: #{error.message}"
           exit 1
