@@ -60,16 +60,24 @@ module Harness::Permissible
       .transform_values { |events| events.drop(events.rindex { !it.particulars["rule_held"] } || 0) }
   end
 
+  # A rule a restore set aside may still be there: nothing runs with it, and it comes back only with the Brain that granted it,
+  # where Agentes lists it, with Tirar.
+  def rules_aside? = rules_file.aside?
+
   class_methods do
     # The agents that kept what he had allowed them after these events, a Desconectar's or the undo of a Conectar.
     def still_allowed(events)
       events.select { it.action == "harness_disconnected" && it.particulars["kept"] == "rules" }.map { it.particulars["agent"] }.uniq
     end
+
+    def aside_after?(events) = events.any? { it.action == "harness_disconnected" && it.eventable.rules_aside? }
   end
 
   private
-    # The file goes whole, with any line Brain would not run with. One that will not go and holds no rule allows nothing.
+    # The file goes whole, with any line Brain would not run with. One that will not go and holds no rule allows nothing. What a
+    # restore set aside goes first; when it will not, that holds back nothing else, and `rules_aside?` says so.
     def withdraw_every_rule
+      refusal_of { rules_file.delete_aside }
       taking_from_the_file do
         withdraw_rules(allow_rules)
         rules_file.delete

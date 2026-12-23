@@ -251,7 +251,9 @@ who sets the folder, and which copies Brain may delete. The options of each choi
       it, and comes back with the Brain that granted it. One he took back is in no file, so no copy brings it back, and its
       question in that copy is closed. One granted again leaves the file beside. A line he wrote by hand stays, also when an answer
       granted it later (`rule_held`). What he withdraws on Agentes counts as taken back, by its event, `harness_rules_withdrawn`
-      (#138). One the agent's file lost otherwise is not on either, so the gate never says that it comes back.
+      (#138). One the agent's file lost otherwise is not on either, so the gate never says that it comes back. When the file beside will not go
+      with Desconectar, its undo or a new Conectar, he is told that a rule may wait there, that it is not in force, and that it
+      returns only with the Brain that granted it, in Agentes, with Tirar.
     - **Left as they are, this computer's and not a Brain's:** an agent's token file, server entry, hook and skill (its token decides,
       and Saúde says what drifted); the memory runtime's port and image and the local decider's folder (memory's settings are
       today's, so they fit); the port, `service.env`, the login service, the instance's key.

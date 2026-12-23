@@ -32,7 +32,7 @@ module Harness::Connectable
   # token file is said only when it stayed alone: beside any other part, the line already says the token was revoked,
   # which it is whatever happens to its file. So each word names the parts of the server, the skill and the hook that
   # stayed, and the token file's presence beside them changes nothing. The rules' file comes before them all (`rules`): what
-  # he allowed is still there.
+  # he allowed is still there; then `aside`, a rule that a restore set aside and nothing runs with.
   KEPT_WORDS = {
     [ :token_file ] => "token_file",
     [ :server ] => "server", [ :skill ] => "skill", [ :hook ] => "hook",
@@ -113,7 +113,7 @@ module Harness::Connectable
       runs.reject(&:finished?).each(&:cancel)
       access_tokens.active.each(&:revoke)
       update!(mcp_registered: kept.include?(:server), cli_installed: false, skill_installed: kept.include?(:skill), hook_installed: kept.include?(:hook))
-      track_event :disconnected, particulars: { agent: name, kept: kept.include?(:rules_file) ? "rules" : KEPT_WORDS[kept.sort] }.compact
+      track_event :disconnected, particulars: { agent: name, kept: kept.include?(:rules_file) ? "rules" : (rules_aside? ? "aside" : KEPT_WORDS[kept.sort]) }.compact
     end
     refusals
   end

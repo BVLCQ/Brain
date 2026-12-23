@@ -28,16 +28,18 @@ class Events::UndosController < ApplicationController
 
     @not_returned = Original.not_returned(@undone)
     @still_allowed = Harness.still_allowed(@undone).to_sentence.presence
+    @aside_left = t("configurations.agent_connections.aside_left") if Harness.aside_after?(@undone)
     @what = events.sort_by(&:id).reverse.map { helpers.activity_what(it) }.to_sentence
 
     respond_to do |format|
-      format.html { @not_returned.any? ? report_not_returned : redirect_back_or_to(root_path, status: :see_other, (@still_allowed ? :alert : :notice) => undone_line) }
+      format.html { @not_returned.any? ? report_not_returned : redirect_back_or_to(root_path, status: :see_other, (@still_allowed || @aside_left ? :alert : :notice) => undone_line) }
       format.json
     end
   end
 
   helper_method def undone_line
-    @still_allowed ? t("events.undos.create.still_allowed", what: @what, agent: @still_allowed) : t("events.undos.create.done", what: @what)
+    said = @still_allowed ? t("events.undos.create.still_allowed", what: @what, agent: @still_allowed) : t("events.undos.create.done", what: @what)
+    [ said, @aside_left ].compact.join(" ")
   end
 
   private

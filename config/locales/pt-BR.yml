@@ -3561,6 +3561,7 @@ pt-BR:
       harness_disconnected:
         kept:
           rules: "desconectou %{agent} e revogou o token, mas o que estava liberado para ele ficou, num arquivo que não se deixou apagar"
+          aside: "desconectou %{agent} e revogou o token; nada está liberado para ele, mas uma permissão que uma restauração tirou de uso pode ter ficado num arquivo à parte"
           server: "desconectou %{agent} e revogou o token; o servidor do Brain ficou na configuração do agente, que não se deixou editar"
           skill: "desconectou %{agent} e revogou o token; a skill do Brain ficou na pasta do agente, que não se deixou editar"
           both: "desconectou %{agent} e revogou o token; o servidor e a skill do Brain ficaram, nos arquivos do agente que não se deixaram editar"
@@ -4612,6 +4613,7 @@ pt-BR:
         token: "Criar um token para ele"
         token_note: "O token novo lê e retransmite o que você aprova, e aparece uma vez só, aqui. Ele entra na lista de tokens abaixo, onde você o revoga."
     agent_connections:
+      aside_left: "Uma permissão que uma restauração tirou de uso pode ter ficado num arquivo à parte, que o Brain não conseguiu apagar. Ela não vale agora, e só volta a valer se você voltar para o Brain em que a liberou: aí ela aparece em Configurações › Agentes, com o botão Tirar."
       create:
         started: "Conectando o %{agent}: você pode sair desta tela."
       destroy:

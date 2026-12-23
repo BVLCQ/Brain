@@ -164,7 +164,7 @@ class Backup::Restore::BesideTest < ActiveSupport::TestCase
     ApplicationRecord.transaction(requires_new: true) do
       become_today.call
       assert_equal [ "rule:claude-code/Grep" ], back.call.comes_on.keys
-      @harness.rules_file.delete # as Desconectar does
+      @harness.rules_file.tap(&:delete_aside).delete # as Desconectar does
       assert_equal [ [], [ "rule:claude-code/Grep" ] ], [ back.call.comes_on.keys, back.call.stays_off.keys ]
       follow restored, back: true
       assert_empty @harness.allow_rules

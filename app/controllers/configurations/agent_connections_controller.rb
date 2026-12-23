@@ -5,22 +5,23 @@ class Configurations::AgentConnectionsController < Configurations::BaseControlle
   include AgentScoped
 
   def create
+    starts_over = !@harness.connected? || @harness.leftover?
     @harness.connect(scopes: Harness.scopes(relay: chosen?(:relay), write: chosen?(:write)), url: request.base_url)
-    back_to_agent notice: t("configurations.agent_connections.create.started", agent: @harness.name)
+    back_to_agent notice: [ t("configurations.agent_connections.create.started", agent: @harness.name), (aside_left if starts_over) ].compact.join(" ")
   end
 
   # The token is revoked whatever stays behind; what the home would not give up is said, so the owner can fix it and
   # press Desconectar again.
   def destroy
-    if (kept = @harness.persisted? ? @harness.disconnect : {}).any?
-      back_to_agent alert: t(outcome_of(kept.keys), scope: "configurations.agent_connections.destroy", agent: @harness.name,
-        why: kept.values.map { Harness::Kinds.message_for(it) }.uniq.join(" "))
-    else
-      back_to_agent notice: t("configurations.agent_connections.destroy.done", agent: @harness.name)
-    end
+    kept = @harness.persisted? ? @harness.disconnect : {}
+    said = t(kept.any? ? outcome_of(kept.keys) : :done, scope: "configurations.agent_connections.destroy", agent: @harness.name,
+      why: kept.values.map { Harness::Kinds.message_for(it) }.uniq.join(" "))
+    back_to_agent (kept.any? || aside_left ? :alert : :notice) => [ said, aside_left ].compact.join(" ")
   end
 
   private
+    def aside_left = (t("configurations.agent_connections.aside_left") if @harness.rules_aside?)
+
     # What stayed decides what he is told, and where he is sent: there is a Desconectar to press again only while the agent
     # holds something of Brain's of its own, and what he allowed is then taken by Tirar.
     def outcome_of(parts)

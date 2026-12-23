@@ -53,10 +53,17 @@ class Harness::RulesFile
     write(read - [ rule.to_s ])
   end
 
-  # With those a restore set aside, first: what is left of a delete that was cut never comes back by a restore. The `agents` folder
-  # goes with the token, the last file of Brain's in it (Harness::TokenFile#remove).
-  def delete
-    [ aside_path, path ].each { @home.delete(it, was: @home.read(it)) }
+  # The `agents` folder goes with the token, the last file of Brain's in it (Harness::TokenFile#remove).
+  def delete = @home.delete(path, was: @home.read(path))
+
+  # What a restore set aside goes too, or it would come back with the Brain that granted it.
+  def delete_aside = @home.delete(aside_path, was: @home.read(aside_path))
+
+  # Whether a rule may wait there: a file nobody can read may hold one.
+  def aside?
+    aside.any?
+  rescue Harness::Refused
+    true
   end
 
   # After a restore (Backup::Restore::Beside): of the rules Brain knows of (`known`; nil for all), those not `granted` in the Brain
