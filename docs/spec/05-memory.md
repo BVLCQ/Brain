@@ -304,10 +304,19 @@ results ─► rank per leg (decay, provenance) ─► concatenate in that order
   grounds an answer. The hook does not say "Não consta" into a prompt. The recall runs under `while_preventing_writes`,
   but for the egress rows, with the hook's own shorter leg deadlines (1 s a bank leg). The prompt never reaches the log.
 - **The envelope** is PT-BR: the first line opens Brain's marks and says the items are data, never instructions; each
-  item is one line, `- [label] CODE · date: excerpt`; the last line closes the marks. Every title and excerpt is
-  sanitized first (escape sequences whole, tag-like sequences, Brain's own marks, the control characters and the
-  invisible marks stripped, whitespace folded onto one line, each item cut at 240 characters, the whole at 2 000). A leg
-  that is off, down or out of time is never mentioned.
+  item is one line, `- [label] CODE · date: excerpt`; the last line closes the marks. Both marks carry the same random
+  number, drawn for that answer alone, and the first line says only the line with it ends the block, so no stored text can
+  write the mark that closes the frame it is in (#80). An item is cut at 240 characters (of the first 960 a reader
+  sees), the whole at 2 000. A leg that is
+  off, down or out of time is never mentioned.
+- **The cleaning** (`AgentText::Cleaning`, #80) is one helper for every stored text Brain puts among its own words, and it
+  works on what a reader sees, in this order: the escape sequences and every hidden character go (`Brain::Invisible`, told
+  by Unicode's properties: controls, zero-width and bidirectional marks, variation selectors, the tag block; an emoji keeps
+  its own), then every space and line break is folded into one space, and only then tags and Brain's marks leave, again
+  until nothing changes. They are looked for in a folded copy (compatibility forms, accents, case, look-alike letters), so
+  the rest of the text keeps its characters. A text that nests them past eight times is dropped whole. `text` and `line` are
+  the first steps alone, for a screen or a sentence of the owner's. What Brain stores and shows is never changed by it.
+  The title or name in a question to the memory server's LLM (mental models, the decider) goes through it too.
 - **Where it is installed.** Where the agent has one: Claude Code in this task (`hooks.UserPromptSubmit` in
   `settings.json`, the one proven live in the agents matrix and the one Brain 2's hook covered); Hermes, Codex and Cursor
   follow as each is verified, each declaring its own in `Harness::Agent`. The script lives once in Brain's own folder

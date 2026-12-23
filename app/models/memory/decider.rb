@@ -113,8 +113,10 @@ class Memory::Decider
       MemoryProvider::Question.new(kind: "same_task", subjects:, slot:)
     end
 
+    # The title is an agent's to write, and the decider's yes lets an agent merge alone: it goes in cleaned, on one line, so
+    # no title adds a line of its own to the question.
     def subject_of(task)
       profile = task.similarity_profile
-      MemoryProvider::Subject.new(code: profile.code, title: profile.title, people: profile.people)
+      MemoryProvider::Subject.new(code: profile.code, title: AgentText::Cleaning.framed(profile.title), people: profile.people)
     end
 end

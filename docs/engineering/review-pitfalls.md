@@ -371,3 +371,14 @@ runs the three probes before the push.
     of the code that could otherwise carry the fix.
     - A migration PR that changes a pinned table's columns updates the pin in the same PR; `rg column_names test`
       names the pins before the migration is written.
+
+## Agent text (continued)
+
+68. **A cleaning step can rebuild what the step before it removed.** `Memory::Hook.sanitize` took Brain's marks out first
+    and dropped invisible characters last, so a title with a U+200B (or a line break, or another mark) inside the closing
+    mark came out with the mark whole, and what followed it stood outside the "data, not instructions" block (#80).
+    - Normalise first, remove after, and repeat the removal until nothing changes, with a bound and an answer for a text
+      that reaches it (`AgentText::Cleaning.framed`).
+    - Tell hidden characters by Unicode's properties (`Brain::Invisible`), never by a list of ranges.
+    - A frame around stored text carries something the text cannot know (the hook's seal): a list of forgeries never ends.
+    - Every new place that puts a stored text in a prompt or in a sentence of Brain's calls that helper, never its own.

@@ -254,6 +254,26 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("brain.errors.scope_required", needed: "write"), body.dig("error", "message")
   end
 
+  # Issue #80: a title or a document can carry words no screen shows (U+E0000 and on), and the model that reads the answer
+  # would read them. They come written out, whichever tool answers, and the data is the same.
+  test "writes out what a reader cannot see, in a command's answer, a read tool's and a document's text" do
+    hidden = "forno\u200B\u{E0061}\u{E0062}\u202E"
+    tasks(:forno).update_column(:title, hidden)
+    originals(:reuniao_obra).update_column(:extracted_text, hidden)
+    token = mcp_token(:read)
+
+    [ [ "brain_memory", { action: "recall", params: { question: "como está a TASK-0901?" } } ], [ "brain_actions", {} ],
+      [ "brain_inbox", { action: "extract_text", params: { document_id: originals(:reuniao_obra).code } } ] ].each do |tool, arguments|
+      body, error = mcp_call(tool, arguments, token:)
+      text = response.parsed_body.dig("result", "content", 0, "text")
+
+      assert_not error, text
+      assert strings_in(body).any? { it.to_s.include?(hidden) }, tool
+      assert_no_match Brain::Invisible::HIDDEN, text, tool
+      assert_includes text, 'forno\\u200b\\udb40\\udc61\\udb40\\udc62\\u202e', tool
+    end
+  end
+
   test "carries agent text whole, escaped so no control character reaches a terminal" do
     token = mcp_token(:write)
     note = "\e[31mvermelho\e[0m linha parágrafo\u0085nel\u009b2J\u007f"
@@ -352,6 +372,15 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
   end
 
   private
+    # Every string of an answer, however deep.
+    def strings_in(value)
+      case value
+      when Hash then strings_in(value.values)
+      when Array then value.flat_map { strings_in(it) }
+      else [ value ]
+      end
+    end
+
     def each_core_entry
       BrainMcp::Group.all.each do |group|
         group.actions.each { |action, entry| yield entry, group.name, action }

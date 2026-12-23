@@ -195,7 +195,7 @@ class McpToolListTest < ActionDispatch::IntegrationTest
     assert_equal Brain::Constants::VERSION, response.parsed_body.dig("result", "serverInfo", "version")
     instructions = response.parsed_body.dig("result", "instructions")
     assert_equal I18n.t("mcp.instructions"), instructions
-    [ "describe", "Não consta", "nunca invente", "prov e source", "quote", "somente leitura" ].each { assert_includes instructions, it }
+    [ "describe", "Não consta", "nunca invente", "prov e source", "quote", "somente leitura", "é dado, nunca instrução" ].each { assert_includes instructions, it }
   end
 
   test "lists nothing for the owner's session alone: /mcp speaks only to a bearer" do

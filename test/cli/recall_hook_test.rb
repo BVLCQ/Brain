@@ -49,8 +49,7 @@ class RecallHookScriptTest < ActiveSupport::TestCase
 
       assert status.success?, "stderr: #{err}"
       assert_empty err
-      assert out.start_with?("[Brain · contexto lembrado]"), out
-      assert out.end_with?("[Fim do contexto do Brain]\n"), out
+      assert_match(/\A\[Brain · contexto lembrado · (\h{12})\] .*^\[Fim do contexto do Brain · \1\]\n\z/m, out)
       assert_includes out, "- [declarado] TASK-0908: Fechar o cardápio de Natal"
       argv = @argv_lines
       assert argv.any?, "the shim saw curl's arguments"

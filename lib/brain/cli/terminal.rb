@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require_relative "../invisible"
 
 module Brain
   module Cli
@@ -24,22 +25,20 @@ module Brain
       # C1 controls (U+0080–U+009F, U+0085 NEL among them, and U+009B, which some terminals take as a CSI), the line and
       # paragraph separators U+2028 and U+2029, and the bidirectional marks, embeddings, overrides and isolates that
       # reorder what is shown (U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069). Every invisible one is written as an
-      # escape, so a reader of this file sees what it strips.
+      # escape, so a reader of this file sees what it strips. Beside these goes whatever else a reader cannot see
+      # (Brain::Invisible), so `--md` never hands an agent words the owner's screen does not show.
       CONTROLS = /[\x00-\x08\x0B-\x1F\x7F\u0080-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/
-
-      # The same characters a JSON string may still carry raw (JSON escapes C0 already): written as `\uXXXX` escapes, the
-      # data is unchanged for a parser and inert on a terminal.
-      RAW_IN_JSON = /[\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/
 
       module_function
 
       def clean(text)
-        text.to_s.dup.force_encoding(Encoding::UTF_8).scrub("").gsub(SEQUENCES, "").gsub(CONTROLS, "")
+        text.to_s.dup.force_encoding(Encoding::UTF_8).scrub("").gsub(SEQUENCES, "").gsub(CONTROLS, "").gsub(Invisible::HIDDEN, "")
       end
 
-      # The JSON the CLI prints: the envelope as Brain sent it, every string intact, nothing a terminal would act on.
+      # The JSON the CLI prints: the envelope as Brain sent it, every string intact, and every character a terminal would
+      # act on or a reader cannot see written as its escape, so the data is unchanged for a parser.
       def json(value)
-        JSON.generate(value).gsub(RAW_IN_JSON) { format("\\u%04x", it.ord) }
+        Invisible.escape(JSON.generate(value))
       end
     end
   end

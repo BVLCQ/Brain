@@ -63,6 +63,12 @@ until this task.
    marks) are stripped, U+2028 and U+2029 part words as a space would, every whitespace run is folded onto one line, and
    each item is cut at 240 characters, the whole at 2 000. A leg that is off, down or out of time is never mentioned.
    - *Fallback:* an English envelope, for agents whose prompts are in English.
+   - *Amended 2026-12-22 (#80):* the order above let a mark back in: tags and marks left first, and the folding and the
+     stripping after them put together a mark that had a line break, a U+200B or another mark inside. Now the hidden
+     characters go first, then the whitespace is folded, then tags and marks leave until nothing changes
+     (`AgentText::Cleaning`). And both marks carry a random number of that answer's own, named in the first line: a list of
+     forged marks is never complete, and a number the stored text cannot know needs none. *Fallback:* the cleaning alone,
+     with fixed marks.
 9. **The entry is judged by the token file it names, like the registration.** In Claude Code's `settings.json` (the
    home's `.claude/settings.json`, or `$CLAUDE_CONFIG_DIR/settings.json`), under `hooks.UserPromptSubmit`, a command
    hook with a 10 s timeout. An entry is this harness's when it names this harness's token file; one that runs Brain's
