@@ -21,6 +21,9 @@ class Backup::Restore::Preparation
   }
   # Starts the program that does the switch.
   class_attribute :launcher, default: -> { Update::Apply.launch("restore") }
+  # How long the moves of the owner's files that were under way are waited for, and how it waits.
+  class_attribute :moves_timeout, default: Brain::Updater::Restore::Moves::TIMEOUT
+  class_attribute :pause, default: ->(seconds) { sleep(seconds) }
 
   # The file name of the owner's database, the same in every data folder.
   class_attribute :database_name, default: -> { File.basename(ActiveRecord::Base.connection_db_config.database) }
@@ -47,7 +50,7 @@ class Backup::Restore::Preparation
     Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
     step(:check) do
       raise refused(:linked, "#{swap.linked}/ is a link") if swap.linked
-      raise refused(:move_left) if Original::MoveLeftover.all.any?
+      wait_for_moves
 
       backups
       origin.check
@@ -57,6 +60,8 @@ class Backup::Restore::Preparation
     step(:build) { build }
     step(:migrate) { migrate }
     launcher.call or raise refused(:unexpected, "the program did not start")
+    # Should the program give up before it stops Brain, no start comes to tell it.
+    Backup::Restore.settle_later(wait: Backup::SettleRestoreJob::AGAIN)
   rescue Backup::Restore::Refused => error
     gone = error.reason.in?(LOOKS_LIKE) && Backup::Trouble.away?(Backup::Folder.current, @disk)
     give_up gone ? :folder_missing : error.reason, error.message
@@ -79,6 +84,17 @@ class Backup::Restore::Preparation
       else
         Backup::Restore::FromCopy.new(Backup::Copy.new(backups.path.join(plan.fetch("copy"))))
       end
+    end
+
+    # No move of the owner's files begins once a restore is under way (Original::MoveLock.take_to_move), so once those that were
+    # have ended, however they did, what one left halfway is all there will be, and only this Brain can name it. The program
+    # has no rows to ask: it gets the locks that are dead by now, and gives up on one more.
+    def wait_for_moves
+      moves = Brain::Updater::Restore::Moves.new(Backup::Restore.data_dir)
+      raise refused(:moving, "a move is still under way") unless moves.wait(timeout: moves_timeout, sleeper: pause)
+      raise refused(:move_left) if Original::MoveLeftover.all.any?
+
+      @job.update { it["locks"] = moves.left }
     end
 
     # The owner's folder, judged as for a copy, and the disk it is on from here to the end.
@@ -149,5 +165,6 @@ class Backup::Restore::Preparation
       @job.step(current, :failed) if current
       FileUtils.rm_rf(staging) if @state["id"].to_s.match?(/\A\h+\z/)
       @job.finish(:failed, reason:, rollback: "none")
+      Backup::Restore.settle_later
     end
 end

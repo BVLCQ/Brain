@@ -423,7 +423,8 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
       such a disk renumbers when it is renamed, stays in its place and is named (`empty`).
     - One act at a time: the move holds each file's lock from before its commit until the last file has left, and the undo
       from before it looks at the place until it has ended (`Original::MoveLock`). An undo that comes meanwhile is refused
-      at once, with nothing touched. Every state and act is in the [checklist](../plan/checklists/P3-12.md).
+      at once, with nothing touched. All are refused, the move too, from when a restore is under way until it is told
+      ([`06`](06-doors.md) §6). Every state and act is in the [checklist](../plan/checklists/P3-12.md).
     - Either private name still on the disk with no lock held is a cut move: Saúde names it and settles it
       ([`08`](08-install-and-operations.md) §6).
   - **Immutability.** The file is never replaced, detached or purged, and `sha256`, `key` and `content_hash` are

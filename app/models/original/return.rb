@@ -12,7 +12,8 @@ class Original::Return
   def self.name_of(mark) = "voltando-do-brain-#{mark}"
 
   # Why the file did not go back; `:in_place` is a file with these very bytes already there, which needs nothing, and
-  # `:still_leaving` or `:coming_back` the move, or another undo of it, that has not ended, and `:disk_away` a disk that is
+  # `:still_leaving` or `:coming_back` the move, or another undo of it, that has not ended, `:restoring` a restore that was not
+  # told yet, and `:disk_away` a disk that is
   # not the one the file left (`:stick_away` one that could not take the file back anyway): this one touched nothing.
   attr_reader :refusal
 
@@ -39,8 +40,8 @@ class Original::Return
     take_draft_away unless @ready
   end
 
-  # Another act has the file, or its disk is unplugged: the undo is refused, and is good once that is over.
-  def for_now? = refusal.in?(%i[ still_leaving coming_back disk_away stick_away ])
+  # Another act has the file, a restore is not told yet, or its disk is unplugged: the undo is refused, and is good once that is over.
+  def for_now? = refusal.in?(%i[ still_leaving coming_back restoring disk_away stick_away ])
 
   # Whether this undo put the file in its place, whatever became of its rows.
   def placed? = @placed
@@ -81,9 +82,11 @@ class Original::Return
 
   private
     def lock
-      return if (@lock = Original::MoveLock.take(@mark))
+      return if (@lock = Original::MoveLock.take_to_move(@mark))
 
       Original::MoveLock.leaving?(@mark) ? :still_leaving : :coming_back
+    rescue Original::MoveLock::Restoring
+      :restoring
     end
 
     def settle_leftovers

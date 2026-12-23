@@ -206,7 +206,8 @@ module Brain
 
         def health
           step(:health) do
-            raise Failure.new(:health, "/up did not answer in #{@up_timeout}s") unless wait_up(@up_timeout)
+            # One that never answered was not judged: it did not start.
+            raise Failure.new(:service, "/up did not answer in #{@up_timeout}s") unless wait_up(@up_timeout)
 
             # An old Brain that stayed up answers /up too, over the new schema.
             serving = @served_version.call

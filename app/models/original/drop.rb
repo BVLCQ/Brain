@@ -80,15 +80,19 @@ class Original::Drop
   # original that already has the same bytes is read here too, so nothing is called stored that is not.
   def stage
     sweep
+    Original::MoveLock.refuse_a_restore if move?
     @staging = Original::Shelf.workroom.join(SecureRandom.hex(16))
     @staging.mkpath
     @staging.chmod(0o700)
     @copies = plan.files.filter_map { copy(it) }
-    @copies.each { @locks[it] = Original::MoveLock.take(SecureRandom.hex(8), leaving: true) } if move?
+    @copies.each { @locks[it] = Original::MoveLock.take_to_move(SecureRandom.hex(8), leaving: true) } if move?
     @whole = Original.where(sha256: @copies.map(&:sha256)).includes(file_attachment: :blob).select(&:file_whole?).map(&:id)
   rescue SystemCallError => error
     clear
     refuse_unkept error
+  rescue Original::MoveLock::Restoring
+    clear
+    raise Original.refusal(:captured, :restoring)
   end
 
   # Records the copies, all in one transaction, and lets the moved files go once it is committed.

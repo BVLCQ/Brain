@@ -115,6 +115,8 @@ Health::Fix.define :moves, safe: false,
   leftovers = Original::MoveLeftover.all
   next if leftovers.empty?
 
+  raise Brain::Error::Validation.new(I18n.t("health.fixes.moves_restoring"), field: "check") if Backup::Restore.unsettled?
+
   settled = leftovers.select(&:settle)
   raise Brain::Error::Validation.new(I18n.t("health.fixes.moves_occupied"), field: "check") if settled.empty?
 

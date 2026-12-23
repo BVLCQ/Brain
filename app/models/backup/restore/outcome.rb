@@ -53,7 +53,7 @@ module Backup::Restore::Outcome
       # For one that had no start of its own to do it at (Backup::Restore.arrive): only what nobody touched since the switch.
       # And the folder a way back took its files from is let go, if its program died before it could.
       def begin_on_these_databases(state)
-        Run.close_restored(untouched_since: (Time.iso8601(state["left_at"]) if state["left_at"]))
+        Run.close_restored(untouched_since: Backup::Restore.left_at(state))
         Brain::Updater::Restore::Swap.for(state, data_dir: Backup::Restore.data_dir, app_dir: Update.app_dir || Backup::Restore.directory).retire!
         Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
       rescue SystemCallError, Brain::Updater::Swap::Unresolvable => error

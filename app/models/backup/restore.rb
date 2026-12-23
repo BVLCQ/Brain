@@ -43,15 +43,20 @@ class Backup::Restore
     def unsettled? = job.read.then { it.present? && !it["settled"] }
 
     # The first start on the databases a switch put in place, before Brain answers a request or runs a job (config/initializers/
-    # backup.rb): what waited or ran in them, days ago, is closed. Never on today's own, back where they were.
+    # backup.rb): what waited or ran in them, days ago, is closed. Never on today's own, back where they were, nor
+    # what he started on them before a second start.
     def arrive
-      Run.close_restored if arrived?(job.read)
+      state = job.read
+      Run.close_restored(untouched_since: left_at(state)) if arrived?(state)
     end
 
     # Whether the databases that are live are the ones this job brought, and nobody was told yet.
     def arrived?(state)
       state.present? && !state["settled"] && state["status"].in?(%w[ running succeeded ]) && state["journal"].in?(%w[ current_swapped started done ])
     end
+
+    # When the Brain that was there stopped: what is older than it, in the databases that came, came with them.
+    def left_at(state) = (Time.iso8601(state["left_at"]) if state["left_at"])
 
     # What the last restore came to is told, and what follows it done, by the first start after it (config/initializers/
     # backup.rb) and by the five-minute look, whichever comes first.
@@ -68,9 +73,12 @@ class Backup::Restore
       end
     end
 
-    # The copies no backup takes away, by name: those newer ones, and the one a restore under way comes from.
+    # The copies no backup takes away, by name: those newer ones, and, of a restore under way or not told yet, the one it comes
+    # from and the ones newer than that, which no event says yet.
     def held_copies
-      newer_copies.keys.push(job.read&.dig("plan", "copy").then { it if under_way? || arrived?(job.read) }).compact
+      state = job.read
+      plan = state["plan"] if state && (under_way? || arrived?(state))
+      [ *newer_copies.keys, *plan&.values_at("copy", "newer") ].flatten.compact.uniq
     end
 
     # The Brain the last switch left kept, whatever is in its folder now, or nil once the folder is gone.

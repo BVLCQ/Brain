@@ -16,9 +16,11 @@ class Uninstall
   ENVIRONMENT = %w[ HOME PATH LANG BRAIN_DATA_DIR BRAIN_APP_DIR XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_RUNTIME_DIR
     DBUS_SESSION_BUS_ADDRESS WSL_DISTRO_NAME WSLENV ].freeze
 
-  # Starts the uninstaller in its own process group, with nothing of the server's input or output.
+  # Starts the uninstaller in its own process group, with nothing of the server's: not its input or output, nor any other
+  # descriptor. After a restart in place the server's port is one a child would keep, and the Brain that an update or a
+  # restore starts would have nowhere to listen.
   class_attribute :spawner, default: ->(argv, env:) {
-    Process.detach(Process.spawn(env, *argv.map(&:to_s), unsetenv_others: true, pgroup: true, in: File::NULL, out: File::NULL, err: File::NULL))
+    Process.detach(Process.spawn(env, *argv.map(&:to_s), unsetenv_others: true, close_others: true, pgroup: true, in: File::NULL, out: File::NULL, err: File::NULL))
   }
 
   # The installed Brain on this machine, as the launcher reads it.

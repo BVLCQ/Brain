@@ -116,10 +116,15 @@ who sets the folder, and which copies Brain may delete. The options of each choi
 15. **Closed means SQLite says so.** Brain is stopped, and then each live database is asked out of WAL, which SQLite grants only
     to a connection that has it alone, in any process. It takes its side files away itself. A connection that never closes
     gives the restore up, and today's Brain starts again.
-    - A move of the owner's files into Brain, or its undo (`Original::MoveLock`), is waited for before Brain is stopped, and
-      gives the restore up after a minute. One the stop cut all the same gives it up too, before anything moves, and today's
-      Brain starts again. One cut earlier has to be settled in Saúde first: his file has a name that only this Brain's history
-      explains, and the restored one could not tell him of it. What a move keeps in Brain's own corner (drafts, locks, reports)
+    - **No file of the owner's leaves its place, or comes back to it, from the moment a restore is under way until it is told**:
+      a move, its undo and Saúde's fix are refused, in words that say why, whoever asks (`Original::MoveLock.take_to_move`). What
+      they did would be in the history of a Brain he may be about to leave, or of one that is judged and does not stay. Each
+      asks once it has its lock, and the restore looks for the locks once it is under way, so one always sees the other.
+      Bringing a copy of a file is not refused: his own stays where it is.
+    - Those already under way are waited for, for a minute, first by the preparation, which then asks this Brain's rows what
+      they left. A file left halfway gives the restore up, whether the move died or ended so: it has a name that only this
+      Brain's history explains. The program has no rows, so it gets the list of the locks that were dead by then, and one more,
+      in its own wait or once Brain is stopped, gives the restore up with nothing moved. What a move keeps in Brain's own corner (drafts, locks, reports)
       goes and comes back with the Brain it is of, and is in no copy.
     - The preparation needs room for both the copy of today's Brain and the new folder, and asks before it makes either.
     - Meanwhile: a page open in the browser finds nobody and comes back when Brain does, an agent's call is refused by the
@@ -127,6 +132,10 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     - *Fallback:* none is as sure; waiting longer is the only setting.
 16. **The way back is the same switch**, from a kept folder. Its databases are copied, so the kept ones are never migrated, and
     its files are the kept folder's own. The restored Brain is kept in its turn.
+    - The program that switches, as an update's and the uninstall's, is given its input and output and no other descriptor of the
+      server that starts it. Puma, once it has restarted in place, lets its listening port through to what it starts, and the
+      Brain the program then starts would have nowhere to listen. A static test asks it of every program Brain starts.
+    - A Brain that never answered is said not to have started; only one that answered is said not to have passed the check.
 17. **A restored Brain that does not come up goes back by itself only while the program judges it.** Once the program is gone,
     no later start moves aside what the owner wrote on it.
     - *Fallback:* a way back offered by the icon when Brain does not open.
@@ -140,7 +149,9 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     byte is checked again on its way in, never through a link. A copy whose rows are lies of another kind (a task nobody wrote)
     cannot be told from a true one: the manifest is a list, not a signature.
     - Its triggers act by themselves on his rows, so on the Core's tables they have to be this version's, one for one, once it
-      is migrated. An extension's, on tables of its own, are left alone.
+      is migrated. An extension's, on tables of its own, are left alone. **An extension that puts a trigger on a table of the
+      Core is not supported**: no copy of that Brain can be restored while it is there. A trigger does not say whose it is, so
+      the refusal says that an extension may have put it, and names none.
     - A folder or a disk that went away is said as that at every point, never as a copy that is bad: he could delete a good one
       over it. A copy's steps and a restore ask one place why they stopped (`Backup::Trouble`), and its first question is
       whether the folder, on the same disk, is still there.

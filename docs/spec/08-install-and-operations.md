@@ -322,7 +322,8 @@ them, the live job's steps, how the last update ended, and Novidades.
      Before it stops anything the updater checks that the unpacked release says the version the plan names. It restarts the
      service (`launchctl kickstart -k`, `systemctl --user restart`) and requires the answering Brain to say, in
      `X-Brain-Version` on `/up`, the version it installed, and `brain:update:health` of the new version checks
-     `BRAIN_UPDATE_EXPECT_VERSION` too, so an old Brain that stayed up never counts as a success. A service that will not
+     `BRAIN_UPDATE_EXPECT_VERSION` too, so an old Brain that stayed up never counts as a success. One that never
+     answers ends the job as not started (`service`), not as a failed check (`health`). A service that will not
      stop, or a package that is not a release, changes nothing and does not stop Brain. `brain open` does not start the
      service while an update runs: it says so, and when Brain already answers it opens Atualização.
   5. **The journal** is the job's file, `<data>/update/job.json`: `journal` (the states above, `rolling_back` while a way

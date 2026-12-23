@@ -47,7 +47,7 @@ module GitRepos
         [ out_reader, err_reader ].each(&:binmode)
 
         pid = Process.spawn(environment, "git", *settings, "-C", @folder, *args, in: File::NULL, out: out_writer, err: err_writer,
-          unsetenv_others: true, **group)
+          unsetenv_others: true, close_others: true, **group)
         [ out_writer, err_writer ].each(&:close)
         readers = [ out_reader, err_reader ].map { |io| Thread.new { read(io) } }
         waiter = Process.detach(pid)

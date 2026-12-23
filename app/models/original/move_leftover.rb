@@ -50,16 +50,16 @@ class Original::MoveLeftover
     false
   end
 
-  # Settles it, unless a move or an undo is at work on it. Whoever has the lock already calls #clear.
+  # Settles it, unless a move or an undo is at work on it, or a restore was not told yet. Whoever has the lock already calls #clear.
   def settle
-    !!holding { clear }
-  rescue SystemCallError
+    !!holding(:take_to_move) { clear }
+  rescue SystemCallError, Original::MoveLock::Restoring
     false
   end
 
   private
-    def holding
-      lock = Original::MoveLock.take(@mark)
+    def holding(taking = :take)
+      lock = Original::MoveLock.public_send(taking, @mark)
       yield if lock
     ensure
       lock&.release

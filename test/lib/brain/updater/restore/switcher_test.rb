@@ -47,7 +47,7 @@ class Brain::Updater::Restore::SwitcherTest < ActiveSupport::TestCase
   end
 
   test "puts today's Brain back when the restored one does not come up or is not sound, and keeps what was written on it" do
-    { boot: "health", health: "health" }.each do |mark, reason|
+    { boot: "service", health: "health" }.each do |mark, reason|
       rig = RestoreRig.new
       rig.prepare
       marks = rig.installation.app_dir.join("current/.marks")
@@ -258,6 +258,26 @@ class Brain::Updater::Restore::SwitcherTest < ActiveSupport::TestCase
     @rig.prepare
     assert_equal "succeeded", @rig.switch["status"], "both are of dead ones now"
     assert @rig.kept.join("files/.entrada/travas/cut-now").file?, "and go with the Brain they are of"
+  end
+
+  test "gives up, with nothing stopped, when a move it waited for died, or one did since the preparation looked" do
+    @rig.prepare
+    pid, input = holding_a_move
+    state = @rig.switch(sleeper: ->(_) { Process.kill(:KILL, pid) && Process.wait(pid) if pid; pid = nil })
+    assert_equal [ "failed", "moving" ], state.values_at("status", "reason")
+    assert locks(@rig).join("0123456789abcdef").file?, "left, and free"
+    assert_empty @rig.installation.log
+
+    @rig.prepare
+    @rig.job.update { it["locks"] = [] }
+    assert_equal [ "failed", "moving" ], @rig.switch.values_at("status", "reason")
+    assert_empty @rig.installation.log
+
+    @rig.prepare
+    @rig.job.update { it["locks"] = Brain::Updater::Restore::Moves.new(@rig.data).left }
+    assert_equal "succeeded", @rig.switch["status"], @rig.logged.inspect
+  ensure
+    input&.close
   end
 
   test "looks for the locks where a move puts them" do

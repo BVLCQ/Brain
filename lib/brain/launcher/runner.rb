@@ -4,7 +4,7 @@ module Brain
   module Launcher
     # Runs the system's tools for the launcher (launchctl, systemctl, osascript, pgrep, xdg-open, wslview, powershell.exe),
     # always as an argument list, never through a shell. Whatever must stay out of every process list (the one-time code)
-    # goes on stdin. Tests hand the launcher a fake with the same two methods, as Brain 2's tests faked subprocess.run.
+    # goes on stdin. None gets a descriptor of whoever runs it, the server's port least of all. Tests hand the launcher a fake with the same two methods, as Brain 2's tests faked subprocess.run.
     class Runner
       Result = Data.define(:ok, :out, :code) do
         def self.failed = new(ok: false, out: "", code: nil)
@@ -24,7 +24,7 @@ module Brain
         begin
           options = { in: feed, out: writing, unsetenv_others: }
           options[:chdir] = chdir.to_s if chdir
-          pid = Process.spawn(env, *argv.map(&:to_s), **options, **(output ? {} : { err: File::NULL }))
+          pid = Process.spawn(env, *argv.map(&:to_s), close_others: true, **options, **(output ? {} : { err: File::NULL }))
         ensure
           feed.close
           writing.close if reading
@@ -49,7 +49,7 @@ module Brain
 
       # Starts a program that outlives the launcher, in its own session, with nothing of the launcher's terminal.
       def spawn_detached(*argv, env: {}, chdir: Dir.pwd, log: File::NULL, unsetenv_others: false)
-        pid = Process.spawn(env, *argv.map(&:to_s), chdir: chdir.to_s, unsetenv_others:, pgroup: true,
+        pid = Process.spawn(env, *argv.map(&:to_s), chdir: chdir.to_s, unsetenv_others:, close_others: true, pgroup: true,
           in: File::NULL, out: [ log.to_s, File::WRONLY | File::APPEND | File::CREAT, 0o600 ], err: [ :child, :out ])
         Process.detach(pid)
         true

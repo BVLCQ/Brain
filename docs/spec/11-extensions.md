@@ -441,6 +441,8 @@ declarative extension is `reports`.
   it. One name is checked by one move at a time (a lock per name beside the boot file): another move turning the same
   one on is refused while it runs. Turning one off takes its points out of the registry at once, and Brain starts again
   so its code leaves memory. Developer mode turned off turns every native extension off.
+- Its tables are its own. One that puts a trigger on a table of the Core is not supported: no copy of that Brain can be
+  restored ([`06`](06-doors.md) §6).
 - Their pages follow the same layout rules as every page: the Core draws the page header, and the template fills the
   Core's one content column (P-19, [ui-style](../design/ui-style.md) §5), with no width or centring of its own. The Core
   holds a top-level block of a page the extension registers to the column (`[data-extension-page]` in `brain.css`), so a

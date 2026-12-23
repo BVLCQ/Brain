@@ -82,8 +82,9 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
     assert_equal [ [ "system", "true" ] ] * 2, events.map { [ it.presence, it.particulars["restored"].to_s ] }
     assert_match "restauração", Object.new.extend(ActivitiesHelper).tap { |helper| def helper.t(...) = I18n.t(...) }.activity_what(events.first)
 
-    # One he started on this Brain, before the restore was told, is his.
+    # One he started on this Brain, before the restore was told, is his, even when Brain starts a second time before that.
     his = travel(1.minute) { run_of("queued") }
+    travel(90.seconds) { Backup::Restore.arrive }
     travel(2.minutes) { first_start }
     assert_equal "na-fila", his.reload.status
     assert_equal [ his ], enqueued_runs.uniq
@@ -114,7 +115,7 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
     weekly = 4.times.map { |week| make_copy(at: (28 - week * 7).days.ago) }
     Backup::Restore::Preparation.migrator = ->(_) { false }
     tries = 4.times.map { |hour| travel_to((4 - hour).hours.ago) { restore(weekly.first); Backup::Restore.job.read.dig("plan", "safety") } }
-    assert_equal [ 8, 4 ], Backup::Standing.new.then { [ it.kept, it.beyond ] }
+    assert_equal [ 8, 1 ], Backup::Standing.new.then { [ it.kept, it.beyond ] }, "the next backup takes the other three"
 
     shelf.prune(keep: 4, latest: made = make_copy(at: 1.minute.ago))
     assert_equal [ *weekly.drop(1).map(&:name), tries.last, made.name ].sort, shelf.copies.map(&:name).sort
@@ -137,6 +138,17 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
     Backup::Restore.job.finish(:failed, reason: :disk)
     shelf.prune(keep: 4, latest: others.last)
     assert_not_includes shelf.copies.map(&:name), chosen.name
+  end
+
+  test "a prune between the switch and its telling takes none of the copies newer than the restored Brain" do
+    source
+    chosen, *newer = 6.times.map { |week| make_copy(at: (60 - week * 7).days.ago) }
+    assert_equal "succeeded", restore(chosen)["status"]
+    assert_empty Backup::Restore.newer_copies
+    all = [ chosen, *newer ].map(&:name) << Backup::Restore.job.read.dig("plan", "safety")
+
+    shelf.prune(keep: 4, latest: made = make_copy(at: 1.minute.from_now))
+    assert_equal [ *all, made.name ].sort, shelf.copies.map(&:name).sort
   end
 
   test "no step of a backup runs beside a restore, new, tried again or weekly, and a restore starts beside none" do
@@ -278,9 +290,83 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
     assert_match "Saúde", Health::Checks.restore.cause
     assert aside.file?
 
+    # Refused, it is told at once, by itself: Saúde's fix, which the words send him to, waits for that.
+    assert_not Original::MoveLeftover.all.sole.settle
+    perform_enqueued_jobs
     assert_predicate Original::MoveLeftover.all.sole, :settle
     assert_equal "# Nota", file.read
     assert_equal "succeeded", restore(copy)["status"]
+  end
+
+  test "nothing takes the owner's file from its place, nor puts one back, on a restored Brain while it is judged; and he is told why" do
+    undone = captured_event(drop(drop_file(drop_folder.join("de antes.md"), "# Antes"), move: true))
+    file = drop_file(drop_folder.join("de agora.md"), "# Agora")
+    copy = other_copy
+    2.times do |back|
+      judging { try_every_way_to_move(file, undone) }
+      state = back.zero? ? restore(copy) : go_back
+      assert_equal %w[ rolled_back health ], state.values_at("status", "reason")
+      assert_equal 1, @tried, "it was tried while the restored Brain was judged"
+      assert_equal "# Agora", file.read
+
+      # Back on today's Brain, and until that is told, the same.
+      try_every_way_to_move(file, undone)
+      first_start
+      judging(sound: true) { try_every_way_to_move(file, undone) }
+      next if back == 1
+
+      assert_equal "succeeded", restore(copy)["status"]
+      try_every_way_to_move(file, undone)
+      first_start
+    end
+
+    acting_as(:owner) { undone.undo }
+    assert_equal "# Antes", Pathname(undone.particulars["moved_from"]).read
+    assert_empty drop(file, move: true).left_behind
+    assert_not file.exist?
+  end
+
+  test "a move that asks as the restore opens is refused, since it asks once it has the lock the restore looks for" do
+    file = drop_file(drop_folder.join("nota.md"), "# Nota")
+    copy = other_copy
+    open = -> { in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } unless Backup::Restore.under_way? }
+    before_each_call(Original::MoveLock.singleton_class, :take, open) do
+      assert_match "restauração", assert_raises(Brain::Error::Validation) { drop(file, move: true) }.message
+    end
+    assert_equal "# Nota", file.read
+    assert_empty Original::Shelf.workroom.glob("#{Original::MoveLock::FOLDER}/*")
+  end
+
+  # What the program cannot see, since it has no rows: a move that ends with the file under the private name, its lock let go.
+  test "a move under way when a restore begins is waited for, and what it leaves halfway, dying or not, gives the restore up" do
+    pause, moves_timeout = Backup::Restore::Preparation.pause, Backup::Restore::Preparation.moves_timeout
+    copy = other_copy
+    folder = drop_folder
+    ends = {
+      "ends well" => [ ->(lock, _) { lock.release }, "succeeded", nil ],
+      "dies before it touched the file" => [ ->(lock, _) { let_die(lock) }, "succeeded", nil ],
+      "dies with the file on its way" => [ ->(lock, aside) { aside.write("# Nota"); let_die(lock) }, "failed", "move_left" ],
+      "ends with the file under its other name" => [ ->(lock, aside) { aside.write("# Nota"); lock.release }, "failed", "move_left" ],
+      "never ends" => [ ->(*) { }, "failed", "moving" ]
+    }
+    ends.each_with_index do |(what, (ending, status, reason)), at|
+      event = captured_event(drop(drop_file(folder.join("nota #{at}.md"), "# Nota #{at}"), move: true))
+      mark = event.particulars.dig("moved", "mark")
+      aside = folder.join("saindo-para-o-brain-#{mark}")
+      in_the_installation do
+        lock = Original::MoveLock.take(mark, leaving: true)
+        Backup::Restore::Preparation.pause = ->(_) { ending.call(lock, aside) if ending; ending = nil; sleep 0.01 }
+        Backup::Restore::Preparation.moves_timeout = 0.1
+
+        assert_equal [ status, reason ], restore(copy).values_at("status", "reason"), what
+      ensure
+        lock.release
+        aside.delete if aside.exist?
+        first_start
+      end
+    end
+  ensure
+    Backup::Restore::Preparation.pause, Backup::Restore::Preparation.moves_timeout = pause, moves_timeout
   end
 
   test "never sweeps a kept Brain whatever its shape, nor says it left while its folder is there" do
@@ -364,6 +450,56 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
   end
 
   private
+    # Runs the block as the program judges the Brain it started; without `sound`, that Brain is then found unwell.
+    def judging(sound: false, &block)
+      @tried = 0
+      rails, test = FakeInstallation.instance_method(:rails).bind_call(@installation), self
+      @installation.define_singleton_method(:rails) do
+        lambda do |release, *args, **options|
+          if args.first == "brain:update:health"
+            test.instance_exec { @tried += 1; block.call }
+            next Brain::Launcher::Runner::Result.new(ok: false, out: "", code: 1) unless sound
+          end
+          rails.call(release, *args, **options)
+        end
+      end
+    end
+
+    def try_every_way_to_move(file, undone)
+      assert_no_difference -> { Event.count } do
+        [ :owner, :relay ].each do |voice|
+          assert_match "restauração", assert_raises(Brain::Error::Validation) { drop(file, move: true, as: voice) }.message
+          refusal = assert_raises(Event::Undoable::Refused) { acting_as(voice) { Event.undo_together([ undone ]) } }
+          assert_equal :restoring, refusal.key
+          assert_match "restauração", refusal.message
+          assert_equal :restoring, assert_raises(Event::Undoable::Refused) { acting_as(voice) { undone.undo } }.key
+        end
+
+        mark = undone.particulars.dig("moved", "mark")
+        aside = drop_file(Pathname(undone.particulars["moved_from"]).dirname.join("saindo-para-o-brain-#{mark}"), "# Antes")
+        assert_match "restauração", assert_raises(Brain::Error::Validation) { acting_as(:owner) { Health::Fix["moves"].run(@health_machine) } }.message
+        assert_not Original::MoveLeftover.all.sole.settle
+        assert aside.file?
+        aside.delete
+      end
+      assert file.file?
+      assert_not Pathname(undone.particulars["moved_from"]).exist?
+      assert_empty Original::Shelf.workroom.glob("#{Original::MoveLock::FOLDER}/*")
+    end
+
+    # As the system leaves the lock of a process that was killed: free, and its file still there.
+    def let_die(lock) = lock.instance_variable_get(:@file).close
+
+    # The originals' store where an installed Brain has it, so its locks are the ones the restore looks for.
+    def in_the_installation
+      service = ActiveStorage::Blob.service
+      root = service.root
+      service.instance_variable_set(:@root, files.to_s)
+      yield
+    ensure
+      service.instance_variable_set(:@root, root)
+    end
+
     def health = Health::Checks.restore.then { [ it.level, it.reason.to_s ] }
 
     def with_extension(db)

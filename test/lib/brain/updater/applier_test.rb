@@ -86,7 +86,7 @@ class Brain::Updater::ApplierTest < ActiveSupport::TestCase
   end
 
   test "switches back by renames when the new version never answers /up, and when its Core is not sound: what it wrote is kept" do
-    %w[ boot health ].each do |mark|
+    { "boot" => "service", "health" => "health" }.each do |mark, reason|
       installation = FakeInstallation.new
       job = Brain::Updater::Job.new(installation.data_dir.join("update"))
       release = unpack(FakeRelease.new("3.0.1", breaks: mark), installation:, job:)
@@ -95,7 +95,7 @@ class Brain::Updater::ApplierTest < ActiveSupport::TestCase
 
       state = job.read
       id = state["id"]
-      assert_equal [ "rolled_back", "health", "done", "rolled_back" ], state.values_at("status", "reason", "rollback", "journal"), mark
+      assert_equal [ "rolled_back", reason, "done", "rolled_back" ], state.values_at("status", "reason", "rollback", "journal"), mark
       assert_equal "brain-3.0.0-#{platform}", installation.current_name, mark
       assert_equal "primary rows", installation.database, mark
       update = installation.data_dir.join("update")

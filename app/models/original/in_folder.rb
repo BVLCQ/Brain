@@ -22,7 +22,7 @@ class Original::InFolder
 
   # The system's own file manager is launched detached, with no input or output, so a reveal never waits on it.
   class_attribute :launcher, default: ->(command) {
-    Process.detach(Process.spawn(*command, in: File::NULL, out: File::NULL, err: File::NULL, pgroup: true))
+    Process.detach(Process.spawn(*command, in: File::NULL, out: File::NULL, err: File::NULL, pgroup: true, close_others: true))
   }
 
   attr_reader :original

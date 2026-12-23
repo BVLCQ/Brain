@@ -14,7 +14,7 @@ module Brain
       # and the same ways out when something does not hold.
       #
       # 1. Judge the new data folder, wait for the owner's files that are on their way into Brain or back (Moves), and stop Brain
-      #    only then. A move the stop cut all the same gives the restore up: today's Brain starts again, and Saúde names the file.
+      #    only then. A move that died meanwhile, or that the stop cut all the same, gives the restore up: today's Brain starts again, and Saúde names the file.
       # 2. Prove that no connection is left, in any process. Puma's end is no proof: Solid Queue runs in processes of its own,
       #    forked from it, which may outlive it for a moment. SQLite is asked instead (`quiet`, Snapshot.quiet): a database
       #    leaves WAL only for whoever has it alone. It folds its log in and takes its side files away itself, so nothing here
@@ -24,8 +24,6 @@ module Brain
       #    renames and today's Brain starts again as it was.
       class Switcher < Updater::Applier
         QUIET_TIMEOUT = 30
-        # How long a move of the owner's files into Brain is waited for: each file is read whole before it leaves its place.
-        MOVES_TIMEOUT = 60
 
         def initialize(quiet: ->(folder) { Snapshot.quiet(folder) }, quiet_timeout: QUIET_TIMEOUT, **)
           super(**)
@@ -56,14 +54,17 @@ module Brain
             wait_for_moves
           end
 
+          # The preparation waited for them, and wrote down the locks that were dead then (`locks`): one more is a move that died
+          # since, here or while the rest was made. With no such list, what is there before the wait is it.
           def wait_for_moves
-            deadline = @clock.call + MOVES_TIMEOUT
-            while @moves.under_way?
-              raise Failure.new(:moving, "a move is still under way after #{MOVES_TIMEOUT}s") if @clock.call >= deadline
+            @left = @job.read["locks"] || @moves.left
+            raise Failure.new(:moving, "a move is still under way") unless @moves.wait(clock: @clock, sleeper: @sleeper)
 
-              @sleeper.call(1)
-            end
-            @left = @moves.left
+            refuse_a_cut_move "a move died while it was waited for"
+          end
+
+          def refuse_a_cut_move(detail)
+            raise Failure.new(:moving, detail) if (@moves.left - @left).any?
           end
 
           # One switch of live data at a time: an update under way or left to settle comes first, and none begins during this one.
@@ -106,7 +107,7 @@ module Brain
 
               @sleeper.call(1)
             end
-            raise Failure.new(:moving, "stopping Brain cut a move") if (@moves.left - @left).any?
+            refuse_a_cut_move "stopping Brain cut a move"
 
             # Until when it was the owner's Brain: nothing is written on it any more.
             @left_at = Time.now.utc.iso8601(3)

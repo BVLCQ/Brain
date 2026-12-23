@@ -15,6 +15,9 @@ class Original::MoveLock
   # A lock file older than this, if nobody holds it, is a dead holder's.
   KEPT_FOR = 1.day
 
+  # A restore is under way, or what it came to was not told yet: no file of the owner's may move.
+  Restoring = Class.new(StandardError)
+
   class << self
     # The lock, or nil when another act has it. `leaving` says so to whoever is refused.
     def take(mark, leaving: false)
@@ -28,6 +31,24 @@ class Original::MoveLock
         # Its last holder took the file away between the two lines.
         file.close
       end
+    end
+
+    # The lock for an act that takes a file of the owner's from its place or puts one back: the move, its undo and Saúde's fix.
+    # None does while the Brain that runs may still be left for another (Backup::Restore.unsettled?): what it did to his file
+    # would be in the history of a Brain that is no longer here, and nobody could tell him. It asks once it has the lock, and a
+    # restore looks for the locks once it is under way, so one of the two always sees the other.
+    def take_to_move(mark, leaving: false)
+      refuse_a_restore
+      lock = take(mark, leaving:)
+      refuse_a_restore
+      lock
+    rescue Restoring
+      lock&.release
+      raise
+    end
+
+    def refuse_a_restore
+      raise Restoring if Backup::Restore.unsettled?
     end
 
     # Whether the move itself has it: its files are still on their way out.
