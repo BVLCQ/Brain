@@ -35,15 +35,15 @@ module Task::Duplicable
 
   class_methods do
     # Tasks like one about to be opened, best first: the open ones and those closed (not dropped) in the last 30 days.
-    # The probe is a Task::Similarity::Profile, or its attributes (title, link, people…).
-    def similar(probe, threshold: Task::Similarity::CANDIDATE, limit: 5, except: [])
+    # The probe is a Task::Similarity::Profile, or its attributes (title, link, people…); `among` are other tasks to look in.
+    def similar(probe, threshold: Task::Similarity::CANDIDATE, limit: 5, except: [], among: comparable)
       probe = Task::Similarity::Profile.new(**probe) if probe.is_a?(Hash)
       index = Task::Similarity.new(Task.pluck(:title))
 
-      comparable.where.not(id: Array(except).map(&:id)).includes(:people, :project, :deliverable).filter_map { |task|
+      among.where.not(id: Array(except).map(&:id)).includes(:people, :project, :deliverable).filter_map { |task|
         score, why = index.score(probe, task.similarity_profile)
         { code: task.code, title: task.title, status: task.status, list: task.list, score:, why: } if score >= threshold
-      }.sort_by { [ -it[:score], it[:code] ] }.first(limit)
+      }.sort_by { [ -it[:score], it[:code] ] }.then { limit ? it.first(limit) : it }
     end
 
     private

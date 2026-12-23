@@ -17,9 +17,9 @@ module Task::OwnerMatrix
     def initialize(holds: [], start: nil, rival: nil, kind: nil, brain2: nil, **) = super
   end
 
-  def self.field(name, start, his, back, column: name, brain2: { name => his })
+  def self.field(name, start, his, back, column: name, kind: nil, brain2: { name => his })
     Row.new(holds: [ column.to_s ], start: ->(t) { t.edit(name => start) }, his: ->(t, p) { t.edit(name => his, **p) },
-      back: ->(t, p) { t.edit(name => back, **p) }, read: ->(t) { t.public_send(column) }, brain2:)
+      back: ->(t, p) { t.edit(name => back, **p) }, read: ->(t) { t.public_send(column) }, kind:, brain2:)
   end
 
   CLOSE = ->(t, p) { t.close(how: "pronto", evidence: (hard_signal if p.any?), **p) }
@@ -28,7 +28,7 @@ module Task::OwnerMatrix
       back: ->(t, p) { t.edit(title: "forno VELHO.", **p) }, read: ->(t) { t.title }, brain2: { title: "Forno a lenha" }),
     "status" => field(:status, "aberta", "fazendo", "aberta"),
     "priority" => field(:priority, "normal", "alta", "normal"),
-    "effort" => field(:effort, "1h", "3h", "", column: :effort_minutes, brain2: { effort_min: 180 }),
+    "effort" => field(:effort, "1h", "3h", "", column: :effort_minutes, kind: "reestimar", brain2: { effort_min: 180 }),
     "origin" => field(:origin, "reunião", "conversa", "reunião", brain2: nil),
     "list" => Row.new(holds: %w[ list ], his: ->(t, p) { t.edit(list: "waiting", **p) }, back: ->(t, p) { t.edit(list: "mine", **p) },
       read: ->(t) { t.list }, brain2: { list: "waiting" }),
@@ -101,9 +101,9 @@ module Task::OwnerMatrix
 
   UPDATE_ONLY = "a merge writes a title, a link, a date, people, blockers and its note, and nothing else (Task::Merge::FIELDS)"
   TAKEN_OFF = "a merge moves what the duplicate has, not what was taken off it"
-  RECORD_ONLY = "accepting a proposal closes, drops, merges or dates a task: an update only records his yes (Proposal::RECORD_ONLY_KINDS)"
+  RECORD_ONLY = "accepting a proposal closes, drops, merges, dates or reestimates a task: an update only records his yes (Proposal::RECORD_ONLY_KINDS)"
   MOVES_HIS_BLOCK = "the merge would take the duplicate's block off the other task, so it is proposed (Task::PairRuling)"
-  MERGED = [ "link given", "person given", "blocker given", "block of another task", "date given" ].freeze
+  MERGED = [ "link given", "person given", "blocker given", "block of another task", "date given", "date confirmed" ].freeze
   BRAIN2_LACKS = { "origin" => "an edit gives no origin", "link taken off" => "`clear` takes no link", "person taken off" => "a person is only added", "note given" => "a task has no notes",
     "note taken off" => "a task has no notes", "not judged different" => "a judgement is never taken back" }.freeze
 
@@ -128,7 +128,7 @@ module Task::OwnerMatrix
 
   def self.no_such_word(way, name)
     case way
-    when :proposal then RECORD_ONLY unless name.in?([ *MERGED, "note given", "closed", "dropped" ])
+    when :proposal then RECORD_ONLY unless name.in?([ *MERGED, "note given", "effort", "closed", "dropped" ])
     when :his_merge then name.in?([ *MERGED, "note given", "title" ]) ? nil : (ROWS[name].rival ? TAKEN_OFF : UPDATE_ONLY)
     when :agent_merge then name.in?(MERGED - [ "block of another task" ]) ? nil : (MOVES_HIS_BLOCK if name == "block of another task") || (ROWS[name].rival ? TAKEN_OFF : UPDATE_ONLY)
     when :import then BRAIN2_LACKS[name]
@@ -200,7 +200,7 @@ module Task::OwnerMatrix
         kind = row.kind || "unificar-acao"
         about = kind == "unificar-acao" ? { target: rival, into: stays } : { target: stays }
         about[:due_on] = Date.new(2026, 12, 29) if kind == "mudar-prazo"
-        acting_as(who) { Proposal.propose(kind:, summary: "Voltar atrás", evidence: "a ata", **about, **provenance_of(who)).accept(**provenance_of(who)) }
+        acting_as(who) { Proposal.propose(kind:, summary: "Voltar atrás", evidence: "a ata", **about, **provenance_of(who)).accept(effort: "1h", **provenance_of(who)) }
       end
 
       def suggest(task) = acting_as(:agent) { task.suggest_due("2026-12-28", reason: "a ata pede", **provenance_of(:agent)) }
@@ -236,11 +236,14 @@ class Task::OwnerMatrixTest < ActiveSupport::TestCase
     },
     proposal: ->(row) { accepted(row) },
     his_merge: ->(row) {
-      acting_as(:system) { instance_exec(duplicate, {}, &row.his) }
+      acting_as(:system) { instance_exec(duplicate, &row.start) } if row.start
+      # Nobody's word on the duplicate, but a date only he confirms.
+      acting_as(row == ROWS["date confirmed"] ? :owner : :system) { instance_exec(duplicate, {}, &row.his) }
       merged = his_event("task_merged") { acting_as(:owner) { duplicate.merge(into: stays, title: ("Forno a lenha" if row == ROWS["title"])) } }
       merged
     },
     agent_merge: ->(row) {
+      acting_as(:system) { instance_exec(duplicate, &row.start) } if row.start
       his_event { acting_as(:owner) { instance_exec(duplicate, {}, &row.his) } }
       answer = acting_as(:agent) { duplicate.merge_or_propose(into: stays, decider: Task::OwnerMatrix::Steps::DECIDER.new, **provenance_of(:agent)) }
       assert_predicate duplicate, :dropped?, "the agent's merge goes through: #{answer.try(:evidence)}"
@@ -286,6 +289,26 @@ class Task::OwnerMatrixTest < ActiveSupport::TestCase
     assert_empty [ *table.except("actions.update", "actions.open").values, *table["actions.update"].values ] - ROWS.keys
   end
 
+  # A way in that cannot bring a word is tried too: what he decided is said that way, and the task that stays never holds it.
+  test "says truly why a word does not come in by a proposal or a merge" do
+    ways = { proposal: ->(_) { accept_each_kind }, his_merge: ->(row) { merge_what(row) { acting_as(:owner) { duplicate.merge(into: stays) } } },
+      agent_merge: ->(row) { merge_what(row) { acting_as(:agent) { duplicate.merge_or_propose(into: stays, decider: Task::OwnerMatrix::Steps::DECIDER.new, **provenance_of(:agent)) } } } }
+
+    came = ways.keys.product(ROWS.to_a).filter_map do |way, (name, row)|
+      # The note of an agent's merge is the agent's.
+      next if Task::OwnerMatrix.no_such_word(way, name).nil? || [ way, name ] == [ :agent_merge, "note given" ]
+
+      apart do
+        acting_as(:system) { [ stays, duplicate ].each { instance_exec(it, &row.start) } } if row.start
+        before, his = instance_exec(stays, &row.read), apart { acting_as(:owner) { instance_exec(stays, {}, &row.his) }; instance_exec(stays, &row.read) }
+        instance_exec(row, &ways[way])
+        "#{way} × #{name}" if before != his && instance_exec(stays, &row.read) == his
+      end
+    end
+
+    assert_empty came, "give these a cell"
+  end
+
   # The one way in with no cell at all.
   test "gives an extension no way to write a task" do
     writers = Dir[Rails.root.join("lib/brain/extensions{.rb,/**/*.rb}")].select { File.read(it).match?(/\bTask\b/) }
@@ -294,18 +317,37 @@ class Task::OwnerMatrixTest < ActiveSupport::TestCase
   end
 
   private
+    def accept_each_kind
+      %w[ atualizar-acao reestimar mudar-prazo ].each do |kind|
+        proposal = acting_as(:agent) { Proposal.propose(kind:, target: stays, summary: "Pedido", evidence: "a ata", due_on: (Date.new(2026, 12, 22) if kind == "mudar-prazo"), **provenance_of(:agent)) }
+        acting_as(:owner) { proposal.accept(effort: "3h") }
+      rescue *REFUSALS
+        nil
+      end
+    end
+
+    # What cannot be merged at all brings nothing either.
+    def merge_what(row)
+      acting_as(:owner) { instance_exec(duplicate, {}, &row.his) }
+      Task.transaction(requires_new: true) { yield }
+    rescue *REFUSALS
+      nil
+    end
+
     def accepted(row)
       acting_as(:system) { instance_exec(duplicate, {}, &row.his) } if row.kind.nil? && !ROWS.values_at("closed", "dropped", "note given").include?(row)
       about =
         case row
         when ROWS["closed"] then { kind: "fechar-acao", target: stays }
         when ROWS["dropped"] then { kind: "descartar-acao", target: stays, into: duplicate }
+        when ROWS["effort"] then { kind: "reestimar", target: stays }
         when ROWS["date given"] then { kind: "mudar-prazo", target: stays, due_on: Date.new(2026, 12, 22) }
+        when ROWS["date confirmed"] then { kind: "mudar-prazo", target: stays, due_on: Date.new(2026, 12, 28) }
         else { kind: "unificar-acao", target: duplicate, into: stays }
         end
       proposal = acting_as(:agent) { Proposal.propose(summary: "Pedido", evidence: "a ata", **about, **provenance_of(:agent)) }
 
-      his_event("task_") { acting_as(:owner) { proposal.accept } }
+      his_event("task_") { acting_as(:owner) { proposal.accept(effort: "3h") } }
     end
 
     # The event his act recorded on a task: of a merge's two, the merge.

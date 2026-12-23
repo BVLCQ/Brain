@@ -19,8 +19,10 @@
 #
 # Two more, for what the owner decided and nobody else changes back (D-11). `opposite:` is the verb that takes this one
 # back, and `about:` the particular that says of what: an agent alone never does the one after he did the other
-# (Autonomy::OwnerWord). `withdraws: true` says the inverse only withdraws a consent, the safe side, so anyone may undo
-# the verb, his own included; what would take a protection away refuses that itself (DoorSetting#turn_off).
+# (Autonomy::OwnerWord). `opposite:` may name several verbs, `about:` may work the matter out of the particulars, and
+# `keeps:` lists the values that end a matter once he gave them. `withdraws: true` says the inverse only withdraws a
+# consent, the safe side, so anyone may undo the verb, his own included; what would take a protection away refuses that
+# itself (DoorSetting#turn_off).
 module Eventable
   extend ActiveSupport::Concern
 
@@ -29,8 +31,8 @@ module Eventable
   DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
 
   # A verb's class, and its undo: the inverse, or why there is none; and what of the owner's it could take back.
-  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :withdraws) do
-    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, withdraws: false) = super
+  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :keeps, :withdraws) do
+    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false) = super
   end
 
   included do
@@ -54,7 +56,7 @@ module Eventable
       self.owner_act_verbs = (owner_act_verbs + verbs.map(&:to_s)).freeze
     end
 
-    def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, withdraws: false)
+    def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, keeps: [], withdraws: false)
       kind = as.to_s
       unless Autonomy::Policy::KINDS.include?(kind) && (undo.nil? || undo.lambda?) && (undo.nil? || irreversible.blank?) &&
           (kind == "fact" || undo || irreversible.present?)
@@ -64,7 +66,8 @@ module Eventable
       raise ArgumentError, "#{name}: only a verb with an inverse withdraws a consent by it" if withdraws && undo.nil?
 
       owner_acts(*verbs) if kind == "owner_act"
-      act = Act.new(kind:, undo:, irreversible: irreversible.presence, decided:, opposite: opposite&.to_s, about: about&.to_s, withdraws:)
+      act = Act.new(kind:, undo:, irreversible: irreversible.presence, decided:, opposite: Array(opposite).map(&:to_s).presence,
+        about: about.is_a?(Symbol) ? about.to_s : about, keeps:, withdraws:)
       self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, act ] }).freeze
     end
 
@@ -114,10 +117,10 @@ module Eventable
   end
 
   # What each event of his decided here, the newest first. A record whose events write under several verbs says what each one
-  # holds (Task::Decisions).
+  # holds (`words_of`: Person::Mergeable; Task::Decisions reads a task's whole timeline).
   def owner_words
-    owner_events.reverse.map do |event|
-      Autonomy::OwnerWord::Word.new(event:, verb: event.action.delete_prefix("#{self.class.event_prefix}_"), particulars: event.particulars)
+    owner_events.reverse.flat_map do |event|
+      words_of(event).map { |verb, particulars| Autonomy::OwnerWord::Word.new(event:, verb: verb.to_s, particulars:) }
     end
   end
 
@@ -128,6 +131,11 @@ module Eventable
   end
 
   private
+    # An event's words, as the record's own commands would have recorded them: [ verb, particulars ].
+    def words_of(event)
+      [ [ event.action.delete_prefix("#{self.class.event_prefix}_"), event.particulars ] ]
+    end
+
     def refuse_without_owner(verb, action)
       if Current.presence == "unattended" && (Current.actor_kind == "owner" || self.class.owner_act_verbs.include?(verb.to_s))
         raise Brain::Error::ForbiddenPresence, I18n.t("events.refusals.unattended", action:)
@@ -158,7 +166,7 @@ module Eventable
     def refuse_against_owner_word(verb, action, particulars)
       if Current.agent_voice? && (his = owner_word_against(verb, particulars))
         code = try(:code)
-        Autonomy::Policy.refuse_over_owner(I18n.t("events.refusals.owner_word", action:, code:, event: his.id), review_code: code)
+        Autonomy::Policy.refuse_over_owner(I18n.t("events.refusals.owner_word", action:, code: code || try(:name), event: his.id), review_code: code)
       end
     end
 

@@ -275,3 +275,26 @@ relay's with his words is his; the extension's own when it acts for itself, whic
 this was written carries no voice: it is read by the presence that drove it, as the owner's when that was his. That is
 the safe side, since an agent then proposes. An unattended run's undo that turns the memory off stays allowed: it only
 holds back, and Saúde shows it.
+
+**A task he dropped, the proposals, the opportunities and the processes (#70, 2026-12-23).** The same ruling, for more
+of what he decides:
+
+1. **A task he dropped is not opened again by an agent alone or an unattended run: it is proposed**
+   (`Task::OpenableAgain`). The same title, compared as a turned-down date's reason is (`Folding.same_words?`), or the
+   same source is his "no" again. The agent is told the dropped task's code and the proposal's, and nothing is opened.
+   His acceptance is a new word for that title, and the same call then opens it. A task only alike is opened, with the
+   dropped one's code as a warning. The same source is the same original or the same link: another pull of a channel is
+   another source, or one task dropped would silence the channel, and a phrase such as "conversa de 14/12" names
+   nothing Brain can compare. If overruled: only the same title from the same source is proposed.
+2. **A task he closed comes back only from another source**, since a bill of every month has the same title. The same
+   title from the same source, whichever pull of it, is refused.
+3. **What he ended is not added again under the same title**: an opportunity he discarded or delivered, a process he
+   retired. A proposal he took out of the queue by his undo is not proposed again for the same reason. Each is refused,
+   and the refusal says the ways that are open.
+4. **Every move of an opportunity's stage is his**, back to `ideia` included: one side of each is a stage only he
+   chooses. A score he confirmed stands: an agent's new one is refused until #61 shows it beside his (Q-39, A). The
+   goal his promotion gave counts as his edit.
+5. **A list is judged name by name**: a person of an opportunity, or an alias, that he took off does not come back, and
+   one he put on stays.
+6. **What he left as it was is no word of his.** Some events keep a record's whole state; only the fields that his edit
+   changed are his.

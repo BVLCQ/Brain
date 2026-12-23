@@ -41,6 +41,15 @@ module Brain
         def require_owner_gate(verb, key, code: nil)
           Brain::Extensions.speaking_for(self) { super }
         end
+
+        # What the owner decided, asked with the same voice (Refusable).
+        def refuse_again(...)
+          Brain::Extensions.speaking_for(self) { super }
+        end
+
+        def refuse_over_owner(...)
+          Brain::Extensions.speaking_for(self) { super }
+        end
       end
 
       # The command's caller speaks for the command's own records (Brain::Extensions.speaking_for); the Core's are the extension's.

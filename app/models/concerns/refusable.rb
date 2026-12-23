@@ -26,6 +26,23 @@ module Refusable
       end
     end
 
+    # What the owner ended himself (closed, discarded, cancelled, by the last of these events) does not come back as a new
+    # record from an agent alone or an unattended run (D-11): the same thing is what has the same title, however it is
+    # written. `among` are the records that ended.
+    def refuse_again(verb, among, by:, title: nil)
+      return unless Current.agent_voice?
+
+      among = among.select { Folding.same_words?(it.title, title) } if title
+      his = among.find { |record| record.events.where(action: by).order(:id).last&.by_owner? }
+      refuse_ended(verb, his.code) if his
+    end
+
+    def refuse_ended(verb, code)
+      key = "#{refusal_scope}.ended_by_owner"
+      key = "events.refusals.owner_ended" unless I18n.exists?(key)
+      Autonomy::Policy.refuse_over_owner(I18n.t(key, action: "#{model_name.element}_#{verb}", code:), review_code: code)
+    end
+
     # What the owner decided stands against an agent alone and an unattended run (Autonomy::Policy.refuse_over_owner).
     def refuse_over_owner(verb, key, code: nil, **interpolations)
       Autonomy::Policy.refuse_over_owner(I18n.t(key, scope: refusal_scope, action: "#{model_name.element}_#{verb}", code:, **interpolations), review_code: code)

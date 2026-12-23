@@ -29,8 +29,8 @@ module Opportunities
     # in the plan: both are irreversible, with their reasons in the locale.
     acts :added, as: :fact, undo: ->(event, **provenance) { change_status("descartada", reason: event.undo_reason, **provenance) }
     acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
-    acts :renamed, as: :fact, undo: ->(event, **provenance) { rename(event.particulars["before"], **provenance) }
-    acts :status_changed, as: :fact, undo: ->(event, **provenance) { restore_status(event.particulars["before"], reason: event.undo_reason, **provenance) }
+    acts :renamed, as: :fact, opposite: :renamed, undo: ->(event, **provenance) { rename(event.particulars["before"], **provenance) }
+    acts :status_changed, as: :fact, undo: ->(event, **provenance) { change_status(event.particulars["before"], reason: event.undo_reason, **provenance) }
     acts :scored, as: :fact, undo: ->(event, **provenance) { unrate(event.particulars["before"], **provenance) }
     acts :evidenced, as: :fact, irreversible: "a evidência só se acumula: cada fonte vista fica registrada"
     # `promoted` is declared beside the promotion itself (Opportunity::Promotable).
@@ -45,6 +45,7 @@ module Opportunities
         fields.assert_valid_keys(*EDITABLE)
 
         transaction do
+          refuse_again(:added, where(status: CLOSED), title:, by: "opportunity_status_changed")
           opportunity = new(title: clean_title(:added, title), evidence: [], people: [])
           opportunity.assign_fields(:added, area:, **fields)
           opportunity.status = opportunity.next_status(:added, status, reason)
@@ -130,24 +131,20 @@ module Opportunities
       end
     end
 
-    # Brain 2's `opportunity status`. A move to where it already is records nothing. Its inverse is the move back.
+    # Brain 2's `opportunity status`. A move to where it already is records nothing. Its inverse is the move back. One side
+    # of every move is a stage only the owner chooses, so a move is his, back to ideia included (#55, D-11).
     def change_status(status, reason: nil, prov: nil, source: nil, occurred_on: nil)
       status = next_status(:status_changed, status, reason)
 
       if status != self.status
+        refuse_over_owner(:status_changed, :status_gate) unless owner_voice?
+
         transaction do
           before = self.status
           update!(status:)
           track_event :status_changed, prov:, source:, occurred_on:, particulars: { before:, after: status, reason: reason.to_s.squish.presence }.compact
         end
       end
-    end
-
-    # The inverse of a move (ADR-0003). One side of every move is a stage only the owner chooses, so taking a move back is
-    # his, even when it lands on ideia, where an agent may still move one by name (#55).
-    def restore_status(before, reason:, **provenance)
-      require_owner_gate(:status_changed, :status_gate)
-      change_status(before, reason:, **provenance)
     end
 
     # Brain 2's `opportunity evidence`: one more source that backs the opportunity. Each source is kept once, and every

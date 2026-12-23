@@ -53,6 +53,13 @@ module Opportunities
     end
 
     private
+      # His promotion gives it the goal of the node it became, in the place of the one it aimed at, as an edit would (D-11).
+      def words_of(event)
+        return super unless event.action == "opportunity_promoted"
+
+        [ [ :revised, { "before" => { "goal" => event.particulars["aimed"] }, "after" => { "goal" => event.particulars["goal"] } } ] ]
+      end
+
       def promotion_level(level, goal, project)
         level = level.presence&.to_s || (project.present? ? "deliverable" : ("project" if goal.present?))
         level.in?(LEVELS) ? level : refuse_to(:promoted, :level_invalid, field: :level, levels: LEVELS.join(", "))

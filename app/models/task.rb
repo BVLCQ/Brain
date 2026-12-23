@@ -3,7 +3,7 @@
 # it (E-11, D-07). The effective status, blocked, late and age are derived, never input (spec/02 §6).
 class Task < ApplicationRecord
   include Codeable, Eventable, Refusable
-  include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Movable, Notable, Parkable, Planned, Proposable, Reopenable
+  include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Movable, Notable, OpenableAgain, Parkable, Planned, Proposable, Reopenable
 
   self.code_prefix = "TASK"
 
@@ -46,6 +46,9 @@ class Task < ApplicationRecord
         people = Array(people).map { Person.resolve(it) }
         project, deliverable = plan_nodes_for(:opened, project, deliverable)
         judged = Array(not_duplicate_of).map { find_task(it) }.uniq
+        refuse_dropped_again(title, source)
+        # One he closed comes back only from another source: a bill of each month has the same title.
+        refuse_again(:opened, where(status: "fechada", source: Original.same_source(source)), title:, by: %w[ task_closed v2_action_closed ]) if source.present?
         refuse_duplicates(Task::Similarity::Profile.new(title:, link:, project: project&.code, deliverable: deliverable&.code,
           people: people.map(&:slug)), judged:)
 

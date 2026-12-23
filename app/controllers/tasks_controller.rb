@@ -49,11 +49,15 @@ class TasksController < ApplicationController
   end
 
   def create
-    task = Task.open(**open_arguments, **provenance)
+    task = Task.open_or_propose(**open_arguments, **provenance)
+    return render_proposed_again(task) if task.is_a?(Proposal)
 
     respond_to do |format|
       format.html { redirect_to task_path(task), status: :see_other, notice: with_list_warning(t("forms.actions.open.done", code: task.code), task) }
-      format.json { @task = task; render :create, layout: "command", status: :created }
+      format.json do
+        @task, @warnings = task, task.list_warnings + task.dropped_alike
+        render :create, layout: "command", status: :created
+      end
     end
   end
 
@@ -83,6 +87,13 @@ class TasksController < ApplicationController
   end
 
   private
+    # What an agent alone is told when the owner had dropped it (Task::OpenableAgain): only the JSON face, as his own opens.
+    def render_proposed_again(proposal)
+      dropped = proposal.target
+      render json: { ok: true, data: { proposal: proposal.code, dropped: dropped.code, status: proposal.status },
+        summary: t("tasks.again.proposed", proposal: proposal.code, dropped: dropped.code, title: dropped.title) }
+    end
+
     def load_board
       @board = Task::Board.new(filter: params[:filtro])
       @view = params[:vista].presence_in(VIEWS) || VIEWS.first

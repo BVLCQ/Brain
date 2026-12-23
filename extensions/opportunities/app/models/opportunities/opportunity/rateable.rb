@@ -16,6 +16,8 @@ module Opportunities
     def rate(impact:, confidence:, ease:, reason: nil, prov: nil, source: nil, occurred_on: nil)
       scores = { impact:, confidence:, ease: }.to_h { |axis, value| [ axis, axis_score(axis, value) ] }
       suggested = agent_voice?
+      # The score he confirmed stands (D-11). #61 shows an agent's new one beside it; until then it is refused.
+      refuse_over_owner(:scored, :score_is_his) if suggested && confirmed_rating?(rating)
 
       transaction do
         before = rating

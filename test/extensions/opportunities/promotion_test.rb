@@ -151,4 +151,15 @@ class Opportunities::PromotionTest < ActiveSupport::TestCase
     assert_empty Event.where(action: %w[ goal_added project_added deliverable_added opportunity_promoted ])
     assert_equal [ "triagem", nil ], [ opportunity.reload.status, opportunity.promoted_level ]
   end
+
+  test "keeps the goal his promotion gave from an agent alone and an unattended run (D-11)" do
+    opportunity = opportunities_opportunities(:encomendas)
+    acting_as(:owner) { opportunity.revise(goal: "GOAL-92") && opportunity.promote(level: "project", goal: "GOAL-91") }
+
+    { agent: Brain::Error::GateRequired, unattended: Brain::Error::ForbiddenPresence }.each do |who, refusal|
+      [ "GOAL-92", "" ].each { |goal| assert_raises(refusal, goal) { acting_as(who) { opportunity.reload.revise(goal:, **provenance_of(who)) } } }
+    end
+    acting_as(:relay) { opportunity.reload.revise(goal: "GOAL-92") }
+    assert_equal "GOAL-92", opportunity.goal_code
+  end
 end

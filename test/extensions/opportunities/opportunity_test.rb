@@ -78,17 +78,17 @@ class Opportunities::OpportunityTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::Validation) { acting_as(:owner) { add_in("descartada") } }
   end
 
-  test "lets an agent move an opportunity only back to ideia; any other move is the owner's" do
+  test "leaves every move of an opportunity to the owner, back to ideia included" do
     opportunity = opportunities_opportunities(:encomendas)
 
     assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { opportunity.change_status("priorizada") } }
     assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { opportunity.change_status("descartada", reason: "repetida") } }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { opportunity.change_status("ideia", **provenance_of(:agent)) } }
+    assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { opportunity.change_status("ideia", **provenance_of(:unattended)) } }
     assert_equal "triagem", opportunity.reload.status
 
-    acting_as(:agent) { opportunity.change_status("ideia", **provenance_of(:agent)) }
+    acting_as(:relay) { opportunity.change_status("ideia") }
     assert_equal "ideia", opportunity.status
-    acting_as(:relay) { opportunity.change_status("triagem") }
-    assert_equal "triagem", opportunity.status
   end
 
   test "refuses a status it does not know, and records nothing for a move to where it already is" do
@@ -315,8 +315,16 @@ class Opportunities::OpportunityTest < ActiveSupport::TestCase
   test "refuses an agent the undo of its own suggestion when a confirmed ICE would come back" do
     opportunity = opportunities_opportunities(:encomendas)
     acting_as(:owner) { opportunity.rate(impact: 5, confidence: 3, ease: 3) }
+    confirmed = opportunity.events.last
 
-    assert_refuses_undo opportunity, acting_as(:agent) { suggest_ice(opportunity, ease: 1) }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { suggest_ice(opportunity, ease: 1) } }
+    assert_equal [ 45, false ], [ opportunity.reload.score, opportunity.ice_suggested ], "his score stands (D-11)"
+
+    # As one was recorded before #70, over his.
+    opportunity.update_columns(ease: 1, ice_suggested: true)
+    after = confirmed.particulars["after"]
+    assert_refuses_undo opportunity, Event.create!(confirmed.attributes.except("id").merge("presence" => "agent",
+      "particulars" => { "before" => after, "after" => { **after, "ease" => 1, "suggested" => true }, "voice" => "agent" }))
     assert opportunity.reload.ice_suggested
   end
 

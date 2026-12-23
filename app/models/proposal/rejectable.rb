@@ -7,7 +7,7 @@ module Proposal::Rejectable
 
   included do
     acts :rejected, as: :owner_act, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
-    acts :expired, as: :fact, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
+    acts :expired, as: :fact, opposite: :reopened, undo: ->(event, **provenance) { reopen(reason: event.undo_reason, **provenance) }
     acts :reopened, as: :owner_act, undo: ->(event, **provenance) { restore_before_reopen(event, **provenance) }
   end
 

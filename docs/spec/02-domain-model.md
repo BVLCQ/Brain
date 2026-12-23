@@ -328,6 +328,11 @@ What the owner said of the pair comes first, before the decider is asked and aga
     `title`, `status`, `list`, `score`, `why`, best first), writing nothing. `not_duplicate_of: [codes]` skips those
     tasks and records each as judged; a strong candidate left off the list still refuses. `Task.similar(probe)`
     returns the same candidates from 0.3.
+  - **A task the owner dropped** (`Task.open_or_propose`, D-11, #70). An agent alone or an unattended run that asks for
+    the same title (`Folding.same_words?`) or from the same source (the same original, or the same link) opens nothing:
+    it gets an `outro` proposal about the dropped task, and the answer's data is `{proposal, dropped, status}`. Once he
+    accepts, the same call opens it. One that is only alike (from 0.3) is opened, with the dropped task's code in
+    `warnings`. A task he closed is refused from the same source and opened from another.
   - **Judged pairs.** A `DuplicatePair` row (`task`, `other`, a required `reason`; unique per direction; never a task
     with itself) says the two were judged different, either way round. `DuplicatePair.unjudged` scores the pairs of
     open tasks from 0.3 that no row judges, best first, as unsaved pairs with `score` and `why`: the review queue
@@ -685,16 +690,17 @@ by their codes (spec/11 §5.4).
 
   The rules (Brain 2's `_validate_portfolio`):
   - Anyone present creates an opportunity in `ideia`; any other stage is the owner's voice (the owner, or an agent
-    relaying him): an agent alone gets `gate_required`, nobody present `forbidden_presence`. Moving it
-    (`change_status`, `opportunity_status_changed`) follows the same rule, so an agent only moves one back to `ideia`.
-    A move to where it already is records nothing. The undo of a move (`restore_status`) is always the owner's voice,
-    since one side of every move is a stage only he chooses (#55).
+    relaying him): an agent alone gets `gate_required`, nobody present `forbidden_presence`. Every move
+    (`change_status`, `opportunity_status_changed`) and its undo are his voice too, back to `ideia` included, since one
+    side of each is a stage only he chooses (#55, D-11). A move to where it already is records nothing. One he
+    discarded or delivered is not added again under its title by an agent alone.
   - `em-andamento` is reached only by **promotion**, and afterwards again only once it was promoted.
   - `rate` (`opportunity_scored`): an agent's or an unattended run's ICE is a suggestion, shown in pink with its
     reason, until the owner confirms it (`confirm_ice`, or his own `rate`); the owner's is confirmed and keeps no
     reason. The undo of a rating (`unrate`) is the owner's voice when the ICE that stands or the one restored is
-    confirmed (#55). An agent's plain `rate` over a confirmed ICE is still allowed, and makes it a suggestion again
-    (Q-39). Each axis is a whole number in `Opportunity::Rubric::RANGE`, and the refusal points to the rubric.
+    confirmed (#55), and an agent's `rate` over a confirmed ICE is refused (D-11) until #61 shows it beside his as a
+    suggestion (Q-39). Each axis is a whole number in `Opportunity::Rubric::RANGE`, and the refusal points to the
+    rubric.
   - **Promotion** (`promote`, `opportunity_promoted`, Brain 2's `opportunity promote`) creates the node at the level
     the owner chooses: a new goal (its why is the problem), a project under a goal (owned by the owner), or a
     deliverable under a project. The level may be read from the target (a goal means a project, a project a

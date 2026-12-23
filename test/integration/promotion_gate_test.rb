@@ -112,7 +112,7 @@ class PromotionGateTest < ActionDispatch::IntegrationTest
     "the project moved to another goal" => [ :deliverable, -> { projects(:reforma).update!(goal: goals(:produtores)) }, /no objetivo GOAL-92/ ],
     "the opportunity was discarded" => [ :goal, -> { owner { @opportunity.change_status("descartada", reason: "não vale") } }, /Descartada → Em andamento/ ],
     "the opportunity was parked" => [ :goal, -> { owner { @opportunity.change_status("em-espera", reason: "depois") } }, /Em espera → Em andamento/ ],
-    "an agent moved the opportunity back to ideia" => [ :goal, -> { agent { @opportunity.change_status("ideia", **PROV) } }, /Ideia → Em andamento/ ]
+    "an agent relaying him moved the opportunity back to ideia" => [ :goal, -> { acting_as(:relay) { @opportunity.change_status("ideia") } }, /Ideia → Em andamento/ ]
   }.freeze
 
   CHANGES.each do |name, (level, change, line)|

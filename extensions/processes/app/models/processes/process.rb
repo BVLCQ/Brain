@@ -39,6 +39,7 @@ module Processes
         fields.assert_valid_keys(*EDITABLE - %i[ title area ])
 
         transaction do
+          refuse_again(:added, where(status: RETIRED), title:, by: "process_retired")
           process = new(status: ACTIVE)
           process.assign_fields(:added, title:, area:, **fields)
           process.save!

@@ -123,7 +123,7 @@ class OpportunitiesWritesTest < ActionDispatch::IntegrationTest
     assert_equal "Encomendas de Natal pelo site", opportunity.reload.title
   end
 
-  test "moves an opportunity: the model asks the laterals' reason for whoever calls, and an agent may only move one back to ideia" do
+  test "moves an opportunity: the model asks the laterals' reason for whoever calls, and every move is the owner's" do
     opportunity = opportunities_opportunities(:encomendas)
 
     as_token("agente") { post_json "/opportunities/status", { code: opportunity.code, status: "priorizada" } }
@@ -133,10 +133,13 @@ class OpportunitiesWritesTest < ActionDispatch::IntegrationTest
     assert_equal "forbidden_presence", response.parsed_body.dig("error", "code")
 
     as_token("agente") { post_json "/opportunities/status", { code: opportunity.code, status: "ideia", **PROV } }
-    assert_response :success
-    assert_equal "ideia", opportunity.reload.status
+    assert_equal "gate_required", response.parsed_body.dig("error", "code"), "back to ideia too (D-11)"
+    assert_equal "triagem", opportunity.reload.status
 
     sign_in
+    post "/opportunities/status.json", params: { code: opportunity.code, status: "ideia" }.to_json, headers: json_headers
+    assert_equal "ideia", opportunity.reload.status
+
     post "/opportunities/status.json", params: { code: opportunity.code, status: "em-espera" }.to_json, headers: json_headers
     assert_response :unprocessable_content
     assert_equal "validation", response.parsed_body.dig("error", "code")
