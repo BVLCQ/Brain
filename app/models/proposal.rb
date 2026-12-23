@@ -14,8 +14,9 @@ class Proposal < ApplicationRecord
   self.code_prefix = "PROP"
 
   # Brain 2's schema.PROPOSAL_KINDS, and Brain 3's `mudar-prazo`: an agent's date for a task whose date is the owner's
-  # (Q-39), which waits here beside his (Task::Dueable#suggest_due opens it).
-  KINDS = %w[ fechar-acao atualizar-acao mudar-prazo descartar-acao unificar-acao mudar-plano reestimar framework outro ].freeze
+  # (Q-39), which waits here beside his (Task::Dueable#suggest_due opens it); and `mudar-decisao`: one change to what he
+  # decided on any record, in Brain's words (Proposal::Change).
+  KINDS = %w[ fechar-acao atualizar-acao mudar-prazo mudar-decisao descartar-acao unificar-acao mudar-plano reestimar framework outro ].freeze
   TASK_KINDS = %w[ fechar-acao atualizar-acao mudar-prazo descartar-acao unificar-acao reestimar ].freeze
   DUPLICATE_KINDS = %w[ descartar-acao unificar-acao ].freeze
   # The kinds whose acceptance records the owner's yes and changes nothing by itself (spec/02): an update, a plan change
@@ -49,11 +50,13 @@ class Proposal < ApplicationRecord
     end
 
     # Brain 2's `proposal add`. The target and `into` are given as tasks or as any form of their codes. `due_on` is the
-    # date a `mudar-prazo` proposes, and only it.
-    def propose(kind:, summary:, target: nil, into: nil, evidence: nil, issue_title: nil, issue_body: nil, due_on: nil, prov: nil, source: nil,
+    # date a `mudar-prazo` proposes, and only it; `event`, `field` and `value` say what a `mudar-decisao` changes, and only it.
+    def propose(kind:, summary: nil, event: nil, field: nil, value: nil, target: nil, into: nil, evidence: nil, issue_title: nil, issue_body: nil, due_on: nil, prov: nil, source: nil,
       occurred_on: nil)
       raise refusal(:opened, :kind_invalid, field: :kind, value: kind) unless kind.in?(KINDS)
       raise ArgumentError, "a mudar-prazo proposal carries its date, and no other kind has one" if (kind == "mudar-prazo") != due_on.present?
+      change = change_for(kind, event:, field:, value:, given: [ summary, target ])
+      summary, target = change.line.plain, change.about if change
       refuse_issue_texts(kind, issue_title, issue_body)
       target, target_code = target_for(kind, target)
       into = into_for(kind, target, into)
@@ -63,7 +66,7 @@ class Proposal < ApplicationRecord
       transaction do
         proposal = create!(kind:, summary:, target:, target_code:, into:, evidence:, issue_title:, issue_body:,
           proposed_on: occurred_on || Current.today)
-        event = proposal.track_event :opened, prov:, source:, occurred_on:, particulars: { after: { **proposal.state, due_on: }.compact }
+        event = proposal.track_event :opened, prov:, source:, occurred_on:, particulars: { after: { **proposal.state, due_on:, change: change&.to_h }.compact }
         proposal.tap { it.update!(prov: event.prov, source: event.source) }
       end
     end
@@ -74,6 +77,16 @@ class Proposal < ApplicationRecord
     end
 
     private
+      # The change a `mudar-decisao` asks for: refused unless that event of his is what stands against it now.
+      def change_for(kind, event:, field:, value:, given:)
+        if kind == "mudar-decisao"
+          raise refusal(:opened, :change_words, field: :evidence) if given.any?(&:present?)
+          Proposal::Change.asked(event:, field:, value:) || raise(refusal(:opened, :change_not_standing, field: :event, value: event))
+        elsif [ event, field, value ].any?(&:present?)
+          raise refusal(:opened, :change_only, field: :event)
+        end
+      end
+
       # The `framework` kind carries the public text that becomes an issue if the owner accepts it, and only it does.
       def refuse_issue_texts(kind, issue_title, issue_body)
         if kind == "framework"
@@ -123,7 +136,7 @@ class Proposal < ApplicationRecord
       def refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:)
         rejected = where(status: %w[ rejeitada obsoleta ], kind:, target:, into:, target_code:).order(:code)
           .select { it.rejected_by_owner? || it.owner_events("proposal_expired").any? }
-        rejected.select! { Folding.same_words?(it.summary, summary) } if kind == "atualizar-acao" || (target.nil? && target_code.nil?)
+        rejected.select! { Folding.same_words?(it.summary, summary) } if kind.in?(%w[ atualizar-acao mudar-decisao ]) || (target.nil? && target_code.nil?)
 
         if (same = rejected.find { evidence.present? ? it.told?(evidence) : it.told?(summary) })
           raise refusal(:opened, :rejected_before, field: :evidence, other: same.code, reason: same.reason)
@@ -140,6 +153,18 @@ class Proposal < ApplicationRecord
     if kind == "mudar-prazo"
       @due_on ||= events.where(action: "proposal_opened").order(:id).first&.particulars&.dig("after", "due_on")&.to_date
     end
+  end
+
+  # The change a `mudar-decisao` proposes, kept by its opening event as a date is; nil when its record is gone.
+  def change
+    if kind == "mudar-decisao"
+      @change ||= events.where(action: "proposal_opened").order(:id).first&.particulars&.dig("after", "change")&.then { Proposal::Change.kept(it) }
+    end
+  end
+
+  # The code (or slug) of the record his yes changes, or whose title it lets back.
+  def opens
+    change ? change.about : (Autonomy::TitleWord.asked(summary) if kind == "outro")
   end
 
   # A proposal that opens an issue in public leaves the machine: it is a door, approved alone (D-08).
@@ -165,7 +190,7 @@ class Proposal < ApplicationRecord
   # acceptance changes nothing, that it only records his yes, with what the agent proposed.
   def acceptance
     line = accepted? && accepted_effect ? Gate::Line.theirs(accepted_effect) : effect_line
-    records_only? ? Gate::Line.say("proposals.effects.recorded", effect: line) : line
+    records_only? ? Gate::Line.say("proposals.effects.#{opens ? :title_freed : :recorded}", effect: line) : line
   end
 
   # What it asks, as a line of Brain's with the agent's texts in it, its task by code and title, or by code alone.
@@ -183,10 +208,12 @@ class Proposal < ApplicationRecord
     end || summary_line
   end
 
-  # What it says it is: the agent's words, but for a date's, whose sentence is Brain's (Task::Dueable).
+  # What it says it is: the agent's words, but for a date's (Task::Dueable) and a change's, whose sentence is Brain's.
   def summary_line
     if kind == "mudar-prazo" && target && due_on
       Gate::Line.say("tasks.due.proposal", code: Gate::Line.id(target.code), day: due_on)
+    elsif pending? && change
+      change.line
     else
       Gate::Line.theirs(summary)
     end

@@ -216,7 +216,7 @@ class ReviewWritesTest < ApplicationSystemTestCase
     within("li[data-need=PROP-0902]") { click_on "Aceitar" }
     within("dialog#gate-dialog[open][data-gate=confirm]") do
       assert_selector "[data-gate-preview]",
-        text: "Se aceitar: só registra o seu sim, nada muda por aqui (a proposta: Mudar plano: “Incluir a vitrine nova no projeto da reforma”)"
+        text: "Se aceitar: registra o seu sim e nada muda agora; com ele, um agente pode fazer o que a proposta diz: Mudar plano: “Incluir a vitrine nova no projeto da reforma”"
       click_on "Aceitar"
     end
 

@@ -40,6 +40,12 @@ class Autonomy::TitleWord
     I18n.t("events.title_ended.sentence", code: of.code, title: @title)
   end
 
+  # The code a text that is that sentence names, or nil.
+  def self.asked(text)
+    pattern = Regexp.escape(I18n.t("events.title_ended.sentence", code: "CODE", title: "TITLE")).sub("CODE", '(\\S+)').sub("TITLE", ".+")
+    text.to_s[/\A#{pattern}\z/m, 1]
+  end
+
   private
     def ended
       @ended ||= [ *same_title(@among.instance_exec(&@ending.ended)).select { it.ends_title?(@ending) }, *@gone.select { Folding.same_words?(it.title, @title) } ]

@@ -1,0 +1,158 @@
+# One change to what the owner decided, which an agent asks him to make (`mudar-decisao`, D-11, #70): one field, or one name of
+# a list, of one record, against one event of his. Brain writes the sentence he reads, so it says the whole of it, and his
+# Aceitar makes the change itself, by the inverse the verb already declares: no yes is left for anybody to use later.
+#
+# It stands only while that event is his last word on that matter, which is asked again when he accepts
+# (Autonomy::OwnerWord): what he decided since is never written over.
+class Proposal::Change
+  # The one thing of a pair of acts, by the act that takes it off.
+  TAKES_OFF = %w[ uninvolved unblocked note_removed ].freeze
+  # What the agent's `value` may hold.
+  LIMIT = 2_000
+
+  # What the verb's inverse reads of an event.
+  Inverse = Data.define(:particulars) do
+    def undo_reason = nil
+  end
+
+  class << self
+    # The params that ask him for this, or nil where his yes makes no change by itself (a question, an extension, a document's
+    # place): there he is asked, and presses it himself.
+    def to_ask(matter)
+      { kind: "mudar-decisao", event: matter.event.id, field: matter.field, value: matter.value.to_s } if askable?(matter)
+    end
+
+    # The change an agent asks for, or nil when that event of his is not what stands against it.
+    def asked(event:, field:, value:)
+      his = Event.find_by(id: event)
+      record = his&.eventable
+
+      if record.respond_to?(:owner_words)
+        verbs = record.owner_words.select { it.event == his }.flat_map { [ it.verb, *record.class.declared_acts[it.verb]&.opposite ] }.uniq
+        verbs.lazy.map { new(record:, event: his, verb: it, field: field.to_s, value: value.to_s) }.find(&:stands?)
+      end
+    end
+
+    # As the proposal's opening event keeps it.
+    def kept(particulars)
+      his = Event.find_by(id: particulars["event"])
+      new(record: his.eventable, event: his, **particulars.slice("verb", "field", "value").symbolize_keys) if his&.eventable
+    end
+
+    private
+      # Whether it still stands is asked when it is proposed: the refused act has already written on the record, to be rolled back.
+      def askable?(matter)
+        matter.field && matter.value.to_s.length <= LIMIT && I18n.exists?("proposals.change.fields.#{matter.field}")
+      end
+  end
+
+  attr_reader :record, :event, :verb, :field, :value
+
+  def initialize(record:, event:, verb:, field:, value:)
+    @record, @event, @verb, @field, @value = record, event, verb, field, value
+  end
+
+  def to_h = { event: event.id, verb:, field:, value: }
+
+  # The record by its code, or by its slug where it has none (a person, an area).
+  def about = record.try(:code) || record.slug
+
+  def ==(other)
+    other.is_a?(self.class) && [ event, verb, field ] == [ other.event, other.verb, other.field ] && value == other.value
+  end
+
+  # Whether that event is still what stands against this very change, and nothing else is.
+  def stands?
+    (matter = record.owner_word_against(verb, particulars)).present? && matter.event == event && matter.field == field
+  end
+
+  # Made as whoever accepts: the inverse of the verb, given this one field.
+  def make(**provenance)
+    undone = edit? ? act : record.class.declared_acts.fetch(act.opposite.first)
+    record.instance_exec(Inverse.new(particulars: inverse), **provenance, &undone.undo)
+  end
+
+  # What it would do, whole, for him to read before he accepts.
+  def line
+    Gate::Line.say("proposals.change.#{edit? ? edit_words : pair_words}", what: Gate::Line.say("proposals.change.fields.#{field}"),
+      record: named, from: shown(now), to: shown(given), name: value, his: shown(decided), day: event.occurred_on, event: Gate::Line.id(event.id.to_s))
+  end
+
+  private
+    def act = record.class.declared_acts.fetch(verb)
+    def edit? = act.opposite == [ verb ]
+    def now = record.fields_now[field]
+    def list? = [ now, *sides ].any?(Array)
+
+    # The change as the verb's own command would record it.
+    def particulars
+      return { act.about.to_s => value } unless edit?
+
+      whole({ "before" => now, "after" => given })
+    end
+
+    # An edit is undone to its `before`; the other act of a pair is undone by the thing they name.
+    def inverse
+      edit? ? whole({ "before" => given }) : { act.about.to_s => value }
+    end
+
+    # A rename keeps its title alone, an edit each field by its name.
+    def whole(sides)
+      renames? ? sides : sides.transform_values { { field => it } }
+    end
+
+    def renames? = verb == "renamed"
+
+    # What the field holds after it, of the type it has. What is no number for a number stays as it was written, and so stands
+    # against nothing of his: never read as an empty field.
+    def given
+      if list?
+        listed? ? now.reject { same_name?(it) } : [ *now, value ]
+      elsif value.present?
+        case [ now, *sides ].compact.first
+        when Integer then Integer(value, 10, exception: false) || value
+        when Float then Float(value, exception: false) || value
+        when true, false then value == "true"
+        else value
+        end
+      end
+    end
+
+    def listed? = Array(now).any? { same_name?(it) }
+    def same_name?(name) = Folding.fold(name) == Folding.fold(value)
+
+    # What he changed the field from and to in that event.
+    def sides
+      @sides ||= begin
+        word = record.owner_words.find { it.event == event && it.verb == verb }
+        word ? word.particulars.as_json.values_at("before", "after").map { it.is_a?(Hash) ? it[field] : it } : []
+      end
+    end
+
+    def decided = sides.last
+
+    def edit_words
+      if list? then listed? ? "take_off" : "put_on"
+      elsif given.blank? then "empty"
+      elsif now.blank? then "fill"
+      else now == decided || decided.blank? ? "set" : "set_over"
+      end
+    end
+
+    # The verb is the one he is asked to do.
+    def pair_words = verb.in?(TAKES_OFF) ? "take_off" : "put_on"
+
+    # By its code and its title, unless the title is what changes.
+    def named
+      code = Gate::Line.id(about)
+      field.in?(%w[ title name ]) ? code : Gate::Line.say("proposals.change.record", code:, title: record.try(:title) || record.try(:name))
+    end
+
+    def shown(value)
+      case value
+      when true, false then Gate::Line.say("proposals.change.#{value}")
+      when Array then nil
+      else value
+      end
+    end
+end

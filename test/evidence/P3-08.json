@@ -10,7 +10,7 @@
     { "wait_for": "[data-review-batch]" },
     { "expect_text": "Aceitar todas as propostas (2)" },
     { "wait_for": "li[aria-current=true][data-review=PROP-0001] form[action='/revisao/PROP-0001/aceite'] input[name='gate[ticket]']", "state": "attached" },
-    { "expect_text": "Aceitar só registra o seu sim; nada muda por aqui." },
+    { "expect_text": "Aceitar só registra o seu sim: nada muda agora." },
     { "screenshot": "p3-08-revisao-fila" },
     { "goto": "/revisao?item=ASK-0001" },
     { "wait_for": "form[data-review-answer=ASK-0001] input[type=radio][name=answer]" },

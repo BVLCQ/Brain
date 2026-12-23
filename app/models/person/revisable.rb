@@ -56,6 +56,8 @@ module Person::Revisable
     { name:, role:, relation:, email: email.presence, aliases: aliases.map(&:name) }
   end
 
+  def fields_now = revision_state.as_json
+
   # The aliases another person already answers to ({ alias => [ slugs ] }), for the warning an edit returns.
   def shared_aliases
     others = Person.where(merged_into_id: nil).where.not(id:).includes(:aliases).to_a

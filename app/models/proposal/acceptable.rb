@@ -1,7 +1,7 @@
 # Accepting a proposal is the owner's act (ADR-0003 class 3): in his session, which is his approval (Brain 2's implicit
 # approval, #21), or through an agent relaying his words. It applies the proposal's effect on its task in the same
 # transaction: `fechar-acao` closes it, `descartar-acao` drops it as a duplicate, `unificar-acao` merges it, and
-# `reestimar` sets the new effort, and `mudar-prazo` makes its date the task's firm one. The other kinds record the
+# `reestimar` sets the new effort, and `mudar-prazo` makes its date the task's firm one; `mudar-decisao` makes its change on its record. The other kinds record the
 # acceptance only: a plan change still goes through the structural gate (P1-13), and a `framework` issue through its
 # door. The effect is undone by its task's own inverse (reopen, unmerge, edit back).
 #
@@ -83,14 +83,15 @@ module Proposal::Acceptable
   # What accepting it would write, written nowhere (Proposal::Acceptance), or the refusal: what the model refuses needs
   # nobody's yes. `deciding` are the codes of the proposals a batch decides before this one.
   # Accepting is the owner's, so it is worked out as his act whoever asks (`review.queue`).
+  # Its evidence is part of what he reads, so his ticket holds it too: evidence added meanwhile asks him again.
   def acceptance_plan(how: nil, effort: nil, deciding: [])
     refuse_unacceptable
     decided = { deciding: [ code, *deciding ], by_owner: true }
 
     if kind == "unificar-acao" && target && into
-      Proposal::Acceptance.new(effect: acceptance, merge: target.merge_plan(into:, reason: summary, **decided))
+      Proposal::Acceptance.new(effect: acceptance, evidence:, merge: target.merge_plan(into:, reason: summary, **decided))
     else
-      Proposal::Acceptance.new(effect: acceptance, settlements: target ? settled_by_effect(effort, except: decided[:deciding], by_owner: true) : [],
+      Proposal::Acceptance.new(effect: acceptance, evidence:, settlements: target ? settled_by_effect(effort, except: decided[:deciding], by_owner: true) : [],
         how: (closing_text(how) if kind == "fechar-acao"), reason: (summary if kind == "descartar-acao"))
     end
   end
@@ -126,6 +127,7 @@ module Proposal::Acceptable
     def refuse_unacceptable
       refuse_to(:accepted, :not_open, status:) unless pending?
       refuse_to(:accepted, :target_closed, target: target.code, status: target.status) if target_closed?
+      refuse_to(:accepted, :change_decided_since) if kind == "mudar-decisao" && !change&.stands?
     end
 
     # How the task closed: his words, or the proposal's.
@@ -148,6 +150,7 @@ module Proposal::Acceptable
       when "descartar-acao" then target&.drop(reason: summary, duplicate_of: into, **provenance)
       when "unificar-acao" then target&.merge(into:, reason: summary, **provenance)
       when "mudar-prazo" then target&.set_due(due_on, **provenance)
+      when "mudar-decisao" then change.make(**provenance)
       when "reestimar" then target&.edit(effort:, **provenance) if effort.present?
       end
     end

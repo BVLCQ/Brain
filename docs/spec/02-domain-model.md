@@ -510,7 +510,7 @@ What the owner said of the pair comes first, before the decider is asked and aga
 ### Review
 
 - `Proposal` (`PROP-`) has: kind (Brain 2's `schema.PROPOSAL_KINDS`: `fechar-acao`, `atualizar-acao`,
-  `descartar-acao`, `unificar-acao`, `mudar-plano`, `reestimar`, `framework`, `outro`, and Brain 3's `mudar-prazo`), summary, target, into,
+  `descartar-acao`, `unificar-acao`, `mudar-plano`, `reestimar`, `framework`, `outro`, and Brain 3's `mudar-prazo` and `mudar-decisao`), summary, target, into,
   evidence, status (`aberta`, `aceita`, `rejeitada`, `obsoleta`), reason, and for `framework` the public issue title
   and body. Opening one is a fact: an agent names its source.
   - **Target.** The task kinds (`fechar-acao`, `atualizar-acao`, `mudar-prazo`, `descartar-acao`, `unificar-acao`, `reestimar`) aim
@@ -518,6 +518,10 @@ What the owner said of the pair comes first, before the decider is asked and aga
     its code (`target_code`). `into`, the task that stays, belongs to the duplicate kinds only: they name two
     different open tasks (a check constraint keeps them apart), and a pair has one open duplicate proposal at a time.
     A `mudar-prazo` carries the date it proposes (`due_on`), which its `proposal_opened` event keeps.
+  - **`mudar-decisao`** asks him for one change to what he decided, on any record (D-11, `Proposal::Change`): `event`,
+    his event that stands against it, `field` and `value` (blank empties it; a name of a list goes on or comes off).
+    The refusal of the act gives them (`propose`). Brain writes the summary, so an agent gives only the evidence, and
+    one for an event that is not what stands against that change is refused.
   - An agent alone or an unattended run opens one by `proposals.propose` (`brain_review.propose`, #70): any kind but
     `mudar-prazo`, which the task's edit proposes, and `framework`. The open proposal that already says the same is
     returned (`newly_proposed: false`).
@@ -531,7 +535,8 @@ What the owner said of the pair comes first, before the decider is asked and aga
   - **Accept** is the owner's (class 3): his session is his approval, as Brain 2's implicit approval (#21), or an
     agent relays his words. It applies the effect on the task in the same transaction: `fechar-acao` closes it (`how`
     defaults to the summary), `descartar-acao` drops it as a duplicate of `into`, `unificar-acao` merges it into
-    `into`, `reestimar` sets the effort given, `mudar-prazo` makes its date the firm one. The other kinds record the
+    `into`, `reestimar` sets the effort given, `mudar-prazo` makes its date the firm one, and
+    `mudar-decisao` makes its change, unless he decided that matter again since. The other kinds record the
     acceptance only (a plan change still goes through the structural gate; a `framework` issue through its door). A
     proposal whose task is closed is refused.
   - **Reject** is the owner's too, and needs a reason. **Expire** is anyone's, with a reason, and leaves it
@@ -548,8 +553,8 @@ What the owner said of the pair comes first, before the decider is asked and aga
     stays closed first. An agent's own change settles nothing. `Proposal.settled_by` answers, by the same rule and
     before anything is written, what an act will settle: a merge's plan lists those proposals, each with how it ends,
     and settles no other (#102).
-  - `acceptance_plan` works out what accepting does, written nowhere (#102): the effect, and for `unificar-acao` the
-    merge's plan. A proposal no longer open, or whose task is closed, is refused there, before the owner is asked.
+  - `acceptance_plan` works out what accepting does, written nowhere (#102): the effect, the evidence he read, and for
+    `unificar-acao` the merge's plan. His ticket binds all of it. A proposal no longer open, or whose task is closed, is refused there, before the owner is asked.
   - Batch accept works only for proposals and writes one event per item (D-08). A door (a `framework` proposal, or
     a `MSG-`, `PUB-`, `FOCUS-` or `FB-` code) is refused as `rejected_door`; a question, a duplicate pair, a
     `reestimar` proposal (accepted alone, with the new effort the owner gives, which `proposals.accept` requires; P3-08)

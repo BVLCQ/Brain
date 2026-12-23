@@ -564,7 +564,7 @@ Propõe ao dono o que você não faz sozinho (fechar, atualizar, descartar, unir
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: não pode; um agente repassando o dono (quote): não pode; um agente: pode; uma rodada automática: pode
-- Parâmetros: `kind` (fechar-acao | atualizar-acao | descartar-acao | unificar-acao | mudar-plano | reestimar | outro, obrigatório), `summary` (texto, obrigatório), `target` (texto), `into` (texto), `evidence` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `kind` (fechar-acao | atualizar-acao | mudar-decisao | descartar-acao | unificar-acao | mudar-plano | reestimar | outro, obrigatório), `summary` (texto), `target` (texto), `into` (texto), `evidence` (texto), `event` (inteiro), `field` (texto), `value` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_review.reject`
 

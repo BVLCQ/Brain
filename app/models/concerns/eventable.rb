@@ -145,11 +145,14 @@ module Eventable
     end
   end
 
-  # The event of the owner's that this change would take back, were an agent to make it (Autonomy::OwnerWord), or nil.
+  # The owner's word that this change would take back, were an agent to make it (Autonomy::OwnerWord::Matter), or nil.
   def owner_word_against(verb, particulars)
     act = self.class.declared_acts[verb.to_s]
     Autonomy::OwnerWord.new(self, verb, act, particulars.as_json).against if act&.opposite
   end
+
+  # Every field an edit of it may change, as it stands, under the names its events keep.
+  def fields_now = state.as_json
 
   # The event by which the owner ended this record, while it is the last word on it; or nil.
   def ended_by_owner(ending = self.class.title_ending)
@@ -207,10 +210,18 @@ module Eventable
 
       if (word = title_word_against(verb, particulars, source:))
         Autonomy::Policy.refuse_over_owner(I18n.t("events.title_ended.refused", action:, code: word.record.code, sentence: word.sentence), review_code: word.record.code)
-      elsif (his = (ended_by_owner if given_title(verb, particulars)) || owner_word_against(verb, particulars))
-        code = try(:code)
-        Autonomy::Policy.refuse_over_owner(I18n.t("events.refusals.owner_word", action:, code: code || try(:name), event: his.id), review_code: code)
+      elsif (his = (ended_by_owner if given_title(verb, particulars)))
+        refuse_owner_word(action, his)
+      elsif (matter = owner_word_against(verb, particulars))
+        refuse_owner_word(action, matter.event, change: Proposal::Change.to_ask(matter))
       end
+    end
+
+    # With what to propose to him, when his yes can make this very change (Proposal::Change).
+    def refuse_owner_word(action, his, change: nil)
+      code = try(:code)
+      message = I18n.t(change ? :owner_word_change : :owner_word, scope: "events.refusals", action:, code: code || try(:name), event: his.id, ask: change.to_h.to_json)
+      Autonomy::Policy.refuse_over_owner(message, review_code: code, propose: change)
     end
 
     def title_word_against(verb, particulars, source: nil)

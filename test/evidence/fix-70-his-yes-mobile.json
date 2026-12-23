@@ -1,0 +1,56 @@
+{
+  "name": "fix-70-his-yes-mobile",
+  "description": "#70 at a phone's width: what an agent asks the owner over what he decided, each with the record it is about. A change of a title, a change whose link is shown whole by \"mostrar tudo\", and a title he ended.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'p = { prov: \"observado\", source: \"SRC-0001\" }; agent = ->(&act) { Current.set(presence: \"agent\", actor_kind: \"agent\", actor_name: \"claude-code\", &act) }; owner = ->(&act) { Current.set(presence: \"owner\", actor_kind: \"owner\", &act) }; long = \"https://orcamentos.example/coifa?itens=#{(1..60).map { \"medida-#{it}\" }.join(\",\")}\"; oven, other = Task.find_by_code!(\"TASK-0011\"), Task.find_by_code!(\"TASK-0003\"); before = oven.title; owner.() { oven.edit(link: long) }; owner.() { oven.edit(title: \"Pedir a coifa nova\", link: \"https://loja.example/coifa\") }; ended = other.title; owner.() { other.drop(reason: \"não vamos fazer\") }; ask = ->(event, field, value, evidence) { agent.() { Proposal.ask(kind: \"mudar-decisao\", event:, field:, value:, evidence:, **p).first } }; his = oven.events.where(action: \"task_updated\").order(:id).last.id; asked = [ ask.(his, \"title\", before, \"o Heitor-demo ainda espera os três orçamentos antes de comprar\"), ask.(his, \"link\", long, \"a página da loja saiu do ar\") ]; asked << agent.() { Proposal.ask(kind: \"outro\", summary: I18n.t(\"events.title_ended.sentence\", code: other.code, title: ended), evidence: \"o síndico pediu de novo\", **p).first }; puts asked.map(&:code).join(\" \"), before, ended', then start the server. The desktop scenario accepts PROP-0004, so run it last, or seed again.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/revisao?item=PROP-0004"
+    },
+    {
+      "wait_for": "[data-review-item='PROP-0004'] [data-opens] a"
+    },
+    {
+      "expect_text": "Mudar o título de TASK-0011 de “Pedir a coifa nova” para “Pedir três orçamentos de exaustão”"
+    },
+    {
+      "screenshot": "fix-70-titulo"
+    },
+    {
+      "goto": "/revisao/PROP-0005"
+    },
+    {
+      "wait_for": "[data-review-item='PROP-0005'] details[data-whole]"
+    },
+    {
+      "click": "[data-review-item='PROP-0005'] details[data-whole] summary"
+    },
+    {
+      "expect_text": "medida-60"
+    },
+    {
+      "screenshot": "fix-70-link-inteiro"
+    },
+    {
+      "goto": "/revisao?item=PROP-0006"
+    },
+    {
+      "wait_for": "[data-review-item='PROP-0006'] [data-opens] a"
+    },
+    {
+      "expect_text": "libera este título para um registro, uma vez"
+    },
+    {
+      "screenshot": "fix-70-titulo-liberado"
+    }
+  ]
+}

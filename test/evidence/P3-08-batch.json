@@ -14,7 +14,7 @@
     { "click": "button:has-text('Aceitar selecionadas')" },
     { "wait_for": "dialog#gate-dialog[open] input[name='gate[tickets][PROP-0002]']", "state": "attached" },
     { "expect_text": "Aceitar estas propostas, cada uma com a sua aprovação" },
-    { "expect_text": "PROP-0001 · só registra o seu sim, nada muda por aqui" },
+    { "expect_text": "PROP-0001 · registra o seu sim e nada muda agora" },
     { "expect_text": "PROP-0002 · Fechar TASK-" },
     { "wait_for": "dialog#gate-dialog[open] button:has-text('Aceitar as propostas')" },
     { "screenshot": "p3-08-batch-dialogo" },

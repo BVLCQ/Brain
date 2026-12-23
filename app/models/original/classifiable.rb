@@ -94,6 +94,8 @@ module Original::Classifiable
     end
   end
 
+  def fields_now = classification.as_json
+
   private
     def classification
       { kind:, reference: }

@@ -72,7 +72,6 @@ class OwnerWordCommandsTest < ActionDispatch::IntegrationTest
       instead: { kind: "atualizar-acao", target: "TASK-0901", summary: "Voltar a nota da lenha", evidence: "a lenha acabou de novo" }
     },
     "writes by itself what he undid" => {
-      asks: true,
       his: -> {
         acting_as(:agent) { tasks(:forno).add_note("pedir lenha", **PROVENANCE) }
         acting_as(:owner) { tasks(:forno).events.last.undo; tasks(:forno).involve("caio-demo"); tasks(:forno).uninvolve("caio-demo") }

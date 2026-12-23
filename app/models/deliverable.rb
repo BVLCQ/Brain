@@ -146,6 +146,8 @@ class Deliverable < ApplicationRecord
   end
 
   # What the events record of the deliverable (its `state` column is the mark).
+  def fields_now = snapshot.as_json
+
   def snapshot
     { project: project.code, title:, due_on: due_on&.iso8601, weight:, state:, done_on: done_on&.iso8601 }
   end

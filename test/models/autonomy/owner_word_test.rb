@@ -26,7 +26,8 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
 
       REFUSED.each do |who, refusal|
         error = assert_no_difference(-> { Event.count }) { assert_raises(refusal, who.to_s) { acting_as(who) { back.(task, provenance_of(who)) } } }
-        assert_match "o dono já decidiu o contrário em TASK-0901 (evento #{word.id}) e só ele volta atrás: pergunte a ele (questions.ask) e repasse a resposta (quote)", error.message
+        assert_match "o dono já decidiu o contrário em TASK-0901 (evento #{word.id}) e só ele volta atrás. Para pedir: proposals.propose com ", error.message
+        assert_equal [ "mudar-decisao", word.id ], error.details[:propose].values_at(:kind, :event)
       end
 
       acting_as(:agent) { other.(task, provenance_of(:agent)) }

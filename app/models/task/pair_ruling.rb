@@ -55,7 +55,7 @@ class Task::PairRuling
     def taken_back
       plan = @leaving.merge_plan(into: @staying)
 
-      plan.acts.lazy.filter_map { |code, verb, particulars| Task.find_by!(code:).owner_word_against(verb, particulars.as_json) }.first ||
+      plan.acts.lazy.filter_map { |code, verb, particulars| Task.find_by!(code:).owner_word_against(verb, particulars.as_json)&.event }.first ||
         (@staying.owner_due_changes.last if plan.changes.key?(:due_on) && @staying.owner_due_changes.any?)
     end
 

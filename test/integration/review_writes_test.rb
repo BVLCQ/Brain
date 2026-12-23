@@ -251,15 +251,15 @@ class ReviewWritesTest < ActionDispatch::IntegrationTest
 
     get reviews_path(item: update)
     assert_select "li[aria-current=true][data-review=?] article[data-gate=record]", update do
-      assert_select "p", text: /Se aceitar: só registra o seu sim, nada muda por aqui \(a proposta: Atualizar TASK-0901 \(“.+”\): “Trocar o responsável/
-      assert_select "[data-gate-rule]", text: "Aceitar só registra o seu sim; nada muda por aqui."
+      assert_select "p", text: /Se aceitar: registra o seu sim e nada muda agora; com ele, um agente pode fazer o que a proposta diz: Atualizar TASK-0901 \(“.+”\): “Trocar o responsável/
+      assert_select "[data-gate-rule]", text: "Aceitar só registra o seu sim: nada muda agora."
     end
     ticket = css_select("form[action='/revisao/#{update}/aceite'] input[name='gate[ticket]']").sole["value"]
 
     post proposal_acceptance_path(other), headers: PAGE
-    assert_select "[data-gate-preview]", text: /Se aceitar: só registra o seu sim, nada muda por aqui \(a proposta: “Pensar num forno/
+    assert_select "[data-gate-preview]", text: /Se aceitar: registra o seu sim e nada muda agora; com ele, um agente pode fazer o que a proposta diz: “Pensar num forno/
     post batch_acceptance_path, params: { codes: [ update, other ] }, headers: PAGE
-    [ update, other ].each { assert_select "[data-gate-preview]", text: /#{it} · só registra o seu sim, nada muda por aqui/ }
+    [ update, other ].each { assert_select "[data-gate-preview]", text: /#{it} · registra o seu sim e nada muda agora/ }
 
     task = tasks(:forno).reload.attributes
     post proposal_acceptance_path(update), params: { gate: { ticket: } }, headers: PAGE

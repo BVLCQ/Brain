@@ -20,11 +20,15 @@ class Autonomy::OwnerWord
   # One thing an event of his decided: the verb whose command says the same, and what that command would record.
   Word = Data.define(:event, :verb, :particulars)
 
+  # What an act would take back: his event, and the one matter of it (a field, or the one thing a pair of acts names), with
+  # what the act gives it, a name of a list alone.
+  Matter = Data.define(:event, :verb, :field, :value)
+
   def initialize(record, verb, act, particulars)
     @record, @verb, @act, @particulars = record, verb.to_s, act, particulars.as_json
   end
 
-  # The event of his that this act would take back, or nil.
+  # The word of his that this act would take back (a Matter), or nil.
   def against
     @act.opposite == [ @verb ] ? replaced : last_of_the_pair
   end
@@ -32,7 +36,7 @@ class Autonomy::OwnerWord
   private
     def last_of_the_pair
       his = words(@verb, *@act.opposite).find { matter(it.particulars) == matter(@particulars) }
-      his.event if his && his.verb != @verb
+      Matter.new(event: his.event, verb: @verb, field: (@act.about if @act.about.is_a?(String)), value: matter(@particulars)) if his && his.verb != @verb
     end
 
     def matter(particulars)
@@ -46,13 +50,16 @@ class Autonomy::OwnerWord
       after.reject { |field, value| before[field] == value }.filter_map { |field, value|
         # Only the edits that changed the field: some events keep the whole state, and what he left as it was is no word.
         mine = edits.map { |event, *his| [ event, *his.map { it[field] } ] }.select { |_, was, left| was != left }
-        ended(mine) || (value.is_a?(Array) ? relisted(mine, before[field], value) : value.blank? ? emptied(mine) : put_back(mine, value))
+        event = ended(mine)
+        event, value = relisted(mine, before[field], value) if event.nil? && value.is_a?(Array)
+        event ||= value.blank? ? emptied(mine) : put_back(mine, value) unless after[field].is_a?(Array)
+        Matter.new(event:, verb: @verb, field:, value:) if event
       }.first
     end
 
     # An edit keeps its fields by name; an act about one value (a rename) keeps the value alone.
     def sides(particulars)
-      particulars.values_at("before", "after").map { it.is_a?(Hash) ? it : { "value" => it } }
+      particulars.values_at("before", "after").map { it.is_a?(Hash) ? it : { "title" => it } }
     end
 
     def ended(edits)
@@ -82,12 +89,13 @@ class Autonomy::OwnerWord
 
     # Of several names, the newest word of his is the one the refusal cites.
     def relisted(edits, before, after)
+      written = [ *before, *after ].index_by { Folding.fold(it) }
       before, after = [ before, after ].map { folded(it) }
 
       ((after - before) | (before - after)).filter_map { |name|
         event, _, his = edits.find { |_, *sides| sides.map { |side| folded(side).include?(name) }.uniq.many? }
-        event if event && folded(his).include?(name) != after.include?(name)
-      }.max_by(&:id)
+        [ event, written[name] ] if event && folded(his).include?(name) != after.include?(name)
+      }.max_by { |event, _| event.id }
     end
 
     def folded(names) = Array(names).map { Folding.fold(it) }

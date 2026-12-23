@@ -54,23 +54,43 @@ module OwnerWordMatrix
       after_his_yes(command, params, answer) + tries.flat_map { |back, try| CALLERS.keys.filter_map { |who| "#{back} × #{who}: #{response.body.first(300)}" unless apart { holds?(who, *try) } } }
     end
 
-    # What a refusal tells an agent to do works: it proposes the sentence it was given, he accepts, and the same command goes
-    # through. A refusal without a sentence offers no proposal.
+    # What a refusal tells an agent to do works: it asks him for what it was given, one matter at a time, he accepts, and the
+    # change is made: the same command has nothing left to be refused. Then he takes the change back, and it is refused
+    # again. A refusal that gives nothing to propose offers no proposal, but the sentence of a title he ended.
     def after_his_yes(command, params, answer)
       %i[ agent unattended ].filter_map do |who|
         next if answer || entries[command].presence[who.to_s] != "allowed"
 
-        apart do
-          call who, command, params
-          said = response.parsed_body.dig("error", "message").to_s
-          next ("#{who} is offered a proposal that opens nothing: #{said}" if said.include?("proposals.propose")) unless (summary = said[/summary "(.*?)"/, 1])
-
-          asked = by_agent { Proposal.propose(kind: "outro", summary:, evidence: "ele pediu", **PROVENANCE.symbolize_keys) }
-          acting_as(:owner) { asked.accept }
-          call who, command, params
-          "after his yes × #{who}: #{response.body.first(300)}" unless response.parsed_body["ok"]
-        end
+        apart { followed(who, command, params)&.then { "after his yes × #{who}: #{it} #{response.body.first(300)}" } }
       end
+    end
+
+    def followed(who, command, params)
+      asked, change = 0, false
+      while asked < 5 && (ask = refusal_of(who, command, params))
+        return "offers a proposal that is not given" if ask.empty? && response.parsed_body.dig("error", "message").include?("proposals.propose")
+        return if ask.empty?
+
+        change ||= ask["kind"] == "mudar-decisao"
+        call who, "proposals.propose", ask.merge("evidence" => "ele pediu")
+        return "cannot propose it" unless response.parsed_body["ok"]
+        acting_as(:owner) { Proposal.find_by!(code: response.parsed_body.dig("data", "code")).accept }
+        asked += 1
+      end
+      return "is still refused" if ask
+      return unless change
+
+      acting_as(:owner) { Event.where.not(eventable_type: %w[ AccessToken Proposal ]).order(:id).select(&:by_owner?).last.undo }
+      "is not refused once he took it back" unless refusal_of(who, command, params)
+    end
+
+    # What the refusal gives to propose ({} when nothing), or nil when the command is not refused. What the command did goes.
+    def refusal_of(who, command, params)
+      Event.transaction(requires_new: true, joinable: false) { call who, command, params; raise ActiveRecord::Rollback }
+      error = response.parsed_body["error"]
+      return unless error && error["code"].in?(REFUSED)
+
+      error["propose"] || error["message"][/summary "(.*?)"(?:; se ele| e o motivo)/, 1]&.then { { "kind" => "outro", "summary" => it } } || {}
     end
 
     # The events of his that the act recorded, the oldest first.

@@ -33,6 +33,9 @@ class ReviewQueue
       nil
     end
 
+    # The words under it that say how it is decided: the gate's, but for a yes that lets a title he ended come back.
+    def rule = gate == "record" && record.opens ? "title_freed" : gate
+
     # The gate the owner's decision goes through (spec/04 §5): a door's exact payload, a plan change's structural gate,
     # a question's answer, a duplicate pair's merge or keep, a confirmation that only records his yes for a proposal
     # whose acceptance changes nothing, and a plain confirmation for the other proposals and for an extension's items.

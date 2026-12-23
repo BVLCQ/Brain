@@ -14,14 +14,16 @@ module Proposal::Evidenced
   class_methods do
     # What an agent alone or an unattended run proposes: the proposal, and whether this call opened it (`:proposed`), added
     # evidence to the open one (`:added`), or said nothing new (`:standing`).
-    def ask(kind:, summary:, target: nil, into: nil, evidence: nil, **provenance)
+    def ask(kind:, summary: nil, target: nil, into: nil, evidence: nil, event: nil, field: nil, value: nil, **provenance)
+      raise refusal(:opened, :summary_required, field: :summary) if summary.blank? && kind != "mudar-decisao"
+
       transaction do
-        if (open = standing(kind:, summary:, target:, into:))
+        if (open = standing(kind:, summary:, target:, into:, change: (Proposal::Change.asked(event:, field:, value:) if kind == "mudar-decisao")))
           said = [ summary, evidence ].compact_blank.reject { open.told?(it) }
           open.write_evidence([ open.evidence.presence, *said ].compact.join(" · "), said:, **provenance) if said.any?
           [ open, said.any? ? :added : :standing ]
         else
-          [ propose(kind:, summary:, target:, into:, evidence:, **provenance), :proposed ]
+          [ propose(kind:, summary:, target:, into:, evidence:, event:, field:, value:, **provenance), :proposed ]
         end
       end
     end
@@ -33,8 +35,11 @@ module Proposal::Evidenced
         kind == "atualizar-acao" || Proposal::TASK_KINDS.exclude?(kind)
       end
 
-      # The open proposal of this kind about the same task, or, where the summary tells them apart, the one in the same words.
-      def standing(kind:, summary:, target:, into:)
+      # The open proposal of this kind about the same task, or, where the summary tells them apart, the one in the same words;
+      # for a change to what he decided, the one that asks this very change.
+      def standing(kind:, summary:, target:, into:, change: nil)
+        return pending.where(kind:).order(:id).find { it.change == change } if change
+
         about = [ target, into ].map { Codes.parse(it) || it.to_s.strip.presence }
 
         pending.where(kind:).includes(:target, :into).order(:id).find do

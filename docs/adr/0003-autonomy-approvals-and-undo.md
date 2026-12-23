@@ -326,9 +326,9 @@ and the opportunities above, for the rest:
 6. **A question he dropped** is not asked again in the same words about the same things; new words, or another context,
    are another question. The artifact he took off an original is not written again. A value he discarded for a field of
    his profile is not proposed again, however it is written and whatever comes with it.
-7. **A refusal says only what helps.** Where his last word stands against an edit or an act, a proposal changed
-   nothing, so the refusal says to ask him and relay his answer. It names a proposal only where his yes does it:
-   closing a task he kept open, merging two he judged different, a title he ended, a score he confirmed.
+7. **A refusal says only what helps.** Where his last word stands against an edit or an act, it gives the proposal to
+   make (`mudar-decisao`, item 11). Where a yes would change nothing (a question, an extension, a decision out of
+   force, a document's place), it says to ask him and relay his answer: each is one press of his own.
 8. **A mark that ends the matter is his whatever comes after it** (`keeps:`): a deliverable he marked done or cancelled
    takes no other mark from an agent. **An answer of his is applied, never dropped**, by an agent alone.
 9. **An extension he turned off stays off for an agent alone, by the direct command as by an undo.** Turning one off
@@ -336,6 +336,16 @@ and the opportunities above, for the rest:
    shows them.
 10. **His merge of two people counts as his edit of the one who stays**: the fields it filled and the names it brought.
     The merge's event keeps the names; one from before this keeps only the fields.
+11. **His yes to a change of what he decided is to one change he read whole** (`mudar-decisao`, `Proposal::Change`).
+    Brain writes the sentence: the field or the one name, the record, what it is, what it would become, and his event.
+    His Aceitar makes the change, by the inverse the verb already declares, so it is his act, with Desfazer, and no yes
+    is left for anybody to use, or to withdraw. It is proposed only for the event that stands against that very change,
+    and refused at his Aceitar once he decided that matter again. Two matters are two proposals. Considered: a yes that
+    waits for the agent, bound to the event, the field, the value and one use. It needs a rule for each, and he could
+    not take it back, since an accepted proposal stays accepted.
+12. **His ticket holds the evidence too**, for every kind of proposal: evidence added while his page is open asks him
+    again (#102's mechanism). In a batch each item prints its sentence whole and carries its own ticket, so none of
+    these stays out of it.
 
 ## Amendment (#72 and #102, part 3, interpretation, 2026-12-23)
 

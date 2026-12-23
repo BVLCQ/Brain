@@ -7,8 +7,9 @@
 class ProposalsController < ApplicationController
   command "proposals.propose", on: :create, kind: :fact, agent_only: true, inverse: "events.undo", ui: false,
     params: {
-      kind: { type: :string, required: true, enum: Proposal::PROPOSABLE }, summary: { type: :string, required: true, max: 500 },
+      kind: { type: :string, required: true, enum: Proposal::PROPOSABLE }, summary: { type: :string, max: 500 },
       target: { type: :string, max: 40 }, into: { type: :string, max: 40 }, evidence: { type: :string, max: 2_000 },
+      event: { type: :integer }, field: { type: :string, max: 40 }, value: { type: :string, max: Proposal::Change::LIMIT },
       **Brain::Commands::Declaration::PROVENANCE
     },
     example: { kind: "fechar-acao", target: "TASK-0901", summary: "O forno a lenha já foi conferido?", evidence: "Heitor-demo mandou a foto da chaminé limpa em 14/12",
@@ -21,7 +22,7 @@ class ProposalsController < ApplicationController
   end
 
   def create
-    @proposal, @outcome = Proposal.ask(**params.permit(:kind, :summary, :target, :into, :evidence, :prov, :source).to_h.symbolize_keys.compact_blank)
+    @proposal, @outcome = Proposal.ask(**params.permit(:kind, :summary, :target, :into, :evidence, :event, :field, :value, :prov, :source).to_h.symbolize_keys.compact_blank)
 
     render :create, layout: "command", status: (@outcome == :proposed ? :created : :ok)
   end

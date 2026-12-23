@@ -69,8 +69,8 @@
       <% unless item.door %>
         <% accept_path = proposal_acceptance_path(record) %>
         <% plan = item.plan unless record.needs_effort? || record.kind == "fechar-acao" %>
-        <% if plan && plan.lines.many? %>
-          <%= render "reviews/merge_plan", label: nil, lines: plan.lines.drop(1) %>
+        <% if plan && plan.consequences.any? %>
+          <%= render "reviews/merge_plan", label: nil, lines: plan.consequences %>
         <% end %>
         <% if record.kind.in?(%w[ fechar-acao reestimar ]) %>
           <%= form_with url: accept_path, method: :post, class: "flex flex-wrap items-end gap-2", data: { review_accept: item.code } do %>

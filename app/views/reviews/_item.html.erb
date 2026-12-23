@@ -30,6 +30,10 @@
       <%= gate_whole(item.why) %>
     </div>
   <% end %>
+  <%# What his yes opens, to look at before he gives it. %>
+  <% if item.kind == "proposal" && (opens = item.record.opens) %>
+    <p class="flex flex-wrap items-center gap-1 text-xs text-muted" data-opens><%= t("reviews.item.record") %> <%= item.record.change&.record.is_a?(Person) ? link_to(opens, person_path(opens), class: "b-code") : record_code(opens) %></p>
+  <% end %>
   <% if item.source.present? %>
     <p class="flex flex-wrap items-center gap-1 text-xs text-muted">
       <%= t("reviews.item.evidence") %>
@@ -71,7 +75,7 @@
   <% unless settled && !local_assigns[:link] %>
     <div class="flex flex-wrap items-center gap-2">
       <% unless settled %>
-        <p class="flex-1 text-xs text-muted" data-gate-rule><%= t(item.gate, scope: "reviews.gates") %></p>
+        <p class="flex-1 text-xs text-muted" data-gate-rule><%= t(item.rule, scope: "reviews.gates") %></p>
       <% end %>
       <% if local_assigns[:link] %>
         <%= link_to(*link, class: "btn btn-sm") %>
