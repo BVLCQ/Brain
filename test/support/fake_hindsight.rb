@@ -158,9 +158,13 @@ class FakeHindsight
     def llm_requests_of(id, request)
       if (rows = @llm_requests[id])
         pair_retention_with_clock!
+        # The client's query window, read once a request: from `start_date` (inclusive) until `end_date` (exclusive).
+        from, until_ = time_param(request, "start_date"), time_param(request, "end_date")
+        # Time.new, not Time.iso8601: on macOS a forked test worker reads the zone's file again at every local time,
+        # 40 times slower, and this runs once for each row of each page.
         window = rows.select do |row|
-          started = Time.iso8601(row[:started_at])
-          held?(started) && readable?(started, request)
+          started = Time.new(row[:started_at])
+          held?(started) && (from.nil? || started >= from) && (until_.nil? || started < until_)
         end.sort_by { it[:started_at] }.reverse
         limit, offset = [ request.GET.fetch("limit", 50).to_i, 500 ].min, request.GET.fetch("offset", 0).to_i
 
@@ -185,12 +189,6 @@ class FakeHindsight
       if (@retention_days.nil?) != (@now.nil?)
         raise ArgumentError, "FakeHindsight: retention_days and now= go together — the server's window runs on its own clock"
       end
-    end
-
-    # The client's query window: from `start_date` (inclusive) until `end_date` (exclusive), as the client asks.
-    def readable?(started, request)
-      from, until_ = time_param(request, "start_date"), time_param(request, "end_date")
-      (from.nil? || started >= from) && (until_.nil? || started < until_)
     end
 
     def time_param(request, name)

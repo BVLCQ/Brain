@@ -150,6 +150,12 @@ governs the updater; the rules below are what the reviews demanded of any code t
     - Ask Solid Queue for the next runs in a zone that is not UTC, across a change of the clock;
       `test/models/recurring_schedule_test.rb` does, and fails on a daily job it has no hour for.
     - A daily job that loses data when it is missed needs a look of its own: Solid Queue never makes up a missed hour.
+33c. **Local times are slow in a forked test worker on macOS.** A forked process reads the zone's file again at every
+    local-time conversion, so `Time.iso8601` is 40 times slower in a parallel worker. `FakeHindsight` parsed three dates
+    for each of 20,001 rows on each of 40 pages, and `test/extensions` looked hung in parallel while it passed alone.
+    - In a loop a test helper runs over many rows, parse with `Time.new(text)`, which keeps the text's own offset, and
+      read the request's bounds once, outside the loop.
+    - A test that never ends in parallel and passes with `PARALLEL_WORKERS=1` may only be slow: sample it first.
 
 ## Delivery
 
