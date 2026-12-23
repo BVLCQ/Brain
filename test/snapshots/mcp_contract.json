@@ -660,6 +660,35 @@
         }
       },
       {
+        "name": "brain_doors",
+        "description": "Comandos do Brain em brain_doors. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nbackup: Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu, como um job ao vivo. Não recebe pasta: só o dono escolhe, na tela Backup. O dono presente, ou retransmitido com as palavras dele.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "backup"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
         "name": "brain_events",
         "description": "Comandos do Brain em brain_events. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nundo: Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz.",
         "inputSchema": {
@@ -1471,6 +1500,40 @@
           "idempotentHint": true,
           "openWorldHint": false,
           "readOnlyHint": true
+        }
+      },
+      {
+        "name": "brain_doors",
+        "description": "Comandos do Brain em brain_doors. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nbackup: Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu, como um job ao vivo. Não recebe pasta: só o dono escolhe, na tela Backup. O dono presente, ou retransmitido com as palavras dele.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "backup"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
         }
       },
       {

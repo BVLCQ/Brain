@@ -26,6 +26,10 @@ class Preference < ApplicationRecord
   # never the routine itself; the undo puts them back as they were.
   acts :auto_sync_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { arrange_auto_sync(event.particulars.fetch("before"), prov:, source:) }
 
+  # Where the copies of everything go is chosen by the owner himself, at the screen (Brain 2's #235, ADR-0025): an agent that
+  # relays him cannot, and neither can it bring an earlier folder back, as the undo asks for the same.
+  acts :backup_changed, as: :owner_act, undo: ->(event, prov: nil, source: nil, **) { arrange_backup(event.particulars.fetch("before"), prov:, source:) }
+
   validates :theme, inclusion: { in: THEMES }
   validate :export_defaults_are_a_hash
   validate :number_keys_are_pages_to_numbers
@@ -160,7 +164,41 @@ class Preference < ApplicationRecord
     end
   end
 
+  # Backup's form (Configurações › Backup): the folder as the owner typed it, judged on the disk before anything is kept.
+  def change_backup(folder:, weekday:, time:, keep:, prov: nil, source: nil)
+    refuse_unless_in_person(:backup_changed, :backup_in_person)
+    bag = { "weekday" => Integer(weekday.to_s, 10, exception: false), "time" => time.to_s, "keep" => Integer(keep.to_s, 10, exception: false) }
+    raise Backup::Refused, :settings_invalid unless Backup::Settings.valid?(bag)
+
+    arrange_backup(Backup::Settings.new(bag.merge("folder" => Backup::Folder.choose(folder).stored)), prov:, source:)
+  end
+
+  # The backup's folder, day, time and number of copies at once: what the page's form and an undo write. The folder is one
+  # Backup::Folder already judged; an undo puts back the one before even when it is gone now, and the page says so. A change
+  # that changes nothing records nothing.
+  def arrange_backup(after, prov: nil, source: nil)
+    refuse_unless_in_person(:backup_changed, :backup_in_person)
+    after = after.is_a?(Backup::Settings) ? after : Backup::Settings.new(after)
+
+    transaction do
+      before = Backup::Settings.new(export_defaults[Backup::Settings::KEY])
+
+      if after.state != before.state
+        since = after.same_schedule?(before) ? before.since : Time.current.utc.iso8601
+        save! if new_record?
+        update!(export_defaults: export_defaults.merge(Backup::Settings::KEY => after.state.merge("since" => since).compact))
+        track_event :backup_changed, prov:, source:, particulars: { before: before.state, after: after.state }
+      end
+    end
+  end
+
   private
+    def refuse_unless_in_person(verb, key)
+      unless Current.voice == "owner"
+        raise Brain::Error::ForbiddenPresence, I18n.t(key, scope: self.class.refusal_scope, action: "preference_#{verb}")
+      end
+    end
+
     def relayed_consent?(quote)
       quote.to_s.squish.downcase == TYPED_CONSENT
     end
@@ -178,7 +216,7 @@ class Preference < ApplicationRecord
     end
 
     def export_defaults_are_a_hash
-      errors.add(:export_defaults, :invalid) unless export_defaults.is_a?(Hash)
+      errors.add(:export_defaults, :invalid) unless export_defaults.is_a?(Hash) && Backup::Settings.valid?(export_defaults[Backup::Settings::KEY])
     end
 
     def auto_sync_are_settings

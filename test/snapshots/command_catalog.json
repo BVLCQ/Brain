@@ -1148,6 +1148,32 @@
       "ui": true
     },
     {
+      "name": "doors.backup",
+      "owner": "core",
+      "method": "POST",
+      "path": "/configuracoes/backup/copias",
+      "summary": "Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu, como um job ao vivo. Não recebe pasta: só o dono escolhe, na tela Backup. O dono presente, ou retransmitido com as palavras dele.",
+      "kind": "owner_act",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "verdict",
+        "unattended": "forbidden_presence"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {},
+      "ui": true
+    },
+    {
       "name": "events.undo",
       "owner": "core",
       "method": "POST",

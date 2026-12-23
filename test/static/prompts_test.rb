@@ -20,7 +20,6 @@ class PromptsTest < ActiveSupport::TestCase
   # The tools spec/03 §5 names that no task has built yet, so a prompt may name them before they exist (each prompt tells
   # the agent to stop when `describe` does not list an action). Each is the task that builds it.
   NOT_YET_TOOLS = {
-    "brain_doors" => "P6-02"
   }.freeze
 
   # The actions a prompt names that the catalog does not serve yet, each with the task that brings it. The list only

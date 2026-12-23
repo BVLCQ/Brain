@@ -35,6 +35,11 @@ production:
   auto_sync_tick:
     class: AutoSync::TickJob
     schedule: every 5 minutes
+  # Looks whether the weekly copy is due (spec/06 §6, Backup::Schedule): the owner's day and time passed with none made, so
+  # one the computer slept through is made when it wakes. It also clears what a copy cut short left behind.
+  backup_tick:
+    class: Backup::TickJob
+    schedule: every 5 minutes
   # Folds the memory server's record of its model calls into Brain's own usage table just after the day closes
   # (spec/05 §7, P5-09b), so the cost meter reads the table first and the month survives Brain being off. It
   # reads and writes nothing but the usage table, and the days it misses come back with the next run.

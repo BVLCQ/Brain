@@ -1,16 +1,87 @@
-<%# Backup (spec/06 §6): the backup door's state. Making a backup and restoring one come with P6-05. %>
+<%# Backup (spec/06 §6, C-11, J-04), the owner's pick B of `cfg-backup` ("Último backup em destaque"): whoever opens this page
+    asks "estou protegido?", so the last copy comes first, large, with Fazer backup agora beside it; the folder, the day and
+    how many are kept sit folded; then the copies, with what goes in one and what does not. The weekly copy's switch is
+    Portas' (one editor per fact), so while it is off the page says it and leads there. %>
+<% last, folder = @standing.last, @standing.folder %>
+<% busy = Backup.active_run.present? %>
 <% content_for :title, t(".title") %>
 <%= render "layouts/shell/page_header", title: t(".title"), purpose: t(".purpose") %>
 
-<section class="card border border-base-300 bg-base-100" aria-labelledby="backup-door">
-  <div class="card-body gap-3">
-    <div class="flex flex-wrap items-center gap-2">
-      <h2 id="backup-door" class="flex-1 text-lg font-semibold"><%= t(".door") %></h2>
-      <span class="<%= class_names("badge badge-sm badge-soft", "badge-success": @door.enabled, "badge-ghost": !@door.enabled) %>">
-        <%= @door.enabled ? t(".on") : t(".off") %>
-      </span>
+<% unless @standing.weekly? %>
+  <div role="note" class="alert alert-soft alert-warning text-sm" data-backup-weekly="off">
+    <span class="flex-1"><%= t(".weekly_off") %></span>
+    <%= hotkey_link_to t(".weekly_on"), settings_doors_path(porta: Backup::KIND), key: "l", class: "btn btn-sm" %>
+  </div>
+<% end %>
+<% if (problem = folder.problem) %>
+  <div role="alert" class="alert alert-soft alert-error text-sm" data-backup-folder-problem><span><%= problem %></span></div>
+<% end %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="backup-last" data-backup-last>
+  <div class="card-body flex-row flex-wrap items-center gap-4">
+    <div class="min-w-0 flex-1 basis-64">
+      <h2 id="backup-last" class="text-xs text-muted"><%= t(".last") %></h2>
+      <% if last %>
+        <p class="flex flex-wrap items-center gap-2 text-2xl font-bold">
+          <%= backup_age(last.moment) %>
+          <% if @standing.late? %><span class="badge badge-soft badge-warning" data-backup-late><%= t(".late") %></span><% end %>
+        </p>
+        <p class="break-words text-sm text-muted">
+          <%= [ settings_time(last.moment), backup_size(last.bytes), t(backup_copy_state(last), scope: "backups.states") ].join(" · ") %>
+        </p>
+      <% else %>
+        <p class="text-2xl font-bold"><%= t(".none") %></p>
+      <% end %>
+      <p class="text-sm text-muted" data-backup-next>
+        <%= @standing.weekly? ? t(".next", at: settings_time(@standing.next_at)) : t(".next_off") %>
+      </p>
+      <% if @standing.late? %><p class="text-sm"><%= t(".late_note") %></p><% end %>
     </div>
-    <p class="text-sm text-muted"><%= t(".destinations", count: @door.destinations.size) %></p>
-    <%= empty_state t(".empty"), t(".empty_next") %>
+    <%= hotkey_button_to last ? t(".now") : t(".first"), settings_backup_copies_path, key: "b", class: "btn btn-sm btn-primary",
+      form: { class: "contents" }, disabled: busy, data: { command: "backup" } %>
+  </div>
+</section>
+
+<% if @run && (@run.active? || @standing.failed_run == @run || @run.steps.any?(&:warned?)) %>
+  <%= render "runs/run", run: @run %>
+<% end %>
+
+<%= tag.details class: "collapse collapse-arrow border border-base-300 bg-base-100", open: @refusal.present?, data: { backup_settings: true } do %>
+  <summary class="collapse-title font-medium">
+    <%= t(".where_when") %>
+    <span class="block break-all font-mono text-xs font-normal text-muted"><%= folder %></span>
+  </summary>
+  <div class="collapse-content">
+    <%= render "settings_form", folder:, settings: @settings_now, typed: @typed, refusal: @refusal %>
+  </div>
+<% end %>
+
+<section class="card border border-base-300 bg-base-100" aria-labelledby="backup-copies">
+  <div class="card-body gap-3">
+    <h2 id="backup-copies" class="text-lg font-semibold"><%= t(".copies", count: @standing.kept, keep: @settings_now.keep) %></h2>
+    <% if @standing.copies.any? %>
+      <ul class="flex flex-col" data-backup-copies>
+        <% @standing.copies.each do |copy| %>
+          <li class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-soft py-2 first:border-t-0" data-backup-copy="<%= copy.name %>">
+            <div class="min-w-0 flex-1 basis-56">
+              <p class="break-all font-mono text-sm"><%= copy.name %></p>
+              <p class="text-xs text-muted">
+                <%= [ (backup_age(copy.moment) if copy.moment), (t(copy.why, scope: "backups.whys") if copy.why), (backup_size(copy.bytes) if copy.bytes) ].compact.join(" · ") %>
+              </p>
+            </div>
+            <%= backup_copy_badge(copy) %>
+            <%= button_to t(".reveal"), settings_backup_reveal_path, params: { name: copy.name }, class: "btn btn-ghost btn-xs", form: { class: "contents" },
+              aria: { label: t(".reveal_named", name: copy.name) }, data: { command: "backup-reveal" } %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <%= empty_state t(".empty"), @standing.weekly? ? t(".empty_next", at: settings_time(@standing.next_at)) : t(".empty_next_off") %>
+    <% end %>
+    <div class="flex flex-col gap-2 text-sm text-muted" data-backup-contents>
+      <p><%= t(".goes_in") %></p>
+      <p><%= t(".stays_out") %></p>
+      <p><%= t(".open_files") %></p>
+    </div>
   </div>
 </section>

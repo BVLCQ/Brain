@@ -1,0 +1,18 @@
+{
+  "name": "P6-05a-mobile",
+  "description": "P6-05a at a phone's width (390): the last copy, the folder's form open and the copies, with no sideways scroll.",
+  "seed": "After P6-05a.json, on the same demo and server: one copy is there.",
+  "viewports": ["mobile"],
+  "themes": ["light"],
+  "video": false,
+  "steps": [
+    {"goto": "/dev/session"},
+    {"goto": "/configuracoes/backup"},
+    {"wait_for": "[data-backup-copy]"},
+    {"expect_text": "Hoje"},
+    {"screenshot": "p6-05a-ultimo-backup"},
+    {"click": "[data-backup-settings] summary"},
+    {"wait_for": "input[name='backup[folder]']"},
+    {"screenshot": "p6-05a-onde-e-quando"}
+  ]
+}

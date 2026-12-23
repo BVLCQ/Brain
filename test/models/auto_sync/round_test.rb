@@ -99,7 +99,7 @@ class AutoSync::RoundTest < ActiveSupport::TestCase
     assert_equal [ "agente indisponível: nenhum agente conectado em Agentes", "Memória desligada: nenhum serviço a ver.",
       "extensão Repositórios git desligada: nada a buscar", "A extensão de foco ainda não faz parte desta versão: nada a tirar da agenda.",
       "Memória desligada: nada a sincronizar.", "As exportações de objetivos ainda não fazem parte desta versão: nada a atualizar.",
-      "O backup ainda não faz parte desta versão: nada a fazer.", "Brief do dia escrito.", "Brain na versão mais nova." ],
+      "O backup semanal está desligado em Portas: nada a copiar.", "Brief do dia escrito.", "Brain na versão mais nova." ],
       %w[ agent services repositories focus memory exports backup brief update ].map { |key| run.steps.find { it.key == key }.message }
     assert_empty run.events.where(action: "run_step_failed")
     assert_equal %w[ run_launched ] + %w[ run_step_started run_step_done ] * 8 + %w[ run_step_started run_succeeded ], run.events.order(:id).pluck(:action)

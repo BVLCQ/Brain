@@ -291,7 +291,8 @@ A code the CLI does not know (a newer Brain's) exits 1.
 
 - **Extensions add tool groups** (`brain_<extension>`), prompts and resources through their extension points. A group
   is listed only while its extension is on. `brain_portfolio` is served by the `processes` and `opportunities`
-  extensions, and each door's actions in `brain_doors` come from the extension that owns the door.
+  extensions, and each door's actions in `brain_doors` come from the extension that owns the door. The Core serves the
+  first of them, `backup` (P6-05a, the `doors` area): no parameter, the owner's or relayed.
 - **Brain 2's read tools keep their names and output shapes (F-05):** `brain_overview`, `brain_search`,
   `brain_project`, `brain_person`, `brain_decisions`, `brain_actions`, `brain_timeline`, `brain_wins`,
   `portfolio_overview`, `process`, `opportunity`, `opportunities`, `brain_read`, `brain_query`. They are read-only

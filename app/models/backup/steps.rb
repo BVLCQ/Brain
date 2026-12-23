@@ -1,0 +1,111 @@
+# The steps of a copy's live job, each a stage of the work with the words it ends with (Backup.define). The folder is judged
+# again before each one: it is still the one the owner has set, and it still takes a copy. What stops a step is said in his
+# words, never with a path or the system's own message (L-07), which goes to the log.
+class Backup::Steps
+  REASONS = {
+    disk_full: [ Errno::ENOSPC, Errno::EDQUOT, SQLite3::FullException ],
+    folder_read_only: [ Errno::EACCES, Errno::EPERM, Errno::EROFS, SQLite3::ReadOnlyException, SQLite3::CantOpenException ],
+    database_damaged: [ SQLite3::CorruptException, SQLite3::NotADatabaseException ],
+    database_busy: [ SQLite3::BusyException, SQLite3::LockedException ],
+    folder_missing: [ Errno::ENOENT, Errno::ENOTDIR ],
+    disk_failed: [ SystemCallError, IOError, SQLite3::Exception ]
+  }.freeze
+
+  def initialize(run)
+    @run = run
+  end
+
+  def database
+    speak { through(:database) && nil }
+  end
+
+  def files
+    speak do
+      report = through(:files)["files"]
+      next if report.nil?
+
+      count = report["entries"].size
+      lost = report["missing"].size + report["changed"].size
+      raise Run::Warning, I18n.t("backups.steps.files_left", count: lost) if lost.positive?
+
+      I18n.t("backups.steps.files", count:)
+    end
+  end
+
+  def events
+    speak { through(:events).dig("database", "events", "count")&.then { |count| I18n.t("backups.steps.events", count:) } }
+  end
+
+  def settings
+    speak { through(:settings) && nil }
+  end
+
+  def manifest
+    speak { through(:manifest) && nil }
+  end
+
+  def check
+    speak { through(:check) && I18n.t("backups.steps.check") }
+  end
+
+  # The copy takes its place, and the older ones past the owner's number go.
+  def shelve
+    speak do
+      copy = work.shelve
+      size = ActiveSupport::NumberHelper.number_to_human_size(copy.bytes, locale: :"pt-BR")
+      done = I18n.t("backups.steps.shelve", size:)
+      pruned = prune(copy)
+      raise Run::Warning, "#{done} #{I18n.t("backups.steps.older_stay")}" if pruned.nil? || pruned[:kept].positive?
+
+      [ done, (I18n.t("backups.steps.pruned", count: pruned[:removed]) if pruned[:removed].positive?) ].compact.join(" ")
+    end
+  end
+
+  private
+    attr_reader :run
+
+    def through(stage) = work.through(stage)
+
+    def work
+      @work ||= Backup::Work.new(folder:, token: run.arguments.fetch("token"), why: run.arguments.fetch("why"))
+    end
+
+    # The folder the run was started for, while it is still the owner's.
+    def folder
+      @folder ||= begin
+        current = Backup::Folder.current
+        leave_the_old_folder unless current.to_s == run.arguments["folder"]
+        current.prepare
+      end
+    end
+
+    # The owner chose another folder while this ran: what it left half made goes, and the next copy starts there.
+    def leave_the_old_folder
+      Backup::Work.new(folder: Backup::Folder.new(run.arguments["folder"]), token: run.arguments["token"], why: run.arguments["why"]).discard
+      raise Backup::Refused, :folder_changed
+    end
+
+    # A new copy is good whatever happens to the older ones: nil when they could not be taken away.
+    def prune(copy)
+      Run::Lock.hold_kind(Backup::Shelf::LOCK) { Backup::Shelf.new(folder).prune(keep: Backup::Settings.current.keep, latest: copy) }
+    rescue SystemCallError => error
+      Rails.error.report(error, handled: true, context: { run: run.id })
+      nil
+    end
+
+    def speak
+      yield
+    rescue Backup::Refused => refused
+      Rails.logger.warn("backup run #{run.id}: #{refused.reason} #{refused.details[:what]}")
+      raise Run::Failure, refused.message
+    rescue SystemCallError, IOError, SQLite3::Exception => error
+      Rails.logger.warn("backup run #{run.id}: #{error.class}: #{error.message}")
+      raise Run::Failure, Backup::Refused.new(reason_of(error)).message
+    end
+
+    # A file that is not there says the folder went only when it did: an unplugged disk, not a passing fault of one.
+    def reason_of(error)
+      reason = REASONS.find { |_, classes| classes.any? { error.is_a?(it) } }.first
+      reason == :folder_missing && File.directory?(run.arguments["folder"].to_s) ? :disk_failed : reason
+    end
+end

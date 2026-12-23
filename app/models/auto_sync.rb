@@ -7,7 +7,7 @@
 #
 # The routine never approves, sends, publishes or writes the calendar (D-10): its token is unattended, and the policy
 # refuses each of those to it; the one calendar write (step 4, P-11) comes with the `focus` extension. Steps whose owner is
-# not built yet (focus, exports, backup) are skipped and say so; the extension-owned ones (git_repos' fetch, the memory
+# not built yet (focus, exports) are skipped and say so; the extension-owned ones (git_repos' fetch, the memory
 # provider's sync) are skipped while their extension is off.
 module AutoSync
   KIND = "auto_sync"

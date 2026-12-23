@@ -153,7 +153,10 @@ Rails.application.routes.draw do
       # owner's face is this page and Conexões › Google, never a form.
       resources :egress_entries, only: :index, path: "egresso", controller: "privacy"
     end
-    resource :backup, only: :show, path: "backup", controller: "backup"
+    resource :backup, only: %i[ show update ], path: "backup", controller: "backup" do
+      resources :copies, only: :create, path: "copias", controller: "backup_copies"
+      resource :reveal, only: :create, path: "mostrar", controller: "backup_reveals"
+    end
     # Atualização e Novidades (B-08, B-15, P8-05): look for a new version, and apply it, the owner's act.
     resource :update, only: :show, path: "atualizacao", controller: "update" do
       resource :check, only: :create, path: "checagem", controller: "update_checks"

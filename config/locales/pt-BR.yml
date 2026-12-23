@@ -3969,9 +3969,6 @@ pt-BR:
             zero: "nada saiu da máquina nos últimos 30 dias"
             one: "1 envio para fora nos últimos 30 dias"
             other: "%{count} envios para fora nos últimos 30 dias"
-        backup:
-          "on": "porta de backup ligada"
-          "off": "porta de backup desligada"
         update:
           version: "versão %{version}"
         news:
@@ -4550,7 +4547,7 @@ pt-BR:
         does:
           focus: "Cria os blocos de foco da semana na sua agenda."
           exports: "Grava relatórios e a pasta de cada objetivo também numa pasta do Drive."
-          backup: "Copia o Brain para a pasta de backup."
+          backup: "Faz uma cópia do Brain toda semana, na pasta que você escolhe na tela Backup."
           opportunity_drive: "Cria e mantém uma pasta e um one-pager no Drive para cada oportunidade."
         destinations:
           zero: "nenhum destino"
@@ -4645,19 +4642,6 @@ pt-BR:
           zero: "O registro de saídas está vazio."
           one: "A única linha do registro de saídas."
           other: "As %{count} linhas mais novas do registro de saídas, que mostra no máximo %{max}."
-    backup:
-      show:
-        title: "Backup"
-        purpose: "As cópias do Brain, toda semana e quando você pede."
-        door: "Porta de backup"
-        "on": "ligada"
-        "off": "desligada"
-        destinations:
-          zero: "Nenhuma pasta de backup escolhida."
-          one: "1 pasta de backup escolhida."
-          other: "%{count} pastas de backup escolhidas."
-        empty: "Nenhum backup registrado ainda."
-        empty_next: "Com a porta de backup ligada, cada cópia aparece aqui, com a data e a pasta."
     update:
       show:
         title: "Atualização e Novidades"

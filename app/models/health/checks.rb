@@ -43,7 +43,7 @@ module Health::Checks
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
   def all
-    [ instance, database, storage, disk, originals, agents, sources, auto_sync, clock, service, update, memory, *natives, *extensions ]
+    [ instance, database, storage, disk, originals, agents, sources, auto_sync, clock, service, update, backup, memory, *natives, *extensions ]
   end
 
   # The data folder: there, and the owner's alone (0700, spec/08 §2 step 4). A checkout has none of its own.
@@ -200,6 +200,22 @@ module Health::Checks
     end
   end
 
+  # The backup's age (C-11, spec/06 §6), as Configurações › Backup says it (Backup::Standing): a warning while the last one
+  # did not end, the weekly one is late, or its folder takes no copy. Off is the owner's choice, and is said, not warned.
+  def backup
+    standing = Backup::Standing.new
+    last, at = standing.last, (backup_time(standing.last.moment) if standing.last)
+
+    if standing.failed_run then finding :backup, "aviso", :failed, link: "backup"
+    elsif standing.weekly? && (problem = standing.folder.problem) then finding :backup, "aviso", :folder, problem:, link: "backup"
+    elsif standing.late? then finding :backup, "aviso", :late, at:, days: standing.age, link: "backup"
+    elsif last && !standing.weekly? then finding :backup, "ok", :off_with_copy, at:
+    elsif last then finding :backup, "ok", last.cloud? ? :cloud : :ok, at:
+    elsif standing.weekly? then finding :backup, "ok", :none, at: backup_time(standing.next_at)
+    else finding :backup, "ok", :off
+    end
+  end
+
   # The memory runtime (B-04, spec/05 §1): what Brain's watch found the last time it looked (Services::Watch), read from
   # the runtime's state file, never the machine asked again. The fix starts the job that repairs what it found.
   def memory
@@ -266,6 +282,10 @@ module Health::Checks
 
     def finding(check, level, reason = level, fix: nil, link: nil, **details)
       Finding.new(check:, level:, cause: I18n.t(reason, scope: "health.checks.#{check}", **details), reason:, fix:, link:)
+    end
+
+    def backup_time(moment)
+      moment.in_time_zone(Current.zone).strftime("%d/%m/%Y %H:%M")
     end
 
     def database_name(name)

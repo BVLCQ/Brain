@@ -404,7 +404,10 @@ them, the live job's steps, how the last update ended, and Novidades.
   - the update (P8-05): a newer version waits, or the last update was switched back (a warning), or its switch-back could
     not finish (an error); it reads the files the check and the updater keep, never the network.
 
-  Then come the extensions' checks. The Hindsight, Google-tools and backup-age rows arrive with the tasks that build those
+  The backup's row (P6-05a, [`06`](06-doors.md) §6) warns when the last copy did not end, the weekly one is over eight days
+  old, or its folder takes none; the weekly copy being off is said, not warned.
+
+  Then come the extensions' checks. The Hindsight and Google-tools rows arrive with the tasks that build those
   parts, through the same list or an extension's `health_check`.
 - A run is kept for 15 minutes (`Health::Report`). The page, Visão geral, the CLI and MCP read that run, and each row
   shows when it ran. "Checar de novo" runs the checks again, and so does every fix.

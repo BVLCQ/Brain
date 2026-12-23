@@ -174,6 +174,10 @@ Agentes (P4-08, the owner's pick C) has, on the agent its detail shows, `o` (Con
 (Desconectar, which asks the browser's confirmation first). The live job's card it embeds keeps its `t`, `c` and `x`, so
 none of the page's own takes them; the config folder's Salvar is ↵ in its field.
 
+Backup (P6-05a, the owner's pick B) has `b` (Fazer backup agora, off while one is under way) and, while the weekly copy is
+off, `l` (Ligar em Portas). "Onde e quando" opens with ↵ on its line and its Salvar is ↵ in a field; each copy's Mostrar na
+pasta is a Tab away, one per row, with no key. The live job's card keeps `t`, `c` and `x`.
+
 Fontes (P3-13) has `n` (Nova fonte), and Portas has `l` (Ligar a porta, which opens the confirm gate, whose Aceitar is
 `a`) or `d` (Desligar a porta) for the door it shows. Perfil (P3-13) has `e` (Editar, on Você), `a` and `x` (Aplicar and Descartar the change an agent proposed, while one
 waits; the same letters as Revisão's aceitar and rejeitar) and `n` (Nova área, on Áreas). Atalhos gives no key to its own

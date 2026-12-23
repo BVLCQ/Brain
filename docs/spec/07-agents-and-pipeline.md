@@ -121,7 +121,7 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
 | 4 | foco | remove future focus blocks of closed tasks, only Brain's marked events, never past ones (P-11, the one exception to D-10) |
 | 5 | memória | sync the banks |
 | 6 | exportações | refresh goal exports in local folders (C-09) |
-| 7 | backup | on its weekday |
+| 7 | backup | starts the weekly copy when its hour passed with none made ([`06`](06-doors.md) §6); a look of its own asks the same every five minutes, so it does not wait for a round |
 | 8 | brief | if there is none today, a quiet one: "Sem novidades desde a última sincronização." |
 | 9 | atualização | check for an update only; applying is the app icon's job (B-03); also reads the extension catalog's removed list (N-04) |
 

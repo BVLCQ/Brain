@@ -64,9 +64,18 @@ module AutoSync::Steps
       raise Run::Skipped, I18n.t("auto_sync.steps.exports.not_built")
     end
 
-    # 7. Backup (C-11): not built yet (P6-05); on its weekday, once it exists.
+    # 7. Backup (C-11): the weekly copy's own look, asked now (Backup::Schedule): it starts the copy's job when the owner's
+    #    hour passed with none made, and otherwise says when the next one comes.
     def backup
-      raise Run::Skipped, I18n.t("auto_sync.steps.backup.not_built")
+      raise Run::Skipped, I18n.t("auto_sync.steps.backup.off") unless Backup.weekly?
+
+      if Backup::Schedule.tick
+        I18n.t("auto_sync.steps.backup.started")
+      elsif Backup.active_run
+        I18n.t("auto_sync.steps.backup.running")
+      else
+        raise Run::Skipped, I18n.t("auto_sync.steps.backup.not_due", at: I18n.l(Backup::Schedule.new.next_slot(Current.time), format: "%d/%m %H:%M"))
+      end
     end
 
     # 8. Brief: a quiet one when the agent wrote none today.

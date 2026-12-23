@@ -118,7 +118,14 @@ class Configurations::Overview
     end
 
     def backup
-      [ "info", summary(:backup, DoorSetting.exists?(door: "backup", enabled: true) ? :on : :off) ]
+      standing = Backup::Standing.new
+
+      if standing.failed_run then [ "aviso", summary(:backup, :failed) ]
+      elsif standing.weekly? && standing.folder.problem then [ "aviso", summary(:backup, :folder) ]
+      elsif standing.last.nil? then [ "falta", summary(:backup, :none) ]
+      elsif standing.late? then [ "aviso", summary(:backup, :late, count: standing.age) ]
+      else [ "ok", summary(:backup, :last, count: standing.age) ]
+      end
     end
 
     def update

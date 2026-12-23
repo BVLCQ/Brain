@@ -1,0 +1,146 @@
+# The backup (C-11, J-04, N-12, P6-05a; spec/06 §6): the copy's job, its refusals, the page (the owner's pick B of
+# `cfg-backup`), Saúde's row and Visão geral's line.
+pt-BR:
+  backups:
+    age:
+      zero: "Hoje"
+      one: "Ontem"
+      other: "Há %{count} dias"
+    whys:
+      semanal: "semanal"
+      sob-demanda: "pedido por você"
+    states:
+      ok: "conferida"
+      incomplete: "conferida, com arquivos faltando"
+      cloud: "guardada na nuvem"
+      broken: "não dá para ler"
+      other: "de outro Brain"
+    refusals:
+      running: "Um backup já está em andamento: espere ele terminar."
+      settings_invalid: "Escolha o dia, um horário de 00:00 a 23:59 e quantas cópias manter (4, 8 ou 12)."
+      folder_invalid: "Esse endereço de pasta não serve: ele é longo demais ou tem caracteres que não aparecem. Copie e cole de novo."
+      folder_relative: "Escreva o endereço inteiro da pasta, desde o começo do disco, e não só o nome dela."
+      folder_missing: "A pasta de backup não está neste computador agora. Se ela fica num disco externo, ligue o disco; senão, crie a pasta ou escolha outra."
+      folder_not_one: "Isso é um arquivo, não uma pasta. Escolha uma pasta."
+      folder_moved: "A pasta de backup agora é um atalho para outro lugar. Abra “Onde e quando” e salve a pasta de novo para confirmar."
+      folder_brains: "Essa pasta é do próprio Brain. Escolha outra, ou deixe o campo vazio para usar a pasta padrão."
+      folder_read_only: "O Brain não consegue gravar na pasta de backup. Libere a gravação nela ou escolha outra."
+      folder_changed: "A pasta de backup mudou durante a cópia. Faça um backup novo."
+      no_room: "Falta espaço no disco da pasta de backup: a cópia pede cerca de %{needed} e há %{free} livres. Libere espaço ou escolha outra pasta."
+      disk_full: "O disco da pasta de backup encheu. Libere espaço ou escolha outra pasta. As cópias anteriores estão como estavam."
+      disk_failed: "O disco falhou durante a cópia. Tente de novo; se continuar, escolha outra pasta. As cópias anteriores estão como estavam."
+      database_damaged: "O banco de dados não passou na checagem, então a cópia não foi feita. Abra Saúde para reparar. As cópias anteriores estão como estavam."
+      database_busy: "O banco de dados estava ocupado. Tente de novo em um minuto."
+      check_failed: "A cópia não bateu com a lista na conferência e foi descartada. Tente de novo; as cópias anteriores estão como estavam."
+    steps:
+      files:
+        zero: "Nenhum arquivo para copiar."
+        one: "1 arquivo copiado."
+        other: "%{count} arquivos copiados."
+      files_left:
+        one: "1 arquivo já estava faltando ou alterado na pasta do Brain, e a cópia ficou sem o original dele. Abra Saúde para ver qual."
+        other: "%{count} arquivos já estavam faltando ou alterados na pasta do Brain, e a cópia ficou sem os originais deles. Abra Saúde para ver quais."
+      events:
+        zero: "Nenhum registro no histórico."
+        one: "1 registro do histórico."
+        other: "%{count} registros do histórico."
+      check: "A cópia abriu, e cada arquivo bateu com a lista."
+      shelve: "Cópia guardada: %{size}."
+      pruned:
+        one: "1 cópia antiga saiu."
+        other: "%{count} cópias antigas saíram."
+      older_stay: "Uma cópia antiga ficou, porque há nela algo que o Brain não pôs ou não pôde apagar. Ela é sua: apague se quiser."
+    reveal:
+      shown: "A cópia está aberta na pasta."
+      gone: "Essa cópia não está mais na pasta de backup."
+      unavailable: "Não consegui abrir a pasta neste computador."
+  runs:
+    kinds:
+      backup:
+        title: "Backup"
+        steps:
+          database: "Copiar o banco de dados"
+          files: "Copiar os arquivos"
+          events: "Escrever o histórico"
+          settings: "Escrever a configuração"
+          manifest: "Listar o que há na cópia"
+          check: "Conferir a cópia"
+          shelve: "Guardar a cópia"
+  preferences:
+    refusals:
+      backup_in_person: "%{action}: onde e quando o backup é feito só o dono muda, na tela Backup; nenhum agente escolhe a pasta"
+  activities:
+    actions:
+      preference_backup_changed: "mudou onde e quando o backup é feito"
+  commands:
+    summaries:
+      doors:
+        backup: "Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu, como um job ao vivo. Não recebe pasta: só o dono escolhe, na tela Backup. O dono presente, ou retransmitido com as palavras dele."
+  health:
+    labels:
+      backup: "Backup"
+    checks:
+      backup:
+        ok: "O último backup é de %{at}, conferido."
+        cloud: "O último backup é de %{at} e está guardado na nuvem."
+        none: "Nenhum backup ainda. O primeiro sai em %{at}; na tela Backup você pode fazer um agora."
+        "off": "O backup semanal está desligado e não há nenhuma cópia. A tela Backup faz uma agora."
+        off_with_copy: "O backup semanal está desligado. O último é de %{at}."
+        late: "O último backup é de %{at}, há %{days} dias. Faça um agora na tela Backup."
+        failed: "O último backup não terminou. A tela Backup diz por quê. As cópias anteriores estão como estavam."
+        folder: "%{problem}"
+  settings:
+    overview:
+      lines:
+        backup:
+          none: "nenhum backup ainda"
+          last:
+            zero: "último backup: hoje"
+            one: "último backup: ontem"
+            other: "último backup: há %{count} dias"
+          late: "atrasado: o último backup foi há %{count} dias"
+          failed: "o último backup não terminou"
+          folder: "a pasta de backup não pode receber cópias agora"
+  configurations:
+    backup_copies:
+      create:
+        started: "O backup começou. Pode continuar usando o Brain."
+    backup:
+      update:
+        done: "Pronto. As próximas cópias seguem o que você escolheu."
+      settings_form:
+        folder: "Pasta de backup"
+        default_note: "Vazio, o Brain usa a pasta padrão, ao lado dos seus dados."
+        drive_tip: "Dica: aponte para uma pasta do Google Drive para desktop e o Google sobe cada cópia, sem o Brain guardar credencial nenhuma."
+        same_disk: "Esta pasta fica no mesmo disco que o Brain: se o disco quebrar, as cópias vão junto. Uma pasta sincronizada ou um disco externo protege disso."
+        synced: "Esta pasta sobe para a sua conta do %{service}. Seus documentos e tarefas podem ser lidos por quem entrar nela."
+        weekday: "Toda semana, no dia"
+        time: "Às"
+        keep: "Manter as mais novas"
+        copies: "%{count} cópias"
+        save: "Salvar"
+        prune_note: "O Brain apaga só as cópias que ele mesmo fez, sempre as mais antigas."
+      show:
+        title: "Backup"
+        purpose: "As cópias do Brain, toda semana e quando você pede, numa pasta deste computador."
+        weekdays: [ "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo" ]
+        weekly_off: "O backup semanal está desligado. Fazer backup agora continua valendo."
+        weekly_on: "Ligar em Portas"
+        last: "Último backup"
+        late: "atrasado"
+        none: "Nenhum ainda"
+        late_note: "O computador ou o Brain podia estar desligado na hora. Faça um agora."
+        next: "Próximo: %{at}"
+        next_off: "Sem próximo: o backup semanal está desligado."
+        now: "Fazer backup agora"
+        first: "Fazer o primeiro backup"
+        where_when: "Onde e quando"
+        copies: "Cópias guardadas (%{count} de %{keep})"
+        reveal: "Mostrar na pasta"
+        reveal_named: "Mostrar na pasta: %{name}"
+        empty: "Nenhuma cópia ainda."
+        empty_next: "A primeira sai em %{at}, ou agora, se você pedir."
+        empty_next_off: "Faça a primeira agora. Para ter uma toda semana, ligue o backup em Portas."
+        goes_in: "Cada cópia leva seus documentos, tarefas, decisões e todo o histórico, a configuração e as preferências, com uma lista para conferir arquivo por arquivo."
+        stays_out: "As chaves que você colou (a do provedor de IA, por exemplo) vão trancadas, e o que as destranca não vai. Neste computador elas voltam a funcionar; em outro, você cola as chaves de novo. O índice da memória também não vai: o Brain o refaz."
+        open_files: "O resto da cópia não é cifrado: quem abrir a pasta lê seus documentos."

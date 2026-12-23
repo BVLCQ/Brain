@@ -171,8 +171,20 @@ until the owner authorizes it again.
 - **Secrets.** Encrypted credentials go in, but `master.key` does not
   ([ADR-0004](../adr/0004-secrets-with-rails-encryption.md)).
 - **When.** Weekly, and on demand, into the owner-configured local backup folder (`<data>/backups` by default). Brain
-  keeps the newest N copies, deletes only its own `brain-backup-*` files, and refuses agent/unattended attempts to
-  write backup zips to arbitrary filesystem paths.
+  keeps the newest N copies, deletes only its own `brain-backup-*` folders, and refuses agent/unattended attempts to
+  write backups to arbitrary filesystem paths.
+- **As built (P6-05a, [ADR-0025](../adr/0025-the-readings-of-the-backup.md)).**
+  - A copy is a live job (`Backup`): database, files, history, setup, list, check, and the rename that gives it its name.
+    It is a folder with `brain.sqlite3`, `arquivos/`, `historico.jsonl`, `configuracao.json` and `manifest.json`. A cut at
+    any point leaves no folder of a copy's name that is not whole, and the older copies as they were.
+  - The files are those the snapshot's rows name. One added meanwhile is out, with its row; one that left meanwhile makes
+    Brain take the database again.
+  - Configurações › Backup (the owner's pick B) has the last copy first, then the folder, the day, the time and how many are
+    kept (4, 8 or 12), then the copies with "Mostrar na pasta". The folder and the schedule are the owner's in person: no
+    command, and the model refuses a relayed voice.
+  - `doors.backup` (`brain_doors.backup`) makes one now: the owner's, or relayed. It takes no parameter.
+  - The weekly copy is due once the owner's hour passed with none made, so one the computer slept through is made on waking.
+    Its switch is the door `backup` on Portas.
 - **Drive** ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)). To get a backup onto Drive, point the
   backup folder at a Google Drive for desktop folder. Google then uploads each copy, and Brain needs no credentials.
   The on-demand copy sent by the agent is dropped (N-12).

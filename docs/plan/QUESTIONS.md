@@ -25,7 +25,26 @@ both (A) on 2026-12-15, in the prototype's "Minhas escolhas" (P-03). Q-33 came u
 and is technical; work continues on its default. Q-34 (the clickable prototype) was answered the same day. Q-35 came
 up in the review of Tarefas (P2-06, PR #210) and is the owner's: it decides what a number on Início means. Q-36 (does the
 icon's click apply an update) was answered on 2026-12-16 (under "Answered"). Q-37 came up building Configurações ›
-Agentes (P4-08c), and is the owner's: it decides when relayed approvals get their limit.
+Agentes (P4-08c), and is the owner's: it decides when relayed approvals get their limit. Q-40 came up building the
+backup (P6-05a), and is the owner's: he keeps the key.
+
+### Q-40 What does the backup recovery key open, and how is it made? (2026-12-22)
+
+You ruled where the key is shown: once, in the setup's last step, with "Copiar" and "Guardei" (P-16). ADR-0004 says why it
+exists: a copy carries the keys you pasted (the AI provider's, for example) encrypted, and never `master.key`, so on
+another computer they do not open without it. Neither says what the key is. Everything else in a copy, your tasks and
+documents, is not encrypted and opens without any key. Once you have written a key down it is hard to change what it does,
+so P6-05c waits for this answer.
+
+| Option | Trade-off |
+|---|---|
+| **A** A key of its own, made once. Brain uses it to lock, one time, the secret that opens your pasted keys, puts that locked piece in every copy, and forgets the key | the paper opens the pasted keys and nothing else of this computer; Brain cannot show it again, only make a new one, which serves the copies made from then on ← **recommended** |
+| **B** The key is this Brain's own `master.key`, shown once | the least to build; whoever finds the paper holds the key to everything Brain encrypts, sessions included, and it cannot be changed alone |
+| **C** A phrase you choose | easier to remember; a weak one can be guessed by whoever has a copy, and the Drive folder is a place copies go |
+| **D** No key: after a restore on another computer you paste the providers' keys again | nothing to keep; minutes of work on a rare day; takes back P-16 |
+
+**Default until the owner answers:** none is built. A restore on this computer opens everything; on another one, you paste
+the providers' keys again (D's behaviour, with nothing decided). The page says so.
 
 ### Q-39 May an agent replace a value you confirmed? (2026-12-22)
 

@@ -36,7 +36,10 @@ pt-BR:
       exports:
         not_built: "As exportações de objetivos ainda não fazem parte desta versão: nada a atualizar."
       backup:
-        not_built: "O backup ainda não faz parte desta versão: nada a fazer."
+        "off": "O backup semanal está desligado em Portas: nada a copiar."
+        started: "Chegou a hora do backup semanal: a cópia começou, e a tela Backup mostra o andamento."
+        running: "Um backup já está em andamento."
+        not_due: "O próximo backup semanal é em %{at}."
       brief:
         exists: "Já há um brief hoje."
         body: "Sem novidades desde a última sincronização."

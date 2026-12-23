@@ -1,0 +1,56 @@
+# What a copy is made from: the live primary database, read on the `sqlite3` gem's connections alone and never as a file
+# (ADR-0001's amendments, issue #89), and the files Active Storage keeps. A test hands it a database of its own.
+class Backup::Source
+  # Opens a database for the block on the gem's connection.
+  def self.open(path, readonly: true)
+    database = SQLite3::Database.new(path.to_s, readonly:)
+    database.busy_timeout = 5_000
+    yield database
+  ensure
+    database&.close
+  end
+
+  attr_reader :database
+
+  def initialize(database: ActiveRecord::Base.connection_db_config.database, services: ActiveStorage::Blob.services)
+    @database, @services = Pathname(database).expand_path(Rails.root), services
+  end
+
+  # The database as it is at one moment, written whole by SQLite into `target`, a new file. Answers the history as it stood
+  # just before: every event is there to stay (nothing deletes one), so the copy has at least those.
+  def snapshot(target)
+    self.class.open(database) do |live|
+      count, last = live.get_first_row("SELECT COUNT(*), COALESCE(MAX(id), 0) FROM events")
+      live.execute("VACUUM INTO ?", [ target.to_s ])
+      { "count" => count, "last" => last }
+    end
+  end
+
+  # Whether the live database still names this file: a row gone, or one that names another place, says the file left on
+  # purpose since the snapshot was taken.
+  def names?(blob)
+    self.class.open(database) { it.get_first_value("SELECT key FROM active_storage_blobs WHERE id = ?", [ blob["id"] ]) } == blob["key"]
+  end
+
+  # Where a stored file is, or nil when its service is unknown, its key leaves the folder, or a link stands in its place:
+  # Brain never copies what a link points at.
+  def path_of(blob)
+    service = @services.fetch(blob["service_name"]) { return }
+    root, path = Pathname(service.root), Pathname(service.path_for(blob["key"]))
+    path if path.lstat.file? && path.realpath.to_s.start_with?("#{root.realpath}/")
+  rescue SystemCallError, ActiveStorage::Error
+    nil
+  end
+
+  # A stored file's place under the files folder, which the copy keeps.
+  def relative_path_of(blob)
+    service = @services.fetch(blob["service_name"]) { return blob["key"] }
+    Pathname(service.path_for(blob["key"])).relative_path_from(service.root).to_s
+  end
+
+  # About how much a copy takes: the database twice (its history goes as text too) and the files its rows name.
+  def bytes
+    files = self.class.open(database) { it.get_first_value("SELECT COALESCE(SUM(byte_size), 0) FROM active_storage_blobs") }
+    database.size * 2 + files
+  end
+end

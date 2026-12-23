@@ -1,0 +1,151 @@
+require "test_helper"
+
+# A copy as a live job (Backup): who may ask for one, one at a time, what each step says, and what never leaves in one.
+class BackupTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper, BackupWorkspace
+
+  setup { @machine, Health::Checks.machine = Health::Checks.machine, FakeHealthMachine.new }
+
+  teardown do
+    Health::Checks.machine.remove
+    Health::Checks.machine = @machine
+  end
+
+  test "makes a copy for the owner and for an agent relaying him, and for no other voice" do
+    %i[ owner relay ].each do |who|
+      run = acting_as(who) { Backup.start_now }
+      run.execute_now
+      assert_predicate run.reload, :succeeded?, run.steps.map(&:message).inspect
+      assert_equal Backup::ASKED, Backup::Shelf.new.newest.why
+    end
+    assert_equal 2, Backup::Shelf.new.copies.size
+
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { Backup.start_now } }
+    assert_raises(Brain::Error::ForbiddenPresence) { acting_as(:unattended) { Backup.start_now } }
+    assert_equal 2, Run.where(kind: "backup").count
+  end
+
+  test "says what each step came to, in plain words" do
+    run = acting_as(:owner) { Backup.start_now }
+    run.execute_now
+    said = run.reload.steps.to_h { [ it.key, it.message ] }
+
+    assert_equal %w[ database files events settings manifest check shelve ], said.keys
+    assert_match(/registro/, said["events"])
+    assert_equal "A cópia abriu, e cada arquivo bateu com a lista.", said["check"]
+    assert_match(/\ACópia guardada: /, said["shelve"])
+    assert_no_match %r{/|sqlite|Errno}i, said.values.compact.join(" ")
+  end
+
+  test "makes one at a time, and not from a folder that takes none" do
+    acting_as(:owner) { Backup.start_now }
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Backup.start_now } }
+    assert_equal I18n.t("backups.refusals.running"), error.message
+
+    acting_as(:owner) { Backup.active_run.cancel }
+    acting_as(:owner) { Preference.current.arrange_backup({ "folder" => folder.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
+    folder.path.rmdir
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Backup.start_now } }
+    assert_equal I18n.t("backups.refusals.folder_missing"), error.message
+    assert_nil Backup.active_run
+  end
+
+  test "stops in his words when the disk goes in the middle, and a retry makes the copy" do
+    acting_as(:owner) { Preference.current.arrange_backup({ "folder" => folder.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
+    run = acting_as(:owner) { Backup.start_now }
+    gone = @workspace.join("desligado")
+    folder.path.rename(gone)
+    run.execute_now
+
+    assert_predicate run.reload, :failed?
+    assert_equal I18n.t("backups.refusals.folder_missing"), run.steps.first.message
+    assert_equal run, Backup::Standing.new.failed_run
+
+    gone.rename(folder.path)
+    acting_as(:owner) { run.retry }
+    run.execute_now
+    assert_predicate run.reload, :succeeded?
+    assert_nil Backup::Standing.new.failed_run
+    assert_equal 1, shelf.copies.size
+  end
+
+  test "words what the system refused, and never shows its message" do
+    { Errno::ENOSPC => :disk_full, SQLite3::FullException => :disk_full, Errno::EACCES => :folder_read_only, Errno::EROFS => :folder_read_only,
+      SQLite3::CorruptException => :database_damaged, SQLite3::BusyException => :database_busy, Errno::EIO => :disk_failed, Errno::ENOENT => :disk_failed }.each do |fault, reason|
+      run = acting_as(:owner) { Backup.start_now }
+      steps = Backup::Steps.new(run)
+      steps.define_singleton_method(:through) { |_| raise fault, "/casa/segredo" }
+
+      error = assert_raises(Run::Failure, fault) { steps.database }
+      assert_equal I18n.t("backups.refusals.#{reason}"), error.message, fault
+      acting_as(:owner) { run.cancel }
+    end
+  end
+
+  test "stops when the owner chose another folder meanwhile, and leaves nothing in the old one" do
+    choose = ->(path) { acting_as(:owner) { Preference.current.arrange_backup({ "folder" => path.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) } }
+    choose.(folder)
+    run = acting_as(:owner) { Backup.start_now }
+    Backup::Steps.new(run).database
+    assert_equal 1, folder.path.children.size
+    choose.(@workspace.join("outra").tap(&:mkpath))
+
+    error = assert_raises(Run::Failure) { Backup::Steps.new(run).files }
+    assert_equal I18n.t("backups.refusals.folder_changed"), error.message
+    assert_empty folder.path.children
+  end
+
+  test "keeps as many copies as the owner set, and says how many went" do
+    acting_as(:owner) { Preference.current.arrange_backup({ "folder" => nil, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
+    runs = 5.times.map { |n| travel_to(Time.utc(2026, 12, 1 + n, 12)) { acting_as(:owner) { Backup.start_now }.tap(&:execute_now) } }
+
+    assert_equal 4, Backup::Shelf.new.copies.size, runs.map { it.reload.steps.map(&:message) }.inspect
+    assert_match "1 cópia antiga saiu.", runs.last.reload.steps.last.message
+  end
+
+  test "a taken up run finds its copy made and makes no second one" do
+    run = acting_as(:owner) { Backup.start_now }
+    steps = Backup::Steps.new(run)
+    2.times { Backup::Steps.new(run).shelve }
+
+    assert_equal 1, Backup::Shelf.new.copies.size
+    assert_nothing_raised { %i[ database settings manifest check ].each { steps.public_send(it) } }
+    assert_equal 1, Backup::Shelf.new.copies.size
+  end
+
+  # ADR-0004: what a copy, its list, the history as text and the log may never hold.
+  test "carries no master key, no pasted key in the clear, and no token" do
+    source
+    plain = "sk-#{"valor-colado-" * 3}#{SecureRandom.hex(8)}"
+    beside = { "master.key" => SecureRandom.hex(16), ".env" => "CHAVE=#{SecureRandom.hex(12)}", "tokens/claude.txt" => SecureRandom.hex(20) }
+    beside.each { |name, text| live_path.dirname.join(name).tap { it.dirname.mkpath }.write(text) }
+    locked = acting_as(:owner) { Credential.create!(key: "openrouter", value: plain) }.then { Credential.connection.select_value("SELECT value FROM credentials WHERE id = #{it.id}") }
+    now = Time.current.utc.strftime("%Y-%m-%d %H:%M:%S")
+    writing { |live| live.execute("INSERT INTO credentials (key, value, created_at, updated_at) VALUES ('openrouter', ?, ?, ?)", [ locked, now, now ]) }
+    log = StringIO.new
+    previous, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)
+
+    copy = make_copy
+
+    never = [ plain, *beside.values, Rails.application.secret_key_base ].map(&:b)
+    copy.path.find.select(&:file?).each do |file|
+      never.each { |text| assert_not file.binread.include?(text), "#{file.basename} holds a secret" }
+    end
+    never.each { |text| assert_not log.string.b.include?(text) }
+    assert_equal [ "openrouter" ], JSON.parse(copy.path.join("configuracao.json").read)["credentials"]
+    assert_equal locked, Backup::Source.open(copy.path.join("brain.sqlite3")) { it.get_first_value("SELECT value FROM credentials WHERE key = 'openrouter'") }
+    assert_not_includes copy.path.join("manifest.json").read, folder.to_s, "the list says no place on this computer"
+  ensure
+    Rails.logger = previous
+  end
+
+  test "carries the owner's setup as text he can read" do
+    source
+    writing { |live| live.execute("UPDATE preferences SET theme = 'brain-dark'") if live.get_first_value("SELECT COUNT(*) FROM preferences").positive? }
+    setup = JSON.parse(make_copy.path.join("configuracao.json").read)
+
+    assert_equal (Backup::Export::SETTINGS + %w[ credentials ]).sort, setup.keys.sort
+    assert_equal Shift.count, setup["shifts"].size
+    assert_equal Area.pluck(:slug).sort, setup["areas"].map { it["slug"] }.sort
+  end
+end

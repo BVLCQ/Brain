@@ -47,11 +47,13 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
   #
   # Conectar issues an agent's token, a scope's switch issues a new one, and Desconectar revokes it, for the same reason;
   # Testar agora and an agent's config folder go with them, as they start a program or point Brain's writes in the
-  # owner's home on his word alone (P4-08, ADR-0016 item 12).
+  # owner's home on his word alone (P4-08, ADR-0016 item 12). Where the backup's copies go, and showing one in its folder,
+  # are of the same kind (P6-05a, ADR-0025): no agent names a folder, and none opens a window on his screen.
   OWNER_IN_PERSON = %w[
     configurations/access_tokens#create configurations/access_tokens#destroy configurations/agent_authorizations#create
     configurations/agent_connections#create configurations/agent_connections#destroy configurations/agent_probes#create
     configurations/agent_config_folders#update configurations/agent_scopes#update configurations/connection_probes#create
+    configurations/backup#update configurations/backup_reveals#create
   ].freeze
 
   # Development and test only (test/static/dev_routes_test.rb): writes for the people who build Brain, never the owner's.
@@ -121,6 +123,7 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     "inbox.agent_run" => "/documentos",
     "settings.door_on" => "/configuracoes/portas?porta=backup", "settings.door_off" => "/configuracoes/portas?porta=exports",
     "settings.theme_set" => "/configuracoes/aparencia",
+    "doors.backup" => "/configuracoes/backup",
     # The `processes` extension's (P3-11a): each form over the extension's page, and the buttons of a process's page.
     "processes.add" => "/processes/add", "processes.update" => "/processes/update?code=PROC-0092",
     "processes.retire" => "/portfolio/processos/PROC-0091",

@@ -1,0 +1,35 @@
+<%# The backup's folder, day, time and number of copies: their one editor. `typed` is what a refused save had in the fields. %>
+<% value = ->(field, saved) { typed ? typed[field].to_s : saved.to_s } %>
+<%= form_with url: settings_backup_path, method: :patch, scope: :backup, class: "grid grid-cols-1 gap-3 md:grid-cols-3", data: { backup_form: true } do |form| %>
+  <label class="flex flex-col gap-1 md:col-span-3">
+    <span class="text-sm"><%= t(".folder") %></span>
+    <%= form.text_field :folder, value: value.(:folder, folder), maxlength: Backup::Folder::MAX_LENGTH, autocomplete: "off", spellcheck: false,
+      class: class_names("input w-full font-mono text-sm", "input-error": refusal), aria: { describedby: "backup-folder-note", invalid: (true if refusal) } %>
+  </label>
+  <div id="backup-folder-note" class="flex flex-col gap-1 text-xs text-muted md:col-span-3">
+    <% if refusal %><p role="alert" class="text-sm text-error" data-backup-refusal><%= refusal %></p><% end %>
+    <% if (service = folder.synced) %>
+      <p data-backup-synced><%= t(".synced", service:) %></p>
+    <% else %>
+      <p><%= t(".drive_tip") %></p>
+      <% if folder.same_disk? %><p data-backup-same-disk><%= t(".same_disk") %></p><% end %>
+    <% end %>
+    <p><%= t(".default_note") %></p>
+  </div>
+  <label class="flex flex-col gap-1">
+    <span class="text-sm"><%= t(".weekday") %></span>
+    <%= form.select :weekday, (1..7).map { [ backup_weekday(it), it ] }, { selected: value.(:weekday, settings.weekday).to_i }, class: "select w-full" %>
+  </label>
+  <label class="flex flex-col gap-1">
+    <span class="text-sm"><%= t(".time") %></span>
+    <%= form.time_field :time, value: value.(:time, settings.time), required: true, class: "input w-full" %>
+  </label>
+  <label class="flex flex-col gap-1">
+    <span class="text-sm"><%= t(".keep") %></span>
+    <%= form.select :keep, Backup::Settings::KEEPS.map { [ t(".copies", count: it), it ] }, { selected: value.(:keep, settings.keep).to_i }, class: "select w-full" %>
+  </label>
+  <div class="flex flex-wrap items-center gap-3 md:col-span-3">
+    <%= form.button t(".save"), name: nil, class: "btn btn-sm", data: { command: "backup-settings" } %>
+    <p class="flex-1 text-xs text-muted"><%= t(".prune_note") %></p>
+  </div>
+<% end %>

@@ -21,7 +21,7 @@ module BrainMcp
       "docs" => "brain_portfolio",
       "health" => "brain_health", "events" => "brain_events", "forms" => "brain_forms", "commands" => "brain_commands",
       "probes" => "brain_probes", "runs" => "brain_runs", "settings" => "brain_settings", "memory" => "brain_memory",
-      "inbox" => "brain_inbox", "sources" => "brain_sources",
+      "inbox" => "brain_inbox", "sources" => "brain_sources", "doors" => "brain_doors",
       # Revisão's (P3-08): the spec's `brain_review` takes the proposals', the questions' and the batch's commands.
       "proposals" => "brain_review", "questions" => "brain_review", "review" => "brain_review"
     }.freeze
