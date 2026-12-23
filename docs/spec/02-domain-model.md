@@ -242,16 +242,18 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   the task's latest one, before its own event, which names it (`win`, `win_event_id`). Undoing the close takes back that
   win's event too, while it still stands and nothing changed the win since.
 - **Due dates (G-09, #69, Q-39).** A due is firm, or a suggestion only the agent makes, which needs its `due_reason`.
-  Any due the owner gives, typed or relayed, is firm; any an agent alone or an unattended run gives, on open or on edit,
-  is a suggestion. The suggested date sent again stays a suggestion. A firm due is the owner's: an agent alone or an
-  unattended run neither replaces nor clears it. Its date waits beside it as a `mudar-prazo` proposal, one at a time
-  (the newer takes the older's place, unless the owner had put that one back in the queue), and the task keeps his. A
-  date he took off or replaced does not come back for the same reason (`validation`). The owner confirms a pending suggestion, which turns firm and keeps its
-  reason; a reason without a suggestion is refused when a task is opened. `clear_due` is the only way to remove a
-  due: an empty one is refused (R01-07). Dates are read on the server by `DueDate.parse` (Brain 2's
-  `dates.parse_due`: an ISO date, `hoje`, `amanhã`, `+3d`, `20/10`, `20/10/2027`, or a weekday, which is its next
-  occurrence, a week ahead when it is today); efforts by `Effort.parse` (`90m`, `2h`, `1h30`, `1d` = 480 minutes,
-  `45`).
+  Any due the owner gives, typed or relayed, is firm; any an agent alone or an unattended run gives, on open or on
+  edit, is a suggestion. The suggested date sent again stays a suggestion. A firm due is the owner's: an agent alone
+  or an unattended run neither replaces nor clears it, except by a merge, until #70. Its date waits beside it as a
+  `mudar-prazo` proposal, one at a time (another date, or the same with a new reason, takes the older's place, unless
+  the owner had put that one back in the queue), and the task keeps his. A date he turned down (took off, replaced, or
+  answered as a proposal) does not come back for the same reason, whatever its source, its punctuation, or the way it
+  comes (`validation`); another date for that reason may. The owner confirms, naming the date he saw (`due`; refused
+  when the suggestion is another by now), a pending suggestion, which turns firm and keeps its reason; a reason
+  without a suggestion is refused when a task is opened. `clear_due` is the only way to remove a due: an empty one is
+  refused (R01-07). Dates are read on the server by `DueDate.parse` (Brain 2's `dates.parse_due`: an ISO date, `hoje`,
+  `amanhã`, `+3d`, `20/10`, `20/10/2027`, or a weekday, which is its next occurrence, a week ahead when it is today);
+  efforts by `Effort.parse` (`90m`, `2h`, `1h30`, `1d` = 480 minutes, `45`).
 - **List rules (G-10).**
   - `mine` is always the owner; `mine` with another person is refused, and a validation keeps it so.
   - A new task with no owner is the owner's; with no list, it is `mine` for the owner and `waiting` for anyone else.

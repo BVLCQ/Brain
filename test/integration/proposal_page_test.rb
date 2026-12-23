@@ -50,6 +50,21 @@ class ProposalPageTest < ActionDispatch::IntegrationTest
     assert_select "dd a.b-code[href=?]", "/tarefas/TASK-0902"
   end
 
+  test "says of an accepted date what it did, and of a refused one nothing of the date the task has now" do
+    suggest = ->(on) { acting_as(:agent) { tasks(:forno).reload.suggest_due(on, reason: "a lenha chega", **provenance_of(:agent)) } && tasks(:forno).due_proposals.sole }
+    accepted = suggest.("2026-12-21")
+    acting_as(:owner) { accepted.accept }
+    refused = suggest.("2026-12-22")
+    acting_as(:owner) { tasks(:forno).reload.set_due("2026-12-23") }
+    sign_in_as_owner
+
+    { accepted => "Mudar o prazo de TASK-0901 para 21/12/2026, no lugar de 18/12/2026 · TASK-0901 (Conferir o forno a lenha)",
+      refused => "Mudar o prazo de TASK-0901 para 22/12/2026 · TASK-0901 (Conferir o forno a lenha)" }.each do |proposal, effect|
+      get proposal_path(proposal.code)
+      assert_select "article[data-review-item=#{proposal.code}] p", text: "Se aceitar: #{effect}"
+    end
+  end
+
   test "says how a settled proposal ended, with its history from the events" do
     proposal = proposals(:vitrine_no_plano)
     acting_as(:owner) { proposal.reject(reason: "a vitrine fica para o ano que vem") }

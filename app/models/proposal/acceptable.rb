@@ -86,6 +86,7 @@ module Proposal::Acceptable
     refuse_unacceptable
 
     transaction do
+      effect = self.effect
       update!(status: "aceita", closed_on: occurred_on || Current.today)
       track_event :accepted, prov:, source:, occurred_on:, particulars: { effect:, how:, effort: }.compact_blank
       apply_effect(how:, effort:, prov:, source:, occurred_on:)

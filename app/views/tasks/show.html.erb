@@ -86,7 +86,7 @@
             <% end %>
             <% if @task.open? && @task.due_on && @task.due_suggested? %>
               <%= hotkey_button_to t("tasks.show.actions.confirm_due"), task_due_confirmation_path(@task), key: "c", class: "btn btn-xs mt-1",
-                form: { class: "block" }, data: { command: "task-confirm-due" } %>
+                params: { task: { due: @task.due_on.iso8601 } }, form: { class: "block" }, data: { command: "task-confirm-due" } %>
             <% end %>
             <% @page.due_proposals.each_with_index do |proposal, index| %>
               <span class="mt-1 block text-xs" data-due-proposal="<%= proposal.code %>">

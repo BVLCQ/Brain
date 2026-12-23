@@ -116,6 +116,12 @@ class Task::DueableTest < ActiveSupport::TestCase
     assert_equal %w[ proposal_opened ], Event.pluck(:action)
   end
 
+  test "puts a new reason for the waiting date in the place of the old one" do
+    [ "a lenha chega", "o fornecedor confirmou a lenha" ].each { |reason| acting_as(:agent) { tasks(:forno).suggest_due("2026-12-21", reason:, **provenance_of(:agent)) } }
+
+    assert_equal "o fornecedor confirmou a lenha", tasks(:forno).due_proposals.sole.evidence
+  end
+
   test "refuses an agent alone and an unattended run a firm due of theirs, and taking off the owner's" do
     { agent: Brain::Error::GateRequired, unattended: Brain::Error::ForbiddenPresence }.each do |who, refusal|
       [ -> { tasks(:forno).clear_due(**provenance_of(who)) }, -> { tasks(:forno).revise({ due: "", title: "Outro" }, **provenance_of(who)) },
@@ -155,6 +161,55 @@ class Task::DueableTest < ActiveSupport::TestCase
 
     assert_raises(Brain::Error::Validation) { suggest.() }
     assert_empty tasks(:forno).due_proposals
+  end
+
+  # The rule by itself, whatever path a date takes: the date and the reason he turned down are refused from any source, in
+  # any punctuation, on any way back; another date, or another reason, may be put to him.
+  TURNED_DOWN = {
+    "rejected" => ->(task) { task.due_proposals.sole.reject(reason: "não") },
+    "rejected, then his date taken off" => ->(task) { task.due_proposals.sole.reject(reason: "não"); task.clear_due },
+    "answered with another date" => ->(task) { task.set_due("2026-12-23") },
+    "answered with another date, then taken off" => ->(task) { task.set_due("2026-12-23"); task.clear_due },
+    "answered by taking his own off" => ->(task) { task.clear_due },
+    "accepted, then changed" => ->(task) { task.due_proposals.sole.accept; task.reload.set_due("2026-12-23") },
+    "its opening undone by him" => ->(task) { task.due_proposals.sole.events.sole.undo },
+    "taken off the task" => ->(task) { task.clear_due },
+    "confirmed, then taken off" => ->(task) { task.confirm_due; task.clear_due }
+  }.freeze
+
+  TURNED_DOWN.each do |name, act|
+    test "a date turned down (#{name}) comes back only as another date or for another reason" do
+      on_task = name.in?([ "taken off the task", "confirmed, then taken off" ])
+      acting_as(:owner) { tasks(:forno).clear_due } if on_task
+      suggest(:agent, "2026-12-21", "A lenha chega na 2ª", "SRC-0001")
+      acting_as(:owner) { act.(tasks(:forno).reload) }
+
+      %i[ agent unattended ].product(%w[ SRC-0001 SRC-0002 ], [ "2026-12-21", "2026-12-28" ],
+        [ "A lenha chega na 2ª", "a lenha, chega na 2ª...", " «A LENHA\u2028chega\u200B na 2ª!» ", "o forno esfriou" ]).each do |who, source, on, reason|
+        Task.transaction do
+          call = -> { suggest(who, on, reason, source) }
+
+          if on == "2026-12-21" && reason != "o forno esfriou"
+            assert_equal "due_reason", assert_raises(Brain::Error::Validation, [ who, source, reason ].inspect, &call).details[:field]
+          else
+            call.()
+            task = tasks(:forno).reload
+            assert_includes [ (task.due_on if task.due_suggested?), *task.due_proposals.map(&:due_on) ], Date.iso8601(on), [ who, source, reason ].inspect
+          end
+          raise ActiveRecord::Rollback
+        end
+      end
+    end
+  end
+
+  test "does not take for turned down a date an agent replaced, nor one swept because the task closed" do
+    suggest(:agent, "2026-12-21", "a lenha chega")
+    suggest(:agent, "2026-12-22", "a lenha atrasou")
+    suggest(:agent, "2026-12-21", "a lenha chega")
+    acting_as(:owner) { tasks(:forno).reload.then { it.close && it.reopen(reason: "faltou a chaminé") } }
+    suggest(:agent, "2026-12-21", "a lenha chega")
+
+    assert_equal Date.new(2026, 12, 21), tasks(:forno).due_proposals.sole.due_on
   end
 
   test "takes a suggestion back after the owner undid his own clearing of it" do
@@ -211,6 +266,14 @@ class Task::DueableTest < ActiveSupport::TestCase
     assert_equal [ Date.new(2026, 12, 16), false, "Caio-demo prometeu o orçamento na reunião de 10/12" ],
       [ task.due_on, task.due_suggested, task.due_reason ]
     assert_equal "task_due_confirmed", task.events.sole.action
+  end
+
+  test "refuses to confirm a date other than the one suggested now" do
+    [ "2026-12-17", "", nil, "não sei" ].each do |seen|
+      assert_raises(Brain::Error::Validation, seen.inspect) { acting_as(:owner) { tasks(:orcamento_forno).confirm_due(seen:) } }
+    end
+    acting_as(:relay) { tasks(:orcamento_forno).confirm_due(seen: "16/12") }
+    assert_not tasks(:orcamento_forno).reload.due_suggested?
   end
 
   test "refuses to confirm a due that is not a pending suggestion" do
@@ -297,4 +360,9 @@ class Task::DueableTest < ActiveSupport::TestCase
       assert_raises(ArgumentError) { tasks(:forno).restore_due(tasks(:cardapio).events.sole) }
     end
   end
+
+  private
+    def suggest(who, on, reason, source = "SRC-0001")
+      acting_as(who) { tasks(:forno).reload.suggest_due(on, reason:, prov: "observado", source:) }
+    end
 end

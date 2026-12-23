@@ -928,11 +928,11 @@ Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela dest
 
 ### `brain_tasks.confirm_due`
 
-Confirma o prazo que o agente sugeriu: deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele.
+Confirma o prazo que o agente sugeriu, dito em due (se já é outro, é recusado): deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele.
 
 - escopo write · ato do dono · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
-- Parâmetros: `task_id` (o código do registro, no caminho), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+- Parâmetros: `task_id` (o código do registro, no caminho), `due` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
 ### `brain_tasks.drop`
 

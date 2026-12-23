@@ -46,8 +46,8 @@ sugira** ("não consta", e a tarefa fica sem prazo, com o motivo). `watching` n�
 
 A sugestão é sempre sua, nunca do dono: quando é o dono que abre a tarefa sem dizer prazo, abra-a como ele disse e, em
 seguida, grave a sugestão como sua (`brain_tasks.update` com `due` e o porquê em `due_reason`, sem `quote`). Depois o
-dono decide: outra data, ou confirma a sugerida (`brain_tasks.confirm_due`, com o `quote`). Mostre a data sugerida e o
-porquê.
+dono decide: outra data, ou confirma a sugerida (`brain_tasks.confirm_due`, com o `quote` e, em `due`, a data que ele
+confirmou). Mostre a data sugerida e o porquê.
 
 **O prazo firme é do dono.** Você não o troca nem o tira sozinho: a sua data, com o `due_reason`, espera ao lado dele
 como proposta (`due_proposals` na resposta), e ele aceita ou rejeita em Revisão. A data que ele recusou só volta com um

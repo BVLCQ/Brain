@@ -36,7 +36,7 @@ class TaskCommandsTest < ActionDispatch::IntegrationTest
       callers: { owner: "owner", relay: "agent", agent: "validation", unattended: "forbidden_presence" } },
     "actions.unpark" => { verb: :delete, path: "/tarefas/TASK-0905/depois", body: {}, done: -> { !Task.find_by_code!("TASK-0905").parked? },
       callers: { owner: "owner", relay: "agent", agent: "validation", unattended: "forbidden_presence" } },
-    "actions.confirm_due" => { path: "/tarefas/TASK-0903/prazo/confirmacao", body: {}, done: -> { !Task.find_by_code!("TASK-0903").due_suggested? },
+    "actions.confirm_due" => { path: "/tarefas/TASK-0903/prazo/confirmacao", body: { due: "2026-12-16" }, done: -> { !Task.find_by_code!("TASK-0903").due_suggested? },
       callers: { owner: "owner", relay: "agent", agent: "validation", unattended: "forbidden_presence" } },
     "actions.move" => { path: "/tarefas/TASK-0901/coluna", body: { column: "fazendo" }, done: -> { Task.find_by_code!("TASK-0901").status == "fazendo" },
       callers: { owner: "owner", relay: "agent", agent: "agent", unattended: "unattended" } },
@@ -218,13 +218,31 @@ class TaskCommandsTest < ActionDispatch::IntegrationTest
   test "confirms a suggested due date with a toast that says the day, in the machine's zone" do
     get "/dev/session"
 
-    post "/tarefas/TASK-0903/prazo/confirmacao"
+    get "/tarefas/TASK-0903"
+    assert_select "form[action=?] input[name=?][value=?]", "/tarefas/TASK-0903/prazo/confirmacao", "task[due]", "2026-12-16"
+    post "/tarefas/TASK-0903/prazo/confirmacao", params: { task: { due: "2026-12-16" } }
     follow_redirect!
 
     assert_select "#toasts .alert > span", text: "Prazo de TASK-0903 confirmado: qua 16/12."
     task = Task.find_by_code!("TASK-0903")
     assert_not task.due_suggested?
     assert_equal "Caio-demo prometeu o orçamento na reunião de 10/12", task.due_reason, "the reason it was suggested for stays"
+  end
+
+  test "confirms no date he did not see: one the agent changed since is said, and asked again" do
+    get "/dev/session"
+    acting_as(:unattended) { tasks(:orcamento_forno).suggest_due("2027-03-30", reason: "o Caio-demo adiou", **PROVENANCE) }
+
+    post "/tarefas/TASK-0903/prazo/confirmacao", params: { task: { due: "2026-12-16" } }
+    follow_redirect!
+    assert_select "#toasts .alert > span", text: "o prazo sugerido agora é 30/03/2027, outro que não o confirmado — confira e confirme de novo"
+    assert_select "input[name=?][value=?]", "task[due]", "2027-03-30"
+
+    [ {}, { due: "" }, { due: "16/12" } ].each do |body|
+      call({ path: "/tarefas/TASK-0903/prazo/confirmacao", body: }, :relay)
+      assert_equal "due", response.parsed_body.dig("error", "field"), body.inspect
+    end
+    assert_predicate tasks(:orcamento_forno).reload, :due_suggested?
   end
 
   # -- People and blockers (G-10, U11) ---------------------------------------------------------------------------------

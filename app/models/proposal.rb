@@ -52,7 +52,8 @@ class Proposal < ApplicationRecord
       refuse_issue_texts(kind, issue_title, issue_body)
       target, target_code = target_for(kind, target)
       into = into_for(kind, target, into)
-      refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:, source:)
+      # Whether a date may come back is the task's to say (Task::Dueable#due_turned_down?).
+      refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:, source:) unless kind == "mudar-prazo"
 
       transaction do
         proposal = create!(kind:, summary:, target:, target_code:, into:, evidence:, issue_title:, issue_body:,
@@ -142,17 +143,14 @@ class Proposal < ApplicationRecord
     Folding.fold(self.evidence) == Folding.fold(evidence) && (source.blank? || self.source == source)
   end
 
-  # What accepting it does, in plain words (Brain 2's review._proposal_diff).
+  # What accepting it does, in plain words (Brain 2's review._proposal_diff); once accepted, what it did, as its event
+  # keeps it: the task has changed since.
   def effect
-    case kind
-    when "fechar-acao" then target && effect_text(:close)
-    when "descartar-acao" then target && effect_text(into ? :drop_duplicate : :drop)
-    when "unificar-acao" then target && into && effect_text(:merge)
-    when "atualizar-acao", "reestimar" then target && effect_text(:update)
-    when "mudar-prazo" then target && effect_text(target.due_on ? :due_instead : :due)
-    when "mudar-plano" then effect_text(:plan)
-    when "framework" then effect_text(:issue)
-    end || summary
+    (accepted_effect if accepted?) || effect_now
+  end
+
+  def accepted_effect
+    events.where(action: "proposal_accepted").order(:id).last&.particulars&.fetch("effect", nil)
   end
 
   def records_only?
@@ -185,6 +183,27 @@ class Proposal < ApplicationRecord
   end
 
   private
+    def effect_now
+      case kind
+      when "fechar-acao" then target && effect_text(:close)
+      when "descartar-acao" then target && effect_text(into ? :drop_duplicate : :drop)
+      when "unificar-acao" then target && into && effect_text(:merge)
+      when "atualizar-acao", "reestimar" then target && effect_text(:update)
+      when "mudar-prazo" then target && effect_text(due_effect)
+      when "mudar-plano" then effect_text(:plan)
+      when "framework" then effect_text(:issue)
+      end || summary
+    end
+
+    # A date no longer waiting is no longer in place of anything: the task's date is another by now.
+    def due_effect
+      if pending?
+        target.due_on ? :due_instead : :due
+      else
+        :due_settled
+      end
+    end
+
     def effect_text(key)
       I18n.t(key, scope: "proposals.effects", target: target && I18n.t("proposals.effects.task", code: target.code, title: target.title),
         into: into&.code, summary:, title: issue_title, body: issue_body, due: target&.due_on&.strftime("%d/%m/%Y"))

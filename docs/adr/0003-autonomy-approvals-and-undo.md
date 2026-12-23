@@ -196,5 +196,7 @@ that an agent alone never changes back what he confirmed (Q-39, A). How it is re
 3. **An agent's other date waits as a proposal** (`mudar-prazo`), one at a time. It is refused only when it would take the
    date off (`gate_required`, or `forbidden_presence` when nobody is present), and the refusal says what to do instead.
 4. **What he turned down does not come back for the same reason**: the suggestion he took off or replaced, and the
-   proposal he rejected. A new reason may be put to him. If overruled: any date may be suggested again.
+   proposal he answered. The same is the same date and the same words, whatever the source, the punctuation, or the way
+   it comes, as a proposal or straight on the task; `Task::Dueable#due_turned_down?` alone decides it. A new reason, or
+   another date, may be put to him. If overruled: any date may be suggested again.
 5. **The system's own steps are not an agent's**: they may still set a date, as before. Nothing does today.

@@ -104,7 +104,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/tarefas/:task_id/prazo/confirmacao",
-      "summary": "Confirma o prazo que o agente sugeriu: deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele.",
+      "summary": "Confirma o prazo que o agente sugeriu, dito em due (se já é outro, é recusado): deixa de ser sugerido e fica firme, com o motivo. Só o dono, ou o agente repassando as palavras dele.",
       "kind": "owner_act",
       "gate": "none",
       "requires": "write",
@@ -117,6 +117,10 @@
       "schema": {
         "type": "object",
         "properties": {
+          "due": {
+            "type": "string",
+            "maxLength": 100
+          },
           "prov": {
             "type": "string",
             "maxLength": 10000,
@@ -133,12 +137,16 @@
             "maxLength": 500
           }
         },
-        "required": [],
+        "required": [
+          "due"
+        ],
         "additionalProperties": false
       },
       "inverse": "events.undo",
       "irreversible": null,
-      "example": {},
+      "example": {
+        "due": "2026-12-16"
+      },
       "ui": true
     },
     {

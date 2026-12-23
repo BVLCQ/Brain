@@ -55,10 +55,12 @@ module Task::Dueable
     proposals.pending.where(kind: "mudar-prazo").order(:code)
   end
 
-  # The suggestion turns firm, and keeps the reason it was suggested for.
-  def confirm_due(**provenance)
+  # The suggestion turns firm, and keeps the reason it was suggested for. `seen` is the date he confirms: an agent may have
+  # suggested another since his page was drawn, and he never confirms one he did not see.
+  def confirm_due(seen: due_on, **provenance)
     require_owner_voice(:due_confirmed, :confirm_owner_only)
     refuse_to(:due_confirmed, :confirm_owner_only) unless open? && due_suggested?
+    refuse_to(:due_confirmed, :due_changed, field: :due, day: due_on.strftime("%d/%m/%Y")) if DueDate.parse(seen) != due_on
     change_due :due_confirmed, { due_suggested: false }, **provenance
   end
 
@@ -113,14 +115,14 @@ module Task::Dueable
       due[:due_on].present? && !due[:due_suggested]
     end
 
-    # One waits at a time: the date proposed again stands as it is, and a new one takes the place of the last, unless the
-    # owner had put that one back in the queue himself.
+    # One waits at a time: the date proposed again for the same reason stands as it is, and another date, or the same with a
+    # new reason, takes the place of the last, unless the owner had put that one back in the queue himself.
     def propose_due(on, reason:, **provenance)
       refuse_to(:due_suggested, :not_open, status:) unless open?
 
       transaction do
         waiting = due_proposals.to_a
-        unless waiting.any? { it.due_on == on }
+        unless waiting.any? { proposes?(it, on, reason) }
           waiting.reject { it.owner_events("proposal_reopened").any? }
             .each { it.expire(reason: I18n.t("tasks.due.proposal_replaced"), **provenance) }
           Proposal.propose(kind: "mudar-prazo", target: self, due_on: on, evidence: reason,
@@ -129,21 +131,38 @@ module Task::Dueable
       end
     end
 
-    # Whether his last word on this very suggestion, the date and the reason, was to take it off or put another in its
-    # place, or he once accepted it as a proposal and the date is another by now. A rejected proposal is Proposal's to say.
+    # Whether he turned this very suggestion down, the date and the reason, whatever its source and however it reached him:
+    # his last word on it on the task was to take it off or put another in its place, or he answered the proposal of it. An
+    # accepted one is here because the date is another by now.
     def due_turned_down?(on, reason)
-      return true if proposals.where(kind: "mudar-prazo", status: "aceita").any? { it.due_on == on && same_reason?(it.evidence, reason) }
-
       states = owner_due_changes.map { |event| due_change(event).map { suggestion?(it, on, reason) } }
-      states.reverse_each.find(&:any?) == [ true, false ]
+
+      states.reverse_each.find(&:any?) == [ true, false ] ||
+        proposals.where(kind: "mudar-prazo").where.not(status: "aberta").any? { proposes?(it, on, reason) && answered_by_owner?(it) }
+    end
+
+    # He accepted, rejected or withdrew it, or the sweep settled it by what he did to the date; not one an agent replaced, nor
+    # one swept because the task closed.
+    def answered_by_owner?(proposal)
+      opened, *, settled = proposal.events.order(:id).to_a
+      settled&.by_owner? || (settled&.action == "proposal_superseded" && owner_due_changes(since: opened.id).any?)
+    end
+
+    def proposes?(proposal, on, reason)
+      proposal.due_on == on && same_reason?(proposal.evidence, reason)
     end
 
     def suggestion?(due, on, reason)
       due["due_on"] == on.iso8601 && same_reason?(due["due_reason"], reason)
     end
 
+    # The same words, whatever their case, accents, spaces and punctuation.
     def same_reason?(one, other)
-      Folding.fold(one) == Folding.fold(other)
+      words(one) == words(other)
+    end
+
+    def words(text)
+      Folding.fold(text.to_s.gsub(/\p{Cf}/, "")).gsub(/[^\p{L}\p{N}]+/, " ").strip
     end
 
     def required_due(verb, on)
