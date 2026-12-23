@@ -183,6 +183,12 @@ class Question::LoopTest < ActiveSupport::TestCase
     acting_as(:owner) { second.retract_answer(reason: "me enganei") }
     assert_empty @harness.allow_rules
 
+    # Another agent was granted the same rule by an answer: it says nothing of where this one had it from.
+    other = Harness.create!(slug: "codex", name: "Codex", agent_kind: "codex")
+    run = runs(:resumed_agent).dup.tap { it.update!(arguments: it.arguments.merge("harness" => other.id)) }
+    theirs = Question.record_denials([ Harness::AllowRule::Denial.new(tool: "Bash", detail: "ls -1") ], run:).sole
+    acting_as(:owner) { theirs.respond(answer: "liberar sempre") }
+
     @harness.rules_file.add("Bash(ls:*)")
     listed = asked.("ls -la")
     acting_as(:owner) { listed.respond(answer: "liberar sempre"); listed.retract_answer(reason: "me enganei") }
@@ -191,7 +197,7 @@ class Question::LoopTest < ActiveSupport::TestCase
 
   test "says in words what each shape of rule lets the agent do" do
     { "Bash(git:*)" => "todo comando git, não só o que foi negado, inclusive git push", "Bash(/usr/bin/gh:*)" => "todo comando “/usr/bin/gh”, não só o que foi negado, inclusive gh pr merge",
-      "Bash(./bin/rails test:*)" => "todo comando “./bin/rails test”, com qualquer argumento, não só o que foi negado", "mcp__github__get_issue" => "só a ferramenta get_issue do servidor github, com qualquer conteúdo",
+      "Bash(./bin/rails test:*)" => "todo comando “./bin/rails test”, com qualquer argumento, não só o que foi negado", "Bash(./gh:*)" => "todo comando “./gh”, com qualquer argumento, não só o que foi negado", "mcp__github__get_issue" => "só a ferramenta get_issue do servidor github, com qualquer conteúdo",
       "Read" => "a ferramenta Read, em qualquer arquivo que ele alcance" }.each do |rule, words|
       assert_equal "Libera sempre para o Codex, sem perguntar de novo: #{words} (regra #{Gate::Line.id(Harness::AllowRule.judge(rule))})", Question::Grant.new(rule:, kind: "codex").given.to_s
     end

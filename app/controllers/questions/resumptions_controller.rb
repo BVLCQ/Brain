@@ -28,4 +28,9 @@ class Questions::ResumptionsController < ApplicationController
     def gate_plan
       @question.resumption(answer: params[:answer])
     end
+
+    # What it says of any answer, and of one that grants the agent a rule.
+    def gate_words
+      planned.grant ? { when_text: "#{t("gates.whens.questions.resume")} #{t("questions.answers.gate.grants")}" } : super
+    end
 end

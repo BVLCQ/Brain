@@ -1933,6 +1933,7 @@ pt-BR:
         answer: "Resposta: %{answer}"
         stored: "Resposta já dada: %{answer}"
         rule: "Libera sempre para o %{agent}, sem perguntar de novo: %{allows} (regra %{rule})"
+        grants: "Esta resposta dá ao agente uma permissão que age fora do Brain, neste computador, e pode alcançar outros. Depois que ele a aplicar, Desfazer a resposta não a tira mais. Confira até onde ela vai."
         rule_taken: "Tira do %{agent} o que esta resposta liberou: %{allows} (regra %{rule})"
         rule_kept: "O %{agent} continua com %{allows} (regra %{rule}): não foi só esta resposta que liberou."
         resumes: "O %{agent} retoma a sessão dele com esta resposta."

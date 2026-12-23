@@ -93,12 +93,13 @@ module Question::Answerable
       events.where(action: "question_answered").order(:id).last&.particulars&.dig("rule")
     end
 
-    # Whether the rule outlives this answer: another standing answer of his grants it too, or no answer was the first to
-    # grant it, so the agent had it from elsewhere.
+    # Whether the rule outlives this answer: another standing answer of his grants it to this agent too, or no answer was
+    # the first to grant it to this agent, which had it from elsewhere.
     def rule_stays?(rule)
+      mine = ->(question) { question.run_record&.harness == run_record.harness }
       others = Question.where(status: %w[ respondida aplicada ], answer: Question::ALLOW_ALWAYS).where.not(id:)
-      grants = Event.where(action: "question_answered").where("json_extract(particulars, '$.rule') = ?", rule)
+      grants = Event.where(action: "question_answered").where("json_extract(particulars, '$.rule') = ? AND json_extract(particulars, '$.rule_held') IS NULL", rule)
 
-      others.any? { it.allow_rule == rule && it.run_record&.harness == run_record.harness } || grants.where("json_extract(particulars, '$.rule_held') IS NULL").none?
+      others.any? { it.allow_rule == rule && mine.(it) } || Question.where(id: grants.select(:eventable_id)).none?(&mine)
     end
 end

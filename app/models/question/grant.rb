@@ -2,7 +2,8 @@
 # rule is wider than what was denied (`git status --short` is answered by every `git` command), so every place where he can
 # grant it or take it back says how wide: the dialogs, the option on the page and in Revisão, and the queue an agent reads.
 Question::Grant = Data.define(:rule, :kind) do
-  # A command of the program he may not expect a yes to cover. They name what is allowed, never what to type (L-07).
+  # A command of the program he may not expect a yes to cover. They name what is allowed, never what to type (L-07). A
+  # script of his own (`./gh`) is not the program it is named after.
   def self.examples = { "git" => "git push", "gh" => "gh pr merge", "npm" => "npm publish", "docker" => "docker rm" }
 
   def given = words(:rule, agent:, allows:, rule: Gate::Line.id(rule))
@@ -17,7 +18,7 @@ Question::Grant = Data.define(:rule, :kind) do
     # have (Harness::AllowRule).
     def allows
       if (program = rule[/\ABash\((.+):\*\)\z/, 1])
-        example = self.class.examples[File.basename(program)]
+        example = self.class.examples[File.basename(program)] unless program.start_with?("./")
         example ? words(:program_such_as, program: Gate::Line.id(program), example: Gate::Line.new(parts: [ example ]), scope: "grant") : words(:program, program: Gate::Line.id(program), scope: "grant")
       elsif (match = Harness::AllowRule::MCP.match(rule))
         words(:tool, tool: Gate::Line.id(match[2]), server: Gate::Line.id(match[1]), scope: "grant")

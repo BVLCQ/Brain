@@ -192,11 +192,22 @@ class PlansGateTest < ActionDispatch::IntegrationTest
 
     assert_no_difference(-> { Approval.count }) { post "/revisao/#{ask.code}/resposta", params: { answer: "liberar sempre" }, headers: PAGE }
     assert_equal [ "Pergunta: “O agente não pôde usar Bash (git status --short). Liberar sempre?”", "Resposta: “liberar sempre”", line ], shown
+    assert_select "[data-gate-when]", text: /\AEsta resposta dá ao agente uma permissão que age fora do Brain, neste computador/
+    assert_select "[data-gate-when]", text: /O efeito fica dentro do Brain/, count: 0
     post "/revisao/#{ask.code}/resposta", params: { answer: "liberar sempre", **answer_in }, headers: PAGE
     assert_equal [ "Bash(git:*)" ], harnesses(:claude_code).allow_rules
 
     items = mcp_call("brain_review", { action: "queue", params: {} }, token: mcp_token(:relay)).first.dig("data", "items").index_by { it["code"] }
     assert_equal GRANTED, items["ASK-0904"]["plan"].last
+  end
+
+  test "says that a permission acts outside Brain when the answer that grants it wakes the agent too, and only then" do
+    get dev_session_path
+    { "liberar sempre" => true, "não liberar" => false }.each do |answer, grants|
+      post "/revisao/ASK-0904/retomada", params: { answer: }, headers: PAGE
+      assert_select "[data-gate-when]", text: /\AO agente volta a trabalhar neste computador/
+      assert_select "[data-gate-when]", text: /permissão que age fora do Brain/, count: (grants ? 1 : 0)
+    end
   end
 
   test "names the decision a new one replaces, and says when none does" do

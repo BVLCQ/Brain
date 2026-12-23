@@ -42,4 +42,9 @@ class Questions::AnswersController < ApplicationController
     def gate_plan
       action_name == "create" ? @question.answering(answer: params[:answer]) : @question.retraction
     end
+
+    # A permission acts outside Brain, which the gate's own sentence says nothing does.
+    def gate_words
+      action_name == "create" && planned.grant ? { when_text: t("questions.answers.gate.grants") } : super
+    end
 end
