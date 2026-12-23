@@ -76,7 +76,23 @@ class Search::MatrixTest < ActiveSupport::TestCase
     row = -> { Health::Checks.search.then { it.level == "ok" ? "ok" : it.reason } }
     counted = -> { Search::Standing.new.out == Search.models.sum { |model| model.in_batches(of: 100).sum { Search::Standing.wrong(model, it.ids).size } } rescue nil }
     browser = -> { ActionDispatch::Integration::Session.new(Rails.application).tap { it.host! "127.0.0.1"; it.get "/dev/session" } }
-    pages = -> { browser.().then { |session| %w[ /configuracoes/saude /configuracoes ].map { session.get it } } }
+    faults = ->(body) { body[/data-health-problems(.*?)data-health-in-order/m, 1].to_s.scan(/data-check="([^"]+)"/).flatten.sort }
+    # Saúde and Configurações as he meets them: with no run kept (a first visit), and with the last run already cached in
+    # a store that keeps it (every real Brain after that), where the one read of the database outside the checks' guards
+    # would answer 500 (issue #112). Saúde says each fault the report says, each in its own row, and nothing fails to open.
+    look = -> do
+      browser.().then do |session|
+        saude = session.get("/configuracoes/saude")
+        said = faults.(session.response.body) == inside.() { Health::Report.current.problems.map(&:check).sort } ? "said" : "hidden"
+        [ saude, said, session.get("/configuracoes") ]
+      end
+    end
+    warm = ->(looked) do
+      keep, Rails.cache = Rails.cache, ActiveSupport::Cache::MemoryStore.new
+      inside.() { Health::Report.current }
+      looked.().tap { Rails.cache = keep }
+    end
+    pages = -> { { "cold" => look.(), "warm" => warm.(look) } }
     press = ->(path) { browser.().then { |session| session.post(path); session.flash.to_h.values.join } }
 
     pages.()
@@ -101,7 +117,8 @@ class Search::MatrixTest < ActiveSupport::TestCase
         **apart.(broken) { press.("/configuracoes/saude/consertos-seguros").then { { bulk: bulk.(it) } } },
         **apart.(broken) { inside.() { Search::RepairJob.perform_now; { job: row.() } } } }
     end
-    met["open"] = %w[ extensions harnesses memory_setups people preferences profiles proposals search_records_fts_config sources tasks ].to_h { |table| [ table, apart.(-> { zero.(table) }) { [ *pages.(), browser.().get("/ir-para?q=xyzzyq") ] } ] }
+    jump = -> { browser.().get("/ir-para?q=xyzzyq") }
+    met["open"] = %w[ extensions harnesses memory_setups people preferences profiles proposals search_records_fts_config sources tasks ].to_h { |table| [ table, apart.(-> { zero.(table) }) { { "cold" => [ *look.(), jump.() ], "warm" => warm.(-> { [ *look.(), jump.() ] }) } } ] }
     puts "RESULT#{JSON.generate(met)}"
   RUBY
 
@@ -109,9 +126,9 @@ class Search::MatrixTest < ActiveSupport::TestCase
     met = child_result(BRAIN)
 
     ROWS.each do |broken, expected|
-      expected = COLUMNS.zip(expected.dup.insert(4, [ 200, 200 ])).to_h
+      expected = COLUMNS.zip(expected.dup.insert(4, { "cold" => [ 200, "said", 200 ], "warm" => [ 200, "said", 200 ] })).to_h
       assert_equal expected, met[broken], broken
     end
-    assert_equal [ [ 200, 200, 200 ] ], met["open"].values.uniq, "a page did not open with one of these tables damaged: #{met["open"]}"
+    assert_equal [ { "cold" => [ 200, "said", 200, 200 ], "warm" => [ 200, "said", 200, 200 ] } ], met["open"].values.uniq, "a page did not open, or hid a fault of its own row, with one of these tables damaged: #{met["open"]}"
   end
 end

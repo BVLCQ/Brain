@@ -9,6 +9,9 @@ class Health::Report
   attr_reader :findings
 
   class << self
+    # A read of the database outside the checks' guards is only this one (`Backup.changed_since?`, with the last run still
+    # fresh): a page it cannot read is what the checks then say, each in its own row, never a Saúde that does not open —
+    # so it falls through to `run`, which guards each check (issue #112).
     def current
       rows = Rails.cache.read(CACHE_KEY)
       at = rows&.first&.dig(:checked_at)
@@ -18,6 +21,9 @@ class Health::Report
       else
         run
       end
+    rescue ActiveRecord::StatementInvalid => error
+      Rails.error.report(error, handled: true, context: { health_report: :current })
+      run
     end
 
     # A read command runs under `while_preventing_writes` for a token (Commandable), and this write still goes through:
