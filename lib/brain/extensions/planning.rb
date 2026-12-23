@@ -9,8 +9,9 @@ module Brain
       # What a node of each level reads beyond its own row: the codes of the goal and the project it sits in.
       PARENTS = { "Goal" => [], "Project" => :goal, "Deliverable" => { project: :goal } }.freeze
 
-      # A node of the plan: its code, its level, its title, and the codes of the goal and the project it sits in.
-      Node = Data.define(:code, :level, :title, :goal, :project)
+      # A node of the plan: its code, its level, its title, its status (a deliverable's is its state), and the codes of the
+      # goal and the project it sits in.
+      Node = Data.define(:code, :level, :title, :status, :goal, :project)
 
       extend self
 
@@ -70,10 +71,11 @@ module Brain
 
         def node_of(record)
           case record
-          when ::Goal then Node.new(code: record.code, level: "goal", title: record.title, goal: record.code, project: nil)
-          when ::Project then Node.new(code: record.code, level: "project", title: record.title, goal: record.goal.code, project: record.code)
+          when ::Goal then Node.new(code: record.code, level: "goal", title: record.title, status: record.status, goal: record.code, project: nil)
+          when ::Project then Node.new(code: record.code, level: "project", title: record.title, status: record.status, goal: record.goal.code, project: record.code)
           when ::Deliverable
-            Node.new(code: record.code, level: "deliverable", title: record.title, goal: record.project.goal.code, project: record.project.code)
+            Node.new(code: record.code, level: "deliverable", title: record.title, status: record.state, goal: record.project.goal.code,
+              project: record.project.code)
           end
         end
     end

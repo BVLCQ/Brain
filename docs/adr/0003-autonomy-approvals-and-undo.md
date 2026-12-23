@@ -143,3 +143,19 @@ with no owner at all. The interpretation, which the owner can overrule:
    change by name (a note, a mark on a deliverable, a decision, dropping or reopening a question). And an agent's plain
    `rate`, `suggest_due` or `clear_due` over a confirmed value is still allowed, as spec/02 says; whether it should be is
    Q-39.
+
+## Amendment (#60, interpretation, 2026-12-22)
+
+The promotion's ticket bound the opportunity's exported fields, not its `problem`, which becomes the new goal's why, and
+the dialog did not show it: an agent could swap the text behind the owner's open dialog. The interpretation, which the
+owner can overrule:
+
+1. **An extension's gate shows, binds and writes one plan.** The command works out what it will write, and the state of
+   what it rests on (the target's title and status, the stage the opportunity leaves); the dialog prints that, the ticket
+   binds that, and the act writes that. If any of it changed when the owner confirms, the gate comes back with nothing
+   written.
+2. **What is no part of the plan is not asked about twice.** The ticket no longer binds the record's other exported fields
+   (its kind, its area, its ICE): the promotion neither writes nor shows them. If overruled: the ticket binds the whole
+   record again, beside the plan, and any edit of it brings the gate back.
+3. **A refusal comes before the gate.** An opportunity already promoted, or a target that is gone, is refused as it is,
+   ticket or no ticket, since nobody's yes would make it possible.

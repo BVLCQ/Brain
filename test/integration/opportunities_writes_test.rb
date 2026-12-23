@@ -558,40 +558,12 @@ class OpportunitiesWritesTest < ActionDispatch::IntegrationTest
     assert_select "#toasts .alert", text: /OPP-0091 promovida ao plano/
     assert_select "#toasts form[action*='/desfazer']", { count: 0 }, "a promotion is irreversible: the node stays in the plan"
 
-    # A replayed ticket, or one whose payload changed since, opens the gate again and writes nothing.
+    # A replayed ticket writes nothing: the opportunity was promoted already, which the owner reads in place of the gate.
     assert_no_difference [ -> { Approval.count }, -> { PlanChange.count } ] do
       post "/opportunities/promote", params: { code: "OPP-0091", level: "project", goal: "GOAL-91", reason: "de novo", gate: { ticket: } }, headers: PAGE
     end
     assert_response :unprocessable_content
-    assert_match %r{já foi usada|conteúdo mudou}, response.body
-  end
-
-  # #58: the ticket binds the record (the fields its manifest exports) as it stood when the dialog opened, beside the
-  # params and the lines it shows. The kind is on no line, so only the record's binding notices it changed.
-  test "opens the gate again when the opportunity changed after the dialog opened, in what the dialog does not show" do
-    sign_in
-    opportunity = opportunities_opportunities(:encomendas)
-    promotion = { code: "OPP-0091", level: "project", goal: "GOAL-91", title: "Encomendas pelo site" }
-    shown = I18n.t("planning.preview.project_added", goal: "GOAL-91", title: "Encomendas pelo site")
-
-    post "/opportunities/promote", params: promotion, headers: PAGE
-    assert_includes response.body, shown
-    stale = ticket_in
-    acting_as(:agent) { opportunity.revise(kind: "estruturante", **PROV) }
-
-    assert_no_difference [ -> { Approval.count }, -> { PlanChange.count }, -> { Project.count }, -> { Event.count } ] do
-      post "/opportunities/promote", params: promotion.merge(reason: "vale um projeto", gate: { ticket: stale }), headers: PAGE
-    end
-    assert_response :unprocessable_content
-    assert_match %r{<dialog id="gate-dialog"[^>]+data-gate-command="opportunities\.promote"}, response.body
-    assert_includes response.body, "conteúdo mudou"
-    assert_includes response.body, shown, "the lines are the same: only the record's binding refused the ticket"
-    assert_equal [ "triagem", nil ], [ opportunity.reload.status, opportunity.promoted_level ]
-
-    assert_difference -> { Approval.count }, 1 do
-      post "/opportunities/promote", params: promotion.merge(reason: "vale um projeto", gate: { ticket: ticket_in }), headers: PAGE
-    end
-    assert_equal "em-andamento", opportunity.reload.status
+    assert_match(/já foi promovida/, response.body)
   end
 
   test "renders the structural gate's dialog on a page of its own for a submit that is not Turbo's" do

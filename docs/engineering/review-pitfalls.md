@@ -36,6 +36,11 @@ Each entry names the trap, where it bit (PR), and the rule.
    refuses ("O parâmetro button não existe"), and a request test that posts the params by hand never sees it (P3-13).
    - Give a hand-drawn form's button `name: nil`, or use `submit` (its `commit` is one of the browser's keys).
    - Test a hand-drawn form by submitting it in a browser, not only by posting.
+7b. **A gate binds what the act writes, not what the record exports.** The promotion's ticket bound the exported fields, so
+   an agent swapped the `problem` that becomes the new goal's why behind the owner's open dialog, which never showed it
+   (#60).
+   - The dialog, the ticket and the act read one value, worked out inside the act's transaction.
+   - Test each part of it changing while the dialog is open, and something unrelated changing too, which must pass.
 
 ## One writer and history
 

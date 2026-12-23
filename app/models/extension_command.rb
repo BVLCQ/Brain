@@ -44,8 +44,12 @@ class ExtensionCommand
   def verb = entry.attributes[:verb]
   def path = entry.attributes[:path]
 
-  # The extension's class that runs the command (its forms' words, its gate's preview).
-  def handler = with_class
+  # What a gated command would write with these params, as its class works it out (`plan`, spec/11 §4): its `lines` are
+  # what the gate's dialog shows, its `to_h` is what the ticket binds. Nil for one that writes only its params, whose gate
+  # shows and binds those; a structural one always answers it.
+  def plan(params)
+    with_class.plan(params) if declaration.gate == "structural" || with_class.respond_to?(:plan)
+  end
 
   def on?
     Brain::Extensions.on?(extension)

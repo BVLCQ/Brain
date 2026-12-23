@@ -18,23 +18,35 @@ module Opportunities
       promoted_level.present?
     end
 
-    # `level` may be left out: a goal means a project under it, a project a deliverable under it. Promoting is
-    # irreversible here: the node stays in the plan, and the owner removes it there while it has no history.
-    def promote(level: nil, goal: nil, project: nil, title: nil, reason: nil, evidence: nil, occurred_on: nil)
-      # What the model refuses, it refuses before the owner's gate is asked (P3-11a's reading 4): a level or a target
-      # the plan does not have needs nobody's yes, so whoever asks reads it as it is.
+    # What promoting would write, written nowhere, or the refusal: what the model refuses, it refuses before the owner's
+    # gate is asked (P3-11a's reading 4), for a level, a title or a target that cannot be needs nobody's yes. `level` may
+    # be left out: a goal means a project under it, a project a deliverable under it.
+    def promotion(level: nil, goal: nil, project: nil, title: nil, evidence: nil)
       level = promotion_level(level, goal, project)
       under = promotion_target(level, goal, project)
       refuse_to(:promoted, :already_promoted, where: [ deliverable_code, project_code, goal_code ].compact.join(" · ")) if promoted?
+      # Only a new goal keeps a why, so only its promotion reads the problem.
+      problem = self.problem.to_s.squish if level == "goal"
+
+      Opportunity::Promotion.new(code:, level:, under:, title: self.class.clean_title(:promoted, title.to_s.strip.presence || self.title),
+        why: problem&.first(WHY_LENGTH)&.strip.presence, problem_size: problem&.size,
+        owner: (Brain::Extensions::People.resolve("eu") if level == "project"), evidence: evidence.presence,
+        from: status, to: Opportunity::PROMOTED)
+    end
+
+    # Writes the promotion as it is worked out now: behind the command's gate, in the transaction that compared it with the
+    # one the owner saw. Promoting is irreversible here: the node stays in the plan, and the owner removes it there while
+    # it has no history.
+    def promote(reason: nil, occurred_on: nil, **target)
+      planned = promotion(**target)
       require_owner_gate(:promoted, :promotion_gate)
 
       transaction do
-        node = Brain::Extensions::Planning.add(level, under:, title: title.to_s.strip.presence || self.title, why: problem.to_s.squish.first(WHY_LENGTH).presence,
-          owner: (Brain::Extensions::People.resolve("eu") if level == "project"), reason: reason.presence || I18n.t("opportunities.promotion.reason", code:, title: self.title), evidence:)
+        node = Brain::Extensions::Planning.add(planned.level, under: planned.under&.code, title: planned.title, why: planned.why, owner: planned.owner,
+          reason: reason.presence || I18n.t("opportunities.promotion.reason", code:, title:), evidence: planned.evidence)
 
-        before = status
-        update!(promoted_level: level, goal_code: node.goal, project_code: node.project, deliverable_code: (node.code if level == "deliverable"), status: Opportunity::PROMOTED)
-        track_event :promoted, occurred_on:, particulars: { level:, node: node.code, goal: node.goal, project: node.project, before:, after: status }.compact
+        update!(promoted_level: planned.level, goal_code: node.goal, project_code: node.project, deliverable_code: (node.code if planned.level == "deliverable"), status: planned.to)
+        track_event :promoted, occurred_on:, particulars: { level: planned.level, node: node.code, goal: node.goal, project: node.project, before: planned.from, after: status }.compact
       end
       self
     end
@@ -62,7 +74,7 @@ module Opportunities
 
       def existing(code, level)
         node = Brain::Extensions::Planning.node(code)
-        node&.level == level ? node.code : refuse_to(:promoted, :target_missing, field: level, value: code, level:)
+        node&.level == level ? node : refuse_to(:promoted, :target_missing, field: level, value: code, level:)
       end
   end
 end

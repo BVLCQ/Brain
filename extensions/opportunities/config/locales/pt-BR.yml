@@ -203,6 +203,12 @@ pt-BR:
       rubric_ice: "A rubrica do ICE: o que cada nota quer dizer em cada eixo."
     promotion:
       reason: "promoção de %{code}: %{title}"
+      preview:
+        under_goal: "objetivo de destino: %{code} “%{title}”, %{status}"
+        under_project: "projeto de destino: %{code} “%{title}”, %{status}, no objetivo %{goal}"
+        why_cut: "o problema tem %{size} caracteres: só os %{kept} primeiros viram o por quê"
+        stage: "estágio de %{code}: %{from} → %{to}"
+        evidence: "evidência: %{evidence}"
     refusals:
       title_invalid: "%{action}: título: use uma linha só, não vazia"
       kind_invalid: "%{action}: tipo '%{value}' não existe — use %{kinds}"

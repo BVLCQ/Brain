@@ -13,7 +13,7 @@
 # an action that recorded nothing changed nothing, and nothing was approved.
 #
 # A controller may say what the dialog binds and shows, for a command whose payload is not its params (a door's):
-#   gate_payload      what will run (default: the checked params, but the reason)
+#   gate_payload      what will run (default: the checked params, but the reason), asked for inside the act's transaction
 #   gate_destination  where it goes (default: the method and the path, which names the record)
 #   gate_preview      the lines the dialog shows of it (default: one per param, named as its form names it, with no before
 #                     and after: a `structural` command, P3-09, overrides it with the diff of what it changes)
@@ -45,15 +45,17 @@ module Gateable
     end
 
     def through_gate(&action)
-      gate = Gate.new(declared_command, payload: gate_payload, destination: gate_destination)
+      gate = nil
 
       ApplicationRecord.transaction do
+        # Worked out in here, so what the ticket is compared with is what the act then finds (#60).
+        gate = Gate.new(declared_command, payload: gate_payload, destination: gate_destination)
         nonce = admit(gate)
         @gate_admitted = true
         act_through(gate, nonce, &action)
       end
     rescue Brain::Error::GateRequired => refusal
-      raise if @gate_admitted || !gate_page?
+      raise if gate.nil? || @gate_admitted || !gate_page?
 
       show_gate gate, refusal: (refusal if gate_answer[:ticket])
     end

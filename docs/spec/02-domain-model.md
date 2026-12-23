@@ -600,6 +600,11 @@ by their codes (spec/11 §5.4).
     deliverable), and nothing else goes alongside. It passes the structural gate, every level writes its `PlanChange`
     (a deliverable's too, as Brain 2 wrote its PLANNING/log.md line), and the opportunity moves to `em-andamento`.
     An opportunity is promoted once; the node then stays in the plan.
+    `promotion` works out what it writes first, written nowhere (#60): the node's level, title, why (the first 160
+    characters of the problem, a new goal's only) and owner, the node it goes under with its title, status and goal, the
+    evidence, and the stage it leaves. The gate's dialog shows all of it and says when the problem is cut, the ticket
+    binds it, and `promote` writes it, so a change to any of it while the dialog is open brings the gate back, and a
+    change to anything else (the ICE, the suggestion, the evidence) does not.
   - `revise` (area, process, kind, problem, suggestion, gain, hours saved, goal, people) records
     `opportunity_revised`; the title changes only through `rename`, which records `opportunity_renamed` for whatever
     follows it (spec/11 §5.3); `add_evidence` records `opportunity_evidenced`.

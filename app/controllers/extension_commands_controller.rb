@@ -9,6 +9,10 @@
 # page under the dialog is the record's when the params name a `code` the extension's page holds, else the extension's
 # first page, so a direct visit, a refused post and the gate's dialog read the same.
 class ExtensionCommandsController < ApplicationController
+  # What a reader cannot see, or what would break a line in two: controls, format characters (zero-width, bidi, tags) and
+  # the Unicode line breaks.
+  INVISIBLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/
+
   allow_agent_access only: :call
 
   def call
@@ -94,29 +98,20 @@ class ExtensionCommandsController < ApplicationController
       request.request_parameters.except(*Commandable::FORM_KEYS).to_h.stringify_keys
     end
 
-    # A structural command of an extension (a promotion, P3-11b) shows the diff its handler words from what will run
-    # (P3-09's way), in place of one line per param; the approval binds it together with the record as it stands, so a
-    # record that changes after the dialog opened refuses the ticket.
-    def gate_preview
-      if structural?
-        served.handler.preview_lines(@checked_params)
-      else
-        super
-      end
-    end
-
+    # A gated command whose class works out what it will write (a promotion, #60) shows that and binds that, from the one
+    # plan: anything it would write, or rests on, that changed after the dialog opened refuses the ticket, and nothing else
+    # does. Gateable asks for the payload inside the transaction the act runs in, so nothing changes between the two.
     def gate_payload
-      structural? ? super.merge("record" => record_bound, "lines" => gate_preview) : super
+      gate_plan ? super.merge("plan" => gate_plan.to_h) : super
     end
 
-    def structural?
-      served&.on? && action_name == "call" && declared_command.gate == "structural"
-    rescue Brain::Error::GateRequired
-      false
+    # The plan's lines hold text an agent wrote: a character the owner could not see is shown by its code.
+    def gate_preview
+      gate_plan ? gate_plan.lines.map { |line| line.gsub(INVISIBLE) { format("[U+%04X]", it.ord) } } : super
     end
 
-    def record_bound
-      Brain::Extensions.find_record(@checked_params["code"]) || @checked_params["code"]
+    def gate_plan
+      @gate_plan ||= served.plan(@checked_params)
     end
 
     # The page under the form: the record's when the params name a code, else the extension's first page.

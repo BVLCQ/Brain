@@ -1,0 +1,162 @@
+{
+  "name": "fix-60",
+  "description": "#60: the promotion's gate shows everything it writes on the bakery demo: a new goal's title and its why, a long problem cut in plain sight with its length, a project's owner and the goal it goes under by title and status, and the stage the opportunity takes; then the promotion goes through.",
+  "seed": "bin/rails demo:reset (the bakery; the portfolio extensions are on), then start the server after the reset. The pass promotes OPP-0001, so each pass starts from a reset.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/portfolio/OPP-0001"
+    },
+    {
+      "wait_for": "[data-opportunity-page='OPP-0001']"
+    },
+    {
+      "click": "header a[data-command='opportunity-promote']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Promover OPP-0001 ao plano"
+    },
+    {
+      "select": "[data-field=level] select",
+      "value": "goal"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]"
+    },
+    {
+      "expect_text": "novo objetivo: Registrar o rendimento de cada fornada"
+    },
+    {
+      "expect_text": "por quê: o rendimento varia e ninguém sabe por quê"
+    },
+    {
+      "expect_text": "estágio de OPP-0001:"
+    },
+    {
+      "screenshot": "fix-60-portao-com-o-por-que"
+    },
+    {
+      "click": "dialog#gate-dialog[open] a[data-dialog-target=dismiss]"
+    },
+    {
+      "wait_for": {
+        "selector": "dialog#gate-dialog[open]",
+        "state": "hidden"
+      }
+    },
+    {
+      "goto": "/opportunities/update?code=OPP-0001"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "fill": "[data-field=problem] textarea",
+      "value": "os pedidos antecipados ficam no caderno do balcão e ninguém sabe quais já saíram do forno; na véspera de Natal foram três encomendas perdidas, dois fregueses esperando na porta e uma fornada inteira refeita às pressas"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "goto": "/portfolio/OPP-0001"
+    },
+    {
+      "wait_for": "[data-opportunity-page='OPP-0001']"
+    },
+    {
+      "click": "header a[data-command='opportunity-promote']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Promover OPP-0001 ao plano"
+    },
+    {
+      "select": "[data-field=level] select",
+      "value": "goal"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]"
+    },
+    {
+      "expect_text": "o problema tem 217 caracteres: só os"
+    },
+    {
+      "screenshot": "fix-60-problema-cortado-a-vista"
+    },
+    {
+      "goto": "/opportunities/promote?code=OPP-0001"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "select": "[data-field=level] select",
+      "value": "project"
+    },
+    {
+      "fill": "[data-field=goal] input[role=combobox]",
+      "value": "GOAL-2"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "click": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "dialog#gate-dialog[open]"
+    },
+    {
+      "expect_text": "objetivo de destino: GOAL-2"
+    },
+    {
+      "expect_text": "dono: "
+    },
+    {
+      "screenshot": "fix-60-destino-pelo-titulo-e-status"
+    },
+    {
+      "fill": "dialog#gate-dialog[open] textarea[name=reason]",
+      "value": "o objetivo de caixa precisa disto"
+    },
+    {
+      "click": "dialog#gate-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "promovida ao plano."
+    },
+    {
+      "screenshot": "fix-60-promovida"
+    }
+  ],
+  "assertions_note": "Each shot waits for its own state and asserts page text before the capture, so the capture judges itself."
+}

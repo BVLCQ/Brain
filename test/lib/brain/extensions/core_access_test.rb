@@ -68,6 +68,7 @@ class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
     assert_equal [ "PROJ-91.3", "deliverable", "Forno misto instalado", "GOAL-91", "PROJ-91" ], node.to_h.values_at(:code, :level, :title, :goal, :project)
     assert_equal [ "goal", "GOAL-91", nil ], Brain::Extensions::Planning.node("G91").to_h.values_at(:level, :goal, :project)
     assert_equal "project", Brain::Extensions::Planning.node("PROJ-92").level
+    assert_equal %w[ congelado depois nao-iniciado ], %w[ GOAL-93 PROJ-94 PROJ-91.3 ].map { Brain::Extensions::Planning.node(it).status }
     assert_nil Brain::Extensions::Planning.node("GOAL-404")
     assert_nil Brain::Extensions::Planning.node("TASK-0901")
   end

@@ -138,7 +138,7 @@ extension's record by its code, as the frozen fields its manifest exports, or no
 while it is off), `Brain::Extensions.minutes` (a duration as people type it) and `Brain::Extensions.duration` (minutes as people type them back, for a form), `Brain::Extensions.code` (a code in its
 current form, from any accepted form, legacy ones included), `Brain::Extensions::Areas` (slugs from
 any name the Core resolves, and `all`, each area's slug and name) and `Brain::Extensions::People` (slugs from any name
-the Core resolves, and `names`, each slug's name, in one query) and `Brain::Extensions::Planning` (a node by its code, `nodes`, many at once in one query per level, and adding one behind
+the Core resolves, and `names`, each slug's name, in one query) and `Brain::Extensions::Planning` (a node by its code, with its title and status, `nodes`, many at once in one query per level, and adding one behind
 the structural gate, each level with its `PlanChange`). `brain2_import` alone also calls
 `Brain::Extensions::CoreImport`, the Core's own import entry ([`09`](09-import-from-v2.md)). Since P4-07 part B,
 `Brain::Extensions.snapshot` keeps what an extension read from outside as an original (G-02), `git_repos` alone reaches
@@ -186,7 +186,12 @@ rules of its point:
   the same checks and the command's gate (`Gateable`: the dialog over that page, a one-time ticket, the Approval), then
   lands on the record's page (`data.code`) or the extension's first page with the extension's `forms.<command>.done` as
   its toast, offering Desfazer when the events take an undo; a refusal answers the form back (422) with what was typed.
-  The `with:` class may answer `form_values(params)`, the record's values its form opens with (an edit's originals). A command registered without `with:` is only in the registry (R5 runs it) and not in the catalog until its
+  The `with:` class may answer `form_values(params)`, the record's values its form opens with (an edit's originals).
+  A gated command that writes more than its params answers `plan(params)`, and a `structural` one always does (#60): what
+  `call` would write with those params and the records it rests on, worked out with nothing written, as a frozen value
+  whose `lines` the gate's dialog shows, whose `to_h` the ticket binds, and which `call` itself writes from. What the
+  extension's records refuse is refused there, before the owner is asked. The Core shows each line on its own, with any
+  invisible character by its code (`[U+202E]`). A command registered without `with:` is only in the registry (R5 runs it) and not in the catalog until its
   task serves it. An extension is never named like an area of the Core's commands (`Points::CORE_COMMAND_AREAS`, kept equal to
   the catalog's areas by the parity test: `command_area`); a name that is held anyway raises when the catalog is built (`DuplicateName`); a path is
   held once per verb, and a page never takes a path a GET command holds;
