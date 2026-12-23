@@ -101,12 +101,19 @@ class KeyboardTest < ApplicationSystemTestCase
       end
       press :escape
       assert_no_selector "dialog#gate-dialog"
+      # A closed gate sends the page to itself: the keys wait for the page that comes back.
+      assert_page_settled
       focus_page
       press "v"
       assert_selector "dialog#gate-dialog[open]", text: "Voltar para o Brain anterior"
       press :escape
       assert_no_selector "dialog#gate-dialog"
+      # The same: a focus set on the page that is leaving is lost when the next one renders, and the key goes nowhere
+      # (main's own run of 622d558c).
+      assert_page_settled
+      focus_page
       page.execute_script("document.querySelector('[data-restore-kept] button').focus()")
+      assert_selector "[data-restore-kept] button:focus"
       press "j"
       assert_selector "[data-restore-kept]:last-child[data-selected] [data-command=restore-back][aria-keyshortcuts=v]"
       assert_selector "[data-command=restore-back]", count: 2
