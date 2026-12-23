@@ -14,6 +14,7 @@ class DeciderMergeTest < ActionDispatch::IntegrationTest
     MemorySetup.create!(mode: "embed", providers: { "decider" => "hindsight" }, consents: { "decider" => "2026-12-14T10:00:00-03:00" })
     Credential.create!(key: "memory.decider", value: "chave-decisor-demo-0003")
     @dup, @keep, @token = tasks(:das), tasks(:forno_novo), mcp_token(:write)
+    @dup.update!(list: "waiting") # on `watching` the merge would be his to settle, with no decider asked (D-11)
     @outside = ApplicationRecord.connection.open_transactions
   end
 
