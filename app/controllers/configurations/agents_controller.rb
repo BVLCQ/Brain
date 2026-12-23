@@ -14,16 +14,9 @@ class Configurations::AgentsController < Configurations::BaseController
       @roster = Harness::Roster.new
       @other_agent = params[:agente] == OTHER
       @entry = @roster.pick(params[:agente]) unless @other_agent
-      @rules = rules_of(@entry.harness) if @entry
+      @rules = @entry.harness.readable_rules if @entry
       @mcp_url = "#{request.base_url}/mcp"
       @access_tokens = AccessToken.active.includes(:harness).order(created_at: :desc, id: :desc).to_a
       @draft ||= AccessToken.new(scopes: AccessToken::DRAFT_SCOPES)
-    end
-
-    # What the agent may do outside Brain, or nil when its file cannot be read.
-    def rules_of(harness)
-      harness.held_rules
-    rescue Harness::Refused
-      nil
     end
 end

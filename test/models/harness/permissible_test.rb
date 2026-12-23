@@ -97,16 +97,80 @@ class Harness::PermissibleTest < ActiveSupport::TestCase
     assert_empty @harness.allow_rules
   end
 
-  test "gives no rule back by undoing the retraction of an answer whose rule had been withdrawn" do
-    acting_as(:owner) do
-      @question.respond(answer: "liberar sempre")
-      @harness.withdraw_rule(RULE)
-      assert_nil @question.retraction.grant, "there is nothing left to take back"
-      @question.retract_answer(reason: "me enganei")
-      @question.events.find_by!(action: "question_answer_retracted").undo
-    end
+  # An undo passes no gate, so it gives nothing: not to him, not to an agent that relays him.
+  %i[ owner relay ].each do |who|
+    test "gives no rule back by undoing a retraction, whoever does it: #{who}" do
+      answer(@question)
+      retract(@question)
+      undo_retraction(@question, who)
+      assert_equal [ "respondida", [], :gone ], [ @question.reload.status, @harness.allow_rules, @question.grant_standing ]
 
-    assert_equal [ "respondida", [] ], [ @question.reload.status, @harness.allow_rules ]
+      retract(@question)
+      answer(@question)
+      assert_equal [ RULE ], @harness.allow_rules, "answered again, through the gate, it is given"
+      acting_as(:owner) { @harness.withdraw_rule(RULE) }
+      assert_nil @question.reload.retraction.grant, "there is nothing left to take back"
+    end
+  end
+
+  test "lets an answer that came back without its rule neither keep it alive nor be named as its origin" do
+    other = another_question
+    answer(@question, on: "2026-12-01")
+    answer(other, on: "2026-12-05")
+    retract(@question)
+    undo_retraction(@question)
+    assert_equal [ other, Date.new(2026, 12, 5) ], @harness.held_rules.sole.then { [ it.question, it.granted_on ] }
+
+    retract(other)
+    assert_empty @harness.allow_rules, "the first one stands, and grants nothing"
+    undo_retraction(other)
+    assert_empty @harness.allow_rules
+  end
+
+  test "names the day and the question of the last answer that found the rule missing" do
+    answer(@question, on: "2026-12-01")
+    retract(@question)
+    answer(@question, on: "2026-12-10")
+    assert_equal Date.new(2026, 12, 10), @harness.held_rules.sole.granted_on
+
+    acting_as(:agent) { @question.apply(how: "usei a ferramenta", **PROV) }
+    @harness.rules_file.write([])
+    other = another_question
+    answer(other, on: "2026-12-12")
+    assert_equal other, @harness.held_rules.sole.question, "the line was taken out by hand, and this answer put it back"
+    assert_equal :gone, @question.reload.grant_standing
+    retract(other)
+    assert_empty @harness.allow_rules
+  end
+
+  test "says that an old answer grants nothing once its rule was withdrawn, and given again by another" do
+    grant_and_apply
+    acting_as(:owner) { @harness.withdraw_rule(RULE) }
+    other = another_question
+    answer(other)
+
+    assert_equal [ :gone, RULE ], [ @question.reload.grant_standing, other.grant_standing.rule ]
+  end
+
+  test "says that a rule was taken only when it was: a refused delete leaves no event, not even by Desconectar's own save" do
+    @harness.rules_file.write([ RULE ])
+    refusing = ->(*) { raise Harness::Refused.new(:unwritable) }
+
+    replacing_in_rules_file(:delete, refusing) { assert_equal [ :unwritable ], acting_as(:owner) { @harness.disconnect }.map(&:reason) }
+    replacing_in_rules_file(:remove, refusing) do
+      assert_raises(Brain::Error::Validation) { acting_as(:owner) { @harness.withdraw_rule(RULE) } }
+      @harness.touch
+    end
+    assert_equal [ RULE ], @harness.allow_rules
+    assert_empty @harness.events.reload.where(action: "harness_rules_withdrawn")
+  end
+
+  test "sends him to Agentes when the question was dropped, as its answer no longer comes back" do
+    answer(@question)
+    acting_as(:owner) { @question.drop(reason: "não importa mais") }
+
+    error = assert_raises(Brain::Error::Validation) { retract(@question) }
+    assert_match(/foi descartada.*se tira em Configurações › Agentes/, error.message)
   end
 
   test "keeps the rules when the config folder changes, which is the same agent" do
@@ -144,6 +208,24 @@ class Harness::PermissibleTest < ActiveSupport::TestCase
   end
 
   private
+    def answer(question, on: nil) = acting_as(:owner) { question.reload.respond(answer: "liberar sempre", occurred_on: on&.to_date) }
+    def retract(question) = acting_as(:owner) { question.reload.retract_answer(reason: "me enganei") }
+    def undo_retraction(question, who = :owner) = acting_as(who) { question.events.where(action: "question_answer_retracted").order(:id).last.undo }
+
+    # Another question of the same denial, waiting beside the first, as an import or a race may leave it.
+    def another_question
+      Question.create!(@question.attributes.except("id", "code", "created_at", "updated_at")
+        .merge("status" => "aberta", "answer" => nil, "how" => nil, "answered_on" => nil, "dedupe_key" => "outra"))
+    end
+
+    def replacing_in_rules_file(name, body)
+      real = Harness::RulesFile.instance_method(name)
+      Harness::RulesFile.define_method(name, &body)
+      yield
+    ensure
+      Harness::RulesFile.define_method(name, real)
+    end
+
     def grant_and_apply
       acting_as(:owner) { @question.respond(answer: "liberar sempre") }
       acting_as(:agent) { @question.apply(how: "usei a ferramenta", **PROV) }

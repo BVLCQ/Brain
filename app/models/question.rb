@@ -229,7 +229,7 @@ class Question < ApplicationRecord
     answer = self.answer unless pending?
     harness = run_record.harness
 
-    Question::Resumption.new(text:, answer:, stored: !pending?, grant: (grant_for(answer) if pending?),
+    Question::Resumption.new(text:, answer:, stored: !pending?, standing: grant_standing.then { it if it.is_a?(Symbol) }, grant: (grant_for(answer) if pending?),
       kind: harness.agent.kind, harness: harness.id, session: run_record.session)
   end
 

@@ -211,4 +211,18 @@ class AgentConnectionsMobileTest < MobileSystemTestCase
     assert_selector "#run_#{run.id} [role=status]", text: "concluído"
     assert_selector "[data-agent-detail=codex][data-state=connected]"
   end
+
+  test "keeps a very long rule inside a phone's width, on the question's page and on Agentes" do
+    @harness_machine.install("claude-code")
+    denial = Harness::AllowRule::Denial.new(tool: "Bash", detail: "#{"a" * 120} --tudo")
+    question = Question.record_denials([ denial ], run: runs(:resumed_agent)).sole
+    acting_as(:owner) { question.respond(answer: "liberar sempre") }
+    acting_as(:agent) { question.apply(how: "segui", prov: "observado", source: "SRC-0901") }
+
+    { question_path(question) => "[data-rule-in-force]", settings_agents_path(agente: "claude-code") => "[data-agent-rule]" }.each do |path, rule|
+      visit path
+      assert_selector rule, text: "a" * 120
+      assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390, path
+    end
+  end
 end

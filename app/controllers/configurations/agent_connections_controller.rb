@@ -13,7 +13,8 @@ class Configurations::AgentConnectionsController < Configurations::BaseControlle
   # press Desconectar again.
   def destroy
     if (kept = @harness.persisted? ? @harness.disconnect : []).any?
-      back_to_agent alert: t("configurations.agent_connections.destroy.partial", agent: @harness.name, why: Harness::Kinds.message_for(kept.first))
+      # With only the rules left there is no Desconectar to press again: Tirar takes them.
+      back_to_agent alert: t(@harness.connected? ? "configurations.agent_connections.destroy.partial" : "configurations.agent_connections.destroy.rules_left", agent: @harness.name, why: Harness::Kinds.message_for(kept.first))
     else
       back_to_agent notice: t("configurations.agent_connections.destroy.done", agent: @harness.name)
     end

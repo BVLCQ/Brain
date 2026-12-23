@@ -7,6 +7,8 @@ module ReviewWrites
 
   included do
     rescue_from Brain::Error, ActiveRecord::RecordInvalid, with: :refuse_on_page
+    # A permission's answer reads and writes the agent's rules file, which may not let it.
+    rescue_from(Harness::Refused) { refuse_on_page(Brain::Error::Validation.new(Harness::Kinds.message_for(it))) }
   end
 
   private

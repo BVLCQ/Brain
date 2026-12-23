@@ -6,6 +6,12 @@ Question::Grant = Data.define(:rule, :kind) do
   # script of his own (`./gh`) is not the program it is named after.
   def self.examples = { "git" => "git push", "gh" => "gh pr merge", "npm" => "npm publish", "docker" => "docker rm" }
 
+  # Of an answer that lets the agent do nothing any more, or whose rule Brain cannot tell.
+  def self.none(kind, standing)
+    key = { gone: "questions.answers.gate.rule_gone", unread: "questions.answers.gate.rule_unread" }.fetch(standing)
+    Gate::Line.say(key, agent: Gate::Line.say("harnesses.agents.#{kind}"))
+  end
+
   def given = words(:rule, agent:, allows:, rule: Gate::Line.id(rule))
   def taken = words(:rule_taken, agent:, allows:, rule: Gate::Line.id(rule))
   def kept = words(:rule_kept, agent:, allows:, rule: Gate::Line.id(rule))

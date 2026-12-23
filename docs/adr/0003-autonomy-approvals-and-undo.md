@@ -335,5 +335,7 @@ What the owner approves he must be able to read. The interpretation, which he ca
    wide it is. The way back is his answer to the agent's next question, through the gate. If overruled: an owner act of its own,
    with a gate that shows `Question::Grant#given`.
 3. **An answer from before the withdrawal grants nothing any more**: it keeps no rule alive when another answer is taken back,
-   and undoing its retraction brings the answer back without the rule. Its history stays as it was.
+   and is not named as where the rule came from. **Undoing a retraction never gives a rule back** (item 2), whoever undoes it:
+   the answer comes back, the question's page and the gate of "Responder e retomar" say that it lets the agent do nothing any
+   more. Its history stays as it was.
 4. **A run already going keeps what it started with.** Brain says so and does not stop it: Cancelar o job is his.

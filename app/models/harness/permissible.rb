@@ -30,42 +30,59 @@ module Harness::Permissible
     allow_rules.map do |rule|
       # An answer that found the rule there already did not bring it.
       known = grants.fetch(rule, []).then { |events| events.any? { !it.particulars["rule_held"] } ? events : [] }
-      event = known.find { it.eventable&.answer == Question::ALLOW_ALWAYS }
+      event = known.find { it.eventable&.grants?(rule) }
       Held.new(rule:, grant: Question::Grant.new(rule:, kind: agent.kind), question: event&.eventable, granted_on: event&.occurred_on)
     end
   end
 
+  # The same, or nil when its file cannot be read, for a page that says so and shows everything else.
+  def readable_rules
+    held_rules
+  rescue Harness::Refused
+    nil
+  end
+
   # Takes one rule back, and answers whether the agent held it. The event first: a refusal of it leaves the file alone.
   def withdraw_rule(rule, prov: nil, source: nil)
-    withdraw_rules(allow_rules & [ rule.to_s ], prov:, source:) { rules_file.remove(rule) }
+    taking_from_the_file { withdraw_rules(allow_rules & [ rule.to_s ], prov:, source:).tap { |held| rules_file.remove(rule) if held } }
   rescue Harness::Refused => refused
     raise Brain::Error::Validation.new(Harness::Kinds.message_for(refused), field: "rule")
   end
 
-  # The answers that granted each rule to this agent since it was last withdrawn, the oldest first, by the rule.
+  # The answers that granted each rule to this agent since it was last withdrawn, the oldest first, by the rule, from the last
+  # one that found it missing: what was granted before that had already gone.
   def rule_grants
     asked = Question.where(run: Run.where("json_extract(arguments, '$.harness') = ?", id).select("'run-' || runs.id"))
     withdrawn = events.where(action: "harness_rules_withdrawn").order(:id).pluck(:id, :particulars).each_with_object({}) { |(event, said), last| said["rules"].each { last[it] = event } }
 
     Event.where(action: "question_answered", eventable_type: "Question", eventable_id: asked.select(:id)).includes(:eventable).order(:id)
       .select { (rule = it.particulars["rule"]) && it.id > withdrawn.fetch(rule, 0) }.group_by { it.particulars["rule"] }
+      .transform_values { |events| events.drop(events.rindex { !it.particulars["rule_held"] } || 0) }
   end
 
   private
     # The file goes whole, with any line Brain would not run with.
     def withdraw_every_rule
-      withdraw_rules(allow_rules)
-      rules_file.delete
+      taking_from_the_file do
+        withdraw_rules(allow_rules)
+        rules_file.delete
+      end
     end
 
     def withdraw_rules(rules, **provenance)
       return false if rules.empty?
 
-      transaction do
-        save! if new_record?
-        track_event :rules_withdrawn, particulars: { agent: name, rules: }, **provenance
-        yield if block_given?
-      end
+      save! if new_record?
+      track_event :rules_withdrawn, particulars: { agent: name, rules: }, **provenance
       true
+    end
+
+    # The event says a rule was taken only when it was. A refusal rolls it back, and forgets it: it is still on the
+    # association, and the harness's next save (Desconectar's own) would write it.
+    def taking_from_the_file(&)
+      transaction(&)
+    rescue Harness::Refused
+      events.reset
+      raise
     end
 end

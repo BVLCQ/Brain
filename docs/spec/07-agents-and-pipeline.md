@@ -116,7 +116,10 @@ The policy is [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). In practic
   - The allow-list is given to a run as it starts, so a run already going ends with what it had. The page, the toast and
     Desconectar's confirmation say so.
   - "Desfazer a resposta" takes the rule back until the answer is applied. After that the question's page says what is still
-    allowed, with a link to Agentes.
+    allowed, with a link to Agentes. Undoing that brings the answer back without the rule, and the page and the gate of
+    "Responder e retomar" say so.
+  - What Agentes and a question say of a rule counts from the last answer that found it missing. An event says a rule was
+    taken only when it was. A rules file that cannot be read is said to be so, and breaks nothing else.
 
 ## 5. Auto-sync: the unattended routine (D-09, D-10, F-08, G-05, G-06)
 

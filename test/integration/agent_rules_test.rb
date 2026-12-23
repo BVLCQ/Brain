@@ -69,6 +69,60 @@ class AgentRulesTest < ActionDispatch::IntegrationTest
     assert_predicate flash[:alert], :present?
   end
 
+  test "breaks nothing else when an agent's rules file cannot be read: its question, its answer, and every agent's settings" do
+    acting_as(:agent) { @question.apply(how: "segui", prov: "observado", source: "SRC-0901") }
+    other = questions(:github_issue)
+    path = @harness.rules_file.path
+    File.rename(path, "#{path}.real")
+    File.symlink("#{path}.real", path)
+    get dev_session_path
+
+    get question_path(@question)
+    assert_response :success
+    assert_select "[data-rule-unread]", text: /O Brain não conseguiu ler o que o Claude Code tem liberado/
+
+    post question_answer_path(other), params: { answer: "não liberar" }, headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :unprocessable_content
+    acting_as(:owner) { @question.update_columns(status: "respondida") }
+    delete question_answer_path(@question), params: { reason: "me enganei" }
+    assert_response :see_other
+    assert_predicate flash[:alert], :present?
+
+    body, error = mcp_call("brain_settings", { action: "show", params: {} }, token: mcp_token(:write)).then { it }
+    assert_not error, body.inspect
+    claude = body.dig("data", "agents").find { it["agent"] == "claude-code" }
+    assert_nil claude["rules"]
+    assert_match(/não conseguiu ler/, claude["rules_note"])
+  end
+
+  test "says on the page and in the gate of Responder e retomar that an answer that came back lets the agent do nothing" do
+    acting_as(:owner) { @question.retract_answer(reason: "me enganei") }
+    acting_as(:owner) { @question.events.find_by!(action: "question_answer_retracted").undo }
+    gone = "Esta resposta não libera mais nada: a permissão que ela deu foi tirada. O que o Claude Code tem liberado está em Configurações › Agentes."
+    get dev_session_path
+
+    get question_path(@question)
+    assert_select "[data-rule-gone]", text: /\A#{Regexp.escape(gone)}/ do
+      assert_select "a[href=?]", settings_agents_path(agente: "claude-code"), text: "Ver em Agentes"
+    end
+    assert_includes acting_as(:owner) { @question.reload.resumption }.lines.map(&:to_s), gone
+    acting_as(:owner) { @question.retract_answer(reason: "de novo") && @question.respond(answer: "liberar sempre") }
+    assert_not_includes acting_as(:owner) { @question.resumption }.lines.map(&:to_s), gone
+  end
+
+  test "points to Liberado sempre, never to a Desconectar that is not there, when only the rules stay" do
+    path = @harness.rules_file.path
+    File.rename(path, "#{path}.real")
+    File.symlink("#{path}.real", path)
+    get dev_session_path
+
+    delete settings_agent_connection_path("claude-code")
+    assert_match(/tire em Liberado sempre, nesta tela\.\z/, flash[:alert])
+    assert_no_match(/desconecte de novo/, flash[:alert])
+    follow_redirect!
+    assert_select "[data-command=agent-disconnect]", count: 0
+  end
+
   test "lets an agent alone read what each agent holds and take it back, with its source, never give it" do
     token = mcp_token(:write)
     agents = mcp_call("brain_settings", { action: "show", params: {} }, token:).first.dig("data", "agents")

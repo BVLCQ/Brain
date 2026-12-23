@@ -169,7 +169,7 @@ class Question::LoopTest < ActiveSupport::TestCase
     assert_equal [], @harness.allow_rules, "the undo of the answer takes the rule back"
 
     acting_as(:owner) { question.events.find_by!(action: "question_answer_retracted").undo }
-    assert_equal [ "mcp__github__get_issue" ], @harness.allow_rules, "the undo of the retraction grants it again"
+    assert_equal [ "respondida", [] ], [ question.reload.status, @harness.allow_rules ], "the answer comes back, the permission does not"
   end
 
   # `git status` and `git log` are two questions and one rule: it leaves with the last answer that grants it.

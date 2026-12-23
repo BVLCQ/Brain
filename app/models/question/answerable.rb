@@ -14,12 +14,12 @@ module Question::Answerable
     acts :answered, as: :owner_act, undo: ->(event, **provenance) { retract_answer(reason: event.undo_reason, **provenance) }
     acts :answer_retracted, as: :owner_act, undo: ->(event, **provenance) {
       before = event.particulars["before"]
-      respond(answer: before["answer"], granting: !before["rule_withdrawn"], **{ occurred_on: before["answered_on"].to_date }.merge(provenance))
+      respond(answer: before["answer"], granting: false, **{ occurred_on: before["answered_on"].to_date }.merge(provenance))
     }
   end
 
-  # `granting: false` is the undo of a retraction that found the rule withdrawn already: the answer comes back, the rule
-  # does not.
+  # `granting: false` is the undo of a retraction: the answer comes back, what it granted does not. An undo passes no gate, and
+  # giving a rule needs the one that says how wide it is (#138); the agent asks again when it is denied.
   def respond(answer:, granting: true, prov: nil, source: nil, occurred_on: nil)
     require_owner_gate(:answered, :answer_owner_only)
     refuse_to(:answered, :answer_required, field: :answer) if answer.blank?
@@ -41,7 +41,7 @@ module Question::Answerable
 
     transaction do
       plan = retraction
-      before = { answer:, free:, answered_on: answered_on.iso8601, rule_withdrawn: (true if granted_rule && plan.grant.nil?) }.compact
+      before = { answer:, free:, answered_on: answered_on.iso8601 }
       update!(status: "aberta", answer: nil, free: false, answered_on: nil)
       revoke_rule(plan.grant.rule) if plan.effect == :taken
       track_event :answer_retracted, particulars: { reason:, before: }, prov:, source:, occurred_on:
@@ -64,10 +64,26 @@ module Question::Answerable
     Question::Answering.new(text:, answer:, grant:, effect: (rule_stays?(grant.rule) ? :kept : :taken if grant))
   end
 
-  # What this answer granted and the agent still holds (Question::Grant), or nil: it may have been withdrawn on Agentes.
+  # Whether his standing answer is what grants this rule: one that came back by an undo grants nothing.
+  def grants?(rule)
+    rule.present? && answer == Question::ALLOW_ALWAYS && granted_rule == rule
+  end
+
+  # What this answer granted and the agent still holds by it (Question::Grant), or nil: it may have been withdrawn on Agentes,
+  # and given again by another answer.
   def grant_in_force
     rule, harness = granted_rule, run_record&.harness
-    Question::Grant.new(rule:, kind: harness.agent.kind) if answer == Question::ALLOW_ALWAYS && rule && harness&.allow_rules&.include?(rule)
+    if harness && grants?(rule) && harness.allow_rules.include?(rule) && harness.rule_grants.fetch(rule, []).any? { it.eventable_id == id }
+      Question::Grant.new(rule:, kind: harness.agent.kind)
+    end
+  end
+
+  # What a standing "liberar sempre" does now: the grant in force, `:gone` when it lets the agent do nothing any more, or
+  # `:unread` when the agent's file cannot be read. Nil for any other answer.
+  def grant_standing
+    grant_in_force || (:gone if status.in?(%w[ respondida aplicada ]) && answer == Question::ALLOW_ALWAYS && allow_rule.present?)
+  rescue Harness::Refused
+    :unread
   end
 
   # What this answer lets the agent do from then on (Question::Grant), or nil: most grant nothing.
@@ -79,6 +95,7 @@ module Question::Answerable
     # Once applied, the answer stays, and what it granted is taken back on Agentes (#138).
     def refuse_retraction
       refuse_to(:answer_retracted, :rule_applied) if status == "aplicada" && granted_rule
+      refuse_to(:answer_retracted, :rule_dropped) if status == "descartada" && granted_rule
       refuse_to(:answer_retracted, :not_answered, status:) unless status == "respondida"
     end
 
@@ -113,6 +130,6 @@ module Question::Answerable
       grants = run_record.harness.rule_grants.fetch(rule, [])
       others = grants.map(&:eventable).compact - [ self ]
 
-      others.any? { it.answer == Question::ALLOW_ALWAYS && it.status.in?(%w[ respondida aplicada ]) } || grants.all? { it.particulars["rule_held"] }
+      others.any? { it.grants?(rule) && it.status.in?(%w[ respondida aplicada ]) } || grants.all? { it.particulars["rule_held"] }
     end
 end

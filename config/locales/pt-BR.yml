@@ -1938,6 +1938,8 @@ pt-BR:
         rule: "Libera sempre para o %{agent}, sem perguntar de novo: %{allows} (regra %{rule})"
         grants: "Esta resposta dá ao agente uma permissão que age fora do Brain, neste computador, e pode alcançar outros. Depois que ele a aplicar, Desfazer a resposta não a tira mais: quem tira é a tela Agentes, em Configurações. Confira até onde ela vai."
         rule_taken: "Tira do %{agent} o que esta resposta liberou: %{allows} (regra %{rule})"
+        rule_gone: "Esta resposta não libera mais nada: a permissão que ela deu foi tirada. O que o %{agent} tem liberado está em Configurações › Agentes."
+        rule_unread: "O Brain não conseguiu ler o que o %{agent} tem liberado, então não sabe se esta resposta ainda libera algo: o arquivo foi trocado ou não se deixa ler."
         rule_held: "%{allows} (regra %{rule})"
         rule_kept: "O %{agent} continua com %{allows} (regra %{rule}): não foi só esta resposta que liberou."
         resumes: "O %{agent} retoma a sessão dele com esta resposta."
@@ -1962,6 +1964,7 @@ pt-BR:
       answer_owner_only: "%{action}: quem responde é o dono (o agente só repassa a fala literal dele)"
       answer_required: "%{action}: resposta vazia"
       not_open: "%{action}: %{code} está '%{status}' — só pergunta aberta recebe resposta"
+      rule_dropped: "%{action}: %{code} foi descartada, e a resposta dela não se desfaz mais; a permissão que ela deu, se ainda vale, se tira em Configurações › Agentes"
       rule_applied: "%{action}: o agente já aplicou a resposta de %{code}; a permissão que ela deu se tira em Configurações › Agentes"
       not_answered: "%{action}: %{code} está '%{status}' — só pergunta respondida pode ser aplicada"
       apply_agent_only: "%{action}: quem registra o efeito é o agente"
@@ -2013,6 +2016,7 @@ pt-BR:
       retract: "Desfazer a resposta"
       rule_in_force: "Esta resposta continua liberando:"
       withdraw_rule: "Tirar em Agentes"
+      see_rules: "Ver em Agentes"
       composer:
         placeholder: "Ou escreva ao agente: dê contexto ou pergunte de volta"
         label: "Mensagem ao agente"
@@ -4612,6 +4616,7 @@ pt-BR:
       destroy:
         done: "%{agent} desconectado: servidor, skill e arquivo do token tirados, token revogado, nada mais liberado."
         partial: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas nem tudo saiu: %{why} Depois de corrigir, desconecte de novo."
+        rules_left: "Token do %{agent} revogado: ele não fala mais com o Brain. Mas o que você liberou para ele sempre continua no arquivo: %{why} Depois de corrigir, tire em Liberado sempre, nesta tela."
     agent_rules:
       destroy:
         done: "Tirado: o %{agent} não tem mais essa permissão. Uma execução que já começou termina com o que tinha; a próxima já não a tem."
