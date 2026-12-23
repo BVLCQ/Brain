@@ -3,7 +3,7 @@ require "test_helper"
 # "Restaurar…" and "Voltar para a anterior" on Configurações › Backup (P6-05c; spec/06 §6; the owner's pick B of `cfg-backup`): the
 # gate that says what they do and binds it, who may, the live job through the restart, and how it ended.
 class RestorePagesTest < ActionDispatch::IntegrationTest
-  include GateLines, Restoring
+  include MachineZone, GateLines, Restoring
 
   PAGE = { "Accept" => "text/vnd.turbo-stream.html, text/html", "Referer" => "http://127.0.0.1/configuracoes/backup" }.freeze
 
