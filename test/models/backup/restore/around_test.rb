@@ -329,10 +329,8 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
   test "a move that asks as the restore opens is refused, since it asks once it has the lock the restore looks for" do
     file = drop_file(drop_folder.join("nota.md"), "# Nota")
     copy = other_copy
-    open = -> { in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } unless Backup::Restore.under_way? }
-    before_each_call(Original::MoveLock.singleton_class, :take, open) do
-      assert_match "restauração", assert_raises(Brain::Error::Validation) { drop(file, move: true) }.message
-    end
+    just_before(Original::MoveLock, :take) { |*| in_person { Backup::Restore.from_copy(copy.name, by: Backup::InPerson.now) } }
+    assert_match "restauração", assert_raises(Brain::Error::Validation) { drop(file, move: true) }.message
     assert_equal "# Nota", file.read
     assert_empty Original::Shelf.workroom.glob("#{Original::MoveLock::FOLDER}/*")
   end
@@ -530,7 +528,8 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
       enqueued_jobs.select { it["job_class"] == "Run::ExecutionJob" }.map { ActiveJob::Arguments.deserialize(it["arguments"]).first }
     end
 
-    # Runs `first` before every call of the method while the block lasts.
+    # Runs `first` before every call of the method while the block lasts. It puts itself in the method's place, so never on one
+    # that some test hooks with `just_before`: that hook stays in front for the whole process, and each would then call the other.
     def before_each_call(owner, method, first)
       original = owner.instance_method(method)
       visibility = owner.private_method_defined?(method) ? :private : :public
