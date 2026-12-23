@@ -47,6 +47,7 @@ class Backup::Restore::Preparation
     Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
     step(:check) do
       raise refused(:linked, "#{swap.linked}/ is a link") if swap.linked
+      raise refused(:move_left) if Original::MoveLeftover.all.any?
 
       backups
       origin.check

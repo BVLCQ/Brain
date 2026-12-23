@@ -222,6 +222,60 @@ class Brain::Updater::Restore::SwitcherTest < ActiveSupport::TestCase
     end
   end
 
+  # A move of the owner's file into Brain, or its undo, holds a lock in the originals' own corner (Original::MoveLock). Cut in the
+  # middle, his file keeps a name only today's Brain can explain to him, and the restored one could not.
+  test "waits for a move of the owner's file under way, and stops nothing when it does not end" do
+    @rig.prepare
+    pid, input = holding_a_move
+    asked, second = 0, nil
+    state = @rig.switch(sleeper: ->(_) { (asked += 1) == 2 && (input.close; Process.wait(pid)) })
+    assert_equal "succeeded", state["status"], @rig.logged.inspect
+    assert_operator asked, :>=, 2
+
+    rig = RestoreRig.new.prepare
+    second = holding_a_move(rig)
+    assert_equal [ "failed", "moving" ], rig.switch.values_at("status", "reason")
+    assert_empty rig.installation.log
+    assert_equal "today", rig.installation.database
+    assert_not rig.kept.exist?
+  ensure
+    second&.then { |other, its_input| its_input.close; Process.wait(other) }
+    rig&.remove
+  end
+
+  test "starts today's Brain again when stopping it cut a move, and lets no lock of a dead one from before get in the way" do
+    @rig.prepare
+    locks(@rig).join("from-before").write("saindo")
+    cut = true
+    @rig.installation.service.define_singleton_method(:stop) { |*, **| super().tap { cut && installation.data_dir.join("files/.entrada/travas/cut-now").write("saindo") } }
+
+    assert_equal [ "failed", "moving", "none" ], @rig.switch.values_at("status", "reason", "rollback"), @rig.logged.inspect
+    assert @rig.installation.service.running
+    assert_not @rig.kept.exist?
+    assert_equal "today", @rig.installation.database
+
+    cut = false
+    @rig.prepare
+    assert_equal "succeeded", @rig.switch["status"], "both are of dead ones now"
+    assert @rig.kept.join("files/.entrada/travas/cut-now").file?, "and go with the Brain they are of"
+  end
+
+  test "looks for the locks where a move puts them" do
+    service = ActiveStorage::Blob.service
+    root = service.root
+    service.instance_variable_set(:@root, @rig.data.join("files").to_s)
+    moves = Brain::Updater::Restore::Moves.new(@rig.data)
+    assert_not moves.under_way?
+
+    lock = Original::MoveLock.take("0123456789abcdef", leaving: true)
+    assert moves.under_way?
+    lock.release
+    assert_not moves.under_way?
+    assert_empty moves.left
+  ensure
+    service.instance_variable_set(:@root, root)
+  end
+
   test "writes until when the kept Brain was the owner's, in the job and beside it, before anything moves; a switch that went back leaves no such folder" do
     @rig.prepare
     @rig.job.update { it["plan"]["core"] = [ 1, 2 ] }
@@ -285,6 +339,19 @@ class Brain::Updater::Restore::SwitcherTest < ActiveSupport::TestCase
   end
 
   private
+    def locks(rig) = rig.data.join("files/.entrada/travas").tap(&:mkpath)
+
+    # Another process halfway through a move, until its input closes.
+    def holding_a_move(rig = @rig)
+      ready, says = IO.pipe
+      waits, input = IO.pipe
+      script = "f = File.open(ARGV[0], File::RDWR | File::CREAT); f.flock(File::LOCK_EX); f.write('saindo'); f.flush; puts 'held'; $stdout.flush; $stdin.read; File.delete(ARGV[0])"
+      pid = Process.spawn(RbConfig.ruby, "-e", script, locks(rig).join("0123456789abcdef").to_s, in: waits, out: says)
+      [ waits, says ].each(&:close)
+      ready.gets
+      [ pid, input ]
+    end
+
     def inodes = %w[ storage files ].flat_map { @rig.data.join(it).glob("**/*") }.select { it.file? && it.extname != ".sqlite3-shm" && it.extname != ".sqlite3-wal" }.sort.to_h { [ it.to_s, it.stat.ino ] }
 
     # Another process with a database open, which has just written on it: Solid Queue's, a moment after Puma ended.

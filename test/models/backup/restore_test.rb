@@ -373,7 +373,8 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     cut = in_person { Original.capture(io: StringIO.new("cortado no meio"), filename: "cortado.md") }
     File.write(service.path_for(cut.file.key), "cortado")
     assert_equal [ true, false ], [ whole.file_whole?, cut.file_whole? ]
-    [ Original::Shelf.workroom.join("ab" * 16), Original::Shelf.workroom.join("cd" * 16, "1"), files.join("2026/12/do dono.txt") ].each { |left| left.dirname.mkpath; left.write("meio") }
+    [ Original::Shelf.workroom.join("ab" * 16), Original::Shelf.workroom.join("cd" * 16, "1"), files.join("2026/12/do dono.txt"),
+      Original::Shelf.workroom.join(Original::MoveLock::FOLDER, "ef" * 8), Original::Shelf.workroom.join(Original::Drop::Report::FOLDER, "aa.json") ].each { |left| left.dirname.mkpath; left.write("meio") }
     before = picture(files)
 
     assert_equal "succeeded", restore(other_copy)["status"]

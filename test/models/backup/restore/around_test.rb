@@ -3,7 +3,7 @@ require "test_helper"
 # What surrounds the switch (P6-05b, ADR-0025 items 13 to 24): which Brain is newer, the date of the one that is kept, what waited
 # in the copy, the copies a restore makes and needs, what is said when a disk goes away, and what the sweep never takes.
 class Backup::Restore::AroundTest < ActiveSupport::TestCase
-  include Restoring
+  include Restoring, DropFixtures
 
   EXTENSION = 20991231000000
 
@@ -262,6 +262,24 @@ class Backup::Restore::AroundTest < ActiveSupport::TestCase
       data.join(place).delete
       File.rename(elsewhere.join(place), data.join(place))
     end
+    assert_equal "succeeded", restore(copy)["status"]
+  end
+
+  # What a cut move left is under a name only this Brain's history explains (Original::MoveLeftover), and Saúde settles it.
+  test "waits for the owner to settle what a cut move left in his folder, which only this Brain can name" do
+    copy = other_copy
+    file = drop_file(drop_folder.join("nota.md"), "# Nota")
+    mark = captured_event(drop(file, move: true)).particulars.dig("moved", "mark")
+    aside = drop_file(file.dirname.join("saindo-para-o-brain-#{mark}"), "# Nota")
+
+    assert_equal %w[ failed move_left none ], restore(copy).values_at("status", "reason", "rollback")
+    assert_equal 1, shelf.copies.size, "nothing was made"
+    assert_empty @installation.log
+    assert_match "Saúde", Health::Checks.restore.cause
+    assert aside.file?
+
+    assert_predicate Original::MoveLeftover.all.sole, :settle
+    assert_equal "# Nota", file.read
     assert_equal "succeeded", restore(copy)["status"]
   end
 

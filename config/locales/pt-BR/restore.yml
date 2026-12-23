@@ -23,6 +23,8 @@ pt-BR:
       newer: "Ele foi escrito por uma versão mais nova do Brain. Atualize este Brain primeiro e tente de novo."
       copy_rules: "O banco de dados da cópia escolhida tem regras que não são do Brain, e ela foi recusada."
       linked: "Uma das pastas de dados do Brain (storage ou files) é um atalho para outro lugar, e a troca não conseguiria guardar inteiro o Brain de hoje. Traga a pasta de volta para dentro da pasta de dados do Brain e tente de novo."
+      moving: "Um arquivo seu estava a caminho do Brain, ou voltando dele, e a troca não o corta no meio. Espere ele chegar e tente de novo. Se ficou algum pela metade, Saúde diz qual é."
+      move_left: "Um arquivo seu ficou no meio de uma mudança para o Brain, com um nome que só este Brain sabe explicar. Resolva em Saúde, em “Arquivos movidos”, e tente de novo."
       folder_missing: "A pasta de backup não está neste computador agora. Se ela fica num disco externo, ligue o disco e tente de novo: isso não diz nada de ruim sobre as cópias dela."
       folder_not_one: "O endereço da pasta de backup agora é de um arquivo, não de uma pasta."
       folder_moved: "A pasta de backup agora é um atalho para outro lugar. Na tela Backup, abra “Onde e quando” e salve a pasta de novo para confirmar."

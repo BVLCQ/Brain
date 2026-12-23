@@ -207,11 +207,12 @@ until the owner authorizes it again.
     is refused. The chosen copy is read whole and judged, with the room for both what follows; a copy of today's Brain is made and read back; a new data folder is
     made in `<data>/restore/staging-<id>/` and brought to this version. Whatever does not hold ends the job with nothing changed.
     - A folder or a disk that went away is said as that, never as a bad copy.
+    - What a cut move left in the owner's folder is settled in Saúde first: only this Brain can name it.
     - Newer, and refused, is a Brain with a version of the Core that this one lacks (`core`, in the copy's list and in the kept
       Brain's note). An extension's versions say nothing of it, and its tables come along.
   - **In the detached program** (`bin/brain-updater restore`), with the updater's journal, lock and flushes
     ([`08`](08-install-and-operations.md) §5): stop, switch, start, health. It goes on only when SQLite says no process has a
-    live database open. Then `storage/` and `files/` change places with the new folder's, by renames, and what was live stays
+    live database open. It waits for a file of the owner's that is moving into Brain or back, and cuts none. Then `storage/` and `files/` change places with the new folder's, by renames, and what was live stays
     whole in `<data>/restore/kept-<id>/`, with a note (`brain.json`) of until when it was his. Brain starts, and has to answer, be this version and be sound; if not, everything goes
     back and today's Brain starts.
   - **The first start after the switch** closes, before Brain answers a request or runs a job, the runs that waited or were
@@ -229,6 +230,7 @@ until the owner authorizes it again.
     |---|---|---|---|
     | check, safety, build, migrate | today's Brain, live and untouched | nothing to settle: Brain never stopped. The five-minute look closes the job and sets the new folder aside | "não foi adiante, e nada mudou" |
     | stop, or before the first rename | today's Brain, whole | sets the new folder aside | the same |
+    | the stop, which cut a move of the owner's file | today's Brain, whole | the program starts it again at once | "não foi adiante, e nada mudou"; Saúde names the file |
     | the renames, up to the journal of the last | some folders moved, each whole | goes back by renames | "não se completou, e o que estava aqui voltou como era" |
     | after the journal of the last rename: start, health | the restored Brain live, today's in `kept-<id>/` | stands | "Este Brain é o de …; o que estava aqui antes continua guardado inteiro" |
     | the way back of one that did not hold | some folders moved, each whole | goes on going back | "não se completou, …" |

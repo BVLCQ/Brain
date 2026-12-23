@@ -116,6 +116,11 @@ who sets the folder, and which copies Brain may delete. The options of each choi
 15. **Closed means SQLite says so.** Brain is stopped, and then each live database is asked out of WAL, which SQLite grants only
     to a connection that has it alone, in any process. It takes its side files away itself. A connection that never closes
     gives the restore up, and today's Brain starts again.
+    - A move of the owner's files into Brain, or its undo (`Original::MoveLock`), is waited for before Brain is stopped, and
+      gives the restore up after a minute. One the stop cut all the same gives it up too, before anything moves, and today's
+      Brain starts again. One cut earlier has to be settled in Saúde first: his file has a name that only this Brain's history
+      explains, and the restored one could not tell him of it. What a move keeps in Brain's own corner (drafts, locks, reports)
+      goes and comes back with the Brain it is of, and is in no copy.
     - The preparation needs room for both the copy of today's Brain and the new folder, and asks before it makes either.
     - Meanwhile: a page open in the browser finds nobody and comes back when Brain does, an agent's call is refused by the
       connection, a job under way is stopped as when Brain closes, and stays so in the Brain that is kept.
