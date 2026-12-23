@@ -1011,6 +1011,7 @@ pt-BR:
       closed: "feita %{day}"
       proposal: "Mudar o prazo de %{code} para %{day}"
       proposal_replaced: "o agente sugeriu outra data depois"
+      confirm_again: "Esta página estava desatualizada e nada foi confirmado: confira a data sugerida e confirme de novo."
     age:
       today: "mexida hoje"
       days:

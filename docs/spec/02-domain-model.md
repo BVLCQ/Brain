@@ -486,20 +486,22 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - **Accept** is the owner's (class 3): his session is his approval, as Brain 2's implicit approval (#21), or an
     agent relays his words. It applies the effect on the task in the same transaction: `fechar-acao` closes it (`how`
     defaults to the summary), `descartar-acao` drops it as a duplicate of `into`, `unificar-acao` merges it into
-    `into`, `reestimar` sets the effort given, `mudar-prazo` makes its date the firm one. The other kinds record the acceptance only (a plan change still goes
-    through the structural gate; a `framework` issue through its door). A proposal whose task is closed is refused.
+    `into`, `reestimar` sets the effort given, `mudar-prazo` makes its date the firm one. The other kinds record the
+    acceptance only (a plan change still goes through the structural gate; a `framework` issue through its door). A
+    proposal whose task is closed is refused.
   - **Reject** is the owner's too, and needs a reason. **Expire** is anyone's, with a reason, and leaves it
     `obsoleta`. **Reopen**, the owner's, is the inverse of both and of the sweep, never of his own acceptance: an
     accepted proposal's effect is undone by its task's own inverse.
-  - **Sweep** (Brain 2's proposals.py). Every task event sweeps, in its transaction, the open proposals about that
-    task that the owner settled by acting himself, and `Proposal.sweep` catches up on any left behind. The system
-    records `proposal_superseded` with the reason and the outcome: `fechar-acao` is `aceita` when the task closed,
-    else `rejeitada` (dropped, or changed by the owner and left open); `atualizar-acao` is `aceita` when the owner
-    changed it, `rejeitada` when it closed first; `mudar-prazo` is settled by the owner's change of the date alone,
-    `aceita` when he gave that date and `rejeitada` otherwise; a duplicate kind is `aceita` when the duplicate was dropped (merged
-    included), `rejeitada` when it closed or the task that stays closed first. An agent's own change settles nothing.
-    `Proposal.settled_by` answers, by the same rule and before anything is written, what an act will settle: a merge's
-    plan lists those proposals, each with how it ends, and settles no other (#102).
+  - **Sweep** (Brain 2's proposals.py). Every task event sweeps, in its transaction, the open proposals about that task
+    that the owner settled by acting himself, and `Proposal.sweep` catches up on any left behind. The system records
+    `proposal_superseded` with the reason and the outcome: `fechar-acao` is `aceita` when the task closed, else
+    `rejeitada` (dropped, or changed by the owner and left open); `atualizar-acao` is `aceita` when the owner changed
+    it, `rejeitada` when it closed first; `mudar-prazo` is settled by the owner's change of the date alone, a merge of
+    his that changes it included, `aceita` when it is that very date and `rejeitada` otherwise; a duplicate kind is
+    `aceita` when the duplicate was dropped (merged included), `rejeitada` when it closed or the task that stays
+    closed first. An agent's own change settles nothing. `Proposal.settled_by` answers, by the same rule and before
+    anything is written, what an act will settle: a merge's plan lists those proposals, each with how it ends, and
+    settles no other (#102).
   - `acceptance_plan` works out what accepting does, written nowhere (#102): the effect, and for `unificar-acao` the
     merge's plan. A proposal no longer open, or whose task is closed, is refused there, before the owner is asked.
   - Batch accept works only for proposals and writes one event per item (D-08). A door (a `framework` proposal, or

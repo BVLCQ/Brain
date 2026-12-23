@@ -238,6 +238,12 @@ class TaskCommandsTest < ActionDispatch::IntegrationTest
     assert_select "#toasts .alert > span", text: "o prazo sugerido agora é 30/03/2027, outro que não o confirmado — confira e confirme de novo"
     assert_select "input[name=?][value=?]", "task[due]", "2027-03-30"
 
+    [ {}, { task: { prov: "x" } } ].each do |params|
+      post "/tarefas/TASK-0903/prazo/confirmacao", params: params
+      follow_redirect!
+      assert_select "#toasts .alert > span", text: "Esta página estava desatualizada e nada foi confirmado: confira a data sugerida e confirme de novo."
+    end
+
     [ {}, { due: "" }, { due: "16/12" } ].each do |body|
       call({ path: "/tarefas/TASK-0903/prazo/confirmacao", body: }, :relay)
       assert_equal "due", response.parsed_body.dig("error", "field"), body.inspect

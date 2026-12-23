@@ -202,6 +202,54 @@ class Task::DueableTest < ActiveSupport::TestCase
     end
   end
 
+  # The undo of an agent's own older step is a way back too.
+  %i[ agent unattended ].each do |who|
+    test "keeps #{who} from bringing back what he turned down by undoing an older step of its own" do
+      task = tasks(:orcamento_forno)
+      acting_as(:owner) { task.clear_due }
+      [ [ "2026-12-21", "a lenha chega" ], [ "2026-12-28", "o fornecedor adiou" ], [ "2026-12-21", "A lenha chega." ] ].each do |on, reason|
+        acting_as(who) { task.suggest_due(on, reason:, **provenance_of(who)) }
+      end
+      first, older, last = task.events.where(action: "task_due_suggested").order(:id).to_a
+      acting_as(:owner) { last.undo }
+      before = task.reload.due_state
+
+      error = assert_raises(Brain::Error::Validation) { acting_as(who) { older.undo(**provenance_of(who)) } }
+      assert_match "o dono já não quis 21/12/2026 por este motivo", error.message
+      assert_equal before, task.reload.due_state
+
+      acting_as(:owner) { older.undo }
+      assert_equal Date.new(2026, 12, 21), task.reload.due_on, "he brings back what he likes"
+      acting_as(who) { first.undo(**provenance_of(who)) }
+      assert_nil task.reload.due_on
+    end
+  end
+
+  test "tells reasons apart by a symbol or the sign of a number, and by no other punctuation" do
+    { "abaixo de -5 graus" => "abaixo de 5 graus", "forno > 200" => "forno < 200", "deu 👍" => "deu 👎", "custa R$ 5" => "custa US$ 5" }.each do |one, other|
+      assert_not tasks(:forno).send(:same_reason?, one, other), one
+    end
+    { "abaixo de -5 graus" => "Abaixo de –5 graus!", "de 10-12 sacos" => "de 10, 12 sacos", "a lenha - 21/12" => "a lenha: 21.12" }.each do |one, other|
+      assert tasks(:forno).send(:same_reason?, one, other), one
+    end
+  end
+
+  test "does not take for turned down a waiting date swept by the close, though he changes his own date afterwards" do
+    [ false, true ].each do |put_back|
+      Task.transaction do
+        suggest(:agent, "2026-12-21", "a lenha chega")
+        if put_back
+          acting_as(:owner) { tasks(:forno).due_proposals.sole.then { it.reject(reason: "não") && it.reopen(reason: "talvez") } }
+        end
+        acting_as(:owner) { Task.find(tasks(:forno).id).then { it.close && it.reopen(reason: "faltou a chaminé") && it.set_due("2026-12-23") } }
+        suggest(:agent, "2026-12-21", "a lenha chega")
+
+        assert_equal Date.new(2026, 12, 21), tasks(:forno).due_proposals.sole.due_on
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   test "does not take for turned down a date an agent replaced, nor one swept because the task closed" do
     suggest(:agent, "2026-12-21", "a lenha chega")
     suggest(:agent, "2026-12-22", "a lenha atrasou")

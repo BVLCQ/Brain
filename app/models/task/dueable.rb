@@ -34,7 +34,7 @@ module Task::Dueable
 
     unless on == due_on && (!due_suggested? || reason.blank? || same_reason?(reason, due_reason))
       refuse_to(:due_suggested, :due_reason_required, field: :due_reason) if reason.blank?
-      refuse_to(:due_suggested, :due_turned_down, field: :due_reason, day: on.strftime("%d/%m/%Y")) if due_turned_down?(on, reason)
+      refuse_turned_down(:due_suggested, on, reason)
 
       if firm_due?(due_state)
         propose_due(on, reason:, **provenance)
@@ -76,6 +76,7 @@ module Task::Dueable
 
     before = event.particulars.fetch("before").symbolize_keys
     require_owner_gate(:due_restored, :restore_due_owner_only) if event.by_owner? || [ due_state, before ].any? { firm_due?(it) }
+    refuse_turned_down(:due_restored, before[:due_on].to_date, before[:due_reason]) if Current.agent_voice? && before[:due_suggested]
 
     change_due :due_restored, before, **provenance
   end
@@ -131,6 +132,11 @@ module Task::Dueable
       end
     end
 
+    # No way back for it: neither suggested again nor restored by the undo of an agent's own older step.
+    def refuse_turned_down(verb, on, reason)
+      refuse_to(verb, :due_turned_down, field: :due_reason, day: on.strftime("%d/%m/%Y")) if due_turned_down?(on, reason)
+    end
+
     # Whether he turned this very suggestion down, the date and the reason, whatever its source and however it reached him:
     # his last word on it on the task was to take it off or put another in its place, or he answered the proposal of it. An
     # accepted one is here because the date is another by now.
@@ -141,11 +147,11 @@ module Task::Dueable
         proposals.where(kind: "mudar-prazo").where.not(status: "aberta").any? { proposes?(it, on, reason) && answered_by_owner?(it) }
     end
 
-    # He accepted, rejected or withdrew it, or the sweep settled it by what he did to the date; not one an agent replaced, nor
-    # one swept because the task closed.
+    # He accepted, rejected or withdrew it, or the sweep settled it by what he did to the date since it last went in the
+    # queue; not one an agent replaced, nor one swept because the task closed, whatever he did to the date afterwards.
     def answered_by_owner?(proposal)
-      opened, *, settled = proposal.events.order(:id).to_a
-      settled&.by_owner? || (settled&.action == "proposal_superseded" && owner_due_changes(since: opened.id).any?)
+      *, queued, settled = proposal.events.order(:id).to_a
+      settled&.by_owner? || (settled&.action == "proposal_superseded" && owner_due_changes(since: queued.id).any? { it.id < settled.id })
     end
 
     def proposes?(proposal, on, reason)
@@ -156,13 +162,14 @@ module Task::Dueable
       due["due_on"] == on.iso8601 && same_reason?(due["due_reason"], reason)
     end
 
-    # The same words, whatever their case, accents, spaces and punctuation.
+    # The same words, whatever their case, accents, spaces and punctuation. A symbol is a word of its own (R$ is not US$, > is
+    # not <), and so is the minus of a number (-5 is not 5).
     def same_reason?(one, other)
       words(one) == words(other)
     end
 
     def words(text)
-      Folding.fold(text.to_s.gsub(/\p{Cf}/, "")).gsub(/[^\p{L}\p{N}]+/, " ").strip
+      Folding.fold(text.to_s.gsub(/\p{Cf}/, "")).gsub(/(?<![\p{L}\p{N}])[-–](?=\d)/, "−").gsub(/(?:[^\p{L}\p{N}\p{S}]|[`^~|])+/, " ").strip
     end
 
     def required_due(verb, on)

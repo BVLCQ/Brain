@@ -38,7 +38,7 @@ module TaskScoped
       if request.format.json?
         render_error error
       else
-        redirect_back_or_to task_path(@task), status: :see_other, alert: Form::Definition.owner_words(error.message)
+        redirect_back_or_to task_path(@task || params[:task_id]), status: :see_other, alert: Form::Definition.owner_words(error.message)
       end
     end
 end
