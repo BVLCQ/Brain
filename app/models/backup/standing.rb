@@ -35,8 +35,11 @@ class Backup::Standing
   def newer = @newer ||= Backup::Restore.newer_copies.slice(*copies.map(&:name))
   def newer_bytes = copies.select { newer.key?(it.name) }.sum { it.bytes.to_i }
 
-  # How many are beyond his number: for a document, or newer than that Brain.
-  def beyond = spared.size + shelf.own.drop(schedule.settings.keep).count { newer.key?(it.name) }
+  # How many are beyond his number: made before a restore, for a document, or newer than that Brain.
+  def beyond
+    tries, counted = shelf.own.partition { it.why == Backup::BEFORE_RESTORE }
+    (tries + shelf.own.select { spared.key?(it.name) } + counted.drop(schedule.settings.keep).select { newer.key?(it.name) }).uniq.size
+  end
 
   # The space those that stay for a document take.
   def spared_bytes = copies.select { spared.key?(it.name) }.sum { it.bytes.to_i }

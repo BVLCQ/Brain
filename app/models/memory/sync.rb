@@ -161,12 +161,13 @@ class Memory::Sync
     # A removed document is forgotten once its queued store, if any, has settled, and not before a failed forget's wait.
     def forget_removed
       wanted = corpus.documents.to_set { [ it.bank, it.id ] }
+      removed = @rows.values.reject { wanted.include?([ it.bank, it.document_id ]) || it.state == "queued" || (it.state == "stored" && it.waiting?) }
 
-      @rows.values.each do |row|
-        unless wanted.include?([ row.bank, row.document_id ]) || row.state == "queued" || (row.state == "stored" && row.waiting?)
-          forget(row)
-        end
-      end
+      removed.each { forget(it) }
+    rescue Unavailable => error
+      # A server that does not answer makes them all wait, as it does a batch of stores (send_batch).
+      removed.reject(&:destroyed?).each { it.retry_forget_later(error.message) }
+      raise
     end
 
     def forget(row)

@@ -12,6 +12,7 @@ pt-BR:
       copying: "Um backup está em andamento: espere ele terminar para restaurar."
       copy_gone: "Essa cópia não está mais na pasta de backup, ou o Brain não consegue ler a lista dela."
       kept_gone: "O Brain anterior não está mais guardado neste computador."
+    undated: "uma data que não ficou anotada"
     # Why one stopped. In all of them the Brain of today is as it was; Saúde and the page add that.
     reasons:
       copy_gone: "A cópia escolhida saiu da pasta de backup."
@@ -20,6 +21,13 @@ pt-BR:
       kept_gone: "O Brain anterior não está mais guardado neste computador."
       kept_damaged: "O Brain anterior não passou na checagem."
       newer: "Ele foi escrito por uma versão mais nova do Brain. Atualize este Brain primeiro e tente de novo."
+      copy_rules: "O banco de dados da cópia escolhida tem regras que não são do Brain, e ela foi recusada."
+      linked: "Uma das pastas de dados do Brain (storage ou files) é um atalho para outro lugar, e a troca não conseguiria guardar inteiro o Brain de hoje. Traga a pasta de volta para dentro da pasta de dados do Brain e tente de novo."
+      folder_missing: "A pasta de backup não está neste computador agora. Se ela fica num disco externo, ligue o disco e tente de novo: isso não diz nada de ruim sobre as cópias dela."
+      folder_not_one: "O endereço da pasta de backup agora é de um arquivo, não de uma pasta."
+      folder_moved: "A pasta de backup agora é um atalho para outro lugar. Na tela Backup, abra “Onde e quando” e salve a pasta de novo para confirmar."
+      folder_brains: "A pasta de backup é do próprio Brain. Escolha outra na tela Backup."
+      folder_read_only: "O Brain não consegue gravar na pasta de backup, e a cópia do Brain de hoje vai para lá antes da troca. Libere a gravação nela e tente de novo."
       no_room: "Falta espaço no disco para a cópia do Brain de hoje e para o que ia ser posto no lugar."
       safety: "A cópia do Brain de hoje, que vem antes da troca, não pôde ser feita."
       disk: "O disco falhou durante a preparação."
@@ -45,6 +53,10 @@ pt-BR:
       irreversible:
         restore_started: "o Brain que estava aqui fica guardado inteiro, e voltar para ele é outra troca, que só você faz"
   activities:
+    variants:
+      run_canceled:
+        restored:
+          "true": "fechou %{record}: ele era do dia da cópia, e a restauração não deixa nada antigo rodar sozinho"
     missing:
       at: "outra data"
     actions:
@@ -60,6 +72,7 @@ pt-BR:
         running: "Uma restauração está em andamento."
         done: "Este Brain é o de %{at}. O que estava aqui antes continua guardado inteiro."
         done_alone: "Este Brain é o de %{at}. O que estava aqui antes não está mais guardado."
+        kept_changed: "Este Brain é o de %{at}. A pasta do que estava aqui antes ainda está no computador, mas falta ou mudou algo nela, e não dá para voltar para ele por aqui. Nada foi apagado: peça ao seu agente para olhar a pasta dos dados."
         memory_behind: "A memória ainda pode trazer coisas que este Brain não tem: ele já pediu o acerto, que roda sozinho."
         rolled_back: "A troca pelo Brain de %{at} não se completou, e o que estava aqui voltou como era. %{why}"
         failed: "A restauração do Brain de %{at} não foi adiante, e nada mudou. %{why}"

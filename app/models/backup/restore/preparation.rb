@@ -30,6 +30,13 @@ class Backup::Restore::Preparation
     @job = job
   end
 
+  # What a restore says of a trouble (Backup::Trouble) in its own words (`restores.reasons`). What is not here stopped the copy
+  # of today's Brain.
+  REASONS = { no_room: :no_room, disk_full: :no_room, disk_failed: :disk,
+    **%i[ folder_missing folder_not_one folder_moved folder_brains folder_read_only ].index_with(&:itself) }.freeze
+  # What a folder that went away looks like to whoever was reading or writing in it.
+  LOOKS_LIKE = %i[ copy_gone copy_damaged copy_hostile safety disk ].freeze
+
   def perform
     @state = @job.read
     return unless @state && @state["status"] == "running" && !@state["updater"] && @state["steps"].values.all? { it["state"] == "pending" }
@@ -39,6 +46,9 @@ class Backup::Restore::Preparation
     raise refused(:not_owner) unless Brain::Updater::Restore::Job.owner?(@state)
     Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
     step(:check) do
+      raise refused(:linked, "#{swap.linked}/ is a link") if swap.linked
+
+      backups
       origin.check
       refuse_without_room
     end
@@ -47,11 +57,13 @@ class Backup::Restore::Preparation
     step(:migrate) { migrate }
     launcher.call or raise refused(:unexpected, "the program did not start")
   rescue Backup::Restore::Refused => error
-    give_up error.reason, error.message
-  rescue Errno::ENOSPC, Errno::EDQUOT, SQLite3::FullException => error
-    give_up :no_room, error.class.name
-  rescue SystemCallError, IOError, SQLite3::Exception => error
-    give_up :disk, error.class.name
+    gone = error.reason.in?(LOOKS_LIKE) && Backup::Trouble.away?(Backup::Folder.current, @disk)
+    give_up gone ? :folder_missing : error.reason, error.message
+  rescue *Backup::Trouble::ERRORS => error
+    trouble = Backup::Trouble.of(error, folder: Backup::Folder.current, disk: @disk)
+    # A restore writes in Brain's own folder too: with the owner's still taking writes, it was not his that refused one.
+    trouble = :disk_failed if trouble == :folder_read_only && !error.is_a?(Backup::Refused) && File.writable?(Backup::Folder.current.to_s)
+    give_up REASONS.fetch(trouble, :safety), "#{trouble} #{error.class}"
   rescue StandardError => error
     give_up :unexpected, error.class.name
   end
@@ -68,7 +80,12 @@ class Backup::Restore::Preparation
       end
     end
 
-    def backups = @backups ||= Backup::Folder.current.prepare
+    # The owner's folder, judged as for a copy, and the disk it is on from here to the end.
+    def backups
+      @backups ||= Backup::Folder.current.prepare.tap { @disk = disk_of(it) }
+    end
+
+    def disk_of(folder) = Backup::Trouble.disk_of(folder)
 
     # Both are asked for before either is made: the copy of today's Brain where the owner's copies go, and the new data folder
     # beside the live one, together when they are on one disk.
@@ -80,14 +97,14 @@ class Backup::Restore::Preparation
 
     def keep_today
       kept = Backup::Work.new(folder: backups, token: @state["id"].ljust(16, "0"), why: Backup::BEFORE_RESTORE).shelve
-      # The copies newer than what goes in, this one among them: they have what its database will not (Pruning).
-      newer = Backup::Shelf.new(backups).copies.select { (it.own? || it.cloud?) && (it.moment.nil? || it.moment > origin.moment) }.map(&:name)
+      # The copies newer than what goes in, this one among them: they have what its database will not (Pruning). With no date
+      # to judge by, all of them are.
+      newer = Backup::Shelf.new(backups).copies.select { (it.own? || it.cloud?) && (it.moment.nil? || origin.moment.nil? || it.moment > origin.moment) }.map(&:name)
       @job.update { it["plan"].merge!("safety" => kept.name, "newer" => newer) }
-    rescue Backup::Refused => error
-      raise refused(error.reason.in?(%i[ no_room disk_full ]) ? :no_room : :safety, error.reason.to_s)
     end
 
-    def staging = Brain::Updater::Restore::Swap.for(@state, data_dir: Backup::Restore.data_dir, app_dir: Update.app_dir).staging_root
+    def swap = @swap ||= Brain::Updater::Restore::Swap.for(@state, data_dir: Backup::Restore.data_dir, app_dir: Update.app_dir)
+    def staging = swap.staging_root
     def storage = staging.join("storage")
 
     def build

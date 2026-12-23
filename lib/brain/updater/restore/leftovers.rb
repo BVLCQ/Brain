@@ -8,11 +8,16 @@ require_relative "swap"
 module Brain
   module Updater
     module Restore
-      # What finished restores leave in `<data>/restore/` that nobody needs: the shell of a new data folder that went live, one
-      # that never did, and a kept folder whose files already went back to being live. Swept only once a switch has ended well,
-      # by whoever holds its lock. Never a whole kept folder, which is the owner's to let go, never a failed one, which may
-      # hold what he wrote on it, and nothing at all while a switch ended refused, as its folders are his to look at.
+      # What restores left unfinished in `<data>/restore/`, by the names only this engine makes and with the id of a job of its
+      # own: a new data folder that never went live, the shell of one that did, and what a switch set aside because nobody
+      # needs it (Swap#set_staging_aside!, Swap#retire!). Swept by whoever holds the switch's lock or the backup's.
+      #
+      # Nothing else goes, whatever it looks like. Never a kept folder, which is the owner's to let go: one with a folder
+      # missing, or that is a link, may still have the only copy of something. Never a failed one, which may hold what he wrote
+      # on it. And nothing at all while a switch ended refused, as its folders are his to look at.
       class Leftovers
+        MADE = /\A(?:staging|discarded)-\h{12}\z/
+
         def initialize(directory)
           @directory = Pathname(directory)
         end
@@ -20,13 +25,8 @@ module Brain
         def sweep
           return if Job.refused_ids(@directory).any?
 
-          (folders("staging") + folders("discarded") + folders("kept").reject { whole?(it) }).each { FileUtils.rm_rf(it) }
+          @directory.glob("*").select { it.basename.to_s.match?(MADE) && it.directory? && !it.symlink? }.each { FileUtils.rm_rf(it) }
         end
-
-        private
-          def folders(kind) = @directory.glob("#{kind}-*").select { it.directory? && !it.symlink? }
-
-          def whole?(folder) = Swap::PLACES.all? { folder.join(it).directory? }
       end
     end
   end

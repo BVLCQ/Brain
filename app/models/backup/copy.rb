@@ -28,6 +28,9 @@ class Backup::Copy
     def schema(path)
       Backup::Source.open(path) { it.get_first_value("SELECT MAX(version) FROM schema_migrations") }
     end
+
+    # The Core's versions a database written by this Brain has, without its extensions' (Backup::Restore::Origin#newer?).
+    def core(path) = (Backup::Restore::Origin.schema_of(path) & Backup::Restore::Origin.known_schema).sort
   end
 
   attr_reader :path
@@ -191,7 +194,7 @@ class Backup::Copy
     def list?(list)
       list.is_a?(Hash) && list["format"] == FORMAT && %w[ mark token ].all? { list[it].is_a?(String) } && WHYS.include?(list["why"]) &&
         list["moment"].is_a?(String) && Time.iso8601(list["moment"]) && list["bytes"].is_a?(Integer) && list["rows"].is_a?(Hash) &&
-        list["events"].is_a?(Hash) && %w[ missing changed entries ].all? { list[it].is_a?(Array) } && entries?(list["entries"])
+        list["events"].is_a?(Hash) && (list["core"] || []).then { it.is_a?(Array) && it.all?(Integer) } && %w[ missing changed entries ].all? { list[it].is_a?(Array) } && entries?(list["entries"])
     end
 
     def entries?(entries)

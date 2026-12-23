@@ -2,15 +2,6 @@
 # again before each one: it is still the one the owner has set, and it still takes a copy. What stops a step is said in his
 # words, never with a path or the system's own message (L-07), which goes to the log.
 class Backup::Steps
-  REASONS = {
-    disk_full: [ Errno::ENOSPC, Errno::EDQUOT, SQLite3::FullException ],
-    folder_read_only: [ Errno::EACCES, Errno::EPERM, Errno::EROFS, SQLite3::ReadOnlyException, SQLite3::CantOpenException ],
-    database_damaged: [ SQLite3::CorruptException, SQLite3::NotADatabaseException ],
-    database_busy: [ SQLite3::BusyException, SQLite3::LockedException ],
-    folder_missing: [ Errno::ENOENT, Errno::ENOTDIR ],
-    disk_failed: [ SystemCallError, IOError, SQLite3::Exception ]
-  }.freeze
-
   def initialize(run)
     @run = run
   end
@@ -77,10 +68,17 @@ class Backup::Steps
     # The folder the run was started for, while it is still the owner's.
     def folder
       @folder ||= begin
+        refuse_beside_a_restore
         current = Backup::Folder.current
         leave_the_old_folder unless current.to_s == run.arguments["folder"]
         current.prepare
       end
+    end
+
+    # However this run came to be at work (new, weekly, tried again, taken up). The kind's lock makes one see the other: this
+    # run says it is running before its step begins, and a restore that starts looks for one under the same lock.
+    def refuse_beside_a_restore
+      Run::Lock.hold_kind(Backup::KIND) { raise Backup::Refused, :restoring if Backup::Restore.under_way? }
     end
 
     # The owner chose another folder while this ran: what it left half made goes, and the next copy starts there.
@@ -115,17 +113,10 @@ class Backup::Steps
     # document's name.
     def speak
       yield.tap { work.discard if run.class.where(id: run.id, status: Run::STATUSES[:canceled]).exists? }
-    rescue Backup::Refused => refused
-      Rails.logger.warn("backup run #{run.id}: #{refused.reason} #{refused.details[:what]}")
+    rescue *Backup::Trouble::ERRORS => error
+      reason = Backup::Trouble.of(error, folder: run.arguments["folder"])
+      refused = error.is_a?(Backup::Refused) && error.reason == reason ? error : Backup::Refused.new(reason)
+      Rails.logger.warn("backup run #{run.id}: #{reason} #{error.is_a?(Backup::Refused) ? error.details[:what] : error.class}")
       raise Run::Failure, refused.message
-    rescue SystemCallError, IOError, SQLite3::Exception => error
-      Rails.logger.warn("backup run #{run.id}: #{error.class}")
-      raise Run::Failure, Backup::Refused.new(reason_of(error)).message
-    end
-
-    # A file that is not there says the folder went only when it did: an unplugged disk, not a passing fault of one.
-    def reason_of(error)
-      reason = REASONS.find { |_, classes| classes.any? { error.is_a?(it) } }.first
-      reason == :folder_missing && File.directory?(run.arguments["folder"].to_s) ? :disk_failed : reason
     end
 end

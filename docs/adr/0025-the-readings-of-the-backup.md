@@ -100,7 +100,15 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     - *Fallback:* ask macOS and each service's own settings where they are.
 13. **A restore moves two folders and nothing else**: `storage/` and `files/`, for the ones of a new data folder made beside
     them in `<data>/restore/staging-<id>/`. The keys, the port, the copies and the app's version stay. What was live becomes
-    `<data>/restore/kept-<id>/`, whole, and only the owner lets it go.
+    `<data>/restore/kept-<id>/`, whole, and only the owner lets it go. So:
+    - a Brain whose `storage/` or `files/` is a link is refused before anything is made or stopped: a rename moves the link and
+      not what it points at, and today's Brain could not be kept whole;
+    - until when it was the owner's Brain is written by the switch, in the job and in `kept-<id>/brain.json`, with the Core's
+      versions it has. What he reads and what stays are judged by that, never by a folder's own date, which moves whenever
+      something in it does. With the note gone it has no date, and every copy counts as newer;
+    - the sweep takes only `staging-<job>` and `discarded-<job>`, which only the engine makes: what never went live, the shell
+      of what did, and the databases of a kept Brain that came back (renamed there once that way back stands). Never a kept
+      folder, whatever its shape; Saúde says when one is there and not whole.
     - *Fallback:* the whole data folder by one rename, once nothing the switch needs lives inside it.
 14. **It is the updater's program with another cargo** (`bin/brain-updater restore`): its journal, its lock, its flushes, its
     settling at the next start. A cut before the last rename goes back, one after it stands. It holds the updater's lock too,
@@ -126,13 +134,28 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     it; the files of the list and of the rows are the same, one for one, but for the ones the copy says Brain had lost; every
     byte is checked again on its way in, never through a link. A copy whose rows are lies of another kind (a task nobody wrote)
     cannot be told from a true one: the manifest is a list, not a signature.
+    - Its triggers act by themselves on his rows, so on the Core's tables they have to be this version's, one for one, once it
+      is migrated. An extension's, on tables of its own, are left alone.
+    - A folder or a disk that went away is said as that at every point, never as a copy that is bad: he could delete a good one
+      over it. A copy's steps and a restore ask one place why they stopped (`Backup::Trouble`), and its first question is
+      whether the folder, on the same disk, is still there.
     - *Fallback:* signed copies, once there is a key to sign with (Q-40).
-20. **Another version's copy.** One with a migration this version does not have is refused. An older one is migrated in the new
-    folder by this version's own `db:prepare`, in a process of its own; the copy, and a kept Brain, are never migrated. The
-    result has to have exactly this version's schema and no less history.
+20. **Another version's copy.** One with a version of the Core that this Brain does not have is refused. An older one is
+    migrated in the new folder by this version's own `db:prepare`, in a process of its own; the copy, and a kept Brain, are
+    never migrated. The result has to have all of this version's schema and no less history.
+    - A database also lists the versions of the native extensions that ran in it, some removed since, and nothing there tells
+      one from the other. So a copy's list and a kept Brain's note say which are the Core's (`core`), and only those make one
+      newer. A copy from before that goes by the version of Brain that wrote it.
+    - The tables of an extension that is not installed here come along, whole and unread, and are there if he installs it
+      again. One that is on in only one of the two is off after the first start, which says why. One that is on in both, in a
+      newer version here, runs on its older tables until he turns it off and on again.
 21. **Only the owner's database travels.** The queue, the cache and the cable start empty after a restore and after a way back,
     so no job that waited runs days late. The way back therefore brings back every record and every file, drafts of a cut drop
     and files no row names included, but not the jobs that were waiting.
+    - A run is a row of his database and does travel, in the middle of what it was on that day: the backup that made the copy, a
+      round of Auto-sync that waited. The first start closes them all, before Brain answers or runs anything
+      (`Backup::Restore.arrive`), as canceled, with a line of their own in Atividade. When it cannot, Brain does not start, and
+      today's comes back. Until the restore is told, nothing that waits is asked for again (`Run.requeue_waiting`).
     - *Fallback:* the kept queue comes back too, and its late jobs run.
 22. **The memory server is not switched, so the first start after a switch puts it in step** (`Backup::Restore::Outcome`), after
     a way back too:
@@ -142,8 +165,8 @@ who sets the folder, and which copies Brain may delete. The options of each choi
       `app/models` writes a row (C-06), and the switch only renames.
     - Then the sync is asked for once, by the way a write asks (`Memory::Sync.request_later`). Never while memory is off in
       either Brain, nor when the restored setup would send to a host the one that was there did not. Saúde says it while it is
-      pending. A run with something left to forget now counts it as pending and is tried again: it was not, so a server that
-      was down kept what only had to be forgotten.
+      pending, and the five-minute look asks again until a sync ends with nothing left, as one job may die with its worker. A run with something left to forget now counts it as pending and is tried again: it was not, so a server that
+      was down kept what only had to be forgotten. Each try waits longer than the one before, up to twelve hours.
     - Until it ends, a result that names a record this Brain has not is dropped, as always (`Memory::Source`). One whose
       record is there and changed may still say the newer text.
     - The pages the server's LLM wrote (mental models) are written again only when the owner asks.
@@ -158,6 +181,10 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     in the database they matter to. They come on top of his number once newer copies fill it; the page marks each one, and says
     the space they take. They never answer for the last version of a document, since after a restore the same id may be another
     document.
+    - **The copies made before a restore are outside his number**, so a restore he tries never pushes out one of his. Of the
+      tries that did not go on the newest stays, and the next backup takes the older ones by item 7's rule.
+    - The copy a restore comes from is held until it ends. No step of a backup runs beside a restore, new, weekly or tried
+      again, and no restore starts beside a backup: both look under the same lock.
     - *Fallback:* a button that lets them go, beside the one that lets the kept Brain go (P6-05c).
 
 ## Consequences

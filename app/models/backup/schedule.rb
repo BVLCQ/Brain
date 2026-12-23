@@ -21,6 +21,7 @@ class Backup::Schedule
     # Brain's own step (the system), never the owner's. Answers the run, or nil.
     def tick(now: Current.time, schedule: new)
       Run::Lock.hold_kind(Backup::KIND) do
+        Backup::Restore::Outcome.ask_again
         Backup::Restore::Outcome.settle
         next if Backup.active_run || Backup::Restore.under_way?
 

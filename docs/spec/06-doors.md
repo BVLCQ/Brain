@@ -203,19 +203,26 @@ until the owner authorizes it again.
 - **The engine, as built (P6-05b, [ADR-0025](../adr/0025-the-readings-of-the-backup.md) items 13 to 24).** Nothing calls it
   until P6-05c. `Backup::Restore.from_copy` and `.back_to` take the owner in person as an argument, and start one live job, the
   file `<data>/restore/job.json`:
-  - **Beside the Brain that works** (`Backup::Restore::Preparation`): check, safety, build, migrate. The chosen copy is read
-    whole and judged, with the room for both what follows; a copy of today's Brain is made and read back; a new data folder is
+  - **Beside the Brain that works** (`Backup::Restore::Preparation`): check, safety, build, migrate. A Brain whose `storage/` or `files/` is a link
+    is refused. The chosen copy is read whole and judged, with the room for both what follows; a copy of today's Brain is made and read back; a new data folder is
     made in `<data>/restore/staging-<id>/` and brought to this version. Whatever does not hold ends the job with nothing changed.
+    - A folder or a disk that went away is said as that, never as a bad copy.
+    - Newer, and refused, is a Brain with a version of the Core that this one lacks (`core`, in the copy's list and in the kept
+      Brain's note). An extension's versions say nothing of it, and its tables come along.
   - **In the detached program** (`bin/brain-updater restore`), with the updater's journal, lock and flushes
     ([`08`](08-install-and-operations.md) §5): stop, switch, start, health. It goes on only when SQLite says no process has a
     live database open. Then `storage/` and `files/` change places with the new folder's, by renames, and what was live stays
-    whole in `<data>/restore/kept-<id>/`. Brain starts, and has to answer, be this version and be sound; if not, everything goes
+    whole in `<data>/restore/kept-<id>/`, with a note (`brain.json`) of until when it was his. Brain starts, and has to answer, be this version and be sound; if not, everything goes
     back and today's Brain starts.
-  - **The first start after the switch** (`Backup::SettleRestoreJob`, `Backup::Restore::Outcome`) tells it once in Atividade,
+  - **The first start after the switch** closes, before Brain answers a request or runs a job, the runs that waited or were
+    halfway in the copy (`Backup::Restore.arrive`). Nothing that waits is asked for again until the restore is told.
+  - **Then it** (`Backup::SettleRestoreJob`, `Backup::Restore::Outcome`) tells it once in Atividade,
     takes from the kept Brain the account of what the memory server holds and asks for one sync (never while memory is off in
     either Brain, nor to a host the one that was there did not send to), and writes the search index again.
   - The copies newer than the restored one stay until the owner deletes them. The page marks them and says what they take.
-  - The way back is the same, from the kept folder. It never runs beside an update or a backup, nor they beside it.
+    Those made before a restore are outside the owner's number: of the tries that failed the newest stays, and the next backup
+    takes the others.
+  - The way back is the same, from the kept folder. It never runs beside an update or a step of a backup, nor they beside it.
   - What a cut leaves, and what the next start does, before a database opens:
 
     | Cut during | On the disk | The next start | What the owner is told |
@@ -225,6 +232,9 @@ until the owner authorizes it again.
     | the renames, up to the journal of the last | some folders moved, each whole | goes back by renames | "não se completou, e o que estava aqui voltou como era" |
     | after the journal of the last rename: start, health | the restored Brain live, today's in `kept-<id>/` | stands | "Este Brain é o de …; o que estava aqui antes continua guardado inteiro" |
     | the way back of one that did not hold | some folders moved, each whole | goes on going back | "não se completou, …" |
+    | the first start, before what waited in the copy was closed | the restored Brain live, today's kept | closes it first; when it cannot, does not start, and the program puts today's Brain back | "não se completou, …"; with that program gone, the start's log |
+    | between telling it and closing the job | the restored Brain live, today's kept | goes on from there, and tells nothing twice | as after the last rename |
+    | once a way back stands, before its source is let go | the kept folder it came from, with no `files/` | sets it aside and deletes it | nothing: that Brain is the one that runs |
     | a folder is gone, or somebody moved one | what there is | refuses with a clean exit, deletes nothing | the icon says so, and names the folders |
 
   - Saúde has a row while there was a restore, Atividade one line (`restore_applied`, `restore_rolled_back`, `restore_failed`),

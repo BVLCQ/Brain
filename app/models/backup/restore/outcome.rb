@@ -24,16 +24,23 @@ module Backup::Restore::Outcome
 
       state = job.read
       if state["settled"]
-        job.update { it["memory"] = "in_step" } if memory_behind?(state)
+        job.update { it["memory"] = "in_step" } if asked_at(state) && !memory_pending?(state)
       elsif (verb = VERBS[state["status"]])
         applied = state["status"] == "succeeded"
-        take_the_servers_account(state) if applied
-        tell verb, state
+        begin_on_these_databases(state) if applied
+        tell_once(verb, state) { take_the_servers_account(state) if applied }
         asked = applied && ask_for_a_sync(state)
         Search::RebuildJob.perform_later if applied
         job.update { |ended| ended.merge!("settled" => true, "memory" => asked || nil) }
+        Run.requeue_waiting
       end
       job.read
+    end
+
+    # The sync is one job, which may die with its worker, and nobody may write for days: the five-minute look asks for it again
+    # until the server is in step (Backup::Schedule.tick).
+    def ask_again(job = Backup::Restore.job)
+      Memory::Sync.request_later if (state = job.read) && state["settled"] && memory_pending?(state)
     end
 
     # Whether the memory server may still hold what this Brain has not: the sync was asked for and none has ended since with
@@ -43,7 +50,25 @@ module Backup::Restore::Outcome
     end
 
     private
-      def memory_behind?(state) = asked_at(state) && !memory_pending?(state)
+      # For one that had no start of its own to do it at (Backup::Restore.arrive): only what nobody touched since the switch.
+      # And the folder a way back took its files from is let go, if its program died before it could.
+      def begin_on_these_databases(state)
+        Run.close_restored(untouched_since: (Time.iso8601(state["left_at"]) if state["left_at"]))
+        Brain::Updater::Restore::Swap.for(state, data_dir: Backup::Restore.data_dir, app_dir: Update.app_dir || Backup::Restore.directory).retire!
+        Brain::Updater::Restore::Leftovers.new(Backup::Restore.directory).sweep
+      rescue SystemCallError, Brain::Updater::Swap::Unresolvable => error
+        Rails.error.report(error, handled: true)
+      end
+
+      # The event says which restore it tells, so one cut before the job was closed is not told twice.
+      def tell_once(verb, state)
+        ApplicationRecord.transaction do
+          next if Event.where(action: VERBS.values).exists?([ "json_extract(particulars, '$.restore') = ?", state["id"] ])
+
+          yield
+          tell verb, state
+        end
+      end
 
       def asked_at(state)
         Time.iso8601(state["memory"].to_s)
@@ -54,7 +79,7 @@ module Backup::Restore::Outcome
       def tell(verb, state)
         Event.create! action: verb, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today,
           presence: "system", actor_kind: "system",
-          particulars: { at: state.dig("plan", "at"), safety: state.dig("plan", "safety"), reason: state["reason"], rollback: state["rollback"],
+          particulars: { restore: state["id"], at: state.dig("plan", "at"), safety: state.dig("plan", "safety"), reason: state["reason"], rollback: state["rollback"],
                          start_failed: (true if state["start_failed"]), newer: (state.dig("plan", "newer").presence if state["status"] == "succeeded") }.compact
       end
 

@@ -44,6 +44,8 @@ module Brain
             super
             raise Failure.new(:package, "current is not #{@name}") unless @previous_target == "versions/#{@name}"
 
+            raise Failure.new(:linked, "#{@swap.linked}/ is a link") if @swap.linked
+
             keep_updates_out
             judge_new_data
           end
@@ -88,12 +90,15 @@ module Brain
 
               @sleeper.call(1)
             end
+            # Until when it was the owner's Brain: nothing is written on it any more.
+            @left_at = Time.now.utc.iso8601(3)
+            @job.update { it["left_at"] = @left_at }
           end
 
           def switch
             step(:switch) do
               @durable.tree(@swap.staging_root)
-              @swap.open_kept!
+              @swap.open_kept!("until" => @left_at, "core" => @job.read.dig("plan", "core"))
               @live = true
               @job.journal!("staged")
               @swap.exchange!("storage")
@@ -106,9 +111,15 @@ module Brain
           # The copy of today's Brain made before the switch, by its name.
           def backup_name = @job.read&.dig("plan", "safety")
 
+          def abandon(error)
+            safely("close the kept folder") { @swap.close_kept! || true }
+            super
+          end
+
           def prune
+            @swap.retire!
             Leftovers.new(@swap.update_dir).sweep
-          rescue SystemCallError => error
+          rescue SystemCallError, Swap::Unresolvable => error
             @log.call("could not tidy up: #{error.message}")
           end
       end

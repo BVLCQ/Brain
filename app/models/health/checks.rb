@@ -255,7 +255,7 @@ module Health::Checks
     elsif state["rollback"] == "incomplete" then finding :restore, "erro", :incomplete
     elsif state["start_failed"] && lately then finding :restore, "erro", :start_failed, why:, link: "backup"
     elsif state["status"] == "running" && state["journal"] then finding :restore, *(sound_restore?(state) ? [ "ok", :running ] : [ "erro", :stuck ]), at:, link: "backup"
-    elsif state["status"] == "succeeded" then restored(finding(:restore, "ok", Backup::Restore.kept.any? ? :done : :done_alone, at:), state)
+    elsif state["status"] == "succeeded" then restored(state, at:)
     elsif state["status"] == "rolled_back" && lately then finding :restore, "aviso", :rolled_back, at:, why:, link: "backup"
     elsif state["status"].in?(%w[ failed running ]) && lately then finding :restore, "aviso", :failed, at:, why:, link: "backup"
     end
@@ -328,7 +328,13 @@ module Health::Checks
     end
 
     # The memory server was not switched, and may still answer with what this Brain has not, until the sync has ended.
-    def restored(finding, state)
+    # What was here before is kept, whole or not, for as long as its folder is there.
+    def restored(state, at:)
+      kept = Backup::Restore.kept_by(state)
+      finding = if kept.nil? then finding(:restore, "ok", :done_alone, at:)
+      elsif Backup::Restore::FromKept.whole?(kept.folder) then finding(:restore, "ok", :done, at:)
+      else finding(:restore, "aviso", :kept_changed, at:, link: "backup")
+      end
       return finding unless Backup::Restore::Outcome.memory_pending?(state)
 
       finding.with(level: "aviso", reason: "memory_behind", cause: "#{finding.cause} #{I18n.t("health.checks.restore.memory_behind")}")

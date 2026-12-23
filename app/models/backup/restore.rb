@@ -39,6 +39,20 @@ class Backup::Restore
 
     def under_way? = job.running?
 
+    # Until what the last one came to is told, nothing that waits in these databases is asked for again (Run.requeue_waiting).
+    def unsettled? = job.read.then { it.present? && !it["settled"] }
+
+    # The first start on the databases a switch put in place, before Brain answers a request or runs a job (config/initializers/
+    # backup.rb): what waited or ran in them, days ago, is closed. Never on today's own, back where they were.
+    def arrive
+      Run.close_restored if arrived?(job.read)
+    end
+
+    # Whether the databases that are live are the ones this job brought, and nobody was told yet.
+    def arrived?(state)
+      state.present? && !state["settled"] && state["status"].in?(%w[ running succeeded ]) && state["journal"].in?(%w[ current_swapped started done ])
+    end
+
     # What the last restore came to is told, and what follows it done, by the first start after it (config/initializers/
     # backup.rb) and by the five-minute look, whichever comes first.
     def settle_later(**)
@@ -52,6 +66,17 @@ class Backup::Restore
       Event.where(action: "restore_applied").order(:id).each_with_object({}) do |event, copies|
         Array(event.particulars["newer"]).each { copies[it] = event.particulars["at"] }
       end
+    end
+
+    # The copies no backup takes away, by name: those newer ones, and the one a restore under way comes from.
+    def held_copies
+      newer_copies.keys.push(job.read&.dig("plan", "copy").then { it if under_way? || arrived?(job.read) }).compact
+    end
+
+    # The Brain the last switch left kept, whatever is in its folder now, or nil once the folder is gone.
+    def kept_by(state)
+      folder = directory.join("kept-#{state["id"]}")
+      FromKept.new(folder) if folder.directory?
     end
 
     # The copy of this name in the owner's folder takes the place of today's Brain.
@@ -83,7 +108,8 @@ class Backup::Restore
       end
 
       def open_job(origin, owner)
-        plan = { "version" => Update.installed_version, "name" => File.basename(File.readlink(Update.app_dir.join("current"))), "by" => owner, "memory" => Memory.reach, **origin.plan }
+        plan = { "version" => Update.installed_version, "name" => File.basename(File.readlink(Update.app_dir.join("current"))), "by" => owner, "memory" => Memory.reach,
+          "core" => Backup::Copy.core(ActiveRecord::Base.connection_db_config.database), **origin.plan }
         job.start(plan)
         Event.create! action: "restore_started", eventable_type: name, particulars: origin.plan.slice("at"), prov: "declarado", source: "painel",
           occurred_on: Current.today, presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name

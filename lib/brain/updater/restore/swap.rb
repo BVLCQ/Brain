@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "json"
 require_relative "../swap"
 require_relative "job"
 
@@ -13,7 +14,8 @@ module Brain
       #
       #   <data>/storage/, <data>/files/   live
       #   <data>/restore/staging-<id>/     the new data folder, made and proved beside the live one
-      #   <data>/restore/kept-<id>/        what was live before, whole, until the owner lets it go
+      #   <data>/restore/kept-<id>/        what was live before, whole, until the owner lets it go, with a note (`brain.json`) of
+      #                                    until when it was: a folder's own date moves whenever something in it does
       #   <data>/restore/discarded-<id>/   a new data folder that never went live
       #   <data>/restore/failed-<id>/      one that did and did not hold, with whatever was written on it
       #
@@ -24,6 +26,7 @@ module Brain
       class Swap < Updater::Swap
         PLACES = %w[ storage files ].freeze
         KEPT = /\Akept-[A-Za-z0-9_-]+\z/
+        NOTE = "brain.json"
 
         def self.for(state, **) = new(id: state.fetch("id"), files_from: state.dig("plan", "files_from"), **)
 
@@ -45,14 +48,27 @@ module Brain
           place == "files" && @files_from ? update_dir.join(@files_from, "files") : staging_root.join(place)
         end
 
-        # Everything the renames need, judged before the first one. A Brain with no document yet has no files/.
-        def open_kept!
+        # The live folder that is a link, or nil. A rename would move the link and not what it points at, so what was live could
+        # not be told apart from what is, nor kept whole: such a Brain is not switched.
+        def linked = PLACES.find { live(it).symlink? }
+
+        # Everything the renames need, judged before the first one, and the kept folder with its note (`until`, when Brain
+        # stopped, and `core`, the Core's versions its databases have). A Brain with no document yet has no files/.
+        def open_kept!(note = {})
+          raise Unresolvable.new(:mismatch, "#{live(linked)} is a link") if linked
+
           PLACES.each { |place| raise Unresolvable.new(:no_storage, "#{incoming(place)} is not there") unless folder?(incoming(place)) }
           raise Unresolvable.new(:no_storage, "#{storage} is not there") unless folder?(storage)
           raise Unresolvable.new(:occupied, "#{previous_root} is already there") if previous_root.exist?
 
           live("files").mkpath(mode: 0o700)
           previous_root.mkpath(mode: 0o700)
+          File.open(previous_root.join(NOTE), File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+            file.write(JSON.generate(note))
+            file.flush
+            @durable.sync(file)
+          end
+          @durable.dir(previous_root)
           @durable.dir(@data_dir)
           @durable.dir(update_dir)
         end
@@ -67,11 +83,30 @@ module Brain
 
         def back!(_previous_target = nil)
           PLACES.reverse_each { put_back(it) }
-          previous_root.rmdir if previous_root.directory? && previous_root.empty?
+          close_kept!
           set_aside!(failed_root)
         end
 
-        def set_staging_aside! = set_aside!(discarded)
+        def set_staging_aside!
+          close_kept!
+          set_aside!(discarded)
+        end
+
+        # Takes away the kept folder this switch opened, when nothing but its note is in it.
+        def close_kept!
+          return unless folder?(previous_root) && (previous_root.children(false).map(&:to_s) - [ NOTE ]).empty?
+
+          FileUtils.rm_f(previous_root.join(NOTE))
+          previous_root.rmdir
+        end
+
+        # After a way back that stands, the folder its files came from has only the databases that were copied: it is set
+        # aside, by a rename, for the sweep. Asked of a job that ended well, whose own plan names that folder.
+        def retire!
+          return unless @files_from && forward_consistent? && folder?(spent = update_dir.join(@files_from))
+
+          set_aside!(discarded, spent)
+        end
 
         # Both places live and both kept: the restored databases stand with the restored files.
         def forward_consistent?(_name = nil)
@@ -94,11 +129,11 @@ module Brain
             @durable.rename(kept(place), live(place))
           end
 
-          def set_aside!(aside)
-            return unless staging_root.exist?
+          def set_aside!(aside, folder = staging_root)
+            return unless folder.exist?
             raise Unresolvable.new(:occupied, "#{aside} is already there") if aside.exist?
 
-            @durable.rename(staging_root, aside)
+            @durable.rename(folder, aside)
           end
 
           # A real folder: a link would be renamed in place of what it points at.

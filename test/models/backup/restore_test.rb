@@ -248,7 +248,7 @@ class Backup::RestoreTest < ActiveSupport::TestCase
   end
 
   test "refuses one written by a newer Brain, in plain words, and one that did not reach this version" do
-    newer = forge(other_copy) { |db, _| db.execute("INSERT INTO schema_migrations (version) VALUES ('20990101000000')") }
+    newer = forge(other_copy) { |db, list| db.execute("INSERT INTO schema_migrations (version) VALUES ('20990101000000')"); list["core"] << 20990101000000 }
     assert_refused :newer, newer
     assert_match "versão mais nova", Health::Checks.restore.cause
 
@@ -345,7 +345,7 @@ class Backup::RestoreTest < ActiveSupport::TestCase
     2.times { Backup::TickJob.perform_now }
 
     assert_equal %w[ failed interrupted ], Backup::Restore.job.read.values_at("status", "reason")
-    assert_equal({ "at" => Backup::Restore::FromCopy.new(copy).plan["at"], "safety" => shelf.copies.find { it.why == Backup::BEFORE_RESTORE }.name, "reason" => "interrupted", "rollback" => "none" },
+    assert_equal({ "restore" => Backup::Restore.job.read["id"], "at" => Backup::Restore::FromCopy.new(copy).plan["at"], "safety" => shelf.copies.find { it.why == Backup::BEFORE_RESTORE }.name, "reason" => "interrupted", "rollback" => "none" },
       Event.where(action: "restore_failed").sole.particulars)
     assert_equal today, brain
     assert_equal "succeeded", restore(copy)["status"]

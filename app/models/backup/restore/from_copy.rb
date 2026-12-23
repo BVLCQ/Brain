@@ -8,7 +8,8 @@ class Backup::Restore::FromCopy < Backup::Restore::Origin
   attr_reader :copy
 
   def self.find(name)
-    copy = Backup::Shelf.new.find(name.to_s)
+    copy = (shelf = Backup::Shelf.new).find(name.to_s)
+    raise Brain::Error::Validation.new(shelf.folder.problem, field: "name") if copy.nil? && shelf.folder.problem
     raise Brain::Error::Validation.new(I18n.t("restores.refusals.copy_gone"), field: "name") unless copy&.ok?
 
     new(copy)
@@ -30,8 +31,14 @@ class Backup::Restore::FromCopy < Backup::Restore::Origin
     judge_files
   rescue Backup::Refused => refused
     refuse :copy_damaged, "#{refused.reason} #{refused.details[:what]}"
-  rescue SQLite3::Exception, SystemCallError => error
+  rescue SQLite3::CorruptException, SQLite3::NotADatabaseException, SQLite3::SQLException => error
     refuse :copy_damaged, error.class.name
+  end
+
+  # And its triggers, which act by themselves on the owner's rows: those on the Core's tables are this version's, one for one.
+  # An extension's, on its own tables, do nothing while it is not here.
+  def arrived?(database)
+    super.tap { refuse :copy_rules if it && Backup::Restore::Rules.of(database) != Backup::Restore::Rules.known }
   end
 
   # What the new folder takes.
@@ -48,6 +55,13 @@ class Backup::Restore::FromCopy < Backup::Restore::Origin
 
   private
     def database = copy.path.join(Backup::Copy::DATABASE)
+    # The Core's versions its list has. A list from before they were written down goes by the version that wrote it.
+    def core
+      list = copy.manifest.to_h
+      list["core"] || (self.class.schema_of(database).to_a if later_version?(list["brain"]))
+    end
+
+    def later_version?(version) = Gem::Version.correct?(version.to_s) && Gem::Version.new(version.to_s) > Gem::Version.new(Brain::Constants::VERSION)
     def entry_of(path) = @list["entries"].find { it["path"] == path }
     def files = @list["entries"].select { it["path"].start_with?("#{Backup::Copy::FILES}/") }
 

@@ -270,7 +270,7 @@ class Backup::Work
 
       write_flushed(place.join(Backup::Copy::MANIFEST), JSON.pretty_generate(
         "format" => Backup::Copy::FORMAT, "mark" => Backup.mark, "token" => @token, "why" => @why, "moment" => database["moment"],
-        "brain" => Brain::Constants::VERSION, "schema" => Backup::Copy.schema(place.join(Backup::Copy::DATABASE)),
+        "brain" => Brain::Constants::VERSION, "schema" => Backup::Copy.schema(place.join(Backup::Copy::DATABASE)), "core" => Backup::Copy.core(place.join(Backup::Copy::DATABASE)),
         "events" => database["events"], "rows" => Backup::Export.rows(place.join(Backup::Copy::DATABASE)),
         "missing" => files["missing"], "changed" => files["changed"], "bytes" => entries.sum { it["size"] }, "entries" => entries))
       { "files" => files["entries"].size }

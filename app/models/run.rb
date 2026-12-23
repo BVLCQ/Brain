@@ -56,8 +56,20 @@ class Run < ApplicationRecord
     # own database, so a crash between the two leaves a queued run that no job will take; every Solid Queue worker calls
     # this when it starts (config/initializers/runs.rb). A run whose job is still there gets a second one, which waits
     # for the first to let go of the run's lock and then finds nothing left to do (execute_now).
+    #
+    # Nothing while a restore is not told: what waits may be the copy's, of another day (Backup::Restore::Outcome asks again).
     def requeue_waiting
+      return if Backup::Restore.unsettled?
+
       where(status: STATUSES[:queued]).find_each(&:execute_later)
+    end
+
+    # Closes the runs a restored database brought waiting or halfway (Backup::Restore.arrive): they are of the day of the copy,
+    # and none may start by itself in this one. With `untouched_since`, only those nobody touched after that moment.
+    def close_restored(untouched_since: nil)
+      active = where(status: STATUSES.values_at(:queued, :running))
+      active = active.where(updated_at: ..untouched_since) if untouched_since
+      active.find_each(&:close_restored)
     end
 
     # Removes the lock files of the runs that finished and that nobody holds (Run::Lock.remove). A run's job removes its
@@ -258,6 +270,22 @@ class Run < ApplicationRecord
         update!(status: STATUSES[:canceled], finished_at: Time.current)
         track_event :canceled, prov:, source:, particulars: { kind:, step: current_step&.key, attempt: attempts }
         true
+      end
+    end
+  end
+
+  # The system's end for one a restored database brought unfinished (Run.close_restored): no process has it, and the kind may be
+  # of an extension that is not here.
+  def close_restored
+    as_the_system do
+      transaction do
+        reload
+        next unless active?
+
+        steps.select(&:running?).each(&:reset)
+        update!(status: STATUSES[:canceled], finished_at: Time.current)
+        # The drawer words it apart, by run_canceled's `restored` variant (activities.variants).
+        track_event :canceled, prov: "sistema", particulars: { kind:, step: current_step&.key, attempt: attempts, restored: true }
       end
     end
   end

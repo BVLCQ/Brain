@@ -246,7 +246,17 @@ class Memory::SyncTest < ActiveSupport::TestCase
     assert_equal 1, sync.pending
     assert_not Memory::Sync.in_step_since?(gone)
 
+    # A server that does not answer makes it wait longer after each try, as one that refuses does.
+    row = Memory::Document.find_by!(document_id: "SRC-9999")
+    waits = 6.times.map do
+      travel_to row.reload.retry_at + 1.second
+      sync
+      row.reload.retry_at - Time.current
+    end
+    assert_equal [ 5.minutes, 30.minutes, 2.hours, 12.hours, 12.hours, 12.hours ].map(&:to_f), waits.map(&:round).map(&:to_f)
+
     stub_request(:any, FakeHindsight::ROOT).to_rack(@fake)
+    travel_to row.retry_at + 1.second
     assert_equal [ 1, 0 ], sync.then { [ it.forgotten, it.pending ] }
     assert Memory::Sync.in_step_since?(gone)
 

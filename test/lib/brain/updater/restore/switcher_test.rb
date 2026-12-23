@@ -203,6 +203,34 @@ class Brain::Updater::Restore::SwitcherTest < ActiveSupport::TestCase
     assert held
   end
 
+  test "refuses a Brain whose folder is a link before it stops anything, and moves nothing" do
+    %w[ files storage ].each do |place|
+      rig = RestoreRig.new.prepare
+      File.rename(rig.data.join(place), rig.data.join("elsewhere"))
+      File.symlink(rig.data.join("elsewhere"), rig.data.join(place))
+
+      assert_equal [ "failed", "linked" ], rig.switch.values_at("status", "reason"), place
+      assert_empty rig.installation.log
+      assert rig.data.join(place).symlink?
+      assert_equal rig.whole("today"), rig.brain
+      assert_not rig.kept.exist?
+      # And again where the renames begin, should one become a link meanwhile.
+      swap = Brain::Updater::Restore::Swap.new(data_dir: rig.data, app_dir: rig.data, id: rig.id)
+      assert_raises(Brain::Updater::Swap::Unresolvable) { swap.open_kept! }
+    ensure
+      rig&.remove
+    end
+  end
+
+  test "writes until when the kept Brain was the owner's, in the job and beside it, before anything moves; a switch that went back leaves no such folder" do
+    @rig.prepare
+    @rig.job.update { it["plan"]["core"] = [ 1, 2 ] }
+    travel_to(Time.utc(2026, 12, 8, 10)) { @rig.switch }
+    note = JSON.parse(@rig.kept.join("brain.json").read)
+    assert_equal({ "until" => "2026-12-08T10:00:00.000Z", "core" => [ 1, 2 ] }, note)
+    assert_equal note["until"], @rig.job.read["left_at"]
+  end
+
   test "refuses a job whose plan does not say the owner asked for it in person, with nothing stopped" do
     [ nil, "owner", { "presence" => "agent", "via" => "ui" }, { "presence" => "owner", "via" => "cli" } ].each do |by|
       @rig.prepare
@@ -236,15 +264,15 @@ class Brain::Updater::Restore::SwitcherTest < ActiveSupport::TestCase
     rig&.remove
   end
 
-  test "sweeps shells and what never went live, never a whole kept Brain, a failed one or a link, and nothing after a refusal" do
-    keep = %w[ kept-whole/storage kept-whole/files failed-x/storage ]
-    go = %w[ staging-a discarded-b/storage kept-half/storage ]
+  test "sweeps only what it made and left unfinished: never a kept Brain whatever its shape, a failed one, a link or another's folder, and nothing after a refusal" do
+    keep = %w[ kept-whole/storage kept-whole/files kept-0123456789ab/storage kept-half/files kept-empty failed-0123456789ab/storage staging-minha discarded-0123 outra ]
+    go = %w[ staging-0123456789ab discarded-0123456789cd/storage ]
     (keep + go).each { @rig.restore.join(it).mkpath }
     outside = @rig.data.join("outside").tap(&:mkpath)
-    File.symlink(outside, @rig.restore.join("staging-link"))
+    File.symlink(outside, @rig.restore.join("staging-ffffffffffff"))
     leftovers = Brain::Updater::Restore::Leftovers.new(@rig.restore)
 
-    refused = @rig.restore.join("refused-half").tap { it.write("") }
+    refused = @rig.restore.join("refused-0123456789ab").tap { it.write("") }
     leftovers.sweep
     (keep + go).each { assert @rig.restore.join(it).directory?, it }
 
@@ -253,7 +281,7 @@ class Brain::Updater::Restore::SwitcherTest < ActiveSupport::TestCase
     keep.each { assert @rig.restore.join(it).directory?, it }
     go.each { assert_not @rig.restore.join(it.split("/").first).exist?, it }
     assert outside.directory?
-    assert @rig.restore.join("staging-link").symlink?
+    assert @rig.restore.join("staging-ffffffffffff").symlink?
   end
 
   private

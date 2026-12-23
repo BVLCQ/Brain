@@ -12,8 +12,11 @@
 # The older ones are judged from the newest back, so of several with the same document the newest that reads back is the one
 # that stays.
 #
+# A copy made before a restore (Backup::BEFORE_RESTORE) is outside the owner's number, so a restore he tried never pushes out one
+# of his. Those of restores that went on are among the held; of the others the newest stays, and the older are judged as any.
+#
 # After a restore the database is older than some copies, and what is only in those has no row for the rule to see. So the
-# copies newer than the Brain it put in place (`held`, Backup::Restore.newer_copies) are not judged: they stay until the owner
+# copies newer than the Brain it put in place (`held`, Backup::Restore.held_copies) are not judged: they stay until the owner
 # deletes them. Their rows are of another history, where the same id may be another document, so none of them ever answers for
 # the last version of one.
 #
@@ -32,9 +35,10 @@ class Backup::Pruning
   # `copies` is this Brain's own, `latest` first; `latest_read` says it was read back just now; `held`, by name, stay.
   def initialize(copies, keep:, source:, latest_read: false, held: [])
     @latest, @source, @latest_read, @held = copies.first, source, latest_read, held.to_set
-    older = copies.drop(keep)
-    @leaving = older.reject { @held.include?(it.name) }
-    @staying = copies.take(keep) + (older - @leaving)
+    tries, counted = copies.partition { it.why == Backup::BEFORE_RESTORE && it != @latest }
+    may_go = counted.drop(keep) + tries.reject { held?(it) }.drop(1)
+    @leaving = copies.select { it.in?(may_go) && !held?(it) }
+    @staying = copies - @leaving
   end
 
   # The copies that may go, and the older ones that stay.
@@ -55,6 +59,8 @@ class Backup::Pruning
   end
 
   private
+    def held?(copy) = @held.include?(copy.name)
+
     # What an old copy has that is neither in the copy just made nor whole in Brain.
     def wanted_today
       return [] if @leaving.empty?
@@ -67,7 +73,7 @@ class Backup::Pruning
       made ? wanted - had_by(@latest, wanted) : wanted
     end
 
-    def had_by(copy, wanted) = wanted.select { it.in?(copy) && !(it.last && @held.include?(copy.name)) }
+    def had_by(copy, wanted) = wanted.select { it.in?(copy) && !(it.last && held?(copy)) }
 
     # One whose bytes a cloud took away is not read: that would bring all of it back.
     def read_back?(copy)

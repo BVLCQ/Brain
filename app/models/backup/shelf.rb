@@ -34,7 +34,7 @@ class Backup::Shelf
   def prune(keep:, latest:, latest_read: false)
     others = own.reject { it.name == latest.name }
     leaving, spared = Backup::Pruning.new([ latest, *others ], keep:, source: @source || Backup::Source.new, latest_read:,
-      held: Backup::Restore.newer_copies.keys).call
+      held: Backup::Restore.held_copies).call
     outcomes = leaving.to_h { [ it.name, take_away(it) ] }
     @copies = nil
 

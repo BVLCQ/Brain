@@ -156,7 +156,8 @@ The **failure causes** each have a plain message and an action:
     storage root, and one that is a symlink is skipped (the report lists it) and never read.
 - **After a restore** ([`06`](06-doors.md) §6) the server is not switched, so Brain takes its account of what the banks hold
   from the Brain that was there, and asks for one sync itself, which sends what differs and forgets what the restored Brain has
-  not. Nothing is cleared, and nothing is asked while memory is off. Saúde says it until a sync ends with nothing left.
+  not. Nothing is cleared, and nothing is asked while memory is off. Saúde says it until a sync ends with nothing left,
+  and the five-minute look asks again until then. What only has to be forgotten waits longer after each try, as a store does.
 - **Rebuild** clears the banks and sends everything again. In full mode the screen shows the estimated cost before
   the owner confirms, from the provider's measured prices (P5-09: the LLM slot's model in `Hindsight::Prices`); when
   there are no prices it says "custo não estimado".
