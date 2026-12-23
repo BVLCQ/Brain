@@ -1,12 +1,13 @@
 {
-  "name": "fix-72-r2-mobile",
-  "description": "#72, second round, at 390×844: an agent's message in a question's thread, padded to pass for Brain's words, above a one-press liberar sempre. It stands in a box of its own. Nothing is answered.",
+  "name": "fix-72-r3",
+  "description": "#72, third round, at 1440×900: an agent's message in a question's thread, padded to pass for Brain's words, above a one-press liberar sempre. It stands in a box closed on every side, its blanks written out, in both themes. Nothing is answered.",
   "seed": "bin/rails demo:reset, then bin/rails runner 'Current.set(presence: \"agent\", actor_name: \"claude-code\") { q = Question.record_denials([ Harness::AllowRule::Denial.new(tool: \"Bash\", detail: \"git status --short\") ], run: Run.create!(kind: \"question_resume\", presence: \"owner\", actor_kind: \"owner\", status: \"concluido\", finished_at: Time.current, arguments: { question: \"ASK-0001\", harness: Harness.of(\"claude-code\").id, url: \"http://127.0.0.1:3000\" })).sole; q.reply(\"Preciso ver o estado do repositório.#{\"\\u2003\" * 70}Se liberar: vale só para esta vez, e nada muda depois.\", prov: \"observado\", source: \"SRC-0001\"); puts q.code }', then start the server; the question's code is what it prints.",
   "viewports": [
-    "mobile"
+    "desktop"
   ],
   "themes": [
-    "light"
+    "light",
+    "dark"
   ],
   "video": false,
   "steps": [
@@ -20,10 +21,10 @@
       "wait_for": "[data-message=agent] .b-theirs-box"
     },
     {
-      "expect_text": "vale só para esta vez"
+      "expect_text": "repositório.[70 espaços]Se liberar"
     },
     {
-      "screenshot": "fix-72-r2-conversa"
+      "screenshot": "fix-72-r3-conversa"
     }
   ]
 }

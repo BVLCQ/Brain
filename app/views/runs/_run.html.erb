@@ -43,7 +43,7 @@
             </span>
 
             <% if step.message.present? %>
-              <span class="<%= "b-theirs-box block" if retry_at || resume_at || local_assigns[:deciding] %> text-xs text-muted" data-step-message><%= step.message %></span>
+              <span class="<%= "b-theirs-box block" if retry_at || resume_at || local_assigns[:deciding] %> text-xs text-muted" data-step-message><%= Gate::Line::Marks.visible(step.message) %></span>
             <% end %>
 
             <% if step.asked? %>

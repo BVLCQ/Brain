@@ -34,9 +34,11 @@
     @apply rounded-selector bg-base-300 box-decoration-clone px-1;
   }
 
-  /* The same for a text of many lines, beside a control that acts at once. */
+  /* The same for a text of many lines, beside a control that acts at once. Its edge is what tells whose the words are, so it
+     is drawn on every side and seen on any surface it stands on, the page's or a card's, in both themes
+     (test/system/theirs_box_test.rb). */
   .b-theirs-box {
-    @apply rounded-field border-l-4 border-base-300 bg-base-200 px-3 py-2 wrap-anywhere;
+    @apply rounded-field border border-l-4 border-base-content/55 bg-base-100 px-3 py-2 wrap-anywhere;
   }
 }
 

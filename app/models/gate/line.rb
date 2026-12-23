@@ -117,6 +117,8 @@ class Gate::Line
     # Blanks enough to push what follows to where a line begins (not a list's few at the start of its line), and accents enough to be drawn over another line.
     INDENT = /(?<indent>(?<=\n) {2,4}(?!\p{Zs}))/
     BLANKS = /(?<blanks>\p{Zs}{2,})/
+    # In a text shown as it was written, fewer are an indent.
+    WIDE = /\p{Zs}{9,}/
     PILE = /(?<pile>(?<=\p{M}{3})\p{M}+)/
     ALL = Regexp.union(BREAKS, RETURN, UNSEEN, QUOTE, INDENT, BLANKS, PILE)
 
@@ -142,7 +144,11 @@ class Gate::Line
     end
 
     # Brain's own words, or an extension's: only what nobody sees is written out.
-    def unseen(words) = words.gsub(/\r?\n/, "↵").gsub(UNSEEN) { code_of(it) }
+    def unseen(words) = visible(words.gsub(/\r?\n/, "↵"))
+
+    # A text shown as it was written, but for what nobody sees, and for blanks enough to push what follows away.
+    # The one way every box of somebody else's words writes them (`b-theirs-box`, AgentTextHelper).
+    def visible(text) = text.gsub(UNSEEN) { code_of(it) }.gsub(WIDE) { I18n.t("gates.line.blanks", count: it.size) }
 
     def code_of(run) = "[#{format("U+%04X", run.ord)}#{" ×#{run.size}" if run.size > 1}]"
   end

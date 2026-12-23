@@ -52,8 +52,8 @@ module AgentTextHelper
     def agent_text_line(pieces)
       safe_join(pieces.map do |piece|
         case piece
-        when AgentText::Text then piece.text
-        when AgentText::Code then tag.code(piece.text, class: "rounded-field bg-base-200 px-1 font-mono text-sm")
+        when AgentText::Text then Gate::Line::Marks.visible(piece.text)
+        when AgentText::Code then tag.code(Gate::Line::Marks.visible(piece.text), class: "rounded-field bg-base-200 px-1 font-mono text-sm")
         when AgentText::Tag then agent_text_tag(piece)
         end
       end)

@@ -97,7 +97,7 @@
       <div class="flex justify-end" data-message="answer">
         <p class="b-theirs-box max-w-[85%]">
           <span class="sr-only"><%= t(".you") %></span>
-          <%= @question.answer %>
+          <%= Gate::Line::Marks.visible(@question.answer) %>
         </p>
       </div>
       <details class="group" data-applied>

@@ -43,6 +43,7 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     end
 
     assert_empty plain.sort.map { |cell, paths| "#{cell} (#{paths.uniq.first(3).join(" ")})" }, "mark it with `theirs`, or put it in a `b-theirs-box`"
+    assert_empty blank_runs.to_a, "blanks that push what follows away from its beginning: write them out (Gate::Line::Marks.visible)"
     assert_empty @columns - @shown.to_a - UNSHOWN.values.flatten, "a text no page of the matrix shows: open one that does, or say in UNSHOWN why there is none"
     assert_empty UNSHOWN.values.flatten & @shown.to_a
     views = Dir[Rails.root.join("{app,extensions/*/app}/views/**/*.erb")].select { File.read(it).match?(OnePress::ACTS) }
@@ -178,7 +179,11 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
     def cells_of(page)
       page.css("script, style, template").remove
       words = page.css("[data-turbo-confirm]").map { words_of_brain(it["data-turbo-confirm"]) }.join
-      page.css(".b-theirs, .b-theirs-box").each { |mark| (note(mark.text); mark.content = "") }
+      page.css(".b-theirs, .b-theirs-box").each do |mark|
+        note(mark.text)
+        blank_runs << [ mark.text[FIELD, 1], mark["class"][/b-theirs(-box)?/], @controller.controller_path ] if mark.text.match?(BLANKS)
+        mark.content = ""
+      end
 
       page.css("main, main ~ dialog").xpath(".//text()[contains(., 'FALSO')]").flat_map do |text|
         note(text.text)
@@ -190,6 +195,10 @@ class OnePressPagesTest < ActionDispatch::IntegrationTest
 
     FIELD = /FALSO\{([^}]+)\}/
     def note(text) = (@shown ||= Set.new).merge(text.scan(FIELD).flatten)
+
+    # A run HTML keeps: it folds only the ordinary space.
+    BLANKS = /[\p{Zs}&&[^ ]]{9,}/
+    def blank_runs = (@blank_runs ||= Set.new)
 
     def presses_beside(text)
       board = OnePress::BOARDS.any? { @controller.controller_path == it || (it.end_with?("/") && @controller.controller_path.start_with?(it)) }
