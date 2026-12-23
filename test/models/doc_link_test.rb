@@ -301,6 +301,112 @@ class DocLinkTest < ActiveSupport::TestCase
     assert_kept(PLAYBOOK) { |provenance| DocLink.link(target: "PROC-0091", kind: "outro", ref: PLAYBOOK, **provenance) }
   end
 
+  # Reviewed as one document and not: the second link took the first off the page, and nothing said so (PR #107).
+  ALIKE = [
+    %w[ https://mail.google.com/mail/u/0/#inbox/FMfcgzQXJWDsKmvPLNdbTRGv https://mail.google.com/mail/u/0/#inbox/FMfcgzQXKDkLmNpQrStVwXzB ],
+    %w[ https://keep.google.com/#NOTE/1Y0Nek_bR7dQxWv3mKpLzTgHs https://keep.google.com/#NOTE/1Zq4pTnC-8sVyJf2hGdRwXkMb ],
+    %w[ https://padaria.com/a%E7o.pdf https://padaria.com/ao.pdf ],
+    %w[ https://a.com.br/documentos/A-12 https://b.com.br/documentos/A-12 ]
+  ].freeze
+
+  test "keeps both of two documents that look alike, and lets an agent link one when the owner took the other off" do
+    ALIKE.flat_map { [ it, it.reverse ] }.each do |one, other|
+      DocLink.transaction(requires_new: true) do
+        acting_as(:owner) { [ one, other ].each { DocLink.link(target: "PROC-0091", kind: "outro", ref: it) } }
+        assert_equal [ one, other ], DocLink.order(:id).pluck(:ref)
+
+        acting_as(:owner) { DocLink.link(target: "PROC-0092", kind: "outro", ref: one).unlink }
+        assert_kept(one) { |by| DocLink.link(target: "PROC-0092", kind: "outro", ref: one, **by) }
+        assert acting_as(:agent) { DocLink.link(target: "PROC-0092", kind: "outro", ref: other, **provenance_of(:agent)) }.persisted?, other
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
+  test "in doubt keeps both links, and asks for the owner's word to link what may be the one he took off" do
+    page, fragment = "https://padaria.com/quadro", "https://padaria.com/quadro#pedido-12"
+    acting_as(:owner) { [ page, fragment ].each { DocLink.link(target: "PROC-0091", kind: "outro", ref: it) } }
+    assert_equal 2, DocLink.count
+
+    acting_as(:owner) { DocLink.find_by!(ref: page).unlink }
+    [ page, "#{page}#outro", "www.padaria.com/quadro/", "http://padaria.com/quadro?gclid=1" ].each do |ref|
+      assert_kept(ref) { |by| DocLink.link(target: "PROC-0091", kind: "outro", ref:, **by) }
+    end
+    assert_kept("his other link") { |by| DocLink.find_by!(ref: fragment).unlink(**by) }
+
+    # His link of one of the two does not say he wants the other back.
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "planilha", ref: fragment) }
+    assert_kept(page) { |by| DocLink.link(target: "PROC-0091", kind: "outro", ref: page, **by) }
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: page).unlink }
+    acting_as(:owner) { last_link_event.undo }
+    assert_equal [ fragment, page ].sort, DocLink.pluck(:ref).sort
+  end
+
+  test "says what a link took the place of, and nothing when it took no other's" do
+    acting_as(:owner) do
+      assert_nil DocLink.link(target: "PROC-0091", kind: "outro", ref: "SRC-0901", title: "Manual").replaced
+      assert_nil DocLink.link(target: "PROC-0091", kind: "outro", ref: "SRC-0901", title: "Manual").replaced, "the same link again took nothing off"
+
+      left = DocLink.link(target: "PROC-0091", kind: "planilha", ref: "src-901").replaced
+      assert_equal [ "outro", "SRC-0901", "Manual" ], left.values_at(:kind, :ref, :title)
+      assert_equal "Manual · SRC-0901", DocLink.name_of(left)
+    end
+  end
+
+  test "keeps a watched link the owner asked for, whoever the history says linked it" do
+    link = DocLink.create!(target_code: "PROC-0091", kind: "playbook", ref: PLAYBOOK, watch: true, watched_source: Source.create!(kind: "drive-doc", key: "playbook-proc-0091"), linked_on: Current.today)
+    Event.create!(action: "v2_doc_linked", eventable: link, code: "PROC-0091", occurred_on: Current.today, presence: "owner", actor_kind: "import", actor_name: "brain2_import",
+      particulars: { "v2" => { "by" => "agent", "data" => { "target" => "PROC-0091", "ref" => PLAYBOOK } } })
+
+    assert_kept("watched, and linked by an agent there") { |by| link.unlink(**by) }
+    acting_as(:owner) { link.watched_source.remove }
+    assert_kept("his own act on the link since") { |by| link.reload.unlink(**by) }
+  end
+
+  # The first thing the history says of an imported source is that the owner took it off: something else had put it there.
+  test "keeps a source the history first tells of when it left, though only a link brought it back" do
+    link = DocLink.create!(target_code: "PROC-0091", kind: "playbook", ref: PLAYBOOK, watch: true, watched_source: Source.create!(kind: "drive-doc", key: DRIVE_ID), linked_on: Current.today)
+    acting_as(:owner) { link.watched_source.remove }
+    acting_as(:owner) { last_link_event.undo }
+    assert_equal "PROC-0091", Event.where(action: "source_added").sole.particulars["link"], "a link brought it back"
+
+    acting_as(:owner) { DocLink.sole.unlink }
+    assert_equal DRIVE_ID, Source.sole.key
+  end
+
+  test "reads a document by the source that already reads it, under whatever key Brain 2 gave it" do
+    imported = Source.create!(kind: "drive-doc", key: "playbook-proc-0091")
+    DocLink.create!(target_code: "PROC-0091", kind: "playbook", ref: PLAYBOOK, watch: true, watched_source: imported, linked_on: Current.today)
+
+    acting_as(:owner) { watch(target: "PROC-0092", ref: DRIVE_ID) }
+    assert_equal [ imported ], DocLink.watched.map(&:watched_source).uniq, "another record's link of the same document"
+    acting_as(:owner) { DocLink.order(:id).each(&:unlink) }
+    acting_as(:owner) { watch(ref: PLAYBOOK) }
+    assert_equal [ imported ], Source.all.to_a, "unlinked and watched again: no second source"
+    assert_equal imported, DocLink.sole.watched_source
+    acting_as(:owner) { watch(ref: LISTED) }
+    assert_equal [ LISTED, "playbook-proc-0091" ], Source.pluck(:key).sort, "another document has a source of its own"
+  end
+
+  test "refuses in words the undo of a source or a link that is gone, never with an error" do
+    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on; watch(ref: LISTED) }
+    acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind: "drive-doc", key: LISTED, extension: "opportunity_drive") }
+    acting_as(:owner) { Event.where(action: "source_listed").sole.undo }
+    assert_empty Source.all
+
+    error = assert_raises(Brain::Error::Validation) { acting_as(:owner) { Event.where(action: "source_added").sole.undo } }
+    assert_match(/já não está em Fontes/, error.message)
+    { Source => %i[ remove revise ], DocLink => %i[ unlink ] }.each do |model, inverses|
+      inverses.each { |inverse| assert_match(/já não está/, assert_raises(Brain::Error::Validation) { model.public_send(inverse, prov: nil, source: nil) }.message) }
+    end
+  end
+
+  test "names a document with nothing hidden in it" do
+    link = acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "outro", ref: "SRC-0901", title: "Manual\u200B do\u00AD forno") }
+    assert_equal "Manual do forno", link.label
+    assert_equal "Manual\u200B do\u00AD forno", link.title, "the title stays as it was written"
+  end
+
   test "keeps the owner's Brain 2 links and unlinks, and leaves an agent's its own" do
     [ [ "owner", "doc.unlinked", "SRC-0901" ], [ "owner", "doc.linked", "SRC-0902" ], [ "agent", "doc.linked", "SRC-0903" ] ].each do |by, type, ref|
       link = DocLink.create!(target_code: "PROC-0091", kind: "outro", ref:, linked_on: Current.today) if type == "doc.linked"

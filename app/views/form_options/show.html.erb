@@ -3,7 +3,8 @@
 <% @options.each do |option| %>
   <li role="option" aria-selected="false" data-value="<%= option.value %>" data-label="<%= option.label %>"
     class="group flex cursor-pointer flex-col items-start gap-0 rounded-field px-3 py-1.5 aria-selected:bg-base-300">
-    <span class="max-w-full truncate text-sm"><%= option.label %></span>
+    <%# The list draws its children as grids, where an ellipsis is never drawn: the text has a block of its own. %>
+    <span class="max-w-full grid-cols-[minmax(0,1fr)] text-sm"><span class="block truncate" data-option-label><%= option.label %></span></span>
     <% if option.hint.present? %><span class="text-xs text-muted group-aria-selected:text-base-content"><%= option.hint %></span><% end %>
   </li>
 <% end %>

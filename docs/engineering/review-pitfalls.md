@@ -426,3 +426,9 @@ runs the three probes before the push.
     spelling (`src-901` is `SRC-0901`), and count the import's events. Four cases of this one rule were found by hand,
     one review at a time: a rule over a history is stated in one place and tested with generated sequences of acts, a
     fixed seed, asserting it after every step (`test/models/doc_link/owner_word_test.rb`).
+76. **One "same?" asked by two callers whose safe sides are opposite.** A broad comparison, written to stop an agent from
+    getting around the owner's unlink, also decided which link a new one replaces, so a second email took the first off
+    the page and nothing said so (PR #107). Before sharing a comparison, ask of each caller what a wrong yes and a wrong
+    no cost. When they differ, there are two methods, each named for its safe side, and the broad one is worked out from
+    the strict one.
+    - An act that takes something's place names what left, in the toast and in the answer.

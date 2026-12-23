@@ -6,7 +6,7 @@ module Brain
     # The kind comes already worded (`kind_label`): the enum is the Core's, and its words are too.
     module Docs
       # A link as a page shows it: what it points at (a URL, a Drive id or an original's code), its kind and the
-      # owner's word for it, its title, whether a watcher re-reads it, the day it was linked, and its `label`: the title,
+      # owner's word for it, its title, whether a source on Fontes re-reads it now, the day it was linked, and its `label`: the title,
       # or the ref when it has none, as one clean line (an agent may have written either).
       Link = Data.define(:ref, :kind, :kind_label, :title, :label, :watch, :linked_on)
 
@@ -17,7 +17,7 @@ module Brain
 
         ::DocLink.of(record["code"]).order(:linked_on, :id).map do |link|
           Link.new(ref: link.ref, kind: link.kind, kind_label: ::I18n.t(link.kind, scope: "documents.doc_kinds", default: link.kind),
-            title: link.title, label: link.label, watch: link.watch, linked_on: link.linked_on).freeze
+            title: link.title, label: link.label, watch: link.watched_source_id.present?, linked_on: link.linked_on).freeze
         end.freeze
       end
     end

@@ -135,6 +135,15 @@ class Source < ApplicationRecord
       end
     end
 
+    # What an undo asks of a source that is gone from Fontes: another act took it off, and there is nothing to undo.
+    def remove(**)
+      raise refusal(:removed, :gone)
+    end
+
+    def revise(**)
+      raise refusal(:revised, :gone)
+    end
+
     def clean_tools(tools)
       Array(tools).map { it.to_s.squish }.compact_blank.uniq
     end

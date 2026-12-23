@@ -1,21 +1,37 @@
 require "test_helper"
 
 # The rule of DocLink::OwnerWord held over sequences of acts nobody picked by hand (#71): every voice, two records, two
-# documents in several spellings, and every act that links, unlinks, lists, takes off, undoes or redoes. The seeds are
+# documents in several spellings, documents that look alike and are not one, and every act that links, unlinks, lists, takes off, undoes or redoes. The seeds are
 # fixed, so a failure prints the steps that lead to it and gives them again. What the owner decided is kept here from the
 # acts themselves, never asked of the class under test.
 class DocLink::OwnerWordTest < ActiveSupport::TestCase
   include TaskTestHelper
 
-  # Long sequences over everything, and many short ones over what an import may bring (#import_twice).
+  # Long sequences over everything, many short ones over what an import may bring (#import_twice), and some over documents
+  # that look alike.
   SEEDS = 1..12
   STEPS = 30
   IMPORTED_SEEDS = 1001..1050
   IMPORTED_STEPS = 7
+  ALIKE_SEEDS = 2001..2050
+  ALIKE_STEPS = 12
   RECORDS = %w[ PROC-0091 OPP-0092 ].freeze
   KEYS = %w[ 1abcdefghijklmnop 1qrstuvwxyzabcdef ].freeze
-  DOCUMENTS = [ *KEYS.map { [ it, "https://docs.google.com/document/d/#{it}/edit", "https://drive.google.com/open?ID=#{it}", "https://docs.google.com/document/d/%31#{it[1..]}/view" ] },
+  DOCUMENTS = [ *KEYS.map { [ it, "https://docs.google.com/document/d/#{it}/edit", "https://drive.google.com/open?id=#{it}", "https://docs.google.com/document/d/%31#{it[1..]}/view" ] },
     %w[ SRC-0901 src-901 SRC-901 ] ].freeze
+  # Each is a document of its own, one link each. In a DOUBTFUL family any may be another's other address, so what the
+  # owner took off closes them all to an agent alone; in a TOLD_APART one, only itself.
+  DOUBTFUL = [
+    %w[ https://padaria.com/quadro#pedido-12 https://padaria.com/quadro#pedido-13 https://www.padaria.com/quadro/ ],
+    %w[ https://mail.google.com/mail/u/0/#inbox/FMfcgzQXJWDsKmvPLNdbTRGvBcDfGhJk https://mail.google.com/mail/u/0/#all/FMfcgzQXJWDsKmvPLNdbTRGvBcDfGhJk ]
+  ].freeze
+  TOLD_APART = [
+    %w[ https://mail.google.com/mail/u/0/#inbox/FMfcgzQXJWDsKmvPLNdbTRGvBcDfGhJk https://mail.google.com/mail/u/0/#inbox/FMfcgzQXKDkLmNpQrStVwXzBcDfGhJkL ],
+    %w[ https://keep.google.com/#NOTE/1Y0Nek_bR7dQxWv3mKpLzTgHs https://keep.google.com/#NOTE/1Zq4pTnC-8sVyJf2hGdRwXkMb ],
+    %w[ https://padaria.com/a%E7o.pdf https://padaria.com/ao.pdf ]
+  ].freeze
+  ALIKE = [ *DOUBTFUL, *TOLD_APART ].freeze
+  PLACES = [ *DOCUMENTS, *ALIKE.flatten.uniq.map { [ it ] } ].freeze
   VOICES = %i[ owner owner owner relay agent agent unattended ].freeze
   ACTS = %i[ link link watch watch unlink unlink undo undo undo undo_together list take_off undo_source ].freeze
   HIS = %i[ owner relay ].freeze
@@ -24,9 +40,9 @@ class DocLink::OwnerWordTest < ActiveSupport::TestCase
     acting_as(:owner) { extensions(:processes).turn_on; extensions(:opportunities).turn_on }
     done = Hash.new(0)
 
-    [ *SEEDS, *IMPORTED_SEEDS ].each do |seed|
+    [ *SEEDS, *IMPORTED_SEEDS, *ALIKE_SEEDS ].each do |seed|
       ActiveRecord::Base.transaction(requires_new: true) do
-        play Random.new(seed), done, imported: IMPORTED_SEEDS.cover?(seed)
+        play Random.new(seed), done
         raise ActiveRecord::Rollback
       end
     end
@@ -41,12 +57,15 @@ class DocLink::OwnerWordTest < ActiveSupport::TestCase
   end
 
   private
-    def play(random, done, imported:)
+    def play(random, done)
       @decided, @off, @his, @taken_off, @steps = {}, Set.new, Set.new, nil, [ "seed #{random.seed}" ]
-      @records, @documents, @acts = RECORDS, DOCUMENTS, ACTS
-      import_twice(random) if imported
+      @records, @documents, @acts, steps = RECORDS, PLACES, ACTS, STEPS
+      case random.seed
+      when IMPORTED_SEEDS then import_twice(random); steps = IMPORTED_STEPS
+      when ALIKE_SEEDS then meet_alike(random); steps = ALIKE_STEPS
+      end
 
-      (imported ? IMPORTED_STEPS : STEPS).times do
+      steps.times do
         voice, act = VOICES.sample(random:), @acts.sample(random:)
         @links, @sources = links, sources
         since = Event.maximum(:id).to_i
@@ -56,6 +75,7 @@ class DocLink::OwnerWordTest < ActiveSupport::TestCase
 
         @steps << "#{voice} #{act} #{result}"
         done[[ voice, result == :refused ? :refused : act ]] += 1
+        hold_the_page(since)
         remember(since) if voice.in?(HIS)
         hold_the_rule(voice, act)
       end
@@ -68,6 +88,13 @@ class DocLink::OwnerWordTest < ActiveSupport::TestCase
       @records, @documents, @acts = RECORDS.first(1), [ DOCUMENTS.sample(random:) ], %i[ link unlink undo ]
       @documents.sole.first(2).each { DocLink.create!(target_code: @records.sole, kind: "outro", ref: it, linked_on: Current.today) }
       @steps << "an import brought two rows of #{@documents.sole.first}"
+    end
+
+    # The acts of a link alone, on one record, over one family of documents that look alike.
+    def meet_alike(random)
+      family = ALIKE[random.seed % ALIKE.size]
+      @records, @documents, @acts = RECORDS.first(1), family.map { [ it ] }, %i[ link link unlink undo ]
+      @steps << "documents that look alike: #{family.join(" ")}"
     end
 
     # The act, or nil when there is nothing to do it to. A refusal is an answer; any other error fails the test.
@@ -131,8 +158,16 @@ class DocLink::OwnerWordTest < ActiveSupport::TestCase
       end
     end
 
+    # No document leaves a record but by an unlink of its own, and a link never turns into another document's.
+    def hold_the_page(since)
+      unlinked = Event.where(id: (since + 1)..).where(action: "doc_unlinked").pluck(:eventable_id)
+      left = @links.flat_map { |place, rows| rows.map { it["id"] } - links[place].map { it["id"] } }
+      assert_empty left - unlinked, story("a document left the record with nobody unlinking it")
+    end
+
     def hold_the_rule(voice, act)
       if !voice.in?(HIS)
+        assert_empty closed_places & (links.keys - @links.keys), story("linked what may be a document the owner took off")
         # Off a record, a document may only go further off: a second row of it is the agent's to take away, never to write.
         @decided.each do |place, rows|
           kept = @off.include?(place) ? (links[place] - rows).empty? : links[place] == rows
@@ -150,6 +185,15 @@ class DocLink::OwnerWordTest < ActiveSupport::TestCase
       links.each { |place, rows| assert_operator rows.size, :<=, [ @links[place].size, 1 ].max, story("one document linked twice on a record") }
     end
 
+    # The places closed to an agent alone: each the owner took off, and whatever may be it.
+    def closed_places
+      @off.flat_map do |target, place|
+        ref = PLACES[place].first
+        families = DOUBTFUL.select { it.include?(ref) }.flatten
+        [ ref, *families ].uniq.map { |alike| [ target, PLACES.index { it.include?(alike) } ] }
+      end.uniq
+    end
+
     def story(words)
       "#{words}\n  #{@steps.join("\n  ")}"
     end
@@ -164,6 +208,6 @@ class DocLink::OwnerWordTest < ActiveSupport::TestCase
     end
 
     def place_of(state)
-      [ state["target"], DOCUMENTS.index { it.include?(state["ref"]) } ]
+      [ state["target"], PLACES.index { it.include?(state["ref"]) } ]
     end
 end

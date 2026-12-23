@@ -1,7 +1,7 @@
 # 0019 — The readings of sources
 
 **Status:** accepted (interpretation of G-03 as amended by N-02, G-04, spec/07 §7, spec/06 §7 and spec/03 §5; items 1–6
-from P4-07 part A, items 7–13 from part B, items 14–19 from #71). The owner may overrule any item, and each one names its fallback.
+from P4-07 part A, items 7–13 from part B, items 14–20 from #71). The owner may overrule any item, and each one names its fallback.
 
 ## Context
 
@@ -116,10 +116,29 @@ overrule:
     and no link's act takes the other. His last word is the last event in *his* voice, never the newest event; a Brain 2
     event speaks in the voice it had there (`by`). A link no event explains counts as his.
     - *Fallback:* a link no event explains may be changed by an agent, as one of its own.
-19. **One document has one canonical form** (`DocLink::Ref`), and sameness is asked there and nowhere else: a code in any
-    spelling or as its page's address, a Drive document's id from any of its addresses (escaped, `ID=`, inside a
-    redirect), and a page's address without what does not change the page (case of the host, http, the default port, a
-    last slash, `utm_`, the query's order, a plain fragment). The link keeps the ref as it was written, and what a reader
-    cannot see in it (`Brain::Invisible`) tells no two apart. What Brain cannot know without asking the outside is
-    another document: a shortener, a Drive shortcut, a copy.
-    - *Fallback:* only codes and Drive ids are compared, and every other address is itself.
+19. **Whether two refs are one document is two questions, with opposite safe sides** (`DocLink::Ref`), and each caller
+    picks one. The link keeps the ref as it was written.
+    - *Does this link take that one's place?* (`certainly_same?`) In doubt they are two, and both stay on the page. The
+      same: an original's code in any spelling or as its page's address on this machine; a Drive document's id from the
+      addresses that carry it, straight or through Google's redirectors; and a page's address with nothing changed but
+      what RFC 3986 §6.2 says changes nothing. Another fragment, `http`, a last slash or a campaign's mark is a second
+      link. A Drive document's tab or heading is still that document. A link that does take a place names what left, in
+      the toast and in the answer (`replaced`).
+    - *May this be what the owner took off?* (`possibly_same?`) In doubt it is, and an agent alone asks. Any fragment of
+      a page counts as the page, as do `www.`, `http` or no scheme, a last slash, the query's order, `utm_*` and the
+      other click marks, any escaping, a code on any host's `/documentos/`, and any address that carries a Drive
+      document's.
+    - Gmail, Keep and Outlook keep many documents under one address, so there the message's or note's id is compared,
+      wherever it is filed (`MAILBOXES`, a short list in one place). Only ids of one form are compared: Gmail writes a
+      message in two ways, and Brain cannot turn one into the other, so across forms, or with no id it can read, it is in
+      doubt.
+    - What Brain cannot know without asking the outside is another document by both questions: a shortener or another
+      site's redirector, a Drive shortcut, a copy, a message against its conversation in Gmail, and a host in punycode
+      against the same one in Unicode.
+    - *Fallback:* without the list, every fragment of those three is the same page to the second question, and an agent
+      asks before linking another email of a record the owner took one off.
+20. **An imported watched link is read by the source Brain 2 pointed at it.** Brain 2 kept one source for a record's
+    watched links of one kind (`playbook-proc-0003`), so the newest is tied to it. An older one keeps `watch`, as Brain 2
+    had it, with no source, as it had none there, and the page does not call it `vigiado`. Watching a document looks for
+    the source that already reads it, under whatever key, before listing another.
+    - *Fallback:* the import lists a source for each older one, which would start reads Brain 2 did not make.

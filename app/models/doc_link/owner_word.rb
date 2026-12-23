@@ -2,8 +2,8 @@
 # one sentence: what he last said of a document on a record stands until he says otherwise, and a source he ever put, or
 # asked back, on Fontes is his, so nobody else's act changes the one and no link's act takes the other.
 #
-# It reads his voice and never just the newest event, since an agent's own act on the document says nothing of his, and it
-# compares documents, never spellings (DocLink::Ref). When the history does not say whose a thing is, it is his.
+# It reads his voice and never just the newest event, since an agent's own act on the document says nothing of his. In
+# doubt it is his: a document that may be one he took off counts as that one, and what no event explains he made.
 class DocLink::OwnerWord
   SAID = { "doc_linked" => :linked, "doc_unlinked" => :unlinked, "v2_doc_linked" => :linked, "v2_doc_unlinked" => :unlinked }.freeze
   TARGET = "COALESCE(json_extract(particulars, '$.after.target'), json_extract(particulars, '$.before.target'), code, json_extract(particulars, '$.v2.data.target'))"
@@ -25,26 +25,35 @@ class DocLink::OwnerWord
     @target, @ref = target, ref
   end
 
-  # Whether anyone else's linking goes against what he said: he took the document off, or his link stands.
+  # Whether anyone else's linking goes against what he said: he took off this document, or one that may be it, or his
+  # link stands.
   def against_linking?(standing)
-    last == :unlinked || (standing.present? && against_changing?(standing))
+    taken_off? || (standing.present? && against_changing?(standing))
   end
 
-  # Whether anyone else's change to the standing link does: his last word is the link, it watches (his alone to ask), or
-  # nothing says who made it.
+  # Whether anyone else's change to the standing link of this very document does: his last word on it is the link, it
+  # watches (his alone to ask), or nothing says who made it.
   def against_changing?(link)
-    last == :linked || link.watch || events.empty?
+    own = events.select { DocLink::Ref.certainly_same?(ref_of(it), @ref) }
+    last_word(own) == :linked || link.watch || own.empty?
   end
 
   private
-    # `:linked` or `:unlinked`, the last thing he said of the document on this record; nil when he said nothing.
-    def last
-      @last ||= SAID[events.reverse_each.find(&:by_owner?)&.action]
+    # Each document is asked about on its own, so his link of one of two that look alike does not hide that he took off
+    # the other.
+    def taken_off?
+      events.select { DocLink::Ref.possibly_same?(ref_of(it), @ref) }
+        .group_by { DocLink::Ref.identity(ref_of(it)) }.each_value.any? { last_word(it) == :unlinked }
     end
 
-    # Everything the history says of the document on this record, whichever row held it, the import's events included.
+    # `:linked` or `:unlinked`, the last thing he said in these events; nil when he said nothing.
+    def last_word(events)
+      SAID[events.reverse_each.find(&:by_owner?)&.action]
+    end
+
+    # Everything the history says of documents on this record, whichever row held them, the import's events included.
     def events
-      @events ||= Event.where(action: SAID.keys).where("#{TARGET} = ?", @target).order(:id).select { DocLink::Ref.same?(ref_of(it), @ref) }
+      @events ||= Event.where(action: SAID.keys).where("#{TARGET} = ?", @target).order(:id).to_a
     end
 
     def ref_of(event)

@@ -633,9 +633,10 @@ by their codes (spec/11 §5.4).
     declared hours, a plain structure and the Markdown tables.
 - `DocLink` attaches playbooks and documents (kinds `playbook`, `one-pager`, `planilha`, `artefato`, `apresentacao`,
   `pasta`, `fontes`, `fonte`, `outro`) to a process or an opportunity, held by its code and found through the public
-  extension API, so its extension must be on, to unlink as to link. The same document on a target is linked once,
-  however its ref is written (`DocLink::Ref`), the newer link taking its place; the ref is kept as written, at most 2,000
-  bytes, with something to read in it and no control character. Linking and unlinking record `doc_linked` and `doc_unlinked`, each undone by the other, on the link's own row.
+  extension API, so its extension must be on, to unlink as to link. What is certainly the same document on a target is
+  linked once, however its ref is written, the newer link taking the other's place and the answer naming what left
+  (`replaced`); in doubt both links stay (`DocLink::Ref`). The ref is kept as written, at most 2,000 bytes, with something
+  to read in it and no control character. Linking and unlinking record `doc_linked` and `doc_unlinked`, each undone by the other, on the link's own row.
   - A **watched** link, a `playbook` or `one-pager` in Drive, is a `drive-doc` source on Fontes keyed by the document's
     id, so the watchers re-read it when it changes and send it to the knowledge bank (spec/07). What Brain reads is the
     owner's, so watching takes his voice, in person or relayed (#71): `gate_required` for an agent alone,
@@ -647,10 +648,10 @@ by their codes (spec/11 §5.4).
     owner takes a watched source off Fontes, its links stay and watch nothing, and his undo puts both back, the source
     his from then on.
   - What the owner last said of a document on a record is his word (his ruling of 2026-12-22, #70): an agent alone or an
-    unattended run neither changes, unlinks nor links it back, by the command, `events.undo` or a redo, whatever spelling
-    of the same document it gives and whatever it did itself since. His Brain 2 links and unlinks count
+    unattended run neither changes, unlinks nor links it back, by the command, `events.undo` or a redo, whatever it did
+    itself since. A document that may be the one he took off counts as that one, so they ask him. His Brain 2 links and unlinks count
     (`v2_doc_linked`, `v2_doc_unlinked`). Each still changes and undoes what it linked itself. The rule lives in
-    `DocLink::OwnerWord` ([ADR-0019](../adr/0019-the-readings-of-sources.md) items 15–19).
+    `DocLink::OwnerWord` ([ADR-0019](../adr/0019-the-readings-of-sources.md) items 15–20).
 
 ### Doors' records
 

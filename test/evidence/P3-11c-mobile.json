@@ -71,6 +71,25 @@
     },
     {
       "screenshot": "p3-11c-mobile-documento-ligado"
+    },
+    {
+      "goto": "/documentos/ligar/OPP-0002"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "fill": "[data-field=ref] input[role=combobox]",
+      "value": "https://docs.google.com/document/d/1PadariaDemoOnePagerDosFornosAbc/edit?usp=sharing&ouid=forno-da-manha&rtpof=true&sd=true"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [data-option-label]"
+    },
+    {
+      "expect_text": "ligar este endereço"
+    },
+    {
+      "screenshot": "p3-11c-mobile-endereco-longo"
     }
   ],
   "assertions_note": "Each shot waits for its own state and asserts page text before the capture, so the capture judges itself."

@@ -35,8 +35,8 @@ class Documents::DocLinksController < ApplicationController
       watch: ActiveModel::Type::Boolean.new.cast(given[:watch]), **provenance)
 
     respond_to do |format|
-      format.html { redirect_to record_path(@link.target_code), status: :see_other, notice: t("documents.doc_links.linked", code: @link.target_code) }
-      format.json { render :create, layout: "command", status: :created, locals: { summary: t("documents.doc_links.linked", code: @link.target_code) } }
+      format.html { redirect_to record_path(@link.target_code), status: :see_other, notice: linked_line }
+      format.json { render :create, layout: "command", status: :created, locals: { summary: linked_line } }
     end
   end
 
@@ -66,6 +66,15 @@ class Documents::DocLinksController < ApplicationController
       Event.where(id: super, eventable_type: DocLink.polymorphic_name).ids
     end
 
+    # What the link did, naming the one it took the place of, which nothing else on the page would say.
+    def linked_line
+      if (left = @link.replaced)
+        t("documents.doc_links.linked_over", code: @link.target_code, doc: DocLink.name_of(left), kind: t(left[:kind], scope: "documents.doc_kinds"))
+      else
+        t("documents.doc_links.linked", code: @link.target_code)
+      end
+    end
+
     # The record the form opens for, in its canonical form, from the one source its face reads (pitfall 1): the GET's
     # own path segment (a HEAD's too, which is routed like it), else the body's scope.
     def form_target
@@ -74,7 +83,7 @@ class Documents::DocLinksController < ApplicationController
       code && (Brain::Extensions.code(code) || code)
     end
 
-    # The link the unlink names: by the record's canonical code and any spelling of the document.
+    # The link the unlink names: by the record's canonical code and any spelling that is certainly the document's.
     def find_link(target = form_target, ref = params[:ref])
       code = Brain::Extensions.code(target.to_s)
       raise ActiveRecord::RecordNotFound, "no link on #{target.inspect}" unless code && ref.present?

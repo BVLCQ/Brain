@@ -153,6 +153,58 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # PR #107's reviewer linked each pair on the page and only the second stayed.
+  test "keeps both of two documents that look alike, on the page and over JSON, and says what left when one takes a place" do
+    drive = "https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit"
+    pairs = [
+      %w[ https://mail.google.com/mail/u/0/#inbox/AAA https://mail.google.com/mail/u/0/#inbox/BBB ], %w[ https://padaria.com/a%E7o.pdf https://padaria.com/ao.pdf ],
+      %w[ https://a.com.br/documentos/A-12 https://b.com.br/documentos/A-12 ], [ "https://jira.padaria.com/browse/PAO-1?src=#{drive}", drive ],
+      %w[ https://keep.google.com/#NOTE/1abc https://keep.google.com/#NOTE/2abc ], %w[ https://outlook.office.com/mail/#id=AAA https://outlook.office.com/mail/#id=BBB ],
+      %w[ https://app.padaria.com/#pedido-12 https://app.padaria.com/#pedido-13 ]
+    ]
+    pairs.flat_map { [ it, it.reverse ] }.each do |pair|
+      sign_in
+      pair.each { |ref| post "/documentos/ligar", params: { target: "OPP-0091", kind: "outro", ref: }, headers: PAGE }
+      get "/portfolio/OPP-0091"
+      assert_equal pair, css_select("[data-doc]").map { it["data-doc"] }, "both stay on the page"
+      acting_as(:owner) { DocLink.destroy_all }
+
+      pair.each do |ref|
+        as_token("agente-relay") { post_json "/documentos/ligar", { target: "OPP-0091", kind: "outro", ref:, quote: "pode ligar" } }
+        assert_equal [ true, nil ], [ response.parsed_body["ok"], response.parsed_body.dig("data", "replaced") ], ref
+      end
+      assert_equal pair, DocLink.order(:id).pluck(:ref)
+      acting_as(:owner) { DocLink.destroy_all }
+    end
+  end
+
+  test "names in the toast and in the JSON answer the link another took the place of" do
+    sign_in
+    post "/documentos/ligar", params: { target: "OPP-0091", kind: "planilha", ref: "SRC-0901", title: "Custos <b>do</b> forno" }, headers: PAGE
+    post "/documentos/ligar", params: { target: "OPP-0091", kind: "outro", ref: "src-901" }, headers: PAGE
+    follow_redirect!
+    assert_equal "OPP-0091 · documento ligado no lugar do que já estava lá: Custos <b>do</b> forno · SRC-0901 (planilha).", css_select("#toasts .alert span").first.text
+    undo_from_toast
+    assert_equal [ [ "SRC-0901", "planilha", "Custos <b>do</b> forno" ] ], DocLink.pluck(:ref, :kind, :title)
+
+    as_token("agente-relay") { post_json "/documentos/ligar", { target: "OPP-0091", kind: "outro", ref: "SRC-901", quote: "pode trocar" } }
+    assert_equal({ "kind" => "planilha", "ref" => "SRC-0901", "title" => "Custos <b>do</b> forno", "watch" => false }, response.parsed_body.dig("data", "replaced"))
+    assert_match(/no lugar do que já estava lá/, response.parsed_body["summary"])
+  end
+
+  test "answers Desfazer on a source that is gone in the owner's words, never with an error page" do
+    listed = "1abcdefghijklmnop"
+    acting_as(:owner) { DoorSetting.of([ "opportunity_drive" ]).sole.turn_on; DocLink.link(target: "OPP-0091", kind: "playbook", ref: listed, watch: true) }
+    acting_as(:unattended) { Source.list_for_door("opportunity_drive", kind: "drive-doc", key: listed, extension: "opportunity_drive") }
+    acting_as(:owner) { Event.where(action: "source_listed").sole.undo }
+    sign_in
+
+    post event_undo_path(event_id: Event.where(action: "source_added").sole.id), headers: PAGE
+    assert_response :see_other
+    follow_redirect!
+    assert_select "#toasts .alert", text: /#{Regexp.escape(I18n.t("events.undos.refused.failed"))}/
+  end
+
   test "keeps the source the owner had added when he undoes only the link's event from the history" do
     listed = "1abcdefghijklmnop"
     source = acting_as(:owner) { Source.add(kind: "drive-doc", key: listed) }

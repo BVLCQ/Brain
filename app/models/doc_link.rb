@@ -33,14 +33,17 @@ class DocLink < ApplicationRecord
   scope :of, ->(code) { where(target_code: Codes.parse(code) || code.to_s) }
   scope :watched, -> { where(watch: true) }
 
+  # What this act's link took the place of, as it was; nil when it took no other's.
+  attr_accessor :replaced
+
   class << self
     # Brain 2's `doc.linked` and `doc.unlinked`.
     def event_prefix
       "doc"
     end
 
-    # Brain 2's `doc link`: the same document on the same target is linked once, however it is written, the newer link
-    # taking its place.
+    # Brain 2's `doc link`: what is certainly the same document on the same target is linked once, however it is written,
+    # the newer link taking the other's place and saying what it was (`replaced`). In doubt both stay (Ref).
     def link(target:, kind:, ref:, title: nil, watch: false, prov: nil, source: nil, occurred_on: nil)
       kind, ref = kind.to_s, ref.to_s.strip
       raise refusal(:linked, :kind_invalid, field: :kind, value: kind, kinds: KINDS.join(", ")) unless kind.in?(KINDS)
@@ -62,11 +65,11 @@ class DocLink < ApplicationRecord
       attach(**before, row:, **provenance)
     end
 
-    # The link of this document on the record, by any spelling of either; the very one first, since an import may bring
-    # two spellings of one document.
+    # The link of this very document on the record, by any spelling that is certainly its own; the exact one first, since
+    # an import may bring two spellings of one document.
     def standing(target, ref)
       links = of(target).order(:id).to_a
-      links.find { it.ref == ref.to_s.strip } || links.find { Ref.same?(it.ref, ref) }
+      links.find { it.ref == ref.to_s.strip } || links.find { Ref.certainly_same?(it.ref, ref) }
     end
 
     # The record a link may name: one an extension holds and can see now, by its code in the current form (O-05).
@@ -78,7 +81,12 @@ class DocLink < ApplicationRecord
     # A document's name or ref as one line of a page: an agent's text, so no control, line break of any kind or bidi
     # override in it writes a line of its own in a dialog or a toast, nor turns the words around it.
     def one_line(text)
-      AgentText.new(text, tags: {}).line.truncate(LABEL_MAX)
+      AgentText::Cleaning.line(text).truncate(LABEL_MAX)
+    end
+
+    # What an unlink's undo, or a link's, asks of a link that is gone from the page.
+    def unlink(**)
+      raise refusal(:unlinked, :gone)
     end
 
     private
@@ -96,11 +104,25 @@ class DocLink < ApplicationRecord
 
           link.update!(ref:, kind:, title: title.to_s.strip.presence, watch: watched_doc.present?,
             linked_on: link.linked_on || linked_on || occurred_on || Current.today,
-            watched_source: (link.watched_source || Source.watch_document(watched_doc, link: target, again: row.present?, prov:, source:) if watched_doc))
+            watched_source: (link.watched_source || (reading(ref) unless row) || Source.watch_document(watched_doc, link: target, again: row.present?, prov:, source:) if watched_doc))
           left&.release(link: target, prov:, source:)
+          link.replaced = before unless before == link.state
           link.track_event :linked, prov:, source:, occurred_on:, particulars: { before:, after: link.state }.compact
           link
         end
+      end
+
+      # The source on Fontes that already reads this very document, under whatever key: one a link watches it by, or was
+      # last watched by. Brain 2 named its own by the record (`playbook-proc-0003`), so the document's id alone misses it.
+      def reading(ref)
+        watched.includes(:watched_source).find { it.watched_source && Ref.certainly_same?(it.ref, ref) }&.watched_source ||
+          Source.find_by(kind: Source::WATCHED_KIND, key: keys_that_read(ref))
+      end
+
+      def keys_that_read(ref)
+        states = Event.where(action: %w[ doc_linked doc_unlinked ]).where("json_extract(particulars, '$.before.watched_doc') IS NOT NULL")
+          .order(id: :desc).map { it.particulars["before"] }
+        states.select { Ref.certainly_same?(it["ref"], ref) }.map { it["watched_doc"] }.uniq
       end
 
       def watched_doc_of(kind, ref)
@@ -144,6 +166,11 @@ class DocLink < ApplicationRecord
   # What a page, a dialog or a toast calls the document: its title when there is one to read, or where it is.
   def label
     self.class.one_line(Ref.unreadable?(title) ? ref : title)
+  end
+
+  # What a toast calls a link that left: its title, and where it was.
+  def self.name_of(state)
+    [ state[:title], state[:ref] ].reject { Ref.unreadable?(it) }.map { one_line(it) }.join(" · ")
   end
 
   # What the events record as its state.

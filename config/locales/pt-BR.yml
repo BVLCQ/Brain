@@ -164,8 +164,9 @@ pt-BR:
       watch_kind: "%{action}: só %{kinds} são acompanhados"
       watch_owner_only: "%{action}: vigiar põe uma fonte em Fontes, e o que o Brain lê é do dono: ligue sem vigiar, ou cite as palavras dele"
       owner_linked: "%{action}: este documento foi ligado pelo dono, ou ele pediu para vigiar: mudar ou desligar é dele; pergunte a ele, ou cite as palavras dele"
-      owner_unlinked: "%{action}: o dono desligou este documento deste registro: ligar de novo é dele; pergunte a ele, ou cite as palavras dele"
+      owner_unlinked: "%{action}: o dono desligou este documento deste registro, ou um que pode ser ele: ligar de novo é dele; pergunte a ele, ou cite as palavras dele"
       linked_since: "%{action}: este documento foi ligado de novo depois disso"
+      gone: "%{action}: este documento já não está ligado neste registro"
       watch_drive: "%{action}: acompanhar pede um documento do Drive (link ou id); recebi '%{value}'"
   activerecord:
     attributes:
@@ -1248,6 +1249,7 @@ pt-BR:
     # The toast of a link taken or lifted (P3-11c); the undo is the link's own (`DocLink`'s acts).
     doc_links:
       linked: "%{code} · documento ligado."
+      linked_over: "%{code} · documento ligado no lugar do que já estava lá: %{doc} (%{kind})."
       unlinked: "%{code} · documento desligado: %{doc}. O documento continua onde está."
     # What the pipeline's commands answer (`brain_inbox`, P4-06).
     pipeline:
@@ -3463,8 +3465,8 @@ pt-BR:
         add: "Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor."
         supersede: "Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada."
       docs:
-        link: "Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Vigiar (watch) um playbook ou um one-pager do Drive põe uma fonte em Fontes, relida quando o documento muda: é do dono, ou de quem cita as palavras dele. O mesmo documento no mesmo registro é ligado uma vez, escrito de qualquer jeito (src-901 é o SRC-0901; os endereços e o id de um documento do Drive são um só); ligar de novo toma o lugar do anterior. Um agente sozinho não troca o que o dono ligou, nem liga de novo o que ele desligou."
-        unlink: "Tira de um registro o documento ligado pelo ref exato (docs.link o põe de volta). O documento em si continua onde está. A fonte que o link pôs em Fontes sai com o último link que a vigia; a que o dono pôs fica. Um agente sozinho não desliga o que o dono ligou."
+        link: "Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Vigiar (watch) um playbook ou um one-pager do Drive põe uma fonte em Fontes, relida quando o documento muda: é do dono, ou de quem cita as palavras dele. O que é com certeza o mesmo documento é ligado uma vez no mesmo registro (src-901 é o SRC-0901; os endereços e o id de um documento do Drive são um só): ligar de novo toma o lugar do anterior, e a resposta diz o que saiu (replaced). Na dúvida ficam os dois. Um agente sozinho não troca o que o dono ligou, nem liga de novo o que ele desligou ou o que pode ser ele."
+        unlink: "Tira de um registro o documento ligado por este ref (docs.link o põe de volta). O documento em si continua onde está. A fonte que o link pôs em Fontes sai com o último link que a vigia; a que o dono pôs fica. Um agente sozinho não desliga o que o dono ligou."
       notes:
         write: "Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê."
       forms:
@@ -5003,6 +5005,7 @@ pt-BR:
       window_invalid: "%{action}: janela inválida: '%{value}' (use 12h, 1d, 2w…)"
       window_too_long: "%{action}: janela longa demais: '%{value}' — no máximo 14 dias"
       tools_invalid: "%{action}: as ferramentas de leitura são uma lista de nomes"
+      gone: "%{action}: esta fonte já não está em Fontes"
       unlisted: "%{action}: a fonte '%{key}' não está em Fontes: fonte que não está na lista não se lê"
       key_ambiguous: "%{action}: mais de um tipo de fonte tem o nome curto '%{key}' (%{kinds}): diga o kind"
       disabled: "%{action}: a fonte '%{key}' está desligada em Fontes: ela não se lê"
