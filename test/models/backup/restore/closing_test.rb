@@ -203,15 +203,15 @@ class Backup::Restore::ClosingTest < ActiveSupport::TestCase
       assert_equal @on, told["unread"].keys
     end
 
-    source = Source.find_by!(key: "padaria").tap { it.update_columns(kind: "outro") }
     before = open_now
+    # What it says of itself is written last.
+    ApplicationRecord.connection.execute("CREATE TEMP TRIGGER refuses BEFORE INSERT ON main.events WHEN NEW.action = 'restore_kept_closed' BEGIN SELECT RAISE(ABORT, 'no room'); END")
     Backup::Restore.job.start({})
     Backup::Restore.job.update { it.merge!("journal" => "current_swapped") }
     waiting = Run.create!(kind: "backup", status: "na-fila", presence: "owner", actor_kind: "owner")
-    assert_raises(ActiveRecord::RecordInvalid) { Backup::Restore.arrive }
+    assert_raises(ActiveRecord::StatementInvalid) { Backup::Restore.arrive }
     assert_equal "na-fila", waiting.reload.status, "the first start does all of it or none"
     assert_equal before, open_now
-    source.update_columns(kind: "slack")
   end
 
   test "runs at the first start, with what closes the runs that waited, and once" do

@@ -218,6 +218,10 @@ who sets the folder, and which copies Brain may delete. The options of each choi
     - **An agent's access is the agent's, not a token's.** It is on while any of its tokens works, however many were revoked as its
       scopes changed or it connected again. Of the tokens, those both Brains know work after; one with none of today's left is told
       apart, to be connected again. Of two terminals of one name with only one left, the gate says that part of it stops.
+    - **A record its own model refuses is shut in its row alone**, and named with those that are off: a door or an extension that
+      nothing declares any more, or one with something in it that cannot be read. It is never left on, and it never keeps Brain from
+      coming up. What no words here know is said by its own name, so the page with the way back always opens
+      (`test/integration/restore_matrix_test.rb`: every kind of opening and file, by who has it and whether it is known or readable).
     - **The way back is exact.** The restore's event (`restore_kept_closed`) keeps a mark of each opening as it left them. Going back,
       only one that differs from its mark now was changed since, and goes along; a second restore carries it. What the restore wrote
       itself is therefore never read as his word.

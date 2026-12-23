@@ -140,7 +140,7 @@ module Restoring
     before = look.call.to_h { [ it, File.binread(it) ] }
     yield
   ensure
-    look.call.each { File.delete(it) unless before.key?(it) }
+    look.call.each { FileUtils.rm_rf(it) unless before.key?(it) && File.file?(it) }
     before.each { |path, content| File.binwrite(path, content) }
   end
 

@@ -25,7 +25,7 @@ class Backup::Settings
   end
 
   def self.current
-    new(Preference.current.export_defaults[KEY])
+    new(Preference.current.export_defaults.then { it[KEY] if it.is_a?(Hash) })
   end
 
   # What the preference keeps and the event records.

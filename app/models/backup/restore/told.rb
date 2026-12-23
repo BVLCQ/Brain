@@ -9,7 +9,8 @@ class Backup::Restore::Told
 
   def available? = Backup::Restore.availability.call
   def running? = state.present? && Backup::Restore.under_way?
-  def steps = Brain::Updater::Restore::Job::STEPS.map { [ it, state.dig("steps", it, "state") || "pending" ] }
+  # With its record lost or unreadable there is no step to show, and the Brains to go back to are there all the same.
+  def steps = Brain::Updater::Restore::Job::STEPS.map { [ it, state.to_h.dig("steps", it, "state") || "pending" ] }
   # It is waiting for a file of his on its way into Brain, or back: before it prepares anything (Preparation), or before it stops
   # Brain (Switcher).
   def waiting_for_a_move?

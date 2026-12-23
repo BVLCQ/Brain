@@ -15,7 +15,13 @@ module Backup::Restore::Beside
       # A file Brain does not write, it does not run with either.
       Rails.error.report(refused, handled: true)
     end
-    Extension::Natives.follow_rows(state["id"])
+    begin
+      Extension::Natives.follow_rows(state["id"])
+    rescue SystemCallError => error
+      # The switch left nothing on in it, so nothing native runs, and the next start says so in the rows (Extension::Natives.sync_now).
+      # A restore never told would refuse the way back.
+      Rails.error.report(error, handled: true)
+    end
   end
 
   def self.rules_of(side)

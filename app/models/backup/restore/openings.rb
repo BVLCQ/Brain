@@ -51,6 +51,9 @@ class Backup::Restore::Openings
   def comes_on = named(rows.keys.select { on?(rows, it) && !on?(live, it) && !ALWAYS.include?(it) })
   def kept = named(to_write.keys.select { on?(rows, it) && !agent?(it) })
 
+  # A yes to a door's payload opens nothing by itself, and is not named to him.
+  def named(keys) = keys.reject { it.start_with?("approval:") }.index_with { @arriving.names[it] || @leaving&.names&.dig(it) }
+
   def kept_keys? = live.key?("memory_setup")
 
   # Off sources that only one of the two has: no switch of them changes, and the list does.
@@ -58,10 +61,14 @@ class Backup::Restore::Openings
     ((live.keys | rows.keys) - (live.keys & rows.keys)).any? { it.start_with?("source:") && !on?(live, it) && !on?(@arriving.openings, it) }
   end
 
-  # Each in his words, once: what somebody named is a value of the line (Gate::Line).
+  # Each in his words, once: what somebody named is a value of the line (Gate::Line). The way back is on the page that says them, so
+  # one that no words here know, of an extension that is gone or of another version of Brain, is said by its own name, and raises
+  # nothing.
   def self.lines(names)
     names.map do |key, given|
       kind, name = key.split(":", 2)
+      next Gate::Line.theirs(given || key) unless I18n.exists?("restores.openings.#{kind}")
+
       values = { "door" => -> { { name: door(name) } }, "extension" => -> { { name: Extension::Natives.title_of(name) } }, "source" => -> { { name: name.split("/", 2).last } },
         "rule" => -> { { name: Gate::Line.id(name.split("/", 2).last), agent: given.to_s } } }[kind]&.call || { name: given.to_s }
       Gate::Line.say("restores.openings.#{kind}", **values)
@@ -71,10 +78,12 @@ class Backup::Restore::Openings
   # The same on a page, where nothing is asked.
   def self.say(names) = lines(names).map(&:plain)
 
-  # The Core's doors have Brain's own names.
+  # The Core's doors have Brain's own names, an extension's the one it declares, and one that nobody here declares only its own.
   def self.door(name)
+    return Gate::Line.say("configurations.doors.show.names.#{name}") if DoorSetting::LISTED.include?(name)
+
     setting = DoorSetting.new(door: name)
-    setting.extension ? setting.title : Gate::Line.say("configurations.doors.show.names.#{name}")
+    setting.extension ? setting.title : name
   end
   private_class_method :door
 
@@ -99,6 +108,4 @@ class Backup::Restore::Openings
 
     def cut_off = live.keys.select { agent?(it) && (live[it]["tokens"] - Array(rows.dig(it, "tokens"))).any? }
     def agent?(key) = key.start_with?("agent:")
-    # A yes to a door's payload opens nothing by itself, and is not named to him.
-    def named(keys) = keys.reject { it.start_with?("approval:") }.index_with { @arriving.names[it] || @leaving&.names&.dig(it) }
 end

@@ -21,8 +21,8 @@ class Backup::Restore::Closing
           changed = openings.to_write
           # The consent to the copies' folder is today's too, whatever moving the folder made of it.
           changed["door:#{Backup::KIND}"] = openings.rows["door:#{Backup::KIND}"] if changed.key?("backup_settings")
-          changed.compact.each { |key, row| write(key, row, leaving) }
-          tell state, openings, unread: leaving.nil?
+          shut = changed.compact.reject { |key, row| written?(key, row, leaving) }.keys
+          tell state, openings, unread: leaving.nil?, shut:
         end
       end
     end
@@ -49,6 +49,33 @@ class Backup::Restore::Closing
 
     private
       def due?(state) = Backup::Restore.arrived?(state) && last&.particulars.to_h["restore"] != state["id"]
+
+      # One that its own record refuses, of an extension that is gone or with something in it that cannot be read, is shut in its row
+      # alone, and named with those that are off: it never stays on, and never keeps Brain from coming up, there or on the way back.
+      def written?(key, row, leaving)
+        ApplicationRecord.transaction(requires_new: true) { write(key, row, leaving) }
+        true
+      rescue StandardError => error
+        Rails.error.report(error, handled: true)
+        shut(*key.split(":", 2))
+        false
+      end
+
+      def shut(kind, name = nil)
+        named = ->(records, &said) { records.select { said.call(it).to_s.scrub == name } }
+        case kind
+        when "backup_settings" then Preference.update_all(export_defaults: {})
+        when "auto_sync" then Preference.update_all(auto_sync: {})
+        when "developer_mode" then Preference.update_all(developer_mode: false)
+        when "memory_setup" then [ MemorySetup.all, Credential.where("key LIKE 'memory.%'") ].each(&:delete_all)
+        when "door" then named.(DoorSetting.all, &:door).each { it.update_columns(enabled: false) }
+        when "extension" then named.(Extension.all, &:name).each { it.update_columns(enabled: false) }
+        when "source" then named.(Source.all) { "#{it.kind}/#{it.key}" }.each { it.update_columns(enabled: false) }
+        when "repository" then named.(Repository.all) { Backup::Restore::Side.mark_of(it.path) }.each(&:delete)
+        when "agent" then AccessToken.active.each { it.update_columns(revoked_at: Time.current) if name.in?([ it.harness&.slug, "/#{it.name.scrub}" ]) }
+        when "approval" then named.(Approval.active, &:created_at_before_type_cast).each { it.update_columns(withdrawn_at: Time.current) }
+        end
+      end
 
       # A kind with no settings is written only to close it.
       def write(key, row, leaving)
@@ -77,8 +104,8 @@ class Backup::Restore::Closing
         row.native? ? Extension::Natives.turn_off(row.name, source: SOURCE) : row.turn_off(source: SOURCE)
       end
 
-      def tell(state, openings, unread:)
-        off = { (unread ? :unread : :stays_off) => openings.stays_off, goes_off: openings.goes_off, reconnect: openings.reconnect }
+      def tell(state, openings, unread:, shut:)
+        off = { (unread ? :unread : :stays_off) => openings.stays_off.merge(openings.named(shut)), goes_off: openings.goes_off, reconnect: openings.reconnect }
         Event.create! action: ACTION, eventable_type: Backup::Restore.name, prov: "sistema", source: "painel", occurred_on: Current.today,
           presence: "system", actor_kind: "system", particulars: { restore: state["id"], **off, kept: openings.kept.keys, any: off.values.any?(&:any?),
             words: openings.words, left: Backup::Restore::Side.live.openings.transform_values { Backup::Restore::Side.mark_of(it) } }

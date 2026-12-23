@@ -24,7 +24,7 @@ class Backup::Restore::Side
     end
 
     # What tells a value from another, and says nothing of it: a token, a folder, a key.
-    def mark_of(value) = Digest::SHA256.hexdigest("restore/#{value.is_a?(Hash) ? JSON.generate(Approval.canonical(value)) : value}").first(16)
+    def mark_of(value) = Digest::SHA256.hexdigest("restore/#{value.is_a?(Hash) ? JSON.generate(Approval.canonical(value)) : value.to_s.scrub}").first(16)
   end
 
   def initialize(&query)
@@ -87,12 +87,15 @@ class Backup::Restore::Side
     def event_up_to(id) = rows("SELECT id, action, created_at FROM events WHERE id <= ? ORDER BY id DESC LIMIT 1", id)
 
   private
-    def rows(sql, *values) = @query.call(values.any? ? ApplicationRecord.sanitize_sql([ sql, *values ]) : sql)
+    # What is written there may be anything: a text of bytes that are none is read with them marked, and a bag that is not one is empty.
+    def rows(sql, *values)
+      @query.call(values.any? ? ApplicationRecord.sanitize_sql([ sql, *values ]) : sql).map { |row| row.transform_values { it.is_a?(String) ? it.dup.force_encoding(Encoding::UTF_8).scrub : it } }
+    end
 
-    def bag(text)
-      JSON.parse(text.to_s)
+    def bag(text, kind = Hash)
+      JSON.parse(text.to_s).then { it.is_a?(kind) ? it : kind.new }
     rescue JSON::ParserError
-      {}
+      kind.new
     end
 
     def switch(row, on = row["enabled"], **settings) = { "on" => ON.include?(on), **settings.stringify_keys }
@@ -123,7 +126,7 @@ class Backup::Restore::Side
     def extensions = @extensions ||= rows("SELECT * FROM extensions").to_h { [ "extension:#{it["name"]}", switch(it) ] }
 
     def sources
-      rows("SELECT * FROM sources").to_h { [ "source:#{it["kind"]}/#{it["key"]}", switch(it, window: it["window"], read_tools: Array(bag(it["read_tools"]))) ] }
+      rows("SELECT * FROM sources").to_h { [ "source:#{it["kind"]}/#{it["key"]}", switch(it, window: it["window"], read_tools: bag(it["read_tools"], Array)) ] }
     end
 
     def repositories = repository_rows.to_h { [ "repository:#{self.class.mark_of(it["path"])}", { "on" => true } ] }
