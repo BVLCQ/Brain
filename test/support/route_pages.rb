@@ -50,6 +50,8 @@ module RoutePages
     "configurations/memory_costs#show" => "the Custo do mês card of Memória (P5-09), loaded on its own into the page as a Turbo Frame and read as `memory.cost`; memory_cost_test checks it in both viewports",
     "configurations/privacy#index" => "the egress register as a command (spec/01 §7, `settings.egress`): JSON for agents, which answers an HTML request 406; the owner reads it on Privacidade and on Conexões › Google",
     "documents/downloads#show" => "sends an original's file as an attachment, not a page",
+    "documents/doc_links#new" => "the form that links a document (Ligar, P3-11c), open over the record's page — an extension's, drawn from the page registry — which takes the keys while it is open; docs_writes_test checks it with axe in both themes",
+    "documents/doc_links#edit" => "the form that lifts a document (Desligar, P3-11c), open over the record's page, which takes the keys while it is open; docs_writes_test checks it",
     "documents/inboxes#show" => "the pipeline's inbox as a command (spec/07 §2, `inbox.list`): JSON for agents, which answers an HTML request 406; the owner reads it on Documentos",
     "documents/texts#show" => "an original's text in slices as a command (spec/07 §2, `inbox.extract_text`): JSON for agents, which answers an HTML request 406; the owner reads it on the reader's Original tab",
     "sources/readings#show" => "what the agent reads and from when, as a command (spec/07 §7, `sources.list`): JSON for agents, which answers an HTML request 406; the owner reads Fontes on Configurações",

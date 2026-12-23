@@ -122,7 +122,7 @@ Ao extrair dores, ineficiências ou ideias de melhoria:
 - **Processo citado e sem ficha:** confira com `brain_search` e cadastre com `brain_portfolio.processes_add`, só com o
   que o texto afirma. Recorrência, duração e responsável que não constam ficam vazios: lacuna é informação.
 - A área precisa existir. Se não existe, pergunte ao dono; não a invente.
-- Um link do Drive sobre uma oportunidade (um documento, uma planilha, uma apresentação citados): `brain_portfolio.doc_link`,
+- Um link do Drive sobre uma oportunidade (um documento, uma planilha, uma apresentação citados): `brain_portfolio.link`,
   com o tipo e a fonte. Na dúvida sobre qual oportunidade, pergunte.
 
 ## Recibo

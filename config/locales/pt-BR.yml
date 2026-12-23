@@ -1239,6 +1239,10 @@ pt-BR:
       executable: "%{code} é um arquivo que roda (programa, script ou instalador): o Brain não o entrega ao sistema. Use Baixar para ter uma cópia."
       unavailable: "Não deu para abrir a pasta de %{code} neste computador."
   documents:
+    # The toast of a link taken or lifted (P3-11c); the undo is the link's own (`DocLink`'s acts).
+    doc_links:
+      linked: "%{code} · documento ligado."
+      unlinked: "%{code} · documento desligado: %{doc}. O documento continua onde está."
     # What the pipeline's commands answer (`brain_inbox`, P4-06).
     pipeline:
       list:
@@ -1278,6 +1282,18 @@ pt-BR:
       inbox: "na caixa de entrada"
       processed: "processado"
       descartado: "descartado"
+    # The kinds of a document link (DocLink::KINDS, P3-11c): the Core's words for its own enum, which the record
+    # pages read through Brain::Extensions::Docs (kind_label) and never word themselves.
+    doc_kinds:
+      playbook: "playbook"
+      one-pager: "one-pager"
+      planilha: "planilha"
+      artefato: "artefato"
+      apresentacao: "apresentação"
+      pasta: "pasta"
+      fontes: "fontes"
+      fonte: "fonte"
+      outro: "outro"
     states:
       awaiting: "esperando o agente"
       extracted: "texto extraído · esperando o agente"
@@ -2041,6 +2057,40 @@ pt-BR:
         yesterday: "ontem, já passou"
         ahead: "em %{days} dias"
         past: "há %{days} dias, já passou"
+    docs:
+      link:
+        title: "Ligar documento a %{target}"
+        submit: "Ligar"
+        fields:
+          kind:
+            label: "Tipo"
+            hint: "O que o documento é para o registro."
+            options:
+              playbook: "playbook"
+              one-pager: "one-pager"
+              planilha: "planilha"
+              artefato: "artefato"
+              apresentacao: "apresentação"
+              pasta: "pasta"
+              fontes: "fontes"
+              fonte: "fonte"
+              outro: "outro"
+          ref:
+            label: "Documento"
+            placeholder: "Digite para buscar um original, ou cole o endereço"
+            hint: "Um original da caixa de entrada ou processado, ou o endereço de um documento (o do Drive, para vigiar)."
+          title:
+            label: "Título"
+            placeholder: "Como a página mostra (opcional)"
+          watch:
+            label: "Vigiar"
+            hint: "Só playbook ou one-pager do Drive: o Auto-sync relê quando o documento muda."
+            options:
+              "true": "sim — reler quando o documento mudar"
+              "false": "não"
+      unlink:
+        title: "Desligar o documento de %{target}: %{doc}"
+        submit: "Desligar"
     actions:
       fields:
         title:
@@ -2422,6 +2472,7 @@ pt-BR:
   form_options:
     show:
       new_person: "Nova pessoa: %{name}"
+      address: "ligar este endereço"
       none: "Nada encontrado."
   styleguides:
     show:
@@ -3405,6 +3456,9 @@ pt-BR:
       decisions:
         add: "Registra uma decisão: o que foi decidido, por quem (em branco, o dono quando é a voz dele), o projeto e o porquê. O desfazer a tira de vigor."
         supersede: "Tira uma decisão de vigor, com motivo (portão de motivo): por uma nova (title), por uma já registrada (by) ou por nenhuma. Ela fica no histórico, riscada."
+      docs:
+        link: "Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Pode vigiar um playbook ou um one-pager do Drive: o Auto-sync relê quando o documento muda. O mesmo ref no mesmo registro é ligado uma vez; ligar de novo toma o lugar do anterior."
+        unlink: "Tira de um registro o documento ligado pelo ref exato (docs.link o põe de volta). O documento em si continua onde está: nada é apagado."
       notes:
         write: "Escreve um resumo do agente (brief, week ou recap), em Markdown que o Brain mostra escapado; o mais novo de cada tipo é o que se lê."
       forms:

@@ -299,6 +299,15 @@ Rails.application.routes.draw do
     end
   end
 
+  # The links between a document and a process or an opportunity (K-02, P3-11c), the Core's `docs.link`/`docs.unlink`
+  # on both faces. The owner's form opens over the record's page — an extension's, which the controller draws from
+  # the page registry — and lands back on it; the JSON face answers the agents at the same addresses. The GET forms
+  # name the record in the path (`extension_commands#form`'s shape), so the sweeps hold a page to each.
+  post "documentos/ligar" => "documents/doc_links#create", as: :documents_doc_link
+  get "documentos/ligar/:target" => "documents/doc_links#new", as: :documents_doc_link_form
+  delete "documentos/desligar" => "documents/doc_links#destroy", as: :documents_doc_unlink
+  get "documentos/desligar/:target" => "documents/doc_links#edit", as: :documents_doc_unlink_form
+
   # The jump menu's results (⌘K, E-04), which the dialog asks for as the owner types.
   resource :jump, only: :show, path: "ir-para"
 
@@ -306,7 +315,7 @@ Rails.application.routes.draw do
   # combobox. Both only read.
   scope "formularios" do
     get "previa", to: "form_previews#show", as: :form_preview
-    get "opcoes/:source", to: "form_options#show", as: :form_options, constraints: { source: /people|projects|deliverables|areas|tasks|goals|processes/ }
+    get "opcoes/:source", to: "form_options#show", as: :form_options, constraints: { source: /people|projects|deliverables|areas|tasks|goals|processes|originals/ }
   end
 
   # Routed recall and the dossier (spec/05 §4, §6): what an agent asks Brain, read from the records and the memory banks.

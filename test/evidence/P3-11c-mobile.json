@@ -1,0 +1,77 @@
+{
+  "name": "P3-11c-mobile",
+  "description": "P3-11c at a phone's width (390×844): an opportunity's Arquivos section inside the screen, Ligar documento reachable by touch, the Core command's dialog over the record's page with the picker over the originals, and a document linked with its toast (K-02; the owner's pick A of `oportunidade`).",
+  "seed": "bin/rails demo:reset (the bakery, with OPP-0001 in Ideia, and slack-padaria-socios.md in the inbox; the portfolio extensions are on), then start the server after the reset. Runs after P3-11c.json on the same demo.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/portfolio/OPP-0001"
+    },
+    {
+      "wait_for": "[data-docs]"
+    },
+    {
+      "expect_text": "Arquivos"
+    },
+    {
+      "expect_text": "Ligar documento"
+    },
+    {
+      "screenshot": "p3-11c-mobile-arquivos"
+    },
+    {
+      "click": "[data-docs] a[data-command='doc-link']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Ligar documento a OPP-0001"
+    },
+    {
+      "screenshot": "p3-11c-mobile-dialogo-ligar"
+    },
+    {
+      "fill": "[data-field=ref] input[role=combobox]",
+      "value": "slack"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "expect_text": "slack-padaria-socios.md"
+    },
+    {
+      "click": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "fill": "[data-field=title] input",
+      "value": "Sócios no Slack"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "documento ligado."
+    },
+    {
+      "expect_text": "Sócios no Slack"
+    },
+    {
+      "screenshot": "p3-11c-mobile-documento-ligado"
+    }
+  ],
+  "assertions_note": "Each shot waits for its own state and asserts page text before the capture, so the capture judges itself."
+}

@@ -29,6 +29,11 @@ module Processes
       @area_name ||= Brain::Extensions::Areas.all.find { it.slug == process.area_slug }&.name || process.area_slug
     end
 
+    # The documents linked to it, through the public read (DocLink is the Core's, N-02, P3-11c).
+    def docs
+      @docs ||= Brain::Extensions::Docs.of(code)
+    end
+
     def owner
       name_of(process.owner_slug) if process.owner_slug
     end

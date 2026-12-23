@@ -80,6 +80,10 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
     "extension_command" => { path: "batches/bake" },
     # The form of an extension's command with a control on the owner's page (P3-11a): the processes' extension is on for it.
     "extension_command_form" => { path: "processes/add" },
+    # The Core's doc-link forms over the processes' record page (P3-11c): the processes' extension is on for them, and
+    # the Desligar form needs the link it lifts, made once as the owner.
+    "documents_doc_link_form" => { target: "PROC-0091" },
+    "documents_doc_unlink_form" => -> { doc_link_sample.then { { target: "PROC-0091", ref: it.ref } } },
     "settings_panel" => { panel: "fornadas" },
     "new_settings_extension_activation" => { extension_name: "processes" },
     "settings_extension_activation" => { extension_name: "processes" },
@@ -303,15 +307,22 @@ class OwnerGuardTest < ActionDispatch::IntegrationTest
       route.name || Rails.application.routes.routes.find { it.name && it.path.spec.to_s == route.path.spec.to_s }&.name
     end
 
-    # The route's path with its sample filled in. A format the path has no segment for (the root's) goes in the query.
+    # The route's path with its sample filled in. A format the path has no segment for (the root's) goes in the query,
+    # and so does a sample key the path has no segment for (the Desligar form's ref, P3-11c): `Route#format` drops it.
     def path_for(route, format: nil)
       parts = route.required_parts.any? ? SAMPLES.fetch(name_of(route)) { flunk "no sample for #{name_of(route)}: add one to SAMPLES" } : {}
-      parts = parts.call if parts.respond_to?(:call)
+      parts = instance_exec(&parts) if parts.respond_to?(:call)
 
-      if format.nil? || route.parts.include?(:format)
-        route.format(parts.merge(format:).compact)
-      else
-        "#{route.format(parts)}?format=#{format}"
-      end
+      in_path = parts.slice(*route.parts)
+      in_path[:format] = format if format && route.parts.include?(:format)
+      query = parts.except(*route.parts)
+      query[:format] = format if format && !route.parts.include?(:format)
+
+      "#{route.format(in_path)}#{"?#{query.to_query}" if query.any?}"
+    end
+
+    # The link the Desligar form lifts (P3-11c), made once as the owner: the same ref on the same record is linked once.
+    def doc_link_sample
+      @doc_link_sample ||= acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "playbook", ref: "https://example.com/amostra-do-desligar") }
     end
 end

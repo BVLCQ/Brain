@@ -15,7 +15,8 @@ ferramenta: `brain_tasks` é `actions` e `brain_planning` é `plan`. `brain_reco
 `brain_records` é `deliveries` em `record` e `revise`, `brain_records` é `decisions` em `add` e `supersede`, e
 `brain_records` é `notes` em `write`. `brain_review` também junta três: `brain_review` é `proposals` em `accept` e
 `reject`, `brain_review` é `questions` em `answer`, `retract_answer`, `reply` e `drop`, e `brain_review` é `review` em
-`accept_batch`; as outras levam o nome dela sem `brain_` (`brain_people` é `people`). O token da CLI vem da
+`accept_batch`; `brain_portfolio` é `docs` (os links de documento, P3-11c); as outras levam o nome dela sem `brain_`
+(`brain_people` é `people`). O token da CLI vem da
 configuração dela, nunca da linha de comando.
 
 O contrato completo, gerado do catálogo do Brain, é o recurso `brain://contract` do servidor MCP; `{{comando}} commands --json`

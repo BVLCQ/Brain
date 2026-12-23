@@ -30,6 +30,11 @@ module Opportunities
       @area_name ||= Brain::Extensions::Areas.all.find { it.slug == opportunity.area_slug }&.name || opportunity.area_slug
     end
 
+    # The documents linked to it, through the public read (DocLink is the Core's, N-02, P3-11c).
+    def docs
+      @docs ||= Brain::Extensions::Docs.of(code)
+    end
+
     def processes_on?
       @processes_on = Brain::Extensions.on?(Opportunity::PROCESSES) if @processes_on.nil?
       @processes_on

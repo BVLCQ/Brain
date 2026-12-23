@@ -130,6 +130,33 @@ with, and its `P3-11` reads as the task's id before the split.
    walks every pair.
 
 
+## Amendment: the document links as Core commands over an extension's page (2026-12-22)
+
+Interpretations of F-01, E-15, N-02 and spec/03 §5 made while building P3-11c (`docs.link`, `docs.unlink`, the Arquivos
+› Ligar of the `oportunidade` A and `processos` C picks). The owner may overrule any of them; the checklist
+(`docs/plan/checklists/P3-11.md`, Part c) carries the options each was chosen from.
+
+1. **A Core command's form can open over an extension's page.** `DocLink` is the Core's (N-01), so its commands are
+   Core commands on a Core controller; their `ui:` form is drawn over the record's extension page, read from the page
+   registry as `ExtensionPagesController` shows it, and lands back on it. The extensions read the links only through
+   `Brain::Extensions::Docs.of(code)` (frozen, nothing while the extension is off) and never touch `DocLink`.
+2. **The form's GET names the record in the path** (`GET /documentos/ligar/:target`, `GET /documentos/desligar/:target`
+   with `ref` in the query), the shape `extension_commands#form` already has, so every sweep holds a page to it and a
+   bare visit is no page at all. *Fallback:* the command names its form routes at registration.
+3. **The picker over the originals is bounded.** Arquivos › Ligar offers the newest 200 inbox and processed originals,
+   newest first; an older one is found by its code, typed or pasted whole. An address the owner pastes (`http(s)`, or a
+   Drive id on its own) is offered as it is when no original answers to it: a watched link takes nothing else.
+   *Fallback:* another bound, or none.
+4. **The kind's words are the Core's.** A link's kind reaches an extension's page already worded (`kind_label`, from
+   one Core list), so no extension repeats the enum's words or names a Core locale path. *Fallback:* each extension
+   words the kinds in its own locale.
+5. **The MCP action takes the command's verb.** spec/03 §5 named `brain_portfolio.doc_link`; the task row names
+   `docs.link` and `docs.unlink`, which the catalog serves as `brain_portfolio.link` and `brain_portfolio.unlink` — the
+   prompts, the installed skill and the spec's row say so. *Fallback:* an alias `doc_link`.
+6. **Desligar has no key.** One per link row, like the board's Mover: allowlisted, and the toast's Desfazer (⌘Z) links
+   the document again.
+
+
 ## Amendment: how P4-03 built the MCP server (2026-12-17)
 
 Interpretations of F-01, F-03 and F-05 made while building `/mcp`. The owner may overrule any of them.

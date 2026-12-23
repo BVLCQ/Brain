@@ -8,7 +8,9 @@ class FormOptionsController < ApplicationController
   def show
     typed = params[:q].to_s.squish
     @source = params[:source]
-    @query = typed.first(QUERY_MAX)
+    # A document's address (Ligar's picker) is longer than any name: read whole, and one past a link's cap by the one
+    # character that says so, never cut into another address.
+    @query = typed.first(@source == "originals" ? DocLink::REF_MAX + 1 : QUERY_MAX)
     @options = Form::Options.search(@source, @query, project: params[:project].to_s.first(QUERY_MAX).presence)
     @new_person = @source == "people" && @query.present? && typed.length <= QUERY_MAX && !Form::Options.known_person?(@query)
 

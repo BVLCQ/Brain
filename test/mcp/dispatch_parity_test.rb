@@ -99,7 +99,11 @@ class McpDispatchParityTest < ActionDispatch::IntegrationTest
     # back faces: the catalog is synced first, so both faces' sync keeps what the other met.
     "memory.reflect" => -> { full_memory }, "memory.models_list" => -> { full_memory(synced: true) },
     "memory.models_sync" => -> { full_memory(synced: true) }, "memory.model_show" => -> { full_memory(synced: true) },
-    "memory.models_refresh" => -> { full_memory(synced: true) }
+    "memory.models_refresh" => -> { full_memory(synced: true) },
+    # The doc links' target is a process (P3-11c): the processes' extension is on for the Core's two examples, and the
+    # unlink's needs the link, which the link's example made just before and which linking again keeps.
+    "docs.link" => -> { acting_as(:owner) { extensions(:processes).turn_on } },
+    "docs.unlink" => -> { acting_as(:owner) { extensions(:processes).turn_on; DocLink.link(target: "PROC-0091", kind: "playbook", ref: "https://docs.google.com/document/d/1AbCdEfGhI/edit") } }
   }.freeze
 
   setup do

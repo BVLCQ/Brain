@@ -94,4 +94,23 @@ class Brain::Extensions::CoreAccessTest < ActiveSupport::TestCase
     assert_equal "2026-12-14 · PROJ-92.3 entregável criado sob PROJ-92: Panetone · pedido da Marina-demo · evidência: — · aprovado: \"na sessão do dono\"",
       PlanChange.sole.log_line
   end
+
+  test "reads a record's documents through the public read, frozen, and none while its extension is off" do
+    acting_as(:owner) do
+      extensions(:processes).turn_on
+      DocLink.link(target: "PROC-0091", kind: "playbook", ref: "SRC-0901", title: "O manual do forno")
+    end
+
+    docs = Brain::Extensions::Docs.of("proc-91")
+    assert_equal [ "SRC-0901", "playbook", "playbook", "O manual do forno" ], docs.sole.to_h.values_at(:ref, :kind, :kind_label, :title)
+    assert docs.sole.frozen? && docs.frozen?
+
+    acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "apresentacao", ref: "SRC-0902") }
+    assert_equal [ "playbook", "apresentação" ], Brain::Extensions::Docs.of("PROC-0091").map(&:kind_label), "the kind comes worded, never the enum's name"
+
+    acting_as(:owner) { extensions(:processes).turn_off }
+    assert_empty Brain::Extensions::Docs.of("PROC-0091")
+    assert_empty Brain::Extensions::Docs.of("TASK-0901"), "a Core record is no target"
+    assert_empty Brain::Extensions::Docs.of("não é código")
+  end
 end

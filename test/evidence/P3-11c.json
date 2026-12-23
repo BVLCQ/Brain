@@ -1,0 +1,153 @@
+{
+  "name": "P3-11c",
+  "description": "P3-11c The document links on the bakery demo (K-02; the owner's pick A of `oportunidade` and C of `processos`): an opportunity's Arquivos section empty, Ligar documento (l) opening the Core command's form over the record's page, the picker over the inbox's and processed originals, a document linked and landed on the page with the toast and Desfazer; a process's Arquivos with the demo's playbook, Desligar naming the document it takes off, and the toast's Desfazer linking it again. The areas' screen (pick B) has no write (O-01). Writes on the way, so every pass starts from the reset demo.",
+  "seed": "bin/rails demo:reset (the bakery, with OPP-0001 in Ideia and no document linked, PROC-0001 with the Playbook da fornada linked, and fornos-pesquisa.md among the processed originals; the portfolio extensions are on), then start the server after the reset. P3-11c-mobile.json runs after it, on the same demo, and links another document to OPP-0001.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/portfolio/OPP-0001"
+    },
+    {
+      "wait_for": "[data-docs]"
+    },
+    {
+      "expect_text": "Arquivos"
+    },
+    {
+      "expect_text": "Nenhum documento ligado."
+    },
+    {
+      "expect_text": "Ligar documento"
+    },
+    {
+      "screenshot": "p3-11c-arquivos-vazios"
+    },
+    {
+      "click": "[data-docs] a[data-command='doc-link']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Ligar documento a OPP-0001"
+    },
+    {
+      "screenshot": "p3-11c-dialogo-ligar"
+    },
+    {
+      "fill": "[data-field=ref] input[role=combobox]",
+      "value": "fornos"
+    },
+    {
+      "wait_for": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "expect_text": "fornos-pesquisa.md"
+    },
+    {
+      "screenshot": "p3-11c-picker-de-originais"
+    },
+    {
+      "click": "[role=listbox]:not([hidden]) [role=option]"
+    },
+    {
+      "select": "[data-field=kind] select",
+      "value": "outro"
+    },
+    {
+      "fill": "[data-field=title] input",
+      "value": "Pesquisa de fornos"
+    },
+    {
+      "screenshot": "p3-11c-dialogo-ligar-preenchido"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "documento ligado."
+    },
+    {
+      "expect_text": "Pesquisa de fornos"
+    },
+    {
+      "expect_text": "Desfazer"
+    },
+    {
+      "screenshot": "p3-11c-documento-ligado"
+    },
+    {
+      "goto": "/portfolio/processos/PROC-0001"
+    },
+    {
+      "wait_for": "[data-docs-list]"
+    },
+    {
+      "expect_text": "Playbook da fornada"
+    },
+    {
+      "expect_text": "Desligar"
+    },
+    {
+      "screenshot": "p3-11c-arquivos-do-processo"
+    },
+    {
+      "click": "[data-docs-list] a[data-command='doc-unlink']"
+    },
+    {
+      "wait_for": "dialog#form-dialog[open] h2"
+    },
+    {
+      "expect_text": "Desligar o documento de PROC-0001: Playbook da fornada"
+    },
+    {
+      "screenshot": "p3-11c-dialogo-desligar"
+    },
+    {
+      "click": "dialog#form-dialog[open] button[type=submit]"
+    },
+    {
+      "wait_for": "#toasts .alert"
+    },
+    {
+      "expect_text": "documento desligado: Playbook da fornada"
+    },
+    {
+      "expect_text": "O documento continua onde está."
+    },
+    {
+      "expect_text": "Nenhum documento ligado."
+    },
+    {
+      "screenshot": "p3-11c-documento-desligado"
+    },
+    {
+      "click": "#toasts form[action*='/desfazer'] button"
+    },
+    {
+      "wait_for": "[data-docs-list]"
+    },
+    {
+      "expect_text": "Desfeito"
+    },
+    {
+      "expect_text": "Playbook da fornada"
+    },
+    {
+      "screenshot": "p3-11c-desfazer-liga-de-novo"
+    }
+  ],
+  "assertions_note": "Each shot waits for its own state and asserts page text before the capture, so the capture judges itself."
+}

@@ -17,6 +17,8 @@ module BrainMcp
     TOOLS = {
       "actions" => "brain_tasks", "plan" => "brain_planning", "deliveries" => "brain_records", "decisions" => "brain_records",
       "notes" => "brain_records", "people" => "brain_people",
+      # The portfolio's links (K-02, P3-11c): the spec's brain_portfolio takes doc_link (spec/03 §5).
+      "docs" => "brain_portfolio",
       "health" => "brain_health", "events" => "brain_events", "forms" => "brain_forms", "commands" => "brain_commands",
       "probes" => "brain_probes", "runs" => "brain_runs", "settings" => "brain_settings", "memory" => "brain_memory",
       "inbox" => "brain_inbox", "sources" => "brain_sources",

@@ -28,7 +28,8 @@ argument: "Um termo ou o código do processo."
    lista as opções; as que acontecem sob demanda ou por evento pedem quantas vezes por mês), a duração por execução
    (`45m`, `1h30m`), as ferramentas, as entradas e saídas, as dores e a maturidade de 1 a 5.
 4. Grave como declaração do dono com `brain_portfolio.processes_add`, com o `quote` do que ele disse.
-5. O playbook: `brain_portfolio.doc_link`, vigiado; o Brain relê o documento só quando ele muda.
+5. O playbook: `brain_portfolio.link`, vigiado (`watch: true`, só um playbook ou one-pager do Drive); o Brain relê o
+   documento só quando ele muda. Para tirar o link sem apagar o documento: `brain_portfolio.unlink`.
 
 ## Quando é você que cadastra (dentro do dump)
 

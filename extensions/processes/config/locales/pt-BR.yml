@@ -43,6 +43,12 @@ pt-BR:
         retire: "Aposentar…"
         reinstate: "Trazer de volta"
         maturity: "Maturidade %{level} de 5"
+        link_doc: "Ligar documento"
+        unlink_doc: "Desligar"
+      docs: "Arquivos"
+      watched: "vigiado"
+      no_docs: "Nenhum documento ligado."
+      no_docs_next: "Ligar documento (l) põe aqui um original da caixa de entrada, um link ou um id do Drive."
       fields:
         title: "Título"
         area: "Área"

@@ -1012,6 +1012,142 @@
       "ui": true
     },
     {
+      "name": "docs.link",
+      "owner": "core",
+      "method": "POST",
+      "path": "/documentos/ligar",
+      "summary": "Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Pode vigiar um playbook ou um one-pager do Drive: o Auto-sync relê quando o documento muda. O mesmo ref no mesmo registro é ligado uma vez; ligar de novo toma o lugar do anterior.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "playbook",
+              "one-pager",
+              "planilha",
+              "artefato",
+              "apresentacao",
+              "pasta",
+              "fontes",
+              "fonte",
+              "outro"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "watch": {
+            "type": "boolean"
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "target",
+          "ref"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "target": "PROC-0091",
+        "kind": "playbook",
+        "ref": "https://docs.google.com/document/d/1AbCdEfGhI/edit",
+        "title": "O manual do forno"
+      },
+      "ui": true
+    },
+    {
+      "name": "docs.unlink",
+      "owner": "core",
+      "method": "DELETE",
+      "path": "/documentos/desligar",
+      "summary": "Tira de um registro o documento ligado pelo ref exato (docs.link o põe de volta). O documento em si continua onde está: nada é apagado.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "allowed",
+        "relay": "allowed",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "target",
+          "ref"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "target": "PROC-0091",
+        "ref": "https://docs.google.com/document/d/1AbCdEfGhI/edit"
+      },
+      "ui": true
+    },
+    {
       "name": "events.undo",
       "owner": "core",
       "method": "POST",

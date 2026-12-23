@@ -124,7 +124,14 @@ class CatalogParityTest < ActionDispatch::IntegrationTest
     # The `processes` extension's (P3-11a): each form over the extension's page, and the buttons of a process's page.
     "processes.add" => "/processes/add", "processes.update" => "/processes/update?code=PROC-0092",
     "processes.retire" => "/portfolio/processos/PROC-0091",
-    "processes.reinstate" => -> { acting_as(:owner) { processes_processes(:caixa).retire(reason: "virou máquina") }; "/portfolio/processos/PROC-0092" }
+    "processes.reinstate" => -> { acting_as(:owner) { processes_processes(:caixa).retire(reason: "virou máquina") }; "/portfolio/processos/PROC-0092" },
+    # The doc links' (P3-11c): the Core command's forms over the processes' record page; the Desligar needs the link
+    # it lifts, made there once as the owner.
+    "docs.link" => "/documentos/ligar/PROC-0091",
+    "docs.unlink" => -> {
+      acting_as(:owner) { DocLink.link(target: "PROC-0091", kind: "playbook", ref: "https://example.com/amostra-do-desligar") }
+      documents_doc_unlink_form_path(target: "PROC-0091", ref: "https://example.com/amostra-do-desligar")
+    }
   }.freeze
 
   setup do

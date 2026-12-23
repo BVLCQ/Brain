@@ -66,21 +66,50 @@
     </section>
   </div>
 
-  <section class="card card-border bg-base-100" aria-labelledby="process-origin-title" data-origin>
-    <div class="card-body gap-2">
-      <h3 id="process-origin-title" class="text-lg font-semibold"><%= t("processes.page.origin") %></h3>
-      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-        <dt class="text-muted"><%= t("processes.page.prov") %></dt>
-        <dd><span class="badge badge-sm badge-ghost font-mono">[<%= process.prov %>]</span></dd>
-        <dt class="text-muted"><%= t("processes.page.source") %></dt>
-        <dd>
-          <% if process.source.to_s.start_with?("SRC-") %>
-            <%= link_to process.source, "/documentos/#{process.source}", class: "b-code" %>
-          <% else %>
-            <%= process.source.presence || t("processes.page.none") %>
+  <div class="flex min-w-0 flex-col gap-4">
+    <section class="card card-border bg-base-100" aria-labelledby="process-origin-title" data-origin>
+      <div class="card-body gap-2">
+        <h3 id="process-origin-title" class="text-lg font-semibold"><%= t("processes.page.origin") %></h3>
+        <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+          <dt class="text-muted"><%= t("processes.page.prov") %></dt>
+          <dd><span class="badge badge-sm badge-ghost font-mono">[<%= process.prov %>]</span></dd>
+          <dt class="text-muted"><%= t("processes.page.source") %></dt>
+          <dd>
+            <% if process.source.to_s.start_with?("SRC-") %>
+              <%= link_to process.source, "/documentos/#{process.source}", class: "b-code" %>
+            <% else %>
+              <%= process.source.presence || t("processes.page.none") %>
+            <% end %>
+          </dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card card-border bg-base-100" aria-labelledby="process-docs-title" data-docs>
+      <div class="card-body gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="process-docs-title" class="text-lg font-semibold"><%= t("processes.page.docs") %></h3>
+          <%# Arquivos › Ligar (P3-11c): the Core command's form over this page, as on an opportunity's. %>
+          <%= hotkey_link_to documents_doc_link_form_path(target: process.code), key: "l", class: "btn btn-ghost btn-sm", data: { command: "doc-link" } do %>
+            <%= t("processes.page.actions.link_doc") %>
           <% end %>
-        </dd>
-      </dl>
-    </div>
-  </section>
+        </div>
+        <% if (docs = page.docs).any? %>
+          <ul class="flex flex-col" data-docs-list>
+            <% docs.each do |doc| %>
+              <li class="flex items-center gap-2 border-t border-line-soft py-2 first:border-t-0" data-doc="<%= doc.ref %>">
+                <span class="badge badge-sm badge-ghost"><%= doc.kind_label %></span>
+                <span class="min-w-0 flex-1 truncate text-sm"><%= doc.label %></span>
+                <% if doc.watch %><span class="badge badge-sm badge-dash text-xs"><%= t("processes.page.watched") %></span><% end %>
+                <%= link_to t("processes.page.actions.unlink_doc"), documents_doc_unlink_form_path(target: process.code, ref: doc.ref),
+                  class: "btn btn-ghost btn-xs", data: { command: "doc-unlink" } %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <%= empty_state t("processes.page.no_docs"), t("processes.page.no_docs_next") %>
+        <% end %>
+      </div>
+    </section>
+  </div>
 </div>

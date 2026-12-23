@@ -138,6 +138,11 @@ o ICE, the suggestion as it stands) and `i` (Dar notas do ICE, the three axes ag
 com fonte). The board's cards carry Mover and Editar with no key: one pair per card, so j/k and ↵ walk and open, and
 the record's page carries the keys above.
 
+Arquivos › Ligar (P3-11c, the document links of K-02) is `l` on an opportunity's page and on a process's page — the
+Core command's form over the record's page. Brain 2's TUI used a capital `L` for the same act; Brain 3's keys are one
+lowercase letter or digit, and `l` is free on both pages. Each link row's Desligar has no key: one per row, like the
+board's Mover, and the link comes back in the toast's Desfazer (⌘Z).
+
 A live job's card (P3-06, spec/04 §6), on the run's page (`/execucoes/:id`), has `t` (Tentar de novo, on a failed
 step), `c` (Continuar, on an interrupted run) and `x` (Cancelar o job, while the run is unfinished). The tasks that embed
 the card on another page declare its keys there with that page's own, so none clashes (a task's page already has `t`,

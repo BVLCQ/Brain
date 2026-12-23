@@ -452,6 +452,24 @@ Marca o estado de um entregável (não iniciado, em andamento, feito, cancelado)
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
 - Parâmetros: `deliverable_id` (o código do registro, no caminho), `state` (nao-iniciado | em-andamento | feito | cancelado, obrigatório), `on` (texto), `evidence` (texto), `signal` (tracker_done | pr_merged | meeting_happened | owner_said), `signal_original` (texto), `signal_quote` (texto), `signal_card` (texto), `signal_pr` (texto), `signal_commit` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
 
+## brain_portfolio
+
+### `brain_portfolio.link`
+
+Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Pode vigiar um playbook ou um one-pager do Drive: o Auto-sync relê quando o documento muda. O mesmo ref no mesmo registro é ligado uma vez; ligar de novo toma o lugar do anterior.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `target` (texto, obrigatório), `kind` (playbook | one-pager | planilha | artefato | apresentacao | pasta | fontes | fonte | outro), `ref` (texto, obrigatório), `title` (texto), `watch` (sim ou não), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
+### `brain_portfolio.unlink`
+
+Tira de um registro o documento ligado pelo ref exato (docs.link o põe de volta). O documento em si continua onde está: nada é apagado.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `target` (texto, obrigatório), `ref` (texto, obrigatório), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ## brain_probes
 
 ### `brain_probes.create`

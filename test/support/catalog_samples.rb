@@ -69,6 +69,10 @@ module CatalogSamples
   SETUPS = {
     # A retired process for the reinstate's example, as the examples run one after another (P3-11a).
     "processes.reinstate" => -> { processes_processes(:caixa).tap { it.retire(reason: "virou máquina") unless it.status == "aposentado" } },
+    # A document is linked to a process while its extension is on (P3-11c). The unlink's setup makes the link it lifts, and
+    # linking the same ref again is the same link, so the order of the examples never matters.
+    "docs.link" => -> { Extension.turn_on("processes") },
+    "docs.unlink" => -> { Extension.turn_on("processes"); DocLink.link(target: "PROC-0091", kind: "playbook", ref: "https://docs.google.com/document/d/1AbCdEfGhI/edit") },
     "settings.profile_apply" => -> { proposed_profile },
     "settings.profile_discard" => -> { proposed_profile },
     "settings.profile_propose" => -> { Profile.current.revise(name: "Você (demo)", role: "sócio-padeiro") },

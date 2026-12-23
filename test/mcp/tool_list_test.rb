@@ -97,8 +97,9 @@ class McpToolListTest < ActionDispatch::IntegrationTest
     tools = mcp_tools(token: mcp_token(:write))
 
     assert_equal %w[ brain_actions brain_commands brain_decisions brain_events brain_forms brain_health brain_inbox brain_memory brain_overview brain_people brain_person
-      brain_planning brain_probes brain_project brain_query brain_read brain_records brain_review brain_runs brain_search brain_settings brain_sources brain_tasks brain_timeline
-      brain_wins ], tools.pluck("name")
+      brain_planning brain_portfolio brain_probes brain_project brain_query brain_read brain_records brain_review brain_runs brain_search brain_settings brain_sources
+      brain_tasks brain_timeline brain_wins ], tools.pluck("name")
+    assert_equal %w[ describe link unlink ], actions_of(tools)["brain_portfolio"], "the doc links are facts an agent writes (K-02, P3-11c)"
     assert_equal %w[ describe agent_run archive artifact_write capture discard extract_text list snapshot_save ], actions_of(tools)["brain_inbox"],
       "an agent writes the pipeline's facts, Auto-sync included; Pedir ao agente agora and the drop wait on the owner's words, so they are shown"
     assert_equal %w[ describe list report repos_fetch ], actions_of(tools)["brain_sources"],

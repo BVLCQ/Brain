@@ -9,6 +9,10 @@ class DocLink < ApplicationRecord
   KINDS = %w[ playbook one-pager planilha artefato apresentacao pasta fontes fonte outro ].freeze
   WATCH_KINDS = %w[ playbook one-pager ].freeze
   WATCH_SOURCE_KIND = "drive-doc"
+  # The longest ref a link takes (spec/03: every string has a cap).
+  REF_MAX = 2_000
+  # How much of it a page's line, a dialog's title or a toast shows.
+  LABEL_MAX = 200
 
   # Brain 2's watch.DRIVE_ID_RE and DRIVE_URL_RE.
   DRIVE_ID = /\A[A-Za-z0-9_-]{10,}\z/
@@ -42,7 +46,7 @@ class DocLink < ApplicationRecord
       target = linkable(target)
       kind, ref = kind.to_s, ref.to_s.strip
       raise refusal(:linked, :kind_invalid, field: :kind, value: kind, kinds: KINDS.join(", ")) unless kind.in?(KINDS)
-      raise refusal(:linked, :ref_blank, field: :ref) if ref.empty?
+      raise refusal(:linked, :ref_blank, field: :ref) if one_line(ref).empty?
       watched_doc = watched_doc_of(kind, ref) if watch
 
       transaction do
@@ -56,6 +60,12 @@ class DocLink < ApplicationRecord
         link.track_event :linked, prov:, source:, occurred_on:, particulars: { before:, after: link.state }.compact
         link
       end
+    end
+
+    # A document's name or ref as one line of a page: an agent's text, so no control, line break of any kind or bidi
+    # override in it writes a line of its own in a dialog or a toast, nor turns the words around it.
+    def one_line(text)
+      AgentText.new(text, tags: {}).line.truncate(LABEL_MAX)
     end
 
     # A Drive document's id, from its URL or the id itself (watch.drive_doc_id); nil when the ref is not one.
@@ -75,7 +85,7 @@ class DocLink < ApplicationRecord
 
       def watched_doc_of(kind, ref)
         raise refusal(:linked, :watch_kind, field: :watch, kinds: WATCH_KINDS.join(", ")) unless kind.in?(WATCH_KINDS)
-        drive_id(ref) || raise(refusal(:linked, :watch_drive, field: :ref, value: ref))
+        drive_id(ref) || raise(refusal(:linked, :watch_drive, field: :ref, value: one_line(ref)))
       end
   end
 
@@ -86,6 +96,11 @@ class DocLink < ApplicationRecord
       destroy!
       release(watched_source)
     end
+  end
+
+  # What a page, a dialog or a toast calls the document: its title, or where it is.
+  def label
+    self.class.one_line(title).presence || self.class.one_line(ref)
   end
 
   # What the events record as its state.

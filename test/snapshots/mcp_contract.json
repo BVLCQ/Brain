@@ -933,6 +933,36 @@
         }
       },
       {
+        "name": "brain_portfolio",
+        "description": "Comandos do Brain em brain_portfolio. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nlink: Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Pode vigiar um playbook ou um one-pager do Drive: o Auto-sync relê quando o documento muda. O mesmo ref no mesmo registro é ligado uma vez; ligar de novo toma o lugar do anterior.\nunlink: Tira de um registro o documento ligado pelo ref exato (docs.link o põe de volta). O documento em si continua onde está: nada é apagado.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "link",
+                "unlink"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
         "name": "brain_probes",
         "description": "Comandos do Brain em brain_probes. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncreate: Registra um item na sonda de comandos.\nlist: Lista os itens da sonda de comandos.",
         "inputSchema": {
@@ -1742,6 +1772,41 @@
         }
       },
       {
+        "name": "brain_portfolio",
+        "description": "Comandos do Brain em brain_portfolio. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nlink: Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Pode vigiar um playbook ou um one-pager do Drive: o Auto-sync relê quando o documento muda. O mesmo ref no mesmo registro é ligado uma vez; ligar de novo toma o lugar do anterior.\nunlink: Tira de um registro o documento ligado pelo ref exato (docs.link o põe de volta). O documento em si continua onde está: nada é apagado.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "link",
+                "unlink"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            },
+            "quote": {
+              "type": "string",
+              "maxLength": 10000,
+              "description": "As palavras do dono, literais, quando você repassa uma ordem dele; só numa ação que grava (uma leitura a recusa)."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
         "name": "brain_probes",
         "description": "Comandos do Brain em brain_probes. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\ncreate: Registra um item na sonda de comandos.\nlist: Lista os itens da sonda de comandos.",
         "inputSchema": {
@@ -2521,6 +2586,36 @@
               "enum": [
                 "describe",
                 "set_deliverable"
+              ],
+              "description": "A ação: describe, ou uma das ações listadas."
+            },
+            "params": {
+              "type": "object",
+              "description": "Os parâmetros da ação, como describe os mostra; o código do registro vai aqui também."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "brain_portfolio",
+        "description": "Comandos do Brain em brain_portfolio. Passe action e params; a action describe devolve as ações desta conexão com os parâmetros de cada uma.\nlink: Liga um documento a um processo ou a uma oportunidade (o Arquivos › Ligar da página): um original da caixa de entrada ou processado, um endereço ou um id do Drive, com o tipo (playbook, one-pager, planilha…) e o título que a página mostra. Pode vigiar um playbook ou um one-pager do Drive: o Auto-sync relê quando o documento muda. O mesmo ref no mesmo registro é ligado uma vez; ligar de novo toma o lugar do anterior.\nunlink: Tira de um registro o documento ligado pelo ref exato (docs.link o põe de volta). O documento em si continua onde está: nada é apagado.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "describe",
+                "link",
+                "unlink"
               ],
               "description": "A ação: describe, ou uma das ações listadas."
             },

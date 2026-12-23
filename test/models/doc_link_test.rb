@@ -33,6 +33,7 @@ class DocLinkTest < ActiveSupport::TestCase
   test "refuses a kind it does not know, an empty ref, and a target that is not a process or an opportunity it can see" do
     [
       { target: "PROC-0091", kind: "video", ref: "SRC-0001" }, { target: "PROC-0091", kind: "outro", ref: " " },
+      { target: "PROC-0091", kind: "outro", ref: "\u2028\u0085\u2029\u202E" },
       { target: "PROC-0404", kind: "outro", ref: "SRC-0001" }, { target: "TASK-0901", kind: "outro", ref: "SRC-0001" },
       { target: "OPP-0091", kind: "outro", ref: "SRC-0001" }
     ].each do |arguments|

@@ -46,3 +46,4 @@ auto-sync-time-suggest: "Antes do primeiro turno (hh:mm) on Rotina adds the time
 process-maturity: "The maturity buttons (1 to 5) on a process's detail and page: five per process, so no one key; the buttons are the fact's one editor (the pick's control), a Tab away, and Desfazer in the toast (⌘Z) takes a change back."
 opportunity-card-move: "Mover on each card of Portfólio › Oportunidades' board: one per card, so no one key; it opens the record's mover form, whose page has the keys, and j/k with ↵ open the record."
 opportunity-card-edit: "Editar on each card of Portfólio › Oportunidades' board: one per card, so no one key; it opens the record's edit form, whose page has e, and j/k with ↵ open the record."
+doc-unlink: "Desligar on each row of a record's Arquivos (an opportunity's or a process's page, P3-11c): one per linked document, so no one key; Tab reaches each, and the toast's Desfazer (⌘Z) links the document again."
