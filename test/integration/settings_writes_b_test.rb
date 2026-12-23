@@ -363,7 +363,7 @@ class SettingsWritesBTest < ActionDispatch::IntegrationTest
 
     delete settings_door_switch_path("backup")
     assert_not DoorSetting.find_by!(door: "backup").enabled
-    assert_equal "Backup desligado. As cópias já feitas ficam onde estão.", flash[:notice]
+    assert_equal "Backup semanal desligado. As cópias já feitas ficam; um backup que você pedir ainda apaga as mais antigas.", flash[:notice]
   end
 
   test "authorizes a door again from Portas behind the same confirm gate, in words of its own, and sends an agent alone to the owner" do

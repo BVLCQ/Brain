@@ -406,7 +406,8 @@ them, the live job's steps, how the last update ended, and Novidades.
 
   The backup's row (P6-05a, [`06`](06-doors.md) §6) warns when the last copy did not end or misses originals, the weekly
   one is over eight days old, waits for the owner's consent or was turned off by somebody else, its folder takes none, or a
-  disk kept what Brain deleted; the weekly copy being off by the owner is said, not warned.
+  disk kept what Brain deleted; the weekly copy being off by the owner is said, not warned. All that hold are said,
+  in the one row.
 
   Then come the extensions' checks. The Hindsight and Google-tools rows arrive with the tasks that build those
   parts, through the same list or an extension's `health_check`.

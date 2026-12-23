@@ -5,18 +5,27 @@ class Backup::EraserTest < ActiveSupport::TestCase
   setup { @folder = Pathname(Dir.mktmpdir("brain-eraser-")).join("copia").tap(&:mkpath) }
   teardown { FileUtils.rm_rf(@folder.dirname) }
 
-  # exFAT on a Mac: a name is listed with its accent in two pieces and deleted only by its one-piece spelling.
+  # exFAT on a Mac: a name is listed with its accent in two pieces, found by either spelling, and deleted only by its
+  # one-piece one. The disk under the test may know one spelling alone (Linux), so the fake finds the entry itself.
   module ExFat
     extend self
 
-    def children(folder) = Dir.children(folder).map { it.unicode_normalize(:nfd) }
-    def folder?(path) = File.lstat(path).directory?
-    def unlink(path) = composed(path) { File.unlink(path) }
-    def rmdir(path) = composed(path) { Dir.rmdir(path) }
+    def children(folder) = Dir.children(entry(folder)).map { it.unicode_normalize(:nfd) }
+    def folder?(path) = File.lstat(entry(path)).directory?
+    def unlink(path) = composed(path) { File.unlink(it) }
+    def rmdir(path) = composed(path) { Dir.rmdir(it) }
 
     def composed(path)
       raise Errno::ENOENT unless File.basename(path).unicode_normalized?(:nfc)
-      yield
+      yield entry(path)
+    end
+
+    # The path as the disk under the test spells it.
+    def entry(path)
+      return path if path == "/" || File.symlink?(path) || File.exist?(path)
+
+      folder, name = entry(File.dirname(path)), File.basename(path)
+      File.join(folder, Dir.children(folder).find { it.unicode_normalize(:nfc) == name.unicode_normalize(:nfc) } || name)
     end
   end
 

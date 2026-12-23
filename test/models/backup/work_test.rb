@@ -151,6 +151,7 @@ class Backup::WorkTest < ActiveSupport::TestCase
     leaving.define_singleton_method(:path_of) { |_| nil }
     leaving.define_singleton_method(:names?) { |_| false }
     leaving.define_singleton_method(:now) { |_| nil }
+    leaving.define_singleton_method(:relative_path_of) { |blob| base.relative_path_of(blob) }
     leaving.define_singleton_method(:snapshot) { |target| base.snapshot(target).tap { snapshots += 1 } }
 
     copy = Backup::Work.new(folder:, token: "cd" * 8, why: Backup::ASKED, source: leaving).shelve
@@ -188,10 +189,24 @@ class Backup::WorkTest < ActiveSupport::TestCase
     going = work
     test = self
     waits = []
-    # They come at the third look, later than the one short wait any lost file gets.
+    # They come at the third wait, one more than any lost file gets.
+    Backup::Work.patience = [ 0, 0 ]
     going.define_singleton_method(:sleep) { |seconds| test.stored_path("chegando").tap { it.dirname.mkpath }.binwrite("bytes") if (waits << seconds).size == 3 }
 
     assert_equal 0, going.shelve.incomplete
+  end
+
+  test "waits once for all the files that are not there, however many, and says each one" do
+    source
+    writing { |live| 40.times { add_file("sumiu-#{it}", nil, database: live) } }
+    add_file("fica")
+    stored_path("fica").write("mudou")
+    going, waits = work, []
+    going.define_singleton_method(:sleep) { |seconds| waits << seconds }
+
+    copy = going.shelve
+    assert_equal [ 41, 2 ], [ copy.incomplete, waits.size ]
+    assert_equal [ 40, %w[ fica ] ], copy.manifest.values_at("missing", "changed").then { |missing, changed| [ missing.size, changed ] }
   end
 
   test "reads the copy again when another process checked it, and only then" do

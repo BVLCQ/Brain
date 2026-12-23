@@ -148,7 +148,7 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
 
     choose @workspace.join("Google Drive/Brain").tap(&:mkpath)
     get settings_backup_path
-    assert_select "[data-backup-synced]", text: /conta do Google Drive/
+    assert_select "[data-backup-synced]", text: /é do Google Drive.*sua conta lá/
   end
 
   test "says what stands with none, with one, and after one that stopped" do
@@ -189,7 +189,7 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     seen << flash[:notice]
 
     dialog = seen.second.squish
-    [ "sozinho, toda semana", "Google Drive/Brain", "sobe para a sua conta do Google Drive", "não são cifrados", "apaga as cópias mais antigas" ].each { assert_includes dialog, it }
+    [ "sozinho, toda semana", "Google Drive/Brain", "conte que cada cópia suba para a sua conta lá", "não são cifrados", "apaga as cópias mais antigas" ].each { assert_includes dialog, it }
     seen.each { |text| PROMISES.each { |promise| assert_not_includes text.squish, promise } }
     assert_predicate Backup, :weekly?
   end
@@ -209,39 +209,99 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     assert_not_predicate Backup, :weekly?, "a consent with no declaration is none"
     choose folder
     assert_not_predicate Backup, :weekly?, "and a change of folder gives none"
-    assert_equal %w[ aviso consent ], standing_on_health
+    assert_equal %w[ aviso consent_unregistered ], standing_on_health
   end
 
-  test "his consent goes with the folder he chooses, unless the new one goes up to an account he did not say yes to" do
+  test "his consent is for one folder: it follows him only where Brain sees no synced service, and any move into one asks again" do
+    plain, other, drive = %w[ copias disco Library/CloudStorage/GoogleDrive-a@example.com/x ]
+    synced = [ drive, "Library/CloudStorage/GoogleDrive-b@example.com/x", "Library/CloudStorage/OneDrive-Pessoal", "Library/CloudStorage/OneDrive-Firma", "Google Drive/Meu Drive/a",
+      "Google Drive/Shared drives/a", "Dropbox/Meu Drive/b", "#{drive}/dentro" ]
+    # [ where he said yes, where he moves to ] => whether it still runs
+    moves = { [ plain, other ] => true }
+    [ plain, *synced ].product(synced) { |from, to| moves[[ from, to ]] = false if from != to }
+    synced.each { moves[[ it, other ]] = true }
+
+    moves.each do |(from, to), runs|
+      choose place(from)
+      door = acting_as(:owner) { DoorSetting.find_or_initialize_by(door: "backup").tap { |it| it.turn_off; it.turn_on } }
+      since = door.reload.updated_at
+      travel 1.minute
+      choose place(to)
+
+      assert_equal [ runs, since ], [ Backup.weekly?, door.reload.updated_at ], "#{from} to #{to}"
+      assert_equal %w[ aviso consent ], standing_on_health unless runs
+    end
+  end
+
+  test "asks again when he comes back into a synced folder too, by the form, an undo or a redo, and not when he comes back to a plain one" do
+    drive, plain, dropbox = place("Google Drive/a"), place("copias"), place("Dropbox/b")
+    { "the form" => ->(from) { choose from }, "an undo" => ->(_) { acting_as(:owner) { Event.where(action: "preference_backup_changed").last.undo } } }.each do |how, back|
+      [ [ drive, dropbox, false ], [ drive, plain, false ], [ plain, dropbox, true ], [ plain, place("disco"), true ] ].each do |home, away, runs|
+        choose home
+        acting_as(:owner) { DoorSetting.find_or_initialize_by(door: "backup").tap { it.turn_off; it.turn_on } }
+        choose away
+        back.call(home)
+        assert_equal [ home.to_s, runs ], [ Backup::Settings.current.folder, Backup.weekly? ], "#{how}, from #{home.basename} to #{away.basename}"
+      end
+    end
+
+    choose drive
+    choose place("outro disco")
+    assert_not_predicate Backup, :weekly?, "a consent already left behind follows him nowhere"
+
+    choose plain
+    acting_as(:owner) { DoorSetting.find_by(door: "backup").turn_on }
+    choose drive
+    acting_as(:owner) do
+      Event.where(action: "preference_backup_changed").last.undo
+      assert_predicate Backup, :weekly?
+      Event.where(action: "preference_backup_changed").last.undo
+    end
+    assert_equal [ drive.to_s, false ], [ Backup::Settings.current.folder, Backup.weekly? ], "a redo"
+    acting_as(:owner) { DoorSetting.find_by(door: "backup").turn_on }
+    acting_as(:owner) { Preference.current.arrange_backup({ "folder" => drive.to_s, "weekday" => 3, "time" => "04:00", "keep" => 4 }) }
+    assert_predicate Backup, :weekly?, "another day in the same folder is no move"
+  end
+
+  test "asks for the consent on the page, in Portas, Saúde and Visão geral, in the words of each case" do
     choose folder
-    door = acting_as(:owner) { DoorSetting.new(door: "backup").tap(&:turn_on) }
-    since = door.reload.updated_at
-    travel 1.day
-
-    choose @workspace.join("disco").tap(&:mkpath)
-    assert_predicate Backup, :weekly?
-    assert_equal since, door.reload.updated_at, "the switch is as it was"
-
-    choose(drive = @workspace.join("Google Drive/a").tap(&:mkpath))
-    assert_not_predicate Backup, :weekly?
-    assert_equal %w[ aviso consent ], standing_on_health
-    assert_equal [ "aviso", "o backup semanal espera a sua autorização" ], [ overview_line.level, overview_line.summary ]
+    acting_as(:owner) { DoorSetting.new(door: "backup").turn_on }
+    choose place("Google Drive/a")
     sign_in_as_owner
+
+    assert_equal [ "aviso", "o backup semanal espera a sua autorização" ], [ overview_line.level, overview_line.summary ]
     get settings_backup_path
     assert_select "[data-backup-weekly=waiting] a[aria-keyshortcuts=l]", text: "Autorizar em Portas"
+    assert_select "[data-backup-weekly=waiting]", text: /o seu sim não vale para a pasta de agora/
     get settings_doors_path(porta: "backup")
     assert_select "[data-door-consent=changed]", text: I18n.t("backups.consent.changed")
     assert_select "button[data-command=door-on]", text: "Autorizar de novo"
 
-    acting_as(:owner) { door.reload.turn_on }
-    assert_predicate Backup, :weekly?
-    choose drive.dirname.join("b").tap(&:mkpath)
-    assert_predicate Backup, :weekly?, "the same account"
-    choose @workspace.join("Dropbox/b").tap(&:mkpath)
-    assert_not_predicate Backup, :weekly?, "another account"
+    # Turned on before consents were kept: the folder never changed.
+    DoorSetting.where(door: "backup").update_all(declaration_fingerprint: nil)
+    assert_equal %w[ aviso consent_unregistered ], standing_on_health
+    get settings_backup_path
+    assert_select "[data-backup-weekly=waiting]", text: /sem o seu consentimento registrado/
+    assert_equal I18n.t("auto_sync.steps.backup.waiting"), assert_raises(Run::Skipped) { AutoSync::Steps.backup }.message
+  end
 
-    acting_as(:owner) { Event.where(action: "preference_backup_changed").last.undo }
-    assert_predicate Backup, :weekly?, "back in the folder he had said yes to"
+  test "never says that a folder goes up to no account, nor that one does, but what Brain sees and that it cannot be sure" do
+    sign_in_as_owner
+    { "Documents/Backups" => "não tem como ter certeza. Mesa e Documentos, por exemplo, podem ir para o iCloud ou o OneDrive", "Box/copias" => "Pelo endereço, essa pasta é do Box" }.each do |where, words|
+      choose place(where)
+      post settings_door_switch_path("backup")
+      gate = css_select("dialog").text.squish
+      get settings_doors_path(porta: "backup")
+      card = css_select("[data-door-contract]").text.squish
+      get settings_backup_path
+      form = css_select("#backup-folder-note").text.squish
+
+      [ gate, card, form ].each do |text|
+        assert_includes text.downcase, words.downcase.sub("essa", text == form ? "esta" : "essa")
+        assert_no_match(/não sobe|conta nenhuma|ficam no disco/, text)
+      end
+      assert_includes gate, "cada backup que você pedir ainda apaga as mais antigas"
+    end
   end
 
   test "says when the weekly copy was turned off by somebody else, and not when it was he" do
@@ -272,7 +332,69 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
 
     FileUtils.rm_rf(whole.path)
     get settings_backup_path
-    assert_select "[data-backup-incomplete]", text: /Nenhuma das cópias desta pasta tem todos os originais/
+    assert_select "[data-backup-incomplete]", text: /Nenhuma cópia desta pasta saiu completa/
+    assert_equal %w[ aviso none_whole ], standing_on_health
+    assert_no_match(/última que saiu/, Health::Checks.backup.cause)
+  end
+
+  test "says all that is wrong in Saúde, none hidden by a copy without an original" do
+    source
+    choose folder
+    make_copy(at: 21.days.ago)
+    add_file("um", nil)
+    make_copy(at: 20.days.ago)
+    acting_as(:owner) { DoorSetting.new(door: "backup").turn_on }
+    folder.path.join(".brain-backup-saindo-#{Backup.mark.first(8)}-aa11").mkpath
+    assert_equal %w[ incomplete aviso ], [ Health::Checks.backup.reason, Health::Checks.backup.level ]
+    [ "ficou sem um original", "há 20 dias", "não deixou apagar inteira" ].each { assert_includes Health::Checks.backup.cause, it }
+
+    choose place("Dropbox/copias").tap { FileUtils.cp_r(folder.path.children, it) }
+    assert_equal %w[ aviso consent ], standing_on_health
+    [ "o seu sim não vale", "ficou sem um original" ].each { assert_includes Health::Checks.backup.cause, it }
+
+    acting_as(:owner) { DoorSetting.find_by(door: "backup").turn_on }
+    acting_as(:unattended) { DoorSetting.find_by(door: "backup").turn_off(prov: "observado", source: "SRC-0001") }
+    [ "não por você", "ficou sem um original" ].each { assert_includes Health::Checks.backup.cause, it }
+  end
+
+  test "names each old copy that stays and the documents it stays for, with the count, until he deletes them" do
+    choose folder
+    blobs = 5.times.map { |number| ActiveStorage::Blob.create_and_upload!(io: StringIO.new("bytes #{number}"), filename: "nota #{number}.md") }
+    source
+    names = 2.times.map { |day| make_copy(at: (9 - day).days.ago).name }
+    run = Run.create!(kind: "backup", status: Run::STATUSES[:succeeded], presence: "owner", actor_kind: "owner", arguments: { "folder" => folder.to_s, "token" => "ab", "why" => Backup::ASKED,
+      "spared" => { names.first => { "documents" => blobs.map(&:id), "read" => true }, names.second => { "documents" => [ blobs.last.id ], "read" => false }, "brain-backup-2020-01-01-000000" => { "documents" => [ 1 ], "read" => true } } })
+    sign_in_as_owner
+    get settings_backup_path
+
+    assert_select "#backup-copies", text: "Cópias guardadas (0 de 8, e mais 2 guardadas por documentos)"
+    assert_select "##{names.first} [data-backup-spared]", text: /só ela tem, como eram, 5 documentos.*“nota 0.md”, “nota 1.md”, “nota 2.md” e mais 2/
+    assert_select "##{names.second} [data-backup-spared]", text: /a lista dela diz ter “nota 4.md”.*não conseguiu conferir/
+
+    run.update!(arguments: run.arguments.merge("folder" => "/outra"))
+    assert_empty Backup::Standing.new.spared, "said of another folder"
+    run.update!(arguments: run.arguments.merge("folder" => folder.to_s))
+    ActiveStorage::Blob.where(id: blobs.map(&:id)).delete_all
+    get settings_backup_path
+    assert_select "[data-backup-spared]", count: 0
+    assert_select "#backup-copies", text: "Cópias guardadas (2 de 8)"
+  end
+
+  test "says how many copies a cloud keeps away, which Brain neither counts nor deletes" do
+    source
+    choose folder
+    copy = make_copy
+    Rails.cache.clear
+    original = Backup::Copy.instance_method(:in_the_cloud?)
+    Backup::Copy.define_method(:in_the_cloud?) { |_| true }
+    sign_in_as_owner
+    get settings_backup_path
+
+    assert_select "[data-backup-away]", text: /Uma cópia parece guardada na nuvem.*não entra na conta e não é apagada/
+    assert_select "##{copy.name} [data-backup-state=cloud]"
+  ensure
+    Backup::Copy.define_method(:in_the_cloud?, original) if original
+    Rails.cache.clear
   end
 
   test "names what the disk did not let go, and one dated ahead of the clock" do
@@ -330,6 +452,8 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     def choose(path)
       acting_as(:owner) { Preference.current.arrange_backup({ "folder" => path.to_s, "weekday" => 7, "time" => "03:00", "keep" => 8 }) }
     end
+
+    def place(path) = @workspace.join(path).tap(&:mkpath)
 
     def folder_of(copy) = copy.path.dirname.to_s
 

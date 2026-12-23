@@ -48,9 +48,16 @@ who sets the folder, and which copies Brain may delete. The options of each choi
    - *Fallback:* the owner says himself whether his folder uploads.
 7. **Brain deletes only its own finished copies**: a real folder of the exact name, whose manifest carries this Brain's mark (a
    one-way digest of the app's own secret), holding only what Brain put in it. The copy just made is never one of them.
-   - **Its newest whole copy stays while the newer ones miss originals.** When a disk loses documents, that copy is the only
-     place they are left. `Backup::Shelf#prune` is the one place that decides it. The newest copy with every original in it
-     takes that place, so at most one more than the owner's number is kept.
+   - **The rule** (`Backup::Pruning`, the one place it is): *Brain deletes a copy only when every document in it that Brain
+     should still have is either whole in Brain today, or in a copy that stays and that was read back just now.* A document
+     Brain should still have is one whose row is in today's database, known by its bytes (the row's checksum and size), so one
+     that moved folder is the same document, and one the owner deleted holds nothing back. A copy that does not read back, or
+     whose bytes a cloud took away, proves nothing for another.
+   - The newest copies up to the owner's number stay in any case; older ones may stay beyond it, each for a document. The page
+     has the count, and says of each which documents it stays for, and whether it could be read back.
+   - The copy just made was read back as it was made. When it has every document, nothing else is read: 0.3 s for 2,000 files
+     (401 MB). One lost document has the copies that list it read, newest first, until one holds: 2.4 s.
+   - What a cut deletion left goes back under its name while all its files are there, and is judged again by the next prune.
    - It leaves by a rename, and is read again there, every byte. A note the owner left in it, or a file he changed, puts it
      back under its name. Only the files on its list are then deleted, so a note that came later still stays.
    - It counts as gone when the disk no longer has its folder, never because a call answered. What a disk does not let go
@@ -68,17 +75,24 @@ who sets the folder, and which copies Brain may delete. The options of each choi
    encrypted. Restoring the pasted keys on another computer waits for the recovery key (Q-40, P6-05c).
 10. **Saúde warns** when the last copy did not end or misses originals, the weekly one is over eight days old, waits for his
     consent or was turned off by somebody other than the owner, its folder takes none, or a disk kept what Brain deleted.
-    A copy that misses originals is never "ok", there, on the page or in Visão geral. The weekly copy being off by his own
+    All that hold are said, in one row, the worst first. A copy that misses originals is never "ok", there, on the page or in Visão geral. The weekly copy being off by his own
     hand is said, not warned. Who may turn it off is issue #70's to decide.
-11. **The consent to the weekly copy is to its folder.** It is the one door that runs with nobody asked, so its gate, its card
-    and its toast say that, in words of their own (`Backup::Consent`): every week, into which folder, whether that folder
-    goes up to an account, that the documents in it are not encrypted, and that Brain deletes its oldest copies. The door
-    declares the folder and the account, and the switch keeps their fingerprint, as an extension's door does (P6-01c).
-    - When the owner changes the folder, in person, his consent goes with it, as long as no account he did not say yes to
-      gets his documents. Otherwise the weekly copy stops until he authorizes it again, and the page, Saúde and Visão geral
-      say so. An undo is judged the same way.
-    - A switch turned on before these words has no fingerprint, so it is asked for again.
-    - *Fallback:* any change of folder asks again; or none does, and the page's own warning is enough.
+11. **The consent to the weekly copy is for one folder.** It is the one door that runs with nobody asked, so its gate, its card
+    and its toast say that, in words of their own (`Backup::Consent`): every week, into which folder, what Brain sees of a
+    service there, that the documents in it are not encrypted, and which copies Brain deletes. The door declares the folder,
+    and the switch keeps its fingerprint, as an extension's door does (P6-01c).
+    - **The rule** (`DoorSetting#follow_folder`): *it follows him to another folder only when Brain sees no synced service
+      there; any move into a synced folder asks again*, an undo, a redo and a move back into one he had said yes to included.
+      Brain compares no services and no accounts: it cannot see whose they are.
+    - While it asks, the weekly copy stops, and the page, Saúde, Visão geral and Auto-sync say so.
+    - A switch turned on before these words has no fingerprint, so it is asked for again, in words that do not say the folder
+      changed.
+    - *Fallback:* any change of folder asks again.
+12. **Brain says what it sees of a folder, never more.** It knows a synced folder by its address alone. So of one it recognises
+    it says to count on the copies going up; of any other, that it does not recognise a service there, cannot be sure, and that
+    Mesa and Documentos may go to iCloud or OneDrive, depending on the computer's settings. The same holds for the rest of the
+    page: a copy is "conferida ao ser feita", not now, and "parece" kept in the cloud.
+    - *Fallback:* ask macOS and each service's own settings where they are.
 
 ## Consequences
 

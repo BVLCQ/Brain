@@ -83,7 +83,7 @@ module BackupWorkspace
     work(token:, clock: -> { at }).shelve
   end
 
-  def shelf = Backup::Shelf.new(folder)
+  def shelf = Backup::Shelf.new(folder, source:)
 
   # Every file under the folder with its digest, so "nothing changed" is said byte for byte.
   def picture(path = folder.path)

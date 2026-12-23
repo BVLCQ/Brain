@@ -200,21 +200,17 @@ module Health::Checks
     end
   end
 
-  # The backup's age (C-11, spec/06 §6), as Configurações › Backup says it (Backup::Standing): a warning while the last one
-  # did not end or misses originals, the weekly one is late, waits for his consent or was turned off by somebody else, its
-  # folder takes no copy, or the disk kept one Brain deleted. Off by the owner is his choice, and is said, not warned.
+  # The backup's age (C-11, spec/06 §6), as Configurações › Backup says it (Backup::Standing). It warns while the last one did
+  # not end or misses originals, the weekly one is late, waits for his consent or was turned off by somebody else, its folder
+  # takes no copy, or the disk kept one Brain deleted: all that hold are said, in one row, none hidden by another. Off by the
+  # owner is his choice, and is said, not warned.
   def backup
     standing = Backup::Standing.new
-    last, at = standing.last, (backup_time(standing.last.moment) if standing.last)
+    warnings = backup_warnings(standing).map { |reason, details| finding(:backup, "aviso", reason, link: "backup", **details) }
+    return warnings.first.with(cause: warnings.map(&:cause).join(" ")) if warnings.any?
 
-    if standing.failed_run then finding :backup, "aviso", :failed, link: "backup"
-    elsif standing.weekly? && (problem = standing.folder.problem) then finding :backup, "aviso", :folder, problem:, link: "backup"
-    elsif standing.incomplete? then finding :backup, "aviso", :incomplete, at:, count: last.incomplete, link: "backup"
-    elsif standing.awaiting_consent? then finding :backup, "aviso", :consent, link: "backup"
-    elsif standing.turned_off_by_another? then finding :backup, "aviso", :off_by_another, link: "backup"
-    elsif standing.late? then finding :backup, "aviso", :late, at:, days: standing.age, link: "backup"
-    elsif (names = standing.leftovers).any? then finding :backup, "aviso", :leftovers, count: names.size, names: names.to_sentence, link: "backup"
-    elsif last && !standing.weekly? then finding :backup, "ok", :off_with_copy, at:
+    last, at = standing.last, (backup_time(standing.last.moment) if standing.last)
+    if last && !standing.weekly? then finding :backup, "ok", :off_with_copy, at:
     elsif last then finding :backup, "ok", last.cloud? ? :cloud : :ok, at:
     elsif standing.weekly? then finding :backup, "ok", :none, at: backup_time(standing.next_at)
     else finding :backup, "ok", :off
@@ -287,6 +283,20 @@ module Health::Checks
 
     def finding(check, level, reason = level, fix: nil, link: nil, **details)
       Finding.new(check:, level:, cause: I18n.t(reason, scope: "health.checks.#{check}", **details), reason:, fix:, link:)
+    end
+
+    # What is wrong with the backup, the worst first, each with the values its words name.
+    def backup_warnings(standing)
+      last, whole, names = standing.last, standing.last_whole, standing.leftovers
+      problem = standing.folder.problem if standing.weekly?
+
+      [ ([ :failed, {} ] if standing.failed_run),
+        ([ :folder, { problem: } ] if problem),
+        ([ standing.consent_unregistered? ? :consent_unregistered : :consent, {} ] if standing.awaiting_consent?),
+        ([ :off_by_another, {} ] if standing.turned_off_by_another?),
+        ([ whole ? :incomplete : :none_whole, { at: backup_time(last.moment), count: last.incomplete, whole: (backup_time(whole.moment) if whole) } ] if standing.incomplete?),
+        ([ :late, { at: backup_time(last.moment), days: standing.age } ] if standing.late?),
+        ([ :leftovers, { count: names.size, names: names.to_sentence } ] if names.any?) ].compact
     end
 
     def backup_time(moment)

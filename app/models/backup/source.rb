@@ -38,6 +38,20 @@ class Backup::Source
     { "key" => row.first, "service_name" => row.last } if row
   end
 
+  # The documents Brain should have today: the files its rows name, each with its place under the files folder.
+  def documents
+    rows = self.class.open(database) { |live| live.prepare("SELECT id, key, service_name, byte_size, checksum FROM active_storage_blobs ORDER BY id") { it.execute.each_hash.to_a } }
+    rows.each { it["path"] = relative_path_of(it) }
+  end
+
+  # Whether a document is in Brain now as its row says it is, by its bytes.
+  def whole?(document)
+    path = path_of(document)
+    !!path && path.size == document["byte_size"] && (document["checksum"].nil? || Digest::MD5.file(path).base64digest == document["checksum"])
+  rescue SystemCallError
+    false
+  end
+
   # Where a stored file is, or nil when its service is unknown, its key leaves the folder, or a link stands in its place:
   # Brain never copies what a link points at.
   def path_of(blob)

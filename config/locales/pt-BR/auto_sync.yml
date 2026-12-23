@@ -37,6 +37,7 @@ pt-BR:
         not_built: "As exportações de objetivos ainda não fazem parte desta versão: nada a atualizar."
       backup:
         "off": "O backup semanal está desligado em Portas: nada a copiar."
+        waiting: "O backup semanal está ligado, mas espera a sua autorização em Portas: nada copiado."
         started: "Chegou a hora do backup semanal: a cópia começou, e a tela Backup mostra o andamento."
         running: "Um backup já está em andamento."
         not_due: "O próximo backup semanal é em %{at}."

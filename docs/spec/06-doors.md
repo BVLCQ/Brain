@@ -81,7 +81,7 @@ connection (P6-01c, [ADR-0007](../adr/0007-google-through-the-agents-connector.m
 writes carries the declaration's fingerprint (the extension's name, `via`/`tools`/`approval`), hashed canonically — the tools as the set
 they are, so a reorder is no change and a tool added or taken out is one; a declaration that changed voids the
 consent, a null fingerprint is no consent, and the same switch, asked again, consents again (P6-01c). Of the Core's doors the backup
-alone declares: its folder, and the account that goes up to (§6). A void consent is
+alone declares: its folder, and the service Brain sees there (§6). A void consent is
 asked about wherever a door is consented to: Portas' Autorizar de novo, the extension's activation dialog (the door is
 asked about as one never consented, never listed as restored). The undo of a turning off is no consent: it passes no
 gate, so the switch comes back with the consent as it was, and one the declaration left behind meanwhile stays void
@@ -184,10 +184,13 @@ until the owner authorizes it again.
     kept (4, 8 or 12), then the copies with "Mostrar na pasta". The folder and the schedule are the owner's in person: no
     command, and the model refuses a relayed voice.
   - `doors.backup` (`brain_doors.backup`) makes one now: the owner's, or relayed. It takes no parameter.
-  - Brain never deletes its newest whole copy while the newer ones miss originals. A copy that misses any is a warning on the
-    page, in Saúde and in Visão geral. What a disk does not let go is named, never said to be gone.
-  - The weekly copy runs with nobody asked, so its door has words of its own (`Backup::Consent`) and its consent is to the
-    folder: one that goes up to another account is asked about again (ADR-0025 item 11).
+  - Brain deletes a copy only when every document in it that Brain should still have is either whole in Brain today, or in a
+    copy that stays and that was read back just now (`Backup::Pruning`). So more may stay than the owner's number, and the page
+    says which and what for. A copy that misses originals is a warning on the page, in Saúde and in Visão geral. What a disk
+    does not let go is named, never said to be gone.
+  - The weekly copy runs with nobody asked, so its door has words of its own (`Backup::Consent`) and its consent is for
+    one folder: it follows the owner only where Brain sees no synced service, and any move into one asks again (ADR-0025
+    item 11). Brain never says that a folder goes up to no account (item 12).
   - The weekly copy is due once the owner's hour passed with none made, so one the computer slept through is made on waking.
     Its switch is the door `backup` on Portas.
 - **Drive** ([ADR-0007](../adr/0007-google-through-the-agents-connector.md)). To get a backup onto Drive, point the

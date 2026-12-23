@@ -88,8 +88,8 @@ module Backup
       DoorSetting.find_by(door: KIND)
     end
 
-    # What the consent to the weekly copy is of (DoorSetting#declaration): the terms, the folder, and the account it goes up
-    # to, if any.
+    # What the consent to the weekly copy is of (DoorSetting#declaration): the terms, the folder, and the service Brain sees
+    # there, which the words he reads name.
     def declaration(settings = Settings.current)
       folder = Folder.current(settings)
       { terms: TERMS, folder: folder.to_s, uploads: folder.synced }

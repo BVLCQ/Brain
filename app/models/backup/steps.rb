@@ -56,9 +56,10 @@ class Backup::Steps
       done = I18n.t("backups.steps.shelve", size:)
       pruned = prune(copy)
       gone = (I18n.t("backups.steps.pruned", count: pruned.removed) if pruned&.removed.to_i.positive?)
-      raise Run::Warning, [ done, gone, *what_stayed(pruned) ].compact.join(" ") if pruned.nil? || pruned.kept.positive? || pruned.stuck.any?
+      said = [ done, gone, *what_stayed(pruned) ].compact.join(" ")
+      raise Run::Warning, said if pruned.nil? || pruned.kept.positive? || pruned.stuck.any?
 
-      [ done, gone ].compact.join(" ")
+      said
     end
   end
 
@@ -86,10 +87,15 @@ class Backup::Steps
       raise Backup::Refused, :folder_changed
     end
 
-    # A new copy is good whatever happens to the older ones: nil when they could not be taken away.
+    # A new copy is good whatever happens to the older ones: nil when they could not be taken away. The run keeps which ones
+    # stay for a document, for the page (Backup::Standing#spared).
     def prune(copy)
-      Run::Lock.hold_kind(Backup::Shelf::LOCK) { Backup::Shelf.new(folder).prune(keep: Backup::Settings.current.keep, latest: copy) }
-    rescue SystemCallError => error
+      pruned = Run::Lock.hold_kind(Backup::Shelf::LOCK) do
+        Backup::Shelf.new(folder).prune(keep: Backup::Settings.current.keep, latest: copy, latest_read: work.read_back?)
+      end
+      run.update!(arguments: run.arguments.merge("spared" => pruned.spared.to_h { [ it.copy.name, { "documents" => it.documents, "read" => it.read } ] }))
+      pruned
+    rescue SystemCallError, SQLite3::Exception => error
       Rails.error.report(error, handled: true, context: { run: run.id })
       nil
     end
@@ -98,6 +104,7 @@ class Backup::Steps
       return [ I18n.t("backups.steps.prune_failed") ] if pruned.nil?
 
       [ (I18n.t("backups.steps.older_stay", count: pruned.kept) if pruned.kept.positive?),
+        (I18n.t("backups.steps.spared", count: pruned.spared.size) if pruned.spared.any?),
         (I18n.t("backups.steps.stuck", count: pruned.stuck.size, names: pruned.stuck.to_sentence) if pruned.stuck.any?) ]
     end
 

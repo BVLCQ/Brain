@@ -67,7 +67,7 @@ module AutoSync::Steps
     # 7. Backup (C-11): the weekly copy's own look, asked now (Backup::Schedule): it starts the copy's job when the owner's
     #    hour passed with none made, and otherwise says when the next one comes.
     def backup
-      raise Run::Skipped, I18n.t("auto_sync.steps.backup.off") unless Backup.weekly?
+      raise Run::Skipped, I18n.t(Backup.door_setting&.consent_void? ? "waiting" : "off", scope: "auto_sync.steps.backup") unless Backup.weekly?
 
       if Backup::Schedule.tick
         I18n.t("auto_sync.steps.backup.started")

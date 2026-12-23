@@ -9,7 +9,7 @@
 
 <% unless @standing.weekly? %>
   <div role="note" class="alert alert-soft alert-warning text-sm" data-backup-weekly="<%= @standing.awaiting_consent? ? "waiting" : "off" %>">
-    <span class="flex-1"><%= @standing.awaiting_consent? ? t("backups.consent.waiting") : t(".weekly_off") %></span>
+    <span class="flex-1"><%= backup_weekly_note(@standing) %></span>
     <%= hotkey_link_to @standing.awaiting_consent? ? t(".weekly_authorize") : t(".weekly_on"), settings_doors_path(porta: Backup::KIND), key: "l", class: "btn btn-sm" %>
   </div>
 <% end %>
@@ -71,7 +71,7 @@
 
 <section class="card border border-base-300 bg-base-100" aria-labelledby="backup-copies">
   <div class="card-body gap-3">
-    <h2 id="backup-copies" class="text-lg font-semibold"><%= t(".copies", count: @standing.kept, keep: @settings_now.keep) %></h2>
+    <h2 id="backup-copies" class="text-lg font-semibold"><%= backup_copies_title(@standing, @settings_now.keep) %></h2>
     <% if @standing.copies.any? %>
       <%# The keys walk the copies once the focus is in the list; the newest starts selected, so `p` shows it at once. %>
       <ul class="flex flex-col" data-backup-copies data-controller="navigable-list card-keys" data-action="keydown->navigable-list#navigate"
@@ -84,6 +84,7 @@
               <p class="text-xs text-muted">
                 <%= [ (backup_age(copy.moment) if copy.moment), (t(copy.why, scope: "backups.whys") if copy.why), (backup_size(copy.bytes) if copy.bytes) ].compact.join(" · ") %>
               </p>
+              <% if (spared = @standing.spared[copy.name]) %><p class="break-words text-xs" data-backup-spared><%= backup_spared_note(spared) %></p><% end %>
             </div>
             <%= backup_copy_badge(copy) %>
             <%= button_to t(".reveal"), settings_backup_reveal_path, params: { name: copy.name }, class: "btn btn-ghost btn-xs", form: { class: "contents" },

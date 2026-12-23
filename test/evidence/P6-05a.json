@@ -43,7 +43,7 @@
     {"screenshot": "p6-05a-porta-ligada"},
     {"click": "main h1"},
     {"press": "d"},
-    {"expect_text": "Backup desligado. As cópias já feitas ficam onde estão."},
+    {"expect_text": "Backup semanal desligado. As cópias já feitas ficam; um backup que você pedir ainda apaga as mais antigas."},
     {"goto": "/configuracoes"},
     {"expect_text": "último backup: hoje"},
     {"screenshot": "p6-05a-visao-geral"}

@@ -11,34 +11,9 @@ class Backup::ShelfTest < ActiveSupport::TestCase
   end
 
   test "keeps the newest and takes the older ones away" do
-    assert_equal Backup::Shelf::Pruned.new(removed: 2, kept: 0, stuck: []), shelf.prune(keep: 4, latest: @copies.last)
+    assert_equal Backup::Shelf::Pruned.new(removed: 2, kept: 0, stuck: [], spared: []), shelf.prune(keep: 4, latest: @copies.last)
     assert_equal @copies.last(4).map(&:name).reverse, shelf.copies.map(&:name)
     assert_equal 4, folder.path.children.size
-  end
-
-  # The owner's rule for a disk that loses his originals (review of PR #106): the last copy that still has them stays.
-  test "never takes the newest whole copy while the newer ones miss originals, week after week, and lets it go once there is another" do
-    whole = @copies.last
-    stored_path("um").rename(aside = @workspace.join("um-perdido"))
-
-    10.times do |week|
-      latest = make_copy(at: week.minutes.from_now)
-      shelf.prune(keep: 4, latest:)
-      assert_equal 1, latest.incomplete
-      assert_includes shelf.copies.map(&:name), whole.name, "week #{week}"
-      assert_operator shelf.copies.size, :<=, 5
-    end
-    assert_equal %w[ um ], whole.path.join("arquivos").find.select(&:file?).map { it.basename.to_s }
-
-    aside.rename(stored_path("um"))
-    back = make_copy(at: 20.minutes.from_now)
-    shelf.prune(keep: 4, latest: back)
-    assert_equal 0, back.incomplete
-    assert_not_includes shelf.copies.map(&:name), whole.name, "there is another whole one"
-
-    stored_path("um").delete
-    6.times { |week| shelf.prune(keep: 4, latest: make_copy(at: (30 + week).minutes.from_now)) }
-    assert_includes shelf.copies.map(&:name), back.name, "and it is the one that stays now"
   end
 
   test "never takes the one just made, even when the clock went back" do
@@ -65,7 +40,7 @@ class Backup::ShelfTest < ActiveSupport::TestCase
 
     result = shelf.prune(keep: 4, latest: @copies.last)
 
-    assert_equal Backup::Shelf::Pruned.new(removed: 0, kept: 1, stuck: []), result
+    assert_equal Backup::Shelf::Pruned.new(removed: 0, kept: 1, stuck: [], spared: []), result
     assert_equal kept.sort, folder.path.children.map(&:to_s).sort
     assert_equal "meu", outside.join("meu.txt").read
     assert_path_exists foreign.path
@@ -126,7 +101,7 @@ class Backup::ShelfTest < ActiveSupport::TestCase
     Brain::Updater::Durable.define_method(:rename, original)
   end
 
-  test "finishes what a kill left on its way out: a whole one with a note goes back, a half one goes, and never the note" do
+  test "finishes what a kill left on its way out: a whole one goes back to be judged again, a half one goes, and never the note" do
     whole, half = @copies.first(2).map { |copy| copy.path.rename(place = leaving); place }
     whole.join("bilhete.txt").write("do dono")
     half.join("brain.sqlite3").delete
@@ -141,6 +116,14 @@ class Backup::ShelfTest < ActiveSupport::TestCase
     half.join("lembrete.txt").delete
     shelf.sweep
     assert_empty shelf.leftovers
+  end
+
+  test "puts back a whole copy a kill left on its way out, with nothing of his in it: what let it go then may not hold now" do
+    @copies.first.path.rename(leaving)
+    shelf.sweep
+
+    assert_equal @copies.map(&:name).reverse, shelf.copies.map(&:name)
+    @copies.first.verify
   end
 
   test "names a copy the disk did not let go whole, tries it again, and piles nothing up" do

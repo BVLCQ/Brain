@@ -9,7 +9,8 @@
 #   their spelling, since a Mac's disk ignores case;
 # - Brain can write in it, proved by writing.
 #
-# A folder a cloud service syncs is only a folder on this disk: accepted, and named, so the page says the copies go up.
+# A folder a cloud service syncs is only a folder on this disk: accepted, and named when its address says so, which is all
+# Brain has to tell one by (ADR-0025 item 12).
 class Backup::Folder
   NAME = "backups"
   MAX_LENGTH = Harness::ConfigFolder::MAX_LENGTH

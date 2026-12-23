@@ -11,6 +11,7 @@
     <% if (service = folder.synced) %>
       <p data-backup-synced><%= t(".synced", service:) %></p>
     <% else %>
+      <p data-backup-unrecognized><%= t("backups.consent.unrecognized") %></p>
       <p><%= t(".drive_tip") %></p>
       <% if folder.same_disk? %><p data-backup-same-disk><%= t(".same_disk") %></p><% end %>
     <% end %>

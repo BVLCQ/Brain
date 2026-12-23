@@ -8,29 +8,30 @@ pt-BR:
       other: "Há %{count} dias"
     ahead: "Com data no futuro"
     leftovers:
-      one: "O disco não deixou apagar inteira uma cópia antiga. O que sobrou está na pasta oculta %{names}, com documentos seus. O Brain tenta de novo a cada cinco minutos."
-      other: "O disco não deixou apagar inteiras %{count} cópias antigas. O que sobrou está nas pastas ocultas %{names}, com documentos seus. O Brain tenta de novo a cada cinco minutos."
+      one: "O disco não deixou apagar inteira uma cópia antiga. O que sobrou está na pasta oculta %{names} e pode ter documentos seus. O Brain tenta de novo a cada cinco minutos."
+      other: "O disco não deixou apagar inteiras %{count} cópias antigas. O que sobrou está nas pastas ocultas %{names} e pode ter documentos seus. O Brain tenta de novo a cada cinco minutos."
     consent:
       act: "Ligar o backup semanal"
       when: "Depois do seu sim, ele roda sem perguntar de novo. Leia o que ele faz."
       alone: "O Brain copia tudo sozinho, toda semana, às %{time} de %{weekday}. Nenhuma cópia espera a sua aprovação."
       folder: "As cópias vão para a pasta %{folder}."
-      uploads: "Essa pasta sobe para a sua conta do %{service}: cada cópia vai para lá, e quem entrar nessa conta lê os seus documentos."
-      stays: "Pelo endereço, essa pasta não sobe para conta nenhuma: as cópias ficam no disco dela."
+      uploads: "Pelo endereço, essa pasta é do %{service}: conte que cada cópia suba para a sua conta lá, e quem entrar nessa conta lê os seus documentos."
+      unrecognized: "O Brain não reconhece nessa pasta um serviço que sincroniza, mas não tem como ter certeza. Mesa e Documentos, por exemplo, podem ir para o iCloud ou o OneDrive, conforme os ajustes do computador."
       readable: "Os documentos na cópia não são cifrados: quem abrir a pasta lê."
-      deletes: "O Brain apaga as cópias mais antigas que ele fez e mantém as %{keep} mais novas, e sempre a última completa."
-      "off": "Desligar vale para as próximas. As cópias já feitas ficam onde estão, até você apagar."
+      deletes: "O Brain apaga as cópias mais antigas que ele fez e mantém as %{keep} mais novas. Uma antiga fica enquanto só ela tiver, entre as conferidas, um documento que não está inteiro no Brain."
+      "off": "Desligado, ele para. As cópias já feitas ficam, mas cada backup que você pedir ainda apaga as mais antigas."
       turned_on: "Backup ligado. As cópias agora saem sozinhas, toda semana."
-      turned_off: "Backup desligado. As cópias já feitas ficam onde estão."
-      changed: "A pasta do backup mudou depois do seu sim, e o que você autorizou não cobre a nova. O backup semanal está parado até você autorizar de novo."
-      waiting: "O backup semanal está parado: a pasta de agora não é a que você autorizou. Fazer backup agora continua valendo."
+      turned_off: "Backup semanal desligado. As cópias já feitas ficam; um backup que você pedir ainda apaga as mais antigas."
+      changed: "O seu sim não vale para a pasta de agora. O backup semanal está parado até você autorizar de novo."
+      waiting: "O backup semanal está parado: o seu sim não vale para a pasta de agora. Fazer backup agora continua valendo."
+      unregistered: "O backup semanal está parado: ele está ligado sem o seu consentimento registrado. Fazer backup agora continua valendo."
     whys:
       semanal: "semanal"
       sob-demanda: "pedido por você"
     states:
-      ok: "conferida"
-      incomplete: "conferida, com arquivos faltando"
-      cloud: "guardada na nuvem"
+      ok: "conferida ao ser feita"
+      incomplete: "feita com arquivos faltando"
+      cloud: "parece guardada na nuvem"
       broken: "não dá para ler"
       other: "de outro Brain"
     refusals:
@@ -45,12 +46,12 @@ pt-BR:
       folder_read_only: "O Brain não consegue gravar na pasta de backup. Libere a gravação nela ou escolha outra."
       folder_changed: "A pasta de backup mudou durante a cópia. Faça um backup novo."
       no_room: "Falta espaço no disco da pasta de backup: a cópia pede cerca de %{needed} e há %{free} livres. Libere espaço ou escolha outra pasta."
-      disk_full: "O disco da pasta de backup encheu. Libere espaço ou escolha outra pasta. As cópias anteriores estão como estavam."
-      disk_failed: "O disco falhou durante a cópia. Tente de novo; se continuar, escolha outra pasta. As cópias anteriores estão como estavam."
-      database_damaged: "O banco de dados não passou na checagem, então a cópia não foi feita. Abra Saúde para reparar. As cópias anteriores estão como estavam."
+      disk_full: "O disco da pasta de backup encheu. Libere espaço ou escolha outra pasta. O Brain não mexeu nas cópias anteriores."
+      disk_failed: "O disco falhou durante a cópia. Tente de novo; se continuar, escolha outra pasta. O Brain não mexeu nas cópias anteriores."
+      database_damaged: "O banco de dados não passou na checagem, então a cópia não foi feita. Abra Saúde para reparar. O Brain não mexeu nas cópias anteriores."
       database_busy: "O banco de dados estava ocupado. Tente de novo em um minuto."
-      files_moving: "Seus documentos estavam mudando de pasta durante a cópia, e ela foi descartada para não sair sem eles. Tente de novo daqui a pouco. As cópias anteriores estão como estavam."
-      check_failed: "A cópia não bateu com a lista na conferência e foi descartada. Tente de novo; as cópias anteriores estão como estavam."
+      files_moving: "Seus documentos estavam mudando de pasta durante a cópia, e ela foi descartada para não sair sem eles. Tente de novo daqui a pouco. O Brain não mexeu nas cópias anteriores."
+      check_failed: "A cópia não bateu com a lista na conferência e foi descartada. Tente de novo. O Brain não mexeu nas cópias anteriores."
     steps:
       files:
         zero: "Nenhum arquivo para copiar."
@@ -68,6 +69,9 @@ pt-BR:
       pruned:
         one: "1 cópia antiga saiu."
         other: "%{count} cópias antigas saíram."
+      spared:
+        one: "Uma cópia antiga ficou além do número, por um documento que não está inteiro no Brain. A tela Backup diz qual."
+        other: "%{count} cópias antigas ficaram além do número, por documentos que não estão inteiros no Brain. A tela Backup diz quais."
       older_stay:
         one: "Uma cópia antiga ficou, porque há nela algo que o Brain não pôs ou que mudou. Ela é sua: apague se quiser."
         other: "%{count} cópias antigas ficaram, porque há nelas algo que o Brain não pôs ou que mudou. Elas são suas: apague se quiser."
@@ -106,21 +110,25 @@ pt-BR:
       backup: "Backup"
     checks:
       backup:
-        ok: "O último backup é de %{at}, conferido."
-        cloud: "O último backup é de %{at} e está guardado na nuvem."
+        ok: "O último backup é de %{at}, conferido ao ser feito."
+        cloud: "O último backup é de %{at} e parece guardado na nuvem: a lista dele não está neste disco agora."
         none: "Nenhum backup ainda. O primeiro sai em %{at}; na tela Backup você pode fazer um agora."
         "off": "O backup semanal está desligado e não há nenhuma cópia. A tela Backup faz uma agora."
         off_with_copy: "O backup semanal está desligado. O último é de %{at}."
         incomplete:
-          one: "O último backup, de %{at}, ficou sem um original que já não estava inteiro no Brain. A tela Backup diz qual cópia ainda tem tudo."
-          other: "O último backup, de %{at}, ficou sem %{count} originais que já não estavam inteiros no Brain. A tela Backup diz qual cópia ainda tem tudo."
-        consent: "O backup semanal está parado: a pasta de agora não é a que você autorizou. Autorize de novo em Portas."
+          one: "O último backup, de %{at}, ficou sem um original que já não estava inteiro no Brain. A última que saiu completa é a de %{whole}."
+          other: "O último backup, de %{at}, ficou sem %{count} originais que já não estavam inteiros no Brain. A última que saiu completa é a de %{whole}."
+        none_whole:
+          one: "O último backup, de %{at}, ficou sem um original que já não estava inteiro no Brain, e nenhuma cópia desta pasta saiu completa."
+          other: "O último backup, de %{at}, ficou sem %{count} originais que já não estavam inteiros no Brain, e nenhuma cópia desta pasta saiu completa."
+        consent: "O backup semanal está parado: o seu sim não vale para a pasta de agora. Autorize de novo em Portas."
+        consent_unregistered: "O backup semanal está parado: ele está ligado sem o seu consentimento registrado. Autorize em Portas."
         off_by_another: "O backup semanal foi desligado, e não por você. Para ligar de novo, abra Portas."
         leftovers:
-          one: "O disco não deixou apagar inteira uma cópia antiga: sobrou a pasta oculta %{names}, com documentos seus."
-          other: "O disco não deixou apagar inteiras %{count} cópias antigas: sobraram as pastas ocultas %{names}, com documentos seus."
+          one: "O disco não deixou apagar inteira uma cópia antiga: sobrou a pasta oculta %{names}, que pode ter documentos seus."
+          other: "O disco não deixou apagar inteiras %{count} cópias antigas: sobraram as pastas ocultas %{names}, que podem ter documentos seus."
         late: "O último backup é de %{at}, há %{days} dias. Faça um agora na tela Backup."
-        failed: "O último backup não terminou. A tela Backup diz por quê. As cópias anteriores estão como estavam."
+        failed: "O último backup não terminou. A tela Backup diz por quê. O Brain não mexeu nas cópias anteriores."
         folder: "%{problem}"
   settings:
     overview:
@@ -148,15 +156,15 @@ pt-BR:
       settings_form:
         folder: "Pasta de backup"
         default_note: "Vazio, o Brain usa a pasta padrão, ao lado dos seus dados."
-        drive_tip: "Dica: aponte para uma pasta do Google Drive para desktop e o Google sobe cada cópia, sem o Brain guardar credencial nenhuma."
+        drive_tip: "Dica: aponte para uma pasta do Google Drive para desktop, que sobe o que está nela, sem o Brain guardar credencial nenhuma."
         same_disk: "Esta pasta fica no mesmo disco que o Brain: se o disco quebrar, as cópias vão junto. Uma pasta sincronizada ou um disco externo protege disso."
-        synced: "Esta pasta sobe para a sua conta do %{service}. Seus documentos e tarefas podem ser lidos por quem entrar nela."
+        synced: "Pelo endereço, esta pasta é do %{service}: conte que as cópias subam para a sua conta lá. Quem entrar nela lê seus documentos e tarefas."
         weekday: "Toda semana, no dia"
         time: "Às"
         keep: "Manter as mais novas"
         copies: "%{count} cópias"
         save: "Salvar"
-        prune_note: "O Brain apaga só as cópias que ele mesmo fez, sempre as mais antigas, e nunca a última completa."
+        prune_note: "O Brain apaga só as cópias que ele mesmo fez, sempre as mais antigas, e nunca uma que tenha um documento que não está inteiro no Brain e que nenhuma outra conferida tem."
       show:
         title: "Backup"
         purpose: "As cópias do Brain, toda semana e quando você pede, numa pasta deste computador."
@@ -167,12 +175,12 @@ pt-BR:
         incomplete:
           one: "O último backup ficou sem um original que já não estava inteiro no Brain."
           other: "O último backup ficou sem %{count} originais que já não estavam inteiros no Brain."
-        last_whole: "A última cópia com tudo é a de %{at}. O Brain não a apaga enquanto não houver outra completa."
-        no_whole: "Nenhuma das cópias desta pasta tem todos os originais."
+        last_whole: "A última que saiu completa é a de %{at}."
+        no_whole: "Nenhuma cópia desta pasta saiu completa."
         see_health: "Ver em Saúde"
         away:
-          one: "Uma cópia está guardada na nuvem, e o Brain não lê a lista dela daqui: ela não entra na conta e não é apagada. Se quiser, apague você."
-          other: "%{count} cópias estão guardadas na nuvem, e o Brain não lê a lista delas daqui: elas não entram na conta e não são apagadas. Se quiser, apague você."
+          one: "Uma cópia parece guardada na nuvem, e o Brain não lê a lista dela daqui: ela não entra na conta e não é apagada. Se quiser, apague você."
+          other: "%{count} cópias parecem guardadas na nuvem, e o Brain não lê a lista delas daqui: elas não entram na conta e não são apagadas. Se quiser, apague você."
         last: "Último backup"
         late: "atrasado"
         none: "Nenhum ainda"
@@ -183,6 +191,16 @@ pt-BR:
         first: "Fazer o primeiro backup"
         where_when: "Onde e quando"
         copies: "Cópias guardadas (%{count} de %{keep})"
+        copies_spared:
+          one: "Cópias guardadas (%{kept} de %{keep}, e mais 1 guardada por um documento)"
+          other: "Cópias guardadas (%{kept} de %{keep}, e mais %{count} guardadas por documentos)"
+        spared_read:
+          one: "Fica além do número porque, das cópias conferidas, só ela tem %{names} como ele era. No Brain ele não está inteiro."
+          other: "Fica além do número porque, das cópias conferidas, só ela tem, como eram, %{count} documentos que não estão inteiros no Brain: %{names}."
+        spared_unread:
+          one: "Fica além do número porque a lista dela diz ter %{names}, que não está inteiro no Brain. O Brain não conseguiu conferir esta cópia."
+          other: "Fica além do número porque a lista dela diz ter %{count} documentos que não estão inteiros no Brain: %{names}. O Brain não conseguiu conferir esta cópia."
+        spared_more: "mais %{count}"
         reveal: "Mostrar na pasta"
         reveal_named: "Mostrar na pasta: %{name}"
         empty: "Nenhuma cópia ainda."

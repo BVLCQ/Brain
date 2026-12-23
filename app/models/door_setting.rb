@@ -12,6 +12,9 @@ class DoorSetting < ApplicationRecord
   # until the door's code goes, but no screen offers it.
   LISTED = (DOORS - %w[ feedback ]).freeze
 
+  # In the fingerprint's place, a consent the owner walked away from: no declaration has it.
+  LEFT_BEHIND = "left behind"
+
   acts :enabled, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
   acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_back_on(prov:, source:) }
 
@@ -144,13 +147,17 @@ class DoorSetting < ApplicationRecord
     end
   end
 
-  # The owner, in person, moved the backup's folder: the consent that stood for the folder before stands for the new one, as
-  # long as his documents reach no account he did not say yes to. Otherwise it is left behind, and Portas asks again. Part of
-  # that act, whose event has both folders; the switch is as it was, so its date is too.
-  def carry_consent(from:, to:)
-    if declaration_fingerprint == Approval.digest(from) && to[:uploads].in?([ nil, from[:uploads] ])
-      self.declaration_fingerprint = Approval.digest(to)
-      save!(touch: false)
+  # The owner, in person, moved the backup's folder. The rule (ADR-0025 item 11): the consent is for one folder. It follows him
+  # to another only when Brain sees no synced service there; any move into a synced folder asks again, an undo's and a move
+  # back into one he had said yes to included. Part of that act, whose event has both folders; the switch is as it was, so its
+  # date is too.
+  def follow_folder(from:, to:)
+    return if from[:folder] == to[:folder]
+
+    if to[:uploads]
+      update_columns(declaration_fingerprint: LEFT_BEHIND) if declaration_fingerprint == Approval.digest(to)
+    elsif declaration_fingerprint == Approval.digest(from)
+      update_columns(declaration_fingerprint: Approval.digest(to))
     end
   end
 

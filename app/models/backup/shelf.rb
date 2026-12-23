@@ -3,13 +3,13 @@
 class Backup::Shelf
   LOCK = "backup-shelf"
   # What came of the old copies: how many are gone from the disk, how many stayed because they hold something of the owner's,
-  # and the names of those the disk did not let go whole.
-  Pruned = Data.define(:removed, :kept, :stuck)
+  # the names of those the disk did not let go whole, and those that stay for a document (Backup::Pruning::Spared).
+  Pruned = Data.define(:removed, :kept, :stuck, :spared)
 
   attr_reader :folder
 
-  def initialize(folder = Backup::Folder.current)
-    @folder = folder
+  def initialize(folder = Backup::Folder.current, source: nil)
+    @folder, @source = folder, source
   end
 
   # Every folder of a copy's name, newest first. A link of that name is not one.
@@ -23,23 +23,21 @@ class Backup::Shelf
 
   def newest = own.find { !it.ahead? }
 
-  # The newest of this Brain's copies with every original in it.
+  # The newest of this Brain's copies that had every original in it when it was made, by its list.
   def newest_whole = own.find(&:whole?)
 
   def find(name) = copies.find { it.name == name }
 
-  # Keeps this Brain's newest `keep` copies, `latest` always among them whatever the clock says, and takes away the older
-  # ones that hold only what Brain put in them.
-  #
-  # Brain never deletes its newest whole copy while the newer ones miss originals: when a disk loses documents, that copy is
-  # the only place they are left, and four weeks later it would be the oldest.
-  def prune(keep:, latest:)
+  # Keeps this Brain's newest `keep` copies, `latest` always among them whatever the clock says, and takes away the older ones
+  # that hold only what Brain put in them and no document that would be lost with them: Backup::Pruning has the rule.
+  # `latest_read` says `latest` was read back just now, by whoever made it.
+  def prune(keep:, latest:, latest_read: false)
     others = own.reject { it.name == latest.name }
-    spared = [ latest, *others ].find(&:whole?)
-    outcomes = others.drop(keep - 1).reject { it.name == spared&.name }.to_h { [ it.name, take_away(it) ] }
+    leaving, spared = Backup::Pruning.new([ latest, *others ], keep:, source: @source || Backup::Source.new, latest_read:).call
+    outcomes = leaving.to_h { [ it.name, take_away(it) ] }
     @copies = nil
 
-    Pruned.new(removed: outcomes.values.count(:gone), kept: outcomes.values.count(:kept), stuck: outcomes.select { |_, came| came == :stuck }.keys)
+    Pruned.new(removed: outcomes.values.count(:gone), kept: outcomes.values.count(:kept), stuck: outcomes.select { |_, came| came == :stuck }.keys, spared:)
   end
 
   # What copies cut short left behind, but for the runs still under way (`busy`, their tokens), and what an earlier deletion
@@ -80,12 +78,12 @@ class Backup::Shelf
       end
     end
 
-    # What a rename set aside and nobody finished. A copy still whole in there, with something of the owner's in it, was cut
-    # between the rename and the second look: it goes back.
+    # What a rename set aside and nobody finished. A copy with all its files in there was cut before any of them was deleted,
+    # and what held then may not hold now: it goes back, and the next prune judges it again.
     def finish(leaving)
       copy = Backup::Copy.new(leaving)
 
-      if copy.all_here? && !copy.untouched?(every_byte: true)
+      if copy.all_here?
         put_back(leaving, free_place(copy.moment))
         0
       else

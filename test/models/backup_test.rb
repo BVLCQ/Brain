@@ -128,6 +128,41 @@ class BackupTest < ActiveSupport::TestCase
     assert_match "1 cópia antiga saiu.", runs.last.reload.steps.last.message
   end
 
+  test "tells the page which old copies stay and for what, and reads the new one again when the run was taken up after it was made" do
+    # The app's own source is a connection of its own, which a test's open transaction hides its rows from.
+    own, new_source = source, Backup::Source.method(:new)
+    Backup::Source.define_singleton_method(:new) { |**| own }
+    add_file "sumiu.md"
+    lost = ActiveStorage::Blob.create_before_direct_upload!(filename: "sumiu.md", byte_size: 1, checksum: "x")
+    lost.update_columns(id: writing { it.get_first_value("SELECT id FROM active_storage_blobs") })
+    acting_as(:owner) { Preference.current.arrange_backup({ "folder" => folder.to_s, "weekday" => 7, "time" => "03:00", "keep" => 4 }) }
+    copy = ->(at) { Backup::Work.new(folder:, token: SecureRandom.hex(8), why: Backup::ASKED, clock: -> { at }).shelve }
+    first = copy.call(30.days.ago)
+    stored_path("sumiu.md").delete
+    4.times { |day| copy.call((10 - day).days.ago) }
+
+    run = acting_as(:owner) { Backup.start_now }
+    run.execute_now
+    assert_equal({ first.name => { "documents" => [ ActiveStorage::Blob.find_by!(filename: "sumiu.md").id ], "read" => true } }, run.reload.arguments["spared"])
+    assert_equal [ 1, [ "sumiu.md" ], true ], Backup::Standing.new.spared.fetch(first.name).deconstruct
+    assert_match "Uma cópia antiga ficou além do número, por um documento que não está inteiro no Brain.", run.steps.find { it.key == "shelve" }.message
+
+    reads = []
+    original = Backup::Copy.instance_method(:verify)
+    Backup::Copy.define_method(:verify) { reads << File.basename(path); original.bind_call(self) }
+    again = Backup::Steps.new(run)
+    again.shelve
+    assert_includes reads, Backup::Shelf.new.copies.find { it.token == run.arguments["token"] }.name, "taken up"
+    fresh = acting_as(:owner) { Backup.start_now }
+    reads.clear
+    fresh.execute_now
+    assert_equal 1, reads.count("copia"), "read as it was made"
+    assert_not_includes reads, Backup::Shelf.new.copies.find { it.token == fresh.arguments["token"] }.name
+  ensure
+    Backup::Copy.define_method(:verify, original) if original
+    Backup::Source.define_singleton_method(:new, new_source) if new_source
+  end
+
   test "a taken up run finds its copy made and makes no second one" do
     run = acting_as(:owner) { Backup.start_now }
     steps = Backup::Steps.new(run)

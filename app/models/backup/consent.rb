@@ -23,7 +23,7 @@ class Backup::Consent
 
   private
     def uploads
-      @folder.synced ? say(:uploads, service: @folder.synced) : say(:stays)
+      @folder.synced ? say(:uploads, service: @folder.synced) : say(:unrecognized)
     end
 
     def say(key, **) = I18n.t(key, scope: "backups.consent", **)

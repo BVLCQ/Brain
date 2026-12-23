@@ -59,11 +59,15 @@ class Backup::Work
         forget "check"
         through(:check)
       end
+      @read_back = true
       @durable.rename(place, shelf.free_place(Time.iso8601(progress.dig("database", "moment"))))
       give_back
       shelved || raise(Backup::Refused.new(:check_failed, what: "not found in its place"))
     end
   end
+
+  # Whether this process read the copy back while making it, and not one that was cut before it was shelved.
+  def read_back? = !!@read_back
 
   # What this copy left half made goes away. What the disk does not let go stays under another name, for the next sweep.
   def discard
@@ -135,44 +139,58 @@ class Backup::Work
 
     # Copies every file the snapshot names. Answers what went in, or nil when one left meanwhile and there is another round.
     # On the last one a file that moved is followed to where its row says it is now, and kept under the snapshot's name: a
-    # document Brain still has is never left out.
+    # document Brain still has is never left out. Brain waits once for all the files it did not find whole, never once for each.
     def copy_files(last:)
       raise Errno::EIO if place.join(Backup::Copy::FILES).exist? && Backup::Eraser.new(place.join(Backup::Copy::FILES)).call.positive?
       report = { "entries" => [], "missing" => [], "changed" => [] }
       wanting = []
 
       blobs.each do |blob|
-        entry = copy_file(blob)
-        if entry && entry["whole"] then report["entries"] << entry.except("whole")
-        elsif !last && !@source.names?(blob) then return nil
-        else wanting << blob
-        end
-      end
-
-      # A move changes the file's place and its row one after the other: a look a moment later sees both.
-      sleep patience.first if wanting.any?
-      wanting.each do |blob|
+        next if copied_whole?(blob, report)
         return nil unless last || @source.names?(blob)
 
-        entry = follow(blob)
-        report["entries"] << entry.except("whole") if entry
-        report[entry ? "changed" : "missing"] << blob["key"] unless entry && entry["whole"]
+        wanting << blob
       end
 
+      # A move changes the file's place and its row one after the other: a look a moment later sees both. A file just added
+      # may take longer.
+      (wanting.any? { just_added?(it) } ? patience : patience.take(1)).each do |pause|
+        break if wanting.empty?
+
+        sleep pause
+        wanting = wanting.reject { copied_whole?(it, report) }
+      end
+      return nil unless last || wanting.all? { @source.names?(it) }
+
+      follow(wanting, report)
       report
     end
 
-    # The file from wherever its live row says it is, until it is read whole or it stops moving. Answers the last reading, or
-    # nil when there is none, or its row is gone. One that never stops is no copy rather than a copy without it.
-    def follow(blob)
-      before = nil
-      FOLLOWS.times do
-        now = @source.now(blob) or return
-        entry = copy_once(blob, from: now)
-        return entry if now == before || (entry && entry["whole"])
+    def copied_whole?(blob, report)
+      entry = copy_once(blob)
+      report["entries"] << entry.except("whole") if entry && entry["whole"]
+    end
 
-        before = now
-        sleep patience.first
+    # Each file from wherever its live row says it is, until it is read whole or it stops moving, which says it is missing or
+    # changed. One that never stops is no copy rather than a copy without it.
+    def follow(wanting, report)
+      seen = {}
+      FOLLOWS.times do |look|
+        sleep patience.first if look.positive? && wanting.any?
+
+        wanting = wanting.reject do |blob|
+          now = @source.now(blob)
+          entry = copy_once(blob, from: now)
+          whole = entry && entry["whole"]
+          settled = whole || now.nil? || seen[blob["id"]] == now
+          seen[blob["id"]] = now
+          next unless settled
+
+          report["entries"] << entry.except("whole") if entry
+          report[entry ? "changed" : "missing"] << blob["key"] unless whole
+          true
+        end
+        return if wanting.empty?
       end
       raise Backup::Refused, :files_moving
     end
@@ -183,35 +201,22 @@ class Backup::Work
       end
     end
 
-    # One file, as its row says it is; one just added may still be on its way, so it is looked at again. Answers nil when
-    # there is none.
-    def copy_file(blob)
-      entry = copy_once(blob)
-      waits = just_added?(blob) ? patience : []
-
-      waits.each do |pause|
-        break if entry && entry["whole"]
-
-        sleep pause
-        entry = copy_once(blob)
-      end
-      entry
-    end
-
     def just_added?(blob)
       @clock.call - Time.find_zone("UTC").parse(blob["created_at"]) < JUST_ADDED
     end
 
+    # One look at one file: what was copied, and whether it is as its row says; nil when there is none. What an earlier look
+    # wrote goes first.
     def copy_once(blob, from: blob)
-      return unless (from = @source.path_of(from))
-
       relative = File.join(Backup::Copy::FILES, @source.relative_path_of(blob))
       to = place.join(relative)
-      to.dirname.mkpath(mode: 0o700)
       Backup::Eraser.delete(to) if to.exist?
+      return unless from && (from = @source.path_of(from))
+
+      to.dirname.mkpath(mode: 0o700)
       sha256, md5, size = write_copy(from, to)
 
-      { "path" => relative, "size" => size, "sha256" => sha256, "whole" => size == blob["byte_size"] && (blob["checksum"].nil? || md5 == blob["checksum"]) }
+      { "path" => relative, "size" => size, "sha256" => sha256, "md5" => md5, "whole" => size == blob["byte_size"] && (blob["checksum"].nil? || md5 == blob["checksum"]) }
     rescue Errno::ENOENT, Errno::ELOOP
       raise unless place.directory?
       nil

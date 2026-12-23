@@ -187,7 +187,7 @@ class Preference < ApplicationRecord
         since = after.same_schedule?(before) ? before.since : Time.current.utc.iso8601
         save! if new_record?
         update!(export_defaults: export_defaults.merge(Backup::Settings::KEY => after.state.merge("since" => since).compact))
-        Backup.door_setting&.carry_consent(from: Backup.declaration(before), to: Backup.declaration(after))
+        Backup.door_setting&.follow_folder(from: Backup.declaration(before), to: Backup.declaration(after))
         track_event :backup_changed, prov:, source:, particulars: { before: before.state, after: after.state }
       end
     end

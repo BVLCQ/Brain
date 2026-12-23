@@ -59,6 +59,17 @@ class Backup::Copy
   def incomplete = summary["missing"].to_i
   # Every original its database names is in it, as Brain keeps it.
   def whole? = ok? && incomplete.zero?
+  # Whether its list has this document, by its bytes: a row's checksum and size (Backup::Source#documents). A row with no
+  # checksum is known by its place.
+  def has?(document)
+    contents.include?(document["checksum"] ? document.values_at("checksum", "byte_size") : document.values_at("path", "byte_size"))
+  end
+
+  # Whether a cloud keeps the bytes of any of its files away from this disk.
+  def bytes_away?
+    manifest["entries"].any? { in_the_cloud?(path.join(it["path"]).lstat) }
+  end
+
   # Its date has not come yet: it was made while the clock was wrong. It counts for no week, and is the first to go.
   def ahead?(now = Current.time) = moment.present? && moment > now + Backup::AHEAD
 
@@ -137,6 +148,10 @@ class Backup::Copy
   end
 
   private
+    def contents
+      @contents ||= manifest.to_h.fetch("entries", []).select { it["md5"] }.flat_map { |entry| [ entry["md5"], entry["path"].delete_prefix("#{FILES}/") ].map { [ it, entry["size"] ] } }.to_set
+    end
+
     def mismatch(what)
       raise Backup::Refused.new(:check_failed, what:)
     end
@@ -173,7 +188,7 @@ class Backup::Copy
     end
 
     def entries?(entries)
-      entries.all? { it.is_a?(Hash) && inside?(it["path"]) && it["size"].is_a?(Integer) && it["sha256"].to_s.match?(/\A\h{64}\z/) } &&
+      entries.all? { it.is_a?(Hash) && inside?(it["path"]) && it["size"].is_a?(Integer) && it["sha256"].to_s.match?(/\A\h{64}\z/) && (it["path"].exclude?("/") || it["md5"].is_a?(String)) } &&
         entries.map { it["path"] }.then { |paths| paths.uniq.size == paths.size && [ DATABASE, EVENTS, SETTINGS ].all? { paths.include?(it) } }
     end
 
