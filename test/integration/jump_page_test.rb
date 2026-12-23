@@ -30,6 +30,18 @@ class JumpPageTest < ActionDispatch::IntegrationTest
     assert_select "nav", count: 0
   end
 
+  # Issue #112: what he looks for may be there, and the search not know it.
+  test "says how many records the search misses when it finds none, and nothing of it when it finds" do
+    Search.repair
+    Search.index.remove(tasks(:forno))
+    get dev_session_path
+
+    get jump_path(q: "chaminé xyzzy"), headers: { "Turbo-Frame" => "jump_results" }
+    assert_select "[data-search-doubt]", text: "1 registro salvo está fora da busca, e pode ser este. O conserto está em Configurações › Saúde."
+    get jump_path(q: "natal"), headers: { "Turbo-Frame" => "jump_results" }
+    assert_select "[data-search-doubt]", count: 0
+  end
+
   test "says nothing was found, with the words typed escaped" do
     get dev_session_path
     get jump_path(q: "<b>xyzzy</b>"), headers: { "Turbo-Frame" => "jump_results" }

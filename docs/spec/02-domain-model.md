@@ -897,6 +897,16 @@ two diacritics too (`ộ` → `o`).
 What P1-12 built (Brain 2's `search.py` and `index.py`):
 
 - **Written again** whole after a restore (`Search.rebuild`, [`06`](06-doors.md) §6).
+- **What is saved can be found** (issue #112). An entry is written after its record's commit, and one that fails never fails
+  the command, so a full disk or a kill may leave a record out. `Search.repair`, once a day and from Saúde, is the same
+  rebuild over the records whose entry is missing or differs from what they say now, and takes out those of records that are
+  gone. It compares the texts, as no entry keeps a mark of when it was written (half a second for a thousand tasks, with no
+  lock; each hundred written hold it for about 0.14 s). Its kinds are the Core's and those of the extensions that are on
+  whose record type declares `has_search`, read from the registry.
+- **Whether it does** is `Search::Standing`, the one other reader of the search's tables: exact for records with no entry,
+  and for old texts over the 200 newest records of the last week.
+- **Nothing found is never said alone when it may be Brain's fault** (`Search::Query#doubt`): ⌘K and `brain_search` say how
+  many records are out, or that the search failed. Asked only of an empty answer.
 - **The index.** `search_records` holds each document's key (`searchable_type`, `searchable_id`), and
   `search_records_fts` holds its text in three fields: `code`, `title` and `content`.
 - **The searchable models.** Each one declares `has_search index: :searchable, async: false` and builds its document

@@ -1,0 +1,47 @@
+{
+  "name": "fix-112-mobile",
+  "description": "#112: two saved records are out of the search, as a full disk or a kill leaves them. Ir para says so when it finds nothing; Saúde says how many and puts them in it.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Search.repair; Search.index.remove(Task.find_by!(code: \"TASK-0001\")); Search.index.remove(Decision.first); Rails.cache.clear', then start the server.",
+  "viewports": [
+    "mobile"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/ir-para?q=xyzzy"
+    },
+    {
+      "expect_text": "2 registros salvos estão fora da busca"
+    },
+    {
+      "screenshot": "fix-112-ir-para"
+    },
+    {
+      "goto": "/configuracoes/saude"
+    },
+    {
+      "wait_for": "[data-check=search]"
+    },
+    {
+      "expect_text": "2 registros estão salvos, mas a busca não os encontra"
+    },
+    {
+      "screenshot": "fix-112-saude"
+    },
+    {
+      "click": "[data-check=search] button[data-command=health-fix]"
+    },
+    {
+      "expect_text": "Busca: consertado."
+    },
+    {
+      "screenshot": "fix-112-consertada"
+    }
+  ]
+}

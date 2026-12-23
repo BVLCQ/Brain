@@ -339,3 +339,9 @@ What the owner approves he must be able to read. The interpretation, which he ca
    the answer comes back, the question's page and the gate of "Responder e retomar" say that it lets the agent do nothing any
    more. Its history stays as it was.
 4. **A run already going keeps what it started with.** Brain says so and does not stop it: Cancelar o job is his.
+
+## Amendment (#112, interpretation, 2026-12-23)
+
+A fix of Saúde's is an owner act. The search's is a fact: it writes only what Brain made from the records and changes
+nothing anybody wrote, so whoever is there may run it, and the daily job does. If overruled: the job only counts, and he
+presses the fix.

@@ -11,13 +11,28 @@ class Health::ChecksTest < ActiveSupport::TestCase
     connect_agent "claude-code"
     findings = Health::Checks.all
 
-    assert_equal %w[ instance database storage disk originals moves agents sources auto_sync clock service ], findings.first(11).map(&:check)
+    assert_equal %w[ instance database search storage disk originals moves agents sources auto_sync clock service ], findings.first(12).map(&:check)
     assert_equal Time.current, findings.first.checked_at
-    findings.first(11).each { assert_equal "ok", it.level, "#{it.check}: #{it.cause}" }
+    findings.first(12).each { assert_equal "ok", it.level, "#{it.check}: #{it.cause}" }
     findings.each { assert_no_match %r{/Users|/home|\bbin/}, it.cause, it.check }
   end
 
   # --- instance -----------------------------------------------------------------------------------------------------
+
+  test "says what is wrong with the search: records out of it, entries of none, or a table that does not hold together" do
+    standing = FakeHealthMachine::SearchInOrder
+    {
+      { search_standing: standing.new(out: 3, leftovers: 2) } => [ "aviso", /\A3 registros estão salvos, mas a busca não os encontra/ ],
+      { search_standing: standing.new(out: 0, leftovers: 2) } => [ "aviso", /\AA busca ainda guarda 2 registros que já não existem/ ],
+      { search_damaged: true } => [ "erro", /os seus registros estão inteiros/i ]
+    }.each do |wrong, (level, cause)|
+      wrong.each { |name, value| @health_machine.public_send("#{name}=", value) }
+
+      finding = Health::Checks.search
+      assert_equal [ level, "search" ], [ finding.level, finding.fix ]
+      assert_match cause, finding.cause
+    end
+  end
 
   test "finds the data folder the owner's alone" do
     assert_finding Health::Checks.instance, "ok", "Brain #{Brain::Constants::VERSION} · a pasta de dados é só sua."

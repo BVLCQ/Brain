@@ -336,6 +336,19 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     BrainMcp::ReadTools.singleton_class.remove_method(:write_something) if BrainMcp::ReadTools.respond_to?(:write_something)
   end
 
+  # Issue #112: an agent never takes a fault of Brain's for "não consta".
+  test "warns in brain_search's empty answer when records are out of the search, or it failed, and only then" do
+    Search.repair
+    answer = -> { mcp_call("brain_search", { query: "xyzzy" }, token: mcp_token(:read)).first }
+    assert_equal({ "resultado" => "não consta" }, answer.())
+
+    Search.index.remove(tasks(:forno))
+    assert_equal({ "resultado" => "não consta", "aviso" => I18n.t("search.doubts.out", count: 1) }, answer.())
+
+    ActiveRecord::Base.connection.execute("DROP TABLE search_records_fts")
+    assert_equal I18n.t("search.doubts.failed"), answer.()["aviso"]
+  end
+
   test "answers brain_query's sql read-only, at Brain 2's limits, with the text escaped for a terminal" do
     literal = "com\ttab e \u0085 e \u2028 e \u2029 e acentos ãíç"
     body, error = mcp_call("brain_query", { sql: "SELECT '#{literal}' AS linha" }, token: mcp_token(:read))

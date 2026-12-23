@@ -16,13 +16,14 @@ class Health::Fix
       @registry ||= {}
     end
 
-    # Declares the fix of a check, with its undo or why it is irreversible, exactly one of the two.
-    def define(check, safe:, undo: nil, irreversible: nil, &run)
+    # Declares the fix of a check, with its undo or why it is irreversible, exactly one of the two. `kind` is who may run it
+    # (Autonomy::Policy). One `in_batches` commits as it goes: a transaction around it would keep every save waiting.
+    def define(check, safe:, undo: nil, irreversible: nil, kind: "owner_act", in_batches: false, &run)
       unless undo.nil? ^ irreversible.blank? && (undo.nil? || undo.lambda?) && run
         raise ArgumentError, "#{check}'s fix declares its inverse or why it is irreversible, not both (ADR-0003)"
       end
 
-      registry[check.to_s] = new(check.to_s, safe:, run:, act: Eventable::Act.new(kind: "owner_act", undo:, irreversible: irreversible.presence, decided: false))
+      registry[check.to_s] = new(check.to_s, safe:, run:, in_batches:, act: Eventable::Act.new(kind:, undo:, irreversible: irreversible.presence, decided: false))
     end
 
     # The declaration behind a fix's event (`health_originals_repaired`), as Eventable's act_of answers for a model.
@@ -30,19 +31,19 @@ class Health::Fix
       action.to_s.match(/\Ahealth_(\w+)_repaired\z/) { registry[it[1]]&.act }
     end
 
-    # Records an event of the health area, an owner act: a fix's, or its undo's, which points back at the fix
+    # Records an event of the health area, an owner act unless the fix says otherwise: a fix's, or its undo's, which points back at the fix
     # (Current.undoing). The undo records first, so a refusal leaves the files as they are.
-    def track(action, particulars: {})
-      Autonomy::Policy.authorize("owner_act", action:)
-      prov, source = Eventable::DEFAULT_PROVENANCE[Current.voice]
+    def track(action, particulars: {}, kind: "owner_act")
+      Autonomy::Policy.authorize(kind, action:)
+      prov, source = Eventable::DEFAULT_PROVENANCE.fetch(Current.voice, Eventable::DEFAULT_PROVENANCE["system"])
       Event.create! action:, eventable_type: name, particulars:, prov:, source:, occurred_on: Current.today,
         undoes_event: Current.undoing, presence: Current.presence, actor_kind: Current.actor_kind, actor_name: Current.actor_name,
         quote: Current.quote
     end
   end
 
-  def initialize(check, safe:, run:, act:)
-    @check, @safe, @run, @act = check, safe, run, act
+  def initialize(check, safe:, run:, act:, in_batches: false)
+    @check, @safe, @run, @act, @in_batches = check, safe, run, act, in_batches
   end
 
   def safe? = safe
@@ -53,20 +54,24 @@ class Health::Fix
     I18n.t(check, scope: "health.fixes.labels")
   end
 
-  # Runs the fix for whoever speaks now: the owner, or an agent relaying him (ADR-0003, class 3). It answers the
+  # Runs the fix for whoever speaks now: the owner, or an agent relaying him (ADR-0003, class 3), but for a fix that is a
+  # fact, which anybody may run. It answers the
   # particulars its event keeps, or nil when there was nothing to fix.
   def run(machine)
     Autonomy::Policy.authorize(act.kind, action:)
 
-    Event.transaction do
-      if (particulars = @run.call(machine))
-        self.class.track(action, particulars: particulars.merge(check:))
-      end
-    end
-  rescue SystemCallError, SQLite3::Exception => error
+    @in_batches ? run_and_track(machine) : Event.transaction { run_and_track(machine) }
+  rescue SystemCallError, SQLite3::Exception, ActiveRecord::StatementInvalid, ActiveSearch::Error => error
     Rails.error.report(error, handled: true, context: { health_fix: check })
     raise Brain::Error::Validation.new(I18n.t("health.fixes.failed", check: I18n.t(check, scope: "health.labels")), field: "check")
   end
+
+  private
+    def run_and_track(machine)
+      if (particulars = @run.call(machine))
+        self.class.track(action, particulars: particulars.merge(check:), kind: act.kind)
+      end
+    end
 end
 
 # The fixes, one per check that has one; the checks without (agents, sources) link to the screen that fixes them, and the
@@ -100,6 +105,15 @@ rescue Health::Machine::CopyRefused => error
   Rails.error.report(error, handled: true, context: { health_fix: "database" })
   database = I18n.t(error.database, scope: "health.databases", default: error.database.to_s)
   raise Brain::Error::Validation.new(I18n.t(error.reason, scope: "health.fixes.copy_refused", database:), field: "check")
+end
+
+# A fact, not an owner act: it writes only what Brain made from the records, so anybody may run it, and the daily job does
+# (Search::RepairJob).
+Health::Fix.define :search, safe: true, kind: "fact", in_batches: true,
+    irreversible: "the search is made from the records, which it does not touch: there is nothing of anybody's to put back" do |machine|
+  damaged = machine.search_damaged?
+  counts = Search.repair(damaged:)
+  { "damaged" => (true if damaged), **counts.stringify_keys }.compact if damaged || counts.values.any?(&:positive?)
 end
 
 Health::Fix.define :originals, safe: true,

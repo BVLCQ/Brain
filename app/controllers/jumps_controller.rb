@@ -2,6 +2,6 @@
 # results frame. Opened on its own, the same list is a page.
 class JumpsController < ApplicationController
   def show
-    @results = JumpMenu.new(params[:q]).results
+    @menu = JumpMenu.new(params[:q])
   end
 end

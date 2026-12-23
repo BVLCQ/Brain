@@ -6,7 +6,7 @@ require "open3"
 # a change of the clock.
 class RecurringScheduleTest < ActiveSupport::TestCase
   # A new daily job is added here with the hour it is meant for.
-  DAILY = { "update_check" => "07:00", "agents_drift_check" => "08:00", "memory_usage_fold" => "00:15" }.freeze
+  DAILY = { "update_check" => "07:00", "agents_drift_check" => "08:00", "search_repair" => "11:00", "memory_usage_fold" => "00:15" }.freeze
 
   # The test environment has no queue database, so the child makes one in memory from its schema.
   RUNS = <<~RUBY

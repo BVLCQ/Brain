@@ -23,6 +23,21 @@ class Health::MachineTest < ActiveSupport::TestCase
     end
   end
 
+  # Issue #112: a REINDEX does not touch the search's table, and what made it are the records, which are whole.
+  test "tells a fault of the search's table from one of the database" do
+    file = @data_dir.join("search.sqlite3")
+    db = SQLite3::Database.new(file.to_s)
+    db.execute_batch("CREATE VIRTUAL TABLE search_records_fts USING fts5(title); INSERT INTO search_records_fts VALUES ('forno a lenha');")
+
+    with_databases("primary" => file) do
+      assert_equal [ "ok", false ], [ @machine.quick_check("primary"), @machine.search_damaged? ]
+      db.execute("DELETE FROM search_records_fts_content")
+      assert_equal [ "ok", true ], [ @machine.quick_check("primary"), @machine.search_damaged? ]
+    end
+  ensure
+    db&.close
+  end
+
   # The copy a fix keeps before it rewrites a database (review of #248).
   test "keeps a consistent copy of a database in WAL mode with its newest rows, whole, and never over an existing file" do
     live = @data_dir.join("production.sqlite3")

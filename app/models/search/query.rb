@@ -26,6 +26,21 @@ class Search::Query
     @partial
   end
 
+  # Why nothing found may be a fault of Brain's and not "não consta", in words; nil when it is not (issue #112). Asked only
+  # of an empty answer, so a search that finds something pays nothing for it.
+  def doubt
+    return if terms.empty? || records.any?
+
+    if @failed
+      I18n.t("search.doubts.failed")
+    elsif (count = Search::Standing.new.out).positive?
+      I18n.t("search.doubts.out", count:)
+    end
+  rescue ActiveRecord::StatementInvalid => error
+    Rails.error.report(error, handled: true)
+    I18n.t("search.doubts.failed")
+  end
+
   private
     def term_for(word)
       Codes.parse(word) || (word if word.length > 1 && word.match?(/[[:alnum:]]/))
@@ -44,6 +59,9 @@ class Search::Query
           @partial = @records.any?
         end
       end
+    rescue ActiveSearch::AdapterError => error
+      Rails.error.report(error, handled: true)
+      @records, @failed = [], true
     end
 
     # Brain 2 searched again term by term, three times the limit each; a record found by several terms is kept once.

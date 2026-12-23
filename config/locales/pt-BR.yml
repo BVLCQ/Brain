@@ -364,6 +364,7 @@ pt-BR:
         harness_config_folder_changed: "para voltar, digite a outra pasta; um agente conectado se conecta de novo lá"
         health_instance_repaired: "a pasta de dados volta a ser só sua; o Brain nunca a abre para outros"
         health_database_repaired: "a reconstrução reescreve o banco sob o Brain em uso, que não aceita um arquivo posto de volta: a cópia guardada antes dela, na pasta storage-set-aside, ao lado de storage, é o caminho de volta, com o Brain fechado"
+        health_search_repaired: "a busca é feita dos registros, que não mudam: não há nada de ninguém a devolver"
         health_service_repaired: "o serviço de login é como o Brain abre quando você entra; Desinstalar é o que o remove"
         health_moves_repaired: "o arquivo já está de volta com o nome dele, e o Brain segue com a cópia"
         health_memory_repaired: "o conserto é um job ao vivo: Cancelar o job o para antes do próximo passo, e o que cada passo fez fica feito"
@@ -1619,6 +1620,7 @@ pt-BR:
     labels:
       instance: "Instância e pasta de dados"
       database: "Banco de dados"
+      search: "Busca"
       storage: "Lugar do banco de dados"
       disk: "Disco"
       originals: "Originais"
@@ -1659,6 +1661,15 @@ pt-BR:
         broken:
           one: "O banco %{databases} falhou na checagem rápida. O conserto guarda antes uma cópia dele como está, com a falha, na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure a cópia ou um backup."
           other: "Os bancos %{databases} falharam na checagem rápida. O conserto guarda antes uma cópia de cada um como está, com a falha, na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure as cópias ou um backup."
+      search:
+        ok: "A busca encontra tudo o que está salvo."
+        out:
+          one: "1 registro está salvo, mas a busca não o encontra, ou o encontra pelo texto antigo. O conserto o põe em dia; nada seu muda."
+          other: "%{count} registros estão salvos, mas a busca não os encontra, ou os encontra pelo texto antigo. O conserto os põe em dia; nada seu muda."
+        leftovers:
+          one: "A busca ainda guarda 1 registro que já não existe. O conserto o tira dela; nada seu muda."
+          other: "A busca ainda guarda %{count} registros que já não existem. O conserto os tira dela; nada seu muda."
+        damaged: "A busca está com defeito e pode não encontrar o que está salvo. Os seus registros estão inteiros: o conserto refaz a busca a partir deles."
       storage:
         ok: "Os bancos de dados estão no lugar deles, a pasta storage."
         both:
@@ -1766,6 +1777,7 @@ pt-BR:
         instance: "Reparar"
         database: "Reparar"
         storage: "Guardar o antigo à parte"
+        search: "Refazer a busca"
         originals: "Procurar e devolver"
         moves: "Devolver o nome"
         service: "Ligar de novo"
@@ -3275,6 +3287,11 @@ pt-BR:
       person: "pessoa"
       artifact: "artefato"
       original: "artefato"
+    doubts:
+      failed: "A busca falhou: isto não quer dizer que não consta. O conserto está em Configurações › Saúde."
+      out:
+        one: "1 registro salvo está fora da busca, e pode ser este. O conserto está em Configurações › Saúde."
+        other: "%{count} registros salvos estão fora da busca, e o que você procura pode ser um deles. O conserto está em Configurações › Saúde."
   jump_menu:
     ask: "Perguntar ao Brain…"
     ask_with: "Perguntar ao Brain: “%{question}”"
@@ -3440,6 +3457,7 @@ pt-BR:
       health_instance_repaired: "protegeu a pasta de dados do Brain"
       health_originals_repaired: "devolveu ao lugar os arquivos de originais que faltavam"
       health_originals_undone: "tirou de novo os arquivos de originais devolvidos"
+      health_search_repaired: "pôs a busca em dia com o que está salvo"
       health_service_repaired: "ligou de novo o serviço de login"
       health_memory_repaired: "iniciou o conserto da memória local"
       health_moves_repaired: "devolveu o nome dos arquivos que um movimento cortado deixou"

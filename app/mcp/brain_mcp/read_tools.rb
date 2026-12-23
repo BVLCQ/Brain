@@ -208,13 +208,14 @@ module BrainMcp
       end
 
       # Brain 2's search: the records the index ranks best, each with its kind, code, title, date and rank, a partial
-      # match marked as Brain 2 marked it; with nothing found, Brain 2's words. `path` is null: Brain has no vault, and
+      # match marked as Brain 2 marked it; with nothing found, Brain 2's words, and `aviso` when that may be Brain's own fault
+      # (issue #112). `path` is null: Brain has no vault, and
       # an artifact is named by its original's code.
       def search(params)
         query = Search::Query.new(params.fetch("query"), limit: params.fetch("limit", DEFAULTS["limit"]))
         hits = query.records.map { hit_of(it, partial: query.partial?) }
 
-        hits.any? ? hits : { resultado: I18n.t("mcp.read_tools.nothing") }
+        hits.any? ? hits : { resultado: I18n.t("mcp.read_tools.nothing"), aviso: query.doubt }.compact
       end
 
       def hit_of(record, partial:)

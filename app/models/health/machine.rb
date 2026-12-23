@@ -20,6 +20,8 @@ class Health::Machine
     end
   end
 
+  SEARCH_TABLE = "search_records_fts"
+
   # The databases of the current environment, by name: the file each one is.
   def databases
     ActiveRecord::Base.configurations.configs_for(env_name: Rails.env).to_h { [ it.name, Pathname(it.database).expand_path(Rails.root) ] }
@@ -68,11 +70,24 @@ class Health::Machine
     nil
   end
 
-  # SQLite's quick check of one database: "ok", or the first problem it found.
+  # SQLite's quick check of one database: "ok", or the first problem it found. One of the search's table is not the
+  # database's: a REINDEX does not touch it, and it is made again from the records (search_damaged?).
   def quick_check(name)
-    with_database(name, readonly: true) { it.get_first_value("PRAGMA quick_check").to_s }
+    with_database(name, readonly: true) { |database| database.execute("PRAGMA quick_check").flatten.map(&:to_s).find { !it.include?(SEARCH_TABLE) } || "ok" }
   rescue SQLite3::Exception => error
     error.message
+  end
+
+  # Whether SQLite says the search's table does not hold together, asked on a connection of its own: one that was open
+  # already may still read what it remembers.
+  def search_damaged?
+    with_database("primary", readonly: true) { it.get_first_value("PRAGMA quick_check(#{SEARCH_TABLE})").to_s != "ok" }
+  rescue SQLite3::Exception
+    true
+  end
+
+  def search_standing
+    Search::Standing.new
   end
 
   # A copy of one database, made before a fix rewrites it, in `folder` (made if missing, the owner's alone), under the

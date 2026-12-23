@@ -26,11 +26,29 @@ class HealthPagesTest < ActionDispatch::IntegrationTest
     assert_select "article[data-check=disk] .badge", text: "erro"
     assert_select "article[data-check=instance] [data-checked-at]", text: "checado agora"
     assert_select "article[data-check=instance] button[data-command=health-fix][data-safe=true]", text: "Reparar"
-    assert_select "[data-health-in-order]:not([open]) summary", text: /12 checagens em ordem/
+    assert_select "[data-health-in-order]:not([open]) summary", text: /13 checagens em ordem/
     assert_select "button[data-command=health-fix-safe][aria-keyshortcuts=f]", text: "Corrigir tudo o que é seguro"
     assert_select "button[data-command=health-recheck][aria-keyshortcuts=r]", text: "Checar de novo"
     assert_select "form[data-turbo=false] button[data-command=support-bundle][aria-keyshortcuts=s]", text: "Pacote de suporte"
     assert_no_broken_text
+  end
+
+  # Issue #112: how many records the search misses, and the fix that puts them in it, one of the safe ones.
+  test "says how many saved records the search does not find, and puts them in it" do
+    connect_agent
+    Search.repair
+    Search.index.remove(tasks(:forno))
+    @health_machine.search_standing = Search::Standing.new
+    sign_in_as_owner
+
+    get settings_health_path
+    assert_select "article[data-check=search] h2", text: "Busca"
+    assert_select "article[data-check=search] p", text: /\A1 registro está salvo, mas a busca não o encontra/
+    assert_select "article[data-check=search] button[data-command=health-fix][data-safe=true]", text: "Refazer a busca"
+
+    post settings_health_finding_fix_path("search")
+    assert_equal 1, Event.find_by!(action: "health_search_repaired").particulars["written"]
+    assert_includes Search::Query.new("forno").records, tasks(:forno)
   end
 
   # P5-01: what Brain's watch found about the memory runtime, with the Reparar that starts its repair's live job.

@@ -146,6 +146,7 @@ and the usage fold do:
 | `Run::ExecutionJob` | when a command starts a live job, and on Tentar de novo or Continuar | runs a `Run`'s unfinished steps in order, holding the run's lock ([`04`](04-ui.md) §6, P3-06) |
 | `Update::Check` | daily and whenever the app icon is clicked | [`08`](08-install-and-operations.md) §5 |
 | `Harness::DriftCheckJob` | daily | runs Saúde's checks as the system, so each connected agent is read back from its home ([`07`](07-agents-and-pipeline.md) §6) |
+| `Search::RepairJob` | daily at 11:00 | puts in the search the records it misses, by Saúde's own fix; no event when there are none ([`02`](02-domain-model.md) §5) |
 | `Memory::UsageFold` | daily at 00:15; a missed run at the next start, or at the next look, every 5 minutes | the memory server's usage into Brain's own table, before the server deletes it ([`05`](05-memory.md) §7) |
 | `Services::Watch` | every 5 minutes | each extension's services (the memory runtime, [`05`](05-memory.md) §1); starts Brain's own stopped memory server again; otherwise a Health warning |
 

@@ -390,7 +390,9 @@ them, the live job's steps, how the last update ended, and Novidades.
 - **As built (P8-07).** `Health::Checks` runs the Core's checks in this order, each reading the machine through
   `Health::Machine`:
   - instance: the data folder is there and the owner's alone (0700);
-  - database: SQLite's quick check of each database;
+  - database: SQLite's quick check of each database, but for a fault of the search's table;
+  - search (issue #112): how many saved records the search misses or finds by an old text, entries of records that are gone,
+    or a search table that does not hold together (an error, with the records whole);
   - storage: a database left both at the data folder's root and in `storage/` (issue #218, §2 step 4);
   - disk: free space on the data folder's disk (aviso under 2 GB, erro under 500 MB);
   - originals;
@@ -423,7 +425,7 @@ them, the live job's steps, how the last update ended, and Novidades.
   parts, through the same list or an extension's `health_check`.
 - A run is kept for 15 minutes (`Health::Report`). The page, Visão geral, the CLI and MCP read that run, and each row
   shows when it ran. "Checar de novo" runs the checks again, and so does every fix.
-- A fix (`Health::Fix`) is an owner act (ADR-0003). The owner, or an agent relaying him, runs it; an agent alone or an
+- A fix (`Health::Fix`) is an owner act (ADR-0003), but the search's, a fact anybody may run. The owner, or an agent relaying him, runs it; an agent alone or an
   unattended run is refused before anything changes. Each fix records its event, `health_<check>_repaired`, and
   declares its undo or why it has none:
   - instance, «Reparar»: makes the folder 0700;
@@ -436,6 +438,8 @@ them, the live job's steps, how the last update ended, and Novidades.
     structurally damaged database can overwrite live pages, so this fix is not safe, and it is irreversible: a file put
     back under a running Brain is unsafe, so the kept copy is the way back, with Brain closed, and Saúde's text says
     where it is;
+  - search, «Refazer a busca»: `Search.repair` ([`02`](02-domain-model.md) §5), in batches and in no transaction of its own;
+    safe, and irreversible, as nothing of anybody's changes;
   - originals, «Procurar e devolver»: finds the renamed file by its bytes and puts it back; its undo moves it back;
   - moves, «Devolver o nome»: gives a file on its way out its own name back, unless another file has it, and removes
     Brain's draft of one on its way back. It is not safe, as it changes names in the owner's folders, and

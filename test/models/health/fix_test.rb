@@ -3,13 +3,13 @@ require "test_helper"
 # Saúde's fixes (B-07, spec/08 §6): each is an owner act (ADR-0003), so the owner or an agent relaying him runs it, an
 # agent alone or an unattended run is refused before anything changes, and each declares its undo or why it has none.
 class Health::FixTest < ActiveSupport::TestCase
-  include TaskTestHelper
+  include TaskTestHelper, DiskFixtures
 
   test "declares the undo, or why there is none, of every fix, never both" do
-    assert_equal %w[ database instance memory moves originals service storage ], Health::Fix.registry.keys.sort
+    assert_equal %w[ database instance memory moves originals search service storage ], Health::Fix.registry.keys.sort
 
     Health::Fix.registry.each_value do |fix|
-      assert_equal "owner_act", fix.act.kind, fix.check
+      assert_equal (fix.check == "search" ? "fact" : "owner_act"), fix.act.kind, fix.check
       assert fix.act.undo.nil? ^ fix.act.irreversible.nil?, "#{fix.check} declares its undo or why it is irreversible, exactly one"
       assert_equal fix.act, Health::Fix.act_of(fix.action)
     end
@@ -24,7 +24,7 @@ class Health::FixTest < ActiveSupport::TestCase
   end
 
   test "marks safe only the fixes that delete nothing and need no decision of the owner's" do
-    assert_equal %w[ instance originals service ], Health::Fix.registry.values.select(&:safe?).map(&:check).sort
+    assert_equal %w[ instance originals search service ], Health::Fix.registry.values.select(&:safe?).map(&:check).sort
   end
 
   test "lets the owner and an agent relaying him fix, recording who did it" do
@@ -51,6 +51,21 @@ class Health::FixTest < ActiveSupport::TestCase
 
     assert_equal 0, @health_machine.enabled
     assert_empty Event.where("action LIKE 'health_%'")
+  end
+
+  # Issue #112: it writes only what Brain made from the records.
+  test "lets anybody put the search right, and holds no transaction around it, so no save waits for the whole of it" do
+    %i[ owner agent unattended ].each do |who|
+      Search.repair
+      Search.index.remove(tasks(:forno))
+      open = ActiveRecord::Base.connection.open_transactions
+      just_before(Search, :repair) { |*| assert_equal open, ActiveRecord::Base.connection.open_transactions }
+
+      event = acting_as(who) { Health::Fix[:search].run(@health_machine) }
+      assert_equal [ 1, "search" ], event.particulars.values_at("written", "check"), who
+    end
+    @health_machine.search_damaged = true
+    assert_equal({ "damaged" => true, "written" => 0, "removed" => 0, "check" => "search" }, acting_as(:owner) { Health::Fix[:search].run(@health_machine) }.particulars)
   end
 
   # P5-01: the memory card's Reparar starts the live job of the repair Brain's watch named; never alone in the bulk fix.

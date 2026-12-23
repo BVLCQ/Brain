@@ -3,7 +3,7 @@
 # a test sets the one it breaks.
 class FakeHealthMachine
   attr_accessor :data_dir, :data_folder, :installed, :mode, :writable, :free_bytes, :zone_source, :zone_name, :service,
-    :service_enables, :log_file, :install_status_file, :quick_checks
+    :service_enables, :log_file, :install_status_file, :quick_checks, :search_damaged, :search_standing
   attr_reader :reindexed, :enabled, :copies, :order
 
   def initialize(data_dir: Pathname(Dir.mktmpdir("brain-health-")))
@@ -20,9 +20,15 @@ class FakeHealthMachine
     @log_file = data_dir.join("log/brain.log")
     @install_status_file = data_dir.join("state/last-install.txt")
     @quick_checks = { "primary" => "ok", "queue" => "ok" }
+    @search_damaged = false
+    @search_standing = SearchInOrder.new(out: 0, leftovers: 0)
     @reindexed, @enabled, @copies, @order = [], 0, [], []
   end
 
+  # Fixtures are written with no callbacks, so no test's search has them unless it asks for them.
+  SearchInOrder = Data.define(:out, :leftovers)
+
+  def search_damaged? = search_damaged
   def databases = quick_checks.keys.to_h { [ it, data_dir.join("storage/#{it}.sqlite3") ] }
   def data_folder? = data_folder
   def installed? = installed

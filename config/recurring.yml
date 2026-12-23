@@ -25,6 +25,10 @@ production:
   agents_drift_check:
     class: Harness::DriftCheckJob
     schedule: every day at 8am
+  # Finds the records the search does not, and puts them in it (issue #112). At an hour the computer is likely on.
+  search_repair:
+    class: Search::RepairJob
+    schedule: every day at 11am
   # Looks at the services the extensions need (the memory runtime) and starts again Brain's own stopped memory server;
   # anything else it leaves for Saúde (spec/01 §6, Services::Watch).
   services_watch:

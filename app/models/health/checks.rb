@@ -48,7 +48,7 @@ module Health::Checks
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
   def all
-    [ instance, database, storage, disk, originals, moves, agents, sources, auto_sync, clock, service, update, backup, *restore, memory,
+    [ instance, database, search, storage, disk, originals, moves, agents, sources, auto_sync, clock, service, update, backup, *restore, memory,
       *natives, *extensions ]
   end
 
@@ -65,7 +65,7 @@ module Health::Checks
     end
   end
 
-  # SQLite's quick check of each database.
+  # SQLite's quick check of each database. The search's table has a row of its own.
   def database
     databases = machine.databases.keys
     broken = databases.reject { machine.quick_check(it) == "ok" }
@@ -74,6 +74,19 @@ module Health::Checks
       finding :database, "erro", :broken, count: broken.size, databases: broken.map { database_name(it) }.to_sentence, fix: "database"
     else
       finding :database, "ok", :ok, count: databases.size
+    end
+  end
+
+  # Whether what is saved can be found (issue #112, Search::Standing): records the search misses, entries of records that are
+  # gone, or a search table that does not hold together. Nothing of his is lost in any of them: the search is made from the
+  # records, and the fix makes it again.
+  def search
+    standing = machine.search_standing
+
+    if machine.search_damaged? then finding :search, "erro", :damaged, fix: "search"
+    elsif standing.out.positive? then finding :search, "aviso", :out, count: standing.out, fix: "search"
+    elsif standing.leftovers.positive? then finding :search, "aviso", :leftovers, count: standing.leftovers, fix: "search"
+    else finding :search, "ok", :ok
     end
   end
 

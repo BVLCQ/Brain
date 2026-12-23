@@ -22,3 +22,7 @@
 <% if results.none? { it.kind != :ask } %>
   <p class="px-4 py-6 text-sm text-muted"><%= t(".nothing", query:) %></p>
 <% end %>
+
+<% if doubt %>
+  <p class="px-4 pb-4 text-sm font-medium" data-search-doubt><%= doubt %></p>
+<% end %>

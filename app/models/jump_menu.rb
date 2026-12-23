@@ -42,6 +42,9 @@ class JumpMenu
     end
   end
 
+  # Why a record he looks for may be missing from the list by a fault of Brain's (Search::Query#doubt).
+  delegate :doubt, to: :@search
+
   private
     def pages
       @pages ||= Nav.entries
