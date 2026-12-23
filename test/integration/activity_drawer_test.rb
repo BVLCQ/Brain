@@ -71,7 +71,7 @@ class ActivityDrawerTest < ActionDispatch::IntegrationTest
     row = css_select("tbody tr").first
     what = row.at_css("[data-activity-what]").text
     assert_empty row.css("img, b")
-    assert_equal "Agente <b>claude</b>", row.at_css("[data-activity-who]").text
+    assert_equal "Agente “<b>claude</b>”", row.at_css("[data-activity-who]").text
     assert_match "Envolveu <img src=x onerror=alert(1)> aaa", what
     assert_operator what.size, :<, 150
     assert_no_match(/ /, what)

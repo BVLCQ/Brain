@@ -58,7 +58,7 @@ class Event::BroadcastableTest < ActiveSupport::TestCase
     assert_empty template.css("script, img, b"), "the agent's markup stays text"
     assert_includes template.inner_html, "&lt;script&gt;alert"
     assert_includes template.inner_html, "&lt;img src=x onerror=alert(1)&gt;"
-    assert_includes template.text, hostile
+    assert_includes template.text, %(Agente “<script>alert(["]x["])</script><img src=x onerror=alert(1)>”)
   end
 
   test "renders the entry from the event alone, whoever is present when it goes out" do
