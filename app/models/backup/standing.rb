@@ -43,12 +43,12 @@ class Backup::Standing
   # The same, with no record of what he said yes to: a switch turned on before consents were kept.
   def consent_unregistered? = awaiting_consent? && !door.consent_changed?
 
-  # The weekly copy is off by somebody's hand that was not the owner's, his own words relayed aside.
+  # The weekly copy is off by somebody's hand that was not the owner's (Event#by_owner?).
   def turned_off_by_another?
     return false if door.nil? || door.enabled
 
     off = Event.where(eventable: door, action: "door_setting_disabled").order(:id).last
-    off.present? && off.presence != "owner" && off.quote.blank?
+    off.present? && !off.by_owner?
   end
   def weekly? = schedule.on?
   def next_at = schedule.next_at(now)

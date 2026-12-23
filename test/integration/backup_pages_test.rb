@@ -318,6 +318,17 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "an extension speaks for itself, whoever drove it, when the last word on the weekly copy was its own" do
+    door = DoorSetting.find_or_initialize_by(door: "backup")
+    acting_as(:owner) { door.turn_on }
+    acting_as(:owner) { door.turn_off }
+    said = Event.where(eventable: door, action: "door_setting_disabled").sole
+    Event.insert!(said.attributes.except("id").merge("actor_kind" => "extension", "actor_name" => "exemplo"))
+
+    assert_predicate said, :by_owner?
+    assert_equal %w[ aviso off_by_another ], standing_on_health
+  end
+
   test "a copy without all the originals is a warning on the page, on Saúde and on Visão geral, and says which one has them" do
     source
     choose folder
