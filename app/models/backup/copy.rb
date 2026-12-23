@@ -65,9 +65,12 @@ class Backup::Copy
     contents.include?(document["checksum"] ? document.values_at("checksum", "byte_size") : document.values_at("path", "byte_size"))
   end
 
+  # Whether its list has this document in any version, by the row it is of: as it came in, or as he left it.
+  def version_of?(document) = rows.include?(document["id"])
+
   # Whether a cloud keeps the bytes of any of its files away from this disk.
   def bytes_away?
-    manifest["entries"].any? { in_the_cloud?(path.join(it["path"]).lstat) }
+    manifest.to_h.fetch("entries", []).any? { in_the_cloud?(path.join(it["path"]).lstat) }
   end
 
   # Its date has not come yet: it was made while the clock was wrong. It counts for no week, and is the first to go.
@@ -152,6 +155,10 @@ class Backup::Copy
       @contents ||= manifest.to_h.fetch("entries", []).select { it["md5"] }.flat_map { |entry| [ entry["md5"], entry["path"].delete_prefix("#{FILES}/") ].map { [ it, entry["size"] ] } }.to_set
     end
 
+    def rows
+      @rows ||= manifest.to_h.fetch("entries", []).filter_map { it["id"] }.to_set
+    end
+
     def mismatch(what)
       raise Backup::Refused.new(:check_failed, what:)
     end
@@ -188,7 +195,7 @@ class Backup::Copy
     end
 
     def entries?(entries)
-      entries.all? { it.is_a?(Hash) && inside?(it["path"]) && it["size"].is_a?(Integer) && it["sha256"].to_s.match?(/\A\h{64}\z/) && (it["path"].exclude?("/") || it["md5"].is_a?(String)) } &&
+      entries.all? { it.is_a?(Hash) && inside?(it["path"]) && it["size"].is_a?(Integer) && it["sha256"].to_s.match?(/\A\h{64}\z/) && (it["path"].exclude?("/") || (it["md5"].is_a?(String) && it["id"].is_a?(Integer))) } &&
         entries.map { it["path"] }.then { |paths| paths.uniq.size == paths.size && [ DATABASE, EVENTS, SETTINGS ].all? { paths.include?(it) } }
     end
 

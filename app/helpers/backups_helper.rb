@@ -30,11 +30,17 @@ module BackupsHelper
     extra.zero? ? t("#{scope}.copies", count: standing.kept, keep:) : t("#{scope}.copies_spared", count: extra, kept: standing.kept - extra, keep:)
   end
 
-  # Why an old copy stays: the documents it stays for, the first by name.
+  # Why an old copy stayed: the documents it stays for, the first by name, and those it only has the last version of.
   def backup_spared_note(spared)
-    names = spared.names.map { "“#{it}”" }
-    names << t("configurations.backup.show.spared_more", count: spared.count - names.size) if spared.count > names.size
-    t(spared.read ? "spared_read" : "spared_unread", scope: "configurations.backup.show", count: spared.count, names: names.to_sentence)
+    documents, versions = spared.documents, spared.versions
+    return backup_spared_words("spared_unread", documents.count + versions.count, (versions.names + documents.names).uniq) unless spared.read
+
+    [ (backup_spared_words("spared_read", documents.count, documents.names) if documents.count.positive?),
+      (backup_spared_words(documents.count.positive? ? "spared_version_too" : "spared_version", versions.count, versions.names) if versions.count.positive?) ].compact.join(" ")
+  end
+
+  def backup_spared_words(key, count, names)
+    t(key, scope: "configurations.backup.show", count:, names: Backup.in_words(names, count))
   end
 
   BACKUP_STATES = { "ok" => "badge-success", "incomplete" => "badge-warning", "cloud" => "badge-ghost", "broken" => "badge-warning", "other" => "badge-ghost" }.freeze

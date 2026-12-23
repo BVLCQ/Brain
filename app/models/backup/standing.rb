@@ -15,19 +15,24 @@ class Backup::Standing
   # The last copy misses originals Brain had lost by then, and the newest one that has them all, if any is left.
   def incomplete? = last.present? && last.incomplete.positive?
   def last_whole = shelf.newest_whole
-  # An old copy that stays for documents Brain does not have whole: how many, the first names, and whether it was read back.
-  Spared = Data.define(:count, :names, :read)
-  NAMED = 3
+  # What an old copy stays for: the documents it has as they came in, those it only has the last version of, and whether it was
+  # read back.
+  Spared = Data.define(:documents, :versions, :read)
+  # How many documents, and the first names.
+  Named = Data.define(:count, :names)
 
-  # Those copies by name, as the last copy made here left them (Backup::Steps#prune). A document the owner deleted since is
-  # not named; with none left there is nothing to say, and the next copy lets it go.
+  # Those copies by name, as the last copy made here left them (Backup::Steps#prune): it is said of then, since only the next
+  # copy looks at the documents again. One the owner deleted since is not named; with none left there is nothing to say, and
+  # the next copy lets it go.
   def spared
     @spared ||= last_pruning.slice(*copies.map(&:name)).filter_map do |name, held|
-      documents = ActiveStorage::Blob.where(id: held["documents"])
-      count = documents.count
-      [ name, Spared.new(count:, names: documents.order(:id).limit(NAMED).map { it.filename.to_s }, read: held["read"]) ] if count.positive?
+      documents, versions = held.values_at("documents", "versions").map { named(it) }
+      [ name, Spared.new(documents:, versions:, read: held["read"]) ] if documents.count + versions.count > 0
     end.to_h
   end
+
+  # The space those copies take.
+  def spared_bytes = copies.select { spared.key?(it.name) }.sum { it.bytes.to_i }
 
   # Copies whose list a cloud keeps away: they count for nothing, and Brain does not delete them.
   def away = copies.count(&:cloud?)
@@ -68,6 +73,11 @@ class Backup::Standing
   end
 
   private
+    def named(ids)
+      documents = ActiveStorage::Blob.where(id: ids)
+      Named.new(count: documents.count, names: documents.order(:id).limit(Backup::NAMED).map { it.filename.to_s })
+    end
+
     def last_pruning
       Run.where(kind: Backup::KIND).where("json_extract(arguments, '$.spared') IS NOT NULL AND json_extract(arguments, '$.folder') = ?", folder.to_s)
         .order(:id).last&.arguments.to_h.fetch("spared", {})

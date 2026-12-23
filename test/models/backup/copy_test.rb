@@ -26,7 +26,8 @@ class Backup::CopyTest < ActiveSupport::TestCase
       "nothing" => "", "not JSON" => "{", "a list" => "[]", "another format" => good.merge("format" => 99), "no mark" => good.except("mark"),
       "a word for why" => good.merge("why" => "porque sim"), "no moment" => good.merge("moment" => "ontem"), "an entry that leaves" => good.merge("entries" => good["entries"] + [ entry.merge("path" => "arquivos/../../fora") ]),
       "an absolute entry" => good.merge("entries" => good["entries"] + [ entry.merge("path" => "/etc/hosts") ]), "an entry twice" => good.merge("entries" => good["entries"] * 2),
-      "no database" => good.merge("entries" => good["entries"].drop(1)), "a null byte" => good.merge("entries" => good["entries"] + [ entry.merge("path" => "arquivos/a\0b") ])
+      "no database" => good.merge("entries" => good["entries"].drop(1)), "a file of no row" => good.merge("entries" => good["entries"][..-2] + [ entry.except("id") ]), "a file with no checksum" => good.merge("entries" => good["entries"][..-2] + [ entry.except("md5") ]),
+      "a null byte" => good.merge("entries" => good["entries"] + [ entry.merge("path" => "arquivos/a\0b") ])
     }
 
     bad.each do |what, list|

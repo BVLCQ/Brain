@@ -185,8 +185,9 @@ until the owner authorizes it again.
     command, and the model refuses a relayed voice.
   - `doors.backup` (`brain_doors.backup`) makes one now: the owner's, or relayed. It takes no parameter.
   - Brain deletes a copy only when every document in it that Brain should still have is either whole in Brain today, or in a
-    copy that stays and that was read back just now (`Backup::Pruning`). So more may stay than the owner's number, and the page
-    says which and what for. A copy that misses originals is a warning on the page, in Saúde and in Visão geral. What a disk
+    copy that stays and that was read back just now (`Backup::Pruning`). Of one missing or changed today, the last version any
+    copy has stays too. So more may stay than the owner's number, and the page
+    says which, what for, the space they take and how it ends. A copy that misses originals is a warning on the page, in Saúde and in Visão geral. What a disk
     does not let go is named, never said to be gone.
   - The weekly copy runs with nobody asked, so its door has words of its own (`Backup::Consent`) and its consent is for
     one folder: it follows the owner only where Brain sees no synced service, and any move into one asks again (ADR-0025

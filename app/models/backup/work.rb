@@ -69,6 +69,13 @@ class Backup::Work
   # Whether this process read the copy back while making it, and not one that was cut before it was shelved.
   def read_back? = !!@read_back
 
+  # The names the owner knows these stored files by, as the copy's own database has them, the first few.
+  def names_of(keys)
+    Backup::Source.open(place.join(Backup::Copy::DATABASE)) do |copy|
+      keys.first(Backup::NAMED).filter_map { |key| copy.get_first_value("SELECT filename FROM active_storage_blobs WHERE key = ?", [ key ]) }
+    end
+  end
+
   # What this copy left half made goes away. What the disk does not let go stays under another name, for the next sweep.
   def discard
     @progress = nil
@@ -216,7 +223,7 @@ class Backup::Work
       to.dirname.mkpath(mode: 0o700)
       sha256, md5, size = write_copy(from, to)
 
-      { "path" => relative, "size" => size, "sha256" => sha256, "md5" => md5, "whole" => size == blob["byte_size"] && (blob["checksum"].nil? || md5 == blob["checksum"]) }
+      { "id" => blob["id"], "path" => relative, "size" => size, "sha256" => sha256, "md5" => md5, "whole" => size == blob["byte_size"] && (blob["checksum"].nil? || md5 == blob["checksum"]) }
     rescue Errno::ENOENT, Errno::ELOOP
       raise unless place.directory?
       nil

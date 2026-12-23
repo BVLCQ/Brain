@@ -49,6 +49,25 @@ class BackupTest < ActiveSupport::TestCase
     assert_empty Backup::Folder.current.path.children
   end
 
+  test "names the first documents the copy went without, lost or changed by hand, and only to him" do
+    log = StringIO.new
+    previous, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)
+    own, new_source = source, Backup::Source.method(:new)
+    Backup::Source.define_singleton_method(:new) { |**| own }
+    %w[ a.md b.md c.md d.md inteiro.md ].each { add_file it }
+    %w[ a.md b.md ].each { stored_path(it).delete }
+    said = -> { acting_as(:owner) { Backup.start_now }.tap(&:execute_now).reload.steps.find { it.key == "files" }.message }
+    assert_equal "A cópia ficou sem 2 originais, ou com versões alteradas deles, porque era assim que eles estavam na pasta do Brain: “a.md” e “b.md”.", said.call
+    %w[ c.md d.md ].each { stored_path(it).write("à mão") }
+    assert_equal "A cópia ficou sem 4 originais, ou com versões alteradas deles, porque era assim que eles estavam na pasta do Brain: “a.md”, “b.md”, “c.md” e mais 1.", said.call
+    %w[ a b c ].each { |name| writing { it.execute("DELETE FROM active_storage_blobs WHERE key = ?", [ "#{name}.md" ]) } }
+    assert_equal "A cópia ficou sem o original de “d.md”, ou com uma versão alterada dele, porque era assim que ele estava na pasta do Brain.", said.call
+    assert_no_match(/\b[abcd]\.md/, log.string)
+  ensure
+    Rails.logger = previous
+    Backup::Source.define_singleton_method(:new, new_source) if new_source
+  end
+
   test "logs what went wrong by its kind, never with a document's name" do
     log = StringIO.new
     previous, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)
@@ -143,9 +162,9 @@ class BackupTest < ActiveSupport::TestCase
 
     run = acting_as(:owner) { Backup.start_now }
     run.execute_now
-    assert_equal({ first.name => { "documents" => [ ActiveStorage::Blob.find_by!(filename: "sumiu.md").id ], "read" => true } }, run.reload.arguments["spared"])
-    assert_equal [ 1, [ "sumiu.md" ], true ], Backup::Standing.new.spared.fetch(first.name).deconstruct
-    assert_match "Uma cópia antiga ficou além do número, por um documento que não está inteiro no Brain.", run.steps.find { it.key == "shelve" }.message
+    assert_equal({ first.name => { "documents" => [ ActiveStorage::Blob.find_by!(filename: "sumiu.md").id ], "versions" => [], "read" => true } }, run.reload.arguments["spared"])
+    assert_equal [ [ 1, [ "sumiu.md" ] ], [ 0, [] ], true ], Backup::Standing.new.spared.fetch(first.name).then { [ it.documents.deconstruct, it.versions.deconstruct, it.read ] }
+    assert_match "Uma cópia antiga ficou além do número, por um documento que não estava inteiro no Brain.", run.steps.find { it.key == "shelve" }.message
 
     reads = []
     original = Backup::Copy.instance_method(:verify)

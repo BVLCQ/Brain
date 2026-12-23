@@ -17,6 +17,9 @@ module Backup
   # number, and his consent again.
   TERMS = 1
 
+  # How many documents a sentence names before it counts the rest.
+  NAMED = 3
+
   # What stops a copy, by a key the owner's words are under (`backups.refusals`), and the values they name.
   class Refused < StandardError
     attr_reader :reason, :details
@@ -28,6 +31,13 @@ module Backup
   end
 
   class << self
+    # Documents as a sentence lists them: the first names, and how many more there are.
+    def in_words(names, count)
+      listed = names.first(NAMED).map { "“#{it}”" }
+      listed << I18n.t("backups.more", count: count - listed.size) if count > listed.size
+      listed.to_sentence
+    end
+
     # The kind of a copy's live job, defined when the app is prepared (config/initializers/backup.rb). Each step finds what
     # the ones before it left and may run again after a crash in its middle; one whose leftovers are gone makes them again
     # (Backup::Work#through).

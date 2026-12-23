@@ -360,27 +360,45 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     [ "não por você", "ficou sem um original" ].each { assert_includes Health::Checks.backup.cause, it }
   end
 
-  test "names each old copy that stays and the documents it stays for, with the count, until he deletes them" do
+  test "names each old copy that stays and what it stays for, with the count, the space and how it ends, until he deletes them" do
     choose folder
     blobs = 5.times.map { |number| ActiveStorage::Blob.create_and_upload!(io: StringIO.new("bytes #{number}"), filename: "nota #{number}.md") }
     source
-    names = 2.times.map { |day| make_copy(at: (9 - day).days.ago).name }
-    run = Run.create!(kind: "backup", status: Run::STATUSES[:succeeded], presence: "owner", actor_kind: "owner", arguments: { "folder" => folder.to_s, "token" => "ab", "why" => Backup::ASKED,
-      "spared" => { names.first => { "documents" => blobs.map(&:id), "read" => true }, names.second => { "documents" => [ blobs.last.id ], "read" => false }, "brain-backup-2020-01-01-000000" => { "documents" => [ 1 ], "read" => true } } })
+    copies = 4.times.map { |day| make_copy(at: (9 - day).days.ago) }
+    make_copy
+    names = copies.map(&:name)
+    held = { names.first => { "documents" => blobs.map(&:id), "versions" => [], "read" => true }, names.second => { "documents" => [ blobs.last.id ], "versions" => [ blobs.first.id ], "read" => false },
+      names.third => { "documents" => [], "versions" => [ blobs.first.id ], "read" => true },
+      names.fourth => { "documents" => [ blobs.first.id ], "versions" => [ blobs.second.id ], "read" => true }, "brain-backup-2020-01-01-000000" => { "documents" => [ 1 ], "versions" => [], "read" => true } }
+    run = Run.create!(kind: "backup", status: Run::STATUSES[:succeeded], presence: "owner", actor_kind: "owner",
+      arguments: { "folder" => folder.to_s, "token" => "ab", "why" => Backup::ASKED, "spared" => held })
     sign_in_as_owner
     get settings_backup_path
 
-    assert_select "#backup-copies", text: "Cópias guardadas (0 de 8, e mais 2 guardadas por documentos)"
-    assert_select "##{names.first} [data-backup-spared]", text: /só ela tem, como eram, 5 documentos.*“nota 0.md”, “nota 1.md”, “nota 2.md” e mais 2/
-    assert_select "##{names.second} [data-backup-spared]", text: /a lista dela diz ter “nota 4.md”.*não conseguiu conferir/
+    assert_select "#backup-copies", text: "Cópias guardadas (1 de 8, e mais 4 guardadas por documentos)"
+    assert_select "##{names.first} [data-backup-spared]", text: /só ela tinha, como entraram no Brain, 5 documentos.*“nota 0.md”, “nota 1.md”, “nota 2.md” e mais 2/
+    assert_select "##{names.second} [data-backup-spared]", text: /a lista dela diz ter 2 documentos.*“nota 0.md” e “nota 4.md”.*não conseguiu conferir/
+    assert_select "##{names.third} [data-backup-spared]", text: /só ela tinha a última versão guardada de “nota 0.md”/
+    assert_select "##{names.fourth} [data-backup-spared]", text: /\AFicou além do número .* tinha “nota 0.md” como ele entrou no Brain, onde ele não estava inteiro. Também só ela tinha a última versão guardada de “nota 1.md”/
+    size = ActiveSupport::NumberHelper.number_to_human_size(copies.sum(&:bytes), locale: :"pt-BR")
+    assert_select "[data-backup-extra]", text: "As 4 cópias além do número ocupam #{size}. Cada uma sai no próximo backup depois que os documentos dela estiverem inteiros no Brain, ou agora, se você apagar a pasta dela."
+
+    # What it says is of the last backup, so it stays true once he has put the documents back.
+    assert_select "[data-backup-spared]", text: /não está inteiro|não estão inteiros/, count: 0
 
     run.update!(arguments: run.arguments.merge("folder" => "/outra"))
     assert_empty Backup::Standing.new.spared, "said of another folder"
     run.update!(arguments: run.arguments.merge("folder" => folder.to_s))
     ActiveStorage::Blob.where(id: blobs.map(&:id)).delete_all
     get settings_backup_path
-    assert_select "[data-backup-spared]", count: 0
-    assert_select "#backup-copies", text: "Cópias guardadas (2 de 8)"
+    assert_select "[data-backup-spared], [data-backup-extra]", count: 0
+    assert_select "#backup-copies", text: "Cópias guardadas (5 de 8)"
+  end
+
+  test "says what the form promises of a document lost or changed, and nothing of a copy that stays for good" do
+    sign_in_as_owner
+    get settings_backup_path
+    assert_select "[data-backup-settings]", text: /De um documento que falta ou mudou no Brain, ficam a cópia que o tem como ele entrou e a que tem a última versão dele/
   end
 
   test "says how many copies a cloud keeps away, which Brain neither counts nor deletes" do

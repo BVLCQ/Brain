@@ -53,8 +53,12 @@ who sets the folder, and which copies Brain may delete. The options of each choi
      Brain should still have is one whose row is in today's database, known by its bytes (the row's checksum and size), so one
      that moved folder is the same document, and one the owner deleted holds nothing back. A copy that does not read back, or
      whose bytes a cloud took away, proves nothing for another.
-   - The newest copies up to the owner's number stay in any case; older ones may stay beyond it, each for a document. The page
-     has the count, and says of each which documents it stays for, and whether it could be read back.
+   - **Of a document missing or changed in Brain today, the rule is asked twice**: of the document as it came in, and of the
+     last version any copy has of it, known by its row. So what he edited by hand in Brain's folder, and later lost, stays too.
+     Older edits of it do not: Brain keeps no history of a file changed behind its back.
+   - The newest copies up to the owner's number stay in any case; older ones may stay beyond it, each for a document, and with
+     no limit of their own. The page has the count, the space they take and how that ends (the document whole in Brain again, or
+     he deletes the copy), and says of each what it stayed for at the last backup, and whether it could be read back.
    - The copy just made was read back as it was made. When it has every document, nothing else is read: 0.3 s for 2,000 files
      (401 MB). One lost document has the copies that list it read, newest first, until one holds: 2.4 s.
    - What a cut deletion left goes back under its name while all its files are there, and is judged again by the next prune.

@@ -18,6 +18,9 @@ class Backup::WorkTest < ActiveSupport::TestCase
     list = JSON.parse(copy.path.join("manifest.json").read)
     on_disk = picture(copy.path).except("manifest.json")
     assert_equal on_disk, list["entries"].to_h { [ it["path"], it["sha256"] ] }
+    rows = Backup::Source.open(copy.path.join("brain.sqlite3")) { it.execute("SELECT id, key FROM active_storage_blobs").to_h }
+    assert_equal rows.transform_values { "arquivos/#{source.relative_path_of("key" => it, "service_name" => "test")}" },
+      list["entries"].select { it["path"].start_with?("arquivos/") }.to_h { [ it["id"], it["path"] ] }, "each file with the row it is of"
     assert_equal on_disk.keys.to_h { [ it, copy.path.join(it).size ] }, list["entries"].to_h { [ it["path"], it["size"] ] }
     assert_equal 5, on_disk.size
     assert_equal "\x00\xFF".b * 700_000, copy.path.join("arquivos").find.select(&:file?).map(&:binread).max_by(&:bytesize)

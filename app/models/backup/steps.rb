@@ -26,7 +26,9 @@ class Backup::Steps
 
       count = report["entries"].size
       lost = report["missing"].size + report["changed"].size
-      raise Run::Warning, I18n.t("backups.steps.files_left", count: lost) if lost.positive?
+      if lost.positive?
+        raise Run::Warning, I18n.t("backups.steps.files_left", count: lost, names: Backup.in_words(work.names_of(report["missing"] + report["changed"]), lost))
+      end
 
       I18n.t("backups.steps.files", count:)
     end
@@ -93,7 +95,7 @@ class Backup::Steps
       pruned = Run::Lock.hold_kind(Backup::Shelf::LOCK) do
         Backup::Shelf.new(folder).prune(keep: Backup::Settings.current.keep, latest: copy, latest_read: work.read_back?)
       end
-      run.update!(arguments: run.arguments.merge("spared" => pruned.spared.to_h { [ it.copy.name, { "documents" => it.documents, "read" => it.read } ] }))
+      run.update!(arguments: run.arguments.merge("spared" => pruned.spared.to_h { [ it.copy.name, it.to_h.slice(:documents, :versions, :read).stringify_keys ] }))
       pruned
     rescue SystemCallError, SQLite3::Exception => error
       Rails.error.report(error, handled: true, context: { run: run.id })

@@ -95,6 +95,9 @@
     <% else %>
       <%= empty_state t(".empty"), @standing.weekly? ? t(".empty_next", at: settings_time(@standing.next_at)) : t(".empty_next_off") %>
     <% end %>
+    <% if @standing.spared.any? %>
+      <p class="text-sm" data-backup-extra><%= t(".extra", count: @standing.spared.size, size: backup_size(@standing.spared_bytes)) %></p>
+    <% end %>
     <% if @standing.away.positive? %><p class="text-sm text-muted" data-backup-away><%= t(".away", count: @standing.away) %></p><% end %>
     <div class="flex flex-col gap-2 text-sm text-muted" data-backup-contents>
       <p><%= t(".goes_in") %></p>

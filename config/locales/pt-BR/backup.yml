@@ -52,14 +52,15 @@ pt-BR:
       database_busy: "O banco de dados estava ocupado. Tente de novo em um minuto."
       files_moving: "Seus documentos estavam mudando de pasta durante a cópia, e ela foi descartada para não sair sem eles. Tente de novo daqui a pouco. O Brain não mexeu nas cópias anteriores."
       check_failed: "A cópia não bateu com a lista na conferência e foi descartada. Tente de novo. O Brain não mexeu nas cópias anteriores."
+    more: "mais %{count}"
     steps:
       files:
         zero: "Nenhum arquivo para copiar."
         one: "1 arquivo copiado."
         other: "%{count} arquivos copiados."
       files_left:
-        one: "A cópia ficou sem um original, ou com uma versão alterada dele, porque é assim que ele está na pasta do Brain. Abra Saúde para ver qual."
-        other: "A cópia ficou sem %{count} originais, ou com versões alteradas deles, porque é assim que eles estão na pasta do Brain. Abra Saúde para ver quais."
+        one: "A cópia ficou sem o original de %{names}, ou com uma versão alterada dele, porque era assim que ele estava na pasta do Brain."
+        other: "A cópia ficou sem %{count} originais, ou com versões alteradas deles, porque era assim que eles estavam na pasta do Brain: %{names}."
       events:
         zero: "Nenhum registro no histórico."
         one: "1 registro do histórico."
@@ -70,8 +71,8 @@ pt-BR:
         one: "1 cópia antiga saiu."
         other: "%{count} cópias antigas saíram."
       spared:
-        one: "Uma cópia antiga ficou além do número, por um documento que não está inteiro no Brain. A tela Backup diz qual."
-        other: "%{count} cópias antigas ficaram além do número, por documentos que não estão inteiros no Brain. A tela Backup diz quais."
+        one: "Uma cópia antiga ficou além do número, por um documento que não estava inteiro no Brain. A tela Backup diz qual."
+        other: "%{count} cópias antigas ficaram além do número, por documentos que não estavam inteiros no Brain. A tela Backup diz quais."
       older_stay:
         one: "Uma cópia antiga ficou, porque há nela algo que o Brain não pôs ou que mudou. Ela é sua: apague se quiser."
         other: "%{count} cópias antigas ficaram, porque há nelas algo que o Brain não pôs ou que mudou. Elas são suas: apague se quiser."
@@ -164,7 +165,7 @@ pt-BR:
         keep: "Manter as mais novas"
         copies: "%{count} cópias"
         save: "Salvar"
-        prune_note: "O Brain apaga só as cópias que ele mesmo fez, sempre as mais antigas, e nunca uma que tenha um documento que não está inteiro no Brain e que nenhuma outra conferida tem."
+        prune_note: "O Brain apaga só as cópias que ele mesmo fez, sempre as mais antigas. De um documento que falta ou mudou no Brain, ficam a cópia que o tem como ele entrou e a que tem a última versão dele."
       show:
         title: "Backup"
         purpose: "As cópias do Brain, toda semana e quando você pede, numa pasta deste computador."
@@ -195,12 +196,20 @@ pt-BR:
           one: "Cópias guardadas (%{kept} de %{keep}, e mais 1 guardada por um documento)"
           other: "Cópias guardadas (%{kept} de %{keep}, e mais %{count} guardadas por documentos)"
         spared_read:
-          one: "Fica além do número porque, das cópias conferidas, só ela tem %{names} como ele era. No Brain ele não está inteiro."
-          other: "Fica além do número porque, das cópias conferidas, só ela tem, como eram, %{count} documentos que não estão inteiros no Brain: %{names}."
+          one: "Ficou além do número no último backup porque, das cópias conferidas, só ela tinha %{names} como ele entrou no Brain, onde ele não estava inteiro."
+          other: "Ficou além do número no último backup porque, das cópias conferidas, só ela tinha, como entraram no Brain, %{count} documentos que não estavam inteiros nele: %{names}."
+        spared_version:
+          one: "Ficou além do número no último backup porque, das cópias conferidas, só ela tinha a última versão guardada de %{names}, que mudou depois de entrar no Brain."
+          other: "Ficou além do número no último backup porque, das cópias conferidas, só ela tinha a última versão guardada de %{count} documentos, que mudaram depois de entrar no Brain: %{names}."
+        spared_version_too:
+          one: "Também só ela tinha a última versão guardada de %{names}, que mudou depois de entrar no Brain."
+          other: "Também só ela tinha a última versão guardada de %{count} documentos, que mudaram depois de entrar no Brain: %{names}."
         spared_unread:
-          one: "Fica além do número porque a lista dela diz ter %{names}, que não está inteiro no Brain. O Brain não conseguiu conferir esta cópia."
-          other: "Fica além do número porque a lista dela diz ter %{count} documentos que não estão inteiros no Brain: %{names}. O Brain não conseguiu conferir esta cópia."
-        spared_more: "mais %{count}"
+          one: "Ficou além do número no último backup porque a lista dela diz ter %{names}, que não estava inteiro no Brain. O Brain não conseguiu conferir esta cópia."
+          other: "Ficou além do número no último backup porque a lista dela diz ter %{count} documentos que não estavam inteiros no Brain: %{names}. O Brain não conseguiu conferir esta cópia."
+        extra:
+          one: "A cópia além do número ocupa %{size}. Ela sai no próximo backup depois que os documentos dela estiverem inteiros no Brain, ou agora, se você apagar a pasta dela."
+          other: "As %{count} cópias além do número ocupam %{size}. Cada uma sai no próximo backup depois que os documentos dela estiverem inteiros no Brain, ou agora, se você apagar a pasta dela."
         reveal: "Mostrar na pasta"
         reveal_named: "Mostrar na pasta: %{name}"
         empty: "Nenhuma cópia ainda."

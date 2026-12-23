@@ -1,7 +1,8 @@
 require "test_helper"
 
 # Which old copies go (Backup::Pruning): a copy goes only when every document in it that Brain should still have is whole in
-# Brain today, or in a copy that stays and that was read back just now.
+# Brain today, or in a copy that stays and that was read back just now. Of one that is not whole today, that is said of the
+# document as it came in and of the last version any copy has of it.
 class Backup::PruningTest < ActiveSupport::TestCase
   include BackupWorkspace
 
@@ -11,7 +12,7 @@ class Backup::PruningTest < ActiveSupport::TestCase
   # taken away by a cloud; the owner changes his number; another Brain keeps its copies in the same folder. After each prune
   # nothing Brain should have is gone from the last place that had it. More seeds: BRAIN_PRUNING_SEEDS=200.
   test "never deletes the last place of a document Brain should have, and keeps exactly his number when nothing is missing, over generated weeks" do
-    spared_some = nothing_missing = 0
+    spared_some = nothing_missing = edits_at_stake = 0
 
     ENV.fetch("BRAIN_PRUNING_SEEDS", 6).to_i.times do |seed|
       life = Life.new(self, Random.new(seed))
@@ -19,9 +20,18 @@ class Backup::PruningTest < ActiveSupport::TestCase
         life.week
         at = "seed #{seed}, week #{week}: #{life.told}"
         latest = make_copy(at: (300 - week).days.ago)
-        before = life.places
+        before, had = life.places, life.versions
         pruned = shelf.prune(keep: life.keep, latest:, latest_read: true)
         after = life.places
+
+        # The last version of each document not whole today: in the newest copy that has it, and in the newest that reads back.
+        life.missing.each_key do |key|
+          holders = life.order(before.keys).select { had.dig(it, key) }
+          readable = (holders - life.away).first
+          assert holders.empty? || life.versions.any? { |_, held| held[key] == had[holders.first][key] }, "the last version of #{key} is gone. #{at}"
+          assert readable.nil? || life.versions.except(*life.away).any? { |_, held| held[key] == had[readable][key] }, "the last version of #{key} is only in a copy nobody can read. #{at}"
+          edits_at_stake += 1 if readable && had[readable][key] != life.wanted[key] && had[latest.name][key].nil?
+        end
 
         life.wanted.each do |key, bytes|
           places = before.select { |_, held| held.include?(bytes) }.keys
@@ -45,6 +55,7 @@ class Backup::PruningTest < ActiveSupport::TestCase
 
     assert_operator spared_some, :>, 0
     assert_operator nothing_missing, :>, 0
+    assert_operator edits_at_stake, :>, 0
   end
 
   test "keeps the older copy when the newer one that also had the document is damaged, emptied or away" do
@@ -85,6 +96,67 @@ class Backup::PruningTest < ActiveSupport::TestCase
     end
     writing { it.execute("DELETE FROM active_storage_blobs WHERE key = 'dois'") }
     assert_equal 1, shelf.prune(keep: 4, latest:).removed
+  end
+
+  test "keeps the last version he edited by hand once the document is lost, beside the one that came in, until it is whole again" do
+    add_file "um"
+    came_in = make_copy(at: 40.days.ago)
+    [ "primeira edição", "última edição" ].each_with_index do |text, edit|
+      stored_path("um").write(text)
+      4.times { |day| shelf.prune(keep: 4, latest: make_copy(at: (30 - 5 * edit - day).days.ago)) }
+    end
+    stored_path("um").delete
+    result = latest = nil
+    10.times { |day| result = shelf.prune(keep: 4, latest: latest = make_copy(at: (12 - day).days.ago)) }
+
+    texts = shelf.copies.filter_map { |copy| stored_in(copy, "um").then { it.read if it.file? } }
+    assert_equal [ "conteúdo de um", "última edição" ], texts.sort
+    id = writing { it.get_first_value("SELECT id FROM active_storage_blobs") }
+    assert_equal [ [ [], [ id ] ], [ [ id ], [] ] ], result.spared.map { [ it.documents, it.versions ] }
+    assert_equal came_in.name, result.spared.last.copy.name
+
+    # Under another key, it is still the same document.
+    writing { it.execute("UPDATE active_storage_blobs SET key = 'outra/um'") }
+    assert_equal 2, shelf.prune(keep: 4, latest:).spared.size
+    stored_path("outra/um").tap { it.dirname.mkpath }.binwrite("conteúdo de um")
+    assert_equal [ 2, [] ], shelf.prune(keep: 4, latest:).then { [ it.removed, it.spared ] }
+  end
+
+  test "a version still in Brain, or in the copy just made, holds no older one back" do
+    add_file "um"
+    make_copy(at: 40.days.ago)
+    stored_path("um").write("editado")
+    latest = 6.times.map { |day| make_copy(at: (30 - day).days.ago) }.last
+
+    assert_equal [ [ [ 1 ], [] ] ], shelf.prune(keep: 1, latest:).spared.map { [ it.documents.map { 1 }, it.versions ] }
+    assert_equal 2, shelf.copies.size
+  end
+
+  test "keeps the last version of a document that no copy has as it came in" do
+    add_file "um"
+    stored_path("um").write("editado antes da primeira cópia")
+    2.times { |day| make_copy(at: (30 - day).days.ago) }
+    stored_path("um").delete
+    latest = 4.times.map { |day| make_copy(at: (10 - day).days.ago) }.last
+
+    result = shelf.prune(keep: 4, latest:)
+    assert_equal [ 1, [ [ [], 1, true ] ] ], [ result.removed, result.spared.map { [ it.documents, it.versions.size, it.read ] } ]
+    assert_equal "editado antes da primeira cópia", stored_in(result.spared.sole.copy, "um").read
+  end
+
+  test "a copy whose list goes away between the look and the read does not read back, and is not deleted" do
+    add_file "um"
+    copies = 6.times.map { |day| make_copy(at: (30 - day).days.ago) }
+    stored_path("um").delete
+    latest = make_copy(at: 1.day.ago)
+    own = shelf.own
+    own.each { it.has?({ "checksum" => "x", "byte_size" => 1, "path" => "x", "id" => 1 }) }
+    copies.drop(3).each { it.path.join("manifest.json").delete }
+
+    leaving, spared = Backup::Pruning.new([ latest, *own.reject { it.name == latest.name } ], keep: 4, source:).call
+    assert_equal [ copies.third.name, true ], spared.map { [ it.copy.name, it.read ] }.last
+    assert_equal copies.first(2).map(&:name).reverse, leaving.map(&:name)
+    assert_not Backup::Copy.new(copies.last.path).bytes_away?
   end
 
   test "keeps one copy for each document, the newest that has it, and follows a document that changed folder" do
@@ -179,12 +251,17 @@ class Backup::PruningTest < ActiveSupport::TestCase
         Backup::Copy.define_method(:bytes_away?) { away.include?(name) || original.bind_call(self) }
         test.send(:restart)
         2.times { add }
+        # In every life he edits one document by hand early on, and loses it some weeks later: where in between is chance.
+        @week, @edited, @lost = 0, random.rand(0..2), random.rand(3..6)
       end
 
       def end = Backup::Copy.define_method(:bytes_away?, @original)
 
       def week
-        @random.rand(0..2).times { %i[ add add lose lose edit repair repair_all delete damage empty evict number another ].sample(random: @random).then { @told << it; send(it) } }
+        write("doc-1", "à mão, de propósito") && @told << :edit_one if @week == @edited && @documents.key?("doc-1")
+        FileUtils.rm_f(@test.stored_path("doc-1")) && @told << :lose_one if @week == @lost
+        @week += 1
+        @random.rand(0..2).times { %i[ add add lose lose edit edit edit_and_lose repair repair_all delete damage empty evict number another ].sample(random: @random).then { @told << it; send(it) } }
       end
 
       # What Brain should have, by key; and what of it is not whole in Brain now.
@@ -197,6 +274,14 @@ class Backup::PruningTest < ActiveSupport::TestCase
         names.to_h do |name|
           files = @test.folder.path.join(name, "arquivos")
           [ name, @harmed.include?(name) || !files.exist? ? [] : files.find.select(&:file?).map { it.binread.force_encoding("UTF-8") } ]
+        end
+      end
+
+      # The version of each document each copy has, by the document's place; none in a harmed copy, as in `places`.
+      def versions
+        names.to_h do |name|
+          files = @documents.keys.to_h { [ it, @test.folder.path.join(name, "arquivos", @test.source.relative_path_of("key" => it, "service_name" => "test")) ] }
+          [ name, @harmed.include?(name) ? {} : files.select { |_, file| file.file? }.transform_values { it.binread.force_encoding("UTF-8") } ]
         end
       end
 
@@ -214,6 +299,8 @@ class Backup::PruningTest < ActiveSupport::TestCase
 
         def lose = any(@documents.keys)&.then { FileUtils.rm_f(@test.stored_path(it)) }
         def edit = any(@documents.keys)&.then { |key| write(key, "à mão #{@random.rand(100)}") }
+        # By hand, seen by some copies and then lost.
+        def edit_and_lose = @documents.keys.select { |key| missing.key?(key) && @test.stored_path(key).file? }.then { any(it) }&.then { FileUtils.rm_f(@test.stored_path(it)) }
         def repair = any(missing.keys)&.then { write(it, @documents[it]) }
         def repair_all = missing.each { |key, bytes| write(key, bytes) }
         def write(key, bytes) = @test.stored_path(key).tap { it.dirname.mkpath }.binwrite(bytes)
