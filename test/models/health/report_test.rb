@@ -69,6 +69,18 @@ class Health::ReportTest < ActiveSupport::TestCase
     assert_equal "nada: não há o que consertar agora.", error.message
   end
 
+  # What he reads in ⌘K sends him here, and the last run may be from before (issue #112).
+  test "runs again once a search is in doubt, and not for one that is not" do
+    Search.repair
+    Health::Report.run
+    assert_nil Search::Query.new("xyzzy").doubt
+    assert Rails.cache.exist?(Health::Report::CACHE_KEY)
+
+    Search.index.remove(tasks(:forno))
+    assert Search::Query.new("xyzzy").doubt
+    assert_not Rails.cache.exist?(Health::Report::CACHE_KEY)
+  end
+
   # spec/08 §6: "Corrigir tudo o que é seguro" applies the fixes that carry no risk, and only those.
   test "fixes everything safe that asks for a fix, and never a fix that is not safe" do
     @health_machine.mode = 0o755

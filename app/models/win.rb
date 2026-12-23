@@ -21,7 +21,7 @@ class Win < ApplicationRecord
 
   belongs_to :ref, polymorphic: true, optional: true
 
-  has_search index: :searchable, async: false, serializer: :search_document
+  include Searchable
 
   validates :title, :delivered_on, presence: true
   validates :ref_type, inclusion: { in: REF_TYPES.values }, allow_nil: true

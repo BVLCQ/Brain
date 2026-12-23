@@ -5,15 +5,19 @@ class Shell
   # `state` picks the status's wording; `level` its dot (success, warning, neutral). `name` is data (an agent's name).
   Status = Data.define(:key, :state, :level, :name)
 
-  attr_reader :review_queue, :owner, :statuses
+  # `review_count` is Revisão's, on its entry in the sidebar. The page may read the same queue (Início's Precisa de você).
+  attr_reader :review_queue, :review_count, :owner, :statuses
 
+  # Each part is read on its own: a table SQLite cannot read leaves its part out, never the page, or Saúde could not open to
+  # say it (issue #112).
   def initialize(path:)
-    @preference = Preference.current
-    @entries = Nav.entries(owner_keys: @preference.number_keys)
+    @preference = readable(Preference.new) { Preference.current }
+    @entries = readable(Nav::CORE) { Nav.entries(owner_keys: @preference.number_keys) }
     @current = Nav.current(path, entries: @entries)
-    @review_queue = ReviewQueue.new.tap(&:total)
-    @owner = Person.find_by(owner: true) # nil before the owner's record exists (a fresh install); the foot omits it
-    @statuses = [ memory_status, agent_status ]
+    @review_queue = readable(nil) { ReviewQueue.new }
+    @review_count = readable(0) { @review_queue&.total.to_i }
+    @owner = readable(nil) { Person.find_by(owner: true) } # nil before the owner's record exists (a fresh install); the foot omits it
+    @statuses = [ readable(nil) { memory_status }, readable(nil) { agent_status } ].compact
   end
 
   def section(name)
@@ -22,11 +26,6 @@ class Shell
 
   def current?(entry)
     entry == @current
-  end
-
-  # Revisão's count, on its entry in the sidebar. The page may read the same queue (Início's Precisa de você).
-  def review_count
-    review_queue.total
   end
 
   def badge(entry)
@@ -47,6 +46,13 @@ class Shell
   end
 
   private
+    def readable(otherwise)
+      yield
+    rescue ActiveRecord::StatementInvalid => error
+      Rails.error.report(error, handled: true)
+      otherwise
+    end
+
     # Memory on with its provider, off by the owner's choice, or on with no memory extension turned on (spec/05).
     def memory_status
       if Memory.mode == "none"

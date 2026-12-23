@@ -43,11 +43,19 @@ class JumpMenu
   end
 
   # Why a record he looks for may be missing from the list by a fault of Brain's (Search::Query#doubt).
-  delegate :doubt, to: :@search
+  delegate :doubt, :failed?, to: :@search
 
   private
     def pages
-      @pages ||= Nav.entries
+      @pages ||= of_extensions(Nav::CORE) { Nav.entries }
+    end
+
+    # What the extensions add; when their table cannot be read (Shell), the Core's alone.
+    def of_extensions(otherwise = [])
+      yield
+    rescue ActiveRecord::StatementInvalid => error
+      Rails.error.report(error, handled: true)
+      otherwise
     end
 
     def page_result(entry, reason: nil)
@@ -59,7 +67,7 @@ class JumpMenu
     def actions
       typed = Folding.fold(@query)
 
-      @actions ||= Brain::Extensions.slots(:jump_action).filter_map do |action|
+      @actions ||= of_extensions { Brain::Extensions.slots(:jump_action) }.filter_map do |action|
         title = I18n.t(action.attributes[:label])
         if typed.empty? || Folding.fold(title).include?(typed)
           Result.new(kind: :action, code: nil, title:, path: action.attributes[:path], reason: (:title unless typed.empty?))
@@ -115,7 +123,7 @@ class JumpMenu
     def extension_records_by_title
       return [] if @search.terms.empty?
 
-      Brain::Extensions.registry.entries(:record_type).select { Brain::Extensions.on?(it.extension) }.flat_map do |type|
+      of_extensions { Brain::Extensions.registry.entries(:record_type).select { Brain::Extensions.on?(it.extension) } }.flat_map do |type|
         model = type.attributes[:model].constantize
         next [] unless model.column_names.include?("title") && record_path(type, "")
 

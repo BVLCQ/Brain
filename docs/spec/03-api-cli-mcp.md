@@ -310,8 +310,8 @@ what somebody wrote, never Brain's own statement; so in `title` and `why`. A val
   tools over the same query endpoints. `brain_query` runs over a read-only SQLite connection (`readonly: true` / `PRAGMA query_only = ON`) with a row cap,
   a memory limit and a short statement execution deadline (so a runaway or recursive `SELECT` fails cleanly instead of
   hanging `/mcp` or the CLI), over views that keep Brain 2's table names where they can.
-- `brain_search`'s empty answer has one key more, `aviso`, when records are out of the search or it failed (issue #112): it is
-  then not to be taken for "não consta".
+- `brain_search`'s empty answer has one key more, `aviso`, when records are out of the search (issue #112): it is then not to be
+  taken for "não consta". When the search failed, `resultado` says that instead.
 - **How P4-04 built them** (`app/mcp/brain_mcp/read_tools.rb`; ADR-0002's amendment "how P4-04 built Brain 2's read
   tools"). Fourteen are served: `brain_overview`, `brain_search`, `brain_project`, `brain_person`, `brain_decisions`,
   `brain_actions`, `brain_timeline`, `brain_wins`, `portfolio_overview`, `process`, `opportunity`, `opportunities`,

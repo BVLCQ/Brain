@@ -392,7 +392,9 @@ them, the live job's steps, how the last update ended, and Novidades.
   - instance: the data folder is there and the owner's alone (0700);
   - database: SQLite's quick check of each database, but for a fault of the search's table;
   - search (issue #112): how many saved records the search misses or finds by an old text, entries of records that are gone,
-    or a search table that does not hold together (an error, with the records whole);
+    or, as an error, a search that does not hold together or that Brain could not count;
+  - a check that cannot read what it needs is an error in its own row, and Saúde and Configurações open all the same: so do
+    Revisão's count and the statuses around every page (`Shell`), left out when their table cannot be read;
   - storage: a database left both at the data folder's root and in `storage/` (issue #218, §2 step 4);
   - disk: free space on the data folder's disk (aviso under 2 GB, erro under 500 MB);
   - originals;
@@ -439,7 +441,8 @@ them, the live job's steps, how the last update ended, and Novidades.
     back under a running Brain is unsafe, so the kept copy is the way back, with Brain closed, and Saúde's text says
     where it is;
   - search, «Refazer a busca»: `Search.repair` ([`02`](02-domain-model.md) §5), in batches and in no transaction of its own;
-    safe, and irreversible, as nothing of anybody's changes;
+    safe, and irreversible, as nothing of anybody's changes. In the bulk fix, one that is refused leaves the others to go on,
+    and is named at the end;
   - originals, «Procurar e devolver»: finds the renamed file by its bytes and puts it back; its undo moves it back;
   - moves, «Devolver o nome»: gives a file on its way out its own name back, unless another file has it, and removes
     Brain's draft of one on its way back. It is not safe, as it changes names in the owner's folders, and

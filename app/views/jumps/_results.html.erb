@@ -19,7 +19,7 @@
   <% end %>
 <% end %></ul>
 
-<% if results.none? { it.kind != :ask } %>
+<% if !failed && results.none? { it.kind != :ask } %>
   <p class="px-4 py-6 text-sm text-muted"><%= t(".nothing", query:) %></p>
 <% end %>
 

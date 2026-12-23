@@ -65,7 +65,8 @@ class Health::FixTest < ActiveSupport::TestCase
       assert_equal [ 1, "search" ], event.particulars.values_at("written", "check"), who
     end
     @health_machine.search_damaged = true
-    assert_equal({ "damaged" => true, "written" => 0, "removed" => 0, "check" => "search" }, acting_as(:owner) { Health::Fix[:search].run(@health_machine) }.particulars)
+    whole = Search::Record.count
+    assert_equal({ "damaged" => true, "written" => whole, "removed" => 0, "check" => "search" }, acting_as(:owner) { Health::Fix[:search].run(@health_machine) }.particulars)
   end
 
   # P5-01: the memory card's Reparar starts the live job of the repair Brain's watch named; never alone in the bulk fix.

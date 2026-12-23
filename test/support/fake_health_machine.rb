@@ -26,7 +26,9 @@ class FakeHealthMachine
   end
 
   # Fixtures are written with no callbacks, so no test's search has them unless it asks for them.
-  SearchInOrder = Data.define(:out, :leftovers)
+  SearchInOrder = Data.define(:out, :leftovers) do
+    def codes(limit) = (1..[ out, limit ].min).map { "TASK-000#{it}" }
+  end
 
   def search_damaged? = search_damaged
   def databases = quick_checks.keys.to_h { [ it, data_dir.join("storage/#{it}.sqlite3") ] }

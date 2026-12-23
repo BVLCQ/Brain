@@ -47,9 +47,10 @@ module Health::Checks
   extend self
 
   # The Core's checks, then those of the extensions that are on (spec/11 §3, P2-12).
+  EVERY = %i[ instance database search storage disk originals moves agents sources auto_sync clock service update backup restore memory natives extensions ].freeze
+
   def all
-    [ instance, database, search, storage, disk, originals, moves, agents, sources, auto_sync, clock, service, update, backup, *restore, memory,
-      *natives, *extensions ]
+    EVERY.flat_map { |check| guarded(check) { Array(send(check)) } }
   end
 
   # The data folder: there, and the owner's alone (0700, spec/08 §2 step 4). A checkout has none of its own.
@@ -78,16 +79,18 @@ module Health::Checks
   end
 
   # Whether what is saved can be found (issue #112, Search::Standing): records the search misses, entries of records that are
-  # gone, or a search table that does not hold together. Nothing of his is lost in any of them: the search is made from the
-  # records, and the fix makes it again.
+  # gone, or a search that does not hold together or does not answer a real one. When it cannot count, it says that.
   def search
     standing = machine.search_standing
 
-    if machine.search_damaged? then finding :search, "erro", :damaged, fix: "search"
-    elsif standing.out.positive? then finding :search, "aviso", :out, count: standing.out, fix: "search"
+    if Search::Standing.damaged?(machine) then finding :search, "erro", :damaged, fix: "search"
+    elsif standing.out.positive? then finding :search, "aviso", :out, count: standing.out, names: listed(standing.codes(STRAYS_NAMED), standing.out), fix: "search"
     elsif standing.leftovers.positive? then finding :search, "aviso", :leftovers, count: standing.leftovers, fix: "search"
     else finding :search, "ok", :ok
     end
+  rescue ActiveRecord::StatementInvalid => error
+    Rails.error.report(error, handled: true, context: { health_check: :search })
+    finding :search, "erro", :uncounted, fix: "search"
   end
 
   # Issue #218: a database left both at the data folder's root and in storage/ (Brain::StorageLocation).
@@ -321,6 +324,14 @@ module Health::Checks
   end
 
   private
+    # What is broken is said in its own row, and leaves the other rows and the page as they are.
+    def guarded(check)
+      yield
+    rescue StandardError => error
+      Rails.error.report(error, handled: true, context: { health_check: check })
+      Finding.new(check:, level: "erro", reason: "unread", cause: I18n.t("health.checks.unread"))
+    end
+
     # One agent's files that fail to read in a way the drift check did not foresee are that agent's drift, reported,
     # never a broken Saúde, Visão geral or `brain_health`, as an extension's check that fails is.
     def drift_of(harness)
@@ -382,8 +393,12 @@ module Health::Checks
 
     # Where each file is inside the originals' folder, never the folder's own path (L-07).
     def named_strays(strays)
-      names = strays.first(STRAYS_NAMED).map { Original::Drop.shown(it) }
-      strays.size > names.size ? "#{names.join(", ")} #{I18n.t("documents.drop_report.more", count: strays.size - names.size)}" : names.to_sentence
+      listed(strays.first(STRAYS_NAMED).map { Original::Drop.shown(it) }, strays.size)
+    end
+
+    # The first of `count` names, and how many more.
+    def listed(names, count)
+      count > names.size ? "#{names.join(", ")} #{I18n.t("documents.drop_report.more", count: count - names.size)}" : names.to_sentence
     end
 
     def leftover_words(reason, leftovers)

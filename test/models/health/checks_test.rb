@@ -22,9 +22,9 @@ class Health::ChecksTest < ActiveSupport::TestCase
   test "says what is wrong with the search: records out of it, entries of none, or a table that does not hold together" do
     standing = FakeHealthMachine::SearchInOrder
     {
-      { search_standing: standing.new(out: 3, leftovers: 2) } => [ "aviso", /\A3 registros estão salvos, mas a busca não os encontra/ ],
+      { search_standing: standing.new(out: 3, leftovers: 2) } => [ "aviso", /\A3 registros estão salvos, mas a busca não os encontra.*: TASK-0001, TASK-0002 e TASK-0003\./ ],
       { search_standing: standing.new(out: 0, leftovers: 2) } => [ "aviso", /\AA busca ainda guarda 2 registros que já não existem/ ],
-      { search_damaged: true } => [ "erro", /os seus registros estão inteiros/i ]
+      { search_damaged: true } => [ "erro", /só um backup resolve, e o conserto avisa/ ]
     }.each do |wrong, (level, cause)|
       wrong.each { |name, value| @health_machine.public_send("#{name}=", value) }
 

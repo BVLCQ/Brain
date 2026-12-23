@@ -346,7 +346,7 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     assert_equal({ "resultado" => "não consta", "aviso" => I18n.t("search.doubts.out", count: 1) }, answer.())
 
     ActiveRecord::Base.connection.execute("DROP TABLE search_records_fts")
-    assert_equal I18n.t("search.doubts.failed"), answer.()["aviso"]
+    assert_equal({ "resultado" => I18n.t("search.doubts.failed") }, answer.())
   end
 
   test "answers brain_query's sql read-only, at Brain 2's limits, with the text escaped for a terminal" do

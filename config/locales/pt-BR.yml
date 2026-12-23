@@ -1662,14 +1662,16 @@ pt-BR:
           one: "O banco %{databases} falhou na checagem rápida. O conserto guarda antes uma cópia dele como está, com a falha, na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure a cópia ou um backup."
           other: "Os bancos %{databases} falharam na checagem rápida. O conserto guarda antes uma cópia de cada um como está, com a falha, na pasta storage-set-aside, ao lado da pasta storage (uma subpasta com a data e a hora), e então refaz os índices. Ele não entra no “Corrigir tudo o que é seguro”. Se não bastar, feche o Brain e restaure as cópias ou um backup."
       search:
-        ok: "A busca encontra tudo o que está salvo."
+        ok: "Todo registro está na busca, e ela achou o que o Brain procurou agora. O texto de cada um é conferido uma vez por dia."
         out:
-          one: "1 registro está salvo, mas a busca não o encontra, ou o encontra pelo texto antigo. O conserto o põe em dia; nada seu muda."
-          other: "%{count} registros estão salvos, mas a busca não os encontra, ou os encontra pelo texto antigo. O conserto os põe em dia; nada seu muda."
+          one: "1 registro está salvo, mas a busca não o encontra, ou o encontra pelo texto antigo: %{names}. O conserto escreve de novo o que conseguir; nada seu muda."
+          other: "%{count} registros estão salvos, mas a busca não os encontra, ou os encontra pelo texto antigo: %{names}. O conserto escreve de novo o que conseguir; nada seu muda."
         leftovers:
           one: "A busca ainda guarda 1 registro que já não existe. O conserto o tira dela; nada seu muda."
           other: "A busca ainda guarda %{count} registros que já não existem. O conserto os tira dela; nada seu muda."
-        damaged: "A busca está com defeito e pode não encontrar o que está salvo. Os seus registros estão inteiros: o conserto refaz a busca a partir deles."
+        damaged: "A busca está com defeito e pode não encontrar o que está salvo. O conserto tenta refazê-la a partir dos registros, sem mudar nenhum. Se o defeito for do arquivo do banco, só um backup resolve, e o conserto avisa."
+        uncounted: "O Brain não conseguiu contar o que está fora da busca: não leu uma das tabelas dos registros. O conserto põe em dia o que conseguir ler; nada seu muda."
+      unread: "O Brain não conseguiu ler o que esta parte precisa. O arquivo do banco de dados pode estar com defeito: veja a linha “Banco de dados” em Saúde."
       storage:
         ok: "Os bancos de dados estão no lugar deles, a pasta storage."
         both:
@@ -1791,6 +1793,7 @@ pt-BR:
         busy: "O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e outro programa está com o banco %{database} travado. Feche esse programa e tente de novo."
         full: "O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e o disco não tem espaço para a cópia do banco %{database}. Libere espaço e tente de novo."
         refused: "O conserto não rodou e nada mudou: o Brain só mexe num banco de dados depois de guardar uma cópia, e o sistema não deixou fazer a cópia do banco %{database}. Tente de novo ou gere o pacote de suporte."
+      beyond: "%{check}: o conserto não conseguiu, porque o arquivo do banco de dados está com defeito. Nenhum registro mudou, e repetir não resolve. O caminho é restaurar um backup de antes do defeito, em Configurações › Backup."
       failed: "%{check}: o sistema recusou o conserto. Nada foi apagado; tente de novo ou gere o pacote de suporte."
   update:
     errors:
@@ -3288,10 +3291,11 @@ pt-BR:
       artifact: "artefato"
       original: "artefato"
     doubts:
-      failed: "A busca falhou: isto não quer dizer que não consta. O conserto está em Configurações › Saúde."
+      failed: "A busca falhou, e o que você procura pode estar salvo. Veja o que fazer em Configurações › Saúde."
+      unknown: "O Brain não conseguiu conferir se falta algo na busca. Veja o que fazer em Configurações › Saúde."
       out:
-        one: "1 registro salvo está fora da busca, e pode ser este. O conserto está em Configurações › Saúde."
-        other: "%{count} registros salvos estão fora da busca, e o que você procura pode ser um deles. O conserto está em Configurações › Saúde."
+        one: "1 registro salvo está fora da busca, ou nela com o texto antigo, e pode ser este. Veja o que fazer em Configurações › Saúde."
+        other: "%{count} registros salvos estão fora da busca, ou nela com o texto antigo, e o que você procura pode ser um deles. Veja o que fazer em Configurações › Saúde."
   jump_menu:
     ask: "Perguntar ao Brain…"
     ask_with: "Perguntar ao Brain: “%{question}”"
@@ -4422,10 +4426,12 @@ pt-BR:
       notices:
         checked: "Checagens feitas agora."
         fixed: "%{check}: consertado."
+        partly: "%{check}: consertado em parte. Veja no cartão o que ficou."
         unchanged: "%{check}: o conserto não achou o que mudar. Veja a causa no cartão."
         safe_fixed:
           one: "Corrigido 1 item seguro: %{checks}."
           other: "Corrigidos %{count} itens seguros: %{checks}."
+        safe_refused: "Não deu para consertar por inteiro: %{checks}. Veja no cartão."
         safe_none: "Nada seguro para corrigir agora: o que sobrou pede uma decisão sua."
     uninstalls:
       gate:

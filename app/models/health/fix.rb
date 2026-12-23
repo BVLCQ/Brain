@@ -63,7 +63,7 @@ class Health::Fix
     @in_batches ? run_and_track(machine) : Event.transaction { run_and_track(machine) }
   rescue SystemCallError, SQLite3::Exception, ActiveRecord::StatementInvalid, ActiveSearch::Error => error
     Rails.error.report(error, handled: true, context: { health_fix: check })
-    raise Brain::Error::Validation.new(I18n.t("health.fixes.failed", check: I18n.t(check, scope: "health.labels")), field: "check")
+    raise Brain::Error::Validation.new(I18n.t(Search.caused_by?(error, Search::DAMAGED) ? "health.fixes.beyond" : "health.fixes.failed", check: I18n.t(check, scope: "health.labels")), field: "check")
   end
 
   private
@@ -111,9 +111,9 @@ end
 # (Search::RepairJob).
 Health::Fix.define :search, safe: true, kind: "fact", in_batches: true,
     irreversible: "the search is made from the records, which it does not touch: there is nothing of anybody's to put back" do |machine|
-  damaged = machine.search_damaged?
+  damaged = Search::Standing.damaged?(machine)
   counts = Search.repair(damaged:)
-  { "damaged" => (true if damaged), **counts.stringify_keys }.compact if damaged || counts.values.any?(&:positive?)
+  { "damaged" => (true if damaged), **counts.stringify_keys }.compact if damaged || counts.values_at(:written, :removed).any?(&:positive?)
 end
 
 Health::Fix.define :originals, safe: true,

@@ -25,7 +25,7 @@ class Original < ApplicationRecord
   has_one_attached :file, dependent: false
   has_one :artifact, dependent: :restrict_with_exception
 
-  has_search index: :searchable, async: false, serializer: :search_document
+  include Searchable
 
   attr_readonly :sha256, :key, :content_hash, :origin
 

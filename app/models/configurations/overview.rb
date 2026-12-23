@@ -20,6 +20,8 @@ class Configurations::Overview
   def initialize
     @lines = Nav::SETTINGS.drop(1).map { line_for(it) }
     @extensions_off = Extension.off.order(:name).map { it.manifest&.title || it.name }
+  rescue ActiveRecord::StatementInvalid # Extensões' own line says that it could not be read
+    @extensions_off = []
   end
 
   def attention
@@ -35,6 +37,9 @@ class Configurations::Overview
     def line_for(setting)
       level, summary = send(setting.key)
       Line.new(setting:, level:, summary:)
+    rescue ActiveRecord::StatementInvalid => error
+      Rails.error.report(error, handled: true, context: { overview: setting.key })
+      Line.new(setting:, level: "erro", summary: I18n.t("health.checks.unread"))
     end
 
     def health

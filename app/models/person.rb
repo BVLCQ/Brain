@@ -15,7 +15,8 @@ class Person < ApplicationRecord
   belongs_to :merged_into, class_name: "Person", optional: true
   has_many :aliases, class_name: "PersonAlias", dependent: :destroy
 
-  has_search index: :searchable, async: false, serializer: :search_document
+  include Searchable
+  after_update -> { Search::NamesJob.perform_later(id) }, if: :saved_change_to_name?
 
   attr_readonly :owner
 

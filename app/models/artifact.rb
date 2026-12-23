@@ -21,7 +21,7 @@ class Artifact < ApplicationRecord
   has_many :artifact_people, dependent: :destroy
   has_many :people, through: :artifact_people
 
-  has_search index: :searchable, async: false, serializer: :search_document
+  include Searchable
 
   validates :kind, inclusion: { in: KINDS }
   validates :title, presence: true

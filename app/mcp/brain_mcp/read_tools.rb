@@ -215,7 +215,10 @@ module BrainMcp
         query = Search::Query.new(params.fetch("query"), limit: params.fetch("limit", DEFAULTS["limit"]))
         hits = query.records.map { hit_of(it, partial: query.partial?) }
 
-        hits.any? ? hits : { resultado: I18n.t("mcp.read_tools.nothing"), aviso: query.doubt }.compact
+        return hits if hits.any?
+
+        # A search that failed says so, and never "não consta".
+        query.failed? ? { resultado: query.doubt } : { resultado: I18n.t("mcp.read_tools.nothing"), aviso: query.doubt }.compact
       end
 
       def hit_of(record, partial:)

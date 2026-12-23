@@ -19,7 +19,8 @@ class Task < ApplicationRecord
   belongs_to :duplicate_of, class_name: "Task", optional: true
   has_many :wins, as: :ref, dependent: :restrict_with_exception
 
-  has_search index: :searchable, async: false, serializer: :search_document
+  include Searchable
+  self.search_names_from = :owner
 
   validates :title, presence: true
   validates :status, inclusion: { in: STATUSES }

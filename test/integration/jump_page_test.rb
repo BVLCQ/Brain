@@ -37,7 +37,7 @@ class JumpPageTest < ActionDispatch::IntegrationTest
     get dev_session_path
 
     get jump_path(q: "chaminé xyzzy"), headers: { "Turbo-Frame" => "jump_results" }
-    assert_select "[data-search-doubt]", text: "1 registro salvo está fora da busca, e pode ser este. O conserto está em Configurações › Saúde."
+    assert_select "[data-search-doubt]", text: I18n.t("search.doubts.out", count: 1)
     get jump_path(q: "natal"), headers: { "Turbo-Frame" => "jump_results" }
     assert_select "[data-search-doubt]", count: 0
   end

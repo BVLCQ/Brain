@@ -40,6 +40,7 @@ module Person::Mergeable
       moved = move_everything_to(survivor, plan)
       update!(merged_into: survivor)
       survivor.track_event :merged, prov:, source:, occurred_on:, particulars: { from: slug, into: survivor.slug, reason: plan.why, **moved }.compact
+      Search::NamesJob.perform_later(id, survivor.id)
       survivor
     end
   end
@@ -71,6 +72,7 @@ module Person::Mergeable
       restored = move_back(duplicate, merging.particulars)
       duplicate.update!(merged_into: nil)
       track_event :unmerged, prov:, source:, occurred_on:, particulars: { from: duplicate.slug, into: slug, reason: reason.presence, restored: }.compact
+      Search::NamesJob.perform_later(id, duplicate.id)
       duplicate
     end
   end
@@ -109,6 +111,7 @@ module Person::Mergeable
         rows.where(record => Array(plan.joins[table]["dropped"])).delete_all
         rows.where(record => Array(plan.joins[table]["moved"])).update_all(person_id: survivor.id)
       end
+      Decision.where(id: Array(plan.joins["deciders"]&.dig("dropped"))).touch_all # it lost a decider, whose name its search text had
       { **plan.particulars, aliases_added: added }.compact_blank
     end
 

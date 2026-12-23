@@ -5,7 +5,9 @@ class Configurations::HealthFixesController < Configurations::BaseController
     report, event = Health::Report.current.fix(params[:finding_check])
     finding = report[params[:finding_check]]
 
-    redirect_to settings_health_path, notice: event ? t("configurations.health.notices.fixed", check: finding.title) : t("configurations.health.notices.unchanged", check: finding.title)
+    outcome = if event.nil? then "unchanged" elsif event.particulars.keys.intersect?(%w[ refused unread ]) then "partly" else "fixed" end
+
+    redirect_to settings_health_path, notice: t("configurations.health.notices.#{outcome}", check: finding.title)
   rescue Brain::Error => error
     redirect_to settings_health_path, alert: error.message
   end

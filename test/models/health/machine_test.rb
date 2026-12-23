@@ -27,7 +27,7 @@ class Health::MachineTest < ActiveSupport::TestCase
   test "tells a fault of the search's table from one of the database" do
     file = @data_dir.join("search.sqlite3")
     db = SQLite3::Database.new(file.to_s)
-    db.execute_batch("CREATE VIRTUAL TABLE search_records_fts USING fts5(title); INSERT INTO search_records_fts VALUES ('forno a lenha');")
+    db.execute_batch("CREATE TABLE search_records (id); CREATE VIRTUAL TABLE search_records_fts USING fts5(title); INSERT INTO search_records_fts VALUES ('forno a lenha');")
 
     with_databases("primary" => file) do
       assert_equal [ "ok", false ], [ @machine.quick_check("primary"), @machine.search_damaged? ]

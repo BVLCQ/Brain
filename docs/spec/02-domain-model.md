@@ -901,15 +901,22 @@ What P1-12 built (Brain 2's `search.py` and `index.py`):
   the command, so a full disk or a kill may leave a record out. `Search.repair`, once a day and from Saúde, is the same
   rebuild over the records whose entry is missing or differs from what they say now, and takes out those of records that are
   gone. It compares the texts, as no entry keeps a mark of when it was written (half a second for a thousand tasks, with no
-  lock; each hundred written hold it for about 0.14 s). Its kinds are the Core's and those of the extensions that are on
-  whose record type declares `has_search`, read from the registry.
-- **Whether it does** is `Search::Standing`, the one other reader of the search's tables: exact for records with no entry,
-  and for old texts over the 200 newest records of the last week.
+  lock; a transaction ends at a hundred records or 2 MB of text). Its kinds are the Core's and those of the extensions that are
+  on whose record type includes `Searchable`, read from the registry.
+  - A record the index refuses is left with no entry, counted and named by its code; the others are written. A NUL, or bytes
+    that are no text, are a space in the index alone.
+  - A kind whose own table SQLite cannot read is left out, and the others are written.
+  - What is missing of the search's tables is made again (`Search::Table`). A damaged page of the file is beyond Brain: the
+    fix says so, and that the way out is a backup.
+- **A text that takes another record's words** (`search_names_from`: a task's owner, a decision's deciders) is written again
+  when that person is renamed, merged or unmerged, by `Search::NamesJob`, after the command's commit and in batches.
+- **Whether it does** is `Search::Standing`, the one other reader of the search's tables, and a real search. It is exact for
+  records with no entry and for people's names, and for other old texts over the 200 newest records of the last week.
 - **Nothing found is never said alone when it may be Brain's fault** (`Search::Query#doubt`): ⌘K and `brain_search` say how
-  many records are out, or that the search failed. Asked only of an empty answer.
+  many records are out, or that Brain could not tell. A search that failed says that, and never "não consta".
 - **The index.** `search_records` holds each document's key (`searchable_type`, `searchable_id`), and
   `search_records_fts` holds its text in three fields: `code`, `title` and `content`.
-- **The searchable models.** Each one declares `has_search index: :searchable, async: false` and builds its document
+- **The searchable models.** Each one includes `Searchable` (`has_search index: :searchable, async: false`) and builds its document
   in `search_document`. The index is written inline, after the commit of the domain method that saved the record. An
   index that fails then (a full disk) is logged and never fails the change; the record is found once it is next saved.
 

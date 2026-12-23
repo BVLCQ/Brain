@@ -3,7 +3,7 @@ require "test_helper"
 # What is saved can be found, or Saúde says how many records cannot and puts it right (issue #112). The kills and the full disk
 # are of a Brain in a process of its own, with a record of the Core's and one of an extension's.
 class Search::RepairTest < ActiveSupport::TestCase
-  include ChildBrain, DiskFixtures, TaskTestHelper
+  include ActiveJob::TestHelper, ChildBrain, DiskFixtures, TaskTestHelper
 
   # The test extension with a record type that is searched, as the first official one to join will have.
   BRAIN = <<~'RUBY'
@@ -17,7 +17,7 @@ class Search::RepairTest < ActiveSupport::TestCase
       test.turn_on_test_extension
     end
     Batches::Batch.class_eval do
-      has_search index: :searchable, async: false, serializer: :search_document
+      include Searchable
       def search_document = { code:, title:, content: nil }
     end
     owner = ->(&act) { Current.set(presence: "owner", &act) }
@@ -124,7 +124,10 @@ class Search::RepairTest < ActiveSupport::TestCase
     "its index overwritten" => "UPDATE search_records_fts_data SET block = x'00FF00FF' WHERE id > 10",
     "its structure gone" => "DELETE FROM search_records_fts_data WHERE id = 10",
     "its sizes gone" => "DELETE FROM search_records_fts_docsize",
-    "all of it emptied" => "DELETE FROM search_records_fts"
+    "all of it emptied" => "DELETE FROM search_records_fts",
+    "its settings gone" => "DELETE FROM search_records_fts_config",
+    **%w[ search_records search_records_fts search_records_fts_data search_records_fts_idx search_records_fts_content
+      search_records_fts_docsize search_records_fts_config ].to_h { [ "#{it} dropped", "DROP TABLE #{it}" ] }
   }.each do |what, damage|
     test "makes the search's table again from the records: #{what}" do
       Search.repair
@@ -136,6 +139,61 @@ class Search::RepairTest < ActiveSupport::TestCase
       assert_equal whole, Search::Query.new("forno").records
       assert_equal 0, Search::Standing.new.out
     end
+  end
+
+  # A task's owner and a decision's deciders are in their texts: every way a name changes, however old the records are.
+  test "counts every text that takes a person's name until it is written again, after a rename, a merge and their undos" do
+    Search.repair
+    renamed, kept = people(:caio_demo), people(:heitor_demo)
+    acting_as(:owner) { Decision.make(title: "Trocar o moinho", decided_by: [ renamed.slug, kept.slug ]) } # the merge leaves one of them
+    [ Task, Decision, Person ].each { it.update_all(updated_at: 1.year.ago) }
+
+    {
+      "a rename" => [ -> { renamed.revise(name: "Zuleica Prado") }, "zuleica" ],
+      "its undo" => [ -> { Event.where(action: "person_revised").last.undo }, renamed.name ],
+      "a merge" => [ -> { renamed.reload.merge(into: kept.slug) }, kept.name ],
+      "its undo too" => [ -> { kept.reload.unmerge(renamed.slug) }, renamed.name ]
+    }.each do |what, (act, name)|
+      acting_as(:owner) { act.() }
+      assert_operator wrong_now, :>, 0, what
+      assert_equal wrong_now, Search::Standing.new.out, what
+
+      perform_enqueued_jobs(only: Search::NamesJob)
+      assert_equal [ 0, 0 ], [ wrong_now, Search::Standing.new.out ], what
+      assert_includes Search::Query.new(name, limit: 100).records.map(&:class), Task, what
+    end
+  end
+
+  test "ends a transaction at a size of text too, so long documents do not keep a save waiting" do
+    Search.repair
+    Search.index.tap { |index| Win.all.each { index.remove(it) } }
+    stub_const(Search, :REBUILD_BYTES, 1) do
+      begun = 0
+      ActiveSupport::Notifications.subscribed(->(*) { begun += 1 }, "transaction.active_record") { Search.repair }
+      assert_operator begun, :>=, Win.count
+    end
+  end
+
+  test "goes on counting a record the index refuses, however old its change is" do
+    Search.repair
+    refused = decisions(:vespera_natal).tap { it.update_columns(title: "Outro título", updated_at: 1.year.ago) }
+    just_before(Search.index, :add) { |record, *| raise ArgumentError, "no text" if record == refused }
+
+    assert_equal({ written: 0, removed: 0, refused: [ refused.code ] }, Search.repair)
+    assert_equal [ 1, [ refused.code ] ], Search::Standing.new.then { [ it.out, it.codes(5) ] }
+  end
+
+  # SQLite's own check calls this one sound: only a search shows it.
+  test "sees by a real search what SQLite's check does not, and makes the search again" do
+    Original.first.then { |original| original.update_columns(extracted_text: (1..5_000).map { "0farinha#{it}" }.join(" ")) }
+    Search.repair
+    sql "INSERT INTO search_records_fts(search_records_fts) VALUES('optimize')"
+    sql "DELETE FROM search_records_fts_idx"
+
+    assert_equal "ok", ActiveRecord::Base.connection.select_value("PRAGMA quick_check(search_records_fts)")
+    assert Search::Standing.damaged?(Health::Checks.machine)
+    acting_as(:owner) { Health::Fix[:search].run(Health::Checks.machine) }
+    assert_not Search::Standing.damaged?(Health::Checks.machine)
   end
 
   test "says that a search failed, never that there is nothing" do
@@ -151,7 +209,7 @@ class Search::RepairTest < ActiveSupport::TestCase
     sql "DROP TABLE search_records_fts_docsize"
 
     query = Search::Query.new("xyzzy")
-    assert_equal [ [], I18n.t("search.doubts.failed") ], [ query.records, query.doubt ]
+    assert_equal [ [], I18n.t("search.doubts.unknown") ], [ query.records, query.doubt ]
   end
 
   test "asks nothing more of an answer that found something, or of nothing typed" do
@@ -164,6 +222,7 @@ class Search::RepairTest < ActiveSupport::TestCase
   end
 
   private
+    def wrong_now = Search.models.sum { Search::Standing.wrong(it, it.ids).size }
     def sql(statement) = ActiveRecord::Base.connection.execute(statement)
     def entry_of(record) = Search::Record.find_by!(searchable_type: record.class.name, searchable_id: record.id)
     def text_of(record) = ActiveRecord::Base.connection.select_value("SELECT title FROM search_records_fts WHERE rowid = #{entry_of(record).id}")

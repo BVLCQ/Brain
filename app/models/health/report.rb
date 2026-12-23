@@ -55,11 +55,19 @@ class Health::Report
     [ self.class.run, event ]
   end
 
-  # "Corrigir tudo o que é seguro": the fixes marked safe of the checks that ask for one, never another. Answers the new
-  # report and the checks it fixed.
+  # "Corrigir tudo o que é seguro": the fixes marked safe of the checks that ask for one, never another. One that is refused
+  # leaves the others to go on. Answers the new report, the checks now in order and those that are not.
   def fix_safe
-    fixed = problems.filter_map { it.check if it.repair&.safe? }
-    fixed.each { self[it].repair.run(Health::Checks.machine) }
-    [ self.class.run, fixed ]
+    tried = problems.select { it.repair&.safe? }.each { attempt(it.repair) }.map(&:check)
+    report = self.class.run
+
+    [ report, *tried.partition { !report[it]&.problem? } ]
   end
+
+  private
+    def attempt(repair)
+      repair.run(Health::Checks.machine)
+    rescue Brain::Error::Validation # reported by the fix
+      nil
+    end
 end

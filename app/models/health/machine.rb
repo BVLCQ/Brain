@@ -20,8 +20,6 @@ class Health::Machine
     end
   end
 
-  SEARCH_TABLE = "search_records_fts"
-
   # The databases of the current environment, by name: the file each one is.
   def databases
     ActiveRecord::Base.configurations.configs_for(env_name: Rails.env).to_h { [ it.name, Pathname(it.database).expand_path(Rails.root) ] }
@@ -70,20 +68,24 @@ class Health::Machine
     nil
   end
 
-  # SQLite's quick check of one database: "ok", or the first problem it found. One of the search's table is not the
-  # database's: a REINDEX does not touch it, and it is made again from the records (search_damaged?).
+  # SQLite's quick check of one database: "ok", or the first problem it found. One of the search's tables alone is said by the
+  # search (search_damaged?): a REINDEX does nothing for them, and they are made again from the records.
   def quick_check(name)
-    with_database(name, readonly: true) { |database| database.execute("PRAGMA quick_check").flatten.map(&:to_s).find { !it.include?(SEARCH_TABLE) } || "ok" }
+    with_database(name, readonly: true) do |database|
+      whole = checked(database)
+      next whole if whole == "ok"
+
+      searched, others = database.execute("SELECT name FROM sqlite_master WHERE type = 'table'").flatten.partition { it.start_with?("search_records") }
+      others.lazy.map { checked(database, it) }.find { it != "ok" } || (searched.all? { checked(database, it) == "ok" } ? whole : "ok")
+    end
   rescue SQLite3::Exception => error
     error.message
   end
 
-  # Whether SQLite says the search's table does not hold together, asked on a connection of its own: one that was open
-  # already may still read what it remembers.
+  # Whether SQLite says one of the search's tables does not hold together, asked on a connection of its own: one that was
+  # open already may still read what it remembers.
   def search_damaged?
-    with_database("primary", readonly: true) { it.get_first_value("PRAGMA quick_check(#{SEARCH_TABLE})").to_s != "ok" }
-  rescue SQLite3::Exception
-    true
+    with_database("primary", readonly: true) { |database| Search::Table::NAMES.any? { checked(database, it) != "ok" } }
   end
 
   def search_standing
@@ -198,6 +200,13 @@ class Health::Machine
       backup&.finish
       copy&.close
       origin&.close
+    end
+
+    # Of the whole database, or of one table of it.
+    def checked(database, table = nil)
+      database.get_first_value(table ? "PRAGMA quick_check(#{table})" : "PRAGMA quick_check").to_s
+    rescue SQLite3::Exception => error
+      error.message
     end
 
     def with_database(name, readonly: false, &)

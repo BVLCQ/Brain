@@ -7,6 +7,8 @@ class Search::RepairJob < ApplicationJob
   def perform
     Current.set(presence: "system") do
       Health::Report.run if Health::Fix[:search].run(Health::Checks.machine)
+    rescue Brain::Error::Validation # reported by the fix, and said by Saúde
+      Health::Report.run
     end
   end
 end

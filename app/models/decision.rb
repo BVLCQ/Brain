@@ -15,7 +15,8 @@ class Decision < ApplicationRecord
   has_many :deciders, dependent: :destroy
   has_many :decided_by, through: :deciders, source: :person
 
-  has_search index: :searchable, async: false, serializer: :search_document
+  include Searchable
+  self.search_names_from = :decided_by
 
   validates :title, :decided_on, presence: true
 
