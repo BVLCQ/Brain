@@ -3,7 +3,7 @@
 # it (E-11, D-07). The effective status, blocked, late and age are derived, never input (spec/02 §6).
 class Task < ApplicationRecord
   include Codeable, Eventable, Refusable
-  include Blockable, Closeable, Decidable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Movable, Notable, Parkable, Planned, Proposable, Reopenable
+  include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Movable, Notable, Parkable, Planned, Proposable, Reopenable
 
   self.code_prefix = "TASK"
 
@@ -129,6 +129,20 @@ class Task < ApplicationRecord
   def state
     { title:, list:, owner: owner&.slug, status:, priority:, effort: effort_minutes, link:, origin:, project: project&.code,
       deliverable: deliverable&.code }
+  end
+
+  # What the owner decided about it, the newest first (Autonomy::OwnerWord).
+  def owner_words
+    Decisions.new(self).words
+  end
+
+  # The importer's own state of the task before and after each Brain 2 event of it ({ event id => [ before, after ] }), which
+  # nothing adds to once it is imported.
+  def brain2_states
+    @brain2_states ||= begin
+      imported = events.where(action: Brain2::History::ACTIONS).order(:id).pluck(:id, :particulars).to_h
+      imported.keys.zip(Brain2::Fold.action_states(imported.values.pluck("v2")).each_cons(2)).to_h
+    end
   end
 
   # What search finds it by (Brain 2's index.py): the owner's name, how it closed and with what outcome, and its origin.

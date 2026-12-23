@@ -1145,6 +1145,7 @@ pt-BR:
       deliverable_outside_project: "%{action}: o entregável %{deliverable} não é do projeto %{project}"
       merge_open: "%{action}: %{code} e %{into} precisam estar abertas"
       kept_apart: "%{action}: o dono já disse que %{code} e %{into} não são a mesma: com evidência nova, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      judged_different: "%{action}: o dono já julgou %{code} e %{other} diferentes: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       judged_together: "%{action}: o dono já desfez o julgamento de que %{code} e %{other} são diferentes: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       watching_owner_only: "%{action}: só o dono tira %{code} de Observando: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       kept_open: "%{action}: o dono reabriu %{code}, ou não quis que ela fechasse, e agora só ele a fecha, seja qual for o sinal: proponha a ele (proposals.propose, fechar-acao, com a evidência), pergunte (questions.ask), ou repasse a fala literal dele (quote)"

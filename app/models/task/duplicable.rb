@@ -184,6 +184,7 @@ module Task::Duplicable
   def retract_not_duplicate(other, prov: nil, source: nil, occurred_on: nil)
     other = self.class.find_task(other)
     pair = duplicate_pairs.find_by(other:) || refuse_to(:not_duplicate_retracted, :not_judged, other: other.code)
+    refuse_over_owner(:not_duplicate_retracted, :judged_different, other: other.code) if Current.agent_voice? && Task::PairRuling.new(self, other).judged_different?
 
     transaction do
       pair.destroy!

@@ -141,8 +141,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     does not come back until he gives it again, nor is a field he filled emptied. An inverse records its verb too, so
     no undo, of an agent's own older step included, leaves the record as he had refused it. `Eventable#owner_events`
     is what he did to a record, and `owner_words` what each of those decided, read from what the event wrote: a task's
-    merge, its undo and a Brain 2 edit hold titles, links, people and blockers (`Task::Decidable::DECIDES`, one answer
-    for each event that writes a task's fields). The refusal is `gate_required` or `forbidden_presence`, and says to propose, to ask,
+    merge, its undo and a Brain 2 edit hold titles, links, people and blockers (`Task::Decisions::DECIDES`, one answer
+    for each event that writes a task's fields). What he had set on a duplicate counts on the task that stays, until
+    the merge is undone. The refusal is `gate_required` or `forbidden_presence`, and says to propose, to ask,
     or to relay his words.
   - `particulars.evidence_id` names the hard signal of an autonomous change (`track_event … evidence:`), and
     `Event#evidence` reads it.

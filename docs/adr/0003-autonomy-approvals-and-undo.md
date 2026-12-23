@@ -241,7 +241,10 @@ it is read for tasks, undo and doors (the other records and the extensions follo
    field he edited is his, and an agent only proposes on it.
    What he decided counts by what his event wrote, not by the verb it was written under: his merge, its undo and a
    Brain 2 edit give titles, links, people and blockers as their own commands do. One table answers for each event that
-   writes a task's fields (`Task::Decidable::DECIDES`), and a new one without an answer fails its test.
+   writes a task's fields (`Task::Decisions::DECIDES`), and a new one without an answer fails its test.
+   His word goes with the value. What he had set on a duplicate (a link, a person, a blocker, its owner) is his on the
+   task that stays, whoever merged them and through any number of merges, until the merge is undone. A matrix holds it
+   all: every field he can decide × every way his word comes in × every way back (`owner_matrix_test.rb`).
 3. **What a record was opened with is no decision on each of its fields.** His word starts at what he then changed.
 4. **Once the owner reopened a task, or rejected closing it as a proposal, his last word is that it stays open, and an
    agent alone or an unattended run never closes it again, whatever the signal: it proposes.** No reading of a card, a

@@ -114,7 +114,7 @@ module Eventable
   end
 
   # What each event of his decided here, the newest first. A record whose events write under several verbs says what each one
-  # holds (Task::Decidable).
+  # holds (Task::Decisions).
   def owner_words
     owner_events.reverse.map do |event|
       Autonomy::OwnerWord::Word.new(event:, verb: event.action.delete_prefix("#{self.class.event_prefix}_"), particulars: event.particulars)

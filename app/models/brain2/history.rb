@@ -4,6 +4,8 @@
 # events. Messages, shares, focus plans, connectors, runs and feedback have no record and keep their code (J-02). The
 # actor is the import; the presence is whoever ran it.
 class Brain2::History
+  # What the history of a task holds of Brain 2.
+  ACTIONS = %w[ v2_action_opened v2_action_updated v2_action_closed v2_action_dropped v2_action_reopened ].freeze
   ENVELOPE = %w[ seq ts type id date actor by prov source data ].freeze
 
   def initialize(records)

@@ -213,12 +213,34 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     acting_as(:relay) { back.each_value { instance_exec({}, &it) } }
   end
 
+  # His word goes with the value, wherever an agent's merge takes it (the third review of #70).
+  test "keeps what he set on a duplicate through two merges by an agent, and lets go of it once one is undone" do
+    [ keep, dup, third ].each { it.update_columns(due_on: nil, link: nil, project_id: nil, deliverable_id: nil) }
+    acting_as(:owner) { dup.edit(link: "https://velho.example"); dup.edit(link: LINK, list: "waiting", owner: "sonia-demo"); dup.involve("caio-demo"); dup.add_blocker("TASK-0903") }
+    merge = ->(from, into) { acting_as(:agent) { from.merge_or_propose(into:, decider: yes_decider, **provenance_of(:agent)) } }
+    back = [ ->(it, p) { it.revise({ link: "" }, **p) }, ->(it, p) { it.revise({ link: "https://velho.example" }, **p) }, ->(it, p) { it.uninvolve("caio-demo", **p) },
+      ->(it, p) { it.uninvolve("sonia-demo", **p) }, ->(it, p) { it.remove_blocker("TASK-0903", **p) } ]
+    refused = ->(on) {
+      back.product(REFUSED.to_a).each { |act, (who, refusal)| assert_raises(refusal) { acting_as(who) { act.(Task.find(on.id), provenance_of(who)) } } }
+    }
+
+    merge.(dup, keep)
+    refused.(keep)
+    merge.(keep, third)
+    assert_equal [ LINK, third ], [ third.link, keep.duplicate_of ]
+    refused.(third)
+
+    acting_as(:relay) { third.events.where(action: "task_merged").last.undo }
+    assert_nil third.link
+    # It had this blocker by nobody's word before the merge, so it is an agent's to take off again.
+    acting_as(:agent) { third.remove_blocker("TASK-0903", **provenance_of(:agent)) }
+    refused.(keep)
+  end
+
   test "holds no word of his in a merge that was not his" do
     give_the_duplicate_what_a_merge_moves
-    decider = Struct.new(:verdict) { def available? = true; def same_task?(*) = verdict }
-    yes = Brain::Extensions::MemoryProvider::Verdict.new(answer: "yes", reason: "a mesma", provider: "x", model: "m", input_tokens: nil, output_tokens: nil)
     dup.update_columns(due_on: nil, due_suggested: false, due_reason: nil)
-    acting_as(:agent) { dup.merge_or_propose(into: keep, decider: decider.new(yes), **provenance_of(:agent)) }
+    acting_as(:agent) { dup.merge_or_propose(into: keep, decider: yes_decider, **provenance_of(:agent)) }
     assert_equal keep, dup.duplicate_of
 
     acting_as(:agent) { keep.uninvolve("caio-demo", **provenance_of(:agent)); third.remove_blocker(keep, **provenance_of(:agent)) }
@@ -230,6 +252,11 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     def keep = task
     def dup = Task.find_by_code!("TASK-0908")
     def third = Task.find_by_code!("TASK-0902")
+
+    def yes_decider
+      verdict = Brain::Extensions::MemoryProvider::Verdict.new(answer: "yes", reason: "a mesma", provider: "x", model: "m", input_tokens: nil, output_tokens: nil)
+      Struct.new(:verdict) { def available? = true; def same_task?(*) = verdict }.new(verdict)
+    end
 
     def give_the_duplicate_what_a_merge_moves
       acting_as(:agent) do

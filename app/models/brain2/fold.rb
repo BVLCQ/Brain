@@ -24,6 +24,21 @@ class Brain2::Fold
     value.is_a?(String) ? (Codes.parse(value) || value) : value
   end
 
+  # One action's state before any of its events and after each of them, from the envelopes its history keeps
+  # (Brain2::History): what an edit changed, the defaults of its opening included. Whoever reads it changes nothing.
+  def self.action_states(envelopes)
+    fold = new([])
+    [ {}, *envelopes.map { fold.action_after(it) } ]
+  end
+
+  def action_after(envelope)
+    event = normalized(envelope)
+    return {} unless event["type"] == "action.opened" || @actions.key?(event["id"])
+
+    apply(event)
+    @actions.fetch(event["id"]).deep_dup
+  end
+
   # The day an event happened: its `date`, or the day it was recorded.
   def self.day_of(record)
     [ record["date"], record["ts"] ].each do |value|
@@ -37,7 +52,7 @@ class Brain2::Fold
   private
     # state.build: an event that names a record the ledger never created stops the fold, as it stops Brain 2's.
     def fold(record)
-      apply(normalized(record))
+      apply(normalized(record.to_h.transform_keys(&:to_s)))
     rescue KeyError, TypeError, NoMethodError
       raise Brain::Extensions::Refused.new(:import_event_broken, field: "ledger", seq: record.seq.to_s, type: record.type.to_s, id: record.id.to_s)
     end
@@ -51,11 +66,11 @@ class Brain2::Fold
       LONG_PREFIXES.include?(head) || head.in?(%w[ GOAL PROJ ]) ? Codes.parse(id).present? : true
     end
 
-    def normalized(record)
-      data = record.data.to_h { |key, value| [ key, REF_FIELDS.include?(key) ? normalize(value) : value ] }
-      id = ID_ENTITIES.include?(record.type.to_s.split(".").first) ? self.class.code(record.id) : record.id
+    def normalized(envelope)
+      data = envelope["data"].to_h { |key, value| [ key, REF_FIELDS.include?(key) ? normalize(value) : value ] }
+      id = ID_ENTITIES.include?(envelope["type"].to_s.split(".").first) ? self.class.code(envelope["id"]) : envelope["id"]
 
-      record.to_h.transform_keys(&:to_s).merge("id" => id, "data" => data, "when" => self.class.day_of(record.to_h.transform_keys(&:to_s)))
+      envelope.merge("id" => id, "data" => data, "when" => self.class.day_of(envelope))
     end
 
     def normalize(value)

@@ -44,9 +44,9 @@ module Task::Dueable
   end
 
   # What the owner did to the date, the oldest first: by the due's own verbs, or by a merge, or the undo of one, that changed
-  # it (Task::Merge).
+  # it (Task::Merge), or in Brain 2.
   def owner_due_changes(since: 0)
-    owner_events(*DUE_ACTIONS, "task_merged", "task_unmerged", since:).select { due_change(it) }
+    owner_events(*DUE_ACTIONS, "task_merged", "task_unmerged", "v2_action_updated", since:).select { due_change(it) }
   end
 
   # The dates an agent proposed that wait for the owner beside the firm one.
@@ -107,8 +107,14 @@ module Task::Dueable
       sides = event.particulars.values_at("before", "after")
 
       if event.action == "task_unmerged"
-        merging = Task::Decidable.merge_undone_by(event)
+        merging = Task::MergeHistory.of(self).undone_by(event)
         sides = Array(event.particulars["restored"]).include?("due_on") && merging ? merging.particulars.values_at("after", "before") : [ {}, {} ]
+      end
+
+      if event.action == "v2_action_updated"
+        sides = brain2_states.fetch(event.id).map do |side|
+          { "due_on" => side["due"]&.iso8601, "due_suggested" => side["due_suggested"].present?, "due_reason" => side["due_reason"].presence }
+        end
       end
 
       sides = sides.map { it.slice(*Task::DUE_FIELDS) }

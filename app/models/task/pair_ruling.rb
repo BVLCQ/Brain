@@ -12,6 +12,14 @@ class Task::PairRuling
     judged_different? || unmerged? || merge_rejected?
   end
 
+  # A judgement that no event explains (an import's) is his.
+  def judged_different?
+    pair = [ @leaving, @staying ]
+    return false unless DuplicatePair.exists?(task: pair, other: pair)
+
+    judgements.empty? || judgements.select(&:by_owner?).last&.action.in?(%w[ task_not_duplicate task_opened ])
+  end
+
   def together?
     judgements.select(&:by_owner?).last&.action == "task_not_duplicate_retracted"
   end
@@ -63,14 +71,6 @@ class Task::PairRuling
         ended += more
       end
       ended
-    end
-
-    # A judgement that no event explains (an import's) is his.
-    def judged_different?
-      pair = [ @leaving, @staying ]
-      return false unless DuplicatePair.exists?(task: pair, other: pair)
-
-      judgements.empty? || judgements.select(&:by_owner?).last&.action.in?(%w[ task_not_duplicate task_opened ])
     end
 
     def unmerged?

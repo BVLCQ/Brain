@@ -258,7 +258,8 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     merge: [ ->(p) { tasks(:forno_novo).merge(into: tasks(:forno), **p) }, %i[ owner relay ] ],
     unmerge: [ ->(p) { tasks(:das).unmerge(**p) }, %i[ owner relay ] ],
     not_duplicate: [ ->(p) { tasks(:forno).not_duplicate(tasks(:das), reason: "outra coisa", **p) }, ALL ],
-    retract_not_duplicate: [ ->(p) { tasks(:forno_novo).retract_not_duplicate(tasks(:orcamento_forno), **p) }, ALL ]
+    # An agent's own judgement: one of the owner's is his (D-11).
+    retract_not_duplicate: [ ->(p) { tasks(:forno).retract_not_duplicate(tasks(:das), **p) }, ALL ]
   }.freeze
 
   METHODS.each do |method, (call, allowed)|
@@ -266,6 +267,7 @@ class Task::DuplicableTest < ActiveSupport::TestCase
       if allowed.include?(who)
         test "lets #{who} #{method}" do
           acting_as(:owner) { tasks(:das).merge(into: tasks(:forno)) } if method == :unmerge
+          acting_as(:agent) { tasks(:forno).not_duplicate(tasks(:das), reason: "outra coisa", **provenance_of(:agent)) } if method == :retract_not_duplicate
           baseline = Event.maximum(:id).to_i
           acting_as(who) { instance_exec(provenance_of(who), &call) }
           events = Event.where(id: (baseline + 1)..)

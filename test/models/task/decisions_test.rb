@@ -1,7 +1,7 @@
 require "test_helper"
 
-# What each event of the owner's decided about a task, whatever verb it was written under (Task::Decidable; D-11, #70).
-class Task::DecidableTest < ActiveSupport::TestCase
+# What each event of the owner's decided about a task, whatever verb it was written under (Task::Decisions; D-11, #70).
+class Task::DecisionsTest < ActiveSupport::TestCase
   include TaskTestHelper
 
   test "reads his Brain 2 edits by what they changed" do
@@ -33,17 +33,21 @@ class Task::DecidableTest < ActiveSupport::TestCase
     brain2 = Rails.root.join("app/models/brain2/fold.rb").read.scan(/"action\.(\w+)"/).flatten.uniq.map { "v2_action_#{it}" }
     people = %w[ person_merged person_unmerged ]
 
-    assert_equal (core + brain2 + people).sort, Task::Decidable::DECIDES.keys.sort
+    assert_equal (core + brain2 + people).sort, Task::Decisions::DECIDES.keys.sort
     assert_operator brain2.size, :>=, 5
-    Task::Decidable::DECIDES.each { |action, answer| assert answer.is_a?(Symbol) ? keep.respond_to?(answer, true) : answer.present?, action }
+    Task::Decisions::DECIDES.each { |action, answer| assert answer.is_a?(Symbol) ? Task::Decisions.new(keep).respond_to?(answer, true) : answer.present?, action }
   end
 
-  # The people's merge and the import are the only writers outside the task's own files, and both are in the table.
+  # The people's merge and the import are the only writers outside the task's own files, and both are in the table. It reads
+  # the source, so it sees `Task.` queries, the rows' own names and a variable named for a task (`task`, `duplicate`, `target`…);
+  # it misses a task held under any other name. A field a merge writes is the matrix's to hold (owner_matrix_test.rb).
   test "has no other file that writes a task's columns or its rows" do
-    writes = /\bTask\.(?:where|find)[^\n]*\.update|\bTask\.create|TaskBlock\.\w*create|\binvolvements\.create|\bblocker_links\.create/
+    held = "(?:task|duplicate|dup|keep|blocker|blocked|target|into)"
+    writes = /\bTask\.(?:where|find)[^\n]*\.update|\bTask\.create|TaskBlock\.\w*create|\binvolvements\.create|\bblocker_links\.create|\b#{held}\.(?:update|update!|update_columns?|update_attribute|save!?|toggle!)\b/
     writers = Dir[Rails.root.join("{app,lib,extensions}/**/*.rb")].select { File.read(it).match?(writes) }.map { it.delete_prefix("#{Rails.root}/") }
 
     assert_equal %w[ app/models/brain2/writer.rb app/models/person/mergeable.rb ], writers.reject { it.start_with?("app/models/task.rb", "app/models/task/") }.sort
+    [ "task.update!(title:)", "target.update_columns(link:)", "Task.where(id:).update_all(status:)" ].each { assert_match writes, it }
   end
 
   private
