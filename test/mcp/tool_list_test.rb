@@ -106,8 +106,8 @@ class McpToolListTest < ActionDispatch::IntegrationTest
       "an agent reports its reads and fetches the repositories; what is read stays the owner's"
     assert_equal %w[ describe close confirm_due drop merge move not_dup open park reopen unpark update ], actions_of(tools)["brain_tasks"],
       "an agent's merge waits on the decider's yes (G-08)"
-    assert_equal %w[ describe accept reject answer applied ask drop reply resume retract_answer accept_batch queue ], actions_of(tools)["brain_review"],
-      "an agent's owner acts wait on the owner's words, so they are shown; it asks, applies and reads the queue alone"
+    assert_equal %w[ describe accept propose reject answer applied ask drop reply resume retract_answer accept_batch queue ], actions_of(tools)["brain_review"],
+      "an agent's owner acts wait on the owner's words, so they are shown; it proposes, asks, applies and reads the queue alone"
     assert_equal %w[ describe cancel resume retry show ], actions_of(tools)["brain_runs"], "an agent's owner act waits on a yes, so it is shown"
     assert_equal %w[ describe create list ], actions_of(tools)["brain_probes"]
     assert_equal false, tools.find { it["name"] == "brain_tasks" }.dig("annotations", "readOnlyHint")
@@ -138,8 +138,8 @@ class McpToolListTest < ActionDispatch::IntegrationTest
     tools = mcp_tools(token: mcp_token(:unattended))
 
     assert_equal %w[ describe close move not_dup open update ], actions_of(tools)["brain_tasks"], "Auto-sync judges a pair, never merges one"
-    assert_equal %w[ describe applied ask reply queue ], actions_of(tools)["brain_review"],
-      "Auto-sync asks, applies, replies and reads the queue; it never answers, resumes, discards, accepts or rejects"
+    assert_equal %w[ describe propose applied ask reply queue ], actions_of(tools)["brain_review"],
+      "Auto-sync proposes, asks, applies, replies and reads the queue; it never answers, resumes, discards, accepts or rejects"
     assert_equal %w[ describe show ], actions_of(tools)["brain_runs"], "an Auto-sync run never does an owner act"
     assert tools.none? { it.dig("inputSchema", "properties").key?("quote") }
   end

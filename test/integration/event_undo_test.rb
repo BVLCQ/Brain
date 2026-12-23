@@ -68,44 +68,45 @@ class EventUndoTest < ActionDispatch::IntegrationTest
   # the refusal in his words, and nothing is written.
   CONFIRMED = {
     # The originals' inverses (his ruling, #70): what he did there, and what he undid.
-    "his discard of an original" => [ -> { originals(:slack_forno) }, [ ->(it) { it.discard(reason: "ruído") } ], "o que o dono fez com SRC-0904 só ele desfaz" ],
-    "his undo of a discard" => [ -> { originals(:slack_forno) }, [ ->(it) { it.discard(reason: "ruído") }, ->(it) { it.events.last.undo } ], "o que o dono fez com SRC-0904 só ele desfaz" ],
-    "his copy of a file" => [ -> { acting_as(:owner) { Original.capture(io: StringIO.new("nota do dono"), filename: "nota.md", origin: "copiado") } }, [], "o que o dono fez com SRC-" ],
-    "a copy he cancelled" => [ -> { acting_as(:owner) { Original.capture(io: StringIO.new("nota do dono"), filename: "nota.md", origin: "copiado") } }, [ ->(it) { it.events.last.undo } ], "o que o dono fez com SRC-" ],
-    "his undo of an agent's capture" => [ -> { acting_as(:agent) { Original.capture(io: StringIO.new("trazido"), filename: "nota.md", prov: "doc", source: "SRC-0901") } }, [ ->(it) { it.events.last.undo } ], "o que o dono fez com SRC-" ],
-    "his return of a processed original" => [ -> { originals(:reuniao_obra) }, [ ->(it) { it.return_to_inbox } ], "o que o dono fez com SRC-0901 só ele desfaz" ],
-    "his mark of an original as processed" => [ -> { originals(:reuniao_obra) }, [ ->(it) { it.return_to_inbox }, ->(it) { it.process } ], "o que o dono fez com SRC-0901 só ele desfaz" ],
-    "his kind for an original" => [ -> { originals(:slack_forno) }, [ ->(it) { it.reclassify(kind: "notes") } ], "o que o dono fez com SRC-0904 só ele desfaz" ],
-    "his transcription" => [ -> { transcribable }, [ ->(it) { it.transcribe("bom dia") } ], "o que o dono fez com SRC-" ],
-    "a transcription he took away" => [ -> { transcribable }, [ ->(it) { it.transcribe("bom dia") }, ->(it) { it.forget_transcription } ], "o que o dono fez com SRC-" ],
-    "his confirmed ICE" => [ -> { opportunities_opportunities(:levain_automatico) }, [ ->(it) { it.confirm_ice } ], "ICE confirmado de OPP-0092" ],
-    "his own rating" => [ -> { opportunities_opportunities(:encomendas) }, [ ->(it) { it.rate(impact: 4, confidence: 3, ease: 5) } ], "ICE confirmado de OPP-0091" ],
-    "his undo of a confirmed ICE" => [ -> { opportunities_opportunities(:levain_automatico) }, [ ->(it) { it.confirm_ice }, ->(it) { it.events.last.undo } ], "ICE confirmado de OPP-0092" ],
-    "his confirmed due" => [ -> { tasks(:orcamento_forno) }, [ ->(it) { it.confirm_due } ], "prazo firme de TASK-0903" ],
-    "his undo of a confirmed due" => [ -> { tasks(:orcamento_forno) }, [ ->(it) { it.confirm_due }, ->(it) { it.events.last.undo } ], "prazo firme de TASK-0903" ],
-    "his move of an opportunity" => [ -> { opportunities_opportunities(:encomendas) }, [ ->(it) { it.change_status("ideia") }, ->(it) { it.change_status("triagem") } ], "mover OPP-0091 de estágio é decisão do dono" ]
+    "his discard of an original" => [ -> { originals(:slack_forno) }, [ ->(it) { it.discard(reason: "ruído") } ] ],
+    "his undo of a discard" => [ -> { originals(:slack_forno) }, [ ->(it) { it.discard(reason: "ruído") }, ->(it) { it.events.last.undo } ] ],
+    "his copy of a file" => [ -> { acting_as(:owner) { Original.capture(io: StringIO.new("nota do dono"), filename: "nota.md", origin: "copiado") } }, [] ],
+    "a copy he cancelled" => [ -> { acting_as(:owner) { Original.capture(io: StringIO.new("nota do dono"), filename: "nota.md", origin: "copiado") } }, [ ->(it) { it.events.last.undo } ] ],
+    "his undo of an agent's capture" => [ -> { acting_as(:agent) { Original.capture(io: StringIO.new("trazido"), filename: "nota.md", prov: "doc", source: "SRC-0901") } }, [ ->(it) { it.events.last.undo } ] ],
+    "his return of a processed original" => [ -> { originals(:reuniao_obra) }, [ ->(it) { it.return_to_inbox } ] ],
+    "his mark of an original as processed" => [ -> { originals(:reuniao_obra) }, [ ->(it) { it.return_to_inbox }, ->(it) { it.process } ] ],
+    "his kind for an original" => [ -> { originals(:slack_forno) }, [ ->(it) { it.reclassify(kind: "notes") } ] ],
+    "his transcription" => [ -> { transcribable }, [ ->(it) { it.transcribe("bom dia") } ] ],
+    "a transcription he took away" => [ -> { transcribable }, [ ->(it) { it.transcribe("bom dia") }, ->(it) { it.forget_transcription } ] ],
+    "his confirmed ICE" => [ -> { opportunities_opportunities(:levain_automatico) }, [ ->(it) { it.confirm_ice } ] ],
+    "his own rating" => [ -> { opportunities_opportunities(:encomendas) }, [ ->(it) { it.rate(impact: 4, confidence: 3, ease: 5) } ] ],
+    "his undo of a confirmed ICE" => [ -> { opportunities_opportunities(:levain_automatico) }, [ ->(it) { it.confirm_ice }, ->(it) { it.events.last.undo } ] ],
+    "his confirmed due" => [ -> { tasks(:orcamento_forno) }, [ ->(it) { it.confirm_due } ] ],
+    "his undo of a confirmed due" => [ -> { tasks(:orcamento_forno) }, [ ->(it) { it.confirm_due }, ->(it) { it.events.last.undo } ] ],
+    "his move of an opportunity" => [ -> { opportunities_opportunities(:encomendas) }, [ ->(it) { it.change_status("ideia") }, ->(it) { it.change_status("triagem") } ] ]
   }.freeze
 
-  CONFIRMED.each do |name, (record, acts, words)|
+  CONFIRMED.each do |name, (record, acts)|
     test "refuses the undo of #{name} from an agent alone and an unattended run, over JSON and over MCP, and takes it relayed" do
       record = instance_exec(&record)
       acts.each { |act| acting_as(:owner) { act.call(record.reload) } }
       event = record.events.order(:id).last
       before = [ record.reload.attributes, event.undo_state ]
       sourced = { prov: "observado", source: "SRC-0001" }
+      words = "o que o dono fez só ele desfaz, e nada foi desfeito: #{event.code} (evento #{event.id})"
       codes = { "agente" => "gate_required", "auto-sync" => "forbidden_presence" }
 
       assert_no_difference -> { Event.where.not(eventable_type: "AccessToken").count } do
         codes.each do |token, code|
           undo_as token, event, sourced
           assert_response :forbidden
-          assert_undo_refused response.parsed_body, code, (words if token == "agente")
+          assert_undo_refused response.parsed_body, code, words
         end
 
         { write: "gate_required", unattended: "forbidden_presence" }.each do |kind, code|
           body, failed = mcp_call("brain_events", { action: "undo", params: { event_id: event.id, **sourced } }, token: mcp_token(kind))
           assert failed
-          assert_undo_refused body, code, (words if kind == :write)
+          assert_undo_refused body, code, words
         end
       end
       assert_equal before, [ record.reload.attributes, event.reload.undo_state ]
@@ -434,7 +435,7 @@ class EventUndoTest < ActionDispatch::IntegrationTest
       message = body.dig("error", "message")
 
       assert_equal code, body.dig("error", "code")
-      assert_match words, message if words
+      assert_match words, message
       assert_no_match(/_|translation missing/i, message.split(": ", 2).last, "the words after the action name no key")
     end
 

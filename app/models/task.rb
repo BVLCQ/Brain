@@ -13,7 +13,7 @@ class Task < ApplicationRecord
 
   facts :opened, :closed
   acts :opened, as: :fact, undo: ->(event, **provenance) { drop(reason: event.undo_reason, **provenance) }
-  acts :updated, as: :fact, undo: ->(event, **provenance) { edit(**event.particulars["before"].symbolize_keys, **provenance) }
+  acts :updated, as: :fact, opposite: :updated, undo: ->(event, **provenance) { edit(**event.particulars["before"].symbolize_keys, **provenance) }
 
   belongs_to :owner, class_name: "Person"
   belongs_to :duplicate_of, class_name: "Task", optional: true
@@ -168,6 +168,7 @@ class Task < ApplicationRecord
 
     def assign_edit(changes)
       self.owner, self.list = owner_and_list_after(changes.key?(:owner) ? Person.resolve(changes[:owner]) : nil, changes[:list])
+      refuse_over_owner(:updated, :watching_owner_only) if list_was == "watching" && list != "watching" && Current.agent_voice?
       self.status = settable_status(changes[:status]) if changes.key?(:status)
       self.effort_minutes = Effort.parse(changes[:effort]) if changes.key?(:effort)
       assign_plan(changes)

@@ -4,12 +4,12 @@ module UndoVoice
   REFUSED = { agent: Brain::Error::GateRequired, unattended: Brain::Error::ForbiddenPresence }.freeze
 
   # The record's last event, undone and undone again (the redo) by the owner and by his relay, the refusals before each.
-  def assert_owner_undoes_alone(record, message)
+  def assert_owner_undoes_alone(record)
     %i[ owner relay ].each do |who|
       before = undo_row(record)
 
       2.times do |turn|
-        assert_refuses_undo record, last_event_of(record), (message if turn.zero?)
+        assert_refuses_undo record, last_event_of(record), owner_only_words(last_event_of(record))
         acting_as(who) { last_event_of(record).undo }
         assert_equal turn.odd?, undo_row(record) == before, "#{who}: #{turn.zero? ? "the undo changed nothing" : "the redo is not what it was"}"
       end
@@ -27,6 +27,12 @@ module UndoVoice
       assert_equal message, error.message if message && who == :agent
       assert_no_match(/_|translation missing/i, error.message.split(": ", 2).last, "the words after the action name no key")
     end
+  end
+
+  # What Event.keep_what_the_owner_did answers for one event of his.
+  def owner_only_words(event)
+    "#{event.action}: o que o dono fez só ele desfaz, e nada foi desfeito: #{event.code} (evento #{event.id}). Para mudar isso, " \
+      "proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
   end
 
   private

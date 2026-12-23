@@ -124,11 +124,11 @@ class DocsWritesTest < ActionDispatch::IntegrationTest
     linked = Event.find_by(action: "doc_linked")
     assert_kept_from_agents(/ligado pelo dono/) { |via| via.call("unlink", "/documentos/desligar", :delete, named) }
     assert_kept_from_agents(/ligado pelo dono/) { |via| via.call("link", "/documentos/ligar", :post, watched.except(:watch)) }
-    assert_kept_from_agents(/ligado pelo dono/) { |via| via.call("undo", "/eventos/#{linked.id}/desfazer", :post, {}, event_id: linked.id) }
+    assert_kept_from_agents(/o que o dono fez só ele desfaz/) { |via| via.call("undo", "/eventos/#{linked.id}/desfazer", :post, {}, event_id: linked.id) }
 
     acting_as(:owner) { linked.undo }
     unlinked = Event.find_by(action: "doc_unlinked")
-    assert_kept_from_agents(/o dono desligou este documento|vigiar põe uma fonte/) { |via| via.call("undo", "/eventos/#{unlinked.id}/desfazer", :post, {}, event_id: unlinked.id) }
+    assert_kept_from_agents(/o que o dono fez só ele desfaz/) { |via| via.call("undo", "/eventos/#{unlinked.id}/desfazer", :post, {}, event_id: unlinked.id) }
     assert_kept_from_agents(/o dono desligou este documento/) { |via| via.call("link", "/documentos/ligar", :post, watched.except(:watch)) }
 
     as_token("agente-relay") { post_json "/eventos/#{unlinked.id}/desfazer", { quote: "pode ligar de novo" } }

@@ -16,6 +16,11 @@
 #
 # An owner act may also declare `decided: true`: an agent alone may then do it with a decider's yes attached (G-08,
 # P5-08), as a duplicate's merge does, and the event keeps the verdict. A verb that does not declare it takes none.
+#
+# Two more, for what the owner decided and nobody else changes back (D-11). `opposite:` is the verb that takes this one
+# back, and `about:` the particular that says of what: an agent alone never does the one after he did the other
+# (Autonomy::OwnerWord). `withdraws: true` says the inverse only withdraws a consent, the safe side, so anyone may undo
+# the verb, his own included; what would take a protection away refuses that itself (DoorSetting#turn_off).
 module Eventable
   extend ActiveSupport::Concern
 
@@ -23,8 +28,10 @@ module Eventable
   # the chat an agent relays; the system's own steps are `sistema`. An agent always states its provenance.
   DEFAULT_PROVENANCE = { "owner" => [ "declarado", "painel" ], "relay" => [ "declarado", "chat" ], "system" => [ "sistema", nil ] }.freeze
 
-  # A verb's class, and its undo: the inverse, or why there is none.
-  Act = Data.define(:kind, :undo, :irreversible, :decided)
+  # A verb's class, and its undo: the inverse, or why there is none; and what of the owner's it could take back.
+  Act = Data.define(:kind, :undo, :irreversible, :decided, :opposite, :about, :withdraws) do
+    def initialize(kind:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, withdraws: false) = super
+  end
 
   included do
     # Spelled from the top: an extension's record type lives in Brain::Extensions, beside the events it hands out.
@@ -47,16 +54,18 @@ module Eventable
       self.owner_act_verbs = (owner_act_verbs + verbs.map(&:to_s)).freeze
     end
 
-    def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false)
+    def acts(*verbs, as:, undo: nil, irreversible: nil, decided: false, opposite: nil, about: nil, withdraws: false)
       kind = as.to_s
       unless Autonomy::Policy::KINDS.include?(kind) && (undo.nil? || undo.lambda?) && (undo.nil? || irreversible.blank?) &&
           (kind == "fact" || undo || irreversible.present?)
         raise ArgumentError, "#{name}: #{verbs.join(", ")} (#{kind}) declares its inverse or why it is irreversible (ADR-0003)"
       end
       raise ArgumentError, "#{name}: only an undoable owner act is decided by the decider (G-08)" if decided && !(kind == "owner_act" && undo)
+      raise ArgumentError, "#{name}: only a verb with an inverse withdraws a consent by it" if withdraws && undo.nil?
 
       owner_acts(*verbs) if kind == "owner_act"
-      self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, Act.new(kind:, undo:, irreversible: irreversible.presence, decided:) ] }).freeze
+      act = Act.new(kind:, undo:, irreversible: irreversible.presence, decided:, opposite: opposite&.to_s, about: about&.to_s, withdraws:)
+      self.declared_acts = declared_acts.merge(verbs.to_h { [ it.to_s, act ] }).freeze
     end
 
     # The declaration of an event's action (`task_closed`), or nil when the verb was not declared.
@@ -81,6 +90,7 @@ module Eventable
     refuse_without_owner(verb, action)
     refuse_unsourced(verb, action, prov, source)
     authorize(verb, action, evidence, verdict)
+    refuse_against_owner_word(verb, action, particulars)
 
     # A relayed act records how the owner's words came in (ADR-0003's `approved_via`, D-06): the CLI or MCP.
     particulars = particulars.merge(via: Current.via) if Current.voice == "relay" && Current.via
@@ -126,6 +136,15 @@ module Eventable
 
       if act
         Autonomy::Policy.authorize(act.kind, action:, evidence: evidence&.kind, verdict: verdict&.yes? == true)
+      end
+    end
+
+    def refuse_against_owner_word(verb, action, particulars)
+      act = self.class.declared_acts[verb.to_s]
+
+      if act&.opposite && Current.agent_voice? && (his = Autonomy::OwnerWord.new(self, verb, act, particulars).against)
+        code = try(:code)
+        Autonomy::Policy.refuse_over_owner(I18n.t("events.refusals.owner_word", action:, code:, event: his.id), review_code: code)
       end
     end
 

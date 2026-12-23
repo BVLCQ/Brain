@@ -1,0 +1,63 @@
+# The owner's last word on a matter of a record, which an agent alone or an unattended run never takes back (his ruling of
+# 2026-12-22, D-11). It is about the same matter, never any event of his: his edit of a title stops nobody from closing the
+# task. What the matter is, the verb's declaration says (`opposite:`, Eventable.acts):
+#
+# - A pair of acts that undo each other (`involved` and `uninvolved`), about the one thing both name (`about: "person"`):
+#   what he last did of the two, about that person, stands. The verb's own inverse records the other of the pair, so his
+#   Desfazer speaks here as his direct act does.
+# - An act that is its own opposite (an edit, whose inverse is the edit back): each field is a matter. Putting back a value
+#   he replaced takes his word back, however long ago it was, and so does emptying a field he filled; another value is a
+#   change of the agent's own, which he sees and undoes.
+#
+# Every inverse records its verb too, so this holds for the undo of anybody's event: an agent that undoes an older step of its
+# own never leaves the record as he had refused it.
+#
+# What a record was opened with is no decision on each of its fields: his word starts at what he then changed.
+class Autonomy::OwnerWord
+  def initialize(record, verb, act, particulars)
+    @record, @verb, @act, @particulars = record, verb.to_s, act, particulars.as_json
+  end
+
+  # The event of his that this act would take back, or nil.
+  def against
+    @act.opposite == @verb ? replaced : last_of_the_pair
+  end
+
+  private
+    def last_of_the_pair
+      his = his_events(@verb, @act.opposite).find { matter(it.particulars) == matter(@particulars) }
+      his if his && his.action == action(@act.opposite)
+    end
+
+    def matter(particulars)
+      particulars[@act.about] if @act.about
+    end
+
+    def replaced
+      mine = his_events(@verb).select { it.particulars["after"].is_a?(Hash) }
+
+      Hash(@particulars["after"]).filter_map { |field, value|
+        edits = mine.select { it.particulars["after"].key?(field) }
+        value.blank? ? emptied(edits, field) : put_back(edits, field, value)
+      }.first
+    end
+
+    def emptied(edits, field)
+      edits.first if edits.first&.particulars&.dig("after", field).present?
+    end
+
+    # His last word on this very value, however long ago: he gave it, or he replaced it.
+    def put_back(edits, field, value)
+      his = edits.find { it.particulars.values_at("before", "after").any? { |side| side[field] == value } }
+      his if his && his.particulars["after"][field] != value
+    end
+
+    # The newest first.
+    def his_events(*verbs)
+      @record.owner_events(*verbs.map { action(it) }).reverse
+    end
+
+    def action(verb)
+      "#{@record.class.event_prefix}_#{verb}"
+    end
+end

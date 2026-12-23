@@ -312,7 +312,8 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
       voices.each do |who|
         door = DoorSetting.find_or_initialize_by(door: "backup")
         acting_as(:owner) { door.turn_on }
-        acting_as(who) { door.turn_off(prov: "observado", source: "SRC-0001") }
+        # An agent alone no longer turns it off (#70), but one did before.
+        acting_as(who) { door.update!(enabled: false) && door.track_event(:disabled, particulars: { door: "backup" }, prov: "observado", source: "SRC-0001") }
         assert_equal standing, standing_on_health, who
       end
     end
@@ -367,7 +368,8 @@ class BackupPagesTest < ActionDispatch::IntegrationTest
     [ "o seu sim não vale", "ficou sem um original" ].each { assert_includes Health::Checks.backup.cause, it }
 
     acting_as(:owner) { DoorSetting.find_by(door: "backup").turn_on }
-    acting_as(:unattended) { DoorSetting.find_by(door: "backup").turn_off(prov: "observado", source: "SRC-0001") }
+    # As an unattended run could before #70.
+    acting_as(:unattended) { DoorSetting.find_by(door: "backup").then { it.update!(enabled: false) && it.track_event(:disabled, particulars: { door: "backup" }, prov: "observado", source: "SRC-0001") } }
     [ "não por você", "ficou sem um original" ].each { assert_includes Health::Checks.backup.cause, it }
   end
 

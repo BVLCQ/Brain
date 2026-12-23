@@ -9,7 +9,7 @@ class Area < ApplicationRecord
   EDITABLE = %i[ name aliases note ].freeze
 
   acts :added, as: :fact, irreversible: "an area is never removed: its slug is the code others keep"
-  acts :revised, as: :fact, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
+  acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
 
   attr_readonly :slug
 

@@ -7,6 +7,7 @@
 # by an agent. A recorded signal never changes.
 class Evidence < ApplicationRecord
   include Eventable, Refusable
+  include Identifiable
 
   KINDS = %w[ tracker_done pr_merged meeting_happened owner_said ].freeze
   # The details that name a merged PR or a commit when no original holds it.

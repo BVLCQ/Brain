@@ -296,7 +296,7 @@ class Task::DuplicableTest < ActiveSupport::TestCase
   # the owner's one-step undo; a no refuses, with the decider's reason; with no decider, or one down, it proposes.
   test "lets an agent merge on the decider's yes, with the verdict on its events, and the owner undoes it in one step" do
     decider_answers answer: "yes", reason: "mesma vistoria do forno"
-    dup, keep = open_duplicate, tasks(:forno)
+    dup, keep = open_duplicate(by: :agent), tasks(:forno)
     before = keep.attributes
 
     acting_as(:agent) { dup.merge_or_propose(into: keep, prov: "observado", source: "SRC-0001") }
@@ -333,12 +333,92 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     assert Event.all.none? { it.attributes.values.join(" ").include?(DeciderLock::KEY) }
 
     stub_request(:post, "http://127.0.0.1:8870/v1/systemone").to_raise(Errno::ECONNREFUSED)
-    dup = acting_as(:owner) { Task.open(title: "Conferir a porta do forno a lenha", not_duplicate_of: Task.active.to_a) }
+    dup = acting_as(:owner) { Task.open(title: "Limpar a fuligem da padaria") }
     proposal = acting_as(:agent) { dup.merge_or_propose(into: tasks(:forno), prov: "observado", source: "SRC-0001") }
     assert_equal [ "unificar-acao", "aberta" ], [ proposal.kind, dup.reload.status ]
   ensure
     Memory::Runtime.machine = RefusingRuntimeMachine.new
     FileUtils.rm_rf(machine.data_dir) if machine
+  end
+
+  # #70, D-11: the decider judges whether two tasks are one, never what the owner said of them. It is not asked, so nothing of
+  # the pair leaves the machine.
+  class NeverAsked
+    def available? = raise("the decider was asked about a pair the owner had settled")
+  end
+
+  # What the owner may have said that they are two, and a merge of theirs he took back.
+  {
+    "he judged them different" => ->(dup, keep) { dup.not_duplicate(keep, reason: "uma é compra") },
+    "he judged them different, the other way round" => ->(dup, keep) { keep.not_duplicate(dup, reason: "uma é compra") },
+    "he took their merge back" => ->(dup, keep) { dup.merge(into: keep); dup.unmerge },
+    "he took their merge back, the other way round" => ->(dup, keep) { keep.merge(into: dup); keep.reload.unmerge },
+    "he rejected their merge" => ->(dup, keep) { Proposal.propose(kind: "unificar-acao", target: dup, into: keep, summary: "São a mesma").reject(reason: "são duas") }
+  }.each do |name, act|
+    test "refuses an agent the merge of two tasks when #{name}, asking no decider, and takes its proposal" do
+      dup, keep = tasks(:forno_novo), tasks(:cardapio)
+      acting_as(:owner) { act.(dup, keep) }
+      merge = -> { dup.reload.merge_or_propose(into: keep.reload, decider: NeverAsked.new, **provenance_of(:agent)) }
+
+      error = assert_raises(Brain::Error::GateRequired) { acting_as(:agent, &merge) }
+      assert_match "não são a mesma: com evidência nova, proponha a ele (proposals.propose)", error.message
+      assert_raises(Brain::Error::GateRequired) { acting_as(:unattended) { dup.reload.merge_or_propose(into: keep, **provenance_of(:unattended)) } }
+
+      proposal = acting_as(:agent) { Proposal.propose(kind: "unificar-acao", target: dup, into: keep, summary: "São a mesma", evidence: "o fornecedor juntou os pedidos", **provenance_of(:agent)) }
+      acting_as(:owner) { proposal.accept }
+      assert_predicate dup.reload, :merged?
+    end
+  end
+
+  test "keeps an agent from judging different again a pair whose judgement the owner took back" do
+    dup, keep = tasks(:forno_novo), tasks(:cardapio)
+    acting_as(:agent) { dup.not_duplicate(keep, reason: "uma é compra", **provenance_of(:agent)) }
+    acting_as(:owner) { dup.retract_not_duplicate(keep) }
+
+    { agent: Brain::Error::GateRequired, unattended: Brain::Error::ForbiddenPresence }.each do |who, refusal|
+      [ [ dup, keep ], [ keep, dup ] ].each do |one, other|
+        assert_raises(refusal, who.to_s) { acting_as(who) { one.not_duplicate(other, reason: "são duas", **provenance_of(who)) } }
+      end
+    end
+    acting_as(:relay) { assert dup.not_duplicate(keep, reason: "são duas mesmo") }
+  end
+
+  # A merge that would take something of his away waits for him, whatever the decider would say.
+  {
+    "their firm dates differ" => [ ->(dup, _) { dup.set_due("2026-12-15") }, "as duas têm prazo firme e diferente (15/12/2026 na que sai, 18/12/2026 na que fica): só o dono escolhe" ],
+    "the one that leaves is on watching" => [ ->(dup, _) { dup.revise({ list: "watching" }) }, "TASK-0902 está em Observando, e só o dono a tira de lá" ],
+    "he reopened the one that leaves" => [ ->(dup, _) { dup.close && dup.reopen(reason: "falta pagar") }, "o dono reabriu TASK-0902, e uni-la a fecharia de novo" ]
+  }.each do |name, (act, why)|
+    test "proposes an agent's merge when #{name}, asking no decider" do
+      dup, keep = tasks(:forno_novo), tasks(:forno)
+      acting_as(:owner) { act.(dup, keep) }
+      before = [ dup.reload.attributes, keep.reload.attributes ]
+
+      proposal = acting_as(:agent) { dup.merge_or_propose(into: keep, decider: NeverAsked.new, **provenance_of(:agent)) }
+
+      assert_equal [ "unificar-acao", "aberta", why ], [ proposal.kind, proposal.status, proposal.evidence ]
+      assert_equal before, [ dup.reload.attributes, keep.reload.attributes ]
+    end
+  end
+
+  test "proposes the merge when the owner makes a date firm, or judges the pair, while the decider is thinking" do
+    owner_acts = nil
+    decider = Object.new
+    decider.define_singleton_method(:available?) { true }
+    decider.define_singleton_method(:same_task?) do |*|
+      owner_acts.call
+      Brain::Extensions::MemoryProvider::Verdict.new(answer: "yes", reason: "a mesma", provider: "local", model: "m")
+    end
+    merge = -> { acting_as(:agent) { tasks(:forno_novo).merge_or_propose(into: tasks(:forno), decider:, **provenance_of(:agent)) } }
+
+    owner_acts = -> { acting_as(:owner) { Task.find(tasks(:forno_novo).id).set_due("2026-12-15") } }
+    assert_match "prazo firme e diferente", merge.().evidence
+    assert_equal Date.new(2026, 12, 18), tasks(:forno).reload.due_on
+
+    acting_as(:owner) { tasks(:forno_novo).reload.clear_due }
+    owner_acts = -> { acting_as(:owner) { Task.find(tasks(:forno_novo).id).not_duplicate(tasks(:forno), reason: "são duas") } }
+    assert_raises(Brain::Error::GateRequired) { merge.() }
+    assert_predicate tasks(:forno_novo).reload, :open?
   end
 
   test "refuses an agent's merge on the decider's no, with its reason, writing nothing" do
@@ -500,11 +580,12 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     end
 
     # A second check of the oven, someone else's, with its own people, link, firm due and blocks.
-    def open_duplicate
-      acting_as(:owner) do
+    # Opened by an agent, its date is a suggestion, and saying it is no duplicate is the agent's word, not the owner's.
+    def open_duplicate(by: :owner)
+      acting_as(by) do
         Task.open(title: "Conferir a chaminé do forno a lenha", owner: "caio-demo", people: [ "heitor-demo" ],
-          link: "https://forno.example/vistoria", due_on: "2026-12-16", blocked_by: [ tasks(:das) ], unblocks: [ tasks(:forno_novo) ],
-          not_duplicate_of: [ tasks(:forno) ])
+          link: "https://forno.example/vistoria", due_on: "2026-12-16", due_reason: ("a vistoria é nesse dia" if by == :agent),
+          blocked_by: [ tasks(:das) ], unblocks: [ tasks(:forno_novo) ], not_duplicate_of: [ tasks(:forno) ], **provenance_of(by))
       end
     end
 

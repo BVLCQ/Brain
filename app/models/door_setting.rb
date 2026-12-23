@@ -12,10 +12,14 @@ class DoorSetting < ApplicationRecord
   # until the door's code goes, but no screen offers it.
   LISTED = (DOORS - %w[ feedback ]).freeze
 
+  # The doors whose being open is itself a protection of the owner's: with the weekly backup closed he loses his copies. For
+  # every other one, closing is the safe side, which anyone may take (ADR-0003, D-11).
+  PROTECTIONS = %w[ backup ].freeze
+
   # In the fingerprint's place, a consent the owner walked away from: no declaration has it.
   LEFT_BEHIND = "left behind"
 
-  acts :enabled, as: :owner_act, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
+  acts :enabled, as: :owner_act, withdraws: true, undo: ->(_event, prov: nil, source: nil, **) { turn_off(prov:, source:) }
   acts :disabled, as: :fact, undo: ->(_event, prov: nil, source: nil, **) { turn_back_on(prov:, source:) }
 
   # A door is checked against the doors loaded now when its setting is first saved. A saved one stays valid when its
@@ -161,7 +165,16 @@ class DoorSetting < ApplicationRecord
     end
   end
 
+  def protects?
+    door.in?(PROTECTIONS)
+  end
+
+  # Anyone closes a door, but one that protects, which only the owner does, in person or relayed.
   def turn_off(prov: nil, source: nil)
+    if enabled && protects? && Current.agent_voice?
+      Autonomy::Policy.refuse_over_owner(I18n.t("configurations.door_switches.destroy.protects", action: "door_setting_disabled", door: title))
+    end
+
     transaction do
       if enabled
         update!(enabled: false)

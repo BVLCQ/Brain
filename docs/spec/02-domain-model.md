@@ -122,15 +122,26 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     where no rollback reaches. One that still fails once a file is back says which are and which are not
     (`Event::Undoable::Halfway`), and asking again ends it.
   - **Who undoes.** Undo is not a class of its own: the inverse's class decides, for whoever undoes (above). The owner
-    undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts allow,
-    with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an unattended run
-    meets its own cell of the inverse's class. **What only the owner may set is undone only by him** (#55,
-    [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)): when the value that stands or the value that would come back
-    is his to give (a confirmed ICE, a firm due, a stage past `ideia`, a win he took out, a proposal he reopened), the
-    inverse asks for his voice, in person or relayed, though it records a fact: `gate_required` for an agent alone,
-    `forbidden_presence` for an unattended run, nothing written. An agent alone still undoes its own suggestion, unless
-    a confirmed value would come back with it. An event that is irreversible says why, in PT-BR from the locale
+    undoes any event that takes an undo; an agent relaying him likewise; an agent alone undoes what its own facts
+    allow, with its provenance, and meets `gate_required` on an inverse that is autonomous or an owner act; an
+    unattended run meets its own cell of the inverse's class. **What only the owner may set is undone only by him**
+    (#55, [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md)): when the value that stands or the value that would
+    come back is his to give (a confirmed ICE, a firm due, a stage past `ideia`, a win he took out, a proposal he
+    reopened), the inverse asks for his voice, in person or relayed, though it records a fact: `gate_required` for an
+    agent alone, `forbidden_presence` for an unattended run, nothing written. An agent alone still undoes its own
+    suggestion, unless a confirmed value would come back with it. **What the owner did, only he undoes** (D-11, #70):
+    `Event#undo` and `Event.undo_together` refuse an agent alone and an unattended run every event of his
+    (`Event#by_owner?`), his undo of something included, all of the events or none, and the refusal names his. Only
+    the undo of a consent that it merely withdraws stays open to them (`acts … withdraws: true`: a door, developer
+    mode, an extension turned on). An event that is irreversible says why, in PT-BR from the locale
     (`events.undo.irreversible.<action>`, one for every irreversible declaration, which a test enforces).
+  - **The owner's last word** (D-11, `Autonomy::OwnerWord`). A verb may declare its `opposite:` and the particular it is
+    `about:`; `track_event` then refuses an agent alone and an unattended run the one after the owner did the other,
+    about the same thing. A verb that is its own opposite (`updated`) is judged field by field: a value he replaced
+    does not come back until he gives it again, nor is a field he filled emptied. An inverse records its verb too, so
+    no undo, of an agent's own older step included, leaves the record as he had refused it. `Eventable#owner_events`
+    is what he did to a record. The refusal is `gate_required` or `forbidden_presence`, and says to propose, to ask,
+    or to relay his words.
   - `particulars.evidence_id` names the hard signal of an autonomous change (`track_event … evidence:`), and
     `Event#evidence` reads it.
 - Events feed the activity drawer, the timeline, record histories, "O que o agente fez sozinho" (D-03) and the
@@ -177,8 +188,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   can seat the survivor again on a new row; `unmerge` (`person_unmerged`) puts back what still points at the survivor
   and recreates the rows that went, and each is the other's inverse. A survivor merged into someone else since (Y
   into X, then X into S) holds nothing of the older merge any more, so its undo is refused (`superseded`) until X's
-  own merge is undone first, and so is the redo of a taken-back merge into X. Both refusals come before the owner's
-  gate, so an agent never asks for a ticket the undo would then refuse. An
+  own merge is undone first, and so is the redo of a taken-back merge into X. Both refusals come before the
+  owner's gate, so nobody asks for a ticket the undo would then refuse; an agent alone is told first that the merge is
+  the owner's to undo (D-11). An
   extension's own references to a person are not written by the Core (N-02); they reach the survivor through the
   merged row.
 
@@ -213,7 +225,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   | `drop` | `task_dropped` (an owner act) | `reopen` |
   | `reopen` | `task_reopened` (an owner act), with the status, closure (how, outcome, `closed_on`), drop reason and duplicate before it | `close` or `drop` back to that before (`restore_before_reopen`) |
   | `park` / `unpark` | `task_parked` / `task_unparked` | each other |
-  | `set_due`, `suggest_due`, `confirm_due`, `clear_due` | `task_due_set`, `task_due_suggested`, `task_due_confirmed`, `task_due_cleared`, with the due before and after; `suggest_due` over a firm due records no task event and opens a `mudar-prazo` proposal (#69) | `restore_due(event)` (`task_due_restored`); the owner's voice when the due that stands or the one restored is firm (#55), or when the change undone was his (#69) |
+  | `set_due`, `suggest_due`, `confirm_due`, `clear_due` | `task_due_set`, `task_due_suggested`, `task_due_confirmed`, `task_due_cleared`, with the due before and after; `suggest_due` over a firm due records no task event and opens a `mudar-prazo` proposal (#69) | `restore_due(event)` (`task_due_restored`); the owner's voice when the due that stands or the one restored is firm (#55) |
   | `add_blocker` / `remove_blocker` | `task_blocked` / `task_unblocked` | each other |
   | `involve` / `uninvolve` | `task_involved` / `task_uninvolved` | each other |
   | `add_note` / `remove_note` | `task_noted` / `task_note_removed` | each other |
@@ -231,11 +243,16 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
   - the system may not `park`, `unpark`, `suggest_due`, `confirm_due` or `restore_due` a firm due;
   - `merge` and `unmerge` are the owner's, in person or relayed: an agent alone, an unattended run or the system get
     `gate_required`. An agent alone merges through `merge_or_propose`, on the decider's yes (G-08, P5-08, below);
-    `not_duplicate` and its inverse are anyone's, an agent's and an unattended run's with their provenance.
+    `not_duplicate` and its inverse are anyone's, an agent's and an unattended run's with their provenance;
+  - whatever this table allows, an agent alone and an unattended run never take back the owner's last word on the same
+    matter (D-11, #70): a person, a blocker or a note he put on or took off, a field he edited, a pair whose judgement he
+    took back, and the list of a `watching` task.
 
   On top of this table, the autonomy policy (§4, Autonomy): `close` is an autonomous change, so an agent alone or an
-  unattended run closes only with an `Evidence` of a hard-signal kind (`gate_required` otherwise: it proposes), and never
-  a `watching` task (`validation`, P4-09); `drop` and `reopen` are owner acts, so an agent alone gets `gate_required`.
+  unattended run closes only with an `Evidence` of a hard-signal kind (`gate_required` otherwise: it proposes), and
+  never a `watching` task (`validation`, P4-09), nor again on the signal of a close the owner reopened or rejected as
+  a proposal (`Evidence#same_signal?`: the same source, card, PR or commit, however written and whenever read; #70);
+  `drop` and `reopen` are owner acts, so an agent alone gets `gate_required`.
 - **The rich close** (D-02, P4-09, [ADR-0021](../adr/0021-the-readings-of-hard-signals-and-the-rich-close.md)): `close`
   also takes the documents that show it (`documents:`, originals by any form of their codes, each once, at most 20, kept
   in the event) and the win (`win:`, its title, or `impact:`). With either, it records a `Win` on the task (the title, or
@@ -245,7 +262,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
 - **Due dates (G-09, #69, Q-39).** A due is firm, or a suggestion only the agent makes, which needs its `due_reason`.
   Any due the owner gives, typed or relayed, is firm; any an agent alone or an unattended run gives, on open or on
   edit, is a suggestion. The suggested date sent again stays a suggestion. A firm due is the owner's: an agent alone
-  or an unattended run neither replaces nor clears it, except by a merge, until #70. Its date waits beside it as a
+  or an unattended run neither replaces nor clears it, by a merge included (#70). Its date waits beside it as a
   `mudar-prazo` proposal, one at a time (another date, or the same with a new reason, takes the older's place, unless
   the owner had put that one back in the queue), and the task keeps his. A date he turned down (took off, replaced, or
   answered as a proposal) does not come back for the same reason, whatever its source, its punctuation, or the way it
@@ -262,7 +279,7 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     with it.
   - `waiting` or `watching` owned by the owner is accepted, with a UI warning (L-21): `list_warnings`, also kept in
     the event's `warnings`.
-  - `watching` is never chased and never auto-closed.
+  - `watching` is never chased and never auto-closed, and only the owner's voice takes a task off it (#70).
 - **Duplicates (G-08).** Opening a task compares it with open tasks using Brain 2's similarity scores. A score above
   the threshold is refused with `duplicate_suspected` and candidates, unless the caller lists the judged candidates.
   Pairs not yet judged go to the review queue. The agent may merge a pair alone when the decider agrees, with the
@@ -279,6 +296,11 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
       it is not asked, #80): one `unificar-acao` proposal for the pair (the open duplicate proposal, if one is open
       already), whose evidence is the agent's plus why the decider did not decide; the error is visible there, in its
       `proposal_opened` event and in Revisão.
+
+    What the owner said of the pair comes first, before the decider is asked and again as the merge is written
+    (`Task::PairRuling`, D-11): two tasks he judged different, unmerged or refused to merge are not merged
+    (`gate_required`), and a merge that would settle two firm dates that differ, drop a `watching` task or close again one
+    he reopened is proposed.
 
     What is refused whatever the decider says (the voice, a missing or closed task, a task into itself, no provenance)
     is refused before it is asked, and nothing leaves. It is asked before the transaction that writes
@@ -482,6 +504,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     its code (`target_code`). `into`, the task that stays, belongs to the duplicate kinds only: they name two
     different open tasks (a check constraint keeps them apart), and a pair has one open duplicate proposal at a time.
     A `mudar-prazo` carries the date it proposes (`due_on`), which its `proposal_opened` event keeps.
+  - An agent alone or an unattended run opens one by `proposals.propose` (`brain_review.propose`, #70): any kind but
+    `mudar-prazo`, which the task's edit proposes, and `framework`. The open proposal that already says the same is
+    returned (`newly_proposed: false`).
   - A rejected proposal is not proposed again without new evidence: the same kind, target and `into` (or, with no
     target, the same folded summary) is refused while a rejected one had the same folded evidence from the same
     source.

@@ -16,7 +16,7 @@ module Person::Revisable
   NAME_LIMIT = 200
 
   included do
-    acts :revised, as: :fact, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys.slice(*EDITABLE), **provenance) }
+    acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys.slice(*EDITABLE), **provenance) }
   end
 
   class_methods do

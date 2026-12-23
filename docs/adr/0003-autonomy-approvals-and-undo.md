@@ -136,13 +136,13 @@ with no owner at all. The interpretation, which the owner can overrule:
 2. **Where it applies:** an opportunity's ICE (`unrate`) and stage (`restore_status`: one side of every move is past
    `ideia`), a task's due date (`restore_due`), a win the owner took out (`Win.restore`), a proposal he reopened
    (`restore_before_reopen`), and a file he moved into Brain (`Original#move_back`, P3-12c), whose undo writes in his own
-   folders. So does every inverse of an original when the act it undoes was the owner's, his undo of
-   one included (his ruling of 2026-12-22, #70).
+   folders. Since #70 no inverse is asked for what he did himself: `Event#undo` refuses it for all of them, below.
 3. **An agent alone still undoes its own suggestion**, unless it replaced a confirmed value: taking it back would confirm
    that value again with nobody confirming.
 4. **What it leaves alone.** An inverse that only withdraws a consent stays open to any presence, as the command it
    mirrors is: turning a door or developer mode off, turning an extension off. So do the records anyone may write and
-   change by name (a note, a mark on a deliverable, a decision, dropping or reopening a question). And an agent's plain
+   change by name (a note, a mark on a deliverable, a decision, dropping or reopening a question), but where the owner's
+   own word stands (#70, below). And an agent's plain
    `rate` over a confirmed ICE is still allowed until #61 builds the answer to Q-39; a date is #69, below.
 
 ## Amendment (#60, interpretation, 2026-12-22)
@@ -198,8 +198,10 @@ that an agent alone never changes back what he confirmed (Q-39, A). How it is re
 4. **What he turned down does not come back for the same reason**: the suggestion he took off or replaced, and the
    proposal he answered. The same is the same date and the same words, whatever the source, the punctuation, or the way
    it comes, as a proposal, straight on the task, or by the undo of an agent's own older step;
-   `Task::Dueable#due_turned_down?` alone decides it. A new reason, or another date, may be put to him. If overruled:
-   any date may be suggested again.
+   `Task::Dueable#due_turned_down?` alone decides it. A date he accepted counts only once he himself moves the task off
+   it. A new reason, or another date, may be put to him. The rule is about agents alone: his own undo of a merge, or a
+   relay's with his words, may bring back a suggestion he had rejected, never as a firm date. If overruled: any date may
+   be suggested again.
 5. **The system's own steps are not an agent's**: they may still set a date, as before. Nothing does today.
 
 ## Amendment (#102, part 2, interpretation, 2026-12-23)
@@ -222,3 +224,34 @@ Items 3 and 5 of part 1 left gated acts that bound less than they wrote. The int
    wide the rule is stays his to say (Q-41).
 8. **Taking an answer back takes its rule back only when nothing else granted it**: another standing answer of his, or a
    rule the agent had before any answer.
+
+## Amendment (#70, the owner's ruling D-11, 2026-12-22)
+
+Each path checked who may do the act, and none that the owner had already decided the opposite. The ruling is D-11. How
+it is read for tasks, undo and doors (the other records and the extensions follow in #70's second part):
+
+1. **An undo of what he did is his**, for every record and every inverse, his undo of something included (a redo). It
+   is asked in one place (`Event.keep_what_the_owner_did`), before any inverse runs. Several events undone together are
+   undone all or none, and the refusal names which are his.
+2. **A direct command answers to his last word on the same matter** (`Autonomy::OwnerWord`), not to any event of his on
+   the record: his edit of a title stops nobody from closing the task. The verb's declaration says what the matter is.
+   For two verbs that undo each other (`opposite:`), it is the one thing both name (`about:` a person, a blocker, a
+   note). For an edit, which is its own opposite, each field is a matter, and what takes his word back is a value he
+   replaced, or emptying a field he filled. Another value is a change of the agent's own, as before. If overruled: a
+   field he edited is his, and an agent only proposes on it.
+3. **What a record was opened with is no decision on each of its fields.** His word starts at what he then changed.
+4. **A close he took back, or rejected as a proposal, is not repeated on the same signal.** The same signal is the same
+   source or the same card, PR or commit, however written and whenever read again (`Evidence#same_signal?`). In doubt
+   it is the same, and the agent proposes. A different one still closes.
+5. **The decider judges whether two tasks are one, never what he said of them.** An agent does not merge two he judged
+   different (on opening one included), unmerged, or refused to merge. A merge that would settle something of his is
+   proposed, and the decider is not asked: two firm dates that differ, a task on `watching`, a task he reopened. It is
+   read again as the merge is written, for what he said meanwhile.
+6. **Only his voice takes a task off `watching`**, whoever put it there (G-10).
+7. **Closing is still the safe side, so anyone closes a door, but one whose being open protects him.** Of today's doors
+   that is the weekly backup alone (`DoorSetting::PROTECTIONS`): closed, he loses his copies. Foco, exports, the
+   opportunity folder and an extension's door send something out, so closing them only holds back, and anyone may. The
+   same goes for the undo of his turning one on, which only withdraws a consent (`withdraws:`, with developer mode and
+   an extension).
+8. **A refusal says the way that is open**: propose (`proposals.propose`, built here), ask (`questions.ask`), or relay
+   his literal words.

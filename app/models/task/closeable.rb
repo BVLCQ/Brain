@@ -3,7 +3,8 @@
 #
 # It is an autonomous change (ADR-0003, class 2): an agent or an Auto-sync run closes alone only on a hard signal, the
 # Evidence it passes (a tracker card in Done, a merged PR, a meeting that happened, the owner saying so; D-01), and never
-# a task it only watches (G-10: `watching` is never auto-closed).
+# a task it only watches (G-10: `watching` is never auto-closed). A close the owner took back, or rejected as a proposal, is
+# not repeated on the same signal (Evidence#same_signal?, D-11); a different one still closes.
 #
 # The rich close (D-02, P4-09) also links the documents that show it (`documents`, the originals' codes) and records the
 # win, or updates the one the task has: its title, the outcome as its result, the impact (how it moves the organisation's
@@ -29,6 +30,7 @@ module Task::Closeable
   def close(how: nil, outcome: nil, evidence: nil, documents: [], win: nil, impact: nil, prov: nil, source: nil, occurred_on: nil)
     refuse_to(:closed, :not_open, status:) unless open?
     refuse_to(:closed, :watching_never_alone) if list == "watching" && Current.agent_voice?
+    keep_reopened(evidence) if evidence.is_a?(Evidence) && Current.agent_voice?
     documents = closing_documents(documents)
 
     transaction do
@@ -51,6 +53,24 @@ module Task::Closeable
   end
 
   private
+    def keep_reopened(signal)
+      if closes_taken_back.any? { it.same_signal?(signal) }
+        refuse_over_owner(:closed, :signal_taken_back)
+      elsif (rejected = proposals.where(kind: "fechar-acao").find { it.rejected_by_owner? && signal.cited_in?(it.summary, it.evidence, it.source) })
+        refuse_over_owner(:closed, :signal_rejected, proposal: rejected.code)
+      end
+    end
+
+    # The signals of every close before the owner last reopened it.
+    def closes_taken_back
+      if (reopened = owner_events("task_reopened").last)
+        closes = events.where(action: "task_closed", id: ...reopened.id)
+        Evidence.includes(:original).where(id: closes.map { it.particulars["evidence_id"] }.compact)
+      else
+        []
+      end
+    end
+
     # The originals a close links, each once, by any form of their codes.
     def closing_documents(codes)
       codes = Array(codes).map { Codes.parse(it) || it.to_s }.uniq

@@ -250,6 +250,37 @@ class Task::DueableTest < ActiveSupport::TestCase
     end
   end
 
+  # Review of PR #132. An agent's merge moved a firm date before #70, on the decider's yes, and its events are still read.
+  YES = Brain::Extensions::MemoryProvider::Verdict.new(answer: "yes", reason: "a mesma", provider: "local", model: "m")
+
+  {
+    "an agent's merge of before #70 moved it" => [ :agent, ->(dup, keep, p) { dup.send(:merge_into, keep, title: nil, reason: nil, occurred_on: nil, verdict: YES, **p) }, false ],
+    "his own merge moved it" => [ :owner, ->(dup, keep, _) { dup.merge(into: keep) }, true ],
+    "he gave another date" => [ :owner, ->(_, keep, _) { keep.set_due("2026-12-15") }, true ]
+  }.each do |name, (who, move, turned_down)|
+    test "reads a date he accepted as #{"not " unless turned_down}turned down when #{name}" do
+      dup, keep = tasks(:forno_novo), tasks(:forno)
+      suggest(:agent, "2026-12-21", "a lenha chega")
+      acting_as(:owner) { keep.due_proposals.sole.accept }
+      acting_as(:owner) { dup.set_due("2026-12-15") }
+
+      # Since #70 an agent's merge leaves two firm dates that differ to him.
+      proposal = acting_as(:agent) { dup.merge_or_propose(into: keep.reload, **provenance_of(:agent)) }
+      assert_equal [ "unificar-acao", Date.new(2026, 12, 21) ], [ proposal.kind, keep.reload.due_on ]
+
+      acting_as(who) { move.(dup.reload, keep, provenance_of(who)) }
+      assert_equal Date.new(2026, 12, 15), keep.reload.due_on
+
+      again = -> { suggest(:agent, "2026-12-21", "a lenha chega") }
+      if turned_down
+        assert_match "o dono já não quis 21/12/2026", assert_raises(Brain::Error::Validation, &again).message
+      else
+        again.()
+        assert_equal Date.new(2026, 12, 21), Task.find(keep.id).due_proposals.sole.due_on
+      end
+    end
+  end
+
   test "does not take for turned down a date an agent replaced, nor one swept because the task closed" do
     suggest(:agent, "2026-12-21", "a lenha chega")
     suggest(:agent, "2026-12-22", "a lenha atrasou")
@@ -372,8 +403,7 @@ class Task::DueableTest < ActiveSupport::TestCase
       task = tasks(fixture)
       acts.each { |act| acting_as(:owner) { act.call(task.reload) } }
 
-      assert_owner_undoes_alone task,
-        "task_due_restored: desfazer ou refazer a mudança de um prazo firme de #{task.code}, ou o que o dono fez com o prazo, é do dono, na sessão dele ou repassado com a fala dele"
+      assert_owner_undoes_alone task
     end
   end
 

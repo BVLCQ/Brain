@@ -54,6 +54,11 @@ module Proposal::Rejectable
     status == "rejeitada"
   end
 
+  # Rejected by him, and not by the sweep, which speaks for the system (Proposal::Sweepable).
+  def rejected_by_owner?
+    rejected? && events.where(action: %w[ proposal_rejected proposal_superseded ]).order(:id).last&.action != "proposal_superseded"
+  end
+
   private
     def close_as(verb, status, reason:, prov:, source:, occurred_on:)
       transaction do

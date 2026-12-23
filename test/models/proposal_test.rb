@@ -177,7 +177,7 @@ class ProposalTest < ActiveSupport::TestCase
       acting_as(:agent) { proposal.public_send(settle, reason: "a reforma foi adiada", prov: "observado") } if settle
       acting_as(:owner) { proposal.reopen(reason: "voltou") }
 
-      assert_owner_undoes_alone proposal, "proposal_reopened: aprovação/gate é do dono, com a fala literal dele"
+      assert_owner_undoes_alone proposal
     end
   end
 

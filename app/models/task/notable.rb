@@ -3,8 +3,8 @@ module Task::Notable
   extend ActiveSupport::Concern
 
   included do
-    acts :noted, as: :fact, undo: ->(event, **provenance) { remove_note(notes.where(body: event.particulars["note"]).order(id: :desc).first!, **provenance) }
-    acts :note_removed, as: :fact, undo: ->(event, **provenance) { add_note(event.particulars["note"], **provenance) }
+    acts :noted, as: :fact, opposite: :note_removed, about: "note", undo: ->(event, **provenance) { remove_note(notes.where(body: event.particulars["note"]).order(id: :desc).first!, **provenance) }
+    acts :note_removed, as: :fact, opposite: :noted, about: "note", undo: ->(event, **provenance) { add_note(event.particulars["note"], **provenance) }
 
     has_many :notes, class_name: "TaskNote", dependent: :destroy
   end

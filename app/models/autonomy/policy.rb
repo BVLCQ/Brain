@@ -63,6 +63,12 @@ class Autonomy::Policy
       end
     end
 
+    # What the owner decided, nobody else changes back (his ruling of 2026-12-22, D-11): an agent alone or an extension
+    # gets `gate_required` and an unattended run `forbidden_presence`, in the same words, which say what to do instead.
+    def refuse_over_owner(message, **details)
+      raise Current.presence == "unattended" ? Brain::Error::ForbiddenPresence.new(message, **details) : Brain::Error::GateRequired.new(message, **details)
+    end
+
     private
       def refusal_message(kind, voice, action)
         key = "autonomy.refusals.#{kind}.#{voice}"

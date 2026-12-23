@@ -296,7 +296,7 @@ class Opportunities::OpportunityTest < ActiveSupport::TestCase
       opportunity = opportunities_opportunities(fixture)
       acts.each { |act| acting_as(:owner) { act.call(opportunity.reload) } }
 
-      assert_owner_undoes_alone opportunity, "opportunity_scored: desfazer ou refazer um ICE confirmado de #{opportunity.code} é do dono, na sessão dele ou repassado com a fala dele"
+      assert_owner_undoes_alone opportunity
     end
   end
 
@@ -331,7 +331,7 @@ class Opportunities::OpportunityTest < ActiveSupport::TestCase
       opportunity = acting_as(:agent) { add_in("ideia", **provenance_of(:agent)) }
       acts.each { |act| acting_as(:owner) { act.call(opportunity.reload) } }
 
-      assert_owner_undoes_alone opportunity, "opportunity_status_changed: o agente só registra a ideia; mover #{opportunity.code} de estágio é decisão do dono, na sessão dele ou repassada com a fala dele"
+      assert_owner_undoes_alone opportunity
     end
   end
 

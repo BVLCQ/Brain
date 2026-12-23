@@ -4,13 +4,9 @@ module Original::Processable
   extend ActiveSupport::Concern
 
   included do
-    acts :processed, as: :fact, undo: ->(event, **provenance) {
-      keep_what_the_owner_did(event, :returned)
-      return_to_inbox(**provenance)
-    }
+    acts :processed, as: :fact, undo: ->(_event, **provenance) { return_to_inbox(**provenance) }
     acts :returned, as: :fact, undo: ->(event, **provenance) {
       before = event.particulars["before"]
-      keep_what_the_owner_did(event, before["status"] == "processed" ? :processed : :discarded)
       before["status"] == "processed" ? process(**provenance) : discard(reason: before["reason"], **provenance)
     }
 

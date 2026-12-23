@@ -26,11 +26,9 @@ module Refusable
       end
     end
 
-    # What the owner decided, which nobody else changes (his ruling of 2026-12-22): an agent alone gets `gate_required`
-    # and an unattended run `forbidden_presence`, in the same words, which say what to do instead.
+    # What the owner decided stands against an agent alone and an unattended run (Autonomy::Policy.refuse_over_owner).
     def refuse_over_owner(verb, key, code: nil, **interpolations)
-      message = I18n.t(key, scope: refusal_scope, action: "#{model_name.element}_#{verb}", code:, **interpolations)
-      raise Current.presence == "unattended" ? Brain::Error::ForbiddenPresence.new(message) : Brain::Error::GateRequired.new(message, review_code: code)
+      Autonomy::Policy.refuse_over_owner(I18n.t(key, scope: refusal_scope, action: "#{model_name.element}_#{verb}", code:, **interpolations), review_code: code)
     end
   end
 

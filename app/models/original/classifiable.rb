@@ -28,10 +28,7 @@ module Original::Classifiable
   REFERENCE_KINDS = %w[ documents ].freeze
 
   included do
-    acts :reclassified, as: :fact, undo: ->(event, **provenance) {
-      keep_what_the_owner_did(event, :reclassified)
-      reclassify(**event.particulars["before"].symbolize_keys, **provenance)
-    }
+    acts :reclassified, as: :fact, opposite: :reclassified, undo: ->(event, **provenance) { reclassify(**event.particulars["before"].symbolize_keys, **provenance) }
 
     validates :kind, inclusion: { in: KINDS }
     validate :reference_only_for_documents

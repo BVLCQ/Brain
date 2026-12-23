@@ -5,7 +5,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/tarefas/:task_id/conclusao",
-      "summary": "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa.",
+      "summary": "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem de novo pelo sinal de um fechamento que o dono desfez ou rejeitou. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa.",
       "kind": "autonomous",
       "gate": "none",
       "requires": "write",
@@ -206,7 +206,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/tarefas/:task_id/unificacao",
-      "summary": "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.",
+      "summary": "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono, e nunca une as que o dono disse que são duas.",
       "kind": "owner_act",
       "gate": "confirm",
       "requires": "write",
@@ -1194,7 +1194,7 @@
       "owner": "core",
       "method": "POST",
       "path": "/eventos/:event_id/desfazer",
-      "summary": "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz.",
+      "summary": "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta.",
       "kind": "fact",
       "gate": "none",
       "requires": "write",
@@ -3277,6 +3277,87 @@
       "ui": true
     },
     {
+      "name": "proposals.propose",
+      "owner": "core",
+      "method": "POST",
+      "path": "/revisao/propostas",
+      "summary": "Propõe ao dono o que você não faz sozinho (fechar, atualizar, descartar, unir ou reestimar uma tarefa, mudar o plano, outro), com a evidência: a proposta espera por ele em Revisão. A mesma proposta aberta é devolvida; uma rejeitada só volta com evidência nova. Uma data vai em actions.update.",
+      "kind": "fact",
+      "gate": "none",
+      "requires": "write",
+      "presence": {
+        "owner": "forbidden_presence",
+        "relay": "forbidden_presence",
+        "agent": "allowed",
+        "unattended": "allowed"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "fechar-acao",
+              "atualizar-acao",
+              "descartar-acao",
+              "unificar-acao",
+              "mudar-plano",
+              "reestimar",
+              "outro"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "into": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "prov": {
+            "type": "string",
+            "maxLength": 10000,
+            "enum": [
+              "doc",
+              "observado",
+              "declarado",
+              "sem-fonte",
+              "sistema"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "kind",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "inverse": "events.undo",
+      "irreversible": null,
+      "example": {
+        "kind": "fechar-acao",
+        "target": "TASK-0901",
+        "summary": "O forno a lenha já foi conferido?",
+        "evidence": "Heitor-demo mandou a foto da chaminé limpa em 14/12",
+        "prov": "observado",
+        "source": "SRC-0904"
+      },
+      "ui": "quem propõe é o agente; o dono decide a proposta em Revisão"
+    },
+    {
       "name": "proposals.reject",
       "owner": "core",
       "method": "POST",
@@ -4243,7 +4324,7 @@
       "owner": "core",
       "method": "DELETE",
       "path": "/configuracoes/portas/:door/chave",
-      "summary": "Desliga uma porta; qualquer presença pode desligar.",
+      "summary": "Desliga uma porta; qualquer presença pode desligar, menos o backup, que protege os dados do dono e só ele desliga (ou quem repassa a fala dele).",
       "kind": "fact",
       "gate": "none",
       "requires": "write",

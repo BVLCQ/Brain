@@ -4,10 +4,7 @@ module Original::Discardable
   extend ActiveSupport::Concern
 
   included do
-    acts :discarded, as: :fact, undo: ->(event, **provenance) {
-      keep_what_the_owner_did(event, :returned)
-      return_to_inbox(**provenance)
-    }
+    acts :discarded, as: :fact, undo: ->(_event, **provenance) { return_to_inbox(**provenance) }
 
     validates :discard_reason, presence: true, if: :discarded?
   end

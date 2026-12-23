@@ -126,9 +126,22 @@ module Event::Undoable
       end
     end
 
+    # What the owner did, an agent alone or an unattended run never undoes, his undo of something included (a redo): his
+    # ruling of 2026-12-22 (D-11), for every record and every inverse. All of the events or none, saying which are his. The
+    # undo of a consent of his that only withdraws it stays open to anyone (`withdraws:`, Eventable.acts).
+    def keep_what_the_owner_did(events)
+      his = Current.agent_voice? ? events.select { it.by_owner? && !it.declared_act&.withdraws } : []
+
+      if his.any?
+        what = his.map { I18n.t(it.code ? :owner_event : :owner_event_alone, scope: "events.undo.refusals", code: it.code, event: it.id) }.to_sentence
+        Autonomy::Policy.refuse_over_owner(I18n.t("events.undo.refusals.owner_only", action: his.first.action, what:), review_code: his.first.code)
+      end
+    end
+
     private
       def refuse_together(events)
         events.reverse_each { it.refuse_undo(ignoring: events.map(&:id)) }
+        keep_what_the_owner_did(events)
       end
 
       # The undos of these events down every chain ({ id => [ ids of its undos ] }), and whether an event holds: no undo
@@ -157,6 +170,7 @@ module Event::Undoable
 
     transaction do
       refuse_undo
+      Event.keep_what_the_owner_did([ self ])
       act = declared_act
       earlier = Event.where(undoes_event_id: id).ids
 
@@ -203,7 +217,7 @@ module Event::Undoable
   end
 
   # Whether #undo would go ahead as far as the event itself goes: it has an inverse, and nothing undid it or came after
-  # it. The inverse still answers to the policy of whoever undoes it.
+  # it. Whoever undoes it still answers to the owner's word (Event.keep_what_the_owner_did) and to the inverse's policy.
   def undoable?(ignoring: [])
     undo_state(ignoring:) == :undoable
   end

@@ -24,7 +24,7 @@ module Processes
     # added process is its retirement (a record is never removed), of a revision the state before it, and retirement and
     # reinstatement take each other back, the reason kept.
     acts :added, as: :fact, undo: ->(event, **provenance) { retire(reason: event.undo_reason) }
-    acts :revised, as: :fact, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
+    acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
     acts :retired, as: :owner_act, undo: ->(event, **provenance) { reinstate }
     acts :reinstated, as: :owner_act, undo: ->(event, **provenance) { retire(reason: event.particulars.dig("before", "retired_reason") || event.undo_reason) }
 

@@ -15,7 +15,7 @@ class Deliverable < ApplicationRecord
   owner_acts :added, :revised
   # Facts to the autonomy policy (anyone present), as Brain 2 had them; adding and revising stay refused at night.
   acts :added, as: :fact, undo: ->(_event, **provenance) { mark("cancelado", **provenance) }
-  acts :revised, as: :fact, undo: ->(event, **provenance) {
+  acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) {
     before = event.particulars["before"]
     revise(**before.slice("title", "weight").symbolize_keys, **before.slice("due_on").transform_keys { :due }, **provenance)
   }

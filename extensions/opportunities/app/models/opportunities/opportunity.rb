@@ -28,7 +28,7 @@ module Opportunities
     # rating the axes, the suggestion and the reason before. Evidence only accumulates, and the promotion's node stays
     # in the plan: both are irreversible, with their reasons in the locale.
     acts :added, as: :fact, undo: ->(event, **provenance) { change_status("descartada", reason: event.undo_reason, **provenance) }
-    acts :revised, as: :fact, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
+    acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
     acts :renamed, as: :fact, undo: ->(event, **provenance) { rename(event.particulars["before"], **provenance) }
     acts :status_changed, as: :fact, undo: ->(event, **provenance) { restore_status(event.particulars["before"], reason: event.undo_reason, **provenance) }
     acts :scored, as: :fact, undo: ->(event, **provenance) { unrate(event.particulars["before"], **provenance) }

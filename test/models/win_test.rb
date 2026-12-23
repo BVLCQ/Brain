@@ -69,8 +69,7 @@ class WinTest < ActiveSupport::TestCase
   test "refuses an agent alone and an unattended run the return of a win the owner took out" do
     acting_as(:owner) { wins(:farinha).withdraw }
 
-    assert_owner_undoes_alone wins(:farinha),
-      "win_recorded: trazer de volta a conquista WIN-0901, que saiu por decisão do dono, é dele, na sessão dele ou repassado com a fala dele"
+    assert_owner_undoes_alone wins(:farinha)
   end
 
   # test_brain.py::LedgerTests::test_agent_needs_source (R01-24): delivery.recorded is one of Brain 2's fact types.

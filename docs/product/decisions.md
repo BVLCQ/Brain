@@ -1,7 +1,7 @@
 # Owner decisions
 
 The owner ruled on 143 questions (areas A–M) on 2026-11-30, plus four setup answers. Rulings he added later carry
-the next free ID in their area (A-10 … A-19, B-16 … B-18, J-08, J-09), section N (extensions) was added on 2026-12-11, and section P (the clickable prototype) on 2026-12-15. **These rulings win every
+the next free ID in their area (A-10 … A-19, B-16 … B-18, D-11, J-08, J-09), section N (extensions) was added on 2026-12-11, and section P (the clickable prototype) on 2026-12-15. **These rulings win every
 conflict.** If a spec, plan, ADR, mockup or habit disagrees with a ruling, the ruling is right. Fix the other text
 in the same PR.
 
@@ -108,6 +108,7 @@ Where a ruling needed interpretation, the interpretation is an ADR in [`docs/adr
 | D-08 | Batch accept in the review queue works for proposals only, never for doors, and still writes one event per item. |
 | D-09 | Agent questions (`ASK-####`): the agent asks, the owner answers in the review queue, and the agent applies the answer. Each question carries a dialog thread, so the agent can ask for more context and the owner can answer back. The unattended run is called **Auto-sync**. It can ask questions but never answer them. |
 | D-10 | *(Exception P-11, 2026-12-15: Auto-sync removes future focus blocks of closed tasks by itself.)* When nobody is present (Auto-sync), Brain writes no owner events, no approvals, no sends, no publications and no calendar entries. A refused step becomes a question for later. Presence comes from the token, never from an environment variable. |
+| D-11 | **An agent acting alone never changes back what the owner decided** (2026-12-22, #69 and #70). Asked "May an agent acting alone change back something you confirmed, discarded or turned off?", the owner answered: "No". It covers every way back: a direct command, `events.undo` and redo, a merge, a proposal's automatic path, the decider's yes; and an unattended run as much as an agent. They propose or ask instead. The owner in person, and a relay with his literal words, are not affected. It amends D-07: every action still has an undo, and what he did only he undoes. The readings are in [ADR-0003](../adr/0003-autonomy-approvals-and-undo.md). |
 
 ## E. The interface
 

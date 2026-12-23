@@ -14,8 +14,6 @@ class Original < ApplicationRecord
   ORIGINS = %w[ enviado copiado movido instantaneo ].freeze
 
   acts :captured, as: :fact, undo: ->(event, **provenance) {
-    keep_what_the_owner_did(event, :discarded)
-
     if moved?(event)
       move_back(event, **provenance)
     else
@@ -124,12 +122,6 @@ class Original < ApplicationRecord
   end
 
   private
-    # What the owner did, an agent alone or an unattended run never changes back, through no undo and no undo of one (his
-    # ruling of 2026-12-22, apps/brain #70). Every inverse of an original asks this first; an agent still undoes its own.
-    def keep_what_the_owner_did(event, verb)
-      require_owner_gate(verb, :undo_owner_only) if event.by_owner?
-    end
-
     def file_attached
       errors.add(:file, :blank) unless attachment_changes["file"] || file.attached?
     end

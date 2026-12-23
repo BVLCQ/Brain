@@ -112,6 +112,24 @@ class Proposal::SweepableTest < ActiveSupport::TestCase
     assert_equal [ "aceita", "TASK-0905 já está descartada" ], [ proposal.reload.status, proposal.reason ]
   end
 
+  # The review of PR #129: what he had done before he put it back settles it no more.
+  test "keeps in the queue a proposal the owner put back there, until he acts again" do
+    task = tasks(:forno)
+    [ -> { task.suggest_due("2026-12-21", reason: "a lenha chega", **provenance_of(:agent)); task.due_proposals.sole },
+      -> { Proposal.propose(kind: "fechar-acao", target: task, summary: "Forno conferido", **provenance_of(:agent)) } ].each_with_index do |open, turn|
+      proposal = acting_as(:agent, &open)
+      acting_as(:owner) { task.set_due("2026-12-2#{turn + 2}") }
+      assert_equal "rejeitada", proposal.reload.status
+
+      acting_as(:owner) { proposal.reopen(reason: "pensando melhor") }
+      acting_as(:agent) { task.add_note("nota #{turn}", **provenance_of(:agent)) }
+      assert_equal "aberta", proposal.reload.status, proposal.kind
+
+      acting_as(:owner) { task.set_due("2026-12-2#{turn + 5}") }
+      assert_equal "rejeitada", proposal.reload.status, proposal.kind
+    end
+  end
+
   test "accepting a proposal settles the other proposals its effect made obsolete" do
     other = acting_as(:agent) { Proposal.propose(kind: "atualizar-acao", summary: "Mudar o prazo", target: "TASK-0901", **AGENT) }
 

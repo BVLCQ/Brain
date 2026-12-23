@@ -85,7 +85,8 @@ alone declares: its folder, and the service Brain sees there (§6). A void conse
 asked about wherever a door is consented to: Portas' Autorizar de novo, the extension's activation dialog (the door is
 asked about as one never consented, never listed as restored). The undo of a turning off is no consent: it passes no
 gate, so the switch comes back with the consent as it was, and one the declaration left behind meanwhile stays void
-until the owner authorizes it again.
+until the owner authorizes it again. Anyone closes a door, since closed is the safe side, but one whose being open
+protects the owner: the weekly backup, which only he closes, in person or relayed (`DoorSetting#protects?`, D-11, #70).
 
 ## 3. Foco: Google Calendar (J-01)
 

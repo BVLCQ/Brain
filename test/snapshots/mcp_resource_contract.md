@@ -132,7 +132,7 @@ Faz um backup do Brain agora (Fazer backup agora), na pasta que o dono escolheu,
 
 ### `brain_events.undo`
 
-Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz.
+Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta.
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
@@ -558,6 +558,14 @@ Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descarta
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode
 - Parâmetros: `proposal_id` (o código do registro, no caminho), `how` (texto), `effort` (texto)
 
+### `brain_review.propose`
+
+Propõe ao dono o que você não faz sozinho (fechar, atualizar, descartar, unir ou reestimar uma tarefa, mudar o plano, outro), com a evidência: a proposta espera por ele em Revisão. A mesma proposta aberta é devolvida; uma rejeitada só volta com evidência nova. Uma data vai em actions.update.
+
+- escopo write · fato, com fonte · sem portão
+- Quem pode: o dono: não pode; um agente repassando o dono (quote): não pode; um agente: pode; uma rodada automática: pode
+- Parâmetros: `kind` (fechar-acao | atualizar-acao | descartar-acao | unificar-acao | mudar-plano | reestimar | outro, obrigatório), `summary` (texto, obrigatório), `target` (texto), `into` (texto), `evidence` (texto), `prov` (doc | observado | declarado | sem-fonte | sistema), `source` (texto)
+
 ### `brain_review.reject`
 
 Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência nova. Do dono.
@@ -748,7 +756,7 @@ Liga o modo desenvolvedor (N-06), que deixa rodar extensões nativas locais. Por
 
 ### `brain_settings.door_off`
 
-Desliga uma porta; qualquer presença pode desligar.
+Desliga uma porta; qualquer presença pode desligar, menos o backup, que protege os dados do dono e só ele desliga (ou quem repassa a fala dele).
 
 - escopo write · fato, com fonte · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode; uma rodada automática: pode
@@ -920,7 +928,7 @@ Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mesc
 
 ### `brain_tasks.close`
 
-Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa.
+Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem de novo pelo sinal de um fechamento que o dono desfez ou rejeitou. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa.
 
 - escopo write · autônoma, com desfazer · sem portão
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com a evidência de um sinal forte; uma rodada automática: pode, com a evidência de um sinal forte
@@ -944,7 +952,7 @@ Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual
 
 ### `brain_tasks.merge`
 
-Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono.
+Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono, e nunca une as que o dono disse que são duas.
 
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode

@@ -21,6 +21,9 @@ class Proposal < ApplicationRecord
   # The kinds whose acceptance records the owner's yes and changes nothing by itself (spec/02): an update, a plan change
   # (which still goes through the structural gate) and anything else.
   RECORD_ONLY_KINDS = %w[ atualizar-acao mudar-plano outro ].freeze
+  # What an agent proposes by itself (`proposals.propose`): a date goes with the task's edit, which proposes it, and a
+  # public issue through its door.
+  PROPOSABLE = (KINDS - %w[ mudar-prazo framework ]).freeze
   # `obsoleta` is a proposal that expired, or that Brain 2 superseded with no outcome.
   STATUSES = %w[ aberta aceita rejeitada obsoleta ].freeze
 
@@ -60,6 +63,16 @@ class Proposal < ApplicationRecord
           proposed_on: occurred_on || Current.today)
         event = proposal.track_event :opened, prov:, source:, occurred_on:, particulars: { after: { **proposal.state, due_on: }.compact }
         proposal.tap { it.update!(prov: event.prov, source: event.source) }
+      end
+    end
+
+    # The open proposal that already asks this of the same record, in the same words, or nil: an agent's next round finds it
+    # instead of asking again.
+    def standing(kind:, summary:, target: nil, into: nil)
+      about = [ target, into ].map { Codes.parse(it) || it.to_s.strip.presence }
+
+      pending.where(kind:).includes(:target, :into).find do
+        [ it.target&.code || it.target_code, it.into&.code ] == about && Folding.fold(it.summary) == Folding.fold(summary)
       end
     end
 

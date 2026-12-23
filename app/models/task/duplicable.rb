@@ -90,7 +90,9 @@ module Task::Duplicable
   # and `task_merged` and `task_dropped` keep the verdict; on a no it is refused with the decider's reason and nothing
   # is written; with no decider on, or one down, it opens one `unificar-acao` proposal for the pair (the open one, if
   # there is one already), whose evidence says why the decider did not decide, and returns it. The owner merges at once,
-  # with no decider asked; anyone else is refused as `merge` refuses them.
+  # with no decider asked; anyone else is refused as `merge` refuses them. The decider judges whether two tasks are one,
+  # never what the owner said of them: a merge that would take something of his away is proposed whatever it would say
+  # (Task::PairRuling).
   #
   # The decider is never asked inside a transaction (#125, Outbound.request): a caller that holds one asks first, with
   # `judge_duplicate`, and hands the `judgement` in. The pair is checked again in the transaction that writes.
@@ -103,9 +105,11 @@ module Task::Duplicable
       transaction do
         [ self, keep ].each(&:reload)
         refuse_merge_pair(keep)
+        # Read again: what he said while the decider was thinking counts, a firm date too, which `asked_about` leaves out.
+        his = left_to_owner(keep)
 
-        if verdict.nil?
-          propose_merge(keep, [ evidence.presence, judgement.why ].compact.join(" · "), prov:, source:, occurred_on:)
+        if his || verdict.nil?
+          propose_merge(keep, [ evidence.presence, his || judgement.why ].compact.join(" · "), prov:, source:, occurred_on:)
         elsif judgement.asked != asked_about(keep)
           refuse_to(:merged, :judged_before, into: keep.code)
         elsif verdict.yes?
@@ -122,14 +126,17 @@ module Task::Duplicable
 
   # Asks the decider whether this task duplicates `into`, writing nothing but the call's own rows (EgressEntry,
   # Memory::Usage). What would be refused whatever it answers, a pair that cannot be merged or a call that states no
-  # provenance, is refused before anything leaves the machine.
+  # provenance, is refused before anything leaves the machine, and a pair that is the owner's to settle is not asked about.
   def judge_duplicate(into, prov: nil, source: nil, decider: Memory::Decider.new)
     keep = self.class.find_task(into)
     refuse_merge_pair(keep)
     refuse_unsourced(:merged, "task_merged", prov, source)
     asked = asked_about(keep)
+    his = left_to_owner(keep)
 
-    if decider.available?
+    if his
+      Judgement.new(verdict: nil, why: his, asked:)
+    elsif decider.available?
       Judgement.new(verdict: decider.same_task?(self, keep), why: nil, asked:)
     else
       Judgement.new(verdict: nil, why: I18n.t("memory.decider.none"), asked:, asked_nobody: true)
@@ -164,6 +171,7 @@ module Task::Duplicable
     refuse_to(:not_duplicate, :reason_required, field: :reason) if reason.blank?
     refuse_to(:not_duplicate, :judge_pair) if other == self
     refuse_to(:not_duplicate, :already_judged, other: other.code) if duplicate_pairs.exists?(other:)
+    refuse_over_owner(:not_duplicate, :judged_together, other: other.code) if Current.agent_voice? && Task::PairRuling.new(self, other).together?
 
     transaction do
       duplicate_pairs.create!(other:, reason:)
@@ -209,6 +217,12 @@ module Task::Duplicable
     def refuse_merge_pair(keep)
       refuse_to(:merged, :merge_pair) if keep == self
       refuse_to(:merged, :merge_open, into: keep.code) unless open? && keep.open?
+      refuse_over_owner(:merged, :kept_apart, into: keep.code) if Current.agent_voice? && Task::PairRuling.new(self, keep).apart?
+    end
+
+    # Asked before the decider, so nothing leaves the machine for a pair that is his to settle, and again as it is written.
+    def left_to_owner(keep)
+      Task::PairRuling.new(self, keep).left_to_owner
     end
 
     # What the decider judges a pair by (Memory::Decider): a verdict is about these words and no others.

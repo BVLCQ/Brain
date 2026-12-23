@@ -1,11 +1,12 @@
 # A door's switch on Portas (spec/06 §2): turning it on is the owner's consent, an owner act he confirms in the gate's
-# dialog (P3-04), and each run through it is still approved on its exact payload; turning it off, anyone present may.
+# dialog (P3-04), and each run through it is still approved on its exact payload; turning it off, anyone may, but a door that
+# protects him, the backup (DoorSetting#turn_off, D-11).
 # The door's destinations arrive with each door in Phase 6. The backup is the one that then runs alone, so it is turned on
 # in words of its own (Backup::Consent).
 class Configurations::DoorSwitchesController < Configurations::BaseController
   include RefusedOnPage
 
-  # An agent states where its act came from (C-05): turning a door off is a fact any presence may record, and an agent
+  # An agent states where its act came from (C-05): turning a door off is a fact, and an agent
   # alone that tries to turn one on meets the owner's gate, not a missing source. The scope is not `door`, the path's.
   command "settings.door_on", on: :create, kind: :owner_act, gate: :confirm, inverse: "settings.door_off", scope: :door_switch, ui: true,
     params: Brain::Commands::Declaration::PROVENANCE, example: {}

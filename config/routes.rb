@@ -197,12 +197,13 @@ Rails.application.routes.draw do
   # Revisão (spec/04 §4–5, E-09, D-09): the queue, filtered by kind (`?tipo=perguntas`), and each proposal and question at
   # its code, in any accepted form (Nav.record_path). Its writes (P3-08, D-08, D-09): a proposal's acceptance and its
   # rejection, the batch accept of proposals, and a question's answer (taken back with a reason), its thread and its
-  # discard. The questions loop (P4-10, spec/07 §4): the queue as an agent reads it (`review.queue`, with the answered
+  # discard. An agent's proposal (`proposals.propose`, #70) is opened under them. The questions loop (P4-10, spec/07 §4): the queue as an agent reads it (`review.queue`, with the answered
   # questions step 0 applies), the agent's asking (`questions.ask`), its record of how it applied (`questions.applied`)
   # and the owner's \"Responder e retomar\" (`questions.resume`).
   resources :reviews, only: :index, path: "revisao"
   resource :review_queue, only: :show, path: "revisao/fila", controller: "reviews/queues"
   resource :batch_acceptance, only: :create, path: "revisao/aceite-em-lote", controller: "reviews/batch_acceptances"
+  resources :proposals, only: :create, path: "revisao/propostas"
   resources :proposals, only: :show, path: "revisao", constraints: { id: Codes.pattern("PROP") } do
     scope module: :proposals, constraints: { proposal_id: Codes.pattern("PROP") } do
       resource :acceptance, only: :create, path: "aceite"

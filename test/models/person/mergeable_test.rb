@@ -252,10 +252,11 @@ class Person::MergeableTest < ActiveSupport::TestCase
     assert_nil people(:caio_demo).reload.merged_into, "never merged into Heitor-demo in Sônia-demo's place"
   end
 
-  test "refuses an agent's undo of a superseded merge before asking for the owner's ticket" do
+  test "refuses an agent the undo of the owner's merge, and tells a relay that it is superseded" do
     first, = merge_chain
 
-    error = assert_raises(Event::Undoable::Refused) { acting_as(:agent) { first.reload.undo(**provenance_of(:agent)) } }
+    assert_raises(Brain::Error::GateRequired) { acting_as(:agent) { first.reload.undo(**provenance_of(:agent)) } }
+    error = assert_raises(Event::Undoable::Refused) { acting_as(:relay) { first.reload.undo } }
 
     assert_equal :superseded, error.key
   end

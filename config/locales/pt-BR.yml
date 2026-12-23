@@ -320,12 +320,16 @@ pt-BR:
       prov_required: "%{action}: proveniência obrigatória para fatos do agente (doc|observado|declarado|sem-fonte)"
       prov_invalid: "%{action}: prov inválida ('%{value}') — use ['declarado', 'doc', 'observado', 'sem-fonte', 'sistema']"
       source_required: "%{action}: source obrigatório (artefato/RAW de onde veio)"
+      owner_word: "%{action}: o dono já decidiu o contrário em %{code} (evento %{event}) e só ele volta atrás: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
     undo:
       reason: "desfeito (%{action})"
       refusals:
         not_undoable: "%{action}: não há como desfazer isto"
         irreversible: "%{action}: não se desfaz — %{why}"
         already_undone: "%{action}: já foi desfeito"
+        owner_only: "%{action}: o que o dono fez só ele desfaz, e nada foi desfeito: %{what}. Para mudar isso, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+        owner_event: "%{code} (evento %{event})"
+        owner_event_alone: "o evento %{event}"
         superseded: "%{action}: o registro mudou depois disso; desfazer escreveria por cima da mudança mais nova"
         still_leaving: "%{action}: o arquivo de %{code} ainda está saindo do lugar; nada mudou, tente de novo em um instante"
         coming_back: "%{action}: o arquivo de %{code} já está sendo devolvido ao lugar por outro desfazer; nada mudou"
@@ -1123,7 +1127,7 @@ pt-BR:
       not_parked: "%{action}: %{code} não está em \"Depois\""
       suggest_agent_only: "%{action}: só o agente sugere prazo; prazo do dono é declaração, firme"
       confirm_owner_only: "%{action}: confirmar o prazo é só do dono e só vale com prazo sugerido pendente"
-      restore_due_owner_only: "%{action}: desfazer ou refazer a mudança de um prazo firme de %{code}, ou o que o dono fez com o prazo, é do dono, na sessão dele ou repassado com a fala dele"
+      restore_due_owner_only: "%{action}: desfazer ou refazer a mudança de um prazo firme de %{code} é do dono, na sessão dele ou repassado com a fala dele"
       due_required: "%{action}: informe o prazo; para tirá-lo, limpe o prazo"
       set_due_owner_only: "%{action}: prazo firme de %{code} é só do dono — sugira a data com o motivo (due_reason), ou repasse a fala literal dele (quote)"
       clear_due_owner_only: "%{action}: o prazo firme de %{code} é do dono e só ele o tira — sugira outra data com o motivo (due_reason), pergunte a ele, ou repasse a fala literal dele (quote)"
@@ -1140,6 +1144,11 @@ pt-BR:
       merge_pair: "%{action}: informe duas tarefas existentes e diferentes"
       deliverable_outside_project: "%{action}: o entregável %{deliverable} não é do projeto %{project}"
       merge_open: "%{action}: %{code} e %{into} precisam estar abertas"
+      kept_apart: "%{action}: o dono já disse que %{code} e %{into} não são a mesma: com evidência nova, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      judged_together: "%{action}: o dono já desfez o julgamento de que %{code} e %{other} são diferentes: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      watching_owner_only: "%{action}: só o dono tira %{code} de Observando: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      signal_taken_back: "%{action}: o dono reabriu %{code} depois de um fechamento por este mesmo sinal; outro sinal ainda a fecha. Com este, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+      signal_rejected: "%{action}: o dono já rejeitou fechar %{code} por este mesmo sinal (%{proposal}); outro sinal ainda a fecha. Com evidência nova, proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       not_merged: "%{action}: %{code} não foi unificada em outra tarefa"
       judge_pair: "%{action}: %{code} não se compara com ela mesma"
       already_judged: "%{action}: %{code} já foi julgada diferente de %{other}"
@@ -1167,6 +1176,10 @@ pt-BR:
       judged_on_open: "julgada diferente ao abrir"
       merged_reason: "unificada em %{code}"
       merge_proposed: "Unificar %{code} em %{into}"
+      left_to_owner:
+        dues: "as duas têm prazo firme e diferente (%{leaving} na que sai, %{staying} na que fica): só o dono escolhe"
+        watching: "%{code} está em Observando, e só o dono a tira de lá"
+        reopened: "o dono reabriu %{code}, e uni-la a fecharia de novo"
       decider_no_reason: "sem motivo dado"
       unmerged_reason: "unificação com %{code} desfeita"
       why:
@@ -1287,7 +1300,6 @@ pt-BR:
       not_kept: "%{action}: o disco recusou a gravação; nada foi trazido, e nenhum arquivo saiu do lugar"
       owner_only: "%{action}: trazer arquivos para a caixa de entrada é do dono; um agente pergunta antes"
       return_owner_only: "%{action}: devolver um arquivo movido ao lugar dele neste computador é do dono; um agente pergunta antes"
-      undo_owner_only: "%{action}: o que o dono fez com %{code} só ele desfaz; um agente pergunta antes"
       file_changed: "%{action}: o conteúdo é o de %{code}, mas o arquivo dele na pasta do Brain foi mudado à mão; nada foi gravado por cima. Guarde esse arquivo em outro lugar e envie de novo"
       not_stored: "%{action}: o disco recusou a gravação e nada foi guardado; envie de novo quando houver espaço"
       reason_required: "%{action}: motivo obrigatório"
@@ -1787,6 +1799,9 @@ pt-BR:
       original_processed: "%{action}: %{original} já foi processado — devolva o original à inbox antes"
       original_not_in_inbox: "%{action}: %{original} já saiu da inbox (processado ou descartado) — devolva o original à inbox antes"
   proposals:
+    create:
+      proposed: "%{code} proposta: espera o dono em Revisão."
+      already_open: "%{code} já pede isto e espera o dono em Revisão."
     acceptances:
       create:
         accepted: "Proposta %{code} aceita."
@@ -3624,6 +3639,8 @@ pt-BR:
         list: "o catálogo é para agentes: não tem página"
       notes:
         write: "o resumo é escrito pelo agente; o dono o lê no Início"
+      proposals:
+        propose: "quem propõe é o agente; o dono decide a proposta em Revisão"
       settings:
         profile_propose: "quem propõe é o agente; o dono vê a proposta no Perfil e a aplica ou descarta lá"
         egress: "é a leitura do agente sobre o que saiu da máquina: o dono vê o registro em Configurações › Privacidade e o que saiu pelo conector em Conexões › Google"
@@ -3650,6 +3667,7 @@ pt-BR:
         models_refresh: "no modo completo, o dono pede pelo agente, repassando a fala dele: nenhuma tela tem este controle"
     summaries:
       proposals:
+        propose: "Propõe ao dono o que você não faz sozinho (fechar, atualizar, descartar, unir ou reestimar uma tarefa, mudar o plano, outro), com a evidência: a proposta espera por ele em Revisão. A mesma proposta aberta é devolvida; uma rejeitada só volta com evidência nova. Uma data vai em actions.update."
         accept: "Aceita uma proposta do agente e aplica o efeito dela na tarefa (fechar, descartar, unificar, reestimar, mudar o prazo). Do dono; um agente só repassa a fala literal dele. Porta não se aceita por aqui."
         reject: "Rejeita uma proposta com um motivo; a mesma proposta só volta com evidência nova. Do dono."
       questions:
@@ -3660,11 +3678,11 @@ pt-BR:
       review:
         accept_batch: "Aceita várias propostas de uma vez, cada uma sozinha, com o seu evento e a sua aprovação. Portas, perguntas e duplicadas ficam de fora; uma recusa não para as outras."
       actions:
-        merge: "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono."
+        merge: "Une uma tarefa duplicada na que fica, que leva o que só a outra tinha. Do dono; um agente une com o sim do decisor ou propõe ao dono, e nunca une as que o dono disse que são duas."
         not_dup: "Julga duas tarefas diferentes, com um motivo: o par sai da varredura de duplicadas."
         open: "Abre uma tarefa. Prazo e esforço entram como a pessoa digita (sex, +3d, 20/10, 1h30) e o servidor lê; tarefa parecida com outra é recusada. O prazo do dono, ou de quem repassa a fala dele, é firme; o de um agente sozinho é uma sugestão e pede o motivo (due_reason)."
         update: "Muda campos de uma tarefa: só o que vem no pedido muda; um campo vazio limpa, e uma lista vazia de pessoas ou de bloqueios tira todas. O prazo, cada pessoa e cada bloqueio têm o seu próprio registro. A data de um agente sozinho é uma sugestão e pede o motivo (due_reason): nunca troca nem tira o prazo firme do dono, e espera ao lado dele como proposta (due_proposals na resposta), que o dono aceita ou rejeita."
-        close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa."
+        close: "Conclui uma tarefa dizendo como foi e o resultado; avisa as tarefas que ela destrava. O agente sozinho só conclui com um sinal forte, que nomeia na chamada (signal: card em Concluído, PR mesclado ou commit, reunião que aconteceu), nunca uma tarefa em Observando, nem de novo pelo sinal de um fechamento que o dono desfez ou rejeitou. O fechamento rico liga os documentos e registra a conquista (win, impact), ou atualiza a da tarefa."
         reopen: "Reabre uma tarefa concluída ou descartada, com o motivo (portão de motivo). Só o dono, ou o agente repassando as palavras dele."
         drop: "Descarta uma tarefa aberta, com o motivo (portão de motivo); pode dizer de qual ela é duplicada. Só o dono, ou o agente repassando as palavras dele."
         park: "Põe uma tarefa em Depois: sai do foco e de «esta semana» e nunca atrasa. Só o dono, ou o agente repassando as palavras dele."
@@ -3719,7 +3737,7 @@ pt-BR:
         report: "Diz como foi a leitura de uma fonte (source_key): novidades, sem_novidade (a janela não trouxe nada: não é falha) ou falhou, com o erro. Uma leitura boa limpa as falhas; duas falhas seguidas vão para a Saúde."
         repos_fetch: "Busca os commits novos dos repositórios em Repositórios (só fetch: nunca mescla nem envia), guarda um snapshot de cada repositório com novidades e diz como foi cada um. Rode antes do dump; precisa da extensão git_repos ligada."
       events:
-        undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz."
+        undo: "Desfaz um evento pelo inverso que o registro declarou, e grava o desfazer como evento próprio; o desfazer também se desfaz. O que o dono fez, ou desfez, um agente sozinho não desfaz: ele propõe ou pergunta."
       health:
         checks: "Lista as checagens de Saúde: nível, causa em palavras simples e o conserto de cada uma."
       settings:
@@ -3743,7 +3761,7 @@ pt-BR:
         repository_add: "Passa a acompanhar um clone ou worktree desta máquina pela pasta dele; nunca a pasta pessoal, a raiz do disco, as pastas do Brain, as do sistema nem as ocultas da pasta pessoal. O Brain só busca: nunca mescla nem envia."
         repository_remove: "Para de acompanhar um repositório."
         door_on: "Liga uma porta (spec/06): o consentimento do dono, com portão de confirmação. Cada envio ainda é aprovado no conteúdo exato; só o backup, depois de ligado, roda sozinho toda semana."
-        door_off: "Desliga uma porta; qualquer presença pode desligar."
+        door_off: "Desliga uma porta; qualquer presença pode desligar, menos o backup, que protege os dados do dono e só ele desliga (ou quem repassa a fala dele)."
         egress: "Lista o registro de saídas (spec/01 §7): as 100 linhas mais novas, da mais nova para a mais antiga — nunca o registro inteiro. Cada chamada do Brain e cada execução de porta, com quando, para quê, o destino, o tamanho e que tipo de dado — nunca o conteúdo. Uma execução de porta traz a porta, o agente, as ferramentas, o digest e o tipo do payload aprovado, a aprovação sob a qual correu e o sim de quem aprovou."
         theme_set: "Troca o tema: auto (segue o sistema), brain (claro) ou brain-dark (escuro)."
       probes:
@@ -4786,6 +4804,7 @@ pt-BR:
         renewed: "%{door} autorizada de novo, como declarada agora. Cada envio ainda passa por você."
       destroy:
         done: "%{door} desligada."
+        protects: "%{action}: %{door} é uma proteção do dono e só ele a desliga: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       gate:
         door: "Ligar %{door}: %{does}"
         runs: "Cada envio por ela ainda espera a sua aprovação do conteúdo exato."

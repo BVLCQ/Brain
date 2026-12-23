@@ -16,7 +16,7 @@ class Win < ApplicationRecord
   # Taking a win back removes it (P4-09: undoing a rich close takes back the win it recorded), so it is the owner's, as
   # every delete is (D-04); recording it again keeps its code.
   acts :recorded, as: :fact, undo: ->(_event, **provenance) { withdraw(**provenance) }
-  acts :revised, as: :fact, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
+  acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revise(**event.particulars["before"].symbolize_keys, **provenance) }
   acts :withdrawn, as: :owner_act, undo: ->(event, **provenance) { Win.restore(event, **provenance) }
 
   belongs_to :ref, polymorphic: true, optional: true

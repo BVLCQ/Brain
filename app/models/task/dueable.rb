@@ -3,8 +3,7 @@
 # agent's date for that task waits beside it as a `mudar-prazo` proposal, which he accepts or rejects (Q-39). Every
 # change records the due before and after, and `restore_due` brings back the one an event replaced: the inverse of each
 # of them. Restoring takes a firm due away or makes one firm with no confirmation asked, so it takes the owner's voice
-# when either side is firm (#55, ADR-0003), and so does taking back what he did himself (a suggestion he took off); an
-# agent alone undoes only its own change between suggestions.
+# when either side is firm (#55, ADR-0003); an agent alone undoes only its own change between suggestions.
 module Task::Dueable
   extend ActiveSupport::Concern
 
@@ -75,7 +74,7 @@ module Task::Dueable
     end
 
     before = event.particulars.fetch("before").symbolize_keys
-    require_owner_gate(:due_restored, :restore_due_owner_only) if event.by_owner? || [ due_state, before ].any? { firm_due?(it) }
+    require_owner_gate(:due_restored, :restore_due_owner_only) if [ due_state, before ].any? { firm_due?(it) }
     refuse_turned_down(:due_restored, before[:due_on].to_date, before[:due_reason]) if Current.agent_voice? && before[:due_suggested]
 
     change_due :due_restored, before, **provenance
@@ -91,6 +90,10 @@ module Task::Dueable
     else
       0
     end
+  end
+
+  def firm_due_on
+    due_on unless due_suggested?
   end
 
   def due_state
@@ -138,20 +141,29 @@ module Task::Dueable
     end
 
     # Whether he turned this very suggestion down, the date and the reason, whatever its source and however it reached him:
-    # his last word on it on the task was to take it off or put another in its place, or he answered the proposal of it. An
-    # accepted one is here because the date is another by now.
+    # his last word on it on the task was to take it off or put another in its place, or he answered the proposal of it.
     def due_turned_down?(on, reason)
       states = owner_due_changes.map { |event| due_change(event).map { suggestion?(it, on, reason) } }
 
       states.reverse_each.find(&:any?) == [ true, false ] ||
-        proposals.where(kind: "mudar-prazo").where.not(status: "aberta").any? { proposes?(it, on, reason) && answered_by_owner?(it) }
+        proposals.where(kind: "mudar-prazo").where.not(status: "aberta").any? { proposes?(it, on, reason) && turned_down_by_owner?(it) }
     end
 
-    # He accepted, rejected or withdrew it, or the sweep settled it by what he did to the date since it last went in the
-    # queue; not one an agent replaced, nor one swept because the task closed, whatever he did to the date afterwards.
-    def answered_by_owner?(proposal)
+    # He rejected or withdrew it, or the sweep settled it by what he did to the date since it last went in the queue; not one
+    # an agent replaced, nor one swept because the task closed, whatever he did to the date afterwards. A date he accepted is
+    # turned down only once he himself moves the task off it: an agent's merge that did is no answer of his.
+    def turned_down_by_owner?(proposal)
       *, queued, settled = proposal.events.order(:id).to_a
-      settled&.by_owner? || (settled&.action == "proposal_superseded" && owner_due_changes(since: queued.id).any? { it.id < settled.id })
+
+      if proposal.status == "aceita"
+        moved_off?(proposal.due_on, since: settled.id)
+      else
+        settled&.by_owner? || (settled&.action == "proposal_superseded" && owner_due_changes(since: queued.id).any? { it.id < settled.id })
+      end
+    end
+
+    def moved_off?(on, since:)
+      owner_due_changes(since:).any? { |event| due_change(event).map { it["due_on"] == on.iso8601 } == [ true, false ] }
     end
 
     def proposes?(proposal, on, reason)

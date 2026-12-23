@@ -85,14 +85,14 @@ module Proposal::Sweepable
         kind == "fechar-acao" && ends == "fechada" ? "aceita" : "rejeitada"
       elsif kind == "mudar-prazo"
         date_outcome(dues)
-      elsif owner_touch || (opening && target.in?(touching))
+      elsif owner_touch || (queued_since && target.in?(touching))
         kind == "atualizar-acao" ? "aceita" : "rejeitada"
       end
     end
 
     # Only what the owner does to the date settles a proposed date: accepted when it is that very one.
     def date_outcome(dues)
-      if owner_touch || (opening && dues.key?(target))
+      if owner_touch || (queued_since && dues.key?(target))
         dues.fetch(target, target.due_on) == due_on ? "aceita" : "rejeitada"
       end
     end
@@ -110,16 +110,17 @@ module Proposal::Sweepable
       end
     end
 
-    # The owner's latest change to the target since the proposal was opened, or to its date for one about the date. An
+    # The owner's latest change to the target since the proposal went in the queue, or to its date for one about the date. An
     # agent's own change, or the system's, settles nothing.
     def owner_touch
-      if opening
-        (kind == "mudar-prazo" ? target.owner_due_changes(since: opening) : target.owner_events(since: opening)).last
+      if queued_since
+        (kind == "mudar-prazo" ? target.owner_due_changes(since: queued_since) : target.owner_events(since: queued_since)).last
       end
     end
 
-    # The event that opened it, by its id: only a change after it settles anything.
-    def opening
-      @opening ||= events.where(action: "proposal_opened").minimum(:id)
+    # The event that last put it in the queue, by its id: its opening, or his putting it back. Only a change after it settles
+    # anything.
+    def queued_since
+      events.where(action: %w[ proposal_opened proposal_reopened ]).maximum(:id)
     end
 end
