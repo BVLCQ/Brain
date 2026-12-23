@@ -1,6 +1,7 @@
 require "test_helper"
 require "capybara/selenium/driver"
 require_relative "support/axe_assertions"
+require_relative "support/failure_trace"
 
 # Chrome rejects Storage.clearDataForOrigin with the "*" origin, which Capybara 3.40's
 # ChromeDriver#reset! sends after every system test (teamcapybara/capybara#2865).
@@ -79,6 +80,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # The pages show the fixtures' days and clock times in any machine zone, the CI runner's UTC included (B-14).
   include AxeAssertions, MachineZone
+
+  # What the page and the server did, printed when a test fails.
+  include FailureTrace
 
   teardown { emulate_media("prefers-color-scheme" => nil, "prefers-reduced-motion" => nil) if @emulated_media.present? }
 

@@ -128,6 +128,14 @@ Brain 3 keeps.
   its own Stimulus controllers that write into the DOM (P2-03 onward) and a policy to report against, which is P10-01's
   "CSP and Trusted Types review". P10-01 ports the helper and the report-only policy together.
 - **Failure screenshots** go to `tmp/screenshots/`. CI uploads them as artifacts.
+- **A failure says what happened** (`test/support/failure_trace.rb`, #104): at most 60 lines in the test's own output, here
+  and in CI. They hold the page's last events (what was pressed and typed in, Turbo's submits, visits and renders,
+  whether the `h1` is a new node, each refresh heard and why one was left out) and the requests the server answered, on
+  one clock, then the address, the headings and the open dialogs with their fields. A test that passes prints nothing.
+  - Read it before the message: `Also found "<<ERROR>>"` is an element replaced while Capybara read it, so the new page
+    was landing as the wait ended.
+  - It listens from the browser's driver and from a wrapper around Capybara's app; the app serves none of it. What the
+    app filters from its log is filtered here, but for the made-up titles and questions of the tests.
 - **Known driver quirks** are fixed in `ApplicationSystemTestCase`, with a comment stating the bug, the upstream link
   and the condition for removing the workaround. Fizzy's Capybara 3.40 reset workaround is the model.
 
