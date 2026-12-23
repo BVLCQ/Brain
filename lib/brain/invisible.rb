@@ -4,7 +4,7 @@ module Brain
   # What a reader cannot see in a text, though a program reads it: control and format characters, the ones Unicode says to
   # draw as nothing (`Default_Ignorable_Code_Point`: the zero-width and bidirectional marks, the variation selectors, the
   # Hangul fillers, the tag block U+E0000–U+E0FFF), the noncharacters, U+2028 and U+2029, which end a line without being
-  # the line break a person types, and U+2800, the Braille pattern with no dots. All but that last one are told by
+  # the line break a person types, U+2800, the Braille pattern with no dots, and U+FFFC, the place of an object that is not there. All but those last two are told by
   # Unicode's own properties, never by a list of the cases met so far, so the next one is in it already.
   #
   # Three things are not hidden: a tab and an ordinary line break; what draws an emoji, one U+FE0F after a pictograph and
@@ -23,7 +23,7 @@ module Brain
     JOINER = "(?<=#{JOINING})[\\u200C\\u200D]#{JOINING}"
 
     # The class is asked first, so a long answer of plain text (brain_query's 16 MiB) costs one look per character.
-    HIDDEN = /(?=[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\p{Noncharacter_Code_Point}\u2800])(?![\t\n\r]|#{EMOJI}|#{JOINER})./
+    HIDDEN = /(?=[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\p{Noncharacter_Code_Point}\u2800\uFFFC])(?![\t\n\r]|#{EMOJI}|#{JOINER})./
 
     # Each hidden character's escape, kept once it was written: a long answer may be made of nothing else.
     ESCAPED = Hash.new { |escapes, char| escapes[char] = char.encode(Encoding::UTF_16BE).unpack("n*").map { format("\\u%04x", it) }.join }

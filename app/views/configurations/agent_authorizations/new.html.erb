@@ -7,7 +7,7 @@
 <section class="card border border-base-300 bg-base-100" aria-labelledby="authorization-title" data-authorization>
   <div class="card-body gap-4">
     <h2 id="authorization-title" class="text-lg font-semibold">
-      <%= @authorization.label ? t(".asks_named", name: @authorization.label) : t(".asks") %>
+      <%= @authorization.label ? gate_line(Gate::Line.say("configurations.agent_authorizations.new.asks_named", name: @authorization.label)) : t(".asks") %>
     </h2>
 
     <div class="flex flex-col gap-1">

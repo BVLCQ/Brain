@@ -12,19 +12,22 @@
   <div class="flex flex-wrap items-center gap-2">
     <span class="<%= class_names("badge badge-soft badge-sm text-xs", review_kind_badge(item)) %>"><%= review_kind(item) %></span>
     <% if entry.path %>
-      <%= record_code(item.code, item.title) %>
+      <%= record_code(item.code, item.title.plain) %>
     <% end %>
     <%= provenance_chip(item.prov) %>
     <% if entry.age_days && !settled %>
       <span class="ml-auto text-xs text-muted" data-age><%= review_age(entry.age_days) %></span>
     <% end %>
   </div>
-  <%= tag.public_send local_assigns.fetch(:heading, :h3), item.title, class: "font-semibold" %>
+  <%# Its decision is one press away, so what somebody else wrote is marked here as in a gate's dialog (#72). %>
+  <%= tag.public_send local_assigns.fetch(:heading, :h3), gate_line(item.title), class: "font-semibold wrap-anywhere", data: { item_title: true } %>
+  <%= gate_whole(item.title) %>
 
-  <% if item.why.present? %>
+  <% if item.why %>
     <div class="flex flex-col gap-1" data-why>
       <p class="text-xs uppercase tracking-wider text-muted"><%= t("reviews.item.why") %></p>
-      <p class="text-sm"><%= item.why %></p>
+      <p class="text-sm wrap-anywhere"><%= gate_line(item.why) %></p>
+      <%= gate_whole(item.why) %>
     </div>
   <% end %>
   <% if item.source.present? %>
@@ -33,7 +36,7 @@
       <% if entry.source_path %>
         <%= link_to item.source, entry.source_path, class: "b-code" %>
       <% else %>
-        <span><%= item.source %></span>
+        <span class="wrap-anywhere"><%= gate_line(Gate::Line.id(item.source)) %></span>
       <% end %>
     </p>
   <% end %>
@@ -45,7 +48,7 @@
       <div class="flex flex-wrap items-center gap-2 text-sm">
         <span class="text-muted"><%= t("reviews.item.options") %></span>
         <% item.record.options.each do |option| %>
-          <span class="badge badge-outline badge-sm text-xs" data-option><%= option %></span>
+          <span class="badge badge-outline badge-sm text-xs" data-option><%= gate_line(item.record.option_line(option)) %></span>
         <% end %>
       </div>
     <% else %>
@@ -57,7 +60,8 @@
       <% Gate::Line.payload(item.effect).each do |line| %><li class="b-line min-h-5"><%= gate_line(line) %></li>
 <% end %></ul>
   <% elsif item.effect.present? %>
-    <p class="text-sm"><span class="text-muted"><%= t("reviews.item.effect") %></span> <%= gate_line(item.effect) %></p>
+    <p class="text-sm wrap-anywhere"><span class="text-muted"><%= t("reviews.item.effect") %></span> <%= gate_line(item.effect) %></p>
+    <%= gate_whole(item.effect) %>
   <% end %>
 
   <% if deciding %>

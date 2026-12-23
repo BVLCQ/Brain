@@ -21,13 +21,15 @@
   <section class="card border border-info/50 bg-base-100" aria-labelledby="profile-proposal" data-profile-proposal>
     <div class="card-body gap-3">
       <h2 id="profile-proposal" class="font-semibold"><%= t(".proposal.title") %></h2>
-      <p class="text-xs text-muted"><%= t(".proposal.from", by: @profile.proposal["by"].presence || t(".proposal.someone"), source: @profile.proposal["source"].presence || t(".proposal.no_source")) %></p>
+      <p class="text-xs text-muted"><%= gate_line(Gate::Line.say("configurations.profiles.show.proposal.from",
+        by: @profile.proposal["by"].present? ? Gate::Line.id(@profile.proposal["by"]) : Gate::Line.say("configurations.profiles.show.proposal.someone"),
+        source: @profile.proposal["source"].present? ? Gate::Line.id(@profile.proposal["source"]) : Gate::Line.say("configurations.profiles.show.proposal.no_source"))) %></p>
       <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <% @profile.proposed_changes.each do |field, (now, proposed)| %>
           <dt class="text-muted"><%= t(".fields.#{field}") %></dt>
           <dd data-proposed="<%= field %>">
             <% if now.present? %><del class="text-muted whitespace-pre-line"><%= now %></del> → <% end %>
-            <span class="whitespace-pre-line"><%= proposed.presence || t(".proposal.cleared") %></span>
+            <% if proposed.present? %><%= theirs_box(proposed) %><% else %><%= t(".proposal.cleared") %><% end %>
           </dd>
         <% end %>
       </dl>

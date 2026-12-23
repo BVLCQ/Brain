@@ -153,9 +153,15 @@ class Question < ApplicationRecord
 
   # The question as a Revisão item (E-09, spec/04 §5): answered one by one, never in a batch.
   def review_item
-    why = I18n.t("questions.review.why", context: context.join(", ")) if context.any?
-    ReviewQueue::Item.new(kind: "ask", code:, title: text, why:, effect: nil, prov:, source:, occurred_on: asked_on,
+    why = Gate::Line.say("questions.review.why", context: Gate::Line.join(context.map { Gate::Line.id(it) })) if context.any?
+    ReviewQueue::Item.new(kind: "ask", code:, title: Gate::Line.theirs(text), why:, effect: nil, prov:, source:, occurred_on: asked_on,
       batch_acceptable: false, door: false, record: self)
+  end
+
+  # An option as he picks it: Brain's own when the question is of a denied permission, which only Brain asks with "liberar
+  # sempre" among them; the agent's in any other.
+  def option_line(option)
+    options.include?(ALLOW_ALWAYS) ? Gate::Line.ours(option) : Gate::Line.theirs(option)
   end
 
   # What the events record as the question's state.

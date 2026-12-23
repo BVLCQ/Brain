@@ -3,13 +3,16 @@ json.data do
   json.counts @queue.counts
   json.total @queue.total
   json.items @items do |item|
+    plan = item.plan&.lines
     json.kind item.kind
     json.code item.code
-    json.title item.title
-    json.why item.why
-    json.effect item.effect&.to_s
+    json.title item.title.to_s(whole_in: "whole")
+    json.why item.why&.to_s(whole_in: "whole")
+    json.effect item.door ? item.effect : item.effect&.to_s(whole_in: "whole")
     # Every line the gate would show him of what his yes does; an agent that relays it shows him all of them first.
-    json.plan item.plan&.lines&.map(&:to_s)
+    json.plan plan&.map { it.to_s(whole_in: "whole") }
+    # Each value too long for a line above, whole.
+    json.whole [ item.title, item.why, (item.effect unless item.door), *plan ].compact.flat_map(&:whole).uniq
     json.prov item.prov
     json.source item.source
     json.occurred_on item.occurred_on&.iso8601

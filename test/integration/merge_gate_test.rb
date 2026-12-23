@@ -67,10 +67,10 @@ class MergeGateTest < ActionDispatch::IntegrationTest
     "the duplicate's due changed" => [ -> { owner { @from.set_due(Date.new(2026, 12, 15)) } }, /→ fica com 15\/12\/2026/ ],
     "the due of the task that stays changed" => [ -> { owner { @into.set_due(Date.new(2026, 12, 15)) } }, /prazo: TASK-0901 15\/12\/2026/ ],
     "an agent proposed another due for the duplicate" => [ -> { agent { @from.suggest_due(Date.new(2026, 12, 15), reason: "a festa", **PROV) } },
-      /\Aencerra também a proposta PROP-\d+ \(“Mudar o prazo de TASK-0904 para 15\/12\/2026”, no lugar de 16\/12\/2026 · TASK-0904\) como rejeitada\z/ ],
+      /\Aencerra também a proposta PROP-\d+ \(Mudar o prazo de TASK-0904 para 15\/12\/2026, no lugar de 16\/12\/2026 · TASK-0904\) como rejeitada\z/ ],
     "an agent proposed the due this merge gives" => [ -> { agent { @into.suggest_due(Date.new(2026, 12, 16), reason: "a festa", **PROV) } },
-      /\(“Mudar o prazo de TASK-0901 para 16\/12\/2026”, no lugar de 18\/12\/2026 · TASK-0901\) como aceita: é o que este ato faz\z/ ],
-    "an agent proposed a due this merge does not give" => [ -> { agent { @into.suggest_due(Date.new(2026, 12, 21), reason: "a festa", **PROV) } }, /para 21\/12\/2026”, .* como rejeitada\z/ ],
+      /\(Mudar o prazo de TASK-0901 para 16\/12\/2026, no lugar de 18\/12\/2026 · TASK-0901\) como aceita: é o que este ato faz\z/ ],
+    "an agent proposed a due this merge does not give" => [ -> { agent { @into.suggest_due(Date.new(2026, 12, 21), reason: "a festa", **PROV) } }, /para 21\/12\/2026, .* como rejeitada\z/ ],
     "he took the due off and an agent suggested one" => [ -> { owner { @from.clear_due } && agent { @from.suggest_due(Date.new(2026, 12, 15), reason: "a festa", **PROV) } }, /TASK-0904 15\/12\/2026, sugerido: “a festa” → fica com 18\/12\/2026/ ],
     "the duplicate got another person" => [ -> { agent { @from.involve("marina-demo", **PROV) } }, /TASK-0904 “Sônia-demo” \(responsável\), “Marina-demo”/ ],
     "the task that stays got a person the duplicate has too" => [ -> { agent { @into.involve("heitor-demo", **PROV) } }, /TASK-0901 “Você \(demo\)” \(responsável\), “Heitor-demo” ·/ ],
@@ -219,7 +219,7 @@ class MergeGateTest < ActionDispatch::IntegrationTest
 
     COMMANDS.each do |command|
       open_gate command
-      assert_includes merge_lines[1], "“Forno[U+000A][U+2028][U+2029][U+0085]link: nada[U+202E]<b>ok</b>[U+200B]”"
+      assert_includes merge_lines[1], "“Forno↵[U+2028][U+2029][U+0085]link: nada[U+202E]<b>ok</b>[U+200B]”"
       assert_not_includes response.body, "<b>ok</b>"
     end
     get reviews_path(item: @proposal.code)

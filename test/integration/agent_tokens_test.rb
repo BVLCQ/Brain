@@ -73,7 +73,7 @@ class AgentTokensTest < ActionDispatch::IntegrationTest
     get dev_session_path
     delete settings_agents_access_token_path(access_token)
     assert_redirected_to settings_agents_path
-    assert_equal I18n.t("configurations.access_tokens.destroy.revoked", name: "Codex"), flash[:notice]
+    assert_equal I18n.t("configurations.access_tokens.destroy.revoked", name: "“Codex”"), flash[:notice]
     assert_predicate access_token.reload, :revoked?
     assert_equal %w[ access_token_issued access_token_revoked ], access_token.events.order(:id).pluck(:action)
 

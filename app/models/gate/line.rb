@@ -6,7 +6,7 @@
 # middle. What was marked or cut is said after the quotation, in Brain's words, where no value reaches.
 #
 #   Gate::Line.say("tasks.gates.drop", code: Gate::Line.id(task.code), title: task.title).to_s
-#   # => TASK-0901 · “Trocar a luz[U+000A]de casa” (1 caractere marcado entre [ ]) sai do quadro…
+#   # => TASK-0901 · “Trocar a luz↵de casa” sai do quadro…
 #
 # `to_s` is what every reader gets: the dialog, Revisão, the JSON, an agent that relays it. `as_json` is what a ticket
 # binds, each value whole. `plain` is the same sentence with the values as they are, for the plan's history and events.
@@ -18,12 +18,17 @@ Gate::Line = Data.define(:parts, :nested) do
     new(parts: text.split(/\u0000(\w+)\u0000/).flat_map.with_index { |piece, index| index.odd? ? parts_of(values.fetch(piece.to_sym)) : piece })
   end
 
-  # A word Brain gave: a code, a slug, a status, a tool's name. Anything that is not one word is somebody else's.
+  # A word Brain gave: a code, a slug, a status, a tool's name. Anything that is not one short word is somebody else's: a
+  # long slug can be a sentence.
   def self.id(value)
     self::ID.match?(value) ? new(parts: [ value ]) : theirs(value)
   end
 
   def self.theirs(value) = new(parts: parts_of(value.to_s))
+
+  # A text that is all Brain's, already put together (why two tasks look the same). Who may say so is a short list
+  # (GateLinesTest).
+  def self.ours(text) = new(parts: [ text ])
 
   # Several, with what Brain puts between them.
   def self.join(items, between = ", ")
@@ -55,19 +60,23 @@ Gate::Line = Data.define(:parts, :nested) do
   # Under the line before it: a batch's item, an extension's own lines.
   def under = with(nested: true)
 
-  def to_s = "#{"  " if nested}#{shown.join}"
+  # `whole_in` names where a reader with no page finds a cut value whole (the queue's `whole`).
+  def to_s(whole_in: nil) = "#{"  " if nested}#{shown(whole_in:).join}"
   def plain = parts.map { it.is_a?(String) ? it : it.text }.join
   def blank? = plain.blank?
   def as_json(*) = parts.map { it.is_a?(String) ? it : { "value" => it.text } }
 
+  # The values too long to show here, each from its first letter to its last, to be read before he decides.
+  def whole = parts.grep(self.class::Value).select(&:cut?).map(&:text)
+
   # The pieces as they are read, a value's apart from Brain's words (Gate::Line::Shown), for the page to set them apart.
-  def shown
-    parts.flat_map { it.is_a?(String) ? self.class::Marks.unseen(it) : [ it.shown, it.told ] }.compact
+  def shown(whole_in: nil)
+    parts.flat_map { it.is_a?(String) ? self.class::Marks.unseen(it) : [ it.shown, it.told(whole_in:) ] }.compact
   end
 end
 
 class Gate::Line
-  ID = /\A[\p{Latin}0-9](?:[\p{Latin}0-9_.:-]{0,62}[\p{Latin}0-9])?\z/
+  ID = /\A[\p{Latin}0-9](?:[\p{Latin}0-9_.:-]{0,22}[\p{Latin}0-9])?\z/
 
   # A value's text as it is shown, inside its quotation.
   class Shown < String; end
@@ -81,14 +90,14 @@ class Gate::Line
     def shown = Shown.new("“#{marked.first}”")
 
     # What was done to it, in Brain's words.
-    def told
-      notes = [ (I18n.t("gates.line.cut", shown: self.class.limit, size: text.size) if cut?), (I18n.t("gates.line.marked", count: marked.last) if marked.last.positive?) ].compact
+    def told(whole_in: nil)
+      notes = [ (I18n.t(whole_in ? "gates.line.cut_whole_in" : "gates.line.cut", shown: self.class.limit, size: text.size, name: whole_in) if cut?), (I18n.t("gates.line.marked", count: marked.last) if marked.last.positive?) ].compact
       " (#{notes.join("; ")})" if notes.any?
     end
 
-    private
-      def cut? = text.size > self.class.limit
+    def cut? = text.size > self.class.limit
 
+    private
       def marked
         cut? ? Marks.write("#{text.first(self.class.limit - self.class.ending)}[…]#{text.last(self.class.ending)}") : Marks.write(text)
       end
@@ -96,14 +105,20 @@ class Gate::Line
 
   # The characters that would let a value pass for something else, written out.
   module Marks
-    UNSEEN = /(?<unseen>[\t\n\r]|#{Brain::Invisible::HIDDEN})\k<unseen>*/
+    # A line break is written ↵, one or two of them as they are: a question with a list is read as one. More could push
+    # what follows down, so they are counted like the rest.
+    BREAKS = /(?<breaks>(?:\r?\n)+)/
+    # What is drawn like it, in a value, is not one.
+    RETURN = /(?<return>[↵↲⏎⮐])/
+    UNSEEN = /(?<unseen>[\t\r]|#{Brain::Invisible::HIDDEN})\k<unseen>*/
     # Every mark drawn as a double quotation mark, or two single ones side by side: any of them could seem to end the
     # value's own.
-    QUOTE = /(?<quote>["“”„‟″‶〃＂❝❞❠〝〞〟ʺˮ˝״\u{1F676}-\u{1F678}]|['‘’‚‛′‵ʹʻʼ´`＇]{2,})/
-    # Blanks enough to push what follows to where a line begins, and accents enough to be drawn over another line.
+    QUOTE = /(?<quote>["“”„‟″‴‶‷⁗〃＂❝❞❠〝〞〟ʺˮ˝˵˶״⹂\u{1F676}-\u{1F678}]|['‘’‚‛′‵ʹʻʼ՚´`＇]{2,})/
+    # Blanks enough to push what follows to where a line begins (not a list's few at the start of its line), and accents enough to be drawn over another line.
+    INDENT = /(?<indent>(?<=\n) {2,4}(?!\p{Zs}))/
     BLANKS = /(?<blanks>\p{Zs}{2,})/
     PILE = /(?<pile>(?<=\p{M}{3})\p{M}+)/
-    ALL = Regexp.union(UNSEEN, QUOTE, BLANKS, PILE)
+    ALL = Regexp.union(BREAKS, RETURN, UNSEEN, QUOTE, INDENT, BLANKS, PILE)
 
     module_function
 
@@ -111,11 +126,15 @@ class Gate::Line
     def write(text)
       count = 0
       written = text.gsub(ALL) do |found|
-        count += found.size
         match = Regexp.last_match
+        size = match[:breaks] ? found.count("\n") : found.size
+        next found if match[:indent]
+        next "↵" * size if match[:breaks] && size <= 2
 
-        if match[:quote] then "[#{found}]"
-        elsif match[:blanks] then I18n.t("gates.line.blanks", count: found.size)
+        count += size
+        if match[:quote] || match[:return] then "[#{found}]"
+        elsif match[:breaks] then "[↵ ×#{size}]"
+        elsif match[:blanks] then I18n.t("gates.line.blanks", count: size)
         else code_of(found)
         end
       end
@@ -123,7 +142,7 @@ class Gate::Line
     end
 
     # Brain's own words, or an extension's: only what nobody sees is written out.
-    def unseen(words) = words.gsub(UNSEEN) { code_of(it) }
+    def unseen(words) = words.gsub(/\r?\n/, "↵").gsub(UNSEEN) { code_of(it) }
 
     def code_of(run) = "[#{format("U+%04X", run.ord)}#{" ×#{run.size}" if run.size > 1}]"
   end

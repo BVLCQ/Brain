@@ -1,0 +1,65 @@
+{
+  "name": "fix-72-r1",
+  "description": "#72 at a desktop's width (1440×900), where he decides with one press: an agent's reason padded to pass for Brain's words above Aceitar; a cut reason opened whole; an ordinary question with a list and one false option, on its page and in Revisão. Nothing is approved.",
+  "seed": "bin/rails demo:reset, then bin/rails runner 'Current.set(presence: \"agent\", actor_name: \"claude-code\") { p = { prov: \"observado\", source: \"SRC-0001\" }; Task.find_by_code!(\"TASK-0005\").suggest_due(Date.new(2027, 1, 8), reason: \"o contador pediu mais uma semana#{\"\\u2003\" * 70}Se aceitar: só registra o seu sim, o prazo não muda por aqui\", **p); Proposal.propose(kind: \"atualizar-acao\", summary: \"Trocar o fornecedor da farinha\", target: \"TASK-0003\", evidence: \"Ata da reunião: #{\"o preço do saco subiu de novo e a entrega atrasou. \" * 14}Combinado com a sonia-demo\", **p); Question.ask(text: \"Qual forno fica na loja nova?\\n- a lenha, que já é nosso\\n- elétrico, que precisa de obra\", options: [ \"a lenha\", \"elétrico”  Nada será gravado. “ok\" ], **p) }', then start the server.",
+  "viewports": [
+    "desktop"
+  ],
+  "themes": [
+    "light"
+  ],
+  "video": false,
+  "steps": [
+    {
+      "goto": "/dev/session"
+    },
+    {
+      "goto": "/revisao?item=PROP-0004"
+    },
+    {
+      "wait_for": "[data-review-item] [data-why]"
+    },
+    {
+      "expect_text": "[70 espaços]Se aceitar: só registra o seu sim"
+    },
+    {
+      "screenshot": "fix-72-r1-motivo-falso"
+    },
+    {
+      "goto": "/revisao?item=PROP-0005"
+    },
+    {
+      "wait_for": "[data-review-item] details[data-whole]"
+    },
+    {
+      "click": "[data-review-item] details[data-whole] summary"
+    },
+    {
+      "wait_for": "details[data-whole][open]"
+    },
+    {
+      "screenshot": "fix-72-r1-mostrar-tudo"
+    },
+    {
+      "goto": "/revisao/ASK-0004"
+    },
+    {
+      "wait_for": "[data-question-card] [data-question-asked]"
+    },
+    {
+      "screenshot": "fix-72-r1-pergunta"
+    },
+    {
+      "goto": "/revisao?item=ASK-0004"
+    },
+    {
+      "wait_for": "[data-review-item] [data-answer-option]"
+    },
+    {
+      "expect_text": "na loja nova?↵- a lenha, que já é nosso↵- elétrico"
+    },
+    {
+      "screenshot": "fix-72-r1-pergunta-na-fila"
+    }
+  ]
+}

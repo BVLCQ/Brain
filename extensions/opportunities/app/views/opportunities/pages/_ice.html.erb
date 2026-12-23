@@ -20,10 +20,13 @@
     </p>
     <% if opportunity.ice_suggested %>
       <div class="alert alert-soft py-2 text-sm" data-ice-suggested>
-        <span>
+        <%# Confirmar is one press beside it: the agent's reason is marked as a gate marks it. %>
+        <div class="min-w-0 wrap-anywhere">
           <span class="font-semibold text-sug-score"><%= t("opportunities.ice.suggested_by") %></span>
-          <% if opportunity.ice_reason.present? %> · <%= t("opportunities.ice.reason", reason: opportunity.ice_reason) %><% end %>
-        </span>
+          <% if opportunity.ice_reason.present? %>
+            <% reason = Brain::Extensions.line("opportunities.ice.reason", reason: opportunity.ice_reason) %> · <%= gate_line(reason) %><%= gate_whole(reason) %>
+          <% end %>
+        </div>
         <%# The owner's yes to the suggestion (K-02): the same score command, with confirm. %>
         <%= hotkey_button_to t("opportunities.ice.confirm"), extension_command_path("opportunities/score"), key: "c",
           method: :post, params: { code: opportunity.code, confirm: "true" }, class: "btn btn-primary btn-sm",

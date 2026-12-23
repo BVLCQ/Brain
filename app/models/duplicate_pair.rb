@@ -51,9 +51,9 @@ class DuplicatePair < ApplicationRecord
   # The unjudged pair as a Revisão item (E-09): merged or kept apart one by one, never in a batch.
   def review_item
     ReviewQueue::Item.new(kind: "dupe", code: "DUPE:#{task.code}:#{other.code}",
-      title: I18n.t("duplicate_pairs.review.title", task: task.code, task_title: task.title, other: other.code,
-        other_title: other.title, score: format("%.2f", score.to_f)),
-      why: Array(why).join("; ").presence, effect: nil, prov: nil, source: nil, occurred_on: nil, batch_acceptable: false,
+      title: Gate::Line.say("duplicate_pairs.review.title", task: Gate::Line.id(task.code), task_title: task.title, other: Gate::Line.id(other.code),
+        other_title: other.title, score: Gate::Line.id(format("%.2f", score.to_f))),
+      why: Array(why).join("; ").presence&.then { Gate::Line.ours(it) }, effect: nil, prov: nil, source: nil, occurred_on: nil, batch_acceptable: false,
       door: false, record: self)
   end
 

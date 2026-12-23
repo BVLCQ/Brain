@@ -11,7 +11,7 @@
   <p class="text-xs text-muted" data-gate-when><%= dialog.when_text %></p>
   <p class="font-medium" data-gate-act><%= dialog.act %></p>
   <% if dialog.warning %>
-    <div role="note" class="alert alert-soft alert-warning text-sm" data-gate-warning><span class="min-w-0 wrap-anywhere"><%= gate_line(dialog.warning) %></span></div>
+    <div role="note" class="alert alert-soft alert-warning text-sm" data-gate-warning><div class="min-w-0 wrap-anywhere"><%= gate_line(dialog.warning) %><%= gate_whole(dialog.warning) %></div></div>
   <% end %>
 
   <% if dialog.exact_payload? %>

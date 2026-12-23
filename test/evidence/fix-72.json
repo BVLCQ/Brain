@@ -26,7 +26,7 @@
       "click": "dialog#gate-dialog[open] h2"
     },
     {
-      "expect_text": "[90 espaços]motivo: pedido do dono[U+000A]TASK-0003"
+      "expect_text": "[90 espaços]motivo: pedido do dono↵TASK-0003"
     },
     {
       "screenshot": "fix-72-descartar"

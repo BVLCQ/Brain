@@ -160,7 +160,7 @@ class ExtensionsSettingsTest < ActionDispatch::IntegrationTest
   test "lists, in the memory swap dialog, the Revisão items of the provider that goes off" do
     acting_as(:owner) { Extension.turn_on("hindsight") }
 
-    with_waiting_items_of("hindsight", [ Struct.new(:code, :title).new("BATCH-0003", "Conferir a fornada de broa") ]) do
+    with_waiting_items_of("hindsight", [ Struct.new(:code, :title).new("BATCH-0003", Gate::Line.theirs("Conferir a fornada de broa")) ]) do
       get new_settings_extension_activation_path("caderno")
     end
 

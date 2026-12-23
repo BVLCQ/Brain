@@ -49,7 +49,7 @@
           <p class="font-medium"><%= t("configurations.extensions.deactivations.new.waiting", count: @waiting.size) %></p>
           <ul class="mt-1 flex flex-col gap-1 text-sm">
             <% @waiting.each do |item| %>
-              <li class="flex flex-wrap items-center gap-2"><span class="b-code"><%= item.code %></span> <span class="min-w-0 flex-1 wrap-anywhere"><%= gate_line(Gate::Line.theirs(item.title)) %></span></li>
+              <li class="flex flex-wrap items-center gap-2"><span class="b-code"><%= item.code %></span> <span class="min-w-0 flex-1 wrap-anywhere"><%= gate_line(item.title) %></span></li>
             <% end %>
           </ul>
           <p class="mt-1 text-xs text-muted"><%= t("configurations.extensions.deactivations.new.waiting_note") %></p>

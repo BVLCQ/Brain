@@ -26,10 +26,10 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
       assert_select "a.b-code[href=?]", "/revisao/PROP-0901", text: "PROP-0901"
       assert_select ".badge", text: "[observado]"
       assert_select "span", text: "há 3 dias"
-      assert_select "h2", text: "Encomendar o forno novo leva 2h com a visita do fornecedor"
+      assert_select "h2", text: "“Encomendar o forno novo leva 2h com a visita do fornecedor”"
       assert_select "[data-why]" do
         assert_select "p", text: "Por que está aqui"
-        assert_select "p", text: "Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido"
+        assert_select "p", text: "“Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido”"
       end
       assert_select "p", text: /Evidência:\s+SRC-0001/
       assert_select "p", text: /Se aceitar: Atualizar TASK-0902 \(“Encomendar o forno novo”\)/
@@ -128,7 +128,7 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
       assert_select "a[data-review-filter=dupe]", count: 0
     end
     assert_select "article[data-review-item=ASK-0901][data-gate=answer]" do
-      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], css_select("[data-answer-option]").map { it.text.squish }
+      assert_equal [ "“caio-demo”", "“outra pessoa”", "“não sei”" ], css_select("[data-answer-option]").map { it.text.squish }
       assert_select "a[href=?]", "/revisao/ASK-0901", text: "Abrir a conversa"
     end
   end
@@ -212,12 +212,12 @@ class ReviewsPageTest < ActionDispatch::IntegrationTest
 
     get reviews_path(tipo: "propostas", item: "PROP-0001")
     assert_select "main script, main img, main b, main i", count: 0
-    assert_includes response.body, "&lt;script&gt;alert(&quot;prop&quot;)&lt;/script&gt; trocar a farinha"
+    assert_select "[data-item-title]", text: /\A“<script>alert\(\["\]prop\["\]\)<\/script> trocar a farinha”/
     assert_includes response.body, "&lt;img src=x onerror=alert(1)&gt;"
 
     get reviews_path(tipo: "perguntas", item: "ASK-0001")
     assert_select "main b, main i", count: 0
-    assert_select "[data-answer-option]", text: "<i>eu</i>"
+    assert_select "[data-answer-option]", text: "“<i>eu</i>”"
     assert_select "input[type=radio][value=?]", "<i>eu</i>"
   end
 

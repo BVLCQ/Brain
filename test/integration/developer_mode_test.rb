@@ -61,7 +61,7 @@ class DeveloperModeTest < ActionDispatch::IntegrationTest
 
     assert_select "#toasts .alert-error", text: /não passou na checagem e ficou desligada. Não carregou/
     assert_select "li[data-native=forno_quebrado]" do
-      assert_select "[data-native-error]", text: "Não carregou. Erro: ArgumentError: o forno não acende"
+      assert_select "[data-native-error]", text: "“Não carregou. Erro: ArgumentError: o forno não acende”"
       assert_select "form[action=?] button[data-command=native-retry]", settings_native_extensions_path, text: "Tentar de novo"
       assert_select "details[data-ask-agent] textarea[readonly]", text: /A extensão nativa forno_quebrado.*o forno não acende/
     end

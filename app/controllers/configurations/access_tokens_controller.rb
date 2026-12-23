@@ -29,7 +29,7 @@ class Configurations::AccessTokensController < Configurations::AgentsController
     access_token = AccessToken.find(params[:id])
     access_token.revoke unless access_token.revoked?
 
-    redirect_to settings_agents_path, notice: t("configurations.access_tokens.destroy.revoked", name: access_token.name)
+    redirect_to settings_agents_path, notice: Gate::Line.say("configurations.access_tokens.destroy.revoked", name: access_token.name).to_s
   end
 
   private

@@ -112,7 +112,7 @@ class QuestionsLoopTest < ActionDispatch::IntegrationTest
     assert_includes data["items"].map { it["code"] }, "PROP-0901"
     assert_includes data["items"].map { it["code"] }, "ASK-0901"
     ask = data["items"].find { it["code"] == "ASK-0901" }
-    assert_equal [ "ask", "Quem é \"o empreiteiro\"?", "contexto: SRC-0001", "answer" ], ask.values_at("kind", "title", "why", "gate")
+    assert_equal [ "ask", "“Quem é [\"]o empreiteiro[\"]?” (2 caracteres marcados entre [ ])", "contexto: SRC-0001", "answer" ], ask.values_at("kind", "title", "why", "gate")
     assert_equal %w[ ASK-0902 ASK-0905 ], data["answered"].map { it["code"] }
     first = data["answered"].first
     assert_equal [ "integral", false, "TASK-0905", "classificacao" ], [ first["answer"], first["free"], first["context"].first, first["kind"] ]

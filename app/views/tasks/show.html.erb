@@ -82,7 +82,9 @@
           <%= render "tasks/field", label: t(".fields.due") do %>
             <%= tasks_due(due: @task.due_on, overdue_days: @task.days_late, suggested: @task.open? && @task.due_on.present? && @task.due_suggested?, parked: @task.parked?) %>
             <% if @task.due_suggested? && @task.due_reason.present? %>
-              <span class="block text-xs text-muted"><%= @task.due_reason %></span>
+              <%# Confirmar is one press below it. %>
+              <span class="block text-xs text-muted wrap-anywhere" data-due-reason><%= theirs(@task.due_reason) %></span>
+              <%= gate_whole(Gate::Line.theirs(@task.due_reason)) %>
             <% end %>
             <% if @task.open? && @task.due_on && @task.due_suggested? %>
               <%= hotkey_button_to t("tasks.show.actions.confirm_due"), task_due_confirmation_path(@task), key: "c", class: "btn btn-xs mt-1",
@@ -91,7 +93,7 @@
             <% @page.due_proposals.each_with_index do |proposal, index| %>
               <span class="mt-1 block text-xs" data-due-proposal="<%= proposal.code %>">
                 <span class="text-sug-date"><%= t("tasks.show.due_proposed", day: day_label(proposal.due_on)) %></span>
-                <span class="block text-muted wrap-anywhere"><%= proposal.evidence %></span>
+                <span class="block text-muted wrap-anywhere"><%= theirs(proposal.evidence) if proposal.evidence.present? %></span>
                 <%= hotkey_link_to proposal_path(proposal), key: ("c" if index.zero? && !@task.due_suggested?), class: "btn btn-xs mt-1", data: { command: "task-due-proposal" } do %>
                   <%= t("tasks.show.actions.decide_due", code: proposal.code) %>
                 <% end %>

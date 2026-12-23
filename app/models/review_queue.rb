@@ -10,7 +10,7 @@ class ReviewQueue
   FILTERS = { "proposal" => "propostas", "ask" => "perguntas", "dupe" => "duplicadas" }.freeze
 
   # The anatomy every item shares: kind and code, title, why it is here, the effect if accepted, the provenance and
-  # the source, when, and whether it may go in a batch (proposals only, D-08) or is a door (approved alone). `label`
+  # the source, when (its title and its why as Gate::Lines, since its decision is one press away: #72), and whether it may go in a batch (proposals only, D-08) or is a door (approved alone). `label`
   # names an extension's kind, from its own locale.
   Item = Data.define(:kind, :code, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record, :label) do
     def initialize(label: nil, **)
@@ -163,7 +163,7 @@ class ReviewQueue
           raise ArgumentError, "#{entry.extension} puts #{item.code} in Revisão, which is not a code of its own record types"
         end
 
-        Item.new(kind: entry.key, code: item.code, title: item.title, why: item.why, effect: item.door ? item.effect : extension_effect(entry.extension, item.effect), prov: item.prov,
+        Item.new(kind: entry.key, code: item.code, title: Gate::Line.theirs(item.title), why: (Gate::Line.theirs(item.why) if item.why.present?), effect: item.door ? item.effect : extension_effect(entry.extension, item.effect), prov: item.prov,
           source: item.source, occurred_on: item.occurred_on, batch_acceptable: false, door: item.door, record: nil, label:)
       end
     rescue StandardError => error

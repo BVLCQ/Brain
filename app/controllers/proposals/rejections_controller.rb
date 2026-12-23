@@ -21,6 +21,6 @@ class Proposals::RejectionsController < ApplicationController
     end
 
     def gate_preview
-      [ Gate::Line.say("proposals.rejections.create.preview", code: Gate::Line.id(@proposal.code), summary: @proposal.summary) ]
+      [ Gate::Line.say("proposals.rejections.create.preview", code: Gate::Line.id(@proposal.code), summary: @proposal.summary_line) ]
     end
 end

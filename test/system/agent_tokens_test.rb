@@ -40,10 +40,10 @@ class AgentTokensSystemTest < ApplicationSystemTestCase
     visit settings_agents_path
     assert_no_selector "[data-issued-token]"
 
-    accept_confirm(/Revogar o token Codex no notebook\?/) do
+    accept_confirm(/Revogar o token “Codex no notebook”\?/) do
       within("tr[data-access-token='Codex no notebook']") { click_button "Revogar" }
     end
-    assert_text "Token Codex no notebook revogado"
+    assert_text "Token “Codex no notebook” revogado"
     assert_no_selector "tr[data-access-token]"
     assert_predicate AccessToken.sole, :revoked?
   end
@@ -52,7 +52,7 @@ class AgentTokensSystemTest < ApplicationSystemTestCase
     digest = Digest::SHA256.hexdigest("token-do-terminal")
     visit new_settings_agents_authorization_path(digest:, state: "s" * 43, callback_port: 49152, name: "Codex")
 
-    assert_selector "h2", text: "Codex pede um token"
+    assert_selector "h2", text: "“Codex” pede um token"
     assert_selector "[data-match-code]", text: digest.first(8).upcase.insert(4, "-")
     assert_checked_field "Retransmitir o que você aprova"
     assert_no_checked_field "Escrita"

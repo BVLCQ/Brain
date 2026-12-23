@@ -39,7 +39,7 @@ class ReviewsTest < ApplicationSystemTestCase
     assert_current_path "/revisao?tipo=perguntas"
     assert_selector "[data-review]", count: 2
     within("li[aria-current=true][data-review=ASK-0901]") do
-      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], all("[data-answer-option]").map { it.text.squish }
+      assert_equal [ "“caio-demo”", "“outra pessoa”", "“não sei”" ], all("[data-answer-option]").map { it.text.squish }
       click_link "Abrir a conversa"
     end
 
@@ -82,7 +82,7 @@ class ReviewsTest < ApplicationSystemTestCase
 
     within("li[aria-current=true]") do
       assert_selector "article[data-gate=merge]"
-      assert_text "TASK-0001 (Limpar o forno a lenha) ↔ TASK-0901 (Conferir o forno a lenha)"
+      assert_text "TASK-0001 (“Limpar o forno a lenha”) ↔ TASK-0901 (“Conferir o forno a lenha”)"
       assert_text "Unificar as duas tarefas, ou manter as duas com um motivo."
     end
   end

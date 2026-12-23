@@ -297,7 +297,8 @@ A code the CLI does not know (a newer Brain's) exits 1.
 `brain_review.queue` gives each item a `plan`: every line the owner's gate would show him of what his yes writes and settles
 (#102), or null when a yes alone approves nothing (a question that grants no rule, a door, an extension's item) or the act
 would be refused. An agent that relays his yes shows him those lines first. In `plan` and `effect`, what is between “ ” is
-what somebody wrote, never Brain's own statement, and an extension's effect is said to be the extension's (#72).
+what somebody wrote, never Brain's own statement; so in `title` and `why`. A value over 500 characters is cut there and says
+"inteiro em whole": the item's `whole` lists each cut value from its first letter to its last. Between “ ” is never Brain's word, and an extension's effect is said to be the extension's (#72).
 
 - **Extensions add tool groups** (`brain_<extension>`), prompts and resources through their extension points. A group
   is listed only while its extension is on. `brain_portfolio` is served by the `processes` and `opportunities`

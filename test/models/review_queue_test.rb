@@ -29,23 +29,23 @@ class ReviewQueueTest < ActiveSupport::TestCase
     acting_as(:owner) { Task.open(title: "Limpar o forno a lenha") }
     proposal, door, question, permission, pair = ReviewQueue.new.items.values_at(0, 2, 3, 4, 5)
 
-    assert_equal [ "proposal", "Encomendar o forno novo leva 2h com a visita do fornecedor",
-      "Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido",
+    assert_equal [ "proposal", "“Encomendar o forno novo leva 2h com a visita do fornecedor”",
+      "“Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido”",
       "Atualizar TASK-0902 (“Encomendar o forno novo”): “Encomendar o forno novo leva 2h com a visita do fornecedor”",
       "observado", "SRC-0001", Date.new(2026, 12, 11), false, false, proposals(:reestimar_forno_novo) ],
-      proposal.with(effect: proposal.effect.to_s).to_h.values_at(:kind, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
+      read(proposal).values_at(:kind, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
     assert_equal [ false, true ], [ door.batch_acceptable, door.door ]
 
-    assert_equal [ "ask", "Quem é \"o empreiteiro\"?", "contexto: SRC-0001", nil, false, false ],
-      question.to_h.values_at(:kind, :title, :why, :effect, :batch_acceptable, :door)
+    assert_equal [ "ask", "“Quem é [\"]o empreiteiro[\"]?” (2 caracteres marcados entre [ ])", "contexto: SRC-0001", nil, false, false ],
+      read(question).values_at(:kind, :title, :why, :effect, :batch_acceptable, :door)
 
-    assert_equal [ "ask", "O agente não pôde usar mcp__github__get_issue (sem detalhe). Liberar sempre?",
-      "contexto: allow:mcp__github__get_issue", nil, "observado", "run-9107", Date.new(2026, 12, 14), false, false, questions(:github_issue) ],
-      permission.to_h.values_at(:kind, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
+    assert_equal [ "ask", "“O agente não pôde usar mcp__github__get_issue (sem detalhe). Liberar sempre?”",
+      "contexto: “allow:mcp__github__get_issue”", nil, "observado", "run-9107", Date.new(2026, 12, 14), false, false, questions(:github_issue) ],
+      read(permission).values_at(:kind, :title, :why, :effect, :prov, :source, :occurred_on, :batch_acceptable, :door, :record)
 
     assert_equal "dupe", pair.kind
-    assert_equal "TASK-0001 (Limpar o forno a lenha) ↔ TASK-0901 (Conferir o forno a lenha) · #{format("%.2f", pair.record.score)}", pair.title
-    assert_equal "título: forno, lenha", pair.why
+    assert_equal "TASK-0001 (“Limpar o forno a lenha”) ↔ TASK-0901 (“Conferir o forno a lenha”) · #{format("%.2f", pair.record.score)}", pair.title.to_s
+    assert_equal "título: forno, lenha", pair.why.to_s
     assert_equal [ false, false ], [ pair.batch_acceptable, pair.door ]
   end
 
@@ -110,4 +110,8 @@ class ReviewQueueTest < ActiveSupport::TestCase
     assert ReviewQueue.new.empty?
     assert_equal({ "proposal" => 0, "ask" => 0, "dupe" => 0 }, ReviewQueue.new.counts)
   end
+
+  private
+    # An item with its lines as they are read.
+    def read(item) = item.to_h.transform_values { it.is_a?(Gate::Line) ? it.to_s : it }
 end

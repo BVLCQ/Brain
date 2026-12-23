@@ -27,23 +27,23 @@
 
         <% if (target = @proposal.target&.code || @proposal.target_code) %>
           <dt class="text-muted"><%= t(".fields.target") %></dt>
-          <dd class="flex flex-wrap items-center gap-1"><%= record_code(target, @proposal.target&.title) %> <%= @proposal.target&.title %></dd>
+          <dd class="flex flex-wrap items-center gap-1"><%= record_code(target, @proposal.target&.title) %> <%= theirs(@proposal.target.title) if @proposal.target %></dd>
         <% end %>
 
         <% if @proposal.into %>
           <dt class="text-muted"><%= t(".fields.into") %></dt>
-          <dd class="flex flex-wrap items-center gap-1"><%= record_code(@proposal.into.code, @proposal.into.title) %> <%= @proposal.into.title %></dd>
+          <dd class="flex flex-wrap items-center gap-1"><%= record_code(@proposal.into.code, @proposal.into.title) %> <%= theirs(@proposal.into.title) %></dd>
         <% end %>
 
         <dt class="text-muted"><%= t(".fields.evidence") %></dt>
-        <dd><%= @proposal.evidence.presence || t(".none") %></dd>
+        <dd class="wrap-anywhere"><%= @proposal.evidence.present? ? theirs(@proposal.evidence) : t(".none") %></dd>
 
         <dt class="text-muted"><%= t(".fields.source") %></dt>
         <dd class="flex flex-wrap items-center gap-1">
           <% if @entry.source_path %>
             <%= link_to @proposal.source, @entry.source_path, class: "b-code" %>
           <% else %>
-            <span><%= @proposal.source.presence || t(".none") %></span>
+            <span class="wrap-anywhere"><%= @proposal.source.present? ? gate_line(Gate::Line.id(@proposal.source)) : t(".none") %></span>
           <% end %>
           <%= provenance_chip(@proposal.prov) %>
         </dd>

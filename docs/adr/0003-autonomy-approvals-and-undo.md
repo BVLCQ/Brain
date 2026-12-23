@@ -316,8 +316,11 @@ What the owner approves he must be able to read. The interpretation, which he ca
 2. **A title may still hold a line break.** Refusing it would lose words of an import or of an agent, and close only one of
    the ways. If overruled: `Task` refuses it, as an opportunity's title does.
 3. **What could deceive is written out, never removed**: breaks, controls, directions, invisible characters, quotation marks,
-   runs of blanks, piles of accents. A value over 500 characters shows its start and its end. Both are said after the
-   quotation, and the ticket binds the whole value.
+   runs of blanks, piles of accents. A line break is `↵`, and a `↵` somebody typed is `[↵]`. A value over 500 characters
+   shows its start and its end, and "mostrar tudo" opens it whole. Both are said after the quotation, and the ticket binds the
+   whole value.
 4. **An extension's words are said to be the extension's**: the act, the lines under it, and its items' effect in Revisão.
    Its button's label is still its own.
-5. **An act already done keeps the sentence it was done with**: the plan's history and the events hold the plain text.
+5. **The rule is for wherever he decides with one press**, a dialog or not: another's reason beside a control that acts is
+   marked. A title alone where a title goes is not, so the everyday page stays quiet.
+6. **An act already done keeps the sentence it was done with**: the plan's history and the events hold the plain text.

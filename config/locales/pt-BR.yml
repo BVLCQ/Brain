@@ -698,6 +698,8 @@ pt-BR:
     line:
       param: "%{label}: %{value}"
       cut: "mostra %{shown} de %{size} caracteres"
+      cut_whole_in: "mostra %{shown} de %{size} caracteres; inteiro em %{name}"
+      whole: "mostrar tudo"
       marked:
         one: "1 caractere marcado entre [ ]"
         other: "%{count} caracteres marcados entre [ ]"
@@ -1997,6 +1999,7 @@ pt-BR:
         permissao: "permissão"
         confirmacao: "confirmação"
         outro: "pergunta"
+      agent_asks: "O agente pergunta:"
       position: "%{index} de %{count}"
       options: "Opções"
       free: "Outra coisa"

@@ -30,7 +30,7 @@ class QuestionPageTest < ActionDispatch::IntegrationTest
       assert_select ".badge", text: "identidade"
       assert_select "[data-position]", text: "1 de 1"
       assert_select "[data-agent-text]", text: "Quem é \"o empreiteiro\"?"
-      assert_equal [ "A caio-demo", "B outra pessoa", "C não sei", "D Outra coisa responder com as suas palavras" ],
+      assert_equal [ "A “caio-demo”", "B “outra pessoa”", "C “não sei”", "D Outra coisa responder com as suas palavras" ],
         css_select("li[data-option] button[data-command^=answer-option], li[data-option] summary").map { it.text.squish }
       assert_select "a[href=?]", "/revisao", text: "Pular por agora"
       assert_select "[data-gate-rule]", text: "Responda com uma das opções ou com as suas palavras."

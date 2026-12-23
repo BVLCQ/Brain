@@ -136,7 +136,11 @@
             <span class="text-xs text-muted" data-position><%= t(".position", index: @position.first, count: @position.last) %></span>
           <% end %>
         </header>
-        <div class="px-4 pt-2 pb-1 font-semibold"><%= agent_text @text %></div>
+        <%# His answer is one press away: the agent's question stands in a box of its own, and each option is marked (#72). %>
+        <div class="px-4 pt-2 pb-1">
+          <p class="text-xs text-muted"><%= t(".agent_asks") %></p>
+          <div class="b-theirs-box mt-1 font-semibold" data-question-asked><%= agent_text @text %></div>
+        </div>
         <ul class="flex flex-col gap-0.5 px-2" aria-label="<%= t(".options") %>">
           <% @question.options.each_with_index do |option, index| %>
             <% letter = question_option_letter(index) %>
@@ -149,12 +153,13 @@
                 **hotkey_options(question_option_key(index), data: { command: question_option_key(index) ? "answer-option" : "answer-option-more" }) do %>
                 <span class="w-4 shrink-0 font-mono text-sm text-muted" aria-hidden="true"><%= letter %></span>
                 <span class="flex min-w-0 flex-1 flex-col">
-                  <span><%= option %></span>
+                  <span class="wrap-anywhere"><%= gate_line(@question.option_line(option)) %></span>
                   <% if plan.grant %>
                     <span class="text-xs text-muted wrap-anywhere" data-option-rule><%= gate_line(plan.grant.given) %></span>
                   <% end %>
                 </span>
               <% end %>
+              <%= gate_whole(@question.option_line(option)) %>
             </li>
           <% end %>
           <li data-option="free">

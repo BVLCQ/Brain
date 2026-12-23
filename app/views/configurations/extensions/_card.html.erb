@@ -5,7 +5,7 @@
   data-extension="<%= card.name %>" data-navigable-list-target="item" tabindex="-1" aria-labelledby="extension-<%= card.name %>-title">
   <div class="card-body gap-2">
     <div class="flex items-start gap-2">
-      <h3 id="extension-<%= card.name %>-title" class="min-w-0 flex-1 font-semibold"><%= card.title %></h3>
+      <h3 id="extension-<%= card.name %>-title" class="min-w-0 flex-1 font-semibold"><%= card.official? ? card.title : theirs(card.title) %></h3>
       <%= render "configurations/extensions/switch", card: %>
     </div>
 
@@ -21,7 +21,8 @@
     </div>
 
     <% if card.summary %>
-      <p class="text-sm text-muted"><%= card.summary %></p>
+      <%# The switch above may act in one press: what an extension that is not Brain's says of itself is marked. %>
+      <p class="text-sm text-muted"><%= card.official? ? card.summary : theirs(card.summary) %></p>
     <% end %>
 
     <%= render "configurations/extensions/chain", label: t("configurations.extensions.card.requires"), links: card.requires, kind: "requires" %>

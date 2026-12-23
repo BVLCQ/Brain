@@ -178,13 +178,22 @@ class Proposal < ApplicationRecord
     when "mudar-prazo" then target && effect_text(due_effect, task)
     when "mudar-plano" then effect_text(:plan, task)
     when "framework" then effect_text(:issue, task)
-    end || Gate::Line.theirs(summary)
+    end || summary_line
+  end
+
+  # What it says it is: the agent's words, but for a date's, whose sentence is Brain's (Task::Dueable).
+  def summary_line
+    if kind == "mudar-prazo" && target && due_on
+      Gate::Line.say("tasks.due.proposal", code: Gate::Line.id(target.code), day: due_on)
+    else
+      Gate::Line.theirs(summary)
+    end
   end
 
   # The proposal as a Revisão item (E-09, spec/04 §5); a door's effect is its exact payload, whole and as it is. Doors are never accepted in a batch (D-08), nor a reestimate,
   # which takes the new effort with it.
   def review_item
-    ReviewQueue::Item.new(kind: "proposal", code:, title: summary, why: evidence, effect: door? ? effect : acceptance, prov:, source:,
+    ReviewQueue::Item.new(kind: "proposal", code:, title: summary_line, why: (Gate::Line.theirs(evidence) if evidence.present?), effect: door? ? effect : acceptance, prov:, source:,
       occurred_on: proposed_on, batch_acceptable: !door? && !needs_effort?, door: door?, record: self)
   end
 
@@ -212,6 +221,6 @@ class Proposal < ApplicationRecord
 
     def effect_text(key, task)
       Gate::Line.say("proposals.effects.#{key}", target: task,
-        into: into && Gate::Line.id(into.code), summary:, title: issue_title, body: issue_body, due: target&.due_on)
+        into: into && Gate::Line.id(into.code), summary: summary_line, title: issue_title, body: issue_body, due: target&.due_on)
     end
 end

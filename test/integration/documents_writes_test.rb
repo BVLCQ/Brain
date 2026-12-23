@@ -392,7 +392,7 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
 
     lines = gate_lines_shown
     assert_equal files.map { "leva “#{it}” do lugar dele" }.sort, lines.grep(/arquivo-\d+\.txt” do lugar/).sort
-    assert_includes lines, "leva “#{folder}/vai[U+000A]leva [U+202E]outro.txt” (2 caracteres marcados entre [ ]) do lugar dele"
+    assert_includes lines, "leva “#{folder}/vai↵leva [U+202E]outro.txt” (1 caractere marcado entre [ ]) do lugar dele"
     assert_equal 50, lines.grep(/\Aleva /).size
     assert_includes lines, "fica: “#{folder}/atalho” (link ou arquivo especial)"
     assert_includes lines, "fica: “#{key}” (do sistema, de chave, ou no meio de outro movimento)"

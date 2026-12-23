@@ -499,7 +499,7 @@ class Task::DuplicableTest < ActiveSupport::TestCase
     assert_equal "unificar-acao", proposal.kind
     assert_match "O decisor não respondeu", proposal.evidence
     assert_match "O decisor não respondeu", proposal.events.sole.particulars.dig("after", "evidence")
-    assert_match "O decisor não respondeu", proposal.review_item.why
+    assert_match "O decisor não respondeu", proposal.review_item.why.to_s
     assert_equal "aberta", tasks(:forno_novo).reload.status
   end
 

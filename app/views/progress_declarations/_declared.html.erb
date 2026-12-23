@@ -4,7 +4,7 @@
 <div class="flex flex-wrap items-center gap-2 border-t border-base-300 pt-3 text-sm" data-declared-now>
   <span class="min-w-40 flex-1">
     <%= t("planning.progress_form.declared_now", pct: declared.pct, date: declared.declared_on.strftime("%d/%m")) %>
-    <% if declared.note.present? %><span class="text-muted">· <%= declared.note %></span><% end %>
+    <% if declared.note.present? %><span class="text-muted">· <%= theirs(declared.note) %></span><% end %>
   </span>
   <%= button_to t("planning.progress_form.retract"), progress_declaration_path(node.code), method: :delete,
     class: "btn btn-ghost btn-sm", form: { class: "contents" }, data: { command: "progress-retract" } %>

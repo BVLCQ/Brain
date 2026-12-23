@@ -21,14 +21,14 @@ class ProposalPageTest < ActionDispatch::IntegrationTest
     assert_select "header a[href=?]", "/revisao", text: "Revisão"
     assert_select "[data-settled]", count: 0
     assert_select "article[data-review-item=PROP-0901][data-gate=confirm]" do
-      assert_select "h2", text: "Encomendar o forno novo leva 2h com a visita do fornecedor"
+      assert_select "h2", text: "“Encomendar o forno novo leva 2h com a visita do fornecedor”"
       assert_select "[data-gate-rule]", text: "Aceitar aplica o efeito; rejeitar pede um motivo."
     end
     assert_select "dl" do
       assert_select "dd", text: "reestimar o esforço"
       assert_select "dd a.b-code[href=?]", "/tarefas/TASK-0902", text: "TASK-0902"
       assert_select "dd", text: /Encomendar o forno novo/
-      assert_select "dd", text: "Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido"
+      assert_select "dd", text: "“Na reunião da obra de 10/12, o fornecedor pediu uma visita antes do pedido”"
       assert_select "dd", text: /SRC-0001\s+\[observado\]/
       assert_select "dd", text: "sex 11/12 · há 3 dias"
     end
@@ -59,7 +59,7 @@ class ProposalPageTest < ActionDispatch::IntegrationTest
     sign_in_as_owner
 
     { accepted => "“Mudar o prazo de TASK-0901 para 21/12/2026, no lugar de 18/12/2026 · TASK-0901 (Conferir o forno a lenha)”",
-      refused => "“Mudar o prazo de TASK-0901 para 22/12/2026” · TASK-0901 (“Conferir o forno a lenha”)" }.each do |proposal, effect|
+      refused => "Mudar o prazo de TASK-0901 para 22/12/2026 · TASK-0901 (“Conferir o forno a lenha”)" }.each do |proposal, effect|
       get proposal_path(proposal.code)
       assert_select "article[data-review-item=#{proposal.code}] p", text: "Se aceitar: #{effect}"
     end

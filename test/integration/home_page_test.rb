@@ -68,7 +68,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
     assert_select "[data-needs]" do
       assert_select "[data-needs-total]", text: ReviewQueue.new.total.to_s
       assert_select "article[data-expanded][data-need=?][data-gate=confirm]", codes.first do
-        assert_select "h3", text: proposals(:reestimar_forno_novo).summary
+        assert_select "h3", text: "“#{proposals(:reestimar_forno_novo).summary}”"
         assert_select "a.b-code[href=?]", "/revisao/#{codes.first}"
         assert_select "*", text: /Se aceitar:/
         assert_select "a[href=?]", "/revisao/#{codes.first}", text: "Decidir em Revisão"
@@ -104,7 +104,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "article[data-expanded][data-gate=answer]" do
-      assert_equal [ "caio-demo", "outra pessoa", "não sei" ], css_select("[data-answer-option]").map { it.text.squish }
+      assert_equal [ "“caio-demo”", "“outra pessoa”", "“não sei”" ], css_select("[data-answer-option]").map { it.text.squish }
       assert_select "form[action=?] button[aria-keyshortcuts=r]", "/revisao/ASK-0901/resposta", text: "Responder"
     end
   end

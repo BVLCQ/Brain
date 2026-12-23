@@ -77,7 +77,7 @@
               <%= render "reviews/batch_box", item: %>
               <span class="badge badge-soft badge-sm text-xs"><%= review_kind(item) %></span>
               <span class="font-mono text-xs"><%= item.code %></span>
-              <%= link_to item.title, review_open_path(item, filter: @filter), class: "link link-hover min-w-32 flex-1 truncate" %>
+              <%= link_to item.title.plain, review_open_path(item, filter: @filter), class: "link link-hover min-w-32 flex-1 truncate" %>
               <%= render "reviews/row_action", entry:, filter: @filter %>
             </li>
           <% end %>

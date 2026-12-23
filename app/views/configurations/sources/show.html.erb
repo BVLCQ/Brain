@@ -31,7 +31,7 @@
                   <%= t(".last_read", when: settings_time(source.last_pulled_at)) %>
                   <% if source.consecutive_failures.positive? %> · <%= t(".failures", count: source.consecutive_failures) %><% end %>
                 </span>
-                <% if source.last_error.present? %><span class="block text-xs text-muted"><%= source.last_error %></span><% end %>
+                <% if source.last_error.present? %><span class="block text-xs text-muted wrap-anywhere"><%= theirs(source.last_error) %></span><% end %>
               </span>
               <%= button_to settings_source_entry_path(source), method: :patch, params: { source: { enabled: !source.enabled } },
                 class: "toggle toggle-sm toggle-success shrink-0", form: { class: "contents" }, role: "switch", title: (label = source.enabled ? t(".turn_off", key: source.key) : t(".turn_on", key: source.key)),

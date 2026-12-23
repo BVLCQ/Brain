@@ -1,5 +1,5 @@
 <%# A gate's lines (Gate::Line), each a block of its own whose wrapped text hangs under it: a long value never looks like
     the start of another line, however it is padded (#72). `data` marks the list for its page. %>
 <%= tag.ul class: local_assigns[:class], tabindex: local_assigns[:tabindex], data: local_assigns[:data] do %>
-  <% lines.each do |line| %><li class="<%= class_names("b-line", "ml-4": line.nested) %>"><%= gate_line(line) %></li>
+  <% lines.each do |line| %><li class="<%= class_names("b-line", "ml-4": line.nested) %>"><%= gate_line(line) %><%= gate_whole(line) %></li>
 <% end %><% end %>

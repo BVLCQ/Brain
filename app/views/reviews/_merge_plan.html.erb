@@ -4,5 +4,6 @@
 <% act, *fields = lines %>
 <div class="flex w-full min-w-0 flex-col gap-1 text-sm wrap-anywhere" data-merge-effect>
   <p><% if label %><span class="text-muted"><%= label %></span><% end %> <%= gate_line(act) %></p>
+  <%= gate_whole(act) %>
   <%= render "gates/lines", lines: fields, class: "flex flex-col gap-1 text-xs text-muted" if fields.any? %>
 </div>

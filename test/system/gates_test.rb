@@ -11,6 +11,26 @@ class GatesTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Início"
   end
 
+  test "opens a cut value whole with v, on the open item and in its dialog, before he decides" do
+    long = "o contador pediu#{" muito" * 200} FIM"
+    acting_as(:agent) { Proposal.propose(kind: "descartar-acao", summary: long, target: "TASK-0905", into: "TASK-0908", prov: "observado", source: "SRC-0901") }
+    code = Proposal.pending.order(:id).last.code
+    visit reviews_path(item: code)
+    within("[data-review-item='#{code}']") { assert_selector "summary[aria-keyshortcuts=v]", text: "mostrar tudo", count: 1 }
+    assert_no_selector "details[data-whole][open]"
+    send_keys "v"
+    assert_selector "details[data-whole][open] .b-theirs-box", text: long
+    assert page.evaluate_script("(box => box.scrollHeight <= box.clientHeight + 1)(document.querySelector('details[data-whole][open] .b-theirs-box'))"), "its end is hidden"
+    assert_no_axe_violations
+
+    find("[data-command=review-reject]").click
+    assert_selector "dialog#gate-dialog[open] summary[aria-keyshortcuts=v]"
+    find("dialog#gate-dialog h2").click
+    send_keys "v"
+    assert_selector "dialog#gate-dialog details[data-whole][open] .b-theirs-box", text: long
+    assert_equal "aberta", Proposal.find_by!(code:).status
+  end
+
   test "opens the typed consent gate with m over Modo desenvolvedor, cancels it with Esc, then turns developer mode on with ok and ⌘↵" do
     visit settings_developer_mode_path
     focus_page
