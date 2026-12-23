@@ -321,7 +321,10 @@ pt-BR:
       prov_invalid: "%{action}: prov inválida ('%{value}') — use ['declarado', 'doc', 'observado', 'sem-fonte', 'sistema']"
       source_required: "%{action}: source obrigatório (artefato/RAW de onde veio)"
       owner_word: "%{action}: o dono já decidiu o contrário em %{code} (evento %{event}) e só ele volta atrás: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
-      owner_ended: "%{action}: o dono já encerrou isto em %{code} e só ele traz de volta: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
+    # A title the owner ended, given again by an agent (Autonomy::TitleWord). The sentence is what he says yes to.
+    title_ended:
+      sentence: "Trazer de volta o que você encerrou em %{code}: %{title}"
+      refused: "%{action}: o dono encerrou %{code}, e este título só volta com a palavra dele. Para pedir: proposals.propose com kind \"outro\" e summary \"%{sentence}\"; se ele aceitar, repita este comando. Ou repasse a fala literal dele (quote)"
     undo:
       reason: "desfeito (%{action})"
       refusals:
@@ -1097,7 +1100,7 @@ pt-BR:
       block_moved: "bloqueio passou de %{from} para %{to} (unificadas)"
       block_moved_back: "bloqueio voltou de %{from} para %{to} (unificação desfeita)"
     warnings:
-      dropped_alike: "o dono descartou uma parecida, %{code} (%{title}): confira se esta não é a mesma"
+      dropped_alike: "o dono descartou %{code} (%{title}), parecida ou da mesma fonte: confira se esta não é a mesma"
       list_owned_by_owner: "%{list} com você como dono — confira se não é da lista mine"
       due_waits: "o prazo de %{task} é do dono e ficou como está; a data %{day} espera por ele em %{code}, para aceitar ou rejeitar em Revisão"
       list_owned_by_owner_page: "Atenção: ela está em %{list} com você como dono — confira se não é sua, da lista Minhas."
@@ -1115,8 +1118,6 @@ pt-BR:
       drop_duplicate: "Fica como duplicada de %{code} · %{title}."
       reopen: "%{code} · %{title} volta a ficar aberta. O motivo fica no histórico."
     refusals:
-      dropped_by_owner: "%{action}: o dono descartou %{code}, e abrir de novo é decisão dele: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
-      ended_by_owner: "%{action}: o dono já fechou %{code}, que veio desta mesma fonte: proponha a ele (proposals.propose), pergunte (questions.ask), ou repasse a fala literal dele (quote)"
       mine_is_yours: "%{action}: lista mine é sua (%{me}), mas o dono é %{person} — o que outra pessoa deve a você é lista waiting"
       hand_off_needs_list: "%{action}: %{code} está na lista mine (sua); para dar a %{person} mude a lista junto, para waiting"
       reason_required: "%{action}: motivo obrigatório"
@@ -1177,11 +1178,9 @@ pt-BR:
       owner: "%{name} (responsável)"
       suggested: "%{day}, sugerido"
       dropped: "%{from} é descartada (estava %{status}), motivo: %{reason}"
-    # A task the owner dropped, asked for again by an agent (Task::OpenableAgain).
+    # A task the owner ended, asked for again by an agent (Task::OpenableAgain).
     again:
-      summary: "Abrir de novo o que você descartou em %{code}: %{title}"
-      evidence: "veio de %{source}"
-      proposed: "Nada foi criado: o dono descartou %{dropped} (%{title}). %{proposal} pede a ele que ela volte, em Revisão; se ele aceitar, repita este comando."
+      proposed: "Nada foi criado: o dono encerrou %{dropped} (%{title}). %{proposal} pede a ele que ela volte, em Revisão; se ele aceitar, repita este comando."
     duplicates:
       suspected: "possível tarefa duplicada — nada gravado: %{candidates}. Se for a mesma, não crie: acrescente à existente; se for outra, repita informando as candidatas julgadas"
       judged_on_open: "julgada diferente ao abrir"

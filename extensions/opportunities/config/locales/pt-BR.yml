@@ -1,5 +1,7 @@
 pt-BR:
   opportunities:
+    # What the owner says yes to before an agent's scores take the place of his (Opportunity::Rateable).
+    score_sentence: "Trocar as notas de %{code} para impacto %{impact}, confiança %{confidence} e facilidade %{ease}"
     portfolio:
       title: "Portfólio"
       tabs:
@@ -223,14 +225,14 @@ pt-BR:
       status_invalid: "%{action}: estágio '%{value}' não existe — use %{statuses}"
       promotion_required: "%{action}: %{code} só fica em andamento pela promoção ao plano, que é decisão do dono"
       reason_required: "%{action}: o estágio '%{status}' pede o motivo"
-      status_gate: "%{action}: o agente só registra a ideia; mover %{code} de estágio é decisão do dono, na sessão dele ou repassada com a fala dele; proponha a ele (proposals.propose) ou pergunte (questions.ask)"
+      status_gate: "%{action}: o agente só registra a ideia; mover %{code} de estágio é decisão do dono, na sessão dele ou repassada com a fala dele; pergunte a ele (questions.ask) e repasse a resposta (quote)"
       processes_off: "%{action}: o processo só aparece com a extensão Processos ligada"
       process_missing: "%{action}: o processo %{value} não existe"
       hours_invalid: "%{action}: horas por mês poupadas: use um número a partir de zero, declarado (o Brain não estima)"
       goal_missing: "%{action}: o goal %{value} não existe no plano"
       source_required: "%{action}: a evidência precisa da fonte"
       ice_invalid: "%{action}: %{axis} deve ser inteiro de 1 a 5 (recebido %{value}) — o que cada nota significa está na rubrica do ICE"
-      score_is_his: "%{action}: o dono já confirmou as notas de %{code}: proponha as suas a ele (proposals.propose), com o motivo, ou repasse a fala literal dele (quote)"
+      score_is_his: "%{action}: o dono já confirmou as notas de %{code}. Para pedir: proposals.propose com kind \"outro\", summary \"%{sentence}\" e o motivo em evidence; se ele aceitar, repita este comando. Ou repasse a fala literal dele (quote)"
       ice_gate: "%{action}: confirmar o ICE sugerido de %{code} é do dono, na sessão dele ou repassada com a fala dele"
       unrate_gate: "%{action}: desfazer ou refazer um ICE confirmado de %{code} é do dono, na sessão dele ou repassado com a fala dele"
       nothing_suggested: "%{action}: %{code} não tem ICE sugerido para confirmar"

@@ -45,10 +45,7 @@ class Task < ApplicationRecord
 
         people = Array(people).map { Person.resolve(it) }
         project, deliverable = plan_nodes_for(:opened, project, deliverable)
-        judged = Array(not_duplicate_of).map { find_task(it) }.uniq
-        refuse_dropped_again(title, source)
-        # One he closed comes back only from another source: a bill of each month has the same title.
-        refuse_again(:opened, where(status: "fechada", source: Original.same_source(source)), title:, by: %w[ task_closed v2_action_closed ]) if source.present?
+        judged = Array(not_duplicate_of).map { find_task(it) } | (Current.agent_voice? ? closed_before_his_yes(title) : [])
         refuse_duplicates(Task::Similarity::Profile.new(title:, link:, project: project&.code, deliverable: deliverable&.code,
           people: people.map(&:slug)), judged:)
 

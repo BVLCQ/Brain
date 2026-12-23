@@ -36,12 +36,6 @@ module Original::Snapshottable
       end
     end
 
-    # The ways an event names this source: an original stands for every pull kept under its key, whenever it was made.
-    def same_source(source)
-      original = find_by(code: Codes.parse(source))
-      [ source, original&.code, *(where(key: original.key).pluck(:code) if original&.key.present?) ].compact.uniq
-    end
-
     def content_hash_of(content)
       lines = content.split(LINE_BREAK).reject { it.start_with?(PULL_LINE) }
       Digest::SHA256.hexdigest(lines.join("\n").gsub(/\A[[:space:]]+|[[:space:]]+\z/, ""))

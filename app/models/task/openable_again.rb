@@ -1,66 +1,65 @@
-# A task the owner dropped, asked for again by an agent alone or an unattended run (D-11, #70). The same title, however it is
-# written, or the same source is his "no" again: nothing is opened, and it is put to him as a proposal about the dropped task.
-# His yes to that proposal is a new word, and the same call then opens it. One that is only alike is opened, and the answer
-# names what he had dropped (`dropped_alike`).
-#
-# The same source is the same original, or the same link. Another pull of a channel is another source, or one task dropped
-# would silence the whole channel; and words like "conversa de 14/12" name nothing Brain can tell apart.
+# A task the owner ended, asked for again by an agent alone or an unattended run (D-11, #70; Autonomy::TitleWord). What he
+# dropped is put to him as a proposal, and nothing is opened; after his yes the same call opens it. One he closed as done was
+# no refusal, so it opens again, but from the exact same original, which would only repeat it. A task from the same source as
+# one he dropped, or with a title like one's, is opened, and the answer names what he had dropped (`dropped_alike`).
 module Task::OpenableAgain
   extend ActiveSupport::Concern
 
-  DROPS = %w[ task_dropped v2_action_dropped ].freeze
-  LINK = %r{\Ahttps?://}i
+  OPENS = %w[ task_opened task_reopened v2_action_opened v2_action_reopened ].freeze
+  CLOSED = Autonomy::TitleWord::Ending.new(status: "fechada", ends: %w[ task_closed v2_action_closed ], backs: OPENS)
   ALIKE_LIMIT = 3
+
+  included do
+    ends_titles "descartada", ends: %w[ task_dropped v2_action_dropped ], backs: OPENS
+  end
 
   class_methods do
     # The task, or the proposal that asks the owner for it. Anybody he speaks through opens at once.
     def open_or_propose(title:, source: nil, prov: nil, occurred_on: nil, **given)
-      if (dropped = dropped_by_owner(title:, source:))
-        Proposal.ask(kind: "outro", target: dropped.code, summary: dropped.again_as(title), evidence: (I18n.t("tasks.again.evidence", source:) if source),
-          prov:, source:, occurred_on:).first
+      if Current.agent_voice? && (word = title_word(title, source:))
+        Proposal.ask(kind: "outro", target: word.record.code, summary: word.sentence, prov:, source:, occurred_on:).first
       else
         open(title:, source:, prov:, occurred_on:, **given)
       end
     end
 
-    # What the owner dropped that this would bring back, the latest first, or nil.
-    def dropped_by_owner(title:, source: nil)
-      return unless Current.agent_voice?
+    def title_word(title, source: nil)
+      super || (done_word(title, source) if Codes.split(source)&.first == Original.code_prefix)
+    end
 
-      original = Original.find_by(code: Codes.parse(source))&.code
-      place = original || source.to_s[LINK] && source
-      where(status: "descartada").order(id: :desc).find do |task|
-        same = Folding.same_words?(task.title, title) || (place && [ task.source, Codes.parse(task.source) ].include?(place))
-        same && task.dropped_for_good?(title)
-      end
+    # The tasks closed under this title before he said yes to it again: his yes says the new one repeats none of them.
+    def closed_before_his_yes(title)
+      word = Autonomy::TitleWord.new(self, title)
+      ended = where(status: %w[ descartada fechada ]).select { Folding.same_words?(it.title, title) }
+      yes = Proposal.agreement(*ended.map { word.sentence(it) }) if ended.any?
+      yes ? ended.select { |task| task.status == "fechada" && task.events.where(id: yes.id.., action: CLOSED.ends).none? } : []
     end
 
     private
-      def refuse_dropped_again(title, source)
-        if (dropped = dropped_by_owner(title:, source:))
-          Autonomy::Policy.refuse_over_owner(I18n.t("tasks.refusals.dropped_by_owner", action: "task_opened", code: dropped.code), review_code: dropped.code)
-        end
+      def done_word(title, source)
+        same = where(source: [ source, Codes.parse(source) ])
+        Autonomy::TitleWord.new(self, title, ending: CLOSED, among: same).then { it if it.event }
       end
   end
 
-  # Whether dropping it is his last word on opening one with this title.
-  def dropped_for_good?(title)
-    his = events.where(action: DROPS).order(:id).last
-    his&.by_owner? && Proposal.where(kind: "outro", target: self, status: "aceita").none? do |proposal|
-      Folding.same_words?(proposal.summary, again_as(title)) && proposal.owner_events("proposal_accepted").any? { it.id > his.id }
-    end
+  # Merged, or dropped as a duplicate, it is the same thing as another task: its title is spoken for until that one is done.
+  def ends_title?(ending)
+    super && !(dropped? && same_thing.status == "fechada")
   end
 
-  def again_as(title)
-    I18n.t("tasks.again.summary", code:, title:)
-  end
-
-  # What an agent is told beside the task it opened: those the owner dropped that are like it, the closest first.
+  # What an agent is told beside the task it opened: what the owner dropped from the same source or with a title like it.
   def dropped_alike
     return [] unless Current.agent_voice?
 
-    self.class.similar(similarity_profile, among: Task.where(status: "descartada"), limit: nil)
-      .select { |alike| Task.find_by!(code: alike[:code]).events.where(action: DROPS).order(:id).last&.by_owner? }.first(ALIKE_LIMIT)
-      .map { |alike| I18n.t("tasks.warnings.dropped_alike", **alike.slice(:code, :title)) }
+    dropped = Task.where(status: "descartada")
+    near = self.class.similar(similarity_profile, among: dropped, limit: nil).map { it[:code] }
+    near |= dropped.where(source:).order(:code).pluck(:code) if source.present?
+    near.lazy.map { Task.find_by!(code: it) }.select(&:ended_by_owner).first(ALIKE_LIMIT)
+      .map { I18n.t("tasks.warnings.dropped_alike", code: it.code, title: it.title) }
   end
+
+  private
+    def same_thing
+      duplicate_of ? duplicate_of.send(:same_thing) : self
+    end
 end

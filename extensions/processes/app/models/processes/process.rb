@@ -28,6 +28,8 @@ module Processes
     acts :retired, as: :owner_act, undo: ->(event, **provenance) { reinstate }
     acts :reinstated, as: :owner_act, undo: ->(event, **provenance) { retire(reason: event.particulars.dig("before", "retired_reason") || event.undo_reason) }
 
+    ends_titles RETIRED, ends: %w[ process_retired v2_process_retired ], backs: %w[ process_added process_reinstated v2_process_added ]
+
     validates :title, :area_slug, presence: true
     validates :status, inclusion: { in: STATUSES }
 
@@ -39,7 +41,6 @@ module Processes
         fields.assert_valid_keys(*EDITABLE - %i[ title area ])
 
         transaction do
-          refuse_again(:added, where(status: RETIRED), title:, by: "process_retired")
           process = new(status: ACTIVE)
           process.assign_fields(:added, title:, area:, **fields)
           process.save!

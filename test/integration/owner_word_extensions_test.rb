@@ -20,10 +20,7 @@ class OwnerWordExtensionsTest < ActionDispatch::IntegrationTest
       -> { tasks(:cardapio).then { it.not_duplicate(tasks(:forno_novo), reason: "são duas") && it.retract_not_duplicate(tasks(:forno_novo)) } },
       { task_id: "TASK-0908", other: "TASK-0902", reason: "são duas" } ] },
     "actions.open" => { "a task he dropped, whatever source it comes from" => [
-        -> { by_agent { Task.open(title: "Comprar carvão", prov: "doc", source: "SRC-0904") }.drop(reason: "já temos") }, { title: "comprar CARVÃO.", source: "SRC-0901" }, :proposed ],
-      "a task he closed, from the same source read again" => [
-        -> { by_agent { Task.open(title: "Comprar lenha", prov: "doc", source: "SRC-0904") }.close; pulled_again },
-        -> { { title: "Comprar lenha", source: pulled_again.code } } ] },
+        -> { by_agent { Task.open(title: "Comprar carvão", prov: "doc", source: "SRC-0904") }.drop(reason: "já temos") }, { title: "comprar CARVÃO.", source: "SRC-0901" }, :proposed ] },
     "actions.update" => { "a title he changed" => [ -> { tasks(:forno).edit(title: "Conferir a chaminé") }, { id: "TASK-0901", title: "Conferir o forno a lenha" } ] },
     "opportunities.add" => { "an opportunity he discarded" => [
       -> { by_agent { Opportunities::Opportunity.add(title: "Vender pão congelado", area: "producao", **PROVENANCE.symbolize_keys) }.change_status("descartada", reason: "não") },
@@ -61,9 +58,4 @@ class OwnerWordExtensionsTest < ActionDispatch::IntegrationTest
     "proposal_accepted" => "what it did is the task's own word", "proposal_evidenced" => "a reason beside the others, which decides nothing",
     "proposal_superseded" => "the sweep's, which speaks for the system", "opportunity_evidenced" => "a source seen, which moves no stage"
   })
-
-  private
-    def pulled_again
-      by_agent { Original.snapshot(key: originals(:slack_forno).key, content: "OBRA-12 Done, às 18h", source: "slack") }
-    end
 end

@@ -16,8 +16,7 @@ module Opportunities
     def rate(impact:, confidence:, ease:, reason: nil, prov: nil, source: nil, occurred_on: nil)
       scores = { impact:, confidence:, ease: }.to_h { |axis, value| [ axis, axis_score(axis, value) ] }
       suggested = agent_voice?
-      # The score he confirmed stands (D-11). #61 shows an agent's new one beside it; until then it is refused.
-      refuse_over_owner(:scored, :score_is_his) if suggested && confirmed_rating?(rating)
+      refuse_over_confirmed(scores) if suggested && confirmed_rating?(rating)
 
       transaction do
         before = rating
@@ -35,6 +34,14 @@ module Opportunities
     end
 
     private
+      # The score he confirmed stands (D-11), unless he said yes to these very ones since. #61 shows an agent's new one beside
+      # it; until then it is refused.
+      def refuse_over_confirmed(scores)
+        sentence = I18n.t("opportunities.score_sentence", code:, **scores)
+        his = owner_events("opportunity_scored", "v2_opportunity_scored").last&.id.to_i
+        refuse_over_owner(:scored, :score_is_his, sentence:) unless self.class.owner_agreed?(sentence, since: his)
+      end
+
       def rating
         { impact:, confidence:, ease:, suggested: (ice_suggested if score), reason: ice_reason }
       end

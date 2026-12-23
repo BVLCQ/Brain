@@ -20,6 +20,13 @@ module Proposal::Acceptable
   end
 
   class_methods do
+    # The event of the owner's latest yes to one of these sentences, or nil: what an agent was told to ask him, word for
+    # word, so nothing is read into another text of its own (D-11).
+    def agreement(*sentences)
+      where(kind: "outro", status: "aceita").select { |asked| sentences.any? { Folding.same_words?(asked.summary, it) } }
+        .flat_map { it.owner_events("proposal_accepted") }.max_by(&:id)
+    end
+
     # Brain 2's `review accept <codes…>`. Codes come in any form; the queue's duplicate pairs as `DUPE:TASK-…:TASK-…`.
     # Returns the accepted proposals, and each refused code with its status (`rejected_door`, `rejected_kind`, `error`)
     # and why. A block runs inside each item's own transaction, around its acceptance, which it yields to: the command

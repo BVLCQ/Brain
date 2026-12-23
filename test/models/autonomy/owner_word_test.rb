@@ -264,7 +264,7 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     assert_raises(Brain::Error::GateRequired) { revise.(:agent, "Pintor da Obra", "Azulejista") }
   end
 
-  test "opens again a task he closed only from another source" do
+  test "refuses, in the opening itself, a task he closed from the same original and one he dropped from any" do
     open = ->(source, who = :agent) { acting_as(who) { Task.open(title: "Pagar o DAS", prov: "observado", source:, not_duplicate_of: Task.all.to_a) } }
     first = open.("SRC-0904")
     acting_as(:owner) { first.close }
@@ -272,9 +272,8 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     REFUSED.each { |who, refusal| assert_raises(refusal) { open.("src-904", who) } }
     assert_equal "aberta", open.("SRC-0901").status, "next month's has the same title"
 
-    # One he dropped is refused by the opening itself, whoever calls it, from any source.
     acting_as(:owner) { Task.last.drop(reason: "não pago mais") }
-    REFUSED.each { |who, refusal| assert_match("descartou", assert_raises(refusal) { open.("SRC-0905", who) }.message) }
+    REFUSED.each { |who, refusal| assert_match("encerrou", assert_raises(refusal) { open.("SRC-0905", who) }.message) }
   end
 
   private

@@ -276,25 +276,32 @@ this was written carries no voice: it is read by the presence that drove it, as 
 the safe side, since an agent then proposes. An unattended run's undo that turns the memory off stays allowed: it only
 holds back, and Saúde shows it.
 
-**A task he dropped, the proposals, the opportunities and the processes (#70, 2026-12-23).** The same ruling, for more
+**A title he ended, the proposals, the opportunities and the processes (#70, 2026-12-23).** The same ruling, for more
 of what he decides:
 
-1. **A task he dropped is not opened again by an agent alone or an unattended run: it is proposed**
-   (`Task::OpenableAgain`). The same title, compared as a turned-down date's reason is (`Folding.same_words?`), or the
-   same source is his "no" again. The agent is told the dropped task's code and the proposal's, and nothing is opened.
-   His acceptance is a new word for that title, and the same call then opens it. A task only alike is opened, with the
-   dropped one's code as a warning. The same source is the same original or the same link: another pull of a channel is
-   another source, or one task dropped would silence the channel, and a phrase such as "conversa de 14/12" names
-   nothing Brain can compare. If overruled: only the same title from the same source is proposed.
-2. **A task he closed comes back only from another source**, since a bill of every month has the same title. The same
-   title from the same source, whichever pull of it, is refused.
-3. **What he ended is not added again under the same title**: an opportunity he discarded or delivered, a process he
-   retired. A proposal he took out of the queue by his undo is not proposed again for the same reason. Each is refused,
-   and the refusal says the ways that are open.
-4. **Every move of an opportunity's stage is his**, back to `ideia` included: one side of each is a stage only he
-   chooses. A score he confirmed stands: an agent's new one is refused until #61 shows it beside his (Q-39, A). The
-   goal his promotion gave counts as his edit.
-5. **A list is judged name by name**: a person of an opportunity, or an alias, that he took off does not come back, and
+1. **A title he ended comes back only with his word** (`Autonomy::TitleWord`, the one place that answers it): a task he
+   dropped, an opportunity he discarded or recorded as discarded, a process he retired, in Brain 2 too. The title is
+   compared without case and punctuation (`Folding.same_words?`). It holds however an agent alone or an unattended run
+   gives it: a new record, a rename, an edit, a merge's title, an undo. Nor does an agent rename the record he ended.
+2. **The source alone decides nothing.** Another task from the same meeting is opened, and the answer names the one he
+   dropped.
+3. **His last word on the title counts, for every record under it.** After he ended one, he brings the title back by
+   opening or bringing back a record himself, by a relay with his words, or by accepting the proposal to bring it back.
+   An older yes does not cover a later drop. What an agent or the system ended is never his "no".
+4. **What he says yes to is a fixed sentence**, which the refusal gives the agent word for word; nothing is read into a
+   proposal in other words. `actions.open` makes the proposal itself. Once he accepts, the same command works. A score
+   he confirmed has such a sentence too, with the numbers, until #61 shows an agent's score beside his (Q-39, A). The
+   source stays out of the proposal's reason, so one he refused does not come back with the next pull of a channel.
+5. **Done is not a "no".** A task he closed is opened again, and only the exact same original is asked about, since it
+   would repeat it. An opportunity he delivered may be added again. If overruled: a delivered one is asked about like a
+   discarded one.
+6. **A task he merged, or dropped as a duplicate, is the same thing as the other one**: its title is asked about while
+   the other one is not done, and is free once it is. If overruled: such a title is always free, and the duplicate may
+   be opened beside the one he kept.
+7. **A proposal he took out of the queue by his undo** is not proposed again for the same reason.
+8. **Every move of an opportunity's stage is his**, back to `ideia` included: one side of each is a stage only he
+   chooses. The goal his promotion gave counts as his edit.
+9. **A list is judged name by name**: a person of an opportunity, or an alias, that he took off does not come back, and
    one he put on stays.
-6. **What he left as it was is no word of his.** Some events keep a record's whole state; only the fields that his edit
-   changed are his.
+10. **What he left as it was is no word of his.** Some events keep a record's whole state; only the fields that his
+    edit changed are his.

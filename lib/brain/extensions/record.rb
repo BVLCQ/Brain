@@ -43,12 +43,13 @@ module Brain
         end
 
         # What the owner decided, asked with the same voice (Refusable).
-        def refuse_again(...)
+        def refuse_over_owner(...)
           Brain::Extensions.speaking_for(self) { super }
         end
 
-        def refuse_over_owner(...)
-          Brain::Extensions.speaking_for(self) { super }
+        # Whether the owner accepted, after that event, the proposal that says this and nothing else (D-11).
+        def owner_agreed?(sentence, since:)
+          ::Proposal.agreement(sentence)&.id.to_i > since
         end
       end
 

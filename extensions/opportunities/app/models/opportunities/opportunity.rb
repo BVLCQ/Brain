@@ -21,6 +21,9 @@ module Opportunities
     # What the events record as its state, and what a revert puts back.
     STATE_FIELDS = %w[ area process kind problem suggestion gain hours_saved goal people ].freeze
 
+    # What puts it in a stage: it may be recorded as already discarded. One he delivered is done, not refused.
+    MOVES = %w[ opportunity_added opportunity_status_changed v2_opportunity_added v2_opportunity_status ].freeze
+
     facts :added, :evidenced
     # Each verb's class and inverse (ADR-0003, the undo registry), as the catalog declares the commands': the undo of an
     # added opportunity is its way out of the flow (descartada, with the undo's reason; the redo brings it back to
@@ -31,6 +34,7 @@ module Opportunities
     acts :revised, as: :fact, opposite: :revised, undo: ->(event, **provenance) { revert(event.particulars["before"], **provenance) }
     acts :renamed, as: :fact, opposite: :renamed, undo: ->(event, **provenance) { rename(event.particulars["before"], **provenance) }
     acts :status_changed, as: :fact, undo: ->(event, **provenance) { change_status(event.particulars["before"], reason: event.undo_reason, **provenance) }
+    ends_titles "descartada", ends: MOVES, backs: MOVES
     acts :scored, as: :fact, undo: ->(event, **provenance) { unrate(event.particulars["before"], **provenance) }
     acts :evidenced, as: :fact, irreversible: "a evidência só se acumula: cada fonte vista fica registrada"
     # `promoted` is declared beside the promotion itself (Opportunity::Promotable).
@@ -45,7 +49,6 @@ module Opportunities
         fields.assert_valid_keys(*EDITABLE)
 
         transaction do
-          refuse_again(:added, where(status: CLOSED), title:, by: "opportunity_status_changed")
           opportunity = new(title: clean_title(:added, title), evidence: [], people: [])
           opportunity.assign_fields(:added, area:, **fields)
           opportunity.status = opportunity.next_status(:added, status, reason)
