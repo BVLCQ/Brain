@@ -32,6 +32,30 @@ function followAnswers() {
   for (const drawn of [ "turbo:visit", "turbo:render" ]) addEventListener(drawn, () => { answering = null })
 }
 
+// Live updates (E-13) never move the owner's focus. For every stream, Turbo notes the focused field, waits a frame, and
+// puts the focus back on it (withPreservedFocus): right when the stream took the focus away, wrong when he moved on in
+// that frame, since what he types next goes to the field before (issue 104). Once he is in another field, the one he left
+// takes no focus until Turbo's frame has passed.
+export function keepFocusWhereHeMoves() {
+  const renderer = Turbo.session?.streamMessageRenderer
+  if (!renderer || renderer.keepsFocus) return
+
+  const render = renderer.render
+  renderer.render = function (...args) {
+    const left = document.activeElement
+    const moved = ({ target }) => { if (target !== left) left.focus = () => {} }
+
+    render.apply(this, args)
+    addEventListener("focusin", moved)
+    // Past the frame, since the next message of the same write puts the focus back in it too.
+    requestAnimationFrame(() => setTimeout(() => {
+      removeEventListener("focusin", moved)
+      delete left?.focus
+    }))
+  }
+  renderer.keepsFocus = true
+}
+
 // Live updates (E-13) never drop the owner's own submit. Turbo starts a page refresh's visit whenever no visit is under
 // way (Session#refresh), and a visit that starts stops the form submission on its way (Navigator#startVisit), so a
 // refresh another writer sent while the owner's press or save travelled would lose it: the press never reaches the

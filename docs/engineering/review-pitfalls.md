@@ -245,6 +245,9 @@ Entries 41 to 48 come from the night of 2026-12-16.
       drawn in that gap took a refusal and all he had typed (#104). It is over when its answer is on the page, or when
       none will come. A guard that waits for a page counts every way of having none: no answer, an empty or cut one, and a
       stream (whose type Turbo's `isHTML` takes for a page); each one missed leaves the page deaf to others' writes.
+    - Turbo also puts the focus back, a frame after every stream (`withPreservedFocus`): an agent's write arriving as he
+      moved from one field to the next sent his typing to the first (#104). Any wait of a library's that ends in an act
+      on the page asks whether he acted meanwhile.
     - To test an order, hold the piece that has to come late (the answer's body, one request on the server) and let the
       other one finish; repeating a test until it fails proves neither the cause nor the fix.
 

@@ -268,6 +268,40 @@ class LiveUpdatesTest < ApplicationSystemTestCase
     assert_selector "#toasts", text: "criada."
   end
 
+  # Turbo puts the focus back, a frame after each stream, on the field that had it when it came. He had moved on meanwhile,
+  # and what he typed next went to the field before (#104). A write sends one message or more.
+  [ 1, 2 ].each do |messages|
+    test "leaves the owner in the field he moved to when #{messages} of another's messages arrive as he moves" do
+      visit new_task_path
+      fill_in "Título", with: "Fornada de sábado"
+      page.evaluate_async_script(<<~JS)
+        const done = arguments[0]
+        for (let n = 0; n < #{messages}; n++) Turbo.renderStreamMessage(`<turbo-stream action="append" target="toasts"><template></template></turbo-stream>`)
+        document.querySelector("[data-form-field=due]").focus()
+        requestAnimationFrame(() => setTimeout(done, 50))
+      JS
+      page.driver.browser.action.send_keys("sex").perform
+
+      assert_field "Prazo", with: "sex"
+      assert_field "Título", with: "Fornada de sábado"
+      find_field("Título").click
+      page.driver.browser.action.send_keys(:end, "!").perform
+      assert_field "Título", with: "Fornada de sábado!"
+      assert_equal false, page.evaluate_script("Object.hasOwn(document.querySelector('[data-form-field=title]'), 'focus')"), "the field he left takes the focus again"
+    end
+  end
+
+  test "gives the focus back to the field a stream drew again" do
+    visit new_task_path
+    fill_in "Título", with: "Fornada"
+    page.evaluate_async_script(<<~JS)
+      const done = arguments[0], field = document.querySelector("[data-form-field=title]")
+      Turbo.renderStreamMessage(`<turbo-stream action="replace" target="${field.id}"><template>${field.outerHTML}</template></turbo-stream>`)
+      requestAnimationFrame(() => setTimeout(done, 50))
+    JS
+    assert_equal "title", page.evaluate_script("document.activeElement.dataset.formField")
+  end
+
   # A gate's dialog comes as a stream, which draws no page (#104).
   test "follows others' writes under the dialog of a gate the owner opened" do
     visit settings_developer_mode_path
