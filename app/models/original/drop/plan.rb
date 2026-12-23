@@ -24,12 +24,19 @@ class Original::Drop::Plan
   # and `hidden` how many hidden names a folder had.
   attr_reader :files, :skipped, :missing, :unreadable, :withheld, :forked, :hidden
 
+  # Of a move, the disk each file is on, by the file's path; and the files that Desfazer could not take back to theirs
+  # (Original::Volume.links?), which the dialog says before he confirms.
+  attr_reader :volumes
+
+  def one_way = files.map(&:path) & @one_way
+
   def initialize(paths, move: false)
     given = Array(paths).map(&:to_s).reject { it.scrub.match?(/\A[[:space:]]*\z/) }.uniq
     refuse :paths_blank if given.empty?
 
     @move = move
     @files, @skipped, @missing, @unreadable, @withheld, @forked, @hidden, @names = {}, [], [], [], [], [], 0, 0
+    @volumes, @one_way = {}, []
     @reach = Original::Drop::Reach.new
     given.each { take(it) }
     @files = @files.values.sort_by(&:path)
@@ -116,6 +123,7 @@ class Original::Drop::Plan
       elsif @move && Original::Drop.forked?(path)
         @forked << path
       else
+        @volumes[path] = Original::Volume.of(path) if @move
         @files[path] = entry
         refuse :too_many_files, max: MAX_FILES if @files.size > MAX_FILES
       end
@@ -124,7 +132,10 @@ class Original::Drop::Plan
     end
 
     def head(entry)
-      Original::Drop.open(entry) { it.read(Original::Drop::Reach::HEAD).to_s }
+      Original::Drop.open(entry) do |file|
+        @one_way << entry.path if @move && !Original::Volume.links?(file)
+        file.read(Original::Drop::Reach::HEAD).to_s
+      end
     end
 
     def refuse_forbidden(path, text)

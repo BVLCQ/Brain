@@ -218,7 +218,7 @@ Lista os originais da caixa de entrada, os mais antigos primeiro: tipo, chegada,
 
 ### `brain_inbox.move`
 
-Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, movendo: cada arquivo sai do lugar só depois de a cópia conferir byte a byte, e o desfazer, que também é do dono, o devolve com o conteúdo, a data e as permissões; etiquetas, comentários e outros atributos do sistema se perdem, e um arquivo com resource fork fica no lugar (forked). Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que saiu, o que ficou no lugar (left_behind) e o que não veio.
+Traz para a caixa de entrada os arquivos e as pastas que o dono indicar, por caminhos inteiros, movendo: cada arquivo sai do lugar só depois de a cópia conferir byte a byte, e o desfazer, que também é do dono, o devolve com o conteúdo, a data e as permissões, se o disco dele estiver ligado; num disco exFAT ou FAT (quase todo pendrive) o desfazer não o devolve, e o arquivo passa a existir só no Brain (one_way): diga isso ao dono antes, e que copiar (capture) o deixa no disco; etiquetas, comentários e outros atributos do sistema se perdem, e um arquivo com resource fork fica no lugar (forked). Links, arquivos ocultos, chaves e as pastas do Brain e do sistema ficam de fora. A resposta diz o que saiu, o que ficou no lugar (left_behind) e o que não veio.
 
 - escopo write · ato do dono · portão: confirmar
 - Quem pode: o dono: pode; um agente repassando o dono (quote): pode; um agente: pode, com o sim de quem decide; uma rodada automática: não pode

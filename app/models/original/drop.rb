@@ -121,6 +121,11 @@ class Original::Drop
     move? ? captured.map(&:source) - @gone.to_a - parked.map { it["path"] } : []
   end
 
+  # The files that left for good: the disk they were on cannot take one back (Original::Volume.links?).
+  def one_way
+    captured.map(&:source) & plan.one_way - left_behind - parked.map { it["path"] }
+  end
+
   def ok? = [ changed, missing, failed, no_room, withheld, forked, left_behind, parked ].all?(&:empty?)
 
   # What the answer names, both faces', each list capped with its whole count beside.
@@ -153,7 +158,7 @@ class Original::Drop
         settle(copy, existing)
       else
         mark = @locks[copy]&.mark
-        original, stored = ApplicationRecord.transaction(requires_new: true) { Original.capture_copy(copy, mark:, prov:, source:) }
+        original, stored = ApplicationRecord.transaction(requires_new: true) { Original.capture_copy(copy, mark:, volume: plan.volumes[copy.entry.path], prov:, source:) }
         @captured << Captured.new(original:, source: copy.entry.path)
         @leaving << Departure.new(copy.entry, sha256: copy.sha256, mark:, stored:) if mark
         stored

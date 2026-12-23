@@ -189,6 +189,39 @@ class Original::ReturnTest < ActiveSupport::TestCase
     assert_empty @folder.children
   end
 
+  # The stick is out, and its folder is still there, on the computer's own disk: a file put in it would be hidden once the
+  # stick is back (PR #111's review).
+  test "is refused while the file's disk is not the one in its place, with nothing written, and is good once it is back" do
+    event = move("# Nota")
+    @folder.rmdir
+
+    with_another_disk_in_the_place do
+      assert_no_difference -> { Event.count } do
+        refusal = assert_raises(Event::Undoable::Refused) { undo(event) }
+        assert_equal [ :disk_away, event.code ], [ refusal.key, refusal.record ]
+        assert_match "não está no lugar dele", refusal.message
+      end
+      assert_not @folder.exist?
+      assert event.eventable.reload.inbox?
+      assert_empty Original::Shelf.workroom.join(Original::MoveLock::FOLDER).glob("*")
+    end
+
+    undo(event)
+    assert_equal "# Nota", @file.read
+  end
+
+  test "is refused when the disk goes away between the draft and the place" do
+    event = move("# Nota")
+    just_before(Event, :transaction) { |*| disks { DropFixtures::Disks.other = Original::Volume.new(mount: "/", born: 3) } }
+
+    refusal = assert_raises(Event::Undoable::Refused) { undo(event) }
+
+    assert_equal :disk_away, refusal.key
+    assert_empty @folder.children
+  ensure
+    DropFixtures::Disks.other = nil
+  end
+
   # --- two at once, and one cut ---------------------------------------------------------------------------------------
 
   test "takes away the draft of an undo that was cut, and gives the file back" do

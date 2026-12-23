@@ -121,12 +121,14 @@ module Health::Checks
   # its way out, or Brain's draft of one on its way back. Each is named with the name it has now, never with its folder.
   def moves
     drafts, files = Original::MoveLeftover.all.partition(&:draft?)
+    by_hand, left = files.partition(&:by_hand?)
+    said = { left:, by_hand:, drafts: }.reject { |_, leftovers| leftovers.empty? }
 
-    if files.empty? && drafts.empty?
+    if said.empty?
       finding :moves, "ok"
     else
-      said = { left: files, drafts: }.reject { |_, leftovers| leftovers.empty? }
-      Finding.new(check: :moves, level: "aviso", cause: said.map { |reason, leftovers| leftover_words(reason, leftovers) }.join(" "), reason: said.keys.first, fix: "moves")
+      cause = said.map { |reason, leftovers| leftover_words(reason, leftovers) }.join(" ")
+      Finding.new(check: :moves, level: "aviso", cause:, reason: said.keys.first, fix: ("moves" if left.any? || drafts.any?))
     end
   end
 

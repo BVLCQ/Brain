@@ -36,6 +36,18 @@ class Original::MoveLeftover
   # It is there, and nobody is at work on it. Asked again under the lock, since whoever had it may have just ended.
   def left?
     there? && !!holding { there? }
+  rescue SystemCallError
+    # Brain's own corner takes no lock's file: it is still his file, or Brain's draft, and he is told of it.
+    there?
+  end
+
+  # Whether only the owner can settle it: his file, on a disk where Brain has no safe way to give it its name back
+  # (Original::Volume.links?).
+  def by_hand?
+    !draft? && File.lstat(@aside).file? &&
+      File.open(@aside, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) { !Original::Volume.links?(it) }
+  rescue SystemCallError
+    false
   end
 
   # Settles it, unless a move or an undo is at work on it. Whoever has the lock already calls #clear.

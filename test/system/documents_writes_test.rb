@@ -231,16 +231,22 @@ class DocumentsWritesMobileSystemTest < MobileSystemTestCase
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     assert_no_axe_violations
 
-    # The move's dialog, its fifty lines and its button too.
+    # The move's dialog, its fifty lines and its button too; from a stick, with what Desfazer cannot take back.
     50.times { File.write(@tree.join("#{it}-#{"comprido" * 12}.txt"), "texto #{it}") }
     @tree.join("contrato.txt").delete
-    within "[data-drop]" do
-      choose "Mover para o Brain"
-      fill_in "drop-paths", with: @tree.to_s
-      click_button "Enviar"
+    on_a_stick do
+      within "[data-drop]" do
+        choose "Mover para o Brain"
+        fill_in "drop-paths", with: @tree.to_s
+        click_button "Enviar"
+      end
+      within "dialog#gate-dialog[open]" do
+        assert_selector "[data-gate-warning]", text: "O Desfazer não devolve 50 destes arquivos. Eles estão no disco PENDRIVE"
+        assert_equal 50, find("[data-gate-preview]").text.scan("do lugar dele, sem volta").size
+      end
+      assert_operator page.evaluate_script("document.querySelector('#gate-dialog .modal-box').getBoundingClientRect().right"), :<=, 390
+      assert_no_axe_violations
     end
-    within("dialog#gate-dialog[open]") { assert_equal 50, find("[data-gate-preview]").text.scan("do lugar dele").size }
-    assert_operator page.evaluate_script("document.querySelector('#gate-dialog .modal-box').getBoundingClientRect().right"), :<=, 390
     within("dialog#gate-dialog[open]") { click_button "Aceitar" }
     assert_selector "#toasts", text: "50 originais movidos para o Brain.", wait: 60
     assert_empty @tree.children

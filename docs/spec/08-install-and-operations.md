@@ -393,8 +393,9 @@ them, the live job's steps, how the last update ended, and Novidades.
   - disk: free space on the data folder's disk (aviso under 2 GB, erro under 500 MB);
   - originals;
   - moves (P3-12c): a file of the owner's folders that a cut move, or its undo, left under a name of Brain's (aviso, with
-    the file's name and the one it has now, never the folder). One that is still under way is not named. His own file is said to be whole, and Brain's draft of one
-    to be a draft;
+    the file's name and the one it has now, never the folder). One that is still under way is not named. His own file is
+    said to be whole, and Brain's draft of one to be a draft. On exFAT and FAT, where Brain has no safe way to give a
+    file its name back, he is asked to rename it, and no fix is offered for it;
   - agents: connected, each read back from its home as Conectar left it, its token, Brain's server, the CLI and the
     skill, with what drifted worded per agent and a link to Agentes (P4-08d, spec/07 §6); a daily job runs the checks
     too (`Harness::DriftCheckJob`);

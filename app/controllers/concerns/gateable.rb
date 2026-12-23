@@ -18,6 +18,7 @@
 #   gate_preview      the lines the dialog shows of it (default: one per param, named as its form names it, with no before
 #                     and after: a `structural` command, P3-09, overrides it with the diff of what it changes)
 #   gate_words        the act and when it asks, where the command's own words are false for one of its records
+#   gate_warning      what this very payload loses that most do not, which the dialog says over those lines
 #   prepare_gated_act what must be ready before the transaction takes SQLite's one write lock (default: nothing). It
 #                     decides nothing: the gate asks inside the transaction, on a payload worked out there. A move, whose
 #                     files take long to copy, asks a gate of its own first, only to know whether to copy (P3-12c)
@@ -122,6 +123,11 @@ module Gateable
       {}
     end
 
+    # What the owner has to know before he accepts, that this very payload loses and most do not (default: nothing).
+    def gate_warning
+      nil
+    end
+
     def prepare_gated_act
     end
 
@@ -135,7 +141,7 @@ module Gateable
 
     def show_gate(gate, refusal: nil)
       @gate = Gate::Dialog.new(gate, ticket: gate.ticket, params: @checked_params.except("reason"), scope: declared_command.scope,
-        url: request.path, method: request.request_method, back: gate_back, preview: gate_preview, refusal:, **gate_words)
+        url: request.path, method: request.request_method, back: gate_back, preview: gate_preview, warning: gate_warning, refusal:, **gate_words)
 
       respond_to do |format|
         format.turbo_stream { render turbo_stream: turbo_stream.update("gate", partial: "gates/dialog", locals: { dialog: @gate }), status: :unprocessable_entity }

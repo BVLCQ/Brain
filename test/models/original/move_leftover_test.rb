@@ -69,6 +69,37 @@ class Original::MoveLeftoverTest < ActiveSupport::TestCase
     lock&.release
   end
 
+  test "says nothing of one that an act settled before the second look, which is under the lock" do
+    aside = drop_file(beside("saindo-para-o-brain-#{@mark}"), "# Nota")
+    just_before(Original::MoveLock, :take) { |*| aside.delete }
+
+    assert_equal "ok", Health::Checks.moves.level
+  end
+
+  test "is named all the same when Brain's own corner takes no lock" do
+    drop_file(beside("saindo-para-o-brain-#{@mark}"), "# Nota")
+    just_before(Original::MoveLock, :take) { |*| raise Errno::EACCES }
+
+    assert_match "1 arquivo seu, que está inteiro", Health::Checks.moves.cause
+  end
+
+  test "asks him to rename a file whose disk gives Brain no safe way, and offers no fix that would only refuse" do
+    drop_file(beside("saindo-para-o-brain-#{@mark}"), "# Nota")
+
+    on_a_stick do
+      finding = Health::Checks.moves
+      assert_match "nota.md (agora saindo-para-o-brain-#{@mark}; a cópia é #{@event.code})", finding.cause
+      assert_match "renomeie o arquivo você, na pasta", finding.cause
+      assert_no_match "O conserto", finding.cause
+      assert_equal [ "aviso", nil ], [ finding.level, finding.repair ]
+
+      drop_file(beside("voltando-do-brain-#{@mark}"), "# No")
+      both = Health::Checks.moves
+      assert_match(/renomeie o arquivo você, na pasta\. .*O conserto apaga o rascunho/, both.cause)
+      assert_equal "moves", both.repair.check
+    end
+  end
+
   test "leaves the draft of an undo that is under way" do
     draft = drop_file(beside("voltando-do-brain-#{@mark}"), "# No")
     lock = Original::MoveLock.take(@mark)

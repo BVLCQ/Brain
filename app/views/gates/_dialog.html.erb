@@ -10,6 +10,9 @@
     **(local_assigns[:catalogue] ? { controller: nil, action: nil, live_keep: nil } : {}) } } do %>
   <p class="text-xs text-muted" data-gate-when><%= dialog.when_text %></p>
   <p class="font-medium" data-gate-act><%= dialog.act %></p>
+  <% if dialog.warning %>
+    <div role="note" class="alert alert-soft alert-warning text-sm" data-gate-warning><span><%= dialog.warning %></span></div>
+  <% end %>
 
   <% if dialog.exact_payload? %>
     <p class="text-xs text-muted" data-gate-destination>

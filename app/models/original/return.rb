@@ -12,14 +12,15 @@ class Original::Return
   def self.name_of(mark) = "voltando-do-brain-#{mark}"
 
   # Why the file did not go back; `:in_place` is a file with these very bytes already there, which needs nothing, and
-  # `:still_leaving` or `:coming_back` the move, or another undo of it, that has not ended: this one touched nothing.
+  # `:still_leaving` or `:coming_back` the move, or another undo of it, that has not ended, and `:disk_away` a disk that is
+  # not the one the file left: this one touched nothing.
   attr_reader :refusal
 
   def initialize(original, event)
     moved = event.particulars["moved"]
     @event = event
     @original, @path, @mode, @mtime_ns = original, Pathname(event.particulars["moved_from"]), moved["mode"].to_i(8), moved["mtime_ns"]
-    @mark = moved["mark"]
+    @mark, @volume = moved["mark"], Original::Volume.from(moved["volume"])
     @draft = @path.dirname.join(self.class.name_of(@mark))
   end
 
@@ -38,8 +39,8 @@ class Original::Return
     take_draft_away unless @ready
   end
 
-  # Another act has the file: the undo is refused, and has to be asked again.
-  def under_way? = refusal.in?(%i[ still_leaving coming_back ])
+  # Another act has the file, or its disk is unplugged: the undo is refused, and is good once that is over.
+  def for_now? = refusal.in?(%i[ still_leaving coming_back disk_away ])
 
   # Whether the file is back in its place.
   def place
@@ -88,11 +89,16 @@ class Original::Return
       @written = @ready = nil
     end
 
-    # The place is free and is still where it was: a link anywhere on the way there now would take the file elsewhere.
+    # The place is free and is still where it was: on the same disk, or what is written there would be hidden when that one
+    # is plugged in again; and with no link anywhere on the way there, which would take the file elsewhere.
     def obstacle
-      if (stat = lstat(@path))
+      folder = nearest_folder
+
+      if straight?(folder) && Original::Volume.of(folder) != @volume
+        :disk_away
+      elsif (stat = lstat(@path))
         same_bytes?(stat) ? :in_place : :occupied
-      elsif !straight?(nearest_folder)
+      elsif !straight?(folder)
         :elsewhere
       end
     end

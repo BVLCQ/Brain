@@ -465,5 +465,13 @@ runs the three probes before the push.
     before he confirms.
 82. **A test that leans on this machine is red on the next.** `/private/var/db` is only on a Mac, `/tmp` is another disk in
     CI (EXDEV), macOS gives names back decomposed (NFD), and root reads and writes everything.
+    - A file on a Linux overlay may have another device number than its folder: compare folder with folder
+      (`Original::Volume.of`).
     - Hold a rule about places as text, with the machine's own look at them stubbed; make a refusal with a hook
       (`just_before`), never with a mode bit alone; `skip` with the reason only what exists on one system.
+83. **An undo that cannot keep its word says so before the act, not after.** A move from a USB stick was confirmed on "o
+    Desfazer o devolve", and only the undo said that the disk could not take the file back. Ask, while the dialog is being
+    built, whether the inverse will work for this very payload (`gate_warning`), and tell the agent in the command's text.
+84. **A path is not a place.** With a disk unplugged, its folder may still be there on another disk, and `mkdir_p` makes the
+    rest: the write succeeds, and is hidden when the disk is back. Keep which disk it was (`Original::Volume`), and compare
+    before writing there.

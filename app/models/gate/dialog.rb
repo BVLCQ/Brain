@@ -2,15 +2,16 @@
 # asks, the act in words, what the act carries (its preview, or for an exact payload the payload itself with its
 # destination and short digest), the field the gate asks for, and the command's params carried along with the ticket.
 class Gate::Dialog
-  attr_reader :gate, :ticket, :tickets, :url, :method, :back, :refusal, :id
+  attr_reader :gate, :ticket, :tickets, :url, :method, :back, :warning, :refusal, :id
 
   delegate :kind, :name, :destination, :short_digest, :reasoned?, to: :gate
 
   # `id` and `act` are the styleguide's, which shows every gate's dialog on one page with its own words. `tickets` are a
   # batch's, one per item it approves (P3-08: a ticket approves one approvable), in place of the one `ticket`.
-  def initialize(gate, ticket:, params:, scope:, url:, method:, back:, preview:, refusal: nil, id: "gate-dialog", act: nil, when_text: nil, tickets: nil)
+  def initialize(gate, ticket:, params:, scope:, url:, method:, back:, preview:, warning: nil, refusal: nil, id: "gate-dialog", act: nil,
+    when_text: nil, tickets: nil)
     @gate, @ticket, @params, @scope, @url, @method, @back, @preview, @refusal = gate, ticket, params, scope, url, method, back, preview, refusal
-    @id, @act, @when_text, @tickets = id, act, when_text, tickets
+    @id, @act, @when_text, @tickets, @warning = id, act, when_text, tickets, warning
   end
 
   def title

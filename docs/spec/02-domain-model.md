@@ -396,9 +396,13 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
       only if it is still what Brain stored, with no bytes beside it. A file with a resource fork is never moved
       (`forked`). One that changed keeps its place (`left_behind`), or, when another file took its name, the private one
       (`parked`).
-    - The captured event keeps `moved_from` and `moved` (the mark, the permissions, the modification time). Its undo
-      writes the file beside its place (`voltando-do-brain-<mark>`) and links it in, so nothing there is ever written
-      over; it asks for the owner's voice, and names a file that could not go back (`Original::Return`).
+    - The captured event keeps `moved_from` and `moved` (the mark, the permissions, the modification time, the disk). Its
+      undo writes the file beside its place (`voltando-do-brain-<mark>`) and links it in, so nothing there is ever written
+      over; it asks for the owner's voice, and names a file that could not go back (`Original::Return`). It is refused,
+      with nothing changed, while the disk in that place is not the one the file left (`Original::Volume`), and, once the
+      agent has processed the original, with what to undo first.
+    - exFAT and FAT give a file one name only, so an undo cannot take a file back to one: the move's dialog says so before
+      he confirms, with the files and their disk, and `move`'s answer lists them (`one_way`).
     - One act at a time: the move holds each file's lock from before its commit until the last file has left, and the undo
       from before it looks at the place until it has ended (`Original::MoveLock`). An undo that comes meanwhile is refused
       at once, with nothing touched. Every state and act is in the [checklist](../plan/checklists/P3-12.md).

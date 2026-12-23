@@ -47,4 +47,10 @@ module Original::Processable
   def processed?
     status == "processed"
   end
+
+  # Whether what keeps its arrival from being undone is the agent's processing, which the refusal then names: he did not do
+  # it, so "what came after" would tell him nothing (Event::Undoable).
+  def processed_since?(event)
+    event.action == "original_captured" && processed?
+  end
 end

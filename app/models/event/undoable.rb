@@ -15,10 +15,11 @@ module Event::Undoable
   # A refusal that says why, so a face can word it for the owner (the toast has no action code in it, L-07) while the JSON
   # face keeps the message with the action in it (F-06).
   class Refused < Brain::Error::Validation
-    attr_reader :key, :why
+    # `record` is the code of the record the words name.
+    attr_reader :key, :why, :record
 
-    def initialize(key, message, why: nil, **details)
-      @key, @why = key, why
+    def initialize(key, message, why: nil, record: nil, **details)
+      @key, @why, @record = key, why, record
       super(message, **details)
     end
   end
@@ -203,12 +204,14 @@ module Event::Undoable
 
   # An inverse's own refusal, worded as the ones here are.
   def refuse_undo_with(key, **interpolations)
-    raise Refused.new(key, I18n.t(key, scope: "events.undo.refusals", action:, **interpolations), why: interpolations[:why])
+    message = I18n.t(key, scope: "events.undo.refusals", action:, code:, **interpolations)
+    raise Refused.new(key, message, why: interpolations[:why], record: code)
   end
 
   private
     def refuse_undo
       if (key = undo_refusal)
+        key = :processed_since if key == :superseded && eventable.try(:processed_since?, self)
         refuse_undo_with key, why: irreversible_reason
       end
     end

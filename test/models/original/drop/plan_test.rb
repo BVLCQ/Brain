@@ -60,6 +60,19 @@ class Original::Drop::PlanTest < ActiveSupport::TestCase
     assert_equal [ file.to_s ], plan(*typed).files.map(&:path)
   end
 
+  test "knows, for a move, which files their disk could not take back, and the disk each is on" do
+    file = drop_file(@folder.join("nota.md"))
+    drop_file(@folder.join("chave.txt"), "-----BEGIN #{"PRIVATE"} KEY-----")
+
+    on_a_stick do
+      found = acting_as(:owner) { Original::Drop::Plan.new([ @folder.to_s ], move: true) }
+      assert_equal [ [ file.to_s ], [ file.to_s ] ], [ found.one_way, found.volumes.keys ]
+      assert_equal "PENDRIVE", found.volumes[file.to_s].name
+      assert_equal [ [], {} ], [ plan(@folder).one_way, plan(@folder).volumes ], "a copy takes nothing away"
+    end
+    assert_empty Original::Drop::Plan.new([ @folder.to_s ], move: true).one_way
+  end
+
   test "names what is not a file: a pipe, a socket, a link, in a folder or typed" do
     File.mkfifo(@folder.join("cano"))
     UNIXServer.new(@folder.join("tomada").to_s).close

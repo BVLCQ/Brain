@@ -400,6 +400,64 @@ class DocumentsWritesTest < ActionDispatch::IntegrationTest
     assert_includes lines, "fica 1 arquivo ou pasta de nome oculto"
   end
 
+  # exFAT and FAT, most USB sticks (PR #111's review): he learned only after the move that the undo could not bring it back.
+  test "says before he confirms which files Desfazer cannot take back to their disk, and that copying keeps them there" do
+    sign_in
+
+    on_a_stick do
+      ticket = ticket_for(@nota)
+      warning = css_select("[data-gate-warning]").text
+      assert_match "O Desfazer não devolve 1 destes arquivos. Ele está no disco PENDRIVE, e o formato desse disco", warning
+      assert_match "vai existir só no Brain. Se quer que ele continue no disco, cancele e escolha Copiar.", warning
+      assert_equal "leva #{@nota} do lugar dele, sem volta: vai existir só no Brain", css_select("[data-gate-preview]").text.lines.first.strip
+
+      accept ticket, @nota
+      assert_not @nota.exist?
+
+      ticket_for(@folder.tap { drop_file(it.join("a.md")) && drop_file(it.join("b.md")) })
+      assert_match "O Desfazer não devolve 2 destes arquivos.", css_select("[data-gate-warning]").text
+    end
+
+    ticket_for(@folder)
+    assert_select "[data-gate-warning]", count: 0
+  end
+
+  test "tells an agent that moves for him which files the undo cannot take back" do
+    on_a_stick do
+      as_token("agente-relay") { post_json documents_moves_path, paths: [ @nota.to_s ], quote: "ok" }
+    end
+    assert_equal [ @nota.to_s ], response.parsed_body.dig("data", "one_way")
+
+    as_token("agente-relay") { post_json documents_moves_path, paths: [ @file.to_s ], quote: "ok" }
+    assert_equal [], response.parsed_body.dig("data", "one_way")
+  end
+
+  test "answers an undo whose disk is unplugged, or whose original the agent has processed, with what to do" do
+    sign_in
+    accept ticket_for(@nota), @nota
+    original = Original.find_by!(origin: "movido")
+    event = original.events.sole
+
+    with_another_disk_in_the_place { post event_undo_path(event.id) }
+    assert_equal "O disco de onde o arquivo saiu não está no lugar dele: está desligado, ou com outro nome. Nada mudou: ligue o disco e desfaça de novo.", flash[:alert]
+
+    acting_as(:agent) do
+      original.write_artifact(kind: "documento", title: "Resumo", prov: "observado", source: original.code)
+      original.reload.process(prov: "observado", source: original.code)
+    end
+    post event_undo_path(event.id)
+    assert_equal "O agente já processou #{original.code}. Nada mudou: em Atividade, desfaça primeiro “processou #{original.code}”, e depois isto.", flash[:alert]
+    as_token("agente-relay") { post_json event_undo_path(event.id), quote: "desfaz" }
+    assert_match "#{original.code} já foi processado; nada mudou: desfaça primeiro o processamento", response.parsed_body["error"]["message"]
+
+    sign_in
+    get activity_path
+    done = original.events.find_by!(action: "original_processed")
+    assert_select "form[action=?]", event_undo_path(done.id)
+    [ done, event ].each { post event_undo_path(it.id) }
+    assert_equal "# Nota da obra", @nota.read
+  end
+
   test "says why in the page's toast when the gate cannot even show the move" do
     sign_in
     51.times { drop_file(@folder.join("arquivo-#{it}.txt")) }

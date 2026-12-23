@@ -26,10 +26,12 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
     draft_left: ->(act) { move && File.write(draft, TEXT.first(3)) && act.call },
     back_draft_left: ->(act) { move && put(@file) && File.link(@file, draft) && act.call },
     back: ->(act) { move && undo && act.call },
-    not_returned: ->(act) { move && @file.write("outra coisa") && undo && @file.delete && act.call }
+    not_returned: ->(act) { move && @file.write("outra coisa") && undo && @file.delete && act.call },
+    # The agent does its work on the original while the file is on its way out.
+    processed: ->(act) { during_move(->(_) { just_before(File, :delete) { |*| instance_exec(&ACTS[:process]) } }) && act.call },
+    disk_out: ->(act) { move && disk_out { act.call } },
+    copy_gone: ->(act) { move && copy_gone { act.call } }
   }.freeze
-
-  LIVE = %i[ committed leaving coming_back back_uncommitted ].freeze
 
   ACTS = {
     # Desfazer, whoever presses it second.
@@ -38,6 +40,7 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
     redo: ->(*) { answer { undo(@original.events.find_by!(action: "original_discarded")) } },
     discard: ->(*) { answer { acting_as(:owner) { Original.find(@original.id).discard(reason: "ruído") } } },
     reclassify: ->(*) { answer { acting_as(:owner) { Original.find(@original.id).reclassify(kind: "meetings") } } },
+    process: ->(*) { answer { process } },
     copy: ->(*) { dropped(@file) },
     move: ->(*) { dropped(@file, move: true) },
     move_folder: ->(*) { dropped(@folder, move: true) },
@@ -49,23 +52,35 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
   # What each act answers in each state. A pair that is not here cannot happen: `redo` needs an undo that ended, and while
   # an undo's transaction is open nobody else writes a row.
   TABLE = {
-    undo: { committed: :still_leaving, leaving: :still_leaving, stayed: :done, parked: :done, gone: :done, coming_back: :coming_back,
-      back_uncommitted: :coming_back, draft_left: :done, back_draft_left: :done, back: :already_undone, not_returned: :already_undone },
+    undo: { committed: :still_leaving, leaving: :still_leaving, stayed: :done, parked: :done, gone: :done,
+      coming_back: :coming_back, back_uncommitted: :coming_back, draft_left: :done, back_draft_left: :done,
+      back: :already_undone, not_returned: :already_undone, processed: :processed_since, disk_out: :disk_away,
+      copy_gone: :done },
     redo: { back: :done, not_returned: :done },
-    discard: { committed: :done, leaving: :done, stayed: :done, parked: :done, gone: :done, coming_back: :done, draft_left: :done,
-      back_draft_left: :done, back: :refused, not_returned: :refused },
-    reclassify: { committed: :done, leaving: :done, stayed: :done, parked: :done, gone: :done, coming_back: :done, draft_left: :done,
-      back_draft_left: :done, back: :done, not_returned: :done },
-    copy: { committed: "duplicates", leaving: "missing", stayed: "duplicates", parked: "missing", gone: "missing", coming_back: "missing",
-      draft_left: "missing", back_draft_left: "duplicates", back: "discarded", not_returned: "missing" },
-    move: { committed: "duplicates", leaving: "missing", stayed: "duplicates", parked: "missing", gone: "missing", coming_back: "missing",
-      draft_left: "missing", back_draft_left: "duplicates", back: "discarded", not_returned: "missing" },
-    move_folder: { committed: "duplicates", leaving: "withheld", stayed: "duplicates", parked: "withheld", gone: nil, coming_back: "withheld",
-      draft_left: "withheld", back_draft_left: "duplicates withheld", back: "discarded", not_returned: nil },
+    discard: { committed: :done, leaving: :done, stayed: :done, parked: :done, gone: :done, coming_back: :done,
+      draft_left: :done, back_draft_left: :done, back: :refused, not_returned: :refused, processed: :refused,
+      disk_out: :done, copy_gone: :done },
+    reclassify: { committed: :done, leaving: :done, stayed: :done, parked: :done, gone: :done, coming_back: :done,
+      draft_left: :done, back_draft_left: :done, back: :done, not_returned: :done, processed: :done, disk_out: :done,
+      copy_gone: :done },
+    process: { committed: :done, leaving: :done, stayed: :done, parked: :done, gone: :done, coming_back: :done,
+      draft_left: :done, back_draft_left: :done, back: :refused, not_returned: :refused, processed: :refused,
+      disk_out: :done, copy_gone: :done },
+    copy: { committed: "duplicates", leaving: "missing", stayed: "duplicates", parked: "missing", gone: "missing",
+      coming_back: "missing", draft_left: "missing", back_draft_left: "duplicates", back: "discarded",
+      not_returned: "missing", processed: "missing", disk_out: "missing", copy_gone: "missing" },
+    move: { committed: "duplicates", leaving: "missing", stayed: "duplicates", parked: "missing", gone: "missing",
+      coming_back: "missing", draft_left: "missing", back_draft_left: "duplicates", back: "discarded",
+      not_returned: "missing", processed: "missing", disk_out: "missing", copy_gone: "missing" },
+    move_folder: { committed: "duplicates", leaving: "withheld", stayed: "duplicates", parked: "withheld", gone: nil,
+      coming_back: "withheld", draft_left: "withheld", back_draft_left: "duplicates withheld", back: "discarded",
+      not_returned: nil, processed: nil, disk_out: "missing", copy_gone: nil },
     fix: { committed: :nothing, leaving: :nothing, stayed: :nothing, parked: :done, gone: :nothing, coming_back: :nothing,
-      draft_left: :done, back_draft_left: :done, back: :nothing, not_returned: :nothing },
-    check: { committed: "ok", leaving: "ok", stayed: "ok", parked: "aviso", gone: "ok", coming_back: "ok", back_uncommitted: "ok",
-      draft_left: "aviso", back_draft_left: "aviso", back: "ok", not_returned: "ok" }
+      draft_left: :done, back_draft_left: :done, back: :nothing, not_returned: :nothing, processed: :nothing,
+      disk_out: :nothing, copy_gone: :nothing },
+    check: { committed: "ok", leaving: "ok", stayed: "ok", parked: "aviso", gone: "ok", coming_back: "ok",
+      back_uncommitted: "ok", draft_left: "aviso", back_draft_left: "aviso", back: "ok", not_returned: "ok",
+      processed: "ok", disk_out: "ok", copy_gone: "ok" }
   }.freeze
 
   setup do
@@ -131,6 +146,32 @@ class Original::MoveStatesTest < ActiveSupport::TestCase
 
     def captured
       @original.events.find_by!(action: "original_captured")
+    end
+
+    def process
+      acting_as(:agent) do
+        original = Original.find(@original.id)
+        original.write_artifact(kind: "documento", title: "Resumo da nota", prov: "observado", source: original.code)
+        original.process(prov: "observado", source: original.code)
+      end
+    end
+
+    # The stick is pulled out while `act` runs: its folders are gone, and the place is on the computer's own disk.
+    def disk_out
+      stick = @folder.dirname.join("na-gaveta")
+      File.rename(@folder, stick)
+      with_another_disk_in_the_place { yield }
+    ensure
+      File.rename(stick, @folder)
+    end
+
+    # Brain's own copy goes missing while `act` runs, and is put back where its row says (Saúde's fix for a missing file).
+    def copy_gone
+      kept = drop_folder.join("copia").tap { FileUtils.cp(stored(@original), it) }
+      stored(@original).delete
+      yield
+    ensure
+      FileUtils.cp(kept, stored(@original.reload))
     end
 
     def answer

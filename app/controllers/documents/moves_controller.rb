@@ -64,10 +64,21 @@ class Documents::MovesController < ApplicationController
     # Every file, one to a line, whatever their number (a drop has at most 50), and what stays.
     def gate_preview
       left_out = @found.lists.flat_map { |list, items| left_out_lines(list, items) }
-      files = @found.plan.files.map { t("documents.move.preview_file", path: Original::Drop.shown(it.path)) }
+      one_way = @found.plan.one_way
+      files = @found.plan.files.map(&:path).map do |path|
+        t(one_way.include?(path) ? "documents.move.preview_one_way" : "documents.move.preview_file", path: Original::Drop.shown(path))
+      end
       hidden = (t("documents.move.preview_hidden", count: @found.hidden) if @found.hidden.positive?)
 
       [ *(files.presence || t("documents.move.preview_nothing")), *left_out, *hidden ]
+    end
+
+    # Said before he confirms, and with the disk's name: what Desfazer cannot take back.
+    def gate_warning
+      if (one_way = @found.plan.one_way).any?
+        disks = one_way.map { @found.plan.volumes[it].name }.uniq.to_sentence
+        t("documents.move.one_way", count: one_way.size, disks:)
+      end
     end
 
     def left_out_lines(list, items)

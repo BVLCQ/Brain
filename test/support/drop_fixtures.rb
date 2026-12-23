@@ -31,6 +31,36 @@ module DropFixtures
     drop.captured.sole.original.events.find_by!(action: "original_captured")
   end
 
+  # The disks of the drop's files as another machine would have them, since no test mounts one: a stick whose format gives
+  # a file one name only (exFAT, FAT), or, once a move ended, another disk in the place. The rest of it is the real one.
+  module Disks
+    mattr_accessor :other, :one_name
+
+    def of(path) = other || super
+    def links?(file) = one_name ? false : super
+  end
+
+  STICK = { mount: "/Volumes/PENDRIVE", born: 1 }.freeze
+
+  def on_a_stick
+    disks { Disks.other, Disks.one_name = Original::Volume.new(**STICK), true }
+    yield
+  ensure
+    disks { Disks.other, Disks.one_name = nil, nil }
+  end
+
+  def with_another_disk_in_the_place
+    disks { Disks.other = Original::Volume.new(mount: "/Volumes/OUTRO", born: 2) }
+    yield
+  ensure
+    disks { Disks.other = nil }
+  end
+
+  def disks
+    Original::Volume.singleton_class.prepend(Disks) unless Original::Volume.singleton_class.include?(Disks)
+    yield
+  end
+
   # A database SQLite has open, which Brain takes for its own while the block runs. It is on the drop's disk, since a hard
   # link cannot reach from there to the checkout's when /tmp is another (as in CI); and a folder in the checkout will not
   # do, because a drop refuses all of it by its place, link or no link.

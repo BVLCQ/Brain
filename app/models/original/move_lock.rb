@@ -23,7 +23,7 @@ class Original::MoveLock
       loop do
         file = File.open(folder.join(mark), File::RDWR | File::CREAT, 0o600)
         return file.close unless file.flock(File::LOCK_EX | File::LOCK_NB)
-        return new(file).tap { it.say(leaving) } if current?(file)
+        return held(file, leaving) if current?(file)
 
         # Its last holder took the file away between the two lines.
         file.close
@@ -47,6 +47,16 @@ class Original::MoveLock
     private
       def folder
         Original::Shelf.workroom.join(FOLDER)
+      end
+
+      # Where not even that word fits on the disk, whoever asked gets the error, and no lock he would never let go.
+      def held(file, leaving)
+        lock = new(file)
+        lock.say(leaving)
+        lock
+      rescue StandardError
+        lock.release
+        raise
       end
 
       def current?(file)

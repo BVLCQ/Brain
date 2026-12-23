@@ -62,6 +62,17 @@ class Original::MoveLockTest < ActiveSupport::TestCase
     second&.release
   end
 
+  test "is let go when what it says does not fit on the disk" do
+    say = Original::MoveLock.instance_method(:say)
+    Original::MoveLock.define_method(:say) { |_| raise Errno::ENOSPC }
+
+    assert_raises(Errno::ENOSPC) { Original::MoveLock.take(MARK, leaving: true) }
+
+    assert_empty folder.glob("*")
+  ensure
+    Original::MoveLock.define_method(:say, say)
+  end
+
   test "has one winner of many at once, over and over" do
     inside, worst = 0, 0
     counting = Mutex.new
