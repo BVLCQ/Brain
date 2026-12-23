@@ -93,9 +93,12 @@ class KeyboardTest < ApplicationSystemTestCase
       press "r"
       assert_selector "dialog#gate-dialog[open] [data-gate-preview]", text: older
       page.current_window.resize_to(390, 844)
-      assert_match(/local/, page.evaluate_script("getComputedStyle(document.querySelector('[data-gate-preview]')).backgroundAttachment"), "a box that scrolls shades the edge with more to read")
-      assert_equal 0, page.evaluate_script("document.documentElement.scrollWidth - document.documentElement.clientWidth"), "nothing runs over a phone's width"
-      page.current_window.resize_to(*self.class::DESKTOP)
+      begin
+        assert_match(/local/, page.evaluate_script("getComputedStyle(document.querySelector('[data-gate-preview]')).backgroundAttachment"), "a box that scrolls shades the edge with more to read")
+        assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("document.documentElement.clientWidth"), "nothing runs over a phone's width"
+      ensure
+        page.current_window.resize_to(*self.class::DESKTOP)
+      end
       press :escape
       assert_no_selector "dialog#gate-dialog"
       focus_page
