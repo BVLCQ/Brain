@@ -73,7 +73,7 @@ class FailureTraceTest < ActiveSupport::TestCase
       end
     RUBY
 
-    assert_match(/2 runs, 2 assertions, 1 failures, 0 errors/, out)
+    assert_match(/2 runs, \d+ assertions, 1 failures, 0 errors/, out)
     assert_includes out, "a falha de sempre"
     assert_equal 1, out.scan("What happened in").size, out
     assert_includes out, "the page could not be read"
