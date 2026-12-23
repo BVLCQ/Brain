@@ -113,6 +113,14 @@ module Eventable
     scope.order(:id).select(&:by_owner?)
   end
 
+  # What each event of his decided here, the newest first. A record whose events write under several verbs says what each one
+  # holds (Task::Decidable).
+  def owner_words
+    owner_events.reverse.map do |event|
+      Autonomy::OwnerWord::Word.new(event:, verb: event.action.delete_prefix("#{self.class.event_prefix}_"), particulars: event.particulars)
+    end
+  end
+
   # The event of the owner's that this change would take back, were an agent to make it (Autonomy::OwnerWord), or nil.
   def owner_word_against(verb, particulars)
     act = self.class.declared_acts[verb.to_s]

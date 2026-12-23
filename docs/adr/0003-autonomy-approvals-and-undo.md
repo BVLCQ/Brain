@@ -239,6 +239,9 @@ it is read for tasks, undo and doors (the other records and the extensions follo
    note). For an edit, which is its own opposite, each field is a matter, and what takes his word back is a value he
    replaced, or emptying a field he filled. Another value is a change of the agent's own, as before. If overruled: a
    field he edited is his, and an agent only proposes on it.
+   What he decided counts by what his event wrote, not by the verb it was written under: his merge, its undo and a
+   Brain 2 edit give titles, links, people and blockers as their own commands do. One table answers for each event that
+   writes a task's fields (`Task::Decidable::DECIDES`), and a new one without an answer fails its test.
 3. **What a record was opened with is no decision on each of its fields.** His word starts at what he then changed.
 4. **Once the owner reopened a task, or rejected closing it as a proposal, his last word is that it stays open, and an
    agent alone or an unattended run never closes it again, whatever the signal: it proposes.** No reading of a card, a

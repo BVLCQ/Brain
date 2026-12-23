@@ -27,12 +27,18 @@ module Proposal::Evidenced
     end
 
     private
-      # The open proposal of this kind about the same task, or, about anything else, the one in the same words.
+      # Two updates of one task may be two matters (a title, an owner), so only the summary says whether they are one, as for
+      # what is not about a task.
+      def told_apart_by_summary?(kind)
+        kind == "atualizar-acao" || Proposal::TASK_KINDS.exclude?(kind)
+      end
+
+      # The open proposal of this kind about the same task, or, where the summary tells them apart, the one in the same words.
       def standing(kind:, summary:, target:, into:)
         about = [ target, into ].map { Codes.parse(it) || it.to_s.strip.presence }
 
         pending.where(kind:).includes(:target, :into).order(:id).find do
-          [ it.target&.code || it.target_code, it.into&.code ] == about && (kind.in?(Proposal::TASK_KINDS) || Folding.same_words?(it.summary, summary))
+          [ it.target&.code || it.target_code, it.into&.code ] == about && (!told_apart_by_summary?(kind) || Folding.same_words?(it.summary, summary))
         end
       end
   end
@@ -55,7 +61,8 @@ module Proposal::Evidenced
 
   private
     def reasons
-      kept = events.where(action: %w[ proposal_opened proposal_evidenced ]).map(&:particulars)
+      # What was taken back by an undo may be said again.
+      kept = events.where(action: %w[ proposal_opened proposal_evidenced ]).reject(&:undone?).map(&:particulars)
       [ summary, evidence, *kept.flat_map { [ it.dig("after", "evidence"), *it["said"] ] } ].compact_blank
     end
 end

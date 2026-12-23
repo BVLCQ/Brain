@@ -116,6 +116,32 @@ class ProposalTest < ActiveSupport::TestCase
     assert propose(kind: "atualizar-acao", summary: "Forno pronto", target: "TASK-0901", evidence: rejected.evidence).pending?
   end
 
+  test "takes an update for the one its summary names, waiting or rejected" do
+    ask = ->(summary, evidence) { acting_as(:agent) { Proposal.ask(kind: "atualizar-acao", target: "TASK-0902", summary:, evidence:, **AGENT) } }
+    title, = ask.("Trocar o título", "o cartão")
+    owner, how = ask.("Passar para a Sônia-demo", "o cartão")
+    assert_equal [ :proposed, "o cartão" ], [ how, title.reload.evidence ]
+    assert_equal [ title, :added ], ask.("trocar o TÍTULO.", "a ata")
+
+    acting_as(:owner) { title.reload.reject(reason: "o título fica"); owner.reject(reason: "ainda não") }
+    assert_raises(Brain::Error::Validation) { ask.("Trocar o título", "a ata") }
+    assert_equal :proposed, ask.("Mudar o esforço", "a ata").last
+  end
+
+  test "lets an agent ask again what the system closed, and say again what an undo took back" do
+    ask = ->(evidence) { acting_as(:agent) { Proposal.ask(kind: "atualizar-acao", target: "TASK-0902", summary: "Passar para a Sônia-demo", evidence:, **AGENT) } }
+    proposal, = ask.("o cartão")
+    ask.("a ata")
+    acting_as(:unattended) { proposal.events.order(:id).last.undo(**AGENT) }
+    assert_equal [ "o cartão", :added ], [ proposal.reload.evidence, ask.("a ata").last ]
+    assert_equal "o cartão · a ata", proposal.reload.evidence
+
+    acting_as(:system) { tasks(:forno_novo).close(how: "feito") }
+    assert_predicate proposal.reload, :rejected?
+    acting_as(:owner) { tasks(:forno_novo).reload.reopen(reason: "falta") }
+    assert_equal :proposed, ask.("o cartão").last
+  end
+
   test "compares a rejected proposal with no target by its summary, whatever the evidence" do
     rejected = propose(kind: "outro", summary: "Trocar a lenha de fornecedor")
     acting_as(:owner) { rejected.reject(reason: "não") }

@@ -37,7 +37,7 @@ class Task::PairRuling
   # Whether an agent's title would take the place of one he gave the task that stays.
   def title_his?(title)
     title.present? && title != @staying.title &&
-      @staying.owner_events("task_updated", "task_merged").any? { it.particulars.values_at("before", "after").map { |side| side.to_h["title"] }.uniq.many? }
+      @staying.owner_words.any? { it.particulars["after"].to_h.key?("title") }
   end
 
   private

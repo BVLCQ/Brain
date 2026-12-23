@@ -116,10 +116,11 @@ class Proposal < ApplicationRecord
 
       # What the owner rejected does not come back for the same reason (D-11): the same kind about the same record, with the
       # evidence he was already given, whatever the source, the case or the punctuation (Folding.same_words?). A new reason
-      # may come, be it new evidence or, with none, a new summary. A proposal with no target is the same when its summary is.
+      # may come, be it new evidence or, with none, a new summary. An update, or a proposal with no target, is the same when its
+      # summary is. One the system closed was never his no.
       def refuse_rejected_before(kind:, target:, into:, target_code:, summary:, evidence:)
-        rejected = where(status: "rejeitada", kind:, target:, into:, target_code:).order(:code).to_a
-        rejected.select! { Folding.same_words?(it.summary, summary) } if target.nil? && target_code.nil?
+        rejected = where(status: "rejeitada", kind:, target:, into:, target_code:).order(:code).select(&:rejected_by_owner?)
+        rejected.select! { Folding.same_words?(it.summary, summary) } if kind == "atualizar-acao" || (target.nil? && target_code.nil?)
 
         if (same = rejected.find { evidence.present? ? it.told?(evidence) : it.told?(summary) })
           raise refusal(:opened, :rejected_before, field: :evidence, other: same.code, reason: same.reason)

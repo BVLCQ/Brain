@@ -3,7 +3,7 @@
 # it (E-11, D-07). The effective status, blocked, late and age are derived, never input (spec/02 §6).
 class Task < ApplicationRecord
   include Codeable, Eventable, Refusable
-  include Blockable, Closeable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Movable, Notable, Parkable, Planned, Proposable, Reopenable
+  include Blockable, Closeable, Decidable, Droppable, Dueable, Duplicable, Estimable, Involving, Listable, Movable, Notable, Parkable, Planned, Proposable, Reopenable
 
   self.code_prefix = "TASK"
 

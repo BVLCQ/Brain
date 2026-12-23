@@ -140,7 +140,9 @@ events: id · action (string, "<model>_<verb>", e.g. task_closed) · eventable (
     about the same thing. A verb that is its own opposite (`updated`) is judged field by field: a value he replaced
     does not come back until he gives it again, nor is a field he filled emptied. An inverse records its verb too, so
     no undo, of an agent's own older step included, leaves the record as he had refused it. `Eventable#owner_events`
-    is what he did to a record. The refusal is `gate_required` or `forbidden_presence`, and says to propose, to ask,
+    is what he did to a record, and `owner_words` what each of those decided, read from what the event wrote: a task's
+    merge, its undo and a Brain 2 edit hold titles, links, people and blockers (`Task::Decidable::DECIDES`, one answer
+    for each event that writes a task's fields). The refusal is `gate_required` or `forbidden_presence`, and says to propose, to ask,
     or to relay his words.
   - `particulars.evidence_id` names the hard signal of an autonomous change (`track_event … evidence:`), and
     `Event#evidence` reads it.
@@ -514,7 +516,8 @@ What the owner said of the pair comes first, before the decider is asked and aga
     punctuation (`Folding.same_words?`, the one comparison, as for a date); with no evidence on either side, the same
     folded summary is, target or no target. New evidence, or a new reason, may. **An agent alone or an unattended run has one open
     proposal of a kind about a task**: asking again finds it, and what it says anew is added to its evidence
-    (`proposal_evidenced`, `Proposal::Evidenced`), so he reads one item; past 6,000 characters it waits as it is.
+    (`proposal_evidenced`, `Proposal::Evidenced`), so he reads one item; past 6,000 characters it waits as it is. Two updates (`atualizar-acao`) with different
+    summaries are two matters and two items, and only what he rejected counts as rejected, never what the system closed.
   - **Accept** is the owner's (class 3): his session is his approval, as Brain 2's implicit approval (#21), or an
     agent relays his words. It applies the effect on the task in the same transaction: `fechar-acao` closes it (`how`
     defaults to the summary), `descartar-acao` drops it as a duplicate of `into`, `unificar-acao` merges it into

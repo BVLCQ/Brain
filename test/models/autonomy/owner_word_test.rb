@@ -154,6 +154,87 @@ class Autonomy::OwnerWordTest < ActiveSupport::TestCase
     end
   end
 
+  # What he approved in a merge was written by the merge, not by the task's own commands (the second review of #70).
+  LINK = "https://dona.example/forno"
+
+  # Who merges the duplicate into the one that stays, and how it is his.
+  MERGES = {
+    "his own merge" => -> { acting_as(:owner) { dup.merge(into: keep, title: "Forno a lenha") } },
+    "a merge relayed with his words" => -> { acting_as(:relay) { dup.merge(into: keep, title: "Forno a lenha") } },
+    "his acceptance of a proposed merge" => -> {
+      proposal = acting_as(:agent) { Proposal.propose(kind: "unificar-acao", target: dup, into: keep, summary: "São a mesma", evidence: "o pedido", **provenance_of(:agent)) }
+      acting_as(:owner) { proposal.accept }
+    },
+    "his redo of the merge he undid" => -> { acting_as(:owner) { dup.merge(into: keep, title: "Forno a lenha"); 2.times { keep.events.order(:id).last.undo } } }
+  }.freeze
+
+  # What the merge gave, and the command that takes it back.
+  GIVEN = {
+    "the title" => ->(p) { keep.revise({ title: "Conferir o forno a lenha" }, **p) },
+    "the link" => ->(p) { keep.revise({ link: "" }, **p) },
+    "the person" => ->(p) { keep.uninvolve("caio-demo", **p) },
+    "the blocker" => ->(p) { keep.remove_blocker("TASK-0904", **p) },
+    "the blocker it moved on another task" => ->(p) { third.remove_blocker(keep, **p) },
+    "the duplicate as that task's blocker" => ->(p) { third.add_blocker(dup, **p) },
+    "the note" => ->(p) { keep.remove_note(keep.notes.order(:id).last, **p) }
+  }.freeze
+
+  MERGES.each do |name, merge|
+    test "keeps what #{name} gave from an agent alone and an unattended run" do
+      give_the_duplicate_what_a_merge_moves
+      instance_exec(&merge)
+      assert_equal [ LINK, true, true, [ keep.code ] ],
+        [ keep.link, keep.people.exists?(slug: "caio-demo"), keep.blocked_by.exists?(code: "TASK-0904"), third.blocked_by.map(&:code) & [ keep.code, dup.code ] ]
+
+      # A proposal and a redo carry no title of his.
+      GIVEN.except(*("the title" unless keep.title == "Forno a lenha")).each do |what, back|
+        REFUSED.each do |who, refusal|
+          assert_no_difference(-> { Event.count }, "#{what}, #{who}") do
+            assert_raises(refusal, "#{what}, #{who}") { acting_as(who) { instance_exec(provenance_of(who), &back) } }
+          end
+        end
+      end
+      acting_as(:agent) { keep.revise({ title: "Forno do salão", effort: "2h" }, **provenance_of(:agent)) }
+      acting_as(:relay) { GIVEN.values_at("the link", "the person", "the blocker", "the blocker it moved on another task").each { instance_exec({}, &it) } }
+    end
+  end
+
+  test "keeps what his undoing of a merge took off, of its link, person and blocks" do
+    give_the_duplicate_what_a_merge_moves
+    acting_as(:owner) { dup.merge(into: keep) }
+    acting_as(:owner) { keep.events.order(:id).last.undo }
+
+    back = { "the link" => ->(p) { keep.revise({ link: LINK }, **p) }, "the person" => ->(p) { keep.involve("caio-demo", **p) },
+      "the blocker" => ->(p) { keep.add_blocker("TASK-0904", **p) }, "the block of another task" => ->(p) { third.add_blocker(keep, **p) },
+      "the duplicate's block" => ->(p) { third.remove_blocker(dup, **p) } }
+    back.to_a.product(REFUSED.to_a).each do |(what, act), (who, refusal)|
+      assert_raises(refusal, "#{what}, #{who}") { acting_as(who) { instance_exec(provenance_of(who), &act) } }
+    end
+    acting_as(:relay) { back.each_value { instance_exec({}, &it) } }
+  end
+
+  test "holds no word of his in a merge that was not his" do
+    give_the_duplicate_what_a_merge_moves
+    decider = Struct.new(:verdict) { def available? = true; def same_task?(*) = verdict }
+    yes = Brain::Extensions::MemoryProvider::Verdict.new(answer: "yes", reason: "a mesma", provider: "x", model: "m", input_tokens: nil, output_tokens: nil)
+    dup.update_columns(due_on: nil, due_suggested: false, due_reason: nil)
+    acting_as(:agent) { dup.merge_or_propose(into: keep, decider: decider.new(yes), **provenance_of(:agent)) }
+    assert_equal keep, dup.duplicate_of
+
+    acting_as(:agent) { keep.uninvolve("caio-demo", **provenance_of(:agent)); third.remove_blocker(keep, **provenance_of(:agent)) }
+    assert_empty keep.owner_words + third.owner_words
+  end
+
   private
     def task = Task.find_by_code!("TASK-0901")
+    def keep = task
+    def dup = Task.find_by_code!("TASK-0908")
+    def third = Task.find_by_code!("TASK-0902")
+
+    def give_the_duplicate_what_a_merge_moves
+      acting_as(:agent) do
+        dup.revise({ link: LINK, people: [ "caio-demo" ], blocked: [ "TASK-0904" ] }, **provenance_of(:agent))
+        third.add_blocker(dup, **provenance_of(:agent))
+      end
+    end
 end

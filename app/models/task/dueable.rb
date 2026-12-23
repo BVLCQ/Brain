@@ -107,7 +107,7 @@ module Task::Dueable
       sides = event.particulars.values_at("before", "after")
 
       if event.action == "task_unmerged"
-        merging = events.where(action: "task_merged", id: ...event.id).order(id: :desc).find { it.particulars["from"] == event.particulars["from"] }
+        merging = Task::Decidable.merge_undone_by(event)
         sides = Array(event.particulars["restored"]).include?("due_on") && merging ? merging.particulars.values_at("after", "before") : [ {}, {} ]
       end
 

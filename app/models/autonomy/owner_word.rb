@@ -14,6 +14,9 @@
 #
 # What a record was opened with is no decision on each of its fields: his word starts at what he then changed.
 class Autonomy::OwnerWord
+  # One thing an event of his decided: the verb whose command says the same, and what that command would record.
+  Word = Data.define(:event, :verb, :particulars)
+
   def initialize(record, verb, act, particulars)
     @record, @verb, @act, @particulars = record, verb.to_s, act, particulars.as_json
   end
@@ -25,8 +28,8 @@ class Autonomy::OwnerWord
 
   private
     def last_of_the_pair
-      his = his_events(@verb, @act.opposite).find { matter(it.particulars) == matter(@particulars) }
-      his if his && his.action == action(@act.opposite)
+      his = words(@verb, @act.opposite).find { matter(it.particulars) == matter(@particulars) }
+      his.event if his&.verb == @act.opposite
     end
 
     def matter(particulars)
@@ -34,12 +37,12 @@ class Autonomy::OwnerWord
     end
 
     def replaced
-      mine = his_events(@verb).select { it.particulars["after"].is_a?(Hash) }
+      mine = words(@verb).select { it.particulars["after"].is_a?(Hash) }
 
       Hash(@particulars["after"]).filter_map { |field, value|
         edits = mine.select { it.particulars["after"].key?(field) }
         value.blank? ? emptied(edits, field) : put_back(edits, field, value)
-      }.first
+      }.first&.event
     end
 
     def emptied(edits, field)
@@ -52,9 +55,8 @@ class Autonomy::OwnerWord
       latest = edits.first
       return unless latest
 
-      before, after = sides(latest, field)
       # A field he left empty is not filled over him; one he gave a value keeps only that value from coming back.
-      after.blank? ? latest : replaced_value(edits, field, value)
+      sides(latest, field).last.blank? ? latest : replaced_value(edits, field, value)
     end
 
     def replaced_value(edits, field, value)
@@ -65,8 +67,8 @@ class Autonomy::OwnerWord
       his if !same?(after, value) || (before == value && after != value)
     end
 
-    def sides(event, field)
-      event.particulars.values_at("before", "after").map { it[field] }
+    def sides(word, field)
+      word.particulars.values_at("before", "after").map { it.to_h[field] }
     end
 
     # However it is written: a title he replaced does not come back in lower case or with a full stop.
@@ -74,12 +76,8 @@ class Autonomy::OwnerWord
       one.is_a?(String) && other.is_a?(String) ? Folding.same_words?(one, other) : one == other
     end
 
-    # The newest first.
-    def his_events(*verbs)
-      @record.owner_events(*verbs.map { action(it) }).reverse
-    end
-
-    def action(verb)
-      "#{@record.class.event_prefix}_#{verb}"
+    # His on these verbs, the newest first.
+    def words(*verbs)
+      (@words ||= @record.owner_words).select { it.verb.in?(verbs) }
     end
 end
